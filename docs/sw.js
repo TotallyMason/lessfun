@@ -1,7 +1,7 @@
 /* LessFun offline shell — single-player games stay available offline. */
 'use strict';
 
-var CACHE_NAME = 'lessfun-static-force-2026-11-14k';
+var CACHE_NAME = 'lessfun-static-force-2026-11-15a';
 var CORE_ASSETS = [
     './',
     'index.html',
@@ -23,7 +23,25 @@ var CORE_ASSETS = [
     'audio/engine-high.mp3',
     'audio/gear-select.mp3',
     'audio/crash.mp3',
-    'audio/crash-fatal.mp3'
+    'audio/crash-fatal.mp3',
+    'manifest.webmanifest',
+    'icons/icon-192.png',
+    'icons/icon-512.png',
+    'icons/icon-maskable-512.png',
+    'icons/apple-touch-icon.png',
+    'icons/favicon-32.png',
+    'game-art/game-1.jpg',
+    'game-art/game-2.jpg',
+    'game-art/game-3.jpg',
+    'game-art/game-4.jpg',
+    'game-art/game-6.jpg',
+    'game-art/game-7.jpg',
+    'game-art/game-8.jpg',
+    'game-art/game-9.jpg',
+    'game-art/game-13.jpg',
+    'game-art/game-14.jpg',
+    'game-art/game-15.jpg',
+    'game-art/game-17.jpg'
 ];
 var CDN_ASSETS = [
     'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js',

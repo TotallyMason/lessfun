@@ -9437,7 +9437,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.76";
+const APP_VERSION = "LessFun Public Beta 27.2.77";
 const UPDATE_NOTES = "Warning lights moved directly under the km/h readout";
 
 let updateShutdownTimer = 0;
@@ -9605,6 +9605,87 @@ function initSiteSnow() {
     requestAnimationFrame(snowFrame);
 }
 
+/* ============================================================
+   PWA install prompt + instructions
+   ============================================================ */
+var pwaDeferredPrompt = null;
+function isPwaStandalone() {
+    try {
+        return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    } catch (e) { return false; }
+}
+function isIosDevice() {
+    return /iphone|ipad|ipod/i.test(navigator.userAgent || '') ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function pwaUpdateUi() {
+    const topBtn = document.getElementById('pwaInstallBtn');
+    const sub = document.getElementById('settingsInstallSub');
+    const setBtn = document.getElementById('settingsInstallBtn');
+    const standalone = isPwaStandalone();
+    if (topBtn) {
+        topBtn.style.display = (!standalone && (pwaDeferredPrompt || isIosDevice())) ? 'inline-flex' : 'none';
+    }
+    if (sub) {
+        sub.textContent = standalone
+            ? 'Installed. LessFun now opens in its own window.'
+            : (isIosDevice()
+                ? 'Tap Share → Add to Home Screen to install LessFun.'
+                : 'Install LessFun for a full-screen app window and offline games.');
+    }
+    if (setBtn) {
+        setBtn.textContent = standalone ? 'Installed' : 'Install';
+        setBtn.disabled = standalone;
+        setBtn.style.opacity = standalone ? '0.6' : '';
+    }
+}
+function showPwaInstructions() {
+    const old = document.getElementById('pwaHintOverlay');
+    if (old) old.parentNode.removeChild(old);
+    const ov = document.createElement('div');
+    ov.id = 'pwaHintOverlay';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,6,10,.72);backdrop-filter:blur(14px);';
+    ov.innerHTML =
+        '<div style="width:min(420px,100%);padding:24px;border-radius:20px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(160deg,rgba(36,38,52,.98),rgba(9,11,17,.99));box-shadow:0 30px 80px rgba(0,0,0,.6);color:#eaf4fb;text-align:left;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;">' +
+            '<div style="font-size:11px;font-weight:800;letter-spacing:.18em;color:rgba(120,220,255,.75);">INSTALL LESSFUN</div>' +
+            '<h2 style="margin:8px 0 10px;font-size:24px;letter-spacing:-.03em;">' + (isIosDevice() ? 'Add to Home Screen' : 'Install the app') + '</h2>' +
+            '<p style="margin:0 0 14px;font-size:13px;line-height:1.6;color:rgba(220,238,250,.72);">' +
+                (isIosDevice()
+                    ? 'In Safari, tap the <b>Share</b> button, then choose <b>Add to Home Screen</b>. LessFun will open full-screen like an app.'
+                    : 'Open the browser menu and choose <b>Install LessFun</b> or <b>Add to Home Screen</b>. In Chrome and Edge you can also use the install icon in the address bar.') +
+            '</p>' +
+            '<button type="button" id="pwaHintClose" style="width:100%;min-height:44px;border:0;border-radius:12px;background:linear-gradient(180deg,#7fd8ff,#2aa9d8);color:#05232d;font:inherit;font-size:12px;font-weight:900;letter-spacing:.08em;cursor:pointer;">GOT IT</button>' +
+        '</div>';
+    document.body.appendChild(ov);
+    const close = function () { if (ov.parentNode) ov.parentNode.removeChild(ov); };
+    document.getElementById('pwaHintClose').addEventListener('click', close);
+    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+}
+async function installLessFun() {
+    if (isPwaStandalone()) { pwaUpdateUi(); return; }
+    if (pwaDeferredPrompt) {
+        const prompt = pwaDeferredPrompt;
+        pwaDeferredPrompt = null;
+        try {
+            prompt.prompt();
+            const choice = await prompt.userChoice;
+            if (choice && choice.outcome === 'accepted') pwaUpdateUi();
+        } catch (e) {}
+        pwaUpdateUi();
+        return;
+    }
+    showPwaInstructions();
+}
+window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    pwaDeferredPrompt = e;
+    pwaUpdateUi();
+});
+window.addEventListener('appinstalled', function () {
+    pwaDeferredPrompt = null;
+    pwaUpdateUi();
+});
+
 document.addEventListener('DOMContentLoaded', ()=>{
     loadSiteSettings();
     renderGames();
@@ -9613,6 +9694,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
     verifyAccountState();
     initViewCounter();
     updateUserSection();
+    pwaUpdateUi();
     loadWallet();
     setTimeout(startPresence, 900);
     checkForUpdates();
