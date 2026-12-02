@@ -43,6 +43,7 @@
         wanted: 0, wantedCool: 0, wantedFlash: 0, crimes: 0,
         toast: '', toastColor: '#eaf6ff', toastT: 0,
         hintT: 0, trafficTimer: 0, copTimer: 0, trafficTarget: 12,
+        nav: { points: [], key: '', t: 0, px: 0, py: 0, goalX: 0, goalY: 0, dist: 0 },
         best: 0, phone: { x: 0, y: 0 }, enteredCar: false
     };
 
@@ -298,6 +299,9 @@
             stage: 'idle', x: S.phone.x, y: S.phone.y, timer: 0, reward: 320,
             target: null, title: 'Find the yellow phone'
         };
+        S.nav.points = [];
+        S.nav.key = '';
+        S.nav.t = 0;
         spawnPickups();
         for (var i = 0; i < S.trafficTarget; i++) {
             var car = addCar(0, 0, 0, CAR_COLORS[i % CAR_COLORS.length], 'traffic');
@@ -542,6 +546,84 @@
         }
     }
 
+    /* ------------------------- navigation ------------------------- */
+
+    function nodeAt(x, y) {
+        return {
+            i: clamp(Math.round(x / CELL - 0.5), -GRID, GRID - 1),
+            j: clamp(Math.round(y / CELL - 0.5), -GRID, GRID - 1)
+        };
+    }
+
+    function nodePoint(i, j) {
+        return { x: (i + 0.5) * CELL, y: (j + 0.5) * CELL };
+    }
+
+    function computeRoute(sx, sy, gx, gy) {
+        var a = nodeAt(sx, sy), b = nodeAt(gx, gy);
+        var N = GRID * 2;
+        var start = (a.j + GRID) * N + (a.i + GRID);
+        var goal = (b.j + GRID) * N + (b.i + GRID);
+        var pts = [{ x: sx, y: sy }];
+        if (start === goal) {
+            pts.push({ x: gx, y: gy });
+            return pts;
+        }
+        var prev = new Int32Array(N * N);
+        prev.fill(-1);
+        prev[start] = start;
+        var queue = [start], head = 0, found = false;
+        while (head < queue.length) {
+            var cur = queue[head++];
+            if (cur === goal) { found = true; break; }
+            var ci = cur % N, cj = (cur - ci) / N;
+            if (ci > 0 && prev[cur - 1] < 0) { prev[cur - 1] = cur; queue.push(cur - 1); }
+            if (ci < N - 1 && prev[cur + 1] < 0) { prev[cur + 1] = cur; queue.push(cur + 1); }
+            if (cj > 0 && prev[cur - N] < 0) { prev[cur - N] = cur; queue.push(cur - N); }
+            if (cj < N - 1 && prev[cur + N] < 0) { prev[cur + N] = cur; queue.push(cur + N); }
+        }
+        if (!found) {
+            pts.push({ x: gx, y: gy });
+            return pts;
+        }
+        var nodePath = [], node = goal;
+        while (node !== start) {
+            nodePath.push(node);
+            node = prev[node];
+        }
+        nodePath.push(start);
+        nodePath.reverse();
+        for (var n = 0; n < nodePath.length; n++) {
+            var idx = nodePath[n];
+            var ii = idx % N, jj = (idx - ii) / N;
+            var pt = nodePoint(ii - GRID, jj - GRID);
+            var last = pts[pts.length - 1];
+            if (len(pt.x - last.x, pt.y - last.y) < 6) continue;
+            pts.push(pt);
+        }
+        var tail = pts[pts.length - 1];
+        if (len(gx - tail.x, gy - tail.y) > 6) pts.push({ x: gx, y: gy });
+        return pts;
+    }
+
+    function updateNav(dt) {
+        var m = S.mission, n = S.nav, p = S.player;
+        if (!m || !p) return;
+        n.t -= dt;
+        var px = playerX(), py = playerY();
+        var key = m.stage + '|' + Math.round(m.x) + '|' + Math.round(m.y);
+        if (key !== n.key || n.t <= 0 || !n.points.length || len(px - n.px, py - n.py) > 70) {
+            n.points = computeRoute(px, py, m.x, m.y);
+            n.key = key;
+            n.px = px;
+            n.py = py;
+            n.t = 0.35;
+        }
+        n.goalX = m.x;
+        n.goalY = m.y;
+        n.dist = len(m.x - px, m.y - py);
+    }
+
     function crime(amount) {
         var before = Math.floor(S.wanted);
         S.wanted = clamp(S.wanted + amount, 0, 5);
@@ -580,6 +662,7 @@
         updateParticles(dt);
         updatePickups(dt);
         updateMission(dt);
+        updateNav(dt);
         updateWanted(dt);
         collideCars();
         checkFootTraffic();
@@ -1194,6 +1277,86 @@
         asphalt = ctx.createPattern(c, 'repeat');
     }
 
+    function routePath(pts) {
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    }
+
+    function drawRouteChevron(x, y, angle, color, z) {
+        var s = 8 / z;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.fillStyle = hexRgba(color, 0.78);
+        ctx.beginPath();
+        ctx.moveTo(s, 0);
+        ctx.lineTo(-s * 0.8, s * 0.85);
+        ctx.lineTo(-s * 0.3, 0);
+        ctx.lineTo(-s * 0.8, -s * 0.85);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawNavRoute() {
+        var m = S.mission, n = S.nav;
+        if (!m || !n || n.points.length < 2) return;
+        var color = m.stage === 'deliver' ? '#7dffb0' : '#5fe7ff';
+        var z = S.cam.zoom;
+        var pts = n.points;
+        ctx.save();
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        // soft glow bed
+        ctx.strokeStyle = hexRgba(color, 0.09);
+        ctx.lineWidth = 34 / z;
+        routePath(pts);
+        ctx.stroke();
+
+        // flowing dashes
+        ctx.strokeStyle = hexRgba(color, 0.58);
+        ctx.lineWidth = 8 / z;
+        ctx.setLineDash([22 / z, 17 / z]);
+        ctx.lineDashOffset = -S.time * 76;
+        routePath(pts);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.lineDashOffset = 0;
+
+        // direction chevrons
+        var carry = 0, next = 110;
+        for (var i = 1; i < pts.length; i++) {
+            var ax = pts[i - 1].x, ay = pts[i - 1].y;
+            var bx = pts[i].x, by = pts[i].y;
+            var dx = bx - ax, dy = by - ay;
+            var seg = len(dx, dy);
+            if (seg < 1) continue;
+            var ang = Math.atan2(dy, dx);
+            while (carry + seg >= next) {
+                var t = (next - carry) / seg;
+                drawRouteChevron(ax + dx * t, ay + dy * t, ang, color, z);
+                next += 185;
+            }
+            carry += seg;
+        }
+
+        // pulse on corners so turns are easy to spot
+        for (var c = 1; c < pts.length - 1; c++) {
+            var a1 = Math.atan2(pts[c].y - pts[c - 1].y, pts[c].x - pts[c - 1].x);
+            var a2 = Math.atan2(pts[c + 1].y - pts[c].y, pts[c + 1].x - pts[c].x);
+            if (Math.abs(norm(a2 - a1)) < 0.55) continue;
+            var pulse = 0.5 + Math.sin(S.time * 4 + c) * 0.5;
+            ctx.strokeStyle = hexRgba(color, 0.25 + pulse * 0.28);
+            ctx.lineWidth = 3 / z;
+            ctx.beginPath();
+            ctx.arc(pts[c].x, pts[c].y, (9 + pulse * 4) / z, 0, TAU);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
     function drawWorld() {
         var z = S.cam.zoom;
         var vw = W / z, vh = H / z;
@@ -1296,6 +1459,9 @@
                 drawGlow(gx, gy, 150, '#ffd9a0', 0.14);
             }
         }
+
+        // live route to the current job
+        drawNavRoute();
 
         // buildings
         for (i = 0; i < S.buildings.length; i++) {
@@ -1747,35 +1913,36 @@
         }
         ctx.textAlign = 'left';
 
-        // mission
+        // mission + live GPS distance
         var m = S.mission;
         if (m) {
-            var label, sub = '';
+            var label, dist = S.nav.dist || len(m.x - playerX(), m.y - playerY());
+            var distTxt = Math.max(1, Math.round(dist / 8)) + ' m';
             if (m.stage === 'idle') {
-                label = 'JOB · FIND THE YELLOW PHONE';
+                label = W < 720 ? 'JOB · YELLOW PHONE' : 'JOB · FIND THE YELLOW PHONE';
             } else {
                 label = m.title.toUpperCase();
-                sub = Math.max(0, Math.ceil(m.timer)) + 's';
             }
+            var sub = m.stage === 'idle' ? distTxt : distTxt + ' · ' + Math.max(0, Math.ceil(m.timer)) + 's';
             ctx.font = '700 9px ' + FONT;
             var tw = ctx.measureText(label).width;
-            var wBox = tw + (sub ? 74 : 34);
+            ctx.font = '800 10px ' + FONT;
+            var sw = ctx.measureText(sub).width;
+            var wBox = tw + sw + 44;
             var bx = W / 2 - wBox / 2;
             glass(bx, 14, wBox, 30, 15);
             ctx.fillStyle = m.stage === 'deliver' ? '#a8ffcb' : '#ffe2a0';
             ctx.textAlign = 'left';
             ctx.fillText(label, bx + 16, 33);
-            if (sub) {
-                ctx.textAlign = 'right';
-                ctx.fillStyle = '#ffb0bd';
-                ctx.font = '800 11px ' + FONT;
-                ctx.fillText(sub, bx + wBox - 15, 34);
-            }
+            ctx.textAlign = 'right';
+            ctx.fillStyle = (m.stage !== 'idle' && m.timer < 15) ? '#ff9aa8' : 'rgba(195,240,255,.9)';
+            ctx.fillText(sub, bx + wBox - 15, 34);
             ctx.textAlign = 'left';
         }
 
         // minimap + speed
         drawMinimap();
+        drawGoalPointer();
 
         // prompt
         if (!p.car && S.started) {
@@ -1852,6 +2019,53 @@
         }
     }
 
+    function drawGoalPointer() {
+        var m = S.mission;
+        if (!m || !S.started) return;
+        var z = S.cam.zoom;
+        var gx = W / 2 + (m.x - S.cam.x) * z;
+        var gy = H / 2 + (m.y - S.cam.y) * z;
+        var pad = 52, top = 72;
+        var msize = Math.min(160, Math.floor(Math.min(W, H) * 0.22));
+        var bot = H - msize - 74 - (S.player.car ? 34 : 0);
+        if (gx > pad && gx < W - pad && gy > top && gy < bot) return;
+        var cx = W / 2, cy = H / 2;
+        var ang = Math.atan2(gy - cy, gx - cx);
+        var ex = clamp(gx, pad, W - pad);
+        var ey = clamp(gy, top, bot);
+        var color = m.stage === 'deliver' ? '#7dffb0' : '#ffd166';
+        drawGlow(ex, ey, 36, color, 0.4);
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.rotate(ang);
+        ctx.fillStyle = 'rgba(7,11,17,.8)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = hexRgba(color, 0.6);
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(10, 0);
+        ctx.lineTo(-4, 7);
+        ctx.lineTo(-1, 0);
+        ctx.lineTo(-4, -7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        var txt = Math.max(1, Math.round((S.nav.dist || 0) / 8)) + ' m';
+        ctx.font = '800 9px ' + FONT;
+        ctx.textAlign = 'center';
+        var tw = ctx.measureText(txt).width;
+        ctx.fillStyle = 'rgba(7,11,17,.75)';
+        roundPath(ctx, ex - tw / 2 - 6, ey + 19, tw + 12, 15, 8);
+        ctx.fill();
+        ctx.fillStyle = '#dff4ff';
+        ctx.fillText(txt, ex, ey + 30);
+        ctx.textAlign = 'left';
+    }
+
     function drawMinimap() {
         var size = Math.min(160, Math.floor(Math.min(W, H) * 0.22));
         var pad = 16;
@@ -1890,6 +2104,21 @@
             ctx.lineTo(px + range, ry);
         }
         ctx.stroke();
+
+        // GPS route
+        if (S.nav.points.length > 1) {
+            var navColor = S.mission && S.mission.stage === 'deliver' ? '#7dffb0' : '#5fe7ff';
+            ctx.strokeStyle = hexRgba(navColor, 0.22);
+            ctx.lineWidth = 5 / sc;
+            routePath(S.nav.points);
+            ctx.stroke();
+            ctx.strokeStyle = hexRgba(navColor, 0.82);
+            ctx.lineWidth = 1.8 / sc;
+            ctx.setLineDash([5 / sc, 4 / sc]);
+            routePath(S.nav.points);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
 
         // mission
         if (S.mission) {
