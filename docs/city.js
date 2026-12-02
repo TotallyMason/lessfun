@@ -9,7 +9,9 @@
     var ROAD = 132;
     var HALF = (CELL - ROAD) / 2;          // 244
     var WALK = 16;
-    var GRID = 7;
+    var GRID = 101;                        // half-extent in blocks — a 203 × 203 prebuilt city
+    var CHUNK = 6;                         // blocks per streaming chunk (~3.7k world px)
+    var CHUNK_CACHE = 1;                   // chunks kept loaded around the player
     var TAU = Math.PI * 2;
     var WORLD_MIN = -GRID * CELL - HALF - 400;
     var WORLD_MAX = GRID * CELL + HALF + 400;
@@ -55,6 +57,7 @@
         hidden: false, redCd: 0, inBox: false,
         lastSeen: { x: 0, y: 0 }, killReason: '', wantedReason: '',
         scene: 'city', wh: null, whSave: null, whJob: null, talk: null,
+        chunks: {}, chunkQ: [], chunkKey: '', district: '',
         footCops: [], footTimer: 0, arrestT: 0, jailed: false, jailT: 0, copCap: 5,
         best: 0, phone: { x: 0, y: 0 }, enteredCar: false
     };
@@ -276,7 +279,21 @@
 
     /* ------------------------- world ------------------------- */
 
-    function addBuilding(x, y, w, h, seed, bcx, bcy) {
+    function buildingHeight(kind, seed) {
+        var t = hash(seed, 26);
+        if (kind === 'downtown') return 78 + t * 112;
+        if (kind === 'casino') return 46 + t * 74;
+        if (kind === 'apartment') return 34 + t * 46;
+        if (kind === 'house') return 12 + t * 10;
+        if (kind === 'warehouse') return 20 + t * 16;
+        if (kind === 'hangar') return 16 + t * 12;
+        if (kind === 'restaurant') return 16 + t * 14;
+        if (kind === 'landmark') return 60 + t * 90;
+        return 26 + t * 38;
+    }
+
+    function addBuilding(x, y, w, h, seed, bcx, bcy, kind) {
+        kind = kind || 'office';
         var pal = BUILDINGS[Math.floor(hash(seed, 2) * BUILDINGS.length) % BUILDINGS.length];
         var units = [];
         var count = 1 + Math.floor(hash(seed, 4) * 3);
@@ -289,10 +306,12 @@
                 w: uw, h: uh
             });
         }
-        var neon = hash(seed, 14) < 0.26 ? NEON[Math.floor(hash(seed, 16) * NEON.length) % NEON.length] : null;
+        var neonChance = kind === 'casino' ? 1 : (kind === 'restaurant' ? 0.85 : (kind === 'house' ? 0 : 0.22));
+        var neon = hash(seed, 14) < neonChance ? NEON[Math.floor(hash(seed, 16) * NEON.length) % NEON.length] : null;
         // Warehouses get an open loading bay on the side facing the road.
         var bay = null;
-        if (hash(seed, 24) < 0.34 && w > 158 && h > 158) {
+        var bayChance = kind === 'warehouse' ? 0.92 : (kind === 'hangar' ? 0.5 : (kind === 'downtown' ? 0.03 : 0.24));
+        if (hash(seed, 24) < bayChance && w > 158 && h > 158) {
             var dep = 78;
             var span = Math.min(108, Math.min(w, h) - 44);
             var mx = x + w / 2, my = y + h / 2;
@@ -313,27 +332,55 @@
             units: units, neon: neon, ant: hash(seed, 18) < 0.4,
             antX: x + 14 + hash(seed, 20) * Math.max(4, w - 28),
             antY: y + 14 + hash(seed, 22) * Math.max(4, h - 28),
-            bay: bay, warehouse: !!bay
+            bay: bay, warehouse: !!bay, kind: kind, hgt: buildingHeight(kind, seed), seed: seed
         });
     }
 
-    function genCity(cx, cy, seed) {
+    function genCity(cx, cy, seed, kind) {
+        kind = kind || 'office';
         var inner = HALF - WALK - 6;
-        if (hash(seed, 30) < 0.2) {
+        var wide = kind === 'warehouse' || kind === 'hangar';
+        if (wide || hash(seed, 30) < 0.2) {
             var w = inner * (1.28 + hash(seed, 32) * 0.2);
             var h = inner * (1.24 + hash(seed, 34) * 0.22);
-            addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 0.5, cx, cy);
+            addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 0.5, cx, cy, kind);
+            if (kind === 'warehouse' && hash(seed, 36) < 0.5) {
+                S.props.push({ x: cx + inner * 0.2, y: cy - inner * 0.32, w: 46, h: 22, a: 0, kind: 'container' });
+            }
             return;
         }
         var cells = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+        var skipChance = kind === 'downtown' ? 0.28 : (kind === 'casino' ? 0.2 : 0.14);
         for (var i = 0; i < 4; i++) {
-            if (hash(seed + i * 1.7, 40) < 0.14) continue;
+            if (hash(seed + i * 1.7, 40) < skipChance) continue;
             var qx = cells[i][0], qy = cells[i][1];
             var bw = inner * (0.52 + hash(seed + i, 42) * 0.3);
             var bh = inner * (0.52 + hash(seed + i, 44) * 0.3);
             var px = cx + qx * inner * 0.5 + (hash(seed + i, 46) - 0.5) * 14;
             var py = cy + qy * inner * 0.5 + (hash(seed + i, 48) - 0.5) * 14;
-            addBuilding(px - bw / 2, py - bh / 2, bw, bh, seed + i * 3.3, cx, cy);
+            addBuilding(px - bw / 2, py - bh / 2, bw, bh, seed + i * 3.3, cx, cy, kind);
+        }
+    }
+
+    function genHouses(cx, cy, seed) {
+        var inner = HALF - WALK - 10;
+        var n = 3 + Math.floor(hash(seed, 130) * 3);
+        for (var i = 0; i < n; i++) {
+            var qx = i % 2 === 0 ? -1 : 1;
+            var qy = i < 2 ? -1 : 1;
+            var w = 118 + hash(seed + i, 132) * 52;
+            var h = 100 + hash(seed + i, 134) * 46;
+            var px = cx + qx * inner * 0.46 + (hash(seed + i, 136) - 0.5) * 18;
+            var py = cy + qy * inner * 0.46 + (hash(seed + i, 138) - 0.5) * 18;
+            addBuilding(px - w / 2, py - h / 2, w, h, seed + i * 2.3, cx, cy, 'house');
+            S.props.push({ x: px + (qx > 0 ? -w * 0.18 : w * 0.18), y: py + h * 0.68, w: 34, h: 22, a: 0, kind: 'driveway' });
+        }
+        for (var t = 0; t < 4; t++) {
+            S.trees.push({
+                x: cx + (hash(seed + t, 142) - 0.5) * (HALF - WALK - 40) * 2,
+                y: cy + (hash(seed + t, 144) - 0.5) * (HALF - WALK - 40) * 2,
+                r: 8 + hash(seed + t, 146) * 6, shade: hash(seed + t, 148)
+            });
         }
     }
 
@@ -354,13 +401,71 @@
         }
     }
 
-    function genLot(cx, cy, seed) {
-        for (var i = 0; i < 6; i++) {
-            var row = i < 3 ? -1 : 1;
-            var x = cx + (i % 3 - 1) * 130 + rnd(-6, 6);
-            var y = cy + row * 128;
-            addCar(x, y, row > 0 ? -Math.PI / 2 : Math.PI / 2, CAR_COLORS[(i + Math.floor(seed * 9)) % CAR_COLORS.length], 'parked');
+    function genZoo(cx, cy, seed) {
+        genPark(cx, cy, seed);
+        // zoo entrance
+        addBuilding(cx - 62, cy + 118, 124, 72, seed + 7, cx, cy, 'restaurant');
+        for (var f = 0; f < 3; f++) {
+            S.props.push({
+                x: cx + (hash(seed + f, 160) - 0.5) * 220,
+                y: cy + (hash(seed + f, 162) - 0.5) * 220,
+                w: 90 + hash(seed + f, 164) * 60, h: 4, a: f * 0.9, kind: 'fence'
+            });
         }
+        S.trees.push({ x: cx + 80, y: cy - 60, r: 20, shade: 0.8 });
+    }
+
+    function genAirport(cx, cy, seed) {
+        if (hash(seed, 150) < 0.4) {
+            var w = 230 + hash(seed, 152) * 90;
+            var h = 118 + hash(seed, 154) * 44;
+            addBuilding(cx - w / 2, cy - h / 2, w, h, seed, cx, cy, 'hangar');
+        } else {
+            S.props.push({ x: cx, y: cy, w: 46, h: 26, a: 0, kind: 'container' });
+        }
+    }
+
+    function genLot(cx, cy, seed) {
+        for (var i = 0; i < 2; i++) {
+            var row = i === 0 ? -1 : 1;
+            addCar(cx + row * 118 + rnd(-6, 6), cy + row * 110,
+                row > 0 ? -Math.PI / 2 : Math.PI / 2,
+                CAR_COLORS[(i + Math.floor(seed * 9)) % CAR_COLORS.length], 'parked');
+        }
+    }
+
+    function districtAt(i, j) {
+        var u = i / GRID, v = j / GRID;
+        if (u < -0.9) return 'docks';
+        if (u > -0.9 && u < -0.46 && v > -0.9 && v < -0.5) return 'airport';
+        if (u > 0.5 && u < 0.72 && v > -0.82 && v < -0.58) return 'zoo';
+        if (v > 0.12 && v < 0.3 && Math.abs(u) < 0.6) return 'casino';
+        if (Math.abs(u) < 0.2 && Math.abs(v) < 0.2) return 'downtown';
+        if (Math.abs(u) < 0.4 && Math.abs(v) < 0.4 && ((i * 7 + j * 13) % 53 === 0)) return 'landmark';
+        if (Math.abs(u) < 0.62 && Math.abs(v) < 0.62 && ((i * 5 + j * 11) % 29 === 0)) return 'restaurant';
+        if (Math.abs(u) < 0.58 && Math.abs(v) < 0.58) return 'apartments';
+        if (Math.abs(u) > 0.74 || Math.abs(v) > 0.74) return 'suburbs';
+        return 'city';
+    }
+
+    function districtName(id) {
+        var names = {
+            downtown: 'DOWNTOWN', suburbs: 'THE SUBURBS', airport: 'AIRPORT', docks: 'THE DOCKS',
+            casino: 'CASINO STRIP', zoo: 'CITY ZOO', apartments: 'APARTMENTS',
+            restaurant: 'RESTAURANT ROW', landmark: 'LANDMARK', city: 'MIDTOWN'
+        };
+        return names[id] || 'CITY';
+    }
+
+    function districtKind(d) {
+        if (d === 'downtown') return 'downtown';
+        if (d === 'casino') return 'casino';
+        if (d === 'apartments') return 'apartment';
+        if (d === 'docks') return 'warehouse';
+        if (d === 'landmark') return 'landmark';
+        if (d === 'airport') return 'hangar';
+        if (d === 'restaurant') return 'restaurant';
+        return 'office';
     }
 
     function addCar(x, y, angle, color, kind) {
@@ -370,10 +475,132 @@
             driver: kind === 'traffic' || kind === 'police' ? 'ai' : 'none',
             dead: false, remove: false, hitCd: 0, shootCd: 1 + Math.random(),
             siren: 0, skid: 0, ai: null, police: kind === 'police',
-            tank: kind === 'tank', turret: angle, doorOpen: 0
+            tank: kind === 'tank', turret: angle, doorOpen: 0, chunk: ''
         };
         S.cars.push(car);
         return car;
+    }
+
+    function genBlock(bl) {
+        var seed = bl.seed * 100;
+        if (bl.district === 'airport') { genAirport(bl.cx, bl.cy, seed); return; }
+        if (bl.district === 'zoo') { genZoo(bl.cx, bl.cy, seed); return; }
+        if (bl.type === 'park') { genPark(bl.cx, bl.cy, seed); return; }
+        if (bl.type === 'lot') { genLot(bl.cx, bl.cy, seed); return; }
+        if (bl.district === 'suburbs') {
+            if (hash(seed, 140) < 0.66) genHouses(bl.cx, bl.cy, seed);
+            else genPark(bl.cx, bl.cy, seed);
+            return;
+        }
+        if (bl.district === 'landmark') {
+            genPark(bl.cx, bl.cy, seed);
+            addBuilding(bl.cx - 68, bl.cy - 68, 136, 136, seed + 7, bl.cx, bl.cy, 'landmark');
+            return;
+        }
+        genCity(bl.cx, bl.cy, seed, districtKind(bl.district));
+    }
+
+    function chunkKeyOf(ci, cj) { return ci + ',' + cj; }
+
+    function buildChunk(ci, cj) {
+        var key = chunkKeyOf(ci, cj);
+        if (S.chunks[key]) return false;
+        var chunk = { key: key, blocks: [], buildings: [], trees: [], props: [] };
+        var i0 = ci * CHUNK, j0 = cj * CHUNK;
+        var prevB = S.buildings, prevT = S.trees, prevP = S.props;
+        S.buildings = chunk.buildings; S.trees = chunk.trees; S.props = chunk.props;
+        var carStart = S.cars.length;
+        for (var i = i0; i < i0 + CHUNK; i++) {
+            for (var j = j0; j < j0 + CHUNK; j++) {
+                if (i < -GRID || i > GRID || j < -GRID || j > GRID) continue;
+                var d = districtAt(i, j);
+                var seed = hash(i * 7.13, j * 11.71);
+                var roll = hash(i * 3.31, j * 5.77);
+                var type = 'city';
+                if (d === 'airport' || roll < 0.09) type = 'lot';
+                else if (d === 'zoo' || roll < 0.15) type = 'park';
+                var bl = { cx: i * CELL, cy: j * CELL, type: type, seed: seed, district: d };
+                chunk.blocks.push(bl);
+                genBlock(bl);
+            }
+        }
+        // a few parked cars on the curb so every chunk has a ride to steal
+        var addCount = 1 + Math.floor(hash(ci, cj) * 2);
+        for (var c = 0; c < addCount; c++) {
+            var bi = i0 + Math.floor(hash(ci + c, cj + 9) * CHUNK);
+            var bj = j0 + Math.floor(hash(ci + 5, cj + c) * CHUNK);
+            if (bi < -GRID || bi > GRID || bj < -GRID || bj > GRID) continue;
+            addCar(bi * CELL + rnd(-HALF * 0.5, HALF * 0.5), bj * CELL + HALF + 34, 0,
+                CAR_COLORS[Math.floor(hash(bi, bj) * CAR_COLORS.length) % CAR_COLORS.length], 'parked');
+        }
+        for (var k = carStart; k < S.cars.length; k++) S.cars[k].chunk = key;
+        S.buildings = prevB; S.trees = prevT; S.props = prevP;
+        S.chunks[key] = chunk;
+        return true;
+    }
+
+    function rebuildWorldArrays() {
+        var blocks = [], buildings = [], trees = [], props = [];
+        for (var key in S.chunks) {
+            var ch = S.chunks[key];
+            for (var i = 0; i < ch.blocks.length; i++) blocks.push(ch.blocks[i]);
+            for (var b = 0; b < ch.buildings.length; b++) buildings.push(ch.buildings[b]);
+            for (var t = 0; t < ch.trees.length; t++) trees.push(ch.trees[t]);
+            for (var p = 0; p < ch.props.length; p++) props.push(ch.props[p]);
+        }
+        buildings.sort(function (a, b) { return (a.y + a.h) - (b.y + b.h); });
+        S.blocks = blocks;
+        S.buildings = buildings;
+        S.trees = trees;
+        S.props = props;
+    }
+
+    function chunkCoord(v) { return Math.floor(v / (CELL * CHUNK)); }
+
+    function queueChunk(ci, cj) {
+        var key = chunkKeyOf(ci, cj);
+        if (S.chunks[key]) return;
+        for (var i = 0; i < S.chunkQ.length; i++) if (S.chunkQ[i] === key) return;
+        S.chunkQ.push(key);
+    }
+
+    function streamWorld(force) {
+        var px = playerX(), py = playerY();
+        var ci = chunkCoord(px), cj = chunkCoord(py);
+        var key = chunkKeyOf(ci, cj);
+        var changed = force || key !== S.chunkKey;
+        S.chunkKey = key;
+        if (!S.chunks[key]) {
+            buildChunk(ci, cj);
+            changed = true;
+        }
+        if (changed) {
+            for (var di = -CHUNK_CACHE; di <= CHUNK_CACHE; di++) {
+                for (var dj = -CHUNK_CACHE; dj <= CHUNK_CACHE; dj++) {
+                    queueChunk(ci + di, cj + dj);
+                }
+            }
+            rebuildWorldArrays();
+        }
+        for (var ck in S.chunks) {
+            var parts = ck.split(',');
+            var dci = Number(parts[0]), dcj = Number(parts[1]);
+            if (Math.abs(dci - ci) > CHUNK_CACHE + 1 || Math.abs(dcj - cj) > CHUNK_CACHE + 1) {
+                delete S.chunks[ck];
+                for (var c = 0; c < S.cars.length; c++) {
+                    if (S.cars[c].chunk === ck && (!S.player || S.cars[c] !== S.player.car)) S.cars[c].remove = true;
+                }
+                changed = true;
+            }
+        }
+        if (changed) rebuildWorldArrays();
+    }
+
+    function streamTick() {
+        if (!S.chunkQ.length) return;
+        var key = S.chunkQ.shift();
+        var parts = key.split(',');
+        if (buildChunk(Number(parts[0]), Number(parts[1]))) rebuildWorldArrays();
     }
 
     function buildWorld() {
@@ -387,46 +614,33 @@
         S.parts = [];
         S.pickups = [];
         S.skids = [];
-        for (var i = -GRID; i <= GRID; i++) {
-            for (var j = -GRID; j <= GRID; j++) {
-                var cx = i * CELL, cy = j * CELL;
-                var seed = hash(i * 7.13, j * 11.71);
-                var type = seed < 0.12 ? 'park' : (seed < 0.21 ? 'lot' : 'city');
-                S.blocks.push({ cx: cx, cy: cy, type: type, seed: seed });
-                if (type === 'city') genCity(cx, cy, seed * 100);
-                else if (type === 'park') genPark(cx, cy, seed * 100);
-                else genLot(cx, cy, seed * 100);
-            }
+        S.chunks = {};
+        S.chunkQ = [];
+        S.chunkKey = '';
+        S.district = '';
+        streamWorld(true);
+        while (S.chunkQ.length) {
+            var qk = S.chunkQ.shift();
+            var qp = qk.split(',');
+            buildChunk(Number(qp[0]), Number(qp[1]));
         }
-        // parked cars along curbs
-        for (var b = 0; b < S.blocks.length; b++) {
-            var bl = S.blocks[b];
-            if (bl.type === 'city' && hash(bl.seed, 70) < 0.34) {
-                for (var side = 0; side < 4; side++) {
-                    if (hash(bl.seed, 72 + side) > 0.27) continue;
-                    var along = (hash(bl.seed, 80 + side) - 0.5) * (HALF * 1.3);
-                    var px = bl.cx, py = bl.cy, a = 0;
-                    if (side === 0) { px += along; py -= HALF + 36; a = 0; }
-                    else if (side === 1) { px += HALF + 36; py += along; a = Math.PI / 2; }
-                    else if (side === 2) { px += along; py += HALF + 36; a = Math.PI; }
-                    else { px -= HALF + 36; py += along; a = -Math.PI / 2; }
-                    addCar(px, py, a, CAR_COLORS[Math.floor(hash(bl.seed, 90 + side) * CAR_COLORS.length) % CAR_COLORS.length], 'parked');
-                }
-            }
-        }
+        rebuildWorldArrays();
     }
 
     function randomRoadPoint(minD, maxD) {
         var p = S.player || { x: 0, y: 0 };
-        for (var t = 0; t < 40; t++) {
-            var i = Math.floor(rnd(-GRID, GRID));
-            var j = Math.floor(rnd(-GRID, GRID));
+        var rad = clamp(Math.ceil((maxD || 2400) / CELL), 2, 14);
+        for (var t = 0; t < 48; t++) {
+            var i = clamp(Math.floor(p.x / CELL) + Math.floor(rnd(-rad, rad + 1)), -GRID, GRID);
+            var j = clamp(Math.floor(p.y / CELL) + Math.floor(rnd(-rad, rad + 1)), -GRID, GRID);
             var x = (i + 0.5) * CELL + rnd(-34, 34);
             var y = (j + 0.5) * CELL + rnd(-34, 34);
             var d = len(x - p.x, y - p.y);
             if (d >= minD && d <= maxD) return { x: x, y: y };
         }
-        return { x: (Math.floor(rnd(-GRID, GRID)) + 0.5) * CELL, y: (Math.floor(rnd(-GRID, GRID)) + 0.5) * CELL };
+        var i2 = clamp(Math.floor(p.x / CELL) + Math.floor(rnd(-3, 4)), -GRID, GRID);
+        var j2 = clamp(Math.floor(p.y / CELL) + Math.floor(rnd(-3, 4)), -GRID, GRID);
+        return { x: (i2 + 0.5) * CELL, y: (j2 + 0.5) * CELL };
     }
 
     function spawnPickups() {
@@ -496,7 +710,7 @@
         keys = {};
         pointer.active = false;
         S.time = 0;
-        S.seed = Math.random() * 1000;
+        S.seed = 2187; // fixed seed: the map is prebuilt, the same city every run
         S.over = false;
         S.started = false;
         S.wanted = 0; S.wantedCool = 0; S.wantedFlash = 0; S.crimes = 0;
@@ -980,6 +1194,15 @@
         if (S.hintT > 0) S.hintT -= dt;
         if (S.wantedFlash > 0) S.wantedFlash -= dt;
         if (S.missionCool > 0) S.missionCool -= dt;
+
+        // stream the city in chunks: generate ahead, discard what is behind
+        streamWorld(false);
+        streamTick();
+        var pd = districtAt(Math.round(playerX() / CELL), Math.round(playerY() / CELL));
+        if (pd !== S.district) {
+            if (S.district) toast(districtName(pd), '#5fe7ff');
+            S.district = pd;
+        }
 
         var p = S.player;
         if (p.fireCd > 0) p.fireCd -= dt;
@@ -1488,7 +1711,6 @@
             if (car.kind === 'player') car.kind = 'parked';
             p.car = null;
         }
-        p.cash = 0;
         p.ammo = 0;
         p.reload = 0;
         p.hp = Math.max(45, p.hp);
@@ -1514,7 +1736,6 @@
         p.x = pt.x;
         p.y = pt.y;
         p.hp = 100;
-        p.cash = 0;
         p.ammo = 12;
         p.reload = 0;
         p.car = null;
@@ -2611,11 +2832,26 @@
                     ctx.stroke();
                 }
             } else if (bl.type === 'lot') {
-                ctx.fillStyle = '#1a1e25';
+                ctx.fillStyle = '#181c23';
                 ctx.fillRect(bl.cx - inner, bl.cy - inner, inner * 2, inner * 2);
+                if (bl.district === 'airport') {
+                    ctx.strokeStyle = 'rgba(235,240,245,.42)';
+                    ctx.lineWidth = 6;
+                    ctx.setLineDash([46, 34]);
+                    ctx.beginPath();
+                    ctx.moveTo(bl.cx, bl.cy - inner + 12);
+                    ctx.lineTo(bl.cx, bl.cy + inner - 12);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.fillStyle = 'rgba(235,240,245,.5)';
+                    for (var rw = 0; rw < 6; rw++) {
+                        ctx.fillRect(bl.cx - 54 + rw * 18, bl.cy - inner + 8, 9, 26);
+                        ctx.fillRect(bl.cx - 54 + rw * 18, bl.cy + inner - 34, 9, 26);
+                    }
+                }
                 ctx.strokeStyle = 'rgba(235,240,245,.13)';
                 ctx.lineWidth = 2;
-                for (var pk = -2; pk <= 2; pk++) {
+                if (bl.district !== 'airport') for (var pk = -2; pk <= 2; pk++) {
                     ctx.beginPath();
                     ctx.moveTo(bl.cx + pk * 46, bl.cy - inner + 16);
                     ctx.lineTo(bl.cx + pk * 46, bl.cy - 34);
@@ -2626,7 +2862,7 @@
                     ctx.stroke();
                 }
             } else {
-                ctx.fillStyle = '#1c2129';
+                ctx.fillStyle = bl.district === 'suburbs' ? '#1b2a1e' : (bl.district === 'casino' ? '#271d2e' : '#1c2129');
                 ctx.fillRect(bl.cx - inner, bl.cy - inner, inner * 2, inner * 2);
             }
         }
@@ -2692,36 +2928,64 @@
         // live route to the current job
         drawNavRoute();
 
-        // buildings
+        // buildings — extruded GTA2-style blocks with lit facades
         for (i = 0; i < S.buildings.length; i++) {
             b = S.buildings[i];
-            if (b.x + b.w < view.l - 40 || b.x > view.r + 40 || b.y + b.h < view.t - 40 || b.y > view.b + 40) continue;
-            ctx.fillStyle = 'rgba(0,0,0,.4)';
-            ctx.fillRect(b.x + 6, b.y + 8, b.w, b.h);
+            var lift = Math.min(165, (b.hgt || 24) * 0.8);
+            if (b.x + b.w < view.l - 60 || b.x > view.r + 60 || b.y + b.h < view.t - 60 - lift || b.y > view.b + 60) continue;
+            // ground shadow
+            ctx.fillStyle = 'rgba(0,0,0,.36)';
+            ctx.fillRect(b.x + 9, b.y + 11, b.w, b.h);
+            // right side face gives the block real volume
+            ctx.fillStyle = 'rgba(0,0,0,.34)';
+            ctx.beginPath();
+            ctx.moveTo(b.x + b.w, b.y - lift);
+            ctx.lineTo(b.x + b.w + 8, b.y - lift + 6);
+            ctx.lineTo(b.x + b.w + 8, b.y + b.h + 6);
+            ctx.lineTo(b.x + b.w, b.y + b.h);
+            ctx.closePath();
+            ctx.fill();
+            // front facade
             ctx.fillStyle = b.wall;
-            ctx.fillRect(b.x, b.y, b.w, b.h);
+            ctx.fillRect(b.x, b.y + b.h - lift, b.w, lift + 1);
+            ctx.fillStyle = 'rgba(255,255,255,.05)';
+            ctx.fillRect(b.x, b.y + b.h - lift, b.w, 3);
+            // lit windows on the facade
+            if (lift > 26 && b.kind !== 'house') {
+                var wcols = Math.max(1, Math.floor(b.w / 58));
+                var wrows = Math.max(1, Math.floor(lift / 42));
+                for (var wr = 0; wr < wrows; wr++) {
+                    for (var wc = 0; wc < wcols; wc++) {
+                        var lit = hash((b.seed || 1) + wc * 17.3, (b.antX || 1) * 0.13 + wr * 9.1) > 0.46;
+                        if (!lit) continue;
+                        ctx.fillStyle = 'rgba(255,224,150,' + (0.28 + hash(wc + wr, b.seed || 3) * 0.4).toFixed(2) + ')';
+                        ctx.fillRect(b.x + 12 + wc * (b.w - 24) / wcols, b.y + b.h - lift + 10 + wr * (lift - 14) / wrows, 10, 8);
+                    }
+                }
+            }
+            // roof slab, lifted up the screen
             ctx.fillStyle = b.roof;
-            ctx.fillRect(b.x + 4, b.y + 4, b.w - 8, b.h - 8);
+            ctx.fillRect(b.x, b.y - lift, b.w, b.h);
             ctx.fillStyle = hexRgba(b.trim, 0.8);
-            ctx.fillRect(b.x + 4, b.y + 4, b.w - 8, 2);
-            ctx.fillRect(b.x + 4, b.y + 4, 2, b.h - 8);
+            ctx.fillRect(b.x, b.y - lift, b.w, 2);
+            ctx.fillRect(b.x, b.y - lift, 2, b.h);
             ctx.fillStyle = 'rgba(0,0,0,.32)';
-            ctx.fillRect(b.x + 4, b.y + b.h - 7, b.w - 8, 3);
-            ctx.fillRect(b.x + b.w - 7, b.y + 4, 3, b.h - 8);
+            ctx.fillRect(b.x, b.y - lift + b.h - 4, b.w, 3);
+            ctx.fillRect(b.x + b.w - 4, b.y - lift, 3, b.h);
             for (var u = 0; u < b.units.length; u++) {
                 var un = b.units[u];
                 ctx.fillStyle = 'rgba(0,0,0,.3)';
-                ctx.fillRect(un.x + 2, un.y + 3, un.w, un.h);
+                ctx.fillRect(un.x + 2, un.y - lift + 3, un.w, un.h);
                 ctx.fillStyle = '#3a4048';
-                ctx.fillRect(un.x, un.y, un.w, un.h);
+                ctx.fillRect(un.x, un.y - lift, un.w, un.h);
                 ctx.fillStyle = 'rgba(255,255,255,.09)';
-                ctx.fillRect(un.x, un.y, un.w, 2);
+                ctx.fillRect(un.x, un.y - lift, un.w, 2);
             }
             if (b.ant) {
                 var on = (Math.sin(S.time * 2.4 + b.antX) > 0);
                 ctx.fillStyle = on ? '#ff5a5a' : '#5b2222';
                 ctx.beginPath();
-                ctx.arc(b.antX, b.antY, 2.2, 0, TAU);
+                ctx.arc(b.antX, b.antY - lift, 2.2, 0, TAU);
                 ctx.fill();
             }
             if (b.bay) {
@@ -2768,8 +3032,18 @@
             ctx.rotate(pr.a);
             ctx.fillStyle = 'rgba(0,0,0,.3)';
             ctx.fillRect(-pr.w / 2 + 2, -pr.h / 2 + 2, pr.w, pr.h);
-            ctx.fillStyle = '#4a3a2a';
+            ctx.fillStyle = pr.kind === 'fence' ? '#8391a0' : (pr.kind === 'container' ? '#3f5f70' : (pr.kind === 'driveway' ? '#22272e' : '#4a3a2a'));
             ctx.fillRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
+            if (pr.kind === 'container') {
+                ctx.strokeStyle = 'rgba(0,0,0,.35)';
+                ctx.lineWidth = 1;
+                for (var rib = -pr.w / 2 + 6; rib < pr.w / 2 - 3; rib += 8) {
+                    ctx.beginPath();
+                    ctx.moveTo(rib, -pr.h / 2 + 2);
+                    ctx.lineTo(rib, pr.h / 2 - 2);
+                    ctx.stroke();
+                }
+            }
             ctx.restore();
         }
 
@@ -2955,25 +3229,46 @@
         }
         ctx.rotate(ped.angle);
         var stride = Math.sin(ped.anim) * 4;
-        ctx.strokeStyle = '#161a20';
-        ctx.lineWidth = 2.6;
+        ctx.fillStyle = 'rgba(0,0,0,.42)';
         ctx.beginPath();
-        ctx.moveTo(-1, -2.4);
-        ctx.lineTo(-1 + stride, -5);
-        ctx.moveTo(-1, 2.4);
-        ctx.lineTo(-1 - stride, 5);
+        ctx.ellipse(1.5, 3.5, 8, 4.4, 0, 0, TAU);
+        ctx.fill();
+        // legs
+        ctx.strokeStyle = '#141920';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-1, -2.6);
+        ctx.lineTo(-2 + stride, -5.6);
+        ctx.moveTo(-1, 2.6);
+        ctx.lineTo(-2 - stride, 5.6);
         ctx.stroke();
-        ctx.fillStyle = 'rgba(0,0,0,.4)';
-        ctx.beginPath();
-        ctx.ellipse(1, 3, 7, 4, 0, 0, TAU);
-        ctx.fill();
+        // torso, lifted a touch for fake 3D
         ctx.fillStyle = ped.color;
-        ctx.beginPath();
-        ctx.arc(0, 0, 5.4, 0, TAU);
+        roundPath(ctx, -6, -4.4, 11, 8.8, 4);
         ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,.35)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.14)';
+        roundPath(ctx, -4.5, -3.4, 7, 3.2, 1.6);
+        ctx.fill();
+        // arms
+        ctx.strokeStyle = ped.color;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(0, -4.2);
+        ctx.lineTo(2.5 + stride * 0.5, -6.4);
+        ctx.moveTo(0, 4.2);
+        ctx.lineTo(2.5 - stride * 0.5, 6.4);
+        ctx.stroke();
+        // head and hair
         ctx.fillStyle = '#d8a67c';
         ctx.beginPath();
-        ctx.arc(4.6, 0, 3.2, 0, TAU);
+        ctx.arc(4.8, 0, 3.4, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(30,24,20,.72)';
+        ctx.beginPath();
+        ctx.arc(4.2, 0, 2.9, Math.PI * 0.55, Math.PI * 1.45);
         ctx.fill();
         ctx.restore();
     }
@@ -3231,12 +3526,26 @@
             ctx.restore();
             return;
         }
+        // wheels tucked under the body
+        ctx.fillStyle = '#0c1015';
+        ctx.fillRect(-L * 0.34, -Wd / 2 - 2, 11, 4);
+        ctx.fillRect(-L * 0.34, Wd / 2 - 2, 11, 4);
+        ctx.fillRect(L * 0.18, -Wd / 2 - 2, 11, 4);
+        ctx.fillRect(L * 0.18, Wd / 2 - 2, 11, 4);
         ctx.fillStyle = car.color;
         roundPath(ctx, -L / 2, -Wd / 2, L, Wd, 7);
         ctx.fill();
         ctx.strokeStyle = 'rgba(0,0,0,.5)';
         ctx.lineWidth = 1.5;
         ctx.stroke();
+        // body side shading
+        ctx.fillStyle = 'rgba(0,0,0,.18)';
+        roundPath(ctx, -L / 2 + 2, Wd / 2 - 5, L - 4, 4, 2);
+        ctx.fill();
+        // mirrors
+        ctx.fillStyle = car.color;
+        ctx.fillRect(L * 0.12, -Wd / 2 - 2, 3, 3);
+        ctx.fillRect(L * 0.12, Wd / 2 - 1, 3, 3);
         ctx.fillStyle = 'rgba(255,255,255,.1)';
         roundPath(ctx, -L / 2 + 4, -Wd / 2 + 3, L - 8, 4, 2);
         ctx.fill();
@@ -3596,6 +3905,11 @@
         var px = playerX(), py = playerY();
         var range = CELL * 4.1;
         var sc = size / (range * 2);
+        ctx.textAlign = 'right';
+        ctx.font = '800 9px ' + FONT;
+        ctx.fillStyle = 'rgba(160,200,225,.62)';
+        ctx.fillText(districtName(S.district), mx + size, my - 8);
+        ctx.textAlign = 'left';
 
         ctx.save();
         roundPath(ctx, mx, my, size, size, 14);
@@ -3889,7 +4203,7 @@
                     '<div class="ch-jail" id="chJail">' +
                         '<div class="ch-jail-card">' +
                             '<div class="ch-wasted ch-busted">busted</div>' +
-                            '<p class="ch-over-reason">The cops ran you down and booked you. Your cash, guns and ride are gone.</p>' +
+                            '<p class="ch-over-reason">The cops ran you down and booked you. Your guns and ride are gone — your cash stays with you.</p>' +
                             '<div class="ch-jail-count"><b id="chJailTime">30</b><small>SECONDS IN THE CELL</small></div>' +
                         '</div>' +
                     '</div>' +
