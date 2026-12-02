@@ -22,6 +22,12 @@
     var pointer = { x: 0, y: 0, wx: 0, wy: 0, active: false };
     var asphalt = null;
     var glowCache = {};
+    var sound = { ctx: null, master: null, buffers: {}, loops: {}, loading: false, crashCd: 0, unlockT: 0 };
+    var AUDIO_FILES = {
+        engine: 'engine.wav', gun: 'gun.m4a', siren: 'siren.m4a',
+        door: 'door.m4a', tank: 'tank.m4a', crash: 'crash.m4a'
+    };
+    var AUDIO_VER = '20261543';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var CAR_COLORS = ['#d94f4f', '#4f7fd9', '#d9c04f', '#e6ebf2', '#333a44', '#7a4fd9', '#4fd9a7', '#c46a2e'];
@@ -44,6 +50,7 @@
         toast: '', toastColor: '#eaf6ff', toastT: 0,
         hintT: 0, trafficTimer: 0, copTimer: 0, trafficTarget: 12,
         nav: { points: [], key: '', t: 0, px: 0, py: 0, goalX: 0, goalY: 0, dist: 0 },
+        anim: null, tankTimer: 0,
         best: 0, phone: { x: 0, y: 0 }, enteredCar: false
     };
 
@@ -72,6 +79,181 @@
         S.toast = text;
         S.toastColor = color || '#eaf6ff';
         S.toastT = 2.6;
+    }
+
+    /* ------------------------- audio ------------------------- */
+
+    function initAudio() {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!sound.ctx) {
+            try { sound.ctx = new AC(); } catch (e) { return; }
+            var comp = sound.ctx.createDynamicsCompressor();
+            comp.threshold.value = -18;
+            comp.knee.value = 24;
+            comp.ratio.value = 8;
+            comp.attack.value = 0.004;
+            comp.release.value = 0.22;
+            sound.master = sound.ctx.createGain();
+            sound.master.gain.value = 0.85;
+            sound.master.connect(comp);
+            comp.connect(sound.ctx.destination);
+            loadAudio();
+        }
+        if (sound.ctx.state === 'suspended') {
+            try { sound.ctx.resume(); } catch (e) {}
+        }
+    }
+
+    function loadAudio() {
+        if (!sound.ctx || sound.loading) return;
+        sound.loading = true;
+
+        function fetchAudio(name, attempt) {
+            fetch('audio/city/' + AUDIO_FILES[name] + '?v=' + AUDIO_VER)
+                .then(function (res) {
+                    if (!res.ok) throw new Error('audio');
+                    return res.arrayBuffer();
+                })
+                .then(function (buf) { return sound.ctx.decodeAudioData(buf); })
+                .then(function (decoded) { sound.buffers[name] = decoded; })
+                .catch(function () {
+                    if (attempt < 2 && sound.ctx) {
+                        setTimeout(function () { fetchAudio(name, attempt + 1); }, 450);
+                    }
+                });
+        }
+
+        Object.keys(AUDIO_FILES).forEach(function (name) { fetchAudio(name, 0); });
+    }
+
+    function startAudioLoop(name, bufferName) {
+        var loop = sound.loops[name];
+        if (loop) return loop;
+        if (!sound.ctx || !sound.buffers[bufferName]) return null;
+        var src = sound.ctx.createBufferSource();
+        src.buffer = sound.buffers[bufferName];
+        src.loop = true;
+        var gain = sound.ctx.createGain();
+        gain.gain.value = 0;
+        var pan = sound.ctx.createStereoPanner ? sound.ctx.createStereoPanner() : null;
+        src.connect(gain);
+        if (pan) { gain.connect(pan); pan.connect(sound.master); }
+        else gain.connect(sound.master);
+        try { src.start(0); } catch (e) { return null; }
+        loop = sound.loops[name] = { src: src, gain: gain, pan: pan };
+        return loop;
+    }
+
+    function setAudioLoop(name, bufferName, vol, rate, panVal) {
+        if (!sound.ctx) return;
+        if (vol <= 0.001 && !sound.loops[name]) return;
+        var loop = startAudioLoop(name, bufferName);
+        if (!loop) return;
+        var t = sound.ctx.currentTime;
+        loop.gain.gain.setTargetAtTime(Math.max(0, vol), t, 0.07);
+        if (loop.src.playbackRate) loop.src.playbackRate.setTargetAtTime(clamp(rate || 1, 0.25, 3), t, 0.06);
+        if (loop.pan) loop.pan.pan.setTargetAtTime(clamp(panVal || 0, -1, 1), t, 0.09);
+    }
+
+    function playSfx(name, vol, rate, dur, panVal) {
+        if (!sound.ctx || !sound.buffers[name]) return;
+        var src = sound.ctx.createBufferSource();
+        src.buffer = sound.buffers[name];
+        src.playbackRate.value = clamp(rate || 1, 0.25, 3);
+        var gain = sound.ctx.createGain();
+        gain.gain.value = Math.max(0, vol);
+        var pan = sound.ctx.createStereoPanner ? sound.ctx.createStereoPanner() : null;
+        src.connect(gain);
+        if (pan) { pan.pan.value = clamp(panVal || 0, -1, 1); gain.connect(pan); pan.connect(sound.master); }
+        else gain.connect(sound.master);
+        var t = sound.ctx.currentTime;
+        if (dur && dur > 0) {
+            gain.gain.setValueAtTime(gain.gain.value, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            try { src.stop(t + dur + 0.03); } catch (e) {}
+        }
+        try { src.start(0); } catch (e) {}
+    }
+
+    function stopAudioLoop(name) {
+        var loop = sound.loops[name];
+        if (!loop) return;
+        try { loop.src.stop(); } catch (e) {}
+        try { loop.src.disconnect(); } catch (e) {}
+        delete sound.loops[name];
+    }
+
+    function stopAllAudio() {
+        Object.keys(sound.loops).forEach(stopAudioLoop);
+        if (sound.ctx) {
+            try { sound.ctx.close(); } catch (e) {}
+        }
+        sound.ctx = null;
+        sound.master = null;
+        sound.buffers = {};
+        sound.loops = {};
+        sound.loading = false;
+    }
+
+    function nearestHeat(x, y, range) {
+        var best = null, bd = range || 1900;
+        for (var i = 0; i < S.cars.length; i++) {
+            var c = S.cars[i];
+            if (c.dead || c === S.player.car || !c.police) continue;
+            var d = len(c.x - x, c.y - y);
+            if (d < bd) { bd = d; best = c; }
+        }
+        return best;
+    }
+
+    function updateAudio(dt) {
+        if (!sound.ctx) return;
+        if (sound.crashCd > 0) sound.crashCd -= dt;
+        var p = S.player;
+        if (!p) return;
+        var car = p.car;
+        var live = S.started && !S.over;
+
+        if (live && car && !car.tank) {
+            var sp = len(car.vx, car.vy);
+            var rev = car.vx * Math.cos(car.angle) + car.vy * Math.sin(car.angle);
+            var rate = 0.62 + Math.min(1.45, Math.abs(rev) / 560 * 1.35);
+            if (rev < -20) rate *= 0.82;
+            setAudioLoop('engine', 'engine', 0.22 + Math.min(0.28, sp / 900), rate, 0);
+        } else {
+            setAudioLoop('engine', 'engine', 0, 1, 0);
+        }
+
+        if (live && car && car.tank) {
+            var tsp = len(car.vx, car.vy);
+            setAudioLoop('tank', 'tank', 0.42 + Math.min(0.16, tsp / 900), 0.95 + Math.min(0.18, tsp / 700), 0);
+        } else {
+            var et = null, etd = 1300;
+            if (live) {
+                for (var ti = 0; ti < S.cars.length; ti++) {
+                    var tc = S.cars[ti];
+                    if (!tc.tank || !tc.police || tc.dead) continue;
+                    var td = len(tc.x - playerX(), tc.y - playerY());
+                    if (td < etd) { etd = td; et = tc; }
+                }
+            }
+            if (et) {
+                setAudioLoop('tank', 'tank', clamp(1 - etd / 1300, 0, 1) * 0.3, 0.9, clamp((et.x - playerX()) / 700, -1, 1));
+            } else if (sound.loops.tank) {
+                setAudioLoop('tank', 'tank', 0, 1, 0);
+            }
+        }
+
+        var cop = live && S.wanted > 0.05 ? nearestHeat(playerX(), playerY(), 1900) : null;
+        if (cop) {
+            var d = len(cop.x - playerX(), cop.y - playerY());
+            var vol = clamp(1 - d / 1700, 0, 1) * 0.46;
+            var pan = clamp((cop.x - playerX()) / 620, -1, 1);
+            setAudioLoop('siren', 'siren', vol, 1, pan);
+        } else {
+            setAudioLoop('siren', 'siren', 0, 1, 0);
+        }
     }
 
     /* ------------------------- world ------------------------- */
@@ -150,7 +332,8 @@
             w: 46, h: 24, health: 140, color: color, kind: kind || 'parked',
             driver: kind === 'traffic' || kind === 'police' ? 'ai' : 'none',
             dead: false, remove: false, hitCd: 0, shootCd: 1 + Math.random(),
-            siren: 0, skid: 0, ai: null, police: kind === 'police'
+            siren: 0, skid: 0, ai: null, police: kind === 'police',
+            tank: kind === 'tank', turret: angle, doorOpen: 0
         };
         S.cars.push(car);
         return car;
@@ -281,6 +464,7 @@
         S.started = false;
         S.wanted = 0; S.wantedCool = 0; S.wantedFlash = 0; S.crimes = 0;
         S.missionsDone = 0; S.missionCool = 0;
+        S.anim = null; S.tankTimer = 0;
         S.toast = ''; S.toastT = 0; S.hintT = 0;
         S.trafficTimer = 0; S.copTimer = 0;
         S.enteredCar = false;
@@ -320,6 +504,7 @@
 
     function keyDown(e) {
         if (!isGame() || !S.started || S.over) return;
+        initAudio();
         var k = String(e.key || '').toLowerCase();
         if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(k) >= 0) e.preventDefault();
         keys[k] = true;
@@ -353,6 +538,7 @@
 
     function pointerDown(e) {
         if (!isGame() || !S.started || S.over) return;
+        initAudio();
         pointerMove(e);
         if (e.pointerType === 'touch') return;
         if (e.button === 0) firePlayer();
@@ -378,6 +564,7 @@
 
     function cityTouch(action, on) {
         if (!S.started || S.over) return;
+        initAudio();
         if (action === 'fire') { keys.fire = !!on; if (on) firePlayer(); return; }
         if (action === 'enter') { if (on) toggleCar(); return; }
         if (action === 'brake') { keys[' '] = !!on; return; }
@@ -400,44 +587,102 @@
 
     function toggleCar() {
         var p = S.player;
+        if (!p || !S.started || S.over || S.anim) return;
         if (p.car) {
             var car = p.car;
             if (len(car.vx, car.vy) > 220) { toast('Slow down before getting out', '#ffd166'); return; }
             car.vx = car.vy = 0; car.speed = 0; car.driver = 'none';
             if (car.kind === 'player') car.kind = 'parked';
             var sideX = -Math.sin(car.angle), sideY = Math.cos(car.angle);
-            var px = car.x + sideX * 30, py = car.y + sideY * 30;
+            var px = car.x + sideX * 34, py = car.y + sideY * 34;
             var fixed = pushCircle(px, py, 11);
             px = fixed.x; py = fixed.y;
-            p.x = px; p.y = py;
             p.car = null;
+            p.x = car.x; p.y = car.y;
+            p.angle = car.angle;
+            S.anim = {
+                type: 'exit', t: 0, dur: 0.4, car: car,
+                fromX: car.x, fromY: car.y, toX: px, toY: py, angle: car.angle
+            };
+            playSfx('door', 0.55, 1.04, 0.7);
             toast('On foot', '#9feaff');
             return;
         }
         var car = nearestCar();
         if (!car) { toast('No car nearby', '#9fb3c8'); return; }
-        if (car.driver === 'ai') {
-            crime(0.7);
-            var flee = {
-                x: car.x - Math.sin(car.angle) * 34, y: car.y + Math.cos(car.angle) * 34,
-                angle: Math.random() * TAU, color: PED_COLORS[Math.floor(Math.random() * PED_COLORS.length) % PED_COLORS.length],
-                state: 'walk', free: true, flee: 4, down: 0, speed: 80, bi: 0, bj: 0, s: 0, dir: 1, anim: 0
-            };
-            S.peds.push(flee);
-            toast('Car stolen', '#ffd166');
+        var stolen = car.driver === 'ai';
+        var dirX = -Math.sin(car.angle), dirY = Math.cos(car.angle);
+        car.vx = car.vy = 0; car.speed = 0; car.driver = 'none'; car.ai = null;
+        S.anim = {
+            type: 'enter', t: 0, dur: stolen ? 0.58 : 0.42, car: car,
+            fromX: p.x, fromY: p.y, toX: car.x, toY: car.y,
+            stolen: stolen, sideX: dirX, sideY: dirY
+        };
+        if (stolen) {
+            var ex = car.x + dirX * 30, ey = car.y + dirY * 30;
+            S.peds.push({
+                x: ex, y: ey, angle: car.angle + rnd(-0.3, 0.3),
+                color: PED_COLORS[Math.floor(Math.random() * PED_COLORS.length) % PED_COLORS.length],
+                state: 'thrown', throwT: 0.9, down: 0, flee: 0, free: false,
+                vx: dirX * rnd(150, 230) + rnd(-40, 40),
+                vy: dirY * rnd(150, 230) + rnd(-40, 40),
+                spin: rnd(-8, 8), speed: 0, bi: 0, bj: 0, s: 0, dir: 1, anim: 0
+            });
+            scarePeds(car.x, car.y, 340);
+            crime(car.tank ? 1.3 : 0.7);
+            toast(car.tank ? 'Tank stolen' : 'Carjacked', '#ffd166');
+            playSfx('crash', 0.32, 1.2, 0.38);
         }
-        car.kind = 'player';
-        car.driver = 'player';
-        car.speed = 0;
-        p.car = car;
-        p.x = car.x; p.y = car.y;
-        S.enteredCar = true;
-        S.hintT = 10;
+        playSfx('door', stolen ? 0.68 : 0.55, stolen ? 0.9 : 1.04, 0.7);
+    }
+
+    function updateAnim(dt) {
+        var a = S.anim;
+        if (!a) return false;
+        var p = S.player;
+        a.t += dt;
+        var u = clamp(a.t / a.dur, 0, 1);
+        var e = 1 - (1 - u) * (1 - u);
+        if (a.type === 'enter') {
+            p.x = a.fromX + (a.car.x - a.fromX) * e;
+            p.y = a.fromY + (a.car.y - a.fromY) * e;
+            p.angle = a.car.angle;
+            p.aim = a.car.angle;
+            p.footAnim += dt * 16;
+            a.car.doorOpen = Math.sin(u * Math.PI);
+            if (u >= 1) {
+                var car = a.car;
+                car.kind = 'player';
+                car.driver = 'player';
+                car.speed = 0;
+                car.doorOpen = 0;
+                if (car.police) { car.police = false; crime(0.4); }
+                p.car = car;
+                p.x = car.x; p.y = car.y;
+                p.aim = car.angle;
+                S.enteredCar = true;
+                S.hintT = 10;
+                S.anim = null;
+            }
+        } else {
+            p.x = a.fromX + (a.toX - a.fromX) * e;
+            p.y = a.fromY + (a.toY - a.fromY) * e;
+            p.angle = a.angle;
+            p.aim = a.angle;
+            p.footAnim += dt * 10;
+            a.car.doorOpen = Math.sin(u * Math.PI);
+            if (u >= 1) {
+                p.x = a.toX; p.y = a.toY;
+                a.car.doorOpen = 0;
+                S.anim = null;
+            }
+        }
+        return true;
     }
 
     function startReload() {
         var p = S.player;
-        if (!p || p.car) return;
+        if (!p || p.car || S.anim) return;
         if (p.reload > 0 || p.ammo >= 12) return;
         p.reload = 0.95;
     }
@@ -462,7 +707,7 @@
 
     function firePlayer() {
         var p = S.player;
-        if (!p || !S.started || S.over) return;
+        if (!p || !S.started || S.over || S.anim) return;
         if (p.fireCd > 0 || p.reload > 0) return;
         if (p.reload > 0 || p.ammo <= 0) { startReload(); return; }
         p.ammo -= 1;
@@ -479,6 +724,7 @@
             oy = p.y + Math.sin(ang) * 13;
         }
         spawnBullet(ox, oy, ang + rnd(-0.02, 0.02), 1280, 'player');
+        playSfx('gun', 0.62, rnd(0.94, 1.06), 0.36);
         for (var i = 0; i < 4; i++) {
             part(ox, oy, Math.cos(ang) * rnd(40, 190) + rnd(-50, 50), Math.sin(ang) * rnd(40, 190) + rnd(-50, 50), rnd(0.08, 0.2), rnd(1, 2.4), '#ffe6a8', 'spark');
         }
@@ -648,10 +894,13 @@
             p.reload -= dt;
             if (p.reload <= 0) { p.reload = 0; p.ammo = 12; }
         }
+        var animating = updateAnim(dt);
         if (keys.fire) firePlayer();
 
-        if (p.car) updatePlayerCar(dt);
-        else updatePlayerFoot(dt);
+        if (!animating) {
+            if (p.car) updatePlayerCar(dt);
+            else updatePlayerFoot(dt);
+        }
 
         updateCamera(dt);
         updateTraffic(dt);
@@ -675,16 +924,27 @@
     }
 
     function updateWanted(dt) {
+        S.tankTimer = Math.max(0, S.tankTimer - dt);
         if (S.wanted <= 0.35) {
             if (S.cars.length > 60) S.cars = S.cars.filter(function (c) { return !c.remove; });
             return;
+        }
+        if (S.wanted >= 4.95 && S.tankTimer <= 0) {
+            var tankLive = false;
+            for (var t = 0; t < S.cars.length; t++) {
+                if (S.cars[t].tank && S.cars[t].police && !S.cars[t].dead && S.cars[t] !== S.player.car) { tankLive = true; break; }
+            }
+            if (!tankLive) {
+                spawnTank();
+                S.tankTimer = 34;
+            }
         }
         var live = 0;
         for (var i = 0; i < S.cars.length; i++) {
             if (S.cars[i].kind === 'police' && !S.cars[i].dead) live++;
         }
         S.copTimer -= dt;
-        var want = Math.min(4, Math.ceil(S.wanted));
+        var want = Math.min(5, Math.ceil(S.wanted));
         if (live < want && S.copTimer <= 0) {
             spawnCop();
             S.copTimer = 2.2;
@@ -723,22 +983,25 @@
         var throttle = keys.w || keys.arrowup;
         var brake = keys.s || keys.arrowdown;
         var hand = !!keys[' '];
-        if (throttle) vl += (vl < -10 ? 880 : 570) * dt;
+        var maxFwd = car.tank ? 430 : 650;
+        var accel = car.tank ? 330 : 570;
+        var reverseAccel = car.tank ? 260 : 430;
+        if (throttle) vl += (vl < -10 ? 880 : accel) * dt;
         if (brake) {
-            if (vl > 8) vl -= 1250 * dt;
-            else vl -= 430 * dt;
+            if (vl > 8) vl -= (car.tank ? 900 : 1250) * dt;
+            else vl -= reverseAccel * dt;
         }
         if (!throttle && !brake) vl *= Math.max(0, 1 - 1.05 * dt);
-        var grip = hand ? 1.9 : 8.8;
+        var grip = hand ? 1.9 : (car.tank ? 6.4 : 8.8);
         vt *= Math.exp(-grip * dt);
         var steer = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
         car.steer += (steer - car.steer) * Math.min(1, dt * 8);
-        var turn = car.steer * 3.0 * clamp(Math.abs(vl) / 160, 0, 1) * (vl < 0 ? -1 : 1);
+        var turn = car.steer * (car.tank ? 2.05 : 3.0) * clamp(Math.abs(vl) / 160, 0, 1) * (vl < 0 ? -1 : 1);
         if (hand) turn *= 1.35;
         car.angle += turn * dt;
         car.angle = norm(car.angle);
         if (hand) vl *= Math.max(0, 1 - 1.15 * dt);
-        vl = clamp(vl, -210, 650);
+        vl = clamp(vl, -210, maxFwd);
         car.vx = fx * vl + rx * vt;
         car.vy = fy * vl + ry * vt;
         car.x += car.vx * dt;
@@ -757,6 +1020,7 @@
         }
         p.x = car.x; p.y = car.y;
         p.aim = car.angle;
+        if (car.tank) car.turret = car.angle;
         // hitting people
         for (var i = 0; i < S.peds.length; i++) {
             var ped = S.peds[i];
@@ -832,18 +1096,63 @@
         S.copTimer = 2.2;
     }
 
+    function spawnTank() {
+        var pt = randomRoadPoint(1150, 1650);
+        var tank = addCar(pt.x, pt.y, Math.atan2(playerY() - pt.y, playerX() - pt.x), '#68714d', 'tank');
+        tank.w = 72;
+        tank.h = 38;
+        tank.health = 900;
+        tank.police = true;
+        tank.tank = true;
+        tank.turret = tank.angle;
+        tank.shootCd = 2.4;
+        tank.ai = { chase: true };
+        tank.speed = 0;
+        toast('TANK INBOUND · FIVE STARS', '#ff6f91');
+        playSfx('tank', 0.55, 0.9, 2.6);
+    }
+
     function updatePolice(dt) {
         for (var i = 0; i < S.cars.length; i++) {
             var car = S.cars[i];
-            if (car.kind !== 'police' || car.dead) continue;
+            if (!car.police || car.dead) continue;
             if (car === S.player.car) continue;
             car.siren += dt;
             car.shootCd -= dt;
             var tx = playerX(), ty = playerY();
             var d = len(tx - car.x, ty - car.y);
-            if (d > 2600 && S.wanted < 1) { car.remove = true; continue; }
+            if (car.tank && S.wanted < 1) { car.remove = true; continue; }
+            if (d > 2800 && S.wanted < 1 && !car.tank) { car.remove = true; continue; }
             var want = Math.atan2(ty - car.y, tx - car.x);
             var diff = norm(want - car.angle);
+            var pan = clamp((car.x - playerX()) / 700, -1, 1);
+            if (car.tank) {
+                if (!car.turret) car.turret = car.angle;
+                car.turret += norm(want - car.turret) * Math.min(1, dt * 1.7);
+                car.angle += clamp(diff, -1.7 * dt, 1.7 * dt);
+                var tankTarget = d > 460 ? 215 : (d > 180 ? 150 : 60);
+                car.speed += clamp(tankTarget - car.speed, -430 * dt, 380 * dt);
+                car.vx = Math.cos(car.angle) * car.speed;
+                car.vy = Math.sin(car.angle) * car.speed;
+                car.x += car.vx * dt;
+                car.y += car.vy * dt;
+                car.x = clamp(car.x, WORLD_MIN, WORLD_MAX);
+                car.y = clamp(car.y, WORLD_MIN, WORLD_MAX);
+                resolveCarWorld(car);
+                if (d < 980 && car.shootCd <= 0 && lineClear(car.x, car.y, tx, ty)) {
+                    var taim = car.turret + rnd(-0.025, 0.025);
+                    spawnBullet(car.x + Math.cos(taim) * 44, car.y + Math.sin(taim) * 44, taim, 760, 'tank');
+                    car.shootCd = rnd(2.2, 3.1);
+                    playSfx('gun', clamp(1 - d / 1300, 0, 1) * 0.75, 0.42, 0.72, pan);
+                    for (var tf = 0; tf < 7; tf++) {
+                        part(car.x + Math.cos(taim) * 46, car.y + Math.sin(taim) * 46,
+                            Math.cos(taim) * rnd(80, 240) + rnd(-60, 60), Math.sin(taim) * rnd(80, 240) + rnd(-60, 60),
+                            rnd(0.12, 0.3), rnd(2, 4), '#ffd166', 'spark');
+                    }
+                    scarePeds(car.x, car.y, 380);
+                }
+                continue;
+            }
             car.angle += clamp(diff, -3.1 * dt, 3.1 * dt);
             var target = d > 340 ? 390 : (d > 140 ? 250 : 100);
             car.speed += clamp(target - car.speed, -720 * dt, 520 * dt);
@@ -858,6 +1167,7 @@
                 var aim = Math.atan2(ty - car.y, tx - car.x) + rnd(-0.08, 0.08);
                 spawnBullet(car.x + Math.cos(aim) * 26, car.y + Math.sin(aim) * 26, aim, 980, 'cop');
                 car.shootCd = rnd(0.8, 1.5);
+                playSfx('gun', clamp(1 - d / 1200, 0, 1) * 0.5, rnd(0.9, 1.04), 0.42, pan);
                 part(car.x + Math.cos(aim) * 28, car.y + Math.sin(aim) * 28, 0, 0, 0.12, 2, '#ffd166', 'spark');
             }
         }
@@ -903,6 +1213,10 @@
                 if (rel > 55) {
                     damageCar(car, rel * 0.016);
                     damageCar(other, rel * 0.026);
+                    if (rel > 130 && sound.crashCd <= 0) {
+                        playSfx('crash', clamp(rel / 620, 0.18, 0.7), rnd(0.82, 1.08), 0.55);
+                        sound.crashCd = 0.3;
+                    }
                     for (var s = 0; s < 6; s++) {
                         part((car.x + other.x) / 2, (car.y + other.y) / 2, rnd(-120, 120), rnd(-120, 120), rnd(0.12, 0.3), rnd(1, 2.4), '#ffe6a8', 'spark');
                     }
@@ -919,7 +1233,7 @@
 
     function checkFootTraffic() {
         var p = S.player;
-        if (!p || p.car) return;
+        if (!p || p.car || S.anim) return;
         for (var i = 0; i < S.cars.length; i++) {
             var car = S.cars[i];
             if (car.dead || car.speed < 110) continue;
@@ -993,6 +1307,22 @@
         var p = S.player;
         for (var i = 0; i < S.peds.length; i++) {
             var ped = S.peds[i];
+            if (ped.state === 'thrown') {
+                ped.throwT -= dt;
+                ped.x += ped.vx * dt;
+                ped.y += ped.vy * dt;
+                ped.vx *= Math.max(0, 1 - 3.4 * dt);
+                ped.vy *= Math.max(0, 1 - 3.4 * dt);
+                ped.angle += ped.spin * dt;
+                if (ped.throwT <= 0) {
+                    ped.state = 'down';
+                    ped.down = 5;
+                    for (var ts = 0; ts < 3; ts++) {
+                        part(ped.x, ped.y, rnd(-60, 60), rnd(-60, 60), rnd(0.15, 0.3), rnd(1, 2), '#ffd166', 'spark');
+                    }
+                }
+                continue;
+            }
             if (ped.state === 'down') {
                 ped.down -= dt;
                 if (ped.down <= 0) {
@@ -1043,7 +1373,11 @@
     /* ------------------------- bullets ------------------------- */
 
     function spawnBullet(x, y, angle, speed, from) {
-        S.bullets.push({ x: x, y: y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 1.5, from: from });
+        var shell = from === 'tank';
+        S.bullets.push({
+            x: x, y: y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+            life: shell ? 2.4 : 1.5, from: from, shell: shell
+        });
     }
 
     function updateBullets(dt) {
@@ -1056,7 +1390,9 @@
             var hit = false;
             // world
             if (pointInBuilding(b.x, b.y)) {
-                for (var s = 0; s < 4; s++) part(b.x, b.y, rnd(-90, 90), rnd(-90, 90), rnd(0.1, 0.25), rnd(1, 2), '#d8dde5', 'spark');
+                var sparks = b.shell ? 12 : 4;
+                for (var s = 0; s < sparks; s++) part(b.x, b.y, rnd(-120, 120), rnd(-120, 120), rnd(0.1, 0.3), rnd(1, b.shell ? 4 : 2), b.shell ? '#ffb347' : '#d8dde5', b.shell && s < 4 ? 'fire' : 'spark');
+                if (b.shell) playSfx('crash', 0.38, 1.1, 0.42);
                 hit = true;
             }
             if (!hit && b.from === 'player') {
@@ -1069,11 +1405,12 @@
                 for (var k = 0; k < S.cars.length; k++) {
                     var car = S.cars[k];
                     if (car.dead || car === S.player.car) continue;
-                    if (b.from === 'cop' && car.kind === 'police') continue;
-                    if (len(car.x - b.x, car.y - b.y) < 21) {
-                        damageCar(car, b.from === 'player' ? 15 : 7);
-                        if (b.from === 'player' && car.kind === 'police') crime(0.35);
-                        for (var s2 = 0; s2 < 5; s2++) part(b.x, b.y, rnd(-110, 110), rnd(-110, 110), rnd(0.1, 0.3), rnd(1, 2.4), '#ffe6a8', 'spark');
+                    if (b.from !== 'player' && (car.kind === 'police' || car.tank)) continue;
+                    if (len(car.x - b.x, car.y - b.y) < (b.shell ? 31 : 21)) {
+                        damageCar(car, b.from === 'player' ? (b.shell ? 34 : 15) : (b.shell ? 75 : 7));
+                        if (b.from === 'player' && (car.kind === 'police' || car.tank)) crime(0.35);
+                        for (var s2 = 0; s2 < (b.shell ? 12 : 5); s2++) part(b.x, b.y, rnd(-130, 130), rnd(-130, 130), rnd(0.1, 0.35), rnd(1, b.shell ? 4 : 2.4), b.shell ? '#ffb347' : '#ffe6a8', b.shell && s2 < 4 ? 'fire' : 'spark');
+                        if (b.shell) playSfx('crash', 0.5, 0.95, 0.5);
                         hit = true;
                         break;
                     }
@@ -1081,14 +1418,17 @@
             }
             if (!hit) {
                 var p = S.player;
-                if (b.from === 'cop') {
-                    if (p.car && len(p.car.x - b.x, p.car.y - b.y) < 24) {
-                        damageCar(p.car, 8);
-                        p.hp -= 2;
+                if (b.from === 'cop' || b.from === 'tank') {
+                    var shell = b.shell;
+                    if (p.car && len(p.car.x - b.x, p.car.y - b.y) < (shell ? 34 : 24)) {
+                        damageCar(p.car, shell ? 30 : 8);
+                        p.hp -= shell ? 16 : 2;
+                        if (shell) toast('Tank shell!', '#ff6f91');
+                        if (p.hp <= 0) gameOver();
                         hit = true;
-                    } else if (!p.car && len(p.x - b.x, p.y - b.y) < 11) {
-                        p.hp -= 9;
-                        toast('Taking fire', '#ff6f91');
+                    } else if (!p.car && len(p.x - b.x, p.y - b.y) < (shell ? 20 : 11)) {
+                        p.hp -= shell ? 34 : 9;
+                        toast(shell ? 'Tank shell!' : 'Taking fire', '#ff6f91');
                         hit = true;
                         if (p.hp <= 0) gameOver();
                     }
@@ -1576,12 +1916,24 @@
         // bullets
         for (i = 0; i < S.bullets.length; i++) {
             var bu = S.bullets[i];
-            ctx.strokeStyle = bu.from === 'cop' ? 'rgba(255,140,120,.9)' : 'rgba(255,240,170,.95)';
-            ctx.lineWidth = 1.7;
-            ctx.beginPath();
-            ctx.moveTo(bu.x, bu.y);
-            ctx.lineTo(bu.x - bu.vx * 0.022, bu.y - bu.vy * 0.022);
-            ctx.stroke();
+            if (bu.shell) {
+                drawGlow(bu.x, bu.y, 26, '#ff9d5c', 0.4);
+                ctx.fillStyle = '#ffe2a0';
+                ctx.beginPath();
+                ctx.arc(bu.x, bu.y, 4.2, 0, TAU);
+                ctx.fill();
+                ctx.fillStyle = '#ff7a3d';
+                ctx.beginPath();
+                ctx.arc(bu.x - bu.vx * 0.006, bu.y - bu.vy * 0.006, 2.4, 0, TAU);
+                ctx.fill();
+            } else {
+                ctx.strokeStyle = bu.from === 'cop' ? 'rgba(255,140,120,.9)' : 'rgba(255,240,170,.95)';
+                ctx.lineWidth = 1.7;
+                ctx.beginPath();
+                ctx.moveTo(bu.x, bu.y);
+                ctx.lineTo(bu.x - bu.vx * 0.022, bu.y - bu.vy * 0.022);
+                ctx.stroke();
+            }
         }
 
         // particles
@@ -1672,7 +2024,7 @@
         if (!inView(ped.x, ped.y, 40)) return;
         ctx.save();
         ctx.translate(ped.x, ped.y);
-        if (ped.state === 'down') {
+        if (ped.state === 'down' || ped.state === 'thrown') {
             ctx.rotate(ped.angle + 0.9);
             ctx.fillStyle = 'rgba(0,0,0,.35)';
             ctx.beginPath();
@@ -1754,7 +2106,7 @@
     }
 
     function drawCar(car) {
-        if (!inView(car.x, car.y, 80)) return;
+        if (car.removed || !inView(car.x, car.y, 80)) return;
         if (!car.dead) {
             if (car === S.player.car) {
                 var fx = Math.cos(car.angle), fy = Math.sin(car.angle);
@@ -1765,7 +2117,7 @@
                     drawGlow(car.x - fx * 26, car.y - fy * 26, 50, '#ff5a45', 0.22);
                 }
             }
-            if (car.police) {
+            if (car.police && !car.tank) {
                 var flash = Math.sin(car.siren * 14) > 0;
                 var sx = car.x - Math.cos(car.angle) * 2;
                 var sy = car.y - Math.sin(car.angle) * 2;
@@ -1791,6 +2143,61 @@
             ctx.restore();
             return;
         }
+        if (car.tank) {
+            // tracks
+            ctx.fillStyle = '#171b13';
+            roundPath(ctx, -L / 2, -Wd / 2 - 3, L, 7, 3);
+            ctx.fill();
+            roundPath(ctx, -L / 2, Wd / 2 - 4, L, 7, 3);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,.5)';
+            ctx.lineWidth = 1;
+            for (var tr = -L / 2 + 7; tr < L / 2 - 4; tr += 9) {
+                ctx.beginPath();
+                ctx.moveTo(tr, -Wd / 2 - 2);
+                ctx.lineTo(tr, -Wd / 2 + 3);
+                ctx.moveTo(tr, Wd / 2 - 3);
+                ctx.lineTo(tr, Wd / 2 + 2);
+                ctx.stroke();
+            }
+            // hull
+            ctx.fillStyle = '#68714d';
+            roundPath(ctx, -L / 2 + 2, -Wd / 2 + 4, L - 4, Wd - 8, 4);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,.45)';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(35,40,26,.5)';
+            roundPath(ctx, -L / 2 + 8, -Wd / 2 + 7, L - 16, 5, 2);
+            ctx.fill();
+            roundPath(ctx, -L / 2 + 8, Wd / 2 - 12, L - 16, 5, 2);
+            ctx.fill();
+            // turret + barrel
+            ctx.save();
+            ctx.rotate((car.turret || car.angle) - car.angle);
+            ctx.fillStyle = '#4d5738';
+            ctx.fillRect(0, -3, L * 0.52, 6);
+            ctx.strokeStyle = 'rgba(0,0,0,.5)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(0, -3, L * 0.52, 6);
+            ctx.fillStyle = '#5e6844';
+            ctx.beginPath();
+            ctx.arc(0, 0, 12, 0, TAU);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,.45)';
+            ctx.stroke();
+            ctx.fillStyle = '#2b3020';
+            ctx.beginPath();
+            ctx.arc(0, 0, 4, 0, TAU);
+            ctx.fill();
+            ctx.restore();
+            // headlights
+            ctx.fillStyle = '#ffe9b0';
+            ctx.fillRect(L / 2 - 8, -Wd / 2 + 6, 3, 5);
+            ctx.fillRect(L / 2 - 8, Wd / 2 - 11, 3, 5);
+            ctx.restore();
+            return;
+        }
         ctx.fillStyle = car.color;
         roundPath(ctx, -L / 2, -Wd / 2, L, Wd, 7);
         ctx.fill();
@@ -1809,6 +2216,22 @@
         ctx.fill();
         roundPath(ctx, L * 0.15, -Wd / 2 + 5, L * 0.06, Wd - 10, 2);
         ctx.fill();
+        // opening door while entering / leaving
+        if (car.doorOpen > 0.02) {
+            ctx.save();
+            ctx.translate(-L * 0.06, -Wd / 2);
+            ctx.rotate(-car.doorOpen * 1.15);
+            ctx.fillStyle = car.color;
+            roundPath(ctx, 0, -3, L * 0.32, 4, 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,.35)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(126,196,226,.4)';
+            roundPath(ctx, L * 0.06, -2, L * 0.16, 2, 1);
+            ctx.fill();
+            ctx.restore();
+        }
         if (car.police) {
             ctx.fillStyle = '#1a1f2b';
             ctx.fillRect(-L * 0.06, -Wd / 2 + 2, L * 0.2, Wd - 4);
@@ -1883,35 +2306,50 @@
         var weapon = p.car ? 'DRIVE-BY · F' : (p.reload > 0 ? 'RELOADING…' : 'PISTOL ' + p.ammo + '/12 · R');
         ctx.fillText(weapon, 30, 94);
 
-        // wanted stars
-        var sx = W - 26;
-        var starCount = 5;
-        for (var i = 0; i < starCount; i++) {
+        // wanted stars — bottom left, quick pulse
+        var heatTop = H - (W < 760 ? 198 : 92);
+        var boxX = 16, boxY = heatTop, boxW = 208, boxH = 60;
+        var heatMax = S.wanted >= 4.95;
+        var pulse = 0.5 + 0.5 * Math.sin(S.time * (heatMax ? 28 : 12));
+        if (heatMax) drawGlow(boxX + boxW / 2, boxY + boxH / 2, 165, '#ff4d6d', 0.12 + pulse * 0.09);
+        glass(boxX, boxY, boxW, boxH, 15);
+        ctx.fillStyle = 'rgba(160,200,225,.55)';
+        ctx.font = '800 8px ' + FONT;
+        ctx.fillText('HEAT', boxX + 14, boxY + 16);
+        ctx.textAlign = 'right';
+        if (heatMax) {
+            ctx.fillStyle = Math.sin(S.time * 30) > 0 ? '#ff9aa8' : '#ff4d6d';
+            ctx.fillText('TANK HUNT', boxX + boxW - 14, boxY + 16);
+        } else if (S.wanted > 0.05) {
+            var flash = S.wantedFlash > 0 && Math.sin(S.time * 24) > 0;
+            ctx.fillStyle = flash ? '#ff8a9a' : 'rgba(255,120,140,.8)';
+            ctx.fillText('WANTED', boxX + boxW - 14, boxY + 16);
+        } else {
+            ctx.fillStyle = 'rgba(140,190,220,.55)';
+            ctx.fillText('CLEAN', boxX + boxW - 14, boxY + 16);
+        }
+        ctx.textAlign = 'left';
+        for (var i = 0; i < 5; i++) {
             var a = clamp(S.wanted - i, 0, 1);
-            var x = sx - i * 25;
-            ctx.globalAlpha = 0.17;
+            var starX = boxX + 26 + i * 37;
+            var starY = boxY + 39;
+            ctx.globalAlpha = 0.15;
             ctx.fillStyle = '#ffffff';
-            starPath(x, 32, 10);
+            starPath(starX, starY, 12);
             ctx.fill();
             if (a > 0) {
-                ctx.globalAlpha = 0.45 + a * 0.55;
+                var pop = a >= 1 ? 1 + Math.sin(S.time * (heatMax ? 32 : 15) + i * 0.9) * 0.08 : 1;
+                ctx.globalAlpha = 0.55 + a * 0.45;
                 ctx.fillStyle = i < 3 ? '#ffd166' : '#ff4d6d';
-                starPath(x, 32, 10);
+                ctx.save();
+                ctx.translate(starX, starY);
+                ctx.scale(pop, pop);
+                starPath(0, 0, 12);
                 ctx.fill();
+                ctx.restore();
             }
         }
         ctx.globalAlpha = 1;
-        ctx.textAlign = 'right';
-        ctx.font = '800 8px ' + FONT;
-        if (S.wanted > 0.05) {
-            var flash = S.wantedFlash > 0 && Math.sin(S.time * 16) > 0;
-            ctx.fillStyle = flash ? '#ff8a9a' : 'rgba(255,120,140,.8)';
-            ctx.fillText('WANTED', sx - 2 * 25, 56);
-        } else {
-            ctx.fillStyle = 'rgba(140,190,220,.55)';
-            ctx.fillText('CLEAN', sx - 2 * 25, 56);
-        }
-        ctx.textAlign = 'left';
 
         // mission + live GPS distance
         var m = S.mission;
@@ -2139,8 +2577,13 @@
         // cars
         for (var c = 0; c < S.cars.length; c++) {
             var car = S.cars[c];
-            if (car.dead) continue;
-            if (car.kind === 'police') {
+            if (car.dead || car.removed) continue;
+            if (car.tank && car.police) {
+                ctx.fillStyle = '#ffb347';
+                ctx.beginPath();
+                ctx.arc(car.x, car.y, 5 / sc, 0, TAU);
+                ctx.fill();
+            } else if (car.kind === 'police') {
                 ctx.fillStyle = '#ff5a70';
                 ctx.beginPath();
                 ctx.arc(car.x, car.y, 3.4 / sc, 0, TAU);
@@ -2205,6 +2648,7 @@
             S.time += dt;
             updateCamera(dt);
         }
+        updateAudio(dt);
         render();
     }
 
@@ -2249,6 +2693,7 @@
     function cityStart() {
         var menu = document.getElementById('chMenu');
         if (menu) menu.classList.remove('is-on');
+        initAudio();
         S.started = true;
         S.over = false;
         S.hintT = 14;
@@ -2258,6 +2703,7 @@
     function cityRestart() {
         var over = document.getElementById('chOver');
         if (over) over.classList.remove('is-on');
+        initAudio();
         resetGame();
         updateBestDom();
         var menu = document.getElementById('chMenu');
@@ -2348,6 +2794,7 @@
 
     function cleanup() {
         running = false;
+        stopAllAudio();
         if (raf) { cancelAnimationFrame(raf); raf = 0; }
         if (resizeObs) { try { resizeObs.disconnect(); } catch (e) {} resizeObs = null; }
         unbindInput();
@@ -2370,6 +2817,14 @@
 
     window.openCityGame = open;
     window.cityDebug = function () { return S; };
+    window.cityAudioDebug = function () {
+        return {
+            state: sound.ctx ? sound.ctx.state : null,
+            ready: Object.keys(sound.buffers),
+            loops: Object.keys(sound.loops),
+            master: sound.master ? sound.master.gain.value : 0
+        };
+    };
     window.cityGameOver = gameOver;
     window.cityCleanup = cleanup;
     window.cityStart = cityStart;

@@ -1,7 +1,7 @@
 /* LessFun offline shell — single-player games stay available offline. */
 'use strict';
 
-var CACHE_NAME = 'lessfun-static-force-2026-12-02b';
+var CACHE_NAME = 'lessfun-static-force-2026-12-02c';
 var CORE_ASSETS = [
     './',
     'index.html',
@@ -16,6 +16,12 @@ var CORE_ASSETS = [
     'tycoon.js',
     'game-2048.js',
     'city.js',
+    'audio/city/engine.wav',
+    'audio/city/gun.m4a',
+    'audio/city/siren.m4a',
+    'audio/city/door.m4a',
+    'audio/city/tank.m4a',
+    'audio/city/crash.m4a',
     'christmas.js',
     'easter.js',
     'audio/wind-low.mp3',
@@ -42,7 +48,8 @@ var CORE_ASSETS = [
     'game-art/game-13.jpg',
     'game-art/game-14.jpg',
     'game-art/game-15.jpg',
-    'game-art/game-17.jpg'
+    'game-art/game-17.jpg',
+    'game-art/game-18.jpg'
 ];
 var CDN_ASSETS = [
     'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js',
