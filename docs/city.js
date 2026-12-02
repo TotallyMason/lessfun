@@ -3014,10 +3014,11 @@
 
     function deathSentence() {
         var how = S.killReason || 'You got taken down by the city.';
-        if (S.wantedReason && Math.floor(S.wanted) >= 1) {
-            return how + ' You were wanted for ' + S.wantedReason + '.';
+        if (Math.floor(S.wanted) >= 1) {
+            if (S.wantedReason) return how + ' You were wanted for ' + S.wantedReason + '.';
+            return how + ' The whole city was on you.';
         }
-        return how + ' You never got the heat off your tail.';
+        return how;
     }
 
     function gameOver() {
