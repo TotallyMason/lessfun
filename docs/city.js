@@ -1144,6 +1144,15 @@
     function updateNav(dt) {
         var m = S.mission, n = S.nav, p = S.player;
         if (!m || !p) return;
+        // No navigation until a job is actually accepted at the yellow phone.
+        if (m.stage === 'idle') {
+            n.t = 0;
+            n.points = [];
+            n.key = '';
+            n.dist = 0;
+            n.goalX = null; n.goalY = null;
+            return;
+        }
         n.t -= dt;
         var px = playerX(), py = playerY();
         var key = m.stage + '|' + Math.round(m.x) + '|' + Math.round(m.y);
@@ -3758,7 +3767,9 @@
             } else {
                 label = m.title.toUpperCase();
             }
-            var sub = m.stage === 'idle' ? distTxt : distTxt + ' · ' + Math.max(0, Math.ceil(m.timer)) + 's';
+            var sub = m.stage === 'idle'
+                ? 'walk up to start a job'
+                : distTxt + ' · ' + Math.max(0, Math.ceil(m.timer)) + 's';
             ctx.font = '700 9px ' + FONT;
             var tw = ctx.measureText(label).width;
             ctx.font = '800 10px ' + FONT;
@@ -3856,7 +3867,7 @@
 
     function drawGoalPointer() {
         var m = S.mission;
-        if (!m || !S.started) return;
+        if (!m || !S.started || m.stage === 'idle') return;
         var z = S.cam.zoom;
         var gx = W / 2 + (m.x - S.cam.x) * z;
         var gy = H / 2 + (m.y - S.cam.y) * z;
