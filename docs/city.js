@@ -639,7 +639,7 @@
         for (var i = 0; i < S.buildings.length; i++) {
             var b = S.buildings[i];
             if (!b.bay) continue;
-            if (inBay(b, p.x, p.y)) { enterWarehouse(b); return; }
+            if (nearBayDoor(b, p.x, p.y)) { enterWarehouse(b); return; }
         }
         toggleCar();
     }
@@ -2275,6 +2275,16 @@
         return x > bay.x - 2 && x < bay.x + bay.w + 2 && y > bay.y - 2 && y < bay.y + bay.h + 2;
     }
 
+    function nearBayDoor(b, x, y, r) {
+        if (!b.bay) return false;
+        if (inBay(b, x, y)) return true;
+        var bay = b.bay;
+        var cx = clamp(x, bay.x, bay.x + bay.w);
+        var cy = clamp(y, bay.y, bay.y + bay.h);
+        var d = r || 46;
+        return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= d * d;
+    }
+
     function inAnyBay(x, y) {
         for (var i = 0; i < S.buildings.length; i++) {
             if (S.buildings[i].bay && inBay(S.buildings[i], x, y)) return true;
@@ -3411,7 +3421,7 @@
             for (var wb = 0; wb < S.buildings.length; wb++) {
                 var wbl = S.buildings[wb];
                 if (!wbl.bay) continue;
-                if (!inBay(wbl, S.player.x, S.player.y)) continue;
+                if (!nearBayDoor(wbl, S.player.x, S.player.y)) continue;
                 ctx.font = '800 10px ' + FONT;
                 var wtxt = 'E · enter the warehouse';
                 var wwid = ctx.measureText(wtxt).width + 34;
