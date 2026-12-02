@@ -13861,6 +13861,34 @@ body.battery-saver .site-snow{display:none}
     margin: 0 auto 4px; max-width: 380px;
     font-size: 12.5px; line-height: 1.55; color: #a9bfd2;
 }
+
+.ch-jail {
+    position: absolute; inset: 0; z-index: 7;
+    display: none; align-items: center; justify-content: center;
+    padding: 20px;
+    background: radial-gradient(120% 100% at 50% 0%, rgba(14,22,38,.86), rgba(3,5,9,.95) 70%);
+    backdrop-filter: blur(12px) saturate(1.2);
+    -webkit-backdrop-filter: blur(12px) saturate(1.2);
+}
+.ch-jail.is-on { display: flex; }
+.ch-jail-card {
+    width: min(460px, 100%);
+    padding: 26px 28px;
+    border-radius: 22px;
+    text-align: center;
+    color: #eaf6ff;
+    background: linear-gradient(160deg, rgba(24,34,52,.9), rgba(8,12,18,.94));
+    border: 1px solid rgba(150,200,235,.18);
+    box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.ch-busted {
+    font-size: clamp(48px, 11vw, 96px);
+    color: #dfe9f5;
+    text-shadow: 0 5px 0 rgba(0,0,0,.6), 0 16px 44px rgba(80,140,255,.32);
+}
+.ch-jail-count { margin-top: 10px; display: flex; flex-direction: column; gap: 3px; }
+.ch-jail-count b { font-size: 46px; line-height: 1; color: #9feaff; letter-spacing: -.02em; }
+.ch-jail-count small { font-size: 9px; letter-spacing: .18em; color: #8ba1b4; }
 @media (prefers-reduced-motion: reduce) {
     .ch-wasted { animation: none; }
 }

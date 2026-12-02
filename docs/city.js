@@ -54,6 +54,8 @@
         helis: [], heliTimer: 0,
         hidden: false, redCd: 0, inBox: false,
         lastSeen: { x: 0, y: 0 }, killReason: '', wantedReason: '',
+        scene: 'city', wh: null, whSave: null, whJob: null, talk: null,
+        footCops: [], footTimer: 0, arrestT: 0, jailed: false, jailT: 0, copCap: 5,
         best: 0, phone: { x: 0, y: 0 }, enteredCar: false
     };
 
@@ -503,6 +505,10 @@
         S.heliTimer = 0; S.helis = [];
         S.hidden = false; S.redCd = 0; S.inBox = false;
         S.killReason = ''; S.wantedReason = '';
+        S.scene = 'city'; S.wh = null; S.whSave = null; S.whJob = null; S.talk = null;
+        S.footCops = []; S.footTimer = 0; S.arrestT = 0; S.jailed = false; S.jailT = 0; S.copCap = 5;
+        var jailEl = document.getElementById('chJail');
+        if (jailEl) jailEl.classList.remove('is-on');
         S.toast = ''; S.toastT = 0; S.hintT = 0;
         S.trafficTimer = 0; S.copTimer = 0;
         S.enteredCar = false;
@@ -549,7 +555,7 @@
         if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(k) >= 0) e.preventDefault();
         keys[k] = true;
         if (e.repeat) return;
-        if (k === 'e') toggleCar();
+        if (k === 'e') interact();
         else if (k === 'r') startReload();
         else if (k === 'f' || k === ' ') {
             if (k === ' ' && S.player.car) return; // handbrake while driving
@@ -606,7 +612,7 @@
         if (!S.started || S.over) return;
         initAudio();
         if (action === 'fire') { keys.fire = !!on; if (on) firePlayer(); return; }
-        if (action === 'enter') { if (on) toggleCar(); return; }
+        if (action === 'enter') { if (on) interact(); return; }
         if (action === 'brake') { keys[' '] = !!on; return; }
         var map = { up: 'w', down: 's', left: 'a', right: 'd' };
         keys[map[action] || action] = !!on;
@@ -623,6 +629,19 @@
             if (d < bd) { bd = d; best = c; }
         }
         return best;
+    }
+
+    function interact() {
+        var p = S.player;
+        if (!p || !S.started || S.over || S.anim || S.jailed) return;
+        if (S.scene === 'wh') { whInteract(); return; }
+        if (p.car) { toggleCar(); return; }
+        for (var i = 0; i < S.buildings.length; i++) {
+            var b = S.buildings[i];
+            if (!b.bay) continue;
+            if (inBay(b, p.x, p.y)) { enterWarehouse(b); return; }
+        }
+        toggleCar();
     }
 
     function toggleCar() {
@@ -963,6 +982,23 @@
             if (p.reload <= 0) { p.reload = 0; p.ammo = 12; }
         }
         if (S.redCd > 0) S.redCd -= dt;
+        if (S.jailed) {
+            S.jailT -= dt;
+            var jtEl = document.getElementById('chJailTime');
+            if (jtEl) jtEl.textContent = String(Math.max(0, Math.ceil(S.jailT)));
+            updateCamera(dt);
+            updateParticles(dt);
+            if (S.jailT <= 0) releaseFromJail();
+            return;
+        }
+        if (S.scene === 'wh') {
+            updatePlayerIndoor(dt);
+            updateWhScene(dt);
+            updateCamera(dt);
+            clampWhCamera();
+            updateParticles(dt);
+            return;
+        }
         var animating = updateAnim(dt);
         if (keys.fire) firePlayer();
 
@@ -971,6 +1007,8 @@
             else updatePlayerFoot(dt);
         }
         updateHide();
+        updateArrest(dt);
+        checkWhJob(dt);
 
         updateCamera(dt);
         updateTraffic(dt);
@@ -1020,6 +1058,7 @@
         S.heliTimer = Math.max(0, S.heliTimer - dt);
         if (S.wanted <= 0.35) {
             if (S.helis.length) S.helis = [];
+            if (S.footCops.length) S.footCops = [];
             if (S.cars.length > 60) S.cars = S.cars.filter(function (c) { return !c.remove; });
             return;
         }
@@ -1038,15 +1077,64 @@
             S.heliTimer = 26;
         }
         if (S.wanted < 3.4 && S.helis.length) S.helis = [];
+        var level = Math.min(5, Math.ceil(S.wanted));
+        S.copCap = level <= 1 ? 5 : 10;
         var live = 0;
         for (var i = 0; i < S.cars.length; i++) {
-            if (S.cars[i].kind === 'police' && !S.cars[i].dead) live++;
+            if (S.cars[i].kind === 'police' && !S.cars[i].dead && !S.cars[i].tank) live++;
         }
         S.copTimer -= dt;
-        var want = Math.min(5, Math.ceil(S.wanted));
-        if (live < want && S.copTimer <= 0) {
+        if (live < S.copCap && S.copTimer <= 0) {
             spawnCop();
-            S.copTimer = 2.2;
+            S.copTimer = level <= 1 ? 1.7 : 1.1;
+        }
+        updateFootCops(dt, level);
+    }
+
+    function spawnFootCop() {
+        var ang = Math.random() * TAU;
+        var off = rnd(620, 980);
+        S.footCops.push({
+            x: clamp(playerX() + Math.cos(ang) * off, WORLD_MIN + 40, WORLD_MAX - 40),
+            y: clamp(playerY() + Math.sin(ang) * off, WORLD_MIN + 40, WORLD_MAX - 40),
+            angle: Math.random() * TAU, anim: Math.random() * 6,
+            shootCd: rnd(0.8, 1.8), hp: 68
+        });
+    }
+
+    function updateFootCops(dt, level) {
+        if (level < 3) {
+            if (S.footCops.length) S.footCops = [];
+            return;
+        }
+        S.footTimer -= dt;
+        if (S.footCops.length < 25 && S.footTimer <= 0) {
+            spawnFootCop();
+            S.footTimer = 0.16;
+        }
+        var tx = S.hidden ? S.lastSeen.x : playerX();
+        var ty = S.hidden ? S.lastSeen.y : playerY();
+        for (var i = S.footCops.length - 1; i >= 0; i--) {
+            var c = S.footCops[i];
+            c.anim += dt * 13;
+            c.shootCd -= dt;
+            var dx = tx - c.x, dy = ty - c.y;
+            var d = len(dx, dy) || 1;
+            if (d > 2800) { S.footCops.splice(i, 1); continue; }
+            c.angle += norm(Math.atan2(dy, dx) - c.angle) * Math.min(1, dt * 6);
+            if (d > 120) {
+                var nx = c.x + Math.cos(c.angle) * 134 * dt;
+                var ny = c.y + Math.sin(c.angle) * 134 * dt;
+                var fixed = pushCircle(nx, ny, 9);
+                c.x = clamp(fixed.x, WORLD_MIN + 30, WORLD_MAX - 30);
+                c.y = clamp(fixed.y, WORLD_MIN + 30, WORLD_MAX - 30);
+            }
+            if (!S.hidden && d < 440 && c.shootCd <= 0 && lineClear(c.x, c.y, tx, ty)) {
+                var aim = Math.atan2(dy, dx) + rnd(-0.09, 0.09);
+                spawnBullet(c.x + Math.cos(aim) * 14, c.y + Math.sin(aim) * 14, aim, 900, 'cop');
+                c.shootCd = rnd(1.1, 2.2);
+                playSfx('gun', clamp(1 - d / 1100, 0, 1) * 0.4, rnd(0.92, 1.06), 0.34, clamp((c.x - playerX()) / 700, -1, 1));
+            }
         }
     }
 
@@ -1330,7 +1418,7 @@
             car.x = clamp(car.x, WORLD_MIN, WORLD_MAX);
             car.y = clamp(car.y, WORLD_MIN, WORLD_MAX);
             resolveCarWorld(car);
-            if (!S.hidden && d < 540 && car.shootCd <= 0 && lineClear(car.x, car.y, tx, ty)) {
+            if (!S.hidden && S.wanted >= 2.6 && d < 540 && car.shootCd <= 0 && lineClear(car.x, car.y, tx, ty)) {
                 var aim = Math.atan2(ty - car.y, tx - car.x) + rnd(-0.08, 0.08);
                 spawnBullet(car.x + Math.cos(aim) * 26, car.y + Math.sin(aim) * 26, aim, 980, 'cop');
                 car.shootCd = rnd(0.8, 1.5);
@@ -1338,6 +1426,535 @@
                 part(car.x + Math.cos(aim) * 28, car.y + Math.sin(aim) * 28, 0, 0, 0.12, 2, '#ffd166', 'spark');
             }
         }
+    }
+
+    function updateArrest(dt) {
+        if (S.jailed || S.scene !== 'city' || S.over) return;
+        var p = S.player;
+        var level = Math.ceil(S.wanted);
+        if (level < 1 || level > 2) { S.arrestT = 0; return; }
+        var px = playerX(), py = playerY();
+        var slow = p.car ? len(p.car.vx, p.car.vy) < 58 : true;
+        var near = false;
+        if (slow) {
+            for (var i = 0; i < S.cars.length; i++) {
+                var c = S.cars[i];
+                if (!c.police || c.dead || c.tank) continue;
+                if (len(c.x - px, c.y - py) < 110) { near = true; break; }
+            }
+        }
+        if (near) {
+            S.arrestT += dt;
+            if (S.arrestT >= 2.4) { busted(); return; }
+        } else {
+            S.arrestT = Math.max(0, S.arrestT - dt * 2.2);
+        }
+    }
+
+    function busted() {
+        if (S.jailed || S.over) return;
+        var p = S.player;
+        S.jailed = true;
+        S.jailT = 30;
+        S.arrestT = 0;
+        S.hidden = false;
+        S.wanted = 0;
+        S.wantedCool = 0;
+        S.wantedReason = '';
+        if (p.car) {
+            var car = p.car;
+            car.driver = 'none';
+            car.vx = car.vy = 0;
+            car.speed = 0;
+            if (car.kind === 'player') car.kind = 'parked';
+            p.car = null;
+        }
+        p.cash = 0;
+        p.ammo = 0;
+        p.reload = 0;
+        p.hp = Math.max(45, p.hp);
+        S.footCops = [];
+        S.helis = [];
+        for (var i = 0; i < S.cars.length; i++) {
+            if (S.cars[i].police) S.cars[i].remove = true;
+        }
+        var el = document.getElementById('chJail');
+        if (el) el.classList.add('is-on');
+        var jtEl = document.getElementById('chJailTime');
+        if (jtEl) jtEl.textContent = '30';
+        playSfx('door', 0.65, 0.7, 1.3);
+    }
+
+    function releaseFromJail() {
+        S.jailed = false;
+        S.jailT = 0;
+        var el = document.getElementById('chJail');
+        if (el) el.classList.remove('is-on');
+        var pt = randomRoadPoint(0, 99999);
+        var p = S.player;
+        p.x = pt.x;
+        p.y = pt.y;
+        p.hp = 100;
+        p.cash = 0;
+        p.ammo = 12;
+        p.reload = 0;
+        p.car = null;
+        S.cam.x = pt.x;
+        S.cam.y = pt.y;
+        S.wanted = 0;
+        S.wantedCool = 0;
+        S.arrestT = 0;
+        S.copTimer = 6;
+        toast('Out of jail · they kept everything', '#9fb3c8');
+    }
+
+    /* ------------------------- warehouse interior ------------------------- */
+
+    var CAR_COLOR_NAMES = {
+        '#d94f4f': 'red', '#4f7fd9': 'blue', '#d9c04f': 'yellow', '#e6ebf2': 'white',
+        '#333a44': 'black', '#7a4fd9': 'purple', '#4fd9a7': 'green', '#c46a2e': 'orange'
+    };
+    var NPC_COLORS = ['#c98a5b', '#8b6fd9', '#5bc9a0', '#d98b5b', '#6b9bd9'];
+
+    function buildWarehouseInterior(b, idx) {
+        var w = 1560, h = 1080;
+        var seed = idx * 3.77 + 1.3;
+        var names = ['Rico', 'Nadia', 'Vex', 'Tomas', 'June'];
+        var lines = [
+            'This is our shop. Nobody walks in here but us.',
+            'The cops never look inside a warehouse. Remember that.',
+            'Bring us cars, we pay you. Simple as that.',
+            'Keep your head down out there.',
+            'Talk to Rico if you want work.'
+        ];
+        var slots = [
+            { x: -430, y: -170 }, { x: -110, y: -300 }, { x: 260, y: -150 },
+            { x: 480, y: 130 }, { x: -360, y: 190 }
+        ];
+        var npcs = [];
+        for (var i = 0; i < names.length; i++) {
+            npcs.push({
+                x: slots[i].x, y: slots[i].y, angle: Math.PI / 2,
+                name: names[i], line: lines[i],
+                color: NPC_COLORS[i % NPC_COLORS.length],
+                anim: Math.random() * 6, homeX: slots[i].x, homeY: slots[i].y,
+                drift: Math.random() * TAU, speed: rnd(0.25, 0.55),
+                kind: i === 0 ? 'fixer' : 'talk'
+            });
+        }
+        var crates = [];
+        for (var c = 0; c < 18; c++) {
+            var cx = -w / 2 + 140 + hash(seed, c) * (w - 280);
+            var cy = -h / 2 + 140 + hash(seed, c + 40) * (h - 280);
+            if (Math.abs(cx) < 190 && cy > h / 2 - 240) continue;
+            if (Math.abs(cx) < 220 && Math.abs(cy) < 120) continue;
+            crates.push({
+                x: cx, y: cy,
+                w: 52 + hash(seed, c + 80) * 38,
+                h: 46 + hash(seed, c + 120) * 32
+            });
+        }
+        return {
+            b: b, idx: idx, w: w, h: h, npcs: npcs, crates: crates,
+            name: 'WAREHOUSE ' + (Math.abs(idx) % 89 + 11),
+            door: { x: 0, y: h / 2 - 30, w: 170, h: 60 }
+        };
+    }
+
+    function enterWarehouse(b) {
+        var p = S.player;
+        if (!p || p.car || S.scene === 'wh') return;
+        S.whSave = { x: p.x, y: p.y };
+        S.scene = 'wh';
+        S.wh = buildWarehouseInterior(b, S.buildings.indexOf(b));
+        p.x = 0;
+        p.y = S.wh.h / 2 - 120;
+        p.angle = -Math.PI / 2;
+        p.aim = -Math.PI / 2;
+        p.footAnim = 0;
+        S.cam.x = p.x;
+        S.cam.y = p.y;
+        S.hidden = false;
+        S.talk = null;
+        playSfx('door', 0.6, 0.92, 1.2);
+        toast(S.wh.name + ' · walk up to somebody and press E', '#7dffb0');
+    }
+
+    function exitWarehouse() {
+        if (S.scene !== 'wh') return;
+        var p = S.player;
+        var save = S.whSave;
+        S.scene = 'city';
+        S.wh = null;
+        S.talk = null;
+        if (save) { p.x = save.x; p.y = save.y; }
+        S.cam.x = p.x;
+        S.cam.y = p.y;
+        S.hidden = false;
+        playSfx('door', 0.55, 0.88, 1.1);
+        toast('Back on the street', '#9feaff');
+    }
+
+    function whPush(px, py, r) {
+        var wh = S.wh;
+        px = clamp(px, -wh.w / 2 + 46, wh.w / 2 - 46);
+        py = clamp(py, -wh.h / 2 + 46, wh.h / 2 - 46);
+        for (var i = 0; i < wh.crates.length; i++) {
+            var c = wh.crates[i];
+            var hx = c.w / 2 + r, hy = c.h / 2 + r;
+            var dx = px - c.x, dy = py - c.y;
+            if (Math.abs(dx) < hx && Math.abs(dy) < hy) {
+                if (hx - Math.abs(dx) < hy - Math.abs(dy)) px = c.x + (dx < 0 ? -hx : hx);
+                else py = c.y + (dy < 0 ? -hy : hy);
+            }
+        }
+        return { x: px, y: py };
+    }
+
+    function updatePlayerIndoor(dt) {
+        var p = S.player;
+        var dx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+        var dy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
+        p.sprint = !!keys.shift;
+        var speed = p.sprint ? 176 : 128;
+        if (dx || dy) {
+            var m = len(dx, dy);
+            dx /= m; dy /= m;
+            p.x += dx * speed * dt;
+            p.y += dy * speed * dt;
+            p.angle = Math.atan2(dy, dx);
+            p.footAnim += dt * (p.sprint ? 14 : 9);
+        } else {
+            p.footAnim += dt * 2;
+        }
+        var fixed = whPush(p.x, p.y, 12);
+        p.x = fixed.x;
+        p.y = fixed.y;
+        p.aim = p.angle;
+    }
+
+    function updateWhScene(dt) {
+        var wh = S.wh;
+        if (!wh) return;
+        var p = S.player;
+        if (S.talk) {
+            S.talk.t -= dt;
+            if (S.talk.t <= 0) S.talk = null;
+        }
+        for (var i = 0; i < wh.npcs.length; i++) {
+            var n = wh.npcs[i];
+            n.anim += dt * 1.6;
+            n.drift += rnd(-0.6, 0.6) * dt;
+            var tx = n.homeX + Math.cos(n.drift) * 46;
+            var ty = n.homeY + Math.sin(n.drift) * 46;
+            n.x += (tx - n.x) * Math.min(1, dt * n.speed);
+            n.y += (ty - n.y) * Math.min(1, dt * n.speed);
+            var facing = Math.atan2(p.y - n.y, p.x - n.x);
+            if (len(p.x - n.x, p.y - n.y) < 190) {
+                n.angle += norm(facing - n.angle) * Math.min(1, dt * 4);
+            } else {
+                n.angle += norm(Math.atan2(ty - n.y, tx - n.x) - n.angle) * Math.min(1, dt * 2);
+            }
+        }
+    }
+
+    function clampWhCamera() {
+        var wh = S.wh;
+        if (!wh) return;
+        var halfW = W / (2 * S.cam.zoom), halfH = H / (2 * S.cam.zoom);
+        var limX = Math.max(0, wh.w / 2 - halfW + 40);
+        var limY = Math.max(0, wh.h / 2 - halfH + 40);
+        S.cam.x = clamp(S.cam.x, -limX, limX);
+        S.cam.y = clamp(S.cam.y, -limY, limY);
+    }
+
+    function nearestWhNpc() {
+        var wh = S.wh;
+        if (!wh) return null;
+        var p = S.player, best = null, bd = 84;
+        for (var i = 0; i < wh.npcs.length; i++) {
+            var d = len(wh.npcs[i].x - p.x, wh.npcs[i].y - p.y);
+            if (d < bd) { bd = d; best = wh.npcs[i]; }
+        }
+        return best;
+    }
+
+    function nearWhDoor() {
+        var wh = S.wh;
+        if (!wh) return false;
+        var p = S.player;
+        return Math.abs(p.x - wh.door.x) < 110 && p.y > wh.h / 2 - 150;
+    }
+
+    function whInteract() {
+        var wh = S.wh;
+        if (!wh) return;
+        if (nearWhDoor()) { exitWarehouse(); return; }
+        var npc = nearestWhNpc();
+        if (!npc) { toast('Nobody close enough to talk to', '#9fb3c8'); return; }
+        if (npc.kind === 'fixer') {
+            if (!S.whJob) startWhJob(npc);
+            else if (S.whJob.done) toast(npc.name + ': "Clean car. There is more work if you want it."', '#7dffb0');
+            else if (S.whJob.timed) toast(npc.name + ': "' + Math.ceil(S.whJob.timer) + ' seconds. Go."', '#ffd166');
+            else toast(npc.name + ': "Still waiting on that ' + S.whJob.colorName + ' car."', '#ffd166');
+            return;
+        }
+        S.talk = { name: npc.name, line: npc.line, t: 7 };
+        playSfx('door', 0.3, 1.4, 0.25);
+    }
+
+    function startWhJob(npc) {
+        var hex = CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)];
+        var timed = Math.random() < 0.45;
+        var reward = 400 + Math.floor(Math.random() * 7) * 50;
+        if (timed) reward = Math.round(reward * 1.6 / 50) * 50;
+        S.whJob = {
+            color: hex,
+            colorName: CAR_COLOR_NAMES[hex] || 'clean',
+            reward: reward,
+            giver: npc.name,
+            done: false,
+            timed: timed,
+            limit: timed ? 75 : 0,
+            timer: timed ? 75 : 0,
+            bay: S.wh.b.bay
+        };
+        S.talk = {
+            name: npc.name,
+            line: timed
+                ? 'A ' + S.whJob.colorName + ' car, and you have seventy-five seconds. Move.'
+                : 'Bring me a ' + S.whJob.colorName + ' car. Park it outside and the cash is yours.',
+            t: 8
+        };
+        toast((timed ? 'Rush job: ' : 'Job: ') + 'steal a ' + S.whJob.colorName + ' car and park it outside · $' + reward, '#7dffb0');
+    }
+
+    function checkWhJob(dt) {
+        var job = S.whJob;
+        var p = S.player;
+        if (!job || job.done || !p) return;
+        if (job.timed && S.scene === 'city') {
+            job.timer -= dt;
+            if (job.timer <= 0) {
+                S.whJob = null;
+                toast('Job blown · ' + job.giver + ' wanted that ' + job.colorName + ' car', '#ff6f91');
+                return;
+            }
+        }
+        if (S.scene !== 'city' || !p.car || !job.bay) return;
+        var bay = job.bay;
+        var bcx = bay.x + bay.w / 2, bcy = bay.y + bay.h / 2;
+        if (p.car.color !== job.color) return;
+        if (len(p.car.x - bcx, p.car.y - bcy) > 260) return;
+        job.done = true;
+        p.cash += job.reward;
+        S.missionsDone = (S.missionsDone || 0) + 1;
+        toast('Delivered to ' + job.giver + ' · +$' + job.reward, '#7dffb0');
+        playSfx('door', 0.5, 1.15, 0.7);
+    }
+
+    function drawWhNpc(n) {
+        ctx.save();
+        ctx.translate(n.x, n.y);
+        ctx.fillStyle = 'rgba(0,0,0,.4)';
+        ctx.beginPath();
+        ctx.ellipse(1, 4, 8, 5, 0, 0, TAU);
+        ctx.fill();
+        ctx.rotate(n.angle);
+        var stride = Math.sin(n.anim * 2) * 2.4;
+        ctx.strokeStyle = '#11161d';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(-1, -2.6);
+        ctx.lineTo(-1 + stride, -5.6);
+        ctx.moveTo(-1, 2.6);
+        ctx.lineTo(-1 - stride, 5.6);
+        ctx.stroke();
+        ctx.fillStyle = n.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, 6, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#e2b48c';
+        ctx.beginPath();
+        ctx.arc(5, 0, 3.6, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+        if (inView(n.x, n.y, 60)) {
+            ctx.font = '800 8px ' + FONT;
+            ctx.textAlign = 'center';
+            ctx.fillStyle = n.kind === 'fixer' ? 'rgba(255,214,102,.9)' : 'rgba(190,215,235,.75)';
+            ctx.fillText(n.name.toUpperCase(), n.x, n.y - 16);
+            if (n.kind === 'fixer' && !S.whJob) {
+                var bob = Math.sin(S.time * 3) * 2;
+                ctx.fillStyle = '#7dffb0';
+                ctx.fillText('!', n.x, n.y - 27 + bob);
+            }
+            ctx.textAlign = 'left';
+        }
+    }
+
+    function drawWarehouseScene() {
+        var wh = S.wh;
+        if (!wh) return;
+        var hw = wh.w / 2, hh = wh.h / 2;
+        // floor
+        ctx.fillStyle = '#171b21';
+        ctx.fillRect(-hw, -hh, wh.w, wh.h);
+        ctx.strokeStyle = 'rgba(120,150,180,.07)';
+        ctx.lineWidth = 1;
+        for (var gx = -hw + 60; gx < hw; gx += 120) {
+            ctx.beginPath(); ctx.moveTo(gx, -hh); ctx.lineTo(gx, hh); ctx.stroke();
+        }
+        for (var gy = -hh + 60; gy < hh; gy += 120) {
+            ctx.beginPath(); ctx.moveTo(-hw, gy); ctx.lineTo(hw, gy); ctx.stroke();
+        }
+        // painted safety lane
+        ctx.strokeStyle = 'rgba(255,214,102,.18)';
+        ctx.lineWidth = 5;
+        ctx.setLineDash([26, 22]);
+        ctx.strokeRect(-hw + 70, -hh + 70, wh.w - 140, wh.h - 140);
+        ctx.setLineDash([]);
+        // walls
+        ctx.fillStyle = '#242c38';
+        ctx.fillRect(-hw, -hh, wh.w, 46);
+        ctx.fillRect(-hw, hh - 46, wh.w, 46);
+        ctx.fillRect(-hw, -hh, 46, wh.h);
+        ctx.fillRect(hw - 46, -hh, 46, wh.h);
+        ctx.strokeStyle = 'rgba(255,255,255,.06)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-hw + 46, -hh + 46, wh.w - 92, wh.h - 92);
+        // hazard stripes on the wall base
+        for (var hs = -hw + 60; hs < hw - 60; hs += 46) {
+            ctx.fillStyle = (Math.floor(hs / 46) % 2 === 0) ? 'rgba(255,214,102,.16)' : 'rgba(20,24,30,.5)';
+            ctx.fillRect(hs, hh - 54, 46, 8);
+        }
+        // exit door
+        var d = wh.door;
+        ctx.fillStyle = '#0a0e13';
+        ctx.fillRect(d.x - d.w / 2, d.y - d.h / 2, d.w, d.h);
+        ctx.strokeStyle = nearWhDoor() ? 'rgba(125,255,176,.9)' : 'rgba(255,214,102,.45)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(d.x - d.w / 2, d.y - d.h / 2, d.w, d.h);
+        ctx.fillStyle = nearWhDoor() ? '#7dffb0' : 'rgba(255,214,102,.7)';
+        ctx.font = '800 9px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('EXIT', d.x, d.y + 3);
+        ctx.textAlign = 'left';
+        drawGlow(d.x, d.y, 150, '#ffd9a0', 0.1);
+        // crates
+        for (var i = 0; i < wh.crates.length; i++) {
+            var c = wh.crates[i];
+            ctx.fillStyle = 'rgba(0,0,0,.4)';
+            ctx.fillRect(c.x - c.w / 2 + 4, c.y - c.h / 2 + 5, c.w, c.h);
+            ctx.fillStyle = '#4a3a2a';
+            ctx.fillRect(c.x - c.w / 2, c.y - c.h / 2, c.w, c.h);
+            ctx.strokeStyle = 'rgba(255,214,102,.22)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(c.x - c.w / 2 + 3, c.y - c.h / 2 + 3, c.w - 6, c.h - 6);
+            ctx.beginPath();
+            ctx.moveTo(c.x - c.w / 2 + 3, c.y);
+            ctx.lineTo(c.x + c.w / 2 - 3, c.y);
+            ctx.stroke();
+        }
+        // people
+        for (var n = 0; n < wh.npcs.length; n++) drawWhNpc(wh.npcs[n]);
+        // player
+        drawPlayerFoot();
+        // overhead lamps
+        for (var lx = -hw + 260; lx < hw; lx += 420) {
+            for (var ly = -hh + 240; ly < hh; ly += 380) {
+                drawGlow(lx, ly, 300, '#ffe6b8', 0.07);
+            }
+        }
+    }
+
+    function drawWhHUD() {
+        ctx.textBaseline = 'alphabetic';
+        ctx.textAlign = 'left';
+        var wh = S.wh;
+        if (!wh) return;
+        glass(14, 14, 268, 66, 16);
+        ctx.fillStyle = 'rgba(160,200,225,.55)';
+        ctx.font = '800 8px ' + FONT;
+        ctx.fillText('INSIDE', 30, 34);
+        ctx.fillStyle = '#eaf6ff';
+        ctx.font = '800 17px ' + FONT;
+        ctx.fillText(wh.name, 30, 56);
+        ctx.fillStyle = 'rgba(160,200,225,.6)';
+        ctx.font = '700 9px ' + FONT;
+        ctx.fillText('NO COPS · NO GUNS', 30, 70);
+
+        // job card
+        if (S.whJob) {
+            var jx = W - 268, jy = 14;
+            glass(jx, jy, 254, S.whJob.done ? 62 : 86, 16);
+            ctx.fillStyle = 'rgba(160,200,225,.55)';
+            ctx.font = '800 8px ' + FONT;
+            ctx.fillText(S.whJob.done ? 'JOB DONE' : 'JOB', jx + 16, jy + 22);
+            ctx.fillStyle = S.whJob.done ? '#7dffb0' : '#ffd166';
+            ctx.font = '800 13px ' + FONT;
+            ctx.fillText(S.whJob.done ? 'Paid $' + S.whJob.reward : 'Steal a ' + S.whJob.colorName + ' car', jx + 16, jy + 42);
+            if (!S.whJob.done) {
+                ctx.fillStyle = 'rgba(180,205,225,.7)';
+                ctx.font = '700 9px ' + FONT;
+                ctx.fillText('Park it outside · $' + S.whJob.reward, jx + 16, jy + 58);
+                if (S.whJob.timed) {
+                    ctx.fillStyle = S.whJob.timer < 20 ? '#ff6f91' : '#ffd166';
+                    ctx.textAlign = 'right';
+                    ctx.fillText(Math.ceil(S.whJob.timer) + 's', jx + 238, jy + 42);
+                    ctx.textAlign = 'left';
+                }
+                ctx.fillStyle = S.whJob.color;
+                roundPath(ctx, jx + 16, jy + 66, 26, 12, 4);
+                ctx.fill();
+            }
+        }
+
+        // dialogue
+        if (S.talk) {
+            var bw = Math.min(620, W - 80);
+            var bx = (W - bw) / 2;
+            var by = H - 132;
+            glass(bx, by, bw, 86, 18);
+            ctx.fillStyle = '#7dffb0';
+            ctx.font = '800 9px ' + FONT;
+            ctx.fillText(S.talk.name.toUpperCase(), bx + 22, by + 26);
+            ctx.fillStyle = '#eaf6ff';
+            ctx.font = '700 13px ' + FONT;
+            wrapText(S.talk.line, bx + 22, by + 48, bw - 44, 17);
+        }
+
+        // interaction prompt
+        var npc = nearestWhNpc();
+        var prompt = null;
+        if (nearWhDoor()) prompt = 'E · leave the warehouse';
+        else if (npc) prompt = 'E · talk to ' + npc.name;
+        if (prompt) {
+            ctx.font = '800 10px ' + FONT;
+            var pw = ctx.measureText(prompt).width + 34;
+            var px = (W - pw) / 2;
+            glass(px, H - 46, pw, 30, 15);
+            ctx.fillStyle = '#7dffb0';
+            ctx.textAlign = 'center';
+            ctx.fillText(prompt, W / 2, H - 27);
+            ctx.textAlign = 'left';
+        }
+    }
+
+    function wrapText(text, x, y, maxWidth, lineHeight) {
+        var words = String(text).split(' ');
+        var line = '';
+        for (var i = 0; i < words.length; i++) {
+            var test = line ? line + ' ' + words[i] : words[i];
+            if (ctx.measureText(test).width > maxWidth && line) {
+                ctx.fillText(line, x, y);
+                line = words[i];
+                y += lineHeight;
+            } else {
+                line = test;
+            }
+        }
+        if (line) ctx.fillText(line, x, y);
     }
 
     function updateCars(dt) {
@@ -1443,7 +2060,9 @@
             toast('Your car is wrecked', '#ff6f91');
             if (S.player.hp <= 0) { S.killReason = 'Your car blew up with you in it.'; gameOver(); }
         }
-        if (car.police) crime(0.25, 'destroying a police car');
+        if (car.police && S.player && len(car.x - playerX(), car.y - playerY()) < 240) {
+            crime(0.25, 'destroying a police car');
+        }
     }
 
     function knockPed(ped, shot) {
@@ -1562,7 +2181,24 @@
                 if (b.shell) playSfx('crash', 0.38, 1.1, 0.42);
                 hit = true;
             }
-            if (!hit && b.from === 'player') {
+            if (!hit && b.from === 'player' && S.footCops.length) {
+                for (var fc = 0; fc < S.footCops.length; fc++) {
+                    var officer = S.footCops[fc];
+                    if (len(officer.x - b.x, officer.y - b.y) < 14) {
+                        officer.hp -= 34;
+                        for (var fs = 0; fs < 4; fs++) {
+                            part(b.x, b.y, rnd(-90, 90), rnd(-90, 90), rnd(0.1, 0.3), rnd(1, 2.6), '#ffd166', 'spark');
+                        }
+                        if (officer.hp <= 0) {
+                            S.footCops.splice(fc, 1);
+                            crime(0.5, 'shooting at police');
+                        }
+                        hit = true;
+                        break;
+                    }
+                }
+            }
+            if (!hit) {
                 for (var j = 0; j < S.peds.length; j++) {
                     var ped = S.peds[j];
                     if (ped.state !== 'down' && len(ped.x - b.x, ped.y - b.y) < 13) { knockPed(ped, true); hit = true; break; }
@@ -1818,10 +2454,22 @@
         asphalt = ctx.createPattern(c, 'repeat');
     }
 
+    // Smooths a polyline into quadratic curves through the segment midpoints so the
+    // GPS line flows around corners instead of snapping at right angles.
     function routePath(pts) {
         ctx.beginPath();
+        if (!pts || pts.length < 2) return;
         ctx.moveTo(pts[0].x, pts[0].y);
-        for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        if (pts.length === 2) {
+            ctx.lineTo(pts[1].x, pts[1].y);
+            return;
+        }
+        for (var i = 1; i < pts.length - 1; i++) {
+            var mx = (pts[i].x + pts[i + 1].x) / 2;
+            var my = (pts[i].y + pts[i + 1].y) / 2;
+            ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+        }
+        ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
     }
 
     function drawRouteChevron(x, y, angle, color, z) {
@@ -2136,6 +2784,9 @@
         // peds
         for (i = 0; i < S.peds.length; i++) drawPed(S.peds[i]);
 
+        // police on foot
+        for (i = 0; i < S.footCops.length; i++) drawFootCop(S.footCops[i]);
+
         // cars
         for (i = 0; i < S.cars.length; i++) drawCar(S.cars[i]);
 
@@ -2294,6 +2945,42 @@
         ctx.fillStyle = '#d8a67c';
         ctx.beginPath();
         ctx.arc(4.6, 0, 3.2, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawFootCop(c) {
+        if (!inView(c.x, c.y, 40)) return;
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.fillStyle = 'rgba(0,0,0,.4)';
+        ctx.beginPath();
+        ctx.ellipse(1, 4, 7.5, 4.6, 0, 0, TAU);
+        ctx.fill();
+        ctx.rotate(c.angle);
+        var stride = Math.sin(c.anim) * 3.6;
+        ctx.strokeStyle = '#0e1420';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(-1, -2.4);
+        ctx.lineTo(-1 + stride, -5.2);
+        ctx.moveTo(-1, 2.4);
+        ctx.lineTo(-1 - stride, 5.2);
+        ctx.stroke();
+        ctx.fillStyle = '#1f3358';
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.8, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(120,170,255,.5)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = '#e2b48c';
+        ctx.beginPath();
+        ctx.arc(4.8, 0, 3.2, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#16233c';
+        ctx.beginPath();
+        ctx.arc(4.4, 0, 3.6, Math.PI * 0.62, Math.PI * 1.38);
         ctx.fill();
         ctx.restore();
     }
@@ -2593,6 +3280,7 @@
     function drawHUD() {
         var p = S.player;
         if (!p) return;
+        if (S.scene === 'wh') { drawWhHUD(); return; }
         ctx.textBaseline = 'alphabetic';
         ctx.textAlign = 'left';
 
@@ -2681,6 +3369,41 @@
             ctx.textAlign = 'center';
             ctx.fillText(htxt, boxX + hwid / 2, boxY - 20);
             ctx.textAlign = 'left';
+        }
+
+        // pull-over meter (one and two stars)
+        if (S.arrestT > 0.02) {
+            var ap = clamp(S.arrestT / 2.4, 0, 1);
+            var aw = 226, ax = boxX, ay = boxY - 78;
+            glass(ax, ay, aw, 44, 13);
+            ctx.font = '800 9px ' + FONT;
+            ctx.fillStyle = Math.sin(S.time * 18) > 0 ? '#ffd166' : '#ff9d5c';
+            ctx.fillText('PULL OVER · GETTING BUSTED', ax + 14, ay + 18);
+            ctx.fillStyle = 'rgba(255,255,255,.1)';
+            roundPath(ctx, ax + 14, ay + 26, aw - 28, 8, 4);
+            ctx.fill();
+            ctx.fillStyle = ap > 0.66 ? '#ff5a70' : '#ffd166';
+            roundPath(ctx, ax + 14, ay + 26, (aw - 28) * ap, 8, 4);
+            ctx.fill();
+        }
+
+        // warehouse entry prompt
+        if (!S.player.car) {
+            for (var wb = 0; wb < S.buildings.length; wb++) {
+                var wbl = S.buildings[wb];
+                if (!wbl.bay) continue;
+                if (!inBay(wbl, S.player.x, S.player.y)) continue;
+                ctx.font = '800 10px ' + FONT;
+                var wtxt = 'E · enter the warehouse';
+                var wwid = ctx.measureText(wtxt).width + 34;
+                var wx = (W - wwid) / 2;
+                glass(wx, H - 118, wwid, 30, 15);
+                ctx.fillStyle = '#7dffb0';
+                ctx.textAlign = 'center';
+                ctx.fillText(wtxt, W / 2, H - 99);
+                ctx.textAlign = 'left';
+                break;
+            }
         }
 
         // mission + live GPS distance
@@ -2926,6 +3649,27 @@
                 ctx.fillRect(car.x - cs / 2, car.y - cs / 2, cs, cs);
             }
         }
+        // foot officers
+        for (var fo = 0; fo < S.footCops.length; fo++) {
+            ctx.fillStyle = 'rgba(120,170,255,.8)';
+            var fs = 2.2 / sc;
+            ctx.fillRect(S.footCops[fo].x - fs / 2, S.footCops[fo].y - fs / 2, fs, fs);
+        }
+        // warehouse job drop-off
+        if (S.whJob && !S.whJob.done && S.whJob.bay) {
+            var jbx = S.whJob.bay.x + S.whJob.bay.w / 2;
+            var jby = S.whJob.bay.y + S.whJob.bay.h / 2;
+            var jp = 0.5 + Math.sin(S.time * 5) * 0.5;
+            ctx.fillStyle = 'rgba(125,255,176,' + (0.45 + jp * 0.45).toFixed(2) + ')';
+            ctx.beginPath();
+            ctx.arc(jbx, jby, 4.6 / sc, 0, TAU);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(125,255,176,.45)';
+            ctx.lineWidth = 1.4 / sc;
+            ctx.beginPath();
+            ctx.arc(jbx, jby, (7 + jp * 3) / sc, 0, TAU);
+            ctx.stroke();
+        }
         // police choppers
         for (var hh = 0; hh < S.helis.length; hh++) {
             ctx.fillStyle = '#ff9d5c';
@@ -3002,7 +3746,8 @@
         ctx.clearRect(0, 0, W, H);
         var z = S.cam.zoom;
         ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (W / 2 - S.cam.x * z), DPR * (H / 2 - S.cam.y * z));
-        drawWorld();
+        if (S.scene === 'wh') drawWarehouseScene();
+        else drawWorld();
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
         if (S.started) drawHUD();
     }
@@ -3110,6 +3855,13 @@
                             '</div>' +
                             '<button type="button" class="ch-play" onclick="cityRestart()">Run it again</button>' +
                             '<button type="button" class="ch-back" onclick="closeGame()">Back to Games</button>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="ch-jail" id="chJail">' +
+                        '<div class="ch-jail-card">' +
+                            '<div class="ch-wasted ch-busted">busted</div>' +
+                            '<p class="ch-over-reason">The cops ran you down and booked you. Your cash, guns and ride are gone.</p>' +
+                            '<div class="ch-jail-count"><b id="chJailTime">30</b><small>SECONDS IN THE CELL</small></div>' +
                         '</div>' +
                     '</div>' +
                     '<div class="ch-touch" id="chTouch">' +
