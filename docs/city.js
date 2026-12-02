@@ -933,6 +933,12 @@
 
     var LIGHT_CYCLE = 12;
 
+    function onRoad(x, y) {
+        var mx = ((x - CELL * 0.5) % CELL + CELL) % CELL;
+        var my = ((y - CELL * 0.5) % CELL + CELL) % CELL;
+        return mx < ROAD / 2 || mx > CELL - ROAD / 2 || my < ROAD / 2 || my > CELL - ROAD / 2;
+    }
+
     function lightState(axis) {
         var ph = S.time % LIGHT_CYCLE;
         if (axis === 'x') return ph < 4.6 ? 'go' : (ph < 6 ? 'slow' : 'stop');
@@ -1288,7 +1294,7 @@
             test.x = (k2 + 0.5) * CELL;
         }
         var cop = addCar(test.x, test.y, Math.atan2(playerY() - test.y, playerX() - test.x), '#e9eef6', 'police');
-        cop.health = 190;
+        cop.health = 250;
         cop.ai = { chase: true };
         cop.shootCd = 1.2;
         cop.siren = Math.random() * 10;
@@ -1408,7 +1414,20 @@
                 }
                 continue;
             }
-            car.angle += clamp(diff, -3.1 * dt, 3.1 * dt);
+            // keep cruisers on the street instead of driving into buildings
+            var look = 76;
+            var aheadX = car.x + Math.cos(car.angle) * look;
+            var aheadY = car.y + Math.sin(car.angle) * look;
+            if (!onRoad(aheadX, aheadY)) {
+                var lX = car.x + Math.cos(car.angle - 0.7) * look;
+                var lY = car.y + Math.sin(car.angle - 0.7) * look;
+                var rX = car.x + Math.cos(car.angle + 0.7) * look;
+                var rY = car.y + Math.sin(car.angle + 0.7) * look;
+                if (onRoad(lX, lY) && !onRoad(rX, rY)) want -= 0.62;
+                else if (onRoad(rX, rY) && !onRoad(lX, lY)) want += 0.62;
+                else want += (car.side || (car.side = Math.random() < 0.5 ? 1 : -1)) * 0.62;
+            }
+            car.angle += clamp(norm(want - car.angle), -3.1 * dt, 3.1 * dt);
             var target = d > 340 ? 390 : (d > 140 ? 250 : 100);
             car.speed += clamp(target - car.speed, -720 * dt, 520 * dt);
             car.vx = Math.cos(car.angle) * car.speed;
@@ -1996,6 +2015,7 @@
                 car.hitCd = 0.2;
                 if (rel > 55) {
                     damageCar(car, rel * 0.016);
+                    other.playerHit = true;
                     damageCar(other, rel * 0.026);
                     if (rel > 130 && sound.crashCd <= 0) {
                         playSfx('crash', clamp(rel / 620, 0.18, 0.7), rnd(0.82, 1.08), 0.55);
@@ -2060,9 +2080,7 @@
             toast('Your car is wrecked', '#ff6f91');
             if (S.player.hp <= 0) { S.killReason = 'Your car blew up with you in it.'; gameOver(); }
         }
-        if (car.police && S.player && len(car.x - playerX(), car.y - playerY()) < 240) {
-            crime(0.25, 'destroying a police car');
-        }
+        if (car.police && car.playerHit) crime(0.25, 'destroying a police car');
     }
 
     function knockPed(ped, shot) {
@@ -2210,6 +2228,7 @@
                     if (car.dead || car === S.player.car) continue;
                     if (b.from !== 'player' && (car.kind === 'police' || car.tank)) continue;
                     if (len(car.x - b.x, car.y - b.y) < (b.shell ? 31 : 21)) {
+                        if (b.from === 'player') car.playerHit = true;
                         damageCar(car, b.from === 'player' ? (b.shell ? 34 : 15) : (b.shell ? 75 : 7));
                         if (b.from === 'player' && (car.kind === 'police' || car.tank)) crime(0.35, 'shooting at police');
                         for (var s2 = 0; s2 < (b.shell ? 12 : 5); s2++) part(b.x, b.y, rnd(-130, 130), rnd(-130, 130), rnd(0.1, 0.35), rnd(1, b.shell ? 4 : 2.4), b.shell ? '#ffb347' : '#ffe6a8', b.shell && s2 < 4 ? 'fire' : 'spark');
