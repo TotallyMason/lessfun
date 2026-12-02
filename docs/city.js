@@ -54,7 +54,7 @@
         wanted: 0, wantedCool: 0, wantedFlash: 0, crimes: 0,
         toast: '', toastColor: '#eaf6ff', toastT: 0,
         hintT: 0, trafficTimer: 0, copTimer: 0, trafficTarget: 12,
-        nav: { points: [], key: '', t: 0, px: 0, py: 0, goalX: 0, goalY: 0, dist: 0 },
+        nav: { points: [], old: null, mix: 1, key: '', t: 0, px: 0, py: 0, goalX: 0, goalY: 0, dist: 0 },
         anim: null, tankTimer: 0,
         helis: [], heliTimer: 0,
         hidden: false, redCd: 0, inBox: false,
@@ -87,6 +87,23 @@
     }
     function playerX() { var p = S.player; return p.car ? p.car.x : p.x; }
     function playerY() { var p = S.player; return p.car ? p.car.y : p.y; }
+
+    function speak(name, line) {
+        S.talk = { name: name || 'VESPERA', line: line, t: 8 };
+    }
+
+    var PED_LINES = [
+        'Beautiful day to get robbed in Vespera.',
+        'You look like you need a job. Try the casino or the diner.',
+        'The beltway is fast if you can dodge the trucks.',
+        'I heard the jail only takes your cash. Not your guns.',
+        'Buy a place in the suburbs. Trust me.',
+        'The Commercial District has everything. Even a realty desk.',
+        'Do not swim in the docks. Just do not.',
+        'My cousin deals cards at the Golden Ace.',
+        'Keep your head down around the cops.',
+        'If you find a yellow phone, pick it up.'
+    ];
 
     function toast(text, color) {
         S.toast = text;
@@ -898,6 +915,8 @@
             target: null, title: 'Find the yellow phone'
         };
         S.nav.points = [];
+        S.nav.old = null;
+        S.nav.mix = 1;
         S.nav.key = '';
         S.nav.t = 0;
         S.waypoint = null;
@@ -1036,6 +1055,13 @@
         }
         var place = nearestPlace();
         if (place) { enterPlace(place); return; }
+        var ped = nearestCityPed();
+        if (ped) {
+            var line = PED_LINES[Math.floor(Math.random() * PED_LINES.length) % PED_LINES.length];
+            speak('Local', line);
+            playSfx('door', 0.25, 1.5, 0.2);
+            return;
+        }
         toggleCar();
     }
 
@@ -1350,10 +1376,16 @@
         if (!target) {
             n.t = 0;
             n.points = [];
+            n.old = null;
+            n.mix = 1;
             n.key = '';
             n.dist = 0;
             n.goalX = null; n.goalY = null;
             return;
+        }
+        if (n.mix < 1) {
+            n.mix = Math.min(1, n.mix + dt * 3.2);
+            if (n.mix >= 1) n.old = null;
         }
         var px = playerX(), py = playerY();
         var heading = p.car ? p.car.angle : null;
@@ -1361,7 +1393,9 @@
         var turned = heading != null && n.h != null && Math.abs(norm(heading - n.h)) > Math.PI * (70 / 180);
         var key = (target.waypoint ? 'w' : 'm') + '|' + Math.round(target.x) + '|' + Math.round(target.y);
         if (key !== n.key || !n.points.length || len(px - n.px, py - n.py) > 70 || turned) {
-            n.points = routeForPlayer(target.x, target.y);
+            var next = routeForPlayer(target.x, target.y);
+            if (n.points.length > 1) { n.old = n.points; n.mix = 0; }
+            n.points = next;
             n.key = key;
             n.h = heading;
             n.px = px;
@@ -1429,6 +1463,7 @@
         S.time += dt;
         if (S.mapOpen) return;
         if (S.toastT > 0) S.toastT -= dt;
+        if (S.talk) { S.talk.t -= dt; if (S.talk.t <= 0) S.talk = null; }
         if (S.hintT > 0) S.hintT -= dt;
         if (S.wantedFlash > 0) S.wantedFlash -= dt;
         if (S.missionCool > 0) S.missionCool -= dt;
@@ -2244,6 +2279,7 @@
 
     function runStation(st) {
         var p = S.player, wh = S.wh;
+        var clerk = wh.npcs && wh.npcs[0] ? wh.npcs[0].name : 'Staff';
         if (st.type === 'job') {
             if (!S.shift) startShift(wh.managerRole === 'landlord' ? 'realtor' : wh.managerRole);
             else workShift();
@@ -2252,8 +2288,8 @@
         if (st.type === 'gamble') {
             if (p.cash < 100) { toast('Need $100 to sit at the table', '#ff9aa8'); return; }
             p.cash -= 100;
-            if (Math.random() < 0.45) { p.cash += 220; toast('WINNER \u00b7 +$220', '#7dffb0'); }
-            else toast('House wins \u00b7 -$100', '#ff6f91');
+            if (Math.random() < 0.45) { p.cash += 220; toast('WINNER \u00b7 +$220', '#7dffb0'); speak(clerk, 'Beginner\u2019s luck. The house remembers.'); }
+            else { toast('House wins \u00b7 -$100', '#ff6f91'); speak(clerk, 'House wins. Want to go again?'); }
             S.saveT = 0.1;
             return;
         }
@@ -2261,6 +2297,7 @@
             if (p.cash < 40) { toast('Need $40 for a meal', '#ff9aa8'); return; }
             p.cash -= 40;
             p.hp = 100;
+            speak(clerk, 'One hot plate, on the house grill. You look like you needed it.');
             S.saveT = 0.1;
             toast('Hot meal \u00b7 health restored', '#7dffb0');
             return;
@@ -2278,6 +2315,7 @@
                 if (prize) toast('Lottery pays \u00b7 +$300', '#7dffb0');
             }
             S.saveT = 0.1;
+            speak(clerk, 'Pleasure doing business. ' + item.name + ', no refunds.');
             toast('Bought ' + item.name + ' \u00b7 -$' + item.cost, '#7dffb0');
         }
     }
@@ -2414,6 +2452,18 @@
         S.cam.y = clamp(S.cam.y, -limY, limY);
     }
 
+    function nearestCityPed() {
+        var p = S.player, best = null, bd = 84;
+        if (!p || p.car) return null;
+        for (var i = 0; i < S.peds.length; i++) {
+            var ped = S.peds[i];
+            if (ped.state === 'down') continue;
+            var d = len(ped.x - p.x, ped.y - p.y);
+            if (d < bd) { bd = d; best = ped; }
+        }
+        return best;
+    }
+
     function nearestWhNpc() {
         var wh = S.wh;
         if (!wh) return null;
@@ -2448,11 +2498,18 @@
         var npc = nearestWhNpc();
         if (!npc) { toast('Nobody close enough to talk to', '#9fb3c8'); return; }
         if (npc.kind === 'manager') {
-            if (wh.kind === 'apartment' || wh.kind === 'house') { buyHome(wh, wh.b); return; }
-            if (S.shift) {
-                toast('Still on shift \u00b7 ' + Math.ceil(S.shift.left) + 's \u00b7 $' + S.shift.earned + ' earned', '#ffd166');
+            if (wh.kind === 'apartment' || wh.kind === 'house') {
+                speak(npc.name, S.home
+                    ? 'You already own ' + S.home.name + '. One place is enough for anybody.'
+                    : 'This one is $' + wh.homePrice.toLocaleString() + '. Cash on the spot and the keys are yours.');
+                buyHome(wh, wh.b);
                 return;
             }
+            if (S.shift) {
+                speak(npc.name, 'You are still on the clock. $' + S.shift.earned + ' so far \u2014 get back to the station.');
+                return;
+            }
+            speak(npc.name, 'You want the ' + (wh.managerRole || 'job') + ' shift? It pays $' + (ROLE_INFO[wh.managerRole] ? ROLE_INFO[wh.managerRole].pay : 8) + ' a go. Press E at the station and keep working.');
             startShift(npc.role || wh.managerRole);
             return;
         }
@@ -3386,6 +3443,14 @@
         ctx.save();
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
+
+        // crossfade the previous route out so a re-route does not snap
+        if (n.old && n.old.length > 1 && n.mix < 1) {
+            ctx.strokeStyle = hexRgba(color, 0.4 * (1 - n.mix));
+            ctx.lineWidth = 8 / z;
+            routePath(n.old);
+            ctx.stroke();
+        }
 
         // soft glow bed
         ctx.strokeStyle = hexRgba(color, 0.09);
@@ -4654,6 +4719,20 @@
             : 'WASD walk · SHIFT sprint · E take a car · F / SPACE shoot · R reload';
         ctx.fillText(hint, 18, H - 18);
         ctx.globalAlpha = 1;
+
+        // dialogue
+        if (S.talk) {
+            var dbw = Math.min(620, W - 80);
+            var dbx = (W - dbw) / 2;
+            var dby = H - 178;
+            glass(dbx, dby, dbw, 78, 18);
+            ctx.fillStyle = '#ffd166';
+            ctx.font = '800 9px ' + FONT;
+            ctx.fillText(String(S.talk.name).toUpperCase(), dbx + 22, dby + 24);
+            ctx.fillStyle = '#eaf6ff';
+            ctx.font = '700 13px ' + FONT;
+            wrapText(S.talk.line, dbx + 22, dby + 46, dbw - 44, 17);
+        }
 
         // toast
         if (S.toastT > 0 && S.toast) {
