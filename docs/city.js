@@ -1,5 +1,5 @@
 /* ============================================================
-   City Heat — a top-down open-city crime sandbox
+   City Heat — a top-down open-city crime sandbox set in Vespera City
    Steal cars, run jobs, outrun the heat. Canvas 2D, no engine.
    ============================================================ */
 (function () {
@@ -10,6 +10,9 @@
     var HALF = (CELL - ROAD) / 2;          // 244
     var WALK = 16;
     var GRID = 101;                        // half-extent in blocks — a 203 × 203 prebuilt city
+    var CITY_NAME = 'VESPERA CITY';
+    var LOOP_R = 21, BELT_R = 72;          // ring highways, measured in blocks from the centre
+    var JAIL_I = -15, JAIL_J = 14;         // Vespera Police jail, a real building downtown
     var CHUNK = 6;                         // blocks per streaming chunk (~3.7k world px)
     var CHUNK_CACHE = 1;                   // chunks kept loaded around the player
     var TAU = Math.PI * 2;
@@ -59,7 +62,9 @@
         scene: 'city', wh: null, whSave: null, whJob: null, talk: null,
         chunks: {}, chunkQ: [], chunkKey: '', district: '',
         footCops: [], footTimer: 0, arrestT: 0, jailed: false, jailT: 0, copCap: 5,
-        best: 0, phone: { x: 0, y: 0 }, enteredCar: false
+        best: 0, phone: { x: 0, y: 0 }, enteredCar: false,
+        mapOpen: false, waypoint: null, pois: [], mapHits: [], mapCanvas: null, mapKey: '',
+        home: null, shift: null, totalEarned: 0, saveT: 0
     };
 
     function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -289,12 +294,30 @@
         if (kind === 'hangar') return 16 + t * 12;
         if (kind === 'restaurant') return 16 + t * 14;
         if (kind === 'landmark') return 60 + t * 90;
+        if (kind === 'shop') return 24 + t * 30;
+        if (kind === 'jail') return 54 + t * 20;
         return 26 + t * 38;
+    }
+
+    function kindPalette(kind, seed) {
+        var pal = {
+            downtown: { roof: '#2a3a4a', wall: '#1b2a38', trim: '#4d7893' },
+            casino: { roof: '#3a2b46', wall: '#261c33', trim: '#8b5fb0' },
+            house: { roof: '#3a2f24', wall: '#2a221a', trim: '#6b5a45' },
+            warehouse: { roof: '#2c3a40', wall: '#1e2a2f', trim: '#4f6a72' },
+            hangar: { roof: '#333a40', wall: '#242a30', trim: '#5c6a73' },
+            restaurant: { roof: '#3a2a22', wall: '#2a1e18', trim: '#7a4a35' },
+            apartment: { roof: '#302e3a', wall: '#211f2a', trim: '#514a66' },
+            landmark: { roof: '#3a352a', wall: '#282419', trim: '#7d6a3d' },
+            shop: { roof: '#3c2c40', wall: '#2a1f2e', trim: '#8a5f9c' },
+            jail: { roof: '#2c3b4d', wall: '#1d2a38', trim: '#587a9c' }
+        }[kind];
+        return pal || BUILDINGS[Math.floor(hash(seed, 2) * BUILDINGS.length) % BUILDINGS.length];
     }
 
     function addBuilding(x, y, w, h, seed, bcx, bcy, kind) {
         kind = kind || 'office';
-        var pal = BUILDINGS[Math.floor(hash(seed, 2) * BUILDINGS.length) % BUILDINGS.length];
+        var pal = kindPalette(kind, seed);
         var units = [];
         var count = 1 + Math.floor(hash(seed, 4) * 3);
         for (var i = 0; i < count; i++) {
@@ -306,7 +329,7 @@
                 w: uw, h: uh
             });
         }
-        var neonChance = kind === 'casino' ? 1 : (kind === 'restaurant' ? 0.85 : (kind === 'house' ? 0 : 0.22));
+        var neonChance = kind === 'casino' ? 1 : (kind === 'restaurant' || kind === 'shop' ? 0.85 : (kind === 'house' ? 0 : 0.22));
         var neon = hash(seed, 14) < neonChance ? NEON[Math.floor(hash(seed, 16) * NEON.length) % NEON.length] : null;
         // Warehouses get an open loading bay on the side facing the road.
         var bay = null;
@@ -448,17 +471,30 @@
         }
     }
 
+    function ringAt(i, j) { return Math.max(Math.abs(i), Math.abs(j)); }
+
     function districtAt(i, j) {
         var u = i / GRID, v = j / GRID;
         if (u < -0.9) return 'docks';
         if (u > -0.9 && u < -0.46 && v > -0.9 && v < -0.5) return 'airport';
         if (u > 0.5 && u < 0.72 && v > -0.82 && v < -0.58) return 'zoo';
-        if (v > 0.12 && v < 0.3 && Math.abs(u) < 0.6) return 'casino';
         if (Math.abs(u) < 0.2 && Math.abs(v) < 0.2) return 'downtown';
+
+        // Ring highways: the downtown loop close in, the beltway before the suburbs.
+        var ring = ringAt(i, j);
+        if (ring === LOOP_R || ring === LOOP_R + 1) return 'loop';
+        if (ring === BELT_R || ring === BELT_R + 1) return 'beltway';
+        // Transition bands: the city thins out, then changes character across each highway.
+        // casino strip sits just south of the downtown loop
+        if (v > 0.235 && v < 0.35 && Math.abs(u) < 0.6) return 'casino';
+        if (ring > LOOP_R + 1 && ring <= LOOP_R + 9) return 'outskirts';
+        if (ring > BELT_R + 1 && ring <= BELT_R + 8) return 'outskirts';
+
+        if (i >= 30 && i <= 52 && j >= -8 && j <= 10) return 'commercial';
         if (Math.abs(u) < 0.4 && Math.abs(v) < 0.4 && ((i * 7 + j * 13) % 53 === 0)) return 'landmark';
         if (Math.abs(u) < 0.62 && Math.abs(v) < 0.62 && ((i * 5 + j * 11) % 29 === 0)) return 'restaurant';
-        if (Math.abs(u) < 0.58 && Math.abs(v) < 0.58) return 'apartments';
-        if (Math.abs(u) > 0.74 || Math.abs(v) > 0.74) return 'suburbs';
+        if (ring > BELT_R + 8) return 'suburbs';
+        if (ring < BELT_R) return ring > 58 ? 'city' : 'apartments';
         return 'city';
     }
 
@@ -466,7 +502,9 @@
         var names = {
             downtown: 'DOWNTOWN', suburbs: 'THE SUBURBS', airport: 'AIRPORT', docks: 'THE DOCKS',
             casino: 'CASINO STRIP', zoo: 'CITY ZOO', apartments: 'APARTMENTS',
-            restaurant: 'RESTAURANT ROW', landmark: 'LANDMARK', city: 'MIDTOWN'
+            restaurant: 'RESTAURANT ROW', landmark: 'LANDMARK', city: 'MIDTOWN',
+            loop: 'DOWNTOWN LOOP', beltway: 'VESPERA BELTWAY', outskirts: 'THE OUTSKIRTS',
+            commercial: 'COMMERCIAL DISTRICT', jail: 'POLICE PRECINCT'
         };
         return names[id] || 'CITY';
     }
@@ -479,7 +517,78 @@
         if (d === 'landmark') return 'landmark';
         if (d === 'airport') return 'hangar';
         if (d === 'restaurant') return 'restaurant';
+        if (d === 'outskirts') return 'warehouse';
+        if (d === 'commercial') return 'shop';
         return 'office';
+    }
+
+    /* ------------------------- Vespera City places ------------------------- */
+
+    // Every named place sits on a road intersection so the GPS can actually reach it.
+    var POI_DEFS = [
+        ['Vespera Tower', 'downtown', 0, 0], ['Kessler Bank', 'downtown', -8, 6],
+        ['Halcyon Hotel', 'downtown', 7, -7], ['Union Square', 'downtown', 12, 4],
+        ['Tenements', 'apartments', 34, 10], ['Rooftop Laundry', 'apartments', 40, -22],
+        ['Corner Deli', 'apartments', 46, 30],
+        ['Rialto Cinema', 'city', 62, 14], ['Vespera Garage', 'city', -62, 30],
+        ['Pawn & Gun', 'city', 66, -30],
+        ['Neon Palms Casino', 'casino', -18, 27], ['Golden Ace', 'casino', 6, 28],
+        ['Lucky Sphinx', 'casino', 40, 26],
+        ['Rosa\u2019s Cantina', 'restaurant', 24, -24], ['Blue Iguana', 'restaurant', -24, 30],
+        ['Noodle House', 'restaurant', 35, -30], ['The Griddle', 'restaurant', -28, -35],
+        ['Founders Obelisk', 'landmark', 22, 22], ['Civic Plaza', 'landmark', -22, 22],
+        ['Vespera Museum', 'landmark', 22, -22],
+        ['Vespera Zoo', 'zoo', 62, -70], ['Aviary Gate', 'zoo', 56, -66],
+        ['Vespera International', 'airport', -70, -70], ['Hangar 4', 'airport', -54, -62],
+        ['Dock 9 Freight', 'docks', -96, 10], ['Harbor Cold Storage', 'docks', -96, -10],
+        ['Salty Anchor Bar', 'docks', -94, 30],
+        ['Palm Grove Homes', 'suburbs', 86, 20], ['Mallard Park', 'suburbs', 90, -40],
+        ['Sunset Diner', 'suburbs', 60, 88], ['Vespera Speedway', 'suburbs', 20, 95],
+        ['Outskirts Auto Salvage', 'outskirts', 27, 8], ['Vespera Truck Stop', 'outskirts', -27, -8],
+        ['Downtown Loop', 'loop', 0, LOOP_R], ['Vespera Beltway', 'beltway', 0, BELT_R],
+        ['Vespera Mall', 'commercial', 38, -4], ['Tech Bazaar', 'commercial', 44, 2],
+        ['Hardware Hut', 'commercial', 36, 6], ['Clothes Rack', 'commercial', 48, -6],
+        ['Corner Market', 'commercial', 42, 8], ['Vespera Realty', 'commercial', 34, -6],
+        ['Vespera Police Jail', 'jail', JAIL_I, JAIL_J]
+    ];
+
+    function makePois() {
+        var out = [];
+        for (var i = 0; i < POI_DEFS.length; i++) {
+            var d = POI_DEFS[i];
+            out.push({
+                name: d[0], district: d[1],
+                x: (d[2] + 0.5) * CELL, y: (d[3] + 0.5) * CELL
+            });
+        }
+        return out;
+    }
+
+    function genFlavor(bl, seed) {
+        var cx = bl.cx, cy = bl.cy, d = bl.district;
+        if (d === 'docks') {
+            if (hash(seed, 201) < 0.5) S.props.push({ x: cx + HALF * 0.55, y: cy - HALF * 0.1, w: 76, h: 26, a: 0, kind: 'crane' });
+            S.props.push({ x: cx - HALF * 0.5, y: cy + HALF * 0.42, w: 52, h: 26, a: 0, kind: 'container' });
+        } else if (d === 'airport') {
+            if (hash(seed, 203) < 0.35) S.props.push({ x: cx, y: cy - HALF * 0.5, w: 60, h: 30, a: 0, kind: 'plane' });
+            if (hash(seed, 205) < 0.2) S.props.push({ x: cx + HALF * 0.5, y: cy + HALF * 0.3, w: 34, h: 34, a: 0, kind: 'tower' });
+        } else if (d === 'zoo') {
+            if (hash(seed, 207) < 0.42) S.props.push({ x: cx + (hash(seed, 209) - 0.5) * 210, y: cy + (hash(seed, 211) - 0.5) * 210, w: 54, h: 34, a: 0, kind: 'animal' });
+        } else if (d === 'casino') {
+            S.props.push({ x: cx, y: cy - HALF * 0.62, w: 112, h: 18, a: 0, kind: 'marquee' });
+        } else if (d === 'restaurant') {
+            S.props.push({ x: cx, y: cy + HALF * 0.62, w: 96, h: 16, a: 0, kind: 'awning' });
+        } else if (d === 'landmark') {
+            S.props.push({ x: cx, y: cy, w: 46, h: 46, a: 0, kind: 'statue' });
+        } else if (d === 'suburbs') {
+            if (hash(seed, 213) < 0.6) S.props.push({ x: cx - HALF * 0.7, y: cy + HALF * 0.7, w: 14, h: 22, a: 0, kind: 'mailbox' });
+        } else if (d === 'apartments') {
+            if (hash(seed, 215) < 0.3) S.props.push({ x: cx + HALF * 0.4, y: cy - HALF * 0.4, w: 28, h: 28, a: 0, kind: 'watertower' });
+        } else if (d === 'outskirts') {
+            if (hash(seed, 217) < 0.45) S.props.push({ x: cx + HALF * 0.6, y: cy - HALF * 0.6, w: 96, h: 22, a: 0, kind: 'billboard' });
+        } else if (d === 'city') {
+            if (hash(seed, 219) < 0.25) S.props.push({ x: cx, y: cy - HALF * 0.65, w: 84, h: 14, a: 0, kind: 'billboard' });
+        }
     }
 
     function addCar(x, y, angle, color, kind) {
@@ -497,6 +606,8 @@
 
     function genBlock(bl) {
         var seed = bl.seed * 100;
+        if (bl.type === 'hwy') return;
+        genFlavor(bl, seed);
         if (bl.type === 'warehouse') { genWarehouse(bl.cx, bl.cy, seed); return; }
         if (bl.district === 'airport') { genAirport(bl.cx, bl.cy, seed); return; }
         if (bl.district === 'zoo') { genZoo(bl.cx, bl.cy, seed); return; }
@@ -510,6 +621,15 @@
         if (bl.district === 'landmark') {
             genPark(bl.cx, bl.cy, seed);
             addBuilding(bl.cx - 68, bl.cy - 68, 136, 136, seed + 7, bl.cx, bl.cy, 'landmark');
+            return;
+        }
+        if (bl.type === 'jail') {
+            addBuilding(bl.cx - 190, bl.cy - 176, 380, 352, seed + 4, bl.cx, bl.cy, 'jail');
+            S.props.push({ x: bl.cx + 120, y: bl.cy + 200, w: 70, h: 20, a: 0, kind: 'billboard' });
+            return;
+        }
+        if (bl.district === 'commercial') {
+            genCity(bl.cx, bl.cy, seed, 'shop');
             return;
         }
         genCity(bl.cx, bl.cy, seed, districtKind(bl.district));
@@ -532,7 +652,10 @@
                 var seed = hash(i * 7.13, j * 11.71);
                 var roll = hash(i * 3.31, j * 5.77);
                 var type = 'city';
-                if (d === 'airport' || roll < 0.09) type = 'lot';
+                if (i === JAIL_I && j === JAIL_J) type = 'jail';
+                else if (d === 'loop' || d === 'beltway') type = 'hwy';
+                else if (d === 'outskirts') type = roll < 0.58 ? 'lot' : 'warehouse';
+                else if (d === 'airport' || roll < 0.09) type = 'lot';
                 else if (d === 'zoo' || roll < 0.15) type = 'park';
                 else if (roll > 0.93 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'warehouse';
                 var bl = { cx: i * CELL, cy: j * CELL, type: type, seed: seed, district: d };
@@ -722,6 +845,21 @@
         car.health = 140;
     }
 
+    var SAVE_KEY = 'lessfun_city_vespera_save';
+    function loadSave() {
+        try { return JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+    function writeSave() {
+        if (!S.player) return;
+        try {
+            localStorage.setItem(SAVE_KEY, JSON.stringify({
+                cash: Math.max(0, Math.floor(S.player.cash)),
+                home: S.home, missions: S.missionsDone, earned: Math.floor(S.totalEarned || 0),
+                best: Math.floor(S.best || 0)
+            }));
+        } catch (e) {}
+    }
+
     function resetGame() {
         keys = {};
         pointer.active = false;
@@ -762,6 +900,11 @@
         S.nav.points = [];
         S.nav.key = '';
         S.nav.t = 0;
+        S.waypoint = null;
+        S.mapOpen = false;
+        S.pois = makePois();
+        S.mapCanvas = null;
+        S.mapHits = [];
         spawnPickups();
         for (var i = 0; i < S.trafficTarget; i++) {
             var car = addCar(0, 0, 0, CAR_COLORS[i % CAR_COLORS.length], 'traffic');
@@ -770,6 +913,12 @@
         for (var j = 0; j < 26; j++) spawnPedNear(S.player.x, S.player.y);
         S.hintT = 14;
         try { S.best = Number(localStorage.getItem('lessfun_city_best') || 0) || 0; } catch (e) { S.best = 0; }
+        var sv = loadSave();
+        S.home = sv.home || null;
+        S.player.cash = Math.max(0, Number(sv.cash) || 0);
+        S.missionsDone = Math.max(S.missionsDone, Number(sv.missions) || 0);
+        S.totalEarned = Math.max(0, Number(sv.earned) || 0);
+        if (S.player.cash > S.best) S.best = S.player.cash;
     }
 
     /* ------------------------- input ------------------------- */
@@ -785,6 +934,13 @@
         if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(k) >= 0) e.preventDefault();
         keys[k] = true;
         if (e.repeat) return;
+        if (k === 'm') { S.mapOpen = !S.mapOpen; S.mapHits = []; return; }
+        if (k === 'escape' && S.mapOpen) { S.mapOpen = false; return; }
+        if (k === 'n') {
+            if (S.waypoint) { S.waypoint = null; S.nav.key = ''; toast('Route cleared'); }
+            return;
+        }
+        if (S.mapOpen) return;
         if (k === 'e') interact();
         else if (k === 'r') startReload();
         else if (k === 'f' || k === ' ') {
@@ -816,6 +972,13 @@
         if (!isGame() || !S.started || S.over) return;
         initAudio();
         pointerMove(e);
+        if (S.mapOpen) { handleMapClick(pointer.x, pointer.y); return; }
+        var mr = minimapRect();
+        if (pointer.x >= mr.x && pointer.x <= mr.x + mr.size && pointer.y >= mr.y && pointer.y <= mr.y + mr.size) {
+            S.mapOpen = true;
+            S.mapHits = [];
+            return;
+        }
         if (e.pointerType === 'touch') return;
         if (e.button === 0) firePlayer();
     }
@@ -871,6 +1034,8 @@
             if (!b.bay) continue;
             if (nearBayDoor(b, p.x, p.y)) { enterWarehouse(b); return; }
         }
+        var place = nearestPlace();
+        if (place) { enterPlace(place); return; }
         toggleCar();
     }
 
@@ -1141,11 +1306,48 @@
         return pts;
     }
 
+    function navTarget() {
+        if (S.waypoint) return { x: S.waypoint.x, y: S.waypoint.y, label: S.waypoint.name, waypoint: true };
+        var m = S.mission;
+        if (m && m.stage !== 'idle') return { x: m.x, y: m.y, label: m.title, waypoint: false };
+        return null;
+    }
+
+    function pathLength(pts) {
+        var total = 0;
+        for (var i = 1; i < pts.length; i++) total += len(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+        return total;
+    }
+
+    // Prefer a route that leaves in the direction the car is already pointing.
+    function routeScore(pts, sx, sy, heading) {
+        var total = pathLength(pts);
+        if (pts.length > 1) {
+            var first = Math.atan2(pts[1].y - sy, pts[1].x - sx);
+            var diff = Math.abs(norm(first - heading));
+            total += diff > Math.PI * 0.62 ? 2600 : diff * 260;
+        }
+        return total;
+    }
+
+    function routeForPlayer(gx, gy) {
+        var p = S.player;
+        var sx = playerX(), sy = playerY();
+        var best = computeRoute(sx, sy, gx, gy);
+        if (!p.car) return best;
+        // Also try starting from the next junction ahead, so pulling away never needs a 180.
+        var h = p.car.angle;
+        var ahead = computeRoute(sx + Math.cos(h) * CELL * 1.1, sy + Math.sin(h) * CELL * 1.1, gx, gy);
+        if (ahead.length < 2) return best;
+        var merged = [{ x: sx, y: sy }].concat(ahead);
+        return routeScore(merged, sx, sy, h) < routeScore(best, sx, sy, h) ? merged : best;
+    }
+
     function updateNav(dt) {
-        var m = S.mission, n = S.nav, p = S.player;
-        if (!m || !p) return;
-        // No navigation until a job is actually accepted at the yellow phone.
-        if (m.stage === 'idle') {
+        var n = S.nav, p = S.player;
+        if (!p) return;
+        var target = navTarget();
+        if (!target) {
             n.t = 0;
             n.points = [];
             n.key = '';
@@ -1155,17 +1357,26 @@
         }
         n.t -= dt;
         var px = playerX(), py = playerY();
-        var key = m.stage + '|' + Math.round(m.x) + '|' + Math.round(m.y);
+        var hkey = p.car ? Math.round(p.car.angle * 6) : 'f';
+        var key = (target.waypoint ? 'w' : 'm') + '|' + Math.round(target.x) + '|' + Math.round(target.y) + '|' + hkey;
         if (key !== n.key || n.t <= 0 || !n.points.length || len(px - n.px, py - n.py) > 70) {
-            n.points = computeRoute(px, py, m.x, m.y);
+            n.points = routeForPlayer(target.x, target.y);
             n.key = key;
             n.px = px;
             n.py = py;
             n.t = 0.35;
         }
-        n.goalX = m.x;
-        n.goalY = m.y;
-        n.dist = len(m.x - px, m.y - py);
+        n.goalX = target.x;
+        n.goalY = target.y;
+        n.dist = len(target.x - px, target.y - py);
+        if (target.waypoint && n.dist < 100) {
+            var arrived = target.label;
+            S.waypoint = null;
+            n.points = [];
+            n.key = '';
+            n.dist = 0;
+            toast('Arrived · ' + arrived, '#ffd166');
+        }
     }
 
     /* ------------------------- traffic lights ------------------------- */
@@ -1214,10 +1425,12 @@
     function update(dt) {
         if (!S.player) return;
         S.time += dt;
+        if (S.mapOpen) return;
         if (S.toastT > 0) S.toastT -= dt;
         if (S.hintT > 0) S.hintT -= dt;
         if (S.wantedFlash > 0) S.wantedFlash -= dt;
         if (S.missionCool > 0) S.missionCool -= dt;
+        if (S.saveT > 0) { S.saveT -= dt; if (S.saveT <= 0) writeSave(); }
 
         // stream the city in chunks: generate ahead, discard what is behind
         streamWorld(false);
@@ -1236,11 +1449,14 @@
         }
         if (S.redCd > 0) S.redCd -= dt;
         if (S.jailed) {
-            S.jailT -= dt;
-            var jtEl = document.getElementById('chJailTime');
-            if (jtEl) jtEl.textContent = String(Math.max(0, Math.ceil(S.jailT)));
-            updateCamera(dt);
-            updateParticles(dt);
+            if (S.jailT > 0) S.jailT -= dt;
+            if (S.scene === 'wh' && S.wh) {
+                updatePlayerIndoor(dt);
+                updateWhScene(dt);
+                updateCamera(dt);
+                clampWhCamera();
+                updateParticles(dt);
+            }
             if (S.jailT <= 0) releaseFromJail();
             return;
         }
@@ -1721,55 +1937,75 @@
         if (S.jailed || S.over) return;
         var p = S.player;
         S.jailed = true;
-        S.jailT = 30;
+        S.jailT = 20;
         S.arrestT = 0;
+        S.shift = null;
         S.hidden = false;
         S.wanted = 0;
         S.wantedCool = 0;
         S.wantedReason = '';
+        p.cash = 0;                      // jail only resets your money
+        S.saveT = 0.1;
         if (p.car) {
             var car = p.car;
             car.driver = 'none';
             car.vx = car.vy = 0;
             car.speed = 0;
             if (car.kind === 'player') car.kind = 'parked';
+            p.x = car.x; p.y = car.y;
             p.car = null;
         }
-        p.ammo = 0;
-        p.reload = 0;
-        p.hp = Math.max(45, p.hp);
+        p.hp = Math.max(60, p.hp);
         S.footCops = [];
         S.helis = [];
         for (var i = 0; i < S.cars.length; i++) {
             if (S.cars[i].police) S.cars[i].remove = true;
         }
-        var el = document.getElementById('chJail');
-        if (el) el.classList.add('is-on');
-        var jtEl = document.getElementById('chJailTime');
-        if (jtEl) jtEl.textContent = '30';
+        var jb = null;
+        for (var b = 0; b < S.buildings.length; b++) {
+            if (S.buildings[b].kind === 'jail') { jb = S.buildings[b]; break; }
+        }
+        if (!jb) {
+            jb = {
+                x: JAIL_I * CELL - CELL / 2, y: JAIL_J * CELL - CELL / 2,
+                w: CELL, h: CELL, kind: 'jail', seed: 7, bay: null, warehouse: false
+            };
+        }
+        S.whSave = { x: jb.x + jb.w / 2, y: jb.y + jb.h + 70 };
+        S.scene = 'wh';
+        S.wh = buildPlaceInterior(jb);
+        p.x = 0;
+        p.y = S.wh.h / 2 - 200;
+        p.angle = -Math.PI / 2;
+        p.aim = -Math.PI / 2;
+        p.footAnim = 0;
+        S.cam.x = p.x;
+        S.cam.y = p.y;
+        S.talk = null;
         playSfx('door', 0.65, 0.7, 1.3);
+        toast('Busted \u00b7 cash seized \u00b7 you are in the precinct cells', '#ff9aa8');
     }
 
     function releaseFromJail() {
         S.jailed = false;
         S.jailT = 0;
-        var el = document.getElementById('chJail');
-        if (el) el.classList.remove('is-on');
-        var pt = randomRoadPoint(0, 99999);
         var p = S.player;
-        p.x = pt.x;
-        p.y = pt.y;
+        S.scene = 'city';
+        S.wh = null;
+        S.talk = null;
+        p.x = JAIL_I * CELL + CELL / 2;
+        p.y = JAIL_J * CELL + CELL / 2 + 120;
+        p.angle = Math.PI / 2;
+        p.aim = Math.PI / 2;
         p.hp = 100;
-        p.ammo = 12;
-        p.reload = 0;
         p.car = null;
-        S.cam.x = pt.x;
-        S.cam.y = pt.y;
+        S.cam.x = p.x;
+        S.cam.y = p.y;
         S.wanted = 0;
         S.wantedCool = 0;
         S.arrestT = 0;
         S.copTimer = 6;
-        toast('Out of jail · they kept everything', '#9fb3c8');
+        toast('Out of jail \u00b7 they kept your guns and your ride', '#9fb3c8');
     }
 
     /* ------------------------- warehouse interior ------------------------- */
@@ -1825,6 +2061,237 @@
         };
     }
 
+    /* ------------------------- enterable places ------------------------- */
+
+    var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1 };
+    var PLACE_TITLES = {
+        casino: ['NEON PALMS CASINO', 'GOLDEN ACE CASINO', 'LUCKY SPHINX', 'CASINO VESPERA'],
+        restaurant: ['ROSA\u2019S CANTINA', 'BLUE IGUANA', 'NOODLE HOUSE', 'THE GRIDDLE', 'SUNSET DINER'],
+        apartment: ['VESPERA APARTMENTS', 'HALCYON LOFTS', 'MAPLE COURT'],
+        house: ['SUBURBAN HOME', 'PALM GROVE HOUSE', 'MAPLE HOUSE'],
+        shop: ['VESPERA MART', 'TECH BAZAAR', 'HARDWARE HUT', 'CLOTHES RACK', 'CORNER MARKET', 'VESPERA REALTY'],
+        jail: ['VESPERA POLICE \u00b7 JAIL'],
+        warehouse: ['WAREHOUSE']
+    };
+    var PLACE_SUBS = {
+        casino: 'PLACE YOUR BETS \u00b7 WORK THE TABLES',
+        restaurant: 'EAT HERE \u00b7 WORK THE KITCHEN',
+        apartment: 'UNITS FOR SALE',
+        house: 'FOR SALE \u00b7 SUBURBS',
+        shop: 'SHOP HERE \u00b7 REALTY IN THE BACK',
+        jail: 'CELL BLOCK \u00b7 POLICE GUARD',
+        warehouse: 'NO COPS \u00b7 NO GUNS'
+    };
+    var SHOP_ITEMS = [
+        { name: 'Snack & coffee', cost: 40, effect: 'heal' },
+        { name: 'Ammo box (+24)', cost: 80, effect: 'ammo' },
+        { name: 'Body armour', cost: 120, effect: 'armour' },
+        { name: 'Fresh outfit', cost: 150, effect: 'style' },
+        { name: 'Lottery ticket', cost: 50, effect: 'lotto' },
+        { name: 'Realty licence', cost: 0, effect: 'job' }
+    ];
+    var ROLE_INFO = {
+        dealer: { pay: 9, verb: 'deal a hand' },
+        chef: { pay: 7, verb: 'cook an order' },
+        guard: { pay: 6, verb: 'walk the block' },
+        realtor: { pay: 11, verb: 'show a home' }
+    };
+
+    function placeTitle(kind, seed) {
+        var list = PLACE_TITLES[kind] || PLACE_TITLES.warehouse;
+        return list[Math.floor(hash(seed, 301) * list.length) % list.length];
+    }
+
+    function nearestPlace() {
+        var p = S.player, best = null, bd = 96;
+        if (!p || p.car) return null;
+        for (var i = 0; i < S.buildings.length; i++) {
+            var b = S.buildings[i];
+            if (!ENTERABLE[b.kind]) continue;
+            var dx = Math.max(b.x - p.x, 0, p.x - (b.x + b.w));
+            var dy = Math.max(b.y - p.y, 0, p.y - (b.y + b.h));
+            var d = len(dx, dy);
+            if (d < bd) { bd = d; best = b; }
+        }
+        return best;
+    }
+
+    function buildPlaceInterior(b) {
+        var idx = S.buildings.indexOf(b);
+        var wh = buildWarehouseInterior(b, idx);
+        var kind = b.kind === 'house' ? 'house' : b.kind;
+        wh.kind = kind;
+        wh.name = placeTitle(kind, idx + 1);
+        wh.subtitle = PLACE_SUBS[kind] || PLACE_SUBS.warehouse;
+        wh.crates = [];
+        wh.stations = [];
+        wh.furn = [];
+        var hw = wh.w / 2, hh = wh.h / 2;
+        // furniture
+        var tables = kind === 'casino' ? [[-380, -120], [0, -180], [380, -120], [-200, 130], [200, 130]] :
+            (kind === 'restaurant' ? [[-300, -70], [0, -70], [300, -70], [-200, 170], [200, 170]] :
+            (kind === 'shop' ? [[-260, -40], [-260, 120], [120, -40], [120, 120]] :
+            (kind === 'apartment' || kind === 'house' ? [[-380, -60], [380, -60], [0, 190]] : [])));
+        for (var t = 0; t < tables.length; t++) {
+            wh.furn.push({ x: tables[t][0], y: tables[t][1], w: 74, h: 74, type: kind === 'casino' ? 'table' : 'table' });
+        }
+        if (kind === 'restaurant') wh.furn.push({ x: 0, y: -260, w: 300, h: 54, type: 'counter' });
+        if (kind === 'shop') wh.furn.push({ x: 0, y: -300, w: 340, h: 54, type: 'counter' });
+        if (kind === 'apartment' || kind === 'house') {
+            wh.furn.push({ x: -400, y: 190, w: 180, h: 70, type: 'sofa' });
+            wh.furn.push({ x: 380, y: 190, w: 150, h: 96, type: 'bed' });
+        }
+        if (kind === 'jail') {
+            wh.furn.push({ x: -300, y: 130, w: 300, h: 220, type: 'cell' });
+            wh.furn.push({ x: 0, y: 130, w: 300, h: 220, type: 'cell' });
+        }
+        // NPCs & dialogue
+        var names = ['Della', 'Moss', 'Tino', 'Rae', 'Vic', 'Nia'];
+        var pools = {
+            casino: ['House always wins. Unless you are the house.', 'The wheel is hot tonight.', 'Dealer work? Talk to Della at the desk.', 'I lost the rent in ten minutes flat.', 'Nice suit. New in town?'],
+            restaurant: ['The griddle is always on.', 'Order the noodles. Trust me.', 'Chef work? The kitchen always needs hands.', 'This used to be a bank, you know.'],
+            apartment: ['Two bedrooms, hot water, no questions.', 'The landlord is by the front desk.', 'The lift has been broken since spring.', 'Rent is cheap if you pay in cash.'],
+            house: ['Quiet street. Good schools. Cheap roof.', 'The owner is out front. Ask about the price.', 'We keep to ourselves out here.'],
+            shop: ['Everything has a price. Even the staff.', 'The realty desk is in the back.', 'Buy something or move along.', 'We take cash and we take chances.'],
+            jail: ['Keep walking, inmate.', 'Twenty seconds and you are out.', 'The guard post pays if you want the work.', 'Cell block is that way. Do not run.'],
+            warehouse: ['This is our shop. Nobody walks in here but us.']
+        };
+        var lines = pools[kind] || pools.warehouse;
+        var slots = [[-320, -300], [0, -330], [320, -300], [-300, 250], [300, 250], [0, 330]];
+        var managerRole = kind === 'casino' ? 'dealer' : (kind === 'restaurant' ? 'chef' : (kind === 'jail' ? 'guard' : (kind === 'shop' ? 'realtor' : 'landlord')));
+        wh.managerRole = managerRole;
+        for (var i = 0; i < 5; i++) {
+            wh.npcs[i].name = names[i];
+            wh.npcs[i].line = lines[i % lines.length];
+            wh.npcs[i].x = slots[i][0];
+            wh.npcs[i].y = slots[i][1];
+            wh.npcs[i].homeX = slots[i][0];
+            wh.npcs[i].homeY = slots[i][1];
+            wh.npcs[i].kind = i === 0 ? 'manager' : 'talk';
+            wh.npcs[i].role = managerRole;
+            wh.npcs[i].lines = [lines[i % lines.length], lines[(i + 1) % lines.length], lines[(i + 2) % lines.length]];
+        }
+        // stations
+        if (kind === 'casino') {
+            wh.stations.push({ x: 0, y: 80, type: 'gamble', label: 'GAMBLE $100' });
+            wh.stations.push({ x: -380, y: 230, type: 'job', label: 'DEALER DESK' });
+        } else if (kind === 'restaurant') {
+            wh.stations.push({ x: 0, y: -190, type: 'eat', label: 'EAT $40' });
+            wh.stations.push({ x: -360, y: 210, type: 'job', label: 'KITCHEN' });
+        } else if (kind === 'shop') {
+            wh.stations.push({ x: 0, y: -230, type: 'buy', label: 'BUY' });
+            wh.stations.push({ x: 340, y: 220, type: 'job', label: 'REALTY DESK' });
+        } else if (kind === 'jail') {
+            wh.stations.push({ x: 0, y: 340, type: 'job', label: 'GUARD POST' });
+        }
+        wh.homePrice = kind === 'house' ? 6500 : 3200;
+        return wh;
+    }
+
+    function enterPlace(b) {
+        var p = S.player;
+        if (!p || p.car || S.scene === 'wh' || !b) return;
+        S.whSave = { x: p.x, y: p.y };
+        S.scene = 'wh';
+        S.wh = buildPlaceInterior(b);
+        p.x = 0;
+        p.y = S.wh.h / 2 - 120;
+        p.angle = -Math.PI / 2;
+        p.aim = -Math.PI / 2;
+        p.footAnim = 0;
+        S.cam.x = p.x;
+        S.cam.y = p.y;
+        S.talk = null;
+        playSfx('door', 0.6, 0.92, 1.2);
+        toast(S.wh.name + ' \u00b7 walk up to somebody and press E', '#7dffb0');
+    }
+
+    function nearestStation() {
+        var wh = S.wh, p = S.player;
+        if (!wh || !p) return null;
+        var best = null, bd = 92;
+        for (var i = 0; i < wh.stations.length; i++) {
+            var st = wh.stations[i];
+            var d = len(st.x - p.x, st.y - p.y);
+            if (d < bd) { bd = d; best = st; }
+        }
+        return best;
+    }
+
+    function startShift(role) {
+        var info = ROLE_INFO[role];
+        if (!info) { toast('No work here right now', '#9fb3c8'); return; }
+        S.shift = { role: role, pay: info.pay, verb: info.verb, left: 45, cd: 0, earned: 0, acts: 0 };
+        toast('Shift started as ' + role.toUpperCase() + ' \u00b7 E at the station to work', '#7dffb0');
+    }
+
+    function workShift() {
+        var s = S.shift;
+        if (!s) return;
+        if (s.cd > 0) return;
+        s.cd = 0.65;
+        s.left = Math.max(0, s.left);
+        S.player.cash += s.pay;
+        S.totalEarned += s.pay;
+        s.earned += s.pay;
+        s.acts += 1;
+        S.saveT = 0.1;
+        toast('+$' + s.pay + ' \u00b7 ' + s.verb + ' (' + s.acts + ' done)', '#7dffb0');
+        playSfx('door', 0.22, 1.6, 0.18);
+    }
+
+    function runStation(st) {
+        var p = S.player, wh = S.wh;
+        if (st.type === 'job') {
+            if (!S.shift) startShift(wh.managerRole === 'landlord' ? 'realtor' : wh.managerRole);
+            else workShift();
+            return;
+        }
+        if (st.type === 'gamble') {
+            if (p.cash < 100) { toast('Need $100 to sit at the table', '#ff9aa8'); return; }
+            p.cash -= 100;
+            if (Math.random() < 0.45) { p.cash += 220; toast('WINNER \u00b7 +$220', '#7dffb0'); }
+            else toast('House wins \u00b7 -$100', '#ff6f91');
+            S.saveT = 0.1;
+            return;
+        }
+        if (st.type === 'eat') {
+            if (p.cash < 40) { toast('Need $40 for a meal', '#ff9aa8'); return; }
+            p.cash -= 40;
+            p.hp = 100;
+            S.saveT = 0.1;
+            toast('Hot meal \u00b7 health restored', '#7dffb0');
+            return;
+        }
+        if (st.type === 'buy') {
+            var item = SHOP_ITEMS[Math.floor(hash(wh.b.seed || 1, 333) * SHOP_ITEMS.length) % SHOP_ITEMS.length];
+            if (p.cash < item.cost) { toast('Need $' + item.cost + ' for ' + item.name, '#ff9aa8'); return; }
+            p.cash -= item.cost;
+            if (item.effect === 'heal') p.hp = 100;
+            else if (item.effect === 'ammo') p.ammo = Math.min(36, p.ammo + 24);
+            else if (item.effect === 'armour') p.hp = 100;
+            else if (item.effect === 'lotto') {
+                var prize = Math.random() < 0.12 ? 300 : 0;
+                p.cash += prize;
+                if (prize) toast('Lottery pays \u00b7 +$300', '#7dffb0');
+            }
+            S.saveT = 0.1;
+            toast('Bought ' + item.name + ' \u00b7 -$' + item.cost, '#7dffb0');
+        }
+    }
+
+    function buyHome(wh, b) {
+        var p = S.player;
+        if (S.home) { toast('You already own ' + S.home.name, '#ffd166'); return; }
+        var price = wh.homePrice;
+        if (p.cash < price) { toast('Need $' + price.toLocaleString() + ' for this place', '#ff9aa8'); return; }
+        p.cash -= price;
+        S.home = { name: wh.name, x: b ? (b.x + b.w / 2) : wh.b.x + wh.b.w / 2, y: b ? (b.y + b.h / 2) : wh.b.y + wh.b.h / 2, price: price };
+        S.totalEarned += 0;
+        writeSave();
+        toast('Bought ' + wh.name + ' \u00b7 pinned on the map', '#7dffb0');
+    }
+
     function enterWarehouse(b) {
         var p = S.player;
         if (!p || p.car || S.scene === 'wh') return;
@@ -1847,6 +2314,7 @@
     function exitWarehouse() {
         if (S.scene !== 'wh') return;
         var p = S.player;
+        if (S.shift) { writeSave(); toast('Shift ended · $' + S.shift.earned + ' earned', '#ffd166'); S.shift = null; }
         var save = S.whSave;
         S.scene = 'city';
         S.wh = null;
@@ -1901,6 +2369,18 @@
         var wh = S.wh;
         if (!wh) return;
         var p = S.player;
+        if (S.shift) {
+            var sh = S.shift;
+            if (sh.cd > 0) sh.cd -= dt;
+            if (wh.kind !== 'warehouse') {
+                sh.left -= dt;
+                if (sh.left <= 0) {
+                    toast('Shift over \u00b7 earned $' + sh.earned, '#ffd166');
+                    S.shift = null;
+                    writeSave();
+                }
+            }
+        }
         if (S.talk) {
             S.talk.t -= dt;
             if (S.talk.t <= 0) S.talk = null;
@@ -1953,9 +2433,27 @@
     function whInteract() {
         var wh = S.wh;
         if (!wh) return;
-        if (nearWhDoor()) { exitWarehouse(); return; }
+        if (nearWhDoor()) {
+            if (wh.kind === 'jail' && S.jailed && S.jailT > 0) {
+                toast('Cell is locked \u00b7 ' + Math.ceil(S.jailT) + 's left', '#ff9aa8');
+                return;
+            }
+            exitWarehouse();
+            return;
+        }
+        var st = nearestStation();
+        if (st) { runStation(st); return; }
         var npc = nearestWhNpc();
         if (!npc) { toast('Nobody close enough to talk to', '#9fb3c8'); return; }
+        if (npc.kind === 'manager') {
+            if (wh.kind === 'apartment' || wh.kind === 'house') { buyHome(wh, wh.b); return; }
+            if (S.shift) {
+                toast('Still on shift \u00b7 ' + Math.ceil(S.shift.left) + 's \u00b7 $' + S.shift.earned + ' earned', '#ffd166');
+                return;
+            }
+            startShift(npc.role || wh.managerRole);
+            return;
+        }
         if (npc.kind === 'fixer') {
             if (!S.whJob) startWhJob(npc);
             else if (S.whJob.done) toast(npc.name + ': "Clean car. There is more work if you want it."', '#7dffb0');
@@ -1963,7 +2461,8 @@
             else toast(npc.name + ': "Still waiting on that ' + S.whJob.colorName + ' car."', '#ffd166');
             return;
         }
-        S.talk = { name: npc.name, line: npc.line, t: 7 };
+        npc.talkIdx = ((npc.talkIdx || 0) + 1) % (npc.lines ? npc.lines.length : 1);
+        S.talk = { name: npc.name, line: npc.lines ? npc.lines[npc.talkIdx] : npc.line, t: 8 };
         playSfx('door', 0.3, 1.4, 0.25);
     }
 
@@ -2048,7 +2547,7 @@
             ctx.textAlign = 'center';
             ctx.fillStyle = n.kind === 'fixer' ? 'rgba(255,214,102,.9)' : 'rgba(190,215,235,.75)';
             ctx.fillText(n.name.toUpperCase(), n.x, n.y - 16);
-            if (n.kind === 'fixer' && !S.whJob) {
+            if ((n.kind === 'fixer' && !S.whJob) || (n.kind === 'manager' && !S.shift)) {
                 var bob = Math.sin(S.time * 3) * 2;
                 ctx.fillStyle = '#7dffb0';
                 ctx.fillText('!', n.x, n.y - 27 + bob);
@@ -2061,8 +2560,13 @@
         var wh = S.wh;
         if (!wh) return;
         var hw = wh.w / 2, hh = wh.h / 2;
+        var kind = wh.kind || 'warehouse';
+        var floorCol = {
+            casino: '#22182c', restaurant: '#241c16', apartment: '#1e1c26',
+            house: '#1c241b', shop: '#231b26', jail: '#141c26', warehouse: '#171b21'
+        }[kind] || '#171b21';
         // floor
-        ctx.fillStyle = '#171b21';
+        ctx.fillStyle = floorCol;
         ctx.fillRect(-hw, -hh, wh.w, wh.h);
         ctx.strokeStyle = 'rgba(120,150,180,.07)';
         ctx.lineWidth = 1;
@@ -2105,8 +2609,73 @@
         ctx.fillText('EXIT', d.x, d.y + 3);
         ctx.textAlign = 'left';
         drawGlow(d.x, d.y, 150, '#ffd9a0', 0.1);
+        // furniture
+        for (var f = 0; f < (wh.furn || []).length; f++) {
+            var fu = wh.furn[f];
+            ctx.fillStyle = 'rgba(0,0,0,.35)';
+            ctx.fillRect(fu.x - fu.w / 2 + 4, fu.y - fu.h / 2 + 5, fu.w, fu.h);
+            ctx.fillStyle = fu.type === 'sofa' ? '#4a3f5c' : (fu.type === 'bed' ? '#5a4550' : (fu.type === 'cell' ? '#27313d' : '#4a3a2a'));
+            roundPath(ctx, fu.x - fu.w / 2, fu.y - fu.h / 2, fu.w, fu.h, fu.type === 'table' ? fu.w / 2 : 6);
+            ctx.fill();
+            if (fu.type === 'table') {
+                ctx.strokeStyle = 'rgba(255,255,255,.18)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(fu.x, fu.y, fu.w / 2 - 6, 0, TAU);
+                ctx.stroke();
+                ctx.fillStyle = (kind === 'casino') ? '#ffd166' : '#e9eef2';
+                ctx.beginPath();
+                ctx.arc(fu.x, fu.y, 5, 0, TAU);
+                ctx.fill();
+            } else if (fu.type === 'counter') {
+                ctx.strokeStyle = 'rgba(255,214,102,.4)';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(fu.x - fu.w / 2 + 6, fu.y - fu.h / 2 + 6, fu.w - 12, fu.h - 12);
+            } else if (fu.type === 'cell') {
+                ctx.strokeStyle = 'rgba(160,190,215,.5)';
+                ctx.lineWidth = 3;
+                for (var bar = -fu.w / 2 + 8; bar < fu.w / 2 - 4; bar += 18) {
+                    ctx.beginPath();
+                    ctx.moveTo(fu.x + bar, fu.y - fu.h / 2 + 4);
+                    ctx.lineTo(fu.x + bar, fu.y + fu.h / 2 - 4);
+                    ctx.stroke();
+                }
+            } else if (fu.type === 'sofa') {
+                ctx.fillStyle = 'rgba(255,255,255,.1)';
+                ctx.fillRect(fu.x - fu.w / 2 + 8, fu.y - fu.h / 2 + 8, fu.w - 16, fu.h - 16);
+            }
+        }
+        // interaction stations
+        for (var s = 0; s < (wh.stations || []).length; s++) {
+            var st = wh.stations[s];
+            var near = S.player && len(st.x - S.player.x, st.y - S.player.y) < 92;
+            var pulse = 0.5 + Math.sin(S.time * 3.4) * 0.5;
+            ctx.strokeStyle = near ? 'rgba(125,255,176,.95)' : 'rgba(255,214,102,' + (0.3 + pulse * 0.3) + ')';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(st.x, st.y, 34 + pulse * 4, 0, TAU);
+            ctx.stroke();
+            ctx.font = '800 9px ' + FONT;
+            ctx.fillStyle = near ? '#7dffb0' : 'rgba(255,214,102,.75)';
+            ctx.textAlign = 'center';
+            ctx.fillText(st.label, st.x, st.y - 44);
+            ctx.textAlign = 'left';
+        }
+        // one-way bars at the jail
+        if (kind === 'jail') {
+            ctx.strokeStyle = 'rgba(160,190,215,.4)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            for (var jx = -hw + 190; jx < hw - 160; jx += 26) {
+                ctx.moveTo(jx, 60);
+                ctx.lineTo(jx, 150);
+            }
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(160,190,215,.5)';
+            ctx.fillRect(-hw + 180, 56, wh.w - 350, 6);
+        }
         // crates
-        for (var i = 0; i < wh.crates.length; i++) {
+        for (var i = 0; i < (kind === 'warehouse' ? wh.crates.length : 0); i++) {
             var c = wh.crates[i];
             ctx.fillStyle = 'rgba(0,0,0,.4)';
             ctx.fillRect(c.x - c.w / 2 + 4, c.y - c.h / 2 + 5, c.w, c.h);
@@ -2145,8 +2714,50 @@
         ctx.font = '800 17px ' + FONT;
         ctx.fillText(wh.name, 30, 56);
         ctx.fillStyle = 'rgba(160,200,225,.6)';
-        ctx.font = '700 9px ' + FONT;
-        ctx.fillText('NO COPS · NO GUNS', 30, 70);
+        ctx.font = '700 8px ' + FONT;
+        ctx.fillText(wh.subtitle || 'NO COPS · NO GUNS', 30, 70);
+
+        // shift card
+        if (S.shift) {
+            var scx = W - 268, scy = 14;
+            glass(scx, scy, 254, 76, 16);
+            ctx.fillStyle = 'rgba(160,200,225,.6)';
+            ctx.font = '800 8px ' + FONT;
+            ctx.fillText('WORKING SHIFT', scx + 16, scy + 22);
+            ctx.fillStyle = '#ffd166';
+            ctx.font = '800 13px ' + FONT;
+            ctx.fillText(S.shift.role.toUpperCase(), scx + 16, scy + 42);
+            ctx.fillStyle = 'rgba(180,205,225,.75)';
+            ctx.font = '700 9px ' + FONT;
+            ctx.fillText('$' + S.shift.pay + ' / ' + S.shift.verb + ' · ' + Math.max(0, Math.ceil(S.shift.left)) + 's', scx + 16, scy + 58);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#7dffb0';
+            ctx.fillText('$' + S.shift.earned, scx + 238, scy + 42);
+            ctx.textAlign = 'left';
+        } else if ((wh.kind === 'apartment' || wh.kind === 'house') && !S.home) {
+            var hcx = W - 268, hcy = 14;
+            glass(hcx, hcy, 254, 62, 16);
+            ctx.fillStyle = 'rgba(160,200,225,.6)';
+            ctx.font = '800 8px ' + FONT;
+            ctx.fillText('FOR SALE', hcx + 16, hcy + 22);
+            ctx.fillStyle = '#ffd166';
+            ctx.font = '800 14px ' + FONT;
+            ctx.fillText('$' + wh.homePrice.toLocaleString(), hcx + 16, hcy + 42);
+        }
+
+        // jail sentence
+        if (S.jailed) {
+            var jcx = W / 2 - 95, jcy = 14;
+            glass(jcx, jcy, 190, 54, 14);
+            ctx.textAlign = 'center';
+            ctx.fillStyle = 'rgba(160,200,225,.65)';
+            ctx.font = '800 8px ' + FONT;
+            ctx.fillText('SENTENCE', W / 2, jcy + 20);
+            ctx.fillStyle = '#ffd166';
+            ctx.font = '800 20px ' + FONT;
+            ctx.fillText(Math.max(0, Math.ceil(S.jailT)) + 's', W / 2, jcy + 44);
+            ctx.textAlign = 'left';
+        }
 
         // job card
         if (S.whJob) {
@@ -2190,8 +2801,10 @@
 
         // interaction prompt
         var npc = nearestWhNpc();
+        var stn = nearestStation();
         var prompt = null;
-        if (nearWhDoor()) prompt = 'E · leave the warehouse';
+        if (nearWhDoor()) prompt = (wh.kind === 'jail' && S.jailed && S.jailT > 0) ? 'CELL LOCKED · ' + Math.ceil(S.jailT) + 's' : 'E · leave';
+        else if (stn) prompt = 'E · ' + stn.label;
         else if (npc) prompt = 'E · talk to ' + npc.name;
         if (prompt) {
             ctx.font = '800 10px ' + FONT;
@@ -2764,8 +3377,8 @@
 
     function drawNavRoute() {
         var m = S.mission, n = S.nav;
-        if (!m || !n || n.points.length < 2) return;
-        var color = m.stage === 'deliver' ? '#7dffb0' : '#5fe7ff';
+        if (!n || n.points.length < 2) return;
+        var color = S.waypoint ? '#ffd166' : (m && m.stage === 'deliver' ? '#7dffb0' : '#5fe7ff');
         var z = S.cam.zoom;
         var pts = n.points;
         ctx.save();
@@ -2820,6 +3433,62 @@
         ctx.restore();
     }
 
+    function drawHighwayBlock(bl) {
+        var i = Math.round(bl.cx / CELL), j = Math.round(bl.cy / CELL);
+        var horiz = Math.abs(j) >= Math.abs(i);
+        ctx.fillStyle = '#1c2129';
+        ctx.fillRect(bl.cx - HALF, bl.cy - HALF, HALF * 2, HALF * 2);
+        // hard shoulder
+        ctx.fillStyle = '#232a33';
+        if (horiz) ctx.fillRect(bl.cx - HALF, bl.cy - HALF, HALF * 2, 26);
+        else ctx.fillRect(bl.cx - HALF, bl.cy - HALF, 26, HALF * 2);
+        // guard rails on the outer edge
+        ctx.strokeStyle = 'rgba(190,210,225,.34)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        if (horiz) {
+            ctx.moveTo(bl.cx - HALF, bl.cy - HALF + 7);
+            ctx.lineTo(bl.cx + HALF, bl.cy - HALF + 7);
+            ctx.moveTo(bl.cx - HALF, bl.cy + HALF - 7);
+            ctx.lineTo(bl.cx + HALF, bl.cy + HALF - 7);
+        } else {
+            ctx.moveTo(bl.cx - HALF + 7, bl.cy - HALF);
+            ctx.lineTo(bl.cx - HALF + 7, bl.cy + HALF);
+            ctx.moveTo(bl.cx + HALF - 7, bl.cy - HALF);
+            ctx.lineTo(bl.cx + HALF - 7, bl.cy + HALF);
+        }
+        ctx.stroke();
+        // double yellow median + lane dashes
+        ctx.strokeStyle = 'rgba(255,209,102,.6)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        if (horiz) {
+            ctx.moveTo(bl.cx - HALF + 26, bl.cy);
+            ctx.lineTo(bl.cx + HALF - 26, bl.cy);
+        } else {
+            ctx.moveTo(bl.cx, bl.cy - HALF + 26);
+            ctx.lineTo(bl.cx, bl.cy + HALF - 26);
+        }
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(235,240,245,.3)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([34, 30]);
+        ctx.beginPath();
+        if (horiz) {
+            ctx.moveTo(bl.cx - HALF + 20, bl.cy - HALF * 0.5);
+            ctx.lineTo(bl.cx + HALF - 20, bl.cy - HALF * 0.5);
+            ctx.moveTo(bl.cx - HALF + 20, bl.cy + HALF * 0.5);
+            ctx.lineTo(bl.cx + HALF - 20, bl.cy + HALF * 0.5);
+        } else {
+            ctx.moveTo(bl.cx - HALF * 0.5, bl.cy - HALF + 20);
+            ctx.lineTo(bl.cx - HALF * 0.5, bl.cy + HALF - 20);
+            ctx.moveTo(bl.cx + HALF * 0.5, bl.cy - HALF + 20);
+            ctx.lineTo(bl.cx + HALF * 0.5, bl.cy + HALF - 20);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
+
     function drawWorld() {
         var z = S.cam.zoom;
         var vw = W / z, vh = H / z;
@@ -2833,10 +3502,11 @@
         for (i = 0; i < S.blocks.length; i++) {
             bl = S.blocks[i];
             if (bl.cx < view.l - HALF - 60 || bl.cx > view.r + HALF + 60 || bl.cy < view.t - HALF - 60 || bl.cy > view.b + HALF + 60) continue;
-            // sidewalk plate
+            if (bl.type === 'hwy') { drawHighwayBlock(bl); continue; }
+            // sidewalk plate, tinted by district
             ctx.fillStyle = '#272d36';
             ctx.fillRect(bl.cx - HALF, bl.cy - HALF, HALF * 2, HALF * 2);
-            ctx.strokeStyle = 'rgba(150,170,190,.10)';
+            ctx.strokeStyle = hexRgba(DISTRICT_ACCENT[bl.district] || '#96aabe', 0.2);
             ctx.lineWidth = 1;
             ctx.strokeRect(bl.cx - HALF + 0.5, bl.cy - HALF + 0.5, HALF * 2 - 1, HALF * 2 - 1);
             // interior
@@ -2886,8 +3556,12 @@
                     ctx.stroke();
                 }
             } else {
-                ctx.fillStyle = bl.district === 'suburbs' ? '#1b2a1e' : (bl.district === 'casino' ? '#271d2e' : '#1c2129');
+                ctx.fillStyle = DISTRICT_GROUND[bl.district] || '#1c2129';
                 ctx.fillRect(bl.cx - inner, bl.cy - inner, inner * 2, inner * 2);
+                // a district-coloured kerb line keeps every neighbourhood readable
+                ctx.strokeStyle = hexRgba(DISTRICT_ACCENT[bl.district] || '#96aabe', 0.16);
+                ctx.lineWidth = 3;
+                ctx.strokeRect(bl.cx - inner + 2, bl.cy - inner + 2, inner * 2 - 4, inner * 2 - 4);
             }
         }
 
@@ -3045,8 +3719,119 @@
             ctx.rotate(pr.a);
             ctx.fillStyle = 'rgba(0,0,0,.3)';
             ctx.fillRect(-pr.w / 2 + 2, -pr.h / 2 + 2, pr.w, pr.h);
-            ctx.fillStyle = pr.kind === 'fence' ? '#8391a0' : (pr.kind === 'container' ? '#3f5f70' : (pr.kind === 'driveway' ? '#22272e' : '#4a3a2a'));
+            var propColors = {
+                fence: '#8391a0', container: '#3f5f70', driveway: '#22272e',
+                crane: '#8896a3', plane: '#c9d6e2', tower: '#7c8b99', animal: '#3f5a3f',
+                marquee: '#3a2b46', awning: '#b5533c', statue: '#8b8578',
+                mailbox: '#6c7a86', watertower: '#5b6a78', billboard: '#2f3a46'
+            };
+            ctx.fillStyle = propColors[pr.kind] || '#4a3a2a';
             ctx.fillRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
+            if (pr.kind === 'crane') {
+                ctx.strokeStyle = '#a8b6c2';
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.moveTo(-pr.w / 2 + 6, 0);
+                ctx.lineTo(pr.w / 2 - 4, 0);
+                ctx.stroke();
+                ctx.fillStyle = '#c8d4de';
+                ctx.fillRect(pr.w / 2 - 20, -9, 16, 18);
+                ctx.fillStyle = 'rgba(255,209,102,.5)';
+                ctx.fillRect(-pr.w / 2 + 10, -3, 6, 6);
+            } else if (pr.kind === 'plane') {
+                ctx.fillStyle = '#dfe8f2';
+                ctx.beginPath();
+                ctx.ellipse(0, 0, pr.w * 0.3, pr.h * 0.32, 0, 0, TAU);
+                ctx.fill();
+                ctx.fillStyle = '#b9c8d6';
+                ctx.fillRect(-pr.w * 0.08, -pr.h * 0.9, pr.w * 0.16, pr.h * 1.8);
+                ctx.fillStyle = '#8fa2b4';
+                ctx.fillRect(-pr.w * 0.34, -pr.h * 0.62, pr.w * 0.16, pr.h * 0.24);
+            } else if (pr.kind === 'tower') {
+                ctx.fillStyle = '#8d9daa';
+                ctx.beginPath();
+                ctx.arc(0, 0, pr.w * 0.34, 0, TAU);
+                ctx.fill();
+                ctx.strokeStyle = '#d9e6f2';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(0, -pr.h * 0.9);
+                ctx.stroke();
+                ctx.fillStyle = '#ff6f91';
+                ctx.beginPath();
+                ctx.arc(0, -pr.h * 0.9, 4, 0, TAU);
+                ctx.fill();
+            } else if (pr.kind === 'animal') {
+                ctx.fillStyle = '#4b6b4b';
+                ctx.beginPath();
+                ctx.ellipse(0, 0, pr.w * 0.36, pr.h * 0.3, 0, 0, TAU);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(pr.w * 0.26, 0, pr.h * 0.18, 0, TAU);
+                ctx.fill();
+                ctx.strokeStyle = '#31502f';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(-pr.w * 0.2, -pr.h * 0.26); ctx.lineTo(-pr.w * 0.28, -pr.h * 0.44);
+                ctx.moveTo(-pr.w * 0.2, pr.h * 0.26); ctx.lineTo(-pr.w * 0.28, pr.h * 0.44);
+                ctx.stroke();
+            } else if (pr.kind === 'marquee') {
+                ctx.fillStyle = '#1b1424';
+                ctx.fillRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
+                var neon = NEON[Math.floor(hash(pr.x, pr.y) * NEON.length) % NEON.length];
+                ctx.strokeStyle = hexRgba(neon, 0.95);
+                ctx.lineWidth = 3;
+                ctx.strokeRect(-pr.w / 2 + 4, -pr.h / 2 + 4, pr.w - 8, pr.h - 8);
+                ctx.fillStyle = neon;
+                for (var mb = 0; mb < 5; mb++) ctx.fillRect(-pr.w / 2 + 8 + mb * (pr.w - 16) / 5, -pr.h / 2 + 5, 3, 3);
+                drawGlow(pr.x, pr.y, 130, neon, 0.22);
+            } else if (pr.kind === 'awning') {
+                ctx.fillStyle = '#d8d2c6';
+                for (var aw = 0; aw < 6; aw++) {
+                    ctx.fillStyle = aw % 2 ? '#c4553f' : '#efe6d6';
+                    ctx.fillRect(-pr.w / 2 + aw * pr.w / 6, -pr.h / 2, pr.w / 6, pr.h);
+                }
+            } else if (pr.kind === 'statue') {
+                ctx.fillStyle = 'rgba(0,0,0,.35)';
+                ctx.beginPath();
+                ctx.arc(3, 4, pr.w * 0.36, 0, TAU);
+                ctx.fill();
+                ctx.fillStyle = '#9c9689';
+                ctx.fillRect(-pr.w * 0.34, -pr.h * 0.34, pr.w * 0.68, pr.h * 0.68);
+                ctx.fillStyle = '#d6cfbf';
+                ctx.beginPath();
+                ctx.moveTo(0, -pr.h * 0.55);
+                ctx.lineTo(pr.w * 0.14, -pr.h * 0.1);
+                ctx.lineTo(-pr.w * 0.14, -pr.h * 0.1);
+                ctx.closePath();
+                ctx.fill();
+            } else if (pr.kind === 'mailbox') {
+                ctx.fillStyle = '#7f8e9b';
+                ctx.fillRect(-3, -pr.h / 2, 6, pr.h);
+                ctx.fillStyle = '#b9c8d6';
+                ctx.beginPath();
+                ctx.arc(0, -pr.h / 2, 6, 0, TAU);
+                ctx.fill();
+            } else if (pr.kind === 'watertower') {
+                ctx.strokeStyle = '#7b8b99';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(-pr.w / 2, -pr.h / 2); ctx.lineTo(pr.w / 2, pr.h / 2);
+                ctx.moveTo(pr.w / 2, -pr.h / 2); ctx.lineTo(-pr.w / 2, pr.h / 2);
+                ctx.stroke();
+                ctx.fillStyle = '#8fa2b4';
+                ctx.beginPath();
+                ctx.arc(0, 0, pr.w * 0.34, 0, TAU);
+                ctx.fill();
+            } else if (pr.kind === 'billboard') {
+                ctx.fillStyle = '#1a2029';
+                ctx.fillRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
+                ctx.fillStyle = 'rgba(255,209,102,.75)';
+                ctx.fillRect(-pr.w / 2 + 6, -pr.h / 2 + 5, pr.w - 12, 5);
+                ctx.fillStyle = 'rgba(95,231,255,.55)';
+                ctx.fillRect(-pr.w / 2 + 6, pr.h / 2 - 10, pr.w * 0.55, 4);
+            }
             if (pr.kind === 'container') {
                 ctx.strokeStyle = 'rgba(0,0,0,.35)';
                 ctx.lineWidth = 1;
@@ -3093,6 +3878,20 @@
 
         // mission marker
         if (S.mission) drawMissionMarker(view);
+        if (S.waypoint) {
+            drawGlow(S.waypoint.x, S.waypoint.y, 110, '#ffd166', 0.34);
+            ctx.save();
+            ctx.translate(S.waypoint.x, S.waypoint.y);
+            ctx.rotate(Math.PI / 4);
+            ctx.fillStyle = '#ffd166';
+            ctx.strokeStyle = 'rgba(8,12,18,.8)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.rect(-17, -17, 34, 34);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
 
         // pickups
         for (i = 0; i < S.pickups.length; i++) drawPickup(S.pickups[i]);
@@ -3738,6 +4537,24 @@
             ctx.fill();
         }
 
+        // enterable place prompt
+        if (!S.player.car) {
+            var place = nearestPlace();
+            if (place) {
+                var placeName = place.kind === 'apartment' || place.kind === 'house'
+                    ? placeTitle(place.kind, S.buildings.indexOf(place) + 1)
+                    : placeTitle(place.kind, S.buildings.indexOf(place) + 1);
+                ctx.font = '800 10px ' + FONT;
+                var ptxt = 'E · enter ' + placeName;
+                var pwid = ctx.measureText(ptxt).width + 34;
+                var pxx = (W - pwid) / 2;
+                glass(pxx, H - 118, pwid, 30, 15);
+                ctx.fillStyle = '#ffd166';
+                ctx.textAlign = 'center';
+                ctx.fillText(ptxt, W / 2, H - 99);
+                ctx.textAlign = 'left';
+            }
+        }
         // warehouse entry prompt
         if (!S.player.car) {
             for (var wb = 0; wb < S.buildings.length; wb++) {
@@ -3770,9 +4587,8 @@
             var sub = m.stage === 'idle'
                 ? 'walk up to start a job'
                 : distTxt + ' · ' + Math.max(0, Math.ceil(m.timer)) + 's';
-            ctx.font = '700 9px ' + FONT;
-            var tw = ctx.measureText(label).width;
             ctx.font = '800 10px ' + FONT;
+            var tw = ctx.measureText(label).width;
             var sw = ctx.measureText(sub).width;
             var wBox = tw + sw + 44;
             var bx = W / 2 - wBox / 2;
@@ -3783,6 +4599,26 @@
             ctx.textAlign = 'right';
             ctx.fillStyle = (m.stage !== 'idle' && m.timer < 15) ? '#ff9aa8' : 'rgba(195,240,255,.9)';
             ctx.fillText(sub, bx + wBox - 15, 34);
+            ctx.textAlign = 'left';
+        }
+
+        // custom route banner
+        if (S.waypoint) {
+            var rlabel = 'ROUTE · ' + S.waypoint.name.toUpperCase();
+            var rsub = Math.max(1, Math.round((S.nav.dist || 0) / 8)) + ' m · N TO CLEAR';
+            ctx.font = '700 9px ' + FONT;
+            var rw1 = ctx.measureText(rlabel).width;
+            ctx.font = '800 9px ' + FONT;
+            var rw2 = ctx.measureText(rsub).width;
+            var rw = rw1 + rw2 + 40;
+            var rx = W / 2 - rw / 2;
+            glass(rx, m ? 50 : 14, rw, 26, 13);
+            ctx.fillStyle = '#ffd166';
+            ctx.textAlign = 'left';
+            ctx.fillText(rlabel, rx + 14, m ? 67 : 31);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = 'rgba(195,240,255,.9)';
+            ctx.fillText(rsub, rx + rw - 13, m ? 67 : 31);
             ctx.textAlign = 'left';
         }
 
@@ -3865,12 +4701,330 @@
         }
     }
 
+    /* ------------------------- big city map ------------------------- */
+
+    var DISTRICT_GROUND = {
+        downtown: '#1e2634', suburbs: '#1d3323', airport: '#2a3034', docks: '#1a2f3a',
+        casino: '#33203f', zoo: '#1a3a26', apartments: '#2a2436', restaurant: '#33261c',
+        landmark: '#302a22', city: '#212734', loop: '#242a33', beltway: '#242a33', outskirts: '#26281f',
+        commercial: '#2b2430', jail: '#1b2635'
+    };
+    var MAP_TINTS = {
+        downtown: '#2a3b52', suburbs: '#2a4a33', airport: '#3a4248', docks: '#254456',
+        casino: '#4a2f5c', zoo: '#2a5538', apartments: '#3b3150', restaurant: '#4d3727',
+        landmark: '#4a4230', city: '#2f3b4e', loop: '#4c442c', beltway: '#4c442c', outskirts: '#343a2c',
+        commercial: '#583a63', jail: '#27384f'
+    };
+    var DISTRICT_ACCENT = {
+        downtown: '#5fe7ff', suburbs: '#7dffb0', airport: '#dfe8f2', docks: '#4fb0c8',
+        casino: '#c084fc', zoo: '#8be08b', apartments: '#a89bc4', restaurant: '#ff9d5c',
+        landmark: '#ffd166', city: '#7fa5c4', loop: '#ffd166', beltway: '#ffd166', outskirts: '#9aa38f',
+        commercial: '#ff7fd1', jail: '#8fb8ff'
+    };
+    var MAP_LABELS = [
+        ['DOWNTOWN', 0, 0], ['DOWNTOWN LOOP', 0, LOOP_R], ['THE OUTSKIRTS', 0, LOOP_R + 5],
+        ['APARTMENTS', 38, 6], ['MIDTOWN', 64, -8],         ['CASINO STRIP', 0, 28],
+        ['RESTAURANT ROW', 29, -28], ['THE DOCKS', -96, 0], ['AIRPORT', -68, -70],
+        ['CITY ZOO', 63, -70], ['THE SUBURBS', 89, 2], ['VESPERA BELTWAY', 0, BELT_R],
+        ['COMMERCIAL DISTRICT', 41, 1], ['POLICE JAIL', JAIL_I, JAIL_J]
+    ];
+
+    function snapRoad(x, y) {
+        var a = nodeAt(x, y);
+        return nodePoint(a.i, a.j);
+    }
+
+    function setWaypointAt(wx, wy, name) {
+        var pt = snapRoad(wx, wy);
+        S.waypoint = { x: pt.x, y: pt.y, name: name || 'Custom route' };
+        S.nav.key = '';
+        S.nav.t = 0;
+        S.mapOpen = false;
+        toast('Route set · ' + S.waypoint.name, '#ffd166');
+    }
+
+    function buildMapCanvas() {
+        var N = 1200;
+        if (!S.mapCanvas) {
+            S.mapCanvas = document.createElement('canvas');
+            S.mapCanvas.width = N; S.mapCanvas.height = N;
+        }
+        var g = S.mapCanvas.getContext('2d');
+        g.clearRect(0, 0, N, N);
+        g.fillStyle = '#070b11';
+        g.fillRect(0, 0, N, N);
+        var per = N / (GRID * 2 + 1);
+        for (var i = -GRID; i <= GRID; i++) {
+            for (var j = -GRID; j <= GRID; j++) {
+                var d = districtAt(i, j);
+                var bx = (i + GRID) * per, by = (j + GRID) * per;
+                if (d === 'loop' || d === 'beltway') {
+                    g.fillStyle = MAP_TINTS[d];
+                    g.fillRect(bx, by, per + 0.6, per + 0.6);
+                } else {
+                    g.fillStyle = MAP_TINTS[d] || '#2f3b4e';
+                    g.fillRect(bx + per * 0.1, by + per * 0.1, per * 0.8, per * 0.8);
+                }
+            }
+        }
+        // ring highway centre lines
+        g.strokeStyle = 'rgba(255,224,150,.85)';
+        g.lineWidth = Math.max(1, per * 0.9);
+        g.setLineDash([per * 2, per * 1.4]);
+        [LOOP_R, BELT_R].forEach(function (r) {
+            var a = (r + 1 + GRID) * per;
+            var sz = per * 2;
+            g.strokeRect(a, a, sz, sz);
+        });
+        g.setLineDash([]);
+    }
+
+    function drawBigMap() {
+        ctx.fillStyle = '#05070c';
+        ctx.fillRect(0, 0, W, H);
+
+        var pad = Math.max(12, Math.min(W, H) * 0.022);
+        var headerH = 70, footerH = 44;
+        var ms = Math.max(180, Math.min(W - pad * 2 - 52, H - pad * 2 - headerH - footerH - 20, 860));
+        var panelW = ms + 52;
+        var panelH = headerH + ms + footerH;
+        var px = (W - panelW) / 2, py = (H - panelH) / 2;
+
+        ctx.save();
+        roundPath(ctx, px, py, panelW, panelH, 22);
+        ctx.fillStyle = 'rgba(9,14,22,.98)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(140,200,255,.24)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.clip();
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#f2f8ff';
+        ctx.font = '900 21px ' + FONT;
+        ctx.fillText(CITY_NAME, px + 26, py + 38);
+        ctx.fillStyle = '#7fa5c4';
+        ctx.font = '700 9px ' + FONT;
+        ctx.fillText('CITY MAP · ' + S.pois.length + ' NAMED PLACES · CLICK TO ROUTE', px + 27, py + 55);
+
+        var close = { x: px + panelW - 30, y: py + 30, r: 16 };
+        ctx.beginPath();
+        ctx.arc(close.x, close.y, close.r, 0, TAU);
+        ctx.fillStyle = 'rgba(255,255,255,.1)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.28)';
+        ctx.stroke();
+        ctx.fillStyle = '#eaf6ff';
+        ctx.font = '800 14px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('\u00d7', close.x, close.y + 5);
+        ctx.textAlign = 'left';
+
+        var ox = px + (panelW - ms) / 2, oy = py + headerH;
+        var sc = ms / (GRID * CELL * 2);
+        var cxw = ox + ms / 2, cyw = oy + ms / 2;
+        function mapX(wx) { return cxw + wx * sc; }
+        function mapY(wy) { return cyw + wy * sc; }
+
+        ctx.fillStyle = '#0a0f16';
+        ctx.fillRect(ox - 6, oy - 6, ms + 12, ms + 12);
+        buildMapCanvas();
+        ctx.drawImage(S.mapCanvas, ox, oy, ms, ms);
+
+        // keep labels from stacking on top of each other
+        var placed = [];
+        function canPlace(box) {
+            for (var q = 0; q < placed.length; q++) {
+                var o = placed[q];
+                if (box.x < o.x + o.w && box.x + box.w > o.x && box.y < o.y + o.h && box.y + box.h > o.y) return false;
+            }
+            placed.push(box);
+            return true;
+        }
+
+        // district names
+        ctx.textAlign = 'center';
+        ctx.font = '900 ' + (ms < 460 ? 9 : 10) + 'px ' + FONT;
+        for (var li = 0; li < MAP_LABELS.length; li++) {
+            var lab = MAP_LABELS[li];
+            var lx = mapX(lab[1] * CELL), ly = mapY(lab[2] * CELL);
+            if (lx < ox + 26 || lx > ox + ms - 26 || ly < oy + 12 || ly > oy + ms - 12) continue;
+            var lw = ctx.measureText(lab[0]).width + 12;
+            if (!canPlace({ x: lx - lw / 2, y: ly - 9, w: lw, h: 16 })) continue;
+            ctx.fillStyle = 'rgba(5,8,12,.72)';
+            roundPath(ctx, lx - lw / 2, ly - 9, lw, 16, 5);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(210,232,248,.85)';
+            ctx.fillText(lab[0], lx, ly + 3);
+        }
+
+        // named places — dots always show, names are placed only where they fit
+        S.mapHits = [];
+        ctx.font = '700 ' + (ms < 460 ? 8 : 9) + 'px ' + FONT;
+        for (var i = 0; i < S.pois.length; i++) {
+            var poi = S.pois[i];
+            var sx = mapX(poi.x), sy = mapY(poi.y);
+            if (sx < ox || sx > ox + ms || sy < oy || sy > oy + ms) continue;
+            var accent = DISTRICT_ACCENT[poi.district] || '#9fc5df';
+            ctx.fillStyle = accent;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 2.6, 0, TAU);
+            ctx.fill();
+            var right = sx < ox + ms * 0.68;
+            var tx = right ? sx + 6 : sx - 6;
+            ctx.textAlign = right ? 'left' : 'right';
+            var tw = ctx.measureText(poi.name).width;
+            var bx = right ? tx : tx - tw;
+            var box = { x: bx - 3, y: sy - 8, w: tw + 6, h: 14 };
+            var visible = canPlace(box);
+            if (visible) {
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#05070c';
+                ctx.strokeText(poi.name, tx, sy + 3);
+                ctx.fillStyle = 'rgba(226,240,252,.94)';
+                ctx.fillText(poi.name, tx, sy + 3);
+            }
+            S.mapHits.push({ sx: sx, sy: sy, wx: poi.x, wy: poi.y, name: poi.name, box: box });
+        }
+        ctx.textAlign = 'left';
+
+        // hovered place: always name it, even when its label was crowded out
+        if (pointer.active) {
+            for (var hi = 0; hi < S.mapHits.length; hi++) {
+                var hh = S.mapHits[hi];
+                var hb = hh.box;
+                var inBox2 = hb && pointer.x >= hb.x && pointer.x <= hb.x + hb.w && pointer.y >= hb.y && pointer.y <= hb.y + hb.h;
+                if (!inBox2 && len(pointer.x - hh.sx, pointer.y - hh.sy) >= 14) continue;
+                ctx.beginPath();
+                ctx.arc(hh.sx, hh.sy, 6, 0, TAU);
+                ctx.strokeStyle = '#ffd166';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.font = '700 10px ' + FONT;
+                var htw = ctx.measureText(hh.name).width;
+                var hbx = clamp(hh.sx - htw / 2 - 8, ox + 4, ox + ms - htw - 20);
+                var hby = hh.sy - 30 < oy + 4 ? hh.sy + 12 : hh.sy - 30;
+                ctx.fillStyle = 'rgba(8,12,18,.94)';
+                roundPath(ctx, hbx, hby, htw + 16, 18, 6);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255,209,102,.6)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                ctx.fillStyle = '#fff3cf';
+                ctx.textAlign = 'left';
+                ctx.fillText(hh.name, hbx + 8, hby + 13);
+                break;
+            }
+        }
+
+        // active route
+        if (S.nav.points.length > 1) {
+            var navColor = S.waypoint ? '#ffd166' : (S.mission && S.mission.stage === 'deliver' ? '#7dffb0' : '#5fe7ff');
+            ctx.strokeStyle = hexRgba(navColor, 0.85);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (var n = 0; n < S.nav.points.length; n++) {
+                var np = S.nav.points[n];
+                if (n === 0) ctx.moveTo(mapX(np.x), mapY(np.y));
+                else ctx.lineTo(mapX(np.x), mapY(np.y));
+            }
+            ctx.stroke();
+        }
+
+        // waypoint + mission + player
+        if (S.home) {
+            var hmx = mapX(S.home.x), hmy = mapY(S.home.y);
+            ctx.fillStyle = '#7dffb0';
+            ctx.beginPath();
+            ctx.moveTo(hmx, hmy - 8);
+            ctx.lineTo(hmx + 7, hmy + 5);
+            ctx.lineTo(hmx - 7, hmy + 5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#05070c';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+        }
+        if (S.waypoint) {
+            var wxp = mapX(S.waypoint.x), wyp = mapY(S.waypoint.y);
+            ctx.save();
+            ctx.translate(wxp, wyp);
+            ctx.rotate(Math.PI / 4);
+            ctx.fillStyle = '#ffd166';
+            ctx.fillRect(-4, -4, 8, 8);
+            ctx.restore();
+        }
+        if (S.mission) {
+            ctx.fillStyle = S.mission.stage === 'deliver' ? '#7dffb0' : '#ffd166';
+            ctx.beginPath();
+            ctx.arc(mapX(S.mission.x), mapY(S.mission.y), 3.4, 0, TAU);
+            ctx.fill();
+        }
+        var p = S.player;
+        var pwx = mapX(playerX()), pwy = mapY(playerY());
+        ctx.save();
+        ctx.translate(pwx, pwy);
+        ctx.rotate((p.car ? p.car.angle : p.angle) + Math.PI / 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(0, -8);
+        ctx.lineTo(6, 6);
+        ctx.lineTo(0, 3);
+        ctx.lineTo(-6, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,.6)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+
+        // legend + footer
+        ctx.font = '700 8px ' + FONT;
+        ctx.fillStyle = 'rgba(160,200,225,.7)';
+        var lgx = ox, lgy = oy + ms + 18;
+        ctx.strokeStyle = 'rgba(255,209,102,.8)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(lgx, lgy);
+        ctx.lineTo(lgx + 22, lgy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillText('RING HIGHWAY', lgx + 28, lgy + 3);
+        ctx.fillStyle = 'rgba(160,200,225,.55)';
+        ctx.textAlign = 'right';
+        ctx.fillText('M / ESC CLOSE · N CLEAR ROUTE · CLICK ANYWHERE ON THE MAP', ox + ms, lgy + 3);
+        ctx.textAlign = 'left';
+
+        ctx.restore();
+        S.mapGeom = { ox: ox, oy: oy, ms: ms, sc: sc, close: close };
+    }
+
+    function handleMapClick(px, py) {
+        var g = S.mapGeom;
+        if (!g) return;
+        if (len(px - g.close.x, py - g.close.y) < g.close.r + 8) { S.mapOpen = false; return; }
+        if (px < g.ox || px > g.ox + g.ms || py < g.oy || py > g.oy + g.ms) { S.mapOpen = false; return; }
+        for (var i = 0; i < S.mapHits.length; i++) {
+            var h = S.mapHits[i];
+            var inBox = h.box && px >= h.box.x && px <= h.box.x + h.box.w && py >= h.box.y && py <= h.box.y + h.box.h;
+            if (inBox || len(px - h.sx, py - h.sy) < 14) {
+                setWaypointAt(h.wx, h.wy, h.name);
+                return;
+            }
+        }
+        var wx = (px - (g.ox + g.ms / 2)) / g.sc;
+        var wy = (py - (g.oy + g.ms / 2)) / g.sc;
+        setWaypointAt(wx, wy, 'Custom route');
+    }
+
     function drawGoalPointer() {
         var m = S.mission;
-        if (!m || !S.started || m.stage === 'idle') return;
+        var target = S.waypoint || (m && m.stage !== 'idle' ? m : null);
+        if (!target || !S.started) return;
         var z = S.cam.zoom;
-        var gx = W / 2 + (m.x - S.cam.x) * z;
-        var gy = H / 2 + (m.y - S.cam.y) * z;
+        var gx = W / 2 + (target.x - S.cam.x) * z;
+        var gy = H / 2 + (target.y - S.cam.y) * z;
         var pad = 52, top = 72;
         var msize = Math.min(160, Math.floor(Math.min(W, H) * 0.22));
         var bot = H - msize - 74 - (S.player.car ? 34 : 0);
@@ -3879,7 +5033,7 @@
         var ang = Math.atan2(gy - cy, gx - cx);
         var ex = clamp(gx, pad, W - pad);
         var ey = clamp(gy, top, bot);
-        var color = m.stage === 'deliver' ? '#7dffb0' : '#ffd166';
+        var color = S.waypoint ? '#ffd166' : (m.stage === 'deliver' ? '#7dffb0' : '#ffe2a0');
         drawGlow(ex, ey, 36, color, 0.4);
         ctx.save();
         ctx.translate(ex, ey);
@@ -3912,11 +5066,14 @@
         ctx.textAlign = 'left';
     }
 
-    function drawMinimap() {
+    function minimapRect() {
         var size = Math.min(160, Math.floor(Math.min(W, H) * 0.22));
-        var pad = 16;
-        var mx = W - size - pad;
-        var my = H - size - pad - (S.player.car ? 34 : 0);
+        return { size: size, x: W - size - 16, y: H - size - 16 - (S.player && S.player.car ? 34 : 0) };
+    }
+
+    function drawMinimap() {
+        var mr = minimapRect();
+        var size = mr.size, mx = mr.x, my = mr.y;
         var px = playerX(), py = playerY();
         var range = CELL * 4.1;
         var sc = size / (range * 2);
@@ -3958,7 +5115,7 @@
 
         // GPS route
         if (S.nav.points.length > 1) {
-            var navColor = S.mission && S.mission.stage === 'deliver' ? '#7dffb0' : '#5fe7ff';
+            var navColor = S.waypoint ? '#ffd166' : (S.mission && S.mission.stage === 'deliver' ? '#7dffb0' : '#5fe7ff');
             ctx.strokeStyle = hexRgba(navColor, 0.22);
             ctx.lineWidth = 5 / sc;
             routePath(S.nav.points);
@@ -3977,6 +5134,28 @@
             ctx.beginPath();
             ctx.arc(S.mission.x, S.mission.y, 4 / sc, 0, TAU);
             ctx.fill();
+        }
+        // owned home
+        if (S.home) {
+            ctx.save();
+            ctx.translate(S.home.x, S.home.y);
+            ctx.fillStyle = '#7dffb0';
+            ctx.beginPath();
+            ctx.moveTo(0, -7 / sc * 2);
+            ctx.lineTo(6 / sc * 2, 5 / sc * 2);
+            ctx.lineTo(-6 / sc * 2, 5 / sc * 2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+        // custom waypoint
+        if (S.waypoint) {
+            ctx.save();
+            ctx.translate(S.waypoint.x, S.waypoint.y);
+            ctx.rotate(Math.PI / 4);
+            ctx.fillStyle = '#ffd166';
+            ctx.fillRect(-3.4 / sc, -3.4 / sc, 6.8 / sc, 6.8 / sc);
+            ctx.restore();
         }
         // pickups
         ctx.fillStyle = '#7dffb0';
@@ -4102,6 +5281,7 @@
         if (!ctx) return;
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
         ctx.clearRect(0, 0, W, H);
+        if (S.mapOpen) { drawBigMap(); return; }
         var z = S.cam.zoom;
         ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (W / 2 - S.cam.x * z), DPR * (H / 2 - S.cam.y * z));
         if (S.scene === 'wh') drawWarehouseScene();
@@ -4177,7 +5357,7 @@
         if (window.Games3D && window.Games3D.stop) window.Games3D.stop();
         if (typeof arcadeMp !== 'undefined' && arcadeMp.connected && typeof arcadeMpLeave === 'function') arcadeMpLeave(true);
         if (typeof zombieMp !== 'undefined' && zombieMp.connected && typeof zombieMpLeave === 'function') zombieMpLeave(true);
-        document.getElementById('modalGameTitle').textContent = 'City Heat';
+        document.getElementById('modalGameTitle').textContent = 'City Heat · Vespera City';
         var body = document.getElementById('modalGameBody');
         body.innerHTML =
             '<div class="ch-wrap">' +
@@ -4185,15 +5365,15 @@
                     '<canvas id="chCanvas" class="ch-canvas"></canvas>' +
                     '<div class="ch-menu is-on" id="chMenu">' +
                         '<div class="ch-menu-card">' +
-                            '<span class="ch-kicker">LESSFUN · OPEN CITY</span>' +
-                            '<h2>CITY HEAT</h2>' +
-                            '<p class="ch-lede">Steal a car, run a job, and outrun the heat in a city that never cools down.</p>' +
+                            '<span class="ch-kicker">LESSFUN · VESPERA CITY</span>' +
+                            '<h2>VESPERA CITY</h2>' +
+                            '<p class="ch-lede">Steal a car, run a job, and outrun the heat in Vespera City — downtown towers, a beltway, docks, an airport and the casino strip.</p>' +
                             '<div class="ch-controls">' +
                                 '<div><b>WASD</b><span>drive / walk</span></div>' +
                                 '<div><b>SPACE</b><span>handbrake</span></div>' +
                                 '<div><b>E</b><span>get in / out</span></div>' +
                                 '<div><b>F</b><span>shoot</span></div>' +
-                                '<div><b>R</b><span>reload</span></div>' +
+                                '<div><b>M</b><span>city map</span></div>' +
                                 '<div><b>SHIFT</b><span>sprint</span></div>' +
                             '</div>' +
                             '<div class="ch-best">Best haul <b id="chBest">$0</b></div>' +
@@ -4275,6 +5455,10 @@
         S.blocks = [];
         S.trees = [];
         S.player = null;
+        S.mapOpen = false;
+        S.waypoint = null;
+        S.mapCanvas = null;
+        S.pois = [];
         canvas = null;
         stage = null;
         ctx = null;
