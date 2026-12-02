@@ -19,6 +19,7 @@ const games = [
     { id: 15, name: "Arcade Tycoon", description: "Build your own LessFun arcade, fill it with cabinets and grow the takings", icon: "tycoon", controls: "Click to build, upgrade and expand · earnings continue while away" },
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "City Heat", description: "Top-down open-city crime sandbox — steal cars, run jobs and outrun the heat", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out · F shoot · R reload · Shift sprint" },
+    { id: 19, name: "City Heat 3D", description: "GTA 2-style 2.5D/3D voxel city prototype — perspective camera, ramps and overpasses", icon: "city", controls: "WASD / arrows walk / drive · E enter / exit car · Shift sprint · R reset" },
 ];
 
 let currentUser = null;
@@ -1241,6 +1242,7 @@ let luckyPromise = null;
 let g2048Promise = null;
 let tycoonPromise = null;
 let cityPromise = null;
+let city3dPromise = null;
 let gameOpenToken = 0;
 
 function ensure3DEngine() {
@@ -1370,9 +1372,29 @@ function ensure2048() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=20261555').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=20261557').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
+}
+
+function ensureCity3D() {
+    if (window.City3D) return Promise.resolve();
+    if (!city3dPromise) {
+        var threeReady = window.THREE ? Promise.resolve() : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js');
+        city3dPromise = threeReady
+            .then(function () { return loadScriptOnce('city3d.js?v=20261557'); })
+            .catch(function (error) { city3dPromise = null; throw error; });
+    }
+    return city3dPromise;
+}
+
+function openCity3DGame() {
+    if (!window.City3D) return;
+    currentGameId = 19;
+    trackRecentGame(19);
+    document.getElementById('modalGameTitle').textContent = 'City Heat 3D';
+    document.getElementById('gameModal').style.display = 'flex';
+    window.City3D.open(document.getElementById('modalGameBody'));
 }
 
 function ensureTycoon() {
@@ -1491,6 +1513,14 @@ function openGame(id) {
         });
         return;
     }
+    if (id === 19) {
+        showViewLoader('Loading ' + game.name + '…', 'Streaming voxel city…');
+        ensureCity3D().then(function () { if (token === gameOpenToken) { setViewLoaderDetail('Building the blocks…'); openGameNow(id); hideViewLoader(); } }).catch(function () {
+            hideViewLoader();
+            alert('Could not load City Heat 3D. Check your connection and try again.');
+        });
+        return;
+    }
     if (id === 15) {
         showViewLoader('Loading ' + game.name + '…', 'Fetching game files…');
         ensureTycoon().then(function () { if (token === gameOpenToken) { setViewLoaderDetail('Building ' + game.name + '…'); openGameNow(id); hideViewLoader(); } }).catch(function () {
@@ -1522,6 +1552,7 @@ function openGameNow(id) {
         try { history.pushState({ lessfunGame: id }, ''); gameHistoryPushed = true; } catch (e) {}
     }
     if (id === 18) { openCityGame(); return; }
+    if (id === 19) { openCity3DGame(); return; }
     if (id === 17) {
         currentGameId = 17;
         trackRecentGame(17);
@@ -2060,6 +2091,7 @@ function closeGame(fromHistory) {
     if (typeof landingCleanup === 'function') landingCleanup();
     if (typeof tranqCleanup === 'function') tranqCleanup();
     if (typeof cityCleanup === 'function') cityCleanup();
+    if (window.City3D) window.City3D.close();
     funtutuToken++;
     funtutuRunning = false;
     document.getElementById('gameModal').style.display = 'none';
@@ -9440,7 +9472,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.85";
+const APP_VERSION = "LessFun Public Beta 27.2.86";
 const UPDATE_NOTES = "Warning lights moved directly under the km/h readout";
 
 let updateShutdownTimer = 0;
