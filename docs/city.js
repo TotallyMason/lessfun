@@ -310,7 +310,7 @@
         var neon = hash(seed, 14) < neonChance ? NEON[Math.floor(hash(seed, 16) * NEON.length) % NEON.length] : null;
         // Warehouses get an open loading bay on the side facing the road.
         var bay = null;
-        var bayChance = kind === 'warehouse' ? 0.92 : (kind === 'hangar' ? 0.5 : (kind === 'downtown' ? 0.03 : 0.24));
+        var bayChance = kind === 'warehouse' ? 0.94 : (kind === 'hangar' ? 0.5 : (kind === 'downtown' ? 0.05 : 0.36));
         if (hash(seed, 24) < bayChance && w > 158 && h > 158) {
             var dep = 78;
             var span = Math.min(108, Math.min(w, h) - 44);
@@ -425,6 +425,20 @@
         }
     }
 
+    function genWarehouse(cx, cy, seed) {
+        var inner = HALF - WALK - 6;
+        var w = inner * (1.42 + hash(seed, 170) * 0.18);
+        var h = inner * (1.24 + hash(seed, 172) * 0.18);
+        addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 0.7, cx, cy, 'warehouse');
+        for (var c = 0; c < 3; c++) {
+            S.props.push({
+                x: cx + (hash(seed + c, 174) - 0.5) * inner * 1.1,
+                y: cy + (hash(seed + c, 176) - 0.5) * inner * 0.8,
+                w: 38 + hash(seed + c, 178) * 22, h: 20 + hash(seed + c, 180) * 8, a: 0, kind: 'container'
+            });
+        }
+    }
+
     function genLot(cx, cy, seed) {
         for (var i = 0; i < 2; i++) {
             var row = i === 0 ? -1 : 1;
@@ -483,6 +497,7 @@
 
     function genBlock(bl) {
         var seed = bl.seed * 100;
+        if (bl.type === 'warehouse') { genWarehouse(bl.cx, bl.cy, seed); return; }
         if (bl.district === 'airport') { genAirport(bl.cx, bl.cy, seed); return; }
         if (bl.district === 'zoo') { genZoo(bl.cx, bl.cy, seed); return; }
         if (bl.type === 'park') { genPark(bl.cx, bl.cy, seed); return; }
@@ -519,6 +534,7 @@
                 var type = 'city';
                 if (d === 'airport' || roll < 0.09) type = 'lot';
                 else if (d === 'zoo' || roll < 0.15) type = 'park';
+                else if (roll > 0.93 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'warehouse';
                 var bl = { cx: i * CELL, cy: j * CELL, type: type, seed: seed, district: d };
                 chunk.blocks.push(bl);
                 genBlock(bl);
@@ -1154,9 +1170,8 @@
     }
 
     function lightState(axis) {
-        var ph = S.time % LIGHT_CYCLE;
-        if (axis === 'x') return ph < 4.6 ? 'go' : (ph < 6 ? 'slow' : 'stop');
-        return (ph >= 6 && ph < 10.6) ? 'go' : (ph >= 10.6 ? 'slow' : 'stop');
+        // Traffic lights removed: every junction flows freely.
+        return 'go';
     }
 
     function checkRedLight(car) {
@@ -2902,17 +2917,6 @@
                     ctx.fillRect(cx - ROAD / 2 + 6, cy + off, 8, 11);
                     ctx.fillRect(cx + ROAD / 2 - 14, cy + off, 8, 11);
                 }
-            }
-        }
-
-        // traffic lights at every junction
-        var ewState = lightState('x'), nsState = lightState('y');
-        for (var tx = k0; tx <= k1; tx++) {
-            for (var ty2 = j0; ty2 <= j1; ty2++) {
-                var tcx = (tx + 0.5) * CELL, tcy = (ty2 + 0.5) * CELL;
-                if (tcx < view.l - 90 || tcx > view.r + 90 || tcy < view.t - 90 || tcy > view.b + 90) continue;
-                drawTrafficLight(tcx - ROAD / 2 - 13, tcy + ROAD / 2 + 13, ewState);
-                drawTrafficLight(tcx + ROAD / 2 + 13, tcy - ROAD / 2 - 13, nsState);
             }
         }
 
