@@ -4,6 +4,15 @@
     font-weight: 400 700;
 }
 
+/* Pricedown Bl (Typodermic, freeware) — self-hosted, used only for the City Heat wasted card */
+@font-face {
+    font-family: 'Pricedown Bl';
+    src: url('fonts/pricedown-bl.woff') format('woff');
+    font-weight: 900;
+    font-style: normal;
+    font-display: swap;
+}
+
 * {
     margin: 0;
     padding: 0;
@@ -13831,6 +13840,30 @@ body.battery-saver .site-snow{display:none}
 }
 .ch-over-stats small { display:block; font-size:9px; letter-spacing:.14em; color:#8ba1b4; margin-bottom:4px; }
 .ch-over-stats b { font-size:18px; color:#eaf6ff; }
+
+.ch-wasted {
+    font-family: 'Pricedown Bl', Impact, 'Haettenschweiler', 'Arial Narrow Bold', sans-serif;
+    font-size: clamp(62px, 14vw, 138px);
+    line-height: .84;
+    letter-spacing: .005em;
+    font-weight: 900;
+    text-transform: lowercase;
+    color: #f2f6fa;
+    text-shadow: 0 5px 0 rgba(0,0,0,.6), 0 16px 44px rgba(255,60,90,.3);
+    margin: 2px 0 10px;
+    animation: chWastedIn .55s cubic-bezier(.18,.9,.2,1) both;
+}
+@keyframes chWastedIn {
+    from { opacity: 0; transform: scale(1.4); }
+    to { opacity: 1; transform: scale(1); }
+}
+.ch-over-reason {
+    margin: 0 auto 4px; max-width: 380px;
+    font-size: 12.5px; line-height: 1.55; color: #a9bfd2;
+}
+@media (prefers-reduced-motion: reduce) {
+    .ch-wasted { animation: none; }
+}
 
 .ch-touch { display:none; position:absolute; inset:0; z-index:5; pointer-events:none; }
 .ch-dpad {

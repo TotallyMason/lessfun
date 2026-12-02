@@ -4354,10 +4354,15 @@ function updateUserSection() {
         }
     }
 
+    const owner = isOwner();
     const debugBtn = document.getElementById('nav-debug');
-    if (debugBtn) debugBtn.style.display = isOwner() ? 'inline-flex' : 'none';
+    if (debugBtn) debugBtn.style.display = owner ? 'inline-flex' : 'none';
     const debugGroup = document.getElementById('debugSettingsGroup');
-    if (debugGroup) debugGroup.style.display = isOwner() ? 'block' : 'none';
+    if (debugGroup) {
+        debugGroup.style.display = owner ? 'block' : 'none';
+        debugGroup.hidden = !owner;
+        debugGroup.setAttribute('aria-hidden', owner ? 'false' : 'true');
+    }
     closeDevConsole(true);
     closeDevAISettings();
 
@@ -4803,33 +4808,9 @@ async function openOwnerDebug() {
         showView('debug');
         return;
     }
-    if (!supabaseClient) {
-        alert('Owner tools need a connection to Supabase.');
-        return;
-    }
-
-    const password = window.prompt('Enter the TotallyMason password to unlock owner tools:');
-    if (password === null) return;
-    if (!password) {
-        alert('Password required.');
-        return;
-    }
-
-    try {
-        const { data, error } = await supabaseClient
-            .from('users')
-            .select('id, username, password')
-            .eq('username', 'TotallyMason')
-            .maybeSingle();
-        if (error || !data || String(data.password) !== String(password)) {
-            alert('Owner unlock failed.');
-            return;
-        }
-        ownerUnlocked = true;
-        showView('debug');
-    } catch (e) {
-        alert('Owner unlock failed.');
-    }
+    // The TotallyMason account is the owner — it never has to retype a password.
+    ownerUnlocked = true;
+    showView('debug');
 }
 
 function lockOwnerDebug() {
@@ -9459,7 +9440,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.80";
+const APP_VERSION = "LessFun Public Beta 27.2.81";
 const UPDATE_NOTES = "Warning lights moved directly under the km/h readout";
 
 let updateShutdownTimer = 0;

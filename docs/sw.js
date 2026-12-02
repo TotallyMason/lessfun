@@ -1,7 +1,7 @@
 /* LessFun offline shell — single-player games stay available offline. */
 'use strict';
 
-var CACHE_NAME = 'lessfun-static-force-2026-12-02c';
+var CACHE_NAME = 'lessfun-static-force-2026-12-02d';
 var CORE_ASSETS = [
     './',
     'index.html',
@@ -16,6 +16,7 @@ var CORE_ASSETS = [
     'tycoon.js',
     'game-2048.js',
     'city.js',
+    'fonts/pricedown-bl.woff',
     'audio/city/engine.wav',
     'audio/city/gun.m4a',
     'audio/city/siren.m4a',
