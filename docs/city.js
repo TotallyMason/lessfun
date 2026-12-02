@@ -826,14 +826,45 @@
         return { x: ped.bi * CELL - h, y: ped.bj * CELL + h - (s - 6 * h), a: -Math.PI / 2 };
     }
 
+    function onBeltway(x, y) {
+        var ring = ringAt(Math.round(x / CELL), Math.round(y / CELL));
+        return ring >= BELT_R - 1 && ring <= BELT_R + 2;
+    }
+
+    function nudgeOffBeltway(o) {
+        if (!onBeltway(o.x, o.y)) return;
+        var i = Math.round(o.x / CELL), j = Math.round(o.y / CELL);
+        var out = (BELT_R + 6) * CELL;
+        if (Math.abs(i) >= Math.abs(j)) o.x = i < 0 ? -out : out;
+        else o.y = j < 0 ? -out : out;
+    }
+
+    // Pick a block near (x, y) that is not on the beltway.
+    function safePedBlock(x, y) {
+        var bi = 0, bj = 0;
+        for (var tries = 0; tries < 14; tries++) {
+            bi = clamp(Math.round(x / CELL) + Math.floor(rnd(-3, 4)), -GRID, GRID);
+            bj = clamp(Math.round(y / CELL) + Math.floor(rnd(-3, 4)), -GRID, GRID);
+            if (!onBeltway(bi * CELL, bj * CELL)) return { i: bi, j: bj };
+        }
+        if (Math.abs(bi) >= Math.abs(bj)) bi = (bi < 0 ? -1 : 1) * (BELT_R + 8);
+        else bj = (bj < 0 ? -1 : 1) * (BELT_R + 8);
+        return { i: clamp(bi, -GRID, GRID), j: clamp(bj, -GRID, GRID) };
+    }
+
     function spawnPedNear(x, y) {
-        var bi = clamp(Math.round(x / CELL) + Math.floor(rnd(-2, 3)), -GRID, GRID);
-        var bj = clamp(Math.round(y / CELL) + Math.floor(rnd(-2, 3)), -GRID, GRID);
+        var blk = safePedBlock(x, y);
+        var bi = blk.i, bj = blk.j;
         var ped = makePed(bi, bj);
         var pt = pedPoint(ped);
         ped.x = pt.x; ped.y = pt.y;
         S.peds.push(ped);
         return ped;
+    }
+
+    function avoidBeltway(car) {
+        if (car.x === undefined || car.y === undefined) return;
+        nudgeOffBeltway(car);
     }
 
     function placeTraffic(car) {
@@ -860,6 +891,7 @@
         car.vx = 0; car.vy = 0;
         car.dead = false;
         car.health = 140;
+        avoidBeltway(car);
     }
 
     var SAVE_KEY = 'lessfun_city_vespera_save';
@@ -1100,7 +1132,7 @@
         };
         if (stolen) {
             var ex = car.x + dirX * 30, ey = car.y + dirY * 30;
-            S.peds.push({
+            if (!onBeltway(ex, ey)) S.peds.push({
                 x: ex, y: ey, angle: car.angle + rnd(-0.3, 0.3),
                 color: PED_COLORS[Math.floor(Math.random() * PED_COLORS.length) % PED_COLORS.length],
                 state: 'thrown', throwT: 0.9, down: 0, flee: 0, free: false,
@@ -1764,8 +1796,16 @@
             if (st === 'stop' && gap < 180) want = Math.max(0, (gap - 74) * 1.6);
             else if (st === 'slow' && gap < 130) want = ai.speed * 0.5;
             car.speed += (want - car.speed) * Math.min(1, dt * 2.6);
-            if (ai.axis === 'x') car.x += ai.sign * car.speed * dt;
-            else car.y += ai.sign * car.speed * dt;
+            var nx = car.x + (ai.axis === 'x' ? ai.sign * car.speed * dt : 0);
+            var ny = car.y + (ai.axis === 'y' ? ai.sign * car.speed * dt : 0);
+            if (onBeltway(nx, ny)) {
+                // the beltway has no cross traffic: turn around at its edge
+                ai.sign = -ai.sign;
+                car.speed = 0;
+                nx = car.x; ny = car.y;
+            }
+            car.x = nx;
+            car.y = ny;
             car.angle = ai.axis === 'x' ? (ai.sign > 0 ? 0 : Math.PI) : (ai.sign > 0 ? Math.PI / 2 : -Math.PI / 2);
             car.x = clamp(car.x, WORLD_MIN, WORLD_MAX);
             car.y = clamp(car.y, WORLD_MIN, WORLD_MAX);
@@ -3048,8 +3088,9 @@
                 ped.down -= dt;
                 if (ped.down <= 0) {
                     ped.state = 'walk'; ped.free = false;
-                    ped.bi = clamp(Math.round(playerX() / CELL) + Math.floor(rnd(-2, 3)), -GRID, GRID);
-                    ped.bj = clamp(Math.round(playerY() / CELL) + Math.floor(rnd(-2, 3)), -GRID, GRID);
+                    var blk = safePedBlock(playerX(), playerY());
+                    ped.bi = blk.i;
+                    ped.bj = blk.j;
                     ped.s = Math.random() * (HALF - 12) * 8;
                     ped.dir = Math.random() < 0.5 ? 1 : -1;
                 }
@@ -3079,10 +3120,11 @@
             }
             ped.x = clamp(ped.x, WORLD_MIN, WORLD_MAX);
             ped.y = clamp(ped.y, WORLD_MIN, WORLD_MAX);
-            if (distToPlayer(ped.x, ped.y) > 2500) {
+            if (onBeltway(ped.x, ped.y) || distToPlayer(ped.x, ped.y) > 2500) {
                 ped.free = false;
-                ped.bi = clamp(Math.round(playerX() / CELL) + Math.floor(rnd(-2, 3)), -GRID, GRID);
-                ped.bj = clamp(Math.round(playerY() / CELL) + Math.floor(rnd(-2, 3)), -GRID, GRID);
+                var blk2 = safePedBlock(playerX(), playerY());
+                ped.bi = blk2.i;
+                ped.bj = blk2.j;
                 ped.s = Math.random() * (HALF - 12) * 8;
                 ped.dir = Math.random() < 0.5 ? 1 : -1;
                 var pt2 = pedPoint(ped);
