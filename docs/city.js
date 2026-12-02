@@ -1355,16 +1355,18 @@
             n.goalX = null; n.goalY = null;
             return;
         }
-        n.t -= dt;
         var px = playerX(), py = playerY();
-        var hkey = p.car ? Math.round(p.car.angle * 6) : 'f';
-        var key = (target.waypoint ? 'w' : 'm') + '|' + Math.round(target.x) + '|' + Math.round(target.y) + '|' + hkey;
-        if (key !== n.key || n.t <= 0 || !n.points.length || len(px - n.px, py - n.py) > 70) {
+        var heading = p.car ? p.car.angle : null;
+        // Only re-route because of car rotation once it has swung 70° from the heading used last time.
+        var turned = heading != null && n.h != null && Math.abs(norm(heading - n.h)) > Math.PI * (70 / 180);
+        var key = (target.waypoint ? 'w' : 'm') + '|' + Math.round(target.x) + '|' + Math.round(target.y);
+        if (key !== n.key || !n.points.length || len(px - n.px, py - n.py) > 70 || turned) {
             n.points = routeForPlayer(target.x, target.y);
             n.key = key;
+            n.h = heading;
             n.px = px;
             n.py = py;
-            n.t = 0.35;
+            n.t = 0;
         }
         n.goalX = target.x;
         n.goalY = target.y;
