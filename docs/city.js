@@ -39,7 +39,33 @@
     var PED_PANTS = ['#1a202b', '#252d3a', '#3b3028', '#2c293c', '#444b52', '#5b4a3a'];
     var PED_HAIR = ['#15110d', '#2b1d13', '#4a3323', '#6b4c31', '#9a7a51', '#c1ad8b'];
     var CAR_COLORS = ['#d94f4f', '#4f7fd9', '#d9c04f', '#e6ebf2', '#333a44', '#7a4fd9', '#4fd9a7', '#c46a2e'];
-    var CAR_STYLES = ['sedan', 'coupe', 'hatch', 'wagon', 'van'];
+    var CAR_STYLES = ['sedan', 'coupe', 'hatch', 'wagon', 'van', 'pickup', 'suv', 'taxi', 'sports', 'limo', 'truck', 'bus', 'motorcycle'];
+    var PED_ROLES = ['local', 'local', 'business', 'tourist', 'worker', 'courier', 'jogger', 'elder'];
+    var PED_HATS = ['', '#f0c96a', '#e8eef5', '#d94f4f', '#5fe7ff', '#242b36'];
+
+    function carDims(style) {
+        if (style === 'motorcycle') return { w: 34, h: 12 };
+        if (style === 'bus') return { w: 82, h: 28 };
+        if (style === 'truck') return { w: 64, h: 27 };
+        if (style === 'limo') return { w: 66, h: 24 };
+        if (style === 'pickup') return { w: 54, h: 25 };
+        if (style === 'suv') return { w: 50, h: 26 };
+        if (style === 'van') return { w: 50, h: 26 };
+        if (style === 'wagon') return { w: 50, h: 24 };
+        if (style === 'sports') return { w: 47, h: 22 };
+        if (style === 'coupe') return { w: 45, h: 22 };
+        if (style === 'hatch') return { w: 44, h: 23 };
+        return { w: 46, h: 24 };
+    }
+
+    function pickCarStyle(kind) {
+        if (kind === 'police') return 'cruiser';
+        if (kind === 'tank') return 'tank';
+        var parked = ['sedan', 'coupe', 'hatch', 'wagon', 'van', 'suv', 'pickup', 'taxi', 'sports', 'motorcycle'];
+        var traffic = ['sedan', 'sedan', 'coupe', 'hatch', 'wagon', 'van', 'suv', 'suv', 'pickup', 'taxi', 'sports', 'limo', 'truck', 'bus', 'motorcycle', 'motorcycle'];
+        var pool = kind === 'parked' ? parked : traffic;
+        return pool[Math.floor(Math.random() * pool.length)];
+    }
     var BUILDINGS = [
         { roof: '#2b3340', wall: '#1d232c', trim: '#3b4655' },
         { roof: '#2b2a3a', wall: '#1e1d2b', trim: '#3b3850' },
@@ -49,6 +75,12 @@
     ];
     var NEON = ['#ff4d6d', '#5fe7ff', '#ffd166', '#7dffb0', '#c084fc', '#ff9d5c'];
 
+    var cityMp = {
+        active: false, ready: false, channel: null, id: '', name: '',
+        players: [], remotes: {}, lastSend: 0, status: '', joinedAt: 0,
+        channelName: 'lessfun-city-heat-public-v1'
+    };
+
     var S = {
         started: false, over: false, time: 0, seed: 0,
         blocks: [], buildings: [], trees: [], props: [], cars: [], peds: [],
@@ -57,7 +89,7 @@
         mission: null, missionsDone: 0, missionCool: 0,
         wanted: 0, wantedCool: 0, wantedFlash: 0, crimes: 0,
         toast: '', toastColor: '#eaf6ff', toastT: 0,
-        hintT: 0, trafficTimer: 0, copTimer: 0, trafficTarget: 12,
+        hintT: 0, trafficTimer: 0, copTimer: 0, trafficTarget: 24,
         nav: { points: [], old: null, mix: 1, key: '', t: 0, px: 0, py: 0, goalX: 0, goalY: 0, dist: 0 },
         anim: null, tankTimer: 0,
         helis: [], heliTimer: 0,
@@ -613,12 +645,13 @@
     }
 
     function addCar(x, y, angle, color, kind) {
-        var style = kind === 'police' ? 'cruiser' : (kind === 'tank' ? 'tank' : CAR_STYLES[Math.floor(Math.random() * CAR_STYLES.length)]);
+        var style = pickCarStyle(kind);
+        var dims = carDims(style);
         var car = {
             x: x, y: y, angle: angle, vx: 0, vy: 0, speed: 0, steer: 0,
-            w: 46, h: 24, health: 140, color: color, kind: kind || 'parked', style: style,
+            w: dims.w, h: dims.h, health: 140, color: style === 'taxi' ? '#e7c84f' : (style === 'bus' ? '#4f8fd9' : color), kind: kind || 'parked', style: style,
             driver: kind === 'traffic' || kind === 'police' ? 'ai' : 'none',
-            dead: false, remove: false, hitCd: 0, shootCd: 1 + Math.random(),
+            dead: false, remove: false, offT: 0, hitCd: 0, shootCd: 1 + Math.random(),
             siren: 0, skid: 0, ai: null, police: kind === 'police',
             tank: kind === 'tank', turret: angle, doorOpen: 0, chunk: ''
         };
@@ -686,7 +719,7 @@
             }
         }
         // a few parked cars on the curb so every chunk has a ride to steal
-        var addCount = 1 + Math.floor(hash(ci, cj) * 2);
+        var addCount = 2 + Math.floor(hash(ci, cj) * 2);
         for (var c = 0; c < addCount; c++) {
             var bi = i0 + Math.floor(hash(ci + c, cj + 9) * CHUNK);
             var bj = j0 + Math.floor(hash(ci + 5, cj + c) * CHUNK);
@@ -814,14 +847,17 @@
     function makePed(bx, bj, s) {
         var h = HALF - 12;
         var perimeter = h * 8;
+        var role = PED_ROLES[Math.floor(Math.random() * PED_ROLES.length) % PED_ROLES.length];
+        var scooter = role === 'elder' ? Math.random() < 0.45 : Math.random() < 0.045;
         return {
             bi: bx, bj: bj, s: s == null ? Math.random() * perimeter : s,
-            dir: Math.random() < 0.5 ? 1 : -1, speed: rnd(28, 52),
+            dir: Math.random() < 0.5 ? 1 : -1, speed: scooter ? rnd(14, 23) : rnd(28, 52),
             x: 0, y: 0, angle: 0, color: PED_COLORS[Math.floor(Math.random() * PED_COLORS.length) % PED_COLORS.length],
             skin: PED_SKINS[Math.floor(Math.random() * PED_SKINS.length) % PED_SKINS.length],
             pants: PED_PANTS[Math.floor(Math.random() * PED_PANTS.length) % PED_PANTS.length],
             hair: PED_HAIR[Math.floor(Math.random() * PED_HAIR.length) % PED_HAIR.length],
-            bag: Math.random() < 0.32,
+            role: role, hat: role === 'worker' || role === 'courier' ? '#f0c96a' : (role === 'jogger' ? '' : PED_HATS[Math.floor(Math.random() * PED_HATS.length) % PED_HATS.length]),
+            scooter: scooter, bag: role === 'courier' || Math.random() < 0.27,
             state: 'walk', down: 0, flee: 0, free: false, anim: Math.random() * 6
         };
     }
@@ -970,7 +1006,7 @@
             var car = addCar(0, 0, 0, CAR_COLORS[i % CAR_COLORS.length], 'traffic');
             placeTraffic(car);
         }
-        for (var j = 0; j < 26; j++) spawnPedNear(S.player.x, S.player.y);
+        for (var j = 0; j < 58; j++) spawnPedNear(S.player.x, S.player.y);
         S.hintT = 14;
         try { S.best = Number(localStorage.getItem('lessfun_city_best') || 0) || 0; } catch (e) { S.best = 0; }
         var sv = loadSave();
@@ -979,6 +1015,254 @@
         S.missionsDone = Math.max(S.missionsDone, Number(sv.missions) || 0);
         S.totalEarned = Math.max(0, Number(sv.earned) || 0);
         if (S.player.cash > S.best) S.best = S.player.cash;
+    }
+
+    /* ------------------------- public city multiplayer ------------------------- */
+
+    function cityMpSanitizeName(value) {
+        return String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, 16);
+    }
+
+    function cityMpClient() {
+        try {
+            return (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function cityMpMakeId() {
+        try {
+            if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+        } catch (e) {}
+        return 'city-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+    }
+
+    function cityMpDisplayName() {
+        var name = '';
+        try {
+            if (typeof currentUser !== 'undefined' && currentUser && currentUser.username && currentUser.username !== 'Guest' && currentUser.username !== 'Anonymous-Guest') name = currentUser.username;
+        } catch (e) {}
+        return cityMpSanitizeName(name) || 'Driver';
+    }
+
+    function cityMpJoin() {
+        if (cityMp.active) return true;
+        var client = cityMpClient();
+        if (!client) {
+            toast('Public city is unavailable right now', '#ff9aa8');
+            return false;
+        }
+        cityMp.id = cityMpMakeId();
+        cityMp.name = cityMpDisplayName();
+        cityMp.joinedAt = Date.now();
+        cityMp.players = [];
+        cityMp.remotes = {};
+        cityMp.lastSend = 0;
+        cityMp.ready = false;
+        cityMp.active = true;
+        cityMp.status = 'Connecting…';
+        var channel = client.channel(cityMp.channelName, {
+            config: { presence: { key: cityMp.id } }
+        });
+        cityMp.channel = channel;
+        channel.on('broadcast', { event: 'city-state' }, function (message) {
+            cityMpReceive(message && message.payload);
+        });
+        channel.on('presence', { event: 'sync' }, function () { cityMpSync(); });
+        channel.on('presence', { event: 'join' }, function () { cityMpSync(); });
+        channel.on('presence', { event: 'leave' }, function () { cityMpSync(); });
+        channel.subscribe(function (status) {
+            if (cityMp.channel !== channel) return;
+            if (status === 'SUBSCRIBED') {
+                cityMp.ready = true;
+                cityMp.status = 'Online';
+                var tracked = channel.track({ id: cityMp.id, name: cityMp.name, joinedAt: cityMp.joinedAt });
+                if (tracked && tracked.catch) tracked.catch(function () {});
+                toast('Public city · ghost drivers enabled', '#9feaff');
+                cityMpSync();
+            } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                cityMp.ready = false;
+                toast('Public city could not connect · driving solo', '#ff9aa8');
+                cityMpLeave(true);
+            }
+        });
+        return true;
+    }
+
+    function cityMpLeave(quiet) {
+        var wasActive = cityMp.active || cityMp.channel;
+        var channel = cityMp.channel;
+        cityMp.channel = null;
+        cityMp.active = false;
+        cityMp.ready = false;
+        cityMp.players = [];
+        cityMp.remotes = {};
+        if (channel) {
+            try {
+                var left = channel.untrack();
+                if (left && left.catch) left.catch(function () {});
+            } catch (e) {}
+            var client = cityMpClient();
+            if (client && client.removeChannel) {
+                try {
+                    var removed = client.removeChannel(channel);
+                    if (removed && removed.catch) removed.catch(function () {});
+                } catch (e) {}
+            }
+        }
+        if (!quiet && wasActive) toast('Left the public city', '#9fb3c8');
+    }
+
+    function cityMpSync() {
+        if (!cityMp.channel || !cityMp.active) return;
+        var state = {};
+        try { state = cityMp.channel.presenceState() || {}; } catch (e) { state = {}; }
+        var players = [];
+        var seen = {};
+        Object.keys(state).forEach(function (key) {
+            var entries = state[key] || [];
+            for (var i = 0; i < entries.length; i++) {
+                var entry = entries[i];
+                if (!entry || !entry.id || seen[String(entry.id)]) continue;
+                seen[String(entry.id)] = true;
+                players.push({ id: String(entry.id), name: cityMpSanitizeName(entry.name) || 'Driver' });
+            }
+        });
+        if (!seen[cityMp.id]) players.push({ id: cityMp.id, name: cityMp.name || 'Driver' });
+        cityMp.players = players;
+        Object.keys(cityMp.remotes).forEach(function (id) {
+            if (!seen[id]) delete cityMp.remotes[id];
+        });
+    }
+
+    function cityMpReceive(payload) {
+        if (!cityMp.active || !payload || !payload.id || String(payload.id) === cityMp.id) return;
+        var x = Number(payload.x), y = Number(payload.y);
+        if (!isFinite(x) || !isFinite(y)) return;
+        var style = String(payload.style || 'sedan');
+        if (CAR_STYLES.indexOf(style) < 0 && style !== 'cruiser' && style !== 'tank') style = 'sedan';
+        var color = String(payload.color || '#e8eef6');
+        if (!/^#[0-9a-f]{6}$/i.test(color)) color = '#e8eef6';
+        var id = String(payload.id);
+        var remote = cityMp.remotes[id];
+        if (!remote) {
+            remote = { id: id, x: clamp(x, WORLD_MIN, WORLD_MAX), y: clamp(y, WORLD_MIN, WORLD_MAX), angle: 0 };
+            cityMp.remotes[id] = remote;
+        }
+        remote.name = cityMpSanitizeName(payload.name) || 'Driver';
+        remote.tx = clamp(x, WORLD_MIN, WORLD_MAX);
+        remote.ty = clamp(y, WORLD_MIN, WORLD_MAX);
+        remote.tAngle = Number(payload.angle) || 0;
+        remote.car = !!payload.car;
+        remote.mode = payload.mode === 'interior' ? 'interior' : 'city';
+        remote.color = color;
+        remote.style = style;
+        remote.police = !!payload.police;
+        remote.tank = !!payload.tank;
+        remote.lastSeen = Date.now();
+    }
+
+    function cityMpSend() {
+        if (!cityMp.active || !cityMp.ready || !cityMp.channel || !S.player) return;
+        var p = S.player;
+        var car = p.car;
+        var sent = cityMp.channel.send({
+            type: 'broadcast',
+            event: 'city-state',
+            payload: {
+                id: cityMp.id,
+                name: cityMp.name,
+                x: car ? car.x : p.x,
+                y: car ? car.y : p.y,
+                angle: car ? car.angle : p.aim,
+                car: !!car,
+                color: car ? car.color : '#5fe7ff',
+                style: car ? (car.style || 'sedan') : 'sedan',
+                police: car ? !!car.police : false,
+                tank: car ? !!car.tank : false,
+                mode: S.scene === 'wh' ? 'interior' : 'city'
+            }
+        });
+        if (sent && sent.catch) sent.catch(function () {});
+    }
+
+    function cityMpUpdate(dt) {
+        if (!cityMp.active) return;
+        var now = Date.now();
+        if (cityMp.ready && now - cityMp.lastSend >= 100) {
+            cityMp.lastSend = now;
+            cityMpSend();
+        }
+        Object.keys(cityMp.remotes).forEach(function (id) {
+            var remote = cityMp.remotes[id];
+            if (!remote || now - (remote.lastSeen || 0) > 6000) {
+                delete cityMp.remotes[id];
+                return;
+            }
+            var k = Math.min(1, dt * 9);
+            remote.x += (remote.tx - remote.x) * k;
+            remote.y += (remote.ty - remote.y) * k;
+            remote.angle += norm(remote.tAngle - remote.angle) * k;
+        });
+    }
+
+    function drawRemotePlayers() {
+        if (!cityMp.active) return;
+        Object.keys(cityMp.remotes).forEach(function (id) {
+            var r = cityMp.remotes[id];
+            if (!r || r.mode !== 'city' || !inView(r.x, r.y, 80)) return;
+            if (r.car) {
+                var dims = r.tank ? { w: 72, h: 38 } : carDims(r.style);
+                drawCar({
+                    x: r.x, y: r.y, angle: r.angle, w: dims.w, h: dims.h,
+                    color: r.color, style: r.style, kind: 'remote', police: r.police,
+                    tank: r.tank, turret: r.angle, dead: false, removed: false,
+                    doorOpen: 0, siren: S.time * 8, health: 100, speed: 0, vx: 0, vy: 0
+                });
+            } else {
+                drawPed({
+                    x: r.x, y: r.y, angle: r.angle, color: r.color,
+                    skin: '#d8a67c', pants: '#1a202b', hair: '#2a1d15',
+                    bag: false, scooter: false, hat: '', role: 'local',
+                    state: 'walk', anim: S.time * 8 + id.length, speed: 0, free: false
+                });
+            }
+        });
+    }
+
+    function drawRemoteTags() {
+        if (!cityMp.active || !S.cam) return;
+        ctx.textBaseline = 'alphabetic';
+        var z = S.cam.zoom || 1;
+        var count = 0;
+        Object.keys(cityMp.remotes).forEach(function (id) {
+            var r = cityMp.remotes[id];
+            if (!r || r.mode !== 'city') return;
+            var sx = (r.x - S.cam.x) * z + W / 2;
+            var sy = (r.y - S.cam.y) * z + H / 2;
+            if (sx < -40 || sx > W + 40 || sy < -40 || sy > H + 40) return;
+            count++;
+            if (count > 12) return;
+            ctx.font = '800 9px ' + FONT;
+            var tw = ctx.measureText(r.name || 'Driver').width;
+            var bx = sx - tw / 2 - 7, by = sy - (r.car ? 34 : 26);
+            ctx.fillStyle = 'rgba(5,10,16,.8)';
+            roundPath(ctx, bx, by, tw + 14, 16, 7);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(95,231,255,.45)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.fillStyle = '#c8f7ff';
+            ctx.textAlign = 'center';
+            ctx.fillText(r.name || 'Driver', sx, by + 11);
+            ctx.textAlign = 'left';
+        });
+    }
+
+    function cityStartMultiplayer() {
+        cityMpJoin();
+        cityStart();
     }
 
     /* ------------------------- input ------------------------- */
@@ -1569,6 +1853,7 @@
         updatePickups(dt);
         updateMission(dt);
         updateNav(dt);
+        cityMpUpdate(dt);
         updateWanted(dt);
         collideCars();
         checkFootTraffic();
@@ -1657,7 +1942,7 @@
             x: clamp(playerX() + Math.cos(ang) * off, WORLD_MIN + 40, WORLD_MAX - 40),
             y: clamp(playerY() + Math.sin(ang) * off, WORLD_MIN + 40, WORLD_MAX - 40),
             angle: Math.random() * TAU, anim: Math.random() * 6,
-            shootCd: rnd(0.8, 1.8), hp: 68
+            shootCd: rnd(0.8, 1.8), hp: 68, offT: 0
         });
     }
 
@@ -1680,6 +1965,13 @@
             var dx = tx - c.x, dy = ty - c.y;
             var d = len(dx, dy) || 1;
             if (d > 2800) { S.footCops.splice(i, 1); continue; }
+            if (!inView(c.x, c.y, 80)) c.offT = (c.offT || 0) + dt;
+            else c.offT = 0;
+            if (c.offT > 2.2 && d > 950) {
+                S.footCops.splice(i, 1);
+                S.footTimer = Math.min(S.footTimer || 0, 0.08);
+                continue;
+            }
             c.angle += norm(Math.atan2(dy, dx) - c.angle) * Math.min(1, dt * 6);
             if (d > 120) {
                 var nx = c.x + Math.cos(c.angle) * 134 * dt;
@@ -1859,6 +2151,9 @@
         cop.ai = { chase: true };
         cop.shootCd = 1.2;
         cop.siren = Math.random() * 10;
+        cop.skill = rnd(0.62, 0.82);
+        cop.brain = Math.random() * 10;
+        cop.offT = 0;
         S.copTimer = 2.2;
     }
 
@@ -1945,7 +2240,22 @@
             if (car.tank && S.wanted < 1) { car.remove = true; continue; }
             if (d > 2800 && S.wanted < 1 && !car.tank) { car.remove = true; continue; }
             if (S.hidden && d < 240) { car.remove = true; continue; }
+            // Cruisers that fall out of the camera and far behind are recycled:
+            // the chase keeps its current pressure but nobody is left driving
+            // around an empty part of the city forever.
+            if (!car.tank) {
+                if (!inView(car.x, car.y, 110)) car.offT = (car.offT || 0) + dt;
+                else car.offT = 0;
+                if (car.offT > 2.4 && d > 1050) {
+                    car.remove = true;
+                    S.copTimer = Math.min(S.copTimer || 0, 0.12);
+                    continue;
+                }
+            }
             var want = Math.atan2(ty - car.y, tx - car.x);
+            var skill = car.skill || 0.72;
+            var brain = car.brain || 0;
+            want += Math.sin(S.time * 1.7 + brain) * 0.075 + Math.sin(S.time * 0.63 + brain * 2) * 0.035;
             var diff = norm(want - car.angle);
             var pan = clamp((car.x - playerX()) / 700, -1, 1);
             if (car.tank) {
@@ -1988,9 +2298,10 @@
                 else if (onRoad(rX, rY) && !onRoad(lX, lY)) want += 0.62;
                 else want += (car.side || (car.side = Math.random() < 0.5 ? 1 : -1)) * 0.62;
             }
-            car.angle += clamp(norm(want - car.angle), -3.1 * dt, 3.1 * dt);
-            var target = d > 340 ? 390 : (d > 140 ? 250 : 100);
-            car.speed += clamp(target - car.speed, -720 * dt, 520 * dt);
+            var turnRate = car.offT > 0 ? 1.65 : 2.35;
+            car.angle += clamp(norm(want - car.angle), -turnRate * dt, turnRate * dt);
+            var target = (d > 420 ? 305 : (d > 170 ? 220 : 80)) * skill;
+            car.speed += clamp(target - car.speed, -680 * dt, 360 * dt);
             car.vx = Math.cos(car.angle) * car.speed;
             car.vy = Math.sin(car.angle) * car.speed;
             car.x += car.vx * dt;
@@ -3132,7 +3443,7 @@
                 }
                 continue;
             }
-            ped.anim += dt * (ped.flee > 0 ? 15 : 7);
+            ped.anim += dt * (ped.flee > 0 ? 15 : (ped.scooter ? 3 : 7));
             if (ped.flee > 0) {
                 ped.flee -= dt;
                 var ax = ped.x - (ped.fleeX || p.x), ay = ped.y - (ped.fleeY || p.y);
@@ -4050,6 +4361,9 @@
         // cars
         for (i = 0; i < S.cars.length; i++) drawCar(S.cars[i]);
 
+        // public-city ghost drivers
+        drawRemotePlayers();
+
         // police choppers
         for (i = 0; i < S.helis.length; i++) drawHeli(S.helis[i]);
 
@@ -4163,6 +4477,55 @@
         }
     }
 
+    function drawScooterBody(ped) {
+        // mobility scooter, drawn under the rider in local walking space
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        ctx.beginPath();
+        ctx.ellipse(0, 3.4, 9, 4, 0, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#0a0f15';
+        ctx.beginPath();
+        ctx.arc(-7, -4, 2.1, 0, TAU);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(-7, 4, 2.1, 0, TAU);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(7, -4, 2.1, 0, TAU);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(7, 4, 2.1, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(190,210,225,.25)';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.arc(-7, -4, 1.1, 0, TAU);
+        ctx.arc(7, 4, 1.1, 0, TAU);
+        ctx.stroke();
+        ctx.fillStyle = ped.color;
+        roundPath(ctx, -9, -3.2, 18, 6.4, 2.6);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,.5)';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+        ctx.fillStyle = '#151f2b';
+        roundPath(ctx, -5.5, -2.5, 8, 5, 1.5);
+        ctx.fill();
+        ctx.fillStyle = '#b9c7d4';
+        roundPath(ctx, 6.3, -3.1, 3.1, 6.2, 1.1);
+        ctx.fill();
+        ctx.strokeStyle = '#596b7c';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(7.8, -3.4);
+        ctx.lineTo(9.2, -6.1);
+        ctx.stroke();
+        ctx.fillStyle = '#f0c96a';
+        ctx.beginPath();
+        ctx.arc(9.2, -6.2, 1, 0, TAU);
+        ctx.fill();
+    }
+
     function drawPed(ped) {
         if (!inView(ped.x, ped.y, 40)) return;
         var skin = ped.skin || '#d8a67c';
@@ -4235,6 +4598,7 @@
         ctx.beginPath();
         ctx.ellipse(1.5, 3.8, 8.2, 4.6, 0, 0, TAU);
         ctx.fill();
+        if (ped.scooter) drawScooterBody(ped);
         // back leg and shoe
         ctx.strokeStyle = pants;
         ctx.lineWidth = 2.7;
@@ -4328,6 +4692,14 @@
         ctx.beginPath();
         ctx.arc(4.8, 0, 3.15, Math.PI * 0.48, Math.PI * 1.52);
         ctx.fill();
+        if (ped.hat) {
+            ctx.fillStyle = ped.hat;
+            ctx.beginPath();
+            ctx.arc(4.7, 0, 2.6, 0, TAU);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(0,0,0,.35)';
+            ctx.fillRect(6.5, -2.3, 1.7, 4.6);
+        }
         ctx.fillStyle = 'rgba(255,255,255,.17)';
         ctx.beginPath();
         ctx.arc(7, -1, 0.9, 0, TAU);
@@ -4760,6 +5132,18 @@
             back = -L * 0.38; front = L * 0.22; inset = 3.6;
         } else if (style === 'van') {
             back = -L * 0.38; front = L * 0.28; inset = 2.7;
+        } else if (style === 'pickup') {
+            back = -L * 0.04; front = L * 0.25; inset = 4.4;
+        } else if (style === 'sports') {
+            back = -L * 0.30; front = L * 0.05; inset = 4.8;
+        } else if (style === 'suv') {
+            back = -L * 0.36; front = L * 0.19; inset = 3.2;
+        } else if (style === 'limo') {
+            back = -L * 0.34; front = L * 0.25; inset = 3.8;
+        } else if (style === 'truck') {
+            back = L * 0.03; front = L * 0.30; inset = 3.5;
+        } else if (style === 'bus') {
+            back = -L * 0.37; front = L * 0.30; inset = 2.2;
         } else {
             back = -L * 0.23; front = L * 0.16; inset = 4.2;
         }
@@ -4960,6 +5344,59 @@
             ctx.restore();
             return;
         }
+        if (style === 'motorcycle') {
+            // two wheels, a slim frame and a rider leaning into the bars
+            ctx.fillStyle = '#070b0f';
+            roundPath(ctx, -L * 0.43, -2.1, 8, 4.2, 2);
+            ctx.fill();
+            roundPath(ctx, L * 0.27, -2.1, 8, 4.2, 2);
+            ctx.fill();
+            ctx.fillStyle = car.color;
+            roundPath(ctx, -L * 0.28, -2.3, L * 0.55, 4.6, 1.8);
+            ctx.fill();
+            ctx.strokeStyle = '#0b1016';
+            ctx.lineWidth = 0.9;
+            ctx.stroke();
+            ctx.fillStyle = '#2a3441';
+            roundPath(ctx, -L * 0.05, -4.1, L * 0.2, 8.2, 2);
+            ctx.fill();
+            ctx.fillStyle = '#111820';
+            roundPath(ctx, -L * 0.29, -3.2, L * 0.19, 6.4, 2);
+            ctx.fill();
+            ctx.strokeStyle = '#aab8c5';
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(L * 0.2, -5.4);
+            ctx.lineTo(L * 0.2, 5.4);
+            ctx.stroke();
+            // rider
+            ctx.fillStyle = '#202a36';
+            roundPath(ctx, -5.5, -4.2, 10, 8.4, 3.2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,.55)';
+            ctx.lineWidth = 0.9;
+            ctx.stroke();
+            ctx.strokeStyle = '#364455';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(-2, -4);
+            ctx.lineTo(3.4, -5.4);
+            ctx.moveTo(-2, 4);
+            ctx.lineTo(3.4, 5.4);
+            ctx.stroke();
+            ctx.fillStyle = '#d8a67c';
+            ctx.beginPath();
+            ctx.arc(5.6, 0, 3.2, 0, TAU);
+            ctx.fill();
+            ctx.fillStyle = '#d8e3ec';
+            ctx.beginPath();
+            ctx.arc(5.2, 0, 3.1, Math.PI * 0.6, Math.PI * 1.4);
+            ctx.fill();
+            ctx.fillStyle = '#ffe9b0';
+            ctx.fillRect(L * 0.34, -1, 2.2, 2);
+            ctx.restore();
+            return;
+        }
         // tyres at the corners, partly hidden by the shell
         for (var side = -1; side <= 1; side += 2) {
             for (var axle = 0; axle < 2; axle++) {
@@ -5061,6 +5498,69 @@
         ctx.moveTo(cab.back - 4.8, -Wd / 2 + 4);
         ctx.lineTo(cab.back - 4.8, Wd / 2 - 4);
         ctx.stroke();
+        // pickups, trucks and buses get their own rear bodywork
+        if (style === 'pickup') {
+            ctx.fillStyle = 'rgba(4,9,13,.72)';
+            roundPath(ctx, -L / 2 + 3, -Wd / 2 + 5, Math.max(7, cab.back - (-L / 2 + 3) - 3), Wd - 10, 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(220,235,245,.2)';
+            ctx.lineWidth = 0.8;
+            for (var pr = -L / 2 + 7; pr < cab.back - 4; pr += 5) {
+                ctx.beginPath();
+                ctx.moveTo(pr, -Wd / 2 + 6);
+                ctx.lineTo(pr, Wd / 2 - 6);
+                ctx.stroke();
+            }
+        } else if (style === 'truck') {
+            ctx.fillStyle = '#9ba9b5';
+            roundPath(ctx, -L / 2 + 3, -Wd / 2 + 4, Math.max(10, cab.back - (-L / 2 + 3) - 3), Wd - 8, 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(30,42,54,.7)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(50,65,80,.55)';
+            for (var tr = -L / 2 + 8; tr < cab.back - 3; tr += 7) {
+                ctx.beginPath();
+                ctx.moveTo(tr, -Wd / 2 + 6);
+                ctx.lineTo(tr, Wd / 2 - 6);
+                ctx.stroke();
+            }
+        } else if (style === 'bus') {
+            ctx.fillStyle = 'rgba(5,12,18,.72)';
+            roundPath(ctx, cab.back + 3, -Wd / 2 + 4, cab.front - cab.back - 7, 3.2, 1);
+            ctx.fill();
+            roundPath(ctx, cab.back + 3, Wd / 2 - 7.2, cab.front - cab.back - 7, 3.2, 1);
+            ctx.fill();
+            ctx.fillStyle = '#f0c96a';
+            ctx.fillRect(cab.front - 11, -2.2, 3, 4.4);
+        } else if (style === 'taxi') {
+            var tx = (roofBack + roofFront) / 2;
+            ctx.fillStyle = '#fff1bc';
+            roundPath(ctx, tx - 5, -2.2, 10, 4.4, 1.3);
+            ctx.fill();
+            ctx.strokeStyle = '#3b3425';
+            ctx.lineWidth = 0.6;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(20,24,26,.78)';
+            for (var tc = 0; tc < 5; tc++) {
+                ctx.fillRect(-L * 0.39 + tc * 6, -Wd / 2 + 1.1, 3, 1.3);
+                ctx.fillRect(-L * 0.39 + tc * 6, Wd / 2 - 2.4, 3, 1.3);
+            }
+        } else if (style === 'sports') {
+            ctx.fillStyle = '#141b22';
+            roundPath(ctx, -L / 2 - 1, -Wd / 2 + 3, 3.4, Wd - 6, 1);
+            ctx.fill();
+        } else if (style === 'limo') {
+            ctx.strokeStyle = 'rgba(0,0,0,.3)';
+            ctx.lineWidth = 0.7;
+            ctx.beginPath();
+            ctx.moveTo(-L * 0.04, -Wd / 2 + 2.2);
+            ctx.lineTo(-L * 0.04, Wd / 2 - 2.2);
+            ctx.moveTo(roofBack + 3, -Wd / 2 + 2.2);
+            ctx.lineTo(roofBack + 3, Wd / 2 - 2.2);
+            ctx.stroke();
+        }
+
         // opening door while entering / leaving
         if (car.doorOpen > 0.02) {
             ctx.save();
@@ -5222,53 +5722,132 @@
         ctx.textBaseline = 'alphabetic';
         ctx.textAlign = 'left';
 
-        // top-left status
-        glass(14, 14, 224, 92, 16);
+        // One dashboard keeps cash, heat and the current job together.
+        var m = S.mission;
+        var hudX = 14, hudY = 14, hudW = W - 28;
+        var compactHud = W < 560;
+        var hudH = compactHud ? 182 : 112;
+        glass(hudX, hudY, hudW, hudH, 18);
         ctx.fillStyle = 'rgba(160,200,225,.55)';
         ctx.font = '800 8px ' + FONT;
-        ctx.fillText('CASH', 30, 34);
+        ctx.fillText('CASH', hudX + 16, hudY + 18);
         ctx.fillStyle = '#b9ffcf';
         ctx.font = '800 22px ' + FONT;
-        ctx.fillText('$' + Math.floor(p.cash).toLocaleString(), 30, 58);
+        ctx.fillText('$' + Math.floor(p.cash).toLocaleString(), hudX + 16, hudY + 44);
+        var healthX = compactHud ? hudX + 16 : hudX + 150;
+        var healthLabelY = compactHud ? hudY + 64 : hudY + 18;
+        var healthBarY = compactHud ? hudY + 71 : hudY + 25;
         ctx.fillStyle = 'rgba(160,200,225,.5)';
         ctx.font = '700 8px ' + FONT;
-        ctx.fillText('HEALTH', 150, 34);
+        ctx.fillText('HEALTH', healthX, healthLabelY);
         ctx.fillStyle = 'rgba(255,255,255,.1)';
-        roundPath(ctx, 150, 40, 72, 7, 4);
+        roundPath(ctx, healthX, healthBarY, 84, 7, 4);
         ctx.fill();
         var hp = clamp(p.hp / 100, 0, 1);
         ctx.fillStyle = hp > 0.5 ? '#7dffb0' : (hp > 0.25 ? '#ffd166' : '#ff6f91');
-        roundPath(ctx, 150, 40, Math.max(2, 72 * hp), 7, 4);
+        roundPath(ctx, healthX, healthBarY, Math.max(2, 84 * hp), 7, 4);
         ctx.fill();
         ctx.fillStyle = '#dceaf5';
         ctx.font = '700 10px ' + FONT;
         var status = p.car ? 'IN CAR' : (p.sprint ? 'RUNNING' : 'ON FOOT');
-        ctx.fillText(status, 30, 78);
+        ctx.fillText(status, hudX + 16, compactHud ? hudY + 88 : hudY + 78);
         ctx.fillStyle = 'rgba(170,205,230,.65)';
         ctx.font = '600 9px ' + FONT;
         var weapon = p.car ? 'DRIVE-BY · F' : (p.reload > 0 ? 'RELOADING…' : 'PISTOL ' + p.ammo + '/12 · R');
-        ctx.fillText(weapon, 30, 94);
+        ctx.fillText(weapon, hudX + 16, compactHud ? hudY + 104 : hudY + 94);
 
-        // wanted stars — bottom left, quick pulse
-        var heatTop = H - (W < 760 ? 198 : 92);
-        var boxX = 16, boxY = heatTop, boxW = 208, boxH = 60;
-        drawHeatBox(boxX, boxY, boxW, boxH);
+        var heatX = compactHud ? hudX + hudW * 0.62 : hudX + hudW * 0.42;
+        var heatGap = compactHud ? 21 : 23;
+        var heatR = compactHud ? 8 : 9;
+        var jobX = compactHud ? hudX + 16 : hudX + hudW * 0.68;
+        var jobY = compactHud ? hudY + 106 : hudY;
+        var jobW = compactHud ? hudW - 32 : hudX + hudW - 18 - jobX;
+        ctx.fillStyle = 'rgba(160,200,225,.62)';
+        ctx.font = '800 8px ' + FONT;
+        ctx.fillText('HEAT', heatX, hudY + 18);
+        var heatState = S.wanted <= 0.05 ? 'CLEAN' : (S.wanted >= 4.95 ? 'CHOPPER' : (S.wanted >= 3.95 ? 'TANK' : 'WANTED'));
+        ctx.textAlign = 'right';
+        ctx.fillStyle = heatState === 'CLEAN' ? 'rgba(140,190,220,.55)' : '#ff9aa8';
+        ctx.fillText(heatState, heatX + (compactHud ? 100 : 126), hudY + 18);
+        ctx.textAlign = 'left';
+        for (var hi = 0; hi < 5; hi++) {
+            var ha = clamp(S.wanted - hi, 0, 1);
+            var hsx = heatX + 10 + hi * heatGap;
+            var hsy = hudY + 43;
+            ctx.globalAlpha = 0.15;
+            ctx.fillStyle = '#ffffff';
+            starPath(hsx, hsy, heatR);
+            ctx.fill();
+            if (ha > 0) {
+                var hpop = ha >= 1 ? 1 + Math.sin(S.time * 15 + hi * 0.9) * 0.08 : 1;
+                ctx.globalAlpha = 0.55 + ha * 0.45;
+                ctx.fillStyle = hi < 3 ? '#ffd166' : '#ff4d6d';
+                ctx.save();
+                ctx.translate(hsx, hsy);
+                ctx.scale(hpop, hpop);
+                starPath(0, 0, heatR);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+        ctx.globalAlpha = 1;
 
+        var jobLabel = 'JOB';
+        var jobTitle = m ? (m.stage === 'idle' ? 'YELLOW PHONE' : m.title.toUpperCase()) : 'NO JOB';
+        var jobSub = m
+            ? (m.stage === 'idle' ? 'walk up to start a job' : (Math.max(1, Math.round((S.nav.dist || len(m.x - playerX(), m.y - playerY())) / 8)) + ' m · ' + Math.max(0, Math.ceil(m.timer)) + 's'))
+            : '';
+        if (S.waypoint && (!m || m.stage === 'idle')) {
+            jobLabel = 'ROUTE';
+            jobTitle = S.waypoint.name.toUpperCase();
+            jobSub = Math.max(1, Math.round((S.nav.dist || 0) / 8)) + ' m · N TO CLEAR';
+        }
+        ctx.fillStyle = 'rgba(160,200,225,.62)';
+        ctx.font = '800 8px ' + FONT;
+        ctx.fillText(jobLabel, jobX, jobY + 18);
+        ctx.fillStyle = m && m.stage === 'deliver' ? '#a8ffcb' : '#ffe2a0';
+        ctx.font = '800 10px ' + FONT;
+        var jobTitleMax = jobW - 12;
+        var jobTitleText = jobTitle;
+        while (jobTitleText.length > 4 && ctx.measureText(jobTitleText).width > jobTitleMax) jobTitleText = jobTitleText.slice(0, -2);
+        ctx.fillText(jobTitleText, jobX, jobY + 44);
+        ctx.fillStyle = 'rgba(195,240,255,.8)';
+        ctx.font = '600 8px ' + FONT;
+        ctx.fillText(jobSub, jobX, jobY + 62);
+        if (m && m.stage !== 'idle') {
+            var jp = clamp(1 - m.timer / (m.stage === 'pickup' ? 78 : 58), 0, 1);
+            ctx.fillStyle = 'rgba(255,255,255,.09)';
+            roundPath(ctx, jobX, jobY + 75, Math.max(20, jobW - 12), 4, 2);
+            ctx.fill();
+            ctx.fillStyle = m.stage === 'deliver' ? '#a8ffcb' : '#ffd166';
+            roundPath(ctx, jobX, jobY + 75, Math.max(2, (jobW - 12) * jp), 4, 2);
+            ctx.fill();
+        }
+        if (cityMp.active) {
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#9feaff';
+            ctx.font = '800 8px ' + FONT;
+            ctx.fillText('ONLINE · ' + (cityMp.players.length || 1), hudX + hudW - 16, hudY + 18);
+            ctx.textAlign = 'left';
+        }
+
+        var dashBottom = hudY + hudH + 8;
         if (S.hidden) {
             ctx.font = '800 10px ' + FONT;
             var htxt = 'HIDDEN · HEAT COOLING';
             var hwid = ctx.measureText(htxt).width + 34;
-            glass(boxX, boxY - 40, hwid, 30, 15);
+            glass(hudX, dashBottom, hwid, 30, 15);
             ctx.fillStyle = '#7dffb0';
             ctx.textAlign = 'center';
-            ctx.fillText(htxt, boxX + hwid / 2, boxY - 20);
+            ctx.fillText(htxt, hudX + hwid / 2, dashBottom + 20);
             ctx.textAlign = 'left';
+            dashBottom += 38;
         }
 
         // pull-over meter (one and two stars)
         if (S.arrestT > 0.02) {
             var ap = clamp(S.arrestT / 2.4, 0, 1);
-            var aw = 226, ax = boxX, ay = boxY - 78;
+            var aw = 226, ax = hudX, ay = dashBottom;
             glass(ax, ay, aw, 44, 13);
             ctx.font = '800 9px ' + FONT;
             ctx.fillStyle = Math.sin(S.time * 18) > 0 ? '#ffd166' : '#ff9d5c';
@@ -5316,54 +5895,6 @@
                 ctx.textAlign = 'left';
                 break;
             }
-        }
-
-        // mission + live GPS distance
-        var m = S.mission;
-        if (m) {
-            var label, dist = S.nav.dist || len(m.x - playerX(), m.y - playerY());
-            var distTxt = Math.max(1, Math.round(dist / 8)) + ' m';
-            if (m.stage === 'idle') {
-                label = W < 720 ? 'JOB · YELLOW PHONE' : 'JOB · FIND THE YELLOW PHONE';
-            } else {
-                label = m.title.toUpperCase();
-            }
-            var sub = m.stage === 'idle'
-                ? 'walk up to start a job'
-                : distTxt + ' · ' + Math.max(0, Math.ceil(m.timer)) + 's';
-            ctx.font = '800 10px ' + FONT;
-            var tw = ctx.measureText(label).width;
-            var sw = ctx.measureText(sub).width;
-            var wBox = tw + sw + 44;
-            var bx = W / 2 - wBox / 2;
-            glass(bx, 14, wBox, 30, 15);
-            ctx.fillStyle = m.stage === 'deliver' ? '#a8ffcb' : '#ffe2a0';
-            ctx.textAlign = 'left';
-            ctx.fillText(label, bx + 16, 33);
-            ctx.textAlign = 'right';
-            ctx.fillStyle = (m.stage !== 'idle' && m.timer < 15) ? '#ff9aa8' : 'rgba(195,240,255,.9)';
-            ctx.fillText(sub, bx + wBox - 15, 34);
-            ctx.textAlign = 'left';
-        }
-
-        // custom route banner
-        if (S.waypoint) {
-            var rlabel = 'ROUTE · ' + S.waypoint.name.toUpperCase();
-            var rsub = Math.max(1, Math.round((S.nav.dist || 0) / 8)) + ' m · N TO CLEAR';
-            ctx.font = '700 9px ' + FONT;
-            var rw1 = ctx.measureText(rlabel).width;
-            ctx.font = '800 9px ' + FONT;
-            var rw2 = ctx.measureText(rsub).width;
-            var rw = rw1 + rw2 + 40;
-            var rx = W / 2 - rw / 2;
-            glass(rx, m ? 50 : 14, rw, 26, 13);
-            ctx.fillStyle = '#ffd166';
-            ctx.textAlign = 'left';
-            ctx.fillText(rlabel, rx + 14, m ? 67 : 31);
-            ctx.textAlign = 'right';
-            ctx.fillStyle = 'rgba(195,240,255,.9)';
-            ctx.fillText(rsub, rx + rw - 13, m ? 67 : 31);
-            ctx.textAlign = 'left';
         }
 
         // minimap + speed
@@ -6045,6 +6576,7 @@
         if (S.scene === 'wh') drawWarehouseScene();
         else drawWorld();
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        drawRemoteTags();
         if (S.started) drawHUD();
     }
 
@@ -6135,8 +6667,9 @@
                             '</div>' +
                             '<div class="ch-best">Best haul <b id="chBest">$0</b></div>' +
                             '<button type="button" class="ch-play" onclick="cityStart()">Start driving</button>' +
+                            '<button type="button" class="ch-back ch-mp" onclick="cityStartMultiplayer()">Multiplayer · public city</button>' +
                             '<button type="button" class="ch-back" onclick="closeGame()">Back to Games</button>' +
-                            '<p class="ch-note">Virtual cash only · top-down chaos, no gore</p>' +
+                            '<p class="ch-note">Virtual cash only · top-down chaos, no gore · ghost drivers share the map online</p>' +
                         '</div>' +
                     '</div>' +
                     '<div class="ch-over" id="chOver">' +
@@ -6195,6 +6728,7 @@
 
     function cleanup() {
         running = false;
+        cityMpLeave(true);
         stopAllAudio();
         if (raf) { cancelAnimationFrame(raf); raf = 0; }
         if (resizeObs) { try { resizeObs.disconnect(); } catch (e) {} resizeObs = null; }
@@ -6223,6 +6757,13 @@
 
     window.openCityGame = open;
     window.cityDebug = function () { return S; };
+    window.cityMpDebug = function () {
+        return {
+            active: cityMp.active, ready: cityMp.ready, status: cityMp.status,
+            players: cityMp.players.slice(), remotes: Object.keys(cityMp.remotes).length,
+            channel: cityMp.channelName
+        };
+    };
     window.cityAudioDebug = function () {
         return {
             state: sound.ctx ? sound.ctx.state : null,
@@ -6234,6 +6775,7 @@
     window.cityGameOver = gameOver;
     window.cityCleanup = cleanup;
     window.cityStart = cityStart;
+    window.cityStartMultiplayer = cityStartMultiplayer;
     window.cityRestart = cityRestart;
     window.cityTouch = cityTouch;
 })();

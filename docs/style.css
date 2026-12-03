@@ -12997,6 +12997,11 @@ body.battery-saver .site-snow{display:none}
     border:1px solid rgba(160,200,235,.18);
 }
 .ch-back:hover { background: rgba(255,255,255,.12); }
+.ch-mp {
+    color:#bff5ff; background: rgba(95,231,255,.08);
+    border-color: rgba(95,231,255,.35);
+}
+.ch-mp:hover { background: rgba(95,231,255,.16); }
 .ch-note { margin:10px 0 0; font-size:10px; color:#7f93a6; }
 
 .ch-over-stats {
