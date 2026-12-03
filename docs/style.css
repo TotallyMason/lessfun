@@ -13120,7 +13120,7 @@ body.battery-saver .site-snow{display:none}
 
 .ch-touch { display:none; position:absolute; inset:0; z-index:5; pointer-events:none; }
 .ch-dpad {
-    position:absolute; left:16px; bottom:16px;
+    position:absolute; left:16px; bottom:32px;
     display:grid; grid-template-columns: repeat(3,54px); grid-template-rows: repeat(2,54px);
     gap:6px; pointer-events:none;
 }
@@ -13140,7 +13140,7 @@ body.battery-saver .site-snow{display:none}
 .ch-dpad button[data-ch="down"] { grid-column:2; grid-row:2; }
 .ch-dpad button[data-ch="right"] { grid-column:3; grid-row:2; }
 .ch-touch-actions {
-    position:absolute; right:16px; bottom:16px;
+    position:absolute; right:16px; bottom:32px;
     display:flex; flex-direction:column; align-items:flex-end; gap:8px;
     pointer-events:none;
 }

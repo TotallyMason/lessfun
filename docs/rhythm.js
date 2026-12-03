@@ -428,7 +428,7 @@
         var ov = root.querySelector('.rhythm-overlay');
         if (!ov) return;
         ov.style.display = 'flex';
-        ov.innerHTML = '<h3>' + title + '</h3><p>' + text + '</p><button id="rdStart2">' + (btnLabel || 'OK') + '</button>';
+        ov.innerHTML = '<h3>' + escapeHtml(title) + '</h3><p>' + escapeHtml(text) + '</p><button id="rdStart2">' + escapeHtml(btnLabel || 'OK') + '</button>';
         var b = document.getElementById('rdStart2');
         if (b) b.addEventListener('click', function () {
             ov.style.display = 'none';

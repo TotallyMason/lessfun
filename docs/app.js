@@ -8974,7 +8974,7 @@ function communityMediaHtml(row) {
     const isImage = String(row.media_type || '').indexOf('image/') === 0;
     if (isImage) {
         return '<div class="post-media-wrap">' +
-            '<a class="post-media is-image" href="' + escapeAttr(url) + '" target="_blank" rel="noopener">' +
+            '<a class="post-media is-image" href="' + escapeAttr(url) + '" target="_blank" rel="noopener noreferrer">' +
                 '<img src="' + escapeAttr(url) + '" alt="' + escapeAttr(name) + '" loading="lazy">' +
             '</a>' +
             '<span class="post-media-caption">' + escapeHtml(name) + ' · ' + escapeHtml(formatBytes(row.media_size)) + '</span>' +
@@ -9280,6 +9280,21 @@ async function handlePostMedia(input) {
         input.value = '';
         return;
     }
+    // Defense-in-depth: only allow the file types the composer advertises.
+    const allowedTypes = [
+        'image/', 'text/plain', 'text/csv', 'application/pdf',
+        'application/json', 'application/zip', 'application/msword',
+        'application/vnd.openxmlformats-officedocument'
+    ];
+    const mime = String(file.type || '').toLowerCase();
+    const typeOk = allowedTypes.some(function (t) {
+        return t.endsWith('/') ? mime.indexOf(t) === 0 : mime === t || mime.indexOf(t) === 0;
+    });
+    if (!typeOk) {
+        alert('That file type is not allowed.');
+        input.value = '';
+        return;
+    }
 
     try {
         let media = null;
@@ -9521,7 +9536,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.39";
+const APP_VERSION = "LessFun Public Beta 27.2.40";
 const UPDATE_NOTES = "Warning lights moved directly under the km/h readout";
 
 let updateShutdownTimer = 0;

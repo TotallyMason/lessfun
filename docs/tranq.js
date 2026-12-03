@@ -401,7 +401,7 @@
         T.feed.unshift(text);
         if (T.feed.length > 4) T.feed.pop();
         var el = document.getElementById('tqFeed');
-        if (el) el.innerHTML = T.feed.map(function (item) { return '<p>' + item + '</p>'; }).join('');
+        if (el) el.innerHTML = T.feed.map(function (item) { return '<p>' + escapeHtml(item) + '</p>'; }).join('');
     }
 
     function toast(text) {
