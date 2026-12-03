@@ -1535,6 +1535,7 @@
             updateCamera(dt);
             clampWhCamera();
             updateParticles(dt);
+            coolHeatIndoors(dt);
             return;
         }
         var animating = updateAnim(dt);
@@ -1575,6 +1576,17 @@
         }
         if (S.parts.length > 240) S.parts.splice(0, S.parts.length - 240);
         if (S.skids.length > 300) S.skids.splice(0, S.skids.length - 300);
+    }
+
+    function coolHeatIndoors(dt) {
+        if (S.wanted <= 0) return;
+        S.wantedCool = 0;
+        S.wanted = Math.max(0, S.wanted - dt * 0.45);
+        if (S.wanted <= 0.02) {
+            S.wanted = 0;
+            if (S.footCops.length) S.footCops = [];
+            if (S.helis.length) S.helis = [];
+        }
     }
 
     function updateHide() {
@@ -2132,7 +2144,7 @@
             });
         }
         return {
-            b: b, idx: idx, w: w, h: h, npcs: npcs, crates: crates,
+            b: b, idx: idx, w: w, h: h, npcs: npcs, crates: crates, stations: [], furn: [],
             name: 'WAREHOUSE ' + (Math.abs(idx) % 89 + 11),
             door: { x: 0, y: h / 2 - 30, w: 170, h: 60 }
         };
@@ -2287,8 +2299,9 @@
         var wh = S.wh, p = S.player;
         if (!wh || !p) return null;
         var best = null, bd = 92;
-        for (var i = 0; i < wh.stations.length; i++) {
-            var st = wh.stations[i];
+        var list = wh.stations || [];
+        for (var i = 0; i < list.length; i++) {
+            var st = list[i];
             var d = len(st.x - p.x, st.y - p.y);
             if (d < bd) { bd = d; best = st; }
         }
@@ -2896,6 +2909,20 @@
             ctx.fillStyle = '#eaf6ff';
             ctx.font = '700 13px ' + FONT;
             wrapText(S.talk.line, bx + 22, by + 48, bw - 44, 17);
+        }
+
+        // heat follows you inside and burns off while you hide out
+        var whHeatY = H - (W < 760 ? 198 : 92);
+        drawHeatBox(16, whHeatY, 208, 60);
+        if (S.wanted > 0.05) {
+            ctx.font = '800 10px ' + FONT;
+            var ctxt = 'COOLING OFF';
+            var cwid = ctx.measureText(ctxt).width + 34;
+            glass(16, whHeatY - 40, cwid, 30, 15);
+            ctx.fillStyle = '#7dffb0';
+            ctx.textAlign = 'center';
+            ctx.fillText(ctxt, 16 + cwid / 2, whHeatY - 20);
+            ctx.textAlign = 'left';
         }
 
         // interaction prompt
@@ -4536,43 +4563,7 @@
         ctx.closePath();
     }
 
-    function drawHUD() {
-        var p = S.player;
-        if (!p) return;
-        if (S.scene === 'wh') { drawWhHUD(); return; }
-        ctx.textBaseline = 'alphabetic';
-        ctx.textAlign = 'left';
-
-        // top-left status
-        glass(14, 14, 224, 92, 16);
-        ctx.fillStyle = 'rgba(160,200,225,.55)';
-        ctx.font = '800 8px ' + FONT;
-        ctx.fillText('CASH', 30, 34);
-        ctx.fillStyle = '#b9ffcf';
-        ctx.font = '800 22px ' + FONT;
-        ctx.fillText('$' + Math.floor(p.cash).toLocaleString(), 30, 58);
-        ctx.fillStyle = 'rgba(160,200,225,.5)';
-        ctx.font = '700 8px ' + FONT;
-        ctx.fillText('HEALTH', 150, 34);
-        ctx.fillStyle = 'rgba(255,255,255,.1)';
-        roundPath(ctx, 150, 40, 72, 7, 4);
-        ctx.fill();
-        var hp = clamp(p.hp / 100, 0, 1);
-        ctx.fillStyle = hp > 0.5 ? '#7dffb0' : (hp > 0.25 ? '#ffd166' : '#ff6f91');
-        roundPath(ctx, 150, 40, Math.max(2, 72 * hp), 7, 4);
-        ctx.fill();
-        ctx.fillStyle = '#dceaf5';
-        ctx.font = '700 10px ' + FONT;
-        var status = p.car ? 'IN CAR' : (p.sprint ? 'RUNNING' : 'ON FOOT');
-        ctx.fillText(status, 30, 78);
-        ctx.fillStyle = 'rgba(170,205,230,.65)';
-        ctx.font = '600 9px ' + FONT;
-        var weapon = p.car ? 'DRIVE-BY · F' : (p.reload > 0 ? 'RELOADING…' : 'PISTOL ' + p.ammo + '/12 · R');
-        ctx.fillText(weapon, 30, 94);
-
-        // wanted stars — bottom left, quick pulse
-        var heatTop = H - (W < 760 ? 198 : 92);
-        var boxX = 16, boxY = heatTop, boxW = 208, boxH = 60;
+    function drawHeatBox(boxX, boxY, boxW, boxH) {
         var airMax = S.wanted >= 4.95;
         var tankHeat = S.wanted >= 3.95;
         var pulse = 0.5 + 0.5 * Math.sin(S.time * (airMax ? 28 : 12));
@@ -4618,6 +4609,46 @@
             }
         }
         ctx.globalAlpha = 1;
+    }
+
+    function drawHUD() {
+        var p = S.player;
+        if (!p) return;
+        if (S.scene === 'wh') { drawWhHUD(); return; }
+        ctx.textBaseline = 'alphabetic';
+        ctx.textAlign = 'left';
+
+        // top-left status
+        glass(14, 14, 224, 92, 16);
+        ctx.fillStyle = 'rgba(160,200,225,.55)';
+        ctx.font = '800 8px ' + FONT;
+        ctx.fillText('CASH', 30, 34);
+        ctx.fillStyle = '#b9ffcf';
+        ctx.font = '800 22px ' + FONT;
+        ctx.fillText('$' + Math.floor(p.cash).toLocaleString(), 30, 58);
+        ctx.fillStyle = 'rgba(160,200,225,.5)';
+        ctx.font = '700 8px ' + FONT;
+        ctx.fillText('HEALTH', 150, 34);
+        ctx.fillStyle = 'rgba(255,255,255,.1)';
+        roundPath(ctx, 150, 40, 72, 7, 4);
+        ctx.fill();
+        var hp = clamp(p.hp / 100, 0, 1);
+        ctx.fillStyle = hp > 0.5 ? '#7dffb0' : (hp > 0.25 ? '#ffd166' : '#ff6f91');
+        roundPath(ctx, 150, 40, Math.max(2, 72 * hp), 7, 4);
+        ctx.fill();
+        ctx.fillStyle = '#dceaf5';
+        ctx.font = '700 10px ' + FONT;
+        var status = p.car ? 'IN CAR' : (p.sprint ? 'RUNNING' : 'ON FOOT');
+        ctx.fillText(status, 30, 78);
+        ctx.fillStyle = 'rgba(170,205,230,.65)';
+        ctx.font = '600 9px ' + FONT;
+        var weapon = p.car ? 'DRIVE-BY · F' : (p.reload > 0 ? 'RELOADING…' : 'PISTOL ' + p.ammo + '/12 · R');
+        ctx.fillText(weapon, 30, 94);
+
+        // wanted stars — bottom left, quick pulse
+        var heatTop = H - (W < 760 ? 198 : 92);
+        var boxX = 16, boxY = heatTop, boxW = 208, boxH = 60;
+        drawHeatBox(boxX, boxY, boxW, boxH);
 
         if (S.hidden) {
             ctx.font = '800 10px ' + FONT;
