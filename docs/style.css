@@ -8223,8 +8223,6 @@ body.has-avatar-frame .friend-avatar {
     .game3d-dm,
     .game3d-mp-card,
     .game3d-map,
-    .fps-stat,
-    .fps-needs,
     .game3d-remote-cams,
     .game3d-fsd-hud {
         -webkit-backdrop-filter: none !important;
