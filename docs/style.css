@@ -54,6 +54,22 @@ body {
     justify-content: space-between;
     height: 52px;
     position: relative;
+    transition: height .22s ease, padding .22s ease;
+}
+
+.top-nav.nav-compact .nav-container {
+    height: 38px;
+    padding: 0 16px;
+}
+
+.top-nav.nav-compact .nav-center,
+.top-nav.nav-compact .nav-right {
+    display: none;
+}
+
+.top-nav.nav-compact .logo svg {
+    width: 22px;
+    height: 22px;
 }
 
 .nav-left, .nav-center, .nav-right {

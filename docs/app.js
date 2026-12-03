@@ -9507,7 +9507,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.29";
+const APP_VERSION = "LessFun Public Beta 27.2.30";
 const UPDATE_NOTES = "Warning lights moved directly under the km/h readout";
 
 let updateShutdownTimer = 0;
@@ -9801,6 +9801,23 @@ document.addEventListener('DOMContentLoaded', ()=>{
     radioInit();
     initSnowEvent();
     initSiteSnow();
+
+    // compact top nav on scroll down (morph smaller, hide nav items)
+    (function () {
+        var nav = document.querySelector('.top-nav');
+        if (!nav) return;
+        var lastY = window.scrollY || 0;
+        function onScroll() {
+            if (document.body.classList.contains('in-game')) { nav.classList.remove('nav-compact'); lastY = window.scrollY || 0; return; }
+            var y = window.scrollY || 0;
+            if (y <= 10) { nav.classList.remove('nav-compact'); }
+            else if (y > lastY + 6) { nav.classList.add('nav-compact'); }
+            else if (y < lastY - 6) { nav.classList.remove('nav-compact'); }
+            lastY = y;
+        }
+        window.addEventListener('scroll', onScroll, { passive: true });
+    })();
+
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
         navigator.serviceWorker.register('sw.js').then(function (registration) {
             if (registration && registration.update) registration.update().catch(function () {});
