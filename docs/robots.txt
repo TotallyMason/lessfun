@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://totallymason.github.io/lessfun/sitemap.xml
