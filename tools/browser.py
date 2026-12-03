@@ -547,7 +547,7 @@ class LessFunBrowser(QMainWindow):
         download.accept()
 
     def _on_feature_permission(self, origin: QUrl, feature) -> None:
-        # Pointer lock is what lets Dead Coast capture the mouse for aim.
+        # Pointer lock lets the 3D games capture the mouse for aiming.
         if feature == QWebEnginePage.Feature.MouseLock:
             self.page.setFeaturePermission(
                 origin,

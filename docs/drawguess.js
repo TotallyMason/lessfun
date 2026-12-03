@@ -6,7 +6,7 @@ const DG_WORDS = [
     'merlion', 'hdb', 'mrt', 'durian', 'laksa', 'satay', 'kopi', 'kaya', 'otter', 'supertree',
     'umbrella', 'slippers', 'laptop', 'sunflower', 'fishball', 'mooncake', 'dragon', 'mermaid', 'pirate', 'rocket',
     'volcano', 'penguin', 'giraffe', 'octopus', 'dinosaur', 'robot', 'wizard', 'castle', 'rainbow', 'snowman',
-    'pumpkin', 'ghost', 'vampire', 'werewolf', 'zombie', 'skeleton', 'witch', 'cauldron', 'broom', 'potion',
+    'pumpkin', 'ghost', 'vampire', 'werewolf', 'skeleton', 'witch', 'cauldron', 'broom', 'potion',
     'treasure', 'island', 'coconut', 'pineapple', 'watermelon', 'strawberry', 'banana', 'carrot', 'broccoli', 'pizza',
     'burger', 'sushi', 'noodles', 'dumpling', 'teapot', 'monsoon', 'lightning', 'thunder', 'cloud', 'sun',
     'moon', 'star', 'planet', 'astronaut', 'satellite', 'telescope', 'camera', 'guitar', 'piano', 'drum',
@@ -332,7 +332,6 @@ function dgDestroy() {
 
 function openDrawGuessGame() {
     if (arcadeMp.connected) arcadeMpLeave(true);
-    if (zombieMp.connected) zombieMpLeave(true);
     if (window.Games3D) window.Games3D.stop();
     dgDestroy();
     currentGameId = 8;

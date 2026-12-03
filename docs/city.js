@@ -5510,7 +5510,6 @@
         if (typeof trackRecentGame === 'function') trackRecentGame(18);
         if (window.Games3D && window.Games3D.stop) window.Games3D.stop();
         if (typeof arcadeMp !== 'undefined' && arcadeMp.connected && typeof arcadeMpLeave === 'function') arcadeMpLeave(true);
-        if (typeof zombieMp !== 'undefined' && zombieMp.connected && typeof zombieMpLeave === 'function') zombieMpLeave(true);
         document.getElementById('modalGameTitle').textContent = 'City Heat · Vespera City';
         var body = document.getElementById('modalGameBody');
         body.innerHTML =

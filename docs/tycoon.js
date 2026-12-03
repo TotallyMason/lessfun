@@ -563,7 +563,6 @@
 
     function openTycoonGame() {
         if (typeof arcadeMpLeave === 'function' && typeof arcadeMp !== 'undefined' && arcadeMp.connected) arcadeMpLeave(true);
-        if (typeof zombieMpLeave === 'function' && typeof zombieMp !== 'undefined' && zombieMp.connected) zombieMpLeave(true);
         if (window.Games3D) window.Games3D.stop();
         currentGameId = 15;
         document.getElementById('modalGameTitle').textContent = 'Arcade Tycoon';

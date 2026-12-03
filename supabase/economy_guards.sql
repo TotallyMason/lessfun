@@ -35,7 +35,6 @@ insert into public.game_limits (game, max_score, max_coins) values
     ('Redline GT',       1000000,   50000),
     ('Tunnel Rush',      1000000,   50000),
     ('Cube Stack',       1000000,   50000),
-    ('Dead Coast',       1000000,   50000),
     ('Funtutu Test',     1000000,   50000),
     ('Snow Rush',        1000000,   50000),
     ('Draw & Guess',     1000000,   50000),

@@ -128,7 +128,6 @@ function luckyCleanup() {
 function openLuckySpinGame() {
     luckyCleanup();
     if (arcadeMp.connected) arcadeMpLeave(true);
-    if (zombieMp.connected) zombieMpLeave(true);
     if (window.Games3D) window.Games3D.stop();
     currentGameId = 9;
     document.getElementById('modalGameTitle').textContent = 'Lucky Spin';

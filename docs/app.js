@@ -511,7 +511,6 @@ function getIcon(name) {
         "blocks": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><rect x="4" y="15" width="16" height="5" rx="1"/><rect x="6" y="9" width="13" height="5" rx="1"/><rect x="8" y="3" width="9" height="5" rx="1"/></svg>',
         "helix": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><path d="M7 3c0 3 10 3 10 6S7 12 7 15s10 3 10 6"/><circle cx="17" cy="9" r="1.6" fill="white" stroke="none"/></svg>',
         "rocket": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><path d="M12 3c3 2 5 5.5 5 9l-2.5 3h-5L7 12c0-3.5 2-7 5-9Z"/><circle cx="12" cy="9" r="1.6"/><path d="M9 15l-2 4 3-1M15 15l2 4-3-1"/></svg>',
-        "skull": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><path d="M6 13a6 6 0 0 1 12 0v3a2 2 0 0 1-2 2h-1v2h-2v-2h-2v2H9v-2H8a2 2 0 0 1-2-2v-3Z"/><circle cx="9.5" cy="12" r="1.2" fill="white"/><circle cx="14.5" cy="12" r="1.2" fill="white"/><path d="M11 16h2"/></svg>',
         "snow": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M12 5l-2 2M12 5l2 2M12 19l-2-2M12 19l2-2M5.6 9.4l2.7-.7M5.6 9.4l.7 2.7M18.4 14.6l-2.7.7M18.4 14.6l-.7-2.7M5.6 14.6l2.7.7M5.6 14.6l.7-2.7M18.4 9.4l-2.7-.7M18.4 9.4l-.7 2.7"/></svg>',
         "draw": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 20 4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"/><path d="m13.5 8.5 3 3"/><path d="M4 20h16"/></svg>',
         "plane": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13.5 21 4l-4.5 9.5L21 20l-4 .5-4-5-3.5 3.5.5 3-2 .5-2-4.5-4.5-2 .5-2 3 .5L9 9l-7-1 .5-2.5Z"/></svg>',
@@ -1020,215 +1019,6 @@ function mobileHold(control, on) {
     if (control === 'drift' && window.Games3D.setDrift) window.Games3D.setDrift(!!on);
 }
 
-let fpsStickState = { id: null, el: null, cx: 0, cy: 0 };
-
-function mobileFpsMove(x, y) {
-    if (window.Games3D && window.Games3D.setMobileMove) window.Games3D.setMobileMove(x, y);
-}
-
-function mobileFpsFire(on) {
-    if (window.Games3D && window.Games3D.setMobileFiring) window.Games3D.setMobileFiring(!!on);
-}
-
-function mobileFpsAction(name) {
-    if (window.Games3D && window.Games3D.mobileFpsAction) window.Games3D.mobileFpsAction(name);
-}
-
-function fpsStickStart(event) {
-    event.preventDefault();
-    const el = document.getElementById('g3dFpsStick');
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    fpsStickState.id = event.pointerId;
-    fpsStickState.el = el;
-    fpsStickState.cx = r.left + r.width / 2;
-    fpsStickState.cy = r.top + r.height / 2;
-    try { el.setPointerCapture(event.pointerId); } catch (e) {}
-    fpsStickMove(event);
-}
-
-function fpsStickMove(event) {
-    if (fpsStickState.id === null || event.pointerId !== fpsStickState.id) return;
-    event.preventDefault();
-    let dx = (event.clientX - fpsStickState.cx) / 46;
-    let dy = (fpsStickState.cy - event.clientY) / 46;
-    const len = Math.sqrt(dx * dx + dy * dy);
-    if (len > 1) { dx /= len; dy /= len; }
-    const knob = document.getElementById('g3dFpsKnob');
-    if (knob) { knob.style.transform = 'translate(' + (dx * 28) + 'px,' + (-dy * 28) + 'px)'; }
-    mobileFpsMove(dx, dy);
-}
-
-function fpsStickEnd(event) {
-    if (fpsStickState.id !== null && event.pointerId !== fpsStickState.id) return;
-    fpsStickState.id = null;
-    fpsStickState.el = null;
-    const knob = document.getElementById('g3dFpsKnob');
-    if (knob) knob.style.transform = '';
-    mobileFpsMove(0, 0);
-}
-
-document.addEventListener('pointermove', fpsStickMove, { passive: false });
-document.addEventListener('pointerup', fpsStickEnd);
-document.addEventListener('pointercancel', fpsStickEnd);
-
-const ZOMBIE_SHOP = {
-    pistol: { name: 'Pistol', price: 0, sell: 0, damage: 42, mag: 12, note: 'Reliable semi-auto', auto: false },
-    rifle: { name: 'Rifle', price: 300, sell: 150, damage: 27, mag: 30, note: 'Full-auto suppression', auto: true },
-    shotgun: { name: 'Shotgun', price: 500, sell: 250, damage: 18, mag: 6, note: '7-pellet close range', auto: false }
-};
-const ZOMBIE_UPGRADE_COSTS = [200, 350, 550];
-
-function zombieLoadoutKey() {
-    return 'lessfun_zombie_loadout_' + ((currentUser && currentUser.username) || 'guest');
-}
-
-function getZombieLoadout() {
-    let data = null;
-    if (wallet && wallet.zombie && typeof wallet.zombie === 'object') data = wallet.zombie;
-    if (!data) {
-        try { data = JSON.parse(localStorage.getItem(zombieLoadoutKey()) || 'null'); } catch (e) {}
-    }
-    if (!data || typeof data !== 'object') data = {};
-    const owned = Array.isArray(data.owned) && data.owned.length ? data.owned.slice() : ['pistol'];
-    if (owned.indexOf('pistol') < 0) owned.unshift('pistol');
-    const upgrades = data.upgrades && typeof data.upgrades === 'object' ? data.upgrades : {};
-    const equipped = owned.indexOf(data.equipped) >= 0 ? data.equipped : 'pistol';
-    return { owned: owned, equipped: equipped, upgrades: upgrades };
-}
-
-function saveZombieLoadout(data) {
-    try { localStorage.setItem(zombieLoadoutKey(), JSON.stringify(data)); } catch (e) {}
-    if (wallet) wallet.zombie = data;
-}
-
-function zombieArmoryStatus(message, isError) {
-    const el = document.getElementById('g3dArmoryStatus');
-    if (!el) return;
-    el.textContent = message || '';
-    el.classList.toggle('is-error', !!isError);
-}
-
-function openZombieArmory() {
-    const panel = document.getElementById('g3dZombieArmory');
-    if (!panel) return;
-    if (window.Games3D) window.Games3D.setPaused(true);
-    panel.style.display = 'flex';
-    renderZombieArmory();
-    zombieArmoryStatus('Buy, sell, equip, and upgrade weapons.', false);
-}
-
-function closeZombieArmory() {
-    const panel = document.getElementById('g3dZombieArmory');
-    if (panel) panel.style.display = 'none';
-    const menu = document.getElementById('g3dStartMenu');
-    if (window.Games3D) window.Games3D.setPaused(!!(menu && menu.style.display !== 'none'));
-}
-
-function renderZombieArmory() {
-    const list = document.getElementById('g3dArmoryList');
-    const balance = document.getElementById('g3dArmoryBalance');
-    const label = document.getElementById('g3dArmoryWeaponLabel');
-    if (!list) return;
-    const loadout = getZombieLoadout();
-    const coins = wallet ? Number(wallet.shells) || 0 : 0;
-    if (balance) balance.textContent = coins.toLocaleString() + ' Coins';
-    if (label) {
-        const level = Number(loadout.upgrades[loadout.equipped] || 0) + 1;
-        label.textContent = ZOMBIE_SHOP[loadout.equipped].name + ' · MK ' + level;
-    }
-    list.innerHTML = Object.keys(ZOMBIE_SHOP).map(function (key) {
-        const weapon = ZOMBIE_SHOP[key];
-        const owned = loadout.owned.indexOf(key) >= 0;
-        const equipped = loadout.equipped === key;
-        const level = Number(loadout.upgrades[key] || 0);
-        const nextCost = level < ZOMBIE_UPGRADE_COSTS.length ? ZOMBIE_UPGRADE_COSTS[level] : 0;
-        const damage = Math.round(weapon.damage * (1 + level * 0.15));
-        return '<article class="zombie-weapon-card' + (owned ? ' is-owned' : '') + (equipped ? ' is-equipped' : '') + '">' +
-            '<div class="zombie-weapon-top">' +
-                '<div><h3>' + escapeHtml(weapon.name) + '</h3><p>' + escapeHtml(weapon.note) + '</p></div>' +
-                (equipped ? '<span class="zombie-weapon-equipped">EQUIPPED</span>' : '') +
-            '</div>' +
-            '<div class="zombie-weapon-stats">' +
-                '<span><strong>' + damage + '</strong> damage</span>' +
-                '<span><strong>' + weapon.mag + '</strong> mag</span>' +
-                '<span>MK ' + (level + 1) + '</span>' +
-            '</div>' +
-            '<div class="zombie-weapon-actions">' +
-                (!owned ? '<button type="button" class="zombie-weapon-buy" onclick="zombieBuyWeapon(\'' + key + '\')">Buy · ' + weapon.price + '</button>' :
-                    (equipped ? '<button type="button" disabled class="zombie-weapon-equipped-btn">Equipped</button>' :
-                        '<button type="button" class="zombie-weapon-equip" onclick="zombieEquipWeapon(\'' + key + '\')">Equip</button>') +
-                    '<button type="button" class="zombie-weapon-upgrade" onclick="zombieUpgradeWeapon(\'' + key + '\')"' + (level >= 3 ? ' disabled' : '') + '>' + (level >= 3 ? 'Max upgrade' : 'Upgrade · ' + nextCost) + '</button>' +
-                    (key !== 'pistol' ? '<button type="button" class="zombie-weapon-sell" onclick="zombieSellWeapon(\'' + key + '\')">Sell · ' + weapon.sell + '</button>' : '')) +
-            '</div>' +
-        '</article>';
-    }).join('');
-}
-
-async function zombieBuyWeapon(key) {
-    const weapon = ZOMBIE_SHOP[key];
-    const loadout = getZombieLoadout();
-    if (!weapon || loadout.owned.indexOf(key) >= 0) return;
-    if (!wallet) { zombieArmoryStatus('Wallet is still loading.', true); return; }
-    if (Number(wallet.shells) < weapon.price) {
-        zombieArmoryStatus('Not enough Coins. You need ' + (weapon.price - Number(wallet.shells)).toLocaleString() + ' more.', true);
-        return;
-    }
-    const pay = await serverSpendCoins(weapon.price, 'zombie_weapon');
-    if (!pay.ok) { zombieArmoryStatus(pay.error || 'Could not buy that weapon.', true); return; }
-    loadout.owned.push(key);
-    loadout.equipped = key;
-    saveZombieLoadout(loadout);
-    await saveWallet();
-    renderZombieArmory();
-    zombieArmoryStatus('Purchased and equipped ' + weapon.name + '.', false);
-}
-
-async function zombieSellWeapon(key) {
-    const weapon = ZOMBIE_SHOP[key];
-    const loadout = getZombieLoadout();
-    if (!weapon || key === 'pistol' || loadout.owned.indexOf(key) < 0) return;
-    loadout.owned = loadout.owned.filter(function (entry) { return entry !== key; });
-    delete loadout.upgrades[key];
-    if (loadout.equipped === key) loadout.equipped = 'pistol';
-    saveZombieLoadout(loadout);
-    const reward = await serverAwardCoins(weapon.sell, 'sell');
-    await saveWallet();
-    renderZombieArmory();
-    if (!reward.ok) zombieArmoryStatus(reward.error || 'Could not sell that weapon.', true);
-    else zombieArmoryStatus('Sold ' + weapon.name + ' for ' + reward.amount + ' Coins.', false);
-}
-
-async function zombieUpgradeWeapon(key) {
-    const weapon = ZOMBIE_SHOP[key];
-    const loadout = getZombieLoadout();
-    if (!weapon || loadout.owned.indexOf(key) < 0) return;
-    const level = Number(loadout.upgrades[key] || 0);
-    const cost = ZOMBIE_UPGRADE_COSTS[level];
-    if (!cost) { zombieArmoryStatus('This weapon is fully upgraded.', false); return; }
-    if (!wallet || Number(wallet.shells) < cost) {
-        zombieArmoryStatus('Not enough Coins. Upgrade costs ' + cost + '.', true);
-        return;
-    }
-    const pay = await serverSpendCoins(cost, 'zombie_upgrade');
-    if (!pay.ok) { zombieArmoryStatus(pay.error || 'Could not upgrade that weapon.', true); return; }
-    loadout.upgrades[key] = level + 1;
-    saveZombieLoadout(loadout);
-    await saveWallet();
-    renderZombieArmory();
-    zombieArmoryStatus(weapon.name + ' upgraded to MK ' + (level + 2) + '.', false);
-}
-
-async function zombieEquipWeapon(key) {
-    const loadout = getZombieLoadout();
-    if (loadout.owned.indexOf(key) < 0) return;
-    loadout.equipped = key;
-    saveZombieLoadout(loadout);
-    if (wallet) await saveWallet();
-    renderZombieArmory();
-    zombieArmoryStatus(ZOMBIE_SHOP[key].name + ' equipped.', false);
-}
-
 function mobileShift(direction) {
     if (window.Games3D && window.Games3D.shiftGear) window.Games3D.shiftGear(direction > 0 ? 1 : -1);
 }
@@ -1317,9 +1107,7 @@ function game3dPick() {
 var GAME3D_METHODS = [
     'restart', 'stop', 'setBrake', 'setThrottle', 'setDrift', 'setNitro', 'shiftGear',
     'setPaused', 'setRemoteRacers', 'requestFrameCapture', 'getCapturedFrame',
-    'setZombieRemotes', 'getZombieState', 'setZombieNet', 'setMobileMove', 'setMobileFiring',
-    'mobileFpsAction', 'getZombieWorld', 'applyZombieWorld', 'applyZombieHit', 'addZombieScore',
-    'applyZombieAttack', 'reviveZombiePlayer', 'applyLootedCrate', 'setLocalRacerName',
+    'setLocalRacerName',
     'setGraphicsPreset', 'setRenderScale', 'setMotionBlur', 'setShowFps', 'setShadows',
     'setCrashSlowmo', 'setSoundEnabled', 'setUnitSystem', 'teleportRacer', 'setGarageMode',
     'startTraining', 'stopTraining', 'getTrainingState', 'suspendResources', 'resumeResources',
@@ -1548,7 +1336,6 @@ function openGameNow(id) {
     if (!game) return;
     document.body.classList.add('in-game');
     if (arcadeMp.connected && arcadeMp.gameId && arcadeMp.gameId !== id) arcadeMpLeave(true);
-    if (zombieMp.connected && id !== 4) zombieMpLeave(true);
     if (isGameDisabled(id)) {
         alert('This game is temporarily unavailable. Check back soon!');
         return;
@@ -1573,11 +1360,10 @@ function openGameNow(id) {
     if (id === 15) { openTycoonGame(); return; }
     currentGameId = id;
     trackRecentGame(id);
-    if (id === 4) startMenuSuppressed = false;
     document.getElementById('modalGameTitle').textContent = game.name;
     const body = document.getElementById('modalGameBody');
     body.innerHTML =
-        '<div class="game3d-wrap' + (game.fpsMode ? ' is-fps' : '') + (game.id === 1 ? ' is-racer' : '') + '">' +
+        '<div class="game3d-wrap' + (game.id === 1 ? ' is-racer' : '') + '">' +
             '<div class="game3d-hud">' +
                 '<div class="game3d-glass">' +
                     (game.id === 1 ? '' : '<strong class="game3d-glass-status" id="g3dExtra">-</strong>') +
@@ -1634,86 +1420,17 @@ function openGameNow(id) {
                         '</div>' +
                     '</div>' +
                 '</div>' : '') +
-            (game.id === 4 ?
-                '<div class="dc-hud" id="dcHud">' +
-                    '<div class="dc-head"><span class="dc-kicker">DEAD COAST · 10 KM RUN</span><strong id="dcDistance">0.00 / 10 km</strong></div>' +
-                    '<div class="dc-progress"><i id="dcProgress"></i></div>' +
-                    '<div class="dc-bars">' +
-                        '<div class="dc-bar-row"><span>Food</span><div class="dc-track"><i id="dcFood" class="is-food"></i></div></div>' +
-                        '<div class="dc-bar-row"><span>Water</span><div class="dc-track"><i id="dcWater" class="is-water"></i></div></div>' +
-                        '<div class="dc-bar-row"><span>Fuel</span><div class="dc-track"><i id="dcFuel" class="is-fuel"></i></div></div>' +
-                    '</div>' +
-                    '<div class="dc-health"><span>CAR</span><div class="dc-health-track"><i id="dcHealth"></i></div></div>' +
-                    '<div class="dc-part" id="dcPart">Stock Parts</div>' +
-                    '<div class="dc-zombies" id="dcZombies">ZOMBIES 0</div>' +
-                    '<div class="dc-ammo" id="dcAmmo">AMMO 12 / 48 · R reload · V punch</div>' +
-                    '<div class="dc-toast" id="dcToast"></div>' +
-                '</div>' : '') +
-            (game.id === 4 ?
-                '<div class="dc-foot-crosshair" id="dcFootCrosshair" style="display:none;"></div>' +
-                '<div class="dc-foot-hint" id="dcFootHint" style="display:none;">WASD move · A/D or drag look · click / Space shoot · E back to car</div>' +
-                '<div class="dc-station-prompt" id="dcStationPrompt" style="display:none;">STOP AT FUEL STATION · E / tap to get out & fight</div>' +
-                '<div class="dc-station-panel" id="dcStationPanel" style="display:none;">' +
-                    '<div class="dc-station-card">' +
-                        '<span class="dc-kicker">FUEL STATION</span>' +
-                        '<h3>Get out & scavenge</h3>' +
-                        '<p id="dcStationMeta">Station</p>' +
-                        '<div class="dc-station-stats">' +
-                            '<span>Fuel <b id="dcStFuel">100%</b></span>' +
-                            '<span>Food <b id="dcStFood">100%</b></span>' +
-                            '<span>Water <b id="dcStWater">100%</b></span>' +
-                        '</div>' +
-                        '<button type="button" id="dcStRefuel">Refuel +60</button>' +
-                        '<button type="button" id="dcStFoodBtn">Take food +40</button>' +
-                        '<button type="button" id="dcStWaterBtn">Take water +40</button>' +
-                        '<button type="button" id="dcStPart">Search for a car part</button>' +
-                        '<button type="button" class="dc-station-back" id="dcStClose">Back to car</button>' +
-                    '</div>' +
-                '</div>' : '') +
             '<div class="game3d-remote-cams" id="g3dRemoteCams" style="display:none;"></div>' +
-            (game.fpsMode ?
-                '<div class="fps-crosshair" id="g3dFpsCrosshair"><span></span></div>' +
-                '<div class="fps-hitmark" id="g3dFpsHit"></div>' +
-                '<div class="fps-hud">' +
-                    '<div class="fps-stat is-health"><small>Health</small><strong id="g3dFpsHealth">100</strong></div>' +
-                    '<div class="fps-stat"><small>Ammo</small><strong id="g3dFpsAmmo">30 / 120</strong></div>' +
-                    '<div class="fps-stat"><small>Wave</small><strong id="g3dFpsWave">1</strong></div>' +
-                    '<div class="fps-stat"><small>Kills</small><strong id="g3dFpsKills">0</strong></div>' +
-                    '<div class="fps-stat"><small>Score</small><strong id="g3dFpsScore">0</strong></div>' +
-                    '<div class="fps-stat"><small>Stamina</small><strong id="g3dFpsStamina">100</strong></div>' +
-                    '<div class="fps-stat fps-weapon-stat"><small>Weapon</small><strong id="g3dFpsWeapon">Pistol</strong></div>' +
-                '</div>' +
-                '<div class="fps-needs">' +
-                    '<div class="fps-need"><span>Food</span><div class="fps-need-track"><i id="g3dFpsFood"></i></div></div>' +
-                    '<div class="fps-need"><span>Water</span><div class="fps-need-track"><i id="g3dFpsWater"></i></div></div>' +
-                    '<div class="fps-need"><span id="g3dFpsBandageLabel">Bandage</span><div class="fps-need-track"><i id="g3dFpsBandage"></i></div></div>' +
-                '</div>' +
-                '<div class="fps-interact" id="g3dFpsInteract"></div>' +
-                '<div class="fps-combo" id="g3dFpsCombo"></div>' +
-                '<div class="fps-boss" id="g3dFpsBoss"><span>BOSS</span><div class="fps-boss-track"><i id="g3dFpsBossFill"></i></div></div>' +
-                '<div class="fps-touch" id="g3dFpsTouch">' +
-                    '<div class="fps-stick" id="g3dFpsStick" onpointerdown="fpsStickStart(event)"><span id="g3dFpsKnob"></span></div>' +
-                    '<button type="button" class="fps-touch-btn is-fire" onpointerdown="event.preventDefault();mobileFpsFire(true)" onpointerup="mobileFpsFire(false)" onpointercancel="mobileFpsFire(false)" onpointerleave="mobileFpsFire(false)">Fire</button>' +
-                    '<button type="button" class="fps-touch-btn is-reload" onpointerdown="event.preventDefault();mobileFpsAction(&quot;reload&quot;)">Reload</button>' +
-                    '<button type="button" class="fps-touch-btn is-jump" onpointerdown="event.preventDefault();mobileFpsAction(&quot;jump&quot;)">Jump</button>' +
-                    '<button type="button" class="fps-touch-btn is-melee" onpointerdown="event.preventDefault();mobileFpsAction(&quot;melee&quot;)">Melee</button>' +
-                    '<button type="button" class="fps-touch-btn is-use" onpointerdown="event.preventDefault();mobileFpsAction(&quot;interact&quot;)">Use</button>' +
-                    '<button type="button" class="fps-touch-btn is-swap" onpointerdown="event.preventDefault();mobileFpsAction(&quot;swap&quot;)">Swap</button>' +
-                '</div>' +
-                '<div class="fps-wave-banner" id="g3dFpsWaveBanner"></div>' +
-                '<div class="fps-damage" id="g3dFpsDamage"></div>' +
-                '<div class="fps-grade" id="g3dFpsGrade"></div>' +
-                '<div class="fps-prompt" id="g3dFpsPrompt">Click to aim · WASD · 1/2/3 weapons · V melee · B bandage · E loot · F light</div>' : '') +
-            (game.fpsMode ? '' : '<div class="game3d-hint">' + (game.controls || '') + '</div>') +
+            '<div class="game3d-hint">' + (game.controls || '') + '</div>' +
             (game.hasThrottle ? '<button class="game3d-throttle" id="g3dThrottle" type="button">Throttle</button>' : '') +
             (game.hasBrake ? '<button class="game3d-brake" id="g3dBrake" type="button">Brake</button>' : '') +
-            (game.hasThrottle && game.id !== 1 && game.id !== 4 ? '<div class="game3d-nitro" id="g3dNitro"><span>N · NOS</span><div class="game3d-bar-track"><div class="game3d-bar-fill" id="g3dNitroFill"></div></div></div>' : '') +
+            (game.hasThrottle && game.id !== 1 ? '<div class="game3d-nitro" id="g3dNitro"><span>N · NOS</span><div class="game3d-bar-track"><div class="game3d-bar-fill" id="g3dNitroFill"></div></div></div>' : '') +
             (game.hasThrottle && game.id !== 1 ?
                 '<div class="game3d-pedals" id="g3dPedals">' +
                     '<div class="game3d-pedal-row"><span>THR</span><div class="game3d-pedal-track is-throttle"><i id="g3dThrottleFill"></i></div></div>' +
                     '<div class="game3d-pedal-row"><span>BRK</span><div class="game3d-pedal-track is-brake"><i id="g3dBrakeFill"></i></div></div>' +
                 '</div>' : '') +
-            ((game.id === 1 || game.id === 4) ?
+            (game.id === 1 ?
                 '<div class="game3d-touch-controls">' +
                     '<button type="button" class="game3d-touch-btn is-steer is-steer-left" aria-label="Steer left" onpointerdown="event.preventDefault();mobileSteer(-1,true)" onpointerup="mobileSteer(-1,false)" onpointercancel="mobileSteer(-1,false)" onpointerleave="mobileSteer(-1,false)">‹</button>' +
                     '<button type="button" class="game3d-touch-btn is-steer is-steer-right" aria-label="Steer right" onpointerdown="event.preventDefault();mobileSteer(1,true)" onpointerup="mobileSteer(1,false)" onpointercancel="mobileSteer(1,false)" onpointerleave="mobileSteer(1,false)">›</button>' +
@@ -1768,50 +1485,6 @@ function openGameNow(id) {
                     '</div>' +
                 '</div>' +
                 '<div class="game3d-arcade-board" id="g3dArcadeBoard" style="display:none;"></div>' : '') +
-            (game.fpsMode ?
-                '<button class="game3d-mp-btn" id="g3dZombieMpBtn" type="button" onclick="openZombieMpPanel()">Public Rooms</button>' +
-                '<div class="game3d-mp" id="g3dZombieMpPanel" style="display:none;">' +
-                    '<div class="game3d-mp-card zombie-mp-card">' +
-                        '<div class="game3d-mp-head">' +
-                            '<h3>Dead Coast · Public Rooms</h3>' +
-                            '<button type="button" class="game3d-mp-x" onclick="closeZombieMpPanel()">×</button>' +
-                        '</div>' +
-                        '<p class="game3d-mp-sub">Survive together · public rooms · live survivor positions and scores</p>' +
-                        '<div id="g3dZombieRoomList" class="zombie-room-list"></div>' +
-                        '<div class="game3d-mp-players" id="g3dZombiePlayers"></div>' +
-                        '<button class="game3d-mp-leave" type="button" id="g3dZombieJoinBtn" onclick="zombieMpLeave()">Leave public room</button>' +
-                        '<p class="game3d-mp-status" id="g3dZombieStatus"></p>' +
-                    '</div>' +
-                '</div>' : '') +
-            (game.fpsMode ?
-                '<div class="game3d-start" id="g3dStartMenu">' +
-                    '<div class="game3d-start-card zombie-start-card">' +
-                        '<span class="game3d-garage-kicker">DEAD COAST · FIRST PERSON</span>' +
-                        '<h2>Survive the night</h2>' +
-                        '<p>WASD to move, trackpad to look, click to fire. Hold out through endless waves or join a public room.</p>' +
-                        '<div class="game3d-start-actions">' +
-                            '<button type="button" class="game3d-mp-primary" onclick="startMenuSolo()">Play Solo</button>' +
-                            '<button type="button" class="game3d-mp-secondary" onclick="openZombieMpPanel()">Public Rooms</button>' +
-                            '<button type="button" class="game3d-mp-secondary" onclick="openZombieArmory()">Armory</button>' +
-                        '</div>' +
-                    '</div>' +
-                '</div>' +
-                '<div class="zombie-armory" id="g3dZombieArmory" style="display:none;">' +
-                    '<div class="zombie-armory-inner">' +
-                        '<div class="zombie-armory-head">' +
-                            '<div><span class="game3d-garage-kicker">DEAD COAST · ARMORY</span><h2>Weapons &amp; upgrades</h2></div>' +
-                            '<div class="zombie-armory-balance" id="g3dArmoryBalance">— Coins</div>' +
-                            '<button type="button" class="game3d-mp-x" onclick="closeZombieArmory()">×</button>' +
-                        '</div>' +
-                        '<div class="zombie-armory-showcase">' +
-                            '<div class="zombie-orbit-avatar"><span class="zombie-avatar-head"></span><span class="zombie-avatar-body"></span></div>' +
-                            '<div class="zombie-orbit-gun" id="g3dArmoryGun"><span class="gun-body"></span><span class="gun-barrel"></span><span class="gun-grip"></span><span class="gun-mag"></span></div>' +
-                            '<div class="zombie-armory-showcase-label" id="g3dArmoryWeaponLabel">Pistol · MK 1</div>' +
-                        '</div>' +
-                        '<div class="zombie-armory-list" id="g3dArmoryList"></div>' +
-                        '<p class="game3d-mp-status" id="g3dArmoryStatus"></p>' +
-                    '</div>' +
-                '</div>' : '') +
             ((game.id === 2 || game.id === 5) ?
                 '<div class="game3d-start" id="g3dStartMenu">' +
                     '<div class="game3d-start-card">' +
@@ -1955,7 +1628,6 @@ function openGameNow(id) {
             cityMode: cityModeSetting,
             terrain: 'coast',
             elevation: 'flat',
-            zombieLoadout: getZombieLoadout(),
             snowStorm: snowStormMode,
             onScore: function (name, score) { saveScore(name, score); },
             onCoins: function (amount) { awardRunCoins(amount); },
@@ -2087,7 +1759,6 @@ function closeGame(fromHistory) {
     closeRacerMpPanel(true);
     racerMpLeave(true);
     arcadeMpLeave(true);
-    zombieMpLeave(true);
     dmClose();
     if (window.Games3D) window.Games3D.stop();
     if (typeof dgDestroy === 'function') dgDestroy();
@@ -7738,7 +7409,6 @@ function walletSyncExtras(w) {
         equippedCar: typeof w.equippedCar === 'string' ? w.equippedCar : null,
         achievements: Array.isArray(w.achievements) ? w.achievements.slice() : [],
         stats: (w.stats && typeof w.stats === 'object') ? w.stats : {},
-        zombie: (w.zombie && typeof w.zombie === 'object') ? w.zombie : null,
         gift: (w.gift && typeof w.gift === 'object') ? w.gift : null,
         advent: (w.advent && typeof w.advent === 'object') ? w.advent : null,
         cookies: Number(w.cookies) || 0,
@@ -7826,7 +7496,6 @@ function normalizeWallet(raw, username) {
         if (achSource.indexOf(id) < 0) achSource.push(id);
     });
     var statsSource = Object.assign({}, (extras.stats && typeof extras.stats === 'object') ? extras.stats : {}, (w.stats && typeof w.stats === 'object') ? w.stats : {});
-    var zombieSource = (w.zombie && typeof w.zombie === 'object') ? w.zombie : ((extras.zombie && typeof extras.zombie === 'object') ? extras.zombie : null);
     var giftSource = (w.gift && typeof w.gift === 'object') ? w.gift : ((extras.gift && typeof extras.gift === 'object') ? extras.gift : {});
     var giftClaim = typeof giftSource.lastClaim === 'string' ? giftSource.lastClaim : '';
     var giftStreak = Number.isFinite(giftSource.streak) ? Math.max(0, Math.floor(giftSource.streak)) : 0;
@@ -7846,7 +7515,6 @@ function normalizeWallet(raw, username) {
         xp: Number.isFinite(xpSource) ? Math.max(0, Math.floor(xpSource)) : 0,
         achievements: achSource.filter(function (id) { return typeof id === 'string'; }),
         stats: statsSource,
-        zombie: zombieSource,
         gift: { lastClaim: giftClaim, streak: giftStreak },
         advent: { year: adventYear, days: adventDays },
         arcade: normalizeArcade(arcadeSource),
@@ -7951,7 +7619,6 @@ async function loadWallet() {
                 if (b > a) { mergedStats[key] = b; changed = true; }
             });
             remote.stats = mergedStats;
-            if (!remote.zombie && local.zombie) { remote.zombie = local.zombie; changed = true; }
             if (local.arcade && (!remote.arcade || (local.arcade.updatedAt || 0) > (remote.arcade.updatedAt || 0))) {
                 remote.arcade = local.arcade;
                 changed = true;
@@ -7989,7 +7656,6 @@ async function loadWallet() {
                 remote.streakRewards = local.streakRewards;
                 remote.equipped = Object.assign({}, local.equipped);
                 if (local.equippedCar && mergedCars.indexOf(local.equippedCar) >= 0) remote.equippedCar = local.equippedCar;
-                if (local.zombie) remote.zombie = local.zombie;
                 COSMETIC_TYPES.forEach(function (type) {
                     var cur = remote.equipped[type];
                     if (!COSMETICS.some(function (item) { return item.id === cur && item.type === type && mergedInv.indexOf(item.id) >= 0; })) {
@@ -8003,7 +7669,6 @@ async function loadWallet() {
             local.xp = mergedXp;
             local.achievements = mergedAch;
             local.stats = mergedStats;
-            local.zombie = remote.zombie || local.zombie || null;
             if (walletMutated || localNewer || changed) {
                 wallet = remote;
                 await saveWallet();
@@ -9745,7 +9410,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.06";
+const APP_VERSION = "LessFun Public Beta 27.2.07";
 const UPDATE_NOTES = "Warning lights moved directly under the km/h readout";
 
 let updateShutdownTimer = 0;
@@ -11481,314 +11146,6 @@ function resumePartyAudio() {
 }
 document.addEventListener('pointerdown', resumePartyAudio, true);
 document.addEventListener('keydown', resumePartyAudio, true);
-
-const ZOMBIE_MP_ROOMS = [
-    { id: 'public-1', name: 'Dead Coast · Public 1', channel: 'lessfun-zombie-public-1' },
-    { id: 'public-2', name: 'Dead Coast · Public 2', channel: 'lessfun-zombie-public-2' },
-    { id: 'public-3', name: 'Dead Coast · Public 3', channel: 'lessfun-zombie-public-3' }
-];
-let zombieMp = {
-    room: null,
-    channel: null,
-    connected: false,
-    id: '',
-    name: '',
-    players: {},
-    timer: 0,
-    panelOpen: false,
-    status: ''
-};
-
-function zombieMpRoom(roomId) {
-    return ZOMBIE_MP_ROOMS.filter(function (room) { return room.id === roomId; })[0] || ZOMBIE_MP_ROOMS[0];
-}
-
-function zombieMpSetStatus(text, isError) {
-    zombieMp.status = text || '';
-    const el = document.getElementById('g3dZombieStatus');
-    if (el) {
-        el.textContent = zombieMp.status;
-        el.classList.toggle('is-error', !!isError);
-    }
-}
-
-function zombieMpDisplayName() {
-    if (currentUser && currentUser.type === 'user' && currentUser.username && currentUser.username !== 'Guest') {
-        return racerMpSanitizeName(currentUser.username);
-    }
-    return racerMpSanitizeName(racerMpSuggestedName()) || 'Survivor';
-}
-
-function zombieMpIsHost() {
-    if (!zombieMp.connected) return true;
-    const ids = Object.keys(zombieMp.players).concat([zombieMp.id]).filter(Boolean).sort();
-    return ids.length === 0 || ids[0] === zombieMp.id;
-}
-
-function zombieMpSend(name, payload) {
-    if (!zombieMp.connected || !zombieMp.channel) return;
-    const events = { hit: 'zombie-hit', attack: 'zombie-attack', revive: 'zombie-revive', loot: 'zombie-loot', kill: 'zombie-kill' };
-    const event = events[name];
-    if (!event) return;
-    const body = Object.assign({ from: zombieMp.id }, payload || {});
-    const sent = zombieMp.channel.send({ type: 'broadcast', event: event, payload: body });
-    if (sent && sent.catch) sent.catch(function () {});
-}
-
-function zombieMpSyncAuthority() {
-    if (!zombieMp.connected) return;
-    const host = zombieMpIsHost();
-    if (zombieMp.host === host) return;
-    zombieMp.host = host;
-    if (window.Games3D && window.Games3D.setZombieNet) {
-        window.Games3D.setZombieNet(host, zombieMpSend, true);
-    }
-    if (host) zombieMpSetStatus('You are the host · zombies are shared with the room.');
-}
-
-function openZombieMpPanel() {
-    zombieMp.panelOpen = true;
-    const panel = document.getElementById('g3dZombieMpPanel');
-    if (panel) panel.style.display = 'flex';
-    if (window.Games3D) window.Games3D.setPaused(true);
-    zombieMpRenderUi();
-}
-
-function closeZombieMpPanel(silent) {
-    zombieMp.panelOpen = false;
-    const panel = document.getElementById('g3dZombieMpPanel');
-    if (panel) panel.style.display = 'none';
-    if (!silent && window.Games3D) window.Games3D.setPaused(dmState.open);
-}
-
-function zombieMpJoin(roomId) {
-    if (!supabaseClient) {
-        zombieMpSetStatus('Multiplayer needs an online connection.', true);
-        return;
-    }
-    const room = zombieMpRoom(roomId);
-    zombieMpLeave(true);
-    zombieMp.room = room;
-    zombieMp.id = racerMpMakeId();
-    zombieMp.name = zombieMpDisplayName();
-    zombieMp.players = {};
-    zombieMp.connected = false;
-    zombieMpSetStatus('Joining ' + room.name + '…');
-    const channel = supabaseClient.channel(room.channel, { config: { presence: { key: zombieMp.id } } });
-    zombieMp.channel = channel;
-    channel.on('broadcast', { event: 'zombie-state' }, function (message) {
-        zombieMpHandleState(message && message.payload);
-    });
-    channel.on('broadcast', { event: 'zombie-world' }, function (message) {
-        if (!zombieMpIsHost() && window.Games3D && window.Games3D.applyZombieWorld) {
-            window.Games3D.applyZombieWorld(message && message.payload);
-        }
-    });
-    channel.on('broadcast', { event: 'zombie-hit' }, function (message) {
-        if (zombieMpIsHost() && window.Games3D && window.Games3D.applyZombieHit) {
-            const payload = message && message.payload || {};
-            window.Games3D.applyZombieHit(payload.zid, payload.damage, payload.headshot, payload.from);
-        }
-    });
-    channel.on('broadcast', { event: 'zombie-kill' }, function (message) {
-        const payload = message && message.payload || {};
-        if (String(payload.target) === zombieMp.id && window.Games3D && window.Games3D.addZombieScore) {
-            window.Games3D.addZombieScore(payload.points);
-        }
-    });
-    channel.on('broadcast', { event: 'zombie-attack' }, function (message) {
-        const payload = message && message.payload || {};
-        if (String(payload.target) === zombieMp.id && window.Games3D && window.Games3D.applyZombieAttack) {
-            window.Games3D.applyZombieAttack(payload.damage);
-        }
-    });
-    channel.on('broadcast', { event: 'zombie-revive' }, function (message) {
-        const payload = message && message.payload || {};
-        if (String(payload.target) === zombieMp.id && window.Games3D && window.Games3D.reviveZombiePlayer) {
-            window.Games3D.reviveZombiePlayer();
-        }
-    });
-    channel.on('broadcast', { event: 'zombie-loot' }, function (message) {
-        if (zombieMpIsHost() && window.Games3D && window.Games3D.applyLootedCrate) {
-            const payload = message && message.payload || {};
-            window.Games3D.applyLootedCrate(payload.index);
-        }
-    });
-    channel.on('presence', { event: 'sync' }, zombieMpSyncPresence);
-    channel.on('presence', { event: 'join' }, zombieMpSyncPresence);
-    channel.on('presence', { event: 'leave' }, zombieMpSyncPresence);
-    channel.subscribe(function (status) {
-        if (zombieMp.channel !== channel) return;
-        if (status === 'SUBSCRIBED') {
-            zombieMp.connected = true;
-            const tracked = channel.track({ id: zombieMp.id, name: zombieMp.name, joinedAt: Date.now() });
-            if (tracked && tracked.catch) tracked.catch(function () {});
-            if (zombieMp.timer) clearInterval(zombieMp.timer);
-            zombieMp.timer = setInterval(zombieMpTick, 200);
-            zombieMp.host = null;
-            zombieMpSyncAuthority();
-            zombieMpSetStatus('Connected to ' + room.name + ' · public room');
-            closeZombieMpPanel(true);
-            const menu = document.getElementById('g3dStartMenu');
-            if (menu) menu.style.display = 'none';
-            startMenuSuppressed = true;
-            if (window.Games3D) window.Games3D.setPaused(false);
-            zombieMpRenderUi();
-            touchPresence();
-        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-            zombieMp.connected = false;
-            zombieMpSetStatus('Could not join that public room. Try another.', true);
-            zombieMpRenderUi();
-        }
-    });
-    zombieMpRenderUi();
-}
-
-function zombieMpHandleState(payload) {
-    if (!payload || !payload.id || String(payload.id) === zombieMp.id) return;
-    const id = String(payload.id);
-    zombieMp.players[id] = {
-        id: id,
-        name: racerMpSanitizeName(payload.name) || 'Survivor',
-        x: Number(payload.x) || 0,
-        z: Number(payload.z) || 0,
-        yaw: Number(payload.yaw) || 0,
-        health: Math.max(0, Number(payload.health) || 0),
-        score: Number(payload.score) || 0,
-        wave: Number(payload.wave) || 1,
-        lastSeen: Date.now()
-    };
-    zombieMpPushRemotes();
-    zombieMpSyncAuthority();
-    if (zombieMp.panelOpen) zombieMpRenderUi();
-}
-
-function zombieMpSyncPresence() {
-    if (!zombieMp.channel || !zombieMp.connected) return;
-    const state = zombieMp.channel.presenceState() || {};
-    const seen = {};
-    Object.keys(state).forEach(function (key) {
-        (state[key] || []).forEach(function (entry) {
-            if (!entry || !entry.id || String(entry.id) === zombieMp.id) return;
-            const id = String(entry.id);
-            seen[id] = true;
-            if (zombieMp.players[id]) {
-                zombieMp.players[id].name = racerMpSanitizeName(entry.name) || zombieMp.players[id].name;
-            } else {
-                zombieMp.players[id] = { id: id, name: racerMpSanitizeName(entry.name) || 'Survivor', x: 0, z: 0, yaw: 0, health: 100, score: 0, wave: 1, lastSeen: Date.now() };
-            }
-        });
-    });
-    Object.keys(zombieMp.players).forEach(function (id) {
-        if (id !== zombieMp.id && !seen[id]) delete zombieMp.players[id];
-    });
-    zombieMpPushRemotes();
-    zombieMpSyncAuthority();
-    if (zombieMp.panelOpen) zombieMpRenderUi();
-}
-
-function zombieMpPushRemotes() {
-    if (!window.Games3D || !window.Games3D.setZombieRemotes) return;
-    const list = Object.keys(zombieMp.players)
-        .filter(function (id) { return id !== zombieMp.id; })
-        .map(function (id) { return zombieMp.players[id]; });
-    window.Games3D.setZombieRemotes(list);
-}
-
-function zombieMpTick() {
-    if (!zombieMp.connected || !zombieMp.channel || currentGameId !== 4) return;
-    const local = window.Games3D && window.Games3D.getZombieState ? window.Games3D.getZombieState() : null;
-    if (!local) return;
-    zombieMp.players[zombieMp.id] = {
-        id: zombieMp.id,
-        name: zombieMp.name,
-        x: local.x,
-        z: local.z,
-        yaw: local.yaw,
-        health: local.health,
-        score: local.score,
-        wave: local.wave,
-        lastSeen: Date.now()
-    };
-    const payload = {
-        id: zombieMp.id,
-        name: zombieMp.name,
-        x: local.x,
-        z: local.z,
-        yaw: local.yaw,
-        health: local.health,
-        score: local.score,
-        wave: local.wave
-    };
-    const sent = zombieMp.channel.send({ type: 'broadcast', event: 'zombie-state', payload: payload });
-    if (sent && sent.catch) sent.catch(function () {});
-    if (zombieMpIsHost() && window.Games3D && window.Games3D.getZombieWorld) {
-        const world = window.Games3D.getZombieWorld();
-        if (world) {
-            const worldSent = zombieMp.channel.send({ type: 'broadcast', event: 'zombie-world', payload: world });
-            if (worldSent && worldSent.catch) worldSent.catch(function () {});
-        }
-    }
-    if (zombieMp.panelOpen) zombieMpRenderUi();
-}
-
-function zombieMpRenderUi() {
-    const status = document.getElementById('g3dZombieStatus');
-    if (status) {
-        status.textContent = zombieMp.status || (zombieMp.connected ? 'Connected · share the room with friends.' : 'Pick a public room to play with others.');
-        status.classList.toggle('is-error', false);
-    }
-    const list = document.getElementById('g3dZombieRoomList');
-    if (list) {
-        list.innerHTML = ZOMBIE_MP_ROOMS.map(function (room) {
-            const active = zombieMp.connected && zombieMp.room && zombieMp.room.id === room.id;
-            const count = active ? Object.keys(zombieMp.players).length : 0;
-            return '<button type="button" class="zombie-room' + (active ? ' is-active' : '') + '" onclick="zombieMpJoin(\'' + debugArg(room.id) + '\')">' +
-                '<span class="zombie-room-icon">☣</span>' +
-                '<span class="zombie-room-info"><strong>' + escapeHtml(room.name) + '</strong><small>' +
-                    (active ? count + ' survivor' + (count === 1 ? '' : 's') + ' connected' : 'Public room') +
-                '</small></span>' +
-                '<span class="zombie-room-join">' + (active ? 'Joined' : 'Join') + '</span>' +
-            '</button>';
-        }).join('');
-    }
-    const players = document.getElementById('g3dZombiePlayers');
-    if (players) {
-        const rows = Object.keys(zombieMp.players).map(function (id) { return zombieMp.players[id]; })
-            .sort(function (a, b) { return Number(b.score) - Number(a.score); });
-        players.innerHTML = rows.length ? rows.map(function (player) {
-            return '<div class="game3d-mp-player' + (player.id === zombieMp.id ? ' is-host' : '') + '">' +
-                '<span class="game3d-mp-player-name">' + escapeHtml(player.name) + (player.id === zombieMp.id ? ' (you)' : '') + '</span>' +
-                '<strong class="arcade-player-score">' + Math.round(player.score).toLocaleString() + '</strong>' +
-            '</div>';
-        }).join('') : '<p class="game3d-mp-sub" style="margin:0;">No survivors connected yet.</p>';
-    }
-    const btn = document.getElementById('g3dZombieJoinBtn');
-    if (btn) btn.textContent = zombieMp.connected ? 'Leave public room' : 'Join public room';
-}
-
-function zombieMpLeave(quiet) {
-    if (zombieMp.timer) { clearInterval(zombieMp.timer); zombieMp.timer = 0; }
-    const channel = zombieMp.channel;
-    zombieMp.channel = null;
-    zombieMp.connected = false;
-    zombieMp.room = null;
-    zombieMp.players = {};
-    if (channel) {
-        try { const left = channel.untrack(); if (left && left.catch) left.catch(function () {}); } catch (e) {}
-        if (supabaseClient && supabaseClient.removeChannel) {
-            try { const removed = supabaseClient.removeChannel(channel); if (removed && removed.catch) removed.catch(function () {}); } catch (e) {}
-        }
-    }
-    if (window.Games3D && window.Games3D.setZombieRemotes) window.Games3D.setZombieRemotes([]);
-    if (window.Games3D && window.Games3D.setZombieNet) window.Games3D.setZombieNet(true, null, false);
-    zombieMp.host = null;
-    const panel = document.getElementById('g3dZombieMpPanel');
-    if (panel && !quiet) panel.style.display = 'none';
-    zombieMp.panelOpen = false;
-    if (!quiet) zombieMpSetStatus('Left the public room.');
-    touchPresence();
-}
 
 function startActivityChannel() {
     if (!friendUsername() || !supabaseClient || activityChannel) return;

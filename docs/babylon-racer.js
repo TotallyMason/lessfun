@@ -5406,16 +5406,6 @@
         requestFrameCapture: requestFrameCapture,
         setMobileMove: setMobileMove,
         setMobileFiring: noop,
-        mobileFpsAction: noop,
-        setZombieRemotes: noop,
-        getZombieState: noop,
-        setZombieNet: noop,
-        getZombieWorld: noop,
-        applyZombieWorld: noop,
-        applyZombieHit: noop,
-        addZombieScore: noop,
-        applyZombieAttack: noop,
-        reviveZombiePlayer: noop,
         applyLootedCrate: noop
     };
 })(window);

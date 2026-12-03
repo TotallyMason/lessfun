@@ -19,7 +19,6 @@ Low-power devices (4 GB RAM, 4 cores or fewer, Chromebooks) automatically use a 
 | Tranq Arena | Top-down tranquilizer battle: dart rivals to sleep, spend 1 energy to revive, survive to the final two. Includes a solo arena against bots and a public multiplayer lobby. |
 | Boeing Landing | 2D side-view 737 landing sim with an infinite runway: manage pitch, throttle, flaps and gear, flare over the threshold, watch the multi-stage suspension work, then add power to take off and fly another circuit. Ground handling uses lift, drag, rolling friction and rotation; the main gear uses a real oleo-pneumatic model — polytropic nitrogen spring, velocity-squared hydraulic damping, seal friction and tire deflection — with controlled rebound. Every touchdown is absorbed with no crash or accident endings. |
 
-| Dead Coast | Drive 10 km through a ruined coast, managing food, water, fuel, and car health while scavenging better car parts. |
 | Star Dodger | Weave through an asteroid storm at increasing speed. |
 
 Most games are real-time 3D scenes rendered with Three.js. **Redline GT** now
@@ -118,7 +117,7 @@ A **Daily Gift** banner on the Games page gives one claim per day, with rewards 
 
 New players start with **100 Coins**. Purchases are equipped immediately, and
 any owned cosmetic can be re-equipped for free. Signed-in purchases — cars,
-cosmetics, performance upgrades and Dead Coast weapons — are tied to the account
+cosmetics and performance upgrades — are tied to the account
 and sync to every device you sign in on, including live updates between open
 tabs. The Store has **23 global items**
 and the Garage has **137 Redline GT items**:
@@ -245,7 +244,6 @@ handling real user data or payments.
 - Chase-cam windows for remote racers in lobbies with fewer than six people
 - FSD looks ahead across all six lanes, reads front/rear gaps, tween-animates lane changes, treats ramps as gold jump targets instead of traffic, tops out at 300 km/h, and auto-swerves into a safe adjacent lane when emergency braking cannot stop in time
 - Crash physics with directional crumple zones, a single soft-body wreck built from the real merged car geometry, Cannon.js dynamic wreck bodies with per-vehicle mass, contact-point impulses and off-centre spin, frictionless contacts with hand-authored tyre grip and metal scraping, kinematic traffic sensors that start chain pile-ups, fatal high-speed bus impacts, hinge-constraint wheel axles with suspension springs, a 720p 30 FPS slow-motion cinematic crash replay, a tethered seatbelt ragdoll, and a physically simulated driver ragdoll
-- Dead Coast 10 km run: drive a scavenged car through a ruined coastal highway, manage food, water, fuel, and car health, collect supply crates, run down zombie hordes, find engine/tire/suspension/fuel-tank/brake upgrades, dodge wrecks and barrels, and reach the 10 km finish
 - Star Dodger power-ups: shields, laser weapons, score combos, enemy drones, nebula explosions, and fast WASD movement
 - Play Again restarts the scene without rebuilding the WebGL context for a much faster retry
 - Real-time car shadows, ACES filmic tone mapping, warmer sunset lighting, and a faster top speed with stronger speed-based camera FOV and shake, a real city streetscape, detailed LOD culling, a motion-blur toggle, a real FPS overlay, minor-collision sparks/debris, and an H-key horn that tells nearby traffic to move over
@@ -255,8 +253,7 @@ handling real user data or payments.
 - Single liquid-glass HUD bar for speed/status, gear, checkpoints, and coins; score is shown only on game over
 - Expanded friend/profile stats: joined date, online/last seen, friend count, total runs, favorite game, Coins, lifetime earnings, streak, posts, replies, best runs, and admin status
 - Touch controls for NOS, drift, and gear shifts on phones and narrow screens
-- Mobile performance mode: lower pixel-ratio cap, shadows disabled, reduced traffic/zombie/building counts, cheaper particles, and motion blur off by default
-- Full touch controls for Dead Coast: on-screen throttle and brake, drag to steer, and live food/water/fuel/car bars
+- Mobile performance mode: lower pixel-ratio cap, shadows disabled, reduced traffic/building counts, cheaper particles, and motion blur off by default
 - Messages are available from the Friends view as well as inside games, and showroom car ownership and the equipped car persist after refresh
 - Night-sky dome and clouds in Redline GT, starfields and an energy core in Tunnel Rush, a podium and stars in Cube Stack, and a ringed planet plus nebula in Star Dodger
 - Redline GT Racing: a closed 2,400 m loop, three laps, four adaptive AI rivals that cruise at 780 km/h and rubber-band for the win, no traffic, a race loading animation, and lap/position/timer HUD
