@@ -251,7 +251,7 @@ grant select on public.economy_anomalies to service_role;
 -- ---------------------------------------------------------------------------
 -- 5. The only way to add Coins: a session-authenticated, rate-limited award.
 -- ---------------------------------------------------------------------------
-create or replace function public.lessfun_award(p_token text, p_source text, p_amount integer)
+create or replace function public.lessfun_award(p_token text, p_source text, p_amount integer, p_duration_ms integer default null, p_run_token text default null)
 returns jsonb
 language plpgsql
 security definer
@@ -267,6 +267,8 @@ declare
     v_xp        integer;
     v_day_total bigint;
     v_last      timestamptz;
+    v_minute_count integer;
+    v_run_ok    boolean := false;
 begin
     select username into v_user
     from public.sessions
@@ -297,6 +299,18 @@ begin
         return jsonb_build_object('ok', false, 'error', 'That reward is on cooldown.');
     end if;
 
+    -- Per-minute rate limit: stops rapid-fire award spam even under daily caps.
+    select count(*) into v_minute_count
+    from public.wallet_award_log
+    where username = v_user
+      and created_at > now() - interval '60 seconds';
+
+    if v_minute_count >= 12 then
+        insert into public.economy_anomalies (username, source, amount, reason)
+        values (v_user, v_source, v_amount, 'per-minute rate limit exceeded');
+        return jsonb_build_object('ok', false, 'error', 'Too many rewards. Slow down.');
+    end if;
+
     -- Per-source daily cap (anti-cheat: a single game/source cannot flood Coins).
     select coalesce(sum(amount), 0) into v_day_total
     from public.wallet_award_log
@@ -320,6 +334,35 @@ begin
         insert into public.economy_anomalies (username, source, amount, reason)
         values (v_user, v_source, v_amount, 'global daily cap exceeded');
         return jsonb_build_object('ok', false, 'error', 'Daily Coin earn limit reached. Try again tomorrow.');
+    end if;
+
+    -- Server-side reward sanity based on gameplay duration (when provided).
+    if p_duration_ms is not null and p_duration_ms < 1000 and v_amount > 100 then
+        insert into public.economy_anomalies (username, source, amount, reason)
+        values (v_user, v_source, v_amount, 'reward faster than 1s of play');
+        v_amount := 100;
+    end if;
+
+    -- Signed run report: validate a server-issued run token when present.
+    if p_run_token is not null and btrim(p_run_token) <> '' then
+        select (used_at is null and created_at > now() - interval '2 hours') into v_run_ok
+        from public.run_tokens
+        where token = btrim(p_run_token)
+          and username = v_user
+          and source = v_source;
+
+        if not coalesce(v_run_ok, false) then
+            insert into public.economy_anomalies (username, source, amount, reason)
+            values (v_user, v_source, v_amount, 'invalid or reused run token');
+            return jsonb_build_object('ok', false, 'error', 'Invalid run report.');
+        end if;
+
+        update public.run_tokens set used_at = now() where token = btrim(p_run_token);
+    else
+        if v_source = 'run' then
+            insert into public.economy_anomalies (username, source, amount, reason)
+            values (v_user, v_source, v_amount, 'run reward without signed report');
+        end if;
     end if;
 
     -- Anomaly: award hit the per-call cap (possible bot/farming).
@@ -351,7 +394,7 @@ begin
 end;
 $$;
 
-grant execute on function public.lessfun_award(text, text, integer) to anon, authenticated;
+grant execute on function public.lessfun_award(text, text, integer, integer, text) to anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 6. The only way to take Coins away: an atomic, balance-checked spend.
@@ -564,10 +607,111 @@ grant select on public.coin_gifts to anon, authenticated;
 grant update (seen) on public.coin_gifts to anon, authenticated;
 
 -- ---------------------------------------------------------------------------
+-- 10b. Signed run reports: server-issued, single-use tokens.
+-- ---------------------------------------------------------------------------
+create table if not exists public.run_tokens (
+    token       text primary key,
+    username    text        not null,
+    source      text        not null,
+    created_at  timestamptz not null default now(),
+    used_at     timestamptz
+);
+
+create index if not exists lessfun_run_tokens_user_time_idx
+    on public.run_tokens (username, created_at desc);
+
+alter table public.run_tokens enable row level security;
+revoke all on public.run_tokens from anon, authenticated;
+
+create or replace function public.lessfun_start_run(p_token text, p_source text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+    v_user   text;
+    v_source text := lower(btrim(coalesce(p_source, '')));
+    v_token  text;
+begin
+    select username into v_user
+    from public.sessions
+    where token = nullif(btrim(coalesce(p_token, '')), '')
+      and expires_at > now();
+
+    if v_user is null then
+        return jsonb_build_object('ok', false, 'error', 'Sign in first.');
+    end if;
+
+    if v_source = '' then
+        return jsonb_build_object('ok', false, 'error', 'Unknown reward source.');
+    end if;
+
+    v_token := encode(gen_random_bytes(16), 'hex');
+
+    insert into public.run_tokens (token, username, source)
+    values (v_token, v_user, v_source);
+
+    return jsonb_build_object('ok', true, 'token', v_token);
+end;
+$$;
+
+grant execute on function public.lessfun_start_run(text, text) to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 10c. Anomaly review surface (owner only).
+-- ---------------------------------------------------------------------------
+create or replace function public.lessfun_anomaly_summary(p_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+    v_user text;
+    v_rows jsonb;
+begin
+    select username into v_user
+    from public.sessions
+    where token = nullif(btrim(coalesce(p_token, '')), '')
+      and expires_at > now();
+
+    if v_user is distinct from 'TotallyMason' then
+        return jsonb_build_object('ok', false, 'error', 'Owner only.');
+    end if;
+
+    select coalesce(jsonb_agg(row_to_json(t)), '[]'::jsonb) into v_rows
+    from (
+        select username, source, reason, count(*)::int as hits, max(created_at) as last_seen
+        from public.economy_anomalies
+        group by username, source, reason
+        order by hits desc, last_seen desc
+        limit 100
+    ) t;
+
+    return jsonb_build_object('ok', true, 'rows', v_rows);
+end;
+$$;
+
+grant execute on function public.lessfun_anomaly_summary(text) to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 10d. RLS hardening: ensure every public table has RLS enabled.
+-- ---------------------------------------------------------------------------
+do $$
+declare t record;
+begin
+    for t in select tablename from pg_tables where schemaname = 'public' loop
+        execute format('alter table public.%I enable row level security', t.tablename);
+    end loop;
+end $$;
+
+-- ---------------------------------------------------------------------------
 -- 10. Hygiene
 -- ---------------------------------------------------------------------------
 delete from public.wallet_award_log where created_at < now() - interval '30 days';
+delete from public.run_tokens where created_at < now() - interval '7 days' and used_at is not null;
 
-notify pgrst, 'reload schema';
+do $$ begin perform pg_notify('pgrst', 'reload schema'); exception when others then null; end $$;
 
 commit;

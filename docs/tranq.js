@@ -807,7 +807,8 @@
         T.score += Math.max(0, Math.round(T.t * 2));
         T.coins = Math.max(5, Math.round(T.score / 55));
         if (typeof saveScore === 'function') saveScore('Tranq Arena', T.score);
-        if (typeof awardRunCoins === 'function') awardRunCoins(T.coins);
+        if (typeof awardRunCoins === 'function') awardRunCoins(T.coins, Math.max(0, Math.round((T.t || 0) * 1000)));
+
         var title = document.getElementById('tqOverTitle');
         var kicker = document.getElementById('tqOverKicker');
         var text = document.getElementById('tqOverText');

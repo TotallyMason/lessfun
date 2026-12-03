@@ -1193,7 +1193,7 @@ function ensure2048() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=20261606').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=20261607').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -3962,7 +3962,7 @@ function applyServerWallet(d) {
     if (Number.isFinite(Number(d.xp))) wallet.xp = Math.max(0, Math.floor(Number(d.xp)));
 }
 
-async function serverAwardCoins(amount, source) {
+async function serverAwardCoins(amount, source, durationMs, runToken) {
     var value = Math.max(0, Math.floor(Number(amount) || 0));
     if (!value || !wallet) return { ok: false, amount: 0 };
     if (!isSignedInPlayer()) {
@@ -3970,11 +3970,23 @@ async function serverAwardCoins(amount, source) {
         wallet.totalEarned = Math.max(0, (Number(wallet.totalEarned) || 0) + value);
         return { ok: true, amount: value, offline: true };
     }
+    var token = runToken || null;
+    // Signed run report: acquire a single-use server token for run rewards so
+    // the award cannot be replayed.
+    if (!token && String(source || '').toLowerCase() === 'run') {
+        try {
+            var startRes = await supabaseClient.rpc('lessfun_start_run', { p_token: authToken, p_source: 'run' });
+            var startData = startRes && startRes.data;
+            if (startData && startData.ok && startData.token) token = startData.token;
+        } catch (e) {}
+    }
     try {
         var res = await supabaseClient.rpc('lessfun_award', {
             p_token: authToken,
             p_source: source,
-            p_amount: value
+            p_amount: value,
+            p_duration_ms: (durationMs == null ? null : Math.max(0, Math.floor(Number(durationMs) || 0))),
+            p_run_token: token
         });
         var d = res && res.data;
         if ((res && res.error) || !d || !d.ok) {
@@ -4088,7 +4100,7 @@ async function serverCookieBox() {
     }
 }
 
-function awardRunCoins(amount) {
+function awardRunCoins(amount, durationMs, runToken) {
     const earned = Math.max(0, Math.floor(Number(amount) || 0));
     lastRunCoins = earned;
     // Client-side guard: ignore implausibly large single-run rewards and rapid
@@ -4101,7 +4113,7 @@ function awardRunCoins(amount) {
     wallet.shells = Math.max(0, (Number(wallet.shells) || 0) + earned);
     wallet.totalEarned = Math.max(0, (Number(wallet.totalEarned) || 0) + earned);
     renderWalletUI();
-    serverAwardCoins(earned, 'run').then(function (result) {
+    serverAwardCoins(earned, 'run', durationMs, runToken).then(function (result) {
         if (!result.ok) {
             wallet.shells = Math.max(0, (Number(wallet.shells) || 0) - earned);
             wallet.totalEarned = Math.max(0, (Number(wallet.totalEarned) || 0) - earned);
@@ -4854,6 +4866,41 @@ function renderDebugTab() {
     renderDebugAdmins();
     renderDebugSite();
     renderDebugTools();
+    renderDebugAnomalies();
+}
+
+async function renderDebugAnomalies() {
+    if (!debugGuard()) return;
+    var panel = document.getElementById('debugPanel-tools');
+    if (!panel) return;
+    var host = document.getElementById('debugAnomaliesHost');
+    if (!host) {
+        host = document.createElement('div');
+        host.id = 'debugAnomaliesHost';
+        host.className = 'debug-tool-card debug-grant-card';
+        host.style.marginTop = '12px';
+        host.innerHTML = '<h3>Economy anomalies</h3><p>Suspicious award activity flagged by the server.</p><div id="debugAnomaliesBody">Loading…</div>';
+        panel.appendChild(host);
+    }
+    var body = document.getElementById('debugAnomaliesBody');
+    if (!body) return;
+    if (!supabaseClient) { body.textContent = 'Supabase unavailable.'; return; }
+    try {
+        var res = await supabaseClient.rpc('lessfun_anomaly_summary', { p_token: authToken });
+        var d = res && res.data;
+        if ((res && res.error) || !d || !d.ok) {
+            body.textContent = (d && d.error) || (res && res.error && res.error.message) || 'Could not load anomalies.';
+            return;
+        }
+        var rows = d.rows || [];
+        if (!rows.length) { body.textContent = 'No anomalies recorded.'; return; }
+        body.innerHTML = '<table class="debug-table"><thead><tr><th>User</th><th>Source</th><th>Reason</th><th>Hits</th><th>Last seen</th></tr></thead><tbody>' +
+            rows.map(function (r) {
+                return '<tr><td>' + escapeHtml(r.username) + '</td><td>' + escapeHtml(r.source) + '</td><td>' + escapeHtml(r.reason) + '</td><td>' + Number(r.hits || 0) + '</td><td>' + debugDate(r.last_seen) + '</td></tr>';
+            }).join('') + '</tbody></table>';
+    } catch (e) {
+        body.textContent = (e && e.message) || 'Failed to load anomalies.';
+    }
 }
 
 function debugEmptyRow(colspan, message) {

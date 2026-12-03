@@ -6603,7 +6603,8 @@
             S.best = cash;
             try { localStorage.setItem('lessfun_city_best', String(cash)); } catch (e) {}
         }
-        if (typeof awardRunCoins === 'function') awardRunCoins(Math.max(5, Math.round(cash / 45)));
+        if (typeof awardRunCoins === 'function') awardRunCoins(Math.max(5, Math.round(cash / 45)), Math.max(0, Math.round((S.time || 0) * 1000)));
+
         if (typeof saveScore === 'function') saveScore('City Heat', cash);
         var cashEl = document.getElementById('chOverCash');
         var bestEl = document.getElementById('chOverBest');
