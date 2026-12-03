@@ -40,7 +40,7 @@
     var PED_HAIR = ['#15110d', '#2b1d13', '#4a3323', '#6b4c31', '#9a7a51', '#c1ad8b'];
     var CAR_COLORS = ['#d94f4f', '#4f7fd9', '#d9c04f', '#e6ebf2', '#333a44', '#7a4fd9', '#4fd9a7', '#c46a2e'];
     var CAR_STYLES = ['sedan', 'coupe', 'hatch', 'wagon', 'van', 'pickup', 'suv', 'taxi', 'sports', 'limo', 'truck', 'bus', 'motorcycle'];
-    var PED_ROLES = ['local', 'local', 'business', 'tourist', 'worker', 'courier', 'jogger', 'elder'];
+    var PED_ROLES = ['local', 'local', 'business', 'tourist', 'worker', 'courier', 'jogger', 'elder', 'student', 'vendor'];
     var PED_HATS = ['', '#f0c96a', '#e8eef5', '#d94f4f', '#5fe7ff', '#242b36'];
 
     function carDims(style) {
@@ -89,7 +89,7 @@
         mission: null, missionsDone: 0, missionCool: 0,
         wanted: 0, wantedCool: 0, wantedFlash: 0, crimes: 0,
         toast: '', toastColor: '#eaf6ff', toastT: 0,
-        hintT: 0, trafficTimer: 0, copTimer: 0, trafficTarget: 24,
+        hintT: 0, trafficTimer: 0, copTimer: 0, trafficTarget: 36,
         nav: { points: [], old: null, mix: 1, key: '', t: 0, px: 0, py: 0, goalX: 0, goalY: 0, dist: 0 },
         anim: null, tankTimer: 0,
         helis: [], heliTimer: 0,
@@ -719,7 +719,7 @@
             }
         }
         // a few parked cars on the curb so every chunk has a ride to steal
-        var addCount = 2 + Math.floor(hash(ci, cj) * 2);
+        var addCount = 4 + Math.floor(hash(ci, cj) * 2);
         for (var c = 0; c < addCount; c++) {
             var bi = i0 + Math.floor(hash(ci + c, cj + 9) * CHUNK);
             var bj = j0 + Math.floor(hash(ci + 5, cj + c) * CHUNK);
@@ -848,7 +848,7 @@
         var h = HALF - 12;
         var perimeter = h * 8;
         var role = PED_ROLES[Math.floor(Math.random() * PED_ROLES.length) % PED_ROLES.length];
-        var scooter = role === 'elder' ? Math.random() < 0.45 : Math.random() < 0.045;
+        var scooter = role === 'elder' ? Math.random() < 0.6 : Math.random() < 0.09;
         return {
             bi: bx, bj: bj, s: s == null ? Math.random() * perimeter : s,
             dir: Math.random() < 0.5 ? 1 : -1, speed: scooter ? rnd(14, 23) : rnd(28, 52),
@@ -1006,7 +1006,7 @@
             var car = addCar(0, 0, 0, CAR_COLORS[i % CAR_COLORS.length], 'traffic');
             placeTraffic(car);
         }
-        for (var j = 0; j < 58; j++) spawnPedNear(S.player.x, S.player.y);
+        for (var j = 0; j < 84; j++) spawnPedNear(S.player.x, S.player.y);
         S.hintT = 14;
         try { S.best = Number(localStorage.getItem('lessfun_city_best') || 0) || 0; } catch (e) { S.best = 0; }
         var sv = loadSave();
@@ -5724,16 +5724,16 @@
 
         // One dashboard keeps cash, heat and the current job together.
         var m = S.mission;
-        var hudX = 14, hudY = 14, hudW = W - 28;
+        var hudX = 14, hudY = 14, hudW = W - 32;
         var compactHud = W < 560;
-        var hudH = compactHud ? 182 : 112;
+        var hudH = compactHud ? 156 : 96;
         glass(hudX, hudY, hudW, hudH, 18);
         ctx.fillStyle = 'rgba(160,200,225,.55)';
         ctx.font = '800 8px ' + FONT;
         ctx.fillText('CASH', hudX + 16, hudY + 18);
         ctx.fillStyle = '#b9ffcf';
-        ctx.font = '800 22px ' + FONT;
-        ctx.fillText('$' + Math.floor(p.cash).toLocaleString(), hudX + 16, hudY + 44);
+        ctx.font = '800 20px ' + FONT;
+        ctx.fillText('$' + Math.floor(p.cash).toLocaleString(), hudX + 16, hudY + 40);
         var healthX = compactHud ? hudX + 16 : hudX + 150;
         var healthLabelY = compactHud ? hudY + 64 : hudY + 18;
         var healthBarY = compactHud ? hudY + 71 : hudY + 25;
