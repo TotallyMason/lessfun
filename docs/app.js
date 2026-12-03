@@ -27,7 +27,6 @@ const games = [
     { id: 1, name: "Redline GT", description: "Weave through highway traffic in a coastal supercar run", icon: "beach", hasBrake: true, hasThrottle: true, controls: "W / ↑ throttle · S / ↓ brake · A D / ← → steer · Q/E P R N D · Shift/N nitrous · X drift · C camera · L high beams · Space fly in Santa's Sleigh" },
     { id: 2, name: "Tunnel Rush", description: "Thread the neon tunnel at warp speed", icon: "tunnel", controls: "Left / Right or drag to rotate" },
     { id: 3, name: "Cube Stack", description: "Stack the tower as high as you can", icon: "blocks", controls: "Tap or press Space to drop" },
-    { id: 4, name: "Dead Coast", description: "Drive 10 km through the dead coast, scavenging food, water, fuel, and car parts", icon: "skull", hasBrake: true, hasThrottle: true, controls: "W / ↑ throttle · S / ↓ brake · A D / ← → steer · C camera · drag to steer on mobile · survive 10 km" },
     { id: 6, name: "Funtutu Test", description: "Benchmark your GPU and CPU, then get recommended graphics settings", icon: "bolt", controls: "Press Run Test · apply the recommended settings when it finishes" },
     { id: 7, name: "Snow Rush", description: "Christmas sleigh run — collect gifts and dodge the ice", icon: "snow", controls: "WASD / arrows to fly · drag to steer · collect gifts · dodge ice" },
     { id: 8, name: "Draw & Guess", description: "Draw the word, guess your friends' drawings, and race to the top", icon: "draw", controls: "Draw with mouse / touch · type guesses in the box" },
@@ -9746,7 +9745,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.05";
+const APP_VERSION = "LessFun Public Beta 27.2.06";
 const UPDATE_NOTES = "Warning lights moved directly under the km/h readout";
 
 let updateShutdownTimer = 0;
@@ -12385,253 +12384,12 @@ const RADIO_STATIONS = [
     { name: 'Kiss92', freq: '92.0', lang: 'English', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/KISS_92.mp3' },
     { name: 'One FM 91.3', freq: '91.3', lang: 'English', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/ONE_FM_913.mp3' },
     { name: '96.3 Hao FM', freq: '96.3', lang: 'Chinese', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/HAO_963.mp3' },
-    { name: 'UFM 100.3', freq: '100.3', lang: 'Chinese', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/UFM_1003.mp3' },
-    { name: 'My Mix', freq: 'MIX', lang: 'Your songs · 320 kbps', url: '', kind: 'mix' }
+    { name: 'UFM 100.3', freq: '100.3', lang: 'Chinese', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/UFM_1003.mp3' }
 ];
 let radioIndex = 0;
 let radioHasSource = false;
 let radioOwnMusicMode = false;
 let radioTuning = false;
-
-/* My Mix: your own songs, streamed (never downloaded) in a shuffled loop that
-   never plays the same track twice in a row. */
-const MY_MIX_DIR = 'audio/my-mix/';
-const MY_MIX_REPO = 'TotallyMason/lessfun';
-const MY_MIX_AUDIO = /\.(mp3|m4a|aac|wav|ogg|oga|flac|opus)$/i;
-const MY_MIX_CACHE_KEY = 'lessfun_mymix_cache_v1';
-const MY_MIX_CACHE_TTL = 5 * 60 * 1000;
-let myMixTracks = [];
-let myMixLoaded = false;
-let myMixLoading = null;
-let myMixBag = [];
-let myMixLast = null;
-let myMixPrev = null;
-let myMixCurrent = null;
-let myMixSkip = 0;
-
-function radioIsMix(station) {
-    return !!station && station.kind === 'mix';
-}
-
-function radioMixTitle(file) {
-    var title = String(file || '')
-        .replace(MY_MIX_AUDIO, '')
-        .replace(/^\s*\d{1,3}[\s._-]+/, '')
-        .replace(/_+/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-    return title || 'Untitled';
-}
-
-function radioMixTrack(file, data) {
-    data = data || {};
-    var path = String(file || '').replace(/^\/+/, '').replace(/^docs\//, '');
-    var name = path.split('/').pop();
-    return {
-        file: path,
-        title: data.title || radioMixTitle(name),
-        artist: data.artist || '',
-        duration: Number(data.duration) || 0,
-        url: data.url || ''
-    };
-}
-
-function radioMixUrl(track) {
-    if (!track) return '';
-    if (track.url) return track.url;
-    return new URL(encodeURI(track.file), document.baseURI).href;
-}
-
-function radioMixCache(files) {
-    try {
-        localStorage.setItem(MY_MIX_CACHE_KEY, JSON.stringify({ at: Date.now(), files: files }));
-    } catch (e) {}
-}
-
-function radioMixCached() {
-    try {
-        var raw = JSON.parse(localStorage.getItem(MY_MIX_CACHE_KEY) || 'null');
-        if (!raw || !Array.isArray(raw.files)) return null;
-        if (Date.now() - (raw.at || 0) > MY_MIX_CACHE_TTL) return null;
-        return raw.files.map(function (item) { return radioMixTrack(item.file, item); });
-    } catch (e) {
-        return null;
-    }
-}
-
-async function radioMixLoad(force) {
-    if (myMixLoaded && !force) return myMixTracks;
-    if (myMixLoading) {
-        try { await myMixLoading; } catch (e) {}
-        return myMixTracks;
-    }
-    if (!force) {
-        var cached = radioMixCached();
-        if (cached && cached.length) {
-            myMixTracks = cached;
-            myMixLoaded = true;
-            radioRenderList();
-            radioUpdateNow();
-            return myMixTracks;
-        }
-    }
-    myMixLoading = (async function () {
-        var tracks = [], seen = {};
-        function push(track) {
-            if (!track || !track.file) return;
-            var key = track.file.toLowerCase();
-            if (seen[key]) return;
-            seen[key] = 1;
-            tracks.push(track);
-        }
-        // 1. playlist.json written by tools/my_mix.py
-        try {
-            var playlistUrl = new URL(MY_MIX_DIR + 'playlist.json', document.baseURI);
-            playlistUrl.searchParams.set('t', String(Date.now()));
-            var res = await fetch(playlistUrl.href, { cache: 'no-store' });
-            if (res.ok) {
-                var data = await res.json();
-                var list = Array.isArray(data) ? data : (data && data.tracks) || [];
-                for (var i = 0; i < list.length; i++) {
-                    var item = list[i];
-                    if (typeof item === 'string') item = { file: item };
-                    if (item && item.file) push(radioMixTrack(MY_MIX_DIR + item.file, item));
-                }
-            }
-        } catch (e) {}
-        // 2. No list to maintain: every song in the repository is found by itself.
-        //    Anything in audio/my-mix/ counts, and larger music files elsewhere
-        //    in audio/ are picked up too (short game sound effects are skipped).
-        if (!tracks.length) {
-            async function scan(ref) {
-                var res = await fetch('https://api.github.com/repos/' + MY_MIX_REPO + '/git/trees/' + encodeURIComponent(ref) + '?recursive=1', {
-                    headers: { Accept: 'application/vnd.github+json' },
-                    cache: 'no-store'
-                });
-                if (!res.ok) return false;
-                var data = await res.json();
-                var tree = data && data.tree;
-                if (!Array.isArray(tree)) return false;
-                for (var i = 0; i < tree.length; i++) {
-                    var f = tree[i];
-                    if (!f || f.type !== 'blob') continue;
-                    var path = String(f.path || '');
-                    if (path.indexOf('docs/audio/') !== 0) continue;
-                    var name = path.split('/').pop();
-                    if (!MY_MIX_AUDIO.test(name) || name === 'playlist.json') continue;
-                    if (path.indexOf('docs/audio/city/') === 0 || path.indexOf('/source/') !== -1) continue;
-                    var inMix = path.indexOf('docs/' + MY_MIX_DIR) === 0;
-                    // Game sounds live next to the songs: skip crash/engine/wind and friends.
-                    if (!inMix && /^(crash|engine|wind|gear|door|gun|siren|tank|horn|skid|hit|impact|explosion|ui|click)/i.test(name)) continue;
-                    var rel = path.replace(/^docs\//, '');
-                    push(radioMixTrack(rel, { url: encodeURI(rel) }));
-                }
-                return tracks.length > 0;
-            }
-            try { await scan('main'); } catch (e) {}
-        }
-        myMixTracks = tracks;
-        myMixLoaded = true;
-        myMixBag = [];
-        myMixLast = null;
-        myMixPrev = null;
-        myMixCurrent = null;
-        if (tracks.length) radioMixCache(tracks.map(function (t) { return { file: t.file, title: t.title, artist: t.artist, duration: t.duration, url: t.url }; }));
-        radioRenderList();
-        if (radioIsMix(RADIO_STATIONS[radioIndex]) && !radioHasSource) {
-            radioSetStatus(tracks.length ? 'My Mix · ' + tracks.length + ' songs · tap Play' : 'My Mix is empty · add songs to audio/my-mix/');
-        }
-        radioUpdateNow();
-        return tracks;
-    })();
-    try { await myMixLoading; } catch (e) { myMixLoaded = true; }
-    myMixLoading = null;
-    return myMixTracks;
-}
-
-function radioMixPick() {
-    if (!myMixTracks.length) return null;
-    if (!myMixBag.length) myMixBag = myMixTracks.slice();
-    for (var tries = 0; tries < 24 && myMixBag.length; tries++) {
-        var idx = Math.floor(Math.random() * myMixBag.length);
-        var cand = myMixBag[idx];
-        if (cand === myMixLast || cand === myMixPrev) continue;
-        myMixBag.splice(idx, 1);
-        myMixPrev = myMixLast;
-        myMixLast = cand;
-        return cand;
-    }
-    for (var i = 0; i < myMixBag.length; i++) {
-        if (myMixBag[i] !== myMixLast) {
-            var pick = myMixBag[i];
-            myMixBag.splice(i, 1);
-            myMixPrev = myMixLast;
-            myMixLast = pick;
-            return pick;
-        }
-    }
-    var only = myMixBag.pop() || null;
-    myMixPrev = myMixLast;
-    myMixLast = only;
-    return only;
-}
-
-function radioMixMediaSession(track) {
-    if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
-    try {
-        navigator.mediaSession.metadata = new MediaMetadata({
-            title: track.title,
-            artist: track.artist || 'My Mix',
-            album: 'LessFun Radio · My Mix',
-            artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }]
-        });
-        navigator.mediaSession.setActionHandler('play', function () { radioToggle(); });
-        navigator.mediaSession.setActionHandler('pause', function () { radioToggle(); });
-        navigator.mediaSession.setActionHandler('nexttrack', function () { radioMixPlay(true); });
-    } catch (e) {}
-}
-
-function radioMixPlay(autoplay) {
-    var audio = document.getElementById('lessfunRadioAudio');
-    if (!audio) return;
-    if (!myMixTracks.length) {
-        radioSetBuffering(true);
-        radioSetStatus(myMixLoaded ? 'My Mix is empty · add songs to audio/my-mix/' : 'Loading My Mix…');
-        radioMixLoad(true).then(function (tracks) {
-            if (tracks && tracks.length) radioMixPlay(autoplay);
-            else {
-                radioSetBuffering(false);
-                radioSetStatus('My Mix is empty · add songs to audio/my-mix/');
-                radioUpdateNow();
-            }
-        });
-        return;
-    }
-    var track = radioMixPick();
-    if (!track) return;
-    myMixCurrent = track;
-    myMixSkip = 0;
-    radioOwnMusicMode = false;
-    radioTuning = true;
-    radioJingleSync(true);
-    radioHasSource = true;
-    audio.src = radioMixUrl(track);
-    audio.load();
-    radioSetBuffering(true);
-    radioSetStatus('My Mix · ' + track.title + ' · 320 kbps');
-    radioMixMediaSession(track);
-    radioUpdateNow();
-    if (autoplay) {
-        var attempt = audio.play();
-        if (attempt && attempt.catch) {
-            attempt.catch(function () {
-                radioTuning = false;
-                radioSetBuffering(false);
-                radioSetStatus('Tap Play to start My Mix');
-            });
-        }
-    }
-}
 
 function radioJingleSync(radioPlaying) {
     if (window.LessFunJingle && typeof window.LessFunJingle.setRadioActive === 'function') {
@@ -12640,12 +12398,6 @@ function radioJingleSync(radioPlaying) {
 }
 
 function radioStationLabel(station) {
-    if (!station) return '';
-    if (radioIsMix(station)) {
-        if (myMixCurrent && radioHasSource) return 'My Mix · ' + myMixCurrent.title;
-        if (myMixTracks.length) return 'My Mix · ' + myMixTracks.length + ' songs · 320 kbps';
-        return myMixLoaded ? 'My Mix · empty' : 'My Mix · 320 kbps';
-    }
     return station.name + ' · ' + station.freq + ' FM';
 }
 
@@ -12653,16 +12405,10 @@ function radioRenderList() {
     var list = document.getElementById('radioList');
     if (!list) return;
     list.innerHTML = RADIO_STATIONS.map(function (station, index) {
-        var mix = radioIsMix(station);
-        var freq = mix ? 'MIX' : station.freq;
-        var name = mix ? 'My Mix' : station.name;
-        var small = mix
-            ? (myMixTracks.length ? myMixTracks.length + ' songs · shuffled · 320 kbps' : (myMixLoaded ? 'add songs to audio/my-mix' : 'loading…'))
-            : station.lang;
         return '<button type="button" class="radio-station' + (index === radioIndex ? ' is-active' : '') + '" data-station="' + index + '" onclick="radioTune(' + index + ', true)">' +
-            '<b>' + freq + '</b>' +
-            '<span>' + name + '</span>' +
-            '<small>' + small + '</small>' +
+            '<b>' + station.freq + '</b>' +
+            '<span>' + station.name + '</span>' +
+            '<small>' + station.lang + '</small>' +
         '</button>';
     }).join('');
 }
@@ -12695,15 +12441,6 @@ function radioSetBuffering(on) {
 function radioInit() {
     var audio = document.getElementById('lessfunRadioAudio');
     if (!audio) return;
-    audio.addEventListener('ended', function () {
-        if (radioIsMix(RADIO_STATIONS[radioIndex])) radioMixPlay(true);
-    });
-    audio.addEventListener('loadedmetadata', function () {
-        var station = RADIO_STATIONS[radioIndex];
-        if (radioIsMix(station) && myMixCurrent && isFinite(audio.duration) && audio.duration > 0) {
-            myMixCurrent.duration = audio.duration;
-        }
-    });
     try {
         var savedIndex = Number(localStorage.getItem('lessfun_radio_station'));
         if (isFinite(savedIndex) && savedIndex >= 0 && savedIndex < RADIO_STATIONS.length) radioIndex = Math.floor(savedIndex);
@@ -12723,7 +12460,6 @@ function radioInit() {
     } catch (e) {}
     radioRenderList();
     radioUpdateNow();
-    if (radioIsMix(RADIO_STATIONS[radioIndex])) radioMixLoad();
     var wasOff = false;
     try { wasOff = localStorage.getItem('lessfun_radio_off') === '1'; } catch (e) {}
     radioOwnMusicMode = wasOff;
@@ -12737,12 +12473,9 @@ function radioInit() {
         radioJingleSync(true);
         radioSetBuffering(false);
         if (window.radioWatchdog) { clearTimeout(window.radioWatchdog); window.radioWatchdog = 0; }
-        myMixSkip = 0;
         radioPresenceConnect();
         radioPresenceTrack();
-        radioSetStatus(radioIsMix(RADIO_STATIONS[radioIndex])
-            ? 'PLAYING · ' + (myMixCurrent ? myMixCurrent.title : 'My Mix') + ' · 320 kbps'
-            : 'LIVE · ' + (RADIO_STATIONS[radioIndex] ? RADIO_STATIONS[radioIndex].name : ''));
+        radioSetStatus('LIVE · ' + (RADIO_STATIONS[radioIndex] ? RADIO_STATIONS[radioIndex].name : ''));
         var fab = document.getElementById('radioFab');
         if (fab) fab.classList.add('is-playing');
         var playBtn = document.getElementById('radioPlayBtn');
@@ -12770,17 +12503,6 @@ function radioInit() {
     });
     audio.addEventListener('error', function () {
         if (!radioHasSource) return;
-        if (radioIsMix(RADIO_STATIONS[radioIndex])) {
-            myMixSkip += 1;
-            radioSetBuffering(false);
-            if (myMixSkip <= 3) {
-                radioSetStatus('Could not play ' + (myMixCurrent ? myMixCurrent.title : 'that song') + ' · next…');
-                setTimeout(function () { radioMixPlay(true); }, 700);
-            } else {
-                radioSetStatus('My Mix · files unreadable · try tools/my_mix.py');
-            }
-            return;
-        }
         radioTuning = false;
         if (!radioOwnMusicMode) radioJingleSync(false);
         radioSetBuffering(false);
@@ -12823,10 +12545,8 @@ function radioTogglePanel(force) {
         var audioEl = document.getElementById('lessfunRadioAudio');
         if (audioEl && !radioHasSource) {
             var prime = RADIO_STATIONS[radioIndex] || RADIO_STATIONS[0];
-            if (prime && radioIsMix(prime)) radioMixLoad();
-            else if (prime && prime.url) { audioEl.src = prime.url; audioEl.load(); }
+            if (prime) { audioEl.src = prime.url; audioEl.load(); }
         }
-        if (radioIsMix(RADIO_STATIONS[radioIndex])) radioMixLoad();
         // Let the browser paint the starting state before animating.
         requestAnimationFrame(function () {
             requestAnimationFrame(function () { panel.classList.add('is-open'); });
@@ -12854,10 +12574,6 @@ function radioTune(index, autoplay) {
     radioIndex = ((index % RADIO_STATIONS.length) + RADIO_STATIONS.length) % RADIO_STATIONS.length;
     try { localStorage.setItem('lessfun_radio_station', String(radioIndex)); } catch (e) {}
     var station = RADIO_STATIONS[radioIndex];
-    if (radioIsMix(station)) {
-        radioMixPlay(autoplay);
-        return;
-    }
     audio.src = station.url;
     radioHasSource = true;
     audio.load();
