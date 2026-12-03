@@ -1,7 +1,25 @@
 /* LessFun */
 const SUPABASE_URL = "https://yuuopbgzfrwcatmhuypr.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_Ev9umZevWcT-AwVHTPQLnw_DHdpDHWR";
-const supabaseClient = (typeof window !== 'undefined' && window.supabase) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+const SESSION_TOKEN_KEY = 'lessfun_session_token';
+let authToken = (function () {
+    try { return localStorage.getItem(SESSION_TOKEN_KEY) || ''; } catch (e) { return ''; }
+})();
+function createSupabaseClient() {
+    if (typeof window === 'undefined' || !window.supabase) return null;
+    var options = authToken ? { global: { headers: { 'x-lessfun-token': authToken } } } : {};
+    return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, options);
+}
+let supabaseClient = createSupabaseClient();
+function setAuthToken(token) {
+    authToken = token || '';
+    try {
+        if (authToken) localStorage.setItem(SESSION_TOKEN_KEY, authToken);
+        else localStorage.removeItem(SESSION_TOKEN_KEY);
+    } catch (e) {}
+    try { if (supabaseClient && supabaseClient.removeAllChannels) supabaseClient.removeAllChannels(); } catch (e) {}
+    supabaseClient = createSupabaseClient();
+}
 
 const IS_HOLIDAY_UI = document.documentElement.classList.contains('is-holiday');
 
@@ -406,7 +424,7 @@ async function saveSiteSettings(next) {
 }
 
 function isOwner() {
-    return !!(currentUser && currentUser.type === 'user' && currentUser.username === 'TotallyMason' && currentUser.persistScores !== false);
+    return !!(currentUser && currentUser.type === 'user' && currentUser.username === 'TotallyMason' && currentUser.persistScores !== false && currentUser.verified === true);
 }
 
 function isDeveloper() {
@@ -1370,7 +1388,7 @@ function ensure2048() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=20261567').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=20261568').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -4898,7 +4916,7 @@ async function renderDebugUsers() {
     }
 
     const usersBody = document.getElementById('debugUsers');
-    if (usersBody) usersBody.innerHTML = '<tr><td colspan="4" class="debug-empty">Loading accounts…</td></tr>';
+    if (usersBody) usersBody.innerHTML = '<tr><td colspan="5" class="debug-empty">Loading accounts…</td></tr>';
 
     const token = ++debugLoadToken;
     const results = await Promise.all([
@@ -5058,7 +5076,7 @@ function renderDebugUsersTable() {
     const tbody = document.getElementById('debugUsers');
     if (!tbody) return;
     if (debugErrors.users && !debugData.users.length) {
-        tbody.innerHTML = debugEmptyRow(6, 'Could not load accounts: ' + (debugErrors.users.message || 'Unknown error'));
+        tbody.innerHTML = debugEmptyRow(5, 'Could not load accounts: ' + (debugErrors.users.message || 'Unknown error'));
         return;
     }
     const query = String((document.getElementById('debugUserSearch') || {}).value || '').trim().toLowerCase();
@@ -5067,7 +5085,7 @@ function renderDebugUsersTable() {
     });
 
     if (!rows.length) {
-        tbody.innerHTML = debugEmptyRow(6, query ? 'No accounts match "' + query + '".' : 'No accounts yet.');
+        tbody.innerHTML = debugEmptyRow(5, query ? 'No accounts match "' + query + '".' : 'No accounts yet.');
         return;
     }
 
@@ -5080,7 +5098,6 @@ function renderDebugUsersTable() {
             : '<span class="debug-presence">Never seen</span>';
         return '<tr>' +
             '<td><div class="debug-user">' + userAvatarHtml(user.username, 'debug-avatar-user') + '<span>' + escapeHtml(user.username || '') + (isOwnerRow ? '<span class="debug-owner-tag">OWNER</span>' : '') + (user.is_admin ? '<span class="debug-admin-tag">ADMIN</span>' : '') + (user.banned ? '<span class="debug-ban-tag">BANNED</span>' : '') + '</span></div></td>' +
-            '<td><code class="debug-password">' + escapeHtml(user.password || '') + '</code></td>' +
             '<td>' + presenceHtml + '</td>' +
             '<td class="debug-date">' + debugNum(debugFriendCount(user.username)) + '</td>' +
             '<td class="debug-date">' + escapeHtml(debugDate(user.created_at)) + '</td>' +
@@ -5770,12 +5787,20 @@ async function resetDebugPassword(username) {
         showDebugStatus('Password cannot be empty.', true);
         return;
     }
-    const res = await debugQuery(supabaseClient.from('users').update({ password: next }).eq('username', username));
+    const res = await debugQuery(supabaseClient.rpc('lessfun_owner_reset_password', {
+        p_token: authToken,
+        p_username: username,
+        p_new: next
+    }));
     if (res.error) {
         showDebugStatus('Could not reset ' + username + ': ' + (res.error.message || 'Unknown error'), true);
         return;
     }
-    showDebugStatus('Password updated for ' + username + '.', false);
+    if (res.data && res.data.ok === false) {
+        showDebugStatus('Could not reset ' + username + ': ' + (res.data.error || 'Unknown error'), true);
+        return;
+    }
+    showDebugStatus('Password updated for ' + username + '. Their other sessions were signed out.', false);
     await renderDebugUsers();
 }
 
@@ -5966,7 +5991,7 @@ async function deleteDebugWallet(username) {
 
 function exportDebugData() {
     if (!debugGuard()) return;
-    if (!window.confirm('This export contains every password in plain text. Download it?')) return;
+    if (!window.confirm('Download a JSON export of accounts, wallets, scores and community data?')) return;
     const payload = {
         exported_at: new Date().toISOString(),
         users: debugData.users,
@@ -6209,9 +6234,17 @@ async function debugCreateAccount() {
         return;
     }
 
-    const res = await debugQuery(supabaseClient.from('users').insert({ username: username, password: password, banned: false }));
+    const res = await debugQuery(supabaseClient.rpc('lessfun_owner_create_user', {
+        p_token: authToken,
+        p_username: username,
+        p_password: password
+    }));
     if (res.error) {
         showDebugStatus('Could not create account: ' + (res.error.message || 'Unknown error'), true);
+        return;
+    }
+    if (res.data && res.data.ok === false) {
+        showDebugStatus('Could not create account: ' + (res.data.error || 'Unknown error'), true);
         return;
     }
     try {
@@ -6444,6 +6477,27 @@ function closeAuthModal(){ document.getElementById('authModal').style.display='n
 function showAuthSignup(){ document.getElementById('authSignIn').style.display='none'; document.getElementById('authSignUp').style.display='block'; }
 function showAuthSignin(){ document.getElementById('authSignIn').style.display='block'; document.getElementById('authSignUp').style.display='none'; }
 
+function applyAuthResult(data) {
+    setAuthToken(data.token);
+    currentUser = {
+        type: 'user',
+        username: data.user.username,
+        persistScores: true,
+        isAdmin: !!data.user.isAdmin,
+        developer: !!data.user.developer,
+        adminPowers: parseAdminPowers(data.user.adminPowers),
+        avatar: data.user.avatar || '',
+        verified: true
+    };
+    rememberAvatar(data.user.username, currentUser.avatar);
+    localStorage.setItem('lessfun_user', JSON.stringify(currentUser));
+    closeAuthModal();
+    updateUserSection();
+    loadWallet();
+    startPresence();
+    if (currentView === 'users') renderFriends();
+}
+
 async function signUp(){ 
     const username=document.getElementById("signupUsername").value.trim(); 
     const password=document.getElementById("signupPassword").value; 
@@ -6452,62 +6506,38 @@ async function signUp(){
         alert('Registration is temporarily closed. Please try again later.');
         return;
     }
-    if(supabaseClient){ 
-        try {
-            const {data:existing}=await supabaseClient.from('users').select('*').eq('username',username).maybeSingle(); 
-            if(existing){alert('Username taken');return;} 
-            const {error}=await supabaseClient.from('users').insert({username: username, password: password}); 
-            if(error){
-                alert(error.message);
-                return;
-            } 
-            currentUser={type:'user',username: username, persistScores: true, isAdmin: false, developer: false, adminPowers: [], avatar: ''}; 
-            localStorage.setItem('lessfun_user',JSON.stringify(currentUser)); 
-            closeAuthModal(); 
-            updateUserSection(); 
-            loadWallet();
-            startPresence();
-            if (currentView === 'users') renderFriends();
-            return;
-        } catch(e) {
-            alert(e.message || 'Error');
-            return;
-        }
-    } else { 
-        alert('Error');
-    } 
+    if(!supabaseClient){ alert('Error'); return; }
+    try {
+        const res = await supabaseClient.rpc('lessfun_signup', { p_username: username, p_password: password });
+        const data = res.data;
+        if (res.error) { alert(res.error.message || 'Could not create account'); return; }
+        if (!data || !data.ok) { alert((data && data.error) || 'Could not create account'); return; }
+        applyAuthResult(data);
+    } catch(e) {
+        alert(e.message || 'Error');
+    }
 }
 
 async function signIn(){ 
     const username=document.getElementById("signinUsername").value.trim(); 
     const password=document.getElementById("signinPassword").value; 
     if(!username||!password){alert("Please fill in all fields");return;} 
-    if(supabaseClient){ 
-        try {
-            const {data}=await supabaseClient.from('users').select('*').eq('username',username).eq('password',password).maybeSingle(); 
-            if(!data){alert('Invalid username or password');return;} 
-            if(data.banned){alert('This account has been banned.');return;}
-            currentUser={type:'user',username:data.username, persistScores: true, isAdmin: !!data.is_admin, developer: !!data.developer, adminPowers: parseAdminPowers(data.admin_powers), avatar: data.avatar || ''}; 
-            rememberAvatar(data.username, data.avatar);
-            localStorage.setItem('lessfun_user',JSON.stringify(currentUser)); 
-            closeAuthModal(); 
-            updateUserSection(); 
-            loadWallet();
-            startPresence();
-            if (currentView === 'users') renderFriends();
-            return;
-        } catch(e) {
-            alert('Invalid username or password');
-            return;
-        }
-    } else { 
-        alert('Error');
-    } 
+    if(!supabaseClient){ alert('Error'); return; }
+    try {
+        const res = await supabaseClient.rpc('lessfun_signin', { p_username: username, p_password: password });
+        const data = res.data;
+        if (res.error) { alert(res.error.message || 'Invalid username or password'); return; }
+        if (!data || !data.ok) { alert((data && data.error) || 'Invalid username or password'); return; }
+        applyAuthResult(data);
+    } catch(e) {
+        alert('Invalid username or password');
+    }
 }
 
 function continueAsGuest(){ 
     leaveParty(true);
-    currentUser={type:'guest',username:'Guest', persistScores: false}; 
+    setAuthToken('');
+    currentUser={type:'guest',username:'Guest', persistScores: false, verified: false}; 
     localStorage.removeItem('lessfun_user'); 
     closeAuthModal(); 
     updateUserSection(); 
@@ -6520,9 +6550,13 @@ async function logout(){
         try {
             await touchPresence();
         } catch(e) {}
+        try {
+            if (authToken) await supabaseClient.rpc('lessfun_logout', { p_token: authToken });
+        } catch(e) {}
     } 
     stopPresence();
-    currentUser={type:'guest',username:'Guest', persistScores: false}; 
+    setAuthToken('');
+    currentUser={type:'guest',username:'Guest', persistScores: false, verified: false}; 
     localStorage.removeItem('lessfun_user'); 
     updateUserSection(); 
     loadWallet();
@@ -9396,6 +9430,7 @@ async function renderCommunity() {
 }
 
 function loadUser(){ 
+    setAuthToken(localStorage.getItem(SESSION_TOKEN_KEY) || '');
     const saved=localStorage.getItem('lessfun_user'); 
     if(saved){ 
         currentUser=JSON.parse(saved); 
@@ -9406,9 +9441,12 @@ function loadUser(){
         currentUser.adminPowers = parseAdminPowers(currentUser.adminPowers);
         currentUser.isAdmin = !!currentUser.isAdmin;
         currentUser.avatar = currentUser.avatar || '';
+        // Nothing from localStorage is trusted for owner/admin UI until the
+        // server-side session has been checked by verifyAccountState().
+        currentUser.verified = false;
         rememberAvatar(currentUser.username, currentUser.avatar);
     } else { 
-        currentUser={type:'guest',username:'Guest', persistScores: false}; 
+        currentUser={type:'guest',username:'Guest', persistScores: false, verified: false}; 
     } 
     updateUserSection(); 
     startPresence();
@@ -9416,31 +9454,37 @@ function loadUser(){
 
 async function verifyAccountState() {
     if (!supabaseClient || !currentUser || currentUser.type !== 'user') return;
+    if (!authToken) {
+        // A legacy cached session with no server token is not valid any more.
+        await logout();
+        return;
+    }
     try {
-        let res = await supabaseClient.from('users').select('banned, is_admin, developer, admin_powers, avatar').eq('username', currentUser.username).maybeSingle();
-        if (res.error) {
-            res = await supabaseClient.from('users').select('banned').eq('username', currentUser.username).maybeSingle();
+        const res = await supabaseClient.rpc('lessfun_session', { p_token: authToken });
+        if (res.error) return; // keep the local session on a network hiccup
+        const data = res.data;
+        if (!data || !data.ok) {
+            await logout();
+            return;
         }
-        if (!res.error && res.data) {
-            if (res.data.banned) {
-                alert('This account has been banned.');
-                await logout();
-                return;
-            }
-            currentUser.isAdmin = !!res.data.is_admin;
-            currentUser.developer = !!res.data.developer;
-            currentUser.adminPowers = parseAdminPowers(res.data.admin_powers);
-            currentUser.avatar = res.data.avatar || '';
-            rememberAvatar(currentUser.username, currentUser.avatar);
-            localStorage.setItem('lessfun_user', JSON.stringify(currentUser));
-            updateUserSection();
-
+        if (data.user && data.user.banned) {
+            alert('This account has been banned.');
+            await logout();
+            return;
         }
+        currentUser.isAdmin = !!(data.user && data.user.isAdmin);
+        currentUser.developer = !!(data.user && data.user.developer);
+        currentUser.adminPowers = parseAdminPowers(data.user && data.user.adminPowers);
+        currentUser.avatar = (data.user && data.user.avatar) || '';
+        currentUser.verified = true;
+        rememberAvatar(currentUser.username, currentUser.avatar);
+        localStorage.setItem('lessfun_user', JSON.stringify(currentUser));
+        updateUserSection();
     } catch (e) {}
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.92";
+const APP_VERSION = "LessFun Public Beta 27.2.93";
 const UPDATE_NOTES = "Warning lights moved directly under the km/h readout";
 
 let updateShutdownTimer = 0;
