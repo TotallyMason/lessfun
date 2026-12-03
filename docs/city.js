@@ -653,8 +653,14 @@
             driver: kind === 'traffic' || kind === 'police' ? 'ai' : 'none',
             dead: false, remove: false, offT: 0, hitCd: 0, shootCd: 1 + Math.random(),
             siren: 0, skid: 0, ai: null, police: kind === 'police',
-            tank: kind === 'tank', turret: angle, doorOpen: 0, chunk: ''
+            tank: kind === 'tank', turret: angle, doorOpen: 0, chunk: '',
+            maxFwd: 520, accel: 450, reverseAccel: 350, turnRate: 3.0, brakeDecel: 1250
         };
+        // per-style handling so vehicles feel different
+        if (car.tank) { car.maxFwd = 380; car.accel = 300; car.reverseAccel = 240; car.turnRate = 2.05; car.brakeDecel = 900; }
+        else if (style === 'sports' || style === 'motorcycle') { car.maxFwd = 640; car.accel = 580; car.reverseAccel = 420; car.turnRate = 3.7; car.brakeDecel = 1400; }
+        else if (style === 'truck' || style === 'bus') { car.maxFwd = 400; car.accel = 280; car.reverseAccel = 240; car.turnRate = 2.3; car.brakeDecel = 900; }
+        else if (style === 'limo' || style === 'van' || style === 'suv') { car.maxFwd = 470; car.accel = 400; car.reverseAccel = 320; car.turnRate = 2.7; car.brakeDecel = 1100; }
         S.cars.push(car);
         return car;
     }
@@ -965,6 +971,7 @@
         S.missionsDone = 0; S.missionCool = 0;
         S.anim = null; S.tankTimer = 0;
         S.heliTimer = 0; S.helis = [];
+        S.roadblockTimer = 0;
         S.hidden = false; S.redCd = 0; S.inBox = false;
         S.killReason = ''; S.wantedReason = '';
         S.scene = 'city'; S.wh = null; S.whSave = null; S.whJob = null; S.talk = null;
@@ -1662,14 +1669,16 @@
 
     function startMission() {
         var m = S.mission;
+        var types = ['package', 'cash', 'escort', 'timed'];
+        m.type = types[Math.floor(Math.random() * types.length)];
         var target = randomRoadPoint(700, 2200);
         m.stage = 'pickup';
         m.target = target;
         m.x = target.x; m.y = target.y;
-        m.timer = 78;
-        m.title = 'Pick up the package';
-        m.reward = 320 + S.missionsDone * 140;
-        toast('Job started · pick up the package', '#ffd166');
+        if (m.type === 'package') { m.timer = 78; m.title = 'Pick up the package'; m.reward = 320 + S.missionsDone * 140; toast('Job started · pick up the package', '#ffd166'); }
+        else if (m.type === 'cash') { m.timer = 64; m.title = 'Grab the cash stash'; m.reward = 420 + S.missionsDone * 160; toast('Job started · grab the cash stash', '#ffd166'); }
+        else if (m.type === 'escort') { m.timer = 92; m.title = 'Pick up the informant'; m.reward = 520 + S.missionsDone * 180; toast('Job started · pick up the informant', '#ffd166'); }
+        else { m.timer = 46; m.title = 'Rush delivery'; m.reward = 260 + S.missionsDone * 120; toast('Job started · rush delivery', '#ff9aa8'); }
     }
 
     function updateMission(dt) {
@@ -1694,9 +1703,13 @@
             m.stage = 'deliver';
             m.target = target;
             m.x = target.x; m.y = target.y;
-            m.timer = 58;
-            m.title = 'Deliver it to the drop';
-            toast('Package secured · get it to the drop', '#7dffb0');
+            var dt2 = (m.type === 'timed') ? 38 : (m.type === 'cash' ? 52 : (m.type === 'escort' ? 64 : 58));
+            m.timer = dt2;
+            var dtitle = (m.type === 'cash') ? 'Drop the cash at the hideout' :
+                (m.type === 'escort') ? 'Get them to safety' :
+                (m.type === 'timed') ? 'Rush it to the drop' : 'Deliver it to the drop';
+            m.title = dtitle;
+            toast(dtitle, '#7dffb0');
         } else {
             S.player.cash += m.reward;
             S.missionsDone += 1;
@@ -2044,6 +2057,17 @@
             S.heliTimer = 26;
         }
         if (S.wanted < 3.4 && S.helis.length) S.helis = [];
+        // roadblocks at every wanted level
+        S.roadblockTimer -= dt;
+        if (S.wanted > 0.35 && S.roadblockTimer <= 0) {
+            spawnRoadblock();
+            S.roadblockTimer = S.wanted >= 3 ? 9 : 13;
+        }
+        if (S.wanted <= 0.35) {
+            for (var rb = 0; rb < S.cars.length; rb++) {
+                if (S.cars[rb].kind === 'roadblock') S.cars[rb].remove = true;
+            }
+        }
         var level = Math.min(5, Math.ceil(S.wanted));
         S.copCap = level <= 1 ? 5 : 10;
         var live = 0;
@@ -2058,26 +2082,27 @@
         updateFootCops(dt, level);
     }
 
-    function spawnFootCop() {
+    function spawnFootCop(swat) {
         var ang = Math.random() * TAU;
         var off = rnd(620, 980);
         S.footCops.push({
             x: clamp(playerX() + Math.cos(ang) * off, WORLD_MIN + 40, WORLD_MAX - 40),
             y: clamp(playerY() + Math.sin(ang) * off, WORLD_MIN + 40, WORLD_MAX - 40),
             angle: Math.random() * TAU, anim: Math.random() * 6,
-            shootCd: rnd(0.8, 1.8), hp: 68, offT: 0
+            shootCd: swat ? rnd(0.6, 1.2) : rnd(0.8, 1.8),
+            hp: swat ? 170 : 68, offT: 0, swat: !!swat
         });
     }
 
     function updateFootCops(dt, level) {
-        if (level < 3) {
+        if (level < 2) {
             if (S.footCops.length) S.footCops = [];
             return;
         }
         S.footTimer -= dt;
         if (S.footCops.length < 25 && S.footTimer <= 0) {
-            spawnFootCop();
-            S.footTimer = 0.16;
+            spawnFootCop(level >= 4 && Math.random() < 0.45);
+            S.footTimer = level >= 4 ? 0.12 : 0.16;
         }
         var tx = S.hidden ? S.lastSeen.x : playerX();
         var ty = S.hidden ? S.lastSeen.y : playerY();
@@ -2097,8 +2122,9 @@
             }
             c.angle += norm(Math.atan2(dy, dx) - c.angle) * Math.min(1, dt * 6);
             if (d > 120) {
-                var nx = c.x + Math.cos(c.angle) * 134 * dt;
-                var ny = c.y + Math.sin(c.angle) * 134 * dt;
+                var step = c.swat ? 156 : 134;
+                var nx = c.x + Math.cos(c.angle) * step * dt;
+                var ny = c.y + Math.sin(c.angle) * step * dt;
                 var fixed = pushCircle(nx, ny, 9);
                 c.x = clamp(fixed.x, WORLD_MIN + 30, WORLD_MAX - 30);
                 c.y = clamp(fixed.y, WORLD_MIN + 30, WORLD_MAX - 30);
@@ -2147,20 +2173,22 @@
         var throttle = keys.w || keys.arrowup;
         var brake = keys.s || keys.arrowdown;
         var hand = !!keys[' '];
-        var maxFwd = car.tank ? 380 : 520;
-        var accel = car.tank ? 300 : 450;
-        var reverseAccel = car.tank ? 240 : 350;
+        var maxFwd = car.maxFwd || (car.tank ? 380 : 520);
+        var accel = car.accel || (car.tank ? 300 : 450);
+        var reverseAccel = car.reverseAccel || (car.tank ? 240 : 350);
+        var brakeDecel = car.brakeDecel || (car.tank ? 900 : 1250);
+        var turnRate = car.turnRate || (car.tank ? 2.05 : 3.0);
+        var grip = hand ? 1.9 : (car.tank ? 6.4 : 8.8);
         if (throttle) vl += (vl < -10 ? 880 : accel) * dt;
         if (brake) {
-            if (vl > 8) vl -= (car.tank ? 900 : 1250) * dt;
+            if (vl > 8) vl -= brakeDecel * dt;
             else vl -= reverseAccel * dt;
         }
         if (!throttle && !brake) vl *= Math.max(0, 1 - 1.05 * dt);
-        var grip = hand ? 1.9 : (car.tank ? 6.4 : 8.8);
         vt *= Math.exp(-grip * dt);
         var steer = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
         car.steer += (steer - car.steer) * Math.min(1, dt * 8);
-        var turn = car.steer * (car.tank ? 2.05 : 3.0) * clamp(Math.abs(vl) / 160, 0, 1) * (vl < 0 ? -1 : 1);
+        var turn = car.steer * turnRate * clamp(Math.abs(vl) / 160, 0, 1) * (vl < 0 ? -1 : 1);
         if (hand) turn *= 1.35;
         car.angle += turn * dt;
         car.angle = norm(car.angle);
@@ -2345,6 +2373,41 @@
             shootCd: 2.2, burst: 0, burstCd: 0
         });
         toast('POLICE CHOPPER INBOUND · FIVE STARS', '#ff6f91');
+    }
+
+    function spawnRoadblock() {
+        // place a line of parked cars across the nearest road corridor to the player
+        var px = playerX(), py = playerY();
+        // pick a road line roughly between player and a random direction
+        var ang = Math.random() * TAU;
+        var dist = rnd(320, 720);
+        var cx = px + Math.cos(ang) * dist;
+        var cy = py + Math.sin(ang) * dist;
+        var horizontal = Math.abs(Math.cos(ang)) < Math.abs(Math.sin(ang));
+        // snap to road grid
+        if (horizontal) {
+            var k = clamp(Math.round(cy / CELL - 0.5), -GRID, GRID - 1);
+            cy = (k + 0.5) * CELL;
+        } else {
+            var k2 = clamp(Math.round(cx / CELL - 0.5), -GRID, GRID - 1);
+            cx = (k2 + 0.5) * CELL;
+        }
+        var perp = horizontal ? { x: 1, y: 0 } : { x: 0, y: 1 };
+        var along = horizontal ? { x: 0, y: 1 } : { x: 1, y: 0 };
+        for (var i = -1; i <= 1; i++) {
+            var bx = cx + perp.x * i * 26;
+            var by = cy + perp.y * i * 26;
+            var car = addCar(bx, by, Math.atan2(along.y, along.x), '#f0c96a', 'roadblock');
+            car.kind = 'roadblock';
+            car.driver = 'none';
+            car.police = true;
+            car.health = 120;
+            car.ai = null;
+        }
+        // cones (props) for visibility
+        for (var j = -2; j <= 2; j++) {
+            S.props.push({ x: cx + perp.x * j * 13, y: cy + perp.y * j * 13 + along.x * 0, w: 6, h: 6, a: 0, kind: 'cone' });
+        }
     }
 
     function updateHelis(dt) {
@@ -4900,13 +4963,13 @@
         ctx.lineTo(-0.6 - stride, 5.5);
         ctx.stroke();
         // duty vest
-        ctx.fillStyle = '#1d3354';
+        ctx.fillStyle = c.swat ? '#262626' : '#1d3354';
         roundPath(ctx, -6.3, -4.7, 11.5, 9.4, 3.2);
         ctx.fill();
         ctx.strokeStyle = '#0a111c';
         ctx.lineWidth = 1.2;
         ctx.stroke();
-        ctx.fillStyle = '#2c4a70';
+        ctx.fillStyle = c.swat ? '#404040' : '#2c4a70';
         roundPath(ctx, -2.8, -3.7, 5.6, 7.4, 1.8);
         ctx.fill();
         ctx.fillStyle = 'rgba(255,255,255,.13)';
