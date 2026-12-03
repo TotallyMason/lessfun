@@ -10734,6 +10734,10 @@ body {
 .tq-wrap { position: absolute; inset: 0; background: #05080d; overflow: hidden; }
 .tq-stage { position: absolute; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; }
 .tq-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+.tq-joystick { position: absolute; left: 24px; bottom: 24px; width: 96px; height: 96px; border-radius: 50%; background: rgba(120, 220, 255, 0.08); border: 2px solid rgba(120, 220, 255, 0.35); pointer-events: none; display: none; z-index: 6; backdrop-filter: blur(4px); }
+.tq-joystick.is-active { display: block; }
+.tq-joystick-knob { position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, rgba(180, 240, 255, 0.95), rgba(60, 160, 210, 0.7)); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); transition: transform 0.05s linear; }
+@media (max-width: 760px) { .tq-joystick { width: 84px; height: 84px; left: 14px; bottom: 14px; } .tq-joystick-knob { width: 32px; height: 32px; margin: -16px 0 0 -16px; } }
 
 .tq-top { position: absolute; top: 12px; left: 14px; right: 14px; display: flex; align-items: center; gap: 10px; pointer-events: none; }
 .tq-brand { display: flex; flex-direction: column; gap: 2px; padding: 7px 12px; border-radius: 10px; background: rgba(6, 16, 24, 0.68); border: 1px solid rgba(120, 220, 255, 0.18); backdrop-filter: blur(10px); }
@@ -13157,4 +13161,21 @@ body.battery-saver .site-snow{display:none}
     .ch-dpad { grid-template-columns: repeat(3,48px); grid-template-rows: repeat(2,48px); }
     .ch-dpad button, .ch-touch-actions button { width:48px; height:48px; }
     .ch-touch-actions .is-fire { width:66px; height:66px; }
+}
+
+/* Mobile-friendly: larger tap targets for touch controls across games */
+@media (pointer: coarse) {
+    .game3d-touch-btn,
+    .ch-touch button,
+    .lsim-btn,
+    .tq-again,
+    .tq-back,
+    .tq-menu-primary,
+    .tq-menu-multi {
+        min-width: 44px;
+        min-height: 44px;
+        touch-action: manipulation;
+    }
+    .ch-touch button { min-width: 52px; min-height: 52px; font-size: 16px; }
+    .ch-dpad button { min-width: 56px; min-height: 56px; font-size: 20px; }
 }

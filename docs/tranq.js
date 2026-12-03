@@ -1248,6 +1248,8 @@
             var max = 52;
             if (len > max) { dx = dx / len * max; dy = dy / len * max; len = max; }
             T.touchMove = { x: dx / max, y: dy / max };
+            var knob = document.getElementById('tqJoystickKnob');
+            if (knob) knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
         }
     }
 
@@ -1259,6 +1261,8 @@
                 T.touchId = e.pointerId;
                 T.touchOrigin = { x: pt.cx, y: pt.cy };
                 T.touchMove = { x: 0, y: 0 };
+                var joy = document.getElementById('tqJoystick');
+                if (joy) { joy.style.left = (pt.cx - 48) + 'px'; joy.style.bottom = (canvas.getBoundingClientRect().height - pt.cy - 48) + 'px'; joy.classList.add('is-active'); }
             } else {
                 var p = player();
                 var target = null, best = 1e9;
@@ -1285,6 +1289,10 @@
                 T.touchId = null;
                 T.touchOrigin = null;
                 T.touchMove = { x: 0, y: 0 };
+                var joy2 = document.getElementById('tqJoystick');
+                var knob2 = document.getElementById('tqJoystickKnob');
+                if (joy2) joy2.classList.remove('is-active');
+                if (knob2) knob2.style.transform = '';
             }
             if (e.clientX > (canvas ? canvas.getBoundingClientRect().left + canvas.getBoundingClientRect().width * 0.5 : 0)) {
                 T.touchShoot = false;
@@ -1326,6 +1334,7 @@
             '<div class="tq-wrap">' +
                 '<div class="tq-stage" id="tqStage">' +
                     '<canvas id="tqCanvas" class="tq-canvas"></canvas>' +
+                    '<div class="tq-joystick" id="tqJoystick"><div class="tq-joystick-knob" id="tqJoystickKnob"></div></div>' +
                     '<div class="tq-top">' +
                         '<div class="tq-brand"><span>TRANQ ARENA</span><strong>Stay awake</strong></div>' +
                         '<div class="tq-alive" id="tqAlive">5 LEFT</div>' +
