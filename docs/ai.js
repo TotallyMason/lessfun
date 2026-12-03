@@ -28,6 +28,12 @@
     var typing = false;
     var wpm = 0;
 
+    // ---- API config (fill in your key locally; never commit a real key) ----
+    var MASON_API_BASE = 'https://freebuff.com/api/v1/paid';
+    var MASON_API_KEY = ''; // paste your freebuff api key here
+    var MASON_MODEL = 'nemotron-3.5-lightning';
+    var MASON_SYSTEM = 'you are mason, the developer behind lessfun, a browser arcade. reply in lowercase only, casual, use bro and wallahi naturally, never sound like an ai. you know lessfun inside out: games, coins, store, garage, showroom, friends, settings, multiplayer, updates, controls. keep answers concise and natural, no lists unless asked.';
+
     function lower(s) { return String(s || '').toLowerCase(); }
     function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
@@ -349,10 +355,80 @@
         if (!text) return;
         input.value = '';
         addMessage('user', text);
-        var reply = answer(text);
-        reply = reply.toLowerCase();
+        messages.push({ role: 'user', content: text });
+
         var div = addMessage('assistant', '', true);
-        setTimeout(function () { typeText(div, reply); }, 200);
+        typing = true;
+        setStatus('typing at unlimited tokens/s...');
+
+        if (!MASON_API_KEY) {
+            // no key: use local knowledge base
+            var reply = answer(text).toLowerCase();
+            messages.push({ role: 'assistant', content: reply });
+            setTimeout(function () { typeText(div, reply); }, 200);
+            return;
+        }
+
+        // streaming fetch
+        var payload = {
+            model: MASON_MODEL,
+            stream: true,
+            messages: [{ role: 'system', content: MASON_SYSTEM }].concat(messages.slice(-20))
+        };
+        fetch(MASON_API_BASE + '/chat/completions', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + MASON_API_KEY
+            },
+            body: JSON.stringify(payload)
+        }).then(function (res) {
+            if (!res.ok || !res.body) throw new Error('http ' + res.status);
+            var reader = res.body.getReader();
+            var decoder = new TextDecoder();
+            var buf = '';
+            var full = '';
+            function pump() {
+                return reader.read().then(function (chunk) {
+                    if (chunk.done) {
+                        div.classList.remove('typing');
+                        typing = false;
+                        setStatus('done · unlimited tokens/s');
+                        messages.push({ role: 'assistant', content: full });
+                        return;
+                    }
+                    buf += decoder.decode(chunk.value, { stream: true });
+                    var lines = buf.split('\n');
+                    buf = lines.pop();
+                    for (var i = 0; i < lines.length; i++) {
+                        var line = lines[i].trim();
+                        if (!line || line.indexOf('data:') !== 0) continue;
+                        var data = line.slice(5).trim();
+                        if (data === '[DONE]') continue;
+                        try {
+                            var json = JSON.parse(data);
+                            var delta = json.choices && json.choices[0] && json.choices[0].delta && json.choices[0].delta.content;
+                            if (delta) {
+                                full += delta;
+                                div.textContent = full.toLowerCase();
+                                var host = document.getElementById('aiMessages');
+                                if (host) host.scrollTop = host.scrollHeight;
+                                setStatus('typing at ' + (9999 + Math.floor(Math.random() * 9000)) + ' tokens/s...');
+                            }
+                        } catch (e) {}
+                    }
+                    return pump();
+                });
+            }
+            return pump();
+        }).catch(function (err) {
+            div.classList.remove('typing');
+            typing = false;
+            var fallback = answer(text).toLowerCase();
+            div.textContent = fallback;
+            messages.push({ role: 'assistant', content: fallback });
+            setStatus('api failed, used local · unlimited tokens/s');
+        });
     }
 
     function init() {
