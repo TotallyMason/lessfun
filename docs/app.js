@@ -588,7 +588,6 @@ function showView(view) {
     }
     window.scrollTo(0, 0);
     document.getElementById('gamesView').style.display = 'none';
-    if (document.getElementById('aiView')) document.getElementById('aiView').style.display = 'none';
     if (document.getElementById('socialTabs')) document.getElementById('socialTabs').style.display = 'none';
     document.getElementById('storeView').style.display = 'none';
     if (document.getElementById('garageView')) document.getElementById('garageView').style.display = 'none';
@@ -630,11 +629,6 @@ function showView(view) {
         document.getElementById('nav-settings').classList.add('active');
         syncVersionLabels();
         renderSettingsAccount();
-    }
-    else if (view === 'ai') {
-        if (document.getElementById('aiView')) document.getElementById('aiView').style.display = 'block';
-        var anav = document.getElementById('nav-ai');
-        if (anav) anav.classList.add('active');
     }
     else if (view === 'social') {
         if (document.getElementById('socialTabs')) document.getElementById('socialTabs').style.display = 'flex';
@@ -9527,7 +9521,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.34";
+const APP_VERSION = "LessFun Public Beta 27.2.35";
 const UPDATE_NOTES = "Warning lights moved directly under the km/h readout";
 
 let updateShutdownTimer = 0;
