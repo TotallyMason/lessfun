@@ -20,6 +20,7 @@
     var maxCombo = 0;
     var lastSpawn = 0;
     var rmsHistory = [];
+    var bandHistory = [];
     var lanes = 4;
     var laneKeys = ['a', 's', 'k', 'l'];
     var touchDown = [false, false, false, false];
@@ -48,7 +49,7 @@
 .rhythm-lanes{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr)}
 .rhythm-lane{position:relative;border-left:1px solid rgba(255,255,255,.06);border-right:1px solid rgba(255,255,255,.06)}
 .rhythm-hitzone{position:absolute;left:0;right:0;bottom:70px;height:6px;background:rgba(255,255,255,.15)}
-.rhythm-note{position:absolute;width:46px;height:46px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 18px rgba(127,216,255,.6);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;pointer-events:none}
+.rhythm-note{position:absolute;height:12px;border-radius:6px;box-shadow:0 0 14px rgba(127,216,255,.6);pointer-events:none;transform:translateY(-50%)}
 .rhythm-note.l0{background:linear-gradient(135deg,#ff6b6b,#ff3b4d)}
 .rhythm-note.l1{background:linear-gradient(135deg,#ffd166,#ff9d5c)}
 .rhythm-note.l2{background:linear-gradient(135deg,#7dffb0,#2aa9d8)}
@@ -234,6 +235,7 @@
         playing = true;
         lastSpawn = 0;
         rmsHistory = [];
+        bandHistory = [];
         notes = [];
         sourceNode.onended = function () { onEnded(); };
         loop();
@@ -296,20 +298,39 @@
             for (var i = 0; i < rmsHistory.length; i++) avg += rmsHistory[i];
             avg /= rmsHistory.length || 1;
             // spawn on beat
-            var threshold = Math.max(0.08, avg * 1.6);
+            if (!bandHistory.length) { for (var h = 0; h < lanes; h++) bandHistory.push([]); }
+            var bandSize = Math.floor(freq.length / lanes);
+            var bandEnergy = [];
+            for (var l = 0; l < lanes; l++) {
+                var e = 0;
+                for (var b = l * bandSize; b < (l + 1) * bandSize && b < freq.length; b++) e += freq[b];
+                bandEnergy.push(e);
+            }
+            // track per-band history for onset detection
+            var bandAvg = [];
+            for (var l = 0; l < lanes; l++) {
+                bandHistory[l].push(bandEnergy[l]);
+                if (bandHistory[l].length > 30) bandHistory[l].shift();
+                var ba = 0;
+                for (var i = 0; i < bandHistory[l].length; i++) ba += bandHistory[l][i];
+                ba /= bandHistory[l].length || 1;
+                bandAvg.push(ba);
+            }
+            var threshold = Math.max(0.08, avg * 1.5);
             if (rms > threshold && now - lastSpawn > 0.16) {
-                // determine dominant band -> lane
-                var bandSize = Math.floor(freq.length / lanes);
-                var bandEnergy = [];
-                for (var l = 0; l < lanes; l++) {
-                    var e = 0;
-                    for (var b = l * bandSize; b < (l + 1) * bandSize && b < freq.length; b++) e += freq[b];
-                    bandEnergy.push(e);
-                }
-                var lane = 0, bestE = bandEnergy[0];
-                for (var l = 1; l < lanes; l++) { if (bandEnergy[l] > bestE) { bestE = bandEnergy[l]; lane = l; } }
                 var lead = 1.35;
-                notes.push({ lane: lane, hitTime: now + lead, hit: false, missed: false });
+                var spawned = false;
+                for (var l = 0; l < lanes; l++) {
+                    if (bandEnergy[l] > bandAvg[l] * 1.35 && bandEnergy[l] > 200) {
+                        notes.push({ lane: l, hitTime: now + lead, hit: false, missed: false });
+                        spawned = true;
+                    }
+                }
+                if (!spawned) {
+                    var lane = 0, bestE = bandEnergy[0];
+                    for (var l = 1; l < lanes; l++) { if (bandEnergy[l] > bestE) { bestE = bandEnergy[l]; lane = l; } }
+                    notes.push({ lane: lane, hitTime: now + lead, hit: false, missed: false });
+                }
                 lastSpawn = now;
             }
         }
@@ -340,9 +361,9 @@
             if (frac < 0 || frac > 1.05) continue;
             var y = frac * (h - 90) + 20;
             var laneWidth = stage.clientWidth / lanes;
-            var x = n.lane * laneWidth + laneWidth / 2;
             var note = el('div', 'rhythm-note l' + n.lane, '');
-            note.style.left = x + 'px';
+            note.style.left = (n.lane * laneWidth + 4) + 'px';
+            note.style.width = (laneWidth - 8) + 'px';
             note.style.top = y + 'px';
             stage.appendChild(note);
         }
