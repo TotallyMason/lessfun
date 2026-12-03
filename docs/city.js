@@ -2108,6 +2108,33 @@
             var want = ai.speed;
             if (st === 'stop' && gap < 180) want = Math.max(0, (gap - 74) * 1.6);
             else if (st === 'slow' && gap < 130) want = ai.speed * 0.5;
+            // brake for other cars / obstacles ahead on the same lane
+            var leadCar = null, leadGap = Infinity;
+            for (var j = 0; j < S.cars.length; j++) {
+                var o = S.cars[j];
+                if (o === car || o.dead || o.remove) continue;
+                if (ai.axis === 'x') {
+                    if (Math.abs(o.y - car.y) > 46) continue;
+                    if (ai.sign > 0 && o.x > car.x) { var g = o.x - car.x; if (g < leadGap) { leadGap = g; leadCar = o; } }
+                    else if (ai.sign < 0 && o.x < car.x) { var g = car.x - o.x; if (g < leadGap) { leadGap = g; leadCar = o; } }
+                } else {
+                    if (Math.abs(o.x - car.x) > 46) continue;
+                    if (ai.sign > 0 && o.y > car.y) { var g = o.y - car.y; if (g < leadGap) { leadGap = g; leadCar = o; } }
+                    else if (ai.sign < 0 && o.y < car.y) { var g = car.y - o.y; if (g < leadGap) { leadGap = g; leadCar = o; } }
+                }
+            }
+            var braking = false;
+            if (leadCar) {
+                var safe = (car.w + leadCar.w) * 0.5 + 22;
+                if (leadGap <= safe + 6) { want = 0; braking = true; }
+                else if (leadGap < safe + 150) {
+                    var t = (leadGap - safe) / 150;
+                    if (t < 0) t = 0; if (t > 1) t = 1;
+                    want = Math.min(want, ai.speed * t + 8);
+                    if (want < ai.speed * 0.45) braking = true;
+                }
+            }
+            car.brake = braking;
             car.speed += (want - car.speed) * Math.min(1, dt * 2.6);
             var nx = car.x + (ai.axis === 'x' ? ai.sign * car.speed * dt : 0);
             var ny = car.y + (ai.axis === 'y' ? ai.sign * car.speed * dt : 0);
@@ -2117,6 +2144,18 @@
                 car.speed = 0;
                 nx = car.x; ny = car.y;
             }
+            // avoid driving into another car (any angle): stop if the move would overlap
+            var blocked = false;
+            if (car.speed > 0) {
+                for (var k = 0; k < S.cars.length; k++) {
+                    var oc = S.cars[k];
+                    if (oc === car || oc.dead || oc.remove) continue;
+                    var hw = car.w * 0.5, hh = car.h * 0.5;
+                    var ohw = oc.w * 0.5, ohh = oc.h * 0.5;
+                    if (Math.abs(nx - oc.x) < hw + ohw - 3 && Math.abs(ny - oc.y) < hh + ohh - 3) { blocked = true; break; }
+                }
+            }
+            if (blocked) { car.speed = 0; car.brake = true; nx = car.x; ny = car.y; }
             car.x = nx;
             car.y = ny;
             car.angle = ai.axis === 'x' ? (ai.sign > 0 ? 0 : Math.PI) : (ai.sign > 0 ? Math.PI / 2 : -Math.PI / 2);
@@ -5613,7 +5652,7 @@
             ctx.fill();
         }
         // headlights, taillights and plate
-        var braking = car === S.player.car && keys[' '] && car.speed > 25;
+        var braking = (car === S.player.car && keys[' '] && car.speed > 25) || (car.driver === 'ai' && car.brake);
         ctx.fillStyle = '#ffeab5';
         roundPath(ctx, L / 2 - 4.4, -Wd / 2 + 3.6, 3.1, 3.6, 1);
         ctx.fill();
