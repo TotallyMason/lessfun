@@ -320,8 +320,9 @@
             if (rms > threshold && now - lastSpawn > 0.16) {
                 var lead = 1.35;
                 var spawned = false;
+                var maxBand = Math.max.apply(null, bandEnergy);
                 for (var l = 0; l < lanes; l++) {
-                    if (bandEnergy[l] > bandAvg[l] * 1.35 && bandEnergy[l] > 200) {
+                    if (bandEnergy[l] >= maxBand * 0.45 && bandEnergy[l] > 80) {
                         notes.push({ lane: l, hitTime: now + lead, hit: false, missed: false });
                         spawned = true;
                     }
