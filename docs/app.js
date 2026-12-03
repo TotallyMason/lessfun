@@ -4091,7 +4091,12 @@ async function serverCookieBox() {
 function awardRunCoins(amount) {
     const earned = Math.max(0, Math.floor(Number(amount) || 0));
     lastRunCoins = earned;
+    // Client-side guard: ignore implausibly large single-run rewards and rapid
+    // repeats; the server (lessfun_award) is the real authority.
     if (!earned || !wallet) return;
+    if (earned > 50000) return;
+    if (lastRunAwardAt && Date.now() - lastRunAwardAt < 3000) return;
+    lastRunAwardAt = Date.now();
     // Optimistic feedback only; the server decides the real balance.
     wallet.shells = Math.max(0, (Number(wallet.shells) || 0) + earned);
     wallet.totalEarned = Math.max(0, (Number(wallet.totalEarned) || 0) + earned);
@@ -7370,6 +7375,7 @@ let walletLoadToken = 0;
 let walletMutated = false;
 let storeStatusTimer = 0;
 let lastRunCoins = 0;
+let lastRunAwardAt = 0;
 let soundSetting = true;
 let unitSetting = 'kmh';
 try {
@@ -9410,7 +9416,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.14";
+const APP_VERSION = "LessFun Public Beta 27.2.15";
 const UPDATE_NOTES = "Warning lights moved directly under the km/h readout";
 
 let updateShutdownTimer = 0;
