@@ -600,14 +600,16 @@ function showView(view) {
     if (view === 'games') { document.getElementById('gamesView').style.display = 'block'; document.getElementById('nav-games').classList.add('active'); }
     else if (view === 'community') {
         document.getElementById('communityView').style.display = 'block';
-        document.getElementById('nav-community').classList.add('active');
+        var cnav = document.getElementById('nav-community'); if (cnav) cnav.classList.add('active');
+        var snav2 = document.getElementById('nav-social'); if (snav2) snav2.classList.add('active');
         communityVisibleCount = COMMUNITY_PAGE_SIZE;
         renderViewDeferred('Opening Community…', function () { return loadAvatarCache().then(function () { return renderCommunity(); }); });
     }
     else if (view === 'users') {
         if (document.getElementById('usersView')) {
             document.getElementById('usersView').style.display = 'block';
-            document.getElementById('nav-users').classList.add('active');
+            var unav = document.getElementById('nav-users'); if (unav) unav.classList.add('active');
+            var snav3 = document.getElementById('nav-social'); if (snav3) snav3.classList.add('active');
             renderViewDeferred('Opening Friends…', function () { return loadAvatarCache().then(function () { renderFriends(); partyRender(); return loadNotifications(false); }).then(function () { renderFriendGifts(); }); });
         }
     }
@@ -632,6 +634,14 @@ function showView(view) {
         if (document.getElementById('aiView')) document.getElementById('aiView').style.display = 'block';
         var anav = document.getElementById('nav-ai');
         if (anav) anav.classList.add('active');
+    }
+    else if (view === 'social') {
+        if (document.getElementById('communityView')) document.getElementById('communityView').style.display = 'block';
+        if (document.getElementById('usersView')) document.getElementById('usersView').style.display = 'block';
+        var snav = document.getElementById('nav-social');
+        if (snav) snav.classList.add('active');
+        communityVisibleCount = COMMUNITY_PAGE_SIZE;
+        renderViewDeferred('Opening Social…', function () { return loadAvatarCache().then(function () { renderCommunity(); renderFriends(); partyRender(); return loadNotifications(false); }).then(function () { renderFriendGifts(); }); });
     }
     else if (view === 'debug') {
         document.getElementById('debugView').style.display = 'block';
@@ -9497,7 +9507,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.28";
+const APP_VERSION = "LessFun Public Beta 27.2.29";
 const UPDATE_NOTES = "Warning lights moved directly under the km/h readout";
 
 let updateShutdownTimer = 0;
