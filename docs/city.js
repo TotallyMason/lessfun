@@ -105,6 +105,7 @@
 
     function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
     function len(x, y) { return Math.sqrt(x * x + y * y); }
+    function vib(ms) { try { if (navigator && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
     function norm(a) { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; }
     function rnd(a, b) { return a + Math.random() * (b - a); }
     function nowMs() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
@@ -1648,6 +1649,7 @@
             oy = p.y + Math.sin(ang) * 13;
         }
         spawnBullet(ox, oy, ang + rnd(-0.02, 0.02), 1280, 'player');
+        vib(6);
         playSfx('gun', 0.62, rnd(0.94, 1.06), 0.36);
         for (var i = 0; i < 4; i++) {
             part(ox, oy, Math.cos(ang) * rnd(40, 190) + rnd(-50, 50), Math.sin(ang) * rnd(40, 190) + rnd(-50, 50), rnd(0.08, 0.2), rnd(1, 2.4), '#ffe6a8', 'spark');
@@ -2572,6 +2574,7 @@
         var p = S.player;
         S.jailed = true;
         S.jailT = 20;
+        vib([80, 40, 80]);
         S.arrestT = 0;
         S.shift = null;
         S.hidden = false;
@@ -3572,7 +3575,8 @@
             if (car.dead || car.speed < 110) continue;
             if (car.kind !== 'traffic' && car.kind !== 'police') continue;
             if (len(car.x - p.x, car.y - p.y) < 24) {
-                p.hp -= 26;
+                                 p.hp -= 26; vib(40);
+
                 var nx = p.x - car.x, ny = p.y - car.y, m = len(nx, ny) || 1;
                 p.x += nx / m * 28; p.y += ny / m * 28;
                 toast('Watch the traffic!', '#ff9d5c');
@@ -3605,7 +3609,8 @@
             S.player.y = car.y + Math.cos(car.angle) * 32;
             var fixed = pushCircle(S.player.x, S.player.y, 11);
             S.player.x = fixed.x; S.player.y = fixed.y;
-            S.player.hp -= 34;
+                         S.player.hp -= 34; vib(60);
+
             toast('Your car is wrecked', '#ff6f91');
             if (S.player.hp <= 0) { S.killReason = 'Your car blew up with you in it.'; gameOver(); }
         }
@@ -3776,7 +3781,8 @@
                     var air = b.from === 'heli';
                     if (p.car && len(p.car.x - b.x, p.car.y - b.y) < (shell ? 34 : 24)) {
                         damageCar(p.car, shell ? 30 : 8);
-                        p.hp -= shell ? 16 : 2;
+                                                 p.hp -= shell ? 16 : 2; vib(shell ? 30 : 8);
+
                         if (shell) toast('Tank shell!', '#ff6f91');
                         if (p.hp <= 0) {
                             S.killReason = shell ? 'A tank shell wrecked your car.'
@@ -3785,7 +3791,8 @@
                         }
                         hit = true;
                     } else if (!p.car && len(p.x - b.x, p.y - b.y) < (shell ? 20 : 11)) {
-                        p.hp -= shell ? 34 : 9;
+                                                 p.hp -= shell ? 34 : 9; vib(shell ? 50 : 12);
+
                         toast(shell ? 'Tank shell!' : (air ? 'Chopper fire!' : 'Taking fire'), '#ff6f91');
                         hit = true;
                         if (p.hp <= 0) {
@@ -6634,7 +6641,11 @@
     }
 
     function minimapRect() {
-        var size = Math.min(160, Math.floor(Math.min(W, H) * 0.22));
+        var coarse = false;
+        try { coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches; } catch (e) {}
+        var frac = coarse ? 0.28 : 0.22;
+        var cap = coarse ? 220 : 160;
+        var size = Math.min(cap, Math.floor(Math.min(W, H) * frac));
         return { size: size, x: W - size - 16, y: H - size - 16 - (S.player && S.player.car ? 34 : 0) };
     }
 
