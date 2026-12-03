@@ -193,6 +193,15 @@
             unlocked = true;
             toast('Arcade milestone · +' + m.coins.toLocaleString() + ' Coins');
             if (typeof renderWalletUI === 'function') renderWalletUI();
+            if (typeof serverAwardCoins === 'function') {
+                serverAwardCoins(m.coins, 'arcade').then(function (result) {
+                    if (!result.ok && wallet) {
+                        wallet.shells = Math.max(0, (Number(wallet.shells) || 0) - m.coins);
+                        wallet.totalEarned = Math.max(0, (Number(wallet.totalEarned) || 0) - m.coins);
+                        if (typeof renderWalletUI === 'function') renderWalletUI();
+                    }
+                });
+            }
         }
         if (unlocked) {
             a.updatedAt = Date.now();

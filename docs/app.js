@@ -842,9 +842,18 @@ function grantMultiplayerSessionReward() {
     mpRewardSessionClaimed = true;
     wallet.shells = (Number(wallet.shells) || 0) + 500;
     wallet.totalEarned = (Number(wallet.totalEarned) || 0) + 500;
-    saveWallet();
     renderWalletUI();
-    showGameToast('Multiplayer with friends · +500 Coins');
+    serverAwardCoins(500, 'multiplayer').then(function (result) {
+        if (!result.ok) {
+            wallet.shells = Math.max(0, (Number(wallet.shells) || 0) - 500);
+            wallet.totalEarned = Math.max(0, (Number(wallet.totalEarned) || 0) - 500);
+            renderWalletUI();
+            return;
+        }
+        saveWallet();
+        renderWalletUI();
+        showGameToast('Multiplayer with friends · +500 Coins');
+    });
 }
 
 function garagePlay(raceMode) {
@@ -1157,7 +1166,8 @@ async function zombieBuyWeapon(key) {
         zombieArmoryStatus('Not enough Coins. You need ' + (weapon.price - Number(wallet.shells)).toLocaleString() + ' more.', true);
         return;
     }
-    wallet.shells -= weapon.price;
+    const pay = await serverSpendCoins(weapon.price, 'zombie_weapon');
+    if (!pay.ok) { zombieArmoryStatus(pay.error || 'Could not buy that weapon.', true); return; }
     loadout.owned.push(key);
     loadout.equipped = key;
     saveZombieLoadout(loadout);
@@ -1170,17 +1180,15 @@ async function zombieSellWeapon(key) {
     const weapon = ZOMBIE_SHOP[key];
     const loadout = getZombieLoadout();
     if (!weapon || key === 'pistol' || loadout.owned.indexOf(key) < 0) return;
-    if (wallet) {
-        wallet.shells = Number(wallet.shells) + weapon.sell;
-        await saveWallet();
-    }
     loadout.owned = loadout.owned.filter(function (entry) { return entry !== key; });
     delete loadout.upgrades[key];
     if (loadout.equipped === key) loadout.equipped = 'pistol';
     saveZombieLoadout(loadout);
-    if (wallet) await saveWallet();
+    const reward = await serverAwardCoins(weapon.sell, 'sell');
+    await saveWallet();
     renderZombieArmory();
-    zombieArmoryStatus('Sold ' + weapon.name + ' for ' + weapon.sell + ' Coins.', false);
+    if (!reward.ok) zombieArmoryStatus(reward.error || 'Could not sell that weapon.', true);
+    else zombieArmoryStatus('Sold ' + weapon.name + ' for ' + reward.amount + ' Coins.', false);
 }
 
 async function zombieUpgradeWeapon(key) {
@@ -1194,7 +1202,8 @@ async function zombieUpgradeWeapon(key) {
         zombieArmoryStatus('Not enough Coins. Upgrade costs ' + cost + '.', true);
         return;
     }
-    wallet.shells -= cost;
+    const pay = await serverSpendCoins(cost, 'zombie_upgrade');
+    if (!pay.ok) { zombieArmoryStatus(pay.error || 'Could not upgrade that weapon.', true); return; }
     loadout.upgrades[key] = level + 1;
     saveZombieLoadout(loadout);
     await saveWallet();
@@ -1388,7 +1397,7 @@ function ensure2048() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=20261568').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=20261569').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1396,7 +1405,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=20261409').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=20261569').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -4257,14 +4266,96 @@ function setJingleSetting(on) {
     if (window.LessFunJingle) window.LessFunJingle.setEnabled(!!on);
 }
 
+/* ------------------------------------------------------------
+   Server-authoritative economy
+   The browser may only *ask* for a reward. lessfun_award() applies
+   per-source caps, cooldowns and a 24h ceiling; lessfun_spend() checks
+   the balance atomically. Both return the authoritative wallet values.
+   ------------------------------------------------------------ */
+function isSignedInPlayer() {
+    return !!(supabaseClient && authToken && currentUser && currentUser.type === 'user');
+}
+
+function applyServerWallet(d) {
+    if (!wallet || !d) return;
+    if (Number.isFinite(Number(d.shells))) wallet.shells = Math.max(0, Math.floor(Number(d.shells)));
+    if (Number.isFinite(Number(d.totalEarned))) wallet.totalEarned = Math.max(0, Math.floor(Number(d.totalEarned)));
+    if (Number.isFinite(Number(d.xp))) wallet.xp = Math.max(0, Math.floor(Number(d.xp)));
+}
+
+async function serverAwardCoins(amount, source) {
+    var value = Math.max(0, Math.floor(Number(amount) || 0));
+    if (!value || !wallet) return { ok: false, amount: 0 };
+    if (!isSignedInPlayer()) {
+        wallet.shells = Math.max(0, (Number(wallet.shells) || 0) + value);
+        wallet.totalEarned = Math.max(0, (Number(wallet.totalEarned) || 0) + value);
+        return { ok: true, amount: value, offline: true };
+    }
+    try {
+        var res = await supabaseClient.rpc('lessfun_award', {
+            p_token: authToken,
+            p_source: source,
+            p_amount: value
+        });
+        var d = res && res.data;
+        if ((res && res.error) || !d || !d.ok) {
+            return {
+                ok: false,
+                amount: 0,
+                error: (d && d.error) || (res && res.error && res.error.message) || 'Reward failed'
+            };
+        }
+        applyServerWallet(d);
+        return { ok: true, amount: Number(d.amount) || 0 };
+    } catch (e) {
+        return { ok: false, amount: 0, error: (e && e.message) || 'Reward failed' };
+    }
+}
+
+async function serverSpendCoins(amount, reason) {
+    var value = Math.max(0, Math.floor(Number(amount) || 0));
+    if (!value || !wallet) return { ok: true, amount: 0 };
+    if (!isSignedInPlayer()) {
+        wallet.shells = Math.max(0, (Number(wallet.shells) || 0) - value);
+        return { ok: true, amount: value, offline: true };
+    }
+    try {
+        var res = await supabaseClient.rpc('lessfun_spend', {
+            p_token: authToken,
+            p_amount: value,
+            p_reason: reason || 'purchase'
+        });
+        var d = res && res.data;
+        if ((res && res.error) || !d || !d.ok) {
+            return {
+                ok: false,
+                error: (d && d.error) || (res && res.error && res.error.message) || 'Purchase failed'
+            };
+        }
+        applyServerWallet(d);
+        return { ok: true, amount: value };
+    } catch (e) {
+        return { ok: false, error: (e && e.message) || 'Purchase failed' };
+    }
+}
+
 function awardRunCoins(amount) {
     const earned = Math.max(0, Math.floor(Number(amount) || 0));
     lastRunCoins = earned;
     if (!earned || !wallet) return;
+    // Optimistic feedback only; the server decides the real balance.
     wallet.shells = Math.max(0, (Number(wallet.shells) || 0) + earned);
     wallet.totalEarned = Math.max(0, (Number(wallet.totalEarned) || 0) + earned);
-    saveWallet();
     renderWalletUI();
+    serverAwardCoins(earned, 'run').then(function (result) {
+        if (!result.ok) {
+            wallet.shells = Math.max(0, (Number(wallet.shells) || 0) - earned);
+            wallet.totalEarned = Math.max(0, (Number(wallet.totalEarned) || 0) - earned);
+        } else {
+            saveWallet();
+        }
+        renderWalletUI();
+    });
 }
 
 function isHolidayEvent() {
@@ -4290,11 +4381,18 @@ function exchangeCookies(cost, coins) {
         return;
     }
     wallet.cookies -= cost;
-    wallet.shells = Math.max(0, (Number(wallet.shells) || 0) + coins);
-    wallet.totalEarned = Math.max(0, (Number(wallet.totalEarned) || 0) + coins);
     saveWallet();
     renderWalletUI();
-    showGameToast('🍪 ' + cost + ' Cookies → +' + coins.toLocaleString() + ' Coins');
+    serverAwardCoins(coins, 'cookie').then(function (result) {
+        if (!result.ok) {
+            wallet.cookies = Math.max(0, (Number(wallet.cookies) || 0) + cost);
+            saveWallet();
+            showGameToast(result.error || 'Could not exchange Cookies.');
+        } else {
+            showGameToast('🍪 ' + cost + ' Cookies → +' + result.amount.toLocaleString() + ' Coins');
+        }
+        renderWalletUI();
+    });
 }
 
 function exchangeCookiesForArcade(cost, cash) {
@@ -4329,12 +4427,15 @@ function buyCookieBox(cost) {
         var item = pool[Math.floor(Math.random() * pool.length)];
         wallet.inventory.push(item.id);
         showGameToast('🍪 Cookie box · unlocked ' + item.name);
+        saveWallet();
     } else {
-        wallet.shells = Math.max(0, (Number(wallet.shells) || 0) + 500);
-        wallet.totalEarned = Math.max(0, (Number(wallet.totalEarned) || 0) + 500);
         showGameToast('🍪 Cookie box · everything owned, +500 Coins');
+        saveWallet();
+        serverAwardCoins(500, 'cookie_box').then(function (result) {
+            if (!result.ok) showGameToast(result.error || 'Could not add the bonus Coins.');
+            renderWalletUI();
+        });
     }
-    saveWallet();
     renderWalletUI();
     if (currentView === 'store') renderStore();
 }
@@ -7698,7 +7799,7 @@ async function loadWallet() {
             if (!remote.equippedCar && local.equippedCar && mergedCars.indexOf(local.equippedCar) >= 0) {
                 remote.equippedCar = local.equippedCar; changed = true;
             }
-            var mergedXp = Math.max(remote.xp || 0, local.xp || 0);
+            var mergedXp = remote.xp || 0;
             if (mergedXp !== (remote.xp || 0)) changed = true;
             remote.xp = mergedXp;
             var mergedAch = (remote.achievements || []).slice();
@@ -7740,10 +7841,10 @@ async function loadWallet() {
             local.advent = remote.advent;
             var localNewer = local.updatedAt > remote.updatedAt;
             if (localNewer) {
-                // An offline or in-flight purchase on this device wins.
-                remote.shells = local.shells;
+                // An offline or in-flight purchase on this device wins for
+                // non-currency fields. Coins and lifetime earnings always come
+                // from the server, which is the only writer of those.
                 remote.cookies = Math.max(remote.cookies || 0, local.cookies || 0);
-                remote.totalEarned = Math.max(remote.totalEarned || 0, local.totalEarned || 0);
                 remote.streak = local.streak;
                 remote.lastPlayDay = local.lastPlayDay;
                 remote.streakRewards = local.streakRewards;
@@ -7772,15 +7873,14 @@ async function loadWallet() {
                 writeLocalWallet(wallet);
             }
         } else if (!res.error && !res.data && !walletMutated) {
+            // Let the database defaults create the starting balance (100).
             await supabaseClient.from('wallets').insert({
                 username: username,
-                shells: wallet.shells,
                 inventory: wallet.inventory,
                 equipped: walletEquippedForDb(wallet),
                 streak: wallet.streak,
                 last_play_day: wallet.lastPlayDay,
-                streak_rewards: wallet.streakRewards,
-                total_earned: wallet.totalEarned
+                streak_rewards: wallet.streakRewards
             });
         }
     } catch (e) {
@@ -7804,15 +7904,16 @@ async function saveWallet() {
     if (!(currentUser && currentUser.type === 'user' && supabaseClient)) return;
 
     try {
+        // Coins, lifetime earnings and XP are intentionally NOT written here.
+        // The server awards/spends them through lessfun_award / lessfun_spend;
+        // a plain table write that increases them is rejected by a trigger.
         await supabaseClient.from('wallets').upsert({
             username: wallet.username,
-            shells: wallet.shells,
             inventory: wallet.inventory,
             equipped: walletEquippedForDb(wallet),
             streak: wallet.streak,
             last_play_day: wallet.lastPlayDay,
             streak_rewards: wallet.streakRewards,
-            total_earned: wallet.totalEarned,
             updated_at: new Date(wallet.updatedAt).toISOString()
         }, { onConflict: 'username' });
         // Car collection columns are optional. Try them separately so an older
@@ -7820,7 +7921,6 @@ async function saveWallet() {
         await supabaseClient.from('wallets').update({
             cars: wallet.cars || [],
             equipped_car: wallet.equippedCar || null,
-            xp: wallet.xp || 0,
             achievements: wallet.achievements || [],
             stats: wallet.stats || {}
         }).eq('username', wallet.username);
@@ -7998,17 +8098,20 @@ async function claimDailyGift() {
     if (!wallet) { showGameToast('Daily gift is still loading.'); return; }
     var st = dailyGiftState();
     if (st.claimed) { showGameToast('Gift ready again in ' + formatGiftRemaining(st.remaining) + '.'); return; }
+    var reward = await serverAwardCoins(st.amount, 'gift');
+    if (!reward.ok) {
+        showGameToast(reward.error || 'Could not claim the gift.');
+        return;
+    }
     wallet.gift = { lastClaim: String(Date.now()), streak: st.streak };
-    wallet.shells = Math.max(0, (Number(wallet.shells) || 0) + st.amount);
-    wallet.totalEarned = Math.max(0, (Number(wallet.totalEarned) || 0) + st.amount);
     var cookieBonus = isHolidayEvent() ? 3 : 0;
     if (cookieBonus) wallet.cookies = Math.max(0, (Number(wallet.cookies) || 0) + cookieBonus);
     await saveWallet();
     renderWalletUI();
     renderDailyGiftModal();
     var result = document.getElementById('dailyGiftResult');
-    if (result) result.textContent = '+' + st.amount.toLocaleString() + ' Coins' + (cookieBonus ? ' · +' + cookieBonus + ' Cookies' : '') + ' · ' + st.streak + '-claim streak';
-    showGameToast('Daily gift · +' + st.amount.toLocaleString() + ' Coins' + (cookieBonus ? ' · +' + cookieBonus + ' Cookies' : ''));
+    if (result) result.textContent = '+' + reward.amount.toLocaleString() + ' Coins' + (cookieBonus ? ' · +' + cookieBonus + ' Cookies' : '') + ' · ' + st.streak + '-claim streak';
+    showGameToast('Daily gift · +' + reward.amount.toLocaleString() + ' Coins' + (cookieBonus ? ' · +' + cookieBonus + ' Cookies' : ''));
 }
 
 function adventNow() {
@@ -8102,8 +8205,14 @@ window.LessFunSpendCoins = function (amount) {
     if (!wallet || !cost) return true;
     if ((Number(wallet.shells) || 0) < cost) return false;
     wallet.shells -= cost;
-    saveWallet();
     renderWalletUI();
+    serverSpendCoins(cost, 'arcade').then(function (result) {
+        if (!result.ok) {
+            wallet.shells = Math.max(0, (Number(wallet.shells) || 0) + cost);
+            renderWalletUI();
+            showGameToast(result.error || 'Could not spend those Coins.');
+        }
+    });
     return true;
 };
 
@@ -8462,14 +8571,15 @@ function flashStoreStatus(message, isError) {
 
 async function creditOwnerCoins(amount) {
     var value = Math.max(0, Math.floor(Number(amount) || 0));
-    if (!value || !supabaseClient || !currentUser || currentUser.type !== 'user') return false;
+    if (!value || !isSignedInPlayer()) return false;
     if (currentUser.username === 'TotallyMason') return false;
     try {
-        const ownerRes = await supabaseClient.from('wallets').select('shells').eq('username', 'TotallyMason').maybeSingle();
-        if (ownerRes.error || !ownerRes.data) return false;
-        const next = (Number(ownerRes.data.shells) || 0) + value;
-        const res = await supabaseClient.from('wallets').update({ shells: next }).eq('username', 'TotallyMason');
-        return !(res && res.error);
+        const res = await supabaseClient.rpc('lessfun_credit_owner', {
+            p_token: authToken,
+            p_amount: value
+        });
+        const d = res && res.data;
+        return !(res && res.error) && !!(d && d.ok);
     } catch (e) {
         return false;
     }
@@ -8487,7 +8597,12 @@ async function handleCosmetic(id) {
         }
         if (!window.confirm('Buy ' + item.name + ' for ' + item.cost.toLocaleString() + ' Coins?')) return;
 
-        wallet.shells -= item.cost;
+        const pay = await serverSpendCoins(item.cost, 'cosmetic');
+        if (!pay.ok) {
+            flashShopStatus(pay.error || 'Could not buy that item.', true);
+            renderWalletUI();
+            return;
+        }
         wallet.inventory.push(item.id);
         wallet.equipped[item.type] = item.id;
         await saveWallet();
@@ -8525,13 +8640,15 @@ async function sellCosmetic(id) {
         var fallback = COSMETICS.find(function (c) { return c.type === item.type && c.default; });
         if (fallback) wallet.equipped[item.type] = fallback.id;
     }
-    wallet.shells += price;
+    const reward = await serverAwardCoins(price, 'sell');
     await saveWallet();
     applyGlobalCosmetics();
     renderStore();
     renderGarage();
     renderGarageShop();
-    flashShopStatus('Sold ' + item.name + ' for ' + price.toLocaleString() + ' Coins.');
+    flashShopStatus(reward.ok
+        ? 'Sold ' + item.name + ' for ' + reward.amount.toLocaleString() + ' Coins.'
+        : (reward.error || 'Could not sell that item.'), !reward.ok);
 }
 
 
@@ -8689,7 +8806,12 @@ async function handleCar(id) {
             return;
         }
         if (!window.confirm('Buy the ' + car.year + ' ' + car.brand + ' ' + car.model + ' for ' + car.price.toLocaleString() + ' Coins?')) return;
-        wallet.shells -= car.price;
+        const pay = await serverSpendCoins(car.price, 'car');
+        if (!pay.ok) {
+            showroomStatus(pay.error || 'Could not buy that car.', true);
+            renderWalletUI();
+            return;
+        }
         wallet.cars = wallet.cars || [];
         wallet.cars.push(car.id);
         wallet.equippedCar = car.id;
@@ -8714,11 +8836,13 @@ async function sellCar(id) {
     if (!window.confirm('Sell the ' + car.brand + ' ' + car.model + ' for ' + price.toLocaleString() + ' Coins?\n\nYou can buy it again later.')) return;
     wallet.cars = wallet.cars.filter(function (ownedId) { return ownedId !== car.id; });
     if (wallet.equippedCar === car.id) wallet.equippedCar = wallet.cars[0] || null;
-    wallet.shells += price;
+    const reward = await serverAwardCoins(price, 'sell');
     await saveWallet();
     renderShowroom();
     renderWalletUI();
-    showroomStatus('Sold the ' + car.brand + ' ' + car.model + ' for ' + price.toLocaleString() + ' Coins.');
+    showroomStatus(reward.ok
+        ? 'Sold the ' + car.brand + ' ' + car.model + ' for ' + reward.amount.toLocaleString() + ' Coins.'
+        : (reward.error || 'Could not sell that car.'), !reward.ok);
 }
 
 function dayKey(date) {
@@ -8779,15 +8903,23 @@ async function awardCoins(seconds) {
     if (base === 0 && bonus === 0) return result;
 
     var total = base + bonus;
-    wallet.shells += total;
-    wallet.totalEarned += total;
+    // Persist streak fields first (they are not currency), then let the server
+    // decide the actual Coin amount.
     await saveWallet();
-    renderWalletUI();
-
-    result.total = total;
-    result.base = base;
-    result.bonus = bonus;
+    var reward = await serverAwardCoins(total, 'play');
+    if (!reward.ok) {
+        result.messages.push(reward.error || 'Play reward unavailable');
+        result.total = 0;
+        result.base = 0;
+        result.bonus = 0;
+        renderWalletUI();
+        return result;
+    }
+    result.total = reward.amount;
+    result.base = Math.min(base, reward.amount);
+    result.bonus = Math.max(0, reward.amount - result.base);
     result.messages = messages;
+    renderWalletUI();
     return result;
 }
 
@@ -9484,7 +9616,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.93";
+const APP_VERSION = "LessFun Public Beta 27.2.94";
 const UPDATE_NOTES = "Warning lights moved directly under the km/h readout";
 
 let updateShutdownTimer = 0;
@@ -10037,54 +10169,33 @@ async function sendCoinsGift(target, amount) {
     if (amount > wallet.shells) {
         return { ok: false, message: 'You do not have that many Coins.' };
     }
+    if (!isSignedInPlayer()) {
+        return { ok: false, message: 'Sign in to gift Coins.' };
+    }
 
-    wallet.shells -= amount;
-    await saveWallet();
-
-    let delivered = true;
-    if (supabaseClient) {
-        try {
-            const existing = await supabaseClient.from('wallets').select('shells').eq('username', target).maybeSingle();
-            if (existing.error) {
-                delivered = false;
-            } else if (existing.data) {
-                const res = await supabaseClient.from('wallets').update({
-                    shells: (Number(existing.data.shells) || 0) + amount
-                }).eq('username', target);
-                if (res && res.error) delivered = false;
-            } else {
-                const res = await supabaseClient.from('wallets').insert({
-                    username: target,
-                    shells: amount
-                });
-                if (res && res.error) delivered = false;
-            }
-        } catch (e) {
-            delivered = false;
+    try {
+        const res = await supabaseClient.rpc('lessfun_send_gift', {
+            p_token: authToken,
+            p_recipient: target,
+            p_amount: Math.floor(amount)
+        });
+        const d = res && res.data;
+        if (res.error || !d || !d.ok) {
+            return { ok: false, message: (d && d.error) || (res.error && res.error.message) || 'Could not send those Coins.' };
         }
-    }
-
-    if (!delivered) {
-        wallet.shells += amount;
-        await saveWallet();
-        return { ok: false, message: 'Could not send those Coins. Your balance was restored.' };
-    }
-    renderWalletUI();
-    if (supabaseClient) {
+        applyServerWallet(d);
+        renderWalletUI();
         try {
-            await supabaseClient.from('coin_gifts').insert({
-                sender: currentUser.username,
-                recipient: target,
-                amount: amount
-            });
             sendCallSignal('gift-notify', {
                 from: currentUser.username,
-                to: target,
-                amount: amount
+                to: d.recipient || target,
+                amount: d.amount || Math.floor(amount)
             });
         } catch (e) {}
+        return { ok: true, message: 'Gifted ' + (d.amount || Math.floor(amount)).toLocaleString() + ' Coins to ' + (d.recipient || target) + '.' };
+    } catch (e) {
+        return { ok: false, message: 'Could not send those Coins.' };
     }
-    return { ok: true, message: 'Gifted ' + amount.toLocaleString() + ' Coins to ' + target + '.' };
 }
 
 async function submitGiftCoins() {
