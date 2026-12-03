@@ -48,7 +48,7 @@
     </script>
     <link rel="stylesheet" href="style.css?v=20261613">
     <link rel="stylesheet" href="minimal.css?v=20261613">
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.22" as="script">
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.23" as="script">
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -160,6 +160,13 @@
                     </svg>
                     Games
                 </button>
+                <button class="nav-btn" onclick="showView('ai')" id="nav-ai">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="margin-right:6px;">
+                        <path d="M8 1.5a4.5 4.5 0 0 1 4.5 4.5c0 1.6-.8 3-2 3.8V11a1 1 0 0 1-1 1H6.5a1 1 0 0 1-1-1V9.8c-1.2-.8-2-2.2-2-3.8A4.5 4.5 0 0 1 8 1.5Z" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M6.5 13.5h3M7 15h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                    AI
+                </button>
                 <button class="nav-btn" onclick="showView('community')" id="nav-community">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="margin-right:6px;">
                         <circle cx="5" cy="6" r="2" stroke="currentColor" stroke-width="1.5"/>
@@ -249,6 +256,24 @@
             </header>
             <div id="recentGames" class="recent-games" style="display:none;"></div>
             <div id="gameList" class="game-grid"></div>
+        </div>
+    </div>
+
+    <!-- AI View -->
+    <div id="aiView" class="view" style="display: none;">
+        <div class="container">
+            <header>
+                <h1>AI Chat</h1>
+                <p class="subtitle">nemotrom 3.5 lightning (free) via freebuff · unlimited usage · API pending</p>
+            </header>
+            <div class="ai-chat-wrap">
+                <div class="ai-messages" id="aiMessages"></div>
+                <div class="ai-input-row">
+                    <input type="text" id="aiInput" placeholder="Ask anything…" autocomplete="off" />
+                    <button type="button" id="aiSend">Send</button>
+                </div>
+                <p class="ai-note">The API is not connected yet. Chat UI and message handling are ready.</p>
+            </div>
         </div>
     </div>
 
@@ -1848,7 +1873,8 @@
     <div id="globalToast" class="global-toast"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="app.js?v=LessFun-Public-Beta-27.2.22"></script>
+         <script src="app.js?v=LessFun-Public-Beta-27.2.23"></script>
+     <script src="ai.js?v=20261613"></script>
     <script src="christmas.js?v=20261613"></script>
     <script src="easter.js?v=20261613" defer></script>
 </body>
