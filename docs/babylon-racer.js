@@ -28,6 +28,13 @@
     var qualityMotionBlur = true;
     var qualityRenderScale = 1.0;
     var qualityVhs = 0;
+    var qualityAutoScale = true;
+    var qualityBaseScale = 1.0;
+    var qualityCurrentScale = 1.0;
+    var qualityPerformanceMode = false;
+    var qualityLowStreak = 0;
+    var qualityHighStreak = 0;
+    var qualityLastAutoAt = 0;
     var vhsPost = null, glowLayer = null;
     var realCarRoot = null, realCarLoading = false, carPaintHex = 0xc2280b;
     var proceduralLampMeshes = [];
@@ -4521,6 +4528,7 @@
                     fpsEl.classList.toggle('is-low', measuredFps < 24);
                 }
             }
+            if (ready && !garage && !paused) updateAdaptiveQuality(measuredFps);
             fpsFrames = 0;
             fpsWindowStart = now;
         }
@@ -4743,6 +4751,11 @@
         readyAnnounced = false;
         hudCache = null;
         paused = false;
+        qualityPerformanceMode = false;
+        qualityCurrentScale = qualityRenderScale;
+        qualityLowStreak = 0;
+        qualityHighStreak = 0;
+        qualityLastAutoAt = 0;
         garage = !!(opts && opts.garage);
         renderTargetHz = isLowPower() ? 30 : 60;
         lastRenderAt = 0;
@@ -5311,26 +5324,91 @@
         }
     }
     function applyQuality() {
-        if (engine) engine.setHardwareScalingLevel(1 / clamp(num(qualityRenderScale, 1), 0.5, 1));
-        if (scene) scene.shadowsEnabled = !!qualityShadows;
-        if (motionBlurPost) motionBlurPost.isEnabled = !!qualityMotionBlur;
+        if (engine) engine.setHardwareScalingLevel(1 / clamp(num(qualityCurrentScale, 1), 0.5, 1));
+        if (scene) scene.shadowsEnabled = !!qualityShadows && !qualityPerformanceMode;
+        if (motionBlurPost) motionBlurPost.isEnabled = !!qualityMotionBlur && !qualityPerformanceMode;
         qualityVhs = 0;
         if (vhsPost) vhsPost.isEnabled = qualityVhs > 0;
         if (postPipeline) {
             var heavy = qualityPreset === 'ultra' || qualityPreset === 'extreme';
-            postPipeline.bloomEnabled = qualityPreset !== 'potato';
+            postPipeline.bloomEnabled = qualityPreset !== 'potato' && !qualityPerformanceMode;
             postPipeline.bloomWeight = heavy ? 0.66 : 0.52;
-            postPipeline.sharpenEnabled = qualityPreset !== 'potato' && qualityPreset !== 'medium';
-            postPipeline.vignetteEnabled = qualityPreset !== 'potato';
+            postPipeline.sharpenEnabled = qualityPreset !== 'potato' && qualityPreset !== 'medium' && !qualityPerformanceMode;
+            postPipeline.vignetteEnabled = qualityPreset !== 'potato' && !qualityPerformanceMode;
             postPipeline.vignetteWeight = heavy ? 2.0 : 1.5;
         }
     }
-    function setShadows(on) { qualityShadows = on !== false; applyQuality(); }
-    function setMotionBlur(on) { qualityMotionBlur = on !== false; applyQuality(); }
+    function setShadows(on) {
+        qualityShadows = on !== false;
+        if (qualityShadows) qualityPerformanceMode = false;
+        applyQuality();
+    }
+    function setMotionBlur(on) {
+        qualityMotionBlur = on !== false;
+        if (qualityMotionBlur) qualityPerformanceMode = false;
+        applyQuality();
+    }
     function setCrashSlowmo() {}
-    function setGraphicsPreset(name) { qualityPreset = String(name || 'high'); applyQuality(); }
-    function setRenderScale(scale) { qualityRenderScale = clamp(num(scale, 1), 0.5, 1); applyQuality(); }
+    function setGraphicsPreset(name) {
+        qualityPreset = String(name || 'high');
+        qualityPerformanceMode = false;
+        qualityCurrentScale = qualityRenderScale;
+        qualityLowStreak = 0;
+        qualityHighStreak = 0;
+        qualityLastAutoAt = 0;
+        applyQuality();
+    }
+    function setRenderScale(scale) {
+        qualityRenderScale = clamp(num(scale, 1), 0.5, 1);
+        qualityBaseScale = qualityRenderScale;
+        qualityCurrentScale = qualityRenderScale;
+        qualityPerformanceMode = false;
+        qualityLowStreak = 0;
+        qualityHighStreak = 0;
+        qualityLastAutoAt = 0;
+        applyQuality();
+    }
     function setShowFps() {}
+    function updateAdaptiveQuality(fps) {
+        if (!qualityAutoScale || !scene) return;
+        var now = performance.now();
+        if (now - qualityLastAutoAt < 900) return;
+        var target = Math.max(30, renderTargetHz || 60);
+        var low = target * 0.78;
+        var high = target * 0.94;
+        if (fps < low) {
+            qualityLowStreak++;
+            qualityHighStreak = 0;
+        } else if (fps > high) {
+            qualityHighStreak++;
+            qualityLowStreak = 0;
+        } else {
+            qualityLowStreak = 0;
+            qualityHighStreak = 0;
+        }
+        var minScale = Math.min(qualityRenderScale, 0.62);
+        if (qualityLowStreak >= 2 && qualityCurrentScale > minScale) {
+            qualityCurrentScale = Math.max(minScale, qualityCurrentScale - 0.06);
+            qualityLowStreak = 0;
+            qualityLastAutoAt = now;
+            applyQuality();
+        } else if (qualityLowStreak >= 4 && !qualityPerformanceMode) {
+            qualityPerformanceMode = true;
+            qualityLowStreak = 0;
+            qualityLastAutoAt = now;
+            applyQuality();
+        } else if (qualityHighStreak >= 3 && qualityCurrentScale < qualityBaseScale) {
+            qualityCurrentScale = Math.min(qualityBaseScale, qualityCurrentScale + 0.04);
+            qualityHighStreak = 0;
+            qualityLastAutoAt = now;
+            applyQuality();
+        } else if (qualityPerformanceMode && qualityHighStreak >= 10 && qualityCurrentScale >= qualityBaseScale) {
+            qualityPerformanceMode = false;
+            qualityHighStreak = 0;
+            qualityLastAutoAt = now;
+            applyQuality();
+        }
+    }
     function startFly() {
         if (!isSanta || !ready || garage || runOver) return;
         if (flyTime > 0 || flyCooldown > 0) return;
