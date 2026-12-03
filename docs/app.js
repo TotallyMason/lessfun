@@ -1397,7 +1397,7 @@ function ensure2048() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=20261569').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=20261570').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1405,7 +1405,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=20261569').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=20261570').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -4339,6 +4339,76 @@ async function serverSpendCoins(amount, reason) {
     }
 }
 
+function catalogPrice(itemId) {
+    var cosmetic = COSMETICS.find(function (c) { return c.id === itemId; });
+    if (cosmetic) return Math.max(0, Math.floor(Number(cosmetic.cost) || 0));
+    var car = CAR_CATALOG.find(function (c) { return c.id === itemId; });
+    if (car) return Math.max(0, Math.floor(Number(car.price) || 0));
+    return 0;
+}
+
+async function serverBuyItem(itemId) {
+    var id = String(itemId || '');
+    if (!id || !wallet) return { ok: false, error: 'Unknown item.' };
+    var price = catalogPrice(id);
+    if (!isSignedInPlayer()) {
+        if ((Number(wallet.shells) || 0) < price) return { ok: false, error: 'Not enough Coins.' };
+        wallet.shells = Math.max(0, (Number(wallet.shells) || 0) - price);
+        return { ok: true, offline: true, price: price, item_id: id };
+    }
+    try {
+        var res = await supabaseClient.rpc('lessfun_buy', { p_token: authToken, p_item_id: id });
+        var d = res && res.data;
+        if ((res && res.error) || !d || !d.ok) {
+            return { ok: false, error: (d && d.error) || (res && res.error && res.error.message) || 'Could not buy that item.' };
+        }
+        applyServerWallet(d);
+        return { ok: true, price: Number(d.price) || 0, item_id: d.item_id || id, already: !!d.already };
+    } catch (e) {
+        return { ok: false, error: (e && e.message) || 'Could not buy that item.' };
+    }
+}
+
+async function serverSellItem(itemId) {
+    var id = String(itemId || '');
+    if (!id || !wallet) return { ok: false, error: 'Unknown item.' };
+    if (!isSignedInPlayer()) {
+        var refund = Math.floor(catalogPrice(id) / 2);
+        wallet.shells = Math.max(0, (Number(wallet.shells) || 0) + refund);
+        return { ok: true, offline: true, refund: refund, item_id: id };
+    }
+    try {
+        var res = await supabaseClient.rpc('lessfun_sell', { p_token: authToken, p_item_id: id });
+        var d = res && res.data;
+        if ((res && res.error) || !d || !d.ok) {
+            return { ok: false, error: (d && d.error) || (res && res.error && res.error.message) || 'Could not sell that item.' };
+        }
+        applyServerWallet(d);
+        return { ok: true, refund: Number(d.refund) || 0, item_id: d.item_id || id };
+    } catch (e) {
+        return { ok: false, error: (e && e.message) || 'Could not sell that item.' };
+    }
+}
+
+async function serverCookieBox() {
+    if (!isSignedInPlayer()) {
+        var pool = COSMETICS.filter(function (item) {
+            return item.cost > 0 && !item.none && wallet && wallet.inventory.indexOf(item.id) < 0;
+        });
+        return { ok: true, offline: true, item_id: pool.length ? pool[Math.floor(Math.random() * pool.length)].id : null };
+    }
+    try {
+        var res = await supabaseClient.rpc('lessfun_cookie_box', { p_token: authToken });
+        var d = res && res.data;
+        if ((res && res.error) || !d || !d.ok) {
+            return { ok: false, error: (d && d.error) || (res && res.error && res.error.message) || 'Could not open that Cookie box.' };
+        }
+        return { ok: true, item_id: d.item_id || null, name: d.name || '' };
+    } catch (e) {
+        return { ok: false, error: (e && e.message) || 'Could not open that Cookie box.' };
+    }
+}
+
 function awardRunCoins(amount) {
     const earned = Math.max(0, Math.floor(Number(amount) || 0));
     lastRunCoins = earned;
@@ -4412,25 +4482,31 @@ function exchangeCookiesForArcade(cost, cash) {
     showGameToast('🍪 ' + cost + ' Cookies → +' + cash.toLocaleString() + ' Arcade Cash');
 }
 
-function buyCookieBox(cost) {
+async function buyCookieBox(cost) {
     if (!wallet) return;
     cost = Math.max(1, Math.floor(Number(cost) || 0));
     if ((Number(wallet.cookies) || 0) < cost) {
         showGameToast('Need ' + (cost - (Number(wallet.cookies) || 0)) + ' more Cookies.');
         return;
     }
-    var pool = COSMETICS.filter(function (item) {
-        return item.cost > 0 && !item.none && wallet.inventory.indexOf(item.id) < 0;
-    });
+    var box = await serverCookieBox();
+    if (!box.ok) {
+        showGameToast(box.error || 'Could not open that Cookie box.');
+        return;
+    }
     wallet.cookies -= cost;
-    if (pool.length) {
-        var item = pool[Math.floor(Math.random() * pool.length)];
-        wallet.inventory.push(item.id);
-        showGameToast('🍪 Cookie box · unlocked ' + item.name);
-        saveWallet();
+    if (box.item_id) {
+        var item = COSMETICS.find(function (c) { return c.id === box.item_id; });
+        if (wallet.inventory.indexOf(box.item_id) < 0) wallet.inventory.push(box.item_id);
+        if (item) {
+            wallet.equipped[item.type] = item.id;
+            applyGlobalCosmetics();
+        }
+        showGameToast('🍪 Cookie box · unlocked ' + (item ? item.name : 'a new item'));
+        await saveWallet();
     } else {
         showGameToast('🍪 Cookie box · everything owned, +500 Coins');
-        saveWallet();
+        await saveWallet();
         serverAwardCoins(500, 'cookie_box').then(function (result) {
             if (!result.ok) showGameToast(result.error || 'Could not add the bonus Coins.');
             renderWalletUI();
@@ -5689,6 +5765,22 @@ function debugWalletDefaults(username) {
     };
 }
 
+async function debugGrantWalletItems(username, ids) {
+    if (!supabaseClient || !username || !Array.isArray(ids) || !ids.length) return;
+    const rows = ids.filter(function (id) {
+        return typeof id === 'string';
+    }).map(function (id) {
+        return { username: username, item_id: id, source: 'legacy' };
+    });
+    if (!rows.length) return;
+    try {
+        await supabaseClient.from('wallet_items').upsert(rows, {
+            onConflict: 'username,item_id',
+            ignoreDuplicates: true
+        });
+    } catch (e) {}
+}
+
 function debugWalletRow(username) {
     return debugData.wallets.filter(function (w) {
         return String(w.username).toLowerCase() === String(username).toLowerCase();
@@ -5831,6 +5923,7 @@ async function debugGiveCosmetic() {
         }
     }
 
+    await debugGrantWalletItems(username, [item.id]);
     showDebugStatus('Gave ' + item.name + ' to ' + username + '.', false);
     await refreshOwnWalletIfNeeded(username);
     await renderDebugUsers();
@@ -5875,6 +5968,7 @@ async function debugGiveAllCosmetics() {
         showDebugStatus('Could not give cosmetics: ' + (res.error.message || 'Unknown error'), true);
         return;
     }
+    await debugGrantWalletItems(username, allIds);
     showDebugStatus('Gave all ' + COSMETICS.length + ' cosmetics to ' + username + '.', false);
     await refreshOwnWalletIfNeeded(username);
     await renderDebugUsers();
@@ -6484,7 +6578,10 @@ async function debugGiveAllCosmeticsToAll() {
             allIds.forEach(function (id) { if (fresh.inventory.indexOf(id) < 0) fresh.inventory.push(id); });
             res = await debugQuery(supabaseClient.from('wallets').insert(fresh));
         }
-        if (!res.error) changed++;
+        if (!res.error) {
+            await debugGrantWalletItems(user.username, allIds);
+            changed++;
+        }
     }
     if (wallet) {
         try { await loadWallet(); } catch (e) {}
@@ -7630,9 +7727,7 @@ function writeLocalWallet(w) {
 
 function walletSyncExtras(w) {
     return {
-        cars: Array.isArray(w.cars) ? w.cars.slice() : [],
         equippedCar: typeof w.equippedCar === 'string' ? w.equippedCar : null,
-        xp: Number(w.xp) || 0,
         achievements: Array.isArray(w.achievements) ? w.achievements.slice() : [],
         stats: (w.stats && typeof w.stats === 'object') ? w.stats : {},
         zombie: (w.zombie && typeof w.zombie === 'object') ? w.zombie : null,
@@ -7717,7 +7812,7 @@ function normalizeWallet(raw, username) {
     });
     var equippedCarId = typeof w.equippedCar === 'string' ? w.equippedCar : (typeof extras.equippedCar === 'string' ? extras.equippedCar : null);
     var equippedCar = equippedCarId && ownedCars.indexOf(equippedCarId) >= 0 ? equippedCarId : null;
-    var xpSource = Math.max(Number(w.xp) || 0, Number(extras.xp) || 0);
+    var xpSource = Number(w.xp) || 0;
     var achSource = (Array.isArray(w.achievements) ? w.achievements : []).slice();
     (Array.isArray(extras.achievements) ? extras.achievements : []).forEach(function (id) {
         if (achSource.indexOf(id) < 0) achSource.push(id);
@@ -7755,6 +7850,18 @@ function normalizeWallet(raw, username) {
     };
 }
 
+function inventoryFromOwned(ownedIds) {
+    var set = {};
+    // Free and default cosmetics are available to everyone.
+    COSMETICS.forEach(function (item) {
+        if (item.default || item.cost === 0) set[item.id] = true;
+    });
+    (ownedIds || []).forEach(function (id) {
+        if (COSMETICS.some(function (item) { return item.id === id; })) set[id] = true;
+    });
+    return Object.keys(set);
+}
+
 async function loadWallet() {
     var username = walletUsername();
     var token = ++walletLoadToken;
@@ -7781,19 +7888,43 @@ async function loadWallet() {
 
         if (!res.error && res.data) {
             var remote = normalizeWallet(res.data, username);
+            // Ownership is a server fact. When wallet_items is readable, replace
+            // (do not union) the local inventory/garage so a forged local copy
+            // cannot resurrect an item that was never bought or was sold.
+            var serverOwned = null;
+            try {
+                var itemsRes = await supabaseClient
+                    .from('wallet_items')
+                    .select('item_id')
+                    .eq('username', username);
+                if (!itemsRes.error && Array.isArray(itemsRes.data)) {
+                    serverOwned = itemsRes.data.map(function (row) { return row.item_id; });
+                }
+            } catch (e) {}
+            if (serverOwned) {
+                remote.inventory = inventoryFromOwned(serverOwned);
+                remote.cars = serverOwned.filter(function (id) {
+                    return CAR_CATALOG.some(function (car) { return car.id === id; });
+                });
+                if (remote.equippedCar && remote.cars.indexOf(remote.equippedCar) < 0) remote.equippedCar = null;
+            }
             // The car collection may live only in localStorage if the wallets
             // table has no cars/equipped_car columns. Merge both sides so a
             // bought or equipped showroom car never disappears on refresh.
             var changed = false;
             var mergedCars = (remote.cars || []).slice();
-            (local.cars || []).forEach(function (id) {
-                if (mergedCars.indexOf(id) < 0) { mergedCars.push(id); changed = true; }
-            });
+            if (!serverOwned) {
+                (local.cars || []).forEach(function (id) {
+                    if (mergedCars.indexOf(id) < 0) { mergedCars.push(id); changed = true; }
+                });
+            }
             remote.cars = mergedCars;
             var mergedInv = (remote.inventory || []).slice();
-            (local.inventory || []).forEach(function (id) {
-                if (mergedInv.indexOf(id) < 0) { mergedInv.push(id); changed = true; }
-            });
+            if (!serverOwned) {
+                (local.inventory || []).forEach(function (id) {
+                    if (mergedInv.indexOf(id) < 0) { mergedInv.push(id); changed = true; }
+                });
+            }
             remote.inventory = mergedInv;
             if (remote.equippedCar && mergedCars.indexOf(remote.equippedCar) < 0) remote.equippedCar = null;
             if (!remote.equippedCar && local.equippedCar && mergedCars.indexOf(local.equippedCar) >= 0) {
@@ -7909,17 +8040,15 @@ async function saveWallet() {
         // a plain table write that increases them is rejected by a trigger.
         await supabaseClient.from('wallets').upsert({
             username: wallet.username,
-            inventory: wallet.inventory,
             equipped: walletEquippedForDb(wallet),
             streak: wallet.streak,
             last_play_day: wallet.lastPlayDay,
             streak_rewards: wallet.streakRewards,
             updated_at: new Date(wallet.updatedAt).toISOString()
         }, { onConflict: 'username' });
-        // Car collection columns are optional. Try them separately so an older
-        // wallets table without them still syncs cosmetics normally.
+        // Car collection columns are optional. Ownership itself lives in
+        // wallet_items (server-written); only the equipped car is cosmetic.
         await supabaseClient.from('wallets').update({
-            cars: wallet.cars || [],
             equipped_car: wallet.equippedCar || null,
             achievements: wallet.achievements || [],
             stats: wallet.stats || {}
@@ -8569,22 +8698,6 @@ function flashStoreStatus(message, isError) {
     }, 3200);
 }
 
-async function creditOwnerCoins(amount) {
-    var value = Math.max(0, Math.floor(Number(amount) || 0));
-    if (!value || !isSignedInPlayer()) return false;
-    if (currentUser.username === 'TotallyMason') return false;
-    try {
-        const res = await supabaseClient.rpc('lessfun_credit_owner', {
-            p_token: authToken,
-            p_amount: value
-        });
-        const d = res && res.data;
-        return !(res && res.error) && !!(d && d.ok);
-    } catch (e) {
-        return false;
-    }
-}
-
 async function handleCosmetic(id) {
     var item = COSMETICS.find(function (c) { return c.id === id; });
     if (!item || !wallet) return;
@@ -8597,22 +8710,21 @@ async function handleCosmetic(id) {
         }
         if (!window.confirm('Buy ' + item.name + ' for ' + item.cost.toLocaleString() + ' Coins?')) return;
 
-        const pay = await serverSpendCoins(item.cost, 'cosmetic');
+        const pay = await serverBuyItem(item.id);
         if (!pay.ok) {
             flashShopStatus(pay.error || 'Could not buy that item.', true);
             renderWalletUI();
             return;
         }
-        wallet.inventory.push(item.id);
+        if (wallet.inventory.indexOf(item.id) < 0) wallet.inventory.push(item.id);
         wallet.equipped[item.type] = item.id;
         await saveWallet();
-        const credited = await creditOwnerCoins(item.cost);
         applyGlobalCosmetics();
         renderStore();
         renderGarage();
         renderGarageShop();
         flashShopStatus('Purchased ' + item.name + ' and equipped it.' +
-            (credited ? ' ' + item.cost.toLocaleString() + ' Coins went to TotallyMason.' : ''));
+            (pay.price > 0 ? ' ' + pay.price.toLocaleString() + ' Coins went to TotallyMason.' : ''));
         return;
     }
 
@@ -8635,20 +8747,22 @@ async function sellCosmetic(id) {
     if (wallet.inventory.indexOf(item.id) < 0) return;
     var price = Math.floor(item.cost * 0.5);
     if (!window.confirm('Sell ' + item.name + ' for ' + price.toLocaleString() + ' Coins?\n\nYou can buy it again later.')) return;
+    const reward = await serverSellItem(item.id);
+    if (!reward.ok) {
+        flashShopStatus(reward.error || 'Could not sell that item.', true);
+        return;
+    }
     wallet.inventory = wallet.inventory.filter(function (ownedId) { return ownedId !== item.id; });
     if (wallet.equipped[item.type] === item.id) {
         var fallback = COSMETICS.find(function (c) { return c.type === item.type && c.default; });
         if (fallback) wallet.equipped[item.type] = fallback.id;
     }
-    const reward = await serverAwardCoins(price, 'sell');
     await saveWallet();
     applyGlobalCosmetics();
     renderStore();
     renderGarage();
     renderGarageShop();
-    flashShopStatus(reward.ok
-        ? 'Sold ' + item.name + ' for ' + reward.amount.toLocaleString() + ' Coins.'
-        : (reward.error || 'Could not sell that item.'), !reward.ok);
+    flashShopStatus('Sold ' + item.name + ' for ' + reward.refund.toLocaleString() + ' Coins.');
 }
 
 
@@ -8792,8 +8906,13 @@ async function handleCar(id) {
     var owned = (wallet.cars || []).indexOf(car.id) >= 0;
     if (!owned) {
         if (car.free) {
+            const grant = await serverBuyItem(car.id);
+            if (!grant.ok) {
+                showroomStatus(grant.error || 'Could not unlock that car.', true);
+                return;
+            }
             wallet.cars = wallet.cars || [];
-            wallet.cars.push(car.id);
+            if (wallet.cars.indexOf(car.id) < 0) wallet.cars.push(car.id);
             wallet.equippedCar = car.id;
             await saveWallet();
             renderShowroom();
@@ -8806,20 +8925,20 @@ async function handleCar(id) {
             return;
         }
         if (!window.confirm('Buy the ' + car.year + ' ' + car.brand + ' ' + car.model + ' for ' + car.price.toLocaleString() + ' Coins?')) return;
-        const pay = await serverSpendCoins(car.price, 'car');
+        const pay = await serverBuyItem(car.id);
         if (!pay.ok) {
             showroomStatus(pay.error || 'Could not buy that car.', true);
             renderWalletUI();
             return;
         }
         wallet.cars = wallet.cars || [];
-        wallet.cars.push(car.id);
+        if (wallet.cars.indexOf(car.id) < 0) wallet.cars.push(car.id);
         wallet.equippedCar = car.id;
         await saveWallet();
-        await creditOwnerCoins(car.price);
         renderShowroom();
         renderWalletUI();
-        showroomStatus('Bought the ' + car.brand + ' ' + car.model + ' and set it as your ride.');
+        showroomStatus('Bought the ' + car.brand + ' ' + car.model + ' and set it as your ride.' +
+            (pay.price > 0 ? ' ' + pay.price.toLocaleString() + ' Coins went to TotallyMason.' : ''));
         return;
     }
     wallet.equippedCar = car.id;
@@ -8834,15 +8953,17 @@ async function sellCar(id) {
     if ((wallet.cars || []).indexOf(car.id) < 0) return;
     var price = Math.floor(car.price * 0.5);
     if (!window.confirm('Sell the ' + car.brand + ' ' + car.model + ' for ' + price.toLocaleString() + ' Coins?\n\nYou can buy it again later.')) return;
+    const reward = await serverSellItem(car.id);
+    if (!reward.ok) {
+        showroomStatus(reward.error || 'Could not sell that car.', true);
+        return;
+    }
     wallet.cars = wallet.cars.filter(function (ownedId) { return ownedId !== car.id; });
     if (wallet.equippedCar === car.id) wallet.equippedCar = wallet.cars[0] || null;
-    const reward = await serverAwardCoins(price, 'sell');
     await saveWallet();
     renderShowroom();
     renderWalletUI();
-    showroomStatus(reward.ok
-        ? 'Sold the ' + car.brand + ' ' + car.model + ' for ' + reward.amount.toLocaleString() + ' Coins.'
-        : (reward.error || 'Could not sell that car.'), !reward.ok);
+    showroomStatus('Sold the ' + car.brand + ' ' + car.model + ' for ' + reward.refund.toLocaleString() + ' Coins.');
 }
 
 function dayKey(date) {
@@ -9616,7 +9737,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.94";
+const APP_VERSION = "LessFun Public Beta 27.2.95";
 const UPDATE_NOTES = "Warning lights moved directly under the km/h readout";
 
 let updateShutdownTimer = 0;
