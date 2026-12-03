@@ -26,9 +26,9 @@
         } catch (e) { document.documentElement.classList.add('is-dark'); }
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261600">
-    <link rel="stylesheet" href="minimal.css?v=20261600">
-    <link rel="preload" href="app.js?v=20261600" as="script">
+    <link rel="stylesheet" href="style.css?v=20261603">
+    <link rel="stylesheet" href="minimal.css?v=20261603">
+    <link rel="preload" href="app.js?v=20261603" as="script">
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -1338,6 +1338,8 @@
                             <li><strong>1.34.48</strong> — Training is now a prebuilt marked track that ends with a perpendicular parking bay and a parallel-parking gap between two cars, then the chequered finish.</li>
                             <li><strong>1.34.49</strong> — Racing mode removed from Redline GT (free drive, multiplayer and training remain). Cockpit interior upgraded with seats, door cards, air vents, pedals, centre console, shifter, visors and rear-view mirror.</li>
                             <li><strong>27.2.33</strong> — The gauge warning lights now sit directly under the km/h speed readout instead of at the bottom of the dial.</li>
+                            <li><strong>27.2.05</strong> — My Mix now finds your songs by itself: drop audio in docs/audio/my-mix/ and it is picked up with no playlist or list to maintain, while songs anywhere in docs/audio/ are included and short sound effects are skipped.</li>
+                            <li><strong>27.2.04</strong> — New radio station My Mix: put your own songs in docs/audio/my-mix/ and they stream as 320 kbps MP3 on every device without downloading. They play shuffled on a loop and the same song never plays twice in a row, with lock-screen controls.</li>
                             <li><strong>27.2.03</strong> — Your wanted stars now follow you indoors: the heat bar sits bottom-left inside every warehouse, shop, home and cell, and burns off while you are inside instead of freezing. Entering a plain warehouse no longer breaks the HUD.</li>
                             <li><strong>27.2.02</strong> — A cleaner, more Apple-like look: frosted navigation bar, SF-style type at a bigger scale, soft-shadow cards on a light grey canvas, pill buttons and segmented tabs, with matching dark mode. Every game, the store and settings follow the same rules.</li>
                             <li><strong>27.2.01</strong> — LessFun has a new look: the neon and glass are gone, replaced by a quiet paper-white layout with hairline rules, one ink accent, flat cards and real whitespace. Dark mode is still there as a plain near-black theme. The Version row in Settings now reads straight from the build, so it can never drift from the release notes again.
@@ -1793,7 +1795,7 @@
                 <span class="radio-listeners-label">TUNED IN NOW</span>
                 <div class="radio-listeners" id="radioListeners"><p class="radio-listeners-empty">No one is tuned in yet.</p></div>
             </div>
-            <p class="radio-note">Live Singapore streams · keeps playing across the whole site</p>
+            <p class="radio-note">Live Singapore streams + My Mix · keeps playing across the whole site</p>
         </div>
     </div>
     <audio id="lessfunRadioAudio" preload="none"></audio>
@@ -1823,8 +1825,8 @@
     <div id="globalToast" class="global-toast"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="app.js?v=20261600"></script>
-    <script src="christmas.js?v=20261600"></script>
-    <script src="easter.js?v=20261600" defer></script>
+    <script src="app.js?v=20261603"></script>
+    <script src="christmas.js?v=20261603"></script>
+    <script src="easter.js?v=20261603" defer></script>
 </body>
 </html>

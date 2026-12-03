@@ -1,7 +1,7 @@
 /* LessFun offline shell — single-player games stay available offline. */
 'use strict';
 
-var CACHE_NAME = 'lessfun-static-force-2026-12-03e';
+var CACHE_NAME = 'lessfun-static-force-2026-12-03i';
 var CORE_ASSETS = [
     './',
     'index.html',
@@ -105,6 +105,9 @@ self.addEventListener('fetch', function (event) {
     if (!sameOrigin && !cdn) return;
     // Never cache live update manifests or API-style JSON.
     if (/\/(version|posts|users)\.json$/.test(url.pathname)) return;
+    // My Mix songs stream on demand; cache them and phones would download
+    // the whole library instead of streaming it.
+    if (url.pathname.indexOf('/audio/my-mix/') !== -1) return;
 
     if (request.mode === 'navigate') {
         event.respondWith(
