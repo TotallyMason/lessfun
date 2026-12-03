@@ -48,7 +48,7 @@
     </script>
     <link rel="stylesheet" href="style.css?v=20261613">
     <link rel="stylesheet" href="minimal.css?v=20261613">
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.30" as="script">
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.31" as="script">
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -335,6 +335,12 @@
                 <p class="store-loading">Loading garage…</p>
             </div>
         </div>
+    </div>
+
+    <!-- Social tabs -->
+    <div id="socialTabs" class="social-tabs" style="display:none;">
+        <button id="socialTabCommunity" class="social-tab active" onclick="switchSocial('community')">Community</button>
+        <button id="socialTabFriends" class="social-tab" onclick="switchSocial('friends')">Friends</button>
     </div>
 
     <!-- Community View -->
@@ -1864,7 +1870,7 @@
     <div id="globalToast" class="global-toast"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-         <script src="app.js?v=LessFun-Public-Beta-27.2.30"></script>
+         <script src="app.js?v=LessFun-Public-Beta-27.2.31"></script>
      <script src="ai.js?v=20261613"></script>
     <script src="christmas.js?v=20261613"></script>
     <script src="easter.js?v=20261613" defer></script>

@@ -72,6 +72,31 @@ body {
     height: 22px;
 }
 
+.social-tabs {
+    display: flex;
+    gap: 8px;
+    max-width: 1200px;
+    margin: 12px auto 0;
+    padding: 0 24px;
+}
+
+.social-tab {
+    border: 0;
+    padding: 8px 16px;
+    border-radius: 10px;
+    background: rgba(255,255,255,.08);
+    color: #eaf4fb;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.social-tab.active {
+    background: linear-gradient(180deg,#7fd8ff,#2aa9d8);
+    color: #05232d;
+}
+
 .nav-left, .nav-center, .nav-right {
     display: flex;
     align-items: center;

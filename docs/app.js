@@ -589,6 +589,7 @@ function showView(view) {
     window.scrollTo(0, 0);
     document.getElementById('gamesView').style.display = 'none';
     if (document.getElementById('aiView')) document.getElementById('aiView').style.display = 'none';
+    if (document.getElementById('socialTabs')) document.getElementById('socialTabs').style.display = 'none';
     document.getElementById('storeView').style.display = 'none';
     if (document.getElementById('garageView')) document.getElementById('garageView').style.display = 'none';
     document.getElementById('settingsView').style.display = 'none';
@@ -636,12 +637,10 @@ function showView(view) {
         if (anav) anav.classList.add('active');
     }
     else if (view === 'social') {
-        if (document.getElementById('communityView')) document.getElementById('communityView').style.display = 'block';
-        if (document.getElementById('usersView')) document.getElementById('usersView').style.display = 'block';
+        if (document.getElementById('socialTabs')) document.getElementById('socialTabs').style.display = 'flex';
         var snav = document.getElementById('nav-social');
         if (snav) snav.classList.add('active');
-        communityVisibleCount = COMMUNITY_PAGE_SIZE;
-        renderViewDeferred('Opening Social…', function () { return loadAvatarCache().then(function () { renderCommunity(); renderFriends(); partyRender(); return loadNotifications(false); }).then(function () { renderFriendGifts(); }); });
+        switchSocial('community');
     }
     else if (view === 'debug') {
         document.getElementById('debugView').style.display = 'block';
@@ -700,6 +699,27 @@ function initSnowEvent() {
         window.requestIdleCallback(function () { renderSnowLeaderboard(); }, { timeout: 2500 });
     } else {
         setTimeout(renderSnowLeaderboard, 1200);
+    }
+}
+
+function switchSocial(tab) {
+    var comm = document.getElementById('communityView');
+    var users = document.getElementById('usersView');
+    var btnC = document.getElementById('socialTabCommunity');
+    var btnF = document.getElementById('socialTabFriends');
+    if (tab === 'friends') {
+        if (comm) comm.style.display = 'none';
+        if (users) users.style.display = 'block';
+        if (btnC) btnC.classList.remove('active');
+        if (btnF) btnF.classList.add('active');
+        renderViewDeferred('Opening Friends…', function () { return loadAvatarCache().then(function () { renderFriends(); partyRender(); return loadNotifications(false); }).then(function () { renderFriendGifts(); }); });
+    } else {
+        if (comm) comm.style.display = 'block';
+        if (users) users.style.display = 'none';
+        if (btnC) btnC.classList.add('active');
+        if (btnF) btnF.classList.remove('active');
+        communityVisibleCount = COMMUNITY_PAGE_SIZE;
+        renderViewDeferred('Opening Community…', function () { return loadAvatarCache().then(function () { return renderCommunity(); }); });
     }
 }
 
@@ -9507,7 +9527,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.30";
+const APP_VERSION = "LessFun Public Beta 27.2.31";
 const UPDATE_NOTES = "Warning lights moved directly under the km/h readout";
 
 let updateShutdownTimer = 0;
