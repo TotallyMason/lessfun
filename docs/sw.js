@@ -1,7 +1,7 @@
 /* LessFun offline shell — single-player games stay available offline. */
 'use strict';
 
-var CACHE_NAME = 'lessfun-static-force-2026-12-03z';
+var CACHE_NAME = 'lessfun-static-LessFun-Public-Beta-27.2.16';
 var CORE_ASSETS = [
     './',
     'index.html',

@@ -72,6 +72,25 @@ with open('docs/version.json', 'w', encoding='utf-8') as f:
 print('  ' + version + (' · SHUTDOWN' if manifest['shutdown'] else ''))
 PY
 
+step "Busting caches from APP_VERSION"
+python3 - <<'PY'
+import re
+app = open('docs/app.js', encoding='utf-8').read()
+version = re.search(r'const APP_VERSION = "([^"]+)";', app).group(1)
+token = re.sub(r'[^A-Za-z0-9._-]+', '-', version).strip('-')
+# Cache-bust query on the app.js script/preload tags in index.html
+p = 'docs/index.html'
+s = open(p, encoding='utf-8').read()
+s = re.sub(r"app\.js\?v=[^\"']*", "app.js?v=" + token, s)
+open(p, 'w', encoding='utf-8').write(s)
+# Service-worker cache name
+p = 'docs/sw.js'
+s = open(p, encoding='utf-8').read()
+s = re.sub(r"var CACHE_NAME = '[^']*';", "var CACHE_NAME = 'lessfun-static-" + token + "';", s)
+open(p, 'w', encoding='utf-8').write(s)
+print('  token: ' + token)
+PY
+
 git add -A
 if git diff --cached --quiet; then
   echo "No file changes to commit."

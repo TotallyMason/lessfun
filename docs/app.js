@@ -9528,15 +9528,21 @@ async function checkForServerUpdate() {
         }
         if (Date.now() < updateSnoozeUntil) return; // user dismissed the nag for 5 minutes
         if (data && data.version && data.version !== APP_VERSION) {
+            // Only nag once per distinct server version so a stale cached build
+            // (app.js still reporting an older APP_VERSION) cannot loop forever.
+            var nagKey = 'lessfun_last_nagged_version';
+            if (localStorage.getItem(nagKey) === data.version) return;
             if (!updateShutdownActive) {
                 if (currentGameId != null) closeGame();
                 // Warm the HTTP cache for the fresh build so the refresh actually lands.
                 try { fetch('app.js?v=' + Date.now(), { cache: 'reload' }); fetch('index.html?v=' + Date.now(), { cache: 'reload' }); } catch (e) {}
                 showUpdateShutdown('Update ready', 'The latest build is downloaded. Click Refresh below — or close and reopen the app if refresh does not stick.', false, true);
+                try { localStorage.setItem(nagKey, data.version); } catch (e) {}
             }
             return;
         }
         if (updateShutdownActive) hideUpdateShutdown();
+        try { localStorage.removeItem('lessfun_last_nagged_version'); } catch (e) {}
     } catch (e) {
     } finally {
         serverUpdateCheckActive = false;
