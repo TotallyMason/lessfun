@@ -1,3 +1,6 @@
+/* G2-continuous squircle corners everywhere */
+*, *::before, *::after { corner-shape: squircle; }
+
 /* ============================================================
    LessFun — "Cupertino" theme layer
    Loaded after style.css. Apple-flavoured design language:

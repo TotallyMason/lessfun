@@ -1,3 +1,6 @@
+/* G2-continuous squircle corners everywhere */
+*, *::before, *::after { corner-shape: squircle; }
+
 @font-face {
     font-family: 'SF Pro Display';
     src: local('-apple-system');
@@ -5,6 +8,9 @@
 }
 
 /* Pricedown Bl (Typodermic, freeware) — self-hosted, used only for the City Heat wasted card */
+/* G2-continuous squircle corners everywhere */
+*, *::before, *::after { corner-shape: squircle; }
+
 @font-face {
     font-family: 'Pricedown Bl';
     src: url('fonts/pricedown-bl.woff') format('woff');
