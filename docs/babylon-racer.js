@@ -22,6 +22,12 @@
     var debris = [], debrisPaintMat = null, debrisCarbonMat = null, debrisTireMat = null;
     var headlights = [], headlightsOn = false, highBeamOn = false;
     var motionBlurPost = null, motionBlurStrength = 0.055;
+    var postPipeline = null;
+    var qualityPreset = 'high';
+    var qualityShadows = true;
+    var qualityMotionBlur = true;
+    var qualityRenderScale = 1.0;
+    var qualityVhs = 0;
     var vhsPost = null, glowLayer = null;
     var realCarRoot = null, realCarLoading = false, carPaintHex = 0xc2280b;
     var proceduralLampMeshes = [];
@@ -437,8 +443,13 @@
                     'float hash=fract(sin(dot(d.xz,vec2(127.1,311.7)))*43758.5453);' +
                     'float stars=step(0.9972,hash)*smoothstep(0.10,0.58,h);' +
                     'col+=vec3(0.72,0.82,1.0)*stars*0.8;' +
-                    'float moon=smoothstep(0.99955,0.99985,dot(d,normalize(vec3(0.42,0.30,-0.86))));' +
+                    'float md=dot(d,normalize(vec3(0.42,0.30,-0.86)));' +
+                    'float moon=smoothstep(0.99955,0.99985,md);' +
+                    'float halo=pow(max(md,0.0),180.0);' +
                     'col+=vec3(0.72,0.82,1.0)*moon*1.15;' +
+                    'col+=vec3(0.28,0.44,0.76)*halo*0.42;' +
+                    'float horizon=smoothstep(0.58,0.44,h);' +
+                    'col+=vec3(0.11,0.065,0.030)*horizon*0.38;' +
                     'gl_FragColor=vec4(col,1.0);}';
             }
             var mat = new BABYLON.ShaderMaterial('lessfunSky', scene, {
@@ -558,7 +569,7 @@
         tex.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
         tex.uScale = 1;
         tex.vScale = ROAD_LENGTH / 40;
-        tex.anisotropicFilteringLevel = 4;
+        tex.anisotropicFilteringLevel = 8;
         return tex;
     }
 
@@ -574,19 +585,19 @@
             var env = BABYLON.CubeTexture.CreateFromPrefilteredData(HDR_URL, scene);
             env.name = 'hdrEnvironment';
             scene.environmentTexture = env;
-            scene.environmentIntensity = 0.16;
+            scene.environmentIntensity = 0.42;
         } catch (e) { /* baked lighting + analytic lights still work */ }
 
         createSky();
 
         hemi = new BABYLON.HemisphericLight('skyFill', new BABYLON.Vector3(0, 1, 0), scene);
-        hemi.intensity = 0.13;
+        hemi.intensity = 0.24;
         hemi.diffuse = new BABYLON.Color3(0.34, 0.48, 0.78);
         hemi.groundColor = new BABYLON.Color3(0.018, 0.022, 0.04);
 
         sun = new BABYLON.DirectionalLight('sun', new BABYLON.Vector3(-0.36, -1.0, 0.58), scene);
         sun.position = new BABYLON.Vector3(60, 90, -90);
-        sun.intensity = 0.62;
+        sun.intensity = 0.88;
         sun.diffuse = new BABYLON.Color3(0.52, 0.66, 1.0);
         sun.specular = new BABYLON.Color3(0.62, 0.76, 1.0);
         sun.shadowMinZ = 1;
@@ -630,9 +641,12 @@
         var roadMat = new BABYLON.PBRMaterial('bakedRoadMaterial', scene);
         roadMat.albedoTexture = makeBakedRoadTexture();
         roadMat.albedoColor = new BABYLON.Color3(1, 1, 1);
-        roadMat.metallic = 0.06;
-        roadMat.roughness = 0.76;
-        roadMat.environmentIntensity = 0.55;
+        roadMat.metallic = 0.16;
+        roadMat.roughness = 0.58;
+        roadMat.environmentIntensity = 1.05;
+        roadMat.clearCoat.isEnabled = true;
+        roadMat.clearCoat.intensity = 0.34;
+        roadMat.clearCoat.roughness = 0.14;
         roadMat.backFaceCulling = false;
         road.material = roadMat;
         highwayMeshes.push(road);
@@ -657,9 +671,9 @@
         water.position.z = ROAD_LENGTH / 2;
         var waterMat = new BABYLON.PBRMaterial('oceanMaterial', scene);
         waterMat.albedoColor = new BABYLON.Color3(0.035, 0.19, 0.31);
-        waterMat.metallic = 0.38;
-        waterMat.roughness = 0.12;
-        waterMat.environmentIntensity = 1.0;
+        waterMat.metallic = 0.48;
+        waterMat.roughness = 0.08;
+        waterMat.environmentIntensity = 1.35;
         water.material = waterMat;
         water.freezeWorldMatrix();
         highwayMeshes.push(water);
@@ -852,10 +866,11 @@
         var paint = new BABYLON.PBRMaterial('racerPaint', scene);
         paint.albedoColor = color3(paintHex);
         paint.metallic = style === 'f1' ? 0.35 : 0.72;
-        paint.roughness = 0.24;
+        paint.roughness = 0.20;
+        paint.environmentIntensity = 1.22;
         paint.clearCoat.isEnabled = true;
-        paint.clearCoat.intensity = 0.8;
-        paint.clearCoat.roughness = 0.13;
+        paint.clearCoat.intensity = 1.0;
+        paint.clearCoat.roughness = 0.08;
 
         var carbon = new BABYLON.PBRMaterial('racerCarbon', scene);
         carbon.albedoColor = new BABYLON.Color3(0.025, 0.028, 0.032);
@@ -1023,13 +1038,20 @@
             wheelPivots.forEach(function (wp) { wp.node.setEnabled(false); });
         }
 
+        var carFill = new BABYLON.PointLight('carFill', new BABYLON.Vector3(0, 3.1, -1.5), scene);
+        carFill.parent = carRoot;
+        carFill.intensity = 0.55;
+        carFill.range = 16;
+        carFill.diffuse = new BABYLON.Color3(0.42, 0.62, 1.0);
+        carFill.specular = new BABYLON.Color3(0.18, 0.28, 0.46);
         headlights = [];
         [-0.55, 0.55].forEach(function (hx) {
             var light = new BABYLON.SpotLight('headlightBeam', new BABYLON.Vector3(hx, 0.30, 2.15), new BABYLON.Vector3(0, -0.10, 1), 1.05, 2.2, scene);
             light.parent = carRoot;
             light.intensity = 0;
-            light.range = 95;
-            light.diffuse = new BABYLON.Color3(1.0, 0.88, 0.68);
+            light.range = 130;
+            light.diffuse = new BABYLON.Color3(1.0, 0.90, 0.72);
+            light.exponent = 1.2;
             light.specular = new BABYLON.Color3(1.0, 0.91, 0.75);
             light.setEnabled(false);
             headlights.push(light);
@@ -2630,11 +2652,11 @@
         }
         tunnelDark += ((inside ? 1 : 0) - tunnelDark) * Math.min(1, dt * 3.2);
         sun.intensity = baseSunIntensity * (1 - tunnelDark * 0.86);
-        if (hemi) hemi.intensity = (isLowPower() ? 0.55 : 0.62) * (1 - tunnelDark * 0.7);
+        if (hemi) hemi.intensity = (isLowPower() ? 0.68 : 0.82) * (1 - tunnelDark * 0.7);
         // headlights come on automatically in the dark
         if (tunnelDark > 0.5 && !headlightsOn) {
             headlightsOn = true;
-            headlights.forEach(function (light) { light.setEnabled(true); light.intensity = 4.5; });
+            headlights.forEach(function (light) { light.setEnabled(true); light.intensity = 8.4; });
         }
     }
 
@@ -3355,7 +3377,7 @@
         vhsPost = new BABYLON.PostProcess('lessfunVhs', 'lessfunVhs', ['time', 'strength'], null, 1.0, camera, BABYLON.Texture.BILINEAR_SAMPLINGMODE, engine, false);
         vhsPost.onApply = function (effect) {
             effect.setFloat('time', performance.now() * 0.001);
-            effect.setFloat('strength', 1.0);
+            effect.setFloat('strength', qualityVhs);
         };
     }
 
@@ -3374,8 +3396,8 @@
         scene.skipPointerMovePicking = true;
         scene.imageProcessingConfiguration.toneMappingEnabled = true;
         scene.imageProcessingConfiguration.toneMappingType = BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;
-        scene.imageProcessingConfiguration.exposure = 1.15;
-        scene.imageProcessingConfiguration.contrast = 1.08;
+        scene.imageProcessingConfiguration.exposure = 1.36;
+        scene.imageProcessingConfiguration.contrast = 1.10;
 
         camera = new BABYLON.FreeCamera('chaseCamera', new BABYLON.Vector3(0, 4.2, -11), scene);
         camera.minZ = 0.1;
@@ -3386,6 +3408,8 @@
         createEnvironment();
         createContactShadow();
         createCar();
+        headlightsOn = true;
+        headlights.forEach(function (light) { light.setEnabled(true); light.intensity = 6.2; });
         createInterior();
         createExhaustSmoke();
         createDriftSmoke();
@@ -3401,6 +3425,14 @@
             pipeline.bloomWeight = 0.58;
             pipeline.bloomKernel = isLowPower() ? 24 : 64;
             pipeline.imageProcessingEnabled = true;
+            pipeline.sharpenEnabled = !isLowPower();
+            pipeline.sharpen.edgeAmount = 0.22;
+            pipeline.sharpen.colorAmount = 0.18;
+            pipeline.vignetteEnabled = !isLowPower();
+            pipeline.vignetteWeight = 1.8;
+            pipeline.vignetteStretch = 0.20;
+            pipeline.vignetteColor = new BABYLON.Color4(0.015, 0.02, 0.045, 0.0);
+            postPipeline = pipeline;
         } catch (e) {}
 
         try {
@@ -3410,6 +3442,7 @@
         createAsLaneLines();
         createMotionBlur();
         createVhs();
+        applyQuality();
         camPos = new BABYLON.Vector3(0, 4.2, -11);
         camTarget = new BABYLON.Vector3(0, 1.0, 4);
         resetCamera(true);
@@ -4568,7 +4601,7 @@
                     else { headlightsOn = false; highBeamOn = false; }
                     headlights.forEach(function (light) {
                         light.setEnabled(headlightsOn);
-                        light.intensity = headlightsOn ? (highBeamOn ? 7.5 : 4.5) : 0;
+                        light.intensity = headlightsOn ? (highBeamOn ? 13.0 : 8.4) : 0;
                     });
                     e.preventDefault();
                 }
@@ -5277,11 +5310,26 @@
             try { audioMaster.gain.setTargetAtTime(sound ? 1.0 : 0, audioCtx.currentTime, 0.08); } catch (e) {}
         }
     }
-    function setShadows() {}
-    function setMotionBlur() {}
+    function applyQuality() {
+        if (engine) engine.setHardwareScalingLevel(1 / clamp(num(qualityRenderScale, 1), 0.5, 1));
+        if (scene) scene.shadowsEnabled = !!qualityShadows;
+        if (motionBlurPost) motionBlurPost.isEnabled = !!qualityMotionBlur;
+        qualityVhs = 0;
+        if (vhsPost) vhsPost.isEnabled = qualityVhs > 0;
+        if (postPipeline) {
+            var heavy = qualityPreset === 'ultra' || qualityPreset === 'extreme';
+            postPipeline.bloomEnabled = qualityPreset !== 'potato';
+            postPipeline.bloomWeight = heavy ? 0.66 : 0.52;
+            postPipeline.sharpenEnabled = qualityPreset !== 'potato' && qualityPreset !== 'medium';
+            postPipeline.vignetteEnabled = qualityPreset !== 'potato';
+            postPipeline.vignetteWeight = heavy ? 2.0 : 1.5;
+        }
+    }
+    function setShadows(on) { qualityShadows = on !== false; applyQuality(); }
+    function setMotionBlur(on) { qualityMotionBlur = on !== false; applyQuality(); }
     function setCrashSlowmo() {}
-    function setGraphicsPreset() {}
-    function setRenderScale() {}
+    function setGraphicsPreset(name) { qualityPreset = String(name || 'high'); applyQuality(); }
+    function setRenderScale(scale) { qualityRenderScale = clamp(num(scale, 1), 0.5, 1); applyQuality(); }
     function setShowFps() {}
     function startFly() {
         if (!isSanta || !ready || garage || runOver) return;
