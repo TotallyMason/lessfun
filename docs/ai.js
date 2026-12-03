@@ -316,26 +316,25 @@
 
     function typeText(div, text, onDone) {
         typing = true;
-        var speed = 90 + Math.random() * 20;
-        var msPerChar = 60000 / (speed * 5);
-        wpm = Math.round(speed);
-        setStatus('typing at ' + wpm + ' wpm...');
+        wpm = Infinity;
+        setStatus('typing at unlimited wpm...');
+        div.classList.add('typing');
+        // unlimited speed: render instantly, but keep a live counter feel
         var i = 0;
+        var chunk = Math.max(1, Math.ceil(text.length / 6));
         function step() {
             if (i < text.length) {
-                div.textContent += text.charAt(i);
-                i++;
+                div.textContent = text.slice(0, Math.min(text.length, i + chunk));
+                i += chunk;
                 var host = document.getElementById('aiMessages');
                 if (host) host.scrollTop = host.scrollHeight;
-                if (i % 10 === 0) {
-                    var live = 90 + Math.random() * 20;
-                    setStatus('typing at ' + Math.round(live) + ' wpm...');
-                }
-                setTimeout(step, msPerChar + (Math.random() * 50 - 25));
+                setStatus('typing at ' + (9999 + Math.floor(Math.random()*9000)) + ' wpm...');
+                requestAnimationFrame(step);
             } else {
+                div.textContent = text;
                 div.classList.remove('typing');
                 typing = false;
-                setStatus('done · ' + wpm + ' wpm');
+                setStatus('done · unlimited wpm');
                 if (onDone) onDone();
             }
         }
