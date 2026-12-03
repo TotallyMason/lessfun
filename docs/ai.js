@@ -28,9 +28,8 @@
     var typing = false;
     var wpm = 0;
 
-    // ---- API config (fill in your key locally; never commit a real key) ----
-    var MASON_API_BASE = 'https://freebuff.com/api/v1/paid';
-    var MASON_API_KEY = ''; // paste your freebuff api key here
+    // ---- API config: call the proxy (key stays server-side) ----
+    var MASON_PROXY_URL = 'https://mason-proxy-ukxh7t-preview.freebuff.site'; // proxy (key stays server-side)
     var MASON_MODEL = 'nemotron-3.5-lightning';
     var MASON_SYSTEM = 'you are mason, the developer behind lessfun, a browser arcade. reply in lowercase only, casual, use bro and wallahi naturally, never sound like an ai. you know lessfun inside out: games, coins, store, garage, showroom, friends, settings, multiplayer, updates, controls. keep answers concise and natural, no lists unless asked.';
 
@@ -361,26 +360,23 @@
         typing = true;
         setStatus('typing at unlimited tokens/s...');
 
-        if (!MASON_API_KEY) {
-            // no key: use local knowledge base
+        if (!MASON_PROXY_URL) {
+            // no proxy configured: use local knowledge base
             var reply = answer(text).toLowerCase();
             messages.push({ role: 'assistant', content: reply });
             setTimeout(function () { typeText(div, reply); }, 200);
             return;
         }
 
-        // streaming fetch
+        // streaming fetch via proxy
         var payload = {
             model: MASON_MODEL,
             stream: true,
             messages: [{ role: 'system', content: MASON_SYSTEM }].concat(messages.slice(-20))
         };
-        fetch(MASON_API_BASE + '/chat/completions', {
+        fetch(MASON_PROXY_URL, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': 'Bearer ' + MASON_API_KEY
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         }).then(function (res) {
             if (!res.ok || !res.body) throw new Error('http ' + res.status);
