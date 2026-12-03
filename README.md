@@ -1,7 +1,7 @@
 # LessFun
 
-A 3D arcade with a liquid-glass interface. Play it at
-[https://totallymason.github.io/lessfun/](https://totallymason.github.io/lessfun/).
+A little arcade. Play it at
+[https://totallymason.github.io/](https://totallymason.github.io/).
 
 ## Games
 
