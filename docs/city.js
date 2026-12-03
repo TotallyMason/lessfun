@@ -1411,6 +1411,62 @@
         keys[map[action] || action] = !!on;
     }
 
+    var chJoy = { active: false, cx: 0, cy: 0, dx: 0, dy: 0, pointerId: null };
+    function cityJoyStart(e) {
+        if (!S.started || S.over) return;
+        initAudio();
+        var el = document.getElementById('chJoy');
+        if (!el) return;
+        var r = el.getBoundingClientRect();
+        chJoy.cx = r.left + r.width / 2;
+        chJoy.cy = r.top + r.height / 2;
+        chJoy.active = true;
+        chJoy.pointerId = e.pointerId;
+        try { el.setPointerCapture(e.pointerId); } catch (err) {}
+        cityJoyMove(e);
+        e.preventDefault();
+    }
+    function cityJoyMove(e) {
+        if (!chJoy.active) return;
+        var el = document.getElementById('chJoy');
+        if (!el) return;
+        var r = el.getBoundingClientRect();
+        var cx = r.left + r.width / 2;
+        var cy = r.top + r.height / 2;
+        var radius = Math.min(r.width, r.height) / 2 - 6;
+        var dx = e.clientX - cx;
+        var dy = e.clientY - cy;
+        var m = Math.hypot(dx, dy);
+        if (m > radius) { dx = dx / m * radius; dy = dy / m * radius; }
+        chJoy.dx = dx; chJoy.dy = dy;
+        var knob = document.getElementById('chJoyKnob');
+        if (knob) knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+        // map to keys with deadzone
+        var dead = 8;
+        var ax = Math.abs(dx), ay = Math.abs(dy);
+        keys.w = keys.arrowup = (dy < -dead);
+        keys.s = keys.arrowdown = (dy > dead);
+        keys.a = keys.arrowleft = (dx < -dead);
+        keys.d = keys.arrowright = (dx > dead);
+        e.preventDefault();
+    }
+    function cityJoyEnd(e) {
+        if (!chJoy.active) return;
+        chJoy.active = false;
+        chJoy.dx = 0; chJoy.dy = 0;
+        var knob = document.getElementById('chJoyKnob');
+        if (knob) knob.style.transform = 'translate(0px,0px)';
+        keys.w = keys.arrowup = false;
+        keys.s = keys.arrowdown = false;
+        keys.a = keys.arrowleft = false;
+        keys.d = keys.arrowright = false;
+        try {
+            var el = document.getElementById('chJoy');
+            if (el && chJoy.pointerId != null) el.releasePointerCapture(chJoy.pointerId);
+        } catch (err) {}
+        chJoy.pointerId = null;
+    }
+
     /* ------------------------- player ------------------------- */
 
     function nearestCar() {
@@ -6791,11 +6847,8 @@
                         '</div>' +
                     '</div>' +
                     '<div class="ch-touch" id="chTouch">' +
-                        '<div class="ch-dpad">' +
-                            '<button type="button" data-ch="up" onpointerdown="event.preventDefault();cityTouch(\'up\',true)" onpointerup="cityTouch(\'up\',false)" onpointercancel="cityTouch(\'up\',false)" onpointerleave="cityTouch(\'up\',false)">▲</button>' +
-                            '<button type="button" data-ch="left" onpointerdown="event.preventDefault();cityTouch(\'left\',true)" onpointerup="cityTouch(\'left\',false)" onpointercancel="cityTouch(\'left\',false)" onpointerleave="cityTouch(\'left\',false)">◀</button>' +
-                            '<button type="button" data-ch="down" onpointerdown="event.preventDefault();cityTouch(\'down\',true)" onpointerup="cityTouch(\'down\',false)" onpointercancel="cityTouch(\'down\',false)" onpointerleave="cityTouch(\'down\',false)">▼</button>' +
-                            '<button type="button" data-ch="right" onpointerdown="event.preventDefault();cityTouch(\'right\',true)" onpointerup="cityTouch(\'right\',false)" onpointercancel="cityTouch(\'right\',false)" onpointerleave="cityTouch(\'right\',false)">▶</button>' +
+                        '<div class="ch-joy" id="chJoy" onpointerdown="cityJoyStart(event)" onpointermove="cityJoyMove(event)" onpointerup="cityJoyEnd(event)" onpointercancel="cityJoyEnd(event)" onpointerleave="cityJoyEnd(event)">' +
+                            '<div class="ch-joy-knob" id="chJoyKnob"></div>' +
                         '</div>' +
                         '<div class="ch-touch-actions">' +
                             '<button type="button" class="is-fire" onpointerdown="event.preventDefault();cityTouch(\'fire\',true)" onpointerup="cityTouch(\'fire\',false)" onpointercancel="cityTouch(\'fire\',false)" onpointerleave="cityTouch(\'fire\',false)">FIRE</button>' +

@@ -13119,10 +13119,21 @@ body.battery-saver .site-snow{display:none}
 }
 
 .ch-touch { display:none; position:absolute; inset:0; z-index:5; pointer-events:none; }
-.ch-dpad {
+.ch-joy {
     position:absolute; left:16px; bottom: calc(80px + env(safe-area-inset-bottom, 0px));
-    display:grid; grid-template-columns: repeat(3,54px); grid-template-rows: repeat(2,54px);
-    gap:6px; pointer-events:none;
+    width:108px; height:108px; border-radius:50%;
+    background: rgba(12,20,29,.55);
+    border:1px solid rgba(160,200,235,.25);
+    touch-action:none; user-select:none; -webkit-user-select:none;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    display:flex; align-items:center; justify-content:center;
+}
+.ch-joy-knob {
+    width:44px; height:44px; border-radius:50%;
+    background: radial-gradient(circle at 35% 35%, rgba(95,231,255,.85), rgba(40,120,180,.7));
+    box-shadow: 0 4px 12px rgba(0,0,0,.4);
+    pointer-events:none;
+    transition: transform 0.05s linear;
 }
 .ch-dpad button, .ch-touch-actions button {
     pointer-events:auto;
