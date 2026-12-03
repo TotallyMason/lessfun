@@ -1,0 +1,408 @@
+/* ============================================================
+   LessFun — "Paper" theme layer
+   Loaded after style.css. Replaces the neon / glass / gradient
+   look with a flat, quiet, high-contrast surface: hairline
+   rules, one ink accent, real whitespace, no blur, no glow.
+
+   Every rule is scoped to html.is-paper so it outranks the
+   older html.is-light overrides without touching style.css.
+   ============================================================ */
+
+:root {
+    --m-bg:        #fafaf9;
+    --m-surface:   #ffffff;
+    --m-surface-2: #f5f5f2;
+    --m-line:      #e6e5e1;
+    --m-line-2:    #d2d1cb;
+    --m-ink:       #12120f;
+    --m-ink-2:     #56564f;
+    --m-ink-3:     #8b8b83;
+    --m-invert:    #fafaf9;
+    --m-r:         14px;
+    --m-r-sm:      10px;
+    --m-r-xs:      8px;
+    --m-fast:      140ms cubic-bezier(.2,.6,.3,1);
+}
+
+html.is-dark {
+    --m-bg:        #0c0c0d;
+    --m-surface:   #141416;
+    --m-surface-2: #1a1a1d;
+    --m-line:      #26262a;
+    --m-line-2:    #36363b;
+    --m-ink:       #f3f3f0;
+    --m-ink-2:     #a3a39c;
+    --m-ink-3:     #6e6e67;
+    --m-invert:    #0c0c0d;
+}
+
+/* ---------- remove the old atmosphere ---------- */
+
+html.is-paper, html.is-paper body {
+    background: var(--m-bg) !important;
+    background-image: none !important;
+    color: var(--m-ink) !important;
+}
+html.is-paper body::before, html.is-paper body::after {
+    display: none !important;
+    content: none !important;
+    opacity: 0 !important;
+}
+html.is-paper #siteSnow,
+html.is-paper .site-loader-aurora,
+html.is-paper #themeSweep,
+html.is-paper .site-snow { display: none !important; }
+html.is-paper * {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+html.is-paper ::selection { background: var(--m-ink) !important; color: var(--m-bg) !important; }
+html.is-paper ::-webkit-scrollbar { width: 10px; height: 10px; }
+html.is-paper ::-webkit-scrollbar-track { background: transparent; }
+html.is-paper ::-webkit-scrollbar-thumb {
+    background: var(--m-line-2);
+    border-radius: 999px;
+    border: 3px solid var(--m-bg);
+}
+html.is-paper ::-webkit-scrollbar-thumb:hover { background: var(--m-ink-3); }
+
+/* ---------- loader ---------- */
+
+html.is-paper .site-loader,
+html.is-paper .view-loader { background: var(--m-bg) !important; }
+html.is-paper .site-loader-word,
+html.is-paper .view-loader-detail {
+    color: var(--m-ink) !important;
+    letter-spacing: -0.04em !important;
+    font-weight: 600 !important;
+}
+html.is-paper .site-loader-status {
+    color: var(--m-ink-3) !important;
+    letter-spacing: 0.02em !important;
+    text-transform: none !important;
+}
+html.is-paper .site-loader-ring,
+html.is-paper .view-loader-spinner {
+    border-color: var(--m-line) !important;
+    border-top-color: var(--m-ink) !important;
+}
+html.is-paper .site-loader-track,
+html.is-paper .view-loader-track { background: var(--m-line) !important; height: 2px !important; }
+html.is-paper .site-loader-track i,
+html.is-paper .view-loader-track i { background: var(--m-ink) !important; }
+html.is-paper .view-loader-card {
+    background: var(--m-surface) !important;
+    border: 1px solid var(--m-line) !important;
+    border-radius: var(--m-r) !important;
+    box-shadow: none !important;
+}
+
+/* ---------- navigation ---------- */
+
+html.is-paper .top-nav,
+html.is-paper .site-header {
+    background: var(--m-bg) !important;
+    border-bottom: 1px solid var(--m-line) !important;
+    box-shadow: none !important;
+}
+html.is-paper .top-nav::after { display: none !important; content: none !important; }
+html.is-paper .nav-container {
+    max-width: 1140px !important;
+    padding: 0 22px !important;
+    height: 58px !important;
+    gap: 18px !important;
+}
+html.is-paper .logo {
+    background: none !important;
+    box-shadow: none !important;
+    border: 0 !important;
+}
+html.is-paper .logo-text {
+    font-size: 15px !important;
+    font-weight: 640 !important;
+    letter-spacing: -0.035em !important;
+    color: var(--m-ink) !important;
+    text-transform: none !important;
+}
+html.is-paper .nav-btn {
+    background: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: var(--m-ink-2) !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    padding: 7px 9px !important;
+    border-radius: var(--m-r-xs) !important;
+    transform: none !important;
+}
+html.is-paper .nav-btn::before { display: none !important; content: none !important; }
+html.is-paper .nav-btn:hover {
+    color: var(--m-ink) !important;
+    background: var(--m-surface-2) !important;
+    transform: none !important;
+}
+html.is-paper .nav-btn.active {
+    color: var(--m-ink) !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: inset 0 -2px 0 var(--m-ink) !important;
+}
+html.is-paper .nav-btn:active { transform: none !important; }
+
+/* ---------- page frame & type ---------- */
+
+html.is-paper .container {
+    max-width: 1140px !important;
+    padding: 34px 22px 72px !important;
+}
+html.is-paper .view { animation: mFade 180ms ease both !important; }
+@keyframes mFade { from { opacity: 0; } to { opacity: 1; } }
+
+html.is-paper h1,
+html.is-paper h2,
+html.is-paper h3,
+html.is-paper h4,
+html.is-paper .brand {
+    color: var(--m-ink) !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.03em !important;
+    text-transform: none !important;
+}
+html.is-paper h1 { font-size: clamp(26px, 3.4vw, 38px) !important; line-height: 1.1 !important; }
+html.is-paper .subtitle {
+    color: var(--m-ink-3) !important;
+    font-size: 13.5px !important;
+    font-weight: 450 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    margin: 6px 0 22px !important;
+}
+html.is-paper .settings-item p,
+html.is-paper .info-card p,
+html.is-paper .community-post p,
+html.is-paper .store-balance-hint,
+html.is-paper .store-guest-note,
+html.is-paper .secrets-note {
+    color: var(--m-ink-3) !important;
+    font-size: 12.5px !important;
+    line-height: 1.55 !important;
+}
+html.is-paper .settings-item h3,
+html.is-paper .info-card h3 {
+    color: var(--m-ink) !important;
+    font-size: 13.5px !important;
+    font-weight: 560 !important;
+    letter-spacing: -0.01em !important;
+}
+
+/* ---------- game grid ---------- */
+
+html.is-paper .game-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)) !important;
+    gap: 14px !important;
+    margin-top: 4px !important;
+}
+html.is-paper .game-card {
+    background: var(--m-surface) !important;
+    border: 1px solid var(--m-line) !important;
+    border-radius: var(--m-r) !important;
+    box-shadow: none !important;
+    padding: 12px 12px 15px !important;
+    overflow: hidden !important;
+    transform: none !important;
+    transition: border-color var(--m-fast), transform var(--m-fast) !important;
+    animation: none !important;
+}
+html.is-paper .game-card::before,
+html.is-paper .game-card::after { display: none !important; content: none !important; }
+html.is-paper .game-card:hover {
+    border-color: var(--m-line-2) !important;
+    transform: translateY(-2px) !important;
+    box-shadow: none !important;
+}
+html.is-paper .game-card:active { transform: none !important; }
+html.is-paper .game-card.is-disabled { opacity: 0.45 !important; }
+html.is-paper .game-cover {
+    height: 148px !important;
+    margin: -12px -12px 12px !important;
+    border-radius: 0 !important;
+    border-bottom: 1px solid var(--m-line) !important;
+    background: var(--m-surface-2) !important;
+}
+html.is-paper .game-cover::after { display: none !important; content: none !important; }
+html.is-paper .game-cover .gc-photo { object-position: center 46% !important; }
+html.is-paper .game-cover .gc-badge {
+    background: var(--m-surface) !important;
+    border: 1px solid var(--m-line) !important;
+    border-radius: var(--m-r-xs) !important;
+    box-shadow: none !important;
+    color: var(--m-ink) !important;
+}
+html.is-paper .game-card h2,
+html.is-paper .game-card .game-card-title {
+    font-size: 14.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.022em !important;
+    color: var(--m-ink) !important;
+    text-transform: none !important;
+}
+html.is-paper .game-card > p,
+html.is-paper .game-card p {
+    font-size: 12.5px !important;
+    line-height: 1.5 !important;
+    color: var(--m-ink-3) !important;
+    margin-top: 3px !important;
+}
+html.is-paper .game-featured-tag,
+html.is-paper .game-locked-tag {
+    background: var(--m-surface-2) !important;
+    border: 1px solid var(--m-line) !important;
+    color: var(--m-ink-2) !important;
+    border-radius: 6px !important;
+    font-size: 9px !important;
+    letter-spacing: 0.06em !important;
+    box-shadow: none !important;
+}
+
+/* ---------- buttons ---------- */
+
+html.is-paper .btn,
+html.is-paper .game-btn,
+html.is-paper .game-btn-3d,
+html.is-paper .portal-btn,
+html.is-paper .daily-gift-btn,
+html.is-paper .store-tab,
+html.is-paper .settings-tab,
+html.is-paper .ios-pill-btn,
+html.is-paper .friends-refresh,
+html.is-paper .focus-mode-resume,
+html.is-paper .update-refresh-btn,
+html.is-paper .cosmetic-btn,
+html.is-paper .cosmetic-sell {
+    background: var(--m-surface) !important;
+    background-image: none !important;
+    color: var(--m-ink) !important;
+    border: 1px solid var(--m-line-2) !important;
+    border-radius: var(--m-r-sm) !important;
+    box-shadow: none !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    font-weight: 540 !important;
+    transition: background var(--m-fast), border-color var(--m-fast) !important;
+    transform: none !important;
+}
+html.is-paper .btn:hover,
+html.is-paper .game-btn:hover,
+html.is-paper .portal-btn:hover,
+html.is-paper .daily-gift-btn:hover,
+html.is-paper .store-tab:hover,
+html.is-paper .settings-tab:hover,
+html.is-paper .ios-pill-btn:hover,
+html.is-paper .friends-refresh:hover,
+html.is-paper .focus-mode-resume:hover {
+    background: var(--m-surface-2) !important;
+    border-color: var(--m-ink-3) !important;
+    transform: none !important;
+}
+html.is-paper .game-btn-3d:not(.is-secondary),
+html.is-paper .game-btn-3d,
+html.is-paper .focus-mode-resume {
+    background: var(--m-ink) !important;
+    background-image: none !important;
+    color: var(--m-invert) !important;
+    border-color: var(--m-ink) !important;
+}
+html.is-paper .game-btn-3d:hover,
+html.is-paper .focus-mode-resume:hover { background: var(--m-ink) !important; opacity: 0.88 !important; }
+html.is-paper .game-btn-3d.is-secondary {
+    background: transparent !important;
+    color: var(--m-ink) !important;
+    border-color: var(--m-line-2) !important;
+}
+html.is-paper .store-tab.active,
+html.is-paper .settings-tab.active {
+    background: var(--m-ink) !important;
+    color: var(--m-invert) !important;
+    border-color: var(--m-ink) !important;
+}
+
+/* ---------- surfaces ---------- */
+
+html.is-paper .settings-group,
+html.is-paper .info-card,
+html.is-paper .store-card,
+html.is-paper .community-post,
+html.is-paper .community-post-form,
+html.is-paper .daily-gift-banner,
+html.is-paper .snow-event,
+html.is-paper .store-balance,
+html.is-paper .cookie-shop,
+html.is-paper .promo-banner,
+html.is-paper .support-card,
+html.is-paper .cosmetic-card,
+html.is-paper .store-section,
+html.is-paper .focus-mode-inner,
+html.is-paper .update-shutdown-card {
+    background: var(--m-surface) !important;
+    background-image: none !important;
+    border: 1px solid var(--m-line) !important;
+    border-radius: var(--m-r) !important;
+    box-shadow: none !important;
+}
+html.is-paper .settings-group::before,
+html.is-paper .info-card::before,
+html.is-paper .store-card::before,
+html.is-paper .daily-gift-banner::before,
+html.is-paper .community-post::before,
+html.is-paper .snow-event::before,
+html.is-paper .promo-banner::before { display: none !important; content: none !important; }
+html.is-paper .settings-group { padding: 0 !important; overflow: hidden !important; }
+html.is-paper .settings-item {
+    border-bottom: 1px solid var(--m-line) !important;
+    padding: 15px 18px !important;
+}
+html.is-paper .settings-item:last-child { border-bottom: 0 !important; }
+html.is-paper .daily-gift-art,
+html.is-paper .store-balance-icon { filter: grayscale(0.15); }
+
+/* ---------- modals ---------- */
+
+html.is-paper .modal-backdrop { background: rgba(20, 20, 18, 0.38) !important; }
+html.is-paper .modal-content {
+    background: var(--m-surface) !important;
+    border: 1px solid var(--m-line) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 30px 70px rgba(18, 18, 15, 0.12) !important;
+}
+html.is-paper .modal-header { border-bottom: 1px solid var(--m-line) !important; }
+html.is-paper .modal-close {
+    background: var(--m-surface-2) !important;
+    border: 1px solid var(--m-line) !important;
+    color: var(--m-ink) !important;
+    box-shadow: none !important;
+}
+
+/* ---------- forms ---------- */
+
+html.is-paper input,
+html.is-paper select,
+html.is-paper textarea {
+    background: var(--m-surface) !important;
+    border: 1px solid var(--m-line-2) !important;
+    border-radius: var(--m-r-sm) !important;
+    color: var(--m-ink) !important;
+    box-shadow: none !important;
+}
+html.is-paper input:focus,
+html.is-paper select:focus,
+html.is-paper textarea:focus {
+    outline: none !important;
+    border-color: var(--m-ink) !important;
+    box-shadow: 0 0 0 3px rgba(18, 18, 15, 0.1) !important;
+}
+html.is-paper input::placeholder,
+html.is-paper textarea::placeholder { color: var(--m-ink-3) !important; }

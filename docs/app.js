@@ -574,6 +574,14 @@ function renderViewDeferred(label, fn) {
     }, 40);
 }
 
+/* Keep every on-page version label in step with APP_VERSION. */
+function syncVersionLabels() {
+    var nodes = document.querySelectorAll('[data-app-version]');
+    for (var i = 0; i < nodes.length; i++) nodes[i].textContent = APP_VERSION;
+}
+document.addEventListener('DOMContentLoaded', syncVersionLabels);
+if (document.readyState !== 'loading') syncVersionLabels();
+
 function showView(view) {
     if (view === 'debug' && (!isOwner() || !ownerUnlocked)) {
         alert('Owner tools are locked. Sign in as TotallyMason and unlock them first.');
@@ -617,6 +625,7 @@ function showView(view) {
     else if (view === 'settings') {
         document.getElementById('settingsView').style.display = 'block';
         document.getElementById('nav-settings').classList.add('active');
+        syncVersionLabels();
         renderSettingsAccount();
     }
     else if (view === 'debug') {
@@ -1397,7 +1406,7 @@ function ensure2048() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=20261570').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=20261580').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1405,7 +1414,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=20261570').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=20261580').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -9737,7 +9746,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.95";
+const APP_VERSION = "LessFun Public Beta 27.2.01";
 const UPDATE_NOTES = "Warning lights moved directly under the km/h readout";
 
 let updateShutdownTimer = 0;
@@ -12943,8 +12952,11 @@ function setThemeMode(mode) {
 }
 
 function initThemeMode() {
-    var saved = 'dark';
-    try { saved = localStorage.getItem('lessfun_theme') === 'light' ? 'light' : 'dark'; } catch (e) {}
+    var saved = 'light';
+    try {
+        var stored = localStorage.getItem('lessfun_theme');
+        if (stored === 'dark' || stored === 'light') saved = stored;
+    } catch (e) {}
     applyThemeMode(saved);
 }
 
