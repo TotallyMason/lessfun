@@ -36,6 +36,7 @@ const games = [
     { id: 15, name: "Arcade Tycoon", description: "Build your own LessFun arcade, fill it with cabinets and grow the takings", icon: "tycoon", controls: "Click to build, upgrade and expand · earnings continue while away" },
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "City Heat", description: "Vespera City crime sandbox — Vespera City sandbox with a big map, ring highways, enterable casinos, shops and homes, jobs and a real jail", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out · F shoot · M city map · N clear route · Shift sprint" },
+    { id: 19, name: "Rhythm Dance", description: "Tap the beat — load any song or play Bad Apple!!, hit notes as the volume spikes across four pitch lanes", icon: "dice", controls: "Desktop: A S K L · Mobile: tap the four lane buttons · load your own audio file" },
 ];
 
 let currentUser = null;
@@ -1190,6 +1191,15 @@ function ensure2048() {
     return g2048Promise;
 }
 
+var rhythmPromise = null;
+function ensureRhythm() {
+    if (window.RhythmDance) return Promise.resolve();
+    if (!rhythmPromise) {
+        rhythmPromise = loadScriptOnce('rhythm.js?v=20261419').catch(function (error) { rhythmPromise = null; throw error; });
+    }
+    return rhythmPromise;
+}
+
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
@@ -1314,6 +1324,14 @@ function openGame(id) {
         });
         return;
     }
+    if (id === 19) {
+        showViewLoader('Loading ' + game.name + '…', 'Tuning the beat…');
+        ensureRhythm().then(function () { if (token === gameOpenToken) { openGameNow(id); hideViewLoader(); } }).catch(function () {
+            hideViewLoader();
+            alert('Could not load ' + game.name + '. Check your connection and try again.');
+        });
+        return;
+    }
     if (id === 15) {
         showViewLoader('Loading ' + game.name + '…', 'Fetching game files…');
         ensureTycoon().then(function () { if (token === gameOpenToken) { setViewLoaderDetail('Building ' + game.name + '…'); openGameNow(id); hideViewLoader(); } }).catch(function () {
@@ -1344,6 +1362,15 @@ function openGameNow(id) {
         try { history.pushState({ lessfunGame: id }, ''); gameHistoryPushed = true; } catch (e) {}
     }
     if (id === 18) { openCityGame(); return; }
+    if (id === 19) {
+        currentGameId = 19;
+        trackRecentGame(19);
+        document.getElementById('modalGameTitle').textContent = game.name;
+        const rhyBody = document.getElementById('modalGameBody');
+        document.getElementById('gameModal').style.display = 'flex';
+        if (window.RhythmDance) window.RhythmDance.open(rhyBody);
+        return;
+    }
     if (id === 17) {
         currentGameId = 17;
         trackRecentGame(17);
@@ -1753,6 +1780,7 @@ function closeGame(fromHistory) {
     var shouldGoBack = gameHistoryPushed && !fromHistory;
     gameHistoryPushed = false;
     if (window.Game2048) window.Game2048.close();
+    if (window.RhythmDance) window.RhythmDance.close();
     if (window.Tycoon) window.Tycoon.close();
     giftModeSetting = false;
     snowStormMode = false;
@@ -9463,7 +9491,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.18";
+const APP_VERSION = "LessFun Public Beta 27.2.19";
 const UPDATE_NOTES = "Warning lights moved directly under the km/h readout";
 
 let updateShutdownTimer = 0;
