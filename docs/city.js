@@ -1898,6 +1898,17 @@
     function update(dt) {
         if (!S.player) return;
         S.time += dt;
+        // keep routing to a tracked remote player up to date
+        if (S.waypoint && S.waypoint.targetId && cityMp.active) {
+            var tr = cityMp.remotes[S.waypoint.targetId];
+            if (tr && tr.mode === 'city') {
+                var snapped = snapRoad(tr.x, tr.y);
+                S.waypoint.x = snapped.x; S.waypoint.y = snapped.y;
+                S.nav.key = '';
+            } else {
+                S.waypoint.targetId = null;
+            }
+        }
         if (S.mapOpen) return;
         if (S.toastT > 0) S.toastT -= dt;
         if (S.talk) { S.talk.t -= dt; if (S.talk.t <= 0) S.talk = null; }
@@ -6420,6 +6431,46 @@
         ctx.stroke();
         ctx.restore();
 
+        // other players on the city map (real-time)
+        if (cityMp.active) {
+            S.remoteMapHits = [];
+            Object.keys(cityMp.remotes).forEach(function (id) {
+                var r = cityMp.remotes[id];
+                if (!r || r.mode !== 'city') return;
+                var rx = mapX(r.x), ry = mapY(r.y);
+                if (rx < ox || rx > ox + ms || ry < oy || ry > oy + ms) return;
+                // marker
+                ctx.save();
+                ctx.translate(rx, ry);
+                ctx.rotate((r.angle || 0) + Math.PI / 2);
+                ctx.fillStyle = '#5fe7ff';
+                ctx.beginPath();
+                ctx.moveTo(0, -7);
+                ctx.lineTo(5, 5);
+                ctx.lineTo(0, 2);
+                ctx.lineTo(-5, 5);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(0,0,0,.6)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                ctx.restore();
+                // name label
+                ctx.font = '700 9px ' + FONT;
+                ctx.textAlign = 'center';
+                ctx.fillStyle = 'rgba(5,8,12,.85)';
+                var ntw = ctx.measureText(r.name || 'Driver').width;
+                roundPath(ctx, rx - ntw / 2 - 6, ry - 22, ntw + 12, 14, 4);
+                ctx.fill();
+                ctx.fillStyle = '#9feaff';
+                ctx.fillText(r.name || 'Driver', rx, ry - 12);
+                ctx.textAlign = 'left';
+                S.remoteMapHits.push({ id: id, sx: rx, sy: ry, wx: r.x, wy: r.y, name: r.name || 'Driver' });
+            });
+        } else {
+            S.remoteMapHits = [];
+        }
+
         // legend + footer
         ctx.font = '700 8px ' + FONT;
         ctx.fillStyle = 'rgba(160,200,225,.7)';
@@ -6447,6 +6498,17 @@
         if (!g) return;
         if (len(px - g.close.x, py - g.close.y) < g.close.r + 8) { S.mapOpen = false; return; }
         if (px < g.ox || px > g.ox + g.ms || py < g.oy || py > g.oy + g.ms) { S.mapOpen = false; return; }
+        if (Array.isArray(S.remoteMapHits)) {
+            for (var ri = 0; ri < S.remoteMapHits.length; ri++) {
+                var rh = S.remoteMapHits[ri];
+                if (len(px - rh.sx, py - rh.sy) < 16) {
+                    setWaypointAt(rh.wx, rh.wy, rh.name);
+                    if (S.waypoint) S.waypoint.targetId = rh.id;
+                    toast('Routing to ' + rh.name, '#9feaff');
+                    return;
+                }
+            }
+        }
         for (var i = 0; i < S.mapHits.length; i++) {
             var h = S.mapHits[i];
             var inBox = h.box && px >= h.box.x && px <= h.box.x + h.box.w && py >= h.box.y && py <= h.box.y + h.box.h;
@@ -6847,8 +6909,11 @@
                         '</div>' +
                     '</div>' +
                     '<div class="ch-touch" id="chTouch">' +
-                        '<div class="ch-joy" id="chJoy" onpointerdown="cityJoyStart(event)" onpointermove="cityJoyMove(event)" onpointerup="cityJoyEnd(event)" onpointercancel="cityJoyEnd(event)" onpointerleave="cityJoyEnd(event)">' +
-                            '<div class="ch-joy-knob" id="chJoyKnob"></div>' +
+                        '<div class="ch-dpad">' +
+                            '<button type="button" data-ch="up" onpointerdown="event.preventDefault();cityTouch(\'up\',true)" onpointerup="cityTouch(\'up\',false)" onpointercancel="cityTouch(\'up\',false)" onpointerleave="cityTouch(\'up\',false)">▲</button>' +
+                            '<button type="button" data-ch="left" onpointerdown="event.preventDefault();cityTouch(\'left\',true)" onpointerup="cityTouch(\'left\',false)" onpointercancel="cityTouch(\'left\',false)" onpointerleave="cityTouch(\'left\',false)">◀</button>' +
+                            '<button type="button" data-ch="down" onpointerdown="event.preventDefault();cityTouch(\'down\',true)" onpointerup="cityTouch(\'down\',false)" onpointercancel="cityTouch(\'down\',false)" onpointerleave="cityTouch(\'down\',false)">▼</button>' +
+                            '<button type="button" data-ch="right" onpointerdown="event.preventDefault();cityTouch(\'right\',true)" onpointerup="cityTouch(\'right\',false)" onpointercancel="cityTouch(\'right\',false)" onpointerleave="cityTouch(\'right\',false)">▶</button>' +
                         '</div>' +
                         '<div class="ch-touch-actions">' +
                             '<button type="button" class="is-fire" onpointerdown="event.preventDefault();cityTouch(\'fire\',true)" onpointerup="cityTouch(\'fire\',false)" onpointercancel="cityTouch(\'fire\',false)" onpointerleave="cityTouch(\'fire\',false)">FIRE</button>' +
