@@ -1,11 +1,17 @@
 {
   "name": "LessFun Arcade",
+  "dir": "ltr",
+  "lang": "en",
   "short_name": "LessFun",
   "description": "A lightweight browser arcade: racing, multiplayer, 2048, Draw & Guess, flight sims and more.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone"],
+  "launch_handler": { "client_mode": ["navigate-existing", "auto"] },
+  "handle_links": "preferred",
+  "prefer_related_applications": false,
   "orientation": "any",
   "background_color": "#050507",
   "theme_color": "#0b0f14",
@@ -15,9 +21,13 @@
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
+  "screenshots": [
+    { "src": "screenshots/arcade-wide.png", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "The LessFun arcade home" },
+    { "src": "screenshots/arcade-home.png", "sizes": "432x714", "type": "image/png", "form_factor": "narrow", "label": "The LessFun arcade on mobile" }
+  ],
   "shortcuts": [
-    { "name": "Play Redline GT", "short_name": "Redline GT", "url": "./?game=1" },
-    { "name": "Play 2048", "short_name": "2048", "url": "./?game=17" },
-    { "name": "Friends", "short_name": "Friends", "url": "./?view=friends" }
+    { "name": "Play Redline GT", "short_name": "Redline GT", "url": "./?game=1", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Play 2048", "short_name": "2048", "url": "./?game=17", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Friends", "short_name": "Friends", "url": "./?view=friends", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

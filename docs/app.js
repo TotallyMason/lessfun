@@ -9410,7 +9410,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.07";
+const APP_VERSION = "LessFun Public Beta 27.2.08";
 const UPDATE_NOTES = "Warning lights moved directly under the km/h readout";
 
 let updateShutdownTimer = 0;
@@ -9579,6 +9579,24 @@ function initSiteSnow() {
 }
 
 /* ============================================================
+   App launch shortcuts (?game=1, ?view=friends)
+   ============================================================ */
+function handleLaunchQuery() {
+    var params;
+    try { params = new URLSearchParams(location.search); } catch (e) { return; }
+    var gameParam = parseInt(params.get('game') || '', 10);
+    var viewParam = params.get('view');
+    var validGame = gameParam && games.some(function (g) { return g.id === gameParam; });
+    var validView = viewParam === 'friends' ? 'users'
+        : (viewParam === 'store' || viewParam === 'garage' || viewParam === 'settings' || viewParam === 'community') ? viewParam
+        : '';
+    if (!validGame && !validView) return;
+    try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
+    if (validGame) openGame(gameParam);
+    else showView(validView);
+}
+
+/* ============================================================
    PWA install prompt + instructions
    ============================================================ */
 var pwaDeferredPrompt = null;
@@ -9663,6 +9681,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
     loadSiteSettings();
     renderGames();
     renderRecentGames();
+    handleLaunchQuery();
     loadUser();
     verifyAccountState();
     initViewCounter();

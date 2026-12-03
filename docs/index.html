@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0b0f14" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#eef4fb" media="(prefers-color-scheme: light)">
+    <meta name="color-scheme" content="dark light">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://yuuopbgzfrwcatmhuypr.supabase.co" crossorigin>
     <link rel="dns-prefetch" href="https://yuuopbgzfrwcatmhuypr.supabase.co">
@@ -26,9 +29,9 @@
         } catch (e) { document.documentElement.classList.add('is-dark'); }
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261606">
-    <link rel="stylesheet" href="minimal.css?v=20261606">
-    <link rel="preload" href="app.js?v=20261606" as="script">
+    <link rel="stylesheet" href="style.css?v=20261608">
+    <link rel="stylesheet" href="minimal.css?v=20261608">
+    <link rel="preload" href="app.js?v=20261608" as="script">
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -1334,6 +1337,7 @@
                             <li><strong>1.34.48</strong> — Training is now a prebuilt marked track that ends with a perpendicular parking bay and a parallel-parking gap between two cars, then the chequered finish.</li>
                             <li><strong>1.34.49</strong> — Racing mode removed from Redline GT (free drive, multiplayer and training remain). Cockpit interior upgraded with seats, door cards, air vents, pedals, centre console, shifter, visors and rear-view mirror.</li>
                             <li><strong>27.2.33</strong> — The gauge warning lights now sit directly under the km/h speed readout instead of at the bottom of the dial.</li>
+                            <li><strong>27.2.08</strong> — PWA polish: theme colors, richer manifest metadata, working launcher shortcuts, navigation preload, a proper install screenshot and a lighter app-shell install.</li>
                             <li><strong>27.2.07</strong> — The delisted game is fully deleted: its engine, HUD, armory, public rooms, account sync and every leftover reference are gone.</li>
                             <li><strong>27.2.06</strong> — My Mix and the removed arcade game are gone: the radio is back to the Singapore streams, and the delisted game no longer appears.</li>
                             <li><strong>27.2.03</strong> — Your wanted stars now follow you indoors: the heat bar sits bottom-left inside every warehouse, shop, home and cell, and burns off while you are inside instead of freezing. Entering a plain warehouse no longer breaks the HUD.</li>
@@ -1821,8 +1825,8 @@
     <div id="globalToast" class="global-toast"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="app.js?v=20261606"></script>
-    <script src="christmas.js?v=20261606"></script>
-    <script src="easter.js?v=20261606" defer></script>
+    <script src="app.js?v=20261608"></script>
+    <script src="christmas.js?v=20261608"></script>
+    <script src="easter.js?v=20261608" defer></script>
 </body>
 </html>

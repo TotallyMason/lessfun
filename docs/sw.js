@@ -1,7 +1,7 @@
 /* LessFun offline shell — single-player games stay available offline. */
 'use strict';
 
-var CACHE_NAME = 'lessfun-static-force-2026-12-03l';
+var CACHE_NAME = 'lessfun-static-force-2026-12-03n';
 var CORE_ASSETS = [
     './',
     'index.html',
@@ -18,21 +18,8 @@ var CORE_ASSETS = [
     'game-2048.js',
     'city.js',
     'fonts/pricedown-bl.woff',
-    'audio/city/engine.wav',
-    'audio/city/gun.m4a',
-    'audio/city/siren.m4a',
-    'audio/city/door.m4a',
-    'audio/city/tank.m4a',
-    'audio/city/crash.m4a',
     'christmas.js',
     'easter.js',
-    'audio/wind-low.mp3',
-    'audio/wind-high.mp3',
-    'audio/engine-low.mp3',
-    'audio/engine-high.mp3',
-    'audio/gear-select.mp3',
-    'audio/crash.mp3',
-    'audio/crash-fatal.mp3',
     'manifest.webmanifest',
     'icons/icon-192.png',
     'icons/icon-512.png',
@@ -42,7 +29,6 @@ var CORE_ASSETS = [
     'game-art/game-1.jpg',
     'game-art/game-2.jpg',
     'game-art/game-3.jpg',
-    'game-art/game-4.jpg',
     'game-art/game-6.jpg',
     'game-art/game-7.jpg',
     'game-art/game-8.jpg',
@@ -83,6 +69,10 @@ self.addEventListener('activate', function (event) {
                 if (key !== CACHE_NAME) return caches.delete(key);
             }));
         }).then(function () {
+            if (self.registration.navigationPreload) {
+                return self.registration.navigationPreload.enable().catch(function () {});
+            }
+        }).then(function () {
             return self.clients.claim();
         }).then(function () {
             // Ask open tabs to check for a new version, but never force-navigate
@@ -108,7 +98,7 @@ self.addEventListener('fetch', function (event) {
 
     if (request.mode === 'navigate') {
         event.respondWith(
-            fetch(request).then(function (response) {
+            (event.preloadResponse || fetch(request)).then(function (response) {
                 if (response && response.ok) {
                     var copy = response.clone();
                     caches.open(CACHE_NAME).then(function (cache) { cache.put('index.html', copy); });
