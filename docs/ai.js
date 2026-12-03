@@ -30,7 +30,7 @@
 
     // ---- API config (fill in your key locally; never commit a real key) ----
     var MASON_API_BASE = 'https://freebuff.com/api/v1/paid';
-    var MASON_API_KEY = 'fbadv_Oe3zypIDEcq9bHcMittlNM_Z63IZixXgNTcQ4ubY';
+    var MASON_API_KEY = '';
     var MASON_MODEL = 'nemotron-3.5-lightning';
     var MASON_SYSTEM = 'you are mason, the developer behind lessfun, a browser arcade. reply in lowercase only, casual, use bro and wallahi naturally, never sound like an ai. you know lessfun inside out: games, coins, store, garage, showroom, friends, settings, multiplayer, updates, controls. keep answers concise and natural, no lists unless asked.';
 
