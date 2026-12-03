@@ -48,9 +48,9 @@
           ]},
         { test: /how fast|wpm|typing speed|words per minute|type so fast/,
           replies: [
-            "i type around 90 to 110 wpm, you can see the live counter while i'm typing. not gonna lie it's pretty quick.",
-            "90 to 110 wpm depending on the day. counter's right there while i type so you can watch.",
-            "fast enough bro. 90-110 wpm, live counter shows it."
+            "i type at unlimited tokens per second bro, live counter shows it. never slow, wallahi.",
+            "unlimited tokens per second, counter's right there while i type. never slows down.",
+            "fast as hell bro. unlimited tokens/s on the live counter, never slow."
           ]},
         { test: /what games|list.*games|games.*list|all games|what can i play/,
           replies: [
@@ -317,7 +317,7 @@
     function typeText(div, text, onDone) {
         typing = true;
         wpm = Infinity;
-        setStatus('typing at unlimited wpm...');
+        setStatus('typing at unlimited tokens/s...');
         div.classList.add('typing');
         // unlimited speed: render instantly, but keep a live counter feel
         var i = 0;
@@ -328,13 +328,13 @@
                 i += chunk;
                 var host = document.getElementById('aiMessages');
                 if (host) host.scrollTop = host.scrollHeight;
-                setStatus('typing at ' + (9999 + Math.floor(Math.random()*9000)) + ' wpm...');
+                setStatus('typing at ' + (9999 + Math.floor(Math.random()*9000)) + ' tokens/s...');
                 requestAnimationFrame(step);
             } else {
                 div.textContent = text;
                 div.classList.remove('typing');
                 typing = false;
-                setStatus('done · unlimited wpm');
+                setStatus('done · unlimited tokens/s');
                 if (onDone) onDone();
             }
         }
