@@ -13122,6 +13122,7 @@ body.battery-saver .site-snow{display:none}
 .ch-joy {
     position:absolute; left:16px; bottom: calc(80px + env(safe-area-inset-bottom, 0px));
     width:108px; height:108px; border-radius:50%;
+    pointer-events:auto;
     background: rgba(12,20,29,.55);
     border:1px solid rgba(160,200,235,.25);
     touch-action:none; user-select:none; -webkit-user-select:none;
