@@ -1160,7 +1160,36 @@
         remote.style = style;
         remote.police = !!payload.police;
         remote.tank = !!payload.tank;
+        remote.units = Array.isArray(payload.units) ? payload.units.slice(0, 32) : [];
         remote.lastSeen = Date.now();
+    }
+
+    function cityMpCollectUnits(px, py) {
+        var out = [];
+        var cap = 24;
+        // police cars + tanks
+        for (var i = 0; i < S.cars.length && out.length < cap; i++) {
+            var c = S.cars[i];
+            if (!c || c.dead || c.removed) continue;
+            if (!c.police && !c.tank) continue;
+            if (len(c.x - px, c.y - py) > 2400) continue;
+            out.push({ t: c.tank ? 'tank' : 'police', x: c.x, y: c.y, a: c.angle || 0 });
+        }
+        // ground officers
+        for (var i = 0; i < S.footCops.length && out.length < cap; i++) {
+            var f = S.footCops[i];
+            if (!f) continue;
+            if (len(f.x - px, f.y - py) > 2400) continue;
+            out.push({ t: 'foot', x: f.x, y: f.y, a: f.angle || 0 });
+        }
+        // helicopters
+        for (var i = 0; i < S.helis.length && out.length < cap; i++) {
+            var h = S.helis[i];
+            if (!h) continue;
+            if (len(h.x - px, h.y - py) > 3000) continue;
+            out.push({ t: 'heli', x: h.x, y: h.y, a: h.angle || 0 });
+        }
+        return out;
     }
 
     function cityMpSend() {
@@ -1181,7 +1210,8 @@
                 style: car ? (car.style || 'sedan') : 'sedan',
                 police: car ? !!car.police : false,
                 tank: car ? !!car.tank : false,
-                mode: S.scene === 'wh' ? 'interior' : 'city'
+                mode: S.scene === 'wh' ? 'interior' : 'city',
+                units: cityMpCollectUnits(car ? car.x : p.x, car ? car.y : p.y)
             }
         });
         if (sent && sent.catch) sent.catch(function () {});
@@ -1227,6 +1257,32 @@
                     bag: false, scooter: false, hat: '', role: 'local',
                     state: 'walk', anim: S.time * 8 + id.length, speed: 0, free: false
                 });
+            }
+        });
+    }
+
+    function drawRemoteUnits() {
+        if (!cityMp.active) return;
+        Object.keys(cityMp.remotes).forEach(function (id) {
+            var r = cityMp.remotes[id];
+            if (!r || r.mode !== 'city' || !Array.isArray(r.units)) return;
+            for (var i = 0; i < r.units.length; i++) {
+                var u = r.units[i];
+                if (!u || !isFinite(u.x) || !isFinite(u.y)) continue;
+                if (!inView(u.x, u.y, 90)) continue;
+                if (u.t === 'heli') {
+                    drawHeli({ x: u.x, y: u.y, angle: u.a || 0, rotor: S.time * 6, orbit: 0 });
+                } else if (u.t === 'foot') {
+                    drawFootCop({ x: u.x, y: u.y, angle: u.a || 0, anim: S.time * 13 + i });
+                } else {
+                    drawCar({
+                        x: u.x, y: u.y, angle: u.a || 0, w: u.t === 'tank' ? 72 : 52, h: u.t === 'tank' ? 38 : 26,
+                        color: u.t === 'tank' ? '#6b7280' : '#1e3a5f', style: 'sedan', kind: 'remote',
+                        police: u.t === 'police', tank: u.t === 'tank', turret: u.a || 0,
+                        dead: false, removed: false, doorOpen: 0, siren: S.time * 8,
+                        health: 100, speed: 0, vx: 0, vy: 0
+                    });
+                }
             }
         });
     }
@@ -4402,6 +4458,8 @@
 
         // public-city ghost drivers
         drawRemotePlayers();
+        // other players' police / officers / choppers / tanks (visual only)
+        drawRemoteUnits();
 
         // police choppers
         for (i = 0; i < S.helis.length; i++) drawHeli(S.helis[i]);
