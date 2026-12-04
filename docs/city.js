@@ -1923,9 +1923,29 @@
         var t = S.taxi;
         if (!t) return;
         if (t.state === 'riding') { toast('Ask the driver to pull over first', '#ff9d5c'); return; }
+        if (t.state === 'searching' || t.state === 'coming' || t.state === 'waiting') {
+            var fee = 0;
+            if (t.priority || t.class === 'luxury' || t.class === 'van') {
+                var base = 0;
+                if (t.priority) base += 10;
+                if (t.class === 'luxury') base += 8;
+                else if (t.class === 'van') base += 4;
+                fee = Math.ceil(base * 0.10);
+            }
+            if (fee > 0) {
+                var p = S.player;
+                if (p && p.cash >= fee) {
+                    p.cash = Math.round((p.cash - fee) * 100) / 100;
+                    toast('Cancelled \u00b7 10% fee $' + fee.toFixed(2), '#ff9d5c');
+                } else {
+                    toast('Cancelled \u00b7 fee $' + fee.toFixed(2) + ' (waived \u2014 insufficient cash)', '#9feaff');
+                }
+            } else {
+                toast('Taxi cancelled', '#9feaff');
+            }
+        }
         if (t.car) t.car.remove = true;
         S.taxi = null;
-        toast('Taxi cancelled', '#9feaff');
         updatePhoneTaxiUi();
     }
 
@@ -2008,7 +2028,7 @@
         }
         if (!dest) { toast('Nowhere to go to', '#9fb3c8'); return; }
         if (S.taxi && S.taxi.state === 'riding') { toast('Already on a trip', '#ffd166'); return; }
-        taxiDraft = { x: dest.x, y: dest.y, name: dest.name, people: 1, priority: false };
+        taxiDraft = { x: dest.x, y: dest.y, name: dest.name, people: 1, priority: false, class: 'standard' };
         cityPhoneSearch(false);
         renderTaxiConfirm();
         var panel = document.getElementById('chTaxiConfirm');
@@ -2024,7 +2044,9 @@
         var destEl = document.getElementById('chConfirmDest');
         var pr = document.getElementById('chConfirmPriority');
         var sv = document.getElementById('chConfirmSaver');
-        if (forEl) forEl.textContent = taxiPeopleLabel(d.people);
+        var sc = document.getElementById('chConfirmClass');
+        var max = d.class === 'van' ? 6 : 4;
+        if (forEl) forEl.textContent = taxiPeopleLabel(d.people) + (d.class === 'van' ? ' · 6 seats' : ' · 4 seats');
         if (peopleEl) peopleEl.textContent = String(d.people);
         if (destEl) destEl.textContent = 'To ' + d.name;
         if (pr) {
@@ -2035,11 +2057,28 @@
             sv.classList.toggle('is-on', !d.priority);
             sv.setAttribute('aria-checked', !d.priority ? 'true' : 'false');
         }
+        // class chips
+        ['standard','luxury','van'].forEach(function(c){
+            var btn = document.getElementById('chTaxiClass-' + c);
+            if (btn) {
+                btn.classList.toggle('is-on', d.class === c);
+                btn.setAttribute('aria-checked', d.class === c ? 'true' : 'false');
+            }
+        });
     }
 
     function cityTaxiPeople(delta) {
         if (!taxiDraft) return;
-        taxiDraft.people = clamp(Math.round(taxiDraft.people + delta), 1, 4);
+        var max = taxiDraft.class === 'van' ? 6 : 4;
+        taxiDraft.people = clamp(Math.round(taxiDraft.people + delta), 1, max);
+        renderTaxiConfirm();
+    }
+
+    function cityTaxiSetClass(cls) {
+        if (!taxiDraft) return;
+        taxiDraft.class = cls;
+        if (cls === 'van' && taxiDraft.people > 6) taxiDraft.people = 6;
+        else if (cls !== 'van' && taxiDraft.people > 4) taxiDraft.people = 4;
         renderTaxiConfirm();
     }
 
@@ -2068,15 +2107,18 @@
         }
         var driver = fleet.drivers[Math.floor(Math.random() * fleet.drivers.length)];
         var priority = !!draft.priority;
+        var cls = draft.class || 'standard';
+        var classSurcharge = cls === 'luxury' ? 8 : cls === 'van' ? 4 : 0;
+        var classCruiseMult = cls === 'van' ? 0.82 : cls === 'luxury' ? 1.0 : 0.96;
         S.taxi = {
             state: 'searching', car: null, driver: driver,
             dest: { x: draft.x, y: draft.y, name: draft.name },
-            people: draft.people, priority: priority,
-            surcharge: priority ? 10 : 0,
+            people: draft.people, priority: priority, class: cls,
+            surcharge: priority ? 10 : 0, classSurcharge: classSurcharge,
             // saver hunts the fleet for a while; priority jumps the queue
             dispatchT: priority ? rnd(2.5, 5) : rnd(10, 25),
             route: [], idx: 1,
-            cruise: priority ? 555 + driver.skill * 90 : 430 + driver.skill * 90,
+            cruise: (priority ? 555 + driver.skill * 90 : 430 + driver.skill * 90) * classCruiseMult,
             trip: 0, fare: 0, waitT: 0, parkT: 0,
             talkT: 1.8, saidStart: false, nearSaid: false, lastLine: '',
             retargetT: 0.8, chaseCd: 0, routeGoalX: playerX(), routeGoalY: playerY(), uiT: 0
@@ -2097,12 +2139,17 @@
         ni = clamp(ni, -GRID + 1, GRID - 1);
         nj = clamp(nj, -GRID + 1, GRID - 1);
         var start = nodePoint(ni, nj);
-        var car = addCar(start.x, start.y, 0, '#e7c84f', 'taxi');
+        var cls = t.class || 'standard';
+        var carColor = cls === 'luxury' ? '#1a1a2e' : cls === 'van' ? '#e8c450' : '#e7c84f';
+        var carW = cls === 'van' ? 56 : 48;
+        var carH = cls === 'van' ? 28 : 24;
+        var car = addCar(start.x, start.y, 0, carColor, 'taxi');
         car.style = 'taxi';
         car.kind = 'taxi';
         car.driver = 'taxi';
-        car.color = '#e7c84f';
-        car.w = 48; car.h = 24;
+        car.color = carColor;
+        car.w = carW; car.h = carH;
+        car.class = cls;
         car.angle = Math.atan2(playerY() - start.y, playerX() - start.x);
         t.car = car;
         t.state = 'coming';
@@ -2155,6 +2202,15 @@
         t.saidStart = false;
         t.nearSaid = false;
         playSfx('door', 0.5, 1.02, 0.6);
+        if (t.class === 'luxury') {
+            // bodyguards / valets appear briefly around the limo
+            for (var i = 0; i < 2; i++) {
+                var ang = t.car.angle + (i === 0 ? -1.1 : 1.1);
+                var px = t.car.x + Math.cos(ang) * 32;
+                var py = t.car.y + Math.sin(ang) * 32;
+                addPed(px, py, 'suit', 1.8);
+            }
+        }
         var group = t.people > 1 ? ' \u00b7 ' + taxiPeopleLabel(t.people) : '';
         toast('On board' + group + ' \u00b7 heading to ' + t.dest.name, '#7dffb0');
         updatePhoneTaxiUi();
@@ -2167,7 +2223,8 @@
         car.speed = 0; car.vx = 0; car.vy = 0;
         var meters = Math.round(t.trip);
         var surcharge = t.priority ? 10 : 0;
-        var fare = Math.min(taxiFareFor(meters) + surcharge, Math.max(0, p.cash));
+        var classSurcharge = t.classSurcharge || (t.class === 'luxury' ? 8 : t.class === 'van' ? 4 : 0);
+        var fare = Math.min(taxiFareFor(meters) + surcharge + classSurcharge, Math.max(0, p.cash));
         p.cash = Math.round((p.cash - fare) * 100) / 100;
         p.car = null;
         p.x = car.x + 32; p.y = car.y + 28;
@@ -2178,7 +2235,10 @@
         t.parkT = 16;
         t.route = [];
         playSfx('door', 0.5, 0.98, 0.6);
-        toast('Fare $' + fare.toFixed(2) + (surcharge ? ' \u00b7 priority +$10' : '') + ' \u00b7 ' + formatMeters(meters), '#7dffb0');
+        var extra = [];
+        if (surcharge) extra.push('priority +$10');
+        if (classSurcharge) extra.push((t.class === 'luxury' ? 'luxury +$8' : 'van +$4'));
+        toast('Fare $' + fare.toFixed(2) + (extra.length ? ' \u00b7 ' + extra.join(' \u00b7 ') : '') + ' \u00b7 ' + formatMeters(meters), '#7dffb0');
         updatePhoneTaxiUi();
     }
 
@@ -8584,6 +8644,14 @@
                                         '<button type="button" aria-label="More people" onpointerdown="event.preventDefault();cityTaxiPeople(1)">+</button>' +
                                     '</div>' +
                                 '</div>' +
+                                '<div class="ch-confirm-class" id="chConfirmClass">' +
+                                    '<span>Class</span>' +
+                                    '<div class="ch-confirm-chips">' +
+                                        '<button type="button" class="ch-confirm-chip is-on" id="chTaxiClass-standard" role="radio" aria-checked="true" onpointerdown="event.preventDefault();cityTaxiSetClass(\'standard\')"><b>Standard</b><small>normal</small></button>' +
+                                        '<button type="button" class="ch-confirm-chip" id="chTaxiClass-luxury" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'luxury\')"><b>Luxury</b><small>+$8 · black car</small></button>' +
+                                        '<button type="button" class="ch-confirm-chip" id="chTaxiClass-van" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'van\')"><b>Van</b><small>+$4 · 6 seats · slower</small></button>' +
+                                    '</div>' +
+                                '</div>' +
                                 '<button type="button" class="ch-confirm-opt" id="chConfirmPriority" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetPriority(true)">' +
                                     '<span class="ch-confirm-radio"></span>' +
                                     '<span class="ch-confirm-opt-text"><b>Priority</b><small>Found in seconds</small></span>' +
@@ -8691,6 +8759,7 @@
     window.cityTaxiCancel = cityTaxiCancel;
     window.cityTaxiHail = cityTaxiHail;
     window.cityTaxiPeople = cityTaxiPeople;
+    window.cityTaxiSetClass = cityTaxiSetClass;
     window.cityTaxiSetPriority = cityTaxiSetPriority;
     window.cityTaxiConfirmBack = cityTaxiConfirmBack;
     window.cityTaxiBegin = cityTaxiBegin;

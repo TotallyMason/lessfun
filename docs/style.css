@@ -13351,6 +13351,22 @@ body.battery-saver .site-snow{display:none}
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
 .ch-confirm-price { margin-left:auto; flex:0 0 auto; font-size:7px; font-weight:900; color:#cfe0ef; }
+.ch-confirm-class { padding:2px 0 1px; }
+.ch-confirm-class > span { font-size:8px; font-weight:800; color:rgba(230,240,250,.7); }
+.ch-confirm-chips { display:flex; gap:4px; margin-top:2px; }
+.ch-confirm-chip {
+    flex:1; padding:4px 0; border:1px solid rgba(255,255,255,.09); border-radius:6px;
+    background:rgba(255,255,255,.03); color:#eef4fa; font:inherit;
+    text-align:center; cursor:pointer; touch-action:manipulation;
+}
+.ch-confirm-chip.is-on {
+    border-color:rgba(240,247,255,.72); background:rgba(255,255,255,.09);
+    box-shadow:inset 0 0 0 1px rgba(240,247,255,.16);
+}
+.ch-confirm-chip b { display:block; font-size:7.5px; font-weight:900; line-height:1.1; }
+.ch-confirm-chip small { display:block; font-size:5.5px; font-weight:600; color:rgba(215,230,245,.55); line-height:1.1; }
+.ch-confirm-chip.is-on small { color:#a8d4ff; }
+
 .ch-confirm-start {
     margin-top:1px; width:100%; min-height:28px; border:0; border-radius:8px;
     background:linear-gradient(180deg,#f2f6fa,#c7d3e0); color:#0b1118;
@@ -13358,6 +13374,12 @@ body.battery-saver .site-snow{display:none}
     cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,.35); touch-action:manipulation;
 }
 .ch-confirm-start:active { transform:translateY(1px); filter:brightness(.96); }
+
+@media (pointer: coarse) {
+    .ch-confirm-chip { padding:6px 0; }
+    .ch-confirm-chip b { font-size:8.5px; }
+    .ch-confirm-chip small { font-size:6px; }
+}
 
 /* Place search inside the phone screen */
 .ch-phone-search {

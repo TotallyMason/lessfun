@@ -1270,7 +1270,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=20261205d').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=20261205e').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -9573,11 +9573,11 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.117";
+const APP_VERSION = "LessFun Public Beta 27.2.118";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
-const UPDATE_NOTES = "New Vespera taxi pathing fix — cabs no longer loop in figure eights and arrive at your live pickup spot"
+const UPDATE_NOTES = "New Vespera taxi classes — Standard, Luxury (+$8 black car with valets), Van (+$4, 6 seats, slower). 10% cancel fee on premium."
 
 let updateShutdownTimer = 0;
 let updateSnoozeUntil = 0;
