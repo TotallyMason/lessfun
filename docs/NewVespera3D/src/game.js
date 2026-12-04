@@ -27,6 +27,8 @@ class NewVespera3D {
         });
         
         this.scene = new BABYLON.Scene(this.engine);
+        // Set clear color to sky blue
+        this.scene.clearColor = new BABYLON.Color4(0.53, 0.81, 0.92, 1.0);
         
         // Camera
         this.camera = new BABYLON.ArcRotateCamera(
@@ -34,7 +36,7 @@ class NewVespera3D {
             BABYLON.Tools.ToRadians(0),
             BABYLON.Tools.ToRadians(70),
             50,
-            BABYLON.Vector3.Zero(),
+            new BABYLON.Vector3(0, 10, 0),
             this.scene
         );
         this.camera.attachControl(this.scene.getEngine().getRenderingCanvas(), true);
@@ -43,11 +45,14 @@ class NewVespera3D {
         // Physics with Rapier
         await this.initPhysics();
         
-        // Create city environment
+        // Create city environment first
         this.createCity();
         
         // Create player car
         this.createPlayerVehicle();
+        
+        // Create lights after city and car
+        this.createLights();
         
         // Lights
         this.createLights();
