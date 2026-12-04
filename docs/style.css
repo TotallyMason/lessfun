@@ -13327,6 +13327,81 @@ body.battery-saver .site-snow{display:none}
     touch-action:manipulation;
 }
 .ch-confirm-step b { min-width:12px; text-align:center; font-size:9px; }
+
+/* Taxi class picker */
+.ch-confirm-class {
+    display:flex; flex-direction:column; gap:5px; padding:3px 0 2px;
+}
+.ch-confirm-class-head {
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:8px; font-weight:800; color:rgba(230,240,250,.85);
+}
+.ch-confirm-class-current {
+    color:#9fe9ff; font-weight:900; letter-spacing:-.01em;
+}
+.ch-confirm-class-opts {
+    display:flex; flex-direction:column; gap:3px;
+}
+.ch-confirm-class-opt {
+    display:flex; align-items:center; gap:7px; width:100%;
+    padding:7px 7px; border:1px solid rgba(255,255,255,.09); border-radius:9px;
+    background:rgba(255,255,255,.04); color:#eef4fa; font:inherit; text-align:left;
+    cursor:pointer; touch-action:manipulation;
+}
+.ch-confirm-class-opt.is-on {
+    border-color:rgba(240,247,255,.72);
+    background:rgba(255,255,255,.09);
+    box-shadow:inset 0 0 0 1px rgba(240,247,255,.16);
+}
+.ch-confirm-class-swatch {
+    flex:0 0 auto; width:12px; height:12px; border-radius:50%;
+    border:1px solid rgba(255,255,255,.18);
+}
+.ch-confirm-class-text {
+    display:flex; flex-direction:column; gap:1px; min-width:0;
+}
+.ch-confirm-class-text b {
+    font-size:8px; font-weight:900;
+}
+.ch-confirm-class-text small {
+    font-size:6.5px; font-weight:600; color:rgba(215,230,245,.62);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.ch-confirm-class-note {
+    font-size:6.5px; font-weight:600; color:rgba(159,233,255,.65);
+    margin-top:2px;
+}
+
+.ch-confirm-opt {
+    display:flex; align-items:center; gap:6px; width:100%; padding:6px 7px;
+    border:1px solid rgba(255,255,255,.09); border-radius:9px;
+    background:rgba(255,255,255,.04); color:#eef4fa; font:inherit;
+    text-align:left; cursor:pointer; touch-action:manipulation;
+}
+.ch-confirm-opt.is-on {
+    border-color:rgba(240,247,255,.72); background:rgba(255,255,255,.09);
+    box-shadow:inset 0 0 0 1px rgba(240,247,255,.16);
+}
+.ch-confirm-radio {
+    flex:0 0 auto; width:10px; height:10px; border-radius:50%;
+    border:1.5px solid rgba(255,255,255,.4);
+}
+.ch-confirm-opt.is-on .ch-confirm-radio {
+    border-color:#fff; background:#fff; box-shadow:inset 0 0 0 2px #0b0d13;
+}
+.ch-confirm-opt-text { display:flex; flex-direction:column; gap:1px; min-width:0; }
+.ch-confirm-opt-text b { font-size:8px; font-weight:900; }
+.ch-confirm-opt-text small {
+    font-size:6.5px; font-weight:600; color:rgba(215,230,245,.62);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+
+@media (pointer: coarse) {
+    .ch-confirm-class-opt { min-height:36px; padding:8px 9px; }
+    .ch-confirm-class-text b { font-size:9px; }
+    .ch-confirm-class-text small { font-size:7px; }
+    .ch-confirm-class-swatch { width:14px; height:14px; }
+}
 .ch-confirm-opt {
     display:flex; align-items:center; gap:6px; width:100%; padding:6px 7px;
     border:1px solid rgba(255,255,255,.09); border-radius:9px;
