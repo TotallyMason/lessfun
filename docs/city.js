@@ -1,5 +1,5 @@
 /* ============================================================
-   City Heat — a top-down open-city crime sandbox set in Vespera City
+   New Vespera — a top-down open-city crime sandbox set in New Vespera
    Steal cars, run jobs, outrun the heat. Canvas 2D, no engine.
    ============================================================ */
 (function () {
@@ -10,7 +10,7 @@
     var HALF = (CELL - ROAD) / 2;          // 244
     var WALK = 16;
     var GRID = 101;                        // half-extent in blocks — a 203 × 203 prebuilt city
-    var CITY_NAME = 'VESPERA CITY';
+    var CITY_NAME = 'NEW VESPERA';
     var LOOP_R = 21, BELT_R = 72;          // ring highways, measured in blocks from the centre
     var JAIL_I = -15, JAIL_J = 14;         // Vespera Police jail, a real building downtown
     var CHUNK = 6;                         // blocks per streaming chunk (~3.7k world px)
@@ -1968,7 +1968,7 @@
     function crime(amount, reason) {
         var before = Math.floor(S.wanted);
         S.wanted = clamp(S.wanted + amount, 0, 5);
-        S.wantedCool = 12;
+        S.wantedCool = 7;
         S.crimes += amount;
         if (reason) S.wantedReason = reason;
         if (Math.floor(S.wanted) > before) S.wantedFlash = 1.7;
@@ -2065,12 +2065,14 @@
         // burn off the heat — ducking into a warehouse bay cools it fast
         if (S.hidden) {
             S.wantedCool = 0;
-            S.wanted = Math.max(0, S.wanted - dt * 0.55);
+            S.wanted = Math.max(0, S.wanted - dt * 0.8);
+            if (S.wanted <= 0.05) clearPolice();
         } else {
             S.lastSeen.x = playerX();
             S.lastSeen.y = playerY();
             if (S.wantedCool > 0) S.wantedCool -= dt;
-            else if (S.wanted > 0) S.wanted = Math.max(0, S.wanted - dt * 0.13);
+            else if (S.wanted > 0) S.wanted = Math.max(0, S.wanted - dt * 0.24);
+            if (S.wanted <= 0.05) clearPolice();
         }
         if (S.parts.length > 240) S.parts.splice(0, S.parts.length - 240);
         if (S.skids.length > 300) S.skids.splice(0, S.skids.length - 300);
@@ -2079,12 +2081,29 @@
     function coolHeatIndoors(dt) {
         if (S.wanted <= 0) return;
         S.wantedCool = 0;
-        S.wanted = Math.max(0, S.wanted - dt * 0.45);
-        if (S.wanted <= 0.02) {
-            S.wanted = 0;
-            if (S.footCops.length) S.footCops = [];
-            if (S.helis.length) S.helis = [];
+        S.wanted = Math.max(0, S.wanted - dt * 0.62);
+        if (S.wanted <= 0.05) clearPolice();
+    }
+
+    /* Once the heat is gone, every cop on the map goes with it: cruisers,
+       tanks, roadblocks, foot officers and the chopper. */
+    function clearPolice() {
+        var mine = S.player && S.player.car;
+        var any = S.wanted > 0 || S.footCops.length > 0 || S.helis.length > 0;
+        if (!any) {
+            for (var i = 0; i < S.cars.length; i++) {
+                if (S.cars[i].police && S.cars[i] !== mine) { any = true; break; }
+            }
         }
+        if (!any) return;
+        S.wanted = 0;
+        S.wantedCool = 0;
+        S.arrestT = 0;
+        S.copTimer = 5;
+        S.roadblockTimer = 3;
+        S.footCops = [];
+        S.helis = [];
+        S.cars = S.cars.filter(function (c) { return !c.police || c === mine; });
     }
 
     function updateHide() {
@@ -2539,7 +2558,7 @@
             if (!car.tank) {
                 if (!inView(car.x, car.y, 110)) car.offT = (car.offT || 0) + dt;
                 else car.offT = 0;
-                if (car.offT > 2.4 && d > 1050) {
+                if (car.offT > 1.8 && d > 900) {
                     car.remove = true;
                     S.copTimer = Math.min(S.copTimer || 0, 0.12);
                     continue;
@@ -6965,7 +6984,7 @@
         }
         if (typeof awardRunCoins === 'function') awardRunCoins(Math.max(5, Math.round(cash / 45)), Math.max(0, Math.round((S.time || 0) * 1000)));
 
-        if (typeof saveScore === 'function') saveScore('City Heat', cash);
+        if (typeof saveScore === 'function') saveScore('New Vespera', cash);
         var cashEl = document.getElementById('chOverCash');
         var bestEl = document.getElementById('chOverBest');
         var jobsEl = document.getElementById('chOverJobs');
@@ -7007,7 +7026,7 @@
         if (typeof trackRecentGame === 'function') trackRecentGame(18);
         if (window.Games3D && window.Games3D.stop) window.Games3D.stop();
         if (typeof arcadeMp !== 'undefined' && arcadeMp.connected && typeof arcadeMpLeave === 'function') arcadeMpLeave(true);
-        document.getElementById('modalGameTitle').textContent = 'City Heat · Vespera City';
+        document.getElementById('modalGameTitle').textContent = 'New Vespera';
         var body = document.getElementById('modalGameBody');
         body.innerHTML =
             '<div class="ch-wrap">' +
@@ -7015,9 +7034,9 @@
                     '<canvas id="chCanvas" class="ch-canvas"></canvas>' +
                     '<div class="ch-menu is-on" id="chMenu">' +
                         '<div class="ch-menu-card">' +
-                            '<span class="ch-kicker">LESSFUN · VESPERA CITY</span>' +
-                            '<h2>VESPERA CITY</h2>' +
-                            '<p class="ch-lede">Steal a car, run a job, and outrun the heat in Vespera City — downtown towers, a beltway, docks, an airport and the casino strip.</p>' +
+                            '<span class="ch-kicker">LESSFUN · NEW VESPERA</span>' +
+                            '<h2>NEW VESPERA</h2>' +
+                            '<p class="ch-lede">Steal a car, run a job, and outrun the heat in New Vespera — downtown towers, a beltway, docks, an airport and the casino strip.</p>' +
                             '<div class="ch-controls">' +
                                 '<div><b>WASD</b><span>drive / walk</span></div>' +
                                 '<div><b>SPACE</b><span>handbrake</span></div>' +
@@ -7086,7 +7105,7 @@
         canvas = document.getElementById('chCanvas');
         stage = document.getElementById('chStage');
         ctx = canvas ? canvas.getContext('2d') : null;
-        if (!ctx) { alert('City Heat could not start on this browser.'); return; }
+        if (!ctx) { alert('New Vespera could not start on this browser.'); return; }
         buildAsphalt();
         resize();
         if (window.ResizeObserver && stage) {
