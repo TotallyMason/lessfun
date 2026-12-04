@@ -2455,7 +2455,7 @@
 
     function showPhoneHome() {
         var home = document.getElementById('chPhoneHome');
-        if (home) home.style.display = 'block';
+        if (home) home.classList.add('is-on');
         var map = document.getElementById('chPhoneMap');
         if (map) map.style.display = 'none';
         var taxi = document.getElementById('chPhoneTaxi');
@@ -2469,7 +2469,7 @@
     function showPhoneUber() {
         phoneApp = 'uber';
         var home = document.getElementById('chPhoneHome');
-        if (home) home.style.display = 'none';
+        if (home) home.classList.remove('is-on');
         var map = document.getElementById('chPhoneMap');
         if (map) {
             map.style.display = 'block';
