@@ -13196,6 +13196,22 @@ body.battery-saver .site-snow{display:none}
 .ch-phone.is-on { cursor: grab; }
 .ch-phone.is-dragging { cursor: grabbing; transition: none; }
 .ch-phone-map, .ch-phone-notch { touch-action: none; }
+
+/* Uber Cash display */
+.ch-uber-cash {
+    position:absolute; right:120px; bottom:32px; z-index:5;
+    font:600 12px -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif;
+    color:#e7c84f; background:rgba(0,0,0,.6); padding:4px 10px; border-radius:8px;
+}
+.ch-gift-btn {
+    position:absolute; right:16px; bottom:32px; z-index:5;
+    font:600 11px -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif;
+    background:#4f8fd9; color:#fff; border:none; border-radius:6px; padding:6px 12px; cursor:pointer;
+}
+@media (max-width: 520px) {
+    .ch-uber-cash { right:60px; font-size:10px; padding:2px 6px; }
+    .ch-gift-btn { right:8px; bottom:26px; font-size:9px; padding:4px 8px; }
+}
 .ch-phone::before, .ch-phone::after {
     content:""; position:absolute; width:3px; border-radius:2px;
     background: linear-gradient(180deg,#8a5466,#3a1620 60%,#24101a);

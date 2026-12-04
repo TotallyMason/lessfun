@@ -105,7 +105,7 @@
         best: 0, phone: { x: 0, y: 0 }, enteredCar: false,
         mapOpen: false, waypoint: null, pois: [], mapHits: [], mapCanvas: null, mapKey: '',
         home: null, shift: null, totalEarned: 0, saveT: 0,
-        taxi: null, taxiFleet: null,
+        taxi: null, taxiFleet: null, uberCash: 0,
         heist: null, heistCool: 0
     };
 
@@ -2467,6 +2467,7 @@
         updatePhoneTaxiUi();
         var taxi = document.getElementById('chPhoneTaxi');
         if (taxi) taxi.style.display = 'block';
+        updateUberCash();
         // Set active tab
         var uberTab = document.getElementById('chPhoneTabUber');
         if (uberTab) {
@@ -2589,6 +2590,22 @@
     function taxiFareFor(meters) {
         // one cent per ten metres, rounded to the nearest cent ($1 per 10 km)
         return Math.round(Math.max(0, meters) * 0.0001 * 100) / 100;
+    }
+
+    function hasUberCash(amount) {
+        return S.uberCash >= amount;
+    }
+
+    function spendUberCash(amount) {
+        if (S.uberCash >= amount) {
+            S.uberCash = Math.round((S.uberCash - amount) * 100) / 100;
+            return true;
+        }
+        return false;
+    }
+
+    function addUberCash(amount) {
+        S.uberCash = Math.round((S.uberCash + amount) * 100) / 100;
     }
 
     function cityTaxiCancel() {
@@ -2737,6 +2754,12 @@
                 btn.setAttribute('aria-checked', d.class === c ? 'true' : 'false');
             }
         });
+    }
+
+    function cityOpenGift() {
+        if (!S.player) return;
+        // Simple gift: open a dialog to add Uber Cash
+        toast('Tap the GIFT button to add Uber Cash to this account (coming soon!)', '#9feaff');
     }
 
     function cityTaxiPeople(delta) {
@@ -3188,7 +3211,13 @@
             titleEl.textContent = 'Trip complete';
             subEl.textContent = 'Fare $' + t.fare.toFixed(2) + (t.priority ? ' \u00b7 priority' : '') + ' \u00b7 thanks for riding';
         }
-    }
+        }
+
+        // Update Uber Cash display
+        function updateUberCash() {
+            var cashEl = document.getElementById('chUberCash');
+            if (cashEl) cashEl.textContent = 'UBER CASH: $' + S.uberCash.toFixed(2);
+        }
 
     // A top-down car drawn in phone screen pixels: a proper little cab.
     function drawPhoneTaxiSprite(g, sx, sy, ang, s) {
@@ -9447,6 +9476,9 @@
                             '<button type="button" onpointerdown="event.preventDefault();cityTouch(\'enter\',true)">E</button>' +
                             '<button type="button" onpointerdown="event.preventDefault();cityTouch(\'brake\',true)" onpointerup="cityTouch(\'brake\',false)" onpointercancel="cityTouch(\'brake\',false)" onpointerleave="cityTouch(\'brake\',false)">DRIFT</button>' +
                             '<button type="button" class="ch-phone-btn" id="chPhoneBtn" aria-label="Phone" onpointerdown="event.preventDefault();cityTogglePhone()">PHONE</button>' +
+                        '<div class="ch-uber-cash" id="chUberCash">UBER CASH: $0.00</div>' +
+                        '<button type="button" class="ch-gift-btn" id="chGiftBtn" onpointerdown="event.preventDefault();cityOpenGift()">GIFT</button>' +
+                    '</div>' +
                         '</div>' +
                     '</div>' +
                     '<div class="ch-phone" id="chPhone" aria-hidden="true">' +
