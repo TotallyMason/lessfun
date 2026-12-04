@@ -2734,8 +2734,8 @@
         var driver = fleet.drivers[Math.floor(Math.random() * fleet.drivers.length)];
         var priority = !!draft.priority;
         var cls = draft.class || 'standard';
-        var classSurcharge = cls === 'luxury' ? 8 : cls === 'van' ? 4 : cls === 'helicopter' ? 15 : 0;
-        var classCruiseMult = cls === 'van' ? 0.82 : cls === 'luxury' ? 0.96 : cls === 'helicopter' ? 5.0 : 0.9;
+        var classSurcharge = cls === 'luxury' ? 8 : cls === 'van' ? 4 : cls === 'super' ? 15 : 0;
+        var classCruiseMult = cls === 'van' ? 0.82 : cls === 'luxury' ? 0.96 : cls === 'super' ? 2.0 : 0.9;
         S.taxi = {
             state: 'searching', car: null, driver: driver,
             dest: { x: draft.x, y: draft.y, name: draft.name },
@@ -2748,7 +2748,7 @@
             trip: 0, fare: 0, waitT: 0, parkT: 0,
             talkT: 1.8, saidStart: false, nearSaid: false, lastLine: '',
             retargetT: 0.8, chaseCd: 0, routeGoalX: playerX(), routeGoalY: playerY(), uiT: 0,
-            isHeli: cls === 'helicopter'
+            isSuper: cls === 'super'
         };
         taxiDraft = null;
         var panel = document.getElementById('chTaxiConfirm');
@@ -2772,9 +2772,9 @@
         var carH = cls === 'van' ? 28 : 24;
         var car = addCar(start.x, start.y, 0, carColor, 'taxi');
         car.style = 'taxi';
-        car.h = carH; car.w = carW; // helicopter has different proportions
-        if (cls === 'helicopter') {
-            car.h = 28; car.w = 42; car.maxFwd = 1000; car.accel = 800; car.turnRate = 1.5; car.brakeDecel = 1200; // 5x speed, slower turns
+        car.h = carH; car.w = carW; // super car has sports car proportions
+        if (cls === 'super') {
+            car.h = 24; car.w = 46; car.maxFwd = 1040; car.accel = 900; car.turnRate = 2.5; car.brakeDecel = 1300; // 2x speed sports car
         }
         car.class = cls;
         car.angle = Math.atan2(playerY() - start.y, playerX() - start.x);
@@ -4021,8 +4021,11 @@
         var steer = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
         car.steer += (steer - car.steer) * Math.min(1, dt * 8);
         var turn = car.steer * turnRate * clamp(Math.abs(vl) / 160, 0, 1) * (vl < 0 ? -1 : 1);
-        // helicopters spin more easily at turns - reduce steering sensitivity
-        if (car.isHeli) turn *= 0.5;
+        // Reduce turn sensitivity at high speeds to prevent spinning
+        var speedRatio = Math.abs(vl) / 160;
+        if (speedRatio > 1) {
+            turn *= clamp(160 / Math.abs(vl), 0.3, 1); // Max 70% turn at high speed
+        }
         if (hand) turn *= 1.35;
         car.angle += turn * dt;
         car.angle = norm(car.angle);
@@ -9408,7 +9411,7 @@
                                         '<button type="button" class="ch-confirm-chip is-on" id="chTaxiClass-standard" role="radio" aria-checked="true" onpointerdown="event.preventDefault();cityTaxiSetClass(\'standard\')"><b>Standard</b><small>+$0 · 90% speed</small></button>' +
                                         '<button type="button" class="ch-confirm-chip" id="chTaxiClass-luxury" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'luxury\')"><b>Luxury</b><small>+$8 · 96% speed · black</small></button>' +
                                         '<button type="button" class="ch-confirm-chip" id="chTaxiClass-van" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'van\')"><b>Van</b><small>+$4 · 6 seats · 82% speed</small></button>' +
-                                        '<button type="button" class="ch-confirm-chip" id="chTaxiClass-helicopter" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'helicopter\')"><b>Heli</b><small>+$15 · 5x speed · chopper</small></button>' +
+                                        '<button type="button" class="ch-confirm-chip" id="chTaxiClass-super" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'super\')"><b>Super</b><small>+$15 · 2x speed · sports car</small></button>' +
                                     '</div>' +
                                 '</div>' +
                                 '<button type="button" class="ch-confirm-opt" id="chConfirmPriority" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetPriority(true)">' +
