@@ -1233,7 +1233,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=20261204u').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=20261204v').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -9536,8 +9536,8 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.104";
-const UPDATE_NOTES = "New Vespera: drag the phone anywhere, 10x cheaper taxis, stuck cars get replaced, no jobs mid-taxi, and ride shotgun in a friend's car";
+const APP_VERSION = "LessFun Public Beta 27.2.105";
+const UPDATE_NOTES = "New Vespera: come up short on a taxi fare and your balance turns into red debt — no buying or booking until you pay it off";
 
 let updateShutdownTimer = 0;
 let updateSnoozeUntil = 0;
