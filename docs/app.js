@@ -1270,7 +1270,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=20261205r').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=20261205s').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -9628,11 +9628,11 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.131";
+const APP_VERSION = "LessFun Public Beta 27.2.132";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
-const UPDATE_NOTES = "NPCs that survive being shot now chase you down and punch you. They run at you on sight, deal melee damage, and have a 20% chance to steal some of your cash on each hit. NPCs now have a 50% chance to survive being shot: they get scared and flee instead of being knocked down. Heat still applies for shooting at people. Roads are now four lanes wide, two in each direction, with painted lane dividers. Traffic cars spread across both lanes for their direction so cars only slow for vehicles directly ahead in their own lane. Taxis now cost $1 per 10 km instead of $1 per km — ten times cheaper.";
+const UPDATE_NOTES = "Game loop capped at 45 fps for lighter CPU load on Chromebooks and low-end devices. NPCs that survive being shot now chase you down and punch you. They run at you on sight, deal melee damage, and have a 20% chance to steal some of your cash on each hit. NPCs now have a 50% chance to survive being shot: they get scared and flee instead of being knocked down. Heat still applies for shooting at people. Roads are now four lanes wide, two in each direction, with painted lane dividers. Traffic cars spread across both lanes for their direction so cars only slow for vehicles directly ahead in their own lane. Taxis now cost $1 per 10 km instead of $1 per km — ten times cheaper.";
 
 let updateShutdownTimer = 0;
 let updateSnoozeUntil = 0;

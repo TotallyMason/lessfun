@@ -22,6 +22,7 @@
 
     var canvas = null, ctx = null, stage = null, resizeObs = null;
     var raf = 0, running = false, lastFrame = 0;
+    var FRAME_MIN = 1000 / 45; // cap the game loop at 45 fps (~22.2 ms per frame)
     var W = 1200, H = 720, DPR = 1;
     var keys = {};
     var pointer = { x: 0, y: 0, wx: 0, wy: 0, active: false };
@@ -9253,6 +9254,8 @@
     function frame(ts) {
         if (!running) return;
         raf = requestAnimationFrame(frame);
+        // cap at 45 fps: skip frames that arrive too quickly
+        if (lastFrame && ts - lastFrame < FRAME_MIN) return;
         var dt = lastFrame ? Math.min(0.05, (ts - lastFrame) / 1000) : 0;
         lastFrame = ts;
         if (S.started && !S.over) update(dt);
