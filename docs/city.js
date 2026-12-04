@@ -379,7 +379,8 @@
             apartment: { roof: '#302e3a', wall: '#211f2a', trim: '#514a66' },
             landmark: { roof: '#3a352a', wall: '#282419', trim: '#7d6a3d' },
             shop: { roof: '#3c2c40', wall: '#2a1f2e', trim: '#8a5f9c' },
-            jail: { roof: '#2c3b4d', wall: '#1d2a38', trim: '#587a9c' }
+            jail: { roof: '#2c3b4d', wall: '#1d2a38', trim: '#587a9c' },
+            hospital: { roof: '#1a3a3a', wall: '#122a2a', trim: '#4affdd' }
         }[kind];
         return pal || BUILDINGS[Math.floor(hash(seed, 2) * BUILDINGS.length) % BUILDINGS.length];
     }
@@ -505,6 +506,17 @@
             });
         }
         S.trees.push({ x: cx + 80, y: cy - 60, r: 20, shade: 0.8 });
+    }
+
+    function genHospital(cx, cy, seed) {
+        var inner = HALF - WALK - 6;
+        var w = inner * (1.1 + hash(seed, 130) * 0.16);
+        var h = inner * (1.0 + hash(seed, 132) * 0.14);
+        addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 0.5, cx, cy, 'hospital');
+        // ambulance spawn point
+        S.props.push({ x: cx - w / 2 - 24, y: cy, w: 30, h: 14, a: 0, kind: 'ambulance_spawn' });
+        // helipad prop
+        S.props.push({ x: cx + w / 2 + 28, y: cy - h / 2 - 28, w: 40, h: 40, a: 0, kind: 'helipad' });
     }
 
     function genAirport(cx, cy, seed) {
@@ -705,6 +717,10 @@
             S.props.push({ x: bl.cx + 120, y: bl.cy + 200, w: 70, h: 20, a: 0, kind: 'billboard' });
             return;
         }
+        if (bl.type === 'hospital') {
+            genHospital(bl.cx, bl.cy, seed);
+            return;
+        }
         if (bl.district === 'commercial') {
             genCity(bl.cx, bl.cy, seed, 'shop');
             return;
@@ -734,7 +750,8 @@
                 else if (d === 'outskirts') type = roll < 0.58 ? 'lot' : 'warehouse';
                 else if (d === 'airport' || roll < 0.09) type = 'lot';
                 else if (d === 'zoo' || roll < 0.15) type = 'park';
-                else if (roll > 0.93 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'warehouse';
+                else if (roll > 0.96 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'warehouse';
+                else if (roll > 0.93 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'hospital';
                 var bl = { cx: i * CELL, cy: j * CELL, type: type, seed: seed, district: d };
                 chunk.blocks.push(bl);
                 genBlock(bl);
@@ -2109,7 +2126,7 @@
         var priority = !!draft.priority;
         var cls = draft.class || 'standard';
         var classSurcharge = cls === 'luxury' ? 8 : cls === 'van' ? 4 : 0;
-        var classCruiseMult = cls === 'van' ? 0.82 : cls === 'luxury' ? 1.0 : 0.96;
+        var classCruiseMult = cls === 'van' ? 0.82 : cls === 'luxury' ? 0.96 : 0.9;
         S.taxi = {
             state: 'searching', car: null, driver: driver,
             dest: { x: draft.x, y: draft.y, name: draft.name },
@@ -3884,7 +3901,7 @@
 
     /* ------------------------- enterable places ------------------------- */
 
-    var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1 };
+    var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1 };
     var PLACE_TITLES = {
         casino: ['NEON PALMS CASINO', 'GOLDEN ACE CASINO', 'LUCKY SPHINX', 'CASINO VESPERA'],
         restaurant: ['ROSA\u2019S CANTINA', 'BLUE IGUANA', 'NOODLE HOUSE', 'THE GRIDDLE', 'SUNSET DINER'],
@@ -3892,7 +3909,8 @@
         house: ['SUBURBAN HOME', 'PALM GROVE HOUSE', 'MAPLE HOUSE'],
         shop: ['VESPERA MART', 'TECH BAZAAR', 'HARDWARE HUT', 'CLOTHES RACK', 'CORNER MARKET', 'VESPERA REALTY'],
         jail: ['VESPERA POLICE \u00b7 JAIL'],
-        warehouse: ['WAREHOUSE']
+        warehouse: ['WAREHOUSE'],
+        hospital: ['VESPERA GENERAL HOSPITAL', 'KESSLER MEMORIAL', 'HALCYON MEDICAL CENTER', 'MERCY HOSPITAL', 'CITY CLINIC']
     };
     var PLACE_SUBS = {
         casino: 'PLACE YOUR BETS \u00b7 WORK THE TABLES',
@@ -3901,7 +3919,8 @@
         house: 'FOR SALE \u00b7 SUBURBS',
         shop: 'SHOP HERE \u00b7 REALTY IN THE BACK',
         jail: 'CELL BLOCK \u00b7 POLICE GUARD',
-        warehouse: 'NO COPS \u00b7 NO GUNS'
+        warehouse: 'NO COPS \u00b7 NO GUNS',
+        hospital: 'EMERGENCY CARE \u00b7 NURSE DESK'
     };
     var SHOP_ITEMS = [
         { name: 'Snack & coffee', cost: 40, effect: 'heal' },
@@ -3966,6 +3985,14 @@
             wh.furn.push({ x: -300, y: 130, w: 300, h: 220, type: 'cell' });
             wh.furn.push({ x: 0, y: 130, w: 300, h: 220, type: 'cell' });
         }
+        if (kind === 'hospital') {
+            wh.furn.push({ x: -360, y: -300, w: 120, h: 200, type: 'bed' });
+            wh.furn.push({ x: -180, y: -300, w: 120, h: 200, type: 'bed' });
+            wh.furn.push({ x: 0, y: -300, w: 120, h: 200, type: 'bed' });
+            wh.furn.push({ x: 180, y: -300, w: 120, h: 200, type: 'bed' });
+            wh.furn.push({ x: 360, y: -300, w: 120, h: 200, type: 'bed' });
+            wh.furn.push({ x: 0, y: -280, w: 340, h: 54, type: 'counter' });
+        }
         // NPCs & dialogue
         var names = ['Della', 'Moss', 'Tino', 'Rae', 'Vic', 'Nia'];
         var pools = {
@@ -3975,11 +4002,12 @@
             house: ['Quiet street. Good schools. Cheap roof.', 'The owner is out front. Ask about the price.', 'We keep to ourselves out here.'],
             shop: ['Everything has a price. Even the staff.', 'The realty desk is in the back.', 'Buy something or move along.', 'We take cash and we take chances.'],
             jail: ['Keep walking, inmate.', 'Twenty seconds and you are out.', 'The guard post pays if you want the work.', 'Cell block is that way. Do not run.'],
+            hospital: ['We take all cases. Cash or insurance.', 'The ER is busy tonight.', 'Nurse shift? Talk to the charge nurse at the desk.', 'You look like you have been through it.', 'Stabilized. Discharging in an hour.'],
             warehouse: ['This is our shop. Nobody walks in here but us.']
         };
         var lines = pools[kind] || pools.warehouse;
         var slots = [[-320, -300], [0, -330], [320, -300], [-300, 250], [300, 250], [0, 330]];
-        var managerRole = kind === 'casino' ? 'dealer' : (kind === 'restaurant' ? 'chef' : (kind === 'jail' ? 'guard' : (kind === 'shop' ? 'realtor' : 'landlord')));
+        var managerRole = kind === 'casino' ? 'dealer' : (kind === 'restaurant' ? 'chef' : (kind === 'jail' ? 'guard' : (kind === 'shop' ? 'realtor' : (kind === 'hospital' ? 'nurse' : 'landlord'))));
         wh.managerRole = managerRole;
         for (var i = 0; i < 5; i++) {
             wh.npcs[i].name = names[i];
@@ -4004,6 +4032,10 @@
             wh.stations.push({ x: 340, y: 220, type: 'job', label: 'REALTY DESK' });
         } else if (kind === 'jail') {
             wh.stations.push({ x: 0, y: 340, type: 'job', label: 'GUARD POST' });
+        } else if (kind === 'hospital') {
+            wh.stations.push({ x: 0, y: -180, type: 'heal', label: 'EMERGENCY ROOM  $100' });
+            wh.stations.push({ x: 0, y: -80, type: 'heal_full', label: 'FULL RECOVERY  $500' });
+            wh.stations.push({ x: -360, y: 220, type: 'job', label: 'NURSE DESK' });
         }
         wh.homePrice = kind === 'house' ? 6500 : 3200;
         return wh;
@@ -4271,6 +4303,24 @@
             S.saveT = 0.1;
             speak(clerk, 'Pleasure doing business. ' + item.name + ', no refunds.');
             toast('Bought ' + item.name + ' \u00b7 -$' + item.cost, '#7dffb0');
+        }
+        if (st.type === 'heal') {
+            if (p.cash < 100) { toast('Need $100 for emergency treatment', '#ff9aa8'); return; }
+            p.cash -= 100;
+            p.hp = Math.min(100, p.hp + 50);
+            speak(clerk, 'Stabilized. Take it easy for a few days.');
+            S.saveT = 0.1;
+            toast('Treated \u00b7 +50 HP', '#7dffb0');
+            return;
+        }
+        if (st.type === 'heal_full') {
+            if (p.cash < 500) { toast('Need $500 for full recovery', '#ff9aa8'); return; }
+            p.cash -= 500;
+            p.hp = 100;
+            speak(clerk, 'Good as new. Try not to come back in a body bag.');
+            S.saveT = 0.1;
+            toast('Full recovery \u00b7 HP 100%', '#7dffb0');
+            return;
         }
     }
 
@@ -4607,7 +4657,7 @@
         var floorCol = {
             casino: '#22182c', restaurant: '#241c16', apartment: '#1e1c26',
             house: '#1c241b', shop: '#231b26', jail: '#141c26',
-            bank: '#1a2029', warehouse: '#171b21'
+            bank: '#1a2029', warehouse: '#171b21', hospital: '#182c2c'
         }[kind] || '#171b21';
         // floor
         ctx.fillStyle = floorCol;
@@ -8647,9 +8697,9 @@
                                 '<div class="ch-confirm-class" id="chConfirmClass">' +
                                     '<span>Class</span>' +
                                     '<div class="ch-confirm-chips">' +
-                                        '<button type="button" class="ch-confirm-chip is-on" id="chTaxiClass-standard" role="radio" aria-checked="true" onpointerdown="event.preventDefault();cityTaxiSetClass(\'standard\')"><b>Standard</b><small>normal</small></button>' +
-                                        '<button type="button" class="ch-confirm-chip" id="chTaxiClass-luxury" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'luxury\')"><b>Luxury</b><small>+$8 · black car</small></button>' +
-                                        '<button type="button" class="ch-confirm-chip" id="chTaxiClass-van" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'van\')"><b>Van</b><small>+$4 · 6 seats · slower</small></button>' +
+                                        '<button type="button" class="ch-confirm-chip is-on" id="chTaxiClass-standard" role="radio" aria-checked="true" onpointerdown="event.preventDefault();cityTaxiSetClass(\'standard\')"><b>Standard</b><small>+$0 · 90% speed</small></button>' +
+                                        '<button type="button" class="ch-confirm-chip" id="chTaxiClass-luxury" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'luxury\')"><b>Luxury</b><small>+$8 · 96% speed · black</small></button>' +
+                                        '<button type="button" class="ch-confirm-chip" id="chTaxiClass-van" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'van\')"><b>Van</b><small>+$4 · 6 seats · 82% speed</small></button>' +
                                     '</div>' +
                                 '</div>' +
                                 '<button type="button" class="ch-confirm-opt" id="chConfirmPriority" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetPriority(true)">' +
