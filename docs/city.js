@@ -6,8 +6,8 @@
     'use strict';
 
     var CELL = 620;
-    var ROAD = 200;
-    var HALF = (CELL - ROAD) / 2;          // 210
+    var ROAD = 132;
+    var HALF = (CELL - ROAD) / 2;          // 244
     var WALK = 16;
     var GRID = 101;                        // half-extent in blocks — a 203 × 203 prebuilt city
     var CITY_NAME = 'NEW VESPERA';
@@ -22,7 +22,6 @@
 
     var canvas = null, ctx = null, stage = null, resizeObs = null;
     var raf = 0, running = false, lastFrame = 0;
-    var FRAME_MIN = 1000 / 45; // cap the game loop at 45 fps (~22.2 ms per frame)
     var W = 1200, H = 720, DPR = 1;
     var keys = {};
     var pointer = { x: 0, y: 0, wx: 0, wy: 0, active: false };
@@ -1068,22 +1067,18 @@
         var axis = Math.random() < 0.5 ? 'x' : 'y';
         var sign = Math.random() < 0.5 ? 1 : -1;
         var off = rnd(820, 1400);
-                // four lanes per road, two each direction: pick one of two lane offsets
-        var laneOff = ROAD / 4; // 50 — lane dividers at ±25 and ±75 from road centre
-        var lane = Math.random() < 0.5 ? -laneOff / 2 : laneOff / 2; // ±25
-        var lanePos = sign > 0 ? laneOff + lane : -(laneOff + lane);
         if (axis === 'x') {
             var k = clamp(Math.round(p.y / CELL - 0.5), -GRID, GRID - 1);
             var roadY = (k + 0.5) * CELL;
             car.x = p.x - sign * off;
-            car.y = roadY + lanePos;
+            car.y = roadY + (sign > 0 ? 34 : -34);
             car.angle = sign > 0 ? 0 : Math.PI;
             car.ai = { axis: 'x', sign: sign, speed: rnd(140, 225) };
         } else {
             var k2 = clamp(Math.round(p.x / CELL - 0.5), -GRID, GRID - 1);
             var roadX = (k2 + 0.5) * CELL;
             car.y = p.y - sign * off;
-            car.x = roadX - lanePos; // flipped for vertical axis so lanes read correctly
+            car.x = roadX + (sign > 0 ? -34 : 34);
             car.angle = sign > 0 ? Math.PI / 2 : -Math.PI / 2;
             car.ai = { axis: 'y', sign: sign, speed: rnd(140, 225) };
         }
@@ -2163,7 +2158,6 @@
 
     var chPhoneOpen = false, chPhoneT = 0;
     var chPhoneDrag = null, chPhoneOff = { x: 0, y: 0 };
-    var phoneApp = 'home'; // 'home', 'uber', 'map'
 
     /* The phone is a live city map. It is always centred on the player, so it
        re-centres itself as you drive or run. */
@@ -2447,47 +2441,7 @@
         }
         var btn = document.getElementById('chPhoneBtn');
         if (btn) btn.classList.toggle('is-on', next);
-        if (!next) return;
-        // phone opens directly to Uber
-        phoneApp = 'uber';
-        showPhoneUber();
-    }
-
-    function showPhoneHome() {
-        // Phone opens directly to Uber - nothing to show
-    }
-
-    function showPhoneUber() {
-        phoneApp = 'uber';
-        var map = document.getElementById('chPhoneMap');
-        if (map) {
-            map.style.display = 'block';
-            drawPhoneMap();
-        }
-        updatePhoneTaxiUi();
-        var taxi = document.getElementById('chPhoneTaxi');
-        if (taxi) taxi.style.display = 'block';
-        updateUberCash();
-        // Set active tab
-        var uberTab = document.getElementById('chPhoneTabUber');
-        if (uberTab) {
-            var tabs = document.querySelectorAll('.ch-phone-tab');
-            tabs.forEach(function(t) { t.classList.remove('is-active'); });
-            uberTab.classList.add('is-active');
-        }
-    }
-
-    function cityPhoneSwitchTab(tab) {
-        if (tab === 'uber') {
-            showPhoneUber();
-        }
-        // Update tabs
-        var uberTab = document.getElementById('chPhoneTabUber');
-        if (uberTab) {
-            var tabs = document.querySelectorAll('.ch-phone-tab');
-            tabs.forEach(function(t) { t.classList.remove('is-active'); });
-            uberTab.classList.add('is-active');
-        }
+        if (next) drawPhoneMap();
     }
 
     /* Drag the handset anywhere on screen: hold the glass and move it. */
@@ -2507,10 +2461,9 @@
 
     function chPhonePointerDown(e) {
         if (!chPhoneOpen) return;
-        var t = e.target;
-        // Allow clicks on buttons/inputs
         var el = document.getElementById('chPhone');
         if (!el) return;
+        var t = e.target;
         if (t && t.closest && t.closest('button,input,textarea,select,.ch-phone-search,.ch-taxi-actions,.ch-taxi-confirm')) return;
         var stageEl = document.getElementById('chStage') || el.parentElement;
         var r = el.getBoundingClientRect();
@@ -2738,68 +2691,6 @@
                 btn.setAttribute('aria-checked', d.class === c ? 'true' : 'false');
             }
         });
-        // Show estimated fare
-        var estFareEl = document.getElementById('chUberEstimatedFare');
-        if (estFareEl && d && d.dest && S.player) {
-            var estTrip = Math.max(0, len(d.dest.x - S.player.x, d.dest.y - S.player.y));
-            var estBase = taxiFareFor(estTrip);
-            var surcharge = (d.priority ? 10 : 0) + (d.class === 'luxury' ? 8 : d.class === 'van' ? 4 : 0);
-            var estTotal = Math.max(0, estBase + surcharge);
-            // Deduct from Uber Cash if available
-            var cashAvailable = Math.min(S.uberCash, estTotal);
-            var display = 'ESTIMATED FARE: $' + estTotal.toFixed(2);
-            if (S.uberCash >= estTotal) {
-                display += ' (from UBER CASH)';
-            } else if (S.uberCash > 0) {
-                display += ' ($' + cashAvailable.toFixed(2) + ' from UBER CASH, $' + (estTotal - cashAvailable).toFixed(2) + ' cash)';
-            }
-            estFareEl.textContent = display;
-        }
-    }
-
-    function cityOpenUberCashMenu() {
-        var menu = document.getElementById('chUberCashMenu');
-        if (menu) {
-            menu.classList.add('is-on');
-            menu.setAttribute('aria-hidden', 'false');
-        }
-        cityUberCashUpdate();
-    }
-
-    function cityUberCashUpdate() {
-        // Update the balance in the menu header as well
-        var balEl2 = document.querySelector('#chUberCashMenu .ch-uber-cash-balance');
-        if (balEl2) balEl2.textContent = '$' + S.uberCash.toFixed(2);
-    }
-
-    function cityUberCashDeposit() {
-        // Simple deposit - add $10
-        addUberCash(10);
-        toast('Added $10 to UBER CASH', '#9feaff');
-        cityUberCashUpdate();
-    }
-
-    function cityUberCashWithdraw() {
-        // Simple withdraw - take $5 minimum
-        var amount = Math.min(S.uberCash, 5);
-        if (amount > 0) {
-            spendUberCash(amount);
-            toast('Withdrew $' + amount + ' from UBER CASH', '#e7c84f');
-            cityUberCashUpdate();
-        } else {
-            toast('Not enough UBER CASH', '#9fb3c8');
-        }
-    }
-
-    function cityUberCashGift() {
-        // Placeholder for gift functionality
-        toast('Gift feature coming soon! Share UBER CASH with friends.', '#9feaff');
-    }
-
-    function cityOpenGift() {
-        if (!S.player) return;
-        // Simple gift: open a dialog to add Uber Cash
-        toast('Tap the GIFT button to add Uber Cash to this account (coming soon!)', '#9feaff');
     }
 
     function cityTaxiPeople(delta) {
@@ -2876,7 +2767,7 @@
         nj = clamp(nj, -GRID + 1, GRID - 1);
         var start = nodePoint(ni, nj);
         var cls = t.class || 'standard';
-        var carColor = cls === 'luxury' ? '#1a1a2e' : cls === 'van' ? '#e8c450' : cls === 'helicopter' ? '#4f8fd9' : '#e7c84f';
+        var carColor = cls === 'luxury' ? '#1a1a2e' : cls === 'van' ? '#e8c450' : '#e7c84f';
         var carW = cls === 'van' ? 56 : 48;
         var carH = cls === 'van' ? 28 : 24;
         var car = addCar(start.x, start.y, 0, carColor, 'taxi');
@@ -2885,9 +2776,6 @@
         if (cls === 'helicopter') {
             car.h = 28; car.w = 42; car.maxFwd = 1000; car.accel = 800; // 5x speed
         }
-        car.kind = 'taxi';
-        car.driver = 'taxi';
-        car.color = carColor;
         car.w = carW; car.h = carH;
         car.class = cls;
         car.angle = Math.atan2(playerY() - start.y, playerX() - start.x);
@@ -3256,13 +3144,7 @@
             titleEl.textContent = 'Trip complete';
             subEl.textContent = 'Fare $' + t.fare.toFixed(2) + (t.priority ? ' \u00b7 priority' : '') + ' \u00b7 thanks for riding';
         }
-        }
-
-        // Update Uber Cash display
-        function updateUberCash() {
-            var cashEl = document.getElementById('chUberCash');
-            if (cashEl) cashEl.textContent = 'UBER CASH: $' + S.uberCash.toFixed(2);
-        }
+    }
 
     // A top-down car drawn in phone screen pixels: a proper little cab.
     function drawPhoneTaxiSprite(g, sx, sy, ang, s) {
@@ -4216,11 +4098,11 @@
                 var o = S.cars[j];
                 if (o === car || o.dead || o.remove) continue;
                 if (ai.axis === 'x') {
-                    if (Math.abs(o.y - car.y) > 22) continue;
+                    if (Math.abs(o.y - car.y) > 46) continue;
                     if (ai.sign > 0 && o.x > car.x) { var g = o.x - car.x; if (g < leadGap) { leadGap = g; leadCar = o; } }
                     else if (ai.sign < 0 && o.x < car.x) { var g = car.x - o.x; if (g < leadGap) { leadGap = g; leadCar = o; } }
                 } else {
-                    if (Math.abs(o.x - car.x) > 22) continue;
+                    if (Math.abs(o.x - car.x) > 46) continue;
                     if (ai.sign > 0 && o.y > car.y) { var g = o.y - car.y; if (g < leadGap) { leadGap = g; leadCar = o; } }
                     else if (ai.sign < 0 && o.y < car.y) { var g = car.y - o.y; if (g < leadGap) { leadGap = g; leadCar = o; } }
                 }
@@ -5865,19 +5747,6 @@
 
     function knockPed(ped, shot) {
         if (!ped || ped.state === 'down') return;
-        // 50% chance an NPC survives the shot — they get angry, chase the player
-        // and try to punch them. 20% of survivors also steal cash.
-        if (shot && Math.random() < 0.5) {
-            ped.chase = true;
-            ped.chaseT = rnd(5, 10);
-            ped.chaseCd = 0;
-            ped.steal = Math.random() < 0.2;
-            crime(shot ? 1.1 : 0.85, shot ? 'shooting people' : 'attacking people');
-            for (var i = 0; i < 3; i++) {
-                part(ped.x, ped.y, rnd(-60, 60), rnd(-60, 60), rnd(0.15, 0.3), rnd(1, 2), '#ffd166', 'spark');
-            }
-            return;
-        }
         ped.state = 'down';
         ped.down = 6;
         crime(shot ? 1.1 : 0.85, shot ? 'shooting people' : 'attacking people');
@@ -5924,7 +5793,6 @@
                 ped.down -= dt;
                 if (ped.down <= 0) {
                     ped.state = 'walk'; ped.free = false;
-                    ped.chase = false; ped.steal = false;
                     var blk = safePedBlock(playerX(), playerY());
                     ped.bi = blk.i;
                     ped.bj = blk.j;
@@ -5943,35 +5811,6 @@
                 ped.y += Math.sin(ped.angle) * 120 * dt;
                 var fr = pushCircle(ped.x, ped.y, 7);
                 ped.x = fr.x; ped.y = fr.y;
-            } else if (ped.chase && ped.chaseT > 0) {
-                ped.chaseT -= dt;
-                ped.chaseCd = Math.max(0, (ped.chaseCd || 0) - dt);
-                // run toward the player
-                var ax = p.x - ped.x, ay = p.y - ped.y;
-                var m = len(ax, ay) || 1;
-                ped.angle = Math.atan2(ay / m, ax / m);
-                ped.x += Math.cos(ped.angle) * 140 * dt;
-                ped.y += Math.sin(ped.angle) * 140 * dt;
-                var fr = pushCircle(ped.x, ped.y, 7);
-                ped.x = fr.x; ped.y = fr.y;
-                // punch when close enough
-                if (ped.chaseCd <= 0 && len(ped.x - p.x, ped.y - p.y) < 22) {
-                    ped.chaseCd = 1.0;
-                    if (!p.car) {
-                        p.hp -= 15; vib(30);
-                        toast('Punched!', '#ff6f91');
-                        if (p.hp <= 0) { S.killReason = 'An angry pedestrian beat you down.'; gameOver(); }
-                        // 20% chance to steal cash
-                        if (ped.steal && p.cash > 0) {
-                            var stolen = Math.floor(p.cash * 0.25);
-                            if (stolen > 0) {
-                                p.cash = Math.round((p.cash - stolen) * 100) / 100;
-                                toast('They stole $' + stolen, '#ff9d5c');
-                            }
-                        }
-                    }
-                }
-                if (ped.chaseT <= 0) { ped.chase = false; ped.steal = false; }
             } else if (ped.free) {
                 if (Math.random() < dt * 0.7) ped.angle += rnd(-1.4, 1.4);
                 ped.x += Math.cos(ped.angle) * ped.speed * 0.7 * dt;
@@ -6457,31 +6296,32 @@
             ctx.lineTo(bl.cx + HALF - 7, bl.cy + HALF);
         }
         ctx.stroke();
-                // double yellow median + lane dashes (four lanes: two each direction)
-        // lane dividers at centre ± ROAD/4 (±50px with ROAD=200)
-        var laneOff = ROAD / 4;
+        // double yellow median + lane dashes
         ctx.strokeStyle = 'rgba(255,209,102,.6)';
         ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.moveTo(bl.cx - HALF + 26, bl.cy);
-        ctx.lineTo(bl.cx + HALF - 26, bl.cy);
+        if (horiz) {
+            ctx.moveTo(bl.cx - HALF + 26, bl.cy);
+            ctx.lineTo(bl.cx + HALF - 26, bl.cy);
+        } else {
+            ctx.moveTo(bl.cx, bl.cy - HALF + 26);
+            ctx.lineTo(bl.cx, bl.cy + HALF - 26);
+        }
         ctx.stroke();
         ctx.strokeStyle = 'rgba(235,240,245,.3)';
         ctx.lineWidth = 3;
         ctx.setLineDash([34, 30]);
         ctx.beginPath();
         if (horiz) {
-            for (var li = -1.5; li <= 1.5; li += 1) {
-                var ly = bl.cy + li * laneOff;
-                ctx.moveTo(bl.cx - HALF + 20, ly);
-                ctx.lineTo(bl.cx + HALF - 20, ly);
-            }
+            ctx.moveTo(bl.cx - HALF + 20, bl.cy - HALF * 0.5);
+            ctx.lineTo(bl.cx + HALF - 20, bl.cy - HALF * 0.5);
+            ctx.moveTo(bl.cx - HALF + 20, bl.cy + HALF * 0.5);
+            ctx.lineTo(bl.cx + HALF - 20, bl.cy + HALF * 0.5);
         } else {
-            for (var lj = -1.5; lj <= 1.5; lj += 1) {
-                var lx = bl.cx + lj * laneOff;
-                ctx.moveTo(lx, bl.cy - HALF + 20);
-                ctx.lineTo(lx, bl.cy + HALF - 20);
-            }
+            ctx.moveTo(bl.cx - HALF * 0.5, bl.cy - HALF + 20);
+            ctx.lineTo(bl.cx - HALF * 0.5, bl.cy + HALF - 20);
+            ctx.moveTo(bl.cx + HALF * 0.5, bl.cy - HALF + 20);
+            ctx.lineTo(bl.cx + HALF * 0.5, bl.cy + HALF - 20);
         }
         ctx.stroke();
         ctx.setLineDash([]);
@@ -6563,33 +6403,25 @@
             }
         }
 
-        // lane dashes — four lanes per road, two each direction
-        // road width 200: lanes at ±25 and ±75 from centre (divider positions)
-        var laneOff = ROAD / 4;
+        // lane dashes
         ctx.strokeStyle = 'rgba(222,204,150,.22)';
         ctx.lineWidth = 2;
         ctx.setLineDash([26, 24]);
         var k0 = Math.floor(view.l / CELL) - 1, k1 = Math.ceil(view.r / CELL) + 1;
         for (i = k0; i <= k1; i++) {
             var rx = (i + 0.5) * CELL;
-            for (var li = -1.5; li <= 1.5; li += 1) {
-                var lx = rx + li * laneOff;
-                ctx.beginPath();
-                ctx.moveTo(lx, view.t);
-                ctx.lineTo(lx, view.b);
-                ctx.stroke();
-            }
+            ctx.beginPath();
+            ctx.moveTo(rx, view.t);
+            ctx.lineTo(rx, view.b);
+            ctx.stroke();
         }
         var j0 = Math.floor(view.t / CELL) - 1, j1 = Math.ceil(view.b / CELL) + 1;
         for (i = j0; i <= j1; i++) {
             var ry = (i + 0.5) * CELL;
-            for (var lj = -1.5; lj <= 1.5; lj += 1) {
-                var ly = ry + lj * laneOff;
-                ctx.beginPath();
-                ctx.moveTo(view.l, ly);
-                ctx.lineTo(view.r, ly);
-                ctx.stroke();
-            }
+            ctx.beginPath();
+            ctx.moveTo(view.l, ry);
+            ctx.lineTo(view.r, ry);
+            ctx.stroke();
         }
         ctx.setLineDash([]);
 
@@ -9364,8 +9196,6 @@
     function frame(ts) {
         if (!running) return;
         raf = requestAnimationFrame(frame);
-        // cap at 45 fps: skip frames that arrive too quickly
-        if (lastFrame && ts - lastFrame < FRAME_MIN) return;
         var dt = lastFrame ? Math.min(0.05, (ts - lastFrame) / 1000) : 0;
         lastFrame = ts;
         if (S.started && !S.over) update(dt);
@@ -9521,9 +9351,6 @@
                             '<button type="button" onpointerdown="event.preventDefault();cityTouch(\'enter\',true)">E</button>' +
                             '<button type="button" onpointerdown="event.preventDefault();cityTouch(\'brake\',true)" onpointerup="cityTouch(\'brake\',false)" onpointercancel="cityTouch(\'brake\',false)" onpointerleave="cityTouch(\'brake\',false)">DRIFT</button>' +
                             '<button type="button" class="ch-phone-btn" id="chPhoneBtn" aria-label="Phone" onpointerdown="event.preventDefault();cityTogglePhone()">PHONE</button>' +
-                        '<div class="ch-uber-cash" id="chUberCash">UBER CASH: $0.00</div>' +
-                        '<button type="button" class="ch-gift-btn" id="chGiftBtn" onpointerdown="event.preventDefault();cityOpenGift()">GIFT</button>' +
-                    '</div>' +
                         '</div>' +
                     '</div>' +
                     '<div class="ch-phone" id="chPhone" aria-hidden="true">' +
@@ -9532,8 +9359,8 @@
                             '<div class="ch-phone-notch"></div>' +
                             '<div class="ch-phone-top"><span class="ch-phone-dot"></span><span>NEW VESPERA</span><span class="ch-phone-clock" id="chPhoneClock">--:--</span></div>' +
                             '<div class="ch-taxi" id="chPhoneTaxi">' +
-                                '<div class="ch-taxi-head"><span class="ch-taxi-badge">UBER</span><span class="ch-taxi-count" id="chTaxiCount">-- DRIVERS</span></div>' +
-                                '<div class="ch-taxi-title" id="chTaxiTitle">No ride booked</div>' +
+                                '<div class="ch-taxi-head"><span class="ch-taxi-badge">TAXI</span><span class="ch-taxi-count" id="chTaxiCount">-- DRIVERS</span></div>' +
+                                '<div class="ch-taxi-title" id="chTaxiTitle">No taxi booked</div>' +
                                 '<div class="ch-taxi-sub" id="chTaxiSub">Tap SEARCH to book a ride</div>' +
                                 '<div class="ch-taxi-actions">' +
                                     '<button type="button" class="ch-taxi-btn" id="chTaxiSearchBtn" onpointerdown="event.preventDefault();cityPhoneSearch(true)">SEARCH</button>' +
@@ -9564,10 +9391,7 @@
                                         '<rect x="52" y="12" width="16" height="5" rx="2.5" fill="#f0c93f"/>' +
                                     '</svg>' +
                                 '</div>' +
-                                '<div class="ch-phone-tabs">' +
-                                    '<button type="button" class="ch-phone-tab is-active" id="chPhoneTabUber" onpointerdown="event.preventDefault();cityPhoneSwitchTab(\'uber\')">UBER</button>' +
-                                '</div>' +
-                                '<div class="ch-confirm-title"><b>Uber</b><span class="ch-confirm-seats">4 seats</span><span class="ch-confirm-for" id="chConfirmFor">1 person</span></div>' +
+                                '<div class="ch-confirm-title"><b>Taxi</b><span class="ch-confirm-seats">4 seats</span><span class="ch-confirm-for" id="chConfirmFor">1 person</span></div>' +
                                 '<div class="ch-confirm-dest" id="chConfirmDest">To \u2014</div>' +
                                 '<div class="ch-confirm-people">' +
                                     '<span>People</span>' +
@@ -9597,23 +9421,7 @@
                                     '<span class="ch-confirm-price">Included</span>' +
                                 '</button>' +
                                 '<button type="button" class="ch-confirm-start" onpointerdown="event.preventDefault();cityTaxiBegin()">Start ride</button>' +
-                                '<div class="ch-uber-estimated-fare" id="chUberEstimatedFare" style="margin-top:12px; padding:8px; background:rgba(231,200,79,.15); border-radius:6px; text-align:center; font:600 12px -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif; color:#e7c84f;">ESTIMATED FARE: $0.00</div>' +
                             '</div>' +
-                            '<div class="ch-uber-cash-menu" id="chUberCashMenu" aria-hidden="true">' +
-                                '<div class="ch-confirm-head">' +
-                                    '<button type="button" class="ch-confirm-back" aria-label="Back" onpointerdown="event.preventDefault();cityUberCashBack()">\u2039</button>' +
-                                    '<span>Uber Cash</span>' +
-                                '</div>' +
-                                '<div class="ch-uber-cash-balance" style="padding:12px; text-align:center; font:800 18px -apple-system, BlinkMacSystemFont, SF Pro Text, Inter, sans-serif; color:#e7c84f;">$' + S.uberCash.toFixed(2) + '</div>' +
-                                '<div class="ch-uber-cash-actions" style="display:flex; gap:8px; padding:0 16px 16px;">' +
-                                    '<button type="button" class="ch-taxi-btn ch-uber-cash-btn-small" onpointerdown="event.preventDefault();cityUberCashDeposit()">DEPOSIT</button>' +
-                                    '<button type="button" class="ch-taxi-btn ch-uber-cash-btn-small" onpointerdown="event.preventDefault();cityUberCashWithdraw()">WITHDRAW</button>' +
-                                '</div>' +
-                                '<div class="ch-uber-cash-gift" style="padding:0 16px 16px;">' +
-                                    '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityUberCashGift()">GIFT TO FRIEND</button>' +
-                                '</div>' +
-                            '</div>' +
-                        '</div>' +
                         '</div>' +
                     '</div>' +
                 '</div>' +
