@@ -1,4 +1,4 @@
-/* LessFun — Rhythm Dance · tap the beat, hit the pitch */
+/* LessFun — uso! · tap the beat, hit the pitch */
 (function (global) {
     'use strict';
 
@@ -100,7 +100,7 @@
     function buildUI() {
         root = el('div', 'rhythm-wrap');
         var top = el('div', 'rhythm-top');
-        top.innerHTML = '<h2>Rhythm Dance</h2><div class="meta">Tap when the volume spikes · different pitches = different lanes</div>';
+        top.innerHTML = '<h2>uso!</h2><div class="meta">Tap when the volume spikes · different pitches = different lanes</div>';
         var controls = el('div', 'rhythm-controls');
         var playBtn = el('button', 'primary', 'Play');
         playBtn.id = 'rdPlay';
@@ -147,7 +147,7 @@
         root.appendChild(stage);
 
         var overlay = el('div', 'rhythm-overlay');
-        overlay.innerHTML = '<h3>Rhythm Dance</h3><p>Load a song (or use Bad Apple!!), then press Play. Hit notes when they reach the line. Lanes: A (bass) · S (low) · K (mid) · L (high).</p><button id="rdStart">Start</button>';
+        overlay.innerHTML = '<h3>uso!</h3><p>Load a song (or use Bad Apple!!), then press Play. Hit notes when they reach the line. Lanes: A (bass) · S (low) · K (mid) · L (high).</p><button id="rdStart">Start</button>';
         root.appendChild(overlay);
 
         container.appendChild(root);

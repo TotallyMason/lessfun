@@ -36,7 +36,7 @@ const games = [
     { id: 15, name: "Arcade Tycoon", description: "Build your own LessFun arcade, fill it with cabinets and grow the takings", icon: "tycoon", controls: "Click to build, upgrade and expand · earnings continue while away" },
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs and a real jail", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out · F shoot · M city map · N clear route · Shift sprint" },
-    { id: 19, name: "Rhythm Dance", description: "Tap the beat — load any song or play Bad Apple!!, hit notes as the volume spikes across four pitch lanes", icon: "dice", controls: "Desktop: A S K L · Mobile: tap the four lane buttons · load your own audio file" },
+    { id: 19, name: "uso!", description: "Tap the beat — load any song or play Bad Apple!!, hit notes as the volume spikes across four pitch lanes", icon: "dice", controls: "Desktop: A S K L · Mobile: tap the four lane buttons · load your own audio file" },
 ];
 
 let currentUser = null;
@@ -1225,7 +1225,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=20261419').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=20261420').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -9536,8 +9536,8 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.107";
-const UPDATE_NOTES = "Dark mode is now the only theme — the light theme and its switch are gone";
+const APP_VERSION = "LessFun Public Beta 27.2.108";
+const UPDATE_NOTES = "Rhythm Dance is now uso! — same four-lane beat tapping, new name";
 
 let updateShutdownTimer = 0;
 let updateSnoozeUntil = 0;
