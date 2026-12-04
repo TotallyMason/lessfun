@@ -4135,6 +4135,36 @@
                 ai.sign = -ai.sign;
                 car.speed = 0;
                 nx = car.x; ny = car.y;
+                // Occasionally turn at beltway intersections
+                if (hash(car.x, car.y) < 0.08 && !ai.turning) {
+                    ai.turning = true;
+                    ai.turnTimer = 2 + Math.random() * 3;
+                }
+            }
+            // Turn at intersections occasionally
+            if (!onBeltway(nx, ny) && !ai.turning) {
+                // Check if near an intersection (center of a block)
+                var blockX = Math.round(car.x / CELL);
+                var blockY = Math.round(car.y / CELL);
+                if (Math.abs(car.x - blockX * CELL) < 30 && Math.abs(car.y - blockY * CELL) < 30) {
+                    // At intersection - 20% chance to turn
+                    if (Math.random() < 0.20) {
+                        ai.turning = true;
+                        ai.turnTimer = 1.5 + Math.random() * 1;
+                        ai.oldAxis = ai.axis;
+                        // 50% chance to turn (if not on edge)
+                        if (Math.random() < 0.5 && Math.abs(blockX) < 20 && Math.abs(blockY) < 20) {
+                            ai.axis = ai.axis === 'x' ? 'y' : 'x';
+                            ai.sign = Math.random() < 0.5 ? 1 : -1;
+                        }
+                    }
+                }
+            }
+            if (ai.turning) {
+                ai.turnTimer -= dt;
+                if (ai.turnTimer <= 0) {
+                    ai.turning = false;
+                }
             }
             // avoid driving into another car (any angle): stop if the move would overlap
             var blocked = false;
