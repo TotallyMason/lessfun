@@ -26,7 +26,6 @@
     var keys = {};
     var pointer = { x: 0, y: 0, wx: 0, wy: 0, active: false };
     var joy = { active: false, id: -1, x: 0, y: 0, cx: 0, cy: 0, r: 54, dx: 0, dy: 0 };
-    var FRAME_MIN = 1000 / 45; // 45fps cap for New Vespera
     var asphalt = null;
     var glowCache = {};
     var sound = { ctx: null, master: null, buffers: {}, loops: {}, loading: false, crashCd: 0, unlockT: 0 };
@@ -9197,8 +9196,6 @@
 
     function frame(ts) {
         if (!running) return;
-        // 45fps cap - skip frames that arrive too soon
-        if (lastFrame && ts - lastFrame < FRAME_MIN) return;
         raf = requestAnimationFrame(frame);
         var dt = lastFrame ? Math.min(0.05, (ts - lastFrame) / 1000) : 0;
         lastFrame = ts;
