@@ -105,7 +105,7 @@
         best: 0, phone: { x: 0, y: 0 }, enteredCar: false,
         mapOpen: false, waypoint: null, pois: [], mapHits: [], mapCanvas: null, mapKey: '',
         home: null, shift: null, totalEarned: 0, saveT: 0,
-        taxi: null, taxiFleet: null,
+        taxi: null, taxiFleet: null, bus: null, busStops: [],
         heist: null, heistCool: 0
     };
 
@@ -748,6 +748,27 @@
                 name: d[0], district: d[1],
                 x: (d[2] + 0.5) * CELL, y: (d[3] + 0.5) * CELL
             });
+        }
+        // Add bus stops - along roads at grid intersections
+        for (var bi = -GRID + 4; bi < GRID - 4; bi += 3) {
+            var stop = { name: 'BUS STOP', district: 'transit', kind: 'busStop',
+                x: (bi + 0.5) * CELL, y: (2 + 0.5) * CELL };
+            out.push(stop);
+        }
+        for (var bi = -GRID + 4; bi < GRID - 4; bi += 3) {
+            var stop = { name: 'BUS STOP', district: 'transit', kind: 'busStop',
+                x: (bi + 0.5) * CELL, y: (10 + 0.5) * CELL };
+            out.push(stop);
+        }
+        for (var bi = -GRID + 4; bi < GRID - 4; bi += 3) {
+            var stop = { name: 'BUS STOP', district: 'transit', kind: 'busStop',
+                x: (-14 + 0.5) * CELL, y: (bi + 0.5) * CELL };
+            out.push(stop);
+        }
+        for (var bi = -GRID + 4; bi < GRID - 4; bi += 3) {
+            var stop = { name: 'BUS STOP', district: 'transit', kind: 'busStop',
+                x: (16 + 0.5) * CELL, y: (bi + 0.5) * CELL };
+            out.push(stop);
         }
         return out;
     }
@@ -2706,6 +2727,41 @@
         var panel = document.getElementById('chTaxiConfirm');
         if (panel) { panel.classList.add('is-on'); panel.setAttribute('aria-hidden', 'false'); }
         updatePhoneTaxiUi();
+    }
+
+    function cityFindBus() {
+        if (!S.player || !S.started) return;
+        // Find nearest bus stop
+        var nearest = null, nd = Infinity;
+        if (S.pois) {
+            for (var i = 0; i < S.pois.length; i++) {
+                var p = S.pois[i];
+                if (p.kind !== 'busStop') continue;
+                var d = len(p.x - playerX(), p.y - playerY());
+                if (d < nd) { nd = d; nearest = p; }
+            }
+        }
+        if (!nearest) { toast('No bus stops nearby', '#9fb3c8'); return; }
+        // Create a bus vehicle
+        var px = playerX(), py = playerY();
+        var angle = Math.atan2(nearest.y - py, nearest.x - px);
+        var bus = addCar(px, py, angle, '#4f8fd9', 'bus');
+        bus.kind = 'bus';
+        bus.driver = 'driver';
+        bus.dest = { x: nearest.x, y: nearest.y, name: nearest.name };
+        bus.state = 'coming';
+        bus.route = [nearest]; // single stop for now
+        bus.routeIdx = 1;
+        bus.trip = 0; // meters traveled
+        bus.farePerStop = 1; // $1 per stop
+        bus.seats = 22; // bus capacity
+        bus.people = 0;
+        bus.cruise = 180; // bus speed (slower than taxi)
+        bus.driveT = 0;
+        bus.waitT = 0;
+        bus.waiting = true;
+        S.bus = bus;
+        toast('Bus coming from ' + (nearest.x < px ? 'west' : nearest.x > px ? 'east' : nearest.y < py ? 'south' : 'north'), '#9feaff');
     }
 
     function renderTaxiConfirm() {
@@ -9462,6 +9518,7 @@
                                     '<button type="button" class="ch-taxi-btn" id="chTaxiSearchBtn" onpointerdown="event.preventDefault();cityPhoneSearch(true)">SEARCH</button>' +
                                     '<button type="button" class="ch-taxi-btn ch-taxi-cancel" id="chTaxiCancelBtn" style="display:none;" onpointerdown="event.preventDefault();cityTaxiCancel()">CANCEL</button>' +
                                     '<button type="button" class="ch-taxi-btn ch-taxi-start" id="chTaxiStartBtn" style="display:none;" onpointerdown="event.preventDefault();cityTaxiGoNow()">START RIDE</button>' +
+                                    '<button type="button" class="ch-taxi-btn" id="chBusBtn" onpointerdown="event.preventDefault();cityFindBus()">FIND BUS</button>' +
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-search" id="chPhoneSearch" aria-hidden="true">' +
