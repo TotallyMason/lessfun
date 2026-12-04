@@ -1029,7 +1029,6 @@
         S.mapCanvas = null;
         S.mapHits = [];
         S.taxi = null;
-        S.debt = false;
         S.taxiFleet = makeTaxiFleet();
         spawnPickups();
         for (var i = 0; i < S.trafficTarget; i++) {
@@ -1041,7 +1040,7 @@
         try { S.best = Number(localStorage.getItem('lessfun_city_best') || 0) || 0; } catch (e) { S.best = 0; }
         var sv = loadSave();
         S.home = sv.home || null;
-        S.player.cash = Number(sv.cash) || 0;
+        S.player.cash = Math.max(0, Number(sv.cash) || 0);
         S.missionsDone = Math.max(S.missionsDone, Number(sv.missions) || 0);
         S.totalEarned = Math.max(0, Number(sv.earned) || 0);
         if (S.player.cash > S.best) S.best = S.player.cash;
@@ -1894,18 +1893,6 @@
         return Math.round(Math.max(0, meters) * 0.001 * 100) / 100;
     }
 
-    /* Underpaying the cab leaves you in debt: a negative balance shown in red.
-       Nothing can be bought and no cab can be booked until it is cleared. */
-    function cityInDebt() {
-        return !!(S.player && S.player.cash < -0.005);
-    }
-
-    function cityDebtBar() {
-        if (!cityInDebt()) return false;
-        toast('Pay off your debt first · -$' + Math.abs(S.player.cash).toFixed(2), '#ff6f91');
-        return true;
-    }
-
     function cityTaxiCancel() {
         var t = S.taxi;
         if (!t) return;
@@ -1918,7 +1905,6 @@
 
     function cityTaxiHail(poi) {
         if (!S.player || !S.started) return;
-        if (cityInDebt()) { cityDebtBar(); return; }
         var dest = poi;
         if (!dest) {
             var best = null, bd = Infinity;
@@ -1998,7 +1984,7 @@
         var car = t.car;
         car.speed = 0; car.vx = 0; car.vy = 0;
         var meters = Math.round(t.trip);
-        var fare = taxiFareFor(meters);
+        var fare = Math.min(taxiFareFor(meters), Math.max(0, p.cash));
         p.cash = Math.round((p.cash - fare) * 100) / 100;
         p.car = null;
         p.x = car.x + 32; p.y = car.y + 28;
@@ -2009,12 +1995,7 @@
         t.parkT = 16;
         t.route = [];
         playSfx('door', 0.5, 0.98, 0.6);
-        if (p.cash < 0) {
-            t.debt = true;
-            toast('Short on the fare · you owe $' + Math.abs(p.cash).toFixed(2), '#ff6f91');
-        } else {
-            toast('Fare $' + fare.toFixed(2) + ' · ' + formatMeters(meters), '#7dffb0');
-        }
+        toast('Fare $' + fare.toFixed(2) + ' · ' + formatMeters(meters), '#7dffb0');
         updatePhoneTaxiUi();
     }
 
@@ -2140,13 +2121,8 @@
         var t = S.taxi;
         if (cancelEl) cancelEl.style.display = (t && (t.state === 'coming' || t.state === 'waiting')) ? 'block' : 'none';
         if (!t) {
-            if (cityInDebt()) {
-                titleEl.textContent = 'You owe $' + Math.abs(S.player.cash).toFixed(2);
-                subEl.textContent = 'Pay it off to book another ride';
-            } else {
-                titleEl.textContent = 'No taxi booked';
-                subEl.textContent = 'Tap SEARCH to book a ride';
-            }
+            titleEl.textContent = 'No taxi booked';
+            subEl.textContent = 'Tap SEARCH to book a ride';
             return;
         }
         var dx = playerX(), dy = playerY();
@@ -2164,9 +2140,7 @@
             subEl.textContent = formatMeters(left) + ' left · $' + taxiFareFor(t.trip).toFixed(2) + ' · 0.1c/m';
         } else if (t.state === 'paid') {
             titleEl.textContent = 'Trip complete';
-            subEl.textContent = t.debt
-                ? 'Fare $' + t.fare.toFixed(2) + ' · you are in debt'
-                : 'Fare $' + t.fare.toFixed(2) + ' · thanks for riding';
+            subEl.textContent = 'Fare $' + t.fare.toFixed(2) + ' · thanks for riding';
         }
     }
 
@@ -2729,10 +2703,6 @@
     function update(dt) {
         if (!S.player) return;
         S.time += dt;
-        // once the balance climbs back to zero the debt is gone
-        var wasDebt = S.debt;
-        S.debt = cityInDebt();
-        if (wasDebt && !S.debt && S.started) toast('Debt paid off · you are in the clear', '#7dffb0');
         // keep routing to a tracked remote player up to date
         if (S.waypoint && S.waypoint.targetId && cityMp.active) {
             var tr = cityMp.remotes[S.waypoint.targetId];
@@ -3425,8 +3395,8 @@
         S.wanted = 0;
         S.wantedCool = 0;
         S.wantedReason = '';
-        // jail only takes the money you are carrying; unpaid debt still stands
-        p.cash = Math.min(0, p.cash);
+        // jail takes the money you are carrying
+        p.cash = 0;
         S.saveT = 0.1;
         if (p.car) {
             var car = p.car;
@@ -3732,7 +3702,6 @@
             return;
         }
         if (st.type === 'gamble') {
-            if (cityDebtBar()) return;
             if (p.cash < 100) { toast('Need $100 to sit at the table', '#ff9aa8'); return; }
             p.cash -= 100;
             if (Math.random() < 0.45) { p.cash += 220; toast('WINNER \u00b7 +$220', '#7dffb0'); speak(clerk, 'Beginner\u2019s luck. The house remembers.'); }
@@ -3741,7 +3710,6 @@
             return;
         }
         if (st.type === 'eat') {
-            if (cityDebtBar()) return;
             if (p.cash < 40) { toast('Need $40 for a meal', '#ff9aa8'); return; }
             p.cash -= 40;
             p.hp = 100;
@@ -3751,7 +3719,6 @@
             return;
         }
         if (st.type === 'buy') {
-            if (cityDebtBar()) return;
             var item = SHOP_ITEMS[Math.floor(hash(wh.b.seed || 1, 333) * SHOP_ITEMS.length) % SHOP_ITEMS.length];
             if (p.cash < item.cost) { toast('Need $' + item.cost + ' for ' + item.name, '#ff9aa8'); return; }
             p.cash -= item.cost;
@@ -3771,7 +3738,6 @@
 
     function buyHome(wh, b) {
         var p = S.player;
-        if (cityDebtBar()) return;
         if (S.home) { toast('You already own ' + S.home.name, '#ffd166'); return; }
         var price = wh.homePrice;
         if (p.cash < price) { toast('Need $' + price.toLocaleString() + ' for this place', '#ff9aa8'); return; }
@@ -6820,16 +6786,12 @@
         var compactHud = W < 560;
         var hudH = compactHud ? 156 : 96;
         glass(hudX, hudY, hudW, hudH, 18);
-        // money goes red and becomes DEBT while the taxi fare is unpaid
-        var inDebt = p.cash < 0;
-        ctx.fillStyle = inDebt ? 'rgba(255,120,145,.8)' : 'rgba(160,200,225,.55)';
+        ctx.fillStyle = 'rgba(160,200,225,.55)';
         ctx.font = '800 8px ' + FONT;
-        ctx.fillText(inDebt ? 'DEBT' : 'CASH', hudX + 16, hudY + 18);
-        ctx.fillStyle = inDebt ? '#ff5f7a' : '#b9ffcf';
+        ctx.fillText('CASH', hudX + 16, hudY + 18);
+        ctx.fillStyle = '#b9ffcf';
         ctx.font = '800 20px ' + FONT;
-        ctx.fillText(inDebt
-            ? '-$' + Math.abs(p.cash).toFixed(2)
-            : '$' + Math.floor(p.cash).toLocaleString(), hudX + 16, hudY + 40);
+        ctx.fillText('$' + Math.floor(Math.max(0, p.cash)).toLocaleString(), hudX + 16, hudY + 40);
         var healthX = compactHud ? hudX + 16 : hudX + 150;
         var healthLabelY = compactHud ? hudY + 64 : hudY + 18;
         var healthBarY = compactHud ? hudY + 71 : hudY + 25;

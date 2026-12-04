@@ -1233,7 +1233,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=20261204z').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=20261205a').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -9536,7 +9536,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.111";
+const APP_VERSION = "LessFun Public Beta 27.2.112";
 const UPDATE_NOTES = "uso! now reads the whole spectrum — K and L lanes get notes instead of only A and S"
 
 let updateShutdownTimer = 0;
