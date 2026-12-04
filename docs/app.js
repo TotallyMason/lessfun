@@ -9536,8 +9536,8 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.106";
-const UPDATE_NOTES = "A quieter site: hairline cards, monochrome controls, calmer type across every view";
+const APP_VERSION = "LessFun Public Beta 27.2.107";
+const UPDATE_NOTES = "Dark mode is now the only theme — the light theme and its switch are gone";
 
 let updateShutdownTimer = 0;
 let updateSnoozeUntil = 0;
@@ -12447,16 +12447,16 @@ document.addEventListener('keydown', function (e) {
 });
 
 /* ============================================================
-   Theme (dark default, light optional) + transition sweep
+   Theme: dark only + transition sweep
    ============================================================ */
-function applyThemeMode(mode) {
+function applyThemeMode() {
+    // Light mode was retired; every call lands on the dark theme.
     var html = document.documentElement;
-    var light = mode === 'light';
-    if (light) { html.classList.add('is-light'); html.classList.remove('is-dark'); }
-    else { html.classList.add('is-dark'); html.classList.remove('is-light'); }
+    html.classList.remove('is-light');
+    html.classList.add('is-dark');
     var toggle = document.getElementById('darkModeToggle');
-    if (toggle) toggle.checked = !light;
-    try { localStorage.setItem('lessfun_theme', light ? 'light' : 'dark'); } catch (e) {}
+    if (toggle) toggle.checked = true;
+    try { localStorage.setItem('lessfun_theme', 'dark'); } catch (e) {}
 }
 
 function setThemeMode(mode) {
@@ -12476,12 +12476,8 @@ function setThemeMode(mode) {
 }
 
 function initThemeMode() {
-    var saved = 'light';
-    try {
-        var stored = localStorage.getItem('lessfun_theme');
-        if (stored === 'dark' || stored === 'light') saved = stored;
-    } catch (e) {}
-    applyThemeMode(saved);
+    try { localStorage.removeItem('lessfun_theme'); } catch (e) {}
+    applyThemeMode('dark');
 }
 
 document.addEventListener('DOMContentLoaded', initThemeMode);
