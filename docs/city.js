@@ -2464,15 +2464,6 @@
         if (search) search.style.display = 'none';
         var confirm = document.getElementById('chTaxiConfirm');
         if (confirm) confirm.style.display = 'none';
-        // Set up home screen button click
-        var homeBtn = document.getElementById('chHomeUber');
-        if (homeBtn) {
-            homeBtn.onclick = null; // clear any existing
-            homeBtn.addEventListener('click', function(e) {
-                e.preventDefault();
-                showPhoneUber();
-            }, { passive: false });
-        }
     }
 
     function showPhoneUber() {
@@ -9454,7 +9445,7 @@
                             '<div class="ch-phone-home" id="chPhoneHome"> ' +
                                 '<div class="ch-home-title">LessFun</div>' +
                                 '<div class="ch-home-apps">' +
-                                    '<button type="button" class="ch-home-app" id="chHomeUber"><div class="ch-home-app-icon">UBER</div></button>' +
+                                    '<button type="button" class="ch-home-app" id="chHomeUber" onclick="event.preventDefault();showPhoneUber()"><div class="ch-home-app-icon">UBER</div></button>' +
                                 '</div>' +
                             '</div>' +
                             '<canvas class="ch-phone-map" id="chPhoneMap"></canvas>' +
