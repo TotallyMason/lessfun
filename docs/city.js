@@ -2448,28 +2448,17 @@
         var btn = document.getElementById('chPhoneBtn');
         if (btn) btn.classList.toggle('is-on', next);
         if (!next) return;
-        // show home screen first when opening
-        phoneApp = 'home';
-        showPhoneHome();
+        // phone opens directly to Uber
+        phoneApp = 'uber';
+        showPhoneUber();
     }
 
     function showPhoneHome() {
-        var home = document.getElementById('chPhoneHome');
-        if (home) home.style.display = 'block';
-        var map = document.getElementById('chPhoneMap');
-        if (map) map.style.display = 'none';
-        var taxi = document.getElementById('chPhoneTaxi');
-        if (taxi) taxi.style.display = 'none';
-        var search = document.getElementById('chPhoneSearch');
-        if (search) search.style.display = 'none';
-        var confirm = document.getElementById('chTaxiConfirm');
-        if (confirm) confirm.style.display = 'none';
+        // Phone opens directly to Uber - nothing to show
     }
 
     function showPhoneUber() {
         phoneApp = 'uber';
-        var home = document.getElementById('chPhoneHome');
-        if (home) home.style.display = 'none';
         var map = document.getElementById('chPhoneMap');
         if (map) {
             map.style.display = 'block';
@@ -2498,10 +2487,10 @@
     function chPhonePointerDown(e) {
         if (!chPhoneOpen) return;
         var t = e.target;
-        // Allow clicks on home screen apps (they're buttons which should already work)
+        // Allow clicks on buttons/inputs
         var el = document.getElementById('chPhone');
         if (!el) return;
-        if (t && t.closest && t.closest('button,input,textarea,select,.ch-phone-search,.ch-taxi-actions,.ch-taxi-confirm,.ch-home-app')) return;
+        if (t && t.closest && t.closest('button,input,textarea,select,.ch-phone-search,.ch-taxi-actions,.ch-taxi-confirm')) return;
         var stageEl = document.getElementById('chStage') || el.parentElement;
         var r = el.getBoundingClientRect();
         var sr = stageEl ? stageEl.getBoundingClientRect() : { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
@@ -9442,12 +9431,6 @@
                     '</div>' +
                     '<div class="ch-phone" id="chPhone" aria-hidden="true">' +
                         '<div class="ch-phone-screen">' +
-                            '<div class="ch-phone-home" id="chPhoneHome"> ' +
-                                '<div class="ch-home-title">LessFun</div>' +
-                                '<div class="ch-home-apps">' +
-                                    '<button type="button" class="ch-home-app" id="chHomeUber" onclick="event.preventDefault();showPhoneUber()"><div class="ch-home-app-icon">UBER</div></button>' +
-                                '</div>' +
-                            '</div>' +
                             '<canvas class="ch-phone-map" id="chPhoneMap"></canvas>' +
                             '<div class="ch-phone-notch"></div>' +
                             '<div class="ch-phone-top"><span class="ch-phone-dot"></span><span>NEW VESPERA</span><span class="ch-phone-clock" id="chPhoneClock">--:--</span></div>' +
