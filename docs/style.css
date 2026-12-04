@@ -13272,6 +13272,7 @@ body.battery-saver .site-snow{display:none}
     color:#04222b; background: linear-gradient(180deg,#9fe9ff,#4bb9e0);
     box-shadow: 0 3px 10px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.5);
     touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
 }
 .ch-taxi-btn:active { transform:translateY(1px); filter:brightness(.94); }
 .ch-taxi-btn.ch-taxi-cancel {
@@ -13301,6 +13302,7 @@ body.battery-saver .site-snow{display:none}
     position:absolute; left:-2px; top:-4px; width:22px; height:22px; padding:0;
     border:0; background:transparent; color:#cfe0ef; font:inherit; font-size:16px;
     line-height:1; cursor:pointer; touch-action:manipulation;
+    -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
 }
 .ch-confirm-car { display:flex; justify-content:center; align-items:center; padding:1px 0 0; }
 .ch-confirm-car svg { width:64%; max-width:120px; height:auto; display:block; }
@@ -13324,14 +13326,16 @@ body.battery-saver .site-snow{display:none}
     width:20px; height:20px; padding:0; border-radius:50%;
     border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.08);
     color:#fff; font:inherit; font-size:12px; line-height:1; cursor:pointer;
-    touch-action:manipulation;
+    touch-action:manipulation; -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
 }
 .ch-confirm-step b { min-width:12px; text-align:center; font-size:9px; }
 .ch-confirm-opt {
     display:flex; align-items:center; gap:6px; width:100%; padding:6px 7px;
     border:1px solid rgba(255,255,255,.09); border-radius:9px;
     background:rgba(255,255,255,.04); color:#eef4fa; font:inherit;
-    text-align:left; cursor:pointer; touch-action:manipulation;
+    text-align:left; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
 }
 .ch-confirm-opt.is-on {
     border-color:rgba(240,247,255,.72); background:rgba(255,255,255,.09);
@@ -13357,7 +13361,8 @@ body.battery-saver .site-snow{display:none}
 .ch-confirm-chip {
     flex:1; padding:4px 0; border:1px solid rgba(255,255,255,.09); border-radius:6px;
     background:rgba(255,255,255,.03); color:#eef4fa; font:inherit;
-    text-align:center; cursor:pointer; touch-action:manipulation;
+    text-align:center; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
 }
 .ch-confirm-chip.is-on {
     border-color:rgba(240,247,255,.72); background:rgba(255,255,255,.09);
@@ -13371,7 +13376,8 @@ body.battery-saver .site-snow{display:none}
     margin-top:1px; width:100%; min-height:28px; border:0; border-radius:8px;
     background:linear-gradient(180deg,#f2f6fa,#c7d3e0); color:#0b1118;
     font:inherit; font-size:9px; font-weight:900; letter-spacing:.02em;
-    cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,.35); touch-action:manipulation;
+    cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,.35); touch-action:manipulation; -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
 }
 .ch-confirm-start:active { transform:translateY(1px); filter:brightness(.96); }
 
