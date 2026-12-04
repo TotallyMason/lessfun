@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vice City 3D - GTA VI Prototype</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: Arial, sans-serif; }
+        #gameContainer { width: 100vw; height: 100vh; display: flex; }
+        #gameCanvas { flex: 1; }
+        #ui { position: absolute; top: 10px; left: 10px; color: white; z-index: 100; }
+        .btn { padding: 10px; margin: 5px; background: rgba(0,0,0,0.5); border: none; border-radius: 5px; cursor: pointer; }
+        .btn:hover { background: rgba(255,255,255,0.2); }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        <div id="ui">
+            <button class="btn" onclick="startGame()">Start Game</button>
+            <button class="btn" onclick="toggleVehicleSpawn()">Spawn Car</button>
+            <div id="fpsCounter">FPS: 0</div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+    <script src="src/game.js"></script>
+</body>
+</html>
