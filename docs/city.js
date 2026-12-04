@@ -513,6 +513,11 @@
         var w = inner * (1.1 + hash(seed, 130) * 0.16);
         var h = inner * (1.0 + hash(seed, 132) * 0.14);
         addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 0.5, cx, cy, 'hospital');
+        // the building was just pushed, so it's the last one
+        var b = S.buildings[S.buildings.length - 1];
+        b.name = placeTitle('hospital', seed);
+        // add to POIs so it shows on phone map
+        S.pois.push({ name: b.name, district: 'hospital', x: b.x + b.w / 2, y: b.y + b.h / 2 });
         // ambulance spawn point
         S.props.push({ x: cx - w / 2 - 24, y: cy, w: 30, h: 14, a: 0, kind: 'ambulance_spawn' });
         // helipad prop
@@ -630,7 +635,8 @@
         ['Vespera Mall', 'commercial', 38, -4], ['Tech Bazaar', 'commercial', 44, 2],
         ['Hardware Hut', 'commercial', 36, 6], ['Clothes Rack', 'commercial', 48, -6],
         ['Corner Market', 'commercial', 42, 8], ['Vespera Realty', 'commercial', 34, -6],
-        ['Vespera Police Jail', 'jail', JAIL_I, JAIL_J]
+        ['Vespera Police Jail', 'jail', JAIL_I, JAIL_J],
+        ['Vespera General Hospital', 'hospital', 0, -12], ['Kessler Memorial', 'hospital', -14, 16], ['Halcyon Medical Center', 'hospital', 18, -18]
     ];
 
     function makePois() {
@@ -2420,13 +2426,25 @@
 
     function cityPhoneSearchFilter(q) {
         var list = document.getElementById('chTaxiList');
-        if (!list || !S.pois) return;
+        if (!list) return;
         var needle = String(q || '').trim().toLowerCase();
         var items = [];
-        for (var i = 0; i < S.pois.length; i++) {
-            var poi = S.pois[i];
-            if (needle && poi.name.toLowerCase().indexOf(needle) < 0) continue;
-            items.push({ poi: poi, d: len(poi.x - playerX(), poi.y - playerY()) });
+        if (S.pois) {
+            for (var i = 0; i < S.pois.length; i++) {
+                var poi = S.pois[i];
+                if (needle && poi.name.toLowerCase().indexOf(needle) < 0) continue;
+                items.push({ poi: poi, d: len(poi.x - playerX(), poi.y - playerY()) });
+            }
+        }
+        // also include generated hospitals
+        if (S.buildings) {
+            for (var i = 0; i < S.buildings.length; i++) {
+                var b = S.buildings[i];
+                if (b.kind !== 'hospital') continue;
+                var name = b.name || 'Hospital';
+                if (needle && name.toLowerCase().indexOf(needle) < 0) continue;
+                items.push({ poi: { name: name, x: b.x + b.w / 2, y: b.y + b.h / 2, district: 'hospital', isBuilding: true }, d: len(b.x + b.w / 2 - playerX(), b.y + b.h / 2 - playerY()) });
+            }
         }
         items.sort(function (a, b) { return a.d - b.d; });
         list.innerHTML = '';
