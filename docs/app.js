@@ -9536,8 +9536,8 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.105";
-const UPDATE_NOTES = "New Vespera: come up short on a taxi fare and your balance turns into red debt — no buying or booking until you pay it off";
+const APP_VERSION = "LessFun Public Beta 27.2.106";
+const UPDATE_NOTES = "A quieter site: hairline cards, monochrome controls, calmer type across every view";
 
 let updateShutdownTimer = 0;
 let updateSnoozeUntil = 0;
