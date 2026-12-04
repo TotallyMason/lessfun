@@ -25,6 +25,7 @@
     var W = 1200, H = 720, DPR = 1;
     var keys = {};
     var pointer = { x: 0, y: 0, wx: 0, wy: 0, active: false };
+    var joy = { active: false, id: -1, x: 0, y: 0, cx: 0, cy: 0, r: 54, dx: 0, dy: 0 };
     var asphalt = null;
     var glowCache = {};
     var sound = { ctx: null, master: null, buffers: {}, loops: {}, loading: false, crashCd: 0, unlockT: 0 };
@@ -1557,6 +1558,14 @@
             canvas.addEventListener('pointermove', pointerMove);
             canvas.addEventListener('pointerdown', pointerDown);
         }
+        var joyCanvas = document.getElementById('chJoyCanvas');
+        if (joyCanvas) {
+            joyCanvas.addEventListener('pointerdown', joyDown);
+            document.addEventListener('pointermove', joyMove);
+            document.addEventListener('pointerup', joyUp);
+            document.addEventListener('pointercancel', joyUp);
+            drawJoyCanvas();
+        }
     }
 
     function unbindInput() {
@@ -1566,6 +1575,18 @@
             canvas.removeEventListener('pointermove', pointerMove);
             canvas.removeEventListener('pointerdown', pointerDown);
         }
+        var joyCanvas = document.getElementById('chJoyCanvas');
+        if (joyCanvas) {
+            joyCanvas.removeEventListener('pointerdown', joyDown);
+            document.removeEventListener('pointermove', joyMove);
+            document.removeEventListener('pointerup', joyUp);
+            document.removeEventListener('pointercancel', joyUp);
+        }
+        joy.active = false;
+        joy.id = -1;
+        joy.dx = 0;
+        joy.dy = 0;
+        applyJoyKeys();
     }
 
     function cityTouch(action, on) {
@@ -1576,6 +1597,127 @@
         if (action === 'brake') { keys[' '] = !!on; return; }
         var map = { up: 'w', down: 's', left: 'a', right: 'd' };
         keys[map[action] || action] = !!on;
+    }
+
+    // Joystick pointer handling
+    function joyDown(e) {
+        if (!S.started || S.over) return;
+        var canvas = document.getElementById('chJoyCanvas');
+        if (!canvas) return;
+        var rect = canvas.getBoundingClientRect();
+        var dpr = window.devicePixelRatio || 1;
+        var cx = rect.left + rect.width / 2;
+        var cy = rect.top + rect.height / 2;
+        joy.cx = cx;
+        joy.cy = cy;
+        joy.r = rect.width / 2;
+        joy.active = true;
+        joy.id = e.pointerId;
+        var dx = e.clientX - cx;
+        var dy = e.clientY - cy;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist > joy.r) {
+            dx = dx / dist * joy.r;
+            dy = dy / dist * joy.r;
+        }
+        joy.dx = dx / joy.r;
+        joy.dy = dy / joy.r;
+        updateJoyKnob();
+        applyJoyKeys();
+        e.preventDefault();
+    }
+
+    function joyMove(e) {
+        if (!joy.active || e.pointerId !== joy.id) return;
+        var dx = e.clientX - joy.cx;
+        var dy = e.clientY - joy.cy;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist > joy.r) {
+            dx = dx / dist * joy.r;
+            dy = dy / dist * joy.r;
+        }
+        joy.dx = dx / joy.r;
+        joy.dy = dy / joy.r;
+        updateJoyKnob();
+        applyJoyKeys();
+        e.preventDefault();
+    }
+
+    function joyUp(e) {
+        if (!joy.active || e.pointerId !== joy.id) return;
+        joy.active = false;
+        joy.id = -1;
+        joy.dx = 0;
+        joy.dy = 0;
+        updateJoyKnob();
+        applyJoyKeys();
+        e.preventDefault();
+    }
+
+    function updateJoyKnob() {
+        var knob = document.getElementById('chJoyKnob');
+        if (knob) {
+            knob.style.transform = 'translate(' + (joy.dx * joy.r * 0.8) + 'px, ' + (joy.dy * joy.r * 0.8) + 'px)';
+        }
+    }
+
+    function applyJoyKeys() {
+        // Deadzone
+        var dz = 0.15;
+        keys.w = joy.active && joy.dy < -dz;
+        keys.s = joy.active && joy.dy > dz;
+        keys.a = joy.active && joy.dx < -dz;
+        keys.d = joy.active && joy.dx > dz;
+    }
+
+    function drawJoyCanvas() {
+        var canvas = document.getElementById('chJoyCanvas');
+        if (!canvas) return;
+        var ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        var w = canvas.width, h = canvas.height;
+        var dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, w, h);
+        var cx = w / 2, cy = h / 2, r = Math.min(w, h) / 2 - 2;
+        // Base ring
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(12,20,29,0.6)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(160,200,235,0.3)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        // Directional quadrants (subtle)
+        ctx.fillStyle = 'rgba(95,231,255,0.08)';
+        for (var i = 0; i < 4; i++) {
+            var a = i * Math.PI / 2 - Math.PI / 4;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.arc(cx, cy, r, a, a + Math.PI / 2);
+            ctx.closePath();
+            ctx.fill();
+        }
+        // Cardinal direction marks
+        ctx.strokeStyle = 'rgba(95,231,255,0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - r + 8);
+        ctx.lineTo(cx, cy - r + 20);
+        ctx.moveTo(cx, cy + r - 8);
+        ctx.lineTo(cx, cy + r - 20);
+        ctx.moveTo(cx - r + 8, cy);
+        ctx.lineTo(cx - r + 20, cy);
+        ctx.moveTo(cx + r - 8, cy);
+        ctx.lineTo(cx + r - 20, cy);
+        ctx.stroke();
+        // Center dot
+        ctx.fillStyle = 'rgba(95,231,255,0.5)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+        ctx.fill();
     }
 
     /* ------------------------- phone panel ------------------------- */
@@ -8656,11 +8798,9 @@
                         '</div>' +
                     '</div>' +
                     '<div class="ch-touch" id="chTouch">' +
-                        '<div class="ch-dpad">' +
-                            '<button type="button" data-ch="up" onpointerdown="event.preventDefault();cityTouch(\'up\',true)" onpointerup="cityTouch(\'up\',false)" onpointercancel="cityTouch(\'up\',false)" onpointerleave="cityTouch(\'up\',false)">▲</button>' +
-                            '<button type="button" data-ch="left" onpointerdown="event.preventDefault();cityTouch(\'left\',true)" onpointerup="cityTouch(\'left\',false)" onpointercancel="cityTouch(\'left\',false)" onpointerleave="cityTouch(\'left\',false)">◀</button>' +
-                            '<button type="button" data-ch="down" onpointerdown="event.preventDefault();cityTouch(\'down\',true)" onpointerup="cityTouch(\'down\',false)" onpointercancel="cityTouch(\'down\',false)" onpointerleave="cityTouch(\'down\',false)">▼</button>' +
-                            '<button type="button" data-ch="right" onpointerdown="event.preventDefault();cityTouch(\'right\',true)" onpointerup="cityTouch(\'right\',false)" onpointercancel="cityTouch(\'right\',false)" onpointerleave="cityTouch(\'right\',false)">▶</button>' +
+                        '<div class="ch-joy" id="chJoy">' +
+                            '<canvas class="ch-joy-canvas" id="chJoyCanvas" width="108" height="108"></canvas>' +
+                            '<div class="ch-joy-knob" id="chJoyKnob"></div>' +
                         '</div>' +
                         '<div class="ch-touch-actions">' +
                             '<button type="button" class="is-fire" onpointerdown="event.preventDefault();cityTouch(\'fire\',true)" onpointerup="cityTouch(\'fire\',false)" onpointercancel="cityTouch(\'fire\',false)" onpointerleave="cityTouch(\'fire\',false)">FIRE</button>' +
