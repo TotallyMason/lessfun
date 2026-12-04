@@ -102,8 +102,21 @@
         best: 0, phone: { x: 0, y: 0 }, enteredCar: false,
         mapOpen: false, waypoint: null, pois: [], mapHits: [], mapCanvas: null, mapKey: '',
         home: null, shift: null, totalEarned: 0, saveT: 0,
-        taxi: null, taxiFleet: null
+        taxi: null, taxiFleet: null,
+        heist: null, heistCool: 0
     };
+
+    /* ------------------------- bank heists ------------------------- */
+    var HEIST_BANK = { name: 'Kessler Bank', x: (-8 + 0.5) * CELL, y: (6 + 0.5) * CELL };
+    var HEIST_DROPS = [
+        { name: 'Dock 9 Freight', x: (-96 + 0.5) * CELL, y: (10 + 0.5) * CELL },
+        { name: 'Outskirts Auto Salvage', x: (27 + 0.5) * CELL, y: (8 + 0.5) * CELL },
+        { name: 'Vespera Truck Stop', x: (-27 + 0.5) * CELL, y: (-8 + 0.5) * CELL }
+    ];
+    var HEIST_BASE_PAY = 3400;
+    var HEIST_DRILL_TIME = 14;
+    var HEIST_ESCAPE_BASE = 40;
+    var HEIST_ESCAPE_PER_UNIT = 380;
 
     function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
     function len(x, y) { return Math.sqrt(x * x + y * y); }
@@ -1030,6 +1043,8 @@
         S.mapHits = [];
         S.taxi = null;
         S.taxiFleet = makeTaxiFleet();
+        S.heist = heistOffer();
+        S.heistCool = 0;
         spawnPickups();
         for (var i = 0; i < S.trafficTarget; i++) {
             var car = addCar(0, 0, 0, CAR_COLORS[i % CAR_COLORS.length], 'traffic');
@@ -2279,6 +2294,7 @@
         }
         if (S.scene === 'wh') { whInteract(); return; }
         if (p.car) { toggleCar(); return; }
+        if (heistInteract()) return;
         for (var i = 0; i < S.buildings.length; i++) {
             var b = S.buildings[i];
             if (!b.bay) continue;
@@ -2578,6 +2594,11 @@
         if (S.waypoint) return { x: S.waypoint.x, y: S.waypoint.y, label: S.waypoint.name, waypoint: true };
         var m = S.mission;
         if (m && m.stage !== 'idle') return { x: m.x, y: m.y, label: m.title, waypoint: false };
+        var h = heistTargetPoint();
+        if (h) {
+            if (h.kind === 'bank' && len(playerX() - h.x, playerY() - h.y) > 2600) return null;
+            return { x: h.x, y: h.y, label: h.name, waypoint: false };
+        }
         return null;
     }
 
@@ -2720,6 +2741,7 @@
         if (S.hintT > 0) S.hintT -= dt;
         if (S.wantedFlash > 0) S.wantedFlash -= dt;
         if (S.missionCool > 0) S.missionCool -= dt;
+        if (S.heistCool > 0) S.heistCool -= dt;
         if (S.saveT > 0) { S.saveT -= dt; if (S.saveT <= 0) writeSave(); }
 
         // stream the city in chunks: generate ahead, discard what is behind
@@ -2769,6 +2791,7 @@
         updateHide();
         updateArrest(dt);
         checkWhJob(dt);
+        updateHeist(dt);
 
         updateCamera(dt);
         updateTraffic(dt);
@@ -3395,6 +3418,8 @@
         S.wanted = 0;
         S.wantedCool = 0;
         S.wantedReason = '';
+        S.heist = null;
+        S.heistCool = 60;
         // jail takes the money you are carrying
         p.cash = 0;
         S.saveT = 0.1;
@@ -3643,6 +3668,10 @@
     function enterPlace(b) {
         var p = S.player;
         if (!p || p.car || S.scene === 'wh' || !b) return;
+        if (S.heist && S.heist.stage === 'escape') {
+            toast('No time to hide \u00b7 get to ' + S.heist.dropName, '#ffd166');
+            return;
+        }
         S.whSave = { x: p.x, y: p.y };
         S.scene = 'wh';
         S.wh = buildPlaceInterior(b);
@@ -3671,6 +3700,170 @@
         return best;
     }
 
+    function heistOffer() {
+        var drop = HEIST_DROPS[Math.floor(Math.random() * HEIST_DROPS.length) % HEIST_DROPS.length];
+        return {
+            stage: 'scout', name: HEIST_BANK.name,
+            x: HEIST_BANK.x, y: HEIST_BANK.y,
+            payout: HEIST_BASE_PAY, drillT: 0, timer: 0,
+            dropName: drop.name, dropX: drop.x, dropY: drop.y
+        };
+    }
+
+    function heistEscapeTime() {
+        var h = S.heist;
+        if (!h) return HEIST_ESCAPE_BASE;
+        var d = len(h.dropX - h.x, h.dropY - h.y);
+        return Math.round(HEIST_ESCAPE_BASE + d / HEIST_ESCAPE_PER_UNIT);
+    }
+
+    function heistTargetPoint() {
+        var h = S.heist;
+        if (!h) return null;
+        if (h.stage === 'escape') return { x: h.dropX, y: h.dropY, name: h.dropName, kind: 'drop' };
+        return { x: h.x, y: h.y, name: h.name, kind: 'bank' };
+    }
+
+    function buildBankInterior(b) {
+        var wh = buildWarehouseInterior(b, 611);
+        wh.kind = 'bank';
+        wh.name = 'KESSLER BANK';
+        wh.subtitle = 'VAULT \u00b7 ALARM \u00b7 GETAWAY';
+        wh.crates = [];
+        wh.furn = [
+            { x: 0, y: -330, w: 460, h: 54, type: 'counter' },
+            { x: -430, y: -70, w: 84, h: 84, type: 'table' },
+            { x: 430, y: -70, w: 84, h: 84, type: 'table' },
+            { x: -430, y: 210, w: 130, h: 62, type: 'sofa' },
+            { x: 430, y: 210, w: 130, h: 62, type: 'sofa' }
+        ];
+        var slots = [[-300, -10], [300, -10], [-170, 250], [170, 250], [0, 320]];
+        var names = ['Teller Ana', 'Guard Pike', 'Clerk Moss', 'Customer Rae', 'Manager Voss'];
+        var lines = [
+            'The vault is on a timer. Always is.',
+            'One wrong move and the alarm goes.',
+            'Kessler keeps the real money in the basement.',
+            'I am only here to deposit a cheque.',
+            'You did not hear this from me: the drill is loud.'
+        ];
+        for (var i = 0; i < wh.npcs.length; i++) {
+            var n = wh.npcs[i], s = slots[i % slots.length];
+            n.name = names[i % names.length];
+            n.line = lines[i % lines.length];
+            n.lines = [n.line];
+            n.x = s[0]; n.y = s[1];
+            n.homeX = s[0]; n.homeY = s[1];
+            n.kind = 'talk';
+            n.role = 'teller';
+        }
+        wh.vault = { x: 0, y: -150 };
+        wh.stations = [{ x: 0, y: -150, type: 'vault', label: 'DRILL THE VAULT' }];
+        return wh;
+    }
+
+    function startBankHeist() {
+        var p = S.player, h = S.heist;
+        if (!p || !h || h.stage !== 'scout' || p.car) return;
+        var b = {
+            x: HEIST_BANK.x - CELL / 2, y: HEIST_BANK.y - CELL / 2,
+            w: CELL, h: CELL, kind: 'bank', seed: 91, bay: null
+        };
+        S.whSave = { x: p.x, y: p.y };
+        S.scene = 'wh';
+        S.wh = buildBankInterior(b);
+        p.x = 0;
+        p.y = S.wh.h / 2 - 130;
+        p.angle = -Math.PI / 2;
+        p.aim = -Math.PI / 2;
+        p.footAnim = 0;
+        S.cam.x = p.x;
+        S.cam.y = p.y;
+        S.talk = null;
+        h.stage = 'vault';
+        h.drillT = 0;
+        playSfx('door', 0.6, 0.92, 1.2);
+        toast('Inside Kessler Bank \u00b7 drill the vault, then run', '#ffd166');
+    }
+
+    function heistVaultInteract() {
+        var h = S.heist;
+        if (!h) return;
+        if (h.stage === 'vault') {
+            h.stage = 'drill';
+            h.drillT = 0;
+            S.wh.stations[0].label = 'DRILLING 0%';
+            playSfx('door', 0.4, 0.55, 1.3);
+            toast('Drill running \u00b7 stay by the vault', '#ffd166');
+            return;
+        }
+        if (h.stage === 'drill') {
+            toast('Drilling \u00b7 ' + Math.floor(100 * h.drillT / HEIST_DRILL_TIME) + '% \u00b7 stay close', '#ffd166');
+            return;
+        }
+        if (h.stage === 'grab') {
+            h.stage = 'escape';
+            h.timer = heistEscapeTime();
+            S.wanted = Math.max(S.wanted, 3.2);
+            S.wantedReason = 'the Kessler Bank robbery';
+            S.wh.stations[0].label = 'LOOT SECURED';
+            playSfx('door', 0.6, 1.15, 1.1);
+            toast('Loot secured \u00b7 get out and reach ' + h.dropName, '#7dffb0');
+            return;
+        }
+        if (h.stage === 'escape') toast('Get out and reach ' + h.dropName, '#ffd166');
+    }
+
+    function heistInteract() {
+        var h = S.heist, p = S.player;
+        if (!h || !p || p.car || S.scene !== 'city') return false;
+        if (h.stage === 'scout' && len(p.x - h.x, p.y - h.y) < 130) {
+            startBankHeist();
+            return true;
+        }
+        if (h.stage === 'escape' && len(p.x - h.dropX, p.y - h.dropY) < 150) {
+            finishHeist();
+            return true;
+        }
+        return false;
+    }
+
+    function failHeist(message) {
+        if (!S.heist) return;
+        S.heist = null;
+        S.heistCool = 60;
+        toast(message || 'The job fell apart.', '#ff6f91');
+    }
+
+    function finishHeist() {
+        var h = S.heist;
+        if (!h || h.stage !== 'escape') return;
+        var payout = h.payout + Math.min(1500, Math.max(0, Math.ceil(h.timer)) * 12);
+        S.player.cash += payout;
+        S.totalEarned += payout;
+        S.missionsDone = (S.missionsDone || 0) + 1;
+        S.heist = null;
+        S.heistCool = 150;
+        S.wanted = 0;
+        S.wantedCool = 0;
+        S.wantedReason = '';
+        clearPolice();
+        S.saveT = 0.1;
+        playSfx('door', 0.6, 1.15, 1.2);
+        toast('Loot delivered \u00b7 +$' + payout.toLocaleString(), '#7dffb0');
+    }
+
+    function updateHeist(dt) {
+        var h = S.heist;
+        if (!h) {
+            if (S.heistCool <= 0) S.heist = heistOffer();
+            return;
+        }
+        if (h.stage === 'escape' && S.scene === 'city') {
+            h.timer -= dt;
+            if (h.timer <= 0) failHeist('The drop went cold. The money is gone.');
+        }
+    }
+
     function startShift(role) {
         var info = ROLE_INFO[role];
         if (!info) { toast('No work here right now', '#9fb3c8'); return; }
@@ -3696,6 +3889,7 @@
     function runStation(st) {
         var p = S.player, wh = S.wh;
         var clerk = wh.npcs && wh.npcs[0] ? wh.npcs[0].name : 'Staff';
+        if (st.type === 'vault') { heistVaultInteract(); return; }
         if (st.type === 'job') {
             if (!S.shift) startShift(wh.managerRole === 'landlord' ? 'realtor' : wh.managerRole);
             else workShift();
@@ -3751,6 +3945,10 @@
     function enterWarehouse(b) {
         var p = S.player;
         if (!p || p.car || S.scene === 'wh') return;
+        if (S.heist && S.heist.stage === 'escape') {
+            toast('No time to hide \u00b7 get to ' + S.heist.dropName, '#ffd166');
+            return;
+        }
         S.whSave = { x: p.x, y: p.y };
         S.scene = 'wh';
         S.wh = buildWarehouseInterior(b, S.buildings.indexOf(b));
@@ -3770,6 +3968,18 @@
     function exitWarehouse() {
         if (S.scene !== 'wh') return;
         var p = S.player;
+        var heistMsg = null, heistColor = '#9feaff';
+        if (S.wh && S.wh.kind === 'bank' && S.heist) {
+            if (S.heist.stage === 'escape') {
+                heistMsg = 'Get to ' + S.heist.dropName;
+                heistColor = '#ffd166';
+            } else {
+                S.heist = null;
+                S.heistCool = 30;
+                heistMsg = 'You backed out \u00b7 the job is off';
+                heistColor = '#ff9aa8';
+            }
+        }
         if (S.shift) { writeSave(); toast('Shift ended · $' + S.shift.earned + ' earned', '#ffd166'); S.shift = null; }
         var save = S.whSave;
         S.scene = 'city';
@@ -3780,7 +3990,7 @@
         S.cam.y = p.y;
         S.hidden = false;
         playSfx('door', 0.55, 0.88, 1.1);
-        toast('Back on the street', '#9feaff');
+        toast(heistMsg || 'Back on the street', heistColor);
     }
 
     function whPush(px, py, r) {
@@ -3840,6 +4050,20 @@
         if (S.talk) {
             S.talk.t -= dt;
             if (S.talk.t <= 0) S.talk = null;
+        }
+        if (S.heist && wh.kind === 'bank' && wh.vault) {
+            var h = S.heist, v = wh.vault;
+            if (h.stage === 'drill') {
+                if (len(p.x - v.x, p.y - v.y) < 150) h.drillT += dt;
+                if (h.drillT >= HEIST_DRILL_TIME) {
+                    h.stage = 'grab';
+                    wh.stations[0].label = 'GRAB THE CASH';
+                    toast('Vault open \u00b7 grab the cash', '#7dffb0');
+                    playSfx('door', 0.5, 1.3, 0.9);
+                } else if (wh.stations[0]) {
+                    wh.stations[0].label = 'DRILLING ' + Math.min(99, Math.floor(100 * h.drillT / HEIST_DRILL_TIME)) + '%';
+                }
+            }
         }
         for (var i = 0; i < wh.npcs.length; i++) {
             var n = wh.npcs[i];
@@ -4038,7 +4262,8 @@
         var kind = wh.kind || 'warehouse';
         var floorCol = {
             casino: '#22182c', restaurant: '#241c16', apartment: '#1e1c26',
-            house: '#1c241b', shop: '#231b26', jail: '#141c26', warehouse: '#171b21'
+            house: '#1c241b', shop: '#231b26', jail: '#141c26',
+            bank: '#1a2029', warehouse: '#171b21'
         }[kind] || '#171b21';
         // floor
         ctx.fillStyle = floorCol;
@@ -4118,6 +4343,36 @@
             } else if (fu.type === 'sofa') {
                 ctx.fillStyle = 'rgba(255,255,255,.1)';
                 ctx.fillRect(fu.x - fu.w / 2 + 8, fu.y - fu.h / 2 + 8, fu.w - 16, fu.h - 16);
+            }
+        }
+        // bank vault
+        if (kind === 'bank' && wh.vault) {
+            var vv = wh.vault;
+            ctx.fillStyle = 'rgba(0,0,0,.45)';
+            ctx.fillRect(vv.x - 96 + 5, vv.y - 66 + 6, 192, 132);
+            ctx.fillStyle = '#2b3542';
+            roundPath(ctx, vv.x - 96, vv.y - 66, 192, 132, 10);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,209,102,.55)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.fillStyle = '#3d4a5a';
+            ctx.beginPath();
+            ctx.arc(vv.x, vv.y, 30, 0, TAU);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,209,102,.7)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(vv.x, vv.y, 18, 0, TAU);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(vv.x, vv.y);
+            ctx.lineTo(vv.x + 14, vv.y - 10);
+            ctx.stroke();
+            for (var vb = 0; vb < 4; vb++) {
+                ctx.fillStyle = 'rgba(220,235,248,.35)';
+                ctx.fillRect(vv.x - 82 + vb * 54, vv.y - 54, 8, 8);
+                ctx.fillRect(vv.x - 82 + vb * 54, vv.y + 46, 8, 8);
             }
         }
         // interaction stations
@@ -4218,6 +4473,28 @@
             ctx.fillStyle = '#ffd166';
             ctx.font = '800 14px ' + FONT;
             ctx.fillText('$' + wh.homePrice.toLocaleString(), hcx + 16, hcy + 42);
+        }
+
+        if (S.heist && wh.kind === 'bank') {
+            var bh = S.heist;
+            var bhw = Math.min(300, W - 40), bhx = W / 2 - bhw / 2, bhy = 14;
+            glass(bhx, bhy, bhw, 72, 16);
+            ctx.fillStyle = 'rgba(160,200,225,.6)';
+            ctx.font = '800 8px ' + FONT;
+            ctx.fillText('HEIST \u00b7 KESSLER BANK', bhx + 16, bhy + 20);
+            ctx.fillStyle = bh.stage === 'grab' ? '#7dffb0' : (bh.stage === 'escape' ? '#a8ffcb' : '#ff9d5c');
+            ctx.font = '800 13px ' + FONT;
+            if (bh.stage === 'vault') ctx.fillText('Drill the vault', bhx + 16, bhy + 42);
+            else if (bh.stage === 'drill') ctx.fillText('Drilling \u00b7 ' + Math.floor(100 * bh.drillT / HEIST_DRILL_TIME) + '%', bhx + 16, bhy + 42);
+            else if (bh.stage === 'grab') ctx.fillText('Grab the cash', bhx + 16, bhy + 42);
+            else ctx.fillText('Loot secured \u00b7 leave', bhx + 16, bhy + 42);
+            var bp = bh.stage === 'drill' ? clamp(bh.drillT / HEIST_DRILL_TIME, 0, 1) : (bh.stage === 'vault' ? 0 : 1);
+            ctx.fillStyle = 'rgba(255,255,255,.1)';
+            roundPath(ctx, bhx + 16, bhy + 54, bhw - 32, 6, 3);
+            ctx.fill();
+            ctx.fillStyle = bh.stage === 'grab' || bh.stage === 'escape' ? '#7dffb0' : '#ff9d5c';
+            roundPath(ctx, bhx + 16, bhy + 54, Math.max(2, (bhw - 32) * bp), 6, 3);
+            ctx.fill();
         }
 
         // jail sentence
@@ -5390,6 +5667,7 @@
 
         // mission marker
         if (S.mission) drawMissionMarker(view);
+        if (S.heist) drawHeistMarker(view);
         if (S.waypoint) {
             drawGlow(S.waypoint.x, S.waypoint.y, 110, '#ffd166', 0.34);
             ctx.save();
@@ -5474,6 +5752,40 @@
                 ctx.stroke();
             }
         }
+    }
+
+    function drawHeistMarker(view) {
+        var h = S.heist;
+        if (!h) return;
+        var tp = heistTargetPoint();
+        if (!tp) return;
+        if (tp.x < view.l - 140 || tp.x > view.r + 140 || tp.y < view.t - 140 || tp.y > view.b + 140) return;
+        var color = h.stage === 'escape' ? '#7dffb0' : '#ff9d5c';
+        var pulse = 1 + Math.sin(S.time * 4.2) * 0.08;
+        ctx.fillStyle = hexRgba(color, 0.1);
+        ctx.beginPath();
+        ctx.arc(tp.x, tp.y, 60 * pulse, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = hexRgba(color, 0.8);
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(tp.x, tp.y, 46 * pulse, 0, TAU);
+        ctx.stroke();
+        ctx.strokeStyle = hexRgba(color, 0.35);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(tp.x, tp.y, 66 * pulse, 0, TAU);
+        ctx.stroke();
+        drawGlow(tp.x, tp.y, 110, color, 0.24);
+        ctx.fillStyle = color;
+        ctx.font = '800 10px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText(h.stage === 'escape' ? 'DROP' : 'BANK', tp.x, tp.y + 4);
+        if (h.stage === 'escape') {
+            ctx.font = '700 9px ' + FONT;
+            ctx.fillText(Math.max(0, Math.ceil(h.timer)) + 's', tp.x, tp.y + 18);
+        }
+        ctx.textAlign = 'left';
     }
 
     function drawMissionMarker(view) {
@@ -6959,6 +7271,39 @@
             ctx.fill();
         }
 
+        // heist card
+        if (S.heist && (S.heist.stage === 'escape' || S.heist.stage === 'scout')) {
+            var hh = S.heist;
+            var nearBank = len(playerX() - hh.x, playerY() - hh.y) < 1500;
+            if (hh.stage === 'escape' || nearBank) {
+                var hcw = Math.min(320, W - 40);
+                var hcy = dashBottom;
+                glass(hudX, hcy, hcw, 66, 16);
+                ctx.fillStyle = 'rgba(160,200,225,.6)';
+                ctx.font = '800 8px ' + FONT;
+                ctx.fillText(hh.stage === 'escape' ? 'HEIST \u00b7 LOOT' : 'HEIST \u00b7 KESSLER BANK', hudX + 16, hcy + 20);
+                ctx.fillStyle = hh.stage === 'escape' ? '#a8ffcb' : '#ff9d5c';
+                ctx.font = '800 12px ' + FONT;
+                if (hh.stage === 'escape') {
+                    ctx.fillText('Drop at ' + hh.dropName, hudX + 16, hcy + 40);
+                    ctx.fillStyle = 'rgba(200,230,245,.75)';
+                    ctx.font = '700 9px ' + FONT;
+                    ctx.fillText('$' + (hh.payout + Math.min(1500, Math.max(0, Math.ceil(hh.timer)) * 12)).toLocaleString() + ' waiting', hudX + 16, hcy + 56);
+                    ctx.textAlign = 'right';
+                    ctx.fillStyle = hh.timer < 20 ? '#ff6f91' : '#ffd166';
+                    ctx.font = '800 16px ' + FONT;
+                    ctx.fillText(Math.max(0, Math.ceil(hh.timer)) + 's', hudX + hcw - 16, hcy + 40);
+                    ctx.textAlign = 'left';
+                } else {
+                    ctx.fillText('E at the bank to start', hudX + 16, hcy + 40);
+                    ctx.fillStyle = 'rgba(200,230,245,.75)';
+                    ctx.font = '700 9px ' + FONT;
+                    ctx.fillText('$' + hh.payout.toLocaleString() + ' \u00b7 drill, grab, escape', hudX + 16, hcy + 56);
+                }
+                dashBottom += 76;
+            }
+        }
+
         // enterable place prompt
         if (!S.player.car) {
             var place = nearestPlace();
@@ -6993,6 +7338,22 @@
                 ctx.fillText(wtxt, W / 2, H - 99);
                 ctx.textAlign = 'left';
                 break;
+            }
+        }
+
+        // heist entry / hand-off prompt
+        if (!S.player.car && S.heist) {
+            var ht = heistTargetPoint();
+            if (ht && len(S.player.x - ht.x, S.player.y - ht.y) < 145) {
+                var htxt = S.heist.stage === 'escape' ? 'E \u00b7 HAND OFF THE LOOT' : 'E \u00b7 CASE THE BANK';
+                ctx.font = '800 10px ' + FONT;
+                var hwid2 = ctx.measureText(htxt).width + 34;
+                var hx2 = (W - hwid2) / 2;
+                glass(hx2, H - 118, hwid2, 30, 15);
+                ctx.fillStyle = S.heist.stage === 'escape' ? '#7dffb0' : '#ff9d5c';
+                ctx.textAlign = 'center';
+                ctx.fillText(htxt, W / 2, H - 99);
+                ctx.textAlign = 'left';
             }
         }
 
@@ -7348,6 +7709,17 @@
             ctx.arc(mapX(S.mission.x), mapY(S.mission.y), 3.4, 0, TAU);
             ctx.fill();
         }
+        if (S.heist) {
+            var htp2 = heistTargetPoint();
+            if (htp2) {
+                ctx.fillStyle = S.heist.stage === 'escape' ? '#7dffb0' : '#ff9d5c';
+                ctx.save();
+                ctx.translate(mapX(htp2.x), mapY(htp2.y));
+                ctx.rotate(Math.PI / 4);
+                ctx.fillRect(-4, -4, 8, 8);
+                ctx.restore();
+            }
+        }
         var p = S.player;
         var pwx = mapX(playerX()), pwy = mapY(playerY());
         ctx.save();
@@ -7578,6 +7950,18 @@
             ctx.arc(S.mission.x, S.mission.y, 4 / sc, 0, TAU);
             ctx.fill();
         }
+        // bank heist
+        if (S.heist) {
+            var htp = heistTargetPoint();
+            if (htp) {
+                ctx.fillStyle = S.heist.stage === 'escape' ? '#7dffb0' : '#ff9d5c';
+                ctx.save();
+                ctx.translate(htp.x, htp.y);
+                ctx.rotate(Math.PI / 4);
+                ctx.fillRect(-3 / sc, -3 / sc, 6 / sc, 6 / sc);
+                ctx.restore();
+            }
+        }
         // owned home
         if (S.home) {
             ctx.save();
@@ -7756,6 +8140,7 @@
         if (S.over) return;
         S.over = true;
         S.started = false;
+        S.heist = null;
         cityTogglePhone(false);
         var cash = Math.max(0, Math.floor(S.player.cash));
         if (cash > S.best) {
