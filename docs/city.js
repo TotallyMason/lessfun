@@ -5749,6 +5749,18 @@
 
     function knockPed(ped, shot) {
         if (!ped || ped.state === 'down') return;
+        // 50% chance an NPC survives the shot — they get scared and flee briefly
+        // instead of being knocked down
+        if (shot && Math.random() < 0.5) {
+            ped.flee = rnd(3, 6);
+            ped.free = true;
+            ped.fleeX = ped.x; ped.fleeY = ped.y;
+            crime(shot ? 1.1 : 0.85, shot ? 'shooting people' : 'attacking people');
+            for (var i = 0; i < 3; i++) {
+                part(ped.x, ped.y, rnd(-60, 60), rnd(-60, 60), rnd(0.15, 0.3), rnd(1, 2), '#ffd166', 'spark');
+            }
+            return;
+        }
         ped.state = 'down';
         ped.down = 6;
         crime(shot ? 1.1 : 0.85, shot ? 'shooting people' : 'attacking people');
