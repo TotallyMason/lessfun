@@ -2466,7 +2466,13 @@
         if (confirm) confirm.style.display = 'none';
         // Set up home screen button click
         var homeBtn = document.getElementById('chHomeUber');
-        if (homeBtn) homeBtn.onclick = function() { showPhoneUber(); };
+        if (homeBtn) {
+            homeBtn.onclick = null; // clear any existing
+            homeBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                showPhoneUber();
+            }, { passive: false });
+        }
     }
 
     function showPhoneUber() {
