@@ -9628,11 +9628,11 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.161";
+const APP_VERSION = "LessFun Public Beta 27.2.164";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
-const UPDATE_NOTES = "Phone home screen Uber icon fixed. All 'Taxi' UI now branded 'Uber' (badge, title, confirmation).";
+const UPDATE_NOTES = "Super car class added, spinning at turns fixed, wider roads (200px), Uber Cash removed.";
 
 let updateShutdownTimer = 0;
 let updateSnoozeUntil = 0;
