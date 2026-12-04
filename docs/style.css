@@ -13199,6 +13199,10 @@ body.battery-saver .site-snow{display:none}
     z-index:6;
 }
 .ch-phone.is-on { opacity:1; transform:none; pointer-events:auto; }
+/* the handset can be picked up and dragged anywhere on screen */
+.ch-phone.is-on { cursor: grab; }
+.ch-phone.is-dragging { cursor: grabbing; transition: none; }
+.ch-phone-map, .ch-phone-notch { touch-action: none; }
 .ch-phone::before, .ch-phone::after {
     content:""; position:absolute; width:3px; border-radius:2px;
     background: linear-gradient(180deg,#8a5466,#3a1620 60%,#24101a);

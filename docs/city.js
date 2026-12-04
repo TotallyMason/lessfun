@@ -78,6 +78,7 @@
     var cityMp = {
         active: false, ready: false, channel: null, id: '', name: '',
         players: [], remotes: {}, lastSend: 0, status: '', joinedAt: 0,
+        rideId: '',
         channelName: 'lessfun-city-heat-public-v1'
     };
 
@@ -944,7 +945,24 @@
         car.vx = 0; car.vy = 0;
         car.dead = false;
         car.health = 140;
+        car.idleT = 0;
         avoidBeltway(car);
+    }
+
+    // A car that is not parked and has sat still for 10 seconds is dead weight:
+    // move it to another road somewhere out of sight.
+    function respawnIdleCar(car) {
+        if (!car) return;
+        car.idleT = 0;
+        if (car.kind === 'traffic') { placeTraffic(car); return; }
+        var pt = randomRoadPoint(950, 1900);
+        car.x = pt.x;
+        car.y = pt.y;
+        car.speed = 0; car.vx = 0; car.vy = 0;
+        car.dead = false; car.remove = false; car.removed = false;
+        car.health = Math.max(car.health || 0, 140);
+        car.angle = Math.atan2(playerY() - pt.y, playerX() - pt.x);
+        if (car.police) car.ai = { chase: true };
     }
 
     var SAVE_KEY = 'lessfun_city_vespera_save';
@@ -1072,6 +1090,7 @@
         cityMp.lastSend = 0;
         cityMp.ready = false;
         cityMp.active = true;
+        cityMp.rideId = '';
         cityMp.status = 'Connecting…';
         var channel = client.channel(cityMp.channelName, {
             config: { presence: { key: cityMp.id } }
@@ -1109,6 +1128,7 @@
         cityMp.ready = false;
         cityMp.players = [];
         cityMp.remotes = {};
+        cityMp.rideId = '';
         if (channel) {
             try {
                 var left = channel.untrack();
@@ -1172,7 +1192,13 @@
         remote.police = !!payload.police;
         remote.tank = !!payload.tank;
         remote.units = Array.isArray(payload.units) ? payload.units.slice(0, 32) : [];
+        var wasRidingWith = remote.rideWith || '';
+        remote.rideWith = payload.rideWith ? String(payload.rideWith) : '';
         remote.lastSeen = Date.now();
+        // someone hopped into the local player's car
+        if (remote.rideWith && remote.rideWith === cityMp.id && wasRidingWith !== cityMp.id && remote.name) {
+            toast(remote.name + ' is riding with you', '#9feaff');
+        }
     }
 
     function cityMpCollectUnits(px, py) {
@@ -1222,6 +1248,7 @@
                 police: car ? !!car.police : false,
                 tank: car ? !!car.tank : false,
                 mode: S.scene === 'wh' ? 'interior' : 'city',
+                rideWith: cityMp.rideId || '',
                 units: cityMpCollectUnits(car ? car.x : p.x, car ? car.y : p.y)
             }
         });
@@ -1246,13 +1273,26 @@
             remote.y += (remote.ty - remote.y) * k;
             remote.angle += norm(remote.tAngle - remote.angle) * k;
         });
+        // riding in someone else's car: stay in the passenger seat
+        if (cityMp.rideId) {
+            var host = cityMp.remotes[cityMp.rideId];
+            if (!host || !host.car || host.mode !== 'city') {
+                cityMpExitCar(host ? 'You hop out' : 'The driver is gone · you are on foot');
+            } else if (S.player) {
+                var p = S.player;
+                p.car = null;
+                p.x = host.x - Math.cos(host.angle) * 9 + Math.cos(host.angle + Math.PI * 0.5) * 7;
+                p.y = host.y - Math.sin(host.angle) * 9 + Math.sin(host.angle + Math.PI * 0.5) * 7;
+                p.aim = host.angle;
+            }
+        }
     }
 
     function drawRemotePlayers() {
         if (!cityMp.active) return;
         Object.keys(cityMp.remotes).forEach(function (id) {
             var r = cityMp.remotes[id];
-            if (!r || r.mode !== 'city' || !inView(r.x, r.y, 80)) return;
+            if (!r || r.mode !== 'city' || r.rideWith || !inView(r.x, r.y, 80)) return;
             if (r.car) {
                 var dims = r.tank ? { w: 72, h: 38 } : carDims(r.style);
                 drawCar({
@@ -1325,6 +1365,67 @@
             ctx.fillText(r.name || 'Driver', sx, by + 11);
             ctx.textAlign = 'left';
         });
+    }
+
+    /* ------------------------- shared cars (driver + passenger) ------------------------- */
+
+    function cityMpRideCount(driverId) {
+        var n = 0;
+        Object.keys(cityMp.remotes).forEach(function (id) {
+            var r = cityMp.remotes[id];
+            if (r && r.rideWith === driverId) n++;
+        });
+        return n;
+    }
+
+    // the closest car another player is driving, if it still has a free seat
+    function cityMpNearestCar() {
+        if (!cityMp.active || !S.player || S.scene !== 'city') return null;
+        var p = S.player, best = null, bd = 96;
+        Object.keys(cityMp.remotes).forEach(function (id) {
+            var r = cityMp.remotes[id];
+            if (!r || !r.car || r.mode !== 'city' || r.rideWith) return;
+            var d = len(r.x - p.x, r.y - p.y);
+            if (d < bd) { bd = d; best = { id: id, remote: r, d: d }; }
+        });
+        return best;
+    }
+
+    /* The first player in a car drives it; anyone else who gets in rides along. */
+    function cityMpBoard(entry) {
+        if (!entry || !cityMp.active || !S.player) return false;
+        if (cityMp.rideId || S.player.car) return false;
+        if (cityMpRideCount(entry.id) >= 1) {
+            toast('That car already has a passenger', '#ffd166');
+            return false;
+        }
+        cityMp.rideId = entry.id;
+        S.player.x = entry.remote.x;
+        S.player.y = entry.remote.y;
+        S.player.aim = entry.remote.angle || 0;
+        playSfx('door', 0.5, 1.02, 0.6);
+        toast('Riding with ' + (entry.remote.name || 'another driver'), '#9feaff');
+        cityMpSend();
+        return true;
+    }
+
+    function cityMpExitCar(msg) {
+        if (!cityMp.rideId) return;
+        var host = cityMp.remotes[cityMp.rideId];
+        var p = S.player;
+        cityMp.rideId = '';
+        if (p) {
+            var a = host ? (host.angle || 0) : 0;
+            var bx = host ? host.x : p.x, by = host ? host.y : p.y;
+            p.x = bx - Math.sin(a) * 34;
+            p.y = by + Math.cos(a) * 34;
+            var fixed = pushCircle(p.x, p.y, 11);
+            p.x = clamp(fixed.x, WORLD_MIN, WORLD_MAX);
+            p.y = clamp(fixed.y, WORLD_MIN, WORLD_MAX);
+        }
+        playSfx('door', 0.5, 0.98, 0.6);
+        toast(msg || 'On foot', '#9feaff');
+        cityMpSend();
     }
 
     function cityStartMultiplayer() {
@@ -1429,6 +1530,7 @@
     /* ------------------------- phone panel ------------------------- */
 
     var chPhoneOpen = false, chPhoneT = 0;
+    var chPhoneDrag = null, chPhoneOff = { x: 0, y: 0 };
 
     /* The phone is a live city map. It is always centred on the player, so it
        re-centres itself as you drive or run. */
@@ -1688,6 +1790,75 @@
         if (next) drawPhoneMap();
     }
 
+    /* Drag the handset anywhere on screen: hold the glass and move it. */
+    function chPhoneApplyOffset() {
+        var el = document.getElementById('chPhone');
+        if (!el) return;
+        el.style.transform = (chPhoneOff.x || chPhoneOff.y)
+            ? 'translate(' + Math.round(chPhoneOff.x) + 'px,' + Math.round(chPhoneOff.y) + 'px)'
+            : '';
+    }
+
+    function chPhoneResetOffset() {
+        chPhoneOff.x = 0; chPhoneOff.y = 0;
+        chPhoneDrag = null;
+        chPhoneApplyOffset();
+    }
+
+    function chPhonePointerDown(e) {
+        if (!chPhoneOpen) return;
+        var el = document.getElementById('chPhone');
+        if (!el) return;
+        var t = e.target;
+        if (t && t.closest && t.closest('button,input,textarea,select,.ch-phone-search,.ch-taxi-actions')) return;
+        var stageEl = document.getElementById('chStage') || el.parentElement;
+        var r = el.getBoundingClientRect();
+        var sr = stageEl ? stageEl.getBoundingClientRect() : { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+        chPhoneDrag = {
+            id: e.pointerId, x: e.clientX, y: e.clientY,
+            left: r.left, top: r.top, w: r.width, h: r.height,
+            sr: sr, baseX: chPhoneOff.x, baseY: chPhoneOff.y
+        };
+        el.classList.add('is-dragging');
+        try { el.setPointerCapture(e.pointerId); } catch (err) {}
+        e.preventDefault();
+    }
+
+    function chPhonePointerMove(e) {
+        if (!chPhoneDrag || e.pointerId !== chPhoneDrag.id) return;
+        var d = chPhoneDrag;
+        var nx = d.left + (e.clientX - d.x);
+        var ny = d.top + (e.clientY - d.y);
+        nx = clamp(nx, d.sr.left + 4, Math.max(d.sr.left + 4, d.sr.right - d.w - 4));
+        ny = clamp(ny, d.sr.top + 4, Math.max(d.sr.top + 4, d.sr.bottom - d.h - 4));
+        chPhoneOff.x = d.baseX + (nx - d.left);
+        chPhoneOff.y = d.baseY + (ny - d.top);
+        chPhoneApplyOffset();
+        e.preventDefault();
+    }
+
+    function chPhonePointerUp(e) {
+        if (!chPhoneDrag || (e.pointerId != null && e.pointerId !== chPhoneDrag.id)) return;
+        chPhoneDrag = null;
+        var el = document.getElementById('chPhone');
+        if (el) {
+            el.classList.remove('is-dragging');
+            try {
+                if (e.pointerId != null) el.releasePointerCapture(e.pointerId);
+            } catch (err) {}
+        }
+    }
+
+    function bindPhoneDrag() {
+        var el = document.getElementById('chPhone');
+        if (!el || el.dataset.chDrag === '1') return;
+        el.dataset.chDrag = '1';
+        el.addEventListener('pointerdown', chPhonePointerDown);
+        el.addEventListener('pointermove', chPhonePointerMove);
+        el.addEventListener('pointerup', chPhonePointerUp);
+        el.addEventListener('pointercancel', chPhonePointerUp);
+    }
+
     /* ------------------------- taxi service ------------------------- */
 
     var TAXI_NAMES = ['Maya', 'Andre', 'Sofia', 'Marcus', 'Priya', 'Diego', 'Nadia', 'Ezra', 'Lena', 'Kofi', 'Rosa', 'Tariq', 'Ines', 'Boris', 'Yara', 'Hugo', 'Mei', 'Oskar', 'Fatima', 'Nico', 'Aisha', 'Pavel', 'Lucia', 'Ramon', 'Zoe', 'Amir', 'Greta', 'Jonas', 'Selma', 'Victor', 'Noor', 'Felix'];
@@ -1716,8 +1887,8 @@
     }
 
     function taxiFareFor(meters) {
-        // 1 cent per metre, rounded to the nearest cent
-        return Math.round(Math.max(0, meters) * 0.01 * 100) / 100;
+        // a tenth of a cent per metre, rounded to the nearest cent
+        return Math.round(Math.max(0, meters) * 0.001 * 100) / 100;
     }
 
     function cityTaxiCancel() {
@@ -1964,7 +2135,7 @@
         } else if (t.state === 'riding') {
             var left = len(t.dest.x - t.car.x, t.dest.y - t.car.y);
             titleEl.textContent = 'To ' + t.dest.name;
-            subEl.textContent = formatMeters(left) + ' left · $' + taxiFareFor(t.trip).toFixed(2) + ' · 1c/m';
+            subEl.textContent = formatMeters(left) + ' left · $' + taxiFareFor(t.trip).toFixed(2) + ' · 0.1c/m';
         } else if (t.state === 'paid') {
             titleEl.textContent = 'Trip complete';
             subEl.textContent = 'Fare $' + t.fare.toFixed(2) + ' · thanks for riding';
@@ -2097,7 +2268,13 @@
     function interact() {
         var p = S.player;
         if (!p || !S.started || S.over || S.anim || S.jailed) return;
+        if (cityMp.rideId) { cityMpExitCar('You hop out'); return; }
         if (S.taxi && S.taxi.state === 'riding') { toast('Sit back — the driver has this', '#ffd166'); return; }
+        // another player's car is right here: get in as their passenger
+        if (!p.car && cityMp.active) {
+            var ride = cityMpNearestCar();
+            if (ride && cityMpBoard(ride)) return;
+        }
         if (S.scene === 'wh') { whInteract(); return; }
         if (p.car) { toggleCar(); return; }
         for (var i = 0; i < S.buildings.length; i++) {
@@ -2120,6 +2297,7 @@
     function toggleCar() {
         var p = S.player;
         if (!p || !S.started || S.over || S.anim) return;
+        if (cityMp.rideId) { toast('Press E to hop out first', '#ffd166'); return; }
         if (S.taxi && S.taxi.state === 'riding') { toast('Sit back — the driver has this', '#ffd166'); return; }
         if (p.car) {
             var car = p.car;
@@ -2278,6 +2456,8 @@
     }
 
     function startMission() {
+        // you cannot pick up work from the back of a taxi
+        if (S.taxi && S.taxi.state !== 'paid') return;
         var m = S.mission;
         var types = ['package', 'cash', 'escort', 'timed'];
         m.type = types[Math.floor(Math.random() * types.length)];
@@ -2770,6 +2950,8 @@
 
     function updatePlayerFoot(dt) {
         var p = S.player;
+        // a passenger rides along in another player's car, so no walking
+        if (cityMp.rideId) return;
         var ox = p.x, oy = p.y;
         var dx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
         var dy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
@@ -4142,6 +4324,14 @@
         for (var i = 0; i < S.cars.length; i++) {
             var car = S.cars[i];
             if (car.hitCd > 0) car.hitCd -= dt;
+            // any unoccupied AI car stuck in place for 10 s is swapped for a moving one
+            if (!car.dead && !car.remove && car.driver === 'ai' && car !== S.player.car) {
+                var moving = Math.abs(car.speed || 0) > 10 || len(car.vx || 0, car.vy || 0) > 10;
+                car.idleT = moving ? 0 : (car.idleT || 0) + dt;
+                if (car.idleT >= 10) respawnIdleCar(car);
+            } else {
+                car.idleT = 0;
+            }
             if (car.remove) car.removed = true;
             if (car.dead) {
                 car.vx *= Math.max(0, 1 - 3 * dt);
@@ -4200,7 +4390,7 @@
 
     function checkFootTraffic() {
         var p = S.player;
-        if (!p || p.car || S.anim) return;
+        if (!p || p.car || S.anim || cityMp.rideId) return;
         for (var i = 0; i < S.cars.length; i++) {
             var car = S.cars[i];
             if (car.dead || car.speed < 110) continue;
@@ -5232,8 +5422,8 @@
         // police choppers
         for (i = 0; i < S.helis.length; i++) drawHeli(S.helis[i]);
 
-        // player on foot
-        if (!S.player.car) drawPlayerFoot();
+        // player on foot (a passenger is inside someone else's car)
+        if (!S.player.car && !cityMp.rideId) drawPlayerFoot();
 
         // bullets
         for (i = 0; i < S.bullets.length; i++) {
@@ -7674,6 +7864,8 @@
         chPhoneOpen = false;
         chPhoneT = 0;
         cityTogglePhone(false);
+        chPhoneResetOffset();
+        bindPhoneDrag();
         bindInput();
         running = true;
         lastFrame = 0;
@@ -7719,6 +7911,7 @@
         return {
             active: cityMp.active, ready: cityMp.ready, status: cityMp.status,
             players: cityMp.players.slice(), remotes: Object.keys(cityMp.remotes).length,
+            rideId: cityMp.rideId,
             channel: cityMp.channelName
         };
     };
