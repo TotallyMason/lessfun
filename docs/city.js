@@ -2495,9 +2495,13 @@
 
     function chPhonePointerDown(e) {
         if (!chPhoneOpen) return;
+        var t = e.target;
+        // Allow clicks on home screen apps
+        if (t && t.closest && t.closest('.ch-home-app')) {
+            return; // don't start drag, let click handler work
+        }
         var el = document.getElementById('chPhone');
         if (!el) return;
-        var t = e.target;
         if (t && t.closest && t.closest('button,input,textarea,select,.ch-phone-search,.ch-taxi-actions,.ch-taxi-confirm')) return;
         var stageEl = document.getElementById('chStage') || el.parentElement;
         var r = el.getBoundingClientRect();
