@@ -1558,9 +1558,9 @@
             canvas.addEventListener('pointermove', pointerMove);
             canvas.addEventListener('pointerdown', pointerDown);
         }
-        var joyCanvas = document.getElementById('chJoyCanvas');
-        if (joyCanvas) {
-            joyCanvas.addEventListener('pointerdown', joyDown);
+        var joyEl = document.getElementById('chJoy');
+        if (joyEl) {
+            joyEl.addEventListener('pointerdown', joyDown);
             document.addEventListener('pointermove', joyMove);
             document.addEventListener('pointerup', joyUp);
             document.addEventListener('pointercancel', joyUp);
@@ -1575,9 +1575,9 @@
             canvas.removeEventListener('pointermove', pointerMove);
             canvas.removeEventListener('pointerdown', pointerDown);
         }
-        var joyCanvas = document.getElementById('chJoyCanvas');
-        if (joyCanvas) {
-            joyCanvas.removeEventListener('pointerdown', joyDown);
+        var joyEl = document.getElementById('chJoy');
+        if (joyEl) {
+            joyEl.removeEventListener('pointerdown', joyDown);
             document.removeEventListener('pointermove', joyMove);
             document.removeEventListener('pointerup', joyUp);
             document.removeEventListener('pointercancel', joyUp);
@@ -1602,10 +1602,9 @@
     // Joystick pointer handling
     function joyDown(e) {
         if (!S.started || S.over) return;
-        var canvas = document.getElementById('chJoyCanvas');
-        if (!canvas) return;
-        var rect = canvas.getBoundingClientRect();
-        var dpr = window.devicePixelRatio || 1;
+        var joyEl = document.getElementById('chJoy');
+        if (!joyEl) return;
+        var rect = joyEl.getBoundingClientRect();
         var cx = rect.left + rect.width / 2;
         var cy = rect.top + rect.height / 2;
         joy.cx = cx;
