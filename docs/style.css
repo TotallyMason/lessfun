@@ -13180,30 +13180,33 @@ body.battery-saver .site-snow{display:none}
     color:#eafbff;
 }
 .ch-phone {
-    position:absolute; right: 104px; bottom: 48px;
-    width:176px; padding:9px 8px 8px;
-    border-radius:20px;
-    background: linear-gradient(160deg, rgba(26,40,55,.94), rgba(7,13,20,.96));
-    border:1px solid rgba(160,200,235,.28);
-    box-shadow: 0 18px 42px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08);
+    position:absolute; right: 18px; bottom: 48px;
+    width:150px; aspect-ratio: 9 / 19.5; box-sizing:border-box;
+    padding:7px;
+    display:flex; flex-direction:column;
+    border-radius: 30px;
+    corner-shape: squircle;
+    background: linear-gradient(155deg, #33465a, #0b131c 55%, #060b11);
+    border:1px solid rgba(160,200,235,.3);
+    box-shadow: 0 22px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12), inset 0 0 0 3px rgba(5,10,16,.85);
     backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     pointer-events:none; opacity:0; transform: translateX(10px) scale(.96);
     transition: opacity .16s ease, transform .16s ease;
     z-index:6;
 }
 .ch-phone.is-on { opacity:1; transform:none; pointer-events:auto; }
-.ch-phone-notch { width:52px; height:5px; margin:0 auto 7px; border-radius:3px; background: rgba(160,200,235,.22); }
-.ch-phone-top { display:flex; align-items:center; gap:6px; padding:0 5px 7px; color:#9fb8cc; font-size:8px; font-weight:800; letter-spacing:.12em; }
-.ch-phone-dot { width:6px; height:6px; border-radius:50%; background:#7dffb0; box-shadow:0 0 8px rgba(125,255,176,.8); flex:0 0 auto; }
-.ch-phone-clock { margin-left:auto; color:#cfe6f5; font-size:9px; letter-spacing:.06em; }
-.ch-phone-screen { border-radius:12px; padding:10px 10px 9px; background: rgba(6,12,19,.85); border:1px solid rgba(120,170,210,.18); }
+.ch-phone-notch { width:42px; height:5px; margin:1px auto 5px; border-radius:3px; background: rgba(160,200,235,.25); flex:0 0 auto; }
+.ch-phone-top { display:flex; align-items:center; gap:5px; padding:0 5px 6px; color:#9fb8cc; font-size:7px; font-weight:800; letter-spacing:.12em; flex:0 0 auto; }
+.ch-phone-dot { width:5px; height:5px; border-radius:50%; background:#7dffb0; box-shadow:0 0 8px rgba(125,255,176,.8); flex:0 0 auto; }
+.ch-phone-clock { margin-left:auto; color:#cfe6f5; font-size:8px; letter-spacing:.06em; }
+.ch-phone-screen { flex:1; display:flex; flex-direction:column; border-radius:22px; padding:10px 9px 9px; background: rgba(6,12,19,.88); border:1px solid rgba(120,170,210,.18); }
 .ch-phone-from { color:#5fe7ff; font-size:7px; font-weight:800; letter-spacing:.16em; }
-.ch-phone-title { margin-top:6px; color:#eaf6ff; font-size:11px; font-weight:800; line-height:1.3; text-transform:uppercase; min-height:29px; }
-.ch-phone-row { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-top:8px; color:#a8c2d6; font-size:8px; font-weight:700; letter-spacing:.08em; }
+.ch-phone-title { margin-top:7px; color:#eaf6ff; font-size:11px; font-weight:800; line-height:1.35; text-transform:uppercase; }
+.ch-phone-row { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-top:10px; color:#a8c2d6; font-size:8px; font-weight:700; letter-spacing:.08em; }
 .ch-phone-row b { color:#ffd166; font-weight:800; letter-spacing:0; }
-.ch-phone-track { margin-top:7px; height:4px; border-radius:2px; background: rgba(255,255,255,.1); overflow:hidden; }
+.ch-phone-track { margin-top:auto; height:4px; border-radius:2px; background: rgba(255,255,255,.1); overflow:hidden; }
 .ch-phone-track i { display:block; height:100%; width:100%; border-radius:2px; background:#7dffb0; transition: width .2s linear, background .2s linear; }
-.ch-phone-foot { display:flex; align-items:baseline; justify-content:space-between; margin-top:9px; padding-top:8px; border-top:1px dashed rgba(120,170,210,.2); color:#8ba1b4; font-size:7px; font-weight:800; letter-spacing:.14em; }
+.ch-phone-foot { display:flex; align-items:baseline; justify-content:space-between; margin-top:10px; padding-top:8px; border-top:1px dashed rgba(120,170,210,.2); color:#8ba1b4; font-size:7px; font-weight:800; letter-spacing:.14em; }
 .ch-phone-foot b { color:#b9ffcf; font-size:13px; font-weight:800; letter-spacing:0; }
 
 @media (pointer: coarse), (max-width: 820px) {
@@ -13215,11 +13218,13 @@ body.battery-saver .site-snow{display:none}
     .ch-dpad { grid-template-columns: repeat(3,48px); grid-template-rows: repeat(2,48px); }
     .ch-dpad button, .ch-touch-actions button { width:48px; height:48px; }
     .ch-touch-actions .is-fire { width:66px; height:66px; }
-    .ch-phone { right:90px; width:158px; }
+}
+@media (pointer: coarse), (max-width: 820px) {
+    .ch-phone { right: 100px; width: 132px; }
     .ch-phone-title { font-size:10px; }
 }
 @media (max-width: 520px) {
-    .ch-phone { right:12px; bottom: 306px; width:150px; }
+    .ch-phone { right:auto; left:50%; margin-left:-66px; bottom: 310px; width: 132px; }
 }
 
 /* Mobile-friendly: larger tap targets for touch controls across games */

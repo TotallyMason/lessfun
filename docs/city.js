@@ -1348,6 +1348,7 @@
             if (S.waypoint) { S.waypoint = null; S.nav.key = ''; toast('Route cleared'); }
             return;
         }
+        if (k === 'p') { cityTogglePhone(); return; }
         if (S.mapOpen) return;
         if (k === 'e') interact();
         else if (k === 'r') startReload();
@@ -7023,6 +7024,7 @@
                                 '<div><b>E</b><span>get in / out</span></div>' +
                                 '<div><b>F</b><span>shoot</span></div>' +
                                 '<div><b>M</b><span>city map</span></div>' +
+                                '<div><b>P</b><span>phone</span></div>' +
                                 '<div><b>SHIFT</b><span>sprint</span></div>' +
                             '</div>' +
                             '<div class="ch-best">Best haul <b id="chBest">$0</b></div>' +
@@ -7065,17 +7067,17 @@
                             '<button type="button" onpointerdown="event.preventDefault();cityTouch(\'brake\',true)" onpointerup="cityTouch(\'brake\',false)" onpointercancel="cityTouch(\'brake\',false)" onpointerleave="cityTouch(\'brake\',false)">DRIFT</button>' +
                             '<button type="button" class="ch-phone-btn" id="chPhoneBtn" aria-label="Phone" onpointerdown="event.preventDefault();cityTogglePhone()">PHONE</button>' +
                         '</div>' +
-                        '<div class="ch-phone" id="chPhone" aria-hidden="true">' +
-                            '<div class="ch-phone-notch"></div>' +
-                            '<div class="ch-phone-top"><span class="ch-phone-dot"></span><span>VESPERA PHONE</span><span class="ch-phone-clock" id="chPhoneClock">--:--</span></div>' +
-                            '<div class="ch-phone-screen">' +
-                                '<div class="ch-phone-from" id="chPhoneFrom">VESPERA JOBS</div>' +
-                                '<div class="ch-phone-title" id="chPhoneTitle">Find the yellow phone</div>' +
-                                '<div class="ch-phone-row"><span id="chPhoneStage">WAITING</span><b id="chPhoneDist">--</b></div>' +
-                                '<div class="ch-phone-row"><span>TIME</span><b id="chPhoneTime">--</b></div>' +
-                                '<div class="ch-phone-track"><i id="chPhoneBar"></i></div>' +
-                                '<div class="ch-phone-foot"><span>PAYOUT</span><b id="chPhonePay">$0</b></div>' +
-                            '</div>' +
+                    '</div>' +
+                    '<div class="ch-phone" id="chPhone" aria-hidden="true">' +
+                        '<div class="ch-phone-notch"></div>' +
+                        '<div class="ch-phone-top"><span class="ch-phone-dot"></span><span>VESPERA</span><span class="ch-phone-clock" id="chPhoneClock">--:--</span></div>' +
+                        '<div class="ch-phone-screen">' +
+                            '<div class="ch-phone-from" id="chPhoneFrom">VESPERA JOBS</div>' +
+                            '<div class="ch-phone-title" id="chPhoneTitle">Find the yellow phone</div>' +
+                            '<div class="ch-phone-row"><span id="chPhoneStage">WAITING</span><b id="chPhoneDist">--</b></div>' +
+                            '<div class="ch-phone-row"><span>TIME</span><b id="chPhoneTime">--</b></div>' +
+                            '<div class="ch-phone-track"><i id="chPhoneBar"></i></div>' +
+                            '<div class="ch-phone-foot"><span>PAYOUT</span><b id="chPhonePay">$0</b></div>' +
                         '</div>' +
                     '</div>' +
                 '</div>' +
