@@ -2541,8 +2541,8 @@
     }
 
     function taxiFareFor(meters) {
-        // a tenth of a cent per metre, rounded to the nearest cent
-        return Math.round(Math.max(0, meters) * 0.001 * 100) / 100;
+        // one cent per ten metres, rounded to the nearest cent ($1 per 10 km)
+        return Math.round(Math.max(0, meters) * 0.0001 * 100) / 100;
     }
 
     function cityTaxiCancel() {
