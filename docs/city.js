@@ -1293,7 +1293,7 @@
         if (!cityMp.active) return;
         Object.keys(cityMp.remotes).forEach(function (id) {
             var r = cityMp.remotes[id];
-            if (!r || r.mode !== 'city' || r.rideWith || !inView(r.x, r.y, 80)) return;
+            if (!r || r.mode !== 'city' || r.rideWith || !inView(r.x, r.y, 140)) return;
             if (r.car) {
                 var dims = r.tank ? { w: 72, h: 38 } : carDims(r.style);
                 drawCar({
@@ -1303,6 +1303,8 @@
                     doorOpen: 0, siren: S.time * 8, health: 100, speed: 0, vx: 0, vy: 0
                 });
             } else {
+                // a pedestrian halo so other players stand out from the crowd
+                drawGlow(r.x, r.y, 42, '#5fe7ff', 0.3);
                 drawPed({
                     x: r.x, y: r.y, angle: r.angle, color: r.color,
                     skin: '#d8a67c', pants: '#1a202b', hair: '#2a1d15',
@@ -7950,6 +7952,10 @@
         return {
             active: cityMp.active, ready: cityMp.ready, status: cityMp.status,
             players: cityMp.players.slice(), remotes: Object.keys(cityMp.remotes).length,
+            remoteList: Object.keys(cityMp.remotes).map(function (id) {
+                var r = cityMp.remotes[id];
+                return { id: id, name: r.name, car: !!r.car, mode: r.mode, x: Math.round(r.x), y: Math.round(r.y), ride: r.rideWith, onScreen: inView(r.x, r.y, 80) };
+            }),
             rideId: cityMp.rideId,
             channel: cityMp.channelName
         };
