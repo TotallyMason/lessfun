@@ -1270,7 +1270,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=20261205o').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=20261205p').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -9628,11 +9628,11 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.128";
+const APP_VERSION = "LessFun Public Beta 27.2.129";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
-const UPDATE_NOTES = "Taxis now cost $1 per 10 km instead of $1 per km — ten times cheaper. Shared multiplayer taxis: press E to hop into another player's group cab. Wanted stars over heads.";
+const UPDATE_NOTES = "Roads are now four lanes wide, two in each direction, with painted lane dividers. Traffic cars spread across both lanes for their direction so cars only slow for vehicles directly ahead in their own lane. Taxis now cost $1 per 10 km instead of $1 per km — ten times cheaper.";
 
 let updateShutdownTimer = 0;
 let updateSnoozeUntil = 0;

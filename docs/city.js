@@ -1067,18 +1067,22 @@
         var axis = Math.random() < 0.5 ? 'x' : 'y';
         var sign = Math.random() < 0.5 ? 1 : -1;
         var off = rnd(820, 1400);
+        // four lanes per road, two each direction: pick one of two lane offsets
+        var laneOff = ROAD / 4; // 33 — lanes at ±16.5 and ±49.5 from road centre
+        var lane = Math.random() < 0.5 ? -laneOff / 2 : laneOff / 2; // ±16.5
+        var lanePos = sign > 0 ? laneOff + lane : -(laneOff + lane);
         if (axis === 'x') {
             var k = clamp(Math.round(p.y / CELL - 0.5), -GRID, GRID - 1);
             var roadY = (k + 0.5) * CELL;
             car.x = p.x - sign * off;
-            car.y = roadY + (sign > 0 ? 34 : -34);
+            car.y = roadY + lanePos;
             car.angle = sign > 0 ? 0 : Math.PI;
             car.ai = { axis: 'x', sign: sign, speed: rnd(140, 225) };
         } else {
             var k2 = clamp(Math.round(p.x / CELL - 0.5), -GRID, GRID - 1);
             var roadX = (k2 + 0.5) * CELL;
             car.y = p.y - sign * off;
-            car.x = roadX + (sign > 0 ? -34 : 34);
+            car.x = roadX - lanePos; // flipped for vertical axis so lanes read correctly
             car.angle = sign > 0 ? Math.PI / 2 : -Math.PI / 2;
             car.ai = { axis: 'y', sign: sign, speed: rnd(140, 225) };
         }
@@ -4096,11 +4100,11 @@
                 var o = S.cars[j];
                 if (o === car || o.dead || o.remove) continue;
                 if (ai.axis === 'x') {
-                    if (Math.abs(o.y - car.y) > 46) continue;
+                    if (Math.abs(o.y - car.y) > 22) continue;
                     if (ai.sign > 0 && o.x > car.x) { var g = o.x - car.x; if (g < leadGap) { leadGap = g; leadCar = o; } }
                     else if (ai.sign < 0 && o.x < car.x) { var g = car.x - o.x; if (g < leadGap) { leadGap = g; leadCar = o; } }
                 } else {
-                    if (Math.abs(o.x - car.x) > 46) continue;
+                    if (Math.abs(o.x - car.x) > 22) continue;
                     if (ai.sign > 0 && o.y > car.y) { var g = o.y - car.y; if (g < leadGap) { leadGap = g; leadCar = o; } }
                     else if (ai.sign < 0 && o.y < car.y) { var g = car.y - o.y; if (g < leadGap) { leadGap = g; leadCar = o; } }
                 }
@@ -6294,7 +6298,8 @@
             ctx.lineTo(bl.cx + HALF - 7, bl.cy + HALF);
         }
         ctx.stroke();
-        // double yellow median + lane dashes
+        // double yellow median + lane dashes (four lanes: two each direction)
+        // lane dividers at centre ± ROAD/4 (±33px)
         ctx.strokeStyle = 'rgba(255,209,102,.6)';
         ctx.lineWidth = 4;
         ctx.beginPath();
@@ -6309,17 +6314,20 @@
         ctx.strokeStyle = 'rgba(235,240,245,.3)';
         ctx.lineWidth = 3;
         ctx.setLineDash([34, 30]);
+        var laneOff = ROAD / 4; // 33
         ctx.beginPath();
         if (horiz) {
-            ctx.moveTo(bl.cx - HALF + 20, bl.cy - HALF * 0.5);
-            ctx.lineTo(bl.cx + HALF - 20, bl.cy - HALF * 0.5);
-            ctx.moveTo(bl.cx - HALF + 20, bl.cy + HALF * 0.5);
-            ctx.lineTo(bl.cx + HALF - 20, bl.cy + HALF * 0.5);
+            for (var li = -1; li <= 1; li += 2) {
+                var ly = bl.cy + li * laneOff;
+                ctx.moveTo(bl.cx - HALF + 20, ly);
+                ctx.lineTo(bl.cx + HALF - 20, ly);
+            }
         } else {
-            ctx.moveTo(bl.cx - HALF * 0.5, bl.cy - HALF + 20);
-            ctx.lineTo(bl.cx - HALF * 0.5, bl.cy + HALF - 20);
-            ctx.moveTo(bl.cx + HALF * 0.5, bl.cy - HALF + 20);
-            ctx.lineTo(bl.cx + HALF * 0.5, bl.cy + HALF - 20);
+            for (var lj = -1; lj <= 1; lj += 2) {
+                var lx = bl.cx + lj * laneOff;
+                ctx.moveTo(lx, bl.cy - HALF + 20);
+                ctx.lineTo(lx, bl.cy + HALF - 20);
+            }
         }
         ctx.stroke();
         ctx.setLineDash([]);
@@ -6401,25 +6409,33 @@
             }
         }
 
-        // lane dashes
+        // lane dashes — four lanes per road, two each direction
+        // lane dividers sit at road centre ± ROAD/4 (±33px)
         ctx.strokeStyle = 'rgba(222,204,150,.22)';
         ctx.lineWidth = 2;
         ctx.setLineDash([26, 24]);
+        var laneOff = ROAD / 4; // 33
         var k0 = Math.floor(view.l / CELL) - 1, k1 = Math.ceil(view.r / CELL) + 1;
         for (i = k0; i <= k1; i++) {
             var rx = (i + 0.5) * CELL;
-            ctx.beginPath();
-            ctx.moveTo(rx, view.t);
-            ctx.lineTo(rx, view.b);
-            ctx.stroke();
+            for (var li = -1; li <= 1; li += 2) {
+                var lx = rx + li * laneOff;
+                ctx.beginPath();
+                ctx.moveTo(lx, view.t);
+                ctx.lineTo(lx, view.b);
+                ctx.stroke();
+            }
         }
         var j0 = Math.floor(view.t / CELL) - 1, j1 = Math.ceil(view.b / CELL) + 1;
         for (i = j0; i <= j1; i++) {
             var ry = (i + 0.5) * CELL;
-            ctx.beginPath();
-            ctx.moveTo(view.l, ry);
-            ctx.lineTo(view.r, ry);
-            ctx.stroke();
+            for (var lj = -1; lj <= 1; lj += 2) {
+                var ly = ry + lj * laneOff;
+                ctx.beginPath();
+                ctx.moveTo(view.l, ly);
+                ctx.lineTo(view.r, ly);
+                ctx.stroke();
+            }
         }
         ctx.setLineDash([]);
 
