@@ -9448,9 +9448,7 @@
                             '<div class="ch-phone-home" id="chPhoneHome"> ' +
                                 '<div class="ch-home-title">LessFun</div>' +
                                 '<div class="ch-home-apps">' +
-                                    '<div class="ch-home-app" onpointerdown="event.preventDefault();showPhoneUber()">' +
-                                        '<div class="ch-home-app-icon">UBER</div>' +
-                                    '</div>' +
+                                    '<button type="button" class="ch-home-app" onpointerdown="event.preventDefault();showPhoneUber()"><div class="ch-home-app-icon">UBER</div></button>' +
                                 '</div>' +
                             '</div>' +
                             '<canvas class="ch-phone-map" id="chPhoneMap"></canvas>' +

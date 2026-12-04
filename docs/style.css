@@ -13456,6 +13456,7 @@ body.battery-saver .site-snow{display:none}
 }
 .ch-home-app {
     display:flex; flex-direction:column; align-items:center; cursor:pointer; gap:8px;
+    background:none; border:none; padding:0;
 }
 .ch-home-app:hover { opacity:0.8; }
 .ch-home-app-icon {
