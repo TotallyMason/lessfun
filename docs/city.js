@@ -105,7 +105,7 @@
         best: 0, phone: { x: 0, y: 0 }, enteredCar: false,
         mapOpen: false, waypoint: null, pois: [], mapHits: [], mapCanvas: null, mapKey: '',
         home: null, shift: null, totalEarned: 0, saveT: 0,
-        taxi: null, taxiFleet: null, uberCash: 0,
+        taxi: null, taxiFleet: null,
         heist: null, heistCool: 0
     };
 
@@ -2592,22 +2592,6 @@
         return Math.round(Math.max(0, meters) * 0.0001 * 100) / 100;
     }
 
-    function hasUberCash(amount) {
-        return S.uberCash >= amount;
-    }
-
-    function spendUberCash(amount) {
-        if (S.uberCash >= amount) {
-            S.uberCash = Math.round((S.uberCash - amount) * 100) / 100;
-            return true;
-        }
-        return false;
-    }
-
-    function addUberCash(amount) {
-        S.uberCash = Math.round((S.uberCash + amount) * 100) / 100;
-    }
-
     function cityTaxiCancel() {
         var t = S.taxi;
         if (!t) return;
@@ -2859,8 +2843,8 @@
         var driver = fleet.drivers[Math.floor(Math.random() * fleet.drivers.length)];
         var priority = !!draft.priority;
         var cls = draft.class || 'standard';
-        var classSurcharge = cls === 'luxury' ? 8 : cls === 'van' ? 4 : 0;
-        var classCruiseMult = cls === 'van' ? 0.82 : cls === 'luxury' ? 0.96 : 0.9;
+        var classSurcharge = cls === 'luxury' ? 8 : cls === 'van' ? 4 : cls === 'helicopter' ? 15 : 0;
+        var classCruiseMult = cls === 'van' ? 0.82 : cls === 'luxury' ? 0.96 : cls === 'helicopter' ? 5.0 : 0.9;
         S.taxi = {
             state: 'searching', car: null, driver: driver,
             dest: { x: draft.x, y: draft.y, name: draft.name },
@@ -2872,7 +2856,8 @@
             cruise: (priority ? 555 + driver.skill * 90 : 430 + driver.skill * 90) * classCruiseMult,
             trip: 0, fare: 0, waitT: 0, parkT: 0,
             talkT: 1.8, saidStart: false, nearSaid: false, lastLine: '',
-            retargetT: 0.8, chaseCd: 0, routeGoalX: playerX(), routeGoalY: playerY(), uiT: 0
+            retargetT: 0.8, chaseCd: 0, routeGoalX: playerX(), routeGoalY: playerY(), uiT: 0,
+            isHeli: cls === 'helicopter'
         };
         taxiDraft = null;
         var panel = document.getElementById('chTaxiConfirm');
@@ -2891,11 +2876,15 @@
         nj = clamp(nj, -GRID + 1, GRID - 1);
         var start = nodePoint(ni, nj);
         var cls = t.class || 'standard';
-        var carColor = cls === 'luxury' ? '#1a1a2e' : cls === 'van' ? '#e8c450' : '#e7c84f';
+        var carColor = cls === 'luxury' ? '#1a1a2e' : cls === 'van' ? '#e8c450' : cls === 'helicopter' ? '#4f8fd9' : '#e7c84f';
         var carW = cls === 'van' ? 56 : 48;
         var carH = cls === 'van' ? 28 : 24;
         var car = addCar(start.x, start.y, 0, carColor, 'taxi');
         car.style = 'taxi';
+        car.h = carH; car.w = carW; // helicopter has different proportions
+        if (cls === 'helicopter') {
+            car.h = 28; car.w = 42; car.maxFwd = 1000; car.accel = 800; // 5x speed
+        }
         car.kind = 'taxi';
         car.driver = 'taxi';
         car.color = carColor;
@@ -9550,8 +9539,6 @@
                                     '<button type="button" class="ch-taxi-btn" id="chTaxiSearchBtn" onpointerdown="event.preventDefault();cityPhoneSearch(true)">SEARCH</button>' +
                                     '<button type="button" class="ch-taxi-btn ch-taxi-cancel" id="chTaxiCancelBtn" style="display:none;" onpointerdown="event.preventDefault();cityTaxiCancel()">CANCEL</button>' +
                                     '<button type="button" class="ch-taxi-btn ch-taxi-start" id="chTaxiStartBtn" style="display:none;" onpointerdown="event.preventDefault();cityTaxiGoNow()">START RIDE</button>' +
-                                    '</button>' +
-                                    '<button type="button" class="ch-taxi-btn ch-uber-cash-btn" id="chUberCashBtn" onpointerdown="event.preventDefault();cityOpenUberCashMenu()">UBER CASH</button>' +
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-search" id="chPhoneSearch" aria-hidden="true">' +
@@ -9596,6 +9583,7 @@
                                         '<button type="button" class="ch-confirm-chip is-on" id="chTaxiClass-standard" role="radio" aria-checked="true" onpointerdown="event.preventDefault();cityTaxiSetClass(\'standard\')"><b>Standard</b><small>+$0 · 90% speed</small></button>' +
                                         '<button type="button" class="ch-confirm-chip" id="chTaxiClass-luxury" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'luxury\')"><b>Luxury</b><small>+$8 · 96% speed · black</small></button>' +
                                         '<button type="button" class="ch-confirm-chip" id="chTaxiClass-van" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'van\')"><b>Van</b><small>+$4 · 6 seats · 82% speed</small></button>' +
+                                        '<button type="button" class="ch-confirm-chip" id="chTaxiClass-helicopter" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'helicopter\')"><b>Heli</b><small>+$15 · 5x speed · chopper</small></button>' +
                                     '</div>' +
                                 '</div>' +
                                 '<button type="button" class="ch-confirm-opt" id="chConfirmPriority" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetPriority(true)">' +
