@@ -6333,14 +6333,77 @@
         }
         ctx.stroke();
         ctx.setLineDash([]);
+        
+        // Traffic light poles at intersections
+        if (hash(bl.cx / 100, bl.cy / 100) < 0.15) {
+            var poleX = horiz ? bl.cx : bl.cx - HALF + 10;
+            var poleY = horiz ? bl.cy - HALF + 10 : bl.cy;
+            
+            // Pole
+            ctx.fillStyle = '#4a5058';
+            ctx.fillRect(poleX - 2, poleY, 4, 18);
+            
+            // Traffic light housing
+            ctx.fillStyle = '#2c323a';
+            ctx.fillRect(poleX - 6, poleY - 22, 12, 12);
+            ctx.strokeStyle = '#1a1e25';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(poleX - 6, poleY - 22, 12, 12);
+            
+            // Light bulbs (yellow/orange for city)
+            ctx.fillStyle = '#ffd166';
+            ctx.beginPath();
+            ctx.arc(poleX, poleY - 17, 2.2, 0, TAU);
+            ctx.fill();
+            ctx.fillStyle = '#ff9d5c';
+            ctx.beginPath();
+            ctx.arc(poleX, poleY - 11, 2.2, 0, TAU);
+            ctx.fill();
+        }
     }
 
     function drawWorld() {
         var z = S.cam.zoom;
         var vw = W / z, vh = H / z;
         var view = { l: S.cam.x - vw / 2, t: S.cam.y - vh / 2, r: S.cam.x + vw / 2, b: S.cam.y + vh / 2 };
-        ctx.fillStyle = asphalt || '#14171d';
+        
+        // Sky gradient background
+        var skyGrad = ctx.createLinearGradient(0, 0, 0, H / 2);
+        skyGrad.addColorStop(0, '#538bd9');  // Light sky blue at top
+        skyGrad.addColorStop(0.5, '#7fa6d9');
+        skyGrad.addColorStop(1, '#14171d');   // Darker at horizon
+        ctx.fillStyle = skyGrad;
         ctx.fillRect(view.l - 4, view.t - 4, vw + 8, vh + 8);
+        
+        // Sun (if not raining)
+        if (weather.type !== 'rain' && S.time > 0) {
+            var sunX = view.l + vw * 0.75 + Math.sin(S.time * 0.3) * 40;
+            var sunY = view.t + vh * 0.25 + Math.cos(S.time * 0.2) * 30;
+            var sunGlow = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, 80);
+            sunGlow.addColorStop(0, 'rgba(255, 250, 200, 0.6)');
+            sunGlow.addColorStop(1, 'rgba(255, 200, 60, 0)');
+            ctx.fillStyle = sunGlow;
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, 80, 0, TAU);
+            ctx.fill();
+        }
+        
+        // Road surface with reflective shimmer
+        ctx.fillStyle = asphalt || '#14171d';
+        var roadShade = ctx.createLinearGradient(view.l - 4, view.t - 4, view.l - 4, view.b + 4);
+        roadShade.addColorStop(0, '#1a1e25');
+        roadShade.addColorStop(0.5, '#14171d');
+        roadShade.addColorStop(1, '#0f1319');
+        ctx.fillStyle = roadShade;
+        ctx.fillRect(view.l - 4, view.t - 4, vw + 8, vh + 8);
+        
+        // Add subtle road reflection effect
+        if (weather.type === 'rain') {
+            ctx.fillStyle = 'rgba(173, 216, 230, 0.25)';
+            for (var refX = view.l; refX < view.r; refX += 40) {
+                ctx.fillRect(refX, view.t + 60, 8, vh * 0.6);
+            }
+        }
 
         var i, b, bl;
         var inner = HALF - WALK;
@@ -8299,6 +8362,27 @@
             ctx.font = '800 8px ' + FONT;
             ctx.fillText('ONLINE · ' + (cityMp.players.length || 1), hudX + hudW - 16, hudY + 18);
             ctx.textAlign = 'left';
+        }
+        
+        // Weather indicator
+        if (weather.type === 'rain') {
+            ctx.fillStyle = 'rgba(173, 216, 230, 0.7)';
+            ctx.fillRect(hudW - 80, hudY + 12, 16, 16);
+            ctx.strokeStyle = 'rgba(100, 150, 200, 0.6)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(hudW - 80, hudY + 12, 16, 16);
+            ctx.fillStyle = '#b9d1ff';
+            ctx.beginPath();
+            ctx.moveTo(hudW - 76, hudY + 20);
+            ctx.lineTo(hudW - 74, hudY + 18);
+            ctx.lineTo(hudW - 70, hudY + 20);
+            ctx.lineTo(hudW - 68, hudY + 18);
+            ctx.lineTo(hudW - 64, hudY + 20);
+            ctx.closePath();
+            ctx.fill();
+            ctx.font = '600 7px ' + FONT;
+            ctx.fillStyle = '#a8c4ff';
+            ctx.fillText('R', hudW - 73, hudY + 27);
         }
 
         var dashBottom = hudY + hudH + 8;
