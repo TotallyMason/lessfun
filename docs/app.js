@@ -1270,7 +1270,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=20261205t').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=20261205u').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -9628,11 +9628,11 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.133";
+const APP_VERSION = "LessFun Public Beta 27.2.134";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
-const UPDATE_NOTES = "Roads widened to 200px (4 lanes of 50px each). 45fps cap for less heat. Chasing NPCs + taxi fare changes.";
+const UPDATE_NOTES = "Phone now has a home screen app drawer. Uber is its own app you tap to open the map and taxi features. Home screen shows first when you open your phone.";
 
 let updateShutdownTimer = 0;
 let updateSnoozeUntil = 0;

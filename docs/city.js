@@ -2163,6 +2163,7 @@
 
     var chPhoneOpen = false, chPhoneT = 0;
     var chPhoneDrag = null, chPhoneOff = { x: 0, y: 0 };
+    var phoneApp = 'home'; // 'home', 'uber', 'map'
 
     /* The phone is a live city map. It is always centred on the player, so it
        re-centres itself as you drive or run. */
@@ -2446,7 +2447,35 @@
         }
         var btn = document.getElementById('chPhoneBtn');
         if (btn) btn.classList.toggle('is-on', next);
-        if (next) drawPhoneMap();
+        if (!next) return;
+        // show home screen first when opening
+        phoneApp = 'home';
+        showPhoneHome();
+    }
+
+    function showPhoneHome() {
+        var home = document.getElementById('chPhoneHome');
+        if (home) home.style.display = 'block';
+        var map = document.getElementById('chPhoneMap');
+        if (map) map.style.display = 'none';
+        var taxi = document.getElementById('chPhoneTaxi');
+        if (taxi) taxi.style.display = 'none';
+        var search = document.getElementById('chPhoneSearch');
+        if (search) search.style.display = 'none';
+    }
+
+    function showPhoneUber() {
+        phoneApp = 'uber';
+        var home = document.getElementById('chPhoneHome');
+        if (home) home.style.display = 'none';
+        var map = document.getElementById('chPhoneMap');
+        if (map) {
+            map.style.display = 'block';
+            drawPhoneMap();
+        }
+        updatePhoneTaxiUi();
+        var taxi = document.getElementById('chPhoneTaxi');
+        if (taxi) taxi.style.display = 'block';
     }
 
     /* Drag the handset anywhere on screen: hold the glass and move it. */
@@ -9410,6 +9439,15 @@
                     '</div>' +
                     '<div class="ch-phone" id="chPhone" aria-hidden="true">' +
                         '<div class="ch-phone-screen">' +
+                            '<div class="ch-phone-home" id="chPhoneHome"> ' +
+                                '<div class="ch-home-title">LessFun</div>' +
+                                '<div class="ch-home-apps">' +
+                                    '<div class="ch-home-app" onpointerdown="event.preventDefault();showPhoneUber()">' +
+                                        '<div class="ch-home-app-icon" style="background:#e7c84f;">&#9889;</div>' +
+                                        '<div class="ch-home-app-label">UBER</div>' +
+                                    '</div>' +
+                                '</div>' +
+                            '</div>' +
                             '<canvas class="ch-phone-map" id="chPhoneMap"></canvas>' +
                             '<div class="ch-phone-notch"></div>' +
                             '<div class="ch-phone-top"><span class="ch-phone-dot"></span><span>NEW VESPERA</span><span class="ch-phone-clock" id="chPhoneClock">--:--</span></div>' +
