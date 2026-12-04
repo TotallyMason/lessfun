@@ -2464,7 +2464,7 @@
     function showPhoneUber() {
         // Release any pointer capture from dragging
         var el = document.getElementById('chPhone');
-        if (el) {
+        if (el && chPhoneDrag) {
             try { el.releasePointerCapture(chPhoneDrag.id); } catch (e) {}
         }
         chPhoneDrag = null;
