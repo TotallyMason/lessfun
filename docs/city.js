@@ -2079,7 +2079,7 @@
             cruise: priority ? 555 + driver.skill * 90 : 430 + driver.skill * 90,
             trip: 0, fare: 0, waitT: 0, parkT: 0,
             talkT: 1.8, saidStart: false, nearSaid: false, lastLine: '',
-            retargetT: 0.8, routeGoalX: playerX(), routeGoalY: playerY(), uiT: 0
+            retargetT: 0.8, chaseCd: 0, routeGoalX: playerX(), routeGoalY: playerY(), uiT: 0
         };
         taxiDraft = null;
         var panel = document.getElementById('chTaxiConfirm');
@@ -2227,16 +2227,25 @@
             }
         }
 
-        // follow the player's live position instead of the spot they booked from
+        // follow the player's live position instead of the spot they booked from,
+        // but reroute rarely: replotting every second makes the cab weave
         if (t.state === 'coming') {
             if (len(playerX() - car.x, playerY() - car.y) < 95) { taxiArrive(); return; }
             t.retargetT -= dt;
+            t.chaseCd = Math.max(0, (t.chaseCd || 0) - dt);
             if (t.retargetT <= 0) {
                 t.retargetT = 0.9;
                 if (len(playerX() - car.x, playerY() - car.y) < 95) { taxiArrive(); return; }
-                if (len(playerX() - t.routeGoalX, playerY() - t.routeGoalY) > 140) {
+                if (t.chaseCd <= 0 && len(playerX() - t.routeGoalX, playerY() - t.routeGoalY) > 320) {
+                    t.chaseCd = 1.6;
                     t.route = computeRoute(car.x, car.y, playerX(), playerY());
                     t.idx = 1;
+                    // don't turn back for a grid node the cab has already passed
+                    var cdx = Math.cos(car.angle), cdy = Math.sin(car.angle);
+                    for (var ci = 1; ci < t.route.length - 1; ci++) {
+                        var pdx = t.route[ci].x - car.x, pdy = t.route[ci].y - car.y;
+                        if (cdx * pdx + cdy * pdy > -60) { t.idx = ci; break; }
+                    }
                     t.routeGoalX = playerX();
                     t.routeGoalY = playerY();
                 }
@@ -2245,32 +2254,49 @@
 
         var route = t.route || [];
         if (t.idx >= route.length) { taxiArrive(); return; }
+        // Skip a waypoint the cab has already rolled past; one at a time so a
+        // dense route can't teleport the aim point and make it loop.
+        if (t.idx < route.length - 1) {
+            var st = route[t.idx];
+            var sdx = st.x - car.x, sdy = st.y - car.y;
+            var sd = len(sdx, sdy);
+            var sAhead = Math.cos(car.angle) * sdx + Math.sin(car.angle) * sdy;
+            if (sd < 90 && sAhead < -0.15 * sd) t.idx++;
+        }
         var target = route[t.idx];
         var d = len(target.x - car.x, target.y - car.y);
-        if (d < 20 + car.speed * 0.045) {
+        if (d < 26 + car.speed * 0.05) {
             t.idx++;
             if (t.idx >= route.length) { taxiArrive(); return; }
             target = route[t.idx];
+            d = len(target.x - car.x, target.y - car.y);
         }
-        // look through the corner so the cab eases into turns instead of swinging wide
+        // Aim at the waypoint, blending a little toward the next one only when it
+        // continues roughly the same way. Blending across a sharp corner makes the
+        // aim point swing behind the cab and sends it round in circles.
         var aimX = target.x, aimY = target.y;
         var next = route[t.idx + 1];
         if (next) {
-            var near = len(target.x - car.x, target.y - car.y);
-            var look = clamp(80 + car.speed * 0.26, 80, 210);
-            if (near < look) {
-                var f = 0.5 * (1 - near / look);
-                aimX = target.x * (1 - f) + next.x * f;
-                aimY = target.y * (1 - f) + next.y * f;
+            var look = clamp(60 + car.speed * 0.16, 60, 140);
+            if (d < look) {
+                var here = Math.atan2(target.y - car.y, target.x - car.x);
+                var after = Math.atan2(next.y - target.y, next.x - target.x);
+                if (Math.abs(norm(after - here)) < 1.5) {
+                    var f = 0.35 * (1 - d / look);
+                    aimX = target.x * (1 - f) + next.x * f;
+                    aimY = target.y * (1 - f) + next.y * f;
+                }
             }
         }
         var want = Math.atan2(aimY - car.y, aimX - car.x);
         var diff = norm(want - car.angle);
-        // gentler wheel work, and lift off well before the apex
+        // turn harder at low speed so the cab can pivot out of a dead end
         var turnRate = (t.state === 'riding' ? 2.9 : 3.5) * (t.driver.skill || 0.95);
+        if (Math.abs(diff) > 1.2) turnRate *= 1.5;
         car.angle = norm(car.angle + clamp(diff, -turnRate * dt, turnRate * dt));
-        var corner = clamp(1 - Math.abs(diff) * 0.9, 0.26, 1);
+        var corner = clamp(1 - Math.abs(diff) * 1.1, 0.2, 1);
         var cap = t.cruise * corner;
+        if (Math.abs(diff) > 1.2) cap = Math.min(cap, t.cruise * 0.3);
         if (t.state === 'riding') cap *= 1.08;
         var response = cap < car.speed ? 3.4 : 1.35;
         car.speed += (cap - car.speed) * Math.min(1, dt * response);
