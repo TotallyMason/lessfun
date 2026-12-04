@@ -2782,17 +2782,7 @@
         cityUberCashUpdate();
     }
 
-    function cityUberCashBack() {
-        var menu = document.getElementById('chUberCashMenu');
-        if (menu) {
-            menu.classList.remove('is-on');
-            menu.setAttribute('aria-hidden', 'true');
-        }
-    }
-
     function cityUberCashUpdate() {
-        var balEl = document.getElementById('chUberCashBalanceDisplay');
-        if (balEl) balEl.textContent = '$' + S.uberCash.toFixed(2);
         // Update the balance in the menu header as well
         var balEl2 = document.querySelector('#chUberCashMenu .ch-uber-cash-balance');
         if (balEl2) balEl2.textContent = '$' + S.uberCash.toFixed(2);
