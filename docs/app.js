@@ -1270,7 +1270,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=20261205l').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=20261205m').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -9628,11 +9628,11 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.125";
+const APP_VERSION = "LessFun Public Beta 27.2.126";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
-const UPDATE_NOTES = "Joystick deadzone 15%→10% for better car response. Up=go, down=brake/reverse, left/right=steer. iOS tap fix. Taxi ETA. Owner cash input."
+const UPDATE_NOTES = "Wanted stars above other players' heads. Shoot other players' police to help them lose heat. Joystick deadzone 10%."
 
 let updateShutdownTimer = 0;
 let updateSnoozeUntil = 0;

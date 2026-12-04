@@ -558,6 +558,92 @@
         }
     }
 
+    function genIndustrial(cx, cy, seed) {
+        var inner = HALF - WALK - 6;
+        var w = inner * (1.6 + hash(seed, 220) * 0.2);
+        var h = inner * (1.3 + hash(seed, 222) * 0.2);
+        addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 1, cx, cy, 'factory');
+        for (var s = 0; s < 4; s++) {
+            S.props.push({
+                x: cx + (hash(seed + s, 224) - 0.5) * inner * 1.3,
+                y: cy + (hash(seed + s, 226) - 0.5) * inner * 0.9,
+                w: 40 + hash(seed + s, 228) * 30, h: 22 + hash(seed + s, 230) * 12, a: 0, kind: 'tank'
+            });
+        }
+        S.props.push({ x: cx, y: cy + h * 0.55, w: 24, h: 24, a: 0, kind: 'smokestack' });
+    }
+
+    function genMarina(cx, cy, seed) {
+        var inner = HALF - WALK - 6;
+        var w = inner * (1.1 + hash(seed, 240) * 0.15);
+        var h = inner * (1.4 + hash(seed, 242) * 0.15);
+        addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 1, cx, cy, 'marina');
+        for (var d = 0; d < 6; d++) {
+            S.props.push({
+                x: cx - w * 0.45 + d * (w * 0.9 / 5),
+                y: cy + h * 0.4,
+                w: 12, h: 28, a: 0, kind: 'boat_slip'
+            });
+        }
+        S.props.push({ x: cx, y: cy - h * 0.45, w: 30, h: 18, a: 0, kind: 'fuel_dock' });
+    }
+
+    function genUniversity(cx, cy, seed) {
+        var inner = HALF - WALK - 6;
+        var n = 2 + Math.floor(hash(seed, 250) * 3);
+        for (var b = 0; b < n; b++) {
+            var bw = inner * (0.35 + hash(seed + b, 252) * 0.25);
+            var bh = inner * (0.45 + hash(seed + b, 254) * 0.2);
+            var px = cx + (hash(seed + b, 256) - 0.5) * inner * 0.7;
+            var py = cy + (hash(seed + b, 258) - 0.5) * inner * 0.7;
+            addBuilding(px - bw / 2, py - bh / 2, bw, bh, seed + b * 2, cx, cy, 'campus');
+        }
+        S.props.push({ x: cx, y: cy, w: 40, h: 40, a: 0, kind: 'quad' });
+        S.props.push({ x: cx + inner * 0.4, y: cy - inner * 0.3, w: 60, h: 34, a: 0, kind: 'stadium' });
+    }
+
+    function genMilitary(cx, cy, seed) {
+        var inner = HALF - WALK - 6;
+        var w = inner * (1.5 + hash(seed, 270) * 0.2);
+        var h = inner * (1.2 + hash(seed, 272) * 0.15);
+        addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 1, cx, cy, 'barracks');
+        for (var h = 0; h < 3; h++) {
+            S.props.push({
+                x: cx + (hash(seed + h, 274) - 0.5) * inner * 0.8,
+                y: cy + (hash(seed + h, 276) - 0.5) * inner * 0.6,
+                w: 28, h: 28, a: 0, kind: 'helipad'
+            });
+        }
+        S.props.push({ x: cx, y: cy + h * 0.55, w: 40, h: 20, a: 0, kind: 'runway_light' });
+        S.props.push({ x: cx - w * 0.4, y: cy, w: 22, h: 22, a: 0, kind: 'guard_tower' });
+        S.props.push({ x: cx + w * 0.4, y: cy, w: 22, h: 22, a: 0, kind: 'guard_tower' });
+    }
+
+    function genConstruction(cx, cy, seed) {
+        var inner = HALF - WALK - 6;
+        var n = 1 + Math.floor(hash(seed, 280) * 2);
+        for (var b = 0; b < n; b++) {
+            var bw = inner * (0.4 + hash(seed + b, 282) * 0.35);
+            var bh = inner * (0.5 + hash(seed + b, 284) * 0.3);
+            var px = cx + (hash(seed + b, 286) - 0.5) * inner * 0.6;
+            var py = cy + (hash(seed + b, 288) - 0.5) * inner * 0.6;
+            addBuilding(px - bw / 2, py - bh / 2, bw, bh, seed + b * 3, cx, cy, 'construction');
+            S.props.push({
+                x: px + (hash(seed + b, 290) - 0.5) * bw * 0.8,
+                y: py + (hash(seed + b, 292) - 0.5) * bh * 0.8,
+                w: 24, h: 30, a: 0, kind: 'crane'
+            });
+        }
+        for (var p = 0; p < 4; p++) {
+            S.props.push({
+                x: cx + (hash(seed + p, 294) - 0.5) * inner * 0.8,
+                y: cy + (hash(seed + p, 296) - 0.5) * inner * 0.8,
+                w: 18 + hash(seed + p, 298) * 14, h: 12 + hash(seed + p, 300) * 8, a: 0, kind: 'debris'
+            });
+        }
+        S.props.push({ x: cx, y: cy, w: 30, h: 12, a: 0, kind: 'mixer' });
+    }
+
     function ringAt(i, j) { return Math.max(Math.abs(i), Math.abs(j)); }
 
     function districtAt(i, j) {
@@ -565,6 +651,10 @@
         if (u < -0.9) return 'docks';
         if (u > -0.9 && u < -0.46 && v > -0.9 && v < -0.5) return 'airport';
         if (u > 0.5 && u < 0.72 && v > -0.82 && v < -0.58) return 'zoo';
+        if (u < -0.6 && u > -0.9 && v > 0.5 && v < 0.85) return 'industrial';
+        if (u > 0.75 && v > 0.5) return 'marina';
+        if (u > -0.4 && u < 0.1 && v > 0.75 && v < 0.95) return 'university';
+        if (u < -0.7 && v < -0.7) return 'military';
         if (Math.abs(u) < 0.2 && Math.abs(v) < 0.2) return 'downtown';
 
         // Ring highways: the downtown loop close in, the beltway before the suburbs.
@@ -580,6 +670,7 @@
         if (i >= 30 && i <= 52 && j >= -8 && j <= 10) return 'commercial';
         if (Math.abs(u) < 0.4 && Math.abs(v) < 0.4 && ((i * 7 + j * 13) % 53 === 0)) return 'landmark';
         if (Math.abs(u) < 0.62 && Math.abs(v) < 0.62 && ((i * 5 + j * 11) % 29 === 0)) return 'restaurant';
+        if (Math.abs(u) < 0.35 && Math.abs(v) < 0.35 && ((i * 11 + j * 7) % 37 === 0)) return 'construction';
         if (ring > BELT_R + 8) return 'suburbs';
         if (ring < BELT_R) return ring > 58 ? 'city' : 'apartments';
         return 'city';
@@ -591,7 +682,9 @@
             casino: 'CASINO STRIP', zoo: 'CITY ZOO', apartments: 'APARTMENTS',
             restaurant: 'RESTAURANT ROW', landmark: 'LANDMARK', city: 'MIDTOWN',
             loop: 'DOWNTOWN LOOP', beltway: 'VESPERA BELTWAY', outskirts: 'THE OUTSKIRTS',
-            commercial: 'COMMERCIAL DISTRICT', jail: 'POLICE PRECINCT'
+            commercial: 'COMMERCIAL DISTRICT', jail: 'POLICE PRECINCT',
+            industrial: 'INDUSTRIAL ZONE', marina: 'MARINA DISTRICT', university: 'UNIVERSITY HEIGHTS',
+            military: 'FORT VESPERA', construction: 'CONSTRUCTION SITE'
         };
         return names[id] || 'CITY';
     }
@@ -606,6 +699,11 @@
         if (d === 'restaurant') return 'restaurant';
         if (d === 'outskirts') return 'warehouse';
         if (d === 'commercial') return 'shop';
+        if (d === 'industrial') return 'factory';
+        if (d === 'marina') return 'marina';
+        if (d === 'university') return 'campus';
+        if (d === 'military') return 'military';
+        if (d === 'construction') return 'construction';
         return 'office';
     }
 
@@ -707,6 +805,11 @@
         if (bl.type === 'warehouse') { genWarehouse(bl.cx, bl.cy, seed); return; }
         if (bl.district === 'airport') { genAirport(bl.cx, bl.cy, seed); return; }
         if (bl.district === 'zoo') { genZoo(bl.cx, bl.cy, seed); return; }
+        if (bl.district === 'industrial') { genIndustrial(bl.cx, bl.cy, seed); return; }
+        if (bl.district === 'marina') { genMarina(bl.cx, bl.cy, seed); return; }
+        if (bl.district === 'university') { genUniversity(bl.cx, bl.cy, seed); return; }
+        if (bl.district === 'military') { genMilitary(bl.cx, bl.cy, seed); return; }
+        if (bl.district === 'construction') { genConstruction(bl.cx, bl.cy, seed); return; }
         if (bl.type === 'park') { genPark(bl.cx, bl.cy, seed); return; }
         if (bl.type === 'lot') { genLot(bl.cx, bl.cy, seed); return; }
         if (bl.district === 'suburbs') {
@@ -1141,6 +1244,9 @@
         channel.on('broadcast', { event: 'city-state' }, function (message) {
             cityMpReceive(message && message.payload);
         });
+        channel.on('broadcast', { event: 'city-hit' }, function (message) {
+            cityMpTakeHit(message && message.payload);
+        });
         channel.on('presence', { event: 'sync' }, function () { cityMpSync(); });
         channel.on('presence', { event: 'join' }, function () { cityMpSync(); });
         channel.on('presence', { event: 'leave' }, function () { cityMpSync(); });
@@ -1233,13 +1339,106 @@
         remote.style = style;
         remote.police = !!payload.police;
         remote.tank = !!payload.tank;
+        remote.wanted = clamp(Number(payload.wanted) || 0, 0, 5);
         remote.units = Array.isArray(payload.units) ? payload.units.slice(0, 32) : [];
+        // keep local damage state for the other player's police so we can shoot them
+        var prevHp = remote.unitHp || {};
+        var prevDead = remote.unitDead || {};
+        var freshHp = {}, freshDead = {};
+        for (var ui = 0; ui < remote.units.length; ui++) {
+            var u = remote.units[ui];
+            if (!u) continue;
+            var uk = cityMpUnitKey(u);
+            if (prevDead[uk]) { freshDead[uk] = true; freshHp[uk] = 0; }
+            else if (prevHp[uk] != null) { freshHp[uk] = prevHp[uk]; }
+            else freshHp[uk] = u.h || (u.t === 'foot' ? 68 : (u.t === 'tank' ? 900 : 140));
+        }
+        remote.unitHp = freshHp;
+        remote.unitDead = freshDead;
         var wasRidingWith = remote.rideWith || '';
         remote.rideWith = payload.rideWith ? String(payload.rideWith) : '';
         remote.lastSeen = Date.now();
         // someone hopped into the local player's car
         if (remote.rideWith && remote.rideWith === cityMp.id && wasRidingWith !== cityMp.id && remote.name) {
             toast(remote.name + ' is riding with you', '#9feaff');
+        }
+    }
+
+    // Stable-ish key for a remote police unit so local damage sticks between packets.
+    function cityMpUnitKey(u) {
+        return u.t + ':' + Math.round(u.x / 26) + ':' + Math.round(u.y / 26);
+    }
+
+    /* Shooting another player's police helps them shake the heat.
+       We damage the ghost unit locally and ping the owner so their copy takes it too. */
+    function cityMpDamageRemoteUnit(ownerId, unit, dmg) {
+        var r = cityMp.remotes[ownerId];
+        if (!r || !r.units) return false;
+        if (!r.unitHp) r.unitHp = {};
+        if (!r.unitDead) r.unitDead = {};
+        var key = cityMpUnitKey(unit);
+        if (r.unitDead[key]) return false;
+        var hp = r.unitHp[key];
+        if (hp == null) hp = unit.h || (unit.t === 'foot' ? 68 : (unit.t === 'tank' ? 900 : 140));
+        hp -= dmg;
+        r.unitHp[key] = hp;
+        if (hp <= 0) {
+            r.unitDead[key] = true;
+            toast('Cop disabled — ' + (r.name || 'driver') + ' is free', '#7dffb0');
+        } else {
+            toast('Helping ' + (r.name || 'driver') + ' — cop hit', '#9feaff');
+        }
+        // tell the owner so their real cop takes the damage
+        try {
+            if (cityMp.channel && cityMp.channel.send) {
+                var sent = cityMp.channel.send({
+                    type: 'broadcast',
+                    event: 'city-hit',
+                    payload: { id: cityMp.id, target: ownerId, t: unit.t, x: unit.x, y: unit.y, d: dmg }
+                });
+                if (sent && sent.catch) sent.catch(function () {});
+            }
+        } catch (e) {}
+        return true;
+    }
+
+    // Another player shot one of our cops — apply the damage to our real unit.
+    function cityMpTakeHit(payload) {
+        if (!payload || payload.target !== cityMp.id || !S.player) return;
+        var x = Number(payload.x), y = Number(payload.y);
+        if (!isFinite(x) || !isFinite(y)) return;
+        var dmg = clamp(Number(payload.d) || 0, 0, 60);
+        if (dmg <= 0) return;
+        var t = String(payload.t || 'police');
+        var best = null, bd = 90;
+        var i, u;
+        if (t === 'foot') {
+            for (i = 0; i < S.footCops.length; i++) {
+                u = S.footCops[i];
+                if (!u) continue;
+                var fd = len(u.x - x, u.y - y);
+                if (fd < bd) { bd = fd; best = { kind: 'foot', ref: u }; }
+            }
+        } else {
+            for (i = 0; i < S.cars.length; i++) {
+                u = S.cars[i];
+                if (!u || u.dead || u.removed) continue;
+                if (t === 'tank' ? !u.tank : (!u.police || u.tank)) continue;
+                var cd = len(u.x - x, u.y - y);
+                if (cd < bd) { bd = cd; best = { kind: 'car', ref: u }; }
+            }
+        }
+        if (!best) return;
+        if (best.kind === 'foot') {
+            best.ref.hp -= dmg;
+            if (best.ref.hp <= 0) {
+                var idx = S.footCops.indexOf(best.ref);
+                if (idx >= 0) S.footCops.splice(idx, 1);
+                toast('A friendly took out one of your officers', '#ffd166');
+            }
+        } else {
+            damageCar(best.ref, dmg);
+            toast('A friendly hit your cop', '#ffd166');
         }
     }
 
@@ -1252,21 +1451,21 @@
             if (!c || c.dead || c.removed) continue;
             if (!c.police && !c.tank) continue;
             if (len(c.x - px, c.y - py) > 2400) continue;
-            out.push({ t: c.tank ? 'tank' : 'police', x: c.x, y: c.y, a: c.angle || 0 });
+            out.push({ t: c.tank ? 'tank' : 'police', x: c.x, y: c.y, a: c.angle || 0, h: Math.max(1, Math.round(c.health || 0)) });
         }
         // ground officers
         for (var i = 0; i < S.footCops.length && out.length < cap; i++) {
             var f = S.footCops[i];
             if (!f) continue;
             if (len(f.x - px, f.y - py) > 2400) continue;
-            out.push({ t: 'foot', x: f.x, y: f.y, a: f.angle || 0 });
+            out.push({ t: 'foot', x: f.x, y: f.y, a: f.angle || 0, h: Math.max(1, Math.round(f.hp || 0)) });
         }
         // helicopters
         for (var i = 0; i < S.helis.length && out.length < cap; i++) {
             var h = S.helis[i];
             if (!h) continue;
             if (len(h.x - px, h.y - py) > 3000) continue;
-            out.push({ t: 'heli', x: h.x, y: h.y, a: h.angle || 0 });
+            out.push({ t: 'heli', x: h.x, y: h.y, a: h.angle || 0, h: 220 });
         }
         return out;
     }
@@ -1289,6 +1488,7 @@
                 style: car ? (car.style || 'sedan') : 'sedan',
                 police: car ? !!car.police : false,
                 tank: car ? !!car.tank : false,
+                wanted: S.wanted || 0,
                 mode: S.scene === 'wh' ? 'interior' : 'city',
                 rideWith: cityMp.rideId || '',
                 units: cityMpCollectUnits(car ? car.x : p.x, car ? car.y : p.y)
@@ -1372,11 +1572,19 @@
             for (var i = 0; i < r.units.length; i++) {
                 var u = r.units[i];
                 if (!u || !isFinite(u.x) || !isFinite(u.y)) continue;
+                // skip cops we already took out
+                if (r.unitDead && r.unitDead[cityMpUnitKey(u)]) continue;
                 if (!inView(u.x, u.y, 90)) continue;
                 if (u.t === 'heli') {
                     drawHeli({ x: u.x, y: u.y, angle: u.a || 0, rotor: S.time * 6, orbit: 0 });
                 } else if (u.t === 'foot') {
                     drawFootCop({ x: u.x, y: u.y, angle: u.a || 0, anim: S.time * 13 + i });
+                    // friendly-fire marker so other players know this cop can be shot
+                    ctx.strokeStyle = 'rgba(125,255,176,.5)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.arc(u.x, u.y, 13, 0, Math.PI * 2);
+                    ctx.stroke();
                 } else {
                     drawCar({
                         x: u.x, y: u.y, angle: u.a || 0, w: u.t === 'tank' ? 72 : 52, h: u.t === 'tank' ? 38 : 26,
@@ -1385,6 +1593,12 @@
                         dead: false, removed: false, doorOpen: 0, siren: S.time * 8,
                         health: 100, speed: 0, vx: 0, vy: 0
                     });
+                    // friendly-fire marker so other players know this cop can be shot
+                    ctx.strokeStyle = 'rgba(125,255,176,.5)';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.arc(u.x, u.y, u.t === 'tank' ? 40 : 30, 0, Math.PI * 2);
+                    ctx.stroke();
                 }
             }
         });
@@ -1415,6 +1629,22 @@
             ctx.fillStyle = '#c8f7ff';
             ctx.textAlign = 'center';
             ctx.fillText(r.name || 'Driver', sx, by + 11);
+            // wanted stars above the head
+            var want = Math.floor(clamp(r.wanted || 0, 0, 5));
+            if (want > 0) {
+                var sr = 5.5;
+                var gap = sr * 2.4;
+                var startX = sx - (gap * (want - 1)) / 2;
+                var starY = by - 9;
+                for (var si = 0; si < want; si++) {
+                    starPath(startX + si * gap, starY, sr);
+                    ctx.fillStyle = '#ffd166';
+                    ctx.strokeStyle = 'rgba(0,0,0,.65)';
+                    ctx.lineWidth = 1.5;
+                    ctx.fill();
+                    ctx.stroke();
+                }
+            }
             ctx.textAlign = 'left';
         });
     }
@@ -5415,6 +5645,28 @@
                         if (officer.hp <= 0) {
                             S.footCops.splice(fc, 1);
                             crime(0.5, 'shooting at police');
+                        }
+                        hit = true;
+                        break;
+                    }
+                }
+            }
+            // another player's police — shooting them helps that player lose heat
+            if (!hit && b.from === 'player' && cityMp.active) {
+                var ownerIds = Object.keys(cityMp.remotes);
+                for (var oi = 0; oi < ownerIds.length && !hit; oi++) {
+                    var orr = cityMp.remotes[ownerIds[oi]];
+                    if (!orr || orr.mode !== 'city' || !orr.units || !orr.units.length) continue;
+                    for (var ru = 0; ru < orr.units.length; ru++) {
+                        var ru2 = orr.units[ru];
+                        if (!ru2 || ru2.t === 'heli') continue;
+                        var rad = ru2.t === 'tank' ? 34 : (ru2.t === 'foot' ? 15 : 24);
+                        if (len(ru2.x - b.x, ru2.y - b.y) > rad) continue;
+                        var dmg = b.shell ? 60 : 16;
+                        if (cityMpDamageRemoteUnit(ownerIds[oi], ru2, dmg)) {
+                            for (var rs = 0; rs < 5; rs++) {
+                                part(b.x, b.y, rnd(-120, 120), rnd(-120, 120), rnd(0.1, 0.3), rnd(1, 2.4), '#9feaff', 'spark');
+                            }
                         }
                         hit = true;
                         break;
