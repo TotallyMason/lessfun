@@ -2464,6 +2464,9 @@
         if (search) search.style.display = 'none';
         var confirm = document.getElementById('chTaxiConfirm');
         if (confirm) confirm.style.display = 'none';
+        // Set up home screen button click
+        var homeBtn = document.getElementById('chHomeUber');
+        if (homeBtn) homeBtn.onclick = function() { showPhoneUber(); };
     }
 
     function showPhoneUber() {
@@ -2498,13 +2501,10 @@
     function chPhonePointerDown(e) {
         if (!chPhoneOpen) return;
         var t = e.target;
-        // Allow clicks on home screen apps
-        if (t && t.closest && t.closest('.ch-home-app')) {
-            return; // don't start drag, let click handler work
-        }
+        // Allow clicks on home screen apps (they're buttons which should already work)
         var el = document.getElementById('chPhone');
         if (!el) return;
-        if (t && t.closest && t.closest('button,input,textarea,select,.ch-phone-search,.ch-taxi-actions,.ch-taxi-confirm')) return;
+        if (t && t.closest && t.closest('button,input,textarea,select,.ch-phone-search,.ch-taxi-actions,.ch-taxi-confirm,.ch-home-app')) return;
         var stageEl = document.getElementById('chStage') || el.parentElement;
         var r = el.getBoundingClientRect();
         var sr = stageEl ? stageEl.getBoundingClientRect() : { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
@@ -9448,7 +9448,7 @@
                             '<div class="ch-phone-home" id="chPhoneHome"> ' +
                                 '<div class="ch-home-title">LessFun</div>' +
                                 '<div class="ch-home-apps">' +
-                                    '<button type="button" class="ch-home-app" onpointerdown="event.preventDefault();showPhoneUber()"><div class="ch-home-app-icon">UBER</div></button>' +
+                                    '<button type="button" class="ch-home-app" id="chHomeUber"><div class="ch-home-app-icon">UBER</div></button>' +
                                 '</div>' +
                             '</div>' +
                             '<canvas class="ch-phone-map" id="chPhoneMap"></canvas>' +
