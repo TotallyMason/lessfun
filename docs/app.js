@@ -1270,7 +1270,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=20261205g').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=20261205h').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -4349,6 +4349,10 @@ function updateUserSection() {
         debugGroup.hidden = !owner;
         debugGroup.setAttribute('aria-hidden', owner ? 'false' : 'true');
     }
+    const ownerMoneyCard = document.getElementById('debugOwnerMoneyCard');
+    if (ownerMoneyCard) {
+        ownerMoneyCard.style.display = owner ? 'block' : 'none';
+    }
     closeDevConsole(true);
     closeDevAISettings();
 
@@ -5648,6 +5652,57 @@ function debugSelectMyself() {
     if (!recipient || !currentUser) return;
     recipient.value = currentUser.username;
     showDebugStatus('Recipient set to ' + currentUser.username + '.', false);
+}
+
+function debugSetOwnerCash() {
+    if (!debugGuard()) return;
+    if (!isOwner()) {
+        showDebugStatus('Only TotallyMason can use this.', true);
+        return;
+    }
+    const input = document.getElementById('debugOwnerCash');
+    const amount = Math.floor(Number(input ? input.value : 0));
+    if (!isFinite(amount) || amount < 0 || amount > 999999999) {
+        showDebugStatus('Enter a valid amount (0–999,999,999).', true);
+        return;
+    }
+    // Update the live game state if in New Vespera
+    if (typeof cityDebug === 'function' && cityDebug().player) {
+        cityDebug().player.cash = amount;
+        if (typeof updatePhoneTaxiUi === 'function') updatePhoneTaxiUi();
+    }
+    // Also persist to Supabase wallet
+    if (supabaseClient && currentUser && currentUser.username) {
+        const row = debugWalletRow(currentUser.username);
+        const next = amount;
+        debugQuery(supabaseClient.from('wallets').update({
+            shells: next,
+            updated_at: new Date().toISOString()
+        }).eq('username', currentUser.username));
+    }
+    showDebugStatus('Set cash to $' + debugNum(amount) + '.', false);
+}
+
+function debugRefillOwnerCash() {
+    if (!debugGuard()) return;
+    if (!isOwner()) {
+        showDebugStatus('Only TotallyMason can use this.', true);
+        return;
+    }
+    const amount = 10000;
+    const input = document.getElementById('debugOwnerCash');
+    if (input) input.value = amount;
+    if (typeof cityDebug === 'function' && cityDebug().player) {
+        cityDebug().player.cash = amount;
+        if (typeof updatePhoneTaxiUi === 'function') updatePhoneTaxiUi();
+    }
+    if (supabaseClient && currentUser && currentUser.username) {
+        debugQuery(supabaseClient.from('wallets').update({
+            shells: amount,
+            updated_at: new Date().toISOString()
+        }).eq('username', currentUser.username));
+    }
+    showDebugStatus('Refilled cash to $10,000.', false);
 }
 
 async function debugGiveCoins() {
@@ -9573,11 +9628,11 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.120";
+const APP_VERSION = "LessFun Public Beta 27.2.121";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
-const UPDATE_NOTES = "Hospitals now on phone map & taxi search. Dynamic hospitals load with chunks, proper names. ER $100, full heal $500."
+const UPDATE_NOTES = "Taxi ETA to you & to destination shown. Owner cash input in Debug → Tools."
 
 let updateShutdownTimer = 0;
 let updateSnoozeUntil = 0;

@@ -2512,9 +2512,11 @@
                 : 'Saver \u00b7 usually 10\u201325s \u00b7 ' + taxiPeopleLabel(t.people);
         } else if (t.state === 'coming') {
             var away = len(t.car.x - dx, t.car.y - dy);
-            var eta = Math.max(1, Math.round(away / Math.max(1, t.cruise)));
+            var etaToYou = Math.max(1, Math.round(away / Math.max(1, t.cruise)));
+            var toDest = len(t.dest.x - t.car.x, t.dest.y - t.car.y);
+            var etaToDest = Math.max(1, Math.round(toDest / Math.max(1, t.cruise)));
             titleEl.textContent = 'Taxi arriving \u00b7 ' + formatMeters(away);
-            subEl.textContent = t.driver.name + ' \u00b7 ' + t.driver.company + ' \u00b7 ~' + eta + 's' + (t.people > 1 ? ' \u00b7 ' + taxiPeopleLabel(t.people) : '');
+            subEl.textContent = t.driver.name + ' \u00b7 ' + t.driver.company + ' \u00b7 to you ~' + etaToYou + 's \u00b7 to dest ~' + etaToDest + 's';
         } else if (t.state === 'waiting') {
             if (groupWait) {
                 var need2 = Math.max(1, t.people - 1);
@@ -2522,14 +2524,17 @@
                 titleEl.textContent = 'Taxi here \u00b7 waiting for riders';
                 subEl.textContent = have2 + ' of ' + need2 + ' riders aboard \u00b7 tap start when ready';
             } else {
+                var toDest = len(t.dest.x - t.car.x, t.dest.y - t.car.y);
+                var etaToDest = Math.max(1, Math.round(toDest / Math.max(1, t.cruise)));
                 titleEl.textContent = 'Your taxi is here';
-                subEl.textContent = t.driver.name + ' \u00b7 ' + t.driver.plate + ' \u00b7 to ' + t.dest.name;
+                subEl.textContent = t.driver.name + ' \u00b7 ' + t.driver.plate + ' \u00b7 to ' + t.dest.name + ' \u00b7 ~' + etaToDest + 's';
             }
         } else if (t.state === 'riding') {
             var left = len(t.dest.x - t.car.x, t.dest.y - t.car.y);
-            var fareNow = taxiFareFor(t.trip) + (t.priority ? 10 : 0);
+            var etaToDest = Math.max(1, Math.round(left / Math.max(1, t.cruise)));
+            var fareNow = taxiFareFor(t.trip) + (t.priority ? 10 : 0) + (t.classSurcharge || 0);
             titleEl.textContent = 'To ' + t.dest.name;
-            subEl.textContent = formatMeters(left) + ' left \u00b7 $' + fareNow.toFixed(2) + (t.priority ? ' incl. priority' : ' \u00b7 0.1c/m');
+            subEl.textContent = formatMeters(left) + ' left \u00b7 ~' + etaToDest + 's \u00b7 $' + fareNow.toFixed(2) + (t.priority ? ' incl. priority' : '');
         } else if (t.state === 'paid') {
             titleEl.textContent = 'Trip complete';
             subEl.textContent = 'Fare $' + t.fare.toFixed(2) + (t.priority ? ' \u00b7 priority' : '') + ' \u00b7 thanks for riding';
