@@ -79,7 +79,8 @@
     var cityMp = {
         active: false, ready: false, channel: null, id: '', name: '',
         players: [], remotes: {}, lastSend: 0, status: '', joinedAt: 0,
-        rideId: '',
+        rideId: '', rideDist: 0, rideTaxi: false, rideHost: '',
+        lastCabX: 0, lastCabY: 0,
         channelName: 'lessfun-city-heat-public-v1'
     };
 
@@ -1340,6 +1341,24 @@
         remote.police = !!payload.police;
         remote.tank = !!payload.tank;
         remote.wanted = clamp(Number(payload.wanted) || 0, 0, 5);
+        remote.taxi = null;
+        if (payload.taxi && typeof payload.taxi === 'object') {
+            var tx = Number(payload.taxi.x), ty = Number(payload.taxi.y);
+            if (isFinite(tx) && isFinite(ty)) {
+                remote.taxi = {
+                    tx: clamp(tx, WORLD_MIN, WORLD_MAX),
+                    ty: clamp(ty, WORLD_MIN, WORLD_MAX),
+                    tAngle: Number(payload.taxi.a) || 0,
+                    cls: payload.taxi.cls === 'van' ? 'van' : (payload.taxi.cls === 'luxury' ? 'luxury' : 'standard'),
+                    seats: clamp(Math.round(Number(payload.taxi.seats) || 4), 1, 6),
+                    people: clamp(Math.round(Number(payload.taxi.people) || 1), 1, 6),
+                    riders: clamp(Math.round(Number(payload.taxi.riders) || 1), 0, 6),
+                    dest: String(payload.taxi.dest || '').slice(0, 40),
+                    state: String(payload.taxi.state || 'coming').slice(0, 12)
+                };
+                if (!remote.taxiX) { remote.taxiX = remote.taxi.tx; remote.taxiY = remote.taxi.ty; }
+            }
+        }
         remote.units = Array.isArray(payload.units) ? payload.units.slice(0, 32) : [];
         // keep local damage state for the other player's police so we can shoot them
         var prevHp = remote.unitHp || {};
@@ -1360,7 +1379,12 @@
         remote.lastSeen = Date.now();
         // someone hopped into the local player's car
         if (remote.rideWith && remote.rideWith === cityMp.id && wasRidingWith !== cityMp.id && remote.name) {
-            toast(remote.name + ' is riding with you', '#9feaff');
+            var myTaxi = S.taxi;
+            if (myTaxi && myTaxi.car) {
+                toast(remote.name + ' joined your taxi', '#ffd166');
+            } else {
+                toast(remote.name + ' is riding with you', '#9feaff');
+            }
         }
     }
 
@@ -1474,6 +1498,21 @@
         if (!cityMp.active || !cityMp.ready || !cityMp.channel || !S.player) return;
         var p = S.player;
         var car = p.car;
+        // a taxi we're riding is shared with everyone so other players can see it
+        var taxi = null;
+        if (S.taxi && S.taxi.car) {
+            var t = S.taxi;
+            var riders = 1 + cityMpRideCount(cityMp.id);
+            taxi = {
+                x: t.car.x, y: t.car.y, a: t.car.angle || 0,
+                cls: t.class || 'standard',
+                seats: t.class === 'van' ? 6 : 4,
+                people: t.people || 1,
+                riders: riders,
+                dest: t.dest ? t.dest.name : '',
+                state: t.state || 'coming'
+            };
+        }
         var sent = cityMp.channel.send({
             type: 'broadcast',
             event: 'city-state',
@@ -1489,6 +1528,7 @@
                 police: car ? !!car.police : false,
                 tank: car ? !!car.tank : false,
                 wanted: S.wanted || 0,
+                taxi: taxi,
                 mode: S.scene === 'wh' ? 'interior' : 'city',
                 rideWith: cityMp.rideId || '',
                 units: cityMpCollectUnits(car ? car.x : p.x, car ? car.y : p.y)
@@ -1514,10 +1554,44 @@
             remote.x += (remote.tx - remote.x) * k;
             remote.y += (remote.ty - remote.y) * k;
             remote.angle += norm(remote.tAngle - remote.angle) * k;
+            // smooth the shared taxi too
+            if (remote.taxi) {
+                if (remote.taxiX == null) { remote.taxiX = remote.taxi.tx; remote.taxiY = remote.taxi.ty; }
+                remote.taxiX += (remote.taxi.tx - remote.taxiX) * k;
+                remote.taxiY += (remote.taxi.ty - remote.taxiY) * k;
+                remote.taxi.x = remote.taxiX;
+                remote.taxi.y = remote.taxiY;
+                remote.taxi.angle = remote.taxi.angle == null ? remote.taxi.tAngle : remote.taxi.angle;
+                remote.taxi.angle += norm(remote.taxi.tAngle - remote.taxi.angle) * k;
+            }
         });
         // riding in someone else's car: stay in the passenger seat
         if (cityMp.rideId) {
             var host = cityMp.remotes[cityMp.rideId];
+            // riding in someone else's taxi: follow the cab itself
+            if (cityMp.rideTaxi) {
+                var cab = host && host.taxi;
+                if (!cab || host.mode !== 'city' || cab.state === 'paid') {
+                    cityMpExitCar(cab && cab.state === 'paid' ? 'The ride is over' : 'The taxi is gone · you are on foot');
+                } else if (S.player) {
+                    var pp = S.player;
+                    pp.car = null;
+                    var seats2 = [[-10, 7], [-10, -7], [6, -7], [6, 7], [-16, 0], [16, 0]];
+                    var seat2 = 0;
+                    Object.keys(cityMp.remotes).forEach(function (id) {
+                        var rr = cityMp.remotes[id];
+                        if (rr && rr.rideWith === cityMp.rideId && id < cityMp.id) seat2++;
+                    });
+                    var so2 = seats2[seat2 % seats2.length];
+                    var ha2 = cab.angle || 0;
+                    pp.x = cab.x + Math.cos(ha2) * so2[0] - Math.sin(ha2) * so2[1];
+                    pp.y = cab.y + Math.sin(ha2) * so2[0] + Math.cos(ha2) * so2[1];
+                    pp.aim = ha2;
+                    cityMp.rideDist += len(cab.x - (cityMp.lastCabX || cab.x), cab.y - (cityMp.lastCabY || cab.y));
+                    cityMp.lastCabX = cab.x; cityMp.lastCabY = cab.y;
+                }
+                return;
+            }
             if (!host || !host.car || host.mode !== 'city') {
                 cityMpExitCar(host ? 'You hop out' : 'The driver is gone · you are on foot');
             } else if (S.player) {
@@ -1543,6 +1617,8 @@
         Object.keys(cityMp.remotes).forEach(function (id) {
             var r = cityMp.remotes[id];
             if (!r || r.mode !== 'city' || r.rideWith || !inView(r.x, r.y, 140)) return;
+            // someone sitting in their own taxi is drawn as the taxi instead
+            if (r.taxi && r.taxi.state === 'riding') return;
             if (r.car) {
                 var dims = r.tank ? { w: 72, h: 38 } : carDims(r.style);
                 drawCar({
@@ -1601,6 +1677,54 @@
                     ctx.stroke();
                 }
             }
+        });
+    }
+
+    function drawRemoteTaxis() {
+        if (!cityMp.active) return;
+        Object.keys(cityMp.remotes).forEach(function (id) {
+            var r = cityMp.remotes[id];
+            if (!r || r.mode !== 'city' || !r.taxi) return;
+            var t = r.taxi;
+            if (!isFinite(t.x) || !isFinite(t.y)) return;
+            if (!inView(t.x, t.y, 140)) return;
+            var w = t.cls === 'van' ? 56 : 48;
+            var h = t.cls === 'van' ? 28 : 24;
+            var col = t.cls === 'luxury' ? '#1a1a2e' : (t.cls === 'van' ? '#e8c450' : '#e7c84f');
+            drawCar({
+                x: t.x, y: t.y, angle: t.angle || 0, w: w, h: h,
+                color: col, style: 'taxi', kind: 'remote', police: false, tank: false,
+                turret: 0, dead: false, removed: false, doorOpen: 0, siren: 0,
+                health: 100, speed: 0, vx: 0, vy: 0
+            });
+            // roof sign
+            ctx.save();
+            ctx.translate(t.x, t.y);
+            ctx.rotate(t.angle || 0);
+            ctx.fillStyle = '#f5f9ff';
+            roundPath(ctx, -7, -5, 14, 10, 3);
+            ctx.fill();
+            ctx.fillStyle = '#1b2330';
+            ctx.font = '800 6px ' + FONT;
+            ctx.textAlign = 'center';
+            ctx.fillText('TAXI', 0, 2);
+            ctx.restore();
+            // free-seat badge
+            var free = Math.max(0, t.seats - t.riders);
+            var label = free > 0 ? ('TAXI · ' + free + ' free') : 'TAXI · FULL';
+            ctx.font = '800 8px ' + FONT;
+            var lw = ctx.measureText(label).width;
+            var bx = t.x - lw / 2 - 6, by = t.y - 42;
+            ctx.fillStyle = 'rgba(5,10,16,.8)';
+            roundPath(ctx, bx, by, lw + 12, 14, 6);
+            ctx.fill();
+            ctx.strokeStyle = free > 0 ? 'rgba(125,255,176,.6)' : 'rgba(255,138,154,.6)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.fillStyle = free > 0 ? '#a8ffcb' : '#ff9aa8';
+            ctx.textAlign = 'center';
+            ctx.fillText(label, t.x, by + 10);
+            ctx.textAlign = 'left';
         });
     }
 
@@ -1667,10 +1791,51 @@
         Object.keys(cityMp.remotes).forEach(function (id) {
             var r = cityMp.remotes[id];
             if (!r || !r.car || r.mode !== 'city' || r.rideWith) return;
+            // taxis get their own boarding flow
+            if (r.taxi && r.taxi.state === 'riding') return;
             var d = len(r.x - p.x, r.y - p.y);
             if (d < bd) { bd = d; best = { id: id, remote: r, d: d }; }
         });
         return best;
+    }
+
+    // The closest other player's taxi with a free seat.
+    function cityMpNearestTaxi() {
+        if (!cityMp.active || !S.player || S.scene !== 'city') return null;
+        var p = S.player, best = null, bd = 110;
+        Object.keys(cityMp.remotes).forEach(function (id) {
+            var r = cityMp.remotes[id];
+            if (!r || r.mode !== 'city' || !r.taxi) return;
+            var t = r.taxi;
+            // only group taxis (booked for more than one person) can be shared
+            if ((t.people || 1) < 2) return;
+            // and only if a seat is actually free
+            if (t.seats - t.riders < 1) return;
+            if (t.state !== 'coming' && t.state !== 'waiting' && t.state !== 'riding') return;
+            var d = len(t.x - p.x, t.y - p.y);
+            if (d < bd) { bd = d; best = { id: id, remote: r, taxi: t, d: d }; }
+        });
+        return best;
+    }
+
+    // Hop into another player's taxi and ride along with them.
+    function cityMpBoardTaxi(entry) {
+        if (!entry || !cityMp.active || !S.player) return false;
+        if (cityMp.rideId || S.player.car) return false;
+        var t = entry.taxi;
+        var free = t.seats - t.riders;
+        if (free < 1) { toast('That taxi is full', '#ffd166'); return false; }
+        cityMp.rideId = entry.id;
+        cityMp.rideTaxi = true;
+        cityMp.rideHost = entry.id;
+        cityMp.rideDist = 0;
+        S.player.x = t.x;
+        S.player.y = t.y;
+        S.player.aim = t.angle || 0;
+        playSfx('door', 0.5, 1.02, 0.6);
+        toast('Riding with ' + (entry.remote.name || 'another driver') + ' · taxi', '#ffd166');
+        cityMpSend();
+        return true;
     }
 
     /* The first player in a car drives it; anyone else who gets in rides along. */
@@ -1695,18 +1860,48 @@
         if (!cityMp.rideId) return;
         var host = cityMp.remotes[cityMp.rideId];
         var p = S.player;
+        var wasTaxi = cityMp.rideTaxi;
+        var cab = host && host.taxi;
+        var dist = cityMp.rideDist || 0;
         cityMp.rideId = '';
+        cityMp.rideTaxi = false;
+        cityMp.rideHost = '';
+        cityMp.rideDist = 0;
+        cityMp.lastCabX = 0; cityMp.lastCabY = 0;
         if (p) {
-            var a = host ? (host.angle || 0) : 0;
-            var bx = host ? host.x : p.x, by = host ? host.y : p.y;
+            var a = 0, bx = p.x, by = p.y;
+            if (wasTaxi && cab) {
+                // step out beside the cab itself
+                a = cab.angle || 0;
+                bx = cab.x; by = cab.y;
+            } else if (host) {
+                a = host.angle || 0;
+                bx = host.x; by = host.y;
+            }
             p.x = bx - Math.sin(a) * 34;
             p.y = by + Math.cos(a) * 34;
             var fixed = pushCircle(p.x, p.y, 11);
             p.x = clamp(fixed.x, WORLD_MIN, WORLD_MAX);
             p.y = clamp(fixed.y, WORLD_MIN, WORLD_MAX);
+            // shared rides charge your own share of the fare
+            if (wasTaxi && dist > 40) {
+                var share = taxiFareFor(dist);
+                if (cab && cab.cls === 'luxury') share += 8;
+                else if (cab && cab.cls === 'van') share += 4;
+                share = Math.round(Math.min(share, Math.max(0, p.cash)) * 100) / 100;
+                if (share > 0) {
+                    p.cash = Math.round((p.cash - share) * 100) / 100;
+                    toast('Shared ride · $' + share.toFixed(2) + ' · ' + formatMeters(dist), '#ffd166');
+                } else {
+                    toast(msg || 'You hop out of the taxi', '#9feaff');
+                }
+            } else {
+                toast(msg || (wasTaxi ? 'You hop out of the taxi' : 'On foot'), '#9feaff');
+            }
+        } else {
+            toast(msg || (wasTaxi ? 'You hop out of the taxi' : 'On foot'), '#9feaff');
         }
         playSfx('door', 0.5, 0.98, 0.6);
-        toast(msg || 'On foot', '#9feaff');
         cityMpSend();
     }
 
@@ -2199,6 +2394,33 @@
                 g.fillText(tLabel, lx4, csy - 17.5);
                 g.textAlign = 'left';
             }
+        }
+
+        // other players' shared taxis on the map
+        if (cityMp.active) {
+            Object.keys(cityMp.remotes).forEach(function (id) {
+                var r = cityMp.remotes[id];
+                if (!r || r.mode !== 'city' || !r.taxi) return;
+                var ct = r.taxi;
+                if ((ct.people || 1) < 2) return;
+                var csx2 = w / 2 + (ct.x - px) * sc;
+                var csy2 = h / 2 + (ct.y - py) * sc;
+                if (csx2 < -30 || csx2 > w + 30 || csy2 < 0 || csy2 > h) return;
+                var cxs = clamp(csx2, 14, w - 14);
+                var cys = clamp(csy2, 34, h - Math.min(h * 0.3, 96));
+                drawPhoneTaxiSprite(g, cxs, cys, ct.angle || 0, 14);
+                var free2 = Math.max(0, ct.seats - ct.riders);
+                var cLabel = free2 > 0 ? ('TAXI ' + free2 + ' FREE') : 'TAXI FULL';
+                g.font = '800 6px ' + FONT;
+                g.textAlign = 'center';
+                var tw4 = g.measureText(cLabel).width;
+                var lx5 = clamp(cxs, tw4 / 2 + 3, w - tw4 / 2 - 3);
+                g.fillStyle = 'rgba(8,12,18,.78)';
+                g.fillRect(lx5 - tw4 / 2 - 2, cys - 18, tw4 + 4, 9);
+                g.fillStyle = free2 > 0 ? '#a8ffcb' : '#ff9aa8';
+                g.fillText(cLabel, lx5, cys - 13.5);
+                g.textAlign = 'left';
+            });
         }
 
         // centre reticle
@@ -3052,6 +3274,11 @@
         if (cityMp.rideId) { cityMpExitCar('You hop out'); return; }
         if (S.taxi && S.taxi.state === 'riding') { toast('Sit back — the driver has this', '#ffd166'); return; }
         if (S.taxi && S.taxi.state === 'waiting' && !p.car && S.taxi.car && len(S.taxi.car.x - p.x, S.taxi.car.y - p.y) < 96) { taxiBoard(); return; }
+        // another player's taxi with a free seat is right here: ride along
+        if (!p.car && cityMp.active) {
+            var sharedTaxi = cityMpNearestTaxi();
+            if (sharedTaxi && cityMpBoardTaxi(sharedTaxi)) return;
+        }
         // another player's car is right here: get in as their passenger
         if (!p.car && cityMp.active) {
             var ride = cityMpNearestCar();
@@ -6517,6 +6744,8 @@
 
         // public-city ghost drivers
         drawRemotePlayers();
+        // other players' shared taxis
+        drawRemoteTaxis();
         // other players' police / officers / choppers / tanks (visual only)
         drawRemoteUnits();
 
@@ -8161,6 +8390,23 @@
             }
         }
 
+        // shared taxi prompt — another player's cab with a free seat
+        if (!S.player.car && cityMp.active && !cityMp.rideId) {
+            var sharedT = cityMpNearestTaxi();
+            if (sharedT) {
+                var sfree = Math.max(0, sharedT.taxi.seats - sharedT.taxi.riders);
+                var stxt = 'E · JOIN ' + (sharedT.remote.name || 'TAXI') + "'S TAXI · " + sfree + ' FREE';
+                ctx.font = '800 10px ' + FONT;
+                var swid = ctx.measureText(stxt).width + 34;
+                var sx = (W - swid) / 2;
+                glass(sx, H - 118, swid, 30, 15);
+                ctx.fillStyle = '#ffd166';
+                ctx.textAlign = 'center';
+                ctx.fillText(stxt, W / 2, H - 99);
+                ctx.textAlign = 'left';
+            }
+        }
+
         // heist entry / hand-off prompt
         if (!S.player.car && S.heist) {
             var ht = heistTargetPoint();
@@ -8593,6 +8839,41 @@
                 ctx.fillText(r.name || 'Driver', rx, ry - 12);
                 ctx.textAlign = 'left';
                 S.remoteMapHits.push({ id: id, sx: rx, sy: ry, wx: r.x, wy: r.y, name: r.name || 'Driver' });
+            });
+            // shared taxis from other players
+            Object.keys(cityMp.remotes).forEach(function (id) {
+                var r2 = cityMp.remotes[id];
+                if (!r2 || r2.mode !== 'city' || !r2.taxi) return;
+                var ct2 = r2.taxi;
+                if ((ct2.people || 1) < 2) return;
+                var tx2 = mapX(ct2.x), ty2 = mapY(ct2.y);
+                if (tx2 < ox || tx2 > ox + ms || ty2 < oy || ty2 > oy + ms) return;
+                var free3 = Math.max(0, ct2.seats - ct2.riders);
+                ctx.save();
+                ctx.translate(tx2, ty2);
+                ctx.rotate((ct2.angle || 0) + Math.PI / 2);
+                ctx.fillStyle = free3 > 0 ? '#ffd166' : '#9aa6b4';
+                ctx.beginPath();
+                ctx.moveTo(0, -7);
+                ctx.lineTo(5, 5);
+                ctx.lineTo(0, 2);
+                ctx.lineTo(-5, 5);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(0,0,0,.6)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                ctx.restore();
+                ctx.font = '700 8px ' + FONT;
+                ctx.textAlign = 'center';
+                var tlabel = free3 > 0 ? ('TAXI ' + free3 + ' FREE') : 'TAXI FULL';
+                var tlw = ctx.measureText(tlabel).width;
+                ctx.fillStyle = 'rgba(5,8,12,.85)';
+                roundPath(ctx, tx2 - tlw / 2 - 5, ty2 - 21, tlw + 10, 13, 4);
+                ctx.fill();
+                ctx.fillStyle = free3 > 0 ? '#ffe9a8' : '#c3ccd6';
+                ctx.fillText(tlabel, tx2, ty2 - 11.5);
+                ctx.textAlign = 'left';
             });
         } else {
             S.remoteMapHits = [];
@@ -9207,11 +9488,40 @@
             players: cityMp.players.slice(), remotes: Object.keys(cityMp.remotes).length,
             remoteList: Object.keys(cityMp.remotes).map(function (id) {
                 var r = cityMp.remotes[id];
-                return { id: id, name: r.name, car: !!r.car, mode: r.mode, x: Math.round(r.x), y: Math.round(r.y), ride: r.rideWith, onScreen: inView(r.x, r.y, 80) };
+                return { id: id, name: r.name, car: !!r.car, mode: r.mode, x: Math.round(r.x), y: Math.round(r.y), ride: r.rideWith, onScreen: inView(r.x, r.y, 80),
+                    taxi: r.taxi ? { x: Math.round(r.taxi.x), y: Math.round(r.taxi.y), cls: r.taxi.cls, seats: r.taxi.seats, people: r.taxi.people, riders: r.taxi.riders, state: r.taxi.state } : null };
             }),
             rideId: cityMp.rideId,
+            rideTaxi: cityMp.rideTaxi,
             channel: cityMp.channelName
         };
+    };
+    // test hook: pretend another player is nearby with a shared group taxi
+    window.cityMpFakeTaxi = function (opts) {
+        opts = opts || {};
+        var id = opts.id || 'fake-peer-1';
+        var p = S.player;
+        var tx = opts.x != null ? opts.x : (p ? p.x + (opts.off || 40) : 0);
+        var ty = opts.y != null ? opts.y : (p ? p.y : 0);
+        cityMp.active = true;
+        var r = cityMp.remotes[id];
+        if (!r) { r = { id: id, x: tx, y: ty, angle: 0 }; cityMp.remotes[id] = r; }
+        r.name = opts.name || 'FakeDriver';
+        r.tx = tx; r.ty = ty; r.x = tx; r.y = ty;
+        r.tAngle = opts.angle || 0; r.angle = opts.angle || 0;
+        r.car = false; r.mode = 'city'; r.rideWith = ''; r.wanted = 0;
+        r.lastSeen = Date.now();
+        r.taxi = {
+            tx: tx, ty: ty, tAngle: opts.angle || 0, angle: opts.angle || 0,
+            x: tx, y: ty, taxiX: tx, taxiY: ty,
+            cls: opts.cls || 'standard',
+            seats: opts.seats || 4,
+            people: opts.people || 2,
+            riders: opts.riders != null ? opts.riders : 1,
+            dest: opts.dest || 'Vespera Tower',
+            state: opts.state || 'riding'
+        };
+        return cityMpDebug();
     };
     window.cityAudioDebug = function () {
         return {
