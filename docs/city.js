@@ -1662,11 +1662,21 @@
 
     function applyJoyKeys() {
         // Deadzone
-        var dz = 0.15;
-        keys.w = joy.active && joy.dy < -dz;
-        keys.s = joy.active && joy.dy > dz;
-        keys.a = joy.active && joy.dx < -dz;
-        keys.d = joy.active && joy.dx > dz;
+        var dz = 0.1;
+        var inCar = S.player && S.player.car;
+        if (inCar) {
+            // Car controls: up=throttle, down=brake/reverse, left/right=steer
+            keys.w = joy.active && joy.dy < -dz;
+            keys.s = joy.active && joy.dy > dz;
+            keys.a = joy.active && joy.dx < -dz;
+            keys.d = joy.active && joy.dx > dz;
+        } else {
+            // On foot: world-space movement (could add relative-to-camera later)
+            keys.w = joy.active && joy.dy < -dz;
+            keys.s = joy.active && joy.dy > dz;
+            keys.a = joy.active && joy.dx < -dz;
+            keys.d = joy.active && joy.dx > dz;
+        }
     }
 
     function drawJoyCanvas() {
