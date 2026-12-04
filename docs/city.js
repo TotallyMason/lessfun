@@ -6,8 +6,8 @@
     'use strict';
 
     var CELL = 620;
-    var ROAD = 132;
-    var HALF = (CELL - ROAD) / 2;          // 244
+    var ROAD = 200;
+    var HALF = (CELL - ROAD) / 2;          // 210
     var WALK = 16;
     var GRID = 101;                        // half-extent in blocks — a 203 × 203 prebuilt city
     var CITY_NAME = 'NEW VESPERA';
@@ -1068,9 +1068,9 @@
         var axis = Math.random() < 0.5 ? 'x' : 'y';
         var sign = Math.random() < 0.5 ? 1 : -1;
         var off = rnd(820, 1400);
-        // four lanes per road, two each direction: pick one of two lane offsets
-        var laneOff = ROAD / 4; // 33 — lanes at ±16.5 and ±49.5 from road centre
-        var lane = Math.random() < 0.5 ? -laneOff / 2 : laneOff / 2; // ±16.5
+                // four lanes per road, two each direction: pick one of two lane offsets
+        var laneOff = ROAD / 4; // 50 — lane dividers at ±25 and ±75 from road centre
+        var lane = Math.random() < 0.5 ? -laneOff / 2 : laneOff / 2; // ±25
         var lanePos = sign > 0 ? laneOff + lane : -(laneOff + lane);
         if (axis === 'x') {
             var k = clamp(Math.round(p.y / CELL - 0.5), -GRID, GRID - 1);
@@ -6342,32 +6342,27 @@
             ctx.lineTo(bl.cx + HALF - 7, bl.cy + HALF);
         }
         ctx.stroke();
-        // double yellow median + lane dashes (four lanes: two each direction)
-        // lane dividers at centre ± ROAD/4 (±33px)
+                // double yellow median + lane dashes (four lanes: two each direction)
+        // lane dividers at centre ± ROAD/4 (±50px with ROAD=200)
+        var laneOff = ROAD / 4;
         ctx.strokeStyle = 'rgba(255,209,102,.6)';
         ctx.lineWidth = 4;
         ctx.beginPath();
-        if (horiz) {
-            ctx.moveTo(bl.cx - HALF + 26, bl.cy);
-            ctx.lineTo(bl.cx + HALF - 26, bl.cy);
-        } else {
-            ctx.moveTo(bl.cx, bl.cy - HALF + 26);
-            ctx.lineTo(bl.cx, bl.cy + HALF - 26);
-        }
+        ctx.moveTo(bl.cx - HALF + 26, bl.cy);
+        ctx.lineTo(bl.cx + HALF - 26, bl.cy);
         ctx.stroke();
         ctx.strokeStyle = 'rgba(235,240,245,.3)';
         ctx.lineWidth = 3;
         ctx.setLineDash([34, 30]);
-        var laneOff = ROAD / 4; // 33
         ctx.beginPath();
         if (horiz) {
-            for (var li = -1; li <= 1; li += 2) {
+            for (var li = -1.5; li <= 1.5; li += 1) {
                 var ly = bl.cy + li * laneOff;
                 ctx.moveTo(bl.cx - HALF + 20, ly);
                 ctx.lineTo(bl.cx + HALF - 20, ly);
             }
         } else {
-            for (var lj = -1; lj <= 1; lj += 2) {
+            for (var lj = -1.5; lj <= 1.5; lj += 1) {
                 var lx = bl.cx + lj * laneOff;
                 ctx.moveTo(lx, bl.cy - HALF + 20);
                 ctx.lineTo(lx, bl.cy + HALF - 20);
@@ -6454,15 +6449,15 @@
         }
 
         // lane dashes — four lanes per road, two each direction
-        // lane dividers sit at road centre ± ROAD/4 (±33px)
+        // road width 200: lanes at ±25 and ±75 from centre (divider positions)
+        var laneOff = ROAD / 4;
         ctx.strokeStyle = 'rgba(222,204,150,.22)';
         ctx.lineWidth = 2;
         ctx.setLineDash([26, 24]);
-        var laneOff = ROAD / 4; // 33
         var k0 = Math.floor(view.l / CELL) - 1, k1 = Math.ceil(view.r / CELL) + 1;
         for (i = k0; i <= k1; i++) {
             var rx = (i + 0.5) * CELL;
-            for (var li = -1; li <= 1; li += 2) {
+            for (var li = -1.5; li <= 1.5; li += 1) {
                 var lx = rx + li * laneOff;
                 ctx.beginPath();
                 ctx.moveTo(lx, view.t);
@@ -6473,7 +6468,7 @@
         var j0 = Math.floor(view.t / CELL) - 1, j1 = Math.ceil(view.b / CELL) + 1;
         for (i = j0; i <= j1; i++) {
             var ry = (i + 0.5) * CELL;
-            for (var lj = -1; lj <= 1; lj += 2) {
+            for (var lj = -1.5; lj <= 1.5; lj += 1) {
                 var ly = ry + lj * laneOff;
                 ctx.beginPath();
                 ctx.moveTo(view.l, ly);
