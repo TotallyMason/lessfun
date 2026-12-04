@@ -1458,8 +1458,8 @@
         g.scale(sc, sc);
         g.translate(-px, -py);
 
-        // streets
-        g.strokeStyle = 'rgba(176,203,226,.15)';
+        // streets — blue reads as clear traffic
+        g.strokeStyle = 'rgba(88,140,235,.2)';
         g.lineWidth = ROAD * 0.85;
         g.beginPath();
         var k0 = Math.floor((px - range) / CELL) - 1, k1 = Math.ceil((px + range) / CELL) + 1;
@@ -1475,6 +1475,59 @@
             g.lineTo(px + range, ry);
         }
         g.stroke();
+
+        // traffic: each road stretch is blue when clear, orange when busy, red when jammed
+        var jam = {};
+        var cci, car2, key2, lx2, ly2, onX2, onY2;
+        for (cci = 0; cci < S.cars.length; cci++) {
+            car2 = S.cars[cci];
+            if (!car2 || car2.dead) continue;
+            if (Math.abs(car2.x - px) > range || Math.abs(car2.y - py) > range) continue;
+            lx2 = (Math.round(car2.x / CELL - 0.5) + 0.5) * CELL;
+            ly2 = (Math.round(car2.y / CELL - 0.5) + 0.5) * CELL;
+            onX2 = Math.abs(car2.x - lx2);
+            onY2 = Math.abs(car2.y - ly2);
+            if (onX2 > 30 && onY2 > 30) continue;   // parked off the road
+            if (onX2 <= onY2) key2 = 'v' + Math.round(car2.x / CELL - 0.5) + ':' + Math.floor(car2.y / CELL);
+            else key2 = 'h' + Math.round(car2.y / CELL - 0.5) + ':' + Math.floor(car2.x / CELL);
+            jam[key2] = (jam[key2] || 0) + (Math.abs(car2.speed || 0) < 22 ? 2 : 1);
+        }
+        var segClear = [], segBusy = [], segJam = [];
+        var vi2, vj2, dens;
+        for (vi2 = k0; vi2 <= k1; vi2++) {
+            var vlineX = (vi2 + 0.5) * CELL;
+            for (vj2 = j0; vj2 <= j1; vj2++) {
+                dens = jam['v' + vi2 + ':' + vj2] || 0;
+                if (!dens) continue;
+                var vArr = dens >= 4 ? segJam : (dens >= 2 ? segBusy : segClear);
+                vArr.push(vlineX, (vj2 - 0.5) * CELL, vlineX, (vj2 + 0.5) * CELL);
+            }
+        }
+        for (vj2 = j0; vj2 <= j1; vj2++) {
+            var hlineY = (vj2 + 0.5) * CELL;
+            for (vi2 = k0; vi2 <= k1; vi2++) {
+                dens = jam['h' + vj2 + ':' + vi2] || 0;
+                if (!dens) continue;
+                var hArr = dens >= 4 ? segJam : (dens >= 2 ? segBusy : segClear);
+                hArr.push((vi2 - 0.5) * CELL, hlineY, (vi2 + 0.5) * CELL, hlineY);
+            }
+        }
+        function strokeSegs(arr, color) {
+            if (!arr.length) return;
+            g.strokeStyle = color;
+            g.lineWidth = ROAD * 0.95;
+            g.lineCap = 'round';
+            g.beginPath();
+            for (var si = 0; si < arr.length; si += 4) {
+                g.moveTo(arr[si], arr[si + 1]);
+                g.lineTo(arr[si + 2], arr[si + 3]);
+            }
+            g.stroke();
+        }
+        strokeSegs(segClear, '#4d8dff');
+        strokeSegs(segBusy, '#ff9f4d');
+        strokeSegs(segJam, '#ff4d63');
+        g.lineCap = 'butt';
 
         // ring highways
         g.strokeStyle = 'rgba(255,224,150,.3)';
@@ -1540,6 +1593,38 @@
         g.fill();
         g.restore();
         g.restore();
+
+        // named buildings and places in view
+        g.textAlign = 'left';
+        g.textBaseline = 'middle';
+        g.font = '700 6px ' + FONT;
+        var cands = [], lbi, poi;
+        for (lbi = 0; lbi < S.pois.length; lbi++) {
+            poi = S.pois[lbi];
+            var sx = w / 2 + (poi.x - px) * sc;
+            var sy = h / 2 + (poi.y - py) * sc;
+            if (sx < 4 || sx > w - 4 || sy < 26 || sy > h - 4) continue;
+            cands.push({ n: poi.name, x: sx, y: sy, d: len(poi.x - px, poi.y - py) });
+        }
+        cands.sort(function (a, b) { return a.d - b.d; });
+        var placed = [];
+        for (lbi = 0; lbi < cands.length && placed.length < 6; lbi++) {
+            var lb = cands[lbi];
+            var tw2 = g.measureText(lb.n).width;
+            var lx3 = clamp(lb.x + 4, 3, Math.max(3, w - tw2 - 3));
+            var ly3 = clamp(lb.y - 4, 26, h - 6);
+            var clash = false;
+            for (var pi2 = 0; pi2 < placed.length; pi2++) {
+                var pb = placed[pi2];
+                if (Math.abs(pb.x - lx3) < (pb.w + tw2) / 2 + 6 && Math.abs(pb.y - ly3) < 9) { clash = true; break; }
+            }
+            if (clash) continue;
+            placed.push({ x: lx3, y: ly3, w: tw2 });
+            g.fillStyle = 'rgba(8,12,18,.72)';
+            g.fillRect(lx3 - 2, ly3 - 4, tw2 + 4, 9);
+            g.fillStyle = '#ffd9e4';
+            g.fillText(lb.n, lx3, ly3);
+        }
 
         // centre reticle
         g.strokeStyle = 'rgba(255,190,220,.4)';
