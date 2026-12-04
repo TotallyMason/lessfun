@@ -5586,6 +5586,9 @@
 
     function drawPed(ped) {
         if (!inView(ped.x, ped.y, 40)) return;
+        // The city runs most of the time at a wide zoom where the walked sprite
+        // is a dozen pixels tall: draw a cheap silhouette instead of the full body.
+        if (S.cam.zoom < 0.8) { drawPedLite(ped); return; }
         var skin = ped.skin || '#d8a67c';
         var pants = ped.pants || '#161b23';
         var hair = ped.hair || '#2a1d15';
@@ -5761,6 +5764,44 @@
         ctx.fillStyle = 'rgba(255,255,255,.17)';
         ctx.beginPath();
         ctx.arc(7, -1, 0.9, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    /* Low-zoom pedestrian: five fills instead of the full ~25-op body. Keeps the
+       jacket, skin and hair colours so the crowd still reads as people. */
+    function drawPedLite(ped) {
+        var skin = ped.skin || '#d8a67c';
+        var hair = ped.hair || '#2a1d15';
+        ctx.save();
+        ctx.translate(ped.x, ped.y);
+        ctx.rotate(ped.angle);
+        ctx.fillStyle = 'rgba(0,0,0,.4)';
+        ctx.beginPath();
+        ctx.ellipse(1, 2.6, 7.6, 4.4, 0, 0, TAU);
+        ctx.fill();
+        if (ped.state === 'down' || ped.state === 'thrown') {
+            ctx.fillStyle = ped.color;
+            roundPath(ctx, -6, -3.4, 14, 6.8, 3);
+            ctx.fill();
+            ctx.fillStyle = skin;
+            ctx.beginPath();
+            ctx.arc(9, 0, 3.2, 0, TAU);
+            ctx.fill();
+            ctx.restore();
+            return;
+        }
+        ctx.fillStyle = ped.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 6.4, 4.4, 0, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = skin;
+        ctx.beginPath();
+        ctx.arc(5.1, 0, 2.9, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = hair;
+        ctx.beginPath();
+        ctx.arc(4.5, 0, 2.5, Math.PI * 0.5, Math.PI * 1.5);
         ctx.fill();
         ctx.restore();
     }

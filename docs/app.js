@@ -1,4 +1,41 @@
 /* LessFun */
+/* Frame budget: every animation on the site and in every game goes through
+   this 60 fps gate. On 120/144 Hz screens the browser would otherwise do two
+   to three times the work for no visible gain, which costs battery and heat. */
+(function frameBudget() {
+    var native = window.requestAnimationFrame ? window.requestAnimationFrame.bind(window) : null;
+    if (!native) return;
+    var MIN_MS = 15.5; // just under 16.7 so real 60 Hz displays pass straight through
+    var pending = {};
+    var nextId = 1;
+    var scheduled = false;
+    var lastRun = 0;
+    function arm() {
+        if (scheduled) return;
+        for (var k in pending) {
+            if (Object.prototype.hasOwnProperty.call(pending, k)) { scheduled = true; native(tick); return; }
+        }
+    }
+    function tick(ts) {
+        scheduled = false;
+        if (ts - lastRun < MIN_MS) { arm(); return; }
+        lastRun = ts;
+        var batch = pending;
+        pending = {};
+        for (var id in batch) {
+            if (!Object.prototype.hasOwnProperty.call(batch, id)) continue;
+            try { batch[id](ts); } catch (e) { try { console.error(e); } catch (e2) {} }
+        }
+        arm();
+    }
+    window.requestAnimationFrame = function (cb) {
+        var id = nextId++;
+        pending[id] = cb;
+        arm();
+        return id;
+    };
+    window.cancelAnimationFrame = function (id) { delete pending[id]; };
+})();
 const SUPABASE_URL = "https://yuuopbgzfrwcatmhuypr.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_Ev9umZevWcT-AwVHTPQLnw_DHdpDHWR";
 const SESSION_TOKEN_KEY = 'lessfun_session_token';
