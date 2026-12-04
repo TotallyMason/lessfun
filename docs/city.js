@@ -2737,7 +2737,7 @@
         var priority = !!draft.priority;
         var cls = draft.class || 'standard';
         var classSurcharge = cls === 'luxury' ? 8 : cls === 'van' ? 4 : cls === 'super' ? 15 : 0;
-        var classCruiseMult = cls === 'van' ? 0.82 : cls === 'luxury' ? 0.96 : cls === 'super' ? 2.0 : 0.9;
+        var classCruiseMult = cls === 'van' ? 0.82 : cls === 'luxury' ? 0.96 : cls === 'super' ? 10.0 : 0.9;
         S.taxi = {
             state: 'searching', car: null, driver: driver,
             dest: { x: draft.x, y: draft.y, name: draft.name },
@@ -2776,7 +2776,7 @@
         car.style = 'taxi';
         car.h = carH; car.w = carW; // super car has sports car proportions
         if (cls === 'super') {
-            car.h = 24; car.w = 46; car.maxFwd = 1040; car.accel = 900; car.turnRate = 2.5; car.brakeDecel = 1300; // 2x speed sports car
+            car.h = 24; car.w = 46; car.maxFwd = 1040; car.accel = 900; car.turnRate = 2.5; car.brakeDecel = 1300; // 10x speed sports car
         }
         car.class = cls;
         car.angle = Math.atan2(playerY() - start.y, playerX() - start.x);
