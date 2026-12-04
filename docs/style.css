@@ -13490,3 +13490,30 @@ body.battery-saver .site-snow{display:none}
     .ch-touch-actions button { min-width: 52px; min-height: 52px; font-size: 16px; }
     .ch-touch-actions .is-fire { min-width: 60px; min-height: 60px; font-size: 12px; }
 }
+
+/* Uber Cash menu button */
+.ch-uber-cash-btn {
+    margin-left: 8px;
+}
+.ch-uber-cash-btn-small {
+    flex: 1;
+    min-height: 32px;
+    font-size: 11px;
+    padding: 4px 8px;
+}
+
+/* Uber Cash menu - hidden by default, shown with .is-on class */
+.ch-uber-cash-menu {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    background: rgba(0,0,0,.95);
+    z-index: 7;
+    padding-top: 6px;
+}
+.ch-uber-cash-menu.is-on {
+    display: flex;
+}
