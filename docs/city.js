@@ -2454,21 +2454,25 @@
     }
 
     function showPhoneHome() {
+        // Hide the full phone content and show just the home screen overlay
+        var phoneScreen = document.getElementById('chPhoneScreen');
         var home = document.getElementById('chPhoneHome');
+        if (phoneScreen) phoneScreen.style.pointerEvents = 'none';
         if (home) home.classList.add('is-on');
-        var map = document.getElementById('chPhoneMap');
-        if (map) map.style.display = 'none';
-        var taxi = document.getElementById('chPhoneTaxi');
-        if (taxi) taxi.style.display = 'none';
-        var search = document.getElementById('chPhoneSearch');
-        if (search) search.style.display = 'none';
-        var confirm = document.getElementById('chTaxiConfirm');
-        if (confirm) confirm.style.display = 'none';
     }
 
     function showPhoneUber() {
+        // Release any pointer capture from dragging
+        var el = document.getElementById('chPhone');
+        if (el) {
+            try { el.releasePointerCapture(chPhoneDrag.id); } catch (e) {}
+        }
+        chPhoneDrag = null;
+        
         phoneApp = 'uber';
+        var phoneScreen = document.getElementById('chPhoneScreen');
         var home = document.getElementById('chPhoneHome');
+        if (phoneScreen) phoneScreen.style.pointerEvents = 'auto';
         if (home) home.classList.remove('is-on');
         var map = document.getElementById('chPhoneMap');
         if (map) {
