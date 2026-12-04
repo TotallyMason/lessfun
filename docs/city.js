@@ -5749,12 +5749,13 @@
 
     function knockPed(ped, shot) {
         if (!ped || ped.state === 'down') return;
-        // 50% chance an NPC survives the shot — they get scared and flee briefly
-        // instead of being knocked down
+        // 50% chance an NPC survives the shot — they get angry, chase the player
+        // and try to punch them. 20% of survivors also steal cash.
         if (shot && Math.random() < 0.5) {
-            ped.flee = rnd(3, 6);
-            ped.free = true;
-            ped.fleeX = ped.x; ped.fleeY = ped.y;
+            ped.chase = true;
+            ped.chaseT = rnd(5, 10);
+            ped.chaseCd = 0;
+            ped.steal = Math.random() < 0.2;
             crime(shot ? 1.1 : 0.85, shot ? 'shooting people' : 'attacking people');
             for (var i = 0; i < 3; i++) {
                 part(ped.x, ped.y, rnd(-60, 60), rnd(-60, 60), rnd(0.15, 0.3), rnd(1, 2), '#ffd166', 'spark');
@@ -5807,6 +5808,7 @@
                 ped.down -= dt;
                 if (ped.down <= 0) {
                     ped.state = 'walk'; ped.free = false;
+                    ped.chase = false; ped.steal = false;
                     var blk = safePedBlock(playerX(), playerY());
                     ped.bi = blk.i;
                     ped.bj = blk.j;
@@ -5825,6 +5827,35 @@
                 ped.y += Math.sin(ped.angle) * 120 * dt;
                 var fr = pushCircle(ped.x, ped.y, 7);
                 ped.x = fr.x; ped.y = fr.y;
+            } else if (ped.chase && ped.chaseT > 0) {
+                ped.chaseT -= dt;
+                ped.chaseCd = Math.max(0, (ped.chaseCd || 0) - dt);
+                // run toward the player
+                var ax = p.x - ped.x, ay = p.y - ped.y;
+                var m = len(ax, ay) || 1;
+                ped.angle = Math.atan2(ay / m, ax / m);
+                ped.x += Math.cos(ped.angle) * 140 * dt;
+                ped.y += Math.sin(ped.angle) * 140 * dt;
+                var fr = pushCircle(ped.x, ped.y, 7);
+                ped.x = fr.x; ped.y = fr.y;
+                // punch when close enough
+                if (ped.chaseCd <= 0 && len(ped.x - p.x, ped.y - p.y) < 22) {
+                    ped.chaseCd = 1.0;
+                    if (!p.car) {
+                        p.hp -= 15; vib(30);
+                        toast('Punched!', '#ff6f91');
+                        if (p.hp <= 0) { S.killReason = 'An angry pedestrian beat you down.'; gameOver(); }
+                        // 20% chance to steal cash
+                        if (ped.steal && p.cash > 0) {
+                            var stolen = Math.floor(p.cash * 0.25);
+                            if (stolen > 0) {
+                                p.cash = Math.round((p.cash - stolen) * 100) / 100;
+                                toast('They stole $' + stolen, '#ff9d5c');
+                            }
+                        }
+                    }
+                }
+                if (ped.chaseT <= 0) { ped.chase = false; ped.steal = false; }
             } else if (ped.free) {
                 if (Math.random() < dt * 0.7) ped.angle += rnd(-1.4, 1.4);
                 ped.x += Math.cos(ped.angle) * ped.speed * 0.7 * dt;
