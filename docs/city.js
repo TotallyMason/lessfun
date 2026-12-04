@@ -2467,6 +2467,26 @@
         updatePhoneTaxiUi();
         var taxi = document.getElementById('chPhoneTaxi');
         if (taxi) taxi.style.display = 'block';
+        // Set active tab
+        var uberTab = document.getElementById('chPhoneTabUber');
+        if (uberTab) {
+            var tabs = document.querySelectorAll('.ch-phone-tab');
+            tabs.forEach(function(t) { t.classList.remove('is-active'); });
+            uberTab.classList.add('is-active');
+        }
+    }
+
+    function cityPhoneSwitchTab(tab) {
+        if (tab === 'uber') {
+            showPhoneUber();
+        }
+        // Update tabs
+        var uberTab = document.getElementById('chPhoneTabUber');
+        if (uberTab) {
+            var tabs = document.querySelectorAll('.ch-phone-tab');
+            tabs.forEach(function(t) { t.classList.remove('is-active'); });
+            uberTab.classList.add('is-active');
+        }
     }
 
     /* Drag the handset anywhere on screen: hold the glass and move it. */
@@ -9466,6 +9486,9 @@
                                         '<circle cx="88" cy="47" r="7" fill="#151b24"/><circle cx="88" cy="47" r="3" fill="#5b6a7a"/>' +
                                         '<rect x="52" y="12" width="16" height="5" rx="2.5" fill="#f0c93f"/>' +
                                     '</svg>' +
+                                '</div>' +
+                                '<div class="ch-phone-tabs">' +
+                                    '<button type="button" class="ch-phone-tab is-active" id="chPhoneTabUber" onpointerdown="event.preventDefault();cityPhoneSwitchTab(\'uber\')">UBER</button>' +
                                 '</div>' +
                                 '<div class="ch-confirm-title"><b>Uber</b><span class="ch-confirm-seats">4 seats</span><span class="ch-confirm-for" id="chConfirmFor">1 person</span></div>' +
                                 '<div class="ch-confirm-dest" id="chConfirmDest">To \u2014</div>' +

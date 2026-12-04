@@ -13239,6 +13239,19 @@ body.battery-saver .site-snow{display:none}
     background: linear-gradient(118deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,0) 32%, rgba(255,255,255,0) 66%, rgba(255,214,232,.05) 100%);
 }
 
+/* Tab bar along the top of the phone screen */
+.ch-phone-tabs {
+    position:absolute; top:42px; left:0; right:0; z-index:5;
+    display:flex; justify-content:center; gap:0;
+    pointer-events:auto;
+}
+.ch-phone-tab {
+    flex:1; padding:6px 16px; font:600 10px -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif;
+    background:#1a1d24; color:#b0b0b0; border:none; cursor:pointer;
+}
+.ch-phone-tab.is-active { background:#e7c84f; color:#000; }
+.ch-phone-tab:hover { opacity:0.9; }
+
 /* Taxi sheet along the bottom of the phone screen */
 .ch-taxi {
     position:absolute; left:0; right:0; bottom:0; z-index:4;
