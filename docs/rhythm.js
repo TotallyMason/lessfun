@@ -20,6 +20,19 @@
     var maxCombo = 0;
     var lastSpawn = 0;
     var rmsHistory = [];
+    var bandEdges = null;
+
+    // Even pitch lanes: log-spaced FFT edges so every lane covers a usable range.
+    // A linear split put all the music in lane 0 and near-silence in lanes 2-3.
+    function buildBandEdges(binCount) {
+        var minBin = 1;
+        var maxBin = Math.max(minBin + lanes, Math.round(binCount * 0.78));
+        var edges = [minBin];
+        for (var l = 1; l <= lanes; l++) {
+            edges.push(Math.round(minBin * Math.pow(maxBin / minBin, l / lanes)));
+        }
+        return edges;
+    }
     var bandHistory = [];
     var lanes = 4;
     var laneKeys = ['a', 's', 'k', 'l'];
@@ -299,12 +312,13 @@
             avg /= rmsHistory.length || 1;
             // spawn on beat
             if (!bandHistory.length) { for (var h = 0; h < lanes; h++) bandHistory.push([]); }
-            var bandSize = Math.floor(freq.length / lanes);
+            if (!bandEdges || bandEdges.length !== lanes + 1 || bandEdges[lanes] > freq.length) bandEdges = buildBandEdges(freq.length);
             var bandEnergy = [];
             for (var l = 0; l < lanes; l++) {
-                var e = 0;
-                for (var b = l * bandSize; b < (l + 1) * bandSize && b < freq.length; b++) e += freq[b];
-                bandEnergy.push(e);
+                var lo = bandEdges[l], hiB = bandEdges[l + 1], e = 0;
+                for (var b = lo; b < hiB && b < freq.length; b++) e += freq[b];
+                // average per bin so the wider top bands don't outweigh the narrow bass band
+                bandEnergy.push(e / Math.max(1, hiB - lo));
             }
             // track per-band history for onset detection
             var bandAvg = [];
@@ -319,24 +333,22 @@
             var threshold = Math.max(0.08, avg * 1.5);
             if (rms > threshold && now - lastSpawn > 0.16) {
                 var lead = 1.35;
-                var spawned = false;
-                var maxBand = Math.max.apply(null, bandEnergy);
+                // each lane reacts to its own pitch range, so mid/high lanes fire as often as bass;
+                // rank by rise over that band's own average, not absolute loudness
+                var candidates = [];
                 for (var l = 0; l < lanes; l++) {
-                    if (bandEnergy[l] >= maxBand * 0.22 && bandEnergy[l] > 40) {
-                        notes.push({ lane: l, hitTime: now + lead, hit: false, missed: false });
-                        spawned = true;
-                    }
+                    var rise = bandEnergy[l] / Math.max(2, bandAvg[l]);
+                    if (bandEnergy[l] > 3 && rise > 1.1) candidates.push({ lane: l, rise: rise });
                 }
-                // guarantee at least one mid/high lane shows up
-                if (!notes.some(function(n){return n.hitTime===now+lead && (n.lane===2||n.lane===3);})) {
-                    var hiLane = 2, hiE = bandEnergy[2];
-                    if (bandEnergy[3] > hiE) { hiLane = 3; hiE = bandEnergy[3]; }
-                    if (hiE > 20) { notes.push({ lane: hiLane, hitTime: now + lead, hit: false, missed: false }); spawned = true; }
-                }
-                if (!spawned) {
+                candidates.sort(function (a, b) { return b.rise - a.rise; });
+                candidates = candidates.slice(0, 2).map(function (c) { return c.lane; });
+                if (!candidates.length) {
                     var lane = 0, bestE = bandEnergy[0];
                     for (var l = 1; l < lanes; l++) { if (bandEnergy[l] > bestE) { bestE = bandEnergy[l]; lane = l; } }
-                    notes.push({ lane: lane, hitTime: now + lead, hit: false, missed: false });
+                    candidates.push(lane);
+                }
+                for (var c = 0; c < candidates.length; c++) {
+                    notes.push({ lane: candidates[c], hitTime: now + lead, hit: false, missed: false });
                 }
                 lastSpawn = now;
             }

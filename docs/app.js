@@ -1225,7 +1225,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=20261420').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=20261423').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -9536,8 +9536,8 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.108";
-const UPDATE_NOTES = "Rhythm Dance is now uso! — same four-lane beat tapping, new name";
+const APP_VERSION = "LessFun Public Beta 27.2.110";
+const UPDATE_NOTES = "uso! now reads the whole spectrum — K and L lanes get notes instead of only A and S"
 
 let updateShutdownTimer = 0;
 let updateSnoozeUntil = 0;
