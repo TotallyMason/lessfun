@@ -1,4 +1,4 @@
-// New Vespera 3D - GTA VI Prototype with Babylon.js + Rapier
+// New Vespera 3D - GTA VI Prototype with Babylon.js
 class NewVespera3D {
     constructor() {
         this.engine = null;
@@ -6,9 +6,6 @@ class NewVespera3D {
         this.camera = null;
         this.player = null;
         this.cars = [];
-        this.physics = null;
-        this.playerBody = null;
-        this.playerRigidBody = null;
         this.keys = {};
         this.lastTime = 0;
         this.currentView = 'game';
@@ -27,14 +24,14 @@ class NewVespera3D {
         });
         
         this.scene = new BABYLON.Scene(this.engine);
-        // Set clear color to sky blue
+        // Set clear color to sky blue - this is the key fix!
         this.scene.clearColor = new BABYLON.Color4(0.53, 0.81, 0.92, 1.0);
         
-        // Camera
+        // Camera - positioned to look at the scene
         this.camera = new BABYLON.ArcRotateCamera(
             'camera',
-            BABYLON.Tools.ToRadians(0),
-            BABYLON.Tools.ToRadians(70),
+            BABYLON.Tools.ToRadians(0.5),
+            BABYLON.Tools.ToRadians(1.2),
             50,
             new BABYLON.Vector3(0, 10, 0),
             this.scene
@@ -42,20 +39,14 @@ class NewVespera3D {
         this.camera.attachControl(this.scene.getEngine().getRenderingCanvas(), true);
         this.camera.wheelPrecision = 50;
         
-        // Physics with Rapier
-        await this.initPhysics();
-        
         // Create city environment first
         this.createCity();
         
+        // Create lights after city
+        this.createLights();
+        
         // Create player car
         this.createPlayerVehicle();
-        
-        // Create lights after city and car
-        this.createLights();
-        
-        // Lights
-        this.createLights();
         
         // UI event hooks
         this.setupEventListeners();
@@ -74,20 +65,7 @@ class NewVespera3D {
         console.log('New Vespera 3D initialized - Version 27.2.164-3D');
     }
 
-    async initPhysics() {
-        // Initialize Rapier physics world
-        this.physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-        
-        // Configure physics simulation
-        this.physics.setTimestepSettings({
-            minTimeStep: 1 / 60,
-            maxTimeStepsPerFrame: 5
-        });
-    }
-
     createLights() {
-        // Sky blue background handled in scene creation
-        
         // Directional light (sun)
         const light = new BABYLON.DirectionalLight(
             'directionalLight',
@@ -145,6 +123,7 @@ class NewVespera3D {
             line.position = new BABYLON.Vector3(0, 0.01, i * 50 - 75);
             line.rotation.y = Math.PI;
             line.material = new BABYLON.StandardMaterial('lineMat', this.scene);
+            line.material.diffuseColor = new BABYLON.Color3(1, 1, 1);
         }
         
         // Buildings - simple boxes for prototype
@@ -192,12 +171,6 @@ class NewVespera3D {
         const parkMat = new BABYLON.StandardMaterial('parkMat', this.scene);
         parkMat.diffuseColor = new BABYLON.Color3(0.1, 0.6, 0.1);
         park.material = parkMat;
-        
-        // Physics ground
-        const groundCollider = this.physics.createCollisionShape(
-            BABYLON.Vector3.Zero(),
-            { shape: 'cuboid', halfExtents: [100, 1, 100] }
-        );
     }
 
     createPlayerVehicle() {
@@ -221,14 +194,6 @@ class NewVespera3D {
             turnSpeed: 3.0,
             angle: 0
         };
-        
-        // Create physics body for car
-        const halfExtents = { x: 2.3, y: 0.75, z: 1.0 };
-        const cuboidDesc = RAPIER.CuboidDesc.cuboid(halfExtents.x, halfExtents.y, halfExtents.z);
-        cuboidDesc.setRestitution(0.1);
-        cuboidDesc.setFriction(0.5);
-        
-        this.playerRigidBody = this.physics.createRigidBody(cuboidDesc, carBody.getAbsolutePosition());
     }
 
     createNPCVehicle(position, color = 0xff0000) {
@@ -247,12 +212,7 @@ class NewVespera3D {
         );
         car.material = mat;
         
-        // Physics
-        const halfExtents = { x: 2.3, y: 0.75, z: 1.0 };
-        const cuboidDesc = RAPIER.CuboidDesc.cuboid(halfExtents.x, halfExtents.y, halfExtents.z);
-        const body = this.physics.createRigidBody(cuboidDesc, position);
-        
-        this.cars.push({ mesh: car, body, speed: 0 });
+        this.cars.push({ mesh: car, speed: 0 });
         
         return car;
     }
@@ -292,7 +252,6 @@ class NewVespera3D {
         if (view === 'game') {
             this.camera.attachControl(this.scene.getEngine().getRenderingCanvas(), true);
         } else {
-            // Reset camera for phone view
             this.camera.detachControl();
         }
     }
@@ -336,9 +295,6 @@ class NewVespera3D {
     }
 
     update(deltaTime) {
-        // Update physics
-        this.physics.step();
-        
         // Driving controls (only when not in phone view)
         if (this.currentView === 'game' && this.taxi === null) {
             this.handleDriving(deltaTime);
@@ -402,11 +358,6 @@ class NewVespera3D {
         const vz = Math.cos(this.player.angle) * this.player.speed * deltaTime;
         this.player.mesh.position.x += vx;
         this.player.mesh.position.z += vz;
-        
-        // Update physics body position
-        if (this.playerRigidBody) {
-            this.playerRigidBody.setTranslation(this.player.mesh.position);
-        }
     }
 
     updateTaxis(deltaTime) {
@@ -434,10 +385,6 @@ class NewVespera3D {
             // Oscillate between points
             car.mesh.position.x = startX + Math.sin(time) * 5;
             car.mesh.position.z = startZ + Math.cos(time * 0.7) * 5;
-            
-            if (car.body) {
-                car.body.setTranslation(car.mesh.position);
-            }
         });
     }
 
