@@ -4022,6 +4022,8 @@
         var steer = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
         car.steer += (steer - car.steer) * Math.min(1, dt * 8);
         var turn = car.steer * turnRate * clamp(Math.abs(vl) / 160, 0, 1) * (vl < 0 ? -1 : 1);
+        // helicopters spin more easily at turns - reduce steering sensitivity
+        if (car.isHeli) turn *= 0.5;
         if (hand) turn *= 1.35;
         car.angle += turn * dt;
         car.angle = norm(car.angle);
