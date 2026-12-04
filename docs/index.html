@@ -52,9 +52,9 @@
         } catch (e) { document.documentElement.classList.add('is-dark'); }
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261615">
+    <link rel="stylesheet" href="style.css?v=20261616">
     <link rel="stylesheet" href="minimal.css?v=20261613">
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.50" as="script">
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.96" as="script">
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -1369,6 +1369,7 @@
                             <li><strong>27.2.03</strong> — Your wanted stars now follow you indoors: the heat bar sits bottom-left inside every warehouse, shop, home and cell, and burns off while you are inside instead of freezing. Entering a plain warehouse no longer breaks the HUD.</li>
                             <li><strong>27.2.02</strong> — A cleaner, more Apple-like look: frosted navigation bar, SF-style type at a bigger scale, soft-shadow cards on a light grey canvas, pill buttons and segmented tabs, with matching dark mode. Every game, the store and settings follow the same rules.</li>
                             <li><strong>27.2.01</strong> — LessFun has a new look: the neon and glass are gone, replaced by a quiet paper-white layout with hairline rules, one ink accent, flat cards and real whitespace. Dark mode is still there as a plain near-black theme. The Version row in Settings now reads straight from the build, so it can never drift from the release notes again.
+                            <li><strong>27.2.96</strong> — City Heat gains a PHONE button on the touch controls: tap it and a small phone opens beside the buttons showing the current job, contact, distance, timer and payout, updating as you drive.</li>
                             <li><strong>27.2.95</strong> — Cosmetic and car ownership is now stored on the server. Buying and selling check a server price list, a player cannot grant themselves items by editing the page, and existing garages were imported automatically. Cookie boxes still unlock cosmetics.</li>
                             <li><strong>27.2.94</strong> — Coins and scores are now awarded by the server. The browser can only ask for a reward: Coins have per-source caps, cooldowns and a daily limit, scores are checked against per-game limits, and gifts are transferred atomically. Selling items still pays out, and buying still deducts, as before.</li>
                             <li><strong>27.2.93</strong> — Security hardening. Passwords are now stored as bcrypt hashes in a private table the browser cannot read, sign-in uses short server sessions instead of trusting the page, and account, Coins and score writes are locked to the signed-in user. Everyone signs in once more with their existing password. Owner tools remain TotallyMason-only.</li>
@@ -1851,7 +1852,7 @@
     <div id="globalToast" class="global-toast"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-         <script src="app.js?v=LessFun-Public-Beta-27.2.50"></script>
+         <script src="app.js?v=LessFun-Public-Beta-27.2.96"></script>
     <script src="christmas.js?v=20261613"></script>
     <script src="easter.js?v=20261613" defer></script>
 </body>

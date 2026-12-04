@@ -1419,6 +1419,71 @@
         keys[map[action] || action] = !!on;
     }
 
+    /* ------------------------- phone panel ------------------------- */
+
+    var chPhoneOpen = false, chPhoneT = 0;
+
+    function missionTimerMax(m) {
+        if (!m) return 1;
+        if (m.stage === 'pickup') {
+            return m.type === 'cash' ? 64 : (m.type === 'escort' ? 92 : (m.type === 'timed' ? 46 : 78));
+        }
+        return m.type === 'timed' ? 38 : (m.type === 'cash' ? 52 : (m.type === 'escort' ? 64 : 58));
+    }
+
+    function phoneContact(type) {
+        if (type === 'package') return 'RICO';
+        if (type === 'cash') return 'SAL';
+        if (type === 'escort') return 'NINA';
+        if (type === 'timed') return 'DISPATCH';
+        return 'VESPERA JOBS';
+    }
+
+    function updatePhoneDom() {
+        var el = document.getElementById('chPhone');
+        if (!el || !S.mission) return;
+        var m = S.mission;
+        var idle = m.stage === 'idle';
+        var from = document.getElementById('chPhoneFrom');
+        var title = document.getElementById('chPhoneTitle');
+        var stage = document.getElementById('chPhoneStage');
+        var dist = document.getElementById('chPhoneDist');
+        var time = document.getElementById('chPhoneTime');
+        var pay = document.getElementById('chPhonePay');
+        var bar = document.getElementById('chPhoneBar');
+        var clock = document.getElementById('chPhoneClock');
+        if (clock) {
+            var now = new Date();
+            clock.textContent = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+        }
+        var raw = (S.nav && S.nav.dist) ? S.nav.dist : len(m.x - playerX(), m.y - playerY());
+        var d = Math.max(1, Math.round(raw / 8));
+        if (from) from.textContent = idle ? 'VESPERA JOBS' : phoneContact(m.type);
+        if (title) title.textContent = m.title || 'Find the yellow phone';
+        if (stage) stage.textContent = idle ? 'WAITING' : (m.stage === 'deliver' ? 'DROP' : 'PICKUP');
+        if (dist) dist.textContent = d + ' m';
+        if (time) time.textContent = idle ? (S.missionCool > 0 ? 'LINE BUSY' : 'CALL READY') : Math.max(0, Math.ceil(m.timer)) + 's';
+        if (pay) pay.textContent = '$' + Math.max(0, Math.floor(m.reward || 0)).toLocaleString();
+        if (bar) {
+            var frac = idle ? 1 : clamp(m.timer / missionTimerMax(m), 0, 1);
+            bar.style.width = Math.round(frac * 100) + '%';
+            bar.style.background = idle ? 'rgba(125,255,176,.8)' : (m.timer < 10 ? '#ff6f91' : (m.stage === 'deliver' ? '#a8ffcb' : '#ffd166'));
+        }
+    }
+
+    function cityTogglePhone(force) {
+        var next = (typeof force === 'boolean') ? force : !chPhoneOpen;
+        chPhoneOpen = next;
+        var el = document.getElementById('chPhone');
+        if (el) {
+            el.classList.toggle('is-on', next);
+            el.setAttribute('aria-hidden', next ? 'false' : 'true');
+        }
+        var btn = document.getElementById('chPhoneBtn');
+        if (btn) btn.classList.toggle('is-on', next);
+        if (next) updatePhoneDom();
+    }
+
     var chJoy = { active: false, cx: 0, cy: 0, dx: 0, dy: 0, pointerId: null };
     function cityJoyStart(e) {
         if (!S.started || S.over) return;
@@ -6851,6 +6916,10 @@
             S.time += dt;
             updateCamera(dt);
         }
+        if (chPhoneOpen) {
+            chPhoneT += dt;
+            if (chPhoneT >= 0.25) { chPhoneT = 0; updatePhoneDom(); }
+        }
         updateAudio(dt);
         render();
     }
@@ -6887,6 +6956,7 @@
         if (S.over) return;
         S.over = true;
         S.started = false;
+        cityTogglePhone(false);
         var cash = Math.max(0, Math.floor(S.player.cash));
         if (cash > S.best) {
             S.best = cash;
@@ -6993,6 +7063,19 @@
                             '<button type="button" class="is-fire" onpointerdown="event.preventDefault();cityTouch(\'fire\',true)" onpointerup="cityTouch(\'fire\',false)" onpointercancel="cityTouch(\'fire\',false)" onpointerleave="cityTouch(\'fire\',false)">FIRE</button>' +
                             '<button type="button" onpointerdown="event.preventDefault();cityTouch(\'enter\',true)">E</button>' +
                             '<button type="button" onpointerdown="event.preventDefault();cityTouch(\'brake\',true)" onpointerup="cityTouch(\'brake\',false)" onpointercancel="cityTouch(\'brake\',false)" onpointerleave="cityTouch(\'brake\',false)">DRIFT</button>' +
+                            '<button type="button" class="ch-phone-btn" id="chPhoneBtn" aria-label="Phone" onpointerdown="event.preventDefault();cityTogglePhone()">PHONE</button>' +
+                        '</div>' +
+                        '<div class="ch-phone" id="chPhone" aria-hidden="true">' +
+                            '<div class="ch-phone-notch"></div>' +
+                            '<div class="ch-phone-top"><span class="ch-phone-dot"></span><span>VESPERA PHONE</span><span class="ch-phone-clock" id="chPhoneClock">--:--</span></div>' +
+                            '<div class="ch-phone-screen">' +
+                                '<div class="ch-phone-from" id="chPhoneFrom">VESPERA JOBS</div>' +
+                                '<div class="ch-phone-title" id="chPhoneTitle">Find the yellow phone</div>' +
+                                '<div class="ch-phone-row"><span id="chPhoneStage">WAITING</span><b id="chPhoneDist">--</b></div>' +
+                                '<div class="ch-phone-row"><span>TIME</span><b id="chPhoneTime">--</b></div>' +
+                                '<div class="ch-phone-track"><i id="chPhoneBar"></i></div>' +
+                                '<div class="ch-phone-foot"><span>PAYOUT</span><b id="chPhonePay">$0</b></div>' +
+                            '</div>' +
                         '</div>' +
                     '</div>' +
                 '</div>' +
@@ -7010,6 +7093,9 @@
         }
         resetGame();
         updateBestDom();
+        chPhoneOpen = false;
+        chPhoneT = 0;
+        cityTogglePhone(false);
         bindInput();
         running = true;
         lastFrame = 0;
@@ -7018,6 +7104,8 @@
 
     function cleanup() {
         running = false;
+        chPhoneOpen = false;
+        cityTogglePhone(false);
         cityMpLeave(true);
         stopAllAudio();
         if (raf) { cancelAnimationFrame(raf); raf = 0; }
@@ -7068,4 +7156,5 @@
     window.cityStartMultiplayer = cityStartMultiplayer;
     window.cityRestart = cityRestart;
     window.cityTouch = cityTouch;
+    window.cityTogglePhone = cityTogglePhone;
 })();
