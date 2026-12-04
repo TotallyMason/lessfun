@@ -28,6 +28,8 @@
     var joy = { active: false, id: -1, x: 0, y: 0, cx: 0, cy: 0, r: 54, dx: 0, dy: 0 };
     var asphalt = null;
     var glowCache = {};
+    var weather = { type: 'clear', intensity: 0 };
+    var raindrops = [];
     var sound = { ctx: null, master: null, buffers: {}, loops: {}, loading: false, crashCd: 0, unlockT: 0 };
     var AUDIO_FILES = {
         engine: 'engine.wav', gun: 'gun.m4a', siren: 'siren.m4a',
@@ -3817,6 +3819,8 @@
         }
         if (S.parts.length > 240) S.parts.splice(0, S.parts.length - 240);
         if (S.skids.length > 300) S.skids.splice(0, S.skids.length - 300);
+        
+        updateWeather(dt);
     }
 
     function coolHeatIndoors(dt) {
@@ -9226,6 +9230,7 @@
         else drawWorld();
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
         drawRemoteTags();
+        drawWeather();
         if (S.started) drawHUD();
     }
 
@@ -9485,7 +9490,76 @@
         canvas = null;
         stage = null;
         ctx = null;
+        weather = { type: 'clear', intensity: 0 };
+        raindrops = [];
     }
+
+    /* ------------------------- weather ------------------------- */
+
+    function updateWeather(dt) {
+        // Randomly change weather type (very low probability)
+        if (Math.random() < 0.001) {
+            var types = ['clear', 'clear', 'clear', 'clear', 'rain']; // 80% clear, 20% rain
+            weather.type = types[Math.floor(Math.random() * types.length)];
+            weather.intensity = weather.type === 'rain' ? Math.random() * 0.5 + 0.5 : 0;
+        }
+        
+        if (weather.type === 'rain') {
+            // Spawn raindrops
+            for (var i = 0; i < 3; i++) {
+                if (Math.random() < 0.3) {
+                    raindrops.push({
+                        x: -vw() + Math.random() * (vw() + W),
+                        y: -50 - Math.random() * 100,
+                        vx: -30 + Math.random() * 60,
+                        vy: 100 + Math.random() * 50,
+                        life: 0.5 + Math.random() * 0.3,
+                        size: 0.5 + Math.random() * 1.5
+                    });
+                }
+            }
+            
+            // Update existing raindrops
+            for (var j = raindrops.length - 1; j >= 0; j--) {
+                var r = raindrops[j];
+                r.x += r.vx * dt;
+                r.y += r.vy * dt;
+                r.life -= dt;
+                if (r.life <= 0) {
+                    raindrops.splice(j, 1);
+                }
+            }
+        } else {
+            // Clear raindrops when not raining
+            raindrops = [];
+        }
+    }
+
+    function drawWeather() {
+        if (weather.type === 'rain') {
+            // Darken the sky background slightly when raining
+            ctx.fillStyle = 'rgba(15, 25, 45, ' + (0.1 + weather.intensity * 0.15) + ')';
+            ctx.fillRect(0, 0, W, H / 4);
+            
+            // Draw raindrops
+            ctx.save();
+            ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+            ctx.fillStyle = 'rgba(173, 216, 230, ' + (0.4 + weather.intensity * 0.3) + ')';
+            for (var i = 0; i < raindrops.length; i++) {
+                var r = raindrops[i];
+                ctx.beginPath();
+                ctx.moveTo(r.x, r.y);
+                ctx.lineTo(r.x + r.size * 0.3, r.y + r.size * 1.5);
+                ctx.strokeStyle = ctx.fillStyle;
+                ctx.lineWidth = r.size * 0.5;
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+    }
+
+    function vw() { return W / S.cam.zoom; }
+    function vh() { return H / S.cam.zoom; }
 
     window.openCityGame = open;
     window.cityDebug = function () { return S; };
