@@ -2754,6 +2754,72 @@
                 btn.setAttribute('aria-checked', d.class === c ? 'true' : 'false');
             }
         });
+        // Show estimated fare
+        var estFareEl = document.getElementById('chUberEstimatedFare');
+        if (estFareEl && d && d.dest && S.player) {
+            var estTrip = Math.max(0, len(d.dest.x - S.player.x, d.dest.y - S.player.y));
+            var estBase = taxiFareFor(estTrip);
+            var surcharge = (d.priority ? 10 : 0) + (d.class === 'luxury' ? 8 : d.class === 'van' ? 4 : 0);
+            var estTotal = Math.max(0, estBase + surcharge);
+            // Deduct from Uber Cash if available
+            var cashAvailable = Math.min(S.uberCash, estTotal);
+            var display = 'ESTIMATED FARE: $' + estTotal.toFixed(2);
+            if (S.uberCash >= estTotal) {
+                display += ' (from UBER CASH)';
+            } else if (S.uberCash > 0) {
+                display += ' ($' + cashAvailable.toFixed(2) + ' from UBER CASH, $' + (estTotal - cashAvailable).toFixed(2) + ' cash)';
+            }
+            estFareEl.textContent = display;
+        }
+    }
+
+    function cityOpenUberCashMenu() {
+        var menu = document.getElementById('chUberCashMenu');
+        if (menu) {
+            menu.classList.add('is-on');
+            menu.setAttribute('aria-hidden', 'false');
+        }
+        cityUberCashUpdate();
+    }
+
+    function cityUberCashBack() {
+        var menu = document.getElementById('chUberCashMenu');
+        if (menu) {
+            menu.classList.remove('is-on');
+            menu.setAttribute('aria-hidden', 'true');
+        }
+    }
+
+    function cityUberCashUpdate() {
+        var balEl = document.getElementById('chUberCashBalanceDisplay');
+        if (balEl) balEl.textContent = '$' + S.uberCash.toFixed(2);
+        // Update the balance in the menu header as well
+        var balEl2 = document.querySelector('#chUberCashMenu .ch-uber-cash-balance');
+        if (balEl2) balEl2.textContent = '$' + S.uberCash.toFixed(2);
+    }
+
+    function cityUberCashDeposit() {
+        // Simple deposit - add $10
+        addUberCash(10);
+        toast('Added $10 to UBER CASH', '#9feaff');
+        cityUberCashUpdate();
+    }
+
+    function cityUberCashWithdraw() {
+        // Simple withdraw - take $5 minimum
+        var amount = Math.min(S.uberCash, 5);
+        if (amount > 0) {
+            spendUberCash(amount);
+            toast('Withdrew $' + amount + ' from UBER CASH', '#e7c84f');
+            cityUberCashUpdate();
+        } else {
+            toast('Not enough UBER CASH', '#9fb3c8');
+        }
+    }
+
+    function cityUberCashGift() {
+        // Placeholder for gift functionality
+        toast('Gift feature coming soon! Share UBER CASH with friends.', '#9feaff');
     }
 
     function cityOpenGift() {
@@ -9494,6 +9560,8 @@
                                     '<button type="button" class="ch-taxi-btn" id="chTaxiSearchBtn" onpointerdown="event.preventDefault();cityPhoneSearch(true)">SEARCH</button>' +
                                     '<button type="button" class="ch-taxi-btn ch-taxi-cancel" id="chTaxiCancelBtn" style="display:none;" onpointerdown="event.preventDefault();cityTaxiCancel()">CANCEL</button>' +
                                     '<button type="button" class="ch-taxi-btn ch-taxi-start" id="chTaxiStartBtn" style="display:none;" onpointerdown="event.preventDefault();cityTaxiGoNow()">START RIDE</button>' +
+                                    '</button>' +
+                                    '<button type="button" class="ch-taxi-btn ch-uber-cash-btn" id="chUberCashBtn" onpointerdown="event.preventDefault();cityOpenUberCashMenu()">UBER CASH</button>' +
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-search" id="chPhoneSearch" aria-hidden="true">' +
@@ -9551,7 +9619,23 @@
                                     '<span class="ch-confirm-price">Included</span>' +
                                 '</button>' +
                                 '<button type="button" class="ch-confirm-start" onpointerdown="event.preventDefault();cityTaxiBegin()">Start ride</button>' +
+                                '<div class="ch-uber-estimated-fare" id="chUberEstimatedFare" style="margin-top:12px; padding:8px; background:rgba(231,200,79,.15); border-radius:6px; text-align:center; font:600 12px -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif; color:#e7c84f;">ESTIMATED FARE: $0.00</div>' +
                             '</div>' +
+                            '<div class="ch-uber-cash-menu" id="chUberCashMenu" aria-hidden="true">' +
+                                '<div class="ch-confirm-head">' +
+                                    '<button type="button" class="ch-confirm-back" aria-label="Back" onpointerdown="event.preventDefault();cityUberCashBack()">\u2039</button>' +
+                                    '<span>Uber Cash</span>' +
+                                '</div>' +
+                                '<div class="ch-uber-cash-balance" style="padding:12px; text-align:center; font:800 18px -apple-system, BlinkMacSystemFont, SF Pro Text, Inter, sans-serif; color:#e7c84f;">$' + S.uberCash.toFixed(2) + '</div>' +
+                                '<div class="ch-uber-cash-actions" style="display:flex; gap:8px; padding:0 16px 16px;">' +
+                                    '<button type="button" class="ch-taxi-btn ch-uber-cash-btn-small" onpointerdown="event.preventDefault();cityUberCashDeposit()">DEPOSIT</button>' +
+                                    '<button type="button" class="ch-taxi-btn ch-uber-cash-btn-small" onpointerdown="event.preventDefault();cityUberCashWithdraw()">WITHDRAW</button>' +
+                                '</div>' +
+                                '<div class="ch-uber-cash-gift" style="padding:0 16px 16px;">' +
+                                    '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityUberCashGift()">GIFT TO FRIEND</button>' +
+                                '</div>' +
+                            '</div>' +
+                        '</div>' +
                         '</div>' +
                     '</div>' +
                 '</div>' +
