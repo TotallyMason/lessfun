@@ -100,7 +100,8 @@
         footCops: [], footTimer: 0, arrestT: 0, jailed: false, jailT: 0, copCap: 5,
         best: 0, phone: { x: 0, y: 0 }, enteredCar: false,
         mapOpen: false, waypoint: null, pois: [], mapHits: [], mapCanvas: null, mapKey: '',
-        home: null, shift: null, totalEarned: 0, saveT: 0
+        home: null, shift: null, totalEarned: 0, saveT: 0,
+        taxi: null, taxiFleet: null
     };
 
     function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -1009,6 +1010,8 @@
         S.pois = makePois();
         S.mapCanvas = null;
         S.mapHits = [];
+        S.taxi = null;
+        S.taxiFleet = makeTaxiFleet();
         spawnPickups();
         for (var i = 0; i < S.trafficTarget; i++) {
             var car = addCar(0, 0, 0, CAR_COLORS[i % CAR_COLORS.length], 'traffic');
@@ -1337,6 +1340,9 @@
 
     function keyDown(e) {
         if (!isGame() || !S.started || S.over) return;
+        // typing in the phone's place search must not drive or shoot
+        var tgt = e.target;
+        if (tgt && tgt.tagName && /^(input|textarea|select)$/i.test(tgt.tagName)) return;
         initAudio();
         var k = String(e.key || '').toLowerCase();
         if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(k) >= 0) e.preventDefault();
@@ -1441,6 +1447,7 @@
             var now = new Date();
             clock.textContent = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
         }
+        updatePhoneTaxiUi();
         var w = rect.width, h = rect.height;
         var px = playerX(), py = playerY();
         var range = CELL * 7;
@@ -1579,20 +1586,32 @@
             }
         }
 
-        // you, always dead centre
-        g.save();
-        g.translate(px, py);
-        g.rotate(S.player.angle || 0);
-        g.fillStyle = '#eaf6ff';
+        // taxi route: to you while it is coming, to the destination while you ride
+        var tAx = S.taxi;
+        if (tAx && tAx.car && (tAx.state === 'coming' || tAx.state === 'riding')) {
+            if (tAx.mapRoute && tAx.mapRoute.length > 1) {
+                g.strokeStyle = 'rgba(240,201,63,.9)';
+                g.lineWidth = 2 / sc;
+                g.setLineDash([7 / sc, 6 / sc]);
+                var liveCtx2 = ctx;
+                ctx = g;
+                routePath(tAx.mapRoute);
+                g.stroke();
+                ctx = liveCtx2;
+                g.setLineDash([]);
+            }
+        }
+
+        g.restore();
+
+        // you, always dead centre: a small blue dot with a white ring
+        g.fillStyle = '#2f6bff';
+        g.strokeStyle = '#ffffff';
+        g.lineWidth = 2;
         g.beginPath();
-        g.moveTo(7 / sc, 0);
-        g.lineTo(-4.5 / sc, 4.6 / sc);
-        g.lineTo(-1.8 / sc, 0);
-        g.lineTo(-4.5 / sc, -4.6 / sc);
-        g.closePath();
+        g.arc(w / 2, h / 2, 5, 0, TAU);
         g.fill();
-        g.restore();
-        g.restore();
+        g.stroke();
 
         // named buildings and places in view
         g.textAlign = 'left';
@@ -1626,6 +1645,28 @@
             g.fillText(lb.n, lx3, ly3);
         }
 
+        // the hired taxi, drawn as a little car on the map
+        if (tAx && tAx.car) {
+            var tsx = w / 2 + (tAx.car.x - px) * sc;
+            var tsy = h / 2 + (tAx.car.y - py) * sc;
+            if (tsx > -30 && tsx < w + 30 && tsy > 0 && tsy < h) {
+                // keep the cab clear of the taxi sheet along the bottom
+                var csx = clamp(tsx, 14, w - 14);
+                var csy = clamp(tsy, 34, h - Math.min(h * 0.3, 96));
+                drawPhoneTaxiSprite(g, csx, csy, tAx.car.angle, 18);
+                var tLabel = tAx.state === 'riding' ? 'YOUR TAXI' : 'TAXI ' + formatMeters(len(tAx.car.x - px, tAx.car.y - py));
+                g.font = '800 6px ' + FONT;
+                g.textAlign = 'center';
+                var tw3 = g.measureText(tLabel).width;
+                var lx4 = clamp(csx, tw3 / 2 + 3, w - tw3 / 2 - 3);
+                g.fillStyle = 'rgba(8,12,18,.78)';
+                g.fillRect(lx4 - tw3 / 2 - 2, csy - 22, tw3 + 4, 9);
+                g.fillStyle = '#ffe9a8';
+                g.fillText(tLabel, lx4, csy - 17.5);
+                g.textAlign = 'left';
+            }
+        }
+
         // centre reticle
         g.strokeStyle = 'rgba(255,190,220,.4)';
         g.lineWidth = 1;
@@ -1645,6 +1686,343 @@
         var btn = document.getElementById('chPhoneBtn');
         if (btn) btn.classList.toggle('is-on', next);
         if (next) drawPhoneMap();
+    }
+
+    /* ------------------------- taxi service ------------------------- */
+
+    var TAXI_NAMES = ['Maya', 'Andre', 'Sofia', 'Marcus', 'Priya', 'Diego', 'Nadia', 'Ezra', 'Lena', 'Kofi', 'Rosa', 'Tariq', 'Ines', 'Boris', 'Yara', 'Hugo', 'Mei', 'Oskar', 'Fatima', 'Nico', 'Aisha', 'Pavel', 'Lucia', 'Ramon', 'Zoe', 'Amir', 'Greta', 'Jonas', 'Selma', 'Victor', 'Noor', 'Felix'];
+    var TAXI_COMPANIES = ['Vespera Cab', 'Golden Line', 'Night Cab', 'Metro Cars', 'Sunset Taxi', 'Beltway Cars'];
+
+    // 70-150 drivers are on shift every time you join, each with their own car and plate.
+    function makeTaxiFleet() {
+        var count = 70 + Math.floor(Math.random() * 81);
+        var drivers = [];
+        for (var i = 0; i < count; i++) {
+            var first = TAXI_NAMES[Math.floor(Math.random() * TAXI_NAMES.length)];
+            drivers.push({
+                name: first + ' ' + String.fromCharCode(65 + Math.floor(Math.random() * 26)) + '.',
+                company: TAXI_COMPANIES[i % TAXI_COMPANIES.length],
+                plate: 'NV-' + (100 + Math.floor(Math.random() * 900)),
+                skill: 0.88 + Math.random() * 0.12
+            });
+        }
+        return { drivers: drivers, count: count };
+    }
+
+    function formatMeters(d) {
+        d = Math.max(0, d || 0);
+        if (d < 950) return Math.round(d) + ' m';
+        return (d / 1000).toFixed(1) + ' km';
+    }
+
+    function taxiFareFor(meters) {
+        // 1 cent per metre, rounded to the nearest cent
+        return Math.round(Math.max(0, meters) * 0.01 * 100) / 100;
+    }
+
+    function cityTaxiCancel() {
+        var t = S.taxi;
+        if (!t) return;
+        if (t.state === 'riding') { toast('Ask the driver to pull over first', '#ff9d5c'); return; }
+        if (t.car) t.car.remove = true;
+        S.taxi = null;
+        toast('Taxi cancelled', '#9feaff');
+        updatePhoneTaxiUi();
+    }
+
+    function cityTaxiHail(poi) {
+        if (!S.player || !S.started) return;
+        var dest = poi;
+        if (!dest) {
+            var best = null, bd = Infinity;
+            for (var i = 0; i < S.pois.length; i++) {
+                var d = len(S.pois[i].x - playerX(), S.pois[i].y - playerY());
+                if (d < bd) { bd = d; best = S.pois[i]; }
+            }
+            dest = best;
+        }
+        if (!dest) { toast('Nowhere to go to', '#9fb3c8'); return; }
+        if (S.taxi) {
+            if (S.taxi.state === 'riding') { toast('Already on a trip', '#ffd166'); return; }
+            if (S.taxi.car) S.taxi.car.remove = true;
+            S.taxi = null;
+        }
+        var fleet = S.taxiFleet;
+        if (!fleet || !fleet.drivers.length) { toast('No taxis on shift', '#ff9d5c'); return; }
+        var driver = fleet.drivers[Math.floor(Math.random() * fleet.drivers.length)];
+        var a = nodeAt(playerX(), playerY());
+        var axis = Math.random() < 0.5 ? 'h' : 'v';
+        var off = (2 + Math.floor(Math.random() * 4)) * (Math.random() < 0.5 ? -1 : 1);
+        var ni = a.i + (axis === 'h' ? off : Math.floor(Math.random() * 5) - 2);
+        var nj = a.j + (axis === 'v' ? off : Math.floor(Math.random() * 5) - 2);
+        ni = clamp(ni, -GRID + 1, GRID - 1);
+        nj = clamp(nj, -GRID + 1, GRID - 1);
+        var start = nodePoint(ni, nj);
+        var car = addCar(start.x, start.y, 0, '#e7c84f', 'taxi');
+        car.style = 'taxi';
+        car.kind = 'taxi';
+        car.driver = 'taxi';
+        car.color = '#e7c84f';
+        car.w = 48; car.h = 24;
+        car.angle = Math.atan2(playerY() - start.y, playerX() - start.x);
+        var route = computeRoute(start.x, start.y, playerX(), playerY());
+        S.taxi = {
+            state: 'coming', car: car, driver: driver,
+            dest: { x: dest.x, y: dest.y, name: dest.name },
+            route: route, idx: 1, cruise: 430 + driver.skill * 110,
+            trip: 0, fare: 0, waitT: 0, parkT: 0
+        };
+        toast('Taxi booked · ' + driver.name + ' · ' + formatMeters(len(car.x - playerX(), car.y - playerY())) + ' away', '#ffd166');
+        updatePhoneTaxiUi();
+    }
+
+    function taxiArrive() {
+        var t = S.taxi;
+        if (!t || !t.car) return;
+        t.car.speed = 0; t.car.vx = 0; t.car.vy = 0;
+        if (t.state === 'coming') {
+            t.state = 'waiting';
+            t.waitT = 1.1;
+            toast('Your taxi is here · ' + t.driver.name, '#ffd166');
+            vib(30);
+            updatePhoneTaxiUi();
+        } else if (t.state === 'riding') {
+            taxiDropOff();
+        }
+    }
+
+    function taxiBoard() {
+        var t = S.taxi, p = S.player;
+        if (!t || !t.car || !p) return;
+        p.car = t.car;
+        p.x = t.car.x; p.y = t.car.y;
+        t.state = 'riding';
+        t.trip = 0;
+        t.route = computeRoute(t.car.x, t.car.y, t.dest.x, t.dest.y);
+        t.idx = 1;
+        playSfx('door', 0.5, 1.02, 0.6);
+        toast('On board · heading to ' + t.dest.name, '#7dffb0');
+        updatePhoneTaxiUi();
+    }
+
+    function taxiDropOff() {
+        var t = S.taxi, p = S.player;
+        if (!t || !t.car || !p) return;
+        var car = t.car;
+        car.speed = 0; car.vx = 0; car.vy = 0;
+        var meters = Math.round(t.trip);
+        var fare = taxiFareFor(meters);
+        p.cash = Math.max(0, p.cash - fare);
+        p.car = null;
+        p.x = car.x + 32; p.y = car.y + 28;
+        var fixed = pushCircle(p.x, p.y, 11);
+        p.x = fixed.x; p.y = fixed.y;
+        t.state = 'paid';
+        t.fare = fare;
+        t.parkT = 16;
+        t.route = [];
+        playSfx('door', 0.5, 0.98, 0.6);
+        toast('Fare $' + fare.toFixed(2) + ' · ' + formatMeters(meters), '#7dffb0');
+        updatePhoneTaxiUi();
+    }
+
+    function updateTaxi(dt) {
+        var t = S.taxi;
+        if (!t || !t.car) return;
+        var car = t.car;
+        if (t.state === 'paid') {
+            t.parkT -= dt;
+            if (t.parkT <= 0) { car.remove = true; S.taxi = null; updatePhoneTaxiUi(); }
+            return;
+        }
+        if (t.state === 'waiting') {
+            t.waitT -= dt;
+            car.speed = 0; car.vx = 0; car.vy = 0;
+            if (t.waitT <= 0) taxiBoard();
+            return;
+        }
+        if (t.state !== 'coming' && t.state !== 'riding') return;
+        // keep a light phone-map route for the cab; only while the phone is up
+        if (chPhoneOpen) {
+            t.mapT = (t.mapT || 0) - dt;
+            if (t.mapT <= 0) {
+                t.mapT = 0.5;
+                var mapGoal = t.state === 'riding' ? t.dest : { x: playerX(), y: playerY() };
+                t.mapRoute = computeRoute(car.x, car.y, mapGoal.x, mapGoal.y);
+            }
+        }
+        var route = t.route || [];
+        if (t.idx >= route.length) { taxiArrive(); return; }
+        var target = route[t.idx];
+        var dx = target.x - car.x, dy = target.y - car.y;
+        var d = len(dx, dy);
+        if (d < 30) {
+            t.idx++;
+            if (t.idx >= route.length) { taxiArrive(); return; }
+            target = route[t.idx];
+            dx = target.x - car.x; dy = target.y - car.y;
+            d = len(dx, dy) || 1;
+        }
+        var want = Math.atan2(dy, dx);
+        var diff = norm(want - car.angle);
+        // a very good driver: tight steering, brakes into corners, no wandering
+        var turnRate = 4.6 * (t.driver.skill || 0.95);
+        car.angle = norm(car.angle + clamp(diff, -turnRate * dt, turnRate * dt));
+        var straight = 1 - Math.min(0.72, Math.abs(diff) * 1.2);
+        var cap = t.cruise * clamp(straight, 0.26, 1);
+        if (t.state === 'riding') cap *= 1.1;
+        car.speed += (cap - car.speed) * Math.min(1, dt * 3.6);
+        car.vx = Math.cos(car.angle) * car.speed;
+        car.vy = Math.sin(car.angle) * car.speed;
+        car.x += car.vx * dt;
+        car.y += car.vy * dt;
+        if (t.state === 'riding') {
+            t.trip += car.speed * dt;
+            S.player.x = car.x; S.player.y = car.y;
+            S.player.aim = car.angle;
+        }
+    }
+
+    function cityPhoneSearch(open) {
+        var el = document.getElementById('chPhoneSearch');
+        if (!el) return;
+        el.classList.toggle('is-on', !!open);
+        el.setAttribute('aria-hidden', open ? 'false' : 'true');
+        if (open) {
+            cityPhoneSearchFilter('');
+            var input = document.getElementById('chTaxiQuery');
+            if (input) { try { input.focus({ preventScroll: true }); } catch (e) {} }
+        }
+    }
+
+    function cityPhoneSearchFilter(q) {
+        var list = document.getElementById('chTaxiList');
+        if (!list || !S.pois) return;
+        var needle = String(q || '').trim().toLowerCase();
+        var items = [];
+        for (var i = 0; i < S.pois.length; i++) {
+            var poi = S.pois[i];
+            if (needle && poi.name.toLowerCase().indexOf(needle) < 0) continue;
+            items.push({ poi: poi, d: len(poi.x - playerX(), poi.y - playerY()) });
+        }
+        items.sort(function (a, b) { return a.d - b.d; });
+        list.innerHTML = '';
+        if (!items.length) {
+            var empty = document.createElement('div');
+            empty.className = 'ch-search-empty';
+            empty.textContent = 'No place matches that name.';
+            list.appendChild(empty);
+            return;
+        }
+        var max = Math.min(items.length, 14);
+        for (var k = 0; k < max; k++) {
+            (function (it) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'ch-search-item';
+                var nm = document.createElement('span');
+                nm.className = 'ch-search-name';
+                nm.textContent = it.poi.name;
+                var dd = document.createElement('span');
+                dd.className = 'ch-search-dist';
+                dd.textContent = formatMeters(it.d);
+                btn.appendChild(nm);
+                btn.appendChild(dd);
+                btn.addEventListener('click', function () {
+                    cityTaxiHail(it.poi);
+                    cityPhoneSearch(false);
+                });
+                list.appendChild(btn);
+            })(items[k]);
+        }
+    }
+
+    function updatePhoneTaxiUi() {
+        var titleEl = document.getElementById('chTaxiTitle');
+        var subEl = document.getElementById('chTaxiSub');
+        var countEl = document.getElementById('chTaxiCount');
+        var cancelEl = document.getElementById('chTaxiCancelBtn');
+        if (!titleEl || !subEl) return;
+        var fleet = S.taxiFleet;
+        if (countEl) countEl.textContent = (fleet ? fleet.count : 0) + ' DRIVERS';
+        var t = S.taxi;
+        if (cancelEl) cancelEl.style.display = (t && (t.state === 'coming' || t.state === 'waiting')) ? 'block' : 'none';
+        if (!t) {
+            titleEl.textContent = 'No taxi booked';
+            subEl.textContent = 'Tap SEARCH to book a ride';
+            return;
+        }
+        var dx = playerX(), dy = playerY();
+        if (t.state === 'coming') {
+            var away = len(t.car.x - dx, t.car.y - dy);
+            var eta = Math.max(1, Math.round(away / Math.max(1, t.cruise)));
+            titleEl.textContent = 'Taxi arriving · ' + formatMeters(away);
+            subEl.textContent = t.driver.name + ' · ' + t.driver.company + ' · ~' + eta + 's';
+        } else if (t.state === 'waiting') {
+            titleEl.textContent = 'Your taxi is here';
+            subEl.textContent = t.driver.name + ' · ' + t.driver.plate + ' · to ' + t.dest.name;
+        } else if (t.state === 'riding') {
+            var left = len(t.dest.x - t.car.x, t.dest.y - t.car.y);
+            titleEl.textContent = 'To ' + t.dest.name;
+            subEl.textContent = formatMeters(left) + ' left · $' + taxiFareFor(t.trip).toFixed(2) + ' · 1c/m';
+        } else if (t.state === 'paid') {
+            titleEl.textContent = 'Trip complete';
+            subEl.textContent = 'Fare $' + t.fare.toFixed(2) + ' · thanks for riding';
+        }
+    }
+
+    // A top-down car drawn in phone screen pixels: a proper little cab.
+    function drawPhoneTaxiSprite(g, sx, sy, ang, s) {
+        var L = s, W = s * 0.48;
+        g.save();
+        g.translate(sx, sy);
+        g.rotate(ang);
+        g.fillStyle = 'rgba(0,0,0,.5)';
+        g.beginPath();
+        if (g.roundRect) g.roundRect(-L * 0.5 + 1.5, -W * 0.5 + 2, L, W, 3);
+        else g.rect(-L * 0.5 + 1.5, -W * 0.5 + 2, L, W);
+        g.fill();
+        // wheels
+        g.fillStyle = '#141821';
+        var wx = L * 0.27, wy = W * 0.5 + 1;
+        g.fillRect(wx - L * 0.14, -wy - 1, L * 0.26, 3);
+        g.fillRect(wx - L * 0.14, wy - 2, L * 0.26, 3);
+        g.fillRect(-wx - L * 0.12, -wy - 1, L * 0.26, 3);
+        g.fillRect(-wx - L * 0.12, wy - 2, L * 0.26, 3);
+        // body
+        g.fillStyle = '#f0c93f';
+        g.strokeStyle = 'rgba(12,14,18,.85)';
+        g.lineWidth = 1;
+        g.beginPath();
+        if (g.roundRect) g.roundRect(-L * 0.5, -W * 0.5, L, W, 3.4);
+        else g.rect(-L * 0.5, -W * 0.5, L, W);
+        g.fill();
+        g.stroke();
+        // roof / cabin
+        g.fillStyle = '#d9b32e';
+        g.beginPath();
+        if (g.roundRect) g.roundRect(-L * 0.2, -W * 0.36, L * 0.42, W * 0.72, 2);
+        else g.rect(-L * 0.2, -W * 0.36, L * 0.42, W * 0.72);
+        g.fill();
+        // windscreen + rear window
+        g.fillStyle = 'rgba(150,215,255,.85)';
+        g.beginPath();
+        g.moveTo(L * 0.23, -W * 0.36);
+        g.lineTo(L * 0.34, -W * 0.24);
+        g.lineTo(L * 0.34, W * 0.24);
+        g.lineTo(L * 0.23, W * 0.36);
+        g.closePath();
+        g.fill();
+        g.fillStyle = 'rgba(130,190,235,.6)';
+        g.fillRect(-L * 0.24, -W * 0.3, L * 0.05, W * 0.6);
+        // roof sign
+        g.fillStyle = '#fff6c9';
+        g.fillRect(-L * 0.06, -W * 0.16, L * 0.12, W * 0.32);
+        // headlights
+        g.fillStyle = '#fff8dc';
+        g.fillRect(L * 0.46, -W * 0.34, 1.6, W * 0.16);
+        g.fillRect(L * 0.46, W * 0.18, 1.6, W * 0.16);
+        g.restore();
     }
 
     var chJoy = { active: false, cx: 0, cy: 0, dx: 0, dy: 0, pointerId: null };
@@ -1719,6 +2097,7 @@
     function interact() {
         var p = S.player;
         if (!p || !S.started || S.over || S.anim || S.jailed) return;
+        if (S.taxi && S.taxi.state === 'riding') { toast('Sit back — the driver has this', '#ffd166'); return; }
         if (S.scene === 'wh') { whInteract(); return; }
         if (p.car) { toggleCar(); return; }
         for (var i = 0; i < S.buildings.length; i++) {
@@ -1741,6 +2120,7 @@
     function toggleCar() {
         var p = S.player;
         if (!p || !S.started || S.over || S.anim) return;
+        if (S.taxi && S.taxi.state === 'riding') { toast('Sit back — the driver has this', '#ffd166'); return; }
         if (p.car) {
             var car = p.car;
             if (len(car.vx, car.vy) > 220) { toast('Slow down before getting out', '#ffd166'); return; }
@@ -2213,6 +2593,7 @@
         updatePolice(dt);
         updateHelis(dt);
         updateCars(dt);
+        updateTaxi(dt);
         updatePeds(dt);
         updateBullets(dt);
         updateParticles(dt);
@@ -2415,6 +2796,8 @@
 
     function updatePlayerCar(dt) {
         var p = S.player, car = p.car;
+        // A hired taxi drives itself — the player is a passenger.
+        if (S.taxi && S.taxi.state === 'riding' && car === S.taxi.car) return;
         var fx = Math.cos(car.angle), fy = Math.sin(car.angle);
         var rx = -fy, ry = fx;
         var vl = car.vx * fx + car.vy * fy;
@@ -3776,6 +4159,7 @@
     function collideCars() {
         var car = S.player.car;
         if (!car) return;
+        if (S.taxi && S.taxi.state === 'riding') return;
         for (var i = 0; i < S.cars.length; i++) {
             var other = S.cars[i];
             if (other === car || other.dead || other.removed) continue;
@@ -7254,6 +7638,22 @@
                             '<canvas class="ch-phone-map" id="chPhoneMap"></canvas>' +
                             '<div class="ch-phone-notch"></div>' +
                             '<div class="ch-phone-top"><span class="ch-phone-dot"></span><span>NEW VESPERA</span><span class="ch-phone-clock" id="chPhoneClock">--:--</span></div>' +
+                            '<div class="ch-taxi" id="chPhoneTaxi">' +
+                                '<div class="ch-taxi-head"><span class="ch-taxi-badge">TAXI</span><span class="ch-taxi-count" id="chTaxiCount">-- DRIVERS</span></div>' +
+                                '<div class="ch-taxi-title" id="chTaxiTitle">No taxi booked</div>' +
+                                '<div class="ch-taxi-sub" id="chTaxiSub">Tap SEARCH to book a ride</div>' +
+                                '<div class="ch-taxi-actions">' +
+                                    '<button type="button" class="ch-taxi-btn" id="chTaxiSearchBtn" onpointerdown="event.preventDefault();cityPhoneSearch(true)">SEARCH</button>' +
+                                    '<button type="button" class="ch-taxi-btn ch-taxi-cancel" id="chTaxiCancelBtn" style="display:none;" onpointerdown="event.preventDefault();cityTaxiCancel()">CANCEL</button>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="ch-phone-search" id="chPhoneSearch" aria-hidden="true">' +
+                                '<div class="ch-search-bar">' +
+                                    '<input class="ch-search-input" id="chTaxiQuery" type="search" placeholder="Where to?" autocomplete="off" oninput="cityPhoneSearchFilter(this.value)">' +
+                                    '<button type="button" class="ch-search-close" onpointerdown="event.preventDefault();cityPhoneSearch(false)">\u00d7</button>' +
+                                '</div>' +
+                                '<div class="ch-search-list" id="chTaxiList"></div>' +
+                            '</div>' +
                         '</div>' +
                     '</div>' +
                 '</div>' +
@@ -7306,6 +7706,8 @@
         S.waypoint = null;
         S.mapCanvas = null;
         S.pois = [];
+        S.taxi = null;
+        S.taxiFleet = null;
         canvas = null;
         stage = null;
         ctx = null;
@@ -7335,4 +7737,8 @@
     window.cityRestart = cityRestart;
     window.cityTouch = cityTouch;
     window.cityTogglePhone = cityTogglePhone;
+    window.cityPhoneSearch = cityPhoneSearch;
+    window.cityPhoneSearchFilter = cityPhoneSearchFilter;
+    window.cityTaxiCancel = cityTaxiCancel;
+    window.cityTaxiHail = cityTaxiHail;
 })();

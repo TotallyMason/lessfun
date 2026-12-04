@@ -1233,7 +1233,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=20261613').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=20261204t').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -9536,8 +9536,8 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.102";
-const UPDATE_NOTES = "Warning lights moved directly under the km/h readout";
+const APP_VERSION = "LessFun Public Beta 27.2.103";
+const UPDATE_NOTES = "New Vespera taxis: 70-150 drivers on shift, place search on the phone, and a live cab on the map";
 
 let updateShutdownTimer = 0;
 let updateSnoozeUntil = 0;
