@@ -1424,52 +1424,129 @@
 
     var chPhoneOpen = false, chPhoneT = 0;
 
-    function missionTimerMax(m) {
-        if (!m) return 1;
-        if (m.stage === 'pickup') {
-            return m.type === 'cash' ? 64 : (m.type === 'escort' ? 92 : (m.type === 'timed' ? 46 : 78));
-        }
-        return m.type === 'timed' ? 38 : (m.type === 'cash' ? 52 : (m.type === 'escort' ? 64 : 58));
-    }
-
-    function phoneContact(type) {
-        if (type === 'package') return 'RICO';
-        if (type === 'cash') return 'SAL';
-        if (type === 'escort') return 'NINA';
-        if (type === 'timed') return 'DISPATCH';
-        return 'VESPERA JOBS';
-    }
-
-    function updatePhoneDom() {
-        var el = document.getElementById('chPhone');
-        if (!el || !S.mission) return;
-        var m = S.mission;
-        var idle = m.stage === 'idle';
-        var from = document.getElementById('chPhoneFrom');
-        var title = document.getElementById('chPhoneTitle');
-        var stage = document.getElementById('chPhoneStage');
-        var dist = document.getElementById('chPhoneDist');
-        var time = document.getElementById('chPhoneTime');
-        var pay = document.getElementById('chPhonePay');
-        var bar = document.getElementById('chPhoneBar');
+    /* The phone is a live city map. It is always centred on the player, so it
+       re-centres itself as you drive or run. */
+    function drawPhoneMap() {
+        var cv = document.getElementById('chPhoneMap');
+        if (!cv || !S.player) return;
+        var rect = cv.getBoundingClientRect();
+        if (rect.width < 8 || rect.height < 8) return;
+        var dpr = Math.min(2, window.devicePixelRatio || 1);
+        var cw = Math.round(rect.width * dpr), ch = Math.round(rect.height * dpr);
+        if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+        var g = cv.getContext('2d');
+        if (!g) return;
         var clock = document.getElementById('chPhoneClock');
         if (clock) {
             var now = new Date();
             clock.textContent = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
         }
-        var raw = (S.nav && S.nav.dist) ? S.nav.dist : len(m.x - playerX(), m.y - playerY());
-        var d = Math.max(1, Math.round(raw / 8));
-        if (from) from.textContent = idle ? 'VESPERA JOBS' : phoneContact(m.type);
-        if (title) title.textContent = m.title || 'Find the yellow phone';
-        if (stage) stage.textContent = idle ? 'WAITING' : (m.stage === 'deliver' ? 'DROP' : 'PICKUP');
-        if (dist) dist.textContent = d + ' m';
-        if (time) time.textContent = idle ? (S.missionCool > 0 ? 'LINE BUSY' : 'CALL READY') : Math.max(0, Math.ceil(m.timer)) + 's';
-        if (pay) pay.textContent = '$' + Math.max(0, Math.floor(m.reward || 0)).toLocaleString();
-        if (bar) {
-            var frac = idle ? 1 : clamp(m.timer / missionTimerMax(m), 0, 1);
-            bar.style.width = Math.round(frac * 100) + '%';
-            bar.style.background = idle ? 'rgba(125,255,176,.8)' : (m.timer < 10 ? '#ff6f91' : (m.stage === 'deliver' ? '#a8ffcb' : '#ffd166'));
+        var w = rect.width, h = rect.height;
+        var px = playerX(), py = playerY();
+        var range = CELL * 7;
+        // fit the longer side so the tall screen is filled edge to edge
+        var sc = Math.max(w, h) / (range * 2);
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.clearRect(0, 0, w, h);
+        g.fillStyle = '#080d13';
+        g.fillRect(0, 0, w, h);
+        g.save();
+        g.beginPath();
+        g.rect(0, 0, w, h);
+        g.clip();
+        g.translate(w / 2, h / 2);
+        g.scale(sc, sc);
+        g.translate(-px, -py);
+
+        // streets
+        g.strokeStyle = 'rgba(176,203,226,.15)';
+        g.lineWidth = ROAD * 0.85;
+        g.beginPath();
+        var k0 = Math.floor((px - range) / CELL) - 1, k1 = Math.ceil((px + range) / CELL) + 1;
+        var j0 = Math.floor((py - range) / CELL) - 1, j1 = Math.ceil((py + range) / CELL) + 1;
+        for (var i = k0; i <= k1; i++) {
+            var rx = (i + 0.5) * CELL;
+            g.moveTo(rx, py - range);
+            g.lineTo(rx, py + range);
         }
+        for (var j = j0; j <= j1; j++) {
+            var ry = (j + 0.5) * CELL;
+            g.moveTo(px - range, ry);
+            g.lineTo(px + range, ry);
+        }
+        g.stroke();
+
+        // ring highways
+        g.strokeStyle = 'rgba(255,224,150,.3)';
+        g.lineWidth = ROAD * 1.8;
+        [LOOP_R, BELT_R].forEach(function (r) {
+            var e = (r + 1) * CELL;
+            g.strokeRect(-e, -e, e * 2, e * 2);
+        });
+
+        // GPS route
+        if (S.nav.points.length > 1) {
+            var navColor = S.waypoint ? '#ffd166' : (S.mission && S.mission.stage === 'deliver' ? '#7dffb0' : '#5fe7ff');
+            g.strokeStyle = hexRgba(navColor, 0.9);
+            g.lineWidth = 2.2 / sc;
+            var liveCtx = ctx;
+            ctx = g;
+            routePath(S.nav.points);
+            g.stroke();
+            ctx = liveCtx;
+        }
+
+        // current job / route target
+        var m = S.mission;
+        var goal = null;
+        if (S.waypoint) goal = { x: S.waypoint.x, y: S.waypoint.y, color: '#ffd166' };
+        else if (m && m.stage !== 'idle') goal = { x: m.x, y: m.y, color: m.stage === 'deliver' ? '#a8ffcb' : '#ffd166' };
+        else if (m) goal = { x: S.phone.x, y: S.phone.y, color: '#ffd166' };
+        if (goal) {
+            g.fillStyle = goal.color;
+            g.beginPath();
+            g.arc(goal.x, goal.y, 5 / sc, 0, TAU);
+            g.fill();
+            g.strokeStyle = hexRgba(goal.color, 0.45);
+            g.lineWidth = 1.6 / sc;
+            g.beginPath();
+            g.arc(goal.x, goal.y, 10 / sc, 0, TAU);
+            g.stroke();
+        }
+
+        // other players in the public city
+        if (cityMp.active) {
+            for (var id in cityMp.remotes) {
+                var rem = cityMp.remotes[id];
+                if (!rem || rem.mode !== 'city') continue;
+                g.fillStyle = '#9feaff';
+                g.beginPath();
+                g.arc(rem.x, rem.y, 4 / sc, 0, TAU);
+                g.fill();
+            }
+        }
+
+        // you, always dead centre
+        g.save();
+        g.translate(px, py);
+        g.rotate(S.player.angle || 0);
+        g.fillStyle = '#eaf6ff';
+        g.beginPath();
+        g.moveTo(7 / sc, 0);
+        g.lineTo(-4.5 / sc, 4.6 / sc);
+        g.lineTo(-1.8 / sc, 0);
+        g.lineTo(-4.5 / sc, -4.6 / sc);
+        g.closePath();
+        g.fill();
+        g.restore();
+        g.restore();
+
+        // centre reticle
+        g.strokeStyle = 'rgba(255,190,220,.4)';
+        g.lineWidth = 1;
+        g.beginPath();
+        g.arc(w / 2, h / 2, 14, 0, TAU);
+        g.stroke();
     }
 
     function cityTogglePhone(force) {
@@ -1482,7 +1559,7 @@
         }
         var btn = document.getElementById('chPhoneBtn');
         if (btn) btn.classList.toggle('is-on', next);
-        if (next) updatePhoneDom();
+        if (next) drawPhoneMap();
     }
 
     var chJoy = { active: false, cx: 0, cy: 0, dx: 0, dy: 0, pointerId: null };
@@ -6938,7 +7015,7 @@
         }
         if (chPhoneOpen) {
             chPhoneT += dt;
-            if (chPhoneT >= 0.25) { chPhoneT = 0; updatePhoneDom(); }
+            if (chPhoneT >= 0.05) { chPhoneT = 0; drawPhoneMap(); }
         }
         updateAudio(dt);
         render();
@@ -7089,14 +7166,9 @@
                     '</div>' +
                     '<div class="ch-phone" id="chPhone" aria-hidden="true">' +
                         '<div class="ch-phone-screen">' +
+                            '<canvas class="ch-phone-map" id="chPhoneMap"></canvas>' +
                             '<div class="ch-phone-notch"></div>' +
-                            '<div class="ch-phone-top"><span class="ch-phone-dot"></span><span>VESPERA</span><span class="ch-phone-clock" id="chPhoneClock">--:--</span></div>' +
-                            '<div class="ch-phone-from" id="chPhoneFrom">VESPERA JOBS</div>' +
-                            '<div class="ch-phone-title" id="chPhoneTitle">Find the yellow phone</div>' +
-                            '<div class="ch-phone-row"><span id="chPhoneStage">WAITING</span><b id="chPhoneDist">--</b></div>' +
-                            '<div class="ch-phone-row"><span>TIME</span><b id="chPhoneTime">--</b></div>' +
-                            '<div class="ch-phone-track"><i id="chPhoneBar"></i></div>' +
-                            '<div class="ch-phone-foot"><span>PAYOUT</span><b id="chPhonePay">$0</b></div>' +
+                            '<div class="ch-phone-top"><span class="ch-phone-dot"></span><span>NEW VESPERA</span><span class="ch-phone-clock" id="chPhoneClock">--:--</span></div>' +
                         '</div>' +
                     '</div>' +
                 '</div>' +
