@@ -2462,6 +2462,8 @@
         if (taxi) taxi.style.display = 'none';
         var search = document.getElementById('chPhoneSearch');
         if (search) search.style.display = 'none';
+        var confirm = document.getElementById('chTaxiConfirm');
+        if (confirm) confirm.style.display = 'none';
     }
 
     function showPhoneUber() {
