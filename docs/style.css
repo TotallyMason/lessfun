@@ -13459,7 +13459,7 @@ body.battery-saver .site-snow{display:none}
 }
 .ch-home-app:hover { opacity:0.8; }
 .ch-home-app-icon {
-    width:60px; height:60px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:28px;
+    width:70px; height:70px; border-radius:50%; display:flex; align-items:center; justify-content:center; font:800 18px -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif; color:#fff3f7; background:#e7c84f;
 }
 .ch-home-app-label {
     font:600 9px -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif; color:#d8dde5; letter-spacing:0.04em;

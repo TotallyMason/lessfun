@@ -9443,8 +9443,7 @@
                                 '<div class="ch-home-title">LessFun</div>' +
                                 '<div class="ch-home-apps">' +
                                     '<div class="ch-home-app" onpointerdown="event.preventDefault();showPhoneUber()">' +
-                                        '<div class="ch-home-app-icon" style="background:#e7c84f;">&#9889;</div>' +
-                                        '<div class="ch-home-app-label">UBER</div>' +
+                                        '<div class="ch-home-app-icon">UBER</div>' +
                                     '</div>' +
                                 '</div>' +
                             '</div>' +
@@ -9452,8 +9451,8 @@
                             '<div class="ch-phone-notch"></div>' +
                             '<div class="ch-phone-top"><span class="ch-phone-dot"></span><span>NEW VESPERA</span><span class="ch-phone-clock" id="chPhoneClock">--:--</span></div>' +
                             '<div class="ch-taxi" id="chPhoneTaxi">' +
-                                '<div class="ch-taxi-head"><span class="ch-taxi-badge">TAXI</span><span class="ch-taxi-count" id="chTaxiCount">-- DRIVERS</span></div>' +
-                                '<div class="ch-taxi-title" id="chTaxiTitle">No taxi booked</div>' +
+                                '<div class="ch-taxi-head"><span class="ch-taxi-badge">UBER</span><span class="ch-taxi-count" id="chTaxiCount">-- DRIVERS</span></div>' +
+                                '<div class="ch-taxi-title" id="chTaxiTitle">No ride booked</div>' +
                                 '<div class="ch-taxi-sub" id="chTaxiSub">Tap SEARCH to book a ride</div>' +
                                 '<div class="ch-taxi-actions">' +
                                     '<button type="button" class="ch-taxi-btn" id="chTaxiSearchBtn" onpointerdown="event.preventDefault();cityPhoneSearch(true)">SEARCH</button>' +
@@ -9484,7 +9483,7 @@
                                         '<rect x="52" y="12" width="16" height="5" rx="2.5" fill="#f0c93f"/>' +
                                     '</svg>' +
                                 '</div>' +
-                                '<div class="ch-confirm-title"><b>Taxi</b><span class="ch-confirm-seats">4 seats</span><span class="ch-confirm-for" id="chConfirmFor">1 person</span></div>' +
+                                '<div class="ch-confirm-title"><b>Uber</b><span class="ch-confirm-seats">4 seats</span><span class="ch-confirm-for" id="chConfirmFor">1 person</span></div>' +
                                 '<div class="ch-confirm-dest" id="chConfirmDest">To \u2014</div>' +
                                 '<div class="ch-confirm-people">' +
                                     '<span>People</span>' +
