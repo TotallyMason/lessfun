@@ -6223,8 +6223,8 @@
         ctx.fillStyle = 'rgba(210,230,245,.8)';
         ctx.font = '600 9px ' + FONT;
         var hint = p.car
-            ? 'WASD drive · SPACE handbrake · E get out · F drive-by · R reload'
-            : 'WASD walk · SHIFT sprint · E take a car · F / SPACE shoot · R reload';
+            ? 'WASD drive · SPACE handbrake · E get out · F drive-by · P phone · R reload'
+            : 'WASD walk · SHIFT sprint · E take a car · F / SPACE shoot · P phone · R reload';
         ctx.fillText(hint, 18, H - 18);
         ctx.globalAlpha = 1;
 
@@ -7024,7 +7024,7 @@
                                 '<div><b>E</b><span>get in / out</span></div>' +
                                 '<div><b>F</b><span>shoot</span></div>' +
                                 '<div><b>M</b><span>city map</span></div>' +
-                                '<div><b>P</b><span>phone</span></div>' +
+                                '<div><b>P</b><span>phone (or PHONE button)</span></div>' +
                                 '<div><b>SHIFT</b><span>sprint</span></div>' +
                             '</div>' +
                             '<div class="ch-best">Best haul <b id="chBest">$0</b></div>' +
@@ -7069,9 +7069,9 @@
                         '</div>' +
                     '</div>' +
                     '<div class="ch-phone" id="chPhone" aria-hidden="true">' +
-                        '<div class="ch-phone-notch"></div>' +
-                        '<div class="ch-phone-top"><span class="ch-phone-dot"></span><span>VESPERA</span><span class="ch-phone-clock" id="chPhoneClock">--:--</span></div>' +
                         '<div class="ch-phone-screen">' +
+                            '<div class="ch-phone-notch"></div>' +
+                            '<div class="ch-phone-top"><span class="ch-phone-dot"></span><span>VESPERA</span><span class="ch-phone-clock" id="chPhoneClock">--:--</span></div>' +
                             '<div class="ch-phone-from" id="chPhoneFrom">VESPERA JOBS</div>' +
                             '<div class="ch-phone-title" id="chPhoneTitle">Find the yellow phone</div>' +
                             '<div class="ch-phone-row"><span id="chPhoneStage">WAITING</span><b id="chPhoneDist">--</b></div>' +
