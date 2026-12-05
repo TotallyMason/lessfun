@@ -31,9 +31,9 @@
     var sound = { ctx: null, master: null, buffers: {}, loops: {}, loading: false, crashCd: 0, unlockT: 0 };
     var AUDIO_FILES = {
         engine: 'engine.wav', gun: 'gun.m4a', siren: 'siren.m4a',
-        door: 'door.m4a', tank: 'tank.m4a', crash: 'crash.m4a'
+        door: 'door.m4a', tank: 'tank.m4a', crash: 'crash.m4a', radio: 'siren.m4a'
     };
-    var AUDIO_VER = '20261543';
+    var AUDIO_VER = '20261545';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -347,9 +347,19 @@
             var d = len(cop.x - playerX(), cop.y - playerY());
             var vol = clamp(1 - d / 1700, 0, 1) * 0.46;
             var pan = clamp((cop.x - playerX()) / 620, -1, 1);
-            setAudioLoop('siren', 'siren', vol, 1, pan);
+            // Use new cinematic police siren with varying pitch for drama
+            var sirenRate = 0.9 + Math.sin(S.time * 0.02) * 0.1;
+            setAudioLoop('sirenCop', 'siren', vol, sirenRate, pan);
+            
+            // Play radio chatter during high wanted levels (uses same siren buffer as fallback)
+            if (S.wanted > 0.5 && !sound.loops.radio) {
+                setAudioLoop('radio', 'siren', clamp(vol * 0.3, 0, 0.15), 0.95 + Math.sin(S.time * 0.04) * 0.05, pan);
+            } else if (S.wanted <= 0.5 && sound.loops.radio) {
+                setAudioLoop('radio', 'siren', 0, 0.95, 0);
+            }
         } else {
-            setAudioLoop('siren', 'siren', 0, 1, 0);
+            setAudioLoop('sirenCop', 'siren', 0, 1, 0);
+            setAudioLoop('radio', 'siren', 0, 0.95, 0);
         }
     }
 
