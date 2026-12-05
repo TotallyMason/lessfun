@@ -1819,13 +1819,18 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             // someone sitting in their own taxi is drawn as the taxi instead
             if (r.taxi && r.taxi.state === 'riding') return;
             if (r.car) {
-                var dims = r.tank ? { w: 72, h: 38 } : carDims(r.style);
-                drawCar({
-                    x: r.x, y: r.y, angle: r.angle, w: dims.w, h: dims.h,
-                    color: r.color, style: r.style, kind: 'remote', police: r.police,
-                    tank: r.tank, turret: r.angle, dead: false, removed: false,
-                    doorOpen: 0, siren: S.time * 8, health: 100, speed: 0, vx: 0, vy: 0
-                });
+                if (r.style === 'heli') {
+                    // remote player flying a chopper: draw it as a real helicopter, airborne
+                    drawHeli({ x: r.x, y: r.y, angle: r.angle, rotor: S.time * 24, orbit: 0, alt: 1 });
+                } else {
+                    var dims = r.tank ? { w: 72, h: 38 } : carDims(r.style);
+                    drawCar({
+                        x: r.x, y: r.y, angle: r.angle, w: dims.w, h: dims.h,
+                        color: r.color, style: r.style, kind: 'remote', police: r.police,
+                        tank: r.tank, turret: r.angle, dead: false, removed: false,
+                        doorOpen: 0, siren: S.time * 8, health: 100, speed: 0, vx: 0, vy: 0
+                    });
+                }
             } else {
                 // a pedestrian halo so other players stand out from the crowd
                 drawGlow(r.x, r.y, 42, '#5fe7ff', 0.3);
