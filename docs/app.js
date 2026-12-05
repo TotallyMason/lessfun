@@ -74,6 +74,7 @@ const games = [
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs and a real jail", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out · F shoot · M city map · N clear route · Shift sprint" },
     { id: 19, name: "uso!", description: "Tap the beat — load any song or play Bad Apple!!, hit notes as the volume spikes across four pitch lanes", icon: "dice", controls: "Desktop: A S K L · Mobile: tap the four lane buttons · load your own audio file" },
+    { id: 20, name: "Cleaning Boards", description: "ASMR 3D cleaning simulation — wipe down boards with your hands, feel the satisfaction as they gleam", icon: "sparkles", controls: "WASD move · Mouse look · Space to spray · ESC to exit pointer lock" },
 ];
 
 let currentUser = null;
@@ -1232,6 +1233,15 @@ function ensureTranq() {
     return tranqPromise;
 }
 
+var cleaningPromise = null;
+function ensureCleaning() {
+    if (window.CleaningBoards) return Promise.resolve();
+    if (!cleaningPromise) {
+        cleaningPromise = loadScriptOnce('cleaning3d.js?v=20261613').catch(function (error) { cleaningPromise = null; throw error; });
+    }
+    return cleaningPromise;
+}
+
 
 
 function ensureDrawGuess() {
@@ -1452,6 +1462,20 @@ function openGameNow(id) {
     if (id === 13) { openLandingSim(); return; }
     if (id === 14) { openTranqGame(); return; }
     if (id === 15) { openTycoonGame(); return; }
+    if (id === 20) {
+        setViewLoaderDetail('Loading ASMR Cleaning...');
+        ensureCleaning().then(function () {
+            currentGameId = 20;
+            trackRecentGame(20);
+            document.getElementById('modalGameTitle').textContent = game.name;
+            const body = document.getElementById('modalGameBody');
+            body.innerHTML = '<div class="game3d-wrap"><div class="game3d-hud"><div class="game3d-glass"><strong class="game3d-glass-status" id="g3dExtra">ASMR Cleaning</strong></div></div><div id="g3dCanvas" class="game3d-canvas" style="pointer-events:auto;"></div><div class="game3d-hint">' + (game.controls || '') + '</div>';
+            document.getElementById('gameModal').style.display = 'flex';
+            if (window.CleaningBoards) window.CleaningBoards.open(body);
+            else { hideViewLoader(); setViewLoaderDetail('Failed to load game'); }
+        }).catch(function (error) { hideViewLoader(); setViewLoaderDetail('Could not load ASMR Cleaning game'); });
+        return;
+    }
     currentGameId = id;
     trackRecentGame(id);
     document.getElementById('modalGameTitle').textContent = game.name;
