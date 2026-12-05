@@ -686,11 +686,20 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
     }
 
     function genLot(cx, cy, seed) {
-        for (var i = 0; i < 2; i++) {
-            var row = i === 0 ? -1 : 1;
-            addCar(cx + row * 118 + rnd(-6, 6), cy + row * 110,
-                row > 0 ? -Math.PI / 2 : Math.PI / 2,
-                CAR_COLORS[(i + Math.floor(seed * 9)) % CAR_COLORS.length], 'parked');
+        // 2–10 vehicles per lot, seeded so every client sees the same lot;
+        // each vehicle has a 10% chance to be a helicopter
+        var n = 2 + Math.floor(hash(seed, 190) * 9);
+        for (var i = 0; i < n; i++) {
+            var row = i % 2 === 0 ? -1 : 1;
+            var px = cx + row * 118 + (hash(seed + i, 191) - 0.5) * 40;
+            var py = cy + Math.floor(i / 2) * 110 + (hash(seed + i, 192) - 0.5) * 30;
+            var ang = (row > 0 ? -Math.PI / 2 : Math.PI / 2) + (hash(seed + i, 194) - 0.5) * 0.4;
+            if (hash(seed + i, 193) < 0.10) {
+                addHeli(px, py, ang, 'parked');
+            } else {
+                addCar(px, py, ang,
+                    CAR_COLORS[Math.floor(hash(seed + i, 195) * CAR_COLORS.length) % CAR_COLORS.length], 'parked');
+            }
         }
     }
 
