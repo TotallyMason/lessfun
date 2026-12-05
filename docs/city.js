@@ -9615,10 +9615,88 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var menu = document.getElementById('chMenu');
         if (menu) menu.classList.remove('is-on');
         initAudio();
+        
+        // Initialize LLM service for NPC chat
+        if (llmService) {
+            llmService.init();
+        }
+        
         S.started = true;
         S.over = false;
         S.hintT = 14;
+        
+        // Show model download screen with skip option
+        showModelLoadingScreen();
+        
         lastFrame = 0;
+    }
+
+    function showModelLoadingScreen() {
+        var stage = document.getElementById('chStage');
+        if (!stage) return;
+        
+        var loadingHtml = 
+            '<div class="ch-llm-loading" id="chLlmLoading">' +
+                '<div class="ch-llm-content">' +
+                    '<h3>Installing NPC Intelligence</h3>' +
+                    '<p>Downloading Gemma 3:1B model for dynamic NPC dialogue...</p>' +
+                    '<div class="ch-loading-bar">' +
+                        '<div class="ch-loading-progress" id="chLlmProgress" style="width: 0%"></div>' +
+                    '</div>' +
+                    '<p class="ch-loading-text" id="chLlmText">Preparing model...</p>' +
+                    '<button type="button" class="ch-skip-btn" id="chLlmSkip">Skip for now (NPCs use default dialogue)</button>' +
+                    '<button type="button" class="ch-play-btn" id="chLlmStart">Continue without AI</button>' +
+                '</div>' +
+            '</div>';
+        
+        stage.insertAdjacentHTML('beforeend', loadingHtml);
+        
+        // Add skip button handler
+        var skipBtn = document.getElementById('chLlmSkip');
+        if (skipBtn) {
+            skipBtn.onclick = function() {
+                hideModelLoadingScreen();
+                // Model won't be available - NPCs use fallback dialogue
+            };
+        }
+        
+        var startBtn = document.getElementById('chLlmStart');
+        if (startBtn) {
+            startBtn.onclick = function() {
+                hideModelLoadingScreen();
+            };
+        }
+        
+        // Update progress from worker
+        if (llmService) {
+            llmService.on('loading', function(data) {
+                var progress = document.getElementById('chLlmProgress');
+                var text = document.getElementById('chLlmText');
+                if (progress) progress.style.width = data.progress + '%';
+                if (text) text.textContent = 'Loading model: ' + Math.round(data.progress) + '%';
+            });
+            
+            llmService.on('ready', function(data) {
+                var text = document.getElementById('chLlmText');
+                if (text) text.textContent = 'Model ready! NPCs now intelligent.';
+                setTimeout(hideModelLoadingScreen, 1500);
+            });
+            
+            llmService.on('error', function(data) {
+                var text = document.getElementById('chLlmText');
+                if (text) text.textContent = 'Model load failed (using fallback)';
+            });
+        }
+    }
+
+    function hideModelLoadingScreen() {
+        var loading = document.getElementById('chLlmLoading');
+        if (loading) {
+            loading.classList.add('is-fading');
+            setTimeout(function() {
+                if (loading.parentNode) loading.parentNode.removeChild(loading);
+            }, 300);
+        }
     }
 
     function cityRestart() {
@@ -9831,6 +9909,108 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     function vw() { return W / S.cam.zoom; }
     function vh() { return H / S.cam.zoom; }
+
+    // Inject CSS for LLM loading screen
+    (function injectLlmStyles() {
+        var css = `
+            .ch-llm-loading {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0,0,0,0.85);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 9999;
+                opacity: 1;
+                transition: opacity 0.3s;
+            }
+            .ch-llm-loading.is-fading {
+                opacity: 0;
+                pointer-events: none;
+            }
+            .ch-llm-content {
+                background: rgba(26, 32, 44, 0.95);
+                backdrop-filter: blur(12px);
+                border: 1px solid rgba(255,255,255,0.1);
+                border-radius: 16px;
+                padding: 32px;
+                max-width: 480px;
+                text-align: center;
+                box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            }
+            .ch-llm-content h3 {
+                margin: 0 0 16px 0;
+                color: #fff;
+                font-size: 20px;
+                font-weight: 800;
+            }
+            .ch-llm-content p {
+                margin: 0 0 24px 0;
+                color: #a0aec0;
+                font-size: 14px;
+                line-height: 1.5;
+            }
+            .ch-loading-bar {
+                background: rgba(255,255,255,0.05);
+                border-radius: 10px;
+                height: 12px;
+                overflow: hidden;
+                margin: 0 0 20px 0;
+            }
+            .ch-loading-progress {
+                height: 100%;
+                background: linear-gradient(90deg, #3b82f6, #7c3aed);
+                border-radius: 10px;
+                transition: width 0.2s;
+                width: 0%;
+            }
+            .ch-loading-text {
+                margin: 0 0 24px 0;
+                color: #cbd5e1;
+                font-size: 12px;
+            }
+            .ch-skip-btn, .ch-play-btn {
+                background: transparent;
+                border: 1px solid rgba(255,255,255,0.2);
+                color: #fff;
+                padding: 10px 20px;
+                border-radius: 8px;
+                font-size: 13px;
+                cursor: pointer;
+                transition: all 0.2s;
+                margin: 0 8px;
+            }
+            .ch-skip-btn:hover, .ch-play-btn:hover {
+                background: rgba(255,255,255,0.1);
+            }
+            .ch-skip-btn {
+                background: rgba(239,68,68,0.2);
+                border-color: rgba(239,68,68,0.5);
+            }
+            .ch-skip-btn:hover {
+                background: rgba(239,68,68,0.3);
+            }
+            .ch-play-btn {
+                background: rgba(59,130,246,0.2);
+                border-color: rgba(59,130,246,0.5);
+            }
+            .ch-play-btn:hover {
+                background: rgba(59,130,246,0.3);
+            }
+            .ch-btn-group {
+                display: flex;
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+        `;
+        
+        var style = document.createElement('style');
+        style.textContent = css;
+        document.head.appendChild(style);
+    })();
 
     window.openCityGame = open;
     window.cityDebug = function () { return S; };
