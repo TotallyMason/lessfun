@@ -30,9 +30,9 @@
     var glowCache = {};
     var sound = { ctx: null, master: null, buffers: {}, loops: {}, loading: false, crashCd: 0, unlockT: 0 };
     var AUDIO_FILES = {
-        engine: 'engine.wav', gun: 'gun.m4a', siren: 'siren.mp3',
+        engine: 'engine.wav', gun: 'gun_shot.mp3', siren: 'siren.mp3',
         door: 'door.m4a', tank: 'tank.m4a', crash: 'crash.m4a', radio: 'siren.mp3',
-        heartbeat: 'heartbeat.mp3'
+        heartbeat: 'heartbeat.mp3', gun_reload: 'gun_reload.mp3'
     };
     var AUDIO_VER = '20261545';
 
