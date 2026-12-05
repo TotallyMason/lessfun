@@ -13517,3 +13517,43 @@ body.battery-saver .site-snow{display:none}
 .ch-uber-cash-menu.is-on {
     display: flex;
 }
+
+/* ============================================================
+   Lowercase text style - most text uses lowercase by default
+   Only elements with explicit text-transform: uppercase stay uppercase
+   ============================================================ */
+
+/* Global default: lowercase text */
+body,
+p, li, span, div, article, section, main, footer, header,
+input, textarea, button, select, option {
+    text-transform: none !important;
+}
+
+/* Keep uppercase for badges, nav buttons, stat labels, etc */
+.snow-event-copy > span,
+.daily-gift-copy span,
+.store-balance-label,
+.friends-kicker,
+.ch-kicker,
+.ch-over-kicker,
+.chat-badge,
+.gift-badge,
+.shells-badge,
+.cookie-badge,
+.stat-3d span,
+.game-card-title,
+.gc-badge,
+.post-time,
+.debug-stat small,
+.tycoon-stats small,
+.g3d-gauge-alt b,
+.g3d-cluster-alt b,
+.game3d-garage-photo-loading,
+.g3d-rpm-caption,
+.attention-hint,
+.funtutu-verdict strong,
+.site-loader-status,
+.view-loader-card small {
+    text-transform: uppercase !important;
+}
