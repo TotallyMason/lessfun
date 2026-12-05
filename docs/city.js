@@ -10,7 +10,7 @@
     var HALF = (CELL - ROAD) / 2;          // 210
     var WALK = 16;
     var GRID = 101;                        // half-extent in blocks — a 203 × 203 prebuilt city
-    var CITY_NAME = 'KAZASHIMA-KEN';
+    var CITY_NAME = 'NEW VESPERA';
     var LOOP_R = 21, BELT_R = 72;          // ring highways, measured in blocks from the centre
     var JAIL_I = -15, JAIL_J = 14;         // Vespera Police jail, a real building downtown
     var CHUNK = 6;                         // blocks per streaming chunk (~3.7k world px)
@@ -2598,23 +2598,6 @@
         updatePhoneTaxiUi();
     }
 
-    function cityPhoneTrain() {
-        if (!S.train || !S.trainStops) return;
-        var t = S.train;
-        var stop = S.trainStops[t.stopIndex];
-        
-        if (t.state === 'riding') {
-            toast('Already on the train', '#ffd166');
-            return;
-        }
-        
-        if (t.state === 'waiting' && t.onT >= 0) {
-            toast('Board the train at ' + stop.name, '#7dffb0');
-        } else {
-            toast('Train departs in ' + Math.ceil(t.onT) + 's', '#ffd166');
-        }
-    }
-
     var taxiDraft = null;
 
     var TAXI_CHAT = {
@@ -2763,21 +2746,14 @@
 
     // Train system - JR line style
     function initTrainSystem() {
-        // 10 stops along the beltway - 2 each side, 3 on top (north)
-        // Beltway radius is 72 blocks, stops at cardinal directions
+        // Define train stops around town (in city block coordinates)
         S.trainStops = [
-            { x: -150, y: 0, name: 'TACHIKAWA', isTerminal: true, direction: 'west' },
-            { x: -108, y: -108, name: 'HANAMICHI', direction: 'northwest' },
-            { x: -108, y: 108, name: 'AKAI-KU', direction: 'southwest' },
-            { x: 0, y: -150, name: 'NISHIKATA', isTerminal: true, direction: 'north' },
-            { x: 0, y: 150, name: 'HIGASHIKATA', isTerminal: true, direction: 'south' },
-            { x: 108, y: -108, name: 'TOKYO-NAKAI', direction: 'northeast' },
-            { x: 108, y: 108, name: 'OSAKA-MINAMI', direction: 'southeast' },
-            { x: 150, y: 0, name: 'HAIBARU', isTerminal: true, direction: 'east' },
-            { x: 72, y: -72, name: 'BAY-ROAD', direction: 'northeast_inner' },
-            { x: 72, y: 72, name: 'PORT- GATE', direction: 'southeast_inner' },
-            { x: -72, y: -72, name: 'MINATO-SU', direction: 'northwest_inner' },
-            { x: -72, y: 72, name: 'CHAYA-CHO', direction: 'southwest_inner' }
+            { x: -150, y: 0, name: 'Central Station', isTerminal: true },
+            { x: 0, y: -150, name: 'West Gate', isTerminal: true },
+            { x: 100, y: -100, name: 'Market District' },
+            { x: 150, y: 0, name: 'East Harbor' },
+            { x: 80, y: 100, name: 'Downtown' },
+            { x: 0, y: 150, name: 'North Park', isTerminal: true }
         ];
         
         // Create the JR-style train
@@ -2794,12 +2770,8 @@
             maxPassengers: 100,
             onT: 0,
             waitT: 0,
-            state: 'waiting', // waiting, moving, departing, arriving
-            route: [],
-            arrivalT: 0,
-            departureT: 0,
-            isArriving: false,
-            isDeparting: false
+            state: 'waiting', // waiting, moving, departing
+            route: []
         };
         
         // Initial route calculation
@@ -2815,56 +2787,16 @@
         var t = S.train;
         var stop = S.trainStops[t.stopIndex];
         
-        // Handle arrival animation
-        if (t.isArriving) {
-            t.departureT -= dt;
-            if (t.departureT <= 0) {
-                t.isArriving = false;
-                t.state = 'waiting';
-                t.waitT = 3; // 3 second dwell time
-                updateTrainPassengers();
-            } else {
-                // Arriving animation - slow down and stop
-                t.speed = Math.max(0, 120 * t.departureT / 2);
-                t.x += Math.cos(t.angle) * t.speed * dt;
-                t.y += Math.sin(t.angle) * t.speed * dt;
-                return;
-            }
-        }
-        
-        // Handle departure animation
-        if (t.isDeparting) {
-            t.arrivalT -= dt;
-            if (t.arrivalT <= 0) {
-                t.isDeparting = false;
+        // Check if train should depart (every 30 seconds)
+        if (t.state === 'waiting') {
+            t.onT -= dt;
+            if (t.onT <= 0) {
+                t.onT = 30;
                 t.state = 'moving';
                 // Depart towards next stop
                 var nextStop = S.trainStops[(t.stopIndex + 1) % S.trainStops.length];
                 t.route = computeRoute(t.x, t.y, nextStop.x, nextStop.y);
                 t.targetStop = (t.stopIndex + 1) % S.trainStops.length;
-            } else {
-                // Departing animation - accelerate from stop
-                var departSpeed = 80 + (1 - t.arrivalT / 1) * 100;
-                t.speed = departSpeed;
-                t.x += Math.cos(t.angle) * t.speed * dt;
-                t.y += Math.sin(t.angle) * t.speed * dt;
-                return;
-            }
-        }
-        
-        // Check if train should depart (every 30 seconds)
-        if (t.state === 'waiting') {
-            t.waitT -= dt;
-            if (t.waitT <= 0) {
-                t.onT += dt;
-                if (t.onT >= 30) {
-                    t.onT = 0;
-                    // Start departure animation
-                    t.isDeparting = true;
-                    t.arrivalT = 1; // 1 second departure animation
-                    t.departureT = 2; // 2 seconds to reach full speed
-                    t.angle = Math.atan2(stop.y - t.y, stop.x - t.x);
-                }
             }
             return;
         }
@@ -2892,15 +2824,10 @@
         
         // Check if arrived at stop
         if (Math.abs(t.x - stop.x) < 15 && Math.abs(t.y - stop.y) < 15 && t.state === 'moving') {
-            t.state = 'arriving';
-            t.onT = 0;
-            t.waitT = 0;
-            // Snap to stop
-            t.x = stop.x;
-            t.y = stop.y;
-            // Start arrival animation
-            t.isArriving = true;
-            t.departureT = 2;
+            t.state = 'waiting';
+            t.waitT = 3; // 3 second dwell time
+            // Handle passenger boarding/alighting
+            updateTrainPassengers();
         }
     }
     
@@ -6646,47 +6573,34 @@
         var vw = W / z, vh = H / z;
         var view = { l: S.cam.x - vw / 2, t: S.cam.y - vh / 2, r: S.cam.x + vw / 2, b: S.cam.y + vh / 2 };
         
-        // Winter Japanese sky gradient - muted winter tones
-        ctx.fillStyle = '#1a2a3e';
+        // Sky gradient background
+        ctx.fillStyle = '#14171d';
         var skyGrad = ctx.createLinearGradient(0, 0, 0, H / 2);
-        skyGrad.addColorStop(0, '#5a7d9e');  // Soft winter sky blue at top
-        skyGrad.addColorStop(0.4, '#7a9fc8');
-        skyGrad.addColorStop(0.7, '#4a5a7a');
-        skyGrad.addColorStop(1, '#1a2a3e');   // Darker at horizon
+        skyGrad.addColorStop(0, '#538bd9');  // Light sky blue at top
+        skyGrad.addColorStop(0.5, '#7fa6d9');
+        skyGrad.addColorStop(1, '#14171d');   // Darker at horizon
         ctx.fillStyle = skyGrad;
         ctx.fillRect(view.l - 4, view.t - 4, vw + 8, vh + 8);
         
-        // Snowflakes effect
+        // Sun
         if (S.time > 0) {
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
-            for (var sf = 0; sf < 15; sf++) {
-                var snowX = view.l + Math.random() * vw + (sf * 40);
-                var snowY = view.t + Math.random() * vh;
-                ctx.beginPath();
-                ctx.arc(snowX, snowY, 1.2, 0, TAU);
-                ctx.fill();
-            }
-        }
-        
-        // Sun (soft winter light)
-        if (S.time > 0) {
-            var sunX = view.l + vw * 0.75 + Math.sin(S.time * 0.15) * 40;
-            var sunY = view.t + vh * 0.25 + Math.cos(S.time * 0.1) * 30;
-            var sunGlow = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, 100);
-            sunGlow.addColorStop(0, 'rgba(255, 248, 220, 0.4)');
-            sunGlow.addColorStop(1, 'rgba(255, 220, 150, 0)');
+            var sunX = view.l + vw * 0.75 + Math.sin(S.time * 0.3) * 40;
+            var sunY = view.t + vh * 0.25 + Math.cos(S.time * 0.2) * 30;
+            var sunGlow = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, 80);
+            sunGlow.addColorStop(0, 'rgba(255, 250, 200, 0.6)');
+            sunGlow.addColorStop(1, 'rgba(255, 200, 60, 0)');
             ctx.fillStyle = sunGlow;
             ctx.beginPath();
-            ctx.arc(sunX, sunY, 100, 0, TAU);
+            ctx.arc(sunX, sunY, 80, 0, TAU);
             ctx.fill();
         }
         
-        // Road surface - snow-covered asphalt
-        ctx.fillStyle = '#2a2e38';
+        // Road surface
+        ctx.fillStyle = asphalt || '#14171d';
         var roadShade = ctx.createLinearGradient(view.l - 4, view.t - 4, view.l - 4, view.b + 4);
-        roadShade.addColorStop(0, '#333c4d');
-        roadShade.addColorStop(0.5, '#2a2e38');
-        roadShade.addColorStop(1, '#232830');
+        roadShade.addColorStop(0, '#1a1e25');
+        roadShade.addColorStop(0.5, '#14171d');
+        roadShade.addColorStop(1, '#0f1319');
         ctx.fillStyle = roadShade;
         ctx.fillRect(view.l - 4, view.t - 4, vw + 8, vh + 8);
 
@@ -7997,10 +7911,10 @@
         ctx.translate(t.x, t.y);
         ctx.rotate(t.angle);
         
-        // Train body - Japanese winter JR style (snow-covered)
+        // Train body - JR line style
         var trainW = 140, trainH = 32;
-        ctx.fillStyle = '#e8e8e8'; // Snow white
-        ctx.strokeStyle = '#c0c0c0';
+        ctx.fillStyle = '#e0d0b0';
+        ctx.strokeStyle = '#b89c6c';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(-trainW/2, -trainH/2);
@@ -8011,21 +7925,11 @@
         ctx.fill();
         ctx.stroke();
         
-        // Snowflake effect on train (winter theme)
-        ctx.fillStyle = 'rgba(200, 200, 255, 0.6)';
-        for (var sf = 0; sf < 10; sf++) {
-            var sfx = (Math.sin(S.time * 3 + sf) * 20 + [Math.cos, Math.sin][sf](S.time * 2 + sf))[sf];
-            var sfx2 = Math.cos(S.time + sf) * 15;
-            ctx.beginPath();
-            ctx.arc(Math.cos(sf * 0.7) * trainW * 0.4, Math.sin(sf * 0.5) * 4, 1.5, 0, TAU);
-            ctx.fill();
-        }
-        
-        // Train windows - Japanese train style
+        // Train windows
         ctx.fillStyle = '#a0c0e0';
         ctx.strokeStyle = '#7aa0c0';
         ctx.lineWidth = 0.5;
-        for (var wi = -55; wi < 45; wi += 20) {
+        for (var wi = -50; wi < 50; wi += 20) {
             ctx.beginPath();
             ctx.rect(wi, -trainH/2 + 4, 18, trainH - 8);
             ctx.fill();
@@ -8033,27 +7937,19 @@
         }
         
         // Train wheels
-        ctx.fillStyle = '#555';
-        ctx.strokeStyle = '#222';
-        ctx.lineWidth = 1.5;
+        ctx.fillStyle = '#333';
         for (var wi = -55; wi <= 55; wi += 22) {
             ctx.beginPath();
             ctx.arc(wi, -trainH/2 + 2, 6, 0, TAU);
             ctx.arc(wi, trainH/2 - 2, 6, 0, TAU);
             ctx.fill();
-            ctx.stroke();
         }
         
         // JR line logo on train
         ctx.fillStyle = '#d4af37';
-        ctx.font = '800 12px sans-serif';
+        ctx.font = '10px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('JR', 0, 4);
-        
-        // Train name
-        ctx.fillStyle = '#333';
-        ctx.font = '700 9px sans-serif';
-        ctx.fillText('KAZASHIMA', 0, trainH/2 - 18);
+        ctx.fillText('JR', 0, 3);
         
         ctx.restore();
         
@@ -8061,72 +7957,40 @@
         for (var pi = 0; pi < t.passengers.length; pi++) {
             var pass = t.passengers[pi];
             if (!inView(pass.x, pass.y, 10)) continue;
-            // Winter coats - muted colors
-            ctx.fillStyle = ['#ffcc99', '#a0c8e0', '#c8b8a0', '#e0d0c0'][(pi + pass.state + Math.floor(pass.t || 0)) % 4];
+            ctx.fillStyle = '#ffcc99';
             ctx.beginPath();
             ctx.arc(pass.x, pass.y - 5, 6, 0, TAU);
             ctx.fill();
         }
         
-        // Draw stop markers with arrival/departure animations
+        // Draw stop markers
         for (var si = 0; si < S.trainStops.length; si++) {
             var stp = S.trainStops[si];
             if (!inView(stp.x, stp.y, 60)) continue;
             
-            // Platform edge - snow-covered
-            var platAlpha = 0.7;
-            ctx.fillStyle = 'rgba(90, 77, 60, ' + platAlpha + ')';
+            // Platform edge
+            ctx.fillStyle = '#5a4d3c';
             ctx.fillRect(stp.x - 8, stp.y - 1, 16, 1);
             
-            // Add snow on platform
-            for (var si2 = 0; si2 < 5; si2++) {
-                ctx.fillStyle = 'rgba(220, 220, 255, 0.8)';
-                ctx.beginPath();
-                ctx.arc(stp.x - 6 + si2 * 3, stp.y + 0.5, 1.2, 0, TAU);
-                ctx.fill();
-            }
-            
-            // Stop name label - Japanese style
-            ctx.fillStyle = '#e0d0b0';
-            ctx.font = '700 10px sans-serif';
+            // Stop name label
+            ctx.fillStyle = '#c8c8c8';
+            ctx.font = 'bold 11px sans-serif';
             ctx.textAlign = 'center';
             ctx.fillText(stp.name, stp.x, stp.y - 8);
             
-            // Arrival/departure indicators
-            if (si === t.stopIndex) {
-                // Pulsing arrival indicator
-                var pulse = Math.sin(S.time * 20) * 0.3 + 0.7;
-                ctx.fillStyle = 'rgba(255, 255, 180, ' + pulse + ')';
-                ctx.font = '700 9px sans-serif';
-                ctx.fillText(t.state === 'waiting' ? '停車' : (t.isArriving ? '到着' : '発車'), stp.x, stp.y + 15);
-            }
-            
-            // Terminal marker - red torii style
+            // Terminal marker
             if (stp.isTerminal) {
-                var termPulse = Math.sin(t.state === 'waiting' ? S.time * 15 : 0) * 0.2 + 0.8;
-                ctx.fillStyle = 'rgba(255, 69, 69, ' + termPulse + ')';
+                ctx.fillStyle = '#ff6b6b';
                 ctx.beginPath();
                 ctx.arc(stp.x, stp.y, 6, 0, TAU);
                 ctx.fill();
-                // Torii gate design
-                ctx.strokeStyle = '#8b4513';
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.moveTo(stp.x - 4, stp.y);
-                ctx.lineTo(stp.x - 4, stp.y - 12);
-                ctx.moveTo(stp.x + 4, stp.y);
-                ctx.lineTo(stp.x + 4, stp.y - 12);
-                ctx.moveTo(stp.x - 6, stp.y - 8);
-                ctx.lineTo(stp.x + 6, stp.y - 8);
-                ctx.stroke();
             }
         }
         
         // If player is on train
         if (t.onTrain && S.player) {
-            var offset = 55 + Math.sin(t.speed * 0.01) * 3;
-            S.player.x = t.x + Math.cos(t.angle) * offset;
-            S.player.y = t.y + Math.sin(t.angle) * offset;
+            S.player.x = t.x + Math.cos(t.angle) * 50;
+            S.player.y = t.y + Math.sin(t.angle) * 50;
             S.player.aim = t.angle + Math.PI;
         }
     }
@@ -9862,7 +9726,7 @@
                         '<div class="ch-phone-screen">' +
                             '<canvas class="ch-phone-map" id="chPhoneMap"></canvas>' +
                             '<div class="ch-phone-notch"></div>' +
-                            '<div class="ch-phone-top"><span class="ch-phone-dot"></span><span>KAZASHIMA-KEN</span><span class="ch-phone-clock" id="chPhoneClock">--:--</span></div>' +
+                            '<div class="ch-phone-top"><span class="ch-phone-dot"></span><span>NEW VESPERA</span><span class="ch-phone-clock" id="chPhoneClock">--:--</span></div>' +
                             '<div class="ch-taxi" id="chPhoneTaxi">' +
                                 '<div class="ch-taxi-head"><span class="ch-taxi-badge">TAXI</span><span class="ch-taxi-count" id="chTaxiCount">-- DRIVERS</span></div>' +
                                 '<div class="ch-taxi-title" id="chTaxiTitle">No taxi booked</div>' +
@@ -9871,9 +9735,6 @@
                                     '<button type="button" class="ch-taxi-btn" id="chTaxiSearchBtn" onpointerdown="event.preventDefault();cityPhoneSearch(true)">SEARCH</button>' +
                                     '<button type="button" class="ch-taxi-btn ch-taxi-cancel" id="chTaxiCancelBtn" style="display:none;" onpointerdown="event.preventDefault();cityTaxiCancel()">CANCEL</button>' +
                                     '<button type="button" class="ch-taxi-btn ch-taxi-start" id="chTaxiStartBtn" style="display:none;" onpointerdown="event.preventDefault();cityTaxiGoNow()">START RIDE</button>' +
-                                '</div>' +
-                                '<div class="ch-taxi-train">' +
-                                    '<button type="button" class="ch-taxi-btn ch-taxi-train-btn" id="chTrainBtn" onpointerdown="event.preventDefault();cityPhoneTrain()">FREE TRAIN RIDE</button>' +
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-search" id="chPhoneSearch" aria-hidden="true">' +
