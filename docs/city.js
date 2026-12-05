@@ -5,9 +5,9 @@
 (function () {
     'use strict';
 
-    var CELL = 620;
-    var ROAD = 200;
-    var HALF = (CELL - ROAD) / 2;          // 210
+    var CELL = 720; 
+    var ROAD = 300; 
+    var HALF = (CELL - ROAD) / 2;          
     var WALK = 16;
     var GRID = 101;                        // half-extent in blocks — a 203 × 203 prebuilt city
     var CITY_NAME = 'NEW VESPERA';
