@@ -5423,7 +5423,7 @@
             if (input.right) steerInput += 1;
             var steerTarget = 0;
             if (fsdActive) steerTarget = (fsdSteerX - player.position.x) * 0.28;
-            else if (input.pointerActive) steerTarget = ((input.pointerX * maxX) - player.position.x) / Math.max(1, maxX) * 0.84;
+            else if (input.pointerActive) steerTarget = ((input.pointerX * maxX) - player.position.x) / Math.max(1, maxX) * 0.52;
             else steerTarget = steerInput * 0.62;
             steerTarget += Math.sin(elapsed * 2.3) * carDamage.steering * 0.14;
             steerTarget = Math.max(-0.7, Math.min(0.7, steerTarget));
@@ -5435,7 +5435,7 @@
                 steerInput = 0;
                 steerX = player.position.x;
             } else if (input.pointerActive) {
-                var pointerTarget = Math.max(-maxX, Math.min(maxX, input.pointerX * maxX * 1.08));
+                var pointerTarget = Math.max(-maxX, Math.min(maxX, input.pointerX * maxX * 0.75));
                 steerX += (pointerTarget - steerX) * Math.min(1, dt * 5.6 * speedSteerFactor);
                 steerX = Math.max(-maxX, Math.min(maxX, steerX));
             } else {

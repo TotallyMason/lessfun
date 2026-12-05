@@ -3724,7 +3724,7 @@
         if (!autoSteer) {
             if (input.left) steerTarget += 1;
             if (input.right) steerTarget -= 1;
-            if (input.pointerActive) steerTarget += input.pointerSteer;
+            if (input.pointerActive) steerTarget += input.pointerSteer * 0.5;
         }
         function computeAutoDesired(pos, speedNow) {
             var dsWanted = driveMaxSpeed;
