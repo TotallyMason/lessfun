@@ -9651,40 +9651,52 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         
         stage.insertAdjacentHTML('beforeend', loadingHtml);
         
-        // Add skip button handler
+        // Add skip button handler - CONTINUE loading in background
         var skipBtn = document.getElementById('chLlmSkip');
         if (skipBtn) {
             skipBtn.onclick = function() {
+                // Hide loading screen but MODEL DOWNLOAD CONTINUES IN BACKGROUND
+                // NPCs will use fallback dialogue until model finishes loading
                 hideModelLoadingScreen();
-                // Model won't be available - NPCs use fallback dialogue
+                console.log('Skipping model download - NPCs using fallback dialogue');
             };
         }
         
+        // Start button - also continues with fallback, model loads in bg
         var startBtn = document.getElementById('chLlmStart');
         if (startBtn) {
             startBtn.onclick = function() {
+                // Hide loading screen and START GAME immediately
                 hideModelLoadingScreen();
             };
         }
         
         // Update progress from worker
         if (llmService) {
+            var progressEl = document.getElementById('chLlmProgress');
+            var textEl = document.getElementById('chLlmText');
+            
             llmService.on('loading', function(data) {
-                var progress = document.getElementById('chLlmProgress');
-                var text = document.getElementById('chLlmText');
-                if (progress) progress.style.width = data.progress + '%';
-                if (text) text.textContent = 'Loading model: ' + Math.round(data.progress) + '%';
+                // Log progress for hidden loading screen
+                console.log('Model download progress: ' + Math.round(data.progress) + '%');
+                // Also update visible UI if screen is still showing
+                if (progressEl) progressEl.style.width = data.progress + '%';
+                if (textEl) textEl.textContent = 'Loading model: ' + Math.round(data.progress) + '%';
             });
             
             llmService.on('ready', function(data) {
-                var text = document.getElementById('chLlmText');
-                if (text) text.textContent = 'Model ready! NPCs now intelligent.';
-                setTimeout(hideModelLoadingScreen, 1500);
+                if (textEl) textEl.textContent = 'Model ready! NPCs now intelligent.';
+                // If still visible, fade out; if already hidden, just log
+                var loading = document.getElementById('chLlmLoading');
+                if (loading) {
+                    setTimeout(hideModelLoadingScreen, 1500);
+                } else {
+                    console.log('Model finished loading in background - NPCs now use AI');
+                }
             });
             
             llmService.on('error', function(data) {
-                var text = document.getElementById('chLlmText');
-                if (text) text.textContent = 'Model load failed (using fallback)';
+                if (textEl) textEl.textContent = 'Model load failed (using fallback)';
             });
         }
     }
