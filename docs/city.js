@@ -630,7 +630,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             landmark: { roof: '#3a352a', wall: '#282419', trim: '#7d6a3d' },
             shop: { roof: '#3c2c40', wall: '#2a1f2e', trim: '#8a5f9c' },
             jail: { roof: '#2c3b4d', wall: '#1d2a38', trim: '#587a9c' },
-            hospital: { roof: '#1a3a3a', wall: '#122a2a', trim: '#4affdd' }
+            hospital: { roof: '#1a3a3a', wall: '#122a2a', trim: '#4affdd' },
+            metro: { roof: '#2a3a5a', wall: '#1a253a', trim: '#5da2e8' }
         }[kind];
         return pal || BUILDINGS[Math.floor(hash(seed, 2) * BUILDINGS.length) % BUILDINGS.length];
     }
@@ -782,6 +783,22 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         } else {
             S.props.push({ x: cx, y: cy, w: 46, h: 26, a: 0, kind: 'container' });
         }
+    }
+
+    function genHospital(cx, cy, seed) {
+        genMetroStation(cx, cy, seed);
+    }
+
+    function genMetroStation(cx, cy, seed) {
+        // Metro station building - larger footprint
+        var inner = HALF - WALK - 6;
+        var w = inner * 1.6;
+        var h = inner * 2.8;
+        addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 8, cx, cy, 'metro');
+        
+        // Add platform props
+        S.props.push({ x: cx, y: cy - h * 0.45, w: 40, h: 12, a: 0, kind: 'metro_sign' });
+        S.props.push({ x: cx, y: cy + h * 0.35, w: 40, h: 12, a: 0, kind: 'metro_sign' });
     }
 
     function genWarehouse(cx, cy, seed) {
@@ -4851,7 +4868,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     /* ------------------------- enterable places ------------------------- */
 
-    var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1 };
+    var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, metro: 1 };
     var PLACE_TITLES = {
         casino: ['NEON PALMS CASINO', 'GOLDEN ACE CASINO', 'LUCKY SPHINX', 'CASINO VESPERA'],
         restaurant: ['ROSA\u2019S CANTINA', 'BLUE IGUANA', 'NOODLE HOUSE', 'THE GRIDDLE', 'SUNSET DINER'],
@@ -4860,7 +4877,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         shop: ['VESPERA MART', 'TECH BAZAAR', 'HARDWARE HUT', 'CLOTHES RACK', 'CORNER MARKET', 'VESPERA REALTY'],
         jail: ['VESPERA POLICE \u00b7 JAIL'],
         warehouse: ['WAREHOUSE'],
-        hospital: ['VESPERA GENERAL HOSPITAL', 'KESSLER MEMORIAL', 'HALCYON MEDICAL CENTER', 'MERCY HOSPITAL', 'CITY CLINIC']
+        hospital: ['VESPERA GENERAL HOSPITAL', 'KESSLER MEMORIAL', 'HALCYON MEDICAL CENTER', 'MERCY HOSPITAL', 'CITY CLINIC'],
+        metro: ['KESLER METRO', 'VESPERA CENTRAL', 'EAST LINE STATION', 'DOWNTOWN METRO', 'BELTWAY TRANSIT']
     };
     var PLACE_SUBS = {
         casino: 'PLACE YOUR BETS \u00b7 WORK THE TABLES',
@@ -4870,7 +4888,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         shop: 'SHOP HERE \u00b7 REALTY IN THE BACK',
         jail: 'CELL BLOCK \u00b7 POLICE GUARD',
         warehouse: 'NO COPS \u00b7 NO GUNS',
-        hospital: 'EMERGENCY CARE \u00b7 NURSE DESK'
+        hospital: 'EMERGENCY CARE \u00b7 NURSE DESK',
+        metro: 'PLATFORM \u00b7 TRANSIT TICKET'
     };
     var SHOP_ITEMS = [
         { name: 'Snack & coffee', cost: 40, effect: 'heal' },
@@ -4884,7 +4903,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         dealer: { pay: 9, verb: 'deal a hand' },
         chef: { pay: 7, verb: 'cook an order' },
         guard: { pay: 6, verb: 'walk the block' },
-        realtor: { pay: 11, verb: 'show a home' }
+        realtor: { pay: 11, verb: 'show a home' },
+        nurse: { pay: 8, verb: 'tend to patients' },
+        operator: { pay: 7, verb: 'operate the turnstiles' }
     };
 
     function placeTitle(kind, seed) {
@@ -4953,11 +4974,12 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             shop: ['Everything has a price. Even the staff.', 'The realty desk is in the back.', 'Buy something or move along.', 'We take cash and we take chances.'],
             jail: ['Keep walking, inmate.', 'Twenty seconds and you are out.', 'The guard post pays if you want the work.', 'Cell block is that way. Do not run.'],
             hospital: ['We take all cases. Cash or insurance.', 'The ER is busy tonight.', 'Nurse shift? Talk to the charge nurse at the desk.', 'You look like you have been through it.', 'Stabilized. Discharging in an hour.'],
-            warehouse: ['This is our shop. Nobody walks in here but us.']
+            warehouse: ['This is our shop. Nobody walks in here but us.'],
+            metro: ['Train coming in 3 minutes.', 'Mind the gap between the platform and the train.', 'Which line are you catching?', 'Shift change at midnight.', 'Don\'t punch the fare card.']
         };
         var lines = pools[kind] || pools.warehouse;
         var slots = [[-320, -300], [0, -330], [320, -300], [-300, 250], [300, 250], [0, 330]];
-        var managerRole = kind === 'casino' ? 'dealer' : (kind === 'restaurant' ? 'chef' : (kind === 'jail' ? 'guard' : (kind === 'shop' ? 'realtor' : (kind === 'hospital' ? 'nurse' : 'landlord'))));
+        var managerRole = kind === 'casino' ? 'dealer' : (kind === 'restaurant' ? 'chef' : (kind === 'jail' ? 'guard' : (kind === 'shop' ? 'realtor' : (kind === 'hospital' ? 'nurse' : (kind === 'metro' ? 'operator' : 'landlord')))));
         wh.managerRole = managerRole;
         for (var i = 0; i < 5; i++) {
             wh.npcs[i].name = names[i];
@@ -4986,6 +5008,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             wh.stations.push({ x: 0, y: -180, type: 'heal', label: 'EMERGENCY ROOM  $100' });
             wh.stations.push({ x: 0, y: -80, type: 'heal_full', label: 'FULL RECOVERY  $500' });
             wh.stations.push({ x: -360, y: 220, type: 'job', label: 'NURSE DESK' });
+        } else if (kind === 'metro') {
+            wh.stations.push({ x: 0, y: 80, type: 'board', label: 'BOARD $25' });
+            wh.stations.push({ x: -320, y: -220, type: 'job', label: 'TICKET DESK' });
         }
         wh.homePrice = kind === 'house' ? 6500 : 3200;
         return wh;
@@ -5270,6 +5295,14 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             speak(clerk, 'Good as new. Try not to come back in a body bag.');
             S.saveT = 0.1;
             toast('Full recovery \u00b7 HP 100%', '#7dffb0');
+            return;
+        }
+        if (st.type === 'board') {
+            if (p.cash < 25) { toast('Need $25 for metro fare', '#ff9aa8'); return; }
+            p.cash -= 25;
+            speak(clerk, 'Mind the gap! Have a good ride through Vespera.');
+            S.saveT = 0.1;
+            toast('Boarded metro \u00b7 -$25', '#7dffb0');
             return;
         }
     }
@@ -5607,7 +5640,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var floorCol = {
             casino: '#22182c', restaurant: '#241c16', apartment: '#1e1c26',
             house: '#1c241b', shop: '#231b26', jail: '#141c26',
-            bank: '#1a2029', warehouse: '#171b21', hospital: '#182c2c'
+            bank: '#1a2029', warehouse: '#171b21', hospital: '#182c2c', metro: '#1a253a'
         }[kind] || '#171b21';
         // floor
         ctx.fillStyle = floorCol;
@@ -5771,6 +5804,39 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         for (var lx = -hw + 260; lx < hw; lx += 420) {
             for (var ly = -hh + 240; ly < hh; ly += 380) {
                 drawGlow(lx, ly, 300, '#ffe6b8', 0.07);
+            }
+        }
+        // metro-specific: platform edge lines and info signs
+        if (kind === 'metro') {
+            // Platform edge yellow line
+            ctx.strokeStyle = 'rgba(255,214,102,.6)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-hw + 70, -hh + 70);
+            ctx.lineTo(hw - 70, -hh + 70);
+            ctx.stroke();
+            
+            // Platform info signs at ends
+            [1, -1].forEach(function(dir) {
+                ctx.fillStyle = 'rgba(90,150,220,.3)';
+                ctx.fillRect(dir * (hw - 140), -hh + 140, 120, 60);
+                ctx.strokeStyle = 'rgba(90,150,220,.5)';
+                ctx.strokeRect(dir * (hw - 140), -hh + 140, 120, 60);
+                ctx.fillStyle = '#e0f0ff';
+                ctx.font = '800 8px ' + FONT;
+                ctx.textAlign = 'center';
+                ctx.fillText('LINE ' + (dir === 1 ? '2' : '1'), dir * (hw - 80), -hh + 175);
+            });
+            
+            // Track direction arrows
+            ctx.strokeStyle = 'rgba(90,150,220,.4)';
+            ctx.lineWidth = 2;
+            for (var ta = -hw + 100; ta < hw - 100; ta += 80) {
+                ctx.beginPath();
+                ctx.moveTo(ta, hh - 100);
+                ctx.lineTo(ta + 20, hh - 100);
+                ctx.lineTo(ta + 10, hh - 85);
+                ctx.stroke();
             }
         }
     }
