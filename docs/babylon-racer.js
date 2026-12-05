@@ -872,13 +872,37 @@
         carRoot.scaling.set(wideScale, 1, longScale);
         var paint = new BABYLON.PBRMaterial('racerPaint', scene);
         paint.albedoColor = color3(paintHex);
-        paint.metallic = style === 'f1' ? 0.35 : 0.72;
-        paint.roughness = 0.20;
+        paint.metallic = style === 'f1' ? 0.35 : (style === 'super' || style === 'muscle' ? 0.65 : 0.72);
+        paint.roughness = style === 'f1' ? 0.15 : (style === 'muscle' ? 0.25 : 0.20);
         paint.environmentIntensity = 1.22;
         paint.clearCoat.isEnabled = true;
         paint.clearCoat.intensity = 1.0;
         paint.clearCoat.roughness = 0.08;
-
+        
+        // Enhanced paint finish for different car styles
+        if (style === 'f1' || style === 'super') {
+            // Glossy supercar finish
+            paint.clearCoat.intensity = 1.2;
+            paint.clearCoat.roughness = 0.05;
+        } else if (style === 'muscle') {
+            // Classic muscle car paint
+            paint.roughness = 0.28;
+            paint.clearCoat.intensity = 0.85;
+        } else if (style === 'retro') {
+            // Vintage paint with slight texture
+            paint.roughness = 0.32;
+            paint.clearCoat.intensity = 0.7;
+        }
+        
+        // Metallic flake effect for certain colors
+        if (paintHex === 0xc2280b || paintHex === 0xdc2626 || paintHex === 0xef4444) {
+            // Red metallic variants
+            paint.metallic = 0.85;
+        } else if (paintHex === 0x1d4ed8 || paintHex === 0x0ea5e9) {
+            // Blue metallic variants
+            paint.metallic = 0.88;
+        }
+        
         var carbon = new BABYLON.PBRMaterial('racerCarbon', scene);
         carbon.albedoColor = new BABYLON.Color3(0.025, 0.028, 0.032);
         carbon.metallic = 0.35;
@@ -991,9 +1015,12 @@
 
         // Wheels are separate pivots so they can steer and roll independently.
         var tireMat = new BABYLON.PBRMaterial('tyreMaterial', scene);
-        tireMat.albedoColor = new BABYLON.Color3(0.018, 0.019, 0.022);
+        tireMat.albedoColor = new BABYLON.Color3(0.015, 0.018, 0.022);
         tireMat.metallic = 0.0;
-        tireMat.roughness = 0.88;
+        tireMat.roughness = 0.94;
+        tireMat.clearCoat.isEnabled = true;
+        tireMat.clearCoat.intensity = 0.3;
+        tireMat.clearCoat.roughness = 0.25;
         var rimMat = new BABYLON.PBRMaterial('rimMaterial', scene);
         rimMat.albedoColor = carCosmetics && carCosmetics.wheel != null
             ? color3(carCosmetics.wheel)
@@ -1024,6 +1051,22 @@
             disc.rotation.z = Math.PI / 2;
             disc.material = brakeMat;
             disc.parent = spin;
+            
+            // Enhanced wheel detail - add spoke texture effect
+            if (!isSanta) {
+                // Add a subtle spoke pattern on the rim for visual detail
+                for (var spoke = 0; spoke < 5; spoke++) {
+                    var spokeBar = BABYLON.MeshBuilder.CreateBox(name + 'Spoke_' + spoke, {
+                        width: 0.015, height: 0.33, depth: 0.18
+                    }, scene);
+                    spokeBar.position.set(0, 0, 0);
+                    spokeBar.rotation.z = Math.PI / 2;
+                    spokeBar.rotation.y = (spoke * 2 * Math.PI / 5) - Math.PI / 2;
+                    spokeBar.material = rimMat;
+                    spokeBar.parent = rim;
+                }
+            }
+            
             wheelPivots.push({ node: pivot, front: !!front });
             wheelSpins.push(spin);
         }
