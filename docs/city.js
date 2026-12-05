@@ -2757,7 +2757,7 @@
         var driver = fleet.drivers[Math.floor(Math.random() * fleet.drivers.length)];
         var priority = !!draft.priority;
         var cls = draft.class || 'standard';
-        var classSurcharge = cls === 'luxury' ? 8 : cls === 'van' ? 4 : cls === 'super' ? 15 : 0;
+        var classSurcharge = cls === 'luxury' ? 8 : cls === 'van' ? 4 : 0;
         // Super taxi gets 10x speed multiplier for cruise control
         var classCruiseMult = cls === 'van' ? 0.82 : cls === 'luxury' ? 0.96 : 0.9;
         var isStoryTaxi = cls === 'story';
@@ -2777,14 +2777,8 @@
             trip: 0, fare: 0, waitT: 0, parkT: 0,
             talkT: 1.8, saidStart: false, nearSaid: false, lastLine: '',
             retargetT: 0.8, chaseCd: 0, routeGoalX: playerX(), routeGoalY: playerY(), uiT: 0,
-            isSuper: cls === 'super',
             isStory: isStoryTaxi
         };
-        // Override for Super: much faster but more stable routing
-        if (cls === 'super') {
-            S.taxi.cruise = 1800; // Stable fast speed
-            S.taxi.willCirculate = true; // Add circling protection
-        }
         taxiDraft = null;
         var panel = document.getElementById('chTaxiConfirm');
         if (panel) { panel.classList.remove('is-on'); panel.setAttribute('aria-hidden', 'true'); }
@@ -2808,9 +2802,6 @@
         var car = addCar(start.x, start.y, 0, carColor, 'taxi');
         car.style = 'taxi';
         car.h = carH; car.w = carW; // super car has sports car proportions
-        if (cls === 'super') {
-            car.h = 24; car.w = 46; car.maxFwd = 25000; car.accel = 18000; car.turnRate = 2.5; car.brakeDecel = 35000; 
-        }
         if (cls === 'story') {
             car.h = 22; car.w = 44; // sports car
             car.maxFwd = 480; // normal speed - story mode focuses on narrative
@@ -2956,16 +2947,9 @@
                 t.mapRoute = computeRoute(car.x, car.y, mapGoal.x, mapGoal.y);
             }
         }
-
-        // For super taxi, go straight to pickup location
-        if (t.state === 'coming' && t.isSuper && t.willCirculate) {
-            var pickupGoal = { x: t.routeGoalX, y: t.routeGoalY };
-            t.route = [pickupGoal, t.dest]; // Simple 2-point route
-            t.idx = 0;
-        }
         if (t.state === 'coming') {
-            // For super taxi, no chasing behavior - direct pathfinding only
-            var shouldChase = !t.isSuper;
+            // Normal taxi behavior - chasing is allowed for regular taxis
+            var shouldChase = true;
             if (len(playerX() - car.x, playerY() - car.y) < 95) { taxiArrive(); return; }
             t.retargetT -= dt;
             t.chaseCd = Math.max(0, (t.chaseCd || 0) - dt);
@@ -3014,7 +2998,7 @@
         var aimX = target.x, aimY = target.y;
         var next = route[t.idx + 1];
         if (next) {
-            var look = t.isSuper ? clamp(200 + car.speed * 0.16, 200, 2000) : clamp(60 + car.speed * 0.16, 60, 140);
+            var look = clamp(60 + car.speed * 0.16, 60, 140);
             if (d < look) {
                 var here = Math.atan2(target.y - car.y, target.x - car.x);
                 var after = Math.atan2(next.y - target.y, next.x - target.x);
@@ -3031,27 +3015,13 @@
         var turnRate = (t.state === 'riding' ? 2.9 : 3.5) * (t.driver.skill || 0.95);
         if (Math.abs(diff) > 1.2) turnRate *= 1.5;
         
-        // Super taxi: go straight to destination ignoring roads
-        if (t.isSuper && t.willCirculate) {
-            var directDest = t.state === 'riding' ? t.dest : t.route[t.idx];
-            want = Math.atan2(directDest.y - car.y, directDest.x - car.x);
-            diff = norm(want - car.angle);
-            turnRate = 8.0; // Faster turning for straight-line travel
-            car.angle = norm(car.angle + clamp(diff, -turnRate * dt, turnRate * dt));
-            car.speed = Math.min(car.maxFwd || 25000, 12000); // Full speed ahead
-        } else {
-            car.angle = norm(car.angle + clamp(diff, -turnRate * dt, turnRate * dt));
-            var corner = clamp(1 - Math.abs(diff) * 1.1, 0.2, 1);
-            var cap = t.cruise * corner;
-            if (Math.abs(diff) > 1.2) cap = Math.min(cap, t.cruise * 0.3);
-            if (t.state === 'riding') cap *= 1.08;
-            // Super taxi circling protection: don't slow down too much on turns
-            if (t.isSuper && t.willCirculate) {
-                cap = Math.max(cap, t.cruise * 0.4); // Minimum 40% speed
-            }
-            var response = cap < car.speed ? 3.4 : 1.35;
-            car.speed += (cap - car.speed) * Math.min(1, dt * response);
-        }
+        car.angle = norm(car.angle + clamp(diff, -turnRate * dt, turnRate * dt));
+        var corner = clamp(1 - Math.abs(diff) * 1.1, 0.2, 1);
+        var cap = t.cruise * corner;
+        if (Math.abs(diff) > 1.2) cap = Math.min(cap, t.cruise * 0.3);
+        if (t.state === 'riding') cap *= 1.08;
+        var response = cap < car.speed ? 3.4 : 1.35;
+        car.speed += (cap - car.speed) * Math.min(1, dt * response);
         if (car.speed < 6) car.speed = 0;
         car.vx = Math.cos(car.angle) * car.speed;
         car.vy = Math.sin(car.angle) * car.speed;
@@ -9562,7 +9532,6 @@
                                         '<button type="button" class="ch-confirm-chip is-on" id="chTaxiClass-standard" role="radio" aria-checked="true" onpointerdown="event.preventDefault();cityTaxiSetClass(\'standard\')"><b>Standard</b><small>+$0 · 90% speed</small></button>' +
                                         '<button type="button" class="ch-confirm-chip" id="chTaxiClass-luxury" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'luxury\')"><b>Luxury</b><small>+$8 · 96% speed · black</small></button>' +
                                         '<button type="button" class="ch-confirm-chip" id="chTaxiClass-van" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'van\')"><b>Van</b><small>+$4 · 6 seats · 82% speed</small></button>' +
-                                        '<button type="button" class="ch-confirm-chip" id="chTaxiClass-super" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'super\')"><b>Super</b><small>+$15 · 2x speed · sports car</small></button>' +
                                     '</div>' +
                                 '</div>' +
                                 '<button type="button" class="ch-confirm-opt" id="chConfirmPriority" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetPriority(true)">' +
