@@ -24,6 +24,7 @@
     var raf = 0, running = false, lastFrame = 0;
     var W = 1200, H = 720, DPR = 1;
     var keys = {};
+    var cheatBuf = '';
     var pointer = { x: 0, y: 0, wx: 0, wy: 0, active: false };
     var joy = { active: false, id: -1, x: 0, y: 0, cx: 0, cy: 0, r: 54, dx: 0, dy: 0 };
     var asphalt = null;
@@ -957,9 +958,21 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         car.style = 'heli';
         car.w = 46; car.h = 20;
         car.health = 240;
-        car.maxFwd = 680; car.accel = 430; car.reverseAccel = 240; car.turnRate = 2.2; car.brakeDecel = 800;
+        car.maxFwd = 1360; car.accel = 860; car.reverseAccel = 480; car.turnRate = 2.2; car.brakeDecel = 800;
         car.rotor = Math.random() * 6;
         return car;
+    }
+
+    // cheat: "helicopter" + Enter spawns the player straight into a chopper
+    function spawnCheatHeli() {
+        var p = S.player;
+        if (!p || !S.started || S.over) return;
+        if (p.car) { toast('Already in a vehicle', '#ffd166'); return; }
+        var h = addHeli(p.x + 30, p.y + 30, p.angle || 0, 'parked');
+        h.kind = 'player'; h.driver = 'player'; h.speed = 0;
+        p.car = h; p.x = h.x; p.y = h.y; p.aim = h.angle;
+        playSfx('door', 0.6, 1, 0.7);
+        toast('🚁 Chopper spawned!', '#7dffb0');
     }
 
     function genBlock(bl) {
@@ -2111,6 +2124,12 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(k) >= 0) e.preventDefault();
         keys[k] = true;
         if (e.repeat) return;
+        // cheat: type "helicopter" then Enter anywhere on the map to spawn in a chopper
+        if (k === 'enter') {
+            if (cheatBuf.slice(-10) === 'helicopter') { cheatBuf = ''; spawnCheatHeli(); }
+            return;
+        }
+        if (k.length === 1 && k >= 'a' && k <= 'z') cheatBuf = (cheatBuf + k).slice(-16);
         if (k === 'm') { S.mapOpen = !S.mapOpen; S.mapHits = []; return; }
         if (k === 'escape' && S.mapOpen) { S.mapOpen = false; return; }
         if (k === 'n') {
