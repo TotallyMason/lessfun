@@ -7,6 +7,7 @@
 let pipeline = null;
 let modelLoaded = false;
 let loadProgress = 0;
+let loadingStarted = false;
 
 // Send status update to main thread
 function postStatus(status, data = {}) {
@@ -60,41 +61,22 @@ async function loadModel() {
     }
 }
 
-// Handle incoming messages from main thread
-self.onmessage = async (event) => {
-    const { id, action, ...data } = event.data;
-    
-    try {
-        switch (action) {
-            case 'init':
-                await loadModel();
-                break;
-                
-            case 'generate':
-                if (!modelLoaded || !pipeline) {
-                    throw new Error('Model not ready. Wait for "ready" status.');
-                }
-                
-                const { messages, options = {} } = data;
-                const response = await generateResponse(messages, options);
-                postStatus('response', { id, response });
-                break;
-                
-            case 'status':
-                postMessage({
-                    status: 'status',
-                    loaded: modelLoaded,
-                    progress: loadProgress
-                });
-                break;
-                
-            default:
-                postStatus('error', { error: 'Unknown action: ' + action });
-        }
-    } catch (error) {
-        postStatus('error', { id, error: error.message });
-    }
-};
+// Fallback dialogue for when model isn't ready
+function getRandomFallbackDialogue() {
+    const fallbacks = [
+        "Hello there! The city is bustling today.",
+        "I've got some business to attend to, sorry.",
+        "The neon lights are beautiful tonight, aren't they?",
+        "Watch out for the rain - it's been coming down hard.",
+        "You look like someone who appreciates good style.",
+        "There's a great food stall down the street, try it!",
+        "The skyline looks incredible from up here.",
+        "I heard there's a new club opening near the docks.",
+        "Take care, the streets can be dangerous at night.",
+        "Nice weather we're having - for now."
+    ];
+    return fallbacks[Math.floor(Math.random() * fallbacks.length)];
+}
 
 // Generate response from messages
 async function generateResponse(messages, options = {}) {
@@ -130,12 +112,67 @@ async function generateResponse(messages, options = {}) {
     // Clean up the response
     text = text
         .split('\n')[0]  // Take first line
-        .replace(/^[^a-zA-Z]*/, '')  // Remove leading non-letters
+        .replace(/^[^a-zA-Z]*\s*/, '')  // Remove leading non-letters and whitespace
         .replace(/\s+$/, '')  // Trim trailing
         .substring(0, 150);  // Max 150 chars
     
     return text;
 }
 
-// Start initial load
-loadModel();
+// Handle incoming messages from main thread
+self.onmessage = async (event) => {
+    const { id, action, ...data } = event.data;
+    
+    try {
+        switch (action) {
+            case 'init':
+            case 'auto':
+                // Auto-init starts loading, explicit init also notifies
+                if (!modelLoaded && !loadingStarted) {
+                    loadingStarted = true;
+                    await loadModel();
+                }
+                if (action === 'init') {
+                    postStatus('ready', { 
+                        progress: loadProgress,
+                        model: 'gemma-3-1b-it'
+                    });
+                }
+                break;
+                
+            case 'generate':
+                if (!modelLoaded || !pipeline) {
+                    postStatus('response', { 
+                        id, 
+                        response: getRandomFallbackDialogue() 
+                    });
+                    return;
+                }
+                
+                const { messages, options = {} } = data;
+                const response = await generateResponse(messages, options);
+                postStatus('response', { id, response });
+                break;
+                
+            case 'status':
+                postMessage({
+                    status: 'status',
+                    loaded: modelLoaded,
+                    progress: loadProgress
+                });
+                break;
+                
+            default:
+                postStatus('error', { error: 'Unknown action: ' + action });
+        }
+    } catch (error) {
+        postStatus('error', { id, error: error.message });
+    }
+};
+
+// Start automatic loading when worker is created (after short delay for init to be set up)
+setTimeout(function() {
+    if (!loadingStarted) {
+        self.postMessage({ action: 'auto' });
+    }
+}, 100);

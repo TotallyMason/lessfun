@@ -227,44 +227,55 @@
             },
             
             // Generate dialogue with the model
-            generate: function(systemPrompt, userPrompt, options = {}) {
-                return new Promise((resolve, reject) => {
-                    if (!this.ready) {
-                        reject(new Error('LLM not ready'));
-                        return;
+        generate: function(systemPrompt, userPrompt, options = {}) {
+            return new Promise((resolve, reject) => {
+                const id = ++this.messageId;
+                
+                const cleanup = () => {
+                    this.off('response', responseHandler);
+                    this.off('error', errorHandler);
+                };
+                
+                const responseHandler = function(data) {
+                    if (data.id === id) {
+                        cleanup();
+                        resolve(data.response);
                     }
-                    
-                    const id = ++this.messageId;
-                    
-                    this.on('response', function(data) {
-                        if (data.id === id) {
-                            resolve(data.response);
-                        }
-                    });
-                    
-                    this.on('error', function(data) {
-                        if (data.id === id) {
-                            reject(new Error(data.error));
-                        }
-                    });
-                    
-                    const messages = [
-                        { role: 'system', content: systemPrompt || 'You are a helpful NPC in a cyberpunk city game.' },
-                        { role: 'user', content: userPrompt || 'Hello, what do you want to say?' }
-                    ];
-                    
-                    this.worker.postMessage({
-                        action: 'generate',
-                        id: id,
-                        messages: messages,
-                        options: {
-                            max_new_tokens: options.maxTokens || 80,
-                            temperature: options.temperature || 0.7,
-                            top_p: options.topP || 0.95
-                        }
-                    });
+                };
+                
+                const errorHandler = function(data) {
+                    if (data.id === id) {
+                        cleanup();
+                        reject(new Error(data.error));
+                    }
+                };
+                
+                this.on('response', responseHandler);
+                this.on('error', errorHandler);
+                
+                const messages = [
+                    { role: 'system', content: systemPrompt || 'You are a helpful NPC in a cyberpunk city game.' },
+                    { role: 'user', content: userPrompt || 'Hello, what do you want to say?' }
+                ];
+                
+                this.worker.postMessage({
+                    action: 'generate',
+                    id: id,
+                    messages: messages,
+                    options: {
+                        max_new_tokens: options.maxTokens || 80,
+                        temperature: options.temperature || 0.7,
+                        top_p: options.topP || 0.95
+                    }
                 });
-            },
+                
+                // Timeout fallback if worker doesn't respond
+                setTimeout(() => {
+                    cleanup();
+                    resolve(getRandomFallbackDialogue());
+                }, 15000);
+            });
+        },
             
             // Get loading progress
             getProgress: function() {
@@ -344,6 +355,23 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         }
         
         return baseLine;
+    }
+
+    // Simple random fallback for timeout/error cases
+    function getRandomFallbackDialogue() {
+        const fallbacks = [
+            "Hello there! The city is bustling today.",
+            "I've got some business to attend to, sorry.",
+            "The neon lights are beautiful tonight, aren't they?",
+            "Watch out for the rain - it's been coming down hard.",
+            "You look like someone who appreciates good style.",
+            "There's a great food stall down the street, try it!",
+            "The skyline looks incredible from up here.",
+            "I heard there's a new club opening near the docks.",
+            "Take care, the streets can be dangerous at night.",
+            "Nice weather we're having - for now."
+        ];
+        return fallbacks[Math.floor(Math.random() * fallbacks.length)];
     }
 
     // Initialize LLM service when game starts
