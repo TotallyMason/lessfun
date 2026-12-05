@@ -12791,36 +12791,34 @@ function setBuilderTab(tab) {
 }
 
 function renderBuilderCatalog() {
-    var catalog = document.getElementById('builderCatalog');
-    if (!catalog) return;
-    
     var parts = LAPTOP_BUILD.parts[LAPTOP_BUILD.currentTab];
     if (!parts) return;
     
-    var html = '';
-    parts.forEach(function(part) {
-        var selected = LAPTOP_BUILD.build[LAPTOP_BUILD.currentTab] && 
-                       LAPTOP_BUILD.build[LAPTOP_BUILD.currentTab].id === part.id;
-        
-        html += '<div class="laptop-part-card" onclick="selectLaptopPart(\'' + LAPTOP_BUILD.currentTab + '\', \'' + part.id + '\')" style="background:#1a1a2e;border:1px solid #333;border-radius:8px;padding:10px;margin-bottom:6px;cursor:pointer;transition:transform 0.1s;">' +
-            '<div style="display:flex;align-items:center;gap:10px;">' +
-                '<div style="font-size:18px;">' + part.icon + '</div>' +
-                '<div style="flex:1;">' +
-                    '<div style="color:#fff;font-size:13px;">' + part.name + '</div>' +
-                    '<div style="color:#888;font-size:11px;">Perf: ' + (part.perf > 0 ? '+' + part.perf : part.perf) + '</div>' +
-                '</div>' +
-                (selected ? '<div style="color:#22c55e;font-size:14px;">✓</div>' : '') +
-            '</div>' +
-            '</div>';
-    });
+    if (!LAPTOP_BUILD.currentPartIndex) LAPTOP_BUILD.currentPartIndex = 0;
+    var part = parts[LAPTOP_BUILD.currentPartIndex];
+    if (!part) return;
     
-    catalog.innerHTML = html;
+    // Update category name
+    var catName = document.getElementById('builderCategoryName');
+    if (catName) catName.textContent = BUILDER_CATEGORY_NAMES[LAPTOP_BUILD.currentTab] || LAPTOP_BUILD.currentTab.toUpperCase();
+    
+    // Update part display
+    var partName = document.getElementById('builderPartName');
+    var partPerf = document.getElementById('builderPartPerf');
+    var selected = LAPTOP_BUILD.build[LAPTOP_BUILD.currentTab] && LAPTOP_BUILD.build[LAPTOP_BUILD.currentTab].id === part.id;
+    
+    if (partName) partName.textContent = (selected ? '✓ ' : '') + part.icon + ' ' + part.name;
+    if (partPerf) partPerf.textContent = 'Perf: ' + (part.perf > 0 ? '+' + part.perf : part.perf) + ' • Part ' + (LAPTOP_BUILD.currentPartIndex + 1) + '/' + parts.length;
+    
     updateLaptopStats();
 }
 
 // Initialize laptop builder game
 function initLaptopBuilderGame(container) {
     if (!container) return;
+    
+    // Start at CPU
+    LAPTOP_BUILD.currentTab = 'cpu';
     
     container.innerHTML = 
         '<div style="padding:20px;height:100%;display:flex;flex-direction:column;gap:12px;background:#0f0f1a;">' +
@@ -12832,43 +12830,85 @@ function initLaptopBuilderGame(container) {
                     '<div style="color:#22c55e;font-size:11px;font-weight:600;" id="laptopScore">Select parts</div>' +
                 '</div>' +
             '</div>' +
-            '<div style="display:flex;gap:12px;flex:1;">' +
-                '<div style="flex:1;min-width:200px;">' +
-                    '<div style="background:#1a1a2e;border-radius:12px;padding:10px;margin-bottom:12px;">' +
-                        '<h4 style="margin:0 0 8px 0;color:#fff;font-size:14px;">Categories</h4>' +
-                        '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-                            '<button class="nav-btn" onclick="setBuilderTab(\'cpu\')" style="padding:4px 8px;font-size:11px;">CPU</button>' +
-                            '<button class="nav-btn" onclick="setBuilderTab(\'gpu\')" style="padding:4px 8px;font-size:11px;">GPU</button>' +
-                            '<button class="nav-btn" onclick="setBuilderTab(\'ram\')" style="padding:4px 8px;font-size:11px;">RAM</button>' +
-                            '<button class="nav-btn" onclick="setBuilderTab(\'storage\')" style="padding:4px 8px;font-size:11px;">Storage</button>' +
-                            '<button class="nav-btn" onclick="setBuilderTab(\'cooling\')" style="padding:4px 8px;font-size:11px;">Cooling</button>' +
-                            '<button class="nav-btn" onclick="setBuilderTab(\'display\')" style="padding:4px 8px;font-size:11px;">Display</button>' +
-                            '<button class="nav-btn" onclick="setBuilderTab(\'motherboard\')" style="padding:4px 8px;font-size:11px;">MB</button>' +
-                            '<button class="nav-btn" onclick="setBuilderTab(\'case\')" style="padding:4px 8px;font-size:11px;">Case</button>' +
-                            '<button class="nav-btn" onclick="setBuilderTab(\'battery\')" style="padding:4px 8px;font-size:11px;">Battery</button>' +
-                            '<button class="nav-btn" onclick="setBuilderTab(\'ports\')" style="padding:4px 8px;font-size:11px;">Ports</button>' +
+            '<div style="display:flex;gap:12px;flex:1;flex-direction:column;">' +
+                '<div style="background:#1a1a2e;border-radius:12px;padding:12px;">' +
+                    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">' +
+                        '<button onclick="builderPrevCategory()" style="width:44px;height:44px;background:#2a2a4a;border:1px solid #444;border-radius:10px;color:#fff;font-size:20px;cursor:pointer;touch-action:manipulation;">◀</button>' +
+                        '<div style="text-align:center;">' +
+                            '<div style="color:#888;font-size:11px;">Category</div>' +
+                            '<div id="builderCategoryName" style="color:#fff;font-weight:600;font-size:16px;text-transform:uppercase;">CPU</div>' +
                         '</div>' +
-                        '<div id="builderCatalog" style="max-height:240px;overflow-y:auto;font-size:13px;margin-top:8px;"></div>' +
+                        '<button onclick="builderNextCategory()" style="width:44px;height:44px;background:#2a2a4a;border:1px solid #444;border-radius:10px;color:#fff;font-size:20px;cursor:pointer;touch-action:manipulation;">▶</button>' +
+                    '</div>' +
+                    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+                        '<button onclick="builderPrevPart()" style="width:44px;height:44px;background:#8b5cf6;border:none;border-radius:10px;color:#fff;font-size:20px;cursor:pointer;touch-action:manipulation;">◀</button>' +
+                        '<div style="flex:1;background:#0a0a1a;border-radius:8px;padding:12px;text-align:center;min-height:60px;display:flex;align-items:center;justify-content:center;flex-direction:column;">' +
+                            '<div id="builderPartName" style="color:#fff;font-size:14px;font-weight:600;"></div>' +
+                            '<div id="builderPartPerf" style="color:#888;font-size:11px;margin-top:4px;"></div>' +
+                        '</div>' +
+                        '<button onclick="builderNextPart()" style="width:44px;height:44px;background:#8b5cf6;border:none;border-radius:10px;color:#fff;font-size:20px;cursor:pointer;touch-action:manipulation;">▶</button>' +
+                    '</div>' +
+                    '<div style="display:flex;justify-content:center;margin-top:12px;">' +
+                        '<button onclick="builderSelectCurrentPart()" style="padding:12px 32px;background:#22c55e;border:none;border-radius:10px;color:#fff;font-weight:600;font-size:14px;cursor:pointer;touch-action:manipulation;">✓ SELECT</button>' +
                     '</div>' +
                 '</div>' +
-                '<div style="flex:1;min-width:280px;">' +
-                    '<div style="background:#1a1a2e;border-radius:12px;padding:16px;text-align:center;">' +
-                        '<div style="height:140px;background:linear-gradient(135deg,#1a1a3a,#2a2a5a);border-radius:8px;margin-bottom:12px;display:flex;align-items:center;justify-content:center;flex-direction:column;">' +
-                            '<div style="font-size:14px;color:#888;margin-bottom:8px;">Your Build</div>' +
-                            '<div id="laptopBuildScreen" style="width:260px;height:100px;background:#0a0a1a;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#888;text-align:center;line-height:1.3;"></div>' +
-                        '</div>' +
-                        '<div style="display:flex;gap:16px;justify-content:center;margin-top:8px;">' +
-                            '<div style="text-align:center;color:#888;font-size:11px;">' +
-                                '<div id="laptopNameDisplay" style="color:#fff;font-weight:600;font-size:14px;">My Laptop</div>' +
-                            '</div>' +
-                        '</div>' +
-                    '</div>' +
+                '<div style="background:#1a1a2e;border-radius:12px;padding:12px;text-align:center;">' +
+                    '<div style="font-size:12px;color:#888;margin-bottom:6px;">Your Build</div>' +
+                    '<div id="laptopBuildScreen" style="background:#0a0a1a;border-radius:8px;padding:12px;min-height:80px;font-size:11px;color:#888;text-align:center;line-height:1.4;"></div>' +
                 '</div>' +
             '</div>' +
             '<div style="text-align:center;color:#888;font-size:12px;">' +
-                '<span style="color:#22c55e">Click</span> any part to select it • Build = select CPU, GPU, RAM, Storage • Score improves with better parts!</div>' +
+                'Use ◀ ▶ to browse • SELECT to equip • Start at CPU!</div>' +
         '</div>';
     
+    LAPTOP_BUILD.currentPartIndex = 0;
+    renderBuilderCatalog();
+}
+
+var BUILDER_CATEGORIES = ['cpu', 'gpu', 'ram', 'storage', 'cooling', 'display', 'motherboard', 'case', 'battery', 'ports'];
+var BUILDER_CATEGORY_NAMES = { cpu: 'CPU', gpu: 'GPU', ram: 'RAM', storage: 'Storage', cooling: 'Cooling', display: 'Display', motherboard: 'Motherboard', case: 'Case', battery: 'Battery', ports: 'Ports' };
+
+function builderPrevCategory() {
+    var idx = BUILDER_CATEGORIES.indexOf(LAPTOP_BUILD.currentTab);
+    if (idx > 0) idx--; else idx = BUILDER_CATEGORIES.length - 1;
+    LAPTOP_BUILD.currentTab = BUILDER_CATEGORIES[idx];
+    LAPTOP_BUILD.currentPartIndex = 0;
+    renderBuilderCatalog();
+}
+
+function builderNextCategory() {
+    var idx = BUILDER_CATEGORIES.indexOf(LAPTOP_BUILD.currentTab);
+    if (idx < BUILDER_CATEGORIES.length - 1) idx++; else idx = 0;
+    LAPTOP_BUILD.currentTab = BUILDER_CATEGORIES[idx];
+    LAPTOP_BUILD.currentPartIndex = 0;
+    renderBuilderCatalog();
+}
+
+function builderPrevPart() {
+    var parts = LAPTOP_BUILD.parts[LAPTOP_BUILD.currentTab];
+    if (!parts) return;
+    LAPTOP_BUILD.currentPartIndex = (LAPTOP_BUILD.currentPartIndex - 1 + parts.length) % parts.length;
+    renderBuilderCatalog();
+}
+
+function builderNextPart() {
+    var parts = LAPTOP_BUILD.parts[LAPTOP_BUILD.currentTab];
+    if (!parts) return;
+    LAPTOP_BUILD.currentPartIndex = (LAPTOP_BUILD.currentPartIndex + 1) % parts.length;
+    renderBuilderCatalog();
+}
+
+function builderSelectCurrentPart() {
+    var parts = LAPTOP_BUILD.parts[LAPTOP_BUILD.currentTab];
+    if (!parts || !parts[LAPTOP_BUILD.currentPartIndex]) return;
+    var part = parts[LAPTOP_BUILD.currentPartIndex];
+    LAPTOP_BUILD.build[LAPTOP_BUILD.currentTab] = part;
+    updateLaptopStats();
+}
+
+function setBuilderTab(tab) {
+    LAPTOP_BUILD.currentTab = tab;
+    LAPTOP_BUILD.currentPartIndex = 0;
     renderBuilderCatalog();
 }
 
