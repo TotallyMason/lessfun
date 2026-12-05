@@ -2957,10 +2957,14 @@
             }
         }
 
-        // follow the player's live position instead of the spot they booked from,
-        // but reroute rarely: replotting every second makes the cab weave
+        // For super taxi, go straight to pickup location
+        if (t.state === 'coming' && t.isSuper && t.willCirculate) {
+            var pickupGoal = { x: t.routeGoalX, y: t.routeGoalY };
+            t.route = [pickupGoal, t.dest]; // Simple 2-point route
+            t.idx = 0;
+        }
         if (t.state === 'coming') {
-            // For super taxi, reduce chasing behavior
+            // For super taxi, no chasing behavior - direct pathfinding only
             var shouldChase = !t.isSuper;
             if (len(playerX() - car.x, playerY() - car.y) < 95) { taxiArrive(); return; }
             t.retargetT -= dt;
@@ -3028,9 +3032,8 @@
         if (Math.abs(diff) > 1.2) turnRate *= 1.5;
         
         // Super taxi: go straight to destination ignoring roads
-        if (t.isSuper && t.willCirculate && t.state === 'riding') {
-            // Direct pathfinding to destination
-            var directDest = { x: t.dest.x, y: t.dest.y };
+        if (t.isSuper && t.willCirculate) {
+            var directDest = t.state === 'riding' ? t.dest : t.route[t.idx];
             want = Math.atan2(directDest.y - car.y, directDest.x - car.x);
             diff = norm(want - car.angle);
             turnRate = 8.0; // Faster turning for straight-line travel

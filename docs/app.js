@@ -9628,11 +9628,11 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.174";
+const APP_VERSION = "LessFun Public Beta 27.2.175";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
-const UPDATE_NOTES = "Graphics improvements: sky gradient, sun, traffic lights. NPC traffic turns at intersections. Super taxi 2000 mph with fixed circling bug. Story Mode option in taxis.";
+const UPDATE_NOTES = "Graphics improvements: sky gradient, sun, traffic lights. NPC traffic turns at intersections. Super taxi goes straight line (no roads). Story Mode option in taxis.";
 
 let updateShutdownTimer = 0;
 let updateSnoozeUntil = 0;
