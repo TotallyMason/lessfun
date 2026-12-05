@@ -2685,6 +2685,23 @@
         updatePhoneTaxiUi();
     }
 
+    function cityTrainOpen() {
+        if (!S.train || !S.trainStops) return;
+        var t = S.train;
+        var stop = S.trainStops[t.stopIndex];
+        
+        if (t.state === 'riding') {
+            toast('Already on the train', '#ffd166');
+            return;
+        }
+        
+        if (t.state === 'waiting' && t.onT >= 0) {
+            toast('Board the train at ' + stop.name, '#7dffb0');
+        } else {
+            toast('Train departs in ' + Math.ceil(t.onT) + 's', '#ffd166');
+        }
+    }
+
     function renderTaxiConfirm() {
         var d = taxiDraft;
         if (!d) return;
@@ -9257,7 +9274,7 @@
 
         // train stops on map
         if (S.trainStops) {
-            ctx.font = '700 ' + (ms < 460 ? 8 : 9) + 'px ' + FONT;
+            ctx.font = '700 ' + (ms < 460 ? 9 : 11) + 'px ' + FONT;
             for (var si = 0; si < S.trainStops.length; si++) {
                 var stop = S.trainStops[si];
                 var tx = mapX(stop.x), ty = mapY(stop.y);
@@ -9266,7 +9283,7 @@
                 // Train stop marker - JR style circle
                 ctx.fillStyle = '#e0d0b0';
                 ctx.beginPath();
-                ctx.arc(tx, ty, 8, 0, TAU);
+                ctx.arc(tx, ty, 10, 0, TAU);
                 ctx.fill();
                 ctx.strokeStyle = '#b89c6c';
                 ctx.lineWidth = 2;
@@ -9276,15 +9293,18 @@
                 if (stop.isTerminal) {
                     ctx.fillStyle = '#ff6b6b';
                     ctx.beginPath();
-                    ctx.arc(tx, ty, 4, 0, TAU);
+                    ctx.arc(tx, ty, 5, 0, TAU);
                     ctx.fill();
                 }
                 
                 // Name label
-                ctx.fillStyle = 'rgba(255,255,255,.9)';
+                ctx.fillStyle = 'rgba(255,255,255,.95)';
                 var nameW = ctx.measureText(stop.name).width;
                 ctx.textAlign = 'center';
                 ctx.fillText(stop.name, tx, ty + 8);
+                
+                // Make it clickable
+                S.mapHits.push({ sx: tx, sy: ty, wx: stop.x, wy: stop.y, name: 'Train: ' + stop.name, type: 'train' });
             }
         }
 
@@ -9823,6 +9843,7 @@
                                     '<span class="ch-confirm-opt-text"><b>Priority</b><small>Found in seconds</small></span>' +
                                     '<span class="ch-confirm-price">+$10</span>' +
                                 '</button>' +
+                                '<button type="button" class="ch-confirm-btn-train" onpointerdown="event.preventDefault();cityTrainOpen()">FREE TRAIN RIDE</button>' +
                                 '<button type="button" class="ch-confirm-opt is-on" id="chConfirmSaver" role="radio" aria-checked="true" onpointerdown="event.preventDefault();cityTaxiSetPriority(false)">' +
                                     '<span class="ch-confirm-radio"></span>' +
                                     '<span class="ch-confirm-opt-text"><b>Saver</b><small>10\u201325s search</small></span>' +
