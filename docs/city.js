@@ -3026,17 +3026,29 @@
         // turn harder at low speed so the cab can pivot out of a dead end
         var turnRate = (t.state === 'riding' ? 2.9 : 3.5) * (t.driver.skill || 0.95);
         if (Math.abs(diff) > 1.2) turnRate *= 1.5;
-        car.angle = norm(car.angle + clamp(diff, -turnRate * dt, turnRate * dt));
-        var corner = clamp(1 - Math.abs(diff) * 1.1, 0.2, 1);
-        var cap = t.cruise * corner;
-        if (Math.abs(diff) > 1.2) cap = Math.min(cap, t.cruise * 0.3);
-        if (t.state === 'riding') cap *= 1.08;
-        // Super taxi circling protection: don't slow down too much on turns
-        if (t.isSuper && t.willCirculate) {
-            cap = Math.max(cap, t.cruise * 0.6); // Minimum 60% speed
+        
+        // Super taxi: go straight to destination ignoring roads
+        if (t.isSuper && t.willCirculate && t.state === 'riding') {
+            // Direct pathfinding to destination
+            var directDest = { x: t.dest.x, y: t.dest.y };
+            want = Math.atan2(directDest.y - car.y, directDest.x - car.x);
+            diff = norm(want - car.angle);
+            turnRate = 8.0; // Faster turning for straight-line travel
+            car.angle = norm(car.angle + clamp(diff, -turnRate * dt, turnRate * dt));
+            car.speed = Math.min(car.maxFwd || 25000, 12000); // Full speed ahead
+        } else {
+            car.angle = norm(car.angle + clamp(diff, -turnRate * dt, turnRate * dt));
+            var corner = clamp(1 - Math.abs(diff) * 1.1, 0.2, 1);
+            var cap = t.cruise * corner;
+            if (Math.abs(diff) > 1.2) cap = Math.min(cap, t.cruise * 0.3);
+            if (t.state === 'riding') cap *= 1.08;
+            // Super taxi circling protection: don't slow down too much on turns
+            if (t.isSuper && t.willCirculate) {
+                cap = Math.max(cap, t.cruise * 0.4); // Minimum 40% speed
+            }
+            var response = cap < car.speed ? 3.4 : 1.35;
+            car.speed += (cap - car.speed) * Math.min(1, dt * response);
         }
-        var response = cap < car.speed ? 3.4 : 1.35;
-        car.speed += (cap - car.speed) * Math.min(1, dt * response);
         if (car.speed < 6) car.speed = 0;
         car.vx = Math.cos(car.angle) * car.speed;
         car.vy = Math.sin(car.angle) * car.speed;
