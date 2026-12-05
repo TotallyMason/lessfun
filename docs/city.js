@@ -655,8 +655,11 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             var w = 230 + hash(seed, 152) * 90;
             var h = 118 + hash(seed, 154) * 44;
             addBuilding(cx - w / 2, cy - h / 2, w, h, seed, cx, cy, 'hangar');
+            // apron helipad right next to the hangar (this is where choppers spawn)
+            S.props.push({ x: cx + w / 2 + 34, y: cy + h / 2 + 30, w: 40, h: 40, a: 0, kind: 'helipad', airport: true });
         } else {
             S.props.push({ x: cx, y: cy, w: 46, h: 26, a: 0, kind: 'container' });
+            S.props.push({ x: cx + 52, y: cy + 44, w: 40, h: 40, a: 0, kind: 'helipad', airport: true });
         }
     }
 
@@ -1312,10 +1315,15 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         S.cam.zoom = 1;
         buildWorld();
         addCar(CELL * 0.5, CELL * 0.5 + 6, 0, '#d9c04f', 'parked');
-        // parked choppers sitting on the helipads (airport + military base)
+        // parked choppers on helipads — airport apron first, then hospital / military base
+        var pads = [];
         for (var hp = 0; hp < S.props.length; hp++) {
             var pr = S.props[hp];
-            if (pr.kind === 'helipad') addHeli(pr.x + 8, pr.y + 8, rnd(0, TAU), 'parked');
+            if (pr.kind === 'helipad') pads.push(pr);
+        }
+        pads.sort(function (a, b) { return (b.airport ? 1 : 0) - (a.airport ? 1 : 0); });
+        for (var hh = 0; hh < Math.min(3, pads.length); hh++) {
+            addHeli(pads[hh].x + 8, pads[hh].y + 8, hash(S.seed, hh * 9.3) * TAU, 'parked');
         }
         // lucky break: sometimes a chopper is left idling right next to spawn
         if (Math.random() < 0.12) {
