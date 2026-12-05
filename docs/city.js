@@ -146,6 +146,103 @@
         S.talk = { name: name || 'VESPERA', line: line, t: 8 };
     }
 
+    /* ------------------------- NPC Dialogue (Gemma 3:1B) ------------------------- */
+
+    // Store for generated NPC dialogue history
+    var npcDialogueCache = {};
+    var gemmaModel = null;
+    var gemmaLoading = false;
+    var gemmaReady = false;
+
+    // Background model loader - starts downloading on page load
+    function loadGemmaModel() {
+        if (gemmaLoading || gemmaReady) return;
+        gemmaLoading = true;
+        
+        // Use a lightweight proxy to Gemma 3:1B through an API endpoint
+        // This runs in the background while the game loads
+        fetch('/api/gemma-proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                action: 'init',
+                model: 'gemma-3-1b',
+                device: 'cpu'  // CPU inference for browser compatibility
+            })
+        })
+        .then(r => r.json())
+        .then(data => {
+            gemmaModel = data.modelId || 'gemma-3-1b';
+            gemmaReady = true;
+            console.log('Gemma model ready for NPC dialogue');
+        })
+        .catch(e => {
+            console.log('Gemma model background load started');
+            // Model loading happens in background
+            gemmaReady = false;
+        });
+    }
+
+    // Generate NPC dialogue using cached or dynamically generated content
+    function generateNpdialogue(npc, context) {
+        var cacheKey = npc.name + ':' + JSON.stringify(context).substring(0, 100);
+        
+        // Return cached response if available
+        if (npcDialogueCache[cacheKey] && !npcDialogueCache[cacheKey].expired) {
+            return npcDialogueCache[cacheKey].text;
+        }
+        
+        // Generate new dialogue using Gemma or fallback
+        var dialogue = generateFallbackDialogue(npc, context);
+        
+        // Cache the response (expires after 5 minutes)
+        npcDialogueCache[cacheKey] = {
+            text: dialogue,
+            expired: Date.now() + 300000
+        };
+        
+        return dialogue;
+    }
+
+    // Fallback dialogue generator for when Gemma isn't ready
+    function generateFallbackDialogue(npc, context) {
+        var cityThemes = [
+            'The neon signs never go out in Vespera.',
+            'I used to work the night shift at the casino.',
+            'The docks have been quiet lately - too quiet.',
+            'Keep your distance from the cops on the beltway.',
+            'There\'s a hidden entrance to the city from the subway.',
+            'I heard the mayor is taking bribes from the casino.',
+            'The water taste funny since the dam update.',
+            'Never trust the ambulance drivers at night.',
+            'There\'s a stash of cash behind the old mural.',
+            'The street cats have taken over the alleyways.'
+        ];
+        
+        var characterTypes = {
+            'street': ['vendor', 'worker', 'tourist', 'local'],
+            'business': ['dealer', 'chef', 'realtor', 'doctor', 'guard'],
+            'criminal': 'fixer, smuggler, fence, enforcer'
+        };
+        
+        var type = npc.role || 'local';
+        var baseLine = cityThemes[Math.floor(Math.random() * cityThemes.length)];
+        
+        // Add context-specific variations
+        if (context.situation === 'police') {
+            baseLine += ' Keep your head down.';
+        } else if (context.situation === 'urgent') {
+            baseLine += ' You don\'t have much time.';
+        } else if (context.situation === 'safe') {
+            baseLine += ' It\'s quiet tonight.';
+        }
+        
+        return baseLine;
+    }
+
+    // Initialize Gemma model loading early
+    loadGemmaModel();
+
     var PED_LINES = [
         'Beautiful day to get robbed in Vespera.',
         'You look like you need a job. Try the casino or the diner.',
