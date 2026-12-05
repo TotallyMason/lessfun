@@ -60,12 +60,14 @@
         return { w: 46, h: 24 };
     }
 
-    function pickCarStyle(kind) {
+    function pickCarStyle(kind, tid) {
         if (kind === 'police') return 'cruiser';
         if (kind === 'tank') return 'tank';
         var parked = ['sedan', 'coupe', 'hatch', 'wagon', 'van', 'suv', 'pickup', 'taxi', 'sports', 'motorcycle'];
         var traffic = ['sedan', 'sedan', 'coupe', 'hatch', 'wagon', 'van', 'suv', 'suv', 'pickup', 'taxi', 'sports', 'limo', 'truck', 'bus', 'motorcycle', 'motorcycle'];
         var pool = kind === 'parked' ? parked : traffic;
+        // deterministic per car id so every player (same map seed) sees the same cars
+        if (tid >= 0) return pool[Math.floor(hash(S.seed, tid * 31.7 + 7.3) * pool.length) % pool.length];
         return pool[Math.floor(Math.random() * pool.length)];
     }
     var BUILDINGS = [
@@ -94,6 +96,7 @@
         wanted: 0, wantedCool: 0, wantedFlash: 0, crimes: 0,
         toast: '', toastColor: '#eaf6ff', toastT: 0,
         hintT: 0, trafficTimer: 0, copTimer: 0, trafficTarget: 36,
+        carSeq: 0,
         nav: { points: [], old: null, mix: 1, key: '', t: 0, px: 0, py: 0, goalX: 0, goalY: 0, dist: 0 },
         anim: null, tankTimer: 0,
         helis: [], heliTimer: 0,
@@ -908,11 +911,18 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
     }
 
     function addCar(x, y, angle, color, kind) {
-        var style = pickCarStyle(kind);
+        kind = kind || 'parked';
+        // stable id for world cars so traffic/parked fleets are identical on every client
+        var tid = (kind === 'traffic' || kind === 'parked') ? (S.carSeq++) : -1;
+        var style = pickCarStyle(kind, tid);
         var dims = carDims(style);
+        if (kind === 'traffic' && tid >= 0) {
+            color = CAR_COLORS[Math.floor(hash(S.seed, tid * 13.1 + 3.7) * CAR_COLORS.length) % CAR_COLORS.length];
+        }
         var car = {
             x: x, y: y, angle: angle, vx: 0, vy: 0, speed: 0, steer: 0,
-            w: dims.w, h: dims.h, health: 140, color: style === 'taxi' ? '#e7c84f' : (style === 'bus' ? '#4f8fd9' : color), kind: kind || 'parked', style: style,
+            tid: tid, places: 0,
+            w: dims.w, h: dims.h, health: 140, color: style === 'taxi' ? '#e7c84f' : (style === 'bus' ? '#4f8fd9' : color), kind: kind, style: style,
             driver: kind === 'traffic' || kind === 'police' ? 'ai' : 'none',
             dead: false, remove: false, offT: 0, hitCd: 0, shootCd: 1 + Math.random(),
             siren: 0, skid: 0, ai: null, police: kind === 'police',
@@ -1205,23 +1215,29 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     function placeTraffic(car) {
         var p = S.player || { x: 0, y: 0 };
-        var axis = Math.random() < 0.5 ? 'x' : 'y';
-        var sign = Math.random() < 0.5 ? 1 : -1;
-        var off = rnd(820, 1400);
+        // deterministic per car id + placement count: same lane choices on every client
+        var tid = car.tid >= 0 ? car.tid : 0;
+        car.places = (car.places || 0) + 1;
+        var base = tid * 101.3 + car.places * 17.7;
+        var h1 = hash(S.seed, base + 1), h2 = hash(S.seed, base + 2), h3 = hash(S.seed, base + 3), h4 = hash(S.seed, base + 4);
+        var axis = h1 < 0.5 ? 'x' : 'y';
+        var sign = h2 < 0.5 ? 1 : -1;
+        var off = 820 + h3 * 580;
+        var spd = 140 + h4 * 85;
         if (axis === 'x') {
             var k = clamp(Math.round(p.y / CELL - 0.5), -GRID, GRID - 1);
             var roadY = (k + 0.5) * CELL;
             car.x = p.x - sign * off;
             car.y = roadY + (sign > 0 ? 34 : -34);
             car.angle = sign > 0 ? 0 : Math.PI;
-            car.ai = { axis: 'x', sign: sign, speed: rnd(140, 225) };
+            car.ai = { axis: 'x', sign: sign, speed: spd };
         } else {
             var k2 = clamp(Math.round(p.x / CELL - 0.5), -GRID, GRID - 1);
             var roadX = (k2 + 0.5) * CELL;
             car.y = p.y - sign * off;
             car.x = roadX + (sign > 0 ? -34 : 34);
             car.angle = sign > 0 ? Math.PI / 2 : -Math.PI / 2;
-            car.ai = { axis: 'y', sign: sign, speed: rnd(140, 225) };
+            car.ai = { axis: 'y', sign: sign, speed: spd };
         }
         car.speed = 0;
         car.vx = 0; car.vy = 0;
@@ -1272,6 +1288,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         S.wanted = 0; S.wantedCool = 0; S.wantedFlash = 0; S.crimes = 0;
         S.missionsDone = 0; S.missionCool = 0;
         S.anim = null; S.tankTimer = 0;
+        S.carSeq = 0;
         S.heliTimer = 0; S.helis = [];
         S.roadblockTimer = 0;
         S.hidden = false; S.redCd = 0; S.inBox = false;
