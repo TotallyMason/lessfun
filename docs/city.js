@@ -31,7 +31,8 @@
     var sound = { ctx: null, master: null, buffers: {}, loops: {}, loading: false, crashCd: 0, unlockT: 0 };
     var AUDIO_FILES = {
         engine: 'engine.wav', gun: 'gun.m4a', siren: 'siren.mp3',
-        door: 'door.m4a', tank: 'tank.m4a', crash: 'crash.m4a', radio: 'siren.mp3'
+        door: 'door.m4a', tank: 'tank.m4a', crash: 'crash.m4a', radio: 'siren.mp3',
+        heartbeat: 'heartbeat.mp3'
     };
     var AUDIO_VER = '20261545';
 
@@ -581,6 +582,14 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         }
 
         var cop = live && S.wanted > 0.05 ? nearestHeat(playerX(), playerY(), 1900) : null;
+        
+        // Heartbeat sound when wanted but no immediate police threat
+        if (S.wanted > 0.05 && !cop && !sound.loops.heartbeat) {
+            setAudioLoop('heartbeat', 'heartbeat', 0.15, 1, 0);
+        } else if ((S.wanted <= 0.05 || cop) && sound.loops.heartbeat) {
+            setAudioLoop('heartbeat', 'heartbeat', 0, 1, 0);
+        }
+        
         if (cop) {
             var d = len(cop.x - playerX(), cop.y - playerY());
             var vol = clamp(1 - d / 1700, 0, 1) * 0.46;
