@@ -2763,17 +2763,17 @@
 
     // Train system - JR line style
     function initTrainSystem() {
-        // 10 stops along the beltway - 2 each side, 3 on top (north)
-        // Beltway radius is 72 blocks, stops at cardinal directions
+        // 12 stops on the Vespera Beltway Railway - all on the 72-block beltway
+        // Beltway radius is 72 blocks, stops at cardinal and intercardinal directions
         S.trainStops = [
             { x: -150, y: 0, name: 'TACHIKAWA', isTerminal: true, direction: 'west' },
             { x: -108, y: -108, name: 'HANAMICHI', direction: 'northwest' },
-            { x: -108, y: 108, name: 'AKAI-KU', direction: 'southwest' },
             { x: 0, y: -150, name: 'NISHIKATA', isTerminal: true, direction: 'north' },
-            { x: 0, y: 150, name: 'HIGASHIKATA', isTerminal: true, direction: 'south' },
             { x: 108, y: -108, name: 'TOKYO-NAKAI', direction: 'northeast' },
-            { x: 108, y: 108, name: 'OSAKA-MINAMI', direction: 'southeast' },
             { x: 150, y: 0, name: 'HAIBARU', isTerminal: true, direction: 'east' },
+            { x: 108, y: 108, name: 'OSAKA-MINAMI', direction: 'southeast' },
+            { x: 0, y: 150, name: 'HIGASHIKATA', isTerminal: true, direction: 'south' },
+            { x: -108, y: 108, name: 'AKAI-KU', direction: 'southwest' },
             { x: 72, y: -72, name: 'BAY-ROAD', direction: 'northeast_inner' },
             { x: 72, y: 72, name: 'PORT-GATE', direction: 'southeast_inner' },
             { x: -72, y: -72, name: 'MINATO-SU', direction: 'northwest_inner' },
@@ -2814,51 +2814,40 @@
             if (t.onT <= 0) {
                 t.onT = 30;
                 t.state = 'moving';
-                // Depart towards next stop
+                // Depart towards next stop - beltway route
                 var nextStop = S.trainStops[(t.stopIndex + 1) % S.trainStops.length];
-                t.route = computeRoute(t.x, t.y, nextStop.x, nextStop.y);
-                t.idx = 1;
+                // Use direct path to train stop (beltway railway)
+                t.route = [nextStop];
+                t.idx = 0;
                 t.targetStop = (t.stopIndex + 1) % S.trainStops.length;
             }
             return;
         }
         
-        // Move train along route
+        // Move train along beltway route
         if (t.route && t.route.length > 0) {
             var target = t.route[Math.min(t.idx, t.route.length - 1)];
             var dx = target.x - t.x;
             var dy = target.y - t.y;
             var dist = Math.sqrt(dx*dx + dy*dy);
             
-            if (dist < 10) {
-                t.idx++;
-                if (t.idx >= t.route.length) {
-                    t.idx = 1;
-                    // Arrived at final destination, go to waiting state
-                    t.state = 'waiting';
-                    t.onT = 0;
-                    return;
-                }
-                target = t.route[t.idx];
-                dx = target.x - t.x;
-                dy = target.y - t.y;
-                dist = Math.sqrt(dx*dx + dy*dy);
-            }
-            
             // Calculate angle and move
             t.angle = Math.atan2(dy, dx);
             t.speed = Math.min(t.maxSpeed, Math.max(60, dist * 5));
             t.x += Math.cos(t.angle) * t.speed * dt;
             t.y += Math.sin(t.angle) * t.speed * dt;
-        }
-        
-        // Check if arrived at stop
-        if (Math.abs(t.x - stop.x) < 15 && Math.abs(t.y - stop.y) < 15 && t.state === 'moving') {
-            t.state = 'waiting';
-            t.onT = 0;
-            t.x = stop.x;
-            t.y = stop.y;
-            updateTrainPassengers();
+            
+            // Check if arrived at stop
+            if (dist < 10) {
+                // Advance to next stop
+                t.stopIndex = (t.stopIndex + 1) % S.trainStops.length;
+                stop = S.trainStops[t.stopIndex];
+                t.state = 'waiting';
+                t.onT = 0;
+                t.x = stop.x;
+                t.y = stop.y;
+                updateTrainPassengers();
+            }
         }
     }
     
