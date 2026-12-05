@@ -4307,6 +4307,89 @@ async function buyCookieBox(cost) {
     if (currentView === 'store') renderStore();
 }
 
+// Pack functions
+const PACKS = {
+    title: { name: 'Title Pack', cost: 50, items: ['king', 'queen', 'prince', 'princess', 'legend'] },
+    avatar: { name: 'Avatar Pack', cost: 30, items: ['pirate', 'robot', 'wizard', 'ninja', 'astronaut'] },
+    frame: { name: 'Frame Pack', cost: 20, items: ['gold', 'silver', 'bronze', 'diamond', 'rainbow'] }
+};
+
+async function buyPack(type) {
+    var pack = PACKS[type];
+    if (!pack) return;
+    
+    if (wallet.shells < pack.cost) {
+        showGameToast('Not enough Coins!');
+        return;
+    }
+    
+    if (!window.confirm('Buy ' + pack.name + ' for ' + pack.cost + ' Coins?\n\n(Contains random ' + pack.items.length + ' items)')) return;
+    
+    // Deduct coins
+    wallet.shells -= pack.cost;
+    renderWalletUI();
+    
+    await saveWallet();
+    
+    // Award random pack item
+    var randomItem = pack.items[Math.floor(Math.random() * pack.items.length)];
+    var reward = await serverAwardPack(type, randomItem);
+    
+    if (reward && reward.ok) {
+        showGameToast('📦 ' + pack.name + ' opened!\nGot: ' + reward.item.name);
+        if (currentView === 'store') renderStore();
+    } else {
+        showGameToast('📦 ' + pack.name + ' opened!\nGot: ' + randomItem);
+    }
+}
+
+async function serverAwardPack(type, item) {
+    return await serverAwardCoins(PACKS[type].cost, 'pack_' + type).then(function(result) {
+        if (result.ok) {
+            var itemName = PACKS[type].items.find(i => i === item) || item;
+            return { ok: true, item: { name: itemName, type: type } };
+        }
+        return result;
+    });
+}
+
+function openPack(type) {
+    var pack = PACKS[type];
+    if (!pack) return;
+    
+    if (wallet.shells < pack.cost) {
+        showGameToast('Not enough Coins! 🍪');
+        return;
+    }
+    
+    // Show opening animation
+    var modal = document.createElement('div');
+    modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center;z-index:10000;';
+    modal.innerHTML = 
+        '<div style="background:#1a1a2e;padding:40px 60px;border-radius:20px;text-align:center;box-shadow:0 0 40px rgba(139,92,246,0.5);">' +
+        '<div style="font-size:48px;margin-bottom:20px;">' + (Math.random() > 0.5 ? '🎁' : '✨') + '</div>' +
+        '<h2 style="margin:0 0 20px;color:white;">' + pack.name + '</h2>' +
+        '<p style="color:#a0a0a0;margin:0 0 25px;font-size:16px;">Buying for ' + pack.cost + ' Coins...</p>' +
+        '<button onclick="finishPack(' + JSON.stringify(type) + ', this)" style="padding:12px 30px;background:#8b5cf6;color:white;border:none;border-radius:8px;font-weight:600;cursor:pointer;">Open Now</button>' +
+        '</div>';
+    document.body.appendChild(modal);
+}
+
+async function finishPack(type, btn) {
+    var pack = PACKS[type];
+    if (!pack) return;
+    
+    btn.textContent = 'Opening...';
+    btn.disabled = true;
+    
+    // Remove modal
+    var modal = btn.closest('div');
+    if (modal) modal.remove();
+    
+    // Process purchase and opening
+    await buyPack(type);
+}
+
 function renderSettingsAccount() {
     const title = document.getElementById('settingsAccountTitle');
     const sub = document.getElementById('settingsAccountSub');

@@ -269,6 +269,39 @@
                 </div>
                 <p class="store-balance-hint">Themes and avatar frames work across the whole app · Redline GT car parts are in the Garage</p>
             </div>
+            <!-- Packs Section -->
+            <div class="store-section" id="packsSection" style="margin-top: 24px;">
+                <div class="store-section-head">
+                    <h2 class="store-heading">mystery packs</h2>
+                    <p class="store-blurb">Unlock random cosmetics with animated pack opening!</p>
+                </div>
+                <div class="cosmic-grid">
+                    <div class="cosmic-card" onclick="openPack('title')">
+                        <div class="cosmic-preview" style="background: linear-gradient(135deg, #8b5cf6, #a855f7);">
+                            <div class="cosmic-icon">🎁</div>
+                        </div>
+                        <h3 class="cosmic-name">Title Pack</h3>
+                        <div class="cosmic-price">💎 50</div>
+                        <button class="cosmic-btn" onclick="buyPack('title')">Buy Pack</button>
+                    </div>
+                    <div class="cosmic-card" onclick="openPack('avatar')">
+                        <div class="cosmic-preview" style="background: linear-gradient(135deg, #f59e0b, #fbbf24);">
+                            <div class="cosmic-icon">👤</div>
+                        </div>
+                        <h3 class="cosmic-name">Avatar Pack</h3>
+                        <div class="cosmic-price">💎 30</div>
+                        <button class="cosmic-btn" onclick="buyPack('avatar')">Buy Pack</button>
+                    </div>
+                    <div class="cosmic-card" onclick="openPack('frame')">
+                        <div class="cosmic-preview" style="background: linear-gradient(135deg, #10b981, #059669);">
+                            <div class="cosmic-icon">🖼️</div>
+                        </div>
+                        <h3 class="cosmic-name">Frame Pack</h3>
+                        <div class="cosmic-price">💎 20</div>
+                        <button class="cosmic-btn" onclick="buyPack('frame')">Buy Pack</button>
+                    </div>
+                </div>
+            </div>
             <div class="cookie-shop" id="cookieShop">
                 <div class="cookie-shop-head">
                     <div><span>christmas currency</span><h2>🍪 cookies</h2><p>Earned in games during the holiday event. Spend them on Coins, Arcade Cash or a mystery cosmetic.</p></div>
