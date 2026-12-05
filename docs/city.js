@@ -9255,6 +9255,39 @@
             S.remoteMapHits = [];
         }
 
+        // train stops on map
+        if (S.trainStops) {
+            ctx.font = '700 ' + (ms < 460 ? 8 : 9) + 'px ' + FONT;
+            for (var si = 0; si < S.trainStops.length; si++) {
+                var stop = S.trainStops[si];
+                var tx = mapX(stop.x), ty = mapY(stop.y);
+                if (tx < ox || tx > ox + ms || ty < oy || ty > oy + ms) continue;
+                
+                // Train stop marker - JR style circle
+                ctx.fillStyle = '#e0d0b0';
+                ctx.beginPath();
+                ctx.arc(tx, ty, 8, 0, TAU);
+                ctx.fill();
+                ctx.strokeStyle = '#b89c6c';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // Terminal marker
+                if (stop.isTerminal) {
+                    ctx.fillStyle = '#ff6b6b';
+                    ctx.beginPath();
+                    ctx.arc(tx, ty, 4, 0, TAU);
+                    ctx.fill();
+                }
+                
+                // Name label
+                ctx.fillStyle = 'rgba(255,255,255,.9)';
+                var nameW = ctx.measureText(stop.name).width;
+                ctx.textAlign = 'center';
+                ctx.fillText(stop.name, tx, ty + 8);
+            }
+        }
+
         // legend + footer
         ctx.font = '700 8px ' + FONT;
         ctx.fillStyle = 'rgba(160,200,225,.7)';
