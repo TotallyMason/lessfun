@@ -2954,13 +2954,15 @@
         // follow the player's live position instead of the spot they booked from,
         // but reroute rarely: replotting every second makes the cab weave
         if (t.state === 'coming') {
+            // For super taxi, reduce chasing behavior
+            var shouldChase = !t.isSuper;
             if (len(playerX() - car.x, playerY() - car.y) < 95) { taxiArrive(); return; }
             t.retargetT -= dt;
             t.chaseCd = Math.max(0, (t.chaseCd || 0) - dt);
             if (t.retargetT <= 0) {
-                t.retargetT = 0.9;
+                t.retargetT = shouldChase ? 0.9 : 2.0;
                 if (len(playerX() - car.x, playerY() - car.y) < 95) { taxiArrive(); return; }
-                if (t.chaseCd <= 0 && len(playerX() - t.routeGoalX, playerY() - t.routeGoalY) > 320) {
+                if (shouldChase && t.chaseCd <= 0 && len(playerX() - t.routeGoalX, playerY() - t.routeGoalY) > 320) {
                     t.chaseCd = 1.6;
                     t.route = computeRoute(car.x, car.y, playerX(), playerY());
                     t.idx = 1;
@@ -2989,7 +2991,8 @@
         }
         var target = route[t.idx];
         var d = len(target.x - car.x, target.y - car.y);
-        if (d < 26 + car.speed * 0.05) {
+        // Skip waypoints if we're very close (but not too aggressive at high speeds)
+        if (d < 26 + Math.min(car.speed * 0.05, 2500)) {
             t.idx++;
             if (t.idx >= route.length) { taxiArrive(); return; }
             target = route[t.idx];
@@ -3001,7 +3004,7 @@
         var aimX = target.x, aimY = target.y;
         var next = route[t.idx + 1];
         if (next) {
-            var look = clamp(60 + car.speed * 0.16, 60, 140);
+            var look = t.isSuper ? clamp(200 + car.speed * 0.16, 200, 2000) : clamp(60 + car.speed * 0.16, 60, 140);
             if (d < look) {
                 var here = Math.atan2(target.y - car.y, target.x - car.x);
                 var after = Math.atan2(next.y - target.y, next.x - target.x);
