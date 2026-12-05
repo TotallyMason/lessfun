@@ -3340,14 +3340,14 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 items.push({ poi: poi, d: len(poi.x - playerX(), poi.y - playerY()) });
             }
         }
-        // also include generated hospitals
+        // also include generated hospitals and metro stations
         if (S.buildings) {
             for (var i = 0; i < S.buildings.length; i++) {
                 var b = S.buildings[i];
-                if (b.kind !== 'hospital') continue;
-                var name = b.name || 'Hospital';
+                if (b.kind !== 'hospital' && b.kind !== 'metro') continue;
+                var name = b.name || (b.kind === 'hospital' ? 'Hospital' : 'Metro');
                 if (needle && name.toLowerCase().indexOf(needle) < 0) continue;
-                items.push({ poi: { name: name, x: b.x + b.w / 2, y: b.y + b.h / 2, district: 'hospital', isBuilding: true }, d: len(b.x + b.w / 2 - playerX(), b.y + b.h / 2 - playerY()) });
+                items.push({ poi: { name: name, x: b.x + b.w / 2, y: b.y + b.h / 2, district: b.kind, isBuilding: true }, d: len(b.x + b.w / 2 - playerX(), b.y + b.h / 2 - playerY()) });
             }
         }
         items.sort(function (a, b) { return a.d - b.d; });
