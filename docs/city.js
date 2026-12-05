@@ -1145,7 +1145,7 @@
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
             hp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0,
-            footAnim: 0, sprint: false, lastShot: 0, onTrain: false
+            footAnim: 0, sprint: false, lastShot: 0
         };
         S.cam.x = S.player.x;
         S.cam.y = S.player.y;
@@ -2685,23 +2685,6 @@
         updatePhoneTaxiUi();
     }
 
-    function cityTrainOpen() {
-        if (!S.train || !S.trainStops) return;
-        var t = S.train;
-        var stop = S.trainStops[t.stopIndex];
-        
-        if (t.state === 'riding') {
-            toast('Already on the train', '#ffd166');
-            return;
-        }
-        
-        if (t.state === 'waiting' && t.onT >= 0) {
-            toast('Board the train at ' + stop.name, '#7dffb0');
-        } else {
-            toast('Train departs in ' + Math.ceil(t.onT) + 's', '#ffd166');
-        }
-    }
-
     function renderTaxiConfirm() {
         var d = taxiDraft;
         if (!d) return;
@@ -2759,140 +2742,6 @@
         if (panel) { panel.classList.remove('is-on'); panel.setAttribute('aria-hidden', 'true'); }
         taxiDraft = null;
         cityPhoneSearch(true);
-    }
-
-    // Train system - JR line style
-    function initTrainSystem() {
-        // 12 stops on the Vespera Beltway Railway - all on the 72-block beltway
-        // Beltway radius is 72 blocks, stops at cardinal and intercardinal directions
-        S.trainStops = [
-            { x: -150, y: 0, name: 'TACHIKAWA', isTerminal: true, direction: 'west' },
-            { x: -108, y: -108, name: 'HANAMICHI', direction: 'northwest' },
-            { x: 0, y: -150, name: 'NISHIKATA', isTerminal: true, direction: 'north' },
-            { x: 108, y: -108, name: 'TOKYO-NAKAI', direction: 'northeast' },
-            { x: 150, y: 0, name: 'HAIBARU', isTerminal: true, direction: 'east' },
-            { x: 108, y: 108, name: 'OSAKA-MINAMI', direction: 'southeast' },
-            { x: 0, y: 150, name: 'HIGASHIKATA', isTerminal: true, direction: 'south' },
-            { x: -108, y: 108, name: 'AKAI-KU', direction: 'southwest' },
-            { x: 72, y: -72, name: 'BAY-ROAD', direction: 'northeast_inner' },
-            { x: 72, y: 72, name: 'PORT-GATE', direction: 'southeast_inner' },
-            { x: -72, y: -72, name: 'MINATO-SU', direction: 'northwest_inner' },
-            { x: -72, y: 72, name: 'CHAYA-CHO', direction: 'southwest_inner' }
-        ];
-        
-        // Create the JR-style train
-        S.train = {
-            x: S.trainStops[0].x,
-            y: S.trainStops[0].y,
-            angle: 0,
-            speed: 0,
-            maxSpeed: 180, // Moderate train speed
-            targetStop: 1,
-            stopIndex: 0,
-            lastStopIndex: 0,
-            passengers: [],
-            maxPassengers: 100,
-            onT: 30, // Wait 30 seconds before first departure
-            waitT: 0,
-            state: 'waiting', // waiting, moving
-            route: []
-        };
-    }
-    
-    function trainCarX() { return S.train.x; }
-    function trainCarY() { return S.train.y; }
-    
-    function cityTrainUpdate(dt) {
-        if (!S.train) return;
-        
-        var t = S.train;
-        var stop = S.trainStops[t.stopIndex];
-        
-        // Check if train should depart (every 30 seconds)
-        if (t.state === 'waiting') {
-            t.onT -= dt;
-            if (t.onT <= 0) {
-                t.onT = 30;
-                t.state = 'moving';
-                // Depart towards next stop - beltway route
-                var nextStop = S.trainStops[(t.stopIndex + 1) % S.trainStops.length];
-                // Use direct path to train stop (beltway railway)
-                t.route = [nextStop];
-                t.idx = 0;
-                t.targetStop = (t.stopIndex + 1) % S.trainStops.length;
-            }
-            return;
-        }
-        
-        // Move train along beltway route
-        if (t.route && t.route.length > 0) {
-            var target = t.route[Math.min(t.idx, t.route.length - 1)];
-            var dx = target.x - t.x;
-            var dy = target.y - t.y;
-            var dist = Math.sqrt(dx*dx + dy*dy);
-            
-            // Calculate angle and move
-            t.angle = Math.atan2(dy, dx);
-            t.speed = Math.min(t.maxSpeed, Math.max(60, dist * 5));
-            t.x += Math.cos(t.angle) * t.speed * dt;
-            t.y += Math.sin(t.angle) * t.speed * dt;
-            
-            // Check if arrived at stop
-            if (dist < 10) {
-                // Advance to next stop
-                t.stopIndex = (t.stopIndex + 1) % S.trainStops.length;
-                stop = S.trainStops[t.stopIndex];
-                t.state = 'waiting';
-                t.onT = 0;
-                t.x = stop.x;
-                t.y = stop.y;
-                updateTrainPassengers();
-            }
-        }
-    }
-    
-    function updateTrainPassengers() {
-        if (!S.train) return;
-        var t = S.train;
-        
-        // Remove passengers getting off
-        for (var i = t.passengers.length - 1; i >= 0; i--) {
-            if (t.passengers[i].gettingOff) {
-                t.passengers.splice(i, 1);
-            }
-        }
-        
-        // Check for new passengers boarding (free)
-        if (Math.random() < 0.3) {
-            if (t.passengers.length < t.maxPassengers) {
-                var pCount = Math.min(8, t.maxPassengers - t.passengers.length);
-                for (var j = 0; j < pCount; j++) {
-                    var px = t.x + (Math.random() - 0.5) * 40;
-                    var py = t.y + (Math.random() - 0.5) * 40;
-                    t.passengers.push({ x: px, y: py, boarding: true });
-                }
-            }
-        }
-    }
-    
-    function cityTrainBoard() {
-        if (!S.player || !S.train) return;
-        
-        var t = S.train;
-        var dx = S.player.x - t.x;
-        var dy = S.player.y - t.y;
-        var dist = Math.sqrt(dx*dx + dy*dy);
-        
-        if (dist < 30) {
-            S.player.onTrain = true;
-            toast('All aboard! Free ride to ' + S.trainStops[t.stopIndex].name, '#7dffb0');
-        }
-    }
-    
-    function cityTrainLeave() {
-        if (!S.player) return;
-        S.player.onTrain = false;
-        toast('You got off the train', '#ffd166');
     }
 
     function cityTaxiBegin() {
@@ -3471,14 +3320,6 @@
             var ride = cityMpNearestCar();
             if (ride && cityMpBoard(ride)) return;
         }
-        // Train boarding
-        if (!p.car && S.train && !p.onTrain) {
-            var trainDist = len(p.x - S.train.x, p.y - S.train.y);
-            if (trainDist < 40) {
-                cityTrainBoard();
-                return;
-            }
-        }
         if (S.scene === 'wh') { whInteract(); return; }
         if (p.car) { toggleCar(); return; }
         if (heistInteract()) return;
@@ -3502,11 +3343,6 @@
     function toggleCar() {
         var p = S.player;
         if (!p || !S.started || S.over || S.anim) return;
-        // Handle getting off train
-        if (p.onTrain && S.train) {
-            cityTrainLeave();
-            return;
-        }
         if (cityMp.rideId) { toast('Press E to hop out first', '#ffd166'); return; }
         if (S.taxi && S.taxi.state === 'riding') { toast('Sit back — the driver has this', '#ffd166'); return; }
         if (p.car) {
@@ -3991,7 +3827,6 @@
         updateHelis(dt);
         updateCars(dt);
         updateTaxi(dt);
-        cityTrainUpdate(dt);
         updatePeds(dt);
         updateBullets(dt);
         updateParticles(dt);
@@ -7031,9 +6866,6 @@
         // police on foot
         for (i = 0; i < S.footCops.length; i++) drawFootCop(S.footCops[i]);
 
-        // draw train
-        if (S.train && S.trainStops) drawTrain();
-
         // cars
         for (i = 0; i < S.cars.length; i++) drawCar(S.cars[i]);
 
@@ -7919,100 +7751,6 @@
         ctx.lineTo(-L / 2, -Wd / 2 + 7);
         ctx.quadraticCurveTo(-L / 2, -Wd / 2, -L / 2 + 7, -Wd / 2);
         ctx.closePath();
-    }
-
-    function drawTrain() {
-        if (!S.train || !inView(S.train.x, S.train.y, 120)) return;
-        
-        var t = S.train;
-        var stop = S.trainStops[t.stopIndex];
-        
-        ctx.save();
-        ctx.translate(t.x, t.y);
-        ctx.rotate(t.angle);
-        
-        // Train body - JR line style
-        var trainW = 140, trainH = 32;
-        ctx.fillStyle = '#e0d0b0';
-        ctx.strokeStyle = '#b89c6c';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-trainW/2, -trainH/2);
-        ctx.lineTo(trainW/2, -trainH/2);
-        ctx.lineTo(trainW/2, trainH/2);
-        ctx.lineTo(-trainW/2, trainH/2);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        
-        // Train windows
-        ctx.fillStyle = '#a0c0e0';
-        ctx.strokeStyle = '#7aa0c0';
-        ctx.lineWidth = 0.5;
-        for (var wi = -50; wi < 50; wi += 20) {
-            ctx.beginPath();
-            ctx.rect(wi, -trainH/2 + 4, 18, trainH - 8);
-            ctx.fill();
-            ctx.stroke();
-        }
-        
-        // Train wheels
-        ctx.fillStyle = '#333';
-        for (var wi = -55; wi <= 55; wi += 22) {
-            ctx.beginPath();
-            ctx.arc(wi, -trainH/2 + 2, 6, 0, TAU);
-            ctx.arc(wi, trainH/2 - 2, 6, 0, TAU);
-            ctx.fill();
-        }
-        
-        // JR line logo on train
-        ctx.fillStyle = '#d4af37';
-        ctx.font = '10px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('JR', 0, 3);
-        
-        ctx.restore();
-        
-        // Draw passengers (heads)
-        for (var pi = 0; pi < t.passengers.length; pi++) {
-            var pass = t.passengers[pi];
-            if (!inView(pass.x, pass.y, 10)) continue;
-            ctx.fillStyle = '#ffcc99';
-            ctx.beginPath();
-            ctx.arc(pass.x, pass.y - 5, 6, 0, TAU);
-            ctx.fill();
-        }
-        
-        // Draw stop markers
-        for (var si = 0; si < S.trainStops.length; si++) {
-            var stp = S.trainStops[si];
-            if (!inView(stp.x, stp.y, 60)) continue;
-            
-            // Platform edge
-            ctx.fillStyle = '#5a4d3c';
-            ctx.fillRect(stp.x - 8, stp.y - 1, 16, 1);
-            
-            // Stop name label
-            ctx.fillStyle = '#c8c8c8';
-            ctx.font = 'bold 11px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(stp.name, stp.x, stp.y - 8);
-            
-            // Terminal marker
-            if (stp.isTerminal) {
-                ctx.fillStyle = '#ff6b6b';
-                ctx.beginPath();
-                ctx.arc(stp.x, stp.y, 6, 0, TAU);
-                ctx.fill();
-            }
-        }
-        
-        // If player is on train
-        if (t.onTrain && S.player) {
-            S.player.x = t.x + Math.cos(t.angle) * 50;
-            S.player.y = t.y + Math.sin(t.angle) * 50;
-            S.player.aim = t.angle + Math.PI;
-        }
     }
 
     function drawCar(car) {
@@ -9268,42 +9006,6 @@
             S.remoteMapHits = [];
         }
 
-        // train stops on map
-        if (S.trainStops) {
-            ctx.font = '700 ' + (ms < 460 ? 9 : 11) + 'px ' + FONT;
-            for (var si = 0; si < S.trainStops.length; si++) {
-                var stop = S.trainStops[si];
-                var tx = mapX(stop.x), ty = mapY(stop.y);
-                if (tx < ox || tx > ox + ms || ty < oy || ty > oy + ms) continue;
-                
-                // Train stop marker - JR style circle
-                ctx.fillStyle = '#e0d0b0';
-                ctx.beginPath();
-                ctx.arc(tx, ty, 10, 0, TAU);
-                ctx.fill();
-                ctx.strokeStyle = '#b89c6c';
-                ctx.lineWidth = 2;
-                ctx.stroke();
-                
-                // Terminal marker
-                if (stop.isTerminal) {
-                    ctx.fillStyle = '#ff6b6b';
-                    ctx.beginPath();
-                    ctx.arc(tx, ty, 5, 0, TAU);
-                    ctx.fill();
-                }
-                
-                // Name label
-                ctx.fillStyle = 'rgba(255,255,255,.95)';
-                var nameW = ctx.measureText(stop.name).width;
-                ctx.textAlign = 'center';
-                ctx.fillText(stop.name, tx, ty + 8);
-                
-                // Make it clickable
-                S.mapHits.push({ sx: tx, sy: ty, wx: stop.x, wy: stop.y, name: 'Train: ' + stop.name, type: 'train' });
-            }
-        }
-
         // legend + footer
         ctx.font = '700 8px ' + FONT;
         ctx.fillStyle = 'rgba(160,200,225,.7)';
@@ -9697,8 +9399,6 @@
         S.over = false;
         S.hintT = 14;
         lastFrame = 0;
-        // Initialize train system if not already done
-        if (!S.trainStops) initTrainSystem();
     }
 
     function cityRestart() {
@@ -9839,7 +9539,6 @@
                                     '<span class="ch-confirm-opt-text"><b>Priority</b><small>Found in seconds</small></span>' +
                                     '<span class="ch-confirm-price">+$10</span>' +
                                 '</button>' +
-                                '<button type="button" class="ch-confirm-btn-train" onpointerdown="event.preventDefault();cityTrainOpen()">FREE TRAIN RIDE</button>' +
                                 '<button type="button" class="ch-confirm-opt is-on" id="chConfirmSaver" role="radio" aria-checked="true" onpointerdown="event.preventDefault();cityTaxiSetPriority(false)">' +
                                     '<span class="ch-confirm-radio"></span>' +
                                     '<span class="ch-confirm-opt-text"><b>Saver</b><small>10\u201325s search</small></span>' +
