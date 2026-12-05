@@ -74,6 +74,7 @@ const games = [
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs and a real jail", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out · F shoot · M city map · N clear route · Shift sprint" },
     { id: 19, name: "uso!", description: "Tap the beat — load any song or play Bad Apple!!, hit notes as the volume spikes across four pitch lanes", icon: "dice", controls: "Desktop: A S K L · Mobile: tap the four lane buttons · load your own audio file" },
+    { id: 20, name: "Laptop Studio", description: "Build and test custom laptops with real specs, components, and thermal performance", icon: "laptop", controls: "Click to select components · Budget: $500 · 22+ parts to choose from · Real-time performance stats" },
 ];
 
 let currentUser = null;
@@ -1444,6 +1445,16 @@ function openGameNow(id) {
         const rhyBody = document.getElementById('modalGameBody');
         document.getElementById('gameModal').style.display = 'flex';
         if (window.RhythmDance) window.RhythmDance.open(rhyBody);
+        return;
+    }
+    if (id === 20) {
+        currentGameId = 20;
+        trackRecentGame(20);
+        document.getElementById('modalGameTitle').textContent = game.name;
+        const body = document.getElementById('modalGameBody');
+        document.getElementById('gameModal').style.display = 'flex';
+        // Load laptop builder
+        if (typeof initLaptopBuilderGame === 'function') initLaptopBuilderGame(body);
         return;
     }
     if (id === 17) {
@@ -12872,8 +12883,66 @@ function renderBuildStats() {
     }
 }
 
-// Initialize laptop builder on store view
-function initLaptopBuilder() {
+// Initialize laptop builder game
+function initLaptopBuilderGame(container) {
+    if (!container) return;
+    
+    container.innerHTML = 
+        '<div style="padding:20px;height:100%;display:flex;flex-direction:column;gap:16px;background:#0f0f1a;">' +
+            '<div style="display:flex;align-items:center;gap:12px;justify-content:space-between;">' +
+                '<div>' +
+                    '<h3 style="margin:0;color:#fff;">Laptop Studio</h3>' +
+                    '<p style="margin:4px 0 0 0;color:#888;font-size:14px;">Build & test custom laptops</p>' +
+                '</div>' +
+                '<div style="background:#1a1a2e;padding:12px;border-radius:8px;text-align:center;">' +
+                    '<div style="color:#888;font-size:12px;margin-bottom:4px;">Budget</div>' +
+                    '<div id="buildCost" style="color:#fff;font-weight:600;">$0 / $500</div>' +
+                    '<div style="width:100px;height:4px;background:#333;border-radius:2px;margin-top:6px;overflow:hidden;">' +
+                        '<div id="budgetBar" style="height:100%;width:0%;background:linear-gradient(90deg,#22c55e,#16a34a);border-radius:2px;"></div>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
+            '<div style="display:flex;gap:16px;flex:1;">' +
+                '<div style="flex:1;min-width:240px;">' +
+                    '<div style="background:#1a1a2e;border-radius:12px;padding:12px;margin-bottom:12px;">' +
+                        '<h4 style="margin:0 0 8px 0;color:#fff;font-size:14px;">Components</h4>' +
+                        '<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">' +
+                            '<button class="nav-btn" onclick="setBuilderTab(\'cpu\')" style="padding:4px 8px;font-size:11px;">CPU</button>' +
+                            '<button class="nav-btn" onclick="setBuilderTab(\'gpu\')" style="padding:4px 8px;font-size:11px;">GPU</button>' +
+                            '<button class="nav-btn" onclick="setBuilderTab(\'ram\')" style="padding:4px 8px;font-size:11px;">RAM</button>' +
+                            '<button class="nav-btn" onclick="setBuilderTab(\'storage\')" style="padding:4px 8px;font-size:11px;">SSD</button>' +
+                            '<button class="nav-btn" onclick="setBuilderTab(\'cooling\')" style="padding:4px 8px;font-size:11px;">Cooling</button>' +
+                        '</div>' +
+                        '<div id="builderCatalog" style="max-height:240px;overflow-y:auto;font-size:13px;"></div>' +
+                    '</div>' +
+                '</div>' +
+                '<div style="flex:1;min-width:280px;">' +
+                    '<div style="background:#1a1a2e;border-radius:12px;padding:16px;margin-bottom:12px;text-align:center;">' +
+                        '<div style="height:140px;background:linear-gradient(135deg,#1a1a3a,#2a2a5a);border-radius:8px;margin-bottom:12px;display:flex;align-items:center;justify-content:center;flex-direction:column;">' +
+                            '<div id="laptopScreen" style="width:260px;height:120px;background:#0a0a1a;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#888;text-align:center;">' +
+                                'Your Build<br><span id="buildSpecs"></span>' +
+                            '</div>' +
+                            '<div style="display:flex;gap:8px;justify-content:center;margin-top:8px;">' +
+                                '<div style="width:24px;height:8px;background:#333;border-radius:2px;"></div>' +
+                                '<div style="width:144px;height:8px;background:#333;border-radius:2px;"></div>' +
+                                '<div style="width:24px;height:8px;background:#333;border-radius:2px;"></div>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div style="background:#1a1a2e;border-radius:12px;padding:12px;">' +
+                        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;">' +
+                            '<div><span style="color:#888">Performance</span><br><strong id="buildPerf" style="color:#fff">--</strong></div>' +
+                            '<div><span style="color:#888">Battery</span><br><strong id="buildBattery" style="color:#fff">--</strong></div>' +
+                            '<div><span style="color:#888">Temp</span><br><strong id="buildTemp" style="color:#fff">--</strong></div>' +
+                            '<div><span style="color:#888">Score</span><br><strong id="buildScore" style="color:#fff">---</strong></div>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
+            '<div style="text-align:center;color:#888;font-size:12px;margin-top:8px;">' +
+                'Build a laptop within budget • Performance rating based on component specs • Tip: Higher performance = faster games!</div>' +
+        '</div>';
+    
     renderBuilderCatalog();
 }
 
