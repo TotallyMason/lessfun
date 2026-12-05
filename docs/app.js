@@ -73,7 +73,6 @@ const games = [
     { id: 15, name: "Arcade Tycoon", description: "Build your own LessFun arcade, fill it with cabinets and grow the takings", icon: "tycoon", controls: "Click to build, upgrade and expand · earnings continue while away" },
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs and a real jail", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out · F shoot · M city map · N clear route · Shift sprint" },
-    { id: 20, name: "Trumpify", description: "Upload any photo and turn it into a bold red-white-blue poster portrait, obamify-style", icon: "flag", controls: "Upload an image or drop one in · tune poster levels & contrast · download your poster" },
 ];
 
 let currentUser = null;
@@ -558,7 +557,6 @@ function getIcon(name) {
         "t2048": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5" fill="white" stroke="none"/></svg>',
         "tycoon": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8v5H8z"/><circle cx="10" cy="16" r="1" fill="white"/><circle cx="14" cy="16" r="1" fill="white"/><path d="M9 21v-2M15 21v-2"/></svg>',
         "city": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linejoin="round"><path d="M3 21V9l5-3v15M8 21V6l6-3v18M14 21V11l7 3v7"/><path d="M5 12h1M5 15h1M11 9h1M11 12h1M11 15h1M17 15h1M17 18h1"/></svg>',
-        "flag": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg>',
     };
     return icons[name] || '';
 }
@@ -1422,15 +1420,6 @@ function openGameNow(id) {
         try { history.pushState({ lessfunGame: id }, ''); gameHistoryPushed = true; } catch (e) {}
     }
     if (id === 18) { openCityGame(); return; }
-    if (id === 20) {
-        currentGameId = 20;
-        trackRecentGame(20);
-        document.getElementById('modalGameTitle').textContent = game.name;
-        const body = document.getElementById('modalGameBody');
-        document.getElementById('gameModal').style.display = 'flex';
-        if (typeof initTrumpifyGame === 'function') initTrumpifyGame(body);
-        return;
-    }
     if (id === 17) {
         currentGameId = 17;
         trackRecentGame(17);
@@ -9621,7 +9610,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.226";
+const APP_VERSION = "LessFun Public Beta 27.2.227";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -12642,147 +12631,4 @@ function initBatterySaver() {
 
 document.addEventListener('DOMContentLoaded', initBatterySaver);
 if (document.readyState !== 'loading') initBatterySaver();
-
-/* ============================================================
-   Trumpify — obamify-style poster photo filter (game ID 20)
-   Turns any uploaded photo into a bold red/white/blue poster
-   ============================================================ */
-var TRUMPIFY = {
-    img: null,
-    levels: 5,
-    contrast: 1.5,
-    caption: true,
-    // dark -> light anchor palette (navy, blue, gold, cream, red)
-    palette: [[10, 26, 51], [30, 79, 156], [201, 162, 39], [242, 234, 216], [169, 50, 38]]
-};
-
-function trumpifyPaletteColor(t) {
-    var p = TRUMPIFY.palette;
-    var pos = Math.max(0, Math.min(1, t)) * (p.length - 1);
-    var i = Math.min(p.length - 2, Math.floor(pos));
-    var f = pos - i;
-    return [
-        Math.round(p[i][0] + (p[i + 1][0] - p[i][0]) * f),
-        Math.round(p[i][1] + (p[i + 1][1] - p[i][1]) * f),
-        Math.round(p[i][2] + (p[i + 1][2] - p[i][2]) * f)
-    ];
-}
-
-function initTrumpifyGame(container) {
-    if (!container) return;
-    TRUMPIFY.img = null;
-
-    container.innerHTML =
-        '<div style="padding:16px;display:flex;flex-direction:column;gap:12px;background:#0f0f1a;min-height:100%;">' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
-                '<label style="padding:10px 16px;background:#b03a2e;border-radius:10px;color:#fff;font-weight:600;font-size:14px;cursor:pointer;touch-action:manipulation;">' +
-                    '📷 Upload Photo<input type="file" accept="image/*" style="display:none" id="trumpifyFile">' +
-                '</label>' +
-                '<button onclick="trumpifyLoadSample()" style="padding:10px 16px;background:#1e4f9c;border:none;border-radius:10px;color:#fff;font-weight:600;font-size:14px;cursor:pointer;">⭐ Try Sample</button>' +
-                '<button onclick="trumpifyDownload()" id="trumpifyDl" style="padding:10px 16px;background:#22c55e;border:none;border-radius:10px;color:#fff;font-weight:600;font-size:14px;cursor:pointer;" disabled>💾 Download</button>' +
-            '</div>' +
-            '<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:12px;color:#aaa;">' +
-                '<label style="display:flex;align-items:center;gap:6px;">Poster levels <input type="range" id="trumpifyLevels" min="3" max="8" value="5" style="width:100px;" oninput="TRUMPIFY.levels=+this.value;trumpifyApply();"></label>' +
-                '<label style="display:flex;align-items:center;gap:6px;">Contrast <input type="range" id="trumpifyContrast" min="50" max="250" value="150" style="width:100px;" oninput="TRUMPIFY.contrast=this.value/100;trumpifyApply();"></label>' +
-                '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="trumpifyCaption" checked onchange="TRUMPIFY.caption=this.checked;trumpifyApply();"> Caption</label>' +
-            '</div>' +
-            '<div id="trumpifyDrop" style="flex:1;min-height:300px;border:2px dashed #333;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#0a0a1a;">' +
-                '<canvas id="trumpifyCanvas" width="560" height="560" style="max-width:100%;max-height:60vh;display:none;"></canvas>' +
-                '<div id="trumpifyPlaceholder" style="color:#666;font-size:14px;text-align:center;padding:20px;">Drop an image here<br>or tap Upload Photo</div>' +
-            '</div>' +
-            '<div style="text-align:center;color:#666;font-size:11px;">Photos stay on your device — nothing is uploaded anywhere.</div>' +
-        '</div>';
-
-    var file = document.getElementById('trumpifyFile');
-    file.addEventListener('change', function () {
-        if (file.files && file.files[0]) trumpifyLoadFile(file.files[0]);
-        file.value = '';
-    });
-
-    var drop = document.getElementById('trumpifyDrop');
-    drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.style.borderColor = '#b03a2e'; });
-    drop.addEventListener('dragleave', function () { drop.style.borderColor = '#333'; });
-    drop.addEventListener('drop', function (e) {
-        e.preventDefault();
-        drop.style.borderColor = '#333';
-        if (e.dataTransfer.files && e.dataTransfer.files[0]) trumpifyLoadFile(e.dataTransfer.files[0]);
-    });
-}
-
-function trumpifyLoadFile(file) {
-    if (!file || !file.type.startsWith('image/')) return;
-    var reader = new FileReader();
-    reader.onload = function (e) { trumpifySetImage(e.target.result); };
-    reader.readAsDataURL(file);
-}
-
-function trumpifyLoadSample() {
-    trumpifySetImage('game-art/trump-sample.png?v=20261537');
-}
-
-function trumpifySetImage(src) {
-    var img = new Image();
-    img.onload = function () {
-        TRUMPIFY.img = img;
-        document.getElementById('trumpifyPlaceholder').style.display = 'none';
-        var c = document.getElementById('trumpifyCanvas');
-        c.style.display = 'block';
-        document.getElementById('trumpifyDl').disabled = false;
-        trumpifyApply();
-    };
-    img.src = src;
-}
-
-function trumpifyApply() {
-    var img = TRUMPIFY.img;
-    var canvas = document.getElementById('trumpifyCanvas');
-    if (!img || !canvas) return;
-    var ctx = canvas.getContext('2d');
-
-    var maxDim = 560;
-    var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-    var w = Math.max(1, Math.round(img.width * scale));
-    var h = Math.max(1, Math.round(img.height * scale));
-    canvas.width = w;
-    canvas.height = h;
-
-    ctx.drawImage(img, 0, 0, w, h);
-    var data = ctx.getImageData(0, 0, w, h);
-    var d = data.data;
-    var levels = TRUMPIFY.levels;
-    var contrast = TRUMPIFY.contrast;
-
-    for (var i = 0; i < d.length; i += 4) {
-        var lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-        lum = (lum - 128) * contrast + 128;
-        lum = Math.max(0, Math.min(255, lum));
-        var t = Math.floor((lum / 255) * (levels - 1) + 0.5) / (levels - 1);
-        var c = trumpifyPaletteColor(t);
-        d[i] = c[0];
-        d[i + 1] = c[1];
-        d[i + 2] = c[2];
-    }
-    ctx.putImageData(data, 0, 0);
-
-    if (TRUMPIFY.caption) {
-        var fontSize = Math.round(w / 9);
-        ctx.font = '900 ' + fontSize + 'px Arial, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-        var label = 'TRUMPIFY';
-        ctx.fillStyle = 'rgba(10,20,40,0.85)';
-        ctx.fillText(label, w / 2 + 3, h - 8 + 3);
-        ctx.fillStyle = '#f2ead8';
-        ctx.fillText(label, w / 2, h - 8);
-    }
-}
-
-function trumpifyDownload() {
-    var canvas = document.getElementById('trumpifyCanvas');
-    if (!canvas || !TRUMPIFY.img) return;
-    var a = document.createElement('a');
-    a.download = 'trumpify-poster.png';
-    a.href = canvas.toDataURL('image/png');
-    a.click();
-}
 
