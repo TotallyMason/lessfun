@@ -9629,7 +9629,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.222";
+const APP_VERSION = "LessFun Public Beta 27.2.223";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -12672,71 +12672,51 @@ document.addEventListener('DOMContentLoaded', function() {
    ============================================================ */
 var LAPTOP_BUILD = {
     currentTab: 'cpu',
+    currentPartIndex: 0,
     build: {},
-    parts: {
-        cpu: [
-            { id: 'intel_i3', name: 'Intel Core i3', cost: 0, perf: 100, icon: '⚡' },
-            { id: 'intel_i5', name: 'Intel Core i5', cost: 0, perf: 180, icon: '⚡' },
-            { id: 'intel_i7', name: 'Intel Core i7', cost: 0, perf: 250, icon: '⚡' },
-            { id: 'intel_i9', name: 'Intel Core i9', cost: 0, perf: 400, icon: '⚡' },
-            { id: 'ryzen_3', name: 'AMD Ryzen 3', cost: 0, perf: 110, icon: '⚡' },
-            { id: 'ryzen_5', name: 'AMD Ryzen 5', cost: 0, perf: 220, icon: '⚡' },
-            { id: 'ryzen_7', name: 'AMD Ryzen 7', cost: 0, perf: 350, icon: '⚡' },
-            { id: 'ryzen_9', name: 'AMD Ryzen 9', cost: 0, perf: 500, icon: '⚡' }
-        ],
-        gpu: [
-            { id: 'integrated', name: 'Integrated Graphics', cost: 0, perf: 50, icon: '🎮' },
-            { id: 'geforce_gtx', name: 'GeForce GTX', cost: 0, perf: 150, icon: '🎮' },
-            { id: 'geforce_rtx', name: 'GeForce RTX', cost: 0, perf: 300, icon: '🎮' },
-            { id: 'amd_radeon', name: 'AMD Radeon RX', cost: 0, perf: 280, icon: '🎮' }
-        ],
-        ram: [
-            { id: 'ram_4gb', name: '4GB DDR4', cost: 0, perf: 20, icon: '💾' },
-            { id: 'ram_8gb', name: '8GB DDR4', cost: 0, perf: 40, icon: '💾' },
-            { id: 'ram_16gb', name: '16GB DDR4', cost: 0, perf: 80, icon: '💾' },
-            { id: 'ram_32gb', name: '32GB DDR4', cost: 0, perf: 150, icon: '💾' }
-        ],
-        storage: [
-            { id: 'hdd', name: '1TB HDD', cost: 0, perf: 30, icon: '💿' },
-            { id: 'ssd_256', name: '256GB SSD', cost: 0, perf: 60, icon: '💿' },
-            { id: 'ssd_512', name: '512GB SSD', cost: 0, perf: 100, icon: '💿' },
-            { id: 'ssd_1tb', name: '1TB SSD', cost: 0, perf: 150, icon: '💿' }
-        ],
-        cooling: [
-            { id: 'air_basic', name: 'Air Cooling', cost: 0, perf: 0, icon: '🌬️' },
-            { id: 'air_advanced', name: 'Advanced Air', cost: 0, perf: 20, icon: '🌬️' },
-            { id: 'liquid_120', name: '120mm Liquid', cost: 0, perf: 40, icon: '💧' },
-            { id: 'liquid_240', name: '240mm Liquid', cost: 0, perf: 60, icon: '💧' }
-        ],
-        display: [
-            { id: 'hd', name: '13" HD (1366x768)', cost: 0, perf: 30, icon: '🖥️' },
-            { id: 'fhd', name: '15.6" FHD (1920x1080)', cost: 0, perf: 60, icon: '🖥️' },
-            { id: 'qhd', name: '16" QHD (2560x1440)', cost: 0, perf: 100, icon: '🖥️' },
-            { id: 'uhd', name: '17" 4K UHD (3840x2160)', cost: 0, perf: 150, icon: '🖥️' }
-        ],
-        motherboard: [
-            { id: 'motherboard_micro', name: 'Micro-ATX', cost: 0, perf: 0, icon: '🔲' },
-            { id: 'motherboard_atx', name: 'ATX', cost: 0, perf: 20, icon: '🔲' },
-            { id: 'motherboard_mini', name: 'Mini-ITX', cost: 0, perf: -10, icon: '🔲' }
-        ],
-        case: [
-            { id: 'case_budget', name: 'Budget Case', cost: 0, perf: -20, icon: '📦' },
-            { id: 'case_gaming', name: 'Gaming Case', cost: 0, perf: 20, icon: '📦' },
-            { id: 'case_sleek', name: 'Sleek Case', cost: 0, perf: 40, icon: '📦' }
-        ],
-        battery: [
-            { id: 'battery_3cell', name: '3-cell (45Wh)', cost: 0, perf: 0, icon: '🔋' },
-            { id: 'battery_4cell', name: '4-cell (57Wh)', cost: 0, perf: 20, icon: '🔋' },
-            { id: 'battery_5cell', name: '5-cell (70Wh)', cost: 0, perf: 40, icon: '🔋' }
-        ],
-        ports: [
-            { id: 'ports_basic', name: 'Basic Ports', cost: 0, perf: 0, icon: '🔌' },
-            { id: 'ports_usb_c', name: '+ USB-C', cost: 0, perf: 10, icon: '🔌' },
-            { id: 'ports_thunderbolt', name: '+ Thunderbolt', cost: 0, perf: 25, icon: '🔌' }
-        ]
-    },
+    parts: {},
     laptopName: 'My Laptop'
 };
+
+// Generate 100 parts for each of the 10 categories
+function generateLaptopParts() {
+    var CATS = {
+        cpu:         { icon: '⚡', base: 'CPU',    prefixes: ['Intel Core', 'AMD Ryzen', 'Apple M', 'Snapdragon X', 'MediaTek'],        tiers: ['i3', 'i5', 'i7', 'i9', '3', '5', '7', '9', 'M1', 'M2', 'M3', 'M4', 'Elite', 'Plus', 'Ultra', 'X', 'Pro', 'Max'], perfMin: 50,  perfMax: 2000 },
+        gpu:         { icon: '🎮', base: 'GPU',    prefixes: ['NVIDIA GeForce', 'AMD Radeon', 'Intel Arc', 'Apple GPU'],                 tiers: ['GTX 1650', 'RTX 3050', 'RTX 3060', 'RTX 3070', 'RTX 3080', 'RTX 4060', 'RTX 4070', 'RTX 4080', 'RTX 4090', 'RX 6600', 'RX 7600', 'RX 7800 XT', 'RX 7900 XTX', 'Arc A380', 'Arc A770', 'Integrated', 'M1', 'M2', 'M3', 'M4 Pro', 'M4 Max'], perfMin: 20, perfMax: 3000 },
+        ram:         { icon: '💾', base: 'RAM',    prefixes: ['DDR4', 'DDR5', 'LPDDR4', 'LPDDR5', 'LPDDR5X'],                             tiers: ['4GB', '8GB', '16GB', '24GB', '32GB', '48GB', '64GB', '96GB', '128GB'],     perfMin: 10,  perfMax: 400 },
+        storage:     { icon: '💿', base: 'Drive',  prefixes: ['HDD', 'SATA SSD', 'NVMe Gen3', 'NVMe Gen4', 'NVMe Gen5'],                 tiers: ['256GB', '512GB', '1TB', '2TB', '4TB', '8TB'],                        perfMin: 10,  perfMax: 600 },
+        cooling:     { icon: '🌬️', base: 'Cooler', prefixes: ['Air', 'Vapor Chamber', 'Liquid 120mm', 'Liquid 240mm', 'Liquid 360mm', 'Custom Loop'], tiers: ['Stock', 'Tower', 'Dual Tower', 'AIO', 'Hybrid', 'Extreme'], perfMin: -50, perfMax: 300 },
+        display:     { icon: '🖥️', base: 'Display', prefixes: ['HD', 'FHD', 'FHD+', 'QHD', 'QHD+', '4K UHD', 'OLED', 'Mini-LED', 'IPS', 'TN'], tiers: ['13"', '14"', '15.6"', '16"', '17"', '18"'],                perfMin: 10,  perfMax: 500 },
+        motherboard: { icon: '🔲', base: 'Board',  prefixes: ['Micro-ATX', 'ATX', 'E-ATX', 'Mini-ITX', 'Thin-ITX'],                       tiers: ['B-series', 'H-series', 'Z-series', 'X-series', 'Premium', 'Workstation'], perfMin: -100, perfMax: 200 },
+        case:        { icon: '📦', base: 'Case',   prefixes: ['Budget', 'Gaming', 'Sleek', 'RGB', 'Minimal', 'Workstation', 'Server'],   tiers: ['Mini', 'Mid Tower', 'Full Tower', 'SFF', 'Cube', 'Open Frame'],    perfMin: -100, perfMax: 200 },
+        battery:     { icon: '🔋', base: 'Battery', prefixes: ['Li-ion', 'Li-polymer', 'Graphene'],                                        tiers: ['3-cell 45Wh', '4-cell 57Wh', '5-cell 70Wh', '6-cell 83Wh', '8-cell 99Wh', '10-cell 120Wh'], perfMin: -20, perfMax: 300 },
+        ports:       { icon: '🔌', base: 'Ports',  prefixes: ['USB-A', 'USB-C', 'Thunderbolt', 'HDMI', 'DisplayPort', 'Ethernet', 'SD'], tiers: ['Basic', 'Standard', 'Enhanced', 'Full', 'Pro', 'Dock-ready'],  perfMin: -20,  perfMax: 200 }
+    };
+
+    var adjectives = ['Lite', 'Air', 'Pro', 'Plus', 'Ultra', 'Max', 'Elite', 'Prime', 'Nova', 'Quantum', 'Hyper', 'Turbo', 'Eco', 'Sport', 'Classic', 'Modern', 'Slim', 'Bold', 'Stealth', 'Blaze'];
+    var codenames = ['Falcon', 'Tiger', 'Wolf', 'Eagle', 'Panther', 'Viper', 'Cobra', 'Shark', 'Dragon', 'Phoenix', 'Lynx', 'Bear', 'Raven', 'Fox', 'Hawk', 'Lion', 'Bison', 'Rhino', 'Stingray', 'Octane'];
+
+    for (var cat in CATS) {
+        var cfg = CATS[cat];
+        var list = [];
+        for (var i = 0; i < 100; i++) {
+            var prefix = cfg.prefixes[i % cfg.prefixes.length];
+            var tier = cfg.tiers[Math.floor(i / cfg.prefixes.length) % cfg.tiers.length];
+            var adj = adjectives[i % adjectives.length];
+            var code = codenames[(i * 7) % codenames.length];
+            var perf = cfg.perfMin + Math.floor(((i + 1) / 100) * (cfg.perfMax - cfg.perfMin));
+            list.push({
+                id: cat + '_' + i,
+                name: prefix + ' ' + tier + ' ' + adj + ' ' + code + ' #' + (i + 1),
+                cost: 0,
+                perf: perf,
+                icon: cfg.icon
+            });
+        }
+        LAPTOP_BUILD.parts[cat] = list;
+    }
+}
+generateLaptopParts();
 
 function selectLaptopPart(category, partId) {
     if (!LAPTOP_BUILD.parts[category]) return;
@@ -12761,7 +12741,7 @@ function updateLaptopStats() {
     });
     
     perf = Math.max(0, perf);
-    var score = perf < 200 ? 'Casual' : (perf < 400 ? 'Productivity' : 'Gaming/Creator');
+    var score = perf < 1000 ? 'Casual' : (perf < 4000 ? 'Productivity' : (perf < 10000 ? 'Gaming' : (perf < 20000 ? 'Creator Beast' : 'Quantum Rig')));
     
     var perfEl = document.getElementById('laptopPerf');
     var scoreEl = document.getElementById('laptopScore');
