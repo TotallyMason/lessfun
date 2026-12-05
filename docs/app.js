@@ -1237,7 +1237,7 @@ var cleaningPromise = null;
 function ensureCleaning() {
     if (window.CleaningBoards) return Promise.resolve();
     if (!cleaningPromise) {
-        cleaningPromise = loadScriptOnce('cleaning3d.js?v=20261613').catch(function (error) { cleaningPromise = null; throw error; });
+        cleaningPromise = loadScriptOnce('cleaning2d.js?v=20261613').catch(function (error) { cleaningPromise = null; throw error; });
     }
     return cleaningPromise;
 }
@@ -1469,9 +1469,9 @@ function openGameNow(id) {
             trackRecentGame(20);
             document.getElementById('modalGameTitle').textContent = game.name;
             const body = document.getElementById('modalGameBody');
-            body.innerHTML = '<div class="game3d-wrap"><div class="game3d-hud"><div class="game3d-glass"><strong class="game3d-glass-status" id="g3dExtra">ASMR Cleaning</strong></div></div><div id="g3dCanvas" class="game3d-canvas" style="pointer-events:auto;"></div><div class="game3d-hint">' + (game.controls || '') + '</div>';
+            body.innerHTML = '<div class="game2d-wrap" style="text-align:center; padding:16px;"><canvas id="g3dCanvas" width="600" height="400" style="border:2px solid #333; background:#1a1a2e;"></canvas><div class="game3d-hint" style="margin-top:12px;">Click or tap to clean · Mouse drag to move cursor</div></div>';
             document.getElementById('gameModal').style.display = 'flex';
-            if (window.CleaningBoards) window.CleaningBoards.open(body);
+            if (window.CleaningBoards) window.CleaningBoards.open(body.querySelector('#g3dCanvas'));
             else { hideViewLoader(); setViewLoaderDetail('Failed to load game'); }
         }).catch(function (error) { hideViewLoader(); setViewLoaderDetail('Could not load ASMR Cleaning game'); });
         return;
@@ -9652,7 +9652,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.214";
+const APP_VERSION = "LessFun Public Beta 27.2.215";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
