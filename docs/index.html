@@ -318,6 +318,70 @@
         </div>
     </div>
 
+    <!-- Laptop Builder View -->
+    <div id="laptopBuilderView" class="view" style="display: none;">
+        <div class="container">
+            <header>
+                <h1>laptop studio</h1>
+                <p class="subtitle">build your dream machine</p>
+            </header>
+            <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;">
+                <!-- Component Catalog -->
+                <div style="flex:1;min-width:280px;">
+                    <div style="background:#1a1a2e;border-radius:12px;padding:16px;margin-bottom:16px;">
+                        <h3 style="margin:0 0 12px 0;color:#fff;">Component Catalog</h3>
+                        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+                            <button class="nav-btn" onclick="setBuilderTab('cpu')" style="padding:6px 10px;font-size:12px;">CPU</button>
+                            <button class="nav-btn" onclick="setBuilderTab('gpu')" style="padding:6px 10px;font-size:12px;">GPU</button>
+                            <button class="nav-btn" onclick="setBuilderTab('ram')" style="padding:6px 10px;font-size:12px;">RAM</button>
+                            <button class="nav-btn" onclick="setBuilderTab('storage')" style="padding:6px 10px;font-size:12px;">Storage</button>
+                            <button class="nav-btn" onclick="setBuilderTab('cooling')" style="padding:6px 10px;font-size:12px;">Cooling</button>
+                        </div>
+                        <div id="builderCatalog" style="max-height:400px;overflow-y:auto;"></div>
+                    </div>
+                </div>
+                
+                <!-- Laptop Preview -->
+                <div style="flex:1;min-width:300px;text-align:center;">
+                    <div style="background:#0f0f1a;border-radius:16px;padding:24px;margin-bottom:16px;position:relative;">
+                        <div style="background:#1e1e3a;border-radius:8px;padding:16px;margin:0 auto;max-width:300px;">
+                            <div style="height:180px;background:linear-gradient(135deg,#1a1a3a,#2a2a5a);border-radius:8px;margin-bottom:12px;display:flex;align-items:center;justify-content:center;flex-direction:column;">
+                                <div id="laptopScreen" style="width:260px;height:140px;background:#0a0a1a;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#888;">
+                                    YOUR BUILD
+                                </div>
+                            </div>
+                            <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;">
+                                <div style="width:30px;height:8px;background:#333;border-radius:2px;"></div>
+                                <div style="width:180px;height:8px;background:#333;border-radius:2px;"></div>
+                                <div style="width:30px;height:8px;background:#333;border-radius:2px;"></div>
+                            </div>
+                        </div>
+                        <!-- Heat Map Overlay -->
+                        <div id="heatMap" style="position:absolute;top:0;left:0;width:100%;height:100%;background:radial-gradient(circle at center,transparent 0%,rgba(255,0,0,0.2) 100%);border-radius:16px;display:none;"></div>
+                    </div>
+                    
+                    <!-- Build Stats -->
+                    <div style="background:#1a1a2e;border-radius:12px;padding:16px;">
+                        <h4 style="margin:0 0 12px 0;color:#fff;">Build Specs</h4>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                            <div><small>Performance</small><br><strong id="buildPerf">--</strong></div>
+                            <div><small>Battery</small><br><strong id="buildBattery">--</strong></div>
+                            <div><small>Temp</small><br><strong id="buildTemp">--°C</strong></div>
+                            <div><small>Cost</small><br><strong id="buildCost">--</strong></div>
+                        </div>
+                        <div style="margin-top:12px;height:4px;background:#333;border-radius:2px;overflow:hidden;">
+                            <div id="budgetBar" style="height:100%;width:60%;background:linear-gradient(90deg,#22c55e,#16a34a);border-radius:2px;"></div>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;font-size:12px;color:#888;margin-top:4px;">
+                            <span>Budget: $500</span>
+                            <span id="costValue">$0 / $500</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Social tabs -->
     <div id="socialTabs" class="social-tabs" style="display:none;">
         <button id="socialTabCommunity" class="social-tab active" onclick="switchSocial('community')">Community</button>
