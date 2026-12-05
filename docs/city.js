@@ -1145,7 +1145,7 @@
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
             hp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0,
-            footAnim: 0, sprint: false, lastShot: 0
+            footAnim: 0, sprint: false, lastShot: 0, onTrain: false
         };
         S.cam.x = S.player.x;
         S.cam.y = S.player.y;
@@ -2744,6 +2744,137 @@
         cityPhoneSearch(true);
     }
 
+    // Train system - JR line style
+    function initTrainSystem() {
+        // Define train stops around town (in city block coordinates)
+        S.trainStops = [
+            { x: -150, y: 0, name: 'Central Station', isTerminal: true },
+            { x: 0, y: -150, name: 'West Gate', isTerminal: true },
+            { x: 100, y: -100, name: 'Market District' },
+            { x: 150, y: 0, name: 'East Harbor' },
+            { x: 80, y: 100, name: 'Downtown' },
+            { x: 0, y: 150, name: 'North Park', isTerminal: true }
+        ];
+        
+        // Create the JR-style train
+        S.train = {
+            x: S.trainStops[0].x,
+            y: S.trainStops[0].y,
+            angle: 0,
+            speed: 0,
+            maxSpeed: 180, // Moderate train speed
+            targetStop: 1,
+            stopIndex: 0,
+            lastStopIndex: 0,
+            passengers: [],
+            maxPassengers: 100,
+            onT: 0,
+            waitT: 0,
+            state: 'waiting', // waiting, moving, departing
+            route: []
+        };
+        
+        // Initial route calculation
+        S.train.route = computeRoute(trainCarX(), trainCarY(), trainCarX(), trainCarY());
+    }
+    
+    function trainCarX() { return S.train.x; }
+    function trainCarY() { return S.train.y; }
+    
+    function cityTrainUpdate(dt) {
+        if (!S.train) return;
+        
+        var t = S.train;
+        var stop = S.trainStops[t.stopIndex];
+        
+        // Check if train should depart (every 30 seconds)
+        if (t.state === 'waiting') {
+            t.onT -= dt;
+            if (t.onT <= 0) {
+                t.onT = 30;
+                t.state = 'moving';
+                // Depart towards next stop
+                var nextStop = S.trainStops[(t.stopIndex + 1) % S.trainStops.length];
+                t.route = computeRoute(t.x, t.y, nextStop.x, nextStop.y);
+                t.targetStop = (t.stopIndex + 1) % S.trainStops.length;
+            }
+            return;
+        }
+        
+        // Move train along route
+        if (t.route.length > 0) {
+            var target = t.route[Math.min(t.idx || 1, t.route.length - 1)];
+            var dx = target.x - t.x;
+            var dy = target.y - t.y;
+            var dist = Math.sqrt(dx*dx + dy*dy);
+            
+            if (dist < 10) {
+                t.idx = (t.idx || 1) + 1;
+                if (t.idx >= t.route.length) {
+                    t.idx = 1;
+                }
+            }
+            
+            // Calculate angle and move
+            t.angle = Math.atan2(dy, dx);
+            t.speed = Math.min(t.maxSpeed, Math.max(60, dist * 5));
+            t.x += Math.cos(t.angle) * t.speed * dt;
+            t.y += Math.sin(t.angle) * t.speed * dt;
+        }
+        
+        // Check if arrived at stop
+        if (Math.abs(t.x - stop.x) < 15 && Math.abs(t.y - stop.y) < 15 && t.state === 'moving') {
+            t.state = 'waiting';
+            t.waitT = 3; // 3 second dwell time
+            // Handle passenger boarding/alighting
+            updateTrainPassengers();
+        }
+    }
+    
+    function updateTrainPassengers() {
+        if (!S.train) return;
+        var t = S.train;
+        
+        // Remove passengers getting off
+        for (var i = t.passengers.length - 1; i >= 0; i--) {
+            if (t.passengers[i].gettingOff) {
+                t.passengers.splice(i, 1);
+            }
+        }
+        
+        // Check for new passengers boarding (free)
+        if (Math.random() < 0.3) {
+            if (t.passengers.length < t.maxPassengers) {
+                var pCount = Math.min(8, t.maxPassengers - t.passengers.length);
+                for (var j = 0; j < pCount; j++) {
+                    var px = t.x + (Math.random() - 0.5) * 40;
+                    var py = t.y + (Math.random() - 0.5) * 40;
+                    t.passengers.push({ x: px, y: py, boarding: true });
+                }
+            }
+        }
+    }
+    
+    function cityTrainBoard() {
+        if (!S.player || !S.train) return;
+        
+        var t = S.train;
+        var dx = S.player.x - t.x;
+        var dy = S.player.y - t.y;
+        var dist = Math.sqrt(dx*dx + dy*dy);
+        
+        if (dist < 30) {
+            S.player.onTrain = true;
+            toast('All aboard! Free ride to ' + S.trainStops[t.stopIndex].name, '#7dffb0');
+        }
+    }
+    
+    function cityTrainLeave() {
+        if (!S.player) return;
+        S.player.onTrain = false;
+        toast('You got off the train', '#ffd166');
+    }
+
     function cityTaxiBegin() {
         if (!taxiDraft || !S.player || !S.started) return;
         var draft = taxiDraft;
@@ -3320,6 +3451,14 @@
             var ride = cityMpNearestCar();
             if (ride && cityMpBoard(ride)) return;
         }
+        // Train boarding
+        if (!p.car && S.train && !p.onTrain) {
+            var trainDist = len(p.x - S.train.x, p.y - S.train.y);
+            if (trainDist < 40) {
+                cityTrainBoard();
+                return;
+            }
+        }
         if (S.scene === 'wh') { whInteract(); return; }
         if (p.car) { toggleCar(); return; }
         if (heistInteract()) return;
@@ -3343,6 +3482,11 @@
     function toggleCar() {
         var p = S.player;
         if (!p || !S.started || S.over || S.anim) return;
+        // Handle getting off train
+        if (p.onTrain && S.train) {
+            cityTrainLeave();
+            return;
+        }
         if (cityMp.rideId) { toast('Press E to hop out first', '#ffd166'); return; }
         if (S.taxi && S.taxi.state === 'riding') { toast('Sit back — the driver has this', '#ffd166'); return; }
         if (p.car) {
@@ -3827,6 +3971,7 @@
         updateHelis(dt);
         updateCars(dt);
         updateTaxi(dt);
+        cityTrainUpdate(dt);
         updatePeds(dt);
         updateBullets(dt);
         updateParticles(dt);
@@ -6866,6 +7011,9 @@
         // police on foot
         for (i = 0; i < S.footCops.length; i++) drawFootCop(S.footCops[i]);
 
+        // draw train
+        if (S.train && S.trainStops) drawTrain();
+
         // cars
         for (i = 0; i < S.cars.length; i++) drawCar(S.cars[i]);
 
@@ -7751,6 +7899,100 @@
         ctx.lineTo(-L / 2, -Wd / 2 + 7);
         ctx.quadraticCurveTo(-L / 2, -Wd / 2, -L / 2 + 7, -Wd / 2);
         ctx.closePath();
+    }
+
+    function drawTrain() {
+        if (!S.train || !inView(S.train.x, S.train.y, 120)) return;
+        
+        var t = S.train;
+        var stop = S.trainStops[t.stopIndex];
+        
+        ctx.save();
+        ctx.translate(t.x, t.y);
+        ctx.rotate(t.angle);
+        
+        // Train body - JR line style
+        var trainW = 140, trainH = 32;
+        ctx.fillStyle = '#e0d0b0';
+        ctx.strokeStyle = '#b89c6c';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-trainW/2, -trainH/2);
+        ctx.lineTo(trainW/2, -trainH/2);
+        ctx.lineTo(trainW/2, trainH/2);
+        ctx.lineTo(-trainW/2, trainH/2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        
+        // Train windows
+        ctx.fillStyle = '#a0c0e0';
+        ctx.strokeStyle = '#7aa0c0';
+        ctx.lineWidth = 0.5;
+        for (var wi = -50; wi < 50; wi += 20) {
+            ctx.beginPath();
+            ctx.rect(wi, -trainH/2 + 4, 18, trainH - 8);
+            ctx.fill();
+            ctx.stroke();
+        }
+        
+        // Train wheels
+        ctx.fillStyle = '#333';
+        for (var wi = -55; wi <= 55; wi += 22) {
+            ctx.beginPath();
+            ctx.arc(wi, -trainH/2 + 2, 6, 0, TAU);
+            ctx.arc(wi, trainH/2 - 2, 6, 0, TAU);
+            ctx.fill();
+        }
+        
+        // JR line logo on train
+        ctx.fillStyle = '#d4af37';
+        ctx.font = '10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('JR', 0, 3);
+        
+        ctx.restore();
+        
+        // Draw passengers (heads)
+        for (var pi = 0; pi < t.passengers.length; pi++) {
+            var pass = t.passengers[pi];
+            if (!inView(pass.x, pass.y, 10)) continue;
+            ctx.fillStyle = '#ffcc99';
+            ctx.beginPath();
+            ctx.arc(pass.x, pass.y - 5, 6, 0, TAU);
+            ctx.fill();
+        }
+        
+        // Draw stop markers
+        for (var si = 0; si < S.trainStops.length; si++) {
+            var stp = S.trainStops[si];
+            if (!inView(stp.x, stp.y, 60)) continue;
+            
+            // Platform edge
+            ctx.fillStyle = '#5a4d3c';
+            ctx.fillRect(stp.x - 8, stp.y - 1, 16, 1);
+            
+            // Stop name label
+            ctx.fillStyle = '#c8c8c8';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(stp.name, stp.x, stp.y - 8);
+            
+            // Terminal marker
+            if (stp.isTerminal) {
+                ctx.fillStyle = '#ff6b6b';
+                ctx.beginPath();
+                ctx.arc(stp.x, stp.y, 6, 0, TAU);
+                ctx.fill();
+            }
+        }
+        
+        // If player is on train
+        if (t.onTrain && S.player) {
+            S.player.x = t.x + Math.cos(t.angle) * 50;
+            S.player.y = t.y + Math.sin(t.angle) * 50;
+            S.player.aim = t.angle + Math.PI;
+        }
     }
 
     function drawCar(car) {
@@ -9399,6 +9641,8 @@
         S.over = false;
         S.hintT = 14;
         lastFrame = 0;
+        // Initialize train system if not already done
+        if (!S.trainStops) initTrainSystem();
     }
 
     function cityRestart() {
