@@ -12738,24 +12738,16 @@ var LAPTOP_BUILD = {
     laptopName: 'My Laptop'
 };
 
-function selectLaptopPart(category, part) {
+function selectLaptopPart(category, partId) {
     if (!LAPTOP_BUILD.parts[category]) return;
     
-    var clicked = event || window.event;
-    if (clicked) clicked.stopPropagation();
+    var part = LAPTOP_BUILD.parts[category].find(function(p) { return p.id === partId; });
+    if (!part) return;
     
     LAPTOP_BUILD.build[category] = part;
     
-    // Flash animation
-    var cards = document.querySelectorAll('.laptop-part-card');
-    cards.forEach(function(card) {
-        card.style.border = '2px solid #22c55e';
-        setTimeout(function() {
-            card.style.border = '1px solid #333';
-        }, 300);
-    });
-    
-    updateLaptopStats();
+    // Re-render to show selection
+    renderBuilderCatalog();
 }
 
 function updateLaptopStats() {
@@ -12810,7 +12802,7 @@ function renderBuilderCatalog() {
         var selected = LAPTOP_BUILD.build[LAPTOP_BUILD.currentTab] && 
                        LAPTOP_BUILD.build[LAPTOP_BUILD.currentTab].id === part.id;
         
-        html += '<div class="laptop-part-card" onclick="selectLaptopPart(\'' + LAPTOP_BUILD.currentTab + '\', ' + JSON.stringify(part) + ')" style="background:#1a1a2e;border:1px solid #333;border-radius:8px;padding:10px;margin-bottom:6px;cursor:pointer;transition:transform 0.1s;">' +
+        html += '<div class="laptop-part-card" onclick="selectLaptopPart(\'' + LAPTOP_BUILD.currentTab + '\', \'' + part.id + '\')" style="background:#1a1a2e;border:1px solid #333;border-radius:8px;padding:10px;margin-bottom:6px;cursor:pointer;transition:transform 0.1s;">' +
             '<div style="display:flex;align-items:center;gap:10px;">' +
                 '<div style="font-size:18px;">' + part.icon + '</div>' +
                 '<div style="flex:1;">' +
