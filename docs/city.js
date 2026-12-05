@@ -3707,6 +3707,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (!p || p.car || S.anim) return;
         if (p.reload > 0 || p.ammo >= 12) return;
         p.reload = 0.95;
+        playSfx('gun_reload', 0.5, 1, 0.42);
     }
 
     function aimAngle() {
