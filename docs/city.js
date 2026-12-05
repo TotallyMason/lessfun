@@ -34,9 +34,9 @@
         engine: 'engine.wav', gun: 'gun_shot.mp3', siren: 'siren.mp3',
         door: 'door.m4a', tank: 'tank.m4a', crash: 'crash.m4a', radio: 'siren.mp3',
         heartbeat: 'heartbeat.mp3', gun_reload: 'gun_reload.mp3',
-        rotor: 'rotor.mp3'
+        rotor: 'rotor.mp3', hover: 'hover.mp3'
     };
-    var AUDIO_VER = '20261546';
+    var AUDIO_VER = '20261547';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -435,19 +435,32 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             }
         }
 
-        var heliNear = null, heliDist = 2200;
+        // nearest helicopter we're NOT flying in (police choppers + parked choppers)
+        var heliNear = null, heliDist = 2600;
         var pHeli = S.player && S.player.car && S.player.car.heli;
-        if (pHeli) { heliNear = S.player.car; heliDist = 0; }
-        else if (live) {
+        if (!pHeli) {
             for (var hi = 0; hi < S.helis.length; hi++) {
                 var hd = len(S.helis[hi].x - playerX(), S.helis[hi].y - playerY());
                 if (hd < heliDist) { heliDist = hd; heliNear = S.helis[hi]; }
             }
+            for (var ci = 0; ci < S.cars.length; ci++) {
+                var hc = S.cars[ci];
+                if (!hc.heli || hc.dead || (S.player && hc === S.player.car)) continue;
+                var cd = len(hc.x - playerX(), hc.y - playerY());
+                if (cd < heliDist) { heliDist = cd; heliNear = hc; }
+            }
         }
-        if (heliNear) {
-            setAudioLoop('rotor', 'rotor', pHeli ? 0.42 : clamp(1 - heliDist / 2200, 0, 1) * 0.34, pHeli ? 1.9 : 1.7, pHeli ? 0 : clamp((heliNear.x - playerX()) / 900, -1, 1));
-        } else if (sound.loops.rotor) {
-            setAudioLoop('rotor', 'rotor', 0, 1.7, 0);
+        if (pHeli) {
+            // in the chopper ourselves: close blades loop, constant volume
+            setAudioLoop('rotor', 'rotor', 0.42, 1.9, 0);
+            if (sound.loops.hover) setAudioLoop('hover', 'hover', 0, 1, 0);
+        } else if (heliNear) {
+            // close to a helicopter but not in it: distant hovering, softer the farther away
+            setAudioLoop('hover', 'hover', clamp(1 - heliDist / 2600, 0, 1) * 0.6, 1, clamp((heliNear.x - playerX()) / 900, -1, 1));
+            if (sound.loops.rotor) setAudioLoop('rotor', 'rotor', 0, 1.7, 0);
+        } else {
+            if (sound.loops.rotor) setAudioLoop('rotor', 'rotor', 0, 1.7, 0);
+            if (sound.loops.hover) setAudioLoop('hover', 'hover', 0, 1, 0);
         }
 
         var cop = live && S.wanted > 0.05 ? nearestHeat(playerX(), playerY(), 1900) : null;
