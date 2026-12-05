@@ -2758,7 +2758,8 @@
         var priority = !!draft.priority;
         var cls = draft.class || 'standard';
         var classSurcharge = cls === 'luxury' ? 8 : cls === 'van' ? 4 : cls === 'super' ? 15 : 0;
-        var classCruiseMult = cls === 'van' ? 0.82 : cls === 'luxury' ? 0.96 : cls === 'super' ? 10.0 : 0.9;
+        // Super taxi gets 10x speed multiplier for cruise control
+        var classCruiseMult = cls === 'van' ? 0.82 : cls === 'luxury' ? 0.96 : 0.9;
         var isStoryTaxi = cls === 'story';
         if (isStoryTaxi) {
             classSurcharge = 15;
@@ -2779,6 +2780,11 @@
             isSuper: cls === 'super',
             isStory: isStoryTaxi
         };
+        // Override for Super: much faster but more stable routing
+        if (cls === 'super') {
+            S.taxi.cruise = 1800; // Stable fast speed
+            S.taxi.willCirculate = true; // Add circling protection
+        }
         taxiDraft = null;
         var panel = document.getElementById('chTaxiConfirm');
         if (panel) { panel.classList.remove('is-on'); panel.setAttribute('aria-hidden', 'true'); }
@@ -3025,6 +3031,10 @@
         var cap = t.cruise * corner;
         if (Math.abs(diff) > 1.2) cap = Math.min(cap, t.cruise * 0.3);
         if (t.state === 'riding') cap *= 1.08;
+        // Super taxi circling protection: don't slow down too much on turns
+        if (t.isSuper && t.willCirculate) {
+            cap = Math.max(cap, t.cruise * 0.6); // Minimum 60% speed
+        }
         var response = cap < car.speed ? 3.4 : 1.35;
         car.speed += (cap - car.speed) * Math.min(1, dt * response);
         if (car.speed < 6) car.speed = 0;
