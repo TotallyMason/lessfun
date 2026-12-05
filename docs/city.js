@@ -431,14 +431,16 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         }
 
         var heliNear = null, heliDist = 2200;
-        if (live) {
+        var pHeli = S.player && S.player.car && S.player.car.heli;
+        if (pHeli) { heliNear = S.player.car; heliDist = 0; }
+        else if (live) {
             for (var hi = 0; hi < S.helis.length; hi++) {
                 var hd = len(S.helis[hi].x - playerX(), S.helis[hi].y - playerY());
                 if (hd < heliDist) { heliDist = hd; heliNear = S.helis[hi]; }
             }
         }
         if (heliNear) {
-            setAudioLoop('rotor', 'tank', clamp(1 - heliDist / 2200, 0, 1) * 0.34, 1.7, clamp((heliNear.x - playerX()) / 900, -1, 1));
+            setAudioLoop('rotor', 'tank', pHeli ? 0.42 : clamp(1 - heliDist / 2200, 0, 1) * 0.34, pHeli ? 1.9 : 1.7, pHeli ? 0 : clamp((heliNear.x - playerX()) / 900, -1, 1));
         } else if (sound.loops.rotor) {
             setAudioLoop('rotor', 'tank', 0, 1.7, 0);
         }
@@ -926,6 +928,18 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         return car;
     }
 
+    // A flyable helicopter is just a car that ignores ground collision
+    function addHeli(x, y, angle, kind) {
+        var car = addCar(x, y, angle, '#3c4856', kind || 'parked');
+        car.heli = true;
+        car.style = 'heli';
+        car.w = 46; car.h = 20;
+        car.health = 240;
+        car.maxFwd = 680; car.accel = 430; car.reverseAccel = 240; car.turnRate = 2.2; car.brakeDecel = 800;
+        car.rotor = Math.random() * 6;
+        return car;
+    }
+
     function genBlock(bl) {
         var seed = bl.seed * 100;
         if (bl.type === 'hwy') return;
@@ -1281,6 +1295,16 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         S.cam.zoom = 1;
         buildWorld();
         addCar(CELL * 0.5, CELL * 0.5 + 6, 0, '#d9c04f', 'parked');
+        // parked choppers sitting on the helipads (airport + military base)
+        for (var hp = 0; hp < S.props.length; hp++) {
+            var pr = S.props[hp];
+            if (pr.kind === 'helipad') addHeli(pr.x + 8, pr.y + 8, rnd(0, TAU), 'parked');
+        }
+        // lucky break: sometimes a chopper is left idling right next to spawn
+        if (Math.random() < 0.12) {
+            addHeli(CELL * 0.5 + 56, CELL * 0.5 + 44, Math.PI / 2, 'parked');
+            toast('Lucky — someone left a chopper idling nearby!', '#7dffb0');
+        }
         S.phone = { x: CELL * 2.5, y: CELL * 0.5 };
         S.mission = {
             stage: 'idle', x: S.phone.x, y: S.phone.y, timer: 0, reward: 320,
@@ -3474,13 +3498,14 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (S.taxi && S.taxi.state === 'riding') { toast('Sit back — the driver has this', '#ffd166'); return; }
         if (p.car) {
             var car = p.car;
-            if (len(car.vx, car.vy) > 220) { toast('Slow down before getting out', '#ffd166'); return; }
-            car.vx = car.vy = 0; car.speed = 0; car.driver = 'none';
-            if (car.kind === 'player') car.kind = 'parked';
+            if (len(car.vx, car.vy) > (car.heli ? 60 : 220)) { toast(car.heli ? 'Hover to a stop before hopping out' : 'Slow down before getting out', '#ffd166'); return; }
             var sideX = -Math.sin(car.angle), sideY = Math.cos(car.angle);
             var px = car.x + sideX * 34, py = car.y + sideY * 34;
             var fixed = pushCircle(px, py, 11);
             px = fixed.x; py = fixed.y;
+            if (car.heli && insideBuildingRaw(px, py)) { toast("Can't set down on a roof — find open ground", '#ff9d5c'); return; }
+            car.vx = car.vy = 0; car.speed = 0; car.driver = 'none';
+            if (car.kind === 'player') car.kind = 'parked';
             p.car = null;
             p.x = car.x; p.y = car.y;
             p.angle = car.angle;
@@ -3513,8 +3538,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 spin: rnd(-8, 8), speed: 0, bi: 0, bj: 0, s: 0, dir: 1, anim: 0
             });
             scarePeds(car.x, car.y, 340);
-            crime(car.tank ? 1.3 : 0.7, car.tank ? 'stealing a tank' : 'stealing a car');
-            toast(car.tank ? 'Tank stolen' : 'Carjacked', '#ffd166');
+            crime(car.heli ? 1.0 : (car.tank ? 1.3 : 0.7), car.heli ? 'stealing a helicopter' : (car.tank ? 'stealing a tank' : 'stealing a car'));
+            toast(car.heli ? 'Chopper commandeered' : (car.tank ? 'Tank stolen' : 'Carjacked'), '#ffd166');
             playSfx('crash', 0.32, 1.2, 0.38);
         }
         playSfx('door', stolen ? 0.68 : 0.55, stolen ? 0.9 : 1.04, 0.7);
@@ -4199,10 +4224,17 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         car.x += car.vx * dt;
         car.y += car.vy * dt;
         car.speed = len(car.vx, car.vy);
-        resolveCarWorld(car);
-        checkRedLight(car);
+        if (car.heli) {
+            // choppers fly over buildings, traffic and red lights — only world bounds apply
+            car.x = clamp(car.x, WORLD_MIN, WORLD_MAX);
+            car.y = clamp(car.y, WORLD_MIN, WORLD_MAX);
+            car.rotor = (car.rotor || 0) + dt * 26;
+        } else {
+            resolveCarWorld(car);
+            checkRedLight(car);
+        }
         // rubber marks from the rear wheels
-        if ((hand && car.speed > 110) || (Math.abs(vt) > 78 && car.speed > 150)) {
+        if (!car.heli && ((hand && car.speed > 110) || (Math.abs(vt) > 78 && car.speed > 150))) {
             car.skid -= dt;
             if (car.skid <= 0) {
                 car.skid = 0.035;
@@ -4214,13 +4246,15 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         p.x = car.x; p.y = car.y;
         p.aim = car.angle;
         if (car.tank) car.turret = car.angle;
-        // hitting people
-        for (var i = 0; i < S.peds.length; i++) {
-            var ped = S.peds[i];
-            if (ped.state === 'down') continue;
-            if (len(ped.x - car.x, ped.y - car.y) < 26 && car.speed > 65) {
-                knockPed(ped, false);
-                car.vx *= 0.94; car.vy *= 0.94;
+        // hitting people (a chopper flies over them instead)
+        if (!car.heli) {
+            for (var i = 0; i < S.peds.length; i++) {
+                var ped = S.peds[i];
+                if (ped.state === 'down') continue;
+                if (len(ped.x - car.x, ped.y - car.y) < 26 && car.speed > 65) {
+                    knockPed(ped, false);
+                    car.vx *= 0.94; car.vy *= 0.94;
+                }
             }
         }
     }
@@ -5853,7 +5887,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     function collideCars() {
         var car = S.player.car;
-        if (!car) return;
+        if (!car || car.heli) return; // choppers fly past traffic
         if (S.taxi && S.taxi.state === 'riding') return;
         for (var i = 0; i < S.cars.length; i++) {
             var other = S.cars[i];
@@ -6995,8 +7029,12 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         // police on foot
         for (i = 0; i < S.footCops.length; i++) drawFootCop(S.footCops[i]);
 
-        // cars
-        for (i = 0; i < S.cars.length; i++) drawCar(S.cars[i]);
+        // cars (helis drawn as choppers, lifted when the player is flying one)
+        for (i = 0; i < S.cars.length; i++) {
+            var dc = S.cars[i];
+            if (dc.heli) drawHeli({ x: dc.x, y: dc.y, angle: dc.angle, rotor: dc.rotor || 0, orbit: 0, alt: dc === S.player.car ? 1 : 0 });
+            else drawCar(dc);
+        }
 
         // public-city ghost drivers
         drawRemotePlayers();
@@ -7655,17 +7693,19 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var lx = S.hidden ? S.lastSeen.x : playerX();
         var ly = S.hidden ? S.lastSeen.y : playerY();
         if (len(lx - h.x, ly - h.y) < 950) drawGlow(lx, ly, 96, '#cfe6ff', 0.15);
-        // soft ground shadow
+        // soft ground shadow (tight when landed, far + big when airborne)
+        var alt = h.alt || 0;
+        var shx = 6 + alt * 30, shy = 10 + alt * 78;
         ctx.fillStyle = 'rgba(0,0,0,.18)';
         ctx.beginPath();
-        ctx.ellipse(h.x + 32, h.y + 86, 36, 17, 0, 0, TAU);
+        ctx.ellipse(h.x + shx, h.y + shy, 36 - alt * 5, 17 - alt * 2, 0, 0, TAU);
         ctx.fill();
         ctx.fillStyle = 'rgba(0,0,0,.2)';
         ctx.beginPath();
-        ctx.ellipse(h.x + 30, h.y + 82, 22, 10, 0, 0, TAU);
+        ctx.ellipse(h.x + shx - 2, h.y + shy - 4, 22 - alt * 3, 10 - alt, 0, 0, TAU);
         ctx.fill();
         ctx.save();
-        ctx.translate(h.x, h.y + bob);
+        ctx.translate(h.x, h.y + bob - alt * 16);
         ctx.rotate(h.angle);
         // tail boom tapering into the hull
         ctx.fillStyle = '#2a3340';
@@ -8465,11 +8505,11 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         ctx.fill();
         ctx.fillStyle = '#dceaf5';
         ctx.font = '700 10px ' + FONT;
-        var status = p.car ? 'IN CAR' : (p.sprint ? 'RUNNING' : 'ON FOOT');
+        var status = p.car ? (p.car.heli ? 'IN CHOPPER' : 'IN CAR') : (p.sprint ? 'RUNNING' : 'ON FOOT');
         ctx.fillText(status, hudX + 16, compactHud ? hudY + 88 : hudY + 78);
         ctx.fillStyle = 'rgba(170,205,230,.65)';
         ctx.font = '600 9px ' + FONT;
-        var weapon = p.car ? 'DRIVE-BY · F' : (p.reload > 0 ? 'RELOADING…' : 'PISTOL ' + p.ammo + '/12 · R');
+        var weapon = p.car ? (p.car.heli ? 'AIR-TO-GROUND · F' : 'DRIVE-BY · F') : (p.reload > 0 ? 'RELOADING…' : 'PISTOL ' + p.ammo + '/12 · R');
         ctx.fillText(weapon, hudX + 16, compactHud ? hudY + 104 : hudY + 94);
 
         var heatX = compactHud ? hudX + hudW * 0.62 : hudX + hudW * 0.42;
