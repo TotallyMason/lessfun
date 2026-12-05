@@ -2820,23 +2820,32 @@
                 // Depart towards next stop
                 var nextStop = S.trainStops[(t.stopIndex + 1) % S.trainStops.length];
                 t.route = computeRoute(t.x, t.y, nextStop.x, nextStop.y);
+                t.idx = 1;
                 t.targetStop = (t.stopIndex + 1) % S.trainStops.length;
             }
             return;
         }
         
         // Move train along route
-        if (t.route.length > 0) {
-            var target = t.route[Math.min(t.idx || 1, t.route.length - 1)];
+        if (t.route && t.route.length > 0) {
+            var target = t.route[Math.min(t.idx, t.route.length - 1)];
             var dx = target.x - t.x;
             var dy = target.y - t.y;
             var dist = Math.sqrt(dx*dx + dy*dy);
             
             if (dist < 10) {
-                t.idx = (t.idx || 1) + 1;
+                t.idx++;
                 if (t.idx >= t.route.length) {
                     t.idx = 1;
+                    // Arrived at final destination, go to waiting state
+                    t.state = 'waiting';
+                    t.onT = 0;
+                    return;
                 }
+                target = t.route[t.idx];
+                dx = target.x - t.x;
+                dy = target.y - t.y;
+                dist = Math.sqrt(dx*dx + dy*dy);
             }
             
             // Calculate angle and move
@@ -2849,8 +2858,9 @@
         // Check if arrived at stop
         if (Math.abs(t.x - stop.x) < 15 && Math.abs(t.y - stop.y) < 15 && t.state === 'moving') {
             t.state = 'waiting';
-            t.waitT = 3; // 3 second dwell time
-            // Handle passenger boarding/alighting
+            t.onT = 0;
+            t.x = stop.x;
+            t.y = stop.y;
             updateTrainPassengers();
         }
     }
