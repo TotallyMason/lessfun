@@ -667,11 +667,6 @@ function showView(view) {
         syncVersionLabels();
         renderSettingsAccount();
     }
-    else if (view === 'shorts') {
-        document.getElementById('shortsView').style.display = 'block';
-        var snav = document.getElementById('nav-shorts');
-        if (snav) snav.classList.add('active');
-    }
     else if (view === 'social') {
         if (document.getElementById('socialTabs')) document.getElementById('socialTabs').style.display = 'flex';
         var snav = document.getElementById('nav-social');

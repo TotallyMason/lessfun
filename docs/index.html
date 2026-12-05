@@ -180,14 +180,6 @@
                     </svg>
                     store
                 </button>
-                <button class="nav-btn" onclick="showView('shorts')" id="nav-shorts">
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="margin-right:6px;">
-                        <rect x="2" y="4" width="12" height="8" rx="1" stroke="currentColor" stroke-width="1.5"/>
-                        <line x1="2" y1="8" x2="14" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                        <circle cx="8" cy="10" r="1" fill="currentColor"/>
-                    </svg>
-                    shorts
-                </button>
             </div>
             <div class="nav-right" style="gap:12px;">
                 <button class="nav-btn" id="pwaInstallBtn" onclick="installLessFun()" title="Install LessFun" style="display:none;">
@@ -294,29 +286,6 @@
             <div class="store-status" id="storeStatus" role="status"></div>
             <div id="storeContent">
                 <p class="store-loading">Loading shop…</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- Shorts View -->
-    <div id="shortsView" class="view" style="display: none;">
-        <div class="container">
-            <header>
-                <h1>shorts</h1>
-                <p class="subtitle">quick play clips and highlights</p>
-            </header>
-            <div style="width:100%;max-width:800px;margin:0 auto;">
-                <div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;">
-                    <iframe 
-                        src="https://www.youtube.com/embed?listType=shorts"
-                        style="position:absolute;top:0;left:0;width:100%;height:100%;border:none;"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowfullscreen>
-                    </iframe>
-                </div>
-                <p style="text-align:center; margin-top:10px; color:#666;">
-                    <a href="https://www.youtube.com/shorts" target="_blank">Open YouTube Shorts in new tab</a>
-                </p>
             </div>
         </div>
     </div>
