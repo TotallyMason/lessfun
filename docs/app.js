@@ -12674,56 +12674,145 @@ if (document.readyState !== 'loading') initBatterySaver();
    Build your dream laptop with real specs and feedback!
    ============================================================ */
 
-var laptopBuilder = {
+document.addEventListener('DOMContentLoaded', function() {
+    var storeBtn = document.getElementById('nav-store');
+    if (storeBtn) {
+        var originalClick = storeBtn.onclick;
+        storeBtn.onclick = function() {
+            if (originalClick) originalClick.call(this);
+            setTimeout(initLaptopBuilder, 100);
+        };
+    }
+});
+
+/* ============================================================
+   Laptop Build Categories (10 categories)
+   ============================================================ */
+var LAPTOP_BUILD = {
     currentTab: 'cpu',
-    build: { cpu: null, gpu: null, ram: [], storage: [], cooling: null },
-    budget: 500,
+    build: {},
     parts: {
         cpu: [
-            { id: 'intel_i3', name: 'Intel Core i3-1115G4', cost: 80, perf: 2500, power: 15, temp: 65 },
-            { id: 'intel_i5', name: 'Intel Core i5-1240P', cost: 150, perf: 4200, power: 28, temp: 72 },
-            { id: 'intel_i7', name: 'Intel Core i7-1260P', cost: 250, perf: 6200, power: 45, temp: 80 },
-            { id: 'intel_i9', name: 'Intel Core i9-12900HK', cost: 450, perf: 9200, power: 75, temp: 95 },
-            { id: 'ryzen_3', name: 'AMD Ryzen 3 5300U', cost: 70, perf: 2300, power: 12, temp: 60 },
-            { id: 'ryzen_5', name: 'AMD Ryzen 5 6600U', cost: 220, perf: 5200, power: 28, temp: 68 },
-            { id: 'ryzen_7', name: 'AMD Ryzen 7 6840U', cost: 380, perf: 8500, power: 55, temp: 88 },
-            { id: 'ryzen_9', name: 'AMD Ryzen 9 7940HS', cost: 520, perf: 11000, power: 85, temp: 105 }
+            { id: 'intel_i3', name: 'Intel Core i3', cost: 0, perf: 100, icon: '⚡' },
+            { id: 'intel_i5', name: 'Intel Core i5', cost: 0, perf: 180, icon: '⚡' },
+            { id: 'intel_i7', name: 'Intel Core i7', cost: 0, perf: 250, icon: '⚡' },
+            { id: 'intel_i9', name: 'Intel Core i9', cost: 0, perf: 400, icon: '⚡' },
+            { id: 'ryzen_3', name: 'AMD Ryzen 3', cost: 0, perf: 110, icon: '⚡' },
+            { id: 'ryzen_5', name: 'AMD Ryzen 5', cost: 0, perf: 220, icon: '⚡' },
+            { id: 'ryzen_7', name: 'AMD Ryzen 7', cost: 0, perf: 350, icon: '⚡' },
+            { id: 'ryzen_9', name: 'AMD Ryzen 9', cost: 0, perf: 500, icon: '⚡' }
         ],
         gpu: [
-            { id: 'intel_iris', name: 'Intel Iris Xe (Integrated)', cost: 0, perf: 800, power: 5, temp: 60 },
-            { id: 'amd_6650m', name: 'AMD Radeon 6650M', cost: 350, perf: 6500, power: 110, temp: 85 },
-            { id: 'rtx_3050', name: 'NVIDIA RTX 3050', cost: 400, perf: 7200, power: 115, temp: 88 },
-            { id: 'rtx_3060', name: 'NVIDIA RTX 3060', cost: 650, perf: 10500, power: 140, temp: 95 },
-            { id: 'rtx_4060', name: 'NVIDIA RTX 4060', cost: 850, perf: 13500, power: 115, temp: 85 },
-            { id: 'rtx_4070', name: 'NVIDIA RTX 4070', cost: 1200, perf: 17500, power: 140, temp: 92 },
-            { id: 'rtx_4080', name: 'NVIDIA RTX 4080', cost: 1800, perf: 25000, power: 170, temp: 98 }
+            { id: 'integrated', name: 'Integrated Graphics', cost: 0, perf: 50, icon: '🎮' },
+            { id: 'geforce_gtx', name: 'GeForce GTX', cost: 0, perf: 150, icon: '🎮' },
+            { id: 'geforce_rtx', name: 'GeForce RTX', cost: 0, perf: 300, icon: '🎮' },
+            { id: 'amd_radeon', name: 'AMD Radeon RX', cost: 0, perf: 280, icon: '🎮' }
         ],
         ram: [
-            { id: 'ram_4gb', name: '4GB DDR4-3200', cost: 30, perf: -100, slots: 1 },
-            { id: 'ram_8gb', name: '8GB DDR4-3200', cost: 55, perf: 0, slots: 1 },
-            { id: 'ram_16gb', name: '16GB DDR4-3200 (2x8GB)', cost: 100, perf: 200, slots: 2 },
-            { id: 'ram_32gb', name: '32GB DDR4-3600 (2x16GB)', cost: 180, perf: 400, slots: 2 },
-            { id: 'ram_64gb', name: '64GB DDR5-5600 (2x32GB)', cost: 350, perf: 600, slots: 2 }
+            { id: 'ram_4gb', name: '4GB DDR4', cost: 0, perf: 20, icon: '💾' },
+            { id: 'ram_8gb', name: '8GB DDR4', cost: 0, perf: 40, icon: '💾' },
+            { id: 'ram_16gb', name: '16GB DDR4', cost: 0, perf: 80, icon: '💾' },
+            { id: 'ram_32gb', name: '32GB DDR4', cost: 0, perf: 150, icon: '💾' }
         ],
         storage: [
-            { id: 'ssd_256', name: '256GB NVMe SSD', cost: 45, perf: 600, slots: 1 },
-            { id: 'ssd_512', name: '512GB NVMe SSD', cost: 75, perf: 800, slots: 1 },
-            { id: 'ssd_1tb', name: '1TB NVMe SSD', cost: 130, perf: 1000, slots: 1 },
-            { id: 'ssd_2tb', name: '2TB NVMe SSD', cost: 230, perf: 1200, slots: 1 },
-            { id: 'ssd_4tb', name: '4TB NVMe SSD', cost: 400, perf: 1400, slots: 1 }
+            { id: 'hdd', name: '1TB HDD', cost: 0, perf: 30, icon: '💿' },
+            { id: 'ssd_256', name: '256GB SSD', cost: 0, perf: 60, icon: '💿' },
+            { id: 'ssd_512', name: '512GB SSD', cost: 0, perf: 100, icon: '💿' },
+            { id: 'ssd_1tb', name: '1TB SSD', cost: 0, perf: 150, icon: '💿' }
         ],
         cooling: [
-            { id: 'air_basic', name: 'Air Cooling (Basic)', cost: 25, perf: 0, temp: -10 },
-            { id: 'air_advanced', name: 'Air Cooling (Advanced)', cost: 50, perf: 100, temp: -15 },
-            { id: 'aio_120', name: 'AIO Liquid (120mm)', cost: 80, perf: 200, temp: -25 },
-            { id: 'aio_240', name: 'AIO Liquid (240mm)', cost: 140, perf: 350, temp: -35 },
-            { id: 'aio_360', name: 'AIO Liquid (360mm)', cost: 220, perf: 500, temp: -45 }
+            { id: 'air_basic', name: 'Air Cooling', cost: 0, perf: 0, icon: '🌬️' },
+            { id: 'air_advanced', name: 'Advanced Air', cost: 0, perf: 20, icon: '🌬️' },
+            { id: 'liquid_120', name: '120mm Liquid', cost: 0, perf: 40, icon: '💧' },
+            { id: 'liquid_240', name: '240mm Liquid', cost: 0, perf: 60, icon: '💧' }
+        ],
+        display: [
+            { id: 'hd', name: '13" HD (1366x768)', cost: 0, perf: 30, icon: '🖥️' },
+            { id: 'fhd', name: '15.6" FHD (1920x1080)', cost: 0, perf: 60, icon: '🖥️' },
+            { id: 'qhd', name: '16" QHD (2560x1440)', cost: 0, perf: 100, icon: '🖥️' },
+            { id: 'uhd', name: '17" 4K UHD (3840x2160)', cost: 0, perf: 150, icon: '🖥️' }
+        ],
+        motherboard: [
+            { id: 'motherboard_micro', name: 'Micro-ATX', cost: 0, perf: 0, icon: '🔲' },
+            { id: 'motherboard_atx', name: 'ATX', cost: 0, perf: 20, icon: '🔲' },
+            { id: 'motherboard_mini', name: 'Mini-ITX', cost: 0, perf: -10, icon: '🔲' }
+        ],
+        case: [
+            { id: 'case_budget', name: 'Budget Case', cost: 0, perf: -20, icon: '📦' },
+            { id: 'case_gaming', name: 'Gaming Case', cost: 0, perf: 20, icon: '📦' },
+            { id: 'case_sleek', name: 'Sleek Case', cost: 0, perf: 40, icon: '📦' }
+        ],
+        battery: [
+            { id: 'battery_3cell', name: '3-cell (45Wh)', cost: 0, perf: 0, icon: '🔋' },
+            { id: 'battery_4cell', name: '4-cell (57Wh)', cost: 0, perf: 20, icon: '🔋' },
+            { id: 'battery_5cell', name: '5-cell (70Wh)', cost: 0, perf: 40, icon: '🔋' }
+        ],
+        ports: [
+            { id: 'ports_basic', name: 'Basic Ports', cost: 0, perf: 0, icon: '🔌' },
+            { id: 'ports_usb_c', name: '+ USB-C', cost: 0, perf: 10, icon: '🔌' },
+            { id: 'ports_thunderbolt', name: '+ Thunderbolt', cost: 0, perf: 25, icon: '🔌' }
         ]
-    }
+    },
+    laptopName: 'My Laptop'
 };
 
+function selectLaptopPart(category, part) {
+    if (!LAPTOP_BUILD.parts[category]) return;
+    
+    var clicked = event || window.event;
+    if (clicked) clicked.stopPropagation();
+    
+    LAPTOP_BUILD.build[category] = part;
+    
+    // Flash animation
+    var cards = document.querySelectorAll('.laptop-part-card');
+    cards.forEach(function(card) {
+        card.style.border = '2px solid #22c55e';
+        setTimeout(function() {
+            card.style.border = '1px solid #333';
+        }, 300);
+    });
+    
+    updateLaptopStats();
+}
+
+function updateLaptopStats() {
+    var perf = 0;
+    
+    // Calculate stats from all parts
+    ['cpu', 'gpu', 'ram', 'storage', 'cooling', 'display', 'motherboard', 'case', 'battery', 'ports'].forEach(function(cat) {
+        if (LAPTOP_BUILD.build[cat]) {
+            perf += LAPTOP_BUILD.build[cat].perf;
+        }
+    });
+    
+    perf = Math.max(0, perf);
+    var score = perf < 200 ? 'Casual' : (perf < 400 ? 'Productivity' : 'Gaming/Creator');
+    
+    var perfEl = document.getElementById('laptopPerf');
+    var scoreEl = document.getElementById('laptopScore');
+    var nameEl = document.getElementById('laptopNameDisplay');
+    
+    if (perfEl) perfEl.textContent = perf;
+    if (scoreEl) scoreEl.textContent = score;
+    if (nameEl) nameEl.textContent = LAPTOP_BUILD.laptopName || 'Custom Build';
+    
+    // Update laptop screen
+    var screen = document.getElementById('laptopBuildScreen');
+    if (screen) {
+        var specLines = [];
+        for (var cat in LAPTOP_BUILD.build) {
+            if (LAPTOP_BUILD.build[cat]) {
+                specLines.push(LAPTOP_BUILD.build[cat].name);
+            }
+        }
+        screen.innerHTML = (specLines.length > 0 ? specLines.join('<br>') : 'Select components') + 
+                           '<br><span style="font-size:10px;color:#888">' + perf + ' score</span>';
+    }
+}
+
 function setBuilderTab(tab) {
-    laptopBuilder.currentTab = tab;
+    LAPTOP_BUILD.currentTab = tab;
     renderBuilderCatalog();
 }
 
@@ -12731,156 +12820,28 @@ function renderBuilderCatalog() {
     var catalog = document.getElementById('builderCatalog');
     if (!catalog) return;
     
-    var parts = laptopBuilder.parts[laptopBuilder.currentTab];
+    var parts = LAPTOP_BUILD.parts[LAPTOP_BUILD.currentTab];
     if (!parts) return;
     
     var html = '';
     parts.forEach(function(part) {
-        var selected = laptopBuilder.build[laptopBuilder.currentTab] && 
-                       laptopBuilder.build[laptopBuilder.currentTab].id === part.id;
-        var affordable = (laptopBuilder.budget - calculateBuildCost()) >= part.cost;
+        var selected = LAPTOP_BUILD.build[LAPTOP_BUILD.currentTab] && 
+                       LAPTOP_BUILD.build[LAPTOP_BUILD.currentTab].id === part.id;
         
-        html += '<div class="cosmic-card" onclick="selectPart(\'' + laptopBuilder.currentTab + '\', \'' + part.id + '\')" style="cursor:pointer;margin-bottom:8px;">' +
-            '<div style="display:flex;align-items:center;gap:12px;">' +
-                '<div style="width:40px;height:40px;background:linear-gradient(135deg,#8b5cf6,#a855f7);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;">' +
-                    getPartIcon(part.id) +
-                '</div>' +
+        html += '<div class="laptop-part-card" onclick="selectLaptopPart(\'' + LAPTOP_BUILD.currentTab + '\', ' + JSON.stringify(part) + ')" style="background:#1a1a2e;border:1px solid #333;border-radius:8px;padding:10px;margin-bottom:6px;cursor:pointer;transition:transform 0.1s;">' +
+            '<div style="display:flex;align-items:center;gap:10px;">' +
+                '<div style="font-size:18px;">' + part.icon + '</div>' +
                 '<div style="flex:1;">' +
                     '<div style="color:#fff;font-size:13px;">' + part.name + '</div>' +
-                    '<div style="color:#888;font-size:11px;">$' + part.cost + ' • Perf: ' + 
-                    (part.perf ? (part.perf > 0 ? '+' + part.perf : part.perf) : 'base') + '</div>' +
+                    '<div style="color:#888;font-size:11px;">Perf: ' + (part.perf > 0 ? '+' + part.perf : part.perf) + '</div>' +
                 '</div>' +
-                (selected ? '<div style="color:#22c55e;font-size:14px;">✓ Selected</div>' : '') +
+                (selected ? '<div style="color:#22c55e;font-size:14px;">✓</div>' : '') +
             '</div>' +
             '</div>';
     });
     
     catalog.innerHTML = html;
-    renderBuildStats();
-}
-
-function getPartIcon(id) {
-    if (id.includes('intel') || id.includes('ryzen')) return '⚡';
-    if (id.includes('rtx') || id.includes('amd')) return '🎮';
-    if (id.includes('ram')) return '💾';
-    if (id.includes('ssd')) return '💿';
-    if (id.includes('aia') || id.includes('aio')) return '💧';
-    if (id.includes('air')) return '🌬️';
-    return '🔧';
-}
-
-function selectPart(type, id) {
-    var part = findPartById(type, id);
-    if (!part) return;
-    
-    // Handle RAM as array
-    if (type === 'ram') {
-        if (!laptopBuilder.build.ram) laptopBuilder.build.ram = [];
-        var existing = laptopBuilder.build.ram.find(r => r.id === id);
-        if (!existing) {
-            var currentCount = laptopBuilder.build.ram.length;
-            if (currentCount < 2 && part.slots >= currentCount + 1) {
-                laptopBuilder.build.ram.push(part);
-            }
-        }
-    } else {
-        laptopBuilder.build[type] = part;
-    }
-    
-    renderBuilderCatalog();
-    showGameToast('Selected: ' + part.name);
-}
-
-function findPartById(type, id) {
-    return laptopBuilder.parts[type].find(function(p) { return p.id === id; });
-}
-
-function calculateBuildCost() {
-    var total = 0;
-    if (laptopBuilder.build.cpu) total += laptopBuilder.build.cpu.cost;
-    if (laptopBuilder.build.gpu) total += laptopBuilder.build.gpu.cost;
-    if (laptopBuilder.build.ram) {
-        laptopBuilder.build.ram.forEach(function(r) { total += r.cost; });
-    }
-    if (laptopBuilder.build.storage) {
-        laptopBuilder.build.storage.forEach(function(s) { total += s.cost; });
-    }
-    if (laptopBuilder.build.cooling) total += laptopBuilder.build.cooling.cost;
-    return total;
-}
-
-function calculatePerformance() {
-    var cpuPerf = laptopBuilder.build.cpu ? laptopBuilder.build.cpu.perf : 0;
-    var gpuPerf = laptopBuilder.build.gpu ? laptopBuilder.build.gpu.perf : 0;
-    var ramPerf = laptopBuilder.build.ram ? laptopBuilder.build.ram.reduce((t,r) => t + (r.perf || 0), 0) : 0;
-    var storagePerf = laptopBuilder.build.storage ? laptopBuilder.build.storage.reduce((t,s) => t + (s.perf || 0), 0) : 0;
-    var cooling = laptopBuilder.build.cooling ? laptopBuilder.build.cooling.perf : 0;
-    
-    return Math.max(100, cpuPerf + gpuPerf + ramPerf + storagePerf + cooling);
-}
-
-function calculateBattery() {
-    var cpuPower = laptopBuilder.build.cpu ? laptopBuilder.build.cpu.power : 0;
-    var gpuPower = laptopBuilder.build.gpu ? laptopBuilder.build.gpu.power : 0;
-    var total = cpuPower + gpuPower;
-    
-    if (total <= 25) return '8-10 hrs';
-    if (total <= 45) return '5-7 hrs';
-    if (total <= 70) return '3-5 hrs';
-    return '1-3 hrs';
-}
-
-function calculateTemp() {
-    var cpuTemp = laptopBuilder.build.cpu ? laptopBuilder.build.cpu.temp : 0;
-    var gpuTemp = laptopBuilder.build.gpu ? laptopBuilder.build.gpu.temp : 0;
-    var coolingBoost = laptopBuilder.build.cooling ? laptopBuilder.build.cooling.temp : 0;
-    
-    var maxTemp = Math.max(cpuTemp, gpuTemp) + coolingBoost;
-    if (maxTemp <= 70) return maxTemp + '°C (Cool)';
-    if (maxTemp <= 85) return maxTemp + '°C (Normal)';
-    if (maxTemp <= 100) return maxTemp + '°C (Warm)';
-    return maxTemp + '°C (Hot!)';
-}
-
-function renderBuildStats() {
-    var perf = calculatePerformance();
-    var battery = calculateBattery();
-    var temp = calculateTemp();
-    var cost = calculateBuildCost();
-    var budgetPercent = Math.min(100, (cost / laptopBuilder.budget) * 100);
-    
-    var perfEl = document.getElementById('buildPerf');
-    var batteryEl = document.getElementById('buildBattery');
-    var tempEl = document.getElementById('buildTemp');
-    var costEl = document.getElementById('buildCost');
-    var budgetEl = document.getElementById('costValue');
-    var barEl = document.getElementById('budgetBar');
-    
-    if (perfEl) perfEl.textContent = perf < 5000 ? 'Casual' : (perf < 10000 ? 'Productivity' : 'Gaming/Creator');
-    if (batteryEl) batteryEl.textContent = battery;
-    if (tempEl) tempEl.textContent = temp;
-    if (costEl) costEl.textContent = '$' + cost;
-    if (budgetEl) budgetEl.textContent = '$' + cost + ' / $' + laptopBuilder.budget;
-    if (barEl) barEl.style.width = budgetPercent + '%';
-    
-    // Update heat map
-    var heatMap = document.getElementById('heatMap');
-    if (heatMap) {
-        heatMap.style.display = temp.includes('Hot') ? 'block' : 'none';
-    }
-    
-    // Update screen
-    var screen = document.getElementById('laptopScreen');
-    if (screen) {
-        screen.innerHTML = '⚡ ' + perf + ' · 🖥️ ' + laptopBuilder.build.gpu?.name?.split(' ')[0] || 'CPU';
-    }
-    
-    // Update budget bar color
-    if (barEl) {
-        if (budgetPercent < 70) barEl.style.background = 'linear-gradient(90deg,#22c55e,#16a34a)';
-        else if (budgetPercent < 90) barEl.style.background = 'linear-gradient(90deg,#f59e0b,#d97706)';
-        else barEl.style.background = 'linear-gradient(90deg,#ef4444,#dc2626)';
-    }
+    updateLaptopStats();
 }
 
 // Initialize laptop builder game
@@ -12888,59 +12849,50 @@ function initLaptopBuilderGame(container) {
     if (!container) return;
     
     container.innerHTML = 
-        '<div style="padding:20px;height:100%;display:flex;flex-direction:column;gap:16px;background:#0f0f1a;">' +
+        '<div style="padding:20px;height:100%;display:flex;flex-direction:column;gap:12px;background:#0f0f1a;">' +
             '<div style="display:flex;align-items:center;gap:12px;justify-content:space-between;">' +
-                '<div>' +
-                    '<h3 style="margin:0;color:#fff;">Laptop Studio</h3>' +
-                    '<p style="margin:4px 0 0 0;color:#888;font-size:14px;">Build & test custom laptops</p>' +
-                '</div>' +
-                '<div style="background:#1a1a2e;padding:12px;border-radius:8px;text-align:center;">' +
-                    '<div style="color:#888;font-size:12px;margin-bottom:4px;">Budget</div>' +
-                    '<div id="buildCost" style="color:#fff;font-weight:600;">$0 / $500</div>' +
-                    '<div style="width:100px;height:4px;background:#333;border-radius:2px;margin-top:6px;overflow:hidden;">' +
-                        '<div id="budgetBar" style="height:100%;width:0%;background:linear-gradient(90deg,#22c55e,#16a34a);border-radius:2px;"></div>' +
-                    '</div>' +
+                '<div><h3 style="margin:0;color:#fff;">Laptop Studio</h3><p style="margin:4px 0 0 0;color:#888;font-size:13px;">Build custom laptops</p></div>' +
+                '<div style="background:#1a1a2e;padding:10px;border-radius:8px;text-align:center;">' +
+                    '<div style="color:#888;font-size:11px;margin-bottom:4px;">Score</div>' +
+                    '<div id="laptopPerf" style="color:#fff;font-weight:600;font-size:18px;">0</div>' +
+                    '<div style="color:#22c55e;font-size:11px;font-weight:600;" id="laptopScore">Select parts</div>' +
                 '</div>' +
             '</div>' +
-            '<div style="display:flex;gap:16px;flex:1;">' +
-                '<div style="flex:1;min-width:240px;">' +
-                    '<div style="background:#1a1a2e;border-radius:12px;padding:12px;margin-bottom:12px;">' +
-                        '<h4 style="margin:0 0 8px 0;color:#fff;font-size:14px;">Components</h4>' +
-                        '<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">' +
+            '<div style="display:flex;gap:12px;flex:1;">' +
+                '<div style="flex:1;min-width:200px;">' +
+                    '<div style="background:#1a1a2e;border-radius:12px;padding:10px;margin-bottom:12px;">' +
+                        '<h4 style="margin:0 0 8px 0;color:#fff;font-size:14px;">Categories</h4>' +
+                        '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
                             '<button class="nav-btn" onclick="setBuilderTab(\'cpu\')" style="padding:4px 8px;font-size:11px;">CPU</button>' +
                             '<button class="nav-btn" onclick="setBuilderTab(\'gpu\')" style="padding:4px 8px;font-size:11px;">GPU</button>' +
                             '<button class="nav-btn" onclick="setBuilderTab(\'ram\')" style="padding:4px 8px;font-size:11px;">RAM</button>' +
-                            '<button class="nav-btn" onclick="setBuilderTab(\'storage\')" style="padding:4px 8px;font-size:11px;">SSD</button>' +
+                            '<button class="nav-btn" onclick="setBuilderTab(\'storage\')" style="padding:4px 8px;font-size:11px;">Storage</button>' +
                             '<button class="nav-btn" onclick="setBuilderTab(\'cooling\')" style="padding:4px 8px;font-size:11px;">Cooling</button>' +
+                            '<button class="nav-btn" onclick="setBuilderTab(\'display\')" style="padding:4px 8px;font-size:11px;">Display</button>' +
+                            '<button class="nav-btn" onclick="setBuilderTab(\'motherboard\')" style="padding:4px 8px;font-size:11px;">MB</button>' +
+                            '<button class="nav-btn" onclick="setBuilderTab(\'case\')" style="padding:4px 8px;font-size:11px;">Case</button>' +
+                            '<button class="nav-btn" onclick="setBuilderTab(\'battery\')" style="padding:4px 8px;font-size:11px;">Battery</button>' +
+                            '<button class="nav-btn" onclick="setBuilderTab(\'ports\')" style="padding:4px 8px;font-size:11px;">Ports</button>' +
                         '</div>' +
-                        '<div id="builderCatalog" style="max-height:240px;overflow-y:auto;font-size:13px;"></div>' +
+                        '<div id="builderCatalog" style="max-height:240px;overflow-y:auto;font-size:13px;margin-top:8px;"></div>' +
                     '</div>' +
                 '</div>' +
                 '<div style="flex:1;min-width:280px;">' +
-                    '<div style="background:#1a1a2e;border-radius:12px;padding:16px;margin-bottom:12px;text-align:center;">' +
+                    '<div style="background:#1a1a2e;border-radius:12px;padding:16px;text-align:center;">' +
                         '<div style="height:140px;background:linear-gradient(135deg,#1a1a3a,#2a2a5a);border-radius:8px;margin-bottom:12px;display:flex;align-items:center;justify-content:center;flex-direction:column;">' +
-                            '<div id="laptopScreen" style="width:260px;height:120px;background:#0a0a1a;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#888;text-align:center;">' +
-                                'Your Build<br><span id="buildSpecs"></span>' +
-                            '</div>' +
-                            '<div style="display:flex;gap:8px;justify-content:center;margin-top:8px;">' +
-                                '<div style="width:24px;height:8px;background:#333;border-radius:2px;"></div>' +
-                                '<div style="width:144px;height:8px;background:#333;border-radius:2px;"></div>' +
-                                '<div style="width:24px;height:8px;background:#333;border-radius:2px;"></div>' +
-                            '</div>' +
+                            '<div style="font-size:14px;color:#888;margin-bottom:8px;">Your Build</div>' +
+                            '<div id="laptopBuildScreen" style="width:260px;height:100px;background:#0a0a1a;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#888;text-align:center;line-height:1.3;"></div>' +
                         '</div>' +
-                    '</div>' +
-                    '<div style="background:#1a1a2e;border-radius:12px;padding:12px;">' +
-                        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;">' +
-                            '<div><span style="color:#888">Performance</span><br><strong id="buildPerf" style="color:#fff">--</strong></div>' +
-                            '<div><span style="color:#888">Battery</span><br><strong id="buildBattery" style="color:#fff">--</strong></div>' +
-                            '<div><span style="color:#888">Temp</span><br><strong id="buildTemp" style="color:#fff">--</strong></div>' +
-                            '<div><span style="color:#888">Score</span><br><strong id="buildScore" style="color:#fff">---</strong></div>' +
+                        '<div style="display:flex;gap:16px;justify-content:center;margin-top:8px;">' +
+                            '<div style="text-align:center;color:#888;font-size:11px;">' +
+                                '<div id="laptopNameDisplay" style="color:#fff;font-weight:600;font-size:14px;">My Laptop</div>' +
+                            '</div>' +
                         '</div>' +
                     '</div>' +
                 '</div>' +
             '</div>' +
-            '<div style="text-align:center;color:#888;font-size:12px;margin-top:8px;">' +
-                'Build a laptop within budget • Performance rating based on component specs • Tip: Higher performance = faster games!</div>' +
+            '<div style="text-align:center;color:#888;font-size:12px;">' +
+                '<span style="color:#22c55e">Click</span> any part to select it • Build = select CPU, GPU, RAM, Storage • Score improves with better parts!</div>' +
         '</div>';
     
     renderBuilderCatalog();
