@@ -4345,8 +4345,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             if (car.skid <= 0) {
                 car.skid = 0.035;
                 var bx = car.x - fx * 15, by = car.y - fy * 15;
-                S.skids.push({ x1: bx + rx * 8, y1: by + ry * 8, x2: bx + rx * 8 + fx * 6, y2: by + ry * 8 + fy * 6, t: S.time });
-                S.skids.push({ x1: bx - rx * 8, y1: by - ry * 8, x2: bx - rx * 8 + fx * 6, y2: by - ry * 8 + fy * 6, t: S.time });
+                // Draw drift marks as proper lines along the direction of travel
+                S.skids.push({ x1: bx + rx * 8, y1: by + ry * 8, x2: bx + rx * 8 + rx * 16, y2: by + ry * 8 + ry * 16, t: S.time });
+                S.skids.push({ x1: bx - rx * 8, y1: by - ry * 8, x2: bx - rx * 8 + rx * 16, y2: by - ry * 8 + ry * 16, t: S.time });
             }
         }
         p.x = car.x; p.y = car.y;
