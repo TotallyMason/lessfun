@@ -33,9 +33,10 @@
     var AUDIO_FILES = {
         engine: 'engine.wav', gun: 'gun_shot.mp3', siren: 'siren.mp3',
         door: 'door.m4a', tank: 'tank.m4a', crash: 'crash.m4a', radio: 'siren.mp3',
-        heartbeat: 'heartbeat.mp3', gun_reload: 'gun_reload.mp3'
+        heartbeat: 'heartbeat.mp3', gun_reload: 'gun_reload.mp3',
+        rotor: 'rotor.mp3'
     };
-    var AUDIO_VER = '20261545';
+    var AUDIO_VER = '20261546';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -444,9 +445,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             }
         }
         if (heliNear) {
-            setAudioLoop('rotor', 'tank', pHeli ? 0.42 : clamp(1 - heliDist / 2200, 0, 1) * 0.34, pHeli ? 1.9 : 1.7, pHeli ? 0 : clamp((heliNear.x - playerX()) / 900, -1, 1));
+            setAudioLoop('rotor', 'rotor', pHeli ? 0.42 : clamp(1 - heliDist / 2200, 0, 1) * 0.34, pHeli ? 1.9 : 1.7, pHeli ? 0 : clamp((heliNear.x - playerX()) / 900, -1, 1));
         } else if (sound.loops.rotor) {
-            setAudioLoop('rotor', 'tank', 0, 1.7, 0);
+            setAudioLoop('rotor', 'rotor', 0, 1.7, 0);
         }
 
         var cop = live && S.wanted > 0.05 ? nearestHeat(playerX(), playerY(), 1900) : null;
