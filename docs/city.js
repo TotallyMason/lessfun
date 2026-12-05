@@ -2746,14 +2746,21 @@
 
     // Train system - JR line style
     function initTrainSystem() {
-        // Define train stops around town (in city block coordinates)
+        // 10 stops along the beltway - 2 each side, 3 on top (north)
+        // Beltway radius is 72 blocks, stops at cardinal directions
         S.trainStops = [
-            { x: -150, y: 0, name: 'Central Station', isTerminal: true },
-            { x: 0, y: -150, name: 'West Gate', isTerminal: true },
-            { x: 100, y: -100, name: 'Market District' },
-            { x: 150, y: 0, name: 'East Harbor' },
-            { x: 80, y: 100, name: 'Downtown' },
-            { x: 0, y: 150, name: 'North Park', isTerminal: true }
+            { x: -150, y: 0, name: 'TACHIKAWA', isTerminal: true, direction: 'west' },
+            { x: -108, y: -108, name: 'HANAMICHI', direction: 'northwest' },
+            { x: -108, y: 108, name: 'AKAI-KU', direction: 'southwest' },
+            { x: 0, y: -150, name: 'NISHIKATA', isTerminal: true, direction: 'north' },
+            { x: 0, y: 150, name: 'HIGASHIKATA', isTerminal: true, direction: 'south' },
+            { x: 108, y: -108, name: 'TOKYO-NAKAI', direction: 'northeast' },
+            { x: 108, y: 108, name: 'OSAKA-MINAMI', direction: 'southeast' },
+            { x: 150, y: 0, name: 'HAIBARU', isTerminal: true, direction: 'east' },
+            { x: 72, y: -72, name: 'BAY-ROAD', direction: 'northeast_inner' },
+            { x: 72, y: 72, name: 'PORT-GATE', direction: 'southeast_inner' },
+            { x: -72, y: -72, name: 'MINATO-SU', direction: 'northwest_inner' },
+            { x: -72, y: 72, name: 'CHAYA-CHO', direction: 'southwest_inner' }
         ];
         
         // Create the JR-style train
@@ -2770,7 +2777,7 @@
             maxPassengers: 100,
             onT: 0,
             waitT: 0,
-            state: 'waiting', // waiting, moving, departing
+            state: 'waiting', // waiting, moving
             route: []
         };
         
