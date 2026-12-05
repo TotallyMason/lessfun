@@ -9628,11 +9628,11 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.203";
+const APP_VERSION = "LessFun Public Beta 27.2.204";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
-const UPDATE_NOTES = "NPC chat integration: Gemma 3:1B model via @huggingface/transformers @ 1.8B. Background model loading in Web Worker, async dialogue generation with fallback system, chat interface for talking to NPCs in-game.";
+const UPDATE_NOTES = "NPC chat with Gemma 3:1B local browser model: @xenova/transformers ONNX, Web Worker for smooth gameplay, no server required, auto-download model in browser.";
 
 let updateShutdownTimer = 0;
 let updateSnoozeUntil = 0;
