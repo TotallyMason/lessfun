@@ -6660,10 +6660,10 @@
         if (S.time > 0) {
             ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
             for (var sf = 0; sf < 15; sf++) {
-                var sfx = (Math.sin(S.time * 3 + sf) * 20 + [Math.cos, Math.sin][sf](S.time * 2 + sf))[sf];
-                var sfx2 = Math.cos(S.time + sf) * 15;
+                var snowX = view.l + Math.random() * vw + (sf * 40);
+                var snowY = view.t + Math.random() * vh;
                 ctx.beginPath();
-                ctx.arc(view.l + Math.random() * vw + (sf * 40), view.t + Math.random() * vh, 1.2, 0, TAU);
+                ctx.arc(snowX, snowY, 1.2, 0, TAU);
                 ctx.fill();
             }
         }
@@ -9755,7 +9755,7 @@
         }
         if (typeof awardRunCoins === 'function') awardRunCoins(Math.max(5, Math.round(cash / 45)), Math.max(0, Math.round((S.time || 0) * 1000)));
 
-        if (typeof saveScore === 'function') saveScore('Kazeshima-ken', cash);
+        if (typeof saveScore === 'function') saveScore('New Vespera', cash);
         var cashEl = document.getElementById('chOverCash');
         var bestEl = document.getElementById('chOverBest');
         var jobsEl = document.getElementById('chOverJobs');
