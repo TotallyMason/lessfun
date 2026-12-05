@@ -9525,99 +9525,11 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (menu) menu.classList.remove('is-on');
         initAudio();
         
-        // Initialize LLM service for NPC chat
-        if (llmService) {
-            llmService.init();
-        }
-        
         S.started = true;
         S.over = false;
         S.hintT = 14;
         
-        // Show model download screen with skip option
-        showModelLoadingScreen();
-        
         lastFrame = 0;
-    }
-
-    function showModelLoadingScreen() {
-        var stage = document.getElementById('chStage');
-        if (!stage) return;
-        
-        var loadingHtml = 
-            '<div class="ch-llm-loading" id="chLlmLoading">' +
-                '<div class="ch-llm-content">' +
-                    '<h3>Installing NPC Intelligence</h3>' +
-                    '<p>Downloading Gemma 3:1B model for dynamic NPC dialogue...</p>' +
-                    '<div class="ch-loading-bar">' +
-                        '<div class="ch-loading-progress" id="chLlmProgress" style="width: 0%"></div>' +
-                    '</div>' +
-                    '<p class="ch-loading-text" id="chLlmText">Preparing model...</p>' +
-                    '<button type="button" class="ch-skip-btn" id="chLlmSkip">Skip for now (NPCs use default dialogue)</button>' +
-                    '<button type="button" class="ch-play-btn" id="chLlmStart">Continue without AI</button>' +
-                '</div>' +
-            '</div>';
-        
-        stage.insertAdjacentHTML('beforeend', loadingHtml);
-        
-        // Add skip button handler - CONTINUE loading in background
-        var skipBtn = document.getElementById('chLlmSkip');
-        if (skipBtn) {
-            skipBtn.onclick = function() {
-                // Hide loading screen but MODEL DOWNLOAD CONTINUES IN BACKGROUND
-                // NPCs will use fallback dialogue until model finishes loading
-                hideModelLoadingScreen();
-                console.log('Skipping model download - NPCs using fallback dialogue');
-            };
-        }
-        
-        // Start button - also continues with fallback, model loads in bg
-        var startBtn = document.getElementById('chLlmStart');
-        if (startBtn) {
-            startBtn.onclick = function() {
-                // Hide loading screen and START GAME immediately
-                hideModelLoadingScreen();
-            };
-        }
-        
-        // Update progress from worker
-        if (llmService) {
-            var progressEl = document.getElementById('chLlmProgress');
-            var textEl = document.getElementById('chLlmText');
-            
-            llmService.on('loading', function(data) {
-                // Log progress for hidden loading screen
-                console.log('Model download progress: ' + Math.round(data.progress) + '%');
-                // Also update visible UI if screen is still showing
-                if (progressEl) progressEl.style.width = data.progress + '%';
-                if (textEl) textEl.textContent = 'Loading model: ' + Math.round(data.progress) + '%';
-            });
-            
-            llmService.on('ready', function(data) {
-                if (textEl) textEl.textContent = 'Model ready! NPCs now intelligent.';
-                // If still visible, fade out; if already hidden, just log
-                var loading = document.getElementById('chLlmLoading');
-                if (loading) {
-                    setTimeout(hideModelLoadingScreen, 1500);
-                } else {
-                    console.log('Model finished loading in background - NPCs now use AI');
-                }
-            });
-            
-            llmService.on('error', function(data) {
-                if (textEl) textEl.textContent = 'Model load failed (using fallback)';
-            });
-        }
-    }
-
-    function hideModelLoadingScreen() {
-        var loading = document.getElementById('chLlmLoading');
-        if (loading) {
-            loading.classList.add('is-fading');
-            setTimeout(function() {
-                if (loading.parentNode) loading.parentNode.removeChild(loading);
-            }, 300);
-        }
     }
 
     function cityRestart() {
