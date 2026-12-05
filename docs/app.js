@@ -74,7 +74,6 @@ const games = [
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs and a real jail", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out · F shoot · M city map · N clear route · Shift sprint" },
     { id: 19, name: "uso!", description: "Tap the beat — load any song or play Bad Apple!!, hit notes as the volume spikes across four pitch lanes", icon: "dice", controls: "Desktop: A S K L · Mobile: tap the four lane buttons · load your own audio file" },
-    { id: 20, name: "Cleaning Boards", description: "ASMR 3D cleaning simulation — wipe down boards with your hands, feel the satisfaction as they gleam", icon: "sparkles", controls: "WASD move · Mouse look · Space to spray · ESC to exit pointer lock" },
 ];
 
 let currentUser = null;
@@ -1233,15 +1232,6 @@ function ensureTranq() {
     return tranqPromise;
 }
 
-var cleaningPromise = null;
-function ensureCleaning() {
-    if (window.CleaningBoards) return Promise.resolve();
-    if (!cleaningPromise) {
-        cleaningPromise = loadScriptOnce('cleaning2d.js?v=20261613').catch(function (error) { cleaningPromise = null; throw error; });
-    }
-    return cleaningPromise;
-}
-
 
 
 function ensureDrawGuess() {
@@ -1462,20 +1452,6 @@ function openGameNow(id) {
     if (id === 13) { openLandingSim(); return; }
     if (id === 14) { openTranqGame(); return; }
     if (id === 15) { openTycoonGame(); return; }
-    if (id === 20) {
-        setViewLoaderDetail('Loading ASMR Cleaning...');
-        ensureCleaning().then(function () {
-            currentGameId = 20;
-            trackRecentGame(20);
-            document.getElementById('modalGameTitle').textContent = game.name;
-            const body = document.getElementById('modalGameBody');
-            body.innerHTML = '<div class="game2d-wrap" style="text-align:center; padding:16px;"><canvas id="g3dCanvas" width="600" height="400" style="border:2px solid #333; background:#1a1a2e;"></canvas><div class="game3d-hint" style="margin-top:12px;">Click or tap to clean · Mouse drag to move cursor</div></div>';
-            document.getElementById('gameModal').style.display = 'flex';
-            if (window.CleaningBoards) window.CleaningBoards.open(body.querySelector('#g3dCanvas'));
-            else { hideViewLoader(); setViewLoaderDetail('Failed to load game'); }
-        }).catch(function (error) { hideViewLoader(); setViewLoaderDetail('Could not load ASMR Cleaning game'); });
-        return;
-    }
     currentGameId = id;
     trackRecentGame(id);
     document.getElementById('modalGameTitle').textContent = game.name;
@@ -9652,7 +9628,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.215";
+const APP_VERSION = "LessFun Public Beta 27.2.216";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
