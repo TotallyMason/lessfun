@@ -2517,6 +2517,29 @@
 
     var TAXI_NAMES = ['Maya', 'Andre', 'Sofia', 'Marcus', 'Priya', 'Diego', 'Nadia', 'Ezra', 'Lena', 'Kofi', 'Rosa', 'Tariq', 'Ines', 'Boris', 'Yara', 'Hugo', 'Mei', 'Oskar', 'Fatima', 'Nico', 'Aisha', 'Pavel', 'Lucia', 'Ramon', 'Zoe', 'Amir', 'Greta', 'Jonas', 'Selma', 'Victor', 'Noor', 'Felix'];
     var TAXI_COMPANIES = ['Vespera Cab', 'Golden Line', 'Night Cab', 'Metro Cars', 'Sunset Taxi', 'Beltway Cars'];
+    
+    /* ------------------------- Story Mode ------------------------- */
+    var STORY_LINES = [
+        'You wake up in a cheap motel, a burner phone ringing in your pocket. Your contact said the job would be at the old pier, but who knows what you\'ll find in Vespera.',
+        'The city hums with secrets. Every building has a story, every street hides a deal. You\'ve got skills, but Vespera doesn\'t give second chances.',
+        'They say the Kessler Bank job was the last of its kind. They’re wrong. The money is still out there, buried in warehouse districts you shouldn\'t visit after dark.',
+        'Your heat is up. Cops, rivals, now the city itself. One wrong move and you\'re another name on the wall at Vespera Police jail.',
+        'There’s a way out. A car you haven\'t driven, a route you haven\'t taken. In Vespera, survival isn\'t about being the best—it\'s about being the last one standing.',
+        'The story you choose right now will determine how this city remembers you. Good ending, bad ending, or something in between.'
+    ];
+    
+    var storyMode = {
+        active: false,
+        chapter: 1,
+        choices: [],
+        karma: 0,
+        endings: {
+            survivor: 0,   // stealth/quiet approach
+            racer: 0,      // speed/high chaos
+            kingpin: 0     // money/dominance
+        },
+        checkpoints: []
+    };
 
     // 70-150 drivers are on shift every time you join, each with their own car and plate.
     function makeTaxiFleet() {
@@ -2736,6 +2759,11 @@
         var cls = draft.class || 'standard';
         var classSurcharge = cls === 'luxury' ? 8 : cls === 'van' ? 4 : cls === 'super' ? 15 : 0;
         var classCruiseMult = cls === 'van' ? 0.82 : cls === 'luxury' ? 0.96 : cls === 'super' ? 10.0 : 0.9;
+        var isStoryTaxi = cls === 'story';
+        if (isStoryTaxi) {
+            classSurcharge = 15;
+            classCruiseMult = 1.0;
+        }
         S.taxi = {
             state: 'searching', car: null, driver: driver,
             dest: { x: draft.x, y: draft.y, name: draft.name },
@@ -2748,7 +2776,8 @@
             trip: 0, fare: 0, waitT: 0, parkT: 0,
             talkT: 1.8, saidStart: false, nearSaid: false, lastLine: '',
             retargetT: 0.8, chaseCd: 0, routeGoalX: playerX(), routeGoalY: playerY(), uiT: 0,
-            isSuper: cls === 'super'
+            isSuper: cls === 'super',
+            isStory: isStoryTaxi
         };
         taxiDraft = null;
         var panel = document.getElementById('chTaxiConfirm');
@@ -2774,7 +2803,15 @@
         car.style = 'taxi';
         car.h = carH; car.w = carW; // super car has sports car proportions
         if (cls === 'super') {
-            car.h = 24; car.w = 46; car.maxFwd = 1040; car.accel = 900; car.turnRate = 2.5; car.brakeDecel = 1300; // 10x speed sports car
+            car.h = 24; car.w = 46; car.maxFwd = 25000; car.accel = 18000; car.turnRate = 2.5; car.brakeDecel = 35000; 
+        }
+        if (cls === 'story') {
+            car.h = 22; car.w = 44; // sports car
+            car.maxFwd = 480; // normal speed - story mode focuses on narrative
+            car.accel = 350;
+            car.turnRate = 2.0;
+            car.brakeDecel = 700;
+            car.color = '#e7c84f'; // gold-ish for story mode
         }
         car.class = cls;
         car.angle = Math.atan2(playerY() - start.y, playerX() - start.x);
