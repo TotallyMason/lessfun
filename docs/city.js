@@ -146,65 +146,178 @@
         S.talk = { name: name || 'VESPERA', line: line, t: 8 };
     }
 
-    /* ------------------------- NPC Dialogue (Gemma 3:1B) ------------------------- */
+    /* ------------------------- NPC Dialogue (Gemma 3:1B via Worker) ------------------------- */
 
-    // Store for generated NPC dialogue history
-    var npcDialogueCache = {};
-    var gemmaModel = null;
-    var gemmaLoading = false;
-    var gemmaReady = false;
+    // LLM Worker service for NPC dialogue generation
+    var llmService = null;
+    var llmLoading = false;
+    var llmProgress = 0;
 
-    // Background model loader - starts downloading on page load
-    function loadGemmaModel() {
-        if (gemmaLoading || gemmaReady) return;
-        gemmaLoading = true;
+    // Main thread communication handler for LLM worker
+    function initLlmService() {
+        if (llmService) return llmService;
         
-        // Use a lightweight proxy to Gemma 3:1B through an API endpoint
-        // This runs in the background while the game loads
-        fetch('/api/gemma-proxy', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ 
-                action: 'init',
-                model: 'gemma-3-1b',
-                device: 'cpu'  // CPU inference for browser compatibility
-            })
-        })
-        .then(r => r.json())
-        .then(data => {
-            gemmaModel = data.modelId || 'gemma-3-1b';
-            gemmaReady = true;
-            console.log('Gemma model ready for NPC dialogue');
-        })
-        .catch(e => {
-            console.log('Gemma model background load started');
-            // Model loading happens in background
-            gemmaReady = false;
-        });
+        llmService = {
+            worker: null,
+            ready: false,
+            loading: false,
+            callbacks: {},
+            messageId: 0,
+            
+            // Initialize the worker
+            init: function() {
+                if (this.loading || this.ready) return Promise.resolve(this.ready);
+                
+                return new Promise((resolve, reject) => {
+                    this.loading = true;
+                    
+                    try {
+                        // Create the worker from llm.worker.js
+                        this.worker = new Worker('llm.worker.js', { type: 'module' });
+                        
+                        this.worker.onmessage = (event) => {
+                            const { status, ...data } = event.data;
+                            
+                            switch (status) {
+                                case 'loading':
+                                    llmProgress = data.progress;
+                                    break;
+                                    
+                                case 'ready':
+                                    this.ready = true;
+                                    this.loading = false;
+                                    this._notify('ready', data);
+                                    break;
+                                    
+                                case 'response':
+                                    this._notify('response', data);
+                                    break;
+                                    
+                                case 'error':
+                                    this.loading = false;
+                                    this._notify('error', data);
+                                    break;
+                            }
+                        };
+                        
+                        this.worker.onerror = (error) => {
+                            console.error('LLM Worker error:', error);
+                            this._notify('error', { error: error.message });
+                        };
+                        
+                        // Start initialization
+                        this.worker.postMessage({ action: 'init', id: ++this.messageId });
+                        resolve(true);
+                        
+                    } catch (e) {
+                        this.loading = false;
+                        reject(e);
+                    }
+                });
+            },
+            
+            _notify: function(type, data) {
+                if (this.callbacks[type]) {
+                    this.callbacks[type](data);
+                }
+            },
+            
+            on: function(type, callback) {
+                this.callbacks[type] = callback;
+            },
+            
+            // Generate dialogue with the model
+            generate: function(systemPrompt, userPrompt, options = {}) {
+                return new Promise((resolve, reject) => {
+                    if (!this.ready) {
+                        reject(new Error('LLM not ready'));
+                        return;
+                    }
+                    
+                    const id = ++this.messageId;
+                    
+                    this.on('response', function(data) {
+                        if (data.id === id) {
+                            resolve(data.response);
+                        }
+                    });
+                    
+                    this.on('error', function(data) {
+                        if (data.id === id) {
+                            reject(new Error(data.error));
+                        }
+                    });
+                    
+                    const messages = [
+                        { role: 'system', content: systemPrompt || 'You are a helpful NPC in a cyberpunk city game.' },
+                        { role: 'user', content: userPrompt || 'Hello, what do you want to say?' }
+                    ];
+                    
+                    this.worker.postMessage({
+                        action: 'generate',
+                        id: id,
+                        messages: messages,
+                        options: {
+                            max_new_tokens: options.maxTokens || 80,
+                            temperature: options.temperature || 0.7,
+                            top_p: options.topP || 0.95
+                        }
+                    });
+                });
+            },
+            
+            // Get loading progress
+            getProgress: function() {
+                return {
+                    loading: this.loading,
+                    ready: this.ready,
+                    progress: llmProgress
+                };
+            },
+            
+            // Gracefully terminate
+            dispose: function() {
+                if (this.worker) {
+                    this.worker.terminate();
+                    this.worker = null;
+                    this.ready = false;
+                    this.loading = false;
+                }
+            }
+        };
     }
 
-    // Generate NPC dialogue using cached or dynamically generated content
-    function generateNpdialogue(npc, context) {
-        var cacheKey = npc.name + ':' + JSON.stringify(context).substring(0, 100);
-        
-        // Return cached response if available
-        if (npcDialogueCache[cacheKey] && !npcDialogueCache[cacheKey].expired) {
-            return npcDialogueCache[cacheKey].text;
+    // Generate NPC dialogue - uses LLM when ready, falls back to pre-made dialogue
+    async function generateNpdialogue(npc, context) {
+        // Try to use LLM if ready
+        if (llmService && llmService.ready) {
+            try {
+                const systemPrompt = `You are an NPC in a cyberpunk city game called Vespera. 
+You are ${npc.name}, a ${npc.role || 'local'} resident. 
+The player has just approached you in the city. 
+Respond with a short, natural dialogue line that fits the character and situation.
+Keep responses under 150 characters.`;
+                
+                const userPrompt = `NPC name: ${npc.name}
+Role: ${npc.role || 'local'}
+Current situation: ${context.situation || 'general'}\nThe player says hello and wants to talk.</p>`;
+                
+                const response = await llmService.generate(systemPrompt, userPrompt, {
+                    maxTokens: 80,
+                    temperature: 0.8
+                });
+                
+                return response;
+            } catch (e) {
+                console.log('LLM generation failed, using fallback:', e.message);
+            }
         }
         
-        // Generate new dialogue using Gemma or fallback
-        var dialogue = generateFallbackDialogue(npc, context);
-        
-        // Cache the response (expires after 5 minutes)
-        npcDialogueCache[cacheKey] = {
-            text: dialogue,
-            expired: Date.now() + 300000
-        };
-        
-        return dialogue;
+        // Fallback to pre-made dialogue
+        return generateFallbackDialogue(npc, context);
     }
 
-    // Fallback dialogue generator for when Gemma isn't ready
+    // Fallback dialogue generator for when LLM isn't ready
     function generateFallbackDialogue(npc, context) {
         var cityThemes = [
             'The neon signs never go out in Vespera.',
@@ -219,13 +332,6 @@
             'The street cats have taken over the alleyways.'
         ];
         
-        var characterTypes = {
-            'street': ['vendor', 'worker', 'tourist', 'local'],
-            'business': ['dealer', 'chef', 'realtor', 'doctor', 'guard'],
-            'criminal': 'fixer, smuggler, fence, enforcer'
-        };
-        
-        var type = npc.role || 'local';
         var baseLine = cityThemes[Math.floor(Math.random() * cityThemes.length)];
         
         // Add context-specific variations
@@ -240,8 +346,15 @@
         return baseLine;
     }
 
-    // Initialize Gemma model loading early
-    loadGemmaModel();
+    // Initialize LLM service when game starts
+    function startChatSystem() {
+        if (!llmService) {
+            llmService = initLlmService();
+            llmService.init().catch(e => {
+                console.log('LLM initialization will retry on next game start');
+            });
+        }
+    }
 
     var PED_LINES = [
         'Beautiful day to get robbed in Vespera.',
