@@ -73,7 +73,6 @@ const games = [
     { id: 15, name: "Arcade Tycoon", description: "Build your own LessFun arcade, fill it with cabinets and grow the takings", icon: "tycoon", controls: "Click to build, upgrade and expand · earnings continue while away" },
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs and a real jail", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out · F shoot · M city map · N clear route · Shift sprint" },
-    { id: 20, name: "Laptop Studio", description: "Build and test custom laptops with real specs, components, and thermal performance", icon: "laptop", controls: "Click to select components · 10 categories to choose from · Real-time performance stats" },
 ];
 
 let currentUser = null;
@@ -628,7 +627,6 @@ function showView(view) {
     if (document.getElementById('socialTabs')) document.getElementById('socialTabs').style.display = 'none';
     document.getElementById('storeView').style.display = 'none';
     if (document.getElementById('garageView')) document.getElementById('garageView').style.display = 'none';
-    if (document.getElementById('laptopBuilderView')) document.getElementById('laptopBuilderView').style.display = 'none';
     document.getElementById('settingsView').style.display = 'none';
     document.getElementById('communityView').style.display = 'none';
     if(document.getElementById('usersView')) document.getElementById('usersView').style.display = 'none';
@@ -667,13 +665,6 @@ function showView(view) {
         document.getElementById('nav-settings').classList.add('active');
         syncVersionLabels();
         renderSettingsAccount();
-    }
-    else if (view === 'laptop') {
-        document.getElementById('laptopBuilderView').style.display = 'block';
-        // Initialize laptop builder
-        setTimeout(function() {
-            if (typeof initLaptopBuilder === 'function') initLaptopBuilder();
-        }, 100);
     }
     else if (view === 'social') {
         if (document.getElementById('socialTabs')) document.getElementById('socialTabs').style.display = 'flex';
@@ -1429,16 +1420,6 @@ function openGameNow(id) {
         try { history.pushState({ lessfunGame: id }, ''); gameHistoryPushed = true; } catch (e) {}
     }
     if (id === 18) { openCityGame(); return; }
-    if (id === 20) {
-        currentGameId = 20;
-        trackRecentGame(20);
-        document.getElementById('modalGameTitle').textContent = game.name;
-        const body = document.getElementById('modalGameBody');
-        document.getElementById('gameModal').style.display = 'flex';
-        // Load laptop builder
-        if (typeof initLaptopBuilderGame === 'function') initLaptopBuilderGame(body);
-        return;
-    }
     if (id === 17) {
         currentGameId = 17;
         trackRecentGame(17);
@@ -9629,7 +9610,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.224";
+const APP_VERSION = "LessFun Public Beta 27.2.225";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -12651,245 +12632,3 @@ function initBatterySaver() {
 document.addEventListener('DOMContentLoaded', initBatterySaver);
 if (document.readyState !== 'loading') initBatterySaver();
 
-/* ============================================================
-   Laptop Builder Module
-   Build your dream laptop with real specs and feedback!
-   ============================================================ */
-
-document.addEventListener('DOMContentLoaded', function() {
-    var storeBtn = document.getElementById('nav-store');
-    if (storeBtn) {
-        var originalClick = storeBtn.onclick;
-        storeBtn.onclick = function() {
-            if (originalClick) originalClick.call(this);
-            setTimeout(initLaptopBuilder, 100);
-        };
-    }
-});
-
-/* ============================================================
-   Laptop Build Categories (10 categories)
-   ============================================================ */
-var LAPTOP_BUILD = {
-    currentTab: 'cpu',
-    currentPartIndex: 0,
-    build: {},
-    parts: {},
-    laptopName: 'My Laptop'
-};
-
-// Generate 100 parts for each of the 10 categories
-function generateLaptopParts() {
-    var CATS = {
-        cpu:         { icon: '⚡', base: 'CPU',    prefixes: ['Intel Core', 'AMD Ryzen', 'Apple M', 'Snapdragon X', 'MediaTek'],        tiers: ['i3', 'i5', 'i7', 'i9', '3', '5', '7', '9', 'M1', 'M2', 'M3', 'M4', 'Elite', 'Plus', 'Ultra', 'X', 'Pro', 'Max'], perfMin: 50,  perfMax: 2000 },
-        gpu:         { icon: '🎮', base: 'GPU',    prefixes: ['NVIDIA GeForce', 'AMD Radeon', 'Intel Arc', 'Apple GPU'],                 tiers: ['GTX 1650', 'RTX 3050', 'RTX 3060', 'RTX 3070', 'RTX 3080', 'RTX 4060', 'RTX 4070', 'RTX 4080', 'RTX 4090', 'RX 6600', 'RX 7600', 'RX 7800 XT', 'RX 7900 XTX', 'Arc A380', 'Arc A770', 'Integrated', 'M1', 'M2', 'M3', 'M4 Pro', 'M4 Max'], perfMin: 20, perfMax: 3000 },
-        ram:         { icon: '💾', base: 'RAM',    prefixes: ['DDR4', 'DDR5', 'LPDDR4', 'LPDDR5', 'LPDDR5X'],                             tiers: ['4GB', '8GB', '16GB', '24GB', '32GB', '48GB', '64GB', '96GB', '128GB'],     perfMin: 10,  perfMax: 400 },
-        storage:     { icon: '💿', base: 'Drive',  prefixes: ['HDD', 'SATA SSD', 'NVMe Gen3', 'NVMe Gen4', 'NVMe Gen5'],                 tiers: ['256GB', '512GB', '1TB', '2TB', '4TB', '8TB'],                        perfMin: 10,  perfMax: 600 },
-        cooling:     { icon: '🌬️', base: 'Cooler', prefixes: ['Air', 'Vapor Chamber', 'Liquid 120mm', 'Liquid 240mm', 'Liquid 360mm', 'Custom Loop'], tiers: ['Stock', 'Tower', 'Dual Tower', 'AIO', 'Hybrid', 'Extreme'], perfMin: -50, perfMax: 300 },
-        display:     { icon: '🖥️', base: 'Display', prefixes: ['HD', 'FHD', 'FHD+', 'QHD', 'QHD+', '4K UHD', 'OLED', 'Mini-LED', 'IPS', 'TN'], tiers: ['13"', '14"', '15.6"', '16"', '17"', '18"'],                perfMin: 10,  perfMax: 500 },
-        motherboard: { icon: '🔲', base: 'Board',  prefixes: ['Micro-ATX', 'ATX', 'E-ATX', 'Mini-ITX', 'Thin-ITX'],                       tiers: ['B-series', 'H-series', 'Z-series', 'X-series', 'Premium', 'Workstation'], perfMin: -100, perfMax: 200 },
-        case:        { icon: '📦', base: 'Case',   prefixes: ['Budget', 'Gaming', 'Sleek', 'RGB', 'Minimal', 'Workstation', 'Server'],   tiers: ['Mini', 'Mid Tower', 'Full Tower', 'SFF', 'Cube', 'Open Frame'],    perfMin: -100, perfMax: 200 },
-        battery:     { icon: '🔋', base: 'Battery', prefixes: ['Li-ion', 'Li-polymer', 'Graphene'],                                        tiers: ['3-cell 45Wh', '4-cell 57Wh', '5-cell 70Wh', '6-cell 83Wh', '8-cell 99Wh', '10-cell 120Wh'], perfMin: -20, perfMax: 300 },
-        ports:       { icon: '🔌', base: 'Ports',  prefixes: ['USB-A', 'USB-C', 'Thunderbolt', 'HDMI', 'DisplayPort', 'Ethernet', 'SD'], tiers: ['Basic', 'Standard', 'Enhanced', 'Full', 'Pro', 'Dock-ready'],  perfMin: -20,  perfMax: 200 }
-    };
-
-    var adjectives = ['Lite', 'Air', 'Pro', 'Plus', 'Ultra', 'Max', 'Elite', 'Prime', 'Nova', 'Quantum', 'Hyper', 'Turbo', 'Eco', 'Sport', 'Classic', 'Modern', 'Slim', 'Bold', 'Stealth', 'Blaze'];
-    var codenames = ['Falcon', 'Tiger', 'Wolf', 'Eagle', 'Panther', 'Viper', 'Cobra', 'Shark', 'Dragon', 'Phoenix', 'Lynx', 'Bear', 'Raven', 'Fox', 'Hawk', 'Lion', 'Bison', 'Rhino', 'Stingray', 'Octane'];
-
-    for (var cat in CATS) {
-        var cfg = CATS[cat];
-        var list = [];
-        for (var i = 0; i < 100; i++) {
-            var prefix = cfg.prefixes[i % cfg.prefixes.length];
-            var tier = cfg.tiers[Math.floor(i / cfg.prefixes.length) % cfg.tiers.length];
-            var adj = adjectives[i % adjectives.length];
-            var code = codenames[(i * 7) % codenames.length];
-            var perf = cfg.perfMin + Math.floor(((i + 1) / 100) * (cfg.perfMax - cfg.perfMin));
-            list.push({
-                id: cat + '_' + i,
-                name: prefix + ' ' + tier + ' ' + adj + ' ' + code + ' #' + (i + 1),
-                cost: 0,
-                perf: perf,
-                icon: cfg.icon
-            });
-        }
-        LAPTOP_BUILD.parts[cat] = list;
-    }
-}
-generateLaptopParts();
-
-function selectLaptopPart(category, partId) {
-    if (!LAPTOP_BUILD.parts[category]) return;
-    
-    var part = LAPTOP_BUILD.parts[category].find(function(p) { return p.id === partId; });
-    if (!part) return;
-    
-    LAPTOP_BUILD.build[category] = part;
-    
-    // Re-render to show selection
-    renderBuilderCatalog();
-}
-
-function updateLaptopStats() {
-    var perf = 0;
-    
-    // Calculate stats from all parts
-    ['cpu', 'gpu', 'ram', 'storage', 'cooling', 'display', 'motherboard', 'case', 'battery', 'ports'].forEach(function(cat) {
-        if (LAPTOP_BUILD.build[cat]) {
-            perf += LAPTOP_BUILD.build[cat].perf;
-        }
-    });
-    
-    perf = Math.max(0, perf);
-    var score = perf < 1000 ? 'Casual' : (perf < 4000 ? 'Productivity' : (perf < 10000 ? 'Gaming' : (perf < 20000 ? 'Creator Beast' : 'Quantum Rig')));
-    
-    var perfEl = document.getElementById('laptopPerf');
-    var scoreEl = document.getElementById('laptopScore');
-    var nameEl = document.getElementById('laptopNameDisplay');
-    
-    if (perfEl) perfEl.textContent = perf;
-    if (scoreEl) scoreEl.textContent = score;
-    if (nameEl) nameEl.textContent = LAPTOP_BUILD.laptopName || 'Custom Build';
-    
-    // Update laptop screen
-    var screen = document.getElementById('laptopBuildScreen');
-    if (screen) {
-        var specLines = [];
-        for (var cat in LAPTOP_BUILD.build) {
-            if (LAPTOP_BUILD.build[cat]) {
-                specLines.push(LAPTOP_BUILD.build[cat].name);
-            }
-        }
-        screen.innerHTML = (specLines.length > 0 ? specLines.join('<br>') : 'Select components') + 
-                           '<br><span style="font-size:10px;color:#888">' + perf + ' score</span>';
-    }
-}
-
-function setBuilderTab(tab) {
-    LAPTOP_BUILD.currentTab = tab;
-    renderBuilderCatalog();
-}
-
-function renderBuilderCatalog() {
-    var parts = LAPTOP_BUILD.parts[LAPTOP_BUILD.currentTab];
-    if (!parts) return;
-
-    // Update category name
-    var catName = document.getElementById('builderCategoryName');
-    if (catName) catName.textContent = (BUILDER_CATEGORY_NAMES[LAPTOP_BUILD.currentTab] || LAPTOP_BUILD.currentTab.toUpperCase()) + ' (' + parts.length + ')';
-
-    // Render grid of all parts in this category
-    var grid = document.getElementById('builderCatalog');
-    if (!grid) return;
-
-    var html = '';
-    for (var i = 0; i < parts.length; i++) {
-        var part = parts[i];
-        var selected = LAPTOP_BUILD.build[LAPTOP_BUILD.currentTab] && LAPTOP_BUILD.build[LAPTOP_BUILD.currentTab].id === part.id;
-        html += '<div onclick="selectLaptopPart(\'' + LAPTOP_BUILD.currentTab + '\', \'' + part.id + '\')" style="background:' + (selected ? '#14532d' : '#1a1a2e') + ';border:2px solid ' + (selected ? '#22c55e' : '#333') + ';border-radius:8px;padding:8px;cursor:pointer;touch-action:manipulation;min-height:64px;display:flex;flex-direction:column;justify-content:center;">' +
-            '<div style="font-size:16px;">' + part.icon + (selected ? ' ✓' : '') + '</div>' +
-            '<div style="color:#fff;font-size:11px;line-height:1.2;margin-top:2px;">' + part.name + '</div>' +
-            '<div style="color:#888;font-size:10px;margin-top:2px;">+' + part.perf + '</div>' +
-        '</div>';
-    }
-    grid.innerHTML = html;
-
-    updateLaptopStats();
-}
-
-// Initialize laptop builder game
-function initLaptopBuilderGame(container) {
-    if (!container) return;
-
-    // Start at CPU
-    LAPTOP_BUILD.currentTab = 'cpu';
-    LAPTOP_BUILD.currentPartIndex = 0;
-
-    container.innerHTML =
-        '<div style="padding:16px;height:100%;display:flex;flex-direction:column;gap:10px;background:#0f0f1a;">' +
-            '<div style="display:flex;align-items:center;gap:10px;justify-content:space-between;">' +
-                '<div><h3 style="margin:0;color:#fff;">Laptop Studio</h3><p style="margin:4px 0 0 0;color:#888;font-size:12px;">1,000 parts • 10 categories</p></div>' +
-                '<div style="background:#1a1a2e;padding:8px 12px;border-radius:8px;text-align:center;">' +
-                    '<div style="color:#888;font-size:10px;margin-bottom:2px;">Score</div>' +
-                    '<div id="laptopPerf" style="color:#fff;font-weight:600;font-size:16px;">0</div>' +
-                    '<div style="color:#22c55e;font-size:10px;font-weight:600;" id="laptopScore">Select parts</div>' +
-                '</div>' +
-            '</div>' +
-            '<div style="background:#1a1a2e;border-radius:12px;padding:10px;">' +
-                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-                    '<button onclick="builderPrevCategory()" style="width:40px;height:40px;background:#2a2a4a;border:1px solid #444;border-radius:10px;color:#fff;font-size:18px;cursor:pointer;touch-action:manipulation;flex-shrink:0;">◀</button>' +
-                    '<div style="text-align:center;flex:1;">' +
-                        '<div id="builderCategoryName" style="color:#fff;font-weight:600;font-size:15px;">CPU (100)</div>' +
-                    '</div>' +
-                    '<button onclick="builderNextCategory()" style="width:40px;height:40px;background:#2a2a4a;border:1px solid #444;border-radius:10px;color:#fff;font-size:18px;cursor:pointer;touch-action:manipulation;flex-shrink:0;">▶</button>' +
-                '</div>' +
-            '</div>' +
-            '<div id="builderCatalog" style="flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;padding:2px;"></div>' +
-            '<div style="background:#1a1a2e;border-radius:12px;padding:10px;text-align:center;">' +
-                '<div style="font-size:11px;color:#888;margin-bottom:4px;">Your Build</div>' +
-                '<div id="laptopBuildScreen" style="background:#0a0a1a;border-radius:8px;padding:8px;min-height:60px;font-size:11px;color:#888;text-align:center;line-height:1.4;"></div>' +
-            '</div>' +
-            '<div style="text-align:center;color:#888;font-size:11px;">' +
-                'Tap any part to equip • ◀ ▶ switches category • starts at CPU</div>' +
-        '</div>';
-
-    renderBuilderCatalog();
-}
-
-var BUILDER_CATEGORIES = ['cpu', 'gpu', 'ram', 'storage', 'cooling', 'display', 'motherboard', 'case', 'battery', 'ports'];
-var BUILDER_CATEGORY_NAMES = { cpu: 'CPU', gpu: 'GPU', ram: 'RAM', storage: 'Storage', cooling: 'Cooling', display: 'Display', motherboard: 'Motherboard', case: 'Case', battery: 'Battery', ports: 'Ports' };
-
-function builderPrevCategory() {
-    var idx = BUILDER_CATEGORIES.indexOf(LAPTOP_BUILD.currentTab);
-    if (idx > 0) idx--; else idx = BUILDER_CATEGORIES.length - 1;
-    LAPTOP_BUILD.currentTab = BUILDER_CATEGORIES[idx];
-    LAPTOP_BUILD.currentPartIndex = 0;
-    renderBuilderCatalog();
-}
-
-function builderNextCategory() {
-    var idx = BUILDER_CATEGORIES.indexOf(LAPTOP_BUILD.currentTab);
-    if (idx < BUILDER_CATEGORIES.length - 1) idx++; else idx = 0;
-    LAPTOP_BUILD.currentTab = BUILDER_CATEGORIES[idx];
-    LAPTOP_BUILD.currentPartIndex = 0;
-    renderBuilderCatalog();
-}
-
-function builderPrevPart() {
-    var parts = LAPTOP_BUILD.parts[LAPTOP_BUILD.currentTab];
-    if (!parts) return;
-    LAPTOP_BUILD.currentPartIndex = (LAPTOP_BUILD.currentPartIndex - 1 + parts.length) % parts.length;
-    renderBuilderCatalog();
-}
-
-function builderNextPart() {
-    var parts = LAPTOP_BUILD.parts[LAPTOP_BUILD.currentTab];
-    if (!parts) return;
-    LAPTOP_BUILD.currentPartIndex = (LAPTOP_BUILD.currentPartIndex + 1) % parts.length;
-    renderBuilderCatalog();
-}
-
-function builderSelectCurrentPart() {
-    var parts = LAPTOP_BUILD.parts[LAPTOP_BUILD.currentTab];
-    if (!parts || !parts[LAPTOP_BUILD.currentPartIndex]) return;
-    var part = parts[LAPTOP_BUILD.currentPartIndex];
-    LAPTOP_BUILD.build[LAPTOP_BUILD.currentTab] = part;
-    updateLaptopStats();
-}
-
-function setBuilderTab(tab) {
-    LAPTOP_BUILD.currentTab = tab;
-    LAPTOP_BUILD.currentPartIndex = 0;
-    renderBuilderCatalog();
-}
-
-document.addEventListener('DOMContentLoaded', function() {
-    var storeBtn = document.getElementById('nav-store');
-    if (storeBtn) {
-        var originalClick = storeBtn.onclick;
-        storeBtn.onclick = function() {
-            if (originalClick) originalClick.call(this);
-            setTimeout(initLaptopBuilder, 100);
-        };
-    }
-});
