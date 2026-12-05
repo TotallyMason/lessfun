@@ -2792,14 +2792,11 @@
             lastStopIndex: 0,
             passengers: [],
             maxPassengers: 100,
-            onT: 0,
+            onT: 30, // Wait 30 seconds before first departure
             waitT: 0,
             state: 'waiting', // waiting, moving
             route: []
         };
-        
-        // Initial route calculation
-        S.train.route = computeRoute(trainCarX(), trainCarY(), trainCarX(), trainCarY());
     }
     
     function trainCarX() { return S.train.x; }
