@@ -36,7 +36,7 @@
         heartbeat: 'heartbeat.mp3', gun_reload: 'gun_reload.mp3',
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3'
     };
-    var AUDIO_VER = '20261552';
+    var AUDIO_VER = '20261553';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -9873,24 +9873,30 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 '<div class="ch-stage" id="chStage">' +
                     '<canvas id="chCanvas" class="ch-canvas"></canvas>' +
                     '<div class="ch-menu is-on" id="chMenu">' +
-                        '<div class="ch-menu-card">' +
-                            '<span class="ch-kicker">LESSFUN · NEW VESPERA</span>' +
-                            '<h2>NEW VESPERA</h2>' +
-                            '<p class="ch-lede">Steal a car, run a job, and outrun the heat in New Vespera — downtown towers, a beltway, docks, an airport and the casino strip.</p>' +
-                            '<div class="ch-controls">' +
-                                '<div><b>WASD</b><span>drive / walk</span></div>' +
-                                '<div><b>SPACE</b><span>handbrake</span></div>' +
-                                '<div><b>E</b><span>get in / out</span></div>' +
-                                '<div><b>F</b><span>shoot</span></div>' +
-                                '<div><b>M</b><span>city map</span></div>' +
-                                '<div><b>P</b><span>phone (or PHONE button)</span></div>' +
-                                '<div><b>SHIFT</b><span>sprint</span></div>' +
+                        '<video class="bg-video ch-menu-video" src="video/japan-is-beautiful.mp4" autoplay muted loop playsinline preload="auto"></video>' +
+                        '<div class="ch-menu-shade"></div>' +
+                        '<div class="ch-menu-card ch-menu-split">' +
+                            '<div class="ch-menu-left">' +
+                                '<span class="ch-kicker">LESSFUN · NEW VESPERA</span>' +
+                                '<p class="ch-lede">Steal a car, run a job, and outrun the heat in New Vespera — downtown towers, a beltway, docks, an airport and the casino strip.</p>' +
+                                '<div class="ch-controls">' +
+                                    '<div><b>WASD</b><span>drive / walk</span></div>' +
+                                    '<div><b>SPACE</b><span>handbrake</span></div>' +
+                                    '<div><b>E</b><span>get in / out</span></div>' +
+                                    '<div><b>F</b><span>shoot</span></div>' +
+                                    '<div><b>M</b><span>city map</span></div>' +
+                                    '<div><b>P</b><span>phone (or PHONE button)</span></div>' +
+                                    '<div><b>SHIFT</b><span>sprint</span></div>' +
+                                '</div>' +
+                                '<p class="ch-note">Virtual yen only · top-down chaos, no gore · ghost drivers share the map online</p>' +
                             '</div>' +
-                            '<div class="ch-best">Best haul <b id="chBest">\u00a50</b></div>' +
-                            '<button type="button" class="ch-play" onclick="cityStart()">Start driving</button>' +
-                            '<button type="button" class="ch-back ch-mp" onclick="cityStartMultiplayer()">Multiplayer · public city</button>' +
-                            '<button type="button" class="ch-back" onclick="closeGame()">Back to Games</button>' +
-                            '<p class="ch-note">Virtual yen only · top-down chaos, no gore · ghost drivers share the map online</p>' +
+                            '<div class="ch-menu-right">' +
+                                '<h2>New Vespera</h2>' +
+                                '<button type="button" class="ch-play" onclick="cityStart()">Start game</button>' +
+                                '<button type="button" class="ch-back ch-mp" onclick="cityStartMultiplayer()">NVO · New Vespera Online</button>' +
+                                '<button type="button" class="ch-back" onclick="closeGame()">Back to Games</button>' +
+                                '<div class="ch-best">Best haul <b id="chBest">\u00a50</b></div>' +
+                            '</div>' +
                         '</div>' +
                     '</div>' +
                     '<div class="ch-over" id="chOver">' +

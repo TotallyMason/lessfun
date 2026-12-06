@@ -10921,6 +10921,9 @@ body.in-game .ai-dock { display: none !important; }
    ============================================================ */
 html.is-loading, html.is-loading body { overflow: hidden; }
 .site-loader { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center; background: #050507; overflow: hidden; opacity: 1; visibility: visible; transition: opacity 0.48s ease, transform 0.48s cubic-bezier(0.22, 1, 0.36, 1); }
+
+.bg-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.site-loader-shade, .view-loader-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(3,5,8,.6), rgba(3,5,8,.38) 45%, rgba(3,5,8,.78)); pointer-events: none; }
 .daily-gift-banner{min-height:96px}
 .site-loader.is-hiding { opacity: 0; visibility: hidden; transform: scale(1.015); }
 .site-loader-aurora { position: absolute; inset: -20%; background: radial-gradient(40% 40% at 24% 18%, rgba(90, 150, 255, 0.24), transparent 70%), radial-gradient(38% 38% at 78% 22%, rgba(255, 120, 190, 0.16), transparent 70%), radial-gradient(48% 46% at 50% 100%, rgba(64, 220, 190, 0.12), transparent 72%); filter: blur(55px) saturate(140%); animation: loaderAurora 6s ease-in-out infinite alternate; }
@@ -10935,7 +10938,7 @@ html.is-loading, html.is-loading body { overflow: hidden; }
 .site-loader-track { width: 168px; height: 5px; border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.06); }
 .site-loader-track i { display: block; width: 42%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #5fe7ff, #8b5cf6, #ff6f91); box-shadow: 0 0 14px rgba(120, 190, 255, 0.55); animation: loaderBar 1.35s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
 @keyframes loaderBar { 0% { transform: translateX(-130%); } 100% { transform: translateX(260%); } }
-.site-loader-status { margin: 0; color: rgba(220, 238, 250, 0.42); font-size: 8px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; }
+.site-loader-status { position: fixed; left: 0; right: 0; bottom: 26px; margin: 0; text-align: center; color: rgba(220, 238, 250, 0.62); font-size: 9px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; text-shadow: 0 1px 10px rgba(0,0,0,.85); }
 @media (prefers-reduced-motion: reduce) {
     .site-loader-aurora, .site-loader-ring, .site-loader-track i, .site-loader-content { animation: none !important; }
 }
@@ -10944,7 +10947,7 @@ html.is-loading, html.is-loading body { overflow: hidden; }
 /* ============================================================
    View / game loading overlay
    ============================================================ */
-.view-loader { position: fixed; inset: 0; z-index: 9000; display: none; align-items: center; justify-content: center; background: rgba(4, 6, 10, 0.5); opacity: 0; -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); transition: opacity 0.24s ease; }
+.view-loader { position: fixed; inset: 0; z-index: 9000; display: none; align-items: center; justify-content: center; background: #04060a; overflow: hidden; opacity: 0; transition: opacity 0.24s ease; }
 .view-loader.is-visible { opacity: 1; }
 .view-loader-card { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 34px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.15); background: linear-gradient(160deg, rgba(35, 40, 52, 0.78), rgba(10, 12, 18, 0.88)); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2); animation: viewLoaderIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes viewLoaderIn { from { opacity: 0; transform: translateY(10px) scale(0.97); filter: blur(7px); } to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); } }
@@ -11970,12 +11973,17 @@ body.in-game .xmas-snowman { display: none; }
 .cookie-actions button:hover { background: rgba(255, 209, 102, 0.16); }
 
 .view-loader-detail {
-    margin: -2px 0 0;
-    color: rgba(190, 230, 250, 0.62);
+    position: fixed;
+    left: 50%;
+    bottom: 26px;
+    transform: translateX(-50%);
+    margin: 0;
+    color: rgba(200, 235, 252, 0.75);
     font-size: 9px;
     line-height: 1.35;
     text-align: center;
-    max-width: 260px;
+    max-width: min(420px, 84vw);
+    text-shadow: 0 1px 10px rgba(0,0,0,.85);
 }
 .view-loader-track {
     width: 180px;
@@ -12994,6 +13002,33 @@ body.battery-saver .site-snow{display:none}
     -webkit-backdrop-filter: blur(10px) saturate(1.2);
 }
 .ch-menu.is-on, .ch-over.is-on { display:flex; }
+.ch-menu { background:#04070b; backdrop-filter:none; -webkit-backdrop-filter:none; }
+.ch-menu-video { z-index:0; }
+.ch-menu-shade {
+    position:absolute; inset:0; z-index:1; pointer-events:none;
+    background:
+        linear-gradient(90deg, rgba(4,7,11,.88) 0%, rgba(4,7,11,.5) 45%, rgba(4,7,11,.82) 100%),
+        linear-gradient(180deg, rgba(4,7,11,.3), rgba(4,7,11,.6));
+}
+.ch-menu-card.ch-menu-split {
+    position:relative; z-index:2;
+    width:min(880px,100%);
+    display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:28px;
+    align-items:center; text-align:left;
+    background:linear-gradient(160deg, rgba(10,16,24,.6), rgba(6,10,15,.78));
+    backdrop-filter:blur(8px) saturate(1.15);
+    -webkit-backdrop-filter:blur(8px) saturate(1.15);
+}
+.ch-menu-left { min-width:0; }
+.ch-menu-left .ch-lede { margin:0 0 14px; max-width:none; text-align:left; }
+.ch-menu-left .ch-note { margin:14px 0 0; text-align:left; }
+.ch-menu-right { text-align:center; }
+.ch-menu-right h2 { margin-bottom:20px; }
+.ch-menu-right .ch-best { margin:12px 0 0; }
+@media (max-width: 720px) {
+    .ch-menu-card.ch-menu-split { grid-template-columns:1fr; gap:18px; }
+    .ch-menu-right { order:-1; }
+}
 
 .ch-menu-card, .ch-over-card {
     width: min(520px, 100%);
