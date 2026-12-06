@@ -38,7 +38,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav'
     };
-    var AUDIO_VER = '20261557';
+    var AUDIO_VER = '20261558';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -89,11 +89,11 @@
         return pool[Math.floor(Math.random() * pool.length)];
     }
     var BUILDINGS = [
-        { roof: '#2b3340', wall: '#1d232c', trim: '#3b4655' },
-        { roof: '#2b2a3a', wall: '#1e1d2b', trim: '#3b3850' },
-        { roof: '#29343a', wall: '#1b2429', trim: '#39505a' },
-        { roof: '#332e2b', wall: '#241f1d', trim: '#4a413b' },
-        { roof: '#223038', wall: '#172228', trim: '#33505c' }
+        { roof: '#181f29', wall: '#12161d', trim: '#232c38' },
+        { roof: '#191823', wall: '#131218', trim: '#242033' },
+        { roof: '#171e22', wall: '#10161a', trim: '#1f2c33' },
+        { roof: '#1e1a18', wall: '#151110', trim: '#2b2622' },
+        { roof: '#141b20', wall: '#0d1114', trim: '#1d2c33' }
     ];
     var NEON = ['#ff4d6d', '#5fe7ff', '#ffd166', '#7dffb0', '#c084fc', '#ff9d5c'];
 
@@ -6728,14 +6728,14 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var c = document.createElement('canvas');
         c.width = c.height = 96;
         var g = c.getContext('2d');
-        g.fillStyle = '#14171d';
+        g.fillStyle = '#0a0d13';
         g.fillRect(0, 0, 96, 96);
         for (var i = 0; i < 300; i++) {
-            g.fillStyle = 'rgba(255,255,255,' + (0.008 + Math.random() * 0.025) + ')';
+            g.fillStyle = 'rgba(255,255,255,' + (0.004 + Math.random() * 0.014) + ')';
             g.fillRect(Math.random() * 96, Math.random() * 96, 1, 1);
         }
         for (var j = 0; j < 8; j++) {
-            g.fillStyle = 'rgba(0,0,0,.16)';
+            g.fillStyle = 'rgba(0,0,0,.22)';
             g.fillRect(Math.random() * 96, Math.random() * 96, 18, 1);
         }
         asphalt = ctx.createPattern(c, 'repeat');
@@ -6929,34 +6929,50 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var vw = W / z, vh = H / z;
         var view = { l: S.cam.x - vw / 2, t: S.cam.y - vh / 2, r: S.cam.x + vw / 2, b: S.cam.y + vh / 2 };
         
-        // Sky gradient background
-        ctx.fillStyle = '#14171d';
+        // Night sky: deep navy gradient with fixed stars and a moon
         var skyGrad = ctx.createLinearGradient(0, 0, 0, H / 2);
-        skyGrad.addColorStop(0, '#538bd9');  // Light sky blue at top
-        skyGrad.addColorStop(0.5, '#7fa6d9');
-        skyGrad.addColorStop(1, '#14171d');   // Darker at horizon
+        skyGrad.addColorStop(0, '#04060c');
+        skyGrad.addColorStop(0.5, '#0a1020');
+        skyGrad.addColorStop(1, '#05070c');
         ctx.fillStyle = skyGrad;
         ctx.fillRect(view.l - 4, view.t - 4, vw + 8, vh + 8);
-        
-        // Sun
-        if (S.time > 0) {
-            var sunX = view.l + vw * 0.75 + Math.sin(S.time * 0.3) * 40;
-            var sunY = view.t + vh * 0.25 + Math.cos(S.time * 0.2) * 30;
-            var sunGlow = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, 80);
-            sunGlow.addColorStop(0, 'rgba(255, 250, 200, 0.6)');
-            sunGlow.addColorStop(1, 'rgba(255, 200, 60, 0)');
-            ctx.fillStyle = sunGlow;
-            ctx.beginPath();
-            ctx.arc(sunX, sunY, 80, 0, TAU);
-            ctx.fill();
+        var sg = 190;
+        var sx0 = Math.floor(view.l / sg) * sg, sy0 = Math.floor(view.t / sg) * sg;
+        for (var sx = sx0; sx < view.r + sg; sx += sg) {
+            for (var sy = sy0; sy < view.b + sg; sy += sg) {
+                var sh = hash(sx, sy);
+                if (sh > 0.42) continue;
+                ctx.globalAlpha = 0.2 + sh * 0.65;
+                ctx.fillStyle = '#dceaff';
+                ctx.fillRect(sx + sh * sg * 0.8, sy + hash(sx + 9, sy + 3) * sg * 0.8, 0.6 + hash(sy, sx) * 1.1, 0.6 + hash(sy, sx) * 1.1);
+            }
         }
-        
+        ctx.globalAlpha = 1;
+
+        // Moon
+        if (S.time > 0) {
+            var moonX = view.l + vw * 0.75 + Math.sin(S.time * 0.3) * 40;
+            var moonY = view.t + vh * 0.22 + Math.cos(S.time * 0.2) * 30;
+            var moonGlow = ctx.createRadialGradient(moonX, moonY, 0, moonX, moonY, 90);
+            moonGlow.addColorStop(0, 'rgba(210, 225, 255, 0.5)');
+            moonGlow.addColorStop(1, 'rgba(160, 180, 255, 0)');
+            ctx.fillStyle = moonGlow;
+            ctx.beginPath();
+            ctx.arc(moonX, moonY, 90, 0, TAU);
+            ctx.fill();
+            ctx.fillStyle = '#dfe8f5';
+            ctx.beginPath(); ctx.arc(moonX, moonY, 15, 0, TAU); ctx.fill();
+            ctx.fillStyle = 'rgba(150,165,195,.45)';
+            ctx.beginPath(); ctx.arc(moonX - 5, moonY - 3, 3.6, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(moonX + 6, moonY + 5, 2.6, 0, TAU); ctx.fill();
+        }
+
         // Road surface
-        ctx.fillStyle = asphalt || '#14171d';
+        ctx.fillStyle = asphalt || '#0a0d13';
         var roadShade = ctx.createLinearGradient(view.l - 4, view.t - 4, view.l - 4, view.b + 4);
-        roadShade.addColorStop(0, '#1a1e25');
-        roadShade.addColorStop(0.5, '#14171d');
-        roadShade.addColorStop(1, '#0f1319');
+        roadShade.addColorStop(0, '#0a0d12');
+        roadShade.addColorStop(0.5, '#070a0f');
+        roadShade.addColorStop(1, '#04060a');
         ctx.fillStyle = roadShade;
         ctx.fillRect(view.l - 4, view.t - 4, vw + 8, vh + 8);
 
@@ -6968,20 +6984,20 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             if (bl.cx < view.l - HALF - 60 || bl.cx > view.r + HALF + 60 || bl.cy < view.t - HALF - 60 || bl.cy > view.b + HALF + 60) continue;
             if (bl.type === 'hwy') { drawHighwayBlock(bl); continue; }
             // sidewalk plate, tinted by district
-            ctx.fillStyle = '#272d36';
+            ctx.fillStyle = '#141920';
             ctx.fillRect(bl.cx - HALF, bl.cy - HALF, HALF * 2, HALF * 2);
             ctx.strokeStyle = hexRgba(DISTRICT_ACCENT[bl.district] || '#96aabe', 0.2);
             ctx.lineWidth = 1;
             ctx.strokeRect(bl.cx - HALF + 0.5, bl.cy - HALF + 0.5, HALF * 2 - 1, HALF * 2 - 1);
             // interior
             if (bl.type === 'park') {
-                ctx.fillStyle = '#162b1e';
+                ctx.fillStyle = '#0c1811';
                 ctx.fillRect(bl.cx - inner, bl.cy - inner, inner * 2, inner * 2);
-                ctx.fillStyle = '#2d2922';
+                ctx.fillStyle = '#191713';
                 ctx.fillRect(bl.cx - 13, bl.cy - inner, 26, inner * 2);
                 ctx.fillRect(bl.cx - inner, bl.cy - 13, inner * 2, 26);
                 if (bl.seed < 0.55) {
-                    ctx.fillStyle = '#173747';
+                    ctx.fillStyle = '#0a1a26';
                     ctx.beginPath();
                     ctx.ellipse(bl.cx + 62, bl.cy - 46, 46, 30, -0.3, 0, TAU);
                     ctx.fill();
@@ -6990,7 +7006,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                     ctx.stroke();
                 }
             } else if (bl.type === 'lot') {
-                ctx.fillStyle = '#181c23';
+                ctx.fillStyle = '#0e1116';
                 ctx.fillRect(bl.cx - inner, bl.cy - inner, inner * 2, inner * 2);
                 if (bl.district === 'airport') {
                     ctx.strokeStyle = 'rgba(235,240,245,.42)';
@@ -7020,7 +7036,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                     ctx.stroke();
                 }
             } else {
-                ctx.fillStyle = DISTRICT_GROUND[bl.district] || '#1c2129';
+                ctx.fillStyle = DISTRICT_GROUND[bl.district] || '#10141b';
                 ctx.fillRect(bl.cx - inner, bl.cy - inner, inner * 2, inner * 2);
                 // a district-coloured kerb line keeps every neighbourhood readable
                 ctx.strokeStyle = hexRgba(DISTRICT_ACCENT[bl.district] || '#96aabe', 0.16);
@@ -7067,12 +7083,12 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             }
         }
 
-        // streetlight pools
+        // streetlight pools — the main warm light at night
         for (var lx = k0; lx <= k1; lx++) {
             for (var ly = j0; ly <= j1; ly++) {
                 var gx = (lx + 0.5) * CELL, gy = (ly + 0.5) * CELL;
-                if (gx < view.l - 200 || gx > view.r + 200 || gy < view.t - 200 || gy > view.b + 200) continue;
-                drawGlow(gx, gy, 150, '#ffd9a0', 0.14);
+                if (gx < view.l - 260 || gx > view.r + 260 || gy < view.t - 260 || gy > view.b + 260) continue;
+                drawGlow(gx, gy, 200, '#ffd9a0', 0.3);
             }
         }
 
@@ -7107,9 +7123,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 var wrows = Math.max(1, Math.floor(lift / 42));
                 for (var wr = 0; wr < wrows; wr++) {
                     for (var wc = 0; wc < wcols; wc++) {
-                        var lit = hash((b.seed || 1) + wc * 17.3, (b.antX || 1) * 0.13 + wr * 9.1) > 0.46;
+                        var lit = hash((b.seed || 1) + wc * 17.3, (b.antX || 1) * 0.13 + wr * 9.1) > 0.3;
                         if (!lit) continue;
-                        ctx.fillStyle = 'rgba(255,224,150,' + (0.28 + hash(wc + wr, b.seed || 3) * 0.4).toFixed(2) + ')';
+                        ctx.fillStyle = 'rgba(255,224,150,' + (0.5 + hash(wc + wr, b.seed || 3) * 0.45).toFixed(2) + ')';
                         ctx.fillRect(b.x + 12 + wc * (b.w - 24) / wcols, b.y + b.h - lift + 10 + wr * (lift - 14) / wrows, 10, 8);
                     }
                 }
@@ -8298,6 +8314,10 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
     function drawCar(car) {
         if (car.removed || !inView(car.x, car.y, 80)) return;
         if (!car.dead) {
+            // every car throws a soft headlight beam and red tail glow at night
+            var hfx = Math.cos(car.angle), hfy = Math.sin(car.angle);
+            drawGlow(car.x + hfx * (car.w / 2 + 8), car.y + hfy * (car.w / 2 + 8), 62, '#ffe6b8', car === S.player.car ? 0.3 : 0.15);
+            drawGlow(car.x - hfx * (car.w / 2 + 4), car.y - hfy * (car.w / 2 + 4), 34, '#ff5a45', 0.12);
             if (car === S.player.car) {
                 var fx = Math.cos(car.angle), fy = Math.sin(car.angle);
                 var rx = -fy, ry = fx;
@@ -9329,10 +9349,10 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
     /* ------------------------- big city map ------------------------- */
 
     var DISTRICT_GROUND = {
-        downtown: '#1e2634', suburbs: '#1d3323', airport: '#2a3034', docks: '#1a2f3a',
-        casino: '#33203f', zoo: '#1a3a26', apartments: '#2a2436', restaurant: '#33261c',
-        landmark: '#302a22', city: '#212734', loop: '#242a33', beltway: '#242a33', outskirts: '#26281f',
-        commercial: '#2b2430', jail: '#1b2635'
+        downtown: '#121826', suburbs: '#12201a', airport: '#181d21', docks: '#101d26',
+        casino: '#1e1326', zoo: '#0f2417', apartments: '#181522', restaurant: '#1e150f',
+        landmark: '#1a1712', city: '#131924', loop: '#151a21', beltway: '#151a21', outskirts: '#16180f',
+        commercial: '#1a1620', jail: '#111826'
     };
     var MAP_TINTS = {
         downtown: '#2a3b52', suburbs: '#2a4a33', airport: '#3a4248', docks: '#254456',
