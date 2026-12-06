@@ -9560,11 +9560,19 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         canvas.height = Math.round(H * DPR);
     }
 
+    var FPS_CAP = 45;
+    var frameAcc = 0, lastRender = 0;
     function frame(ts) {
         if (!running) return;
         raf = requestAnimationFrame(frame);
-        var dt = lastFrame ? Math.min(0.05, (ts - lastFrame) / 1000) : 0;
+        if (!lastFrame) { lastFrame = ts; lastRender = ts; }
+        frameAcc += ts - lastFrame;
         lastFrame = ts;
+        var step = 1000 / FPS_CAP;
+        if (frameAcc < step) return; // frame cap: skip this rAF tick, render at most 45/s
+        frameAcc -= step;
+        var dt = lastRender ? Math.min(0.05, (ts - lastRender) / 1000) : 0;
+        lastRender = ts;
         if (S.started && !S.over) update(dt);
         else {
             S.time += dt;
