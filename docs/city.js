@@ -50,9 +50,9 @@
         door: 'door.m4a', tank: 'tank.m4a', crash: 'crash.m4a', radio: 'siren.mp3',
         heartbeat: 'heartbeat.mp3', gun_reload: 'gun_reload.mp3',
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
-        earthquake: 'earthquake.wav'
+        earthquake: 'earthquake.wav', familymart: 'familymart.mp3'
     };
-    var AUDIO_VER = '20261566';
+    var AUDIO_VER = '20261567';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -396,6 +396,24 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             try { src.stop(t + dur + 0.03); } catch (e) {}
         }
         try { src.start(0); } catch (e) {}
+    }
+
+    // Play a clip and cut it off at an exact time — no fade ramp, so long jingles
+    // (like the FamilyMart chime) stop cleanly instead of fading to nothing.
+    function playSfxClip(name, vol, rate, dur, panVal) {
+        if (!sound.ctx || !sound.buffers[name]) return;
+        var src = sound.ctx.createBufferSource();
+        src.buffer = sound.buffers[name];
+        src.playbackRate.value = clamp(rate || 1, 0.25, 3);
+        var gain = sound.ctx.createGain();
+        gain.gain.value = Math.max(0, vol);
+        var pan = sound.ctx.createStereoPanner ? sound.ctx.createStereoPanner() : null;
+        src.connect(gain);
+        if (pan) { pan.pan.value = clamp(panVal || 0, -1, 1); gain.connect(pan); pan.connect(sound.master); }
+        else gain.connect(sound.master);
+        var t = sound.ctx.currentTime;
+        try { src.start(t); } catch (e) {}
+        if (dur && dur > 0) { try { src.stop(t + dur); } catch (e) {} }
     }
 
     function stopAudioLoop(name) {
@@ -5254,6 +5272,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         p.hp = Math.min(100, p.hp + 15);
         S.saveT = 0.1;
         playSfx('door', 0.35, 1.9, 0.25);
+        // the FamilyMart chime when you buy from the machine
+        playSfxClip('familymart', 0.85, 1, 5.2);
         toast('Vending machine \u00b7 cold drink \u00b7 +15 HP \u00b7 -\u00a5' + y(30), '#7dffb0');
     }
 
