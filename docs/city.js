@@ -16,6 +16,18 @@
     var ONSEN_I = 88, ONSEN_J = 40;        // Tamagawa Onsen, a real building in the suburbs
     var YEN_INFL = 160;                    // hyperinflation: every yen amount in the city is 160x
     function y(n) { return n * YEN_INFL; } // inflate a base-yen amount (prices, fares, payouts, pay)
+    var QUAKE_SLOT = 150;                  // wall-clock seconds per schedule slot — quakes hit everyone at once
+    // deterministic per-slot quake: ~42% of slots shake; magnitude 0.5–9.9 on a steep
+    // power curve — small quakes are common, M6+ ~6%, M8+ ~2.5%, M9+ ~1%
+    function quakeSlotInfo(slot) {
+        var h = hash(S.seed * 0.913 + 11, slot * 3.77);
+        if (h > 0.42) return null;
+        var r = hash(slot * 9.13, S.seed * 1.31);
+        var mag = 0.5 + 9.4 * Math.pow(r, 9);
+        var start = slot * QUAKE_SLOT + 20 + hash(slot * 2.17, S.seed * 2.3) * (QUAKE_SLOT - 50);
+        var dur = 5 + hash(slot * 4.19, S.seed * 3.1) * 5;
+        return { start: start, dur: dur, mag: mag };
+    }
     var CHUNK = 6;                         // blocks per streaming chunk (~3.7k world px)
     var CHUNK_CACHE = 1;                   // chunks kept loaded around the player
     var TAU = Math.PI * 2;
@@ -40,7 +52,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav'
     };
-    var AUDIO_VER = '20261561';
+    var AUDIO_VER = '20261562';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -86,9 +98,8 @@
         var parked = ['sedan', 'coupe', 'hatch', 'wagon', 'van', 'suv', 'pickup', 'taxi', 'sports', 'motorcycle', 'kei', 'kei', 'yatai'];
         var traffic = ['sedan', 'sedan', 'coupe', 'hatch', 'wagon', 'van', 'suv', 'suv', 'pickup', 'taxi', 'sports', 'limo', 'truck', 'bus', 'motorcycle', 'motorcycle', 'kei', 'kei', 'kei', 'drift', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai'];
         var pool = kind === 'parked' ? parked : traffic;
-        // deterministic per car id so every player (same map seed) sees the same cars
-        if (tid >= 0) return pool[Math.floor(hash(S.seed, tid * 31.7 + 7.3) * pool.length) % pool.length];
-        return pool[Math.floor(Math.random() * pool.length)];
+        // not seed-locked: each client rolls its own fleet; multiplayer syncs positions every 0.5s
+        return pool[Math.floor(Math.random() * pool.length) % pool.length];
     }
     var BUILDINGS = [
         { roof: '#181f29', wall: '#12161d', trim: '#232c38' },
@@ -106,7 +117,7 @@
         active: false, ready: false, channel: null, id: '', name: '',
         players: [], remotes: {}, lastSend: 0, status: '', joinedAt: 0,
         rideId: '', rideDist: 0, rideTaxi: false, rideHost: '',
-        lastCabX: 0, lastCabY: 0,
+        lastCabX: 0, lastCabY: 0, hostId: '', lastWorldSend: 0,
         channelName: 'lessfun-city-heat-public-v1'
     };
 
@@ -1282,6 +1293,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var role = PED_ROLES[Math.floor(Math.random() * PED_ROLES.length) % PED_ROLES.length];
         var scooter = role === 'elder' ? Math.random() < 0.6 : Math.random() < 0.09;
         return {
+            id: (S.pedSeq = (S.pedSeq || 0) + 1),   // stable id so MP world sync can match peds
             bi: bx, bj: bj, s: s == null ? Math.random() * perimeter : s,
             dir: Math.random() < 0.5 ? 1 : -1, speed: scooter ? rnd(14, 23) : rnd(28, 52),
             x: 0, y: 0, angle: 0, color: PED_COLORS[Math.floor(Math.random() * PED_COLORS.length) % PED_COLORS.length],
@@ -1346,11 +1358,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     function placeTraffic(car) {
         var p = S.player || { x: 0, y: 0 };
-        // deterministic per car id + placement count: same lane choices on every client
-        var tid = car.tid >= 0 ? car.tid : 0;
-        car.places = (car.places || 0) + 1;
-        var base = tid * 101.3 + car.places * 17.7;
-        var h1 = hash(S.seed, base + 1), h2 = hash(S.seed, base + 2), h3 = hash(S.seed, base + 3), h4 = hash(S.seed, base + 4);
+        // rolled per client (not seed-locked); the MP host syncs real positions every 0.5s
+        var h1 = Math.random(), h2 = Math.random(), h3 = Math.random(), h4 = Math.random();
         var axis = h1 < 0.5 ? 'x' : 'y';
         var sign = h2 < 0.5 ? 1 : -1;
         var off = 820 + h3 * 580;
@@ -1432,7 +1441,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (jailEl) jailEl.classList.remove('is-on');
         S.toast = ''; S.toastT = 0; S.hintT = 0;
         S.trafficTimer = 0; S.copTimer = 0;
-        S.quake = { t: 0, dur: 0, mag: 0, next: 75 + Math.random() * 150, warned: false, warnMag: 0 };
+        S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, slot: -1 };
         S.enteredCar = false;
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
@@ -1563,6 +1572,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         channel.on('broadcast', { event: 'city-hit' }, function (message) {
             cityMpTakeHit(message && message.payload);
         });
+        channel.on('broadcast', { event: 'city-world' }, function (message) {
+            cityMpReceiveWorld(message && message.payload);
+        });
         channel.on('presence', { event: 'sync' }, function () { cityMpSync(); });
         channel.on('presence', { event: 'join' }, function () { cityMpSync(); });
         channel.on('presence', { event: 'leave' }, function () { cityMpSync(); });
@@ -1626,6 +1638,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         });
         if (!seen[cityMp.id]) players.push({ id: cityMp.id, name: cityMp.name || 'Driver' });
         cityMp.players = players;
+        // host = lowest player id; the host's traffic/pedestrian world is authoritative
+        var ids = players.map(function (pl) { return pl.id; }).sort();
+        cityMp.hostId = ids[0] || cityMp.id;
         Object.keys(cityMp.remotes).forEach(function (id) {
             if (!seen[id]) delete cityMp.remotes[id];
         });
@@ -1852,12 +1867,70 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (sent && sent.catch) sent.catch(function () {});
     }
 
+    // host broadcasts the traffic + pedestrian world every 0.5s so everyone sees the same city
+    function cityMpSendWorld() {
+        if (!cityMp.active || !cityMp.channel || !S.player) return;
+        var cars = [];
+        for (var i = 0; i < S.cars.length && cars.length < 90; i++) {
+            var c = S.cars[i];
+            if (!c || c.dead || c.remove || c.police || c.tank || c.heli || c.tid == null || c.tid < 0) continue;
+            cars.push([c.tid, Math.round(c.x), Math.round(c.y), Math.round((c.angle || 0) * 100) / 100]);
+        }
+        var peds = [];
+        for (var j = 0; j < S.peds.length && peds.length < 120; j++) {
+            var p = S.peds[j];
+            if (!p || p.id == null) continue;
+            peds.push([p.id, Math.round(p.x), Math.round(p.y)]);
+        }
+        var sent = cityMp.channel.send({
+            type: 'broadcast',
+            event: 'city-world',
+            payload: { id: cityMp.id, cars: cars, peds: peds }
+        });
+        if (sent && sent.catch) sent.catch(function () {});
+    }
+
+    function cityMpReceiveWorld(payload) {
+        if (!cityMp.active || !payload || String(payload.id) === cityMp.id) return;
+        if (cityMp.id === cityMp.hostId) return;   // only the host's world is authoritative
+        if (Array.isArray(payload.cars)) {
+            for (var i = 0; i < payload.cars.length; i++) {
+                var w = payload.cars[i];
+                if (!w || w.length < 4) continue;
+                for (var j = 0; j < S.cars.length; j++) {
+                    var c = S.cars[j];
+                    if (c && c.tid === w[0] && !c.police && !c.tank && !c.heli && !c.dead) {
+                        c.tx = w[1]; c.ty = w[2]; c.ta = w[3]; c.sync = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if (Array.isArray(payload.peds)) {
+            for (var k = 0; k < payload.peds.length; k++) {
+                var pw = payload.peds[k];
+                if (!pw || pw.length < 3) continue;
+                for (var m = 0; m < S.peds.length; m++) {
+                    var pd = S.peds[m];
+                    if (pd && pd.id === pw[0]) {
+                        pd.tx = pw[1]; pd.ty = pw[2]; pd.sync = true;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
     function cityMpUpdate(dt) {
         if (!cityMp.active) return;
         var now = Date.now();
         if (cityMp.ready && now - cityMp.lastSend >= 100) {
             cityMp.lastSend = now;
             cityMpSend();
+        }
+        if (cityMp.ready && cityMp.id === cityMp.hostId && now - (cityMp.lastWorldSend || 0) >= 500) {
+            cityMp.lastWorldSend = now;
+            cityMpSendWorld();
         }
         Object.keys(cityMp.remotes).forEach(function (id) {
             var remote = cityMp.remotes[id];
@@ -3707,6 +3780,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (stolen) {
             var ex = car.x + dirX * 30, ey = car.y + dirY * 30;
             if (!onBeltway(ex, ey)) S.peds.push({
+                id: (S.pedSeq = (S.pedSeq || 0) + 1),
                 x: ex, y: ey, angle: car.angle + rnd(-0.3, 0.3),
                 color: PED_COLORS[Math.floor(Math.random() * PED_COLORS.length) % PED_COLORS.length],
                 state: 'thrown', throwT: 0.9, down: 0, flee: 0, free: false,
@@ -4526,31 +4600,39 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     function updateQuake(dt) {
         var q = S.quake;
-        if (!q) { q = S.quake = { t: 0, dur: 0, mag: 0, next: 75 + Math.random() * 150, warned: false, warnMag: 0 }; return; }
-        if (q.t > 0) {
-            q.t -= dt;
+        if (!q) { q = S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, slot: -1 }; return; }
+        // wall-clock schedule: every client (and every multiplayer player) shakes at the same moment
+        var now = Date.now() / 1000;
+        var slot = Math.max(0, Math.floor(now / QUAKE_SLOT));
+        var cur = quakeSlotInfo(slot);
+        if (cur && now >= cur.start && now < cur.start + cur.dur) {
+            if (q.slot !== slot) {
+                q.slot = slot; q.dur = cur.dur; q.mag = cur.mag; q.warned = false;
+                toast('EARTHQUAKE \u00b7 hold on' + (cur.mag >= 6 ? ' \u00b7 M' + cur.mag.toFixed(1) + '!!' : ''), '#ff9d5c');
+                if (sound.buffers.earthquake) playSfx('earthquake', Math.min(1, 0.5 + cur.mag * 0.1), Math.max(0.45, 1.1 - cur.mag * 0.06), 0, 0);
+                else playSfx('crash', 0.6, 0.4, 0, 0);
+            }
+            q.t = Math.max(0, cur.start + cur.dur - now);
             if (q.warned) quakeWarnTick(0, q.mag, true);
-            if (q.t <= 0) { q.t = 0; q.dur = 0; q.mag = 0; q.warned = false; quakeWarnHide(); }
+            if (q.t <= 0) { q.slot = -1; q.dur = 0; q.mag = 0; q.warned = false; quakeWarnHide(); }
             return;
         }
-        q.next -= dt;
+        q.t = 0;
+        // find the next quake: later in this slot, or in one of the next slots
+        var next = (cur && now < cur.start) ? cur : null;
+        for (var s = slot + 1; s <= slot + 3 && !next; s++) { var ni = quakeSlotInfo(s); if (ni) next = ni; }
+        if (!next) { if (q.warned) { q.warned = false; quakeWarnHide(); } return; }
+        var secLeft = next.start - now;
+        if (secLeft > 5) q.warned = false;
         // 5 seconds out: phone pops up with the J-Alert warning and a ding
-        if (!q.warned && q.next <= 5) {
+        if (!q.warned && secLeft <= 5 && secLeft > 0) {
             q.warned = true;
-            q.warnMag = 0.55 + Math.random() * 0.65;
+            q.warnMag = next.mag;
             if (S.started && !S.over && S.scene === 'city' && !chPhoneOpen) cityTogglePhone(true);
             playDing();
-            toast('\u7dca\u6025\u5730\u9707\u901f\u5831 \u00b7 earthquake early warning', '#ff9d5c');
+            toast('\u7dca\u6025\u5730\u9707\u901f\u5831 \u00b7 earthquake early warning' + (next.mag >= 6 ? ' \u00b7 M' + next.mag.toFixed(1) + '!' : ''), '#ff9d5c');
         }
-        if (q.warned && q.next > 0) quakeWarnTick(q.next, q.warnMag, false);
-        if (q.next > 0) return;
-        q.dur = 5 + Math.random() * 5;
-        q.t = q.dur;
-        q.mag = q.warnMag || (0.55 + Math.random() * 0.65);
-        q.next = 150 + Math.random() * 260;
-        toast('EARTHQUAKE \u00b7 hold on', '#ff9d5c');
-        if (sound.buffers.earthquake) playSfx('earthquake', Math.min(1, 0.5 + q.mag * 0.55), 0.9 + Math.random() * 0.2, 0, 0);
-        else playSfx('crash', 0.6, 0.4, 0, 0);
+        if (q.warned && secLeft > 0) quakeWarnTick(secLeft, q.warnMag, false);
     }
 
     function updateTraffic(dt) {
@@ -4562,6 +4644,14 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             live++;
             var ai = car.ai;
             if (!ai) { placeTraffic(car); continue; }
+            // MP world sync: ease toward the host's broadcast position (every 0.5s)
+            if (car.sync && car.tx != null) {
+                var sk = Math.min(1, dt * 5);
+                car.x += (car.tx - car.x) * sk;
+                car.y += (car.ty - car.y) * sk;
+                car.angle += norm(car.ta - car.angle) * sk;
+                if (Math.abs(car.tx - car.x) < 3 && Math.abs(car.ty - car.y) < 3) car.sync = false;
+            }
             var along = ai.axis === 'x' ? car.x : car.y;
             var off = ((along - CELL * 0.5) % CELL + CELL) % CELL;
             var gap = ai.sign > 0 ? CELL - off : off;
@@ -4600,8 +4690,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             car.speed += (want - car.speed) * Math.min(1, dt * 2.6);
             var nx = car.x + (ai.axis === 'x' ? ai.sign * car.speed * dt : 0);
             var ny = car.y + (ai.axis === 'y' ? ai.sign * car.speed * dt : 0);
-            // earthquake: cars slow down and swerve sideways
-            var qe = quakeEnv();
+            // earthquake: cars slow down and swerve sideways (capped so M9.9 doesn't fling them)
+            var qe = Math.min(quakeEnv(), 2.2);
             if (qe > 0) {
                 car.speed = Math.max(0, car.speed - qe * 90 * dt);
                 var wob = Math.sin(S.time * 11 + (car.tid || 0) * 3.7) * qe * 60;
@@ -6372,8 +6462,16 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 }
                 continue;
             }
+            // MP world sync: ease toward the host's broadcast position (every 0.5s)
+            if (ped.sync && ped.tx != null) {
+                var pk2 = Math.min(1, dt * 5);
+                ped.x += (ped.tx - ped.x) * pk2;
+                ped.y += (ped.ty - ped.y) * pk2;
+                if (Math.abs(ped.tx - ped.x) < 3 && Math.abs(ped.ty - ped.y) < 3) ped.sync = false;
+                continue;
+            }
             // earthquake: pedestrians sometimes stumble and fall
-            var qe3 = quakeEnv();
+            var qe3 = Math.min(quakeEnv(), 2.2);
             if (qe3 > 0.25 && ped.state === 'walk' && Math.random() < dt * 0.10 * qe3) {
                 ped.state = 'down'; ped.down = 1.6 + Math.random() * 2.6;
                 continue;
@@ -7493,18 +7591,31 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             ctx.restore();
         }
 
-        // pickups
-        for (i = 0; i < S.pickups.length; i++) drawPickup(S.pickups[i]);
+        // pickups (only near the camera)
+        for (i = 0; i < S.pickups.length; i++) {
+            var pk3 = S.pickups[i];
+            if (pk3.x < view.l - 60 || pk3.x > view.r + 60 || pk3.y < view.t - 60 || pk3.y > view.b + 60) continue;
+            drawPickup(pk3);
+        }
 
-        // peds
-        for (i = 0; i < S.peds.length; i++) drawPed(S.peds[i]);
+        // peds (only near the camera)
+        for (i = 0; i < S.peds.length; i++) {
+            var pd3 = S.peds[i];
+            if (pd3.x < view.l - 90 || pd3.x > view.r + 90 || pd3.y < view.t - 90 || pd3.y > view.b + 90) continue;
+            drawPed(pd3);
+        }
 
-        // police on foot
-        for (i = 0; i < S.footCops.length; i++) drawFootCop(S.footCops[i]);
+        // police on foot (only near the camera)
+        for (i = 0; i < S.footCops.length; i++) {
+            var fc = S.footCops[i];
+            if (!fc || fc.x < view.l - 90 || fc.x > view.r + 90 || fc.y < view.t - 90 || fc.y > view.b + 90) continue;
+            drawFootCop(fc);
+        }
 
-        // cars (helis drawn as choppers, lifted when the player is flying one)
+        // cars (helis drawn as choppers, lifted when the player is flying one) — only near the camera
         for (i = 0; i < S.cars.length; i++) {
             var dc = S.cars[i];
+            if (dc.x < view.l - 140 || dc.x > view.r + 140 || dc.y < view.t - 140 || dc.y > view.b + 140) continue;
             if (dc.heli) drawHeli({ x: dc.x, y: dc.y, angle: dc.angle, rotor: dc.rotor || 0, orbit: 0, alt: dc === S.player.car ? 1 : 0 });
             else drawCar(dc);
         }
@@ -7522,9 +7633,10 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         // player on foot (a passenger is inside someone else's car)
         if (!S.player.car && !cityMp.rideId) drawPlayerFoot();
 
-        // bullets
+        // bullets (only near the camera)
         for (i = 0; i < S.bullets.length; i++) {
             var bu = S.bullets[i];
+            if (!inView(bu.x, bu.y, 60)) continue;
             if (bu.shell) {
                 drawGlow(bu.x, bu.y, 26, '#ff9d5c', 0.4);
                 ctx.fillStyle = '#ffe2a0';
@@ -7545,9 +7657,10 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             }
         }
 
-        // particles
+        // particles (only what's near the camera)
         for (i = 0; i < S.parts.length; i++) {
             var pa = S.parts[i];
+            if (pa.x < view.l - 60 || pa.x > view.r + 60 || pa.y < view.t - 60 || pa.y > view.b + 60) continue;
             var a = Math.max(0, pa.life / pa.max);
             if (pa.kind === 'smoke') {
                 ctx.fillStyle = 'rgba(56,60,68,' + (a * 0.32).toFixed(3) + ')';
@@ -10161,7 +10274,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var z = S.cam.zoom;
         var shx = 0, shy = 0;
         var qe = quakeEnv();
-        if (qe > 0) { var sm = qe * 10; shx = (Math.random() * 2 - 1) * sm; shy = (Math.random() * 2 - 1) * sm; }
+        if (qe > 0) { var sm = Math.min(qe * 12, 90); shx = (Math.random() * 2 - 1) * sm; shy = (Math.random() * 2 - 1) * sm; }
         ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (W / 2 - S.cam.x * z) + DPR * shx, DPR * (H / 2 - S.cam.y * z) + DPR * shy);
         if (S.scene === 'wh') drawWarehouseScene();
         else drawWorld();
