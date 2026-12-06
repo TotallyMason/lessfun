@@ -34,9 +34,9 @@
         engine: 'engine.wav', gun: 'gun_shot.mp3', siren: 'siren.mp3',
         door: 'door.m4a', tank: 'tank.m4a', crash: 'crash.m4a', radio: 'siren.mp3',
         heartbeat: 'heartbeat.mp3', gun_reload: 'gun_reload.mp3',
-        rotor: 'rotor.mp3', hover: 'hover.mp3'
+        rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3'
     };
-    var AUDIO_VER = '20261547';
+    var AUDIO_VER = '20261548';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -9641,15 +9641,22 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         updateBestDom();
     }
 
+    // JR-style station announcement: "This train has arrived at New Vespera…"
+    function playArrivalJingle(tries) {
+        if (sound.buffers.arrival) { playSfx('arrival', 0.9, 1, 0, 0); return; }
+        if ((tries || 0) < 25) setTimeout(function () { playArrivalJingle((tries || 0) + 1); }, 300);
+    }
+
     function cityStart() {
         var menu = document.getElementById('chMenu');
         if (menu) menu.classList.remove('is-on');
         initAudio();
-        
+        playArrivalJingle(0);
+
         S.started = true;
         S.over = false;
         S.hintT = 14;
-        
+
         lastFrame = 0;
     }
 
