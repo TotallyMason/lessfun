@@ -14,6 +14,8 @@
     var LOOP_R = 21, BELT_R = 72;          // ring highways, measured in blocks from the centre
     var JAIL_I = -15, JAIL_J = 14;         // Vespera Police jail, a real building downtown
     var ONSEN_I = 88, ONSEN_J = 40;        // Tamagawa Onsen, a real building in the suburbs
+    var YEN_INFL = 160;                    // hyperinflation: every yen amount in the city is 160x
+    function y(n) { return n * YEN_INFL; } // inflate a base-yen amount (prices, fares, payouts, pay)
     var CHUNK = 6;                         // blocks per streaming chunk (~3.7k world px)
     var CHUNK_CACHE = 1;                   // chunks kept loaded around the player
     var TAU = Math.PI * 2;
@@ -38,7 +40,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav'
     };
-    var AUDIO_VER = '20261559';
+    var AUDIO_VER = '20261560';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -140,7 +142,7 @@
         { name: 'Chiba Salvage', x: (27 + 0.5) * CELL, y: (8 + 0.5) * CELL },
         { name: 'Tomei Truck Stop', x: (-27 + 0.5) * CELL, y: (-8 + 0.5) * CELL }
     ];
-    var HEIST_BASE_PAY = 3400;
+    var HEIST_BASE_PAY = y(3400);
     var HEIST_DRILL_TIME = 14;
     var HEIST_ESCAPE_BASE = 40;
     var HEIST_ESCAPE_PER_UNIT = 380;
@@ -1378,7 +1380,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             localStorage.setItem(SAVE_KEY, JSON.stringify({
                 cash: Math.round(S.player.cash * 100) / 100,
                 home: S.home, missions: S.missionsDone, earned: Math.floor(S.totalEarned || 0),
-                best: Math.floor(S.best || 0)
+                best: Math.floor(S.best || 0),
+                infl: 1   // save already in inflated (160x) yen
             }));
         } catch (e) {}
     }
@@ -1409,7 +1412,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
             hp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0,
-            footAnim: 0, sprint: false, lastShot: 0
+            footAnim: 0, sprint: false, lastShot: 0, infYen: false
         };
         S.cam.x = S.player.x;
         S.cam.y = S.player.y;
@@ -1435,7 +1438,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         }
         S.phone = { x: CELL * 2.5, y: CELL * 0.5 };
         S.mission = {
-            stage: 'idle', x: S.phone.x, y: S.phone.y, timer: 0, reward: 320,
+            stage: 'idle', x: S.phone.x, y: S.phone.y, timer: 0, reward: y(320),
             target: null, title: 'Find the yellow phone'
         };
         S.nav.points = [];
@@ -1464,10 +1467,18 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         S.hintT = 14;
         try { S.best = Number(localStorage.getItem('lessfun_city_best') || 0) || 0; } catch (e) { S.best = 0; }
         var sv = loadSave();
+        // one-time migration: pre-inflation saves get their yen multiplied by 160x
+        var inflMigrated = Number(sv.infl) === 1;
+        if (!inflMigrated) S.best *= YEN_INFL;
         S.home = sv.home || null;
-        S.player.cash = Math.max(0, Number(sv.cash) || 0);
+        S.player.cash = Math.max(0, (Number(sv.cash) || 0) * (inflMigrated ? 1 : YEN_INFL));
         S.missionsDone = Math.max(S.missionsDone, Number(sv.missions) || 0);
-        S.totalEarned = Math.max(0, Number(sv.earned) || 0);
+        S.totalEarned = Math.max(0, (Number(sv.earned) || 0) * (inflMigrated ? 1 : YEN_INFL));
+        // the account TotallyMason gets infinite yen
+        try {
+            if (typeof currentUser !== 'undefined' && currentUser && String(currentUser.username || '').toLowerCase() === 'totallymason') S.player.infYen = true;
+        } catch (e) {}
+        if (S.player.infYen) S.player.cash = Infinity;
         if (S.player.cash > S.best) S.best = S.player.cash;
     }
 
@@ -2854,8 +2865,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
     }
 
     function taxiFareFor(meters) {
-        // one yen per ten metres, rounded to the nearest yen (1 yen per 10 km)
-        return Math.round(Math.max(0, meters) * 0.0001 * 100) / 100;
+        // one yen per ten metres, rounded to the nearest yen (1 yen per 10 km) — inflated 160x
+        return y(Math.round(Math.max(0, meters) * 0.0001 * 100) / 100);
     }
 
     function cityTaxiCancel() {
@@ -2866,9 +2877,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             var fee = 0;
             if (t.priority || t.class === 'luxury' || t.class === 'van') {
                 var base = 0;
-                if (t.priority) base += 10;
-                if (t.class === 'luxury') base += 8;
-                else if (t.class === 'van') base += 4;
+                if (t.priority) base += y(10);
+                if (t.class === 'luxury') base += y(8);
+                else if (t.class === 'van') base += y(4);
                 fee = Math.ceil(base * 0.10);
             }
             if (fee > 0) {
@@ -3047,19 +3058,19 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var driver = fleet.drivers[Math.floor(Math.random() * fleet.drivers.length)];
         var priority = !!draft.priority;
         var cls = draft.class || 'standard';
-        var classSurcharge = cls === 'luxury' ? 8 : cls === 'van' ? 4 : 0;
+        var classSurcharge = cls === 'luxury' ? y(8) : cls === 'van' ? y(4) : 0;
         // Super taxi gets 10x speed multiplier for cruise control
         var classCruiseMult = cls === 'van' ? 0.82 : cls === 'luxury' ? 0.96 : 0.9;
         var isStoryTaxi = cls === 'story';
         if (isStoryTaxi) {
-            classSurcharge = 15;
+            classSurcharge = y(15);
             classCruiseMult = 1.0;
         }
         S.taxi = {
             state: 'searching', car: null, driver: driver,
             dest: { x: draft.x, y: draft.y, name: draft.name },
             people: draft.people, priority: priority, class: cls,
-            surcharge: priority ? 10 : 0, classSurcharge: classSurcharge,
+            surcharge: priority ? y(10) : 0, classSurcharge: classSurcharge,
             // saver hunts the fleet for a while; priority jumps the queue
             dispatchT: priority ? rnd(2.5, 5) : rnd(10, 25),
             route: [], idx: 1,
@@ -3173,8 +3184,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var car = t.car;
         car.speed = 0; car.vx = 0; car.vy = 0;
         var meters = Math.round(t.trip);
-        var surcharge = t.priority ? 10 : 0;
-        var classSurcharge = t.classSurcharge || (t.class === 'luxury' ? 8 : t.class === 'van' ? 4 : 0);
+        var surcharge = t.priority ? y(10) : 0;
+        var classSurcharge = t.classSurcharge || (t.class === 'luxury' ? y(8) : t.class === 'van' ? y(4) : 0);
         var fare = Math.min(taxiFareFor(meters) + surcharge + classSurcharge, Math.max(0, p.cash));
         p.cash = Math.round((p.cash - fare) * 100) / 100;
         p.car = null;
@@ -3187,8 +3198,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         t.route = [];
         playSfx('door', 0.5, 0.98, 0.6);
         var extra = [];
-        if (surcharge) extra.push('priority +\u00a510');
-        if (classSurcharge) extra.push((t.class === 'luxury' ? 'luxury +\u00a58' : 'van +\u00a54'));
+        if (surcharge) extra.push('priority +\u00a5' + y(10));
+        if (classSurcharge) extra.push((t.class === 'luxury' ? 'luxury +\u00a5' + y(8) : 'van +\u00a5' + y(4)));
         toast('Fare \u00a5' + fare.toFixed(2) + (extra.length ? ' \u00b7 ' + extra.join(' \u00b7 ') : '') + ' \u00b7 ' + formatMeters(meters), '#7dffb0');
         updatePhoneTaxiUi();
     }
@@ -3437,7 +3448,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             var wait = Math.max(1, Math.ceil(t.dispatchT));
             titleEl.textContent = t.priority ? 'Priority taxi \u00b7 ' + wait + 's' : 'Finding a taxi \u00b7 ' + wait + 's';
             subEl.textContent = t.priority
-                ? 'Priority +\u00a510 \u00b7 ' + taxiPeopleLabel(t.people) + ' \u00b7 to ' + t.dest.name
+                ? 'Priority +\u00a5' + y(10) + ' \u00b7 ' + taxiPeopleLabel(t.people) + ' \u00b7 to ' + t.dest.name
                 : 'Saver \u00b7 usually 10\u201325s \u00b7 ' + taxiPeopleLabel(t.people);
         } else if (t.state === 'coming') {
             var away = len(t.car.x - dx, t.car.y - dy);
@@ -3461,7 +3472,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         } else if (t.state === 'riding') {
             var left = len(t.dest.x - t.car.x, t.dest.y - t.car.y);
             var etaToDest = Math.max(1, Math.round(left / Math.max(1, t.cruise)));
-            var fareNow = taxiFareFor(t.trip) + (t.priority ? 10 : 0) + (t.classSurcharge || 0);
+            var fareNow = taxiFareFor(t.trip) + (t.priority ? y(10) : 0) + (t.classSurcharge || 0);
             titleEl.textContent = 'To ' + t.dest.name;
             subEl.textContent = formatMeters(left) + ' left \u00b7 ~' + etaToDest + 's \u00b7 \u00a5' + fareNow.toFixed(2) + (t.priority ? ' incl. priority' : '');
         } else if (t.state === 'paid') {
@@ -3805,10 +3816,10 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         m.stage = 'pickup';
         m.target = target;
         m.x = target.x; m.y = target.y;
-        if (m.type === 'package') { m.timer = 78; m.title = 'Pick up the package'; m.reward = 320 + S.missionsDone * 140; toast('Job started · pick up the package', '#ffd166'); }
-        else if (m.type === 'cash') { m.timer = 64; m.title = 'Grab the yen stash'; m.reward = 420 + S.missionsDone * 160; toast('Job started · grab the yen stash', '#ffd166'); }
-        else if (m.type === 'escort') { m.timer = 92; m.title = 'Pick up the informant'; m.reward = 520 + S.missionsDone * 180; toast('Job started · pick up the informant', '#ffd166'); }
-        else { m.timer = 46; m.title = 'Rush delivery'; m.reward = 260 + S.missionsDone * 120; toast('Job started · rush delivery', '#ff9aa8'); }
+        if (m.type === 'package') { m.timer = 78; m.title = 'Pick up the package'; m.reward = y(320 + S.missionsDone * 140); toast('Job started · pick up the package', '#ffd166'); }
+        else if (m.type === 'cash') { m.timer = 64; m.title = 'Grab the yen stash'; m.reward = y(420 + S.missionsDone * 160); toast('Job started · grab the yen stash', '#ffd166'); }
+        else if (m.type === 'escort') { m.timer = 92; m.title = 'Pick up the informant'; m.reward = y(520 + S.missionsDone * 180); toast('Job started · pick up the informant', '#ffd166'); }
+        else { m.timer = 46; m.title = 'Rush delivery'; m.reward = y(260 + S.missionsDone * 120); toast('Job started · rush delivery', '#ff9aa8'); }
     }
 
     function updateMission(dt) {
@@ -3847,8 +3858,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             m.x = S.phone.x; m.y = S.phone.y;
             m.title = 'Find the yellow phone';
             S.missionCool = 5;
-            m.reward += 140;
-            toast('Job complete · +\u00a5' + (m.reward - 140), '#7dffb0');
+            m.reward += y(140);
+            toast('Job complete · +\u00a5' + (m.reward - y(140)).toLocaleString(), '#7dffb0');
         }
     }
 
@@ -4045,6 +4056,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     function update(dt) {
         if (!S.player) return;
+        if (S.player.infYen) S.player.cash = Infinity;   // TotallyMason: yen stays infinite
         S.time += dt;
         // keep routing to a tracked remote player up to date
         if (S.waypoint && S.waypoint.targetId && cityMp.active) {
@@ -5026,20 +5038,20 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         onsen: 'SOAK IN THE HOT WATER \u00b7 FULL HEAL'
     };
     var SHOP_ITEMS = [
-        { name: 'Snack & coffee', cost: 40, effect: 'heal' },
-        { name: 'Ammo box (+24)', cost: 80, effect: 'ammo' },
-        { name: 'Body armour', cost: 120, effect: 'armour' },
-        { name: 'Fresh outfit', cost: 150, effect: 'style' },
-        { name: 'Lottery ticket', cost: 50, effect: 'lotto' },
+        { name: 'Snack & coffee', cost: y(40), effect: 'heal' },
+        { name: 'Ammo box (+24)', cost: y(80), effect: 'ammo' },
+        { name: 'Body armour', cost: y(120), effect: 'armour' },
+        { name: 'Fresh outfit', cost: y(150), effect: 'style' },
+        { name: 'Lottery ticket', cost: y(50), effect: 'lotto' },
         { name: 'Realty licence', cost: 0, effect: 'job' }
     ];
     var ROLE_INFO = {
-        dealer: { pay: 9, verb: 'deal a hand' },
-        chef: { pay: 7, verb: 'cook an order' },
-        guard: { pay: 6, verb: 'walk the block' },
-        realtor: { pay: 11, verb: 'show a home' },
-        nurse: { pay: 8, verb: 'tend to patients' },
-        attendant: { pay: 5, verb: 'scrub the tubs' }
+        dealer: { pay: y(9), verb: 'deal a hand' },
+        chef: { pay: y(7), verb: 'cook an order' },
+        guard: { pay: y(6), verb: 'walk the block' },
+        realtor: { pay: y(11), verb: 'show a home' },
+        nurse: { pay: y(8), verb: 'tend to patients' },
+        attendant: { pay: y(5), verb: 'scrub the tubs' }
     };
 
     function placeTitle(kind, seed) {
@@ -5075,12 +5087,12 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     function vendDrink(vm) {
         var p = S.player;
-        if (p.cash < 30) { toast('Need \u00a530 for a drink', '#ff9aa8'); return; }
-        p.cash -= 30;
+        if (p.cash < y(30)) { toast('Need \u00a5' + y(30) + ' for a drink', '#ff9aa8'); return; }
+        p.cash -= y(30);
         p.hp = Math.min(100, p.hp + 15);
         S.saveT = 0.1;
         playSfx('door', 0.35, 1.9, 0.25);
-        toast('Vending machine \u00b7 cold drink \u00b7 +15 HP \u00b7 -\u00a530', '#7dffb0');
+        toast('Vending machine \u00b7 cold drink \u00b7 +15 HP \u00b7 -\u00a5' + y(30), '#7dffb0');
     }
 
     function buildPlaceInterior(b) {
@@ -5155,10 +5167,10 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         }
         // stations
         if (kind === 'casino') {
-            wh.stations.push({ x: 0, y: 80, type: 'gamble', label: 'GAMBLE \u00a5100' });
+            wh.stations.push({ x: 0, y: 80, type: 'gamble', label: 'GAMBLE \u00a5' + y(100) });
             wh.stations.push({ x: -380, y: 230, type: 'job', label: 'DEALER DESK' });
         } else if (kind === 'restaurant') {
-            wh.stations.push({ x: 0, y: -190, type: 'eat', label: 'EAT \u00a540' });
+            wh.stations.push({ x: 0, y: -190, type: 'eat', label: 'EAT \u00a5' + y(40) });
             wh.stations.push({ x: -360, y: 210, type: 'job', label: 'KITCHEN' });
         } else if (kind === 'shop') {
             wh.stations.push({ x: 0, y: -230, type: 'buy', label: 'BUY' });
@@ -5166,14 +5178,14 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         } else if (kind === 'jail') {
             wh.stations.push({ x: 0, y: 340, type: 'job', label: 'GUARD POST' });
         } else if (kind === 'hospital') {
-            wh.stations.push({ x: 0, y: -180, type: 'heal', label: 'EMERGENCY ROOM  \u00a5100' });
-            wh.stations.push({ x: 0, y: -80, type: 'heal_full', label: 'FULL RECOVERY  \u00a5500' });
+            wh.stations.push({ x: 0, y: -180, type: 'heal', label: 'EMERGENCY ROOM  \u00a5' + y(100) });
+            wh.stations.push({ x: 0, y: -80, type: 'heal_full', label: 'FULL RECOVERY  \u00a5' + y(500) });
             wh.stations.push({ x: -360, y: 220, type: 'job', label: 'NURSE DESK' });
         } else if (kind === 'onsen') {
-            wh.stations.push({ x: 0, y: 40, type: 'onsen', label: 'SOAK \u00b7 \u00a5200 \u00b7 FULL HEAL' });
+            wh.stations.push({ x: 0, y: 40, type: 'onsen', label: 'SOAK \u00b7 \u00a5' + y(200) + ' \u00b7 FULL HEAL' });
             wh.stations.push({ x: -360, y: 250, type: 'job', label: 'ONSEN DESK' });
         }
-        wh.homePrice = kind === 'house' ? 6500 : 3200;
+        wh.homePrice = kind === 'house' ? y(6500) : y(3200);
         return wh;
     }
 
@@ -5349,7 +5361,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
     function finishHeist() {
         var h = S.heist;
         if (!h || h.stage !== 'escape') return;
-        var payout = h.payout + Math.min(1500, Math.max(0, Math.ceil(h.timer)) * 12);
+        var payout = h.payout + y(Math.min(1500, Math.max(0, Math.ceil(h.timer))) * 12);
         S.player.cash += payout;
         S.totalEarned += payout;
         S.missionsDone = (S.missionsDone || 0) + 1;
@@ -5408,16 +5420,16 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             return;
         }
         if (st.type === 'gamble') {
-            if (p.cash < 100) { toast('Need \u00a5100 to sit at the table', '#ff9aa8'); return; }
-            p.cash -= 100;
-            if (Math.random() < 0.45) { p.cash += 220; toast('WINNER \u00b7 +\u00a5220', '#7dffb0'); speak(clerk, 'Beginner\u2019s luck. The house remembers.'); }
-            else { toast('House wins \u00b7 -\u00a5100', '#ff6f91'); speak(clerk, 'House wins. Want to go again?'); }
+            if (p.cash < y(100)) { toast('Need \u00a5' + y(100) + ' to sit at the table', '#ff9aa8'); return; }
+            p.cash -= y(100);
+            if (Math.random() < 0.45) { p.cash += y(220); toast('WINNER \u00b7 +\u00a5' + y(220), '#7dffb0'); speak(clerk, 'Beginner\u2019s luck. The house remembers.'); }
+            else { toast('House wins \u00b7 -\u00a5' + y(100), '#ff6f91'); speak(clerk, 'House wins. Want to go again?'); }
             S.saveT = 0.1;
             return;
         }
         if (st.type === 'eat') {
-            if (p.cash < 40) { toast('Need \u00a540 for a meal', '#ff9aa8'); return; }
-            p.cash -= 40;
+            if (p.cash < y(40)) { toast('Need \u00a5' + y(40) + ' for a meal', '#ff9aa8'); return; }
+            p.cash -= y(40);
             p.hp = 100;
             speak(clerk, 'One hot plate, on the house grill. You look like you needed it.');
             S.saveT = 0.1;
@@ -5432,17 +5444,17 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             else if (item.effect === 'ammo') p.ammo = Math.min(36, p.ammo + 24);
             else if (item.effect === 'armour') p.hp = 100;
             else if (item.effect === 'lotto') {
-                var prize = Math.random() < 0.12 ? 300 : 0;
+                var prize = Math.random() < 0.12 ? y(300) : 0;
                 p.cash += prize;
-                if (prize) toast('Lottery pays \u00b7 +\u00a5300', '#7dffb0');
+                if (prize) toast('Lottery pays \u00b7 +\u00a5' + prize, '#7dffb0');
             }
             S.saveT = 0.1;
             speak(clerk, 'Pleasure doing business. ' + item.name + ', no refunds.');
             toast('Bought ' + item.name + ' \u00b7 -\u00a5' + item.cost, '#7dffb0');
         }
         if (st.type === 'heal') {
-            if (p.cash < 100) { toast('Need \u00a5100 for emergency treatment', '#ff9aa8'); return; }
-            p.cash -= 100;
+            if (p.cash < y(100)) { toast('Need \u00a5' + y(100) + ' for emergency treatment', '#ff9aa8'); return; }
+            p.cash -= y(100);
             p.hp = Math.min(100, p.hp + 50);
             speak(clerk, 'Stabilized. Take it easy for a few days.');
             S.saveT = 0.1;
@@ -5450,8 +5462,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             return;
         }
         if (st.type === 'heal_full') {
-            if (p.cash < 500) { toast('Need \u00a5500 for full recovery', '#ff9aa8'); return; }
-            p.cash -= 500;
+            if (p.cash < y(500)) { toast('Need \u00a5' + y(500).toLocaleString() + ' for full recovery', '#ff9aa8'); return; }
+            p.cash -= y(500);
             p.hp = 100;
             speak(clerk, 'Good as new. Try not to come back in a body bag.');
             S.saveT = 0.1;
@@ -5459,8 +5471,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             return;
         }
         if (st.type === 'onsen') {
-            if (p.cash < 200) { toast('Need \u00a5200 for the bath', '#ff9aa8'); return; }
-            p.cash -= 200;
+            if (p.cash < y(200)) { toast('Need \u00a5' + y(200).toLocaleString() + ' for the bath', '#ff9aa8'); return; }
+            p.cash -= y(200);
             p.hp = 100;
             speak(clerk, 'Milky water, 42 degrees. Come back anytime.');
             S.saveT = 0.1;
@@ -5708,8 +5720,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
     function startWhJob(npc) {
         var hex = CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)];
         var timed = Math.random() < 0.45;
-        var reward = 400 + Math.floor(Math.random() * 7) * 50;
-        if (timed) reward = Math.round(reward * 1.6 / 50) * 50;
+        var reward = y(400 + Math.floor(Math.random() * 7) * 50);
+        if (timed) reward = Math.round(reward * 1.6 / y(50)) * y(50);
         S.whJob = {
             color: hex,
             colorName: CAR_COLOR_NAMES[hex] || 'clean',
@@ -6473,7 +6485,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                     if (vp.kind !== 'vending' || vp.smashed) continue;
                     if (len(vp.x - b.x, vp.y - b.y) < 20) {
                         vp.smashed = true;
-                        var loot = 10 + Math.floor(Math.random() * 31);
+                        var loot = y(10 + Math.floor(Math.random() * 31));
                         if (b.from === 'player') {
                             S.player.cash += loot;
                             crime(0.3, 'smashing a vending machine');
@@ -6622,8 +6634,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             pk.t += dt;
             if (len(pk.x - px, pk.y - py) > 30) continue;
             if (pk.kind === 'cash') {
-                S.player.cash += 60;
-                toast('+\u00a560', '#7dffb0');
+                S.player.cash += y(60);
+                toast('+\u00a5' + y(60), '#7dffb0');
             } else {
                 S.player.hp = Math.min(100, S.player.hp + 30);
                 toast('+30 health', '#7dffb0');
@@ -9015,7 +9027,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         ctx.fillText('YEN', hudX + 16, hudY + 18);
         ctx.fillStyle = '#b9ffcf';
         ctx.font = '800 20px ' + FONT;
-        ctx.fillText('\u00a5' + Math.floor(Math.max(0, p.cash)).toLocaleString(), hudX + 16, hudY + 40);
+        ctx.fillText(p.infYen ? '\u00a5\u221e' : '\u00a5' + Math.floor(Math.max(0, p.cash)).toLocaleString(), hudX + 16, hudY + 40);
         var healthX = compactHud ? hudX + 16 : hudX + 150;
         var healthLabelY = compactHud ? hudY + 64 : hudY + 18;
         var healthBarY = compactHud ? hudY + 71 : hudY + 25;
@@ -9159,7 +9171,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                     ctx.fillText('Drop at ' + hh.dropName, hudX + 16, hcy + 40);
                     ctx.fillStyle = 'rgba(200,230,245,.75)';
                     ctx.font = '700 9px ' + FONT;
-                    ctx.fillText('\u00a5' + (hh.payout + Math.min(1500, Math.max(0, Math.ceil(hh.timer)) * 12)).toLocaleString() + ' waiting', hudX + 16, hcy + 56);
+                    ctx.fillText('\u00a5' + (hh.payout + y(Math.min(1500, Math.max(0, Math.ceil(hh.timer))) * 12)).toLocaleString() + ' waiting', hudX + 16, hcy + 56);
                     ctx.textAlign = 'right';
                     ctx.fillStyle = hh.timer < 20 ? '#ff6f91' : '#ffd166';
                     ctx.font = '800 16px ' + FONT;
@@ -9249,7 +9261,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (!S.player.car) {
             var vmp = nearestVending();
             if (vmp) {
-                var vtxt = vmp.smashed ? 'smashed \u00b7 nothing left' : 'E \u00b7 drink \u00a530 \u00b7 +15 HP';
+                var vtxt = vmp.smashed ? 'smashed \u00b7 nothing left' : 'E \u00b7 drink \u00a5' + y(30) + ' \u00b7 +15 HP';
                 ctx.font = '800 10px ' + FONT;
                 var vwid = ctx.measureText(vtxt).width + 34;
                 var vx2 = (W - vwid) / 2;
@@ -10092,7 +10104,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         S.started = false;
         S.heist = null;
         cityTogglePhone(false);
-        var cash = Math.max(0, Math.floor(S.player.cash));
+        var cash = S.player.infYen ? 999999999 : Math.max(0, Math.floor(S.player.cash));
         if (cash > S.best) {
             S.best = cash;
             try { localStorage.setItem('lessfun_city_best', String(cash)); } catch (e) {}
@@ -10103,8 +10115,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var cashEl = document.getElementById('chOverCash');
         var bestEl = document.getElementById('chOverBest');
         var jobsEl = document.getElementById('chOverJobs');
-        if (cashEl) cashEl.textContent = '\u00a5' + cash.toLocaleString();
-        if (bestEl) bestEl.textContent = '\u00a5' + Math.floor(S.best).toLocaleString();
+        if (cashEl) cashEl.textContent = S.player.infYen ? '\u00a5\u221e' : '\u00a5' + cash.toLocaleString();
+        if (bestEl) bestEl.textContent = S.best === Infinity ? '\u00a5\u221e' : '\u00a5' + Math.floor(S.best).toLocaleString();
         if (jobsEl) jobsEl.textContent = String(S.missionsDone);
         var reasonEl = document.getElementById('chOverReason');
         if (reasonEl) reasonEl.textContent = deathSentence();
@@ -10269,15 +10281,15 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                                 '<div class="ch-confirm-class" id="chConfirmClass">' +
                                     '<span>Class</span>' +
                                     '<div class="ch-confirm-chips">' +
-                                        '<button type="button" class="ch-confirm-chip is-on" id="chTaxiClass-standard" role="radio" aria-checked="true" onpointerdown="event.preventDefault();cityTaxiSetClass(\'standard\')"><b>Standard</b><small>+\u00a50 · 90% speed</small></button>' +
-                                        '<button type="button" class="ch-confirm-chip" id="chTaxiClass-luxury" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'luxury\')"><b>Luxury</b><small>+\u00a58 · 96% speed · black</small></button>' +
-                                        '<button type="button" class="ch-confirm-chip" id="chTaxiClass-van" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'van\')"><b>Van</b><small>+\u00a54 · 6 seats · 82% speed</small></button>' +
+                                        '<button type="button" class="ch-confirm-chip is-on" id="chTaxiClass-standard" role="radio" aria-checked="true" onpointerdown="event.preventDefault();cityTaxiSetClass(\'standard\')"><b>Standard</b><small>+\u00a5' + y(0) + ' · 90% speed</small></button>' +
+                                        '<button type="button" class="ch-confirm-chip" id="chTaxiClass-luxury" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'luxury\')"><b>Luxury</b><small>+\u00a5' + y(8) + ' · 96% speed · black</small></button>' +
+                                        '<button type="button" class="ch-confirm-chip" id="chTaxiClass-van" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'van\')"><b>Van</b><small>+\u00a5' + y(4) + ' · 6 seats · 82% speed</small></button>' +
                                     '</div>' +
                                 '</div>' +
                                 '<button type="button" class="ch-confirm-opt" id="chConfirmPriority" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetPriority(true)">' +
                                     '<span class="ch-confirm-radio"></span>' +
                                     '<span class="ch-confirm-opt-text"><b>Priority</b><small>Found in seconds</small></span>' +
-                                    '<span class="ch-confirm-price">+\u00a510</span>' +
+                                    '<span class="ch-confirm-price">+\u00a5' + y(10) + '</span>' +
                                 '</button>' +
                                 '<button type="button" class="ch-confirm-opt is-on" id="chConfirmSaver" role="radio" aria-checked="true" onpointerdown="event.preventDefault();cityTaxiSetPriority(false)">' +
                                     '<span class="ch-confirm-radio"></span>' +
