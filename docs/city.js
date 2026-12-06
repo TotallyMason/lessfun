@@ -91,7 +91,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav'
     };
-    var AUDIO_VER = '20261563';
+    var AUDIO_VER = '20261564';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -1537,7 +1537,11 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         for (var yst = 0; yst < TRAIN_STATIONS; yst++) {
             var ysp = stationPos(yst);
             S.pois.push({ name: YAMANOTE_NAMES[yst] + ' Station', district: 'yamanote', x: ysp.x, y: ysp.y });
-            S.props.push({ x: ysp.x, y: ysp.y, w: 120, h: 34, a: ysp.a + Math.PI / 2, kind: 'station', st: yst });
+            // the platform sits just inside the track so trains run alongside it
+            S.props.push({
+                x: ysp.x - Math.cos(ysp.a) * 26, y: ysp.y - Math.sin(ysp.a) * 26,
+                w: 120, h: 34, a: ysp.a + Math.PI / 2, kind: 'station', st: yst
+            });
         }
         S.trains = [];
         for (var ytr = 0; ytr < TRAIN_N; ytr++) S.trains.push({ i: ytr });
@@ -3883,8 +3887,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var st = trainStationIndex(t, Date.now() / 1000);
         if (st < 0) { toast('Between stations \u00b7 hold on for the next stop', '#ffd166'); return; }
         var sp = stationPos(st);
-        p.x = sp.x + Math.cos(sp.a) * 52;
-        p.y = sp.y + Math.sin(sp.a) * 52;
+        p.x = sp.x - Math.cos(sp.a) * 26;      // step out onto the platform
+        p.y = sp.y - Math.sin(sp.a) * 26;
         S.ridingTrain = null;
         playSfx('arrival', 0.7, 1, 0.5);
         toast('Alighted at ' + YAMANOTE_NAMES[st] + ' Station', '#7dffb0');
@@ -7813,15 +7817,49 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 ctx.beginPath(); ctx.ellipse(pr.w / 2 - 5, -pr.h / 2 + 15, 3, 4, 0, 0, TAU); ctx.fill();
                 drawGlow(0, -2, 55, '#ffb37a', 0.13);
             } else if (pr.kind === 'station') {
-                // Yamanote platform: concrete slab, yellow tactile strip, green name sign
+                // Yamanote platform: slab, tactile strip + safety line, railings, bench, vending machine
                 ctx.fillStyle = 'rgba(0,0,0,.35)';
                 ctx.fillRect(-pr.w / 2 + 3, -pr.h / 2 + 4, pr.w, pr.h);
                 ctx.fillStyle = '#3b414d';
                 ctx.fillRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
                 ctx.fillStyle = '#4d5563';
-                ctx.fillRect(-pr.w / 2, -pr.h / 2, pr.w, 5);
-                ctx.fillStyle = 'rgba(240,200,70,.85)';
-                ctx.fillRect(-pr.w / 2 + 4, pr.h / 2 - 9, pr.w - 8, 5);
+                ctx.fillRect(-pr.w / 2, pr.h / 2 - 6, pr.w, 6);
+                // yellow tactile paving along the track edge (-y is the track side)
+                ctx.fillStyle = 'rgba(240,200,70,.9)';
+                ctx.fillRect(-pr.w / 2 + 2, -pr.h / 2 + 2, pr.w - 4, 6);
+                // white safety line
+                ctx.fillStyle = 'rgba(240,245,250,.85)';
+                ctx.fillRect(-pr.w / 2 + 2, -pr.h / 2 + 9, pr.w - 4, 2);
+                // railings along the back edge and both ends
+                ctx.strokeStyle = 'rgba(190,205,220,.75)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(-pr.w / 2, pr.h / 2 - 6); ctx.lineTo(pr.w / 2, pr.h / 2 - 6);
+                ctx.moveTo(-pr.w / 2 + 3, pr.h / 2 - 12); ctx.lineTo(-pr.w / 2 + 3, pr.h / 2 - 2);
+                ctx.moveTo(pr.w / 2 - 3, pr.h / 2 - 12); ctx.lineTo(pr.w / 2 - 3, pr.h / 2 - 2);
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(150,170,190,.6)';
+                ctx.beginPath();
+                for (var rx = -pr.w / 2 + 10; rx < pr.w / 2; rx += 16) {
+                    ctx.moveTo(rx, pr.h / 2 - 12); ctx.lineTo(rx, pr.h / 2 - 5);
+                }
+                ctx.stroke();
+                // bench
+                ctx.fillStyle = '#6b5233';
+                ctx.fillRect(-pr.w / 2 + 16, 0, 22, 5);
+                ctx.fillStyle = 'rgba(0,0,0,.4)';
+                ctx.fillRect(-pr.w / 2 + 18, 5, 3, 4);
+                ctx.fillRect(-pr.w / 2 + 33, 5, 3, 4);
+                // vending machine
+                var vsx = pr.w / 2 - 14, vsy = pr.h / 2 - 18;
+                ctx.fillStyle = VEND_COLORS[(pr.st || 0) % VEND_COLORS.length];
+                ctx.fillRect(vsx - 6, vsy - 10, 12, 20);
+                ctx.fillStyle = 'rgba(200,232,250,.85)';
+                ctx.fillRect(vsx - 4, vsy - 8, 8, 11);
+                ctx.fillStyle = '#ffd166';
+                ctx.fillRect(vsx - 4, vsy + 6, 8, 3);
+                drawGlow(vsx, vsy, 40, VEND_GLOWS[(pr.st || 0) % VEND_GLOWS.length], 0.16);
+                // station name sign
                 ctx.fillStyle = '#9acd32';
                 ctx.fillRect(-18, -pr.h / 2 - 13, 36, 10);
                 ctx.fillStyle = '#111a0c';
