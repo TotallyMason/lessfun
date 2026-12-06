@@ -34,9 +34,10 @@
         engine: 'engine.wav', gun: 'gun_shot.mp3', siren: 'siren.mp3',
         door: 'door.m4a', tank: 'tank.m4a', crash: 'crash.m4a', radio: 'siren.mp3',
         heartbeat: 'heartbeat.mp3', gun_reload: 'gun_reload.mp3',
-        rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3'
+        rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
+        earthquake: 'earthquake.wav'
     };
-    var AUDIO_VER = '20261553';
+    var AUDIO_VER = '20261554';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -1359,6 +1360,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (jailEl) jailEl.classList.remove('is-on');
         S.toast = ''; S.toastT = 0; S.hintT = 0;
         S.trafficTimer = 0; S.copTimer = 0;
+        S.quake = { t: 0, dur: 0, mag: 0, next: 75 + Math.random() * 150 };
         S.enteredCar = false;
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
@@ -4077,6 +4079,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         updateBullets(dt);
         updateParticles(dt);
         updatePickups(dt);
+        updateQuake(dt);
         updateMission(dt);
         updateNav(dt);
         cityMpUpdate(dt);
@@ -4369,6 +4372,34 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     /* ------------------------- traffic & police ------------------------- */
 
+    /* ------------------------- earthquakes ------------------------- */
+
+    // envelope 0..mag, ramps in and out over the quake duration
+    function quakeEnv() {
+        var q = S.quake;
+        if (!q || q.t <= 0 || q.dur <= 0) return 0;
+        return Math.sin(Math.PI * (1 - q.t / q.dur)) * q.mag;
+    }
+
+    function updateQuake(dt) {
+        var q = S.quake;
+        if (!q) { q = S.quake = { t: 0, dur: 0, mag: 0, next: 75 + Math.random() * 150 }; return; }
+        if (q.t > 0) {
+            q.t -= dt;
+            if (q.t <= 0) { q.t = 0; q.dur = 0; q.mag = 0; }
+            return;
+        }
+        q.next -= dt;
+        if (q.next > 0) return;
+        q.dur = 5 + Math.random() * 5;
+        q.t = q.dur;
+        q.mag = 0.55 + Math.random() * 0.65;
+        q.next = 150 + Math.random() * 260;
+        toast('EARTHQUAKE · hold on', '#ff9d5c');
+        if (sound.buffers.earthquake) playSfx('earthquake', Math.min(1, 0.5 + q.mag * 0.55), 0.9 + Math.random() * 0.2, 0, 0);
+        else playSfx('crash', 0.6, 0.4, 0, 0);
+    }
+
     function updateTraffic(dt) {
         S.trafficTimer -= dt;
         var live = 0;
@@ -4416,6 +4447,13 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             car.speed += (want - car.speed) * Math.min(1, dt * 2.6);
             var nx = car.x + (ai.axis === 'x' ? ai.sign * car.speed * dt : 0);
             var ny = car.y + (ai.axis === 'y' ? ai.sign * car.speed * dt : 0);
+            // earthquake: cars slow down and swerve sideways
+            var qe = quakeEnv();
+            if (qe > 0) {
+                car.speed = Math.max(0, car.speed - qe * 90 * dt);
+                var wob = Math.sin(S.time * 11 + (car.tid || 0) * 3.7) * qe * 60;
+                if (ai.axis === 'x') ny += wob * dt; else nx += wob * dt;
+            }
             if (onBeltway(nx, ny)) {
                 // the beltway has no cross traffic: turn around at its edge
                 ai.sign = -ai.sign;
@@ -6124,6 +6162,12 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                     ped.s = Math.random() * (HALF - 12) * 8;
                     ped.dir = Math.random() < 0.5 ? 1 : -1;
                 }
+                continue;
+            }
+            // earthquake: pedestrians sometimes stumble and fall
+            var qe3 = quakeEnv();
+            if (qe3 > 0.25 && ped.state === 'walk' && Math.random() < dt * 0.10 * qe3) {
+                ped.state = 'down'; ped.down = 1.6 + Math.random() * 2.6;
                 continue;
             }
             ped.anim += dt * (ped.flee > 0 ? 15 : (ped.scooter ? 3 : 7));
@@ -9745,7 +9789,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         canvas.height = Math.round(H * DPR);
     }
 
-    var FPS_CAP = 45;
+    var FPS_CAP = 60;
     var frameAcc = 0, lastRender = 0;
     function frame(ts) {
         if (!running) return;
@@ -9754,7 +9798,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         frameAcc += ts - lastFrame;
         lastFrame = ts;
         var step = 1000 / FPS_CAP;
-        if (frameAcc < step) return; // frame cap: skip this rAF tick, render at most 45/s
+        if (frameAcc < step) return; // frame cap: skip this rAF tick, render at most 60/s
         frameAcc -= step;
         var dt = lastRender ? Math.min(0.05, (ts - lastRender) / 1000) : 0;
         lastRender = ts;
@@ -9777,7 +9821,10 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         ctx.clearRect(0, 0, W, H);
         if (S.mapOpen) { drawBigMap(); return; }
         var z = S.cam.zoom;
-        ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (W / 2 - S.cam.x * z), DPR * (H / 2 - S.cam.y * z));
+        var shx = 0, shy = 0;
+        var qe = quakeEnv();
+        if (qe > 0) { var sm = qe * 10; shx = (Math.random() * 2 - 1) * sm; shy = (Math.random() * 2 - 1) * sm; }
+        ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (W / 2 - S.cam.x * z) + DPR * shx, DPR * (H / 2 - S.cam.y * z) + DPR * shy);
         if (S.scene === 'wh') drawWarehouseScene();
         else drawWorld();
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
