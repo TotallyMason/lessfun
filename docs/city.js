@@ -707,7 +707,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         for (var i = 0; i < n; i++) {
             var row = i % 2 === 0 ? -1 : 1;
             var px = cx + row * 118 + (hash(seed + i, 191) - 0.5) * 40;
-            var py = cy + Math.floor(i / 2) * 110 + (hash(seed + i, 192) - 0.5) * 30;
+            // rows sit higher up the lot, with wider vertical spacing
+            var py = cy - 70 + Math.floor(i / 2) * 165 + (hash(seed + i, 192) - 0.5) * 30;
             var ang = (row > 0 ? -Math.PI / 2 : Math.PI / 2) + (hash(seed + i, 194) - 0.5) * 0.4;
             if (hash(seed + i, 193) < 0.10) {
                 addHeli(px, py, ang, 'parked');
