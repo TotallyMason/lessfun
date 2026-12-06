@@ -13290,6 +13290,22 @@ body.battery-saver .site-snow{display:none}
     background: linear-gradient(118deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,0) 32%, rgba(255,255,255,0) 66%, rgba(255,214,232,.05) 100%);
 }
 
+/* J-Alert earthquake early warning banner inside the phone */
+.ch-quake-warn {
+    position:absolute; top:36px; left:10px; right:10px; z-index:6;
+    display:none; flex-direction:column; gap:2px;
+    padding:10px 12px; border-radius:12px;
+    background:linear-gradient(160deg, rgba(122,18,18,.94), rgba(58,8,8,.96));
+    border:1px solid rgba(255,120,90,.6);
+    box-shadow:0 8px 24px rgba(255,60,40,.3);
+    animation:chQuakeBlink .5s steps(2) infinite;
+}
+.ch-quake-warn.is-on { display:flex; }
+.ch-quake-warn b { color:#ffd7cd; font-size:12px; letter-spacing:.1em; }
+.ch-quake-warn span { color:rgba(255,215,205,.75); font-size:7px; font-weight:800; letter-spacing:.2em; }
+.ch-quake-warn em { color:#ffe9a8; font-size:10px; font-weight:700; font-style:normal; margin-top:2px; }
+@keyframes chQuakeBlink { 50% { filter:brightness(1.4); } }
+
 /* Tab bar along the top of the phone screen */
 .ch-phone-tabs {
     position:absolute; top:42px; left:0; right:0; z-index:5;

@@ -13,6 +13,7 @@
     var CITY_NAME = 'NEW VESPERA';
     var LOOP_R = 21, BELT_R = 72;          // ring highways, measured in blocks from the centre
     var JAIL_I = -15, JAIL_J = 14;         // Vespera Police jail, a real building downtown
+    var ONSEN_I = 88, ONSEN_J = 40;        // Tamagawa Onsen, a real building in the suburbs
     var CHUNK = 6;                         // blocks per streaming chunk (~3.7k world px)
     var CHUNK_CACHE = 1;                   // chunks kept loaded around the player
     var TAU = Math.PI * 2;
@@ -37,7 +38,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav'
     };
-    var AUDIO_VER = '20261554';
+    var AUDIO_VER = '20261555';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -680,6 +681,24 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         S.props.push({ x: cx + w / 2 + 28, y: cy - h / 2 - 28, w: 40, h: 40, a: 0, kind: 'helipad' });
     }
 
+    function genOnsen(cx, cy, seed) {
+        var inner = HALF - WALK - 6;
+        var w = inner * 1.05, h = inner * 0.9;
+        addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 0.9, cx, cy, 'onsen');
+        var b = S.buildings[S.buildings.length - 1];
+        b.name = placeTitle('onsen', seed);
+        S.pois.push({ name: b.name, district: 'onsen', x: b.x + b.w / 2, y: b.y + b.h / 2 });
+        // entrance sign and pine trees around the bathhouse
+        S.props.push({ x: cx, y: cy + h / 2 + 14, w: 84, h: 16, a: 0, kind: 'billboard' });
+        for (var t = 0; t < 5; t++) {
+            S.trees.push({
+                x: cx + (hash(seed + t, 170) - 0.5) * inner * 1.7,
+                y: cy + (hash(seed + t, 172) - 0.5) * inner * 1.7,
+                r: 10 + hash(seed + t, 174) * 8, shade: 0.4 + hash(seed + t, 176) * 0.5
+            });
+        }
+    }
+
     function genAirport(cx, cy, seed) {
         if (hash(seed, 150) < 0.4) {
             var w = 230 + hash(seed, 152) * 90;
@@ -903,7 +922,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         ['Haneda International', 'airport', -70, -70], ['H4 Hangar', 'airport', -54, -62],
         ['Wharf 9 Freight', 'docks', -96, 10], ['Reito Cold Storage', 'docks', -96, -10],
         ['Izakaya Anchor', 'docks', -94, 30],
-        ['Den-en Homes', 'suburbs', 86, 20], ['Yoyoji Park', 'suburbs', 90, -40],
+        ['Den-en Homes', 'suburbs', 86, 20], ['Yoyoji Park', 'suburbs', 90, -40], ['Tamagawa Onsen', 'suburbs', ONSEN_I, ONSEN_J],
         ['Hiragi Diner', 'suburbs', 60, 88], ['Fuji Speedway', 'suburbs', 20, 95],
         ['Chiba Salvage', 'outskirts', 27, 8], ['Tomei Truck Stop', 'outskirts', -27, -8],
         ['Yamanote Loop', 'loop', 0, LOOP_R], ['Shuto Beltway', 'beltway', 0, BELT_R],
@@ -1039,6 +1058,10 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             S.props.push({ x: bl.cx + 120, y: bl.cy + 200, w: 70, h: 20, a: 0, kind: 'billboard' });
             return;
         }
+        if (bl.type === 'onsen') {
+            genOnsen(bl.cx, bl.cy, seed);
+            return;
+        }
         if (bl.type === 'hospital') {
             genHospital(bl.cx, bl.cy, seed);
             return;
@@ -1068,6 +1091,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 var roll = hash(i * 3.31, j * 5.77);
                 var type = 'city';
                 if (i === JAIL_I && j === JAIL_J) type = 'jail';
+                else if (i === ONSEN_I && j === ONSEN_J) type = 'onsen';
                 else if (d === 'loop' || d === 'beltway') type = 'hwy';
                 else if (d === 'outskirts') type = roll < 0.58 ? 'lot' : 'warehouse';
                 else if (d === 'airport' || roll < 0.09) type = 'lot';
@@ -1360,7 +1384,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (jailEl) jailEl.classList.remove('is-on');
         S.toast = ''; S.toastT = 0; S.hintT = 0;
         S.trafficTimer = 0; S.copTimer = 0;
-        S.quake = { t: 0, dur: 0, mag: 0, next: 75 + Math.random() * 150 };
+        S.quake = { t: 0, dur: 0, mag: 0, next: 75 + Math.random() * 150, warned: false, warnMag: 0 };
         S.enteredCar = false;
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
@@ -4381,21 +4405,75 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         return Math.sin(Math.PI * (1 - q.t / q.dur)) * q.mag;
     }
 
+    // J-Alert style chime, synthesized (three-note square wave)
+    function playDing() {
+        if (!sound.ctx || !sound.master) return;
+        var t = sound.ctx.currentTime;
+        var notes = [880, 880, 659.25];
+        for (var i = 0; i < notes.length; i++) {
+            var o = sound.ctx.createOscillator();
+            var g = sound.ctx.createGain();
+            o.type = 'square';
+            o.frequency.value = notes[i];
+            var st = t + i * 0.16;
+            g.gain.setValueAtTime(0.0001, st);
+            g.gain.exponentialRampToValueAtTime(0.16, st + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.001, st + 0.3);
+            o.connect(g); g.connect(sound.master);
+            try { o.start(st); o.stop(st + 0.32); } catch (e) {}
+        }
+    }
+
+    // red alert banner inside the phone UI (緊急地震速報 = Emergency Earthquake Warning)
+    function quakeWarnTick(secLeft, mag, active) {
+        var phone = document.getElementById('chPhone');
+        if (!phone) return;
+        var scr = phone.querySelector('.ch-phone-screen');
+        if (!scr) return;
+        var el = document.getElementById('chQuakeWarn');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'chQuakeWarn';
+            el.className = 'ch-quake-warn';
+            scr.appendChild(el);
+        }
+        el.innerHTML = '<b>\u7dca\u6025\u5730\u9707\u901f\u5831</b><span>EARTHQUAKE EARLY WARNING</span>' +
+            (active
+                ? '<em>SHAKING NOW \u00b7 M' + mag.toFixed(1) + '</em>'
+                : '<em>M' + mag.toFixed(1) + ' \u00b7 shaking in ' + Math.max(1, Math.ceil(secLeft)) + 's</em>');
+        el.classList.add('is-on');
+    }
+
+    function quakeWarnHide() {
+        var el = document.getElementById('chQuakeWarn');
+        if (el) el.classList.remove('is-on');
+    }
+
     function updateQuake(dt) {
         var q = S.quake;
-        if (!q) { q = S.quake = { t: 0, dur: 0, mag: 0, next: 75 + Math.random() * 150 }; return; }
+        if (!q) { q = S.quake = { t: 0, dur: 0, mag: 0, next: 75 + Math.random() * 150, warned: false, warnMag: 0 }; return; }
         if (q.t > 0) {
             q.t -= dt;
-            if (q.t <= 0) { q.t = 0; q.dur = 0; q.mag = 0; }
+            if (q.warned) quakeWarnTick(0, q.mag, true);
+            if (q.t <= 0) { q.t = 0; q.dur = 0; q.mag = 0; q.warned = false; quakeWarnHide(); }
             return;
         }
         q.next -= dt;
+        // 5 seconds out: phone pops up with the J-Alert warning and a ding
+        if (!q.warned && q.next <= 5) {
+            q.warned = true;
+            q.warnMag = 0.55 + Math.random() * 0.65;
+            if (S.started && !S.over && S.scene === 'city' && !chPhoneOpen) cityTogglePhone(true);
+            playDing();
+            toast('\u7dca\u6025\u5730\u9707\u901f\u5831 \u00b7 earthquake early warning', '#ff9d5c');
+        }
+        if (q.warned && q.next > 0) quakeWarnTick(q.next, q.warnMag, false);
         if (q.next > 0) return;
         q.dur = 5 + Math.random() * 5;
         q.t = q.dur;
-        q.mag = 0.55 + Math.random() * 0.65;
+        q.mag = q.warnMag || (0.55 + Math.random() * 0.65);
         q.next = 150 + Math.random() * 260;
-        toast('EARTHQUAKE · hold on', '#ff9d5c');
+        toast('EARTHQUAKE \u00b7 hold on', '#ff9d5c');
         if (sound.buffers.earthquake) playSfx('earthquake', Math.min(1, 0.5 + q.mag * 0.55), 0.9 + Math.random() * 0.2, 0, 0);
         else playSfx('crash', 0.6, 0.4, 0, 0);
     }
@@ -4896,7 +4974,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     /* ------------------------- enterable places ------------------------- */
 
-    var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1 };
+    var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1 };
     var PLACE_TITLES = {
         casino: ['PACHINKO PALMS', 'GOLDEN HANKO CASINO', 'LUCKY SPHINX', 'KABUKICHO CASINO'],
         restaurant: ['RAMEN ICHIBA', 'IZAKAYA BLUE', 'UDON HOUSE', 'OKONOMI GRILL', 'HIRAGI DINER'],
@@ -4905,7 +4983,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         shop: ['KONBINI MART', 'DENKI BAZAAR', 'HANDS HARDWARE', 'KIMONO RACK', 'SEICOMART', 'FUDOSAN REALTY'],
         jail: ['KEISHICHO PRECINCT \u00b7 JAIL'],
         warehouse: ['SOUKO WAREHOUSE'],
-        hospital: ['TOKYO GENERAL HOSPITAL', 'MEIJI MEMORIAL', 'SAKURA MEDICAL CENTER', 'KEIJI HOSPITAL', 'SHINJUKU CLINIC']
+        hospital: ['TOKYO GENERAL HOSPITAL', 'MEIJI MEMORIAL', 'SAKURA MEDICAL CENTER', 'KEIJI HOSPITAL', 'SHINJUKU CLINIC'],
+        onsen: ['TAMAGAWA ONSEN', 'KUSATSU SPRINGS', 'ONSEN YU', 'HOT SPRING INN']
     };
     var PLACE_SUBS = {
         casino: 'BET AT THE PACHINKO \u00b7 WORK THE TABLES',
@@ -4915,7 +4994,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         shop: 'SHOP \u00b7 FUDOSAN IN THE BACK',
         jail: 'CELL BLOCK \u00b7 POLICE GUARD',
         warehouse: 'NO COPS \u00b7 NO GUNS',
-        hospital: 'ER \u00b7 NURSE STATION'
+        hospital: 'ER \u00b7 NURSE STATION',
+        onsen: 'SOAK IN THE HOT WATER \u00b7 FULL HEAL'
     };
     var SHOP_ITEMS = [
         { name: 'Snack & coffee', cost: 40, effect: 'heal' },
@@ -4930,7 +5010,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         chef: { pay: 7, verb: 'cook an order' },
         guard: { pay: 6, verb: 'walk the block' },
         realtor: { pay: 11, verb: 'show a home' },
-        nurse: { pay: 8, verb: 'tend to patients' }
+        nurse: { pay: 8, verb: 'tend to patients' },
+        attendant: { pay: 5, verb: 'scrub the tubs' }
     };
 
     function placeTitle(kind, seed) {
@@ -4989,6 +5070,11 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             wh.furn.push({ x: 360, y: -300, w: 120, h: 200, type: 'bed' });
             wh.furn.push({ x: 0, y: -280, w: 340, h: 54, type: 'counter' });
         }
+        if (kind === 'onsen') {
+            wh.furn.push({ x: 0, y: -180, w: 460, h: 220, type: 'pool' });
+            wh.furn.push({ x: -430, y: 210, w: 150, h: 80, type: 'sofa' });
+            wh.furn.push({ x: 430, y: 210, w: 150, h: 80, type: 'sofa' });
+        }
         // NPCs & dialogue
         var names = ['Della', 'Moss', 'Tino', 'Rae', 'Vic', 'Nia'];
         var pools = {
@@ -4999,11 +5085,12 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             shop: ['Everything has a price. Even the staff.', 'The realty desk is in the back.', 'Buy something or move along.', 'We take yen and we take chances.'],
             jail: ['Keep walking, inmate.', 'Twenty seconds and you are out.', 'The guard post pays if you want the work.', 'Cell block is that way. Do not run.'],
             hospital: ['We take all cases. Yen or insurance.', 'The ER is busy tonight.', 'Nurse shift? Talk to the charge nurse at the desk.', 'You look like you have been through it.', 'Stabilized. Discharging in an hour.'],
+            onsen: ['Milky water, 42 degrees. Best in Kichijoji.', 'The bath heals what the city breaks.', 'Towel is at the desk. Attendant shift pays if you ask.', 'No running on the wet stones.'],
             warehouse: ['This is our shop. Nobody walks in here but us.']
         };
         var lines = pools[kind] || pools.warehouse;
         var slots = [[-320, -300], [0, -330], [320, -300], [-300, 250], [300, 250], [0, 330]];
-        var managerRole = kind === 'casino' ? 'dealer' : (kind === 'restaurant' ? 'chef' : (kind === 'jail' ? 'guard' : (kind === 'shop' ? 'realtor' : (kind === 'hospital' ? 'nurse' : 'landlord'))));
+        var managerRole = kind === 'casino' ? 'dealer' : (kind === 'restaurant' ? 'chef' : (kind === 'jail' ? 'guard' : (kind === 'shop' ? 'realtor' : (kind === 'hospital' ? 'nurse' : (kind === 'onsen' ? 'attendant' : 'landlord')))));
         wh.managerRole = managerRole;
         for (var i = 0; i < 5; i++) {
             wh.npcs[i].name = names[i];
@@ -5032,6 +5119,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             wh.stations.push({ x: 0, y: -180, type: 'heal', label: 'EMERGENCY ROOM  \u00a5100' });
             wh.stations.push({ x: 0, y: -80, type: 'heal_full', label: 'FULL RECOVERY  \u00a5500' });
             wh.stations.push({ x: -360, y: 220, type: 'job', label: 'NURSE DESK' });
+        } else if (kind === 'onsen') {
+            wh.stations.push({ x: 0, y: 40, type: 'onsen', label: 'SOAK \u00b7 \u00a5200 \u00b7 FULL HEAL' });
+            wh.stations.push({ x: -360, y: 250, type: 'job', label: 'ONSEN DESK' });
         }
         wh.homePrice = kind === 'house' ? 6500 : 3200;
         return wh;
@@ -5316,6 +5406,16 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             speak(clerk, 'Good as new. Try not to come back in a body bag.');
             S.saveT = 0.1;
             toast('Full recovery \u00b7 HP 100%', '#7dffb0');
+            return;
+        }
+        if (st.type === 'onsen') {
+            if (p.cash < 200) { toast('Need \u00a5200 for the bath', '#ff9aa8'); return; }
+            p.cash -= 200;
+            p.hp = 100;
+            speak(clerk, 'Milky water, 42 degrees. Come back anytime.');
+            S.saveT = 0.1;
+            toast('Soaked in the onsen \u00b7 HP 100%', '#7dffb0');
+            playSfx('door', 0.3, 0.75, 0.6);
             return;
         }
     }
@@ -5704,7 +5804,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             var fu = wh.furn[f];
             ctx.fillStyle = 'rgba(0,0,0,.35)';
             ctx.fillRect(fu.x - fu.w / 2 + 4, fu.y - fu.h / 2 + 5, fu.w, fu.h);
-            ctx.fillStyle = fu.type === 'sofa' ? '#4a3f5c' : (fu.type === 'bed' ? '#5a4550' : (fu.type === 'cell' ? '#27313d' : '#4a3a2a'));
+            ctx.fillStyle = fu.type === 'sofa' ? '#4a3f5c' : (fu.type === 'bed' ? '#5a4550' : (fu.type === 'cell' ? '#27313d' : (fu.type === 'pool' ? '#2e6f8e' : '#4a3a2a')));
             roundPath(ctx, fu.x - fu.w / 2, fu.y - fu.h / 2, fu.w, fu.h, fu.type === 'table' ? fu.w / 2 : 6);
             ctx.fill();
             if (fu.type === 'table') {
@@ -5733,6 +5833,17 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             } else if (fu.type === 'sofa') {
                 ctx.fillStyle = 'rgba(255,255,255,.1)';
                 ctx.fillRect(fu.x - fu.w / 2 + 8, fu.y - fu.h / 2 + 8, fu.w - 16, fu.h - 16);
+            } else if (fu.type === 'pool') {
+                // hot water with slow moving ripples
+                ctx.strokeStyle = 'rgba(180,235,255,.4)';
+                ctx.lineWidth = 2;
+                for (var wy = -fu.h / 2 + 24; wy < fu.h / 2 - 12; wy += 34) {
+                    ctx.beginPath();
+                    for (var wx = fu.x - fu.w / 2 + 16; wx <= fu.x + fu.w / 2 - 16; wx += 18) {
+                        ctx.lineTo(wx, fu.y + wy + Math.sin(wx * 0.08 + S.time * 2) * 4);
+                    }
+                    ctx.stroke();
+                }
             }
         }
         // bank vault
