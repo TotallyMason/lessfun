@@ -20,6 +20,12 @@
     function loadThree() {
         if (THREE) return Promise.resolve(THREE);
         if (threeLoading) return threeLoading;
+        if (window.LFGPU) {
+            // WebGPU-capable three build when navigator.gpu exists, legacy UMD otherwise.
+            threeLoading = window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js')
+                .then(function (t) { THREE = t; return THREE; });
+            return threeLoading;
+        }
         threeLoading = new Promise(function (resolve, reject) {
             if (window.THREE) { THREE = window.THREE; resolve(THREE); return; }
             var s = document.createElement('script');
@@ -109,11 +115,14 @@
         var papi = document.getElementById('lsimPapiText'); if (papi) papi.textContent = 'ON GLIDESLOPE';
     }
 
-    function buildScene() {
+    async function buildScene() {
         scene = new THREE.Scene();
         scene.background = new THREE.Color(0x87ceeb);
         camera = new THREE.PerspectiveCamera(60, canvas.clientWidth / canvas.clientHeight, 0.1, 5000);
-        renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+        // WebGPU when available (LFGPU falls back to WebGL automatically).
+        renderer = window.LFGPU
+            ? await window.LFGPU.createRenderer({ canvas: canvas, antialias: true })
+            : new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
         renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
         renderer.shadowMap.enabled = true;
         var sun = new THREE.DirectionalLight(0xffffff, 1.2);
@@ -243,7 +252,8 @@
         }
         bindKeys();
         loadThree().then(function () {
-            buildScene();
+            return buildScene();
+        }).then(function () {
             reset();
             running = true;
             lastFrame = 0;

@@ -15,6 +15,7 @@
     var SPEED_SCALE = 2;
 
     var engine = null, scene = null, camera = null, canvas = null, container = null;
+    var engineIsWebGPU = false;
     var carRoot = null, carVisuals = [], wheelPivots = [], wheelSpins = [], contactShadow = null;
     var sun = null, shadow = null, sky = null, exhaustSmoke = null, exhaustEmitter = null;
     var impactSparks = null, impactSmoke = null, impactSparkTimer = 0, crashShake = 0, wallImpactCool = 0;
@@ -436,6 +437,11 @@
        -------------------------------------------------------------------- */
 
     function createSky() {
+        if (engineIsWebGPU) {
+            // The custom GLSL ShaderMaterial sky is WebGL-only; the clear color stands in on WebGPU.
+            scene.clearColor = new BABYLON.Color4(0.008, 0.014, 0.035, 1);
+            return;
+        }
         try {
             if (!BABYLON.Effect.ShadersStore['lessfunSkyVertexShader']) {
                 BABYLON.Effect.ShadersStore['lessfunSkyVertexShader'] =
@@ -2319,6 +2325,7 @@
     }
 
     function createMotionBlur() {
+        if (engineIsWebGPU) return; // custom GLSL PostProcess is WebGL-only
         if (!BABYLON.Effect.ShadersStore['lessfunMotionBlurFragmentShader']) {
             BABYLON.Effect.ShadersStore['lessfunMotionBlurFragmentShader'] =
                 'precision highp float;' +
@@ -3398,6 +3405,7 @@
     }
 
     function createVhs() {
+        if (engineIsWebGPU) return; // custom GLSL PostProcess is WebGL-only
         if (!BABYLON.Effect.ShadersStore['lessfunVhsFragmentShader']) {
             BABYLON.Effect.ShadersStore['lessfunVhsFragmentShader'] =
                 'precision highp float;' +
@@ -3431,13 +3439,31 @@
         };
     }
 
-    function createScene() {
-        engine = new BABYLON.Engine(canvas, true, {
+    /* WebGPU first (Babylon WebGPUEngine — Metal on macOS), WebGL fallback. */
+    async function createEngine() {
+        var opts = {
             preserveDrawingBuffer: true,
             stencil: true,
             powerPreference: 'high-performance',
             doNotHandleContextLost: false
-        }, false);
+        };
+        if (global.navigator && global.navigator.gpu && BABYLON.WebGPUEngine) {
+            var gpuEngine = null;
+            try {
+                gpuEngine = new BABYLON.WebGPUEngine(canvas, opts);
+                await gpuEngine.initAsync();
+                engineIsWebGPU = true;
+                return gpuEngine;
+            } catch (e) {
+                try { if (gpuEngine) gpuEngine.dispose(); } catch (e2) {}
+            }
+        }
+        engineIsWebGPU = false;
+        return new BABYLON.Engine(canvas, true, opts, false);
+    }
+
+    async function createScene() {
+        engine = await createEngine();
         engine.setHardwareScalingLevel(isLowPower() ? 1.15 : 1);
 
         scene = new BABYLON.Scene(engine);
@@ -4768,7 +4794,7 @@
         active = false;
         if (engine) {
             try { engine.dispose(); } catch (e) {}
-            engine = null;
+            engine = null; engineIsWebGPU = false;
         }
         if (container) {
             container.innerHTML = '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:28px;text-align:center;color:#eafaff;background:#05070a;font:600 14px system-ui,sans-serif">' +
@@ -4778,7 +4804,7 @@
         }
     }
 
-    function start(containerEl, options) {
+    async function start(containerEl, options) {
         if (!global.BABYLON) {
             fail(new Error('Babylon.js is not loaded.'));
             return false;
@@ -4870,7 +4896,7 @@
         setRunCoins(0);
         input.throttle = false; input.brake = false; input.left = false; input.right = false;
         input.drift = false; input.nitro = false; input.pointerActive = false; input.pointerSteer = 0;
-        engine = null;
+        engine = null; engineIsWebGPU = false;
         scene = null;
         world = null;
         chassis = null;
@@ -4893,13 +4919,14 @@
 
         initAudio();
         try {
-            createScene();
+            await createScene();
             applyViewMode();
         } catch (error) {
             fail(error);
             if (global.LessFunBabylonFallback) setTimeout(function () { if (failed) global.LessFunBabylonFallback(); }, 600);
             return false;
         }
+        if (!active || !engine) return false; // stop() ran while the engine was initializing
 
         bindInput();
         bindTouch();
@@ -4960,7 +4987,7 @@
         chassis = null;
         vehicle = null;
         if (scene) { try { scene.dispose(); } catch (e) {} scene = null; }
-        if (engine) { try { engine.dispose(); } catch (e) {} engine = null; }
+        if (engine) { try { engine.dispose(); } catch (e) {} engine = null; engineIsWebGPU = false; }
         if (canvas && canvas.parentNode) canvas.parentNode.removeChild(canvas);
         canvas = null;
         container = null;

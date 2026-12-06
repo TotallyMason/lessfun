@@ -12,6 +12,7 @@
     };
 
     var renderer = null, scene = null, camera = null;
+    var startToken = 0;
     var renderScale = 0; // 0 = auto cap, otherwise a multiplier on the device pixel ratio.
     var adaptiveScale = isMobileDevice ? 0.85 : 1;
     var adaptiveTransition = null;
@@ -7400,8 +7401,9 @@
         }
     }
 
-    function start(gameId, containerEl, opts) {
+    async function start(gameId, containerEl, opts) {
         stop();
+        var myStartToken = ++startToken;
         paused = false;
         if (typeof THREE === 'undefined') {
             containerEl.innerHTML = '<p style="padding:40px;text-align:center;color:#fff">3D engine failed to load. Check your connection and refresh.</p>';
@@ -7426,15 +7428,19 @@
 
         resetScene();
         try {
-            renderer = new THREE.WebGLRenderer({ antialias: !lowPowerDevice && (global.devicePixelRatio || 1) <= 1, powerPreference: 'high-performance' });
+            // WebGPU when available (LFGPU falls back to WebGL automatically).
+            renderer = global.LFGPU
+                ? await global.LFGPU.createRenderer({ antialias: !lowPowerDevice && (global.devicePixelRatio || 1) <= 1, powerPreference: 'high-performance' })
+                : new THREE.WebGLRenderer({ antialias: !lowPowerDevice && (global.devicePixelRatio || 1) <= 1, powerPreference: 'high-performance' });
         } catch (glError) {
             container.innerHTML = '<div style="padding:40px;text-align:center;color:#eafaff;font:600 14px system-ui,sans-serif">' +
                 '<h2 style="margin:0 0 8px">3D graphics are not available</h2>' +
-                '<p style="color:rgba(220,240,250,.6)">This browser or computer does not support WebGL. Try Chrome, Edge, Firefox or Safari with hardware acceleration enabled.</p>' +
+                '<p style="color:rgba(220,240,250,.6)">This browser or computer does not support WebGL or WebGPU. Try Chrome, Edge, Firefox or Safari with hardware acceleration enabled.</p>' +
                 '</div>';
             running = false;
             return;
         }
+        if (myStartToken !== startToken) return; // a newer start()/stop() superseded this one
         renderer.shadowMap.enabled = !isMobileDevice && !lowPowerDevice;
         renderer.shadowMap.type = THREE.PCFShadowMap;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -7506,6 +7512,7 @@
     }
 
     function stop() {
+        startToken++;
         lastFrameNow = 0;
         thermalSaver = false;
         running = false;
@@ -7575,6 +7582,7 @@
 
     function ensureMotionBlurResources() {
         if (!renderer || !scene || !camera) return false;
+        if (global.LFGPU && global.LFGPU.isWebGPU()) return false; // GLSL post pass is WebGL-only
         if (!motionBlurScene) {
             motionBlurMaterial = new THREE.ShaderMaterial({
                 uniforms: {
@@ -7616,6 +7624,7 @@
 
     function ensureSsrResources() {
         if (!renderer) return false;
+        if (global.LFGPU && global.LFGPU.isWebGPU()) return false; // GLSL post pass is WebGL-only
         var size = renderer.getDrawingBufferSize(new THREE.Vector2());
         var scale = lowPowerDevice ? 0.35 : 0.5;
         var w = Math.max(160, Math.floor(size.x * scale));

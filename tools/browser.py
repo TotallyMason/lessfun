@@ -682,7 +682,20 @@ class LessFunBrowser(QMainWindow):
                 pass
 
 
+def enable_webgpu() -> None:
+    """Enable WebGPU in the embedded Chromium (Metal backend on macOS).
+
+    Must run before QApplication is created so the QtWebEngine browser
+    process picks the flag up when it spawns. Existing flags are preserved.
+    """
+    flags = os.environ.get('QTWEBENGINE_CHROMIUM_FLAGS', '')
+    if '--enable-unsafe-webgpu' not in flags:
+        flags = (flags + ' --enable-unsafe-webgpu').strip()
+    os.environ['QTWEBENGINE_CHROMIUM_FLAGS'] = flags
+
+
 def main() -> int:
+    enable_webgpu()
     os.environ.setdefault('QTWEBENGINE_REMOTE_DEBUGGING', '127.0.0.1:9223')
     QApplication.setApplicationName(APP_NAME)
     QApplication.setApplicationDisplayName(APP_NAME)

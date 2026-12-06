@@ -36,7 +36,7 @@
         heartbeat: 'heartbeat.mp3', gun_reload: 'gun_reload.mp3',
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3'
     };
-    var AUDIO_VER = '20261551';
+    var AUDIO_VER = '20261552';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -1218,7 +1218,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             hair: PED_HAIR[Math.floor(Math.random() * PED_HAIR.length) % PED_HAIR.length],
             role: role, hat: role === 'worker' || role === 'courier' ? '#f0c96a' : (role === 'jogger' ? '' : PED_HATS[Math.floor(Math.random() * PED_HATS.length) % PED_HATS.length]),
             scooter: scooter, bag: role === 'courier' || Math.random() < 0.27,
-            state: 'walk', down: 0, flee: 0, free: false, anim: Math.random() * 6
+            state: 'walk', down: 0, flee: 0, free: false, cross: null, anim: Math.random() * 6
         };
     }
 
@@ -6142,15 +6142,43 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 ped.y += Math.sin(ped.angle) * ped.speed * 0.7 * dt;
                 var ff = pushCircle(ped.x, ped.y, 7);
                 ped.x = ff.x; ped.y = ff.y;
+            } else if (ped.cross) {
+                // mid-road: walk straight to the far sidewalk
+                var c = ped.cross, cdx = c.tx - ped.x, cdy = c.ty - ped.y, cd = len(cdx, cdy) || 1;
+                var csp = ped.speed * 1.15;
+                ped.angle = Math.atan2(cdy, cdx);
+                if (cd <= csp * dt + 2) {
+                    ped.x = c.tx; ped.y = c.ty; ped.cross = null;
+                    // adopt the block on the far side and resume the perimeter walk there
+                    var nbi = clamp(Math.round(ped.x / CELL), -GRID, GRID);
+                    var nbj = clamp(Math.round(ped.y / CELL), -GRID, GRID);
+                    var hh = HALF - 12;
+                    var ox = ped.x - nbi * CELL, oy = ped.y - nbj * CELL;
+                    ped.bi = nbi; ped.bj = nbj;
+                    ped.s = (ox > 0 ? (oy < 0 ? 2 * hh : 4 * hh) : (oy < 0 ? 0 : 6 * hh));
+                } else {
+                    ped.x += cdx / cd * csp * dt;
+                    ped.y += cdy / cd * csp * dt;
+                }
             } else {
+                var h3 = HALF - 12, per3 = h3 * 8;
+                var sPrev = ((ped.s % per3) + per3) % per3;
                 ped.s += ped.dir * ped.speed * dt;
                 var pt = pedPoint(ped);
                 ped.x = pt.x; ped.y = pt.y;
                 ped.angle = pt.a + (ped.dir < 0 ? Math.PI : 0);
+                // reaching a corner: 10% chance to cross straight over the road ahead
+                var ePrev = Math.floor(sPrev / (2 * h3));
+                var eNew = Math.floor((((ped.s % per3) + per3) % per3) / (2 * h3));
+                if (eNew !== ePrev && Math.random() < 0.10) {
+                    var ctx2 = ped.x + Math.cos(ped.angle) * (CELL - 2 * h3);
+                    var cty = ped.y + Math.sin(ped.angle) * (CELL - 2 * h3);
+                    if (!onBeltway(ctx2, cty)) ped.cross = { tx: ctx2, ty: cty };
+                }
             }
             ped.x = clamp(ped.x, WORLD_MIN, WORLD_MAX);
             ped.y = clamp(ped.y, WORLD_MIN, WORLD_MAX);
-            if (onBeltway(ped.x, ped.y) || distToPlayer(ped.x, ped.y) > 2500) {
+            if (!ped.cross && (onBeltway(ped.x, ped.y) || distToPlayer(ped.x, ped.y) > 2500)) {
                 ped.free = false;
                 var blk2 = safePedBlock(playerX(), playerY());
                 ped.bi = blk2.i;

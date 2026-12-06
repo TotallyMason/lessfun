@@ -52,9 +52,9 @@
         document.documentElement.classList.add('is-dark');
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261206e">
+    <link rel="stylesheet" href="style.css?v=20261206f">
     <link rel="stylesheet" href="minimal.css?v=20261615">
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.244" as="script">
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.245" as="script">
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -1115,7 +1115,7 @@
                     <div class="settings-item">
                         <div>
                             <h3>Version</h3>
-                            <p data-app-version>LessFun Public Beta 27.2.244</p>
+                            <p data-app-version>LessFun Public Beta 27.2.245</p>
                         </div>
                     </div>
                     <div class="settings-item">
@@ -1387,6 +1387,7 @@
                             <li><strong>27.2.129</strong> — Roads are now four lanes wide, two in each direction, with painted lane dividers. Traffic cars spread across both lanes for their direction so cars only slow for vehicles directly ahead in their own lane.</li>
                             <li><strong>27.2.128</strong> — Taxis now cost $1 per 10 km instead of $1 per km, so getting around New Vespera is ten times cheaper.</li>
                             <li><strong>27.2.127</strong> — Multiplayer shared taxis: see other players' group taxis on the street, phone map, and city map. Walk up and press E to hop into any taxi booked for more than one person that still has a free seat. You ride along with them and pay your own share of the fare.</li>
+                            <li><strong>27.2.245</strong> — New Vespera: pedestrians now sometimes cross the road — at each street corner there is a 10% chance they walk straight across to the far sidewalk (watch out, cars will still hit them).</li>
                             <li><strong>27.2.244</strong> — New Vespera: cash is now yen — every price, fare, payout, toast and the HUD dashboard show ¥ instead of $, and all dialogue says "yen".</li>
                             <li><strong>27.2.243</strong> — New Vespera: six new vehicle types on the road — kei cars, drift racers, ambulances (with flashing beacon), fire trucks, concrete mixers, and yatai food stalls — each with its own handling, plus remote players' helicopters now render correctly in multiplayer.</li>
                             <li><strong>27.2.242</strong> — New Vespera: Tokyo Station ambience now plays alongside the "arrived at New Vespera" announcement when you start the game.</li>
@@ -1929,7 +1930,8 @@
     <div id="globalToast" class="global-toast"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-         <script src="app.js?v=LessFun-Public-Beta-27.2.244"></script>
+         <script src="webgpu.js?v=20261206w1"></script>
+         <script src="app.js?v=LessFun-Public-Beta-27.2.245"></script>
 
     <script src="easter.js?v=20261613" defer></script>
 </body>

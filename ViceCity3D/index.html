@@ -23,7 +23,35 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+    <script>
+        // Prefer WebGPU (three r187 WebGPU build) and fall back to the WebGL build.
+        window.__threeReady = (async function () {
+            try {
+                if (navigator.gpu) {
+                    var m = await import('https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.min.js');
+                    window.THREE = m;
+                    window.__backend = 'webgpu';
+                    return;
+                }
+            } catch (e) { /* fall through to the WebGL build */ }
+            await new Promise(function (resolve, reject) {
+                var s = document.createElement('script');
+                s.src = 'https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js';
+                s.onload = resolve;
+                s.onerror = reject;
+                document.head.appendChild(s);
+            });
+            window.__backend = 'webgl';
+        })();
+        window.createRenderer = function (opts) {
+            if (window.__backend === 'webgpu' && window.THREE && THREE.WebGPURenderer) {
+                var r = new THREE.WebGPURenderer(opts);
+                r.__webgpuInit = r.init(); // WebGPURenderer initializes asynchronously
+                return r;
+            }
+            return new THREE.WebGLRenderer(opts);
+        };
+    </script>
     <script src="src/game.js"></script>
 </body>
 </html>

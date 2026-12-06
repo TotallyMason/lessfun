@@ -27,8 +27,8 @@ class ViceCity3D {
         this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
         this.camera.position.set(0, 10, 20);
         
-        // Renderer
-        this.renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gameCanvas'), antialias: true });
+        // Renderer (WebGPU when available, WebGL otherwise)
+        this.renderer = window.createRenderer({ canvas: document.getElementById('gameCanvas'), antialias: true });
         this.renderer.setSize(window.innerWidth, window.innerHeight);
         this.renderer.shadowMap.enabled = true;
         
@@ -69,8 +69,9 @@ class ViceCity3D {
         window.addEventListener('keydown', (e) => this.keys[e.key.toLowerCase()] = true);
         window.addEventListener('keyup', (e) => this.keys[e.key.toLowerCase()] = false);
         
-        // Start game loop
-        requestAnimationFrame((time) => this.animate(time));
+        // Start game loop once the renderer is ready (WebGPU inits async)
+        const ready = this.renderer.__webgpuInit ? this.renderer.__webgpuInit : Promise.resolve();
+        ready.then(() => requestAnimationFrame((time) => this.animate(time)));
     }
 
     createBuildings() {
@@ -229,8 +230,11 @@ class ViceCity3D {
 
 // Global functions for UI
 let game;
-function startGame() {
-    if (!game) game = new ViceCity3D();
+async function startGame() {
+    if (!game) {
+        await window.__threeReady;
+        game = new ViceCity3D();
+    }
 }
 function toggleVehicleSpawn() {
     if (game) game.spawnCar();
