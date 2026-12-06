@@ -4018,10 +4018,6 @@ function setSoundSetting(on) {
     applySoundSetting();
 }
 
-function setJingleSetting(on) {
-    if (window.LessFunJingle) window.LessFunJingle.setEnabled(!!on);
-}
-
 /* ------------------------------------------------------------
    Server-authoritative economy
    The browser may only *ask* for a reward. lessfun_award() applies
@@ -9610,7 +9606,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.240";
+const APP_VERSION = "LessFun Public Beta 27.2.241";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
