@@ -74,7 +74,7 @@
         for (var i = 0; i < flakes; i++) {
             var p = document.createElement('span');
             p.className = 'xmas-burst';
-            p.textContent = '❄';
+            p.textContent = '❀';
             p.style.left = (Math.random() * window.innerWidth) + 'px';
             p.style.top = '-20px';
             p.style.fontSize = (8 + Math.random() * 18) + 'px';
@@ -276,7 +276,7 @@
         snow.className = 'game-holiday-snow';
         for (var i = 0; i < 24; i++) {
             var flake = document.createElement('i');
-            flake.textContent = '❄';
+            flake.textContent = '❀';
             flake.style.left = (Math.random() * 100) + '%';
             flake.style.animationDelay = (-Math.random() * 8) + 's';
             flake.style.animationDuration = (6 + Math.random() * 7) + 's';

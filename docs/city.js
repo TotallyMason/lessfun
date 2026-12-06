@@ -40,7 +40,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav'
     };
-    var AUDIO_VER = '20261560';
+    var AUDIO_VER = '20261561';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -990,6 +990,31 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                         vc: Math.floor(hash(seed + m * 1.9, 231) * VEND_COLORS.length) % VEND_COLORS.length
                     });
                 }
+            }
+        }
+        // strings of paper lanterns (chochin) over the street edge — izakaya alley vibes
+        if (d === 'restaurant' || d === 'casino' || d === 'downtown' || d === 'commercial' || d === 'city' || d === 'docks' || d === 'landmark') {
+            if (hash(seed, 233) < 0.7) {
+                var lside = Math.floor(hash(seed, 235) * 4);
+                var lalong = (HALF - 56) * 2;
+                S.props.push({
+                    x: lside < 2 ? cx + (lside === 0 ? HALF - 6 : -HALF + 6) : cx,
+                    y: lside < 2 ? cy : cy + (lside === 2 ? HALF - 6 : -HALF + 6),
+                    w: lalong, h: 0, a: lside < 2 ? Math.PI / 2 : 0, kind: 'lantern'
+                });
+            }
+        }
+        // yatai food stalls parked on the sidewalk rim
+        if (d === 'restaurant' || d === 'casino' || d === 'downtown' || d === 'commercial' || d === 'city') {
+            var sn = hash(seed, 237) < 0.65 ? 1 + Math.floor(hash(seed, 239) * 2) : 0;   // 0–2 stalls
+            for (var s2 = 0; s2 < sn; s2++) {
+                var sside = Math.floor(hash(seed + s2 * 2.3, 241) * 4);
+                var soff = (hash(seed + s2 * 3.7, 243) - 0.5) * (HALF - 76) * 2;
+                S.props.push({
+                    x: sside < 2 ? cx + (sside === 0 ? HALF - 20 : -HALF + 20) : cx + soff,
+                    y: sside < 2 ? cy + soff : cy + (sside === 2 ? HALF - 20 : -HALF + 20),
+                    w: 34, h: 26, a: 0, kind: 'stall'
+                });
             }
         }
     }
@@ -4070,6 +4095,16 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             }
         }
         if (S.mapOpen) return;
+        // ambient sakura petals drifting down over the city
+        S.petalT = (S.petalT || 0) - dt;
+        if (S.petalT <= 0 && S.scene === 'city' && !S.over) {
+            S.petalT = 0.09;
+            var vw2 = W / S.cam.zoom, vh2 = H / S.cam.zoom;
+            part(S.cam.x + (Math.random() - 0.5) * vw2, S.cam.y - vh2 / 2 - 12,
+                (Math.random() - 0.5) * 18 - 8, 26 + Math.random() * 26,
+                6 + Math.random() * 5, 2.2 + Math.random() * 2.4,
+                ['#ffb7c9', '#ffd6e2', '#ff9fb8'][(Math.random() * 3) | 0], 'petal');
+        }
         if (S.toastT > 0) S.toastT -= dt;
         if (S.talk) { S.talk.t -= dt; if (S.talk.t <= 0) S.talk = null; }
         if (S.hintT > 0) S.hintT -= dt;
@@ -6620,6 +6655,10 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 p.vx *= Math.max(0, 1 - 2 * dt);
                 p.vy *= Math.max(0, 1 - 2 * dt);
                 p.size += 9 * dt;
+            } else if (p.kind === 'petal') {
+                p.vy = Math.min(p.vy + 16 * dt, 36);                     // gentle terminal fall
+                p.vx += Math.sin(S.time * 1.6 + p.x * 0.02) * 24 * dt;    // sway in the breeze
+                p.vx *= Math.max(0, 1 - 0.5 * dt);
             } else {
                 p.vx *= Math.max(0, 1 - 4.5 * dt);
                 p.vy *= Math.max(0, 1 - 4.5 * dt);
@@ -7223,7 +7262,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 fence: '#8391a0', container: '#3f5f70', driveway: '#22272e',
                 crane: '#8896a3', plane: '#c9d6e2', tower: '#7c8b99', animal: '#3f5a3f',
                 marquee: '#3a2b46', awning: '#b5533c', statue: '#8b8578',
-                mailbox: '#6c7a86', watertower: '#5b6a78', billboard: '#2f3a46', vending: '#c22f35'
+                mailbox: '#6c7a86', watertower: '#5b6a78', billboard: '#2f3a46', vending: '#c22f35',
+                lantern: '#2a2018', stall: '#8a3b2e'
             };
             ctx.fillStyle = pr.kind === 'vending' ? VEND_COLORS[pr.vc || 0] : (propColors[pr.kind] || '#4a3a2a');
             ctx.fillRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
@@ -7354,6 +7394,42 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                     ctx.fillRect(-pr.w / 2 + 3, pr.h / 2 - 7, pr.w - 6, 4);
                     drawGlow(pr.x, pr.y, 95, VEND_GLOWS[pr.vc || 0], 0.26);
                 }
+            } else if (pr.kind === 'lantern') {
+                // catenary string with glowing paper lanterns (drawn in local, rotated coords)
+                ctx.strokeStyle = 'rgba(40,32,24,.9)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(-pr.w / 2, 0);
+                ctx.quadraticCurveTo(0, 18, pr.w / 2, 0);
+                ctx.stroke();
+                var ln = Math.max(2, Math.floor(pr.w / 34));
+                for (var li = 0; li <= ln; li++) {
+                    var t = li / ln;
+                    var lx = -pr.w / 2 + pr.w * t;
+                    var ly = 2 * (1 - t) * t * 18;      // quadratic bezier sag
+                    var warm = 0.75 + 0.25 * Math.sin(S.time * 2.2 + li * 1.7 + pr.x);
+                    drawGlow(lx, ly + 8, 26, '#ffb37a', 0.14 * warm + 0.05);
+                    ctx.fillStyle = 'rgba(255,150,80,' + (0.88 * warm).toFixed(2) + ')';
+                    ctx.beginPath(); ctx.ellipse(lx, ly + 8, 5.5, 7, 0, 0, TAU); ctx.fill();
+                    ctx.fillStyle = 'rgba(122,30,20,.9)';
+                    ctx.fillRect(lx - 3, ly + 1, 6, 2);
+                    ctx.fillRect(lx - 3, ly + 14, 6, 2);
+                }
+            } else if (pr.kind === 'stall') {
+                // yatai food stall: cart body, striped awning, hanging lantern
+                ctx.fillStyle = '#6e2f24';
+                ctx.fillRect(-pr.w / 2, -pr.h / 2 + 8, pr.w, pr.h - 8);
+                for (var si = 0; si < 5; si++) {
+                    ctx.fillStyle = si % 2 ? '#f2e6d0' : '#c0392b';
+                    ctx.fillRect(-pr.w / 2 + si * (pr.w / 5), -pr.h / 2, pr.w / 5, 8);
+                }
+                ctx.strokeStyle = 'rgba(30,24,18,.9)';
+                ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(pr.w / 2 - 5, -pr.h / 2 + 8); ctx.lineTo(pr.w / 2 - 5, -pr.h / 2 + 12); ctx.stroke();
+                var stw = 0.75 + 0.25 * Math.sin(S.time * 2.6 + pr.y);
+                ctx.fillStyle = 'rgba(255,160,90,' + (0.9 * stw).toFixed(2) + ')';
+                ctx.beginPath(); ctx.ellipse(pr.w / 2 - 5, -pr.h / 2 + 15, 3, 4, 0, 0, TAU); ctx.fill();
+                drawGlow(0, -2, 55, '#ffb37a', 0.13);
             }
             if (pr.kind === 'container') {
                 ctx.strokeStyle = 'rgba(0,0,0,.35)';
@@ -7483,6 +7559,16 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 ctx.beginPath();
                 ctx.arc(pa.x, pa.y, pa.size, 0, TAU);
                 ctx.fill();
+            } else if (pa.kind === 'petal') {
+                // tumbling sakura petal
+                ctx.save();
+                ctx.translate(pa.x, pa.y);
+                ctx.rotate(Math.sin(S.time * 1.4 + pa.x * 0.05) * 0.8);
+                ctx.fillStyle = hexRgba(pa.color, a * 0.8);
+                ctx.beginPath();
+                ctx.ellipse(0, 0, pa.size, pa.size * 0.55, 0, 0, TAU);
+                ctx.fill();
+                ctx.restore();
             } else {
                 ctx.strokeStyle = hexRgba('#ffe6a8', a * 0.9);
                 ctx.lineWidth = pa.size;

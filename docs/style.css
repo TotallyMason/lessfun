@@ -11229,9 +11229,9 @@ body.in-game .xmas-snowman { display: none; }
 .game-holiday-snow i {
     position: absolute;
     top: -12px;
-    color: #e8f6ff;
+    color: #ffb7c9;
     font-style: normal;
-    text-shadow: 0 0 6px rgba(170, 225, 255, 0.55);
+    text-shadow: 0 0 6px rgba(255, 150, 180, 0.55);
     animation: gameHolidaySnow linear infinite;
 }
 @keyframes gameHolidaySnow {

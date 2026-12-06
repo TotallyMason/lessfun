@@ -1273,7 +1273,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=20261206r25').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=20261206r26').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -9610,7 +9610,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.253";
+const APP_VERSION = "LessFun Public Beta 27.2.254";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -9727,6 +9727,8 @@ function signalLessFunReady() {
     try { window.dispatchEvent(new Event('lessfun-ready')); } catch (e) {}
 }
 
+// Sakura petals drift down over the site instead of snow
+var PETAL_COLORS = ['255,183,201', '255,214,226', '255,159,184', '255,224,232'];
 function initSiteSnow() {
     var canvas = document.getElementById('siteSnow');
     if (!canvas) { signalLessFunReady(); return; }
@@ -9734,7 +9736,7 @@ function initSiteSnow() {
     if (reduceMotionSetting) { canvas.style.display = 'none'; signalLessFunReady(); return; }
     var ctx = canvas.getContext('2d');
     if (!ctx) { signalLessFunReady(); return; }
-    var flakes = [];
+    var petals = [];
     var w = 0, h = 0, dpr = 1;
     function resizeSnow() {
         dpr = Math.min(isLowPowerDevice ? 1 : 1.5, window.devicePixelRatio || 1);
@@ -9745,16 +9747,17 @@ function initSiteSnow() {
         canvas.style.width = w + 'px';
         canvas.style.height = h + 'px';
         var count = isLowPowerDevice ? (w < 700 ? 16 : 32) : (w < 700 ? 34 : 72);
-        flakes = [];
+        petals = [];
         for (var i = 0; i < count; i++) {
-            flakes.push({
+            petals.push({
                 x: Math.random() * w,
                 y: Math.random() * h,
-                r: 0.8 + Math.random() * 2.2,
-                s: 6 + Math.random() * 16,
-                drift: (Math.random() - 0.5) * 12,
+                r: 1.8 + Math.random() * 2.8,
+                s: 9 + Math.random() * 20,
+                drift: (Math.random() - 0.5) * 14,
                 phase: Math.random() * Math.PI * 2,
-                alpha: 0.18 + Math.random() * 0.42
+                alpha: 0.22 + Math.random() * 0.45,
+                col: PETAL_COLORS[(Math.random() * PETAL_COLORS.length) | 0]
             });
         }
     }
@@ -9770,18 +9773,23 @@ function initSiteSnow() {
         last = ts;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
-        for (var i = 0; i < flakes.length; i++) {
-            var f = flakes[i];
+        for (var i = 0; i < petals.length; i++) {
+            var f = petals[i];
             f.y += f.s * dt;
-            f.phase += dt * 0.8;
-            f.x += (f.drift + Math.sin(f.phase) * 7) * dt;
-            if (f.y > h + 6) { f.y = -6; f.x = Math.random() * w; }
-            if (f.x < -8) f.x = w + 8;
-            if (f.x > w + 8) f.x = -8;
+            f.phase += dt * 1.1;
+            f.x += (f.drift + Math.sin(f.phase) * 10) * dt;
+            if (f.y > h + 8) { f.y = -8; f.x = Math.random() * w; }
+            if (f.x < -10) f.x = w + 10;
+            if (f.x > w + 10) f.x = -10;
+            // petal: a small tumbling pink ellipse
+            ctx.save();
+            ctx.translate(f.x, f.y);
+            ctx.rotate(Math.sin(f.phase) * 1.1);
             ctx.beginPath();
-            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(235, 246, 255, ' + f.alpha + ')';
+            ctx.ellipse(0, 0, f.r, f.r * 0.55, 0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(' + f.col + ', ' + f.alpha + ')';
             ctx.fill();
+            ctx.restore();
         }
     }
     requestAnimationFrame(snowFrame);
