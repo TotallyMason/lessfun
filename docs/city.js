@@ -38,7 +38,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav'
     };
-    var AUDIO_VER = '20261555';
+    var AUDIO_VER = '20261556';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -4437,7 +4437,13 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             el.className = 'ch-quake-warn';
             scr.appendChild(el);
         }
-        el.innerHTML = '<b>\u7dca\u6025\u5730\u9707\u901f\u5831</b><span>EARTHQUAKE EARLY WARNING</span>' +
+        // iOS-style Emergency Alert notification card (JMA wording, EN + JA)
+        el.innerHTML =
+            '<div class="ch-qw-head"><span class="ch-qw-icon">\u26a0\ufe0f</span>' +
+                '<div class="ch-qw-titles"><b>Emergency Alert</b><small>1m ago</small></div></div>' +
+            '<b class="ch-qw-ja">\u7dca\u6025\u5730\u9707\u901f\u5831</b>' +
+            '<p>\u9ad8\u5c71\u6e7e\u3067\u5730\u9707\u767a\u751f\u3002\u5f37\u3044\u63fa\u308c\u306b\u5099\u3048\u3066\u304f\u3060\u3055\u3044\uff08\u6c17\u8c61\u5e81\uff09</p>' +
+            '<p class="ch-qw-en">Earthquake Early Warning:<br>Strong shaking is expected soon. Stay calm and seek shelter nearby. (Japan Meteorological Agency)</p>' +
             (active
                 ? '<em>SHAKING NOW \u00b7 M' + mag.toFixed(1) + '</em>'
                 : '<em>M' + mag.toFixed(1) + ' \u00b7 shaking in ' + Math.max(1, Math.ceil(secLeft)) + 's</em>');

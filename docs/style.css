@@ -13290,21 +13290,27 @@ body.battery-saver .site-snow{display:none}
     background: linear-gradient(118deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,0) 32%, rgba(255,255,255,0) 66%, rgba(255,214,232,.05) 100%);
 }
 
-/* J-Alert earthquake early warning banner inside the phone */
+/* J-Alert earthquake early warning: iOS-style Emergency Alert card inside the phone */
 .ch-quake-warn {
-    position:absolute; top:36px; left:10px; right:10px; z-index:6;
-    display:none; flex-direction:column; gap:2px;
-    padding:10px 12px; border-radius:12px;
-    background:linear-gradient(160deg, rgba(122,18,18,.94), rgba(58,8,8,.96));
-    border:1px solid rgba(255,120,90,.6);
-    box-shadow:0 8px 24px rgba(255,60,40,.3);
+    position:absolute; top:30px; left:8px; right:8px; z-index:6;
+    display:none; padding:10px 12px; border-radius:16px;
+    background:rgba(22,24,30,.96);
+    border:1px solid rgba(255,255,255,.16);
+    box-shadow:0 10px 30px rgba(0,0,0,.55), 0 0 0 1px rgba(255,90,60,.25);
+    -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
     animation:chQuakeBlink .5s steps(2) infinite;
 }
-.ch-quake-warn.is-on { display:flex; }
-.ch-quake-warn b { color:#ffd7cd; font-size:12px; letter-spacing:.1em; }
-.ch-quake-warn span { color:rgba(255,215,205,.75); font-size:7px; font-weight:800; letter-spacing:.2em; }
-.ch-quake-warn em { color:#ffe9a8; font-size:10px; font-weight:700; font-style:normal; margin-top:2px; }
-@keyframes chQuakeBlink { 50% { filter:brightness(1.4); } }
+.ch-quake-warn.is-on { display:block; }
+.ch-qw-head { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.ch-qw-icon { width:22px; height:22px; border-radius:6px; display:grid; place-items:center; background:linear-gradient(160deg,#ff5f45,#c81e1e); font-size:12px; }
+.ch-qw-titles { display:flex; flex-direction:column; }
+.ch-qw-titles b { color:#fff; font-size:11px; letter-spacing:.01em; }
+.ch-qw-titles small { color:rgba(255,255,255,.5); font-size:8px; }
+.ch-qw-ja { display:block; color:#ff9d8a; font-size:12px; letter-spacing:.06em; margin-bottom:3px; }
+.ch-quake-warn p { margin:0 0 4px; color:rgba(255,255,255,.88); font-size:9px; line-height:1.45; }
+.ch-quake-warn .ch-qw-en { color:rgba(255,255,255,.55); }
+.ch-quake-warn em { display:block; margin-top:4px; color:#ffe9a8; font-size:10px; font-weight:700; font-style:normal; }
+@keyframes chQuakeBlink { 50% { filter:brightness(1.35); } }
 
 /* Tab bar along the top of the phone screen */
 .ch-phone-tabs {
