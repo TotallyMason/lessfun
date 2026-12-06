@@ -115,11 +115,11 @@
     };
 
     /* ------------------------- bank heists ------------------------- */
-    var HEIST_BANK = { name: 'Kessler Bank', x: (-8 + 0.5) * CELL, y: (6 + 0.5) * CELL };
+    var HEIST_BANK = { name: 'Mizuho Bank', x: (-8 + 0.5) * CELL, y: (6 + 0.5) * CELL };
     var HEIST_DROPS = [
-        { name: 'Dock 9 Freight', x: (-96 + 0.5) * CELL, y: (10 + 0.5) * CELL },
-        { name: 'Outskirts Auto Salvage', x: (27 + 0.5) * CELL, y: (8 + 0.5) * CELL },
-        { name: 'Vespera Truck Stop', x: (-27 + 0.5) * CELL, y: (-8 + 0.5) * CELL }
+        { name: 'Wharf 9 Freight', x: (-96 + 0.5) * CELL, y: (10 + 0.5) * CELL },
+        { name: 'Chiba Salvage', x: (27 + 0.5) * CELL, y: (8 + 0.5) * CELL },
+        { name: 'Tomei Truck Stop', x: (-27 + 0.5) * CELL, y: (-8 + 0.5) * CELL }
     ];
     var HEIST_BASE_PAY = 3400;
     var HEIST_DRILL_TIME = 14;
@@ -839,15 +839,15 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     function districtName(id) {
         var names = {
-            downtown: 'DOWNTOWN', suburbs: 'THE SUBURBS', airport: 'AIRPORT', docks: 'THE DOCKS',
-            casino: 'CASINO STRIP', zoo: 'CITY ZOO', apartments: 'APARTMENTS',
-            restaurant: 'RESTAURANT ROW', landmark: 'LANDMARK', city: 'MIDTOWN',
-            loop: 'DOWNTOWN LOOP', beltway: 'VESPERA BELTWAY', outskirts: 'THE OUTSKIRTS',
-            commercial: 'COMMERCIAL DISTRICT', jail: 'POLICE PRECINCT',
-            industrial: 'INDUSTRIAL ZONE', marina: 'MARINA DISTRICT', university: 'UNIVERSITY HEIGHTS',
-            military: 'FORT VESPERA', construction: 'CONSTRUCTION SITE'
+            downtown: 'SHINJUKU', suburbs: 'KICHIJOJI', airport: 'HANEDA', docks: 'YOKOHAMA DOCKS',
+            casino: 'KABUKICHO', zoo: 'UENO PARK', apartments: 'KOENJI',
+            restaurant: 'OMOIDE YOKOCHO', landmark: 'MEIJI SHRINE', city: 'SHIBUYA',
+            loop: 'YAMANOTE LOOP', beltway: 'SHUTO BELTWAY', outskirts: 'CHIBA OUTSKIRTS',
+            commercial: 'AKIHABARA', jail: 'KEISHICHO',
+            industrial: 'KEIHIN ZONE', marina: 'ODAIBA MARINA', university: 'TODAI HEIGHTS',
+            military: 'YOKOSUKA BASE', construction: 'SHIN-MACHI WORKS'
         };
-        return names[id] || 'CITY';
+        return names[id] || 'TOKYO';
     }
 
     function districtKind(d) {
@@ -872,31 +872,31 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     // Every named place sits on a road intersection so the GPS can actually reach it.
     var POI_DEFS = [
-        ['Vespera Tower', 'downtown', 0, 0], ['Kessler Bank', 'downtown', -8, 6],
-        ['Halcyon Hotel', 'downtown', 7, -7], ['Union Square', 'downtown', 12, 4],
-        ['Tenements', 'apartments', 34, 10], ['Rooftop Laundry', 'apartments', 40, -22],
-        ['Corner Deli', 'apartments', 46, 30],
-        ['Rialto Cinema', 'city', 62, 14], ['Vespera Garage', 'city', -62, 30],
-        ['Pawn & Gun', 'city', 66, -30],
-        ['Neon Palms Casino', 'casino', -18, 27], ['Golden Ace', 'casino', 6, 28],
+        ['Neon Sky Tower', 'downtown', 0, 0], ['Mizuho Bank', 'downtown', -8, 6],
+        ['Hotel Sakura', 'downtown', 7, -7], ['Shibuya Crossing', 'downtown', 12, 4],
+        ['Golden Gai Tenements', 'apartments', 34, 10], ['Sentaku Rooftop', 'apartments', 40, -22],
+        ['Konbini Corner', 'apartments', 46, 30],
+        ['Cinema Shinjuku', 'city', 62, 14], ['Park Garage', 'city', -62, 30],
+        ['Yorozu Pawn & Gun', 'city', 66, -30],
+        ['Pachinko Palms', 'casino', -18, 27], ['Golden Hanko', 'casino', 6, 28],
         ['Lucky Sphinx', 'casino', 40, 26],
-        ['Rosa\u2019s Cantina', 'restaurant', 24, -24], ['Blue Iguana', 'restaurant', -24, 30],
-        ['Noodle House', 'restaurant', 35, -30], ['The Griddle', 'restaurant', -28, -35],
-        ['Founders Obelisk', 'landmark', 22, 22], ['Civic Plaza', 'landmark', -22, 22],
-        ['Vespera Museum', 'landmark', 22, -22],
-        ['Vespera Zoo', 'zoo', 62, -70], ['Aviary Gate', 'zoo', 56, -66],
-        ['Vespera International', 'airport', -70, -70], ['Hangar 4', 'airport', -54, -62],
-        ['Dock 9 Freight', 'docks', -96, 10], ['Harbor Cold Storage', 'docks', -96, -10],
-        ['Salty Anchor Bar', 'docks', -94, 30],
-        ['Palm Grove Homes', 'suburbs', 86, 20], ['Mallard Park', 'suburbs', 90, -40],
-        ['Sunset Diner', 'suburbs', 60, 88], ['Vespera Speedway', 'suburbs', 20, 95],
-        ['Outskirts Auto Salvage', 'outskirts', 27, 8], ['Vespera Truck Stop', 'outskirts', -27, -8],
-        ['Downtown Loop', 'loop', 0, LOOP_R], ['Vespera Beltway', 'beltway', 0, BELT_R],
-        ['Vespera Mall', 'commercial', 38, -4], ['Tech Bazaar', 'commercial', 44, 2],
-        ['Hardware Hut', 'commercial', 36, 6], ['Clothes Rack', 'commercial', 48, -6],
-        ['Corner Market', 'commercial', 42, 8], ['Vespera Realty', 'commercial', 34, -6],
-        ['Vespera Police Jail', 'jail', JAIL_I, JAIL_J],
-        ['Vespera General Hospital', 'hospital', 0, -12], ['Kessler Memorial', 'hospital', -14, 16], ['Halcyon Medical Center', 'hospital', 18, -18]
+        ['Izakaya Rosa', 'restaurant', 24, -24], ['Blue Iguana', 'restaurant', -24, 30],
+        ['Udon House', 'restaurant', 35, -30], ['Okonomi Grill', 'restaurant', -28, -35],
+        ['Meiji Obelisk', 'landmark', 22, 22], ['Imperial Plaza', 'landmark', -22, 22],
+        ['Edo Museum', 'landmark', 22, -22],
+        ['Ueno Zoo', 'zoo', 62, -70], ['Torii Gate', 'zoo', 56, -66],
+        ['Haneda International', 'airport', -70, -70], ['H4 Hangar', 'airport', -54, -62],
+        ['Wharf 9 Freight', 'docks', -96, 10], ['Reito Cold Storage', 'docks', -96, -10],
+        ['Izakaya Anchor', 'docks', -94, 30],
+        ['Den-en Homes', 'suburbs', 86, 20], ['Yoyoji Park', 'suburbs', 90, -40],
+        ['Hiragi Diner', 'suburbs', 60, 88], ['Fuji Speedway', 'suburbs', 20, 95],
+        ['Chiba Salvage', 'outskirts', 27, 8], ['Tomei Truck Stop', 'outskirts', -27, -8],
+        ['Yamanote Loop', 'loop', 0, LOOP_R], ['Shuto Beltway', 'beltway', 0, BELT_R],
+        ['Akihabara Mall', 'commercial', 38, -4], ['Denki Bazaar', 'commercial', 44, 2],
+        ['Hands Hardware', 'commercial', 36, 6], ['Kimono Rack', 'commercial', 48, -6],
+        ['Seicomart', 'commercial', 42, 8], ['Fudosan Realty', 'commercial', 34, -6],
+        ['Keishicho Jail', 'jail', JAIL_I, JAIL_J],
+        ['Tokyo General Hospital', 'hospital', 0, -12], ['Meiji Memorial', 'hospital', -14, 16], ['Sakura Medical Center', 'hospital', 18, -18]
     ];
 
     function makePois() {
@@ -2740,13 +2740,13 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
     /* ------------------------- taxi service ------------------------- */
 
     var TAXI_NAMES = ['Maya', 'Andre', 'Sofia', 'Marcus', 'Priya', 'Diego', 'Nadia', 'Ezra', 'Lena', 'Kofi', 'Rosa', 'Tariq', 'Ines', 'Boris', 'Yara', 'Hugo', 'Mei', 'Oskar', 'Fatima', 'Nico', 'Aisha', 'Pavel', 'Lucia', 'Ramon', 'Zoe', 'Amir', 'Greta', 'Jonas', 'Selma', 'Victor', 'Noor', 'Felix'];
-    var TAXI_COMPANIES = ['Vespera Cab', 'Golden Line', 'Night Cab', 'Metro Cars', 'Sunset Taxi', 'Beltway Cars'];
+    var TAXI_COMPANIES = ['Sakura Cab', 'Yamanote Line', 'Night Owl Cab', 'Shuto Cars', 'Sunset Taxi', 'Beltway Kanko'];
     
     /* ------------------------- Story Mode ------------------------- */
     var STORY_LINES = [
         'You wake up in a cheap motel, a burner phone ringing in your pocket. Your contact said the job would be at the old pier, but who knows what you\'ll find in Vespera.',
         'The city hums with secrets. Every building has a story, every street hides a deal. You\'ve got skills, but Vespera doesn\'t give second chances.',
-        'They say the Kessler Bank job was the last of its kind. They’re wrong. The money is still out there, buried in warehouse districts you shouldn\'t visit after dark.',
+        'They say the Mizuho Bank job was the last of its kind. They’re wrong. The money is still out there, buried in warehouse districts you shouldn\'t visit after dark.',
         'Your heat is up. Cops, rivals, now the city itself. One wrong move and you\'re another name on the wall at Vespera Police jail.',
         'There’s a way out. A car you haven\'t driven, a route you haven\'t taken. In Vespera, survival isn\'t about being the best—it\'s about being the last one standing.',
         'The story you choose right now will determine how this city remembers you. Good ending, bad ending, or something in between.'
@@ -4840,24 +4840,24 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1 };
     var PLACE_TITLES = {
-        casino: ['NEON PALMS CASINO', 'GOLDEN ACE CASINO', 'LUCKY SPHINX', 'CASINO VESPERA'],
-        restaurant: ['ROSA\u2019S CANTINA', 'BLUE IGUANA', 'NOODLE HOUSE', 'THE GRIDDLE', 'SUNSET DINER'],
-        apartment: ['VESPERA APARTMENTS', 'HALCYON LOFTS', 'MAPLE COURT'],
-        house: ['SUBURBAN HOME', 'PALM GROVE HOUSE', 'MAPLE HOUSE'],
-        shop: ['VESPERA MART', 'TECH BAZAAR', 'HARDWARE HUT', 'CLOTHES RACK', 'CORNER MARKET', 'VESPERA REALTY'],
-        jail: ['VESPERA POLICE \u00b7 JAIL'],
-        warehouse: ['WAREHOUSE'],
-        hospital: ['VESPERA GENERAL HOSPITAL', 'KESSLER MEMORIAL', 'HALCYON MEDICAL CENTER', 'MERCY HOSPITAL', 'CITY CLINIC']
+        casino: ['PACHINKO PALMS', 'GOLDEN HANKO CASINO', 'LUCKY SPHINX', 'KABUKICHO CASINO'],
+        restaurant: ['RAMEN ICHIBA', 'IZAKAYA BLUE', 'UDON HOUSE', 'OKONOMI GRILL', 'HIRAGI DINER'],
+        apartment: ['KOENJI APARTMENTS', 'SAKURA LOFTS', 'KAEDE COURT'],
+        house: ['DEN-EN HOME', 'SAKURA GROVE HOUSE', 'KAEDE HOUSE'],
+        shop: ['KONBINI MART', 'DENKI BAZAAR', 'HANDS HARDWARE', 'KIMONO RACK', 'SEICOMART', 'FUDOSAN REALTY'],
+        jail: ['KEISHICHO PRECINCT \u00b7 JAIL'],
+        warehouse: ['SOUKO WAREHOUSE'],
+        hospital: ['TOKYO GENERAL HOSPITAL', 'MEIJI MEMORIAL', 'SAKURA MEDICAL CENTER', 'KEIJI HOSPITAL', 'SHINJUKU CLINIC']
     };
     var PLACE_SUBS = {
-        casino: 'PLACE YOUR BETS \u00b7 WORK THE TABLES',
-        restaurant: 'EAT HERE \u00b7 WORK THE KITCHEN',
-        apartment: 'UNITS FOR SALE',
-        house: 'FOR SALE \u00b7 SUBURBS',
-        shop: 'SHOP HERE \u00b7 REALTY IN THE BACK',
+        casino: 'BET AT THE PACHINKO \u00b7 WORK THE TABLES',
+        restaurant: 'EAT \u00b7 WORK THE KITCHEN',
+        apartment: 'MANSIONS FOR SALE',
+        house: 'FOR SALE \u00b7 DEN-EN CHO',
+        shop: 'SHOP \u00b7 FUDOSAN IN THE BACK',
         jail: 'CELL BLOCK \u00b7 POLICE GUARD',
         warehouse: 'NO COPS \u00b7 NO GUNS',
-        hospital: 'EMERGENCY CARE \u00b7 NURSE DESK'
+        hospital: 'ER \u00b7 NURSE STATION'
     };
     var SHOP_ITEMS = [
         { name: 'Snack & coffee', cost: 40, effect: 'heal' },
@@ -5056,7 +5056,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var lines = [
             'The vault is on a timer. Always is.',
             'One wrong move and the alarm goes.',
-            'Kessler keeps the real money in the basement.',
+            'Mizuho keeps the real money in the basement.',
             'I am only here to deposit a cheque.',
             'You did not hear this from me: the drill is loud.'
         ];
@@ -5096,7 +5096,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         h.stage = 'vault';
         h.drillT = 0;
         playSfx('door', 0.6, 0.92, 1.2);
-        toast('Inside Kessler Bank \u00b7 drill the vault, then run', '#ffd166');
+        toast('Inside Mizuho Bank \u00b7 drill the vault, then run', '#ffd166');
     }
 
     function heistVaultInteract() {
@@ -5118,7 +5118,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             h.stage = 'escape';
             h.timer = heistEscapeTime();
             S.wanted = Math.max(S.wanted, 3.2);
-            S.wantedReason = 'the Kessler Bank robbery';
+            S.wantedReason = 'the Mizuho Bank robbery';
             S.wh.stations[0].label = 'LOOT SECURED';
             playSfx('door', 0.6, 1.15, 1.1);
             toast('Loot secured \u00b7 get out and reach ' + h.dropName, '#7dffb0');
@@ -9996,7 +9996,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             seats: opts.seats || 4,
             people: opts.people || 2,
             riders: opts.riders != null ? opts.riders : 1,
-            dest: opts.dest || 'Vespera Tower',
+            dest: opts.dest || 'Neon Sky Tower',
             state: opts.state || 'riding'
         };
         return cityMpDebug();
