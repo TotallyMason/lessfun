@@ -36,14 +36,14 @@
         heartbeat: 'heartbeat.mp3', gun_reload: 'gun_reload.mp3',
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3'
     };
-    var AUDIO_VER = '20261549';
+    var AUDIO_VER = '20261550';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
     var PED_PANTS = ['#1a202b', '#252d3a', '#3b3028', '#2c293c', '#444b52', '#5b4a3a'];
     var PED_HAIR = ['#15110d', '#2b1d13', '#4a3323', '#6b4c31', '#9a7a51', '#c1ad8b'];
     var CAR_COLORS = ['#d94f4f', '#4f7fd9', '#d9c04f', '#e6ebf2', '#333a44', '#7a4fd9', '#4fd9a7', '#c46a2e'];
-    var CAR_STYLES = ['sedan', 'coupe', 'hatch', 'wagon', 'van', 'pickup', 'suv', 'taxi', 'sports', 'limo', 'truck', 'bus', 'motorcycle'];
+    var CAR_STYLES = ['sedan', 'coupe', 'hatch', 'wagon', 'van', 'pickup', 'suv', 'taxi', 'sports', 'limo', 'truck', 'bus', 'motorcycle', 'kei', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai'];
     var PED_ROLES = ['local', 'local', 'business', 'tourist', 'worker', 'courier', 'jogger', 'elder', 'student', 'vendor'];
     var PED_HATS = ['', '#f0c96a', '#e8eef5', '#d94f4f', '#5fe7ff', '#242b36'];
 
@@ -51,22 +51,36 @@
         if (style === 'motorcycle') return { w: 34, h: 12 };
         if (style === 'bus') return { w: 82, h: 28 };
         if (style === 'truck') return { w: 64, h: 27 };
+        if (style === 'firetruck') return { w: 66, h: 28 };
+        if (style === 'mixer') return { w: 64, h: 27 };
         if (style === 'limo') return { w: 66, h: 24 };
         if (style === 'pickup') return { w: 54, h: 25 };
+        if (style === 'ambulance') return { w: 52, h: 26 };
         if (style === 'suv') return { w: 50, h: 26 };
         if (style === 'van') return { w: 50, h: 26 };
+        if (style === 'yatai') return { w: 50, h: 25 };
         if (style === 'wagon') return { w: 50, h: 24 };
         if (style === 'sports') return { w: 47, h: 22 };
+        if (style === 'drift') return { w: 47, h: 22 };
         if (style === 'coupe') return { w: 45, h: 22 };
         if (style === 'hatch') return { w: 44, h: 23 };
+        if (style === 'kei') return { w: 38, h: 19 };
         return { w: 46, h: 24 };
+    }
+
+    function carHealth(style) {
+        if (style === 'kei') return 100;
+        if (style === 'drift' || style === 'yatai') return 120;
+        if (style === 'mixer') return 200;
+        if (style === 'firetruck') return 220;
+        return 140;
     }
 
     function pickCarStyle(kind, tid) {
         if (kind === 'police') return 'cruiser';
         if (kind === 'tank') return 'tank';
-        var parked = ['sedan', 'coupe', 'hatch', 'wagon', 'van', 'suv', 'pickup', 'taxi', 'sports', 'motorcycle'];
-        var traffic = ['sedan', 'sedan', 'coupe', 'hatch', 'wagon', 'van', 'suv', 'suv', 'pickup', 'taxi', 'sports', 'limo', 'truck', 'bus', 'motorcycle', 'motorcycle'];
+        var parked = ['sedan', 'coupe', 'hatch', 'wagon', 'van', 'suv', 'pickup', 'taxi', 'sports', 'motorcycle', 'kei', 'kei', 'yatai'];
+        var traffic = ['sedan', 'sedan', 'coupe', 'hatch', 'wagon', 'van', 'suv', 'suv', 'pickup', 'taxi', 'sports', 'limo', 'truck', 'bus', 'motorcycle', 'motorcycle', 'kei', 'kei', 'kei', 'drift', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai'];
         var pool = kind === 'parked' ? parked : traffic;
         // deterministic per car id so every player (same map seed) sees the same cars
         if (tid >= 0) return pool[Math.floor(hash(S.seed, tid * 31.7 + 7.3) * pool.length) % pool.length];
@@ -950,7 +964,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var car = {
             x: x, y: y, angle: angle, vx: 0, vy: 0, speed: 0, steer: 0,
             tid: tid, places: 0,
-            w: dims.w, h: dims.h, health: 140, color: style === 'taxi' ? '#e7c84f' : (style === 'bus' ? '#4f8fd9' : color), kind: kind, style: style,
+            w: dims.w, h: dims.h, health: carHealth(style), color: style === 'taxi' ? '#e7c84f' : (style === 'bus' ? '#4f8fd9' : (style === 'ambulance' ? '#eef1f4' : (style === 'firetruck' ? '#c0392b' : (style === 'mixer' ? '#d98e32' : (style === 'yatai' ? '#e8dcc0' : color))))), kind: kind, style: style,
             driver: kind === 'traffic' || kind === 'police' ? 'ai' : 'none',
             dead: false, remove: false, offT: 0, hitCd: 0, shootCd: 1 + Math.random(),
             siren: 0, skid: 0, ai: null, police: kind === 'police',
@@ -960,7 +974,12 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         // per-style handling so vehicles feel different
         if (car.tank) { car.maxFwd = 380; car.accel = 300; car.reverseAccel = 240; car.turnRate = 2.05; car.brakeDecel = 900; }
         else if (style === 'sports' || style === 'motorcycle') { car.maxFwd = 640; car.accel = 580; car.reverseAccel = 420; car.turnRate = 3.7; car.brakeDecel = 1400; }
-        else if (style === 'truck' || style === 'bus') { car.maxFwd = 400; car.accel = 280; car.reverseAccel = 240; car.turnRate = 2.3; car.brakeDecel = 900; }
+        else if (style === 'drift') { car.maxFwd = 665; car.accel = 610; car.reverseAccel = 430; car.turnRate = 3.9; car.brakeDecel = 1450; }
+        else if (style === 'kei') { car.maxFwd = 450; car.accel = 480; car.reverseAccel = 330; car.turnRate = 3.6; car.brakeDecel = 1300; }
+        else if (style === 'ambulance') { car.maxFwd = 540; car.accel = 540; car.reverseAccel = 360; car.turnRate = 3.1; car.brakeDecel = 1300; }
+        else if (style === 'truck' || style === 'bus' || style === 'mixer') { car.maxFwd = 400; car.accel = 280; car.reverseAccel = 240; car.turnRate = 2.3; car.brakeDecel = 900; }
+        else if (style === 'firetruck') { car.maxFwd = 380; car.accel = 250; car.reverseAccel = 220; car.turnRate = 2.2; car.brakeDecel = 850; }
+        else if (style === 'yatai') { car.maxFwd = 360; car.accel = 260; car.reverseAccel = 220; car.turnRate = 2.6; car.brakeDecel = 900; }
         else if (style === 'limo' || style === 'van' || style === 'suv') { car.maxFwd = 470; car.accel = 400; car.reverseAccel = 320; car.turnRate = 2.7; car.brakeDecel = 1100; }
         S.cars.push(car);
         return car;
@@ -1263,7 +1282,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var axis = h1 < 0.5 ? 'x' : 'y';
         var sign = h2 < 0.5 ? 1 : -1;
         var off = 820 + h3 * 580;
-        var spd = 140 + h4 * 85;
+        // heavier / slower vehicle types cruise slower; still deterministic per tid
+        var spd = (140 + h4 * 85) * clamp((car.maxFwd || 520) / 520, 0.65, 1.2);
         if (axis === 'x') {
             var k = clamp(Math.round(p.y / CELL - 0.5), -GRID, GRID - 1);
             var roadY = (k + 0.5) * CELL;
@@ -1282,7 +1302,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         car.speed = 0;
         car.vx = 0; car.vy = 0;
         car.dead = false;
-        car.health = 140;
+        car.health = carHealth(car.style);
         car.idleT = 0;
         avoidBeltway(car);
     }
@@ -1298,7 +1318,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         car.y = pt.y;
         car.speed = 0; car.vx = 0; car.vy = 0;
         car.dead = false; car.remove = false; car.removed = false;
-        car.health = Math.max(car.health || 0, 140);
+        car.health = Math.max(car.health || 0, carHealth(car.style));
         car.angle = Math.atan2(playerY() - pt.y, playerX() - pt.x);
         if (car.police) car.ai = { chase: true };
     }
@@ -1534,7 +1554,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var x = Number(payload.x), y = Number(payload.y);
         if (!isFinite(x) || !isFinite(y)) return;
         var style = String(payload.style || 'sedan');
-        if (CAR_STYLES.indexOf(style) < 0 && style !== 'cruiser' && style !== 'tank') style = 'sedan';
+        if (CAR_STYLES.indexOf(style) < 0 && style !== 'cruiser' && style !== 'tank' && style !== 'heli') style = 'sedan';
         var color = String(payload.color || '#e8eef6');
         if (!/^#[0-9a-f]{6}$/i.test(color)) color = '#e8eef6';
         var id = String(payload.id);
@@ -7973,6 +7993,18 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             back = L * 0.03; front = L * 0.30; inset = 3.5;
         } else if (style === 'bus') {
             back = -L * 0.37; front = L * 0.30; inset = 2.2;
+        } else if (style === 'kei') {
+            back = -L * 0.34; front = L * 0.30; inset = 2.2;
+        } else if (style === 'drift') {
+            back = -L * 0.30; front = L * 0.05; inset = 4.8;
+        } else if (style === 'ambulance') {
+            back = -L * 0.38; front = L * 0.28; inset = 2.7;
+        } else if (style === 'firetruck') {
+            back = L * 0.02; front = L * 0.30; inset = 3.4;
+        } else if (style === 'mixer') {
+            back = L * 0.03; front = L * 0.30; inset = 3.5;
+        } else if (style === 'yatai') {
+            back = -L * 0.30; front = L * 0.26; inset = 3.0;
         } else {
             back = -L * 0.23; front = L * 0.16; inset = 4.2;
         }
@@ -8013,6 +8045,10 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 var sy = car.y - Math.sin(car.angle) * 2;
                 drawGlow(sx + Math.cos(car.angle + Math.PI / 2) * 5, sy + Math.sin(car.angle + Math.PI / 2) * 5, 66, flash ? '#ff4d6d' : '#4d8dff', 0.42);
                 drawGlow(sx - Math.cos(car.angle + Math.PI / 2) * 5, sy - Math.sin(car.angle + Math.PI / 2) * 5, 66, flash ? '#4d8dff' : '#ff4d6d', 0.42);
+            }
+            if (!car.police && car.style === 'ambulance') {
+                var aflash = Math.sin(S.time * 14) > 0;
+                drawGlow(car.x, car.y, 62, aflash ? '#ff5a5a' : '#f4f7fa', 0.38);
             }
         }
         ctx.save();
@@ -8270,7 +8306,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         ctx.lineWidth = 0.85;
         ctx.stroke();
         var roofBack = cab.back + 2.4;
-        var roofFront = cab.front - (style === 'van' ? 2.6 : 4.4);
+        var roofFront = cab.front - (style === 'van' || style === 'ambulance' ? 2.6 : 4.4);
         ctx.fillStyle = car.color;
         roundPath(ctx, roofBack, -Wd / 2 + cab.inset + 1.6, roofFront - roofBack, Wd - cab.inset * 2 - 3.2, 2.8);
         ctx.fill();
@@ -8290,7 +8326,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             roundPath(ctx, sunX - 3.2, -2.6, 6.4, 5.2, 1.2);
             ctx.fill();
         }
-        if (style === 'wagon' || style === 'van') {
+        if (style === 'wagon' || style === 'van' || style === 'ambulance') {
             ctx.strokeStyle = 'rgba(225,235,245,.35)';
             ctx.lineWidth = 0.8;
             ctx.beginPath();
@@ -8388,6 +8424,127 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             ctx.moveTo(roofBack + 3, -Wd / 2 + 2.2);
             ctx.lineTo(roofBack + 3, Wd / 2 - 2.2);
             ctx.stroke();
+        } else if (style === 'kei') {
+            // boxy kei car: roof box and chunky bumper overriders
+            var kx = (roofBack + roofFront) / 2;
+            ctx.fillStyle = '#10151c';
+            roundPath(ctx, kx - 4.5, -3, 9, 6, 1.6);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,.5)';
+            ctx.lineWidth = 0.7;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(10,14,18,.85)';
+            roundPath(ctx, L / 2 - 1, -Wd / 2 + 3, 2.6, Wd - 6, 1);
+            ctx.fill();
+            roundPath(ctx, -L / 2 - 1.4, -Wd / 2 + 3, 2.6, Wd - 6, 1);
+            ctx.fill();
+        } else if (style === 'drift') {
+            // big rear wing on struts + a racing stripe down the middle
+            ctx.fillStyle = 'rgba(10,14,18,.92)';
+            roundPath(ctx, -L / 2 - 3.6, -Wd / 2 + 4, 3.4, Wd - 8, 1);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(10,14,18,.9)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(-L / 2 - 0.4, -Wd * 0.22);
+            ctx.lineTo(-L / 2 - 3.4, -Wd * 0.22);
+            ctx.moveTo(-L / 2 - 0.4, Wd * 0.22);
+            ctx.lineTo(-L / 2 - 3.4, Wd * 0.22);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(240,244,250,.85)';
+            roundPath(ctx, roofBack, -1.5, roofFront - roofBack, 3, 1);
+            ctx.fill();
+            roundPath(ctx, cab.front + 5, -1.3, L / 2 - 9 - cab.front, 2.6, 1);
+            ctx.fill();
+        } else if (style === 'ambulance') {
+            // red livery stripes along the flanks + a cross on the roof
+            ctx.fillStyle = '#c0392b';
+            roundPath(ctx, -L * 0.46, -Wd / 2 + 2.2, L * 0.92, 2.6, 1);
+            ctx.fill();
+            roundPath(ctx, -L * 0.46, Wd / 2 - 4.8, L * 0.92, 2.6, 1);
+            ctx.fill();
+            var ax = (roofBack + roofFront) / 2;
+            ctx.fillRect(ax - 1.3, -4.2, 2.6, 8.4);
+            ctx.fillRect(ax - 4.2, -1.3, 8.4, 2.6);
+            ctx.fillStyle = 'rgba(192,57,43,.9)';
+            roundPath(ctx, ax - 2.4, -Wd / 2 + cab.inset + 2.4, 4.8, 2, 0.8);
+            ctx.fill();
+        } else if (style === 'firetruck') {
+            // ladder lashed along the roof + a hose reel at the rear
+            ctx.strokeStyle = '#d8dde3';
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(-L / 2 + 7, -Wd / 2 + cab.inset + 2);
+            ctx.lineTo(cab.back - 2, -Wd / 2 + cab.inset + 2);
+            ctx.moveTo(-L / 2 + 7, Wd / 2 - cab.inset - 2);
+            ctx.lineTo(cab.back - 2, Wd / 2 - cab.inset - 2);
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(216,221,227,.75)';
+            ctx.lineWidth = 0.8;
+            for (var fr = -L / 2 + 9; fr < cab.back - 3; fr += 5) {
+                ctx.beginPath();
+                ctx.moveTo(fr, -Wd / 2 + cab.inset + 2);
+                ctx.lineTo(fr, Wd / 2 - cab.inset - 2);
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#7a1f18';
+            ctx.beginPath();
+            ctx.arc(-L * 0.30, 0, 4.4, 0, TAU);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(20,8,6,.7)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255,90,80,.95)';
+            roundPath(ctx, cab.front - 6, -2, 3, 4, 0.8);
+            ctx.fill();
+        } else if (style === 'mixer') {
+            // spinning drum over the rear axle, drawn with spiral ribs
+            ctx.save();
+            ctx.beginPath();
+            ctx.ellipse(-L * 0.20, 0, L * 0.185, Wd * 0.40, 0, 0, TAU);
+            ctx.fillStyle = '#8f9aa6';
+            ctx.fill();
+            ctx.clip();
+            ctx.strokeStyle = 'rgba(40,52,64,.55)';
+            ctx.lineWidth = 1.6;
+            for (var ms = -Wd * 0.45; ms < Wd * 0.5; ms += 5) {
+                ctx.beginPath();
+                ctx.moveTo(-L * 0.20 - L * 0.19, ms);
+                ctx.lineTo(-L * 0.20 + L * 0.19, ms - 7);
+                ctx.stroke();
+            }
+            ctx.restore();
+            ctx.strokeStyle = 'rgba(20,28,36,.8)';
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.ellipse(-L * 0.20, 0, L * 0.185, Wd * 0.40, 0, 0, TAU);
+            ctx.stroke();
+        } else if (style === 'yatai') {
+            // striped canvas awning over the stall + hanging lantern + red round sign
+            var awW = cab.back - (-L / 2 + 2);
+            ctx.fillStyle = '#c8452c';
+            roundPath(ctx, -L / 2 + 2, -Wd / 2 - 2.6, awW, Wd + 5.2, 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(240,235,220,.9)';
+            for (var ys = -L / 2 + 5; ys < cab.back - 2; ys += 6) {
+                ctx.fillRect(ys, -Wd / 2 - 2.6, 3, Wd + 5.2);
+            }
+            ctx.strokeStyle = 'rgba(60,20,12,.5)';
+            ctx.lineWidth = 0.8;
+            roundPath(ctx, -L / 2 + 2, -Wd / 2 - 2.6, awW, Wd + 5.2, 2);
+            ctx.stroke();
+            ctx.fillStyle = '#ffd166';
+            ctx.beginPath();
+            ctx.arc(cab.front + 6, Wd / 2 + 0.5, 2.3, 0, TAU);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(90,50,10,.7)';
+            ctx.lineWidth = 0.7;
+            ctx.stroke();
+            var yx = (roofBack + roofFront) / 2;
+            ctx.fillStyle = '#c8452c';
+            ctx.beginPath();
+            ctx.arc(yx, Wd / 2 - cab.inset - 1.6, 3, 0, TAU);
+            ctx.fill();
         }
 
         // opening door while entering / leaving
