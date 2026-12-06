@@ -16,6 +16,45 @@
     var ONSEN_I = 88, ONSEN_J = 40;        // Tamagawa Onsen, a real building in the suburbs
     var YEN_INFL = 160;                    // hyperinflation: every yen amount in the city is 160x
     function y(n) { return n * YEN_INFL; } // inflate a base-yen amount (prices, fares, payouts, pay)
+    /* ------------------------- the Yamanote Line ------------------------- */
+    var RAIL_R = 45;                              // ring radius in blocks (between the loop and the beltway)
+    var RAIL_PX = RAIL_R * CELL;                  // ring radius in world px
+    var RAIL_CX = CELL * 0.5, RAIL_CY = CELL * 0.5;
+    var TRAIN_N = 10;                             // trains on the line (headway ~28s per station)
+    var TRAIN_CARS = 6;                           // cars per train
+    var TRAIN_DWELL = 5;                          // seconds stopped at each station
+    var TRAIN_TRAVEL = 18;                        // seconds between stations
+    var TRAIN_STATIONS = 12;
+    var YAMANOTE_NAMES = ['Shinjuku', 'Takadanobaba', 'Ikebukuro', 'Ueno', 'Akihabara', 'Tokyo',
+        'Shinagawa', 'Osaki', 'Gotanda', 'Ebisu', 'Shibuya', 'Meguro'];
+    // Trains run on the wall clock, so every client (and every MP player) sees the same ones.
+    function trainCycle() { return TRAIN_STATIONS * (TRAIN_DWELL + TRAIN_TRAVEL); }
+    function trainPhase(idx, now) {
+        var cycle = trainCycle();
+        var t = ((now + idx * cycle / TRAIN_N) % cycle + cycle) % cycle;
+        var per = TRAIN_DWELL + TRAIN_TRAVEL;
+        var k = Math.floor(t / per);
+        return { k: k % TRAIN_STATIONS, lt: t - k * per, dwell: (t - k * per) < TRAIN_DWELL };
+    }
+    function trainAngle(idx, now) {
+        var ph = trainPhase(idx, now);
+        if (ph.dwell) return ph.k * TAU / TRAIN_STATIONS;
+        var prog = (ph.lt - TRAIN_DWELL) / TRAIN_TRAVEL;
+        return ((ph.k + prog) % TRAIN_STATIONS) * TAU / TRAIN_STATIONS;
+    }
+    function trainStationIndex(idx, now) {
+        var ph = trainPhase(idx, now);
+        return ph.dwell ? ph.k : -1;
+    }
+    function stationAngle(k) { return (k % TRAIN_STATIONS) * TAU / TRAIN_STATIONS; }
+    function stationPos(k) {
+        var a = stationAngle(k);
+        return { x: RAIL_CX + Math.cos(a) * RAIL_PX, y: RAIL_CY + Math.sin(a) * RAIL_PX, a: a };
+    }
+    function trainCarPos(angle, car) {
+        var a = angle - car * (30 / RAIL_PX);      // each car trails 30px back along the ring
+        return { x: RAIL_CX + Math.cos(a) * RAIL_PX, y: RAIL_CY + Math.sin(a) * RAIL_PX, a: a };
+    }
     var QUAKE_SLOT = 150;                  // wall-clock seconds per schedule slot — quakes hit everyone at once
     // deterministic per-slot quake: ~42% of slots shake; magnitude 0.5–9.9 on a steep
     // power curve — small quakes are common, M6+ ~6%, M8+ ~2.5%, M9+ ~1%
@@ -52,7 +91,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav'
     };
-    var AUDIO_VER = '20261562';
+    var AUDIO_VER = '20261563';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -125,6 +164,7 @@
         started: false, over: false, time: 0, seed: 0,
         blocks: [], buildings: [], trees: [], props: [], cars: [], peds: [],
         bullets: [], parts: [], pickups: [], skids: [],
+        trains: [], ridingTrain: null,
         player: null, cam: { x: 0, y: 0, zoom: 1 },
         mission: null, missionsDone: 0, missionCool: 0,
         wanted: 0, wantedCool: 0, wantedFlash: 0, crimes: 0,
@@ -560,6 +600,16 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     function addBuilding(x, y, w, h, seed, bcx, bcy, kind) {
         kind = kind || 'office';
+        // keep the Yamanote platforms clear so you can actually walk onto them
+        if (kind === 'office' || kind === 'downtown' || kind === 'apartment' || kind === 'shop' ||
+            kind === 'house' || kind === 'restaurant' || kind === 'office2') {
+            for (var yst = 0; yst < TRAIN_STATIONS; yst++) {
+                var ysp = stationPos(yst);
+                var sdx = Math.max(x - ysp.x, 0, ysp.x - (x + w));
+                var sdy = Math.max(y - ysp.y, 0, ysp.y - (y + h));
+                if (len(sdx, sdy) < 96) return;
+            }
+        }
         var pal = kindPalette(kind, seed);
         var units = [];
         var count = 1 + Math.floor(hash(seed, 4) * 3);
@@ -1483,6 +1533,15 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         S.waypoint = null;
         S.mapOpen = false;
         S.pois = makePois();
+        // Yamanote Line: 12 stations around the ring — POIs (phone GPS / minimap) + platforms
+        for (var yst = 0; yst < TRAIN_STATIONS; yst++) {
+            var ysp = stationPos(yst);
+            S.pois.push({ name: YAMANOTE_NAMES[yst] + ' Station', district: 'yamanote', x: ysp.x, y: ysp.y });
+            S.props.push({ x: ysp.x, y: ysp.y, w: 120, h: 34, a: ysp.a + Math.PI / 2, kind: 'station', st: yst });
+        }
+        S.trains = [];
+        for (var ytr = 0; ytr < TRAIN_N; ytr++) S.trains.push({ i: ytr });
+        S.ridingTrain = null;
         S.mapCanvas = null;
         S.mapHits = [];
         S.taxi = null;
@@ -1666,6 +1725,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         remote.tAngle = Number(payload.angle) || 0;
         remote.car = !!payload.car;
         remote.mode = payload.mode === 'interior' ? 'interior' : 'city';
+        remote.trainIdx = Number(payload.train);
+        if (!isFinite(remote.trainIdx) || remote.trainIdx < 0 || remote.trainIdx >= TRAIN_N) remote.trainIdx = -1;
         remote.color = color;
         remote.style = style;
         remote.police = !!payload.police;
@@ -1860,6 +1921,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 wanted: S.wanted || 0,
                 taxi: taxi,
                 mode: S.scene === 'wh' ? 'interior' : 'city',
+                train: S.ridingTrain == null ? -1 : S.ridingTrain,
                 rideWith: cityMp.rideId || '',
                 units: cityMpCollectUnits(car ? car.x : p.x, car ? car.y : p.y)
             }
@@ -2004,7 +2066,23 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (!cityMp.active) return;
         Object.keys(cityMp.remotes).forEach(function (id) {
             var r = cityMp.remotes[id];
-            if (!r || r.mode !== 'city' || r.rideWith || !inView(r.x, r.y, 140)) return;
+            if (!r || r.mode !== 'city' || r.rideWith) return;
+            // someone riding the Yamanote is drawn on the train
+            if (r.trainIdx >= 0) {
+                var tnow2 = Date.now() / 1000;
+                var ta2 = trainAngle(r.trainIdx, tnow2);
+                var rp2 = trainCarPos(ta2, 0);
+                if (!inView(rp2.x, rp2.y, 140)) return;
+                drawGlow(rp2.x, rp2.y, 30, '#5fe7ff', 0.3);
+                drawPed({
+                    x: rp2.x, y: rp2.y, angle: ta2 + Math.PI / 2, color: r.color,
+                    skin: '#d8a67c', pants: '#1a202b', hair: '#2a1d15',
+                    bag: false, scooter: false, hat: '', role: 'local',
+                    state: 'walk', anim: S.time * 8 + id.length, speed: 0, free: false
+                });
+                return;
+            }
+            if (!inView(r.x, r.y, 140)) return;
             // someone sitting in their own taxi is drawn as the taxi instead
             if (r.taxi && r.taxi.state === 'riding') return;
             if (r.car) {
@@ -3706,6 +3784,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
     function interact() {
         var p = S.player;
         if (!p || !S.started || S.over || S.anim || S.jailed) return;
+        if (S.ridingTrain != null) { trainAlight(); return; }
         if (cityMp.rideId) { cityMpExitCar('You hop out'); return; }
         if (S.taxi && S.taxi.state === 'riding') { toast('Sit back — the driver has this', '#ffd166'); return; }
         if (S.taxi && S.taxi.state === 'waiting' && !p.car && S.taxi.car && len(S.taxi.car.x - p.x, S.taxi.car.y - p.y) < 96) { taxiBoard(); return; }
@@ -3724,6 +3803,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (heistInteract()) return;
         var vm = nearestVending();
         if (vm) { vendDrink(vm); return; }
+        if (nearestStation()) { trainBoard(); return; }
         for (var i = 0; i < S.buildings.length; i++) {
             var b = S.buildings[i];
             if (!b.bay) continue;
@@ -3739,6 +3819,102 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             return;
         }
         toggleCar();
+    }
+
+    /* ------------------------- Yamanote Line ------------------------- */
+
+    function nearestStation() {
+        var p = S.player, best = null, bd = 150;
+        if (!p || p.car || S.ridingTrain != null) return null;
+        for (var i = 0; i < TRAIN_STATIONS; i++) {
+            var sp = stationPos(i);
+            var d = len(sp.x - p.x, sp.y - p.y);
+            if (d < bd) { bd = d; best = { index: i, x: sp.x, y: sp.y }; }
+        }
+        return best;
+    }
+
+    function trainAtStation(idx) {
+        var now = Date.now() / 1000;
+        for (var t = 0; t < TRAIN_N; t++) if (trainStationIndex(t, now) === idx) return t;
+        return -1;
+    }
+
+    // a train is boardable if it is standing at the station or pulling in
+    function trainNearStation(idx) {
+        var now = Date.now() / 1000;
+        var sa = stationAngle(idx);
+        for (var t = 0; t < TRAIN_N; t++) {
+            if (trainStationIndex(t, now) === idx) return t;
+            var a = trainAngle(t, now);
+            var diff = ((sa - a) % TAU + TAU) % TAU;      // how far ahead the station is
+            if (diff > 0 && diff < 0.024) return t;       // ~780px out and closing
+        }
+        return -1;
+    }
+
+    function trainBoard() {
+        var p = S.player;
+        var st = nearestStation();
+        if (!st) { toast('No station nearby', '#ff9aa8'); return; }
+        var t = trainNearStation(st.index);
+        if (t < 0) { toast('The next train is still on its way', '#ffd166'); return; }
+        if (S.wanted >= 2) {
+            // hijack: grab the train and take the take
+            p.cash += y(5000);
+            S.totalEarned += y(5000);
+            crime(2, 'hijacking the Yamanote Line');
+            toast('HIJACKED THE YAMANOTE \u00b7 +\u00a5' + y(5000).toLocaleString() + ' \u00b7 +2 STARS', '#ff6f91');
+            playSfx('crash', 0.6, 0.7, 0.6);
+            return;
+        }
+        if (p.cash < y(800)) { toast('Need \u00a5' + y(800).toLocaleString() + ' for the Yamanote fare', '#ff9aa8'); return; }
+        p.cash -= y(800);
+        S.ridingTrain = t;
+        S.saveT = 0.1;
+        playSfx('door', 0.4, 0.9, 0.4);
+        toast('Boarded the Yamanote Line \u00b7 -\u00a5' + y(800).toLocaleString() + ' \u00b7 E to alight at the next stop', '#7dffb0');
+    }
+
+    function trainAlight() {
+        var p = S.player;
+        var t = S.ridingTrain;
+        if (t == null) return;
+        var st = trainStationIndex(t, Date.now() / 1000);
+        if (st < 0) { toast('Between stations \u00b7 hold on for the next stop', '#ffd166'); return; }
+        var sp = stationPos(st);
+        p.x = sp.x + Math.cos(sp.a) * 52;
+        p.y = sp.y + Math.sin(sp.a) * 52;
+        S.ridingTrain = null;
+        playSfx('arrival', 0.7, 1, 0.5);
+        toast('Alighted at ' + YAMANOTE_NAMES[st] + ' Station', '#7dffb0');
+    }
+
+    function updateTrains(dt) {
+        var now = Date.now() / 1000;
+        var p = S.player;
+        for (var ti = 0; ti < TRAIN_N; ti++) {
+            var a = trainAngle(ti, now);
+            for (var c = 0; c < TRAIN_CARS; c++) {
+                var cp = trainCarPos(a, c);
+                // standing on the tracks is fatal for your day
+                if (p && S.ridingTrain !== ti && !p.car && len(p.x - cp.x, p.y - cp.y) < 18) {
+                    p.hp = Math.max(0, p.hp - 25);
+                    p.x += (p.x - cp.x) * 0.7;
+                    p.y += (p.y - cp.y) * 0.7;
+                    toast('HIT BY THE YAMANOTE \u00b7 -25 HP', '#ff6f91');
+                    crime(0.4, 'standing on the tracks');
+                    playSfx('crash', 0.6, 0.5, 0.5);
+                }
+                for (var pi = 0; pi < S.peds.length; pi++) {
+                    var ped = S.peds[pi];
+                    if (!ped || ped.state === 'down' || ped.state === 'thrown') continue;
+                    if (len(ped.x - cp.x, ped.y - cp.y) < 15) knockPed(ped, false);
+                }
+            }
+        }
+        // riding: the heat cools off while you're on board
+        if (S.ridingTrain != null && S.wanted > 0) S.wanted = Math.max(0, S.wanted - dt * 0.12);
     }
 
     function toggleCar() {
@@ -4243,6 +4419,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         updateCars(dt);
         updateTaxi(dt);
         updatePeds(dt);
+        updateTrains(dt);
         updateBullets(dt);
         updateParticles(dt);
         updatePickups(dt);
@@ -4421,6 +4598,15 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var p = S.player;
         // a passenger rides along in another player's car, so no walking
         if (cityMp.rideId) return;
+        // on the Yamanote: the train carries you
+        if (S.ridingTrain != null) {
+            var ra2 = trainAngle(S.ridingTrain, Date.now() / 1000);
+            var rp2 = trainCarPos(ra2, 0);
+            p.x = rp2.x;
+            p.y = rp2.y;
+            p.angle = ra2 + Math.PI / 2;
+            return;
+        }
         var ox = p.x, oy = p.y;
         var dx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
         var dy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
@@ -4528,12 +4714,14 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var tx = p.car ? p.car.x : p.x;
         var ty = p.car ? p.car.y : p.y;
         if (p.car) { tx += p.car.vx * 0.2; ty += p.car.vy * 0.2; }
-        S.cam.x += (tx - S.cam.x) * Math.min(1, dt * 5.5);
-        S.cam.y += (ty - S.cam.y) * Math.min(1, dt * 5.5);
+        // a train moves fast: keep the camera glued to it and pull back a little
+        var ck = S.ridingTrain != null ? 16 : 5.5;
+        S.cam.x += (tx - S.cam.x) * Math.min(1, dt * ck);
+        S.cam.y += (ty - S.cam.y) * Math.min(1, dt * ck);
         var base = Math.min(W / 1180, H / 760);
         base = clamp(base, 0.6, 1.35);
         var sp = p.car ? len(p.car.vx, p.car.vy) : 0;
-        var target = base * (1 - Math.min(0.17, sp / 3700));
+        var target = S.ridingTrain != null ? base * 0.8 : base * (1 - Math.min(0.17, sp / 3700));
         S.cam.zoom += (target - S.cam.zoom) * Math.min(1, dt * 2.2);
     }
 
@@ -4638,6 +4826,13 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
     function updateTraffic(dt) {
         S.trafficTimer -= dt;
         var live = 0;
+        // train positions for this frame (cars brake for them at the crossings)
+        var trainPts = [];
+        var tnow = Date.now() / 1000;
+        for (var ti = 0; ti < TRAIN_N; ti++) {
+            var ta = trainAngle(ti, tnow);
+            for (var tc = 0; tc < TRAIN_CARS; tc++) trainPts.push(trainCarPos(ta, tc));
+        }
         for (var i = 0; i < S.cars.length; i++) {
             var car = S.cars[i];
             if (car.kind !== 'traffic' || car.driver !== 'ai' || car.dead) continue;
@@ -4687,6 +4882,15 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 }
             }
             car.brake = braking;
+            // level crossing: stop for a passing train
+            if (!braking) {
+                var dRing = Math.abs(len(car.x - RAIL_CX, car.y - RAIL_CY) - RAIL_PX);
+                if (dRing < 58) {
+                    for (var tp = 0; tp < trainPts.length; tp++) {
+                        if (len(trainPts[tp].x - car.x, trainPts[tp].y - car.y) < 104) { want = 0; braking = true; break; }
+                    }
+                }
+            }
             car.speed += (want - car.speed) * Math.min(1, dt * 2.6);
             var nx = car.x + (ai.axis === 'x' ? ai.sign * car.speed * dt : 0);
             var ny = car.y + (ai.axis === 'y' ? ai.sign * car.speed * dt : 0);
@@ -7081,6 +7285,83 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         }
     }
 
+    // The Yamanote Line: a lit rail ring with sleepers, drawn as culled arc segments.
+    function drawYamanoteRails(view) {
+        var SEGS = 72;
+        var step = TAU / SEGS;
+        for (var i = 0; i < SEGS; i++) {
+            var a0 = i * step, a1 = a0 + step;
+            var mid = a0 + step / 2;
+            var mx = RAIL_CX + Math.cos(mid) * RAIL_PX, my = RAIL_CY + Math.sin(mid) * RAIL_PX;
+            if (mx < view.l - 90 || mx > view.r + 90 || my < view.t - 90 || my > view.b + 90) continue;
+            // ballast bed
+            ctx.strokeStyle = '#15181f';
+            ctx.lineWidth = 30;
+            ctx.beginPath(); ctx.arc(RAIL_CX, RAIL_CY, RAIL_PX, a0, a1); ctx.stroke();
+            ctx.strokeStyle = 'rgba(90,78,58,.5)';
+            ctx.lineWidth = 26;
+            ctx.beginPath(); ctx.arc(RAIL_CX, RAIL_CY, RAIL_PX, a0, a1); ctx.stroke();
+            // sleepers
+            var arcLen = step * RAIL_PX;
+            var n = Math.max(2, Math.floor(arcLen / 26));
+            ctx.strokeStyle = 'rgba(74,58,40,.95)';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            for (var s = 0; s <= n; s++) {
+                var a = a0 + step * (s / n);
+                var ca = Math.cos(a), sa = Math.sin(a);
+                ctx.moveTo(RAIL_CX + ca * (RAIL_PX - 12), RAIL_CY + sa * (RAIL_PX - 12));
+                ctx.lineTo(RAIL_CX + ca * (RAIL_PX + 12), RAIL_CY + sa * (RAIL_PX + 12));
+            }
+            ctx.stroke();
+            // rails
+            ctx.strokeStyle = '#aab4c0';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(RAIL_CX, RAIL_CY, RAIL_PX - 7, a0, a1); ctx.stroke();
+            ctx.beginPath(); ctx.arc(RAIL_CX, RAIL_CY, RAIL_PX + 7, a0, a1); ctx.stroke();
+            // catenary wire
+            ctx.strokeStyle = 'rgba(150,170,190,.18)';
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.arc(RAIL_CX, RAIL_CY, RAIL_PX + 15, a0, a1); ctx.stroke();
+        }
+    }
+
+    function drawYamanoteTrains(view) {
+        var now = Date.now() / 1000;
+        for (var t = 0; t < TRAIN_N; t++) {
+            var a = trainAngle(t, now);
+            var dwelling = trainStationIndex(t, now) >= 0;
+            for (var c = 0; c < TRAIN_CARS; c++) {
+                var cp = trainCarPos(a, c);
+                if (!inView(cp.x, cp.y, 120)) continue;
+                ctx.save();
+                ctx.translate(cp.x, cp.y);
+                ctx.rotate(cp.a + Math.PI / 2);
+                // body
+                ctx.fillStyle = 'rgba(0,0,0,.35)';
+                roundPath(ctx, -13, -24, 26, 52, 6);
+                ctx.fill();
+                ctx.fillStyle = '#9acd32';
+                roundPath(ctx, -13, -26, 26, 50, 6);
+                ctx.fill();
+                ctx.fillStyle = 'rgba(255,255,255,.22)';
+                ctx.fillRect(-11, -22, 22, 5);
+                // lit windows
+                ctx.fillStyle = 'rgba(220,240,255,.85)';
+                for (var w = 0; w < 3; w++) ctx.fillRect(-9, -12 + w * 13, 18, 7);
+                // stripe
+                ctx.fillStyle = '#1f3b12';
+                ctx.fillRect(-13, 8, 26, 3);
+                ctx.restore();
+                // headlight on the leading car
+                if (c === 0) {
+                    var hx = cp.x + Math.cos(cp.a) * 24, hy = cp.y + Math.sin(cp.a) * 24;
+                    drawGlow(hx, hy, 34, '#fff2c4', dwelling ? 0.12 : 0.3);
+                }
+            }
+        }
+    }
+
     function drawWorld() {
         var z = S.cam.zoom;
         var vw = W / z, vh = H / z;
@@ -7331,6 +7612,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             }
         }
 
+        // the Yamanote Line: elevated rail ring (drawn over the blocks it crosses)
+        drawYamanoteRails(view);
+
         // park trees and benches
         for (i = 0; i < S.trees.length; i++) {
             var tr = S.trees[i];
@@ -7350,7 +7634,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         }
         for (i = 0; i < S.props.length; i++) {
             var pr = S.props[i];
-            if (pr.x < view.l - 60 || pr.x > view.r + 60 || pr.y < view.t - 60 || pr.y > view.b + 60) continue;
+            if (pr.x < view.l - 220 || pr.x > view.r + 220 || pr.y < view.t - 220 || pr.y > view.b + 220) continue;
             ctx.save();
             ctx.translate(pr.x, pr.y);
             ctx.rotate(pr.a);
@@ -7361,7 +7645,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 crane: '#8896a3', plane: '#c9d6e2', tower: '#7c8b99', animal: '#3f5a3f',
                 marquee: '#3a2b46', awning: '#b5533c', statue: '#8b8578',
                 mailbox: '#6c7a86', watertower: '#5b6a78', billboard: '#2f3a46', vending: '#c22f35',
-                lantern: '#2a2018', stall: '#8a3b2e'
+                lantern: '#2a2018', stall: '#8a3b2e', station: '#3b414d'
             };
             ctx.fillStyle = pr.kind === 'vending' ? VEND_COLORS[pr.vc || 0] : (propColors[pr.kind] || '#4a3a2a');
             ctx.fillRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
@@ -7528,6 +7812,21 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 ctx.fillStyle = 'rgba(255,160,90,' + (0.9 * stw).toFixed(2) + ')';
                 ctx.beginPath(); ctx.ellipse(pr.w / 2 - 5, -pr.h / 2 + 15, 3, 4, 0, 0, TAU); ctx.fill();
                 drawGlow(0, -2, 55, '#ffb37a', 0.13);
+            } else if (pr.kind === 'station') {
+                // Yamanote platform: concrete slab, yellow tactile strip, green name sign
+                ctx.fillStyle = 'rgba(0,0,0,.35)';
+                ctx.fillRect(-pr.w / 2 + 3, -pr.h / 2 + 4, pr.w, pr.h);
+                ctx.fillStyle = '#3b414d';
+                ctx.fillRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
+                ctx.fillStyle = '#4d5563';
+                ctx.fillRect(-pr.w / 2, -pr.h / 2, pr.w, 5);
+                ctx.fillStyle = 'rgba(240,200,70,.85)';
+                ctx.fillRect(-pr.w / 2 + 4, pr.h / 2 - 9, pr.w - 8, 5);
+                ctx.fillStyle = '#9acd32';
+                ctx.fillRect(-18, -pr.h / 2 - 13, 36, 10);
+                ctx.fillStyle = '#111a0c';
+                ctx.fillRect(-18, -pr.h / 2 - 2, 36, 2);
+                drawGlow(0, 0, 100, '#9acd32', 0.1);
             }
             if (pr.kind === 'container') {
                 ctx.strokeStyle = 'rgba(0,0,0,.35)';
@@ -7619,6 +7918,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             if (dc.heli) drawHeli({ x: dc.x, y: dc.y, angle: dc.angle, rotor: dc.rotor || 0, orbit: 0, alt: dc === S.player.car ? 1 : 0 });
             else drawCar(dc);
         }
+
+        // trains ride on top of the city (elevated line)
+        drawYamanoteTrains(view);
 
         // public-city ghost drivers
         drawRemotePlayers();
@@ -9472,6 +9774,34 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             }
         }
 
+        // Yamanote Line prompt
+        if (S.ridingTrain != null) {
+            var rtxt = 'YAMANOTE LINE \u00b7 E to alight at the next stop';
+            ctx.font = '800 10px ' + FONT;
+            var rwid = ctx.measureText(rtxt).width + 34;
+            glass((W - rwid) / 2, H - 118, rwid, 30, 15);
+            ctx.fillStyle = '#b6e85f';
+            ctx.textAlign = 'center';
+            ctx.fillText(rtxt, W / 2, H - 99);
+            ctx.textAlign = 'left';
+        } else if (!S.player.car) {
+            var yst2 = nearestStation();
+            if (yst2) {
+                var ytr2 = trainNearStation(yst2.index);
+                var ytxt;
+                if (ytr2 >= 0 && S.wanted >= 2) ytxt = 'E \u00b7 HIJACK THE YAMANOTE \u00b7 +\u00a5' + y(5000).toLocaleString();
+                else if (ytr2 >= 0) ytxt = 'E \u00b7 BOARD YAMANOTE \u00b7 \u00a5' + y(800).toLocaleString();
+                else ytxt = YAMANOTE_NAMES[yst2.index] + ' Station \u00b7 waiting for a train';
+                ctx.font = '800 10px ' + FONT;
+                var ywid = ctx.measureText(ytxt).width + 34;
+                glass((W - ywid) / 2, H - 118, ywid, 30, 15);
+                ctx.fillStyle = ytr2 >= 0 ? '#b6e85f' : '#7f93a6';
+                ctx.textAlign = 'center';
+                ctx.fillText(ytxt, W / 2, H - 99);
+                ctx.textAlign = 'left';
+            }
+        }
+
         // minimap + speed
         drawMinimap();
         drawGoalPointer();
@@ -9571,19 +9901,19 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         downtown: '#121826', suburbs: '#12201a', airport: '#181d21', docks: '#101d26',
         casino: '#1e1326', zoo: '#0f2417', apartments: '#181522', restaurant: '#1e150f',
         landmark: '#1a1712', city: '#131924', loop: '#151a21', beltway: '#151a21', outskirts: '#16180f',
-        commercial: '#1a1620', jail: '#111826'
+        commercial: '#1a1620', jail: '#111826', yamanote: '#16210f'
     };
     var MAP_TINTS = {
         downtown: '#2a3b52', suburbs: '#2a4a33', airport: '#3a4248', docks: '#254456',
         casino: '#4a2f5c', zoo: '#2a5538', apartments: '#3b3150', restaurant: '#4d3727',
         landmark: '#4a4230', city: '#2f3b4e', loop: '#4c442c', beltway: '#4c442c', outskirts: '#343a2c',
-        commercial: '#583a63', jail: '#27384f'
+        commercial: '#583a63', jail: '#27384f', yamanote: '#6f9c3a'
     };
     var DISTRICT_ACCENT = {
         downtown: '#5fe7ff', suburbs: '#7dffb0', airport: '#dfe8f2', docks: '#4fb0c8',
         casino: '#c084fc', zoo: '#8be08b', apartments: '#a89bc4', restaurant: '#ff9d5c',
         landmark: '#ffd166', city: '#7fa5c4', loop: '#ffd166', beltway: '#ffd166', outskirts: '#9aa38f',
-        commercial: '#ff7fd1', jail: '#8fb8ff'
+        commercial: '#ff7fd1', jail: '#8fb8ff', yamanote: '#b6e85f'
     };
     var MAP_LABELS = [
         ['DOWNTOWN', 0, 0], ['DOWNTOWN LOOP', 0, LOOP_R], ['THE OUTSKIRTS', 0, LOOP_R + 5],
@@ -10543,6 +10873,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         S.peds = [];
         S.pickups = [];
         S.helis = [];
+        S.ridingTrain = null;
         S.buildings = [];
         S.blocks = [];
         S.trees = [];
