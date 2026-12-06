@@ -38,7 +38,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav'
     };
-    var AUDIO_VER = '20261558';
+    var AUDIO_VER = '20261559';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -96,6 +96,9 @@
         { roof: '#141b20', wall: '#0d1114', trim: '#1d2c33' }
     ];
     var NEON = ['#ff4d6d', '#5fe7ff', '#ffd166', '#7dffb0', '#c084fc', '#ff9d5c'];
+    // vending machine body colors (red Coke, white coffee, blue Pepsi, midnight) + matching glow
+    var VEND_COLORS = ['#c22f35', '#e9e9ee', '#2b6fd6', '#2e3440'];
+    var VEND_GLOWS = ['#ff9d8a', '#fff3d6', '#9fdcff', '#c9d6e2'];
 
     var cityMp = {
         active: false, ready: false, channel: null, id: '', name: '',
@@ -736,7 +739,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     function genLot(cx, cy, seed) {
         // 2–10 vehicles per lot, seeded so every client sees the same lot;
-        // each vehicle has a 10% chance to be a helicopter
+        // each vehicle has a 2% chance to be a helicopter (choppers stay rare)
         var n = 2 + Math.floor(hash(seed, 190) * 9);
         for (var i = 0; i < n; i++) {
             var row = i % 2 === 0 ? -1 : 1;
@@ -744,7 +747,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             // rows sit higher up the lot, with wider vertical spacing
             var py = cy - 70 + Math.floor(i / 2) * 165 + (hash(seed + i, 192) - 0.5) * 30;
             var ang = (row > 0 ? -Math.PI / 2 : Math.PI / 2) + (hash(seed + i, 194) - 0.5) * 0.4;
-            if (hash(seed + i, 193) < 0.10) {
+            if (hash(seed + i, 193) < 0.02) {
                 addHeli(px, py, ang, 'parked');
             } else {
                 addCar(px, py, ang,
@@ -970,16 +973,21 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         } else if (d === 'city') {
             if (hash(seed, 219) < 0.25) S.props.push({ x: cx, y: cy - HALF * 0.65, w: 84, h: 14, a: 0, kind: 'billboard' });
         }
-        // vending machines on the sidewalk rim — classic Japan (deterministic per block seed)
-        if (d === 'city' || d === 'downtown' || d === 'apartments' || d === 'commercial' || d === 'casino' || d === 'restaurant' || d === 'suburbs') {
-            if (hash(seed, 223) < 0.5) {
+        // vending machines lined up on the sidewalk rim — classic Japan (deterministic per block seed)
+        if (d === 'city' || d === 'downtown' || d === 'apartments' || d === 'commercial' || d === 'casino' || d === 'restaurant' || d === 'suburbs' || d === 'university' || d === 'landmark') {
+            if (hash(seed, 223) < 0.88) {
+                var vn = 1 + Math.floor(hash(seed, 229) * 3);            // rows of 1–3 machines
                 var side = Math.floor(hash(seed, 225) * 4);
-                var off = (hash(seed, 227) - 0.5) * (HALF - 44) * 2;
-                S.props.push({
-                    x: side < 2 ? cx + (side === 0 ? HALF - 8 : -HALF + 8) : cx + off,
-                    y: side < 2 ? cy + off : cy + (side === 2 ? HALF - 8 : -HALF + 8),
-                    w: 15, h: 26, a: 0, kind: 'vending'
-                });
+                var segW = (HALF - 56) * 2;
+                for (var m = 0; m < vn; m++) {
+                    var off = -segW / 2 + (m + 0.5 + (hash(seed + m * 3.1, 227) - 0.5) * 0.55) * (segW / vn);
+                    S.props.push({
+                        x: side < 2 ? cx + (side === 0 ? HALF - 8 : -HALF + 8) : cx + off,
+                        y: side < 2 ? cy + off : cy + (side === 2 ? HALF - 8 : -HALF + 8),
+                        w: 15, h: 26, a: 0, kind: 'vending',
+                        vc: Math.floor(hash(seed + m * 1.9, 231) * VEND_COLORS.length) % VEND_COLORS.length
+                    });
+                }
             }
         }
     }
@@ -4202,9 +4210,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 S.tankTimer = 34;
             }
         }
-        if (S.wanted >= 4.95 && S.heliTimer <= 0 && S.helis.length < 2) {
+        if (S.wanted >= 4.95 && S.heliTimer <= 0 && S.helis.length < 1) {
             spawnHeli();
-            S.heliTimer = 26;
+            S.heliTimer = 55;
         }
         if (S.wanted < 3.4 && S.helis.length) S.helis = [];
         // roadblocks at every wanted level
@@ -7205,7 +7213,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 marquee: '#3a2b46', awning: '#b5533c', statue: '#8b8578',
                 mailbox: '#6c7a86', watertower: '#5b6a78', billboard: '#2f3a46', vending: '#c22f35'
             };
-            ctx.fillStyle = propColors[pr.kind] || '#4a3a2a';
+            ctx.fillStyle = pr.kind === 'vending' ? VEND_COLORS[pr.vc || 0] : (propColors[pr.kind] || '#4a3a2a');
             ctx.fillRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
             if (pr.kind === 'crane') {
                 ctx.strokeStyle = '#a8b6c2';
@@ -7332,7 +7340,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                     }
                     ctx.fillStyle = '#ffd166';
                     ctx.fillRect(-pr.w / 2 + 3, pr.h / 2 - 7, pr.w - 6, 4);
-                    drawGlow(pr.x, pr.y, 85, '#9fdcff', 0.2);
+                    drawGlow(pr.x, pr.y, 95, VEND_GLOWS[pr.vc || 0], 0.26);
                 }
             }
             if (pr.kind === 'container') {
