@@ -13460,8 +13460,8 @@ body.battery-saver .site-snow{display:none}
 @media (max-width: 640px) {
     .ch-menu-card, .ch-over-card { padding:20px; border-radius:18px; }
     .ch-controls { grid-template-columns: repeat(2,minmax(0,1fr)); }
-    .ch-joy { width:96px; height:96px; left:12px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
-    .ch-joy-knob { width:40px; height:40px; }
+    .ch-joy { width:132px; height:132px; left:12px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+    .ch-joy-knob { width:56px; height:56px; }
     .ch-touch-actions button { min-width:52px; min-height:52px; padding:0 12px; font-size:14px; }
     .ch-touch-actions .is-fire { width:60px; height:60px; font-size:11px; }
 }
@@ -13470,8 +13470,8 @@ body.battery-saver .site-snow{display:none}
 }
 @media (max-width: 520px) {
     .ch-phone { right:auto; left:50%; margin-left:-82px; bottom: 214px; width: 164px; }
-    .ch-joy { width:88px; height:88px; left:10px; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
-    .ch-joy-knob { width:36px; height:36px; }
+    .ch-joy { width:120px; height:120px; left:10px; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+    .ch-joy-knob { width:50px; height:50px; }
 }
 
 /* Mobile-friendly: larger tap targets for touch controls across games */
