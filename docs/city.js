@@ -91,7 +91,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav'
     };
-    var AUDIO_VER = '20261564';
+    var AUDIO_VER = '20261565';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -1491,7 +1491,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (jailEl) jailEl.classList.remove('is-on');
         S.toast = ''; S.toastT = 0; S.hintT = 0;
         S.trafficTimer = 0; S.copTimer = 0;
-        S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, slot: -1 };
+        S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, slot: -1, autoPhone: false, alertOn: false };
         S.enteredCar = false;
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
@@ -2639,6 +2639,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     var chPhoneOpen = false, chPhoneT = 0;
     var chPhoneDrag = null, chPhoneOff = { x: 0, y: 0 };
+    var chPhoneUserTouched = false;   // set when the player opens the phone themselves
 
     /* The phone is a live city map. It is always centred on the player, so it
        re-centres itself as you drive or run. */
@@ -2914,6 +2915,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     function cityTogglePhone(force) {
         var next = (typeof force === 'boolean') ? force : !chPhoneOpen;
+        // a manual toggle means the player is using the phone — don't auto-close it
+        if (typeof force !== 'boolean') chPhoneUserTouched = true;
         chPhoneOpen = next;
         var el = document.getElementById('chPhone');
         if (el) {
@@ -4773,7 +4776,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             scr.appendChild(el);
         }
         // iOS-style Emergency Alert notification card (JMA wording, EN + JA)
-        el.innerHTML =
+        var html =
             '<div class="ch-qw-head"><span class="ch-qw-icon">\u26a0\ufe0f</span>' +
                 '<div class="ch-qw-titles"><b>Emergency Alert</b><small>1m ago</small></div></div>' +
             '<b class="ch-qw-ja">\u7dca\u6025\u5730\u9707\u901f\u5831</b>' +
@@ -4782,49 +4785,82 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             (active
                 ? '<em>SHAKING NOW \u00b7 M' + mag.toFixed(1) + '</em>'
                 : '<em>M' + mag.toFixed(1) + ' \u00b7 shaking in ' + Math.max(1, Math.ceil(secLeft)) + 's</em>');
+        if (el._qa !== html) { el.innerHTML = html; el._qa = html; }
         el.classList.add('is-on');
+        var q = S.quake;
+        if (q) q.alertOn = true;
     }
 
     function quakeWarnHide() {
         var el = document.getElementById('chQuakeWarn');
-        if (el) el.classList.remove('is-on');
+        if (el && el._qa) { el.classList.remove('is-on'); el.innerHTML = ''; el._qa = ''; }
+        var q = S.quake;
+        if (!q) return;
+        // only tear down once an alert sequence actually finishes
+        if (q.alertOn) {
+            // if the warning popped the phone open, put it away again when it's done
+            if (q.autoPhone && !chPhoneUserTouched && chPhoneOpen) cityTogglePhone(false);
+            q.autoPhone = false;
+            q.warned = false;
+            chPhoneUserTouched = false;
+        }
+        q.alertOn = false;
     }
 
     function updateQuake(dt) {
         var q = S.quake;
-        if (!q) { q = S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, slot: -1 }; return; }
+        if (!q) { q = S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, slot: -1, autoPhone: false, alertOn: false }; return; }
         // wall-clock schedule: every client (and every multiplayer player) shakes at the same moment
         var now = Date.now() / 1000;
         var slot = Math.max(0, Math.floor(now / QUAKE_SLOT));
         var cur = quakeSlotInfo(slot);
+        var shaking = false;
         if (cur && now >= cur.start && now < cur.start + cur.dur) {
+            shaking = true;
             if (q.slot !== slot) {
-                q.slot = slot; q.dur = cur.dur; q.mag = cur.mag; q.warned = false;
+                q.slot = slot;
+                q.dur = cur.dur;
+                q.mag = cur.mag;
                 toast('EARTHQUAKE \u00b7 hold on' + (cur.mag >= 6 ? ' \u00b7 M' + cur.mag.toFixed(1) + '!!' : ''), '#ff9d5c');
                 if (sound.buffers.earthquake) playSfx('earthquake', Math.min(1, 0.5 + cur.mag * 0.1), Math.max(0.45, 1.1 - cur.mag * 0.06), 0, 0);
                 else playSfx('crash', 0.6, 0.4, 0, 0);
             }
             q.t = Math.max(0, cur.start + cur.dur - now);
-            if (q.warned) quakeWarnTick(0, q.mag, true);
-            if (q.t <= 0) { q.slot = -1; q.dur = 0; q.mag = 0; q.warned = false; quakeWarnHide(); }
-            return;
+        } else {
+            q.t = 0;
+            q.slot = -1;
+            q.dur = 0;
+            q.mag = 0;
         }
-        q.t = 0;
         // find the next quake: later in this slot, or in one of the next slots
         var next = (cur && now < cur.start) ? cur : null;
         for (var s = slot + 1; s <= slot + 3 && !next; s++) { var ni = quakeSlotInfo(s); if (ni) next = ni; }
-        if (!next) { if (q.warned) { q.warned = false; quakeWarnHide(); } return; }
-        var secLeft = next.start - now;
-        if (secLeft > 5) q.warned = false;
-        // 5 seconds out: phone pops up with the J-Alert warning and a ding
-        if (!q.warned && secLeft <= 5 && secLeft > 0) {
-            q.warned = true;
-            q.warnMag = next.mag;
-            if (S.started && !S.over && S.scene === 'city' && !chPhoneOpen) cityTogglePhone(true);
-            playDing();
-            toast('\u7dca\u6025\u5730\u9707\u901f\u5831 \u00b7 earthquake early warning' + (next.mag >= 6 ? ' \u00b7 M' + next.mag.toFixed(1) + '!' : ''), '#ff9d5c');
+        var secLeft = next ? next.start - now : Infinity;
+
+        if (shaking) {
+            // the alert stays up and flips to "SHAKING NOW" (never a stale countdown)
+            quakeWarnTick(0, q.mag, true);
+            return;
         }
-        if (q.warned && secLeft > 0) quakeWarnTick(secLeft, q.warnMag, false);
+        if (secLeft <= 5 && secLeft > 0) {
+            // 5 seconds out: phone pops up with the J-Alert warning and a ding
+            if (!q.warned) {
+                q.warned = true;
+                q.warnMag = next.mag;
+                if (S.started && !S.over && S.scene === 'city' && !chPhoneOpen) {
+                    chPhoneUserTouched = false;   // scoped to this alert window
+                    cityTogglePhone(true);
+                    q.autoPhone = true;
+                }
+                playDing();
+                toast('\u7dca\u6025\u5730\u9707\u901f\u5831 \u00b7 earthquake early warning' + (next.mag >= 6 ? ' \u00b7 M' + next.mag.toFixed(1) + '!' : ''), '#ff9d5c');
+            }
+            quakeWarnTick(secLeft, q.warnMag, false);
+            return;
+        }
+        // nothing imminent — clear the alert so it can't go stale
+        q.warned = false;
+        quakeWarnHide();
     }
 
     function updateTraffic(dt) {
