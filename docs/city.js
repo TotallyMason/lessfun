@@ -34,9 +34,9 @@
         engine: 'engine.wav', gun: 'gun_shot.mp3', siren: 'siren.mp3',
         door: 'door.m4a', tank: 'tank.m4a', crash: 'crash.m4a', radio: 'siren.mp3',
         heartbeat: 'heartbeat.mp3', gun_reload: 'gun_reload.mp3',
-        rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3'
+        rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3'
     };
-    var AUDIO_VER = '20261548';
+    var AUDIO_VER = '20261549';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -9641,10 +9641,13 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         updateBestDom();
     }
 
-    // JR-style station announcement: "This train has arrived at New Vespera…"
+    // JR-style station announcement: "This train has arrived at New Vespera…",
+    // played alongside the Tokyo Station ambience track (each starts when loaded)
     function playArrivalJingle(tries) {
-        if (sound.buffers.arrival) { playSfx('arrival', 0.9, 1, 0, 0); return; }
-        if ((tries || 0) < 25) setTimeout(function () { playArrivalJingle((tries || 0) + 1); }, 300);
+        if (sound.buffers.arrival && !playArrivalJingle.doneA) { playArrivalJingle.doneA = true; playSfx('arrival', 0.9, 1, 0, 0); }
+        if (sound.buffers.tokyo && !playArrivalJingle.doneT) { playArrivalJingle.doneT = true; playSfx('tokyo', 0.55, 1, 0, 0); }
+        if ((playArrivalJingle.doneA && playArrivalJingle.doneT) || (tries || 0) >= 25) return;
+        setTimeout(function () { playArrivalJingle((tries || 0) + 1); }, 300);
     }
 
     function cityStart() {
