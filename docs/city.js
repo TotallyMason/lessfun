@@ -38,7 +38,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav'
     };
-    var AUDIO_VER = '20261556';
+    var AUDIO_VER = '20261557';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -969,6 +969,18 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             if (hash(seed, 217) < 0.45) S.props.push({ x: cx + HALF * 0.6, y: cy - HALF * 0.6, w: 96, h: 22, a: 0, kind: 'billboard' });
         } else if (d === 'city') {
             if (hash(seed, 219) < 0.25) S.props.push({ x: cx, y: cy - HALF * 0.65, w: 84, h: 14, a: 0, kind: 'billboard' });
+        }
+        // vending machines on the sidewalk rim — classic Japan (deterministic per block seed)
+        if (d === 'city' || d === 'downtown' || d === 'apartments' || d === 'commercial' || d === 'casino' || d === 'restaurant' || d === 'suburbs') {
+            if (hash(seed, 223) < 0.5) {
+                var side = Math.floor(hash(seed, 225) * 4);
+                var off = (hash(seed, 227) - 0.5) * (HALF - 44) * 2;
+                S.props.push({
+                    x: side < 2 ? cx + (side === 0 ? HALF - 8 : -HALF + 8) : cx + off,
+                    y: side < 2 ? cy + off : cy + (side === 2 ? HALF - 8 : -HALF + 8),
+                    w: 15, h: 26, a: 0, kind: 'vending'
+                });
+            }
         }
     }
 
@@ -3593,6 +3605,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (S.scene === 'wh') { whInteract(); return; }
         if (p.car) { toggleCar(); return; }
         if (heistInteract()) return;
+        var vm = nearestVending();
+        if (vm) { vendDrink(vm); return; }
         for (var i = 0; i < S.buildings.length; i++) {
             var b = S.buildings[i];
             if (!b.bay) continue;
@@ -5039,6 +5053,28 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         return best;
     }
 
+    function nearestVending() {
+        var p = S.player, best = null, bd = 54;
+        if (!p || p.car) return null;
+        for (var i = 0; i < S.props.length; i++) {
+            var pr = S.props[i];
+            if (pr.kind !== 'vending') continue;
+            var d = len(pr.x - p.x, pr.y - p.y);
+            if (d < bd) { bd = d; best = pr; }
+        }
+        return best;
+    }
+
+    function vendDrink(vm) {
+        var p = S.player;
+        if (p.cash < 30) { toast('Need \u00a530 for a drink', '#ff9aa8'); return; }
+        p.cash -= 30;
+        p.hp = Math.min(100, p.hp + 15);
+        S.saveT = 0.1;
+        playSfx('door', 0.35, 1.9, 0.25);
+        toast('Vending machine \u00b7 cold drink \u00b7 +15 HP \u00b7 -\u00a530', '#7dffb0');
+    }
+
     function buildPlaceInterior(b) {
         var idx = S.buildings.indexOf(b);
         var wh = buildWarehouseInterior(b, idx);
@@ -6422,6 +6458,26 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                     if (ped.state !== 'down' && len(ped.x - b.x, ped.y - b.y) < 13) { knockPed(ped, true); hit = true; break; }
                 }
             }
+            // bullets smash vending machines: loose change + heat
+            if (!hit) {
+                for (var v = 0; v < S.props.length; v++) {
+                    var vp = S.props[v];
+                    if (vp.kind !== 'vending' || vp.smashed) continue;
+                    if (len(vp.x - b.x, vp.y - b.y) < 20) {
+                        vp.smashed = true;
+                        var loot = 10 + Math.floor(Math.random() * 31);
+                        if (b.from === 'player') {
+                            S.player.cash += loot;
+                            crime(0.3, 'smashing a vending machine');
+                            toast('Smashed the vending machine \u00b7 +\u00a5' + loot + ' \u00b7 HEAT +', '#ff9d5c');
+                        }
+                        for (var vs = 0; vs < 6; vs++) part(vp.x, vp.y, rnd(-90, 90), rnd(-90, 90), rnd(0.2, 0.45), rnd(1, 3), '#9fdcff', 'spark');
+                        playSfx('crash', 0.4, 1.4, 0.4);
+                        hit = true;
+                        break;
+                    }
+                }
+            }
             if (!hit) {
                 for (var k = 0; k < S.cars.length; k++) {
                     var car = S.cars[k];
@@ -7131,7 +7187,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 fence: '#8391a0', container: '#3f5f70', driveway: '#22272e',
                 crane: '#8896a3', plane: '#c9d6e2', tower: '#7c8b99', animal: '#3f5a3f',
                 marquee: '#3a2b46', awning: '#b5533c', statue: '#8b8578',
-                mailbox: '#6c7a86', watertower: '#5b6a78', billboard: '#2f3a46'
+                mailbox: '#6c7a86', watertower: '#5b6a78', billboard: '#2f3a46', vending: '#c22f35'
             };
             ctx.fillStyle = propColors[pr.kind] || '#4a3a2a';
             ctx.fillRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
@@ -7239,6 +7295,29 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 ctx.fillRect(-pr.w / 2 + 6, -pr.h / 2 + 5, pr.w - 12, 5);
                 ctx.fillStyle = 'rgba(95,231,255,.55)';
                 ctx.fillRect(-pr.w / 2 + 6, pr.h / 2 - 10, pr.w * 0.55, 4);
+            } else if (pr.kind === 'vending') {
+                if (pr.smashed) {
+                    ctx.fillStyle = '#14171c';
+                    ctx.fillRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
+                    ctx.strokeStyle = 'rgba(190,220,240,.3)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(-pr.w / 2 + 3, -2); ctx.lineTo(0, 3); ctx.lineTo(pr.w / 2 - 3, -4);
+                    ctx.stroke();
+                } else {
+                    // glass front with rows of drinks, glowing sign strip at the bottom
+                    ctx.fillStyle = 'rgba(200,232,250,.88)';
+                    ctx.fillRect(-pr.w / 2 + 3, -pr.h / 2 + 3, pr.w - 6, pr.h * 0.58);
+                    for (var vr = 0; vr < 3; vr++) {
+                        for (var vc = 0; vc < 3; vc++) {
+                            ctx.fillStyle = NEON[Math.floor(hash(pr.x + vc * 7.3, pr.y + vr * 13.1) * NEON.length) % NEON.length];
+                            ctx.fillRect(-pr.w / 2 + 4.5 + vc * 3.4, -pr.h / 2 + 5.5 + vr * 4.6, 2.4, 3.4);
+                        }
+                    }
+                    ctx.fillStyle = '#ffd166';
+                    ctx.fillRect(-pr.w / 2 + 3, pr.h / 2 - 7, pr.w - 6, 4);
+                    drawGlow(pr.x, pr.y, 85, '#9fdcff', 0.2);
+                }
             }
             if (pr.kind === 'container') {
                 ctx.strokeStyle = 'rgba(0,0,0,.35)';
@@ -9134,6 +9213,22 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 ctx.fillStyle = S.heist.stage === 'escape' ? '#7dffb0' : '#ff9d5c';
                 ctx.textAlign = 'center';
                 ctx.fillText(htxt, W / 2, H - 99);
+                ctx.textAlign = 'left';
+            }
+        }
+
+        // vending machine prompt
+        if (!S.player.car) {
+            var vmp = nearestVending();
+            if (vmp) {
+                var vtxt = vmp.smashed ? 'smashed \u00b7 nothing left' : 'E \u00b7 drink \u00a530 \u00b7 +15 HP';
+                ctx.font = '800 10px ' + FONT;
+                var vwid = ctx.measureText(vtxt).width + 34;
+                var vx2 = (W - vwid) / 2;
+                glass(vx2, H - 118, vwid, 30, 15);
+                ctx.fillStyle = vmp.smashed ? '#7f93a6' : '#9fdcff';
+                ctx.textAlign = 'center';
+                ctx.fillText(vtxt, W / 2, H - 99);
                 ctx.textAlign = 'left';
             }
         }
