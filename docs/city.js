@@ -52,7 +52,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav', familymart: 'familymart.mp3'
     };
-    var AUDIO_VER = '20261567';
+    var AUDIO_VER = '20261568';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -124,7 +124,7 @@
     var S = {
         started: false, over: false, time: 0, seed: 0,
         blocks: [], buildings: [], trees: [], props: [], cars: [], peds: [],
-        bullets: [], parts: [], pickups: [], skids: [],
+        bullets: [], parts: [], pickups: [], skids: [], poles: [], wireSpans: [],
         player: null, cam: { x: 0, y: 0, zoom: 1 },
         mission: null, missionsDone: 0, missionCool: 0,
         wanted: 0, wantedCool: 0, wantedFlash: 0, crimes: 0,
@@ -1154,10 +1154,10 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
     function buildChunk(ci, cj) {
         var key = chunkKeyOf(ci, cj);
         if (S.chunks[key]) return false;
-        var chunk = { key: key, blocks: [], buildings: [], trees: [], props: [] };
+        var chunk = { key: key, blocks: [], buildings: [], trees: [], props: [], poles: [] };
         var i0 = ci * CHUNK, j0 = cj * CHUNK;
-        var prevB = S.buildings, prevT = S.trees, prevP = S.props;
-        S.buildings = chunk.buildings; S.trees = chunk.trees; S.props = chunk.props;
+        var prevB = S.buildings, prevT = S.trees, prevP = S.props, prevPo = S.poles;
+        S.buildings = chunk.buildings; S.trees = chunk.trees; S.props = chunk.props; S.poles = chunk.poles;
         var carStart = S.cars.length;
         for (var i = i0; i < i0 + CHUNK; i++) {
             for (var j = j0; j < j0 + CHUNK; j++) {
@@ -1189,25 +1189,29 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 CAR_COLORS[Math.floor(hash(bi, bj) * CAR_COLORS.length) % CAR_COLORS.length], 'parked');
         }
         for (var k = carStart; k < S.cars.length; k++) S.cars[k].chunk = key;
-        S.buildings = prevB; S.trees = prevT; S.props = prevP;
+        genPoles(chunk);
+        S.buildings = prevB; S.trees = prevT; S.props = prevP; S.poles = prevPo;
         S.chunks[key] = chunk;
         return true;
     }
 
     function rebuildWorldArrays() {
-        var blocks = [], buildings = [], trees = [], props = [];
+        var blocks = [], buildings = [], trees = [], props = [], poles = [];
         for (var key in S.chunks) {
             var ch = S.chunks[key];
             for (var i = 0; i < ch.blocks.length; i++) blocks.push(ch.blocks[i]);
             for (var b = 0; b < ch.buildings.length; b++) buildings.push(ch.buildings[b]);
             for (var t = 0; t < ch.trees.length; t++) trees.push(ch.trees[t]);
             for (var p = 0; p < ch.props.length; p++) props.push(ch.props[p]);
+            for (var q = 0; q < ch.poles.length; q++) poles.push(ch.poles[q]);
         }
         buildings.sort(function (a, b) { return (a.y + a.h) - (b.y + b.h); });
         S.blocks = blocks;
         S.buildings = buildings;
         S.trees = trees;
         S.props = props;
+        S.poles = poles;
+        rebuildWires();
     }
 
     function chunkCoord(v) { return Math.floor(v / (CELL * CHUNK)); }
@@ -1269,6 +1273,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         S.parts = [];
         S.pickups = [];
         S.skids = [];
+        S.poles = [];
+        S.wireSpans = [];
         S.chunks = {};
         S.chunkQ = [];
         S.chunkKey = '';
@@ -1280,6 +1286,112 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             buildChunk(Number(qp[0]), Number(qp[1]));
         }
         rebuildWorldArrays();
+    }
+
+    /* ------------------------- utility poles (denchu) + power lines ------------------------- */
+    // Poles are static world geometry: placed per street line at fixed global coordinates
+    // (phase from hash), so every client generates the identical pole field from S.seed.
+
+    function genPoles(chunk) {
+        for (var bi = 0; bi < chunk.blocks.length; bi++) {
+            var bl = chunk.blocks[bi];
+            if (bl.type === 'hwy' || bl.district === 'airport') continue;
+            var bxi = Math.round(bl.cx / CELL), byj = Math.round(bl.cy / CELL);
+            var sparse = bl.type === 'park' || bl.type === 'lot';
+            // each block edge faces one street line; poles stand on the sidewalk rim, 8px inside the block edge
+            var sides = [
+                { axis: 'v', line: bxi, side: -1, f: bl.cx + HALF - 8, c: bl.cy },
+                { axis: 'v', line: bxi - 1, side: 1, f: bl.cx - HALF + 8, c: bl.cy },
+                { axis: 'h', line: byj, side: -1, f: bl.cy + HALF - 8, c: bl.cx },
+                { axis: 'h', line: byj - 1, side: 1, f: bl.cy - HALF + 8, c: bl.cx }
+            ];
+            for (var si = 0; si < 4; si++) {
+                var sd = sides[si];
+                if (sparse && hash(bl.seed, 301 + si) < 0.5) continue;
+                var spacing = 206 + hash(sd.line * 1.31 + si, sd.side * 7.77 + 3) * 38;
+                var phase0 = hash(sd.line * 3.17 + sd.side * 13.1, 991.7) * spacing;
+                // keep 46px clear of the block corners (intersections / crosswalks live out there)
+                var k0 = Math.ceil((sd.c - HALF + 46 - phase0) / spacing);
+                var k1 = Math.floor((sd.c + HALF - 46 - phase0) / spacing);
+                for (var k = k0; k <= k1; k++) {
+                    var a = phase0 + k * spacing;
+                    var px = sd.axis === 'v' ? sd.f : a;
+                    var py = sd.axis === 'v' ? a : sd.f;
+                    if (poleBlocked(chunk, px, py)) continue;
+                    chunk.poles.push({
+                        x: px, y: py, axis: sd.axis, line: sd.line, side: sd.side,
+                        along: a, hgt: 148 + hash(px * 0.31, py * 0.17) * 26,
+                        xf: hash(px * 1.3, py * 0.7) < 0.16,
+                        key: sd.axis + '|' + sd.line + '|' + sd.side,
+                        seed: hash(px, py), drop: poleDrop(chunk, px, py)
+                    });
+                }
+            }
+        }
+    }
+
+    function poleBlocked(chunk, px, py) {
+        var i, b, pr;
+        // never inside a building footprint (the collision map) or in front of a loading-bay doorway
+        for (i = 0; i < chunk.buildings.length; i++) {
+            b = chunk.buildings[i];
+            if (px > b.x - 6 && px < b.x + b.w + 6 && py > b.y - 6 && py < b.y + b.h + 6) return true;
+            if (b.bay) {
+                var bay = b.bay;
+                if (px > bay.x - 26 && px < bay.x + bay.w + 26 && py > bay.y - 26 && py < bay.y + bay.h + 26) return true;
+            }
+        }
+        // keep clear of ground props (vending machines, yatai stalls, mailboxes, billboards)
+        for (i = 0; i < chunk.props.length; i++) {
+            pr = chunk.props[i];
+            if (pr.kind !== 'vending' && pr.kind !== 'stall' && pr.kind !== 'mailbox' && pr.kind !== 'billboard') continue;
+            var dx = px - pr.x, dy = py - pr.y;
+            if (dx * dx + dy * dy < 26 * 26) return true;
+        }
+        for (i = 0; i < chunk.poles.length; i++) {
+            var q = chunk.poles[i];
+            var ddx = px - q.x, ddy = py - q.y;
+            if (ddx * ddx + ddy * ddy < 24 * 24) return true;
+        }
+        return false;
+    }
+
+    function poleDrop(chunk, px, py) {
+        // service drop: a short line from the pole to the nearest building edge
+        var best = null, bestD = 46;
+        for (var i = 0; i < chunk.buildings.length; i++) {
+            var b = chunk.buildings[i];
+            var cx = clamp(px, b.x, b.x + b.w), cy = clamp(py, b.y, b.y + b.h);
+            var d = len(px - cx, py - cy);
+            if (d < bestD) { bestD = d; best = { x: cx, y: cy, b: b }; }
+        }
+        if (!best || hash(px, py + 9) >= 0.55) return null;
+        if (best.b.bay) {
+            var bay = best.b.bay;
+            if (best.x > bay.x - 2 && best.x < bay.x + bay.w + 2 && best.y > bay.y - 2 && best.y < bay.y + bay.h + 2) return null;
+        }
+        return { x: best.x, y: best.y };
+    }
+
+    function rebuildWires() {
+        // chain poles that share a street line + side into wire spans (chains cross chunk borders)
+        var groups = {};
+        for (var i = 0; i < S.poles.length; i++) {
+            var p = S.poles[i];
+            var g = groups[p.key];
+            if (!g) g = groups[p.key] = [];
+            g.push(p);
+        }
+        var spans = [];
+        for (var key in groups) {
+            var gg = groups[key];
+            gg.sort(function (a, b) { return a.along - b.along; });
+            for (var k = 1; k < gg.length; k++) {
+                var gap = gg[k].along - gg[k - 1].along;
+                if (gap > 20 && gap < 430) spans.push({ p1: gg[k - 1], p2: gg[k] });
+            }
+        }
+        S.wireSpans = spans;
     }
 
     function randomRoadPoint(minD, maxD) {
@@ -7138,6 +7250,181 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         }
     }
 
+    /* ------------------------- overhead layer: wires + denchu ------------------------- */
+
+    function wireStroke(sp, wi, ox, oy) {
+        // one catenary-ish wire of a span; wi: -1 = shadow centre line, 0..3 = power, 4 = telecom bundle
+        var p1 = sp.p1, p2 = sp.p2;
+        var lift = wi === 4 ? 9 : 0;
+        var ax = p1.x + ox, ay = p1.y - p1.hgt + 8 + oy + lift;
+        var bx = p2.x + ox, by = p2.y - p2.hgt + 8 + oy + lift;
+        var dx = bx - ax, dy = by - ay;
+        var gap = Math.sqrt(dx * dx + dy * dy);
+        if (gap < 8) return;
+        var nx = -dy / gap, ny = dx / gap;                  // perpendicular to the span
+        var off = (wi >= 0 && wi < 4) ? (wi - 1.5) * 3.4 : 0;
+        var sag = gap * 0.05 + 4 + (wi < 0 ? 0 : wi * 1.1);
+        ctx.beginPath();
+        ctx.moveTo(ax + nx * off, ay + ny * off);
+        ctx.quadraticCurveTo((ax + bx) / 2 + nx * off, (ay + by) / 2 + ny * off + sag, bx + nx * off, by + ny * off);
+        ctx.stroke();
+    }
+
+    function drawPoleShadows(view) {
+        if (!S.poles.length) return;
+        var i, p;
+        ctx.fillStyle = 'rgba(0,0,0,.30)';
+        for (i = 0; i < S.poles.length; i++) {
+            p = S.poles[i];
+            if (!inView(p.x, p.y, 340)) continue;
+            ctx.beginPath();
+            ctx.ellipse(p.x + 5, p.y + 6, 5.5, 3.2, 0, 0, TAU);
+            ctx.fill();
+        }
+        if (S.wireSpans.length) {
+            ctx.strokeStyle = 'rgba(0,0,0,.15)';
+            ctx.lineWidth = 1.2;
+            for (i = 0; i < S.wireSpans.length; i++) {
+                var sp = S.wireSpans[i];
+                if (!inView((sp.p1.x + sp.p2.x) / 2, (sp.p1.y + sp.p2.y) / 2, 640)) continue;
+                wireStroke(sp, -1, 4.5, 5.5);
+            }
+        }
+        ctx.strokeStyle = 'rgba(0,0,0,.12)';
+        ctx.lineWidth = 1;
+        for (i = 0; i < S.poles.length; i++) {
+            p = S.poles[i];
+            if (!p.drop || !inView(p.x, p.y, 340)) continue;
+            ctx.beginPath();
+            ctx.moveTo(p.x + 4, p.y + 5);
+            ctx.lineTo(p.drop.x + 4, p.drop.y + 5);
+            ctx.stroke();
+        }
+    }
+
+    function drawPole(p) {
+        var top = p.y - p.hgt;
+        // grey concrete shaft
+        ctx.fillStyle = '#99a1a9';
+        ctx.fillRect(p.x - 2.6, top, 5.2, p.hgt);
+        ctx.fillStyle = 'rgba(0,0,0,.28)';
+        ctx.fillRect(p.x + 0.9, top, 1.7, p.hgt);
+        ctx.fillStyle = 'rgba(255,255,255,.13)';
+        ctx.fillRect(p.x - 2.6, top, 1.4, p.hgt);
+        // yellow/black hazard bands near the base
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(p.x - 2.6, p.y - 20, 5.2, 20);
+        ctx.clip();
+        ctx.fillStyle = '#e3c22e';
+        ctx.fillRect(p.x - 2.6, p.y - 20, 5.2, 20);
+        ctx.fillStyle = '#15161a';
+        for (var s = -22; s < 2; s += 9) {
+            ctx.beginPath();
+            ctx.moveTo(p.x - 4, p.y + s);
+            ctx.lineTo(p.x + 4, p.y + s + 7);
+            ctx.lineTo(p.x + 4, p.y + s + 11);
+            ctx.lineTo(p.x - 4, p.y + s + 4);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.restore();
+        // vertical address plate
+        ctx.fillStyle = '#dfe4e9';
+        ctx.fillRect(p.x - 2.9, p.y - p.hgt * 0.55, 5.8, 10);
+        ctx.fillStyle = '#3a4048';
+        ctx.fillRect(p.x - 1.8, p.y - p.hgt * 0.55 + 2.5, 3.6, 1.2);
+        ctx.fillRect(p.x - 1.8, p.y - p.hgt * 0.55 + 5.5, 3.6, 1.2);
+        // pole-mounted transformer (occasional cylinder)
+        if (p.xf) {
+            var ty = p.y - p.hgt * 0.74;
+            ctx.fillStyle = '#6b737d';
+            ctx.fillRect(p.x - 5.5, ty, 11, 16);
+            ctx.fillStyle = '#59616a';
+            ctx.beginPath(); ctx.ellipse(p.x, ty, 5.5, 2.4, 0, 0, TAU); ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,.32)';
+            ctx.lineWidth = 1;
+            for (var r = 1; r < 4; r++) {
+                ctx.beginPath();
+                ctx.moveTo(p.x - 5.5, ty + r * 4);
+                ctx.lineTo(p.x + 5.5, ty + r * 4);
+                ctx.stroke();
+            }
+        }
+        // horizontal cross-arms (perpendicular to the wire run) + insulators
+        var arm = 15;
+        ctx.fillStyle = '#7e868f';
+        if (p.axis === 'v') {
+            ctx.fillRect(p.x - arm, top + 6, arm * 2, 3.6);
+            ctx.fillRect(p.x - arm * 0.68, top + 15, arm * 1.36, 3);
+            ctx.fillStyle = '#cfd6dd';
+            ctx.beginPath(); ctx.arc(p.x - arm, top + 5, 1.8, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(p.x + arm, top + 5, 1.8, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(p.x - arm * 0.68, top + 14, 1.5, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(p.x + arm * 0.68, top + 14, 1.5, 0, TAU); ctx.fill();
+        } else {
+            ctx.fillRect(p.x - 1.8, top + 6 - arm, 3.6, arm * 2);
+            ctx.fillRect(p.x - 1.5, top + 15 - arm * 0.68, 3, arm * 1.36);
+            ctx.fillStyle = '#cfd6dd';
+            ctx.beginPath(); ctx.arc(p.x, top + 6 - arm, 1.8, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(p.x, top + 6 + arm, 1.8, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(p.x, top + 15 - arm * 0.68, 1.5, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(p.x, top + 15 + arm * 0.68, 1.5, 0, TAU); ctx.fill();
+        }
+        // cap
+        ctx.fillStyle = '#6a7178';
+        ctx.fillRect(p.x - 3, top - 2.5, 6, 3);
+    }
+
+    function drawOverhead(view) {
+        if (!S.poles.length) return;
+        var z = S.cam.zoom, vw = W / z, vh = H / z;
+        var i, p, sp, wi;
+        ctx.save();
+        // overhead layer stays under tall building roofs: punch the roof rects out of the clip
+        ctx.beginPath();
+        ctx.rect(view.l - 600, view.t - 600, vw + 1200, vh + 1200);
+        for (i = 0; i < S.buildings.length; i++) {
+            var b = S.buildings[i];
+            var lift = Math.min(165, (b.hgt || 24) * 0.8);
+            if (b.x + b.w < view.l - 100 || b.x > view.r + 100 || b.y + b.h < view.t - 100 - lift || b.y - lift > view.b + 100) continue;
+            ctx.rect(b.x, b.y - lift, b.w, b.h);
+        }
+        ctx.clip('evenodd');
+        // 4 thin parallel power lines + 1 thicker bundled telecom cable per span, with sag
+        for (i = 0; i < S.wireSpans.length; i++) {
+            sp = S.wireSpans[i];
+            var mx = (sp.p1.x + sp.p2.x) / 2, my = (sp.p1.y + sp.p2.y) / 2;
+            if (!inView(mx, my, 720)) continue;
+            var fade = 1;
+            if (S.player) fade = 0.3 + 0.7 * clamp((len(mx - S.player.x, my - S.player.y) - 110) / 170, 0, 1);
+            for (wi = 0; wi < 5; wi++) {
+                ctx.strokeStyle = 'rgba(13,16,22,' + ((wi === 4 ? 0.62 : 0.5) * fade).toFixed(3) + ')';
+                ctx.lineWidth = wi === 4 ? 2.4 : 1.1;
+                wireStroke(sp, wi, 0, 0);
+            }
+        }
+        // service drops to adjacent building edges
+        ctx.lineWidth = 1.1;
+        for (i = 0; i < S.poles.length; i++) {
+            p = S.poles[i];
+            if (!p.drop || !inView(p.x, p.y, 340)) continue;
+            var f2 = S.player ? 0.3 + 0.7 * clamp((len(p.x - S.player.x, p.y - S.player.y) - 110) / 170, 0, 1) : 1;
+            ctx.strokeStyle = 'rgba(13,16,22,' + (0.45 * f2).toFixed(3) + ')';
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y - p.hgt + 10);
+            ctx.quadraticCurveTo((p.x + p.drop.x) / 2, (p.y - p.hgt + 10 + p.drop.y - 30) / 2 + 7, p.drop.x, p.drop.y - 30);
+            ctx.stroke();
+        }
+        // the poles themselves
+        for (i = 0; i < S.poles.length; i++) {
+            p = S.poles[i];
+            if (!inView(p.x, p.y, 300)) continue;
+            drawPole(p);
+        }
+        ctx.restore();
+    }
+
     function drawWorld() {
         var z = S.cam.zoom;
         var vw = W / z, vh = H / z;
@@ -7305,6 +7592,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 drawGlow(gx, gy, 200, '#ffd9a0', 0.3);
             }
         }
+
+        // ground shadows for utility poles and wires (under everything dynamic)
+        drawPoleShadows(view);
 
         // live route to the current job
         drawNavRoute();
@@ -7748,6 +8038,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 ctx.stroke();
             }
         }
+
+        // overhead layer: power lines + denchu above characters/vehicles, under roofs and UI
+        drawOverhead(view);
     }
 
     function drawHeistMarker(view) {
