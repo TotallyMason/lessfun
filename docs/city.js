@@ -52,7 +52,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav', familymart: 'familymart.mp3'
     };
-    var AUDIO_VER = '20261571';
+    var AUDIO_VER = '20261572';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -1105,6 +1105,43 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         toast('🚁 Chopper spawned!', '#7dffb0');
     }
 
+    // A full-lot, one-story building with a chamfered ("wedge") corner — solid, no bay,
+    // so there is no way inside for now. The wedge corner stays walkable (see inWedgeCut).
+    function genWedgeLot(cx, cy, seed) {
+        var lot = (HALF - WALK) * 2;                    // the whole lot, sidewalk to sidewalk
+        var kind = hash(seed, 61) < 0.55 ? 'shop' : 'restaurant';
+        addWedgeBuilding(cx - lot / 2, cy - lot / 2, lot, lot, seed, cx, cy, kind);
+    }
+
+    function addWedgeBuilding(x, y, w, h, seed, bcx, bcy, kind) {
+        var pal = kindPalette(kind, seed);
+        var units = [];
+        var count = 2 + Math.floor(hash(seed, 4) * 2);
+        for (var i = 0; i < count; i++) {
+            var uw = 14 + hash(seed + i, 6) * 30;
+            var uh = 12 + hash(seed + i, 8) * 24;
+            units.push({
+                x: x + 14 + hash(seed + i, 10) * Math.max(4, w - uw - 28),
+                y: y + 14 + hash(seed + i, 12) * Math.max(4, h - uh - 28),
+                w: uw, h: uh
+            });
+        }
+        var neon = hash(seed, 14) < 0.8 ? NEON[Math.floor(hash(seed, 16) * NEON.length) % NEON.length] : null;
+        S.buildings.push({
+            x: x, y: y, w: w, h: h, roof: pal.roof, wall: pal.wall, trim: pal.trim,
+            units: units, neon: neon, ant: hash(seed, 18) < 0.5,
+            antX: x + 16 + hash(seed, 20) * Math.max(4, w - 32),
+            antY: y + 16 + hash(seed, 22) * Math.max(4, h - 32),
+            bay: null, warehouse: false, kind: kind,
+            hgt: 20 + hash(seed, 55) * 10,              // one story
+            seed: seed,
+            wedge: {
+                corner: Math.floor(hash(seed, 51) * 4) % 4,
+                c: Math.min(64 + hash(seed, 53) * 44, Math.min(w, h) * 0.4)
+            }
+        });
+    }
+
     function genBlock(bl) {
         var seed = bl.seed * 100;
         if (bl.type === 'hwy') return;
@@ -1119,6 +1156,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (bl.district === 'construction') { genConstruction(bl.cx, bl.cy, seed); return; }
         if (bl.type === 'park') { genPark(bl.cx, bl.cy, seed); return; }
         if (bl.type === 'lot') { genLot(bl.cx, bl.cy, seed); return; }
+        if (bl.type === 'wedge') { genWedgeLot(bl.cx, bl.cy, seed); return; }
         if (bl.district === 'suburbs') {
             if (hash(seed, 140) < 0.66) genHouses(bl.cx, bl.cy, seed);
             else genPark(bl.cx, bl.cy, seed);
@@ -1174,6 +1212,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 else if (d === 'zoo' || roll < 0.15) type = 'park';
                 else if (roll > 0.96 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'warehouse';
                 else if (roll > 0.93 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'hospital';
+                else if (roll > 0.905 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'wedge';
                 var bl = { cx: i * CELL, cy: j * CELL, type: type, seed: seed, district: d };
                 chunk.blocks.push(bl);
                 genBlock(bl);
@@ -6915,10 +6954,25 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         return false;
     }
 
+    // True when (x,y) falls inside a wedge building's chamfered corner — that triangle
+    // is cut away, so it is NOT solid (you can walk into the wedge corner).
+    function inWedgeCut(b, x, y) {
+        var w = b.wedge;
+        if (!w) return false;
+        var c = w.c, X = b.x, Y = b.y;
+        if (w.corner === 0) { var ax = X + b.w - c, ay = Y + b.h - c; return x > ax && y > ay && (x - ax) + (y - ay) > c; }
+        if (w.corner === 1) { var bx = X + c, by = Y + b.h - c; return x < bx && y > by && (bx - x) + (y - by) > c; }
+        if (w.corner === 2) { var cx2 = X + b.w - c, cy2 = Y + c; return x > cx2 && y < cy2 && (x - cx2) + (cy2 - y) > c; }
+        var dx = X + c, dy = Y + c; return x < dx && y < dy && (dx - x) + (dy - y) > c;
+    }
+
     function insideBuildingRaw(x, y) {
         for (var i = 0; i < S.buildings.length; i++) {
             var b = S.buildings[i];
-            if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) return true;
+            if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) {
+                if (inWedgeCut(b, x, y)) continue;
+                return true;
+            }
         }
         return false;
     }
@@ -6927,6 +6981,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         for (var i = 0; i < S.buildings.length; i++) {
             var b = S.buildings[i];
             if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) {
+                if (inWedgeCut(b, x, y)) continue;
                 if (inBay(b, x, y)) continue;
                 return true;
             }
@@ -7002,6 +7057,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             var b = S.buildings[i];
             if (px + r < b.x || px - r > b.x + b.w || py + r < b.y || py - r > b.y + b.h) continue;
             if (b.bay && !solidBay && inBay(b, px, py)) continue;
+            if (inWedgeCut(b, px, py)) continue;
             var cx = clamp(px, b.x, b.x + b.w);
             var cy = clamp(py, b.y, b.y + b.h);
             var dx = px - cx, dy = py - cy;
@@ -7311,6 +7367,108 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         ctx.moveTo(ax + nx * off, ay + ny * off);
         ctx.quadraticCurveTo((ax + bx) / 2 + nx * off, (ay + by) / 2 + ny * off + sag, bx + nx * off, by + ny * off);
         ctx.stroke();
+    }
+
+    // Roof/ground polygon of a wedge building: rect with one chamfered corner.
+    // corner: 0 = bottom-right, 1 = bottom-left, 2 = top-right, 3 = top-left.
+    function wedgePoly(X, Y, w, h, corner, c) {
+        ctx.beginPath();
+        if (corner === 0) {
+            ctx.moveTo(X, Y); ctx.lineTo(X + w, Y); ctx.lineTo(X + w, Y + h - c);
+            ctx.lineTo(X + w - c, Y + h); ctx.lineTo(X, Y + h);
+        } else if (corner === 1) {
+            ctx.moveTo(X, Y); ctx.lineTo(X + w, Y); ctx.lineTo(X + w, Y + h);
+            ctx.lineTo(X + c, Y + h); ctx.lineTo(X, Y + h - c);
+        } else if (corner === 2) {
+            ctx.moveTo(X, Y + c); ctx.lineTo(X, Y + h); ctx.lineTo(X + w, Y + h);
+            ctx.lineTo(X + w, Y); ctx.lineTo(X + w - c, Y);
+        } else {
+            ctx.moveTo(X + c, Y); ctx.lineTo(X + w, Y); ctx.lineTo(X + w, Y + h);
+            ctx.lineTo(X, Y + h); ctx.lineTo(X, Y + c);
+        }
+        ctx.closePath();
+    }
+
+    function drawWedgeBuilding(b, lift) {
+        var c = b.wedge.c, X = b.x, Y = b.y, w = b.w, h = b.h;
+        // ground shadow (offset down-right, chamfered)
+        ctx.fillStyle = 'rgba(0,0,0,.36)';
+        wedgePoly(X + 9, Y + 11, w, h, b.wedge.corner, c);
+        ctx.fill();
+        // front (south) facade, stopping at the chamfer
+        var fx2 = b.wedge.corner === 0 ? X + w - c : X + w;
+        ctx.fillStyle = b.wall;
+        ctx.fillRect(X, Y + h - lift, fx2 - X, lift + 1);
+        ctx.fillStyle = 'rgba(255,255,255,.05)';
+        ctx.fillRect(X, Y + h - lift, fx2 - X, 3);
+        // the diagonal wedge face on the south side (corners 0 and 1)
+        if (b.wedge.corner === 0 || b.wedge.corner === 1) {
+            ctx.beginPath();
+            if (b.wedge.corner === 0) {
+                ctx.moveTo(X + w - c, Y + h - lift);
+                ctx.lineTo(X + w, Y + h - lift - c);
+                ctx.lineTo(X + w, Y + h - c);
+                ctx.lineTo(X + w - c, Y + h);
+            } else {
+                ctx.moveTo(X + c, Y + h - lift);
+                ctx.lineTo(X, Y + h - lift - c);
+                ctx.lineTo(X, Y + h - c);
+                ctx.lineTo(X + c, Y + h);
+            }
+            ctx.closePath();
+            ctx.fillStyle = b.wall;
+            ctx.fill();
+            ctx.fillStyle = 'rgba(0,0,0,.24)';
+            ctx.fill();
+            // one lit window on the diagonal face
+            if (hash(b.seed || 1, 71) > 0.3) {
+                ctx.fillStyle = 'rgba(255,224,150,.75)';
+                var wx = b.wedge.corner === 0 ? X + w - c * 0.62 : X + c * 0.62;
+                ctx.fillRect(wx - 5, Y + h - lift * 0.5 - 4, 10, 8);
+            }
+        }
+        // lit windows along the front facade
+        if (lift > 12) {
+            var wcols = Math.max(2, Math.floor((fx2 - X) / 64));
+            for (var wc = 0; wc < wcols; wc++) {
+                var lit = hash((b.seed || 1) + wc * 17.3, (b.antX || 1) * 0.13) > 0.35;
+                if (!lit) continue;
+                ctx.fillStyle = 'rgba(255,224,150,' + (0.5 + hash(wc, b.seed || 3) * 0.45).toFixed(2) + ')';
+                ctx.fillRect(X + 12 + wc * (fx2 - X - 24) / wcols, Y + h - lift + 8, 10, 7);
+            }
+        }
+        // roof slab: chamfered polygon lifted up-screen
+        ctx.fillStyle = b.roof;
+        wedgePoly(X, Y - lift, w, h, b.wedge.corner, c);
+        ctx.fill();
+        ctx.strokeStyle = hexRgba(b.trim, 0.85);
+        ctx.lineWidth = 2;
+        wedgePoly(X, Y - lift, w, h, b.wedge.corner, c);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(0,0,0,.32)';
+        ctx.fillRect(X, Y - lift + h - 4, fx2 - X, 3);
+        // rooftop units, clipped to the roof polygon
+        ctx.save();
+        wedgePoly(X, Y - lift, w, h, b.wedge.corner, c);
+        ctx.clip();
+        for (var u = 0; u < b.units.length; u++) {
+            var un = b.units[u];
+            ctx.fillStyle = 'rgba(0,0,0,.3)';
+            ctx.fillRect(un.x + 2, un.y - lift + 3, un.w, un.h);
+            ctx.fillStyle = '#3a4048';
+            ctx.fillRect(un.x, un.y - lift, un.w, un.h);
+            ctx.fillStyle = 'rgba(255,255,255,.09)';
+            ctx.fillRect(un.x, un.y - lift, un.w, 2);
+        }
+        ctx.restore();
+        // antenna
+        if (b.ant) {
+            var on = (Math.sin(S.time * 2.4 + b.antX) > 0);
+            ctx.fillStyle = on ? '#ff5a5a' : '#5b2222';
+            ctx.beginPath();
+            ctx.arc(b.antX, b.antY - lift, 2.2, 0, TAU);
+            ctx.fill();
+        }
     }
 
     function drawPoleShadows(view) {
@@ -7647,6 +7805,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             b = S.buildings[i];
             var lift = Math.min(165, (b.hgt || 24) * 0.8);
             if (b.x + b.w < view.l - 60 || b.x > view.r + 60 || b.y + b.h < view.t - 60 - lift || b.y > view.b + 60) continue;
+            if (b.wedge) { drawWedgeBuilding(b, lift); continue; }
             // ground shadow
             ctx.fillStyle = 'rgba(0,0,0,.36)';
             ctx.fillRect(b.x + 9, b.y + 11, b.w, b.h);
@@ -7941,7 +8100,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             ctx.lineWidth = 3;
             ctx.beginPath();
             ctx.moveTo(b.x + 9, b.y + 7);
-            ctx.lineTo(b.x + b.w - 9, b.y + 7);
+            ctx.lineTo((b.wedge && b.wedge.corner === 2 ? b.x + b.w - b.wedge.c : b.x + b.w) - 9, b.y + 7);
             ctx.stroke();
             drawGlow(b.x + b.w / 2, b.y + 7, 62, b.neon, 0.28);
         }
