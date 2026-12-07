@@ -121,6 +121,9 @@
         bus:   { w: 2.52, l: 9.4, bodyH: 1.34, cabinH: 0.62, cabinL: 7.3, cabinZ: -0.30, y: 1.02 },
         hatch: { w: 1.78, l: 3.9, bodyH: 0.46, cabinH: 0.42, cabinL: 1.60, cabinZ: -0.15, y: 0.62 },
         exotic:{ w: 1.94, l: 4.5, bodyH: 0.30, cabinH: 0.26, cabinL: 1.35, cabinZ: -0.05, y: 0.50 },
+        ferrari: { w: 1.88, l: 4.65, bodyH: 0.28, cabinH: 0.24, cabinL: 1.25, cabinZ: 0.02, y: 0.48 },
+        lamborghini: { w: 1.96, l: 4.85, bodyH: 0.30, cabinH: 0.26, cabinL: 1.40, cabinZ: 0.04, y: 0.50 },
+        porsche: { w: 1.84, l: 4.45, bodyH: 0.32, cabinH: 0.28, cabinL: 1.30, cabinZ: -0.02, y: 0.52 },
         moto:  { w: 0.70, l: 2.05, bodyH: 0.24, cabinH: 0.18, cabinL: 0.70, cabinZ: 0.05, y: 0.42 }
     };
 
@@ -1383,8 +1386,8 @@
         if (training) return;
         if (!traffic.length) {
             var count = isLowPower() ? 6 : 10;
-            var styles = ['sedan', 'sport', 'suv', 'exotic', 'van', 'truck', 'hatch', 'bus', 'sport', 'muscle', 'taxi', 'sedan'];
-            var colors = [0xef476f, 0xffd166, 0x06d6a0, 0x118ab2, 0xf78c6b, 0xf7f3e8, 0x7f8c8d, 0x9b5de5];
+            var styles = ['sedan', 'sport', 'suv', 'exotic', 'ferrari', 'lamborghini', 'porsche', 'van', 'truck', 'hatch', 'bus', 'sport', 'exotic', 'ferrari', 'lamborghini'];
+            var colors = [0xef476f, 0xffd166, 0x06d6a0, 0x118ab2, 0xf78c6b, 0xf7f3e8, 0x7f8c8d, 0x9b5de5, 0xffa500, 0x00ff00, 0x00ffff];
             for (var i = 0; i < count; i++) {
                 traffic.push(makeTrafficCar(styles[i % styles.length], colors[i % colors.length]));
             }
