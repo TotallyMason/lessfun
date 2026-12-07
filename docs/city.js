@@ -11359,7 +11359,11 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         updateBestDom();
         chPhoneOpen = false;
         chPhoneT = 0;
-        cityTogglePhone(false);
+        // Show home screen instead of hiding everything
+        var home = document.getElementById('chHomeScreen');
+        var phone = document.getElementById('chPhone');
+        if (home) { home.style.display = 'block'; home.setAttribute('aria-hidden', 'false'); }
+        if (phone) { phone.style.display = 'none'; phone.setAttribute('aria-hidden', 'true'); phone.classList.remove('is-on'); }
         chPhoneResetOffset();
         bindPhoneDrag();
         bindInput();
