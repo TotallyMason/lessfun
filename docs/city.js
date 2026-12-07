@@ -52,7 +52,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav', familymart: 'familymart.mp3'
     };
-    var AUDIO_VER = '20261569';
+    var AUDIO_VER = '20261570';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -124,7 +124,7 @@
     var S = {
         started: false, over: false, time: 0, seed: 0,
         blocks: [], buildings: [], trees: [], props: [], cars: [], peds: [],
-        bullets: [], parts: [], pickups: [], skids: [], poles: [], wireSpans: [],
+        bullets: [], parts: [], pickups: [], skids: [], poles: [], wireSpans: [], lights: [],
         player: null, cam: { x: 0, y: 0, zoom: 1 },
         mission: null, missionsDone: 0, missionCool: 0,
         wanted: 0, wantedCool: 0, wantedFlash: 0, crimes: 0,
@@ -1154,7 +1154,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
     function buildChunk(ci, cj) {
         var key = chunkKeyOf(ci, cj);
         if (S.chunks[key]) return false;
-        var chunk = { key: key, blocks: [], buildings: [], trees: [], props: [], poles: [] };
+        var chunk = { key: key, blocks: [], buildings: [], trees: [], props: [], poles: [], lights: [] };
         var i0 = ci * CHUNK, j0 = cj * CHUNK;
         var prevB = S.buildings, prevT = S.trees, prevP = S.props, prevPo = S.poles;
         S.buildings = chunk.buildings; S.trees = chunk.trees; S.props = chunk.props; S.poles = chunk.poles;
@@ -1190,13 +1190,14 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         }
         for (var k = carStart; k < S.cars.length; k++) S.cars[k].chunk = key;
         genPoles(chunk);
+        genLights(chunk, i0, j0);
         S.buildings = prevB; S.trees = prevT; S.props = prevP; S.poles = prevPo;
         S.chunks[key] = chunk;
         return true;
     }
 
     function rebuildWorldArrays() {
-        var blocks = [], buildings = [], trees = [], props = [], poles = [];
+        var blocks = [], buildings = [], trees = [], props = [], poles = [], lights = [];
         for (var key in S.chunks) {
             var ch = S.chunks[key];
             for (var i = 0; i < ch.blocks.length; i++) blocks.push(ch.blocks[i]);
@@ -1204,6 +1205,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             for (var t = 0; t < ch.trees.length; t++) trees.push(ch.trees[t]);
             for (var p = 0; p < ch.props.length; p++) props.push(ch.props[p]);
             for (var q = 0; q < ch.poles.length; q++) poles.push(ch.poles[q]);
+            for (var l = 0; l < ch.lights.length; l++) lights.push(ch.lights[l]);
         }
         buildings.sort(function (a, b) { return (a.y + a.h) - (b.y + b.h); });
         S.blocks = blocks;
@@ -1211,6 +1213,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         S.trees = trees;
         S.props = props;
         S.poles = poles;
+        S.lights = lights;
         rebuildWires();
     }
 
@@ -1275,6 +1278,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         S.skids = [];
         S.poles = [];
         S.wireSpans = [];
+        S.lights = [];
         S.chunks = {};
         S.chunkQ = [];
         S.chunkKey = '';
@@ -1393,6 +1397,21 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             }
         }
         S.wireSpans = spans;
+    }
+
+    // Traffic signals for northbound (bottom-to-top) traffic only. One pole per junction,
+    // on the south-east sidewalk corner, arm reaching west over the northbound lane.
+    function genLights(chunk, i0, j0) {
+        for (var ix = i0; ix < i0 + CHUNK; ix++) {
+            for (var iy = j0; iy < j0 + CHUNK; iy++) {
+                if (ix < -GRID || ix > GRID || iy < -GRID || iy > GRID) continue;
+                if (hash(ix * 3.7, iy * 5.1) > 0.8) continue;
+                var d = districtAt(ix, iy);
+                if (d === 'loop' || d === 'beltway' || d === 'airport') continue;
+                var cx = (ix + 0.5) * CELL, cy = (iy + 0.5) * CELL;
+                chunk.lights.push({ x: cx + 158, y: cy + 158, ix: ix, iy: iy, seed: hash(ix, iy) });
+            }
+        }
     }
 
     function randomRoadPoint(minD, maxD) {
@@ -4255,9 +4274,16 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         return mx < ROAD / 2 || mx > CELL - ROAD / 2 || my < ROAD / 2 || my > CELL - ROAD / 2;
     }
 
-    function lightState(axis) {
-        // Traffic lights removed: every junction flows freely.
-        return 'go';
+    function lightState(axis, sign, k) {
+        // Only bottom-to-top (northbound) driving is signalled — axis 'y', sign -1.
+        // Every other direction flows freely. Phase is per-intersection (deterministic).
+        if (axis !== 'y' || sign == null || sign >= 0) return 'go';
+        var cyc = LIGHT_CYCLE;
+        var ph = hash(k || 0, 777) * cyc * 0.5;
+        var t = ((S.time + ph) % cyc + cyc) % cyc;
+        if (t < cyc * 0.55) return 'go';
+        if (t < cyc * 0.68) return 'slow';
+        return 'stop';
     }
 
     function checkRedLight(car) {
@@ -4270,7 +4296,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (S.redCd > 0) return;
         if (len(car.vx, car.vy) < 55) return;
         var axis = Math.abs(car.vx) >= Math.abs(car.vy) ? 'x' : 'y';
-        if (lightState(axis) === 'stop') {
+        var sgn = axis === 'y' ? (car.vy < 0 ? -1 : 1) : (car.vx < 0 ? -1 : 1);
+        var kk = axis === 'y' ? ix * 4096 + iy : 0;
+        if (lightState(axis, sgn, kk) === 'stop') {
             crime(0.6, 'running a red light');
             S.redCd = 7;
             toast('RED LIGHT · HEAT +', '#ff9d5c');
@@ -4824,7 +4852,10 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             var off = ((along - CELL * 0.5) % CELL + CELL) % CELL;
             var gap = ai.sign > 0 ? CELL - off : off;
             if (gap < 1) gap = CELL;
-            var st = lightState(ai.axis);
+            var lk = ai.axis === 'y'
+                ? Math.round(car.x / CELL - 0.5) * 4096 + Math.round((along + ai.sign * gap - CELL * 0.5) / CELL)
+                : 0;
+            var st = lightState(ai.axis, ai.sign, lk);
             var want = ai.speed;
             if (st === 'stop' && gap < 180) want = Math.max(0, (gap - 74) * 1.6);
             else if (st === 'slow' && gap < 130) want = ai.speed * 0.5;
@@ -7272,8 +7303,18 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
     }
 
     function drawPoleShadows(view) {
-        if (!S.poles.length) return;
         var i, p;
+        if (S.lights.length) {
+            ctx.fillStyle = 'rgba(0,0,0,.30)';
+            for (i = 0; i < S.lights.length; i++) {
+                var L0 = S.lights[i];
+                if (!inView(L0.x, L0.y, 340)) continue;
+                ctx.beginPath();
+                ctx.ellipse(L0.x + 5, L0.y + 6, 5, 3, 0, 0, TAU);
+                ctx.fill();
+            }
+        }
+        if (!S.poles.length) return;
         ctx.fillStyle = 'rgba(0,0,0,.30)';
         for (i = 0; i < S.poles.length; i++) {
             p = S.poles[i];
@@ -7300,6 +7341,54 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             ctx.moveTo(p.x + 4, p.y + 5);
             ctx.lineTo(p.drop.x + 4, p.drop.y + 5);
             ctx.stroke();
+        }
+    }
+
+    function drawLightGround(view) {
+        if (!S.lights.length) return;
+        // stop bar across the northbound lane, just south of the junction
+        ctx.fillStyle = 'rgba(235,240,245,.38)';
+        for (var i = 0; i < S.lights.length; i++) {
+            var L = S.lights[i];
+            if (!inView(L.x, L.y, 300)) continue;
+            ctx.fillRect(L.x - 144, L.y - 14, 40, 5);
+        }
+    }
+
+    function drawLight(L) {
+        var hgt = 108;
+        var top = L.y - hgt;
+        var st = lightState('y', -1, L.ix * 4096 + L.iy);
+        // pole
+        ctx.fillStyle = '#565e66';
+        ctx.fillRect(L.x - 2, top, 4, hgt);
+        ctx.fillStyle = 'rgba(0,0,0,.25)';
+        ctx.fillRect(L.x + 0.6, top, 1.4, hgt);
+        // horizontal arm reaching west over the northbound lane
+        ctx.fillStyle = '#4c545c';
+        ctx.fillRect(L.x - 124, top + 4, 124, 3.4);
+        // signal head hanging at the arm end
+        var hx = L.x - 124, hy = top + 7;
+        ctx.fillStyle = '#23272e';
+        ctx.fillRect(hx - 5, hy, 10, 24);
+        ctx.strokeStyle = '#101318';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(hx - 5, hy, 10, 24);
+        // lamps: red top, yellow, green bottom
+        var cols = ['#ff4d4d', '#ffd166', '#5df08a'];
+        for (var li = 0; li < 3; li++) {
+            var lit = (st === 'stop' && li === 0) || (st === 'slow' && li === 1) || (st === 'go' && li === 2);
+            var ly = hy + 4 + li * 8;
+            if (lit) {
+                ctx.fillStyle = cols[li];
+                ctx.beginPath(); ctx.arc(hx, ly, 3, 0, TAU); ctx.fill();
+                drawGlow(hx, ly, 26, cols[li], 0.5);
+            } else {
+                ctx.fillStyle = 'rgba(255,255,255,.08)';
+                ctx.beginPath(); ctx.arc(hx, ly, 3, 0, TAU); ctx.fill();
+                ctx.fillStyle = 'rgba(0,0,0,.5)';
+                ctx.beginPath(); ctx.arc(hx, ly, 2, 0, TAU); ctx.fill();
+            }
         }
     }
 
@@ -7416,6 +7505,12 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             ctx.moveTo(p.x, p.y - p.hgt + 10);
             ctx.quadraticCurveTo((p.x + p.drop.x) / 2, (p.y - p.hgt + 10 + p.drop.y - 30) / 2 + 7, p.drop.x, p.drop.y - 30);
             ctx.stroke();
+        }
+        // traffic signal heads (northbound signals)
+        for (i = 0; i < S.lights.length; i++) {
+            var L = S.lights[i];
+            if (!inView(L.x, L.y, 340)) continue;
+            drawLight(L);
         }
         // the poles themselves
         for (i = 0; i < S.poles.length; i++) {
@@ -7594,8 +7689,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             }
         }
 
-        // ground shadows for utility poles and wires (under everything dynamic)
+        // ground shadows for utility poles and wires + traffic-light stop bars (under everything dynamic)
         drawPoleShadows(view);
+        drawLightGround(view);
 
         // live route to the current job
         drawNavRoute();
