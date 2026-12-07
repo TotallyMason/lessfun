@@ -1300,7 +1300,9 @@ function ensureTycoon() {
 function ensureMonsterDerby() {
     if (window.MonsterDerby) return Promise.resolve();
     if (!monsterDerbyPromise) {
-        monsterDerbyPromise = loadScriptOnce('monster-derby.js?v=20261209').catch(function (error) { monsterDerbyPromise = null; throw error; });
+        monsterDerbyPromise = loadScriptOnce('https://cdn.jsdelivr.net/npm/matter-js@0.19.0/build/matter.min.js')
+            .then(function() { return loadScriptOnce('monster-derby.js?v=20261209'); })
+            .catch(function (error) { monsterDerbyPromise = null; throw error; });
     }
     return monsterDerbyPromise;
 }
