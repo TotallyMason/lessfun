@@ -52,7 +52,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav', familymart: 'familymart.mp3'
     };
-    var AUDIO_VER = '20261574';
+    var AUDIO_VER = '20261575';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -132,7 +132,7 @@
         hintT: 0, trafficTimer: 0, copTimer: 0, trafficTarget: 36,
         carSeq: 0,
         nav: { points: [], old: null, mix: 1, key: '', t: 0, px: 0, py: 0, goalX: 0, goalY: 0, dist: 0 },
-        anim: null, tankTimer: 0,
+        anim: null, tankTimer: 0, fade: null,
         helis: [], heliTimer: 0,
         hidden: false, redCd: 0, inBox: false,
         lastSeen: { x: 0, y: 0 }, killReason: '', wantedReason: '',
@@ -1642,7 +1642,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         S.started = false;
         S.wanted = 0; S.wantedCool = 0; S.wantedFlash = 0; S.crimes = 0;
         S.missionsDone = 0; S.missionCool = 0;
-        S.anim = null; S.tankTimer = 0;
+        S.anim = null; S.tankTimer = 0; S.fade = null;
         S.carSeq = 0;
         S.heliTimer = 0; S.helis = [];
         S.roadblockTimer = 0;
@@ -4370,6 +4370,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
     /* ------------------------- update ------------------------- */
 
     function update(dt) {
+        updateFade(dt);
         if (!S.player) return;
         if (S.player.infYen) S.player.cash = Infinity;   // TotallyMason: yen stays infinite
         S.time += dt;
@@ -5297,18 +5298,20 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 w: CELL, h: CELL, kind: 'jail', seed: 7, bay: null, warehouse: false
             };
         }
-        S.whSave = { x: jb.x + jb.w / 2, y: jb.y + jb.h + 70 };
-        S.scene = 'wh';
-        S.wh = buildPlaceInterior(jb);
-        p.x = 0;
-        p.y = S.wh.h / 2 - 200;
-        p.angle = -Math.PI / 2;
-        p.aim = -Math.PI / 2;
-        p.footAnim = 0;
-        S.cam.x = p.x;
-        S.cam.y = p.y;
-        S.talk = null;
         playSfx('door', 0.65, 0.7, 1.3);
+        fadeTransition(function () {
+            S.whSave = { x: jb.x + jb.w / 2, y: jb.y + jb.h + 70 };
+            S.scene = 'wh';
+            S.wh = buildPlaceInterior(jb);
+            p.x = 0;
+            p.y = S.wh.h / 2 - 200;
+            p.angle = -Math.PI / 2;
+            p.aim = -Math.PI / 2;
+            p.footAnim = 0;
+            S.cam.x = p.x;
+            S.cam.y = p.y;
+            S.talk = null;
+        });
         toast('Busted \u00b7 yen seized \u00b7 you are in the precinct cells', '#ff9aa8');
     }
 
@@ -5316,17 +5319,19 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         S.jailed = false;
         S.jailT = 0;
         var p = S.player;
-        S.scene = 'city';
-        S.wh = null;
-        S.talk = null;
-        p.x = JAIL_I * CELL + CELL / 2;
-        p.y = JAIL_J * CELL + CELL / 2 + 120;
-        p.angle = Math.PI / 2;
-        p.aim = Math.PI / 2;
-        p.hp = 100;
-        p.car = null;
-        S.cam.x = p.x;
-        S.cam.y = p.y;
+        fadeTransition(function () {
+            S.scene = 'city';
+            S.wh = null;
+            S.talk = null;
+            p.x = JAIL_I * CELL + CELL / 2;
+            p.y = JAIL_J * CELL + CELL / 2 + 120;
+            p.angle = Math.PI / 2;
+            p.aim = Math.PI / 2;
+            p.hp = 100;
+            p.car = null;
+            S.cam.x = p.x;
+            S.cam.y = p.y;
+        });
         S.wanted = 0;
         S.wantedCool = 0;
         S.arrestT = 0;
@@ -5566,6 +5571,29 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         return wh;
     }
 
+    /* ------------------------- scene fade transition ------------------------- */
+    // Fade the screen to black, switch scenes at full black, then fade back in.
+
+    function fadeTransition(thenFn) {
+        if (S.fade) { if (thenFn) thenFn(); return; }   // already mid-fade: switch immediately
+        S.fade = { t: 0, dur: 0.38, dir: 1, then: thenFn || null };
+    }
+
+    function updateFade(dt) {
+        var f = S.fade;
+        if (!f) return;
+        f.t += dt;
+        if (f.t >= f.dur) {
+            if (f.dir === 1) {
+                var fn = f.then;
+                S.fade = { t: 0, dur: 0.45, dir: -1, then: null };
+                if (fn) fn();
+            } else {
+                S.fade = null;
+            }
+        }
+    }
+
     function enterPlace(b) {
         var p = S.player;
         if (!p || p.car || S.scene === 'wh' || !b) return;
@@ -5573,19 +5601,21 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             toast('No time to hide \u00b7 get to ' + S.heist.dropName, '#ffd166');
             return;
         }
-        S.whSave = { x: p.x, y: p.y };
-        S.scene = 'wh';
-        S.wh = buildPlaceInterior(b);
-        p.x = 0;
-        p.y = S.wh.h / 2 - 120;
-        p.angle = -Math.PI / 2;
-        p.aim = -Math.PI / 2;
-        p.footAnim = 0;
-        S.cam.x = p.x;
-        S.cam.y = p.y;
-        S.talk = null;
         playSfx('door', 0.6, 0.92, 1.2);
-        toast(S.wh.name + ' \u00b7 walk up to somebody and press E', '#7dffb0');
+        fadeTransition(function () {
+            S.whSave = { x: p.x, y: p.y };
+            S.scene = 'wh';
+            S.wh = buildPlaceInterior(b);
+            p.x = 0;
+            p.y = S.wh.h / 2 - 120;
+            p.angle = -Math.PI / 2;
+            p.aim = -Math.PI / 2;
+            p.footAnim = 0;
+            S.cam.x = p.x;
+            S.cam.y = p.y;
+            S.talk = null;
+            toast(S.wh.name + ' \u00b7 walk up to somebody and press E', '#7dffb0');
+        });
     }
 
     function nearestStation() {
@@ -5878,20 +5908,22 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             toast('No time to hide \u00b7 get to ' + S.heist.dropName, '#ffd166');
             return;
         }
-        S.whSave = { x: p.x, y: p.y };
-        S.scene = 'wh';
-        S.wh = buildWarehouseInterior(b, S.buildings.indexOf(b));
-        p.x = 0;
-        p.y = S.wh.h / 2 - 120;
-        p.angle = -Math.PI / 2;
-        p.aim = -Math.PI / 2;
-        p.footAnim = 0;
-        S.cam.x = p.x;
-        S.cam.y = p.y;
-        S.hidden = false;
-        S.talk = null;
         playSfx('door', 0.6, 0.92, 1.2);
-        toast(S.wh.name + ' · walk up to somebody and press E', '#7dffb0');
+        fadeTransition(function () {
+            S.whSave = { x: p.x, y: p.y };
+            S.scene = 'wh';
+            S.wh = buildWarehouseInterior(b, S.buildings.indexOf(b));
+            p.x = 0;
+            p.y = S.wh.h / 2 - 120;
+            p.angle = -Math.PI / 2;
+            p.aim = -Math.PI / 2;
+            p.footAnim = 0;
+            S.cam.x = p.x;
+            S.cam.y = p.y;
+            S.hidden = false;
+            S.talk = null;
+            toast(S.wh.name + ' · walk up to somebody and press E', '#7dffb0');
+        });
     }
 
     function exitWarehouse() {
@@ -5911,14 +5943,16 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         }
         if (S.shift) { writeSave(); toast('Shift ended · \u00a5' + S.shift.earned + ' earned', '#ffd166'); S.shift = null; }
         var save = S.whSave;
-        S.scene = 'city';
-        S.wh = null;
-        S.talk = null;
-        if (save) { p.x = save.x; p.y = save.y; }
-        S.cam.x = p.x;
-        S.cam.y = p.y;
-        S.hidden = false;
         playSfx('door', 0.55, 0.88, 1.1);
+        fadeTransition(function () {
+            S.scene = 'city';
+            S.wh = null;
+            S.talk = null;
+            if (save) { p.x = save.x; p.y = save.y; }
+            S.cam.x = p.x;
+            S.cam.y = p.y;
+            S.hidden = false;
+        });
         toast(heistMsg || 'Back on the street', heistColor);
     }
 
@@ -10841,6 +10875,12 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
         drawRemoteTags();
         if (S.started) drawHUD();
+        // scene-transition fade overlay (black out / fade in from black)
+        if (S.fade) {
+            var fa = clamp(S.fade.dir === 1 ? S.fade.t / S.fade.dur : 1 - S.fade.t / S.fade.dur, 0, 1);
+            ctx.fillStyle = 'rgba(2,3,6,' + fa.toFixed(3) + ')';
+            ctx.fillRect(0, 0, W, H);
+        }
     }
 
     function updateBestDom() {
