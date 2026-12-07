@@ -39,7 +39,6 @@
     var raf = 0, running = false, lastFrame = 0;
     var W = 1200, H = 720, DPR = 1;
     var RES_SCALE = 0.30; // render at 30% of the screen's real resolution, upscaled pixelated
-    var edgeCv = null, edgeCtx = null; // low-res buffer for the black-outline post pass
     var keys = {};
     var cheatBuf = '';
     var pointer = { x: 0, y: 0, wx: 0, wy: 0, active: false };
@@ -54,7 +53,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav', familymart: 'familymart.mp3'
     };
-    var AUDIO_VER = '20261579';
+    var AUDIO_VER = '20261580';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -10886,44 +10885,6 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         DPR = Math.min(2, window.devicePixelRatio || 1) * RES_SCALE; // low-res backing store: 30% of real device pixels
         canvas.width = Math.max(2, Math.round(W * DPR));
         canvas.height = Math.max(2, Math.round(H * DPR));
-        if (!edgeCv) { edgeCv = document.createElement('canvas'); edgeCtx = edgeCv.getContext('2d'); }
-        if (edgeCv.width !== canvas.width || edgeCv.height !== canvas.height) {
-            edgeCv.width = canvas.width;
-            edgeCv.height = canvas.height;
-        }
-    }
-
-    /* black outline on everything: Sobel edge-detect the low-res frame, stamp the edges black */
-    function drawOutlines() {
-        if (!ctx || !edgeCtx || !canvas || canvas.width < 8 || canvas.height < 8) return;
-        var iw = canvas.width, ih = canvas.height;
-        var src = null;
-        try { src = ctx.getImageData(0, 0, iw, ih); } catch (e) { return; }
-        if (!src || !src.data || src.data.length < iw * ih * 4) return;
-        var d = src.data;
-        var out = edgeCtx.createImageData(iw, ih);
-        var od = out.data;
-        var T2 = 46 * 46;
-        function lum(i) {
-            if (d[i + 3] < 12) return 0;
-            return (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
-        }
-        for (var y = 1; y < ih - 1; y++) {
-            var row = y * iw * 4;
-            for (var x = 1; x < iw - 1; x++) {
-                var i = row + x * 4;
-                var gx = -lum(i - iw * 4 - 4) - 2 * lum(i - 4) - lum(i + iw * 4 - 4) +
-                          lum(i - iw * 4 + 4) + 2 * lum(i + 4) + lum(i + iw * 4 + 4);
-                var gy = -lum(i - iw * 4 - 4) - 2 * lum(i - iw * 4) - lum(i - iw * 4 + 4) +
-                          lum(i + iw * 4 - 4) + 2 * lum(i + iw * 4) + lum(i + iw * 4 + 4);
-                if (gx * gx + gy * gy > T2) od[i + 3] = 255; // rgb stay 0 -> solid black edge pixel
-            }
-        }
-        edgeCtx.putImageData(out, 0, 0);
-        ctx.save();
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.drawImage(edgeCv, 0, 0);
-        ctx.restore();
     }
 
     var FPS_CAP = 60;
@@ -10956,7 +10917,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (!ctx) return;
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
         ctx.clearRect(0, 0, W, H);
-        if (S.mapOpen) { drawBigMap(); drawOutlines(); return; }
+        if (S.mapOpen) { drawBigMap(); return; }
         var z = S.cam.zoom;
         var shx = 0, shy = 0;
         var qe = quakeEnv();
@@ -10967,7 +10928,6 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
         drawRemoteTags();
         if (S.started) drawHUD();
-        drawOutlines();
         // scene-transition fade overlay (black out / fade in from black)
         if (S.fade) {
             var fa = clamp(S.fade.dir === 1 ? S.fade.t / S.fade.dur : 1 - S.fade.t / S.fade.dur, 0, 1);
