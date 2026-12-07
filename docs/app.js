@@ -1425,11 +1425,8 @@ function openGame(id) {
         return;
     }
     if (id === 22) {
-        showViewLoader('Loading ' + game.name + '…', 'Setting up arena…');
-        ensureMonsterDerby().then(function () { if (token === gameOpenToken) { setViewLoaderDetail('Spawning monster trucks...'); openGameNow(id); hideViewLoader(); } }).catch(function () {
-            hideViewLoader();
-            alert('Could not load ' + game.name + '. Check your connection and try again.');
-        });
+        // Instant load for 2D games - Matter.js is cached after first load
+        if (token === gameOpenToken) openGameNow(id);
         return;
     }
     if (id === 15) {
