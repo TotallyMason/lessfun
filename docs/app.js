@@ -73,7 +73,7 @@ const games = [
     { id: 15, name: "Arcade Tycoon", description: "Build your own LessFun arcade, fill it with cabinets and grow the takings", icon: "tycoon", controls: "Click to build, upgrade and expand · earnings continue while away" },
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs, a real jail and flyable choppers", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out (choppers too!) · F shoot · M city map · N clear route · Shift sprint" },
-    { id: 21, name: "Laptop Builder", description: "Open a shiny MacBook and peek inside the screen — nothing in there yet", icon: "laptop", controls: "Click OPEN THE MACBOOK · just looking for now" },
+    { id: 22, name: "Monster Derby", description: "Smash through the arena in your monster truck. Use A/D to drive, Space to jump. Destroy obstacles and rival trucks!", icon: "cube", controls: "A/D or ← → drive · Space jump · destroy obstacles and rival trucks" },
 ];
 
 let currentUser = null;
@@ -1297,6 +1297,14 @@ function ensureTycoon() {
     return tycoonPromise;
 }
 
+function ensureMonsterDerby() {
+    if (window.MonsterDerby) return Promise.resolve();
+    if (!monsterDerbyPromise) {
+        monsterDerbyPromise = loadScriptOnce('monster-derby.js?v=20261209').catch(function (error) { monsterDerbyPromise = null; throw error; });
+    }
+    return monsterDerbyPromise;
+}
+
 
 let preloadGameTimer = 0;
 
@@ -1324,7 +1332,7 @@ function preloadGame(id) {
     if (id === 15) { ensureTycoon().catch(function () {}); return; }
     if (id === 17) { ensure2048().catch(function () {}); return; }
     if (id === 18) { ensureCity().catch(function () {}); return; }
-    if (id === 21) { ensureLaptop().catch(function () {}); return; }
+    if (id === 22) { ensureMonsterDerby().catch(function () {}); return; }
     if (id === 6) return;
     ensure3DEngine().catch(function () {});
 }
@@ -1414,6 +1422,14 @@ function openGame(id) {
         });
         return;
     }
+    if (id === 22) {
+        showViewLoader('Loading ' + game.name + '…', 'Setting up arena…');
+        ensureMonsterDerby().then(function () { if (token === gameOpenToken) { setViewLoaderDetail('Spawning monster trucks...'); openGameNow(id); hideViewLoader(); } }).catch(function () {
+            hideViewLoader();
+            alert('Could not load ' + game.name + '. Check your connection and try again.');
+        });
+        return;
+    }
     if (id === 15) {
         showViewLoader('Loading ' + game.name + '…', 'Fetching game files…');
         ensureTycoon().then(function () { if (token === gameOpenToken) { setViewLoaderDetail('Building ' + game.name + '…'); openGameNow(id); hideViewLoader(); } }).catch(function () {
@@ -1445,6 +1461,7 @@ function openGameNow(id) {
     }
     if (id === 18) { openCityGame(); return; }
     if (id === 21) { openLaptopBuilderGame(); return; }
+    if (id === 22) { openMonsterDerbyGame(); return; }
     if (id === 17) {
         currentGameId = 17;
         trackRecentGame(17);
