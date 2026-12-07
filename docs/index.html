@@ -51,10 +51,30 @@
         document.documentElement.classList.remove('is-light');
         document.documentElement.classList.add('is-dark');
     })();
+    // Stamp app.js/style.css with the live build version so a new release can
+    // never be shadowed by a stale browser cache entry.
+    (function () {
+        function stamp(v) {
+            if (!v) return;
+            var q = '?v=' + encodeURIComponent(v);
+            var s = document.querySelector('script[data-lessfun-app]');
+            if (s) s.src = 'app.js' + q;
+            var p = document.querySelector('link[data-lessfun-app]');
+            if (p) p.href = 'app.js' + q;
+            var c = document.querySelector('link[data-lessfun-css]');
+            if (c) c.href = 'style.css' + q;
+        }
+        try {
+            fetch('version.json', { cache: 'no-store' })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (d) { stamp(d && d.version); })
+                .catch(function () {});
+        } catch (e) {}
+    })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261208l">
+    <link rel="stylesheet" href="style.css?v=20261208m" data-lessfun-css>
     <link rel="stylesheet" href="minimal.css?v=20261615">
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.279" as="script">
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.290" as="script" data-lessfun-app>
     <link rel="preload" href="video/japan-is-beautiful.mp4" as="video" type="video/mp4">
 </head>
 <body>
@@ -1978,7 +1998,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
          <script src="webgpu.js?v=20261206w1"></script>
-         <script src="app.js?v=LessFun-Public-Beta-27.2.279"></script>
+         <script src="app.js?v=LessFun-Public-Beta-27.2.290" data-lessfun-app></script>
 
     <script src="easter.js?v=20261614" defer></script>
 </body>
