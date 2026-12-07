@@ -38,7 +38,7 @@
     var canvas = null, ctx = null, stage = null, resizeObs = null;
     var raf = 0, running = false, lastFrame = 0;
     var W = 1200, H = 720, DPR = 1;
-    var RES_SCALE = 0.15; // render at 15% of the screen's real resolution, upscaled pixelated
+    var RES_SCALE = 0.30; // render at 30% of the screen's real resolution, upscaled pixelated
     var edgeCv = null, edgeCtx = null; // low-res buffer for the black-outline post pass
     var keys = {};
     var cheatBuf = '';
@@ -54,7 +54,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav', familymart: 'familymart.mp3'
     };
-    var AUDIO_VER = '20261578';
+    var AUDIO_VER = '20261579';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -10883,7 +10883,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var rect = stage.getBoundingClientRect();
         W = Math.max(340, Math.round(rect.width));
         H = Math.max(260, Math.round(rect.height));
-        DPR = Math.min(2, window.devicePixelRatio || 1) * RES_SCALE; // low-res backing store: 15% of real device pixels
+        DPR = Math.min(2, window.devicePixelRatio || 1) * RES_SCALE; // low-res backing store: 30% of real device pixels
         canvas.width = Math.max(2, Math.round(W * DPR));
         canvas.height = Math.max(2, Math.round(H * DPR));
         if (!edgeCv) { edgeCv = document.createElement('canvas'); edgeCtx = edgeCv.getContext('2d'); }
