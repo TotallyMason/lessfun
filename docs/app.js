@@ -1407,8 +1407,8 @@ function openGame(id) {
         return;
     }
     if (id === 21) {
-        showViewLoader('Loading ' + game.name + '…', 'Fetching game files…');
-        ensureLaptop().then(function () { if (token === gameOpenToken) { openGameNow(id); hideViewLoader(); } }).catch(function () {
+        showViewLoader('Loading ' + game.name + '…', 'Initializing MacBook...');
+        ensureLaptop().then(function () { if (token === gameOpenToken) { setViewLoaderDetail('Building the workspace…'); openGameNow(id); hideViewLoader(); } }).catch(function () {
             hideViewLoader();
             alert('Could not load ' + game.name + '. Check your connection and try again.');
         });
