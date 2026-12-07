@@ -268,43 +268,6 @@
 
     /* ------------------------- open / close ------------------------- */
 
-    function open() {
-        if (typeof currentGameId !== 'undefined') currentGameId = 21;
-        if (typeof trackRecentGame === 'function') trackRecentGame(21);
-        if (window.Games3D && window.Games3D.stop) window.Games3D.stop();
-        document.getElementById('modalGameTitle').textContent = 'Laptop Builder';
-        var body = document.getElementById('modalGameBody');
-        body.innerHTML =
-            '<div class="ch-wrap">' +
-                '<div class="ch-stage" id="lbStage">' +
-                    '<canvas id="lbCanvas" class="lb-canvas"></canvas>' +
-                    '<div class="ch-menu is-on" id="lbMenu">' +
-                        '<div class="ch-menu-card">' +
-                            '<span class="ch-kicker">LESSFUN \u00b7 LAPTOP BUILDER</span>' +
-                            '<h2>Laptop Builder</h2>' +
-                            '<p class="ch-lede">A shiny MacBook open on the desk. Peek inside the screen — the logic board, CPU, RAM, SSD, battery and fans are visible.</p>' +
-                            '<button type="button" class="ch-play" onclick="lbHideMenu()">Got it — let me browse</button>' +
-                            '<button type="button" class="ch-back" onclick="lbExitToGames()">Back to Games</button>' +
-                        '</div>' +
-                    '</div>' +
-                '</div>' +
-            '</div>';
-        document.getElementById('gameModal').style.display = 'flex';
-        canvas = document.getElementById('lbCanvas');
-        stage = document.getElementById('lbStage');
-        ctx = canvas ? canvas.getContext('2d') : null;
-        if (!ctx) { alert('Laptop Builder could not start on this browser.'); return; }
-        t = 0;
-        resize();
-        if (window.ResizeObserver && stage) {
-            resizeObs = new ResizeObserver(resize);
-            resizeObs.observe(stage);
-        }
-        running = true;
-        lastFrame = 0;
-        raf = requestAnimationFrame(frame);
-    }
-
     function lbHideMenu() {
         var menu = document.getElementById('lbMenu');
         if (menu) menu.classList.remove('is-on');
@@ -325,6 +288,49 @@
         t = 0;
     }
 
+    function open() {
+        if (typeof currentGameId !== 'undefined') currentGameId = 21;
+        if (typeof trackRecentGame === 'function') trackRecentGame(21);
+        if (window.Games3D && window.Games3D.stop) window.Games3D.stop();
+        document.getElementById('modalGameTitle').textContent = 'Laptop Builder';
+        var body = document.getElementById('modalGameBody');
+        body.innerHTML =
+            '<div class="ch-wrap">' +
+                '<div class="ch-stage" id="lbStage">' +
+                    '<canvas id="lbCanvas" class="lb-canvas"></canvas>' +
+                    '<div class="ch-menu is-on" id="lbMenu">' +
+                        '<div class="ch-menu-card">' +
+                            '<span class="ch-kicker">LESSFUN \u00b7 LAPTOP BUILDER</span>' +
+                            '<h2>Laptop Builder</h2>' +
+                            '<p class="ch-lede">A shiny MacBook open on the desk. Peek inside the screen — the logic board, CPU, RAM, SSD, battery and fans are visible.</p>' +
+                            '<button type="button" class="ch-play" id="lbBtnGotIt">Got it — let me browse</button>' +
+                            '<button type="button" class="ch-back" id="lbBtnExit">Back to Games</button>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+        // attach click handlers after DOM is set (avoids inline onclick scope issues)
+        var btnGotIt = document.getElementById('lbBtnGotIt');
+        var btnExit = document.getElementById('lbBtnExit');
+        if (btnGotIt) btnGotIt.onclick = lbHideMenu;
+        if (btnExit) btnExit.onclick = lbExitToGames;
+        document.getElementById('gameModal').style.display = 'flex';
+        canvas = document.getElementById('lbCanvas');
+        stage = document.getElementById('lbStage');
+        ctx = canvas ? canvas.getContext('2d') : null;
+        if (!ctx) { alert('Laptop Builder could not start on this browser.'); return; }
+        t = 0;
+        resize();
+        if (window.ResizeObserver && stage) {
+            resizeObs = new ResizeObserver(resize);
+            resizeObs.observe(stage);
+        }
+        running = true;
+        lastFrame = 0;
+        raf = requestAnimationFrame(frame);
+    }
+
+    // expose to window BEFORE open() runs
     window.openLaptopBuilderGame = open;
     window.laptopBuilderCleanup = cleanup;
     window.laptopBuilderDebug = function () { return { W: W, H: H, t: t }; };

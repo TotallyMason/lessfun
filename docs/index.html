@@ -52,9 +52,9 @@
         document.documentElement.classList.add('is-dark');
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261208i">
+    <link rel="stylesheet" href="style.css?v=20261208j">
     <link rel="stylesheet" href="minimal.css?v=20261615">
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.276" as="script">
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.277" as="script">
     <link rel="preload" href="video/japan-is-beautiful.mp4" as="video" type="video/mp4">
 </head>
 <body>
@@ -1128,7 +1128,7 @@
                     <div class="settings-item">
                         <div>
                             <h3>Version</h3>
-                            <p data-app-version>LessFun Public Beta 27.2.276</p>
+                            <p data-app-version>LessFun Public Beta 27.2.277</p>
                         </div>
                     </div>
                     <div class="settings-item">
@@ -1400,28 +1400,12 @@
                             <li><strong>27.2.129</strong> — Roads are now four lanes wide, two in each direction, with painted lane dividers. Traffic cars spread across both lanes for their direction so cars only slow for vehicles directly ahead in their own lane.</li>
                             <li><strong>27.2.128</strong> — Taxis now cost $1 per 10 km instead of $1 per km, so getting around New Vespera is ten times cheaper.</li>
                             <li><strong>27.2.127</strong> — Multiplayer shared taxis: see other players' group taxis on the street, phone map, and city map. Walk up and press E to hop into any taxi booked for more than one person that still has a free seat. You ride along with them and pay your own share of the fare.</li>
+                            <li><strong>27.2.277</strong> — Laptop Builder: fixed the "Got it" button — it now properly hides the menu to reveal the open MacBook, while "Back to Games" still exits correctly. The load/persist promise bug is also fixed.</li>
                             <li><strong>27.2.276</strong> — Laptop Builder: fixed the "Got it" button — it no longer closes the game, just hides the menu so you can see the open MacBook; "Back to Games" still exits properly.</li>
                             <li><strong>27.2.275</strong> — Laptop Builder: now shows MacBook internals (logic board, M2 Max CPU, RAM slots, SSD, battery and fans) when you open the game — no menu button needed, just view the open MacBook on the desk.</li>
+                            <li><strong>27.2.274</strong> — New game: <b>Laptop Builder</b> — open a shiny MacBook and peek inside the screen. Nothing in there yet, but the lid opens and the screen boots up.</li>
+                            <li><strong>27.2.273</strong> — New Vespera: the <b>black outline pass is removed</b> — clean pixelated 30%-resolution render, no more edge stamping.</li>
                             <li><strong>27.2.272</strong> — New Vespera: internal render resolution bumped from 15% to <b>30% of your screen's real resolution</b> (pixelated upscale) — sharper, still chunky.</li>
-                            <li><strong>27.2.271</strong> — New Vespera: the game now renders at <b>15% of your screen's real resolution</b> (crisp pixelated upscale) and a <b>black outline is stamped on everything</b> via an edge-detect pass — chunky cartoon look.</li>
-                            <li><strong>27.2.270</strong> — New Vespera: you can now go inside the <b>DON DON DONKI</b> — but it's a huge empty 3400\u00d72400 hall, nothing inside yet. Come back soon.</li>
-                            <li><strong>27.2.269</strong> — New Vespera: the wedge-corner lot building is now a <b>DON DON DONKI</b> — bright yellow walls, blue trim, a glowing "DON DON DONKI" sign band on the facade and roof, plus a little penguin mascot.</li>
-                            <li><strong>27.2.268</strong> — New Vespera: entering or leaving a building now plays a <b>fade-to-black transition</b> — the screen blacks out, the scene switches, then fades back in (also applies to warehouses, jail and release).</li>
-                            <li><strong>27.2.267</strong> — New Vespera: wedge lot buildings are now properly <b>sealed</b> — they used to be enterable as "IZAKAYA BLUE"; now they have no interior door at all.</li>
-                            <li><strong>27.2.266</strong> — New Vespera: pedestrians now <b>cross the road a lot more</b> — 55% chance at each corner plus mid-side jaywalking, so the streets feel alive (watch for traffic).</li>
-                            <li><strong>27.2.265</strong> — New Vespera: new <b>wedge-corner lot building</b> — a one-story shop/restaurant that fills the entire lot with a diagonal chamfer cut into one corner. Solid and sealed (no way inside for now), but the wedge corner itself is walkable.</li>
-                            <li><strong>27.2.264</strong> — New Vespera: traffic lights removed again (junctions flow freely), and parked cars no longer sit in the middle of the road — spawn cars, respawned cars and cars you hop out of are all pulled against the kerb.</li>
-                            <li><strong>27.2.263</strong> — New Vespera: <b>traffic lights are back, but only for bottom-to-top driving</b> — northbound cars stop at red signals at junctions (per-junction phases, stop bars drawn on the lane), and if <i>you</i> drive up-screen through a red you get heat. All other directions flow freely.</li>
-                            <li><strong>27.2.262</strong> — New Vespera: utility poles are now <b>rarer</b> (bigger spacing, many street sides left pole-free) and the power lines are <b>brighter and thicker</b> so the overhead web reads clearly at night.</li>
-                            <li><strong>27.2.261</strong> — New Vespera: the city now has a proper Japanese overhead <b>denchu (utility pole) + power-line</b> network — concrete poles with cross-arms, transformers, hazard bands and address plates line the sidewalks, strung with 4 power lines and a fat telecom bundle with catenary sag. Deterministic per seed, so identical for every multiplayer player.</li>
-                            <li><strong>27.2.260</strong> — New Vespera: buying a drink from a vending machine now plays the <b>FamilyMart chime</b> (the famima♪ jingle) alongside the can dropping in. Walk up to any machine and press E.</li>
-                            <li><strong>27.2.259</strong> — New Vespera: the <b>Yamanote Line is gone</b>. The elevated rail ring, the 12 station platforms, the green trains, the boarding and alighting prompts and the train traffic crossing are all removed — the city is back to being all roads and cars.</li>
-                            <li><strong>27.2.258</strong> — New Vespera: fixed the earthquake early-warning alert. It used to freeze on <i>“shaking in 1s”</i> and stay on screen forever after the quake hit. The card now flips to <b>SHAKING NOW</b> while the ground is moving, clears itself when the shaking stops, and the phone it popped open closes itself again (unless you opened it yourself).</li>
-                            <li><strong>27.2.257</strong> — New Vespera: the Yamanote platforms are now real stations — fenced with railings along the back and both ends, yellow tactile paving and a white safety line along the track edge, a bench and a glowing vending machine on the slab. Platforms now sit just inside the track, so trains run alongside them instead of through them.</li>
-                            <li><strong>27.2.256</strong> — New Vespera: the <b>Yamanote Line</b> is open. An elevated rail ring circles the city with 12 stations (Shinjuku, Takadanobaba, Ikebukuro, Ueno, Akihabara, Tokyo, Shinagawa, Osaki, Gotanda, Ebisu, Shibuya, Meguro) and 10 green trains running on a 27.6-second headway — timed off the wall clock, so every multiplayer player sees the same trains. Board at a platform (¥128,000), ride the loop while your heat cools down, press E to alight at the next stop. Wanted ≥ 2? The prompt becomes <b>HIJACK</b> — take the train for ¥800,000 and two extra stars. Traffic brakes at the crossings, pedestrians get flattened, and ghost drivers see you riding.</li>
-                            <li><strong>27.2.255</strong> — New Vespera multiplayer sync: earthquakes now run on a wall-clock schedule, so everyone shakes at the exact same moment — magnitudes run 0.5–9.9 on a steep curve (M6+ ~6% of quakes, M9+ ~1%). Traffic cars and pedestrians are no longer seed-identical; the MP host broadcasts the world every 0.5s and everyone's cars/peds ease onto it. Rendering now culls everything outside the camera view (cars, peds, cops, pickups, particles, bullets) for smoother frames.</li>
-                            <li><strong>27.2.254</strong> — New Vespera: paper-lantern strings (glowing chōchin on a sagging wire) and yatai food stalls with striped awnings now dot the streets of the night districts. And the snow is gone — sakura petals fall everywhere instead: over the whole site and drifting down through the city itself.</li>
-                            <li><strong>27.2.253</strong> — New Vespera: hyperinflation hits the yen — every amount is 160x (drink ¥4,800, ER ¥16,000, bank heist ¥544,000+, taxi fares, job pay, everything). Existing saves are auto-migrated: your saved yen, best haul and earnings are multiplied by 160 on first load. And the account <b>TotallyMason</b> now has infinite yen (¥∞ in the HUD — everything is free).</li>
                             <li><strong>27.2.252</strong> — New Vespera: way more vending machines — rows of 1–3 per block in every urban district, now in different colors (red, white, blue, midnight) with matching glows. Helicopters are much rarer: 2% of parking-lot vehicles (was 10%) and only one police chopper at a time, every 55s (was two every 26s).</li>
                             <li><strong>27.2.251</strong> — New Vespera is now night-time: dark sky with stars and a moon, darker streets and buildings, and the lit parts carry the scene — brighter streetlight pools, more lit windows, neon signs, glowing vending machines and headlights/taillights on every car. Also removed the "Window unfocused — your run is paused" overlay.</li>
                             <li><strong>27.2.250</strong> — New Vespera: glowing vending machines now stand on the sidewalks of every urban district — press E for a cold drink (¥30, +15 HP), or shoot one to smash it for loose yen (heat +).</li>
@@ -1973,7 +1957,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
          <script src="webgpu.js?v=20261206w1"></script>
-         <script src="app.js?v=LessFun-Public-Beta-27.2.276"></script>
+         <script src="app.js?v=LessFun-Public-Beta-27.2.277"></script>
 
     <script src="easter.js?v=20261614" defer></script>
 </body>
