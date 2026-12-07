@@ -8578,12 +8578,50 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             ctx.arc(7.4, 0, 3.1, Math.PI * 0.52, Math.PI * 1.48);
             ctx.fill();
             if (ped.bag) {
-                ctx.fillStyle = '#202833';
-                roundPath(ctx, -4.2, -6.2, 4.2, 3.4, 1);
-                ctx.fill();
-                ctx.strokeStyle = '#0c1118';
-                ctx.lineWidth = 1;
-                ctx.stroke();
+                // draw different bag types: schoolbag, courier bag, briefcase
+                if (ped.bagType === 'briefcase') {
+                    // briefcase - rectangle with handle
+                    ctx.fillStyle = '#4a5568';
+                    roundPath(ctx, -4.5, -5.8, 4, 3.8, 0.5);
+                    ctx.fill();
+                    ctx.strokeStyle = '#2d3748';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                    ctx.fillStyle = '#e2e8f0';
+                    roundPath(ctx, -4.2, -5.5, 3.4, 3.2, 0.3);
+                    ctx.fill();
+                } else if (ped.bagType === 'courier') {
+                    // courier bag - rounded backpack style
+                    ctx.fillStyle = '#202833';
+                    roundPath(ctx, -4.5, -6.2, 4.5, 3.4, 1);
+                    ctx.fill();
+                    ctx.strokeStyle = '#0c1118';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                    ctx.fillStyle = '#3a4252';
+                    roundPath(ctx, -4.2, -5.9, 4.2, 3.1, 0.8);
+                    ctx.fill();
+                } else {
+                    // schoolbag - rectangle with buckles
+                    ctx.fillStyle = '#202833';
+                    roundPath(ctx, -4.2, -6.2, 4.2, 3.4, 1);
+                    ctx.fill();
+                    ctx.strokeStyle = '#0c1118';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                    // buckle strap
+                    ctx.strokeStyle = '#a3d9ff';
+                    ctx.lineWidth = 1.2;
+                    ctx.beginPath();
+                    ctx.moveTo(-4.2, -4.8);
+                    ctx.lineTo(-1.8, -4.8);
+                    ctx.stroke();
+                    ctx.strokeStyle = '#a3d9ff';
+                    ctx.beginPath();
+                    ctx.moveTo(-2.8, -3.8);
+                    ctx.lineTo(-2.8, -5.8);
+                    ctx.stroke();
+                }
             }
             ctx.restore();
             return;
@@ -8647,18 +8685,68 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         ctx.lineTo(-4.8, 0);
         ctx.stroke();
         if (ped.bag) {
-            ctx.strokeStyle = '#10151c';
-            ctx.lineWidth = 1.3;
-            ctx.beginPath();
-            ctx.moveTo(1.8, -3.2);
-            ctx.lineTo(-4.2, 3.5);
-            ctx.stroke();
-            ctx.fillStyle = '#202833';
-            roundPath(ctx, -5.6, 2.9, 4.3, 3.2, 1);
-            ctx.fill();
-            ctx.strokeStyle = 'rgba(140,165,190,.35)';
-            ctx.lineWidth = 0.7;
-            ctx.stroke();
+            // draw different bag types: schoolbag, courier bag, briefcase
+            if (ped.bagType === 'briefcase') {
+                // briefcase - rectangle with handle
+                ctx.strokeStyle = '#4a5568';
+                ctx.lineWidth = 1.3;
+                ctx.beginPath();
+                ctx.moveTo(1.8, -3.2);
+                ctx.lineTo(-4.2, 3.5);
+                ctx.stroke();
+                ctx.fillStyle = '#4a5568';
+                roundPath(ctx, -5.6, 2.9, 4.3, 3.2, 1);
+                ctx.fill();
+                ctx.strokeStyle = '#2d3748';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                // briefcase handle
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(-4.2, -0.8);
+                ctx.lineTo(-2.5, -0.8);
+                ctx.stroke();
+            } else if (ped.bagType === 'courier') {
+                // courier bag - rounded backpack style
+                ctx.strokeStyle = '#10151c';
+                ctx.lineWidth = 1.3;
+                ctx.beginPath();
+                ctx.moveTo(1.8, -3.2);
+                ctx.lineTo(-4.2, 3.5);
+                ctx.stroke();
+                ctx.fillStyle = '#1a2028';
+                roundPath(ctx, -5.6, 2.9, 4.3, 3.2, 1);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(140,165,190,.35)';
+                ctx.lineWidth = 0.7;
+                ctx.stroke();
+            } else {
+                // schoolbag - rectangle with buckles
+                ctx.strokeStyle = '#10151c';
+                ctx.lineWidth = 1.3;
+                ctx.beginPath();
+                ctx.moveTo(1.8, -3.2);
+                ctx.lineTo(-4.2, 3.5);
+                ctx.stroke();
+                ctx.fillStyle = '#202833';
+                roundPath(ctx, -5.6, 2.9, 4.3, 3.2, 1);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(140,165,190,.35)';
+                ctx.lineWidth = 0.7;
+                ctx.stroke();
+                // buckle strap
+                ctx.strokeStyle = '#a3d9ff';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.moveTo(-4.2, -1.4);
+                ctx.lineTo(-1.8, -1.4);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(-2.8, -0.4);
+                ctx.lineTo(-2.8, -2.4);
+                ctx.stroke();
+            }
         }
         // arms and hands
         ctx.strokeStyle = ped.color;
