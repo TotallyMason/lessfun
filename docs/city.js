@@ -5654,6 +5654,11 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             return;
         }
         playSfx('door', 0.6, 0.92, 1.2);
+        // Play Don Don Donki store music instantly
+        if (b.kind === 'shop') {
+            setAudioLoop('dontdontdonki', 'dontdontdonki', 0.7, 1, 0);
+            S.donDonMusicPlaying = true;
+        }
         fadeTransition(function () {
             S.whSave = { x: p.x, y: p.y };
             S.scene = 'wh';
@@ -5961,6 +5966,11 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             return;
         }
         playSfx('door', 0.6, 0.92, 1.2);
+        // Play Don Don Donki store music instantly
+        if (b.kind === 'shop') {
+            setAudioLoop('dontdontdonki', 'dontdontdonki', 0.7, 1, 0);
+            S.donDonMusicPlaying = true;
+        }
         fadeTransition(function () {
             S.whSave = { x: p.x, y: p.y };
             S.scene = 'wh';
@@ -5996,6 +6006,11 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (S.shift) { writeSave(); toast('Shift ended · \u00a5' + S.shift.earned + ' earned', '#ffd166'); S.shift = null; }
         var save = S.whSave;
         playSfx('door', 0.55, 0.88, 1.1);
+        // Stop Don Don Donki store music when exiting shop
+        if (S.wh && S.wh.kind === 'shop') {
+            setAudioLoop('dontdontdonki', 'dontdontdonki', 0, 1, 0);
+            S.donDonMusicPlaying = false;
+        }
         fadeTransition(function () {
             S.scene = 'city';
             S.wh = null;
