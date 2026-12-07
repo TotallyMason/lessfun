@@ -2560,15 +2560,10 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (S.mapOpen) return;
         if (k === 'e') interact();
         else if (k === 'r') startReload();
-        else if (k === 'f') {
-            // F toggles FSD while driving; on foot it still fires.
-            if (S.player && S.player.car) fsdToggle();
-            else firePlayer();
-        }
-        else if (k === 'g') firePlayer();          // drive-by / shoot while driving
-        else if (k === ' ') {
-            if (S.player.car) return;               // handbrake while driving
-            firePlayer();
+        else if (k === 'j') fsdToggle();            // J toggles FSD
+        else if (k === 'f' || k === ' ') {
+            if (k === ' ' && S.player.car) return;   // handbrake while driving
+            firePlayer();                          // shoot / drive-by
         }
     }
 
@@ -10523,7 +10518,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var hint = p.car
             ? (S.fsd && S.fsd.on)
                 ? 'FSD ACTIVE · touch a key to take over · E get out'
-                : 'WASD drive · SPACE handbrake · F toggle FSD · G drive-by · E get out · P phone · R reload'
+                : 'WASD drive · SPACE handbrake · J toggle FSD · F drive-by · E get out · P phone · R reload'
             : 'WASD walk · SHIFT sprint · E take a car · F / SPACE shoot · P phone · R reload';
         ctx.fillText(hint, 18, H - 18);
         ctx.globalAlpha = 1;
@@ -11469,8 +11464,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                                     '<div><b>WASD</b><span>drive / walk</span></div>' +
                                     '<div><b>SPACE</b><span>handbrake</span></div>' +
                                     '<div><b>E</b><span>get in / out</span></div>' +
-                                    '<div><b>F</b><span>FSD on / off (desktop)</span></div>' +
-                                    '<div><b>G</b><span>shoot / drive-by</span></div>' +
+                                    '<div><b>F</b><span>shoot / drive-by</span></div>' +
+                                    '<div><b>J</b><span>FSD on / off (desktop)</span></div>' +
                                     '<div><b>M</b><span>city map</span></div>' +
                                     '<div><b>P</b><span>phone (or PHONE button)</span></div>' +
                                     '<div><b>SHIFT</b><span>sprint</span></div>' +
