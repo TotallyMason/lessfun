@@ -52,7 +52,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav', familymart: 'familymart.mp3'
     };
-    var AUDIO_VER = '20261573';
+    var AUDIO_VER = '20261574';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -1114,7 +1114,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
     }
 
     function addWedgeBuilding(x, y, w, h, seed, bcx, bcy, kind) {
-        var pal = kindPalette(kind, seed);
+        var pal = kindPalette(kind, seed);          // shop/restaurant look, but sealed:
+        kind = 'wedge';                              // not in ENTERABLE, so no interior (e.g. IZAKAYA BLUE)
         var units = [];
         var count = 2 + Math.floor(hash(seed, 4) * 2);
         for (var i = 0; i < count; i++) {
