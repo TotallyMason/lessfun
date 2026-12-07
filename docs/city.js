@@ -151,7 +151,8 @@
         mapOpen: false, waypoint: null, pois: [], mapHits: [], mapCanvas: null, mapKey: '',
         home: null, shift: null, totalEarned: 0, saveT: 0,
         taxi: null, taxiFleet: null,
-        heist: null, heistCool: 0
+        heist: null, heistCool: 0,
+        fsd: { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0 }
     };
 
     /* ------------------------- bank heists ------------------------- */
@@ -1665,6 +1666,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         S.trafficTimer = 0; S.copTimer = 0;
         S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, slot: -1, autoPhone: false, alertOn: false };
         S.enteredCar = false;
+        S.fsd = { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0 };
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
             hp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0,
@@ -2558,8 +2560,14 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (S.mapOpen) return;
         if (k === 'e') interact();
         else if (k === 'r') startReload();
-        else if (k === 'f' || k === ' ') {
-            if (k === ' ' && S.player.car) return; // handbrake while driving
+        else if (k === 'f') {
+            // F toggles FSD while driving; on foot it still fires.
+            if (S.player && S.player.car) fsdToggle();
+            else firePlayer();
+        }
+        else if (k === 'g') firePlayer();          // drive-by / shoot while driving
+        else if (k === ' ') {
+            if (S.player.car) return;               // handbrake while driving
             firePlayer();
         }
     }
@@ -2604,6 +2612,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (canvas) {
             canvas.addEventListener('pointermove', pointerMove);
             canvas.addEventListener('pointerdown', pointerDown);
+            // remember that this session is touch-driven so FSD stays desktop-only
+            canvas.addEventListener('touchstart', function () { fsdTouchSeen = true; }, { passive: true });
         }
         var joyEl = document.getElementById('chJoy');
         if (joyEl) {
@@ -3983,6 +3993,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             car.vx = car.vy = 0; car.speed = 0; car.driver = 'none';
             if (car.kind === 'player') car.kind = 'parked';
             snapToCurb(car);
+            if (S.fsd && S.fsd.on) { S.fsd.on = false; S.fsd.status = 'standby'; S.fsd.route = []; }
             p.car = null;
             p.x = car.x; p.y = car.y;
             p.angle = car.angle;
@@ -4454,8 +4465,10 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (keys.fire) firePlayer();
 
         if (!animating) {
-            if (p.car) updatePlayerCar(dt);
-            else updatePlayerFoot(dt);
+            if (p.car) {
+                if (S.fsd && S.fsd.on) updateFsd(dt);
+                else updatePlayerCar(dt);
+            } else updatePlayerFoot(dt);
         }
         updateHide();
         updateArrest(dt);
@@ -4775,6 +4788,228 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 }
             }
         }
+    }
+
+    /* ------------------------- FSD (full self-driving) ------------------------- */
+
+    // FSD is a desktop-only assist. Touch devices keep the manual controls,
+    // because a thumb on the screen should always be able to override the car.
+    function fsdDesktopOnly() {
+        try {
+            if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return false;
+        } catch (e) {}
+        // a real touch event means we are on a touch device no matter what the media query says
+        if (fsdTouchSeen) return false;
+        return true;
+    }
+
+    var fsdTouchSeen = false;
+
+    function fsdToggle() {
+        var f = S.fsd;
+        var p = S.player;
+        if (!f || !p) return;
+        if (!fsdDesktopOnly()) {
+            toast('FSD is desktop-only · use a keyboard to drive', '#ff9d5c');
+            return;
+        }
+        if (!p.car) {
+            toast('FSD needs a vehicle · press E to take a car', '#ff9d5c');
+            return;
+        }
+        if (S.taxi && S.taxi.state === 'riding' && p.car === S.taxi.car) {
+            toast('FSD unavailable · the cab is already driving itself', '#ff9d5c');
+            return;
+        }
+        if (f.on) {
+            f.on = false;
+            f.status = 'standby';
+            f.route = [];
+            f.idx = 0;
+            f.blink = 0;
+            toast('FSD disengaged', '#9fdcff');
+            return;
+        }
+        f.on = true;
+        f.route = [];
+        f.idx = 0;
+        f.status = 'scanning';
+        f.retarget = 0;
+        f.blink = 0;
+        toast('FSD engaged · hold on', '#5fe7ff');
+    }
+
+    // Pick where FSD should drive. Prefer the player's own route, then a mission,
+    // then a heist, and finally a lazy loop around the city.
+    function fsdPickDestination() {
+        var f = S.fsd;
+        var navT = navTarget();
+        if (navT) {
+            f.dest = { x: navT.x, y: navT.y };
+            f.destLabel = navT.label || 'destination';
+            f.status = 'navigating';
+            return;
+        }
+        // no route set — cruise toward a distant road point and keep re-picking
+        var pt = randomRoadPoint(CELL * 2.4, CELL * 7);
+        f.dest = { x: pt.x, y: pt.y };
+        f.destLabel = 'cruise';
+        f.status = 'cruising';
+    }
+
+    function fsdBuildRoute() {
+        var f = S.fsd;
+        if (!f.dest) return;
+        f.route = routeForPlayer(f.dest.x, f.dest.y);
+        f.idx = 1;
+    }
+
+    // Look for something directly ahead that we should slow down for.
+    function fsdObstacleAhead(car, look) {
+        var fx = Math.cos(car.angle), fy = Math.sin(car.angle);
+        var worst = 0;
+        for (var i = 0; i < S.cars.length; i++) {
+            var c = S.cars[i];
+            if (!c || c === car || c.dead || c.removed) continue;
+            var dx = c.x - car.x, dy = c.y - car.y;
+            var d = len(dx, dy);
+            if (d > look || d < 1) continue;
+            var ahead = (dx * fx + dy * fy) / d;
+            if (ahead < 0.72) continue;               // off to the side, ignore
+            var lateral = Math.abs(-fx * dy + fy * dx);
+            if (lateral > 46) continue;               // in another lane
+            var sev = (1 - d / look);
+            if (sev > worst) worst = sev;
+        }
+        for (var j = 0; j < S.peds.length; j++) {
+            var p = S.peds[j];
+            if (!p || p.state === 'down') continue;
+            var px = p.x - car.x, py = p.y - car.y;
+            var pd = len(px, py);
+            if (pd > look || pd < 1) continue;
+            if ((px * fx + py * fy) / pd < 0.78) continue;
+            if (Math.abs(-fx * py + fy * px) > 34) continue;
+            var psev = (1 - pd / look) * 0.7;
+            if (psev > worst) worst = psev;
+        }
+        return worst;
+    }
+
+    function fsdDrive(dt) {
+        var f = S.fsd, p = S.player, car = p.car;
+        if (!car) return;
+        if (S.taxi && S.taxi.state === 'riding' && car === S.taxi.car) { f.on = false; f.status = 'standby'; return; }
+
+        // a manual input cancels FSD immediately — the driver always wins
+        if (keys.w || keys.s || keys.a || keys.d || keys.arrowup || keys.arrowdown ||
+            keys.arrowleft || keys.arrowright || keys[' ']) {
+            f.on = false;
+            f.status = 'standby';
+            f.route = [];
+            toast('FSD disengaged · manual input', '#9fdcff');
+            return;
+        }
+
+        // keep a route alive
+        f.retarget -= dt;
+        if (!f.dest || f.retarget <= 0) {
+            fsdPickDestination();
+            fsdBuildRoute();
+            f.retarget = 4;
+        }
+        if (!f.route || f.route.length < 2) fsdBuildRoute();
+        var route = f.route || [];
+        if (route.length < 2) { f.status = 'scanning'; return; }
+
+        // advance past waypoints we have already reached
+        while (f.idx < route.length - 1) {
+            var wp = route[f.idx];
+            var wd = len(wp.x - car.x, wp.y - car.y);
+            if (wd > 34 + Math.min(car.speed * 0.05, 2500)) break;
+            f.idx++;
+        }
+        // reached the end of the route — pick a new destination
+        if (f.idx >= route.length - 1) {
+            var lastPt = route[route.length - 1];
+            if (len(lastPt.x - car.x, lastPt.y - car.y) < 150) {
+                f.dest = null;
+                f.route = [];
+                f.retarget = 0;
+                if (f.status !== 'cruising') {
+                    f.status = 'cruising';
+                    toast('FSD · no route set · cruising', '#5fe7ff');
+                }
+                return;
+            }
+        }
+
+        var target = route[f.idx];
+        var d = len(target.x - car.x, target.y - car.y);
+
+        // aim at the waypoint, easing toward the next one on straights
+        var aimX = target.x, aimY = target.y;
+        var next = route[f.idx + 1];
+        if (next) {
+            var look = clamp(60 + car.speed * 0.16, 60, 150);
+            if (d < look) {
+                var here = Math.atan2(target.y - car.y, target.x - car.x);
+                var after = Math.atan2(next.y - target.y, next.x - target.x);
+                if (Math.abs(norm(after - here)) < 1.5) {
+                    var blend = 0.4 * (1 - d / look);
+                    aimX = target.x * (1 - blend) + next.x * blend;
+                    aimY = target.y * (1 - blend) + next.y * blend;
+                }
+            }
+        }
+        var want = Math.atan2(aimY - car.y, aimX - car.x);
+        var diff = norm(want - car.angle);
+
+        // steering
+        var turnRate = 3.1;
+        if (Math.abs(diff) > 1.2) turnRate *= 1.55;
+        car.steer += (clamp(diff, -1, 1) - car.steer) * Math.min(1, dt * 7);
+        car.angle = norm(car.angle + clamp(diff, -turnRate * dt, turnRate * dt));
+
+        // speed: slow for corners, for traffic ahead, and for the final turn
+        var corner = clamp(1 - Math.abs(diff) * 1.15, 0.22, 1);
+        var maxFwd = car.maxFwd || (car.tank ? 380 : 520);
+        var cruise = Math.min(f.cruise || (car.tank ? 210 : 340), maxFwd);
+        var cap = cruise * corner;
+        if (Math.abs(diff) > 1.2) cap = Math.min(cap, cruise * 0.32);
+        var obstacle = fsdObstacleAhead(car, 210);
+        if (obstacle > 0) cap = Math.min(cap, cruise * (1 - obstacle * 0.85));
+        // ease off when close to the end of the route
+        var remain = len(route[route.length - 1].x - car.x, route[route.length - 1].y - car.y);
+        if (remain < 220) cap = Math.min(cap, cruise * clamp(remain / 220, 0.18, 1));
+        if (cap < 40) cap = 40;
+
+        var response = cap < car.speed ? 4.6 : 1.5;
+        car.speed += (cap - car.speed) * Math.min(1, dt * response);
+        if (car.speed < 5) car.speed = 0;
+        car.vx = Math.cos(car.angle) * car.speed;
+        car.vy = Math.sin(car.angle) * car.speed;
+        car.x += car.vx * dt;
+        car.y += car.vy * dt;
+
+        // hand the car back to the normal physics step for collisions, peds and world bounds
+        resolveCarWorld(car);
+        checkRedLight(car);
+        p.x = car.x; p.y = car.y;
+        p.aim = car.angle;
+        if (car.tank) car.turret = car.angle;
+
+        // status readout
+        f.blink += dt;
+        if (obstacle > 0.35) f.status = 'avoiding';
+        else if (Math.abs(diff) > 1.0) f.status = 'turning';
+        else f.status = (f.destLabel === 'cruise') ? 'cruising' : 'navigating';
+    }
+
+    function updateFsd(dt) {
+        var f = S.fsd;
+        if (!f || !f.on) return;
+        if (!S.player || !S.player.car) { f.on = false; f.status = 'standby'; return; }
+        fsdDrive(dt);
     }
 
     function updateCamera(dt) {
@@ -10262,6 +10497,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         // minimap + speed
         drawMinimap();
         drawGoalPointer();
+        drawFsdBadge();
 
         // prompt
         if (!p.car && S.started) {
@@ -10285,7 +10521,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         ctx.fillStyle = 'rgba(210,230,245,.8)';
         ctx.font = '600 9px ' + FONT;
         var hint = p.car
-            ? 'WASD drive · SPACE handbrake · E get out · F drive-by · P phone · R reload'
+            ? (S.fsd && S.fsd.on)
+                ? 'FSD ACTIVE · touch a key to take over · E get out'
+                : 'WASD drive · SPACE handbrake · F toggle FSD · G drive-by · E get out · P phone · R reload'
             : 'WASD walk · SHIFT sprint · E take a car · F / SPACE shoot · P phone · R reload';
         ctx.fillText(hint, 18, H - 18);
         ctx.globalAlpha = 1;
@@ -10814,6 +11052,47 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         ctx.textAlign = 'left';
     }
 
+    // FSD status badge — sits just above the minimap.
+    function drawFsdBadge() {
+        var f = S.fsd;
+        if (!f || !f.on || !S.started || !S.player || !S.player.car) return;
+        var mr = minimapRect();
+        var label = 'FSD';
+        var state = f.status || 'standby';
+        var stateTxt = state.toUpperCase();
+        ctx.font = '800 11px ' + FONT;
+        var lw = ctx.measureText(label).width;
+        ctx.font = '700 9px ' + FONT;
+        var sw = ctx.measureText(stateTxt).width;
+        var pad = 10, gap = 8;
+        var w = pad + lw + gap + sw + pad;
+        var h = 26;
+        var x = mr.x + mr.size - w;
+        var y = mr.y - h - 8;
+        if (y < 8) y = 8;
+        // badge glass
+        ctx.fillStyle = 'rgba(7,11,17,.82)';
+        roundPath(ctx, x, y, w, h, 13);
+        ctx.fill();
+        var accent = state === 'avoiding' ? '#ff9d5c' : (state === 'turning' ? '#ffd166' : '#5fe7ff');
+        ctx.strokeStyle = hexRgba(accent, 0.45);
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        // pulsing dot
+        var pulse = 0.55 + 0.45 * Math.sin((f.blink || 0) * 5);
+        ctx.fillStyle = hexRgba(accent, 0.35 + 0.65 * pulse);
+        ctx.beginPath();
+        ctx.arc(x + pad + 3, y + h / 2, 3.4, 0, TAU);
+        ctx.fill();
+        ctx.textAlign = 'left';
+        ctx.font = '800 11px ' + FONT;
+        ctx.fillStyle = '#eaf6ff';
+        ctx.fillText(label, x + pad + 11, y + h / 2 + 4);
+        ctx.font = '700 9px ' + FONT;
+        ctx.fillStyle = accent;
+        ctx.fillText(stateTxt, x + pad + 11 + lw + gap, y + h / 2 + 3.5);
+    }
+
     function minimapRect() {
         var coarse = false;
         try { coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches; } catch (e) {}
@@ -10878,6 +11157,22 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             routePath(S.nav.points);
             ctx.stroke();
             ctx.setLineDash([]);
+        }
+
+        // FSD route — the path the autopilot is actually following
+        if (S.fsd && S.fsd.on && S.fsd.route && S.fsd.route.length > 1) {
+            ctx.strokeStyle = hexRgba('#5fe7ff', 0.3);
+            ctx.lineWidth = 4 / sc;
+            routePath(S.fsd.route);
+            ctx.stroke();
+            ctx.strokeStyle = hexRgba('#5fe7ff', 0.95);
+            ctx.lineWidth = 1.6 / sc;
+            ctx.setLineDash([7 / sc, 5 / sc]);
+            ctx.lineDashOffset = -(S.fsd.blink || 0) * 14;
+            routePath(S.fsd.route);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.lineDashOffset = 0;
         }
 
         // mission
@@ -11174,7 +11469,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                                     '<div><b>WASD</b><span>drive / walk</span></div>' +
                                     '<div><b>SPACE</b><span>handbrake</span></div>' +
                                     '<div><b>E</b><span>get in / out</span></div>' +
-                                    '<div><b>F</b><span>shoot</span></div>' +
+                                    '<div><b>F</b><span>FSD on / off (desktop)</span></div>' +
+                                    '<div><b>G</b><span>shoot / drive-by</span></div>' +
                                     '<div><b>M</b><span>city map</span></div>' +
                                     '<div><b>P</b><span>phone (or PHONE button)</span></div>' +
                                     '<div><b>SHIFT</b><span>sprint</span></div>' +
