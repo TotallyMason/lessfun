@@ -283,8 +283,8 @@
                             '<span class="ch-kicker">LESSFUN \u00b7 LAPTOP BUILDER</span>' +
                             '<h2>Laptop Builder</h2>' +
                             '<p class="ch-lede">A shiny MacBook open on the desk. Peek inside the screen — the logic board, CPU, RAM, SSD, battery and fans are visible.</p>' +
-                            '<button type="button" class="ch-play" onclick="closeGame()">Got it — let me browse</button>' +
-                            '<button type="button" class="ch-back" onclick="closeGame()">Back to Games</button>' +
+                            '<button type="button" class="ch-play" onclick="lbHideMenu()">Got it — let me browse</button>' +
+                            '<button type="button" class="ch-back" onclick="lbExitToGames()">Back to Games</button>' +
                         '</div>' +
                     '</div>' +
                 '</div>' +
@@ -305,6 +305,16 @@
         raf = requestAnimationFrame(frame);
     }
 
+    function lbHideMenu() {
+        var menu = document.getElementById('lbMenu');
+        if (menu) menu.classList.remove('is-on');
+    }
+
+    function lbExitToGames() {
+        cleanup();
+        closeGame();
+    }
+
     function cleanup() {
         running = false;
         if (raf) { cancelAnimationFrame(raf); raf = 0; }
@@ -318,4 +328,6 @@
     window.openLaptopBuilderGame = open;
     window.laptopBuilderCleanup = cleanup;
     window.laptopBuilderDebug = function () { return { W: W, H: H, t: t }; };
+    window.lbHideMenu = lbHideMenu;
+    window.lbExitToGames = lbExitToGames;
 })();
