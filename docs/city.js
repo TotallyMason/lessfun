@@ -52,7 +52,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav', familymart: 'familymart.mp3'
     };
-    var AUDIO_VER = '20261575';
+    var AUDIO_VER = '20261576';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -1114,8 +1114,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
     }
 
     function addWedgeBuilding(x, y, w, h, seed, bcx, bcy, kind) {
-        var pal = kindPalette(kind, seed);          // shop/restaurant look, but sealed:
-        kind = 'wedge';                              // not in ENTERABLE, so no interior (e.g. IZAKAYA BLUE)
+        // Don Don Donki look: bright yellow walls, blue trim/roof, big signage (drawn in drawWedgeBuilding)
+        var pal = { roof: '#173a6e', wall: '#eec000', trim: '#1d4fa0' };
+        kind = 'wedge';                              // not in ENTERABLE, so no interior (sealed for now)
         var units = [];
         var count = 2 + Math.floor(hash(seed, 4) * 2);
         for (var i = 0; i < count; i++) {
@@ -1127,10 +1128,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 w: uw, h: uh
             });
         }
-        var neon = hash(seed, 14) < 0.8 ? NEON[Math.floor(hash(seed, 16) * NEON.length) % NEON.length] : null;
         S.buildings.push({
             x: x, y: y, w: w, h: h, roof: pal.roof, wall: pal.wall, trim: pal.trim,
-            units: units, neon: neon, ant: hash(seed, 18) < 0.5,
+            units: units, neon: null, ant: hash(seed, 18) < 0.5,
             antX: x + 16 + hash(seed, 20) * Math.max(4, w - 32),
             antY: y + 16 + hash(seed, 22) * Math.max(4, h - 32),
             bay: null, warehouse: false, kind: kind,
@@ -7443,6 +7443,26 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         ctx.fillRect(X, Y + h - lift, fx2 - X, lift + 1);
         ctx.fillStyle = 'rgba(255,255,255,.05)';
         ctx.fillRect(X, Y + h - lift, fx2 - X, 3);
+        // Don Don Donki facade: blue sign band with bold yellow letters + blue base stripe + penguin
+        var sbY = Y + h - lift - 15;
+        ctx.fillStyle = '#1d4fa0';
+        ctx.fillRect(X + 6, sbY, fx2 - X - 12, 13);
+        ctx.fillStyle = '#ffe93a';
+        ctx.font = '900 10px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('DON DON DONKI', (X + fx2) / 2, sbY + 10.5);
+        ctx.textAlign = 'left';
+        drawGlow((X + fx2) / 2, sbY + 6, 90, '#ffd83a', 0.2);
+        ctx.fillStyle = '#1d4fa0';
+        ctx.fillRect(X, Y + h - 5, fx2 - X, 5);
+        var pxx = X + 20, pyy = sbY - 8;
+        ctx.fillStyle = '#eef4ff';
+        ctx.beginPath(); ctx.ellipse(pxx, pyy, 6, 8, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#20242c';
+        ctx.beginPath(); ctx.arc(pxx - 2.2, pyy - 3, 1, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(pxx + 2.2, pyy - 3, 1, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#ff9d2e';
+        ctx.beginPath(); ctx.moveTo(pxx - 2, pyy); ctx.lineTo(pxx + 2, pyy); ctx.lineTo(pxx, pyy + 3); ctx.closePath(); ctx.fill();
         // the diagonal wedge face on the south side (corners 0 and 1)
         if (b.wedge.corner === 0 || b.wedge.corner === 1) {
             ctx.beginPath();
@@ -7510,6 +7530,24 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             ctx.beginPath();
             ctx.arc(b.antX, b.antY - lift, 2.2, 0, TAU);
             ctx.fill();
+        }
+        // big rooftop sign slab (kept clear of the chamfered corner)
+        var sl = X + 26, sr = X + w - 26;
+        if (b.wedge.corner === 2) sr = Math.min(sr, X + w - c - 10);
+        if (b.wedge.corner === 3) sl = Math.max(sl, X + c + 10);
+        if (sr - sl > 130) {
+            var sy = Y - lift + 8;
+            ctx.fillStyle = '#eec000';
+            ctx.fillRect(sl, sy, sr - sl, 20);
+            ctx.strokeStyle = '#1d4fa0';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(sl, sy, sr - sl, 20);
+            ctx.fillStyle = '#1d4fa0';
+            ctx.font = '900 13px ' + FONT;
+            ctx.textAlign = 'center';
+            ctx.fillText('DON DON DONKI', (sl + sr) / 2, sy + 15);
+            ctx.textAlign = 'left';
+            drawGlow((sl + sr) / 2, sy + 10, 120, '#ffe93a', 0.22);
         }
     }
 
