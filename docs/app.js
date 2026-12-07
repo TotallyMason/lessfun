@@ -73,6 +73,7 @@ const games = [
     { id: 15, name: "Arcade Tycoon", description: "Build your own LessFun arcade, fill it with cabinets and grow the takings", icon: "tycoon", controls: "Click to build, upgrade and expand · earnings continue while away" },
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs, a real jail and flyable choppers", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out (choppers too!) · F shoot · M city map · N clear route · Shift sprint" },
+    { id: 21, name: "Laptop Builder", description: "Open a shiny MacBook and peek inside the screen — nothing in there yet", icon: "laptop", controls: "Click OPEN THE MACBOOK · just looking for now" },
 ];
 
 let currentUser = null;
@@ -557,6 +558,7 @@ function getIcon(name) {
         "t2048": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5" fill="white" stroke="none"/></svg>',
         "tycoon": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8v5H8z"/><circle cx="10" cy="16" r="1" fill="white"/><circle cx="14" cy="16" r="1" fill="white"/><path d="M9 21v-2M15 21v-2"/></svg>',
         "city": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linejoin="round"><path d="M3 21V9l5-3v15M8 21V6l6-3v18M14 21V11l7 3v7"/><path d="M5 12h1M5 15h1M11 9h1M11 12h1M11 15h1M17 15h1M17 18h1"/></svg>',
+        "laptop": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4" width="15" height="10.5" rx="1.5"/><path d="M2.5 18.5h19l-1.6-3H4.1l-1.6 3Z"/><path d="M10.5 20.5h3"/></svg>',
     };
     return icons[name] || '';
 }
@@ -1273,9 +1275,18 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=20261207r45').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=20261207r46').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
+}
+
+var laptopPromise = null;
+function ensureLaptop() {
+    if (typeof openLaptopBuilderGame === 'function') return Promise.resolve();
+    if (!laptopPromise) {
+        laptopPromise = loadScriptOnce('laptop.js?v=20261208a').catch(function (error) { laptopPromise = null; throw error; });
+    }
+    return laptopPromise;
 }
 
 function ensureTycoon() {
@@ -1313,6 +1324,7 @@ function preloadGame(id) {
     if (id === 15) { ensureTycoon().catch(function () {}); return; }
     if (id === 17) { ensure2048().catch(function () {}); return; }
     if (id === 18) { ensureCity().catch(function () {}); return; }
+    if (id === 21) { ensureLaptop().catch(function () {}); return; }
     if (id === 6) return;
     ensure3DEngine().catch(function () {});
 }
@@ -1394,6 +1406,14 @@ function openGame(id) {
         });
         return;
     }
+    if (id === 21) {
+        showViewLoader('Loading ' + game.name + '…', 'Fetching game files…');
+        ensureLaptop().then(function () { if (token === gameOpenToken) { openGameNow(id); hideViewLoader(); } }).catch(function () {
+            hideViewLoader();
+            alert('Could not load ' + game.name + '. Check your connection and try again.');
+        });
+        return;
+    }
     if (id === 15) {
         showViewLoader('Loading ' + game.name + '…', 'Fetching game files…');
         ensureTycoon().then(function () { if (token === gameOpenToken) { setViewLoaderDetail('Building ' + game.name + '…'); openGameNow(id); hideViewLoader(); } }).catch(function () {
@@ -1424,6 +1444,7 @@ function openGameNow(id) {
         try { history.pushState({ lessfunGame: id }, ''); gameHistoryPushed = true; } catch (e) {}
     }
     if (id === 18) { openCityGame(); return; }
+    if (id === 21) { openLaptopBuilderGame(); return; }
     if (id === 17) {
         currentGameId = 17;
         trackRecentGame(17);
@@ -1847,6 +1868,7 @@ function closeGame(fromHistory) {
     if (typeof landingCleanup === 'function') landingCleanup();
     if (typeof tranqCleanup === 'function') tranqCleanup();
     if (typeof cityCleanup === 'function') cityCleanup();
+    if (typeof laptopBuilderCleanup === 'function') laptopBuilderCleanup();
     funtutuToken++;
     funtutuRunning = false;
     document.getElementById('gameModal').style.display = 'none';
@@ -9610,7 +9632,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.273";
+const APP_VERSION = "LessFun Public Beta 27.2.274";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
