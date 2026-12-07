@@ -51,7 +51,8 @@
         door: 'door.m4a', tank: 'tank.m4a', crash: 'crash.m4a', radio: 'siren.mp3',
         heartbeat: 'heartbeat.mp3', gun_reload: 'gun_reload.mp3',
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
-        earthquake: 'earthquake.wav', familymart: 'familymart.mp3'
+        earthquake: 'earthquake.wav', familymart: 'familymart.mp3',
+        dontdontdonki: 'YTSave.to_YouTube_Media_BlvadQCsAps_DONKI-日文主題曲_008_vbr.mp3'
     };
     var AUDIO_VER = '20261581';
 
@@ -4476,6 +4477,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         updateNav(dt);
         cityMpUpdate(dt);
         updateWanted(dt);
+        updateShopsMusic(dt);
         collideCars();
         checkFootTraffic();
 
@@ -4584,6 +4586,34 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             S.copTimer = level <= 1 ? 1.7 : 1.1;
         }
         updateFootCops(dt, level);
+    }
+
+    function updateShopsMusic(dt) {
+        // Play Don Don Donki music when player is near a yatai/stall (food cart)
+        var p = S.player;
+        if (!p) return;
+        
+        var closestDist = 9999;
+        for (var i = 0; i < S.props.length; i++) {
+            var pr = S.props[i];
+            if (pr.kind !== 'stall') continue;
+            var d = len(p.x - pr.x, p.y - pr.y);
+            if (d < closestDist) closestDist = d;
+        }
+        
+        var vol = clamp(1 - closestDist / 200, 0, 1);
+        if (!S.donDonMusicPlaying) {
+            if (vol > 0.1) {
+                setAudioLoop('dontdontdonki', 'dontdontdonki', vol, 1, 0);
+                S.donDonMusicPlaying = true;
+            }
+        } else {
+            setAudioLoop('dontdontdonki', 'dontdontdonki', vol, 1, 0);
+            if (vol < 0.05) {
+                setAudioLoop('dontdontdonki', 'dontdontdonki', 0, 1, 0);
+                S.donDonMusicPlaying = false;
+            }
+        }
     }
 
     function spawnFootCop(swat) {
