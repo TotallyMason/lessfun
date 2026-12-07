@@ -60,8 +60,8 @@
     var PED_PANTS = ['#1a202b', '#252d3a', '#3b3028', '#2c293c', '#444b52', '#5b4a3a'];
     var PED_HAIR = ['#15110d', '#2b1d13', '#4a3323', '#6b4c31', '#9a7a51', '#c1ad8b'];
     var CAR_COLORS = ['#d94f4f', '#4f7fd9', '#d9c04f', '#e6ebf2', '#333a44', '#7a4fd9', '#4fd9a7', '#c46a2e'];
-    var CAR_STYLES = ['sedan', 'coupe', 'hatch', 'wagon', 'van', 'pickup', 'suv', 'taxi', 'sports', 'limo', 'truck', 'bus', 'motorcycle', 'kei', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai'];
-    var PED_ROLES = ['local', 'local', 'business', 'tourist', 'worker', 'courier', 'jogger', 'elder', 'student', 'vendor'];
+    var CAR_STYLES = ['sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'pickup', 'suv', 'taxi', 'sports', 'electric_sedan', 'limo', 'truck', 'bus', 'motorcycle', 'kei', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai'];
+    var PED_ROLES = ['local', 'local', 'business', 'tourist', 'worker', 'courier', 'jogger', 'elder', 'student', 'schoolgirl', 'salaryman', 'vendor'];
     var PED_HATS = ['', '#f0c96a', '#e8eef5', '#d94f4f', '#5fe7ff', '#242b36'];
 
     function carDims(style) {
@@ -75,11 +75,14 @@
         if (style === 'ambulance') return { w: 52, h: 26 };
         if (style === 'suv') return { w: 50, h: 26 };
         if (style === 'van') return { w: 50, h: 26 };
+        if (style === 'van_custom') return { w: 52, h: 27 };
         if (style === 'yatai') return { w: 50, h: 25 };
         if (style === 'wagon') return { w: 50, h: 24 };
         if (style === 'sports') return { w: 47, h: 22 };
+        if (style === 'electric_sedan') return { w: 48, h: 24 };
         if (style === 'drift') return { w: 47, h: 22 };
         if (style === 'coupe') return { w: 45, h: 22 };
+        if (style === 'coupe_rt') return { w: 44, h: 21 };
         if (style === 'hatch') return { w: 44, h: 23 };
         if (style === 'kei') return { w: 38, h: 19 };
         return { w: 46, h: 24 };
@@ -88,6 +91,9 @@
     function carHealth(style) {
         if (style === 'kei') return 100;
         if (style === 'drift' || style === 'yatai') return 120;
+        if (style === 'coupe_rt') return 150;
+        if (style === 'electric_sedan') return 160;
+        if (style === 'van_custom') return 180;
         if (style === 'mixer') return 200;
         if (style === 'firetruck') return 220;
         return 140;
@@ -96,8 +102,8 @@
     function pickCarStyle(kind, tid) {
         if (kind === 'police') return 'cruiser';
         if (kind === 'tank') return 'tank';
-        var parked = ['sedan', 'coupe', 'hatch', 'wagon', 'van', 'suv', 'pickup', 'taxi', 'sports', 'motorcycle', 'kei', 'kei', 'yatai'];
-        var traffic = ['sedan', 'sedan', 'coupe', 'hatch', 'wagon', 'van', 'suv', 'suv', 'pickup', 'taxi', 'sports', 'limo', 'truck', 'bus', 'motorcycle', 'motorcycle', 'kei', 'kei', 'kei', 'drift', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai'];
+        var parked = ['sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'motorcycle', 'kei', 'kei', 'yatai'];
+        var traffic = ['sedan', 'sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'limo', 'truck', 'bus', 'motorcycle', 'motorcycle', 'kei', 'kei', 'kei', 'drift', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai'];
         var pool = kind === 'parked' ? parked : traffic;
         // not seed-locked: each client rolls its own fleet; multiplayer syncs positions every 0.5s
         return pool[Math.floor(Math.random() * pool.length) % pool.length];
@@ -1514,8 +1520,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             skin: PED_SKINS[Math.floor(Math.random() * PED_SKINS.length) % PED_SKINS.length],
             pants: PED_PANTS[Math.floor(Math.random() * PED_PANTS.length) % PED_PANTS.length],
             hair: PED_HAIR[Math.floor(Math.random() * PED_HAIR.length) % PED_HAIR.length],
-            role: role, hat: role === 'worker' || role === 'courier' ? '#f0c96a' : (role === 'jogger' ? '' : PED_HATS[Math.floor(Math.random() * PED_HATS.length) % PED_HATS.length]),
-            scooter: scooter, bag: role === 'courier' || Math.random() < 0.27,
+            role: role, hat: role === 'worker' || role === 'courier' ? '#f0c96a' : (role === 'jogger' ? '' : (role === 'salaryman' ? '#5e6a78' : (role === 'schoolgirl' ? '' : PED_HATS[Math.floor(Math.random() * PED_HATS.length) % PED_HATS.length]))),
+            scooter: scooter, bag: role === 'courier' || role === 'schoolgirl' || Math.random() < 0.27,
+            bagType: role === 'courier' ? 'courier' : (role === 'schoolgirl' ? 'school' : (role === 'salaryman' ? 'briefcase' : 'regular')),
             state: 'walk', down: 0, flee: 0, free: false, cross: null, anim: Math.random() * 6
         };
     }
