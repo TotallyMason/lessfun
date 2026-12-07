@@ -2556,7 +2556,16 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         }
         if (k === 'p') { cityTogglePhone(); return; }
         if (S.mapOpen) return;
-        if (k === 'e') interact();
+        if (k === 'e') {
+            // If on home screen, open phone instead of interact
+            var home = document.getElementById('chHomeScreen');
+            if (home && home.style.display !== 'none' && home.getAttribute('aria-hidden') !== 'true') {
+                cityTogglePhone(true);
+            } else {
+                interact();
+            }
+            return;
+        }
         else if (k === 'r') startReload();
         else if (k === 'f' || k === ' ') {
             if (k === ' ' && S.player.car) return; // handbrake while driving
