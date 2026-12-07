@@ -12387,6 +12387,13 @@ document.addEventListener('keydown', function (event) {
     }
 }, true);
 
+document.addEventListener('keydown', function (event) {
+    if (event.key === 'F11') {
+        event.preventDefault();
+        setFpsCounterSetting(!showFpsSetting);
+    }
+}, true);
+
 
 /* ---------------- Radio listener presence ---------------- */
 let radioPresenceChannel = null;
