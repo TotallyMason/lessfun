@@ -1,4 +1,4 @@
-/* LessFun — Laptop Builder · a MacBook on the desk, peek inside the screen (nothing in there yet) */
+/* LessFun — Laptop Builder · a MacBook open on the desk, showing the internals */
 (function () {
     'use strict';
 
@@ -8,24 +8,10 @@
     var canvas = null, ctx = null, stage = null, resizeObs = null;
     var raf = 0, running = false, lastFrame = 0;
     var W = 1200, H = 720, DPR = 1;
-
-    var t = 0;          // wall time (s) for animations
-    var bootT = -1;     // seconds since the lid was opened (-1 = menu, screen off)
-    var menuOpen = true;
+    var t = 0;
 
     function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
-
-    /* ------------------------- layout ------------------------- */
-
-    function resize() {
-        if (!stage || !canvas) return;
-        var rect = stage.getBoundingClientRect();
-        W = Math.max(340, Math.round(rect.width));
-        H = Math.max(260, Math.round(rect.height));
-        DPR = Math.min(2, window.devicePixelRatio || 1);
-        canvas.width = Math.max(2, Math.round(W * DPR));
-        canvas.height = Math.max(2, Math.round(H * DPR));
-    }
+    function lerp(a, b, s) { return a + (b - a) * s; }
 
     function rr(c, x, y, w, h, r) {
         r = Math.min(r, w / 2, h / 2);
@@ -39,123 +25,141 @@
         c.closePath();
     }
 
+    /* ------------------------- layout ------------------------- */
+
+    function resize() {
+        if (!stage || !canvas) return;
+        var rect = stage.getBoundingClientRect();
+        W = Math.max(340, Math.round(rect.width));
+        H = Math.max(260, Math.round(rect.height));
+        DPR = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.max(2, Math.round(W * DPR));
+        canvas.height = Math.max(2, Math.round(H * DPR));
+    }
+
     function laptopGeom() {
-        var lw = Math.min(W * 0.58, 700);          // lid outer width
+        var lw = Math.min(W * 0.58, 700);
         var lidH = lw * 0.64;
         var lidX = (W - lw) / 2, lidY = H * 0.13;
-        var bezel = Math.max(6, lw * 0.032);
         var hingeY = lidY + lidH;
         var deckH = clamp(lw * 0.15, 34, 96);
         var deckTopW = lw * 0.99, deckBotW = lw * 1.14;
         var deckY = hingeY + 2, deckBotY = deckY + deckH;
         return {
-            lw: lw, lidH: lidH, lidX: lidX, lidY: lidY, bezel: bezel,
+            lw: lw, lidH: lidH, lidX: lidX, lidY: lidY,
             hingeY: hingeY, deckH: deckH, deckY: deckY, deckBotY: deckBotY,
             deckTopW: deckTopW, deckBotW: deckBotW,
-            sx: lidX + bezel, sy: lidY + bezel,
-            sw: lw - bezel * 2, sh: lidH - bezel * 2
+            // screen area (inside the black bezel)
+            sx: lidX + lw * 0.1, sy: lidY + lw * 0.1,
+            sw: lw * 0.8, sh: lidH * 0.78
         };
     }
 
-    /* ------------------------- drawing ------------------------- */
+    /* ------------------------- interior (MacBook guts) ------------------------- */
 
-    function drawWallpaper(g, sw, sh) {
-        var wg = g.createLinearGradient(0, 0, sw, sh);
-        wg.addColorStop(0, '#241a5e');
-        wg.addColorStop(0.55, '#6d3a92');
-        wg.addColorStop(1, '#d96a8b');
-        g.fillStyle = wg;
-        g.fillRect(0, 0, sw, sh);
-        var b1 = g.createRadialGradient(sw * 0.25, sh * 0.7, 4, sw * 0.25, sh * 0.7, sw * 0.55);
-        b1.addColorStop(0, 'rgba(255,190,120,.35)');
-        b1.addColorStop(1, 'rgba(255,190,120,0)');
-        g.fillStyle = b1;
-        g.fillRect(0, 0, sw, sh);
-        var b2 = g.createRadialGradient(sw * 0.8, sh * 0.2, 4, sw * 0.8, sh * 0.2, sw * 0.5);
-        b2.addColorStop(0, 'rgba(120,220,255,.30)');
-        b2.addColorStop(1, 'rgba(120,220,255,0)');
-        g.fillStyle = b2;
-        g.fillRect(0, 0, sw, sh);
-    }
-
-    function drawScreen(g, gm, boot) {
-        var sx = gm.sx, sy = gm.sy, sw = gm.sw, sh = gm.sh;
-        g.save();
-        rr(g, sx, sy, sw, sh, sw * 0.02);
-        g.clip();
-        // black glass base
-        g.fillStyle = '#000';
-        g.fillRect(sx, sy, sw, sh);
-        var a = clamp(boot * 1.35, 0, 1); // wallpaper fades in during the boot
-        if (a > 0) {
-            g.save();
-            g.globalAlpha = a;
-            g.translate(sx, sy);
-            drawWallpaper(g, sw, sh);
-            // menu bar
-            var mbH = sh * 0.052;
-            g.fillStyle = 'rgba(255,255,255,.16)';
-            g.fillRect(0, 0, sw, mbH);
-            g.fillStyle = 'rgba(255,255,255,.92)';
-            g.font = '600 ' + Math.max(8, sh * 0.032) + 'px ' + FONT;
-            g.textAlign = 'left';
-            g.fillText('Laptop Builder', 10, mbH * 0.72);
-            g.textAlign = 'right';
-            var d = new Date();
-            g.fillText(d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2), sw - 10, mbH * 0.72);
-            g.textAlign = 'left';
-            // notch
-            g.fillStyle = '#000';
-            rr(g, sw / 2 - sw * 0.07, 0, sw * 0.14, mbH * 0.9, 4);
+    function drawInterior(g, gm) {
+        var cx = W / 2;
+        // logic board outline
+        var boardW = gm.sw * 0.88, boardH = gm.sh * 0.78;
+        var bx = gm.sx + (gm.sw - boardW) / 2, by = gm.sy + (gm.sh - boardH) / 2 + 12;
+        g.strokeStyle = '#23293a';
+        g.lineWidth = boardW * 0.014;
+        g.setLineDash([boardW * 0.008, boardW * 0.008]);
+        g.beginPath();
+        rr(g, bx - boardW * 0.02, by - boardH * 0.08, boardW, boardH, 4);
+        g.stroke();
+        g.setLineDash([]);
+        // CPU heat spreader (top-center)
+        var cpuW = boardW * 0.18, cpuH = boardW * 0.07;
+        g.fillStyle = '#a0a8b8';
+        rr(g, bx + boardW / 2 - cpuW / 2, by + boardH * 0.08, cpuW, cpuH, 3);
+        g.fill();
+        g.strokeStyle = '#5a6475';
+        g.lineWidth = 0.6;
+        g.stroke();
+        // CPU identifier
+        g.fillStyle = '#646c7d';
+        g.font = '500 ' + boardW * 0.022 + 'px ' + FONT;
+        g.textAlign = 'center';
+        g.fillText('M2 MAX', bx + boardW / 2, by + boardH * 0.08 + 1.8);
+        // RAM slots
+        var ramH = boardH * 0.06, ramW = boardW * 0.14, ramY = by + boardH * 0.18 + 8;
+        for (var ri = 0; ri < 8; ri++) {
+            var rx = bx + boardW * 0.07 + ri * (boardW * 0.1);
+            g.fillStyle = '#4a5365';
+            rr(g, rx, ramY, ramW, ramH, 2);
             g.fill();
-            // "empty inside" placeholder + blinking cursor
-            var fs = sw * 0.042;
-            g.font = '600 ' + fs + 'px ' + FONT;
-            g.textAlign = 'center';
-            var msg = 'nothing here yet';
-            var mw = g.measureText(msg).width;
-            g.fillStyle = 'rgba(255,255,255,' + (0.88 * a) + ')';
-            g.fillText(msg, sw / 2, sh * 0.52);
-            if (Math.sin(t * 4) > -0.2) {
-                g.fillText('_', sw / 2 + mw / 2 + fs * 0.28, sh * 0.52);
-            }
-            g.restore();
         }
-        if (boot < 1) {
-            // boot spinner on the black glass
-            g.strokeStyle = 'rgba(255,255,255,.85)';
-            g.lineWidth = Math.max(2, sw * 0.008);
+        // GPU die
+        var gpuW = boardW * 0.22, gpuH = boardW * 0.055, gpuX = bx + boardW * 0.42;
+        g.fillStyle = '#343d4f';
+        rr(g, gpuX, by + boardH * 0.36, gpuW, gpuH, 2.5);
+        g.fill();
+        g.fillStyle = '#5a6475';
+        g.font = '500 ' + boardW * 0.018 + 'px ' + FONT;
+        g.fillText('GPU', gpuX + gpuW / 2, by + boardH * 0.36 + 3);
+        // SSD (NVMe)
+        var ssW = boardW * 0.09, ssH = boardW * 0.022, ssX = bx + boardW * 0.68;
+        g.fillStyle = '#1e2431';
+        g.fillRect(ssX, by + boardH * 0.62, ssW, ssH);
+        g.strokeStyle = '#3a4458';
+        g.strokeRect(ssX, by + boardH * 0.62, ssW, ssH);
+        // Battery pack (center-bottom)
+        var batW = boardW * 0.64, batH = boardH * 0.12, batX = bx + boardW * 0.18;
+        g.fillStyle = '#151b25';
+        rr(g, batX, by + boardH * 0.74 - 2, batW, batH, 5);
+        g.fill();
+        g.strokeStyle = '#252d3e';
+        g.lineWidth = 1.2;
+        g.stroke();
+        // battery cells
+        for (var bi = 0; bi < 3; bi++) {
+            g.fillStyle = '#1e2634';
+            rr(g, batX + batW * 0.06 + bi * (batW * 0.28), by + boardH * 0.76, batW * 0.26, batH * 0.46, 2);
+            g.fill();
+        }
+        // Fan (top-right corner)
+        var fanX = bx + boardW * 0.78, fanY = by + boardH * 0.12;
+        g.fillStyle = '#1c222d';
+        g.beginPath();
+        g.arc(fanX, fanY, boardW * 0.032, 0, TAU);
+        g.fill();
+        g.strokeStyle = '#2d3645';
+        g.beginPath();
+        g.arc(fanX, fanY, boardW * 0.032, 0, TAU);
+        g.stroke();
+        // fan blades spinning
+        var bladeAng = t * 2.8;
+        for (var bi = 0; bi < 3; bi++) {
+            g.strokeStyle = '#424c5d';
+            g.lineWidth = boardW * 0.006;
             g.beginPath();
-            var ang = t * 6;
-            g.arc(sx + sw / 2, sy + sh / 2, sw * 0.055, ang, ang + 1.4);
+            var a1 = bladeAng + bi * TAU / 3;
+            g.moveTo(fanX, fanY);
+            g.lineTo(fanX + Math.cos(a1) * boardW * 0.032, fanY + Math.sin(a1) * boardW * 0.032);
             g.stroke();
         }
-        // glass sheen
-        var sheen = g.createLinearGradient(sx, sy, sx + sw * 0.6, sy + sh);
-        sheen.addColorStop(0, 'rgba(255,255,255,.07)');
-        sheen.addColorStop(0.4, 'rgba(255,255,255,0)');
-        g.fillStyle = sheen;
-        g.fillRect(sx, sy, sw, sh);
-        g.restore();
+        // Thermal pads (between CPU and heat sink mockup)
+        g.fillStyle = '#3a4458';
+        rr(g, bx + boardW / 2 - cpuW / 2 - 2, by + boardH * 0.18, cpuW, 4, 1);
+        g.fill();
+        // Wi-Fi / Bluetooth antenna
+        g.fillStyle = '#5a6475';
+        rr(g, bx, by + boardH * 0.88, boardW * 0.15, boardH * 0.04, 1.5);
+        g.fill();
     }
 
-    function drawLaptop(g, boot) {
+    /* ------------------------- external MacBook shell ------------------------- */
+
+    function drawLaptop(g) {
         var gm = laptopGeom();
         var cx = W / 2;
         // floor shadow
         g.fillStyle = 'rgba(0,0,0,.5)';
         g.beginPath();
-        g.ellipse(cx, gm.deckBotY + 10, gm.deckBotW * 0.55, 13, 0, 0, TAU);
+        g.ellipse(cx, gm.deckBotY + 10, (gm.deckBotW - gm.deckTopW) / 2 * 0.55, 13, 0, 0, TAU);
         g.fill();
-        // soft glow above the screen once it is on
-        if (boot > 0) {
-            var glow = g.createRadialGradient(cx, gm.lidY + gm.lidH * 0.5, 10, cx, gm.lidY + gm.lidH * 0.5, gm.lw * 0.9);
-            glow.addColorStop(0, 'rgba(150,170,255,' + (0.10 * boot) + ')');
-            glow.addColorStop(1, 'rgba(150,170,255,0)');
-            g.fillStyle = glow;
-            g.fillRect(0, 0, W, H);
-        }
-        // keyboard deck (trapezoid, wider at the front edge)
+        // keyboard deck (trapezoid)
         var deckTopL = cx - gm.deckTopW / 2, deckTopR = cx + gm.deckTopW / 2;
         var deckBotL = cx - gm.deckBotW / 2, deckBotR = cx + gm.deckBotW / 2;
         var dg = g.createLinearGradient(0, gm.deckY, 0, gm.deckBotY);
@@ -183,7 +187,7 @@
         g.fillStyle = '#262a32';
         rr(g, kx, ky, kw, kh, 5);
         g.fill();
-        // keys (slightly smaller toward the hinge)
+        // keys
         var rows = 5, cols = 14;
         for (var r = 0; r < rows; r++) {
             var shrink = 1 - (rows - 1 - r) * 0.045;
@@ -204,25 +208,15 @@
         g.fill();
         g.strokeStyle = 'rgba(0,0,0,.18)';
         g.stroke();
-        // screen light cast onto the deck
-        if (boot > 0) {
-            var cast = g.createLinearGradient(0, gm.hingeY, 0, gm.deckBotY);
-            cast.addColorStop(0, 'rgba(160,180,255,' + (0.16 * boot) + ')');
-            cast.addColorStop(1, 'rgba(160,180,255,0)');
-            g.beginPath();
-            g.moveTo(deckTopL, gm.deckY);
-            g.lineTo(deckTopR, gm.deckY);
-            g.lineTo(deckBotR, gm.deckBotY);
-            g.lineTo(deckBotL, gm.deckBotY);
-            g.closePath();
-            g.fillStyle = cast;
-            g.fill();
-        }
+        // screen light cast onto deck
+        g.fillStyle = 'rgba(160,180,255,0.08)';
+        var castL = deckTopL, castW = deckTopR - deckTopL;
+        g.fillRect(castL, gm.lidY + gm.lidH * 0.05, castW, gm.lidH * 0.2);
         // hinge
         g.fillStyle = '#5d636e';
         rr(g, gm.lidX + 4, gm.hingeY - 3, gm.lw - 8, 6, 3);
         g.fill();
-        // lid (aluminum shell)
+        // lid (aluminum)
         var lg = g.createLinearGradient(gm.lidX, 0, gm.lidX + gm.lw, 0);
         lg.addColorStop(0, '#d9dde5');
         lg.addColorStop(0.5, '#b3b9c4');
@@ -233,13 +227,15 @@
         g.strokeStyle = 'rgba(0,0,0,.4)';
         g.lineWidth = 1.5;
         g.stroke();
-        // black bezel
+        // screen bezel (black)
         g.fillStyle = '#04060a';
-        rr(g, gm.lidX + gm.bezel, gm.lidY + gm.bezel, gm.sw, gm.sh, gm.sw * 0.02);
+        rr(g, gm.lidX + gm.lw * 0.1, gm.lidY + gm.lidH * 0.08, gm.sw, gm.sh, gm.sw * 0.02);
         g.fill();
-        // the screen itself — you can see inside it
-        drawScreen(g, gm, boot);
+        // interior visible through the opened screen
+        drawInterior(g, gm);
     }
+
+    /* ------------------------- render ------------------------- */
 
     function render() {
         if (!ctx) return;
@@ -255,8 +251,7 @@
         vig.addColorStop(1, 'rgba(0,0,0,.55)');
         ctx.fillStyle = vig;
         ctx.fillRect(0, 0, W, H);
-        var boot = bootT < 0 ? 0 : clamp(bootT / 1.4, 0, 1);
-        drawLaptop(ctx, boot);
+        drawLaptop(ctx);
     }
 
     /* ------------------------- loop ------------------------- */
@@ -268,19 +263,10 @@
         var dt = Math.min(0.05, (ts - lastFrame) / 1000);
         lastFrame = ts;
         t += dt;
-        if (bootT >= 0) bootT += dt;
         render();
     }
 
     /* ------------------------- open / close ------------------------- */
-
-    function openLid() {
-        if (!menuOpen) return;
-        menuOpen = false;
-        bootT = 0;
-        var menu = document.getElementById('lbMenu');
-        if (menu) menu.classList.remove('is-on');
-    }
 
     function open() {
         if (typeof currentGameId !== 'undefined') currentGameId = 21;
@@ -296,8 +282,8 @@
                         '<div class="ch-menu-card">' +
                             '<span class="ch-kicker">LESSFUN \u00b7 LAPTOP BUILDER</span>' +
                             '<h2>Laptop Builder</h2>' +
-                            '<p class="ch-lede">A shiny MacBook on the desk. Open the lid and look inside the screen \u2014 nothing in there yet.</p>' +
-                            '<button type="button" class="ch-play" onclick="laptopBuilderOpen()">Open the MacBook</button>' +
+                            '<p class="ch-lede">A shiny MacBook open on the desk. Peek inside the screen — the logic board, CPU, RAM, SSD, battery and fans are visible.</p>' +
+                            '<button type="button" class="ch-play" onclick="closeGame()">Got it — let me browse</button>' +
                             '<button type="button" class="ch-back" onclick="closeGame()">Back to Games</button>' +
                         '</div>' +
                     '</div>' +
@@ -308,7 +294,7 @@
         stage = document.getElementById('lbStage');
         ctx = canvas ? canvas.getContext('2d') : null;
         if (!ctx) { alert('Laptop Builder could not start on this browser.'); return; }
-        t = 0; bootT = -1; menuOpen = true;
+        t = 0;
         resize();
         if (window.ResizeObserver && stage) {
             resizeObs = new ResizeObserver(resize);
@@ -326,12 +312,10 @@
         canvas = null;
         stage = null;
         ctx = null;
-        bootT = -1;
-        menuOpen = true;
+        t = 0;
     }
 
     window.openLaptopBuilderGame = open;
-    window.laptopBuilderOpen = openLid;
     window.laptopBuilderCleanup = cleanup;
-    window.laptopBuilderDebug = function () { return { W: W, H: H, t: t, bootT: bootT, menuOpen: menuOpen }; };
+    window.laptopBuilderDebug = function () { return { W: W, H: H, t: t }; };
 })();
