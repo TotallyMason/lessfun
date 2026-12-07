@@ -2556,17 +2556,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         }
         if (k === 'p') { cityTogglePhone(); return; }
         if (S.mapOpen) return;
-        if (k === 'e') {
-            // On the home screen, E opens the phone instead of interacting
-            if (chHomeOpen) {
-                cityHomeShow(false);
-                cityTogglePhone(true);
-                drawPhoneMap();
-            } else {
-                interact();
-            }
-            return;
-        }
+        if (k === 'e') interact();
         else if (k === 'r') startReload();
         else if (k === 'f' || k === ' ') {
             if (k === ' ' && S.player.car) return; // handbrake while driving
@@ -3064,61 +3054,10 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         g.stroke();
     }
 
-    var chHomeOpen = false;
-
-    function cityHomeShow(show) {
-        var home = document.getElementById('chHomeScreen');
-        var phone = document.getElementById('chPhone');
-        chHomeOpen = !!show;
-        if (home) {
-            home.style.display = show ? 'flex' : 'none';
-            home.setAttribute('aria-hidden', show ? 'false' : 'true');
-        }
-        if (phone) {
-            if (show) {
-                phone.classList.remove('is-on');
-                phone.setAttribute('aria-hidden', 'true');
-            } else {
-                phone.setAttribute('aria-hidden', chPhoneOpen ? 'false' : 'true');
-            }
-        }
-        if (!show) chPhoneOpen = false;
-    }
-
-    function cityHomeTaxi() {
-        // Open taxi booking from the home screen
-        cityHomeShow(false);
-        cityTogglePhone(true);
-        drawPhoneMap();
-    }
-
-    function cityHomePhone() {
-        // Open the phone / city map from the home screen
-        cityHomeShow(false);
-        cityTogglePhone(true);
-        drawPhoneMap();
-    }
-
-    function cityHomeExplore() {
-        // Close the home screen and start driving
-        cityHomeShow(false);
-    }
-
-    function cityCloseGame() {
-        // Close the game and return to the arcade
-        if (typeof closeGame === 'function') closeGame();
-    }
-
     function cityTogglePhone(force) {
         var next = (typeof force === 'boolean') ? force : !chPhoneOpen;
         // a manual toggle means the player is using the phone — don't auto-close it
         if (typeof force !== 'boolean') chPhoneUserTouched = true;
-        // opening the phone from anywhere leaves the home screen
-        if (next && chHomeOpen) {
-            chHomeOpen = false;
-            var home = document.getElementById('chHomeScreen');
-            if (home) { home.style.display = 'none'; home.setAttribute('aria-hidden', 'true'); }
-        }
         chPhoneOpen = next;
         var el = document.getElementById('chPhone');
         if (el) {
@@ -11281,35 +11220,6 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                             '<button type="button" onpointerdown="event.preventDefault();cityTouch(\'enter\',true)">E</button>' +
                             '<button type="button" onpointerdown="event.preventDefault();cityTouch(\'brake\',true)" onpointerup="cityTouch(\'brake\',false)" onpointercancel="cityTouch(\'brake\',false)" onpointerleave="cityTouch(\'brake\',false)">DRIFT</button>' +
                             '<button type="button" class="ch-phone-btn" id="chPhoneBtn" aria-label="Phone" onpointerdown="event.preventDefault();cityTogglePhone()">PHONE</button>' +
-                            '<button type="button" class="ch-phone-btn ch-home-btn" id="chHomeBtn" aria-label="Home" onpointerdown="event.preventDefault();cityHomeShow(true);cityTogglePhone(false)">HOME</button>' +
-                        '</div>' +
-                    '</div>' +
-                    '<div class="ch-home-screen" id="chHomeScreen" aria-hidden="true">' +
-                        '<div class="ch-home-header">' +
-                            '<h1>🏠 Home</h1>' +
-                            '<p class="ch-home-sub">New Vespera</p>' +
-                        '</div>' +
-                        '<div class="ch-home-grid">' +
-                            '<button type="button" class="ch-home-app ch-home-taxi" onpointerdown="event.preventDefault();cityHomeTaxi()">' +
-                                '<div class="ch-home-icon">🚕</div>' +
-                                '<div class="ch-home-label">Taxi</div>' +
-                                '<div class="ch-home-desc">Ride service</div>' +
-                            '</button>' +
-                            '<button type="button" class="ch-home-app ch-home-phone" onpointerdown="event.preventDefault();cityHomePhone()">' +
-                                '<div class="ch-home-icon">📱</div>' +
-                                '<div class="ch-home-label">Phone</div>' +
-                                '<div class="ch-home-desc">City map</div>' +
-                            '</button>' +
-                            '<button type="button" class="ch-home-app ch-home-explore" onpointerdown="event.preventDefault();cityHomeExplore()">' +
-                                '<div class="ch-home-icon">🗺️</div>' +
-                                '<div class="ch-home-label">Explore</div>' +
-                                '<div class="ch-home-desc">Start driving</div>' +
-                            '</button>' +
-                            '<button type="button" class="ch-home-app ch-home-exit" onpointerdown="event.preventDefault();cityCloseGame()">' +
-                                '<div class="ch-home-icon">❌</div>' +
-                                '<div class="ch-home-label">Exit</div>' +
-                                '<div class="ch-home-desc">Leave game</div>' +
-                            '</button>' +
                         '</div>' +
                     '</div>' +
                     '<div class="ch-phone" id="chPhone" aria-hidden="true">' +
@@ -11399,8 +11309,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         updateBestDom();
         chPhoneOpen = false;
         chPhoneT = 0;
-        // Open on the home screen — an app launcher for New Vespera services
-        cityHomeShow(true);
+        cityTogglePhone(false);
         chPhoneResetOffset();
         bindPhoneDrag();
         bindInput();
