@@ -3069,6 +3069,27 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (next) drawPhoneMap();
     }
 
+    function cityHomeTaxi() {
+        // Open taxi booking from home screen
+        var home = document.getElementById('chHomeScreen');
+        var phone = document.getElementById('chPhone');
+        if (home) { home.style.display = 'none'; home.setAttribute('aria-hidden', 'true'); }
+        if (phone) { phone.style.display = 'block'; phone.setAttribute('aria-hidden', 'false'); phone.classList.add('is-on'); }
+        chPhoneOpen = true;
+        drawPhoneMap();
+    }
+
+    function cityHomeExplore() {
+        // Close home screen and start driving
+        var home = document.getElementById('chHomeScreen');
+        if (home) { home.style.display = 'none'; home.setAttribute('aria-hidden', 'true'); }
+    }
+
+    function cityCloseGame() {
+        // Close the game and return to arcade
+        if (typeof closeGame === 'function') closeGame();
+    }
+
     /* Drag the handset anywhere on screen: hold the glass and move it. */
     function chPhoneApplyOffset() {
         var el = document.getElementById('chPhone');
@@ -11293,8 +11314,37 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                         '</div>' +
                     '</div>' +
                 '</div>' +
-            '</div>';
-        document.getElementById('gameModal').style.display = 'flex';
+                '</div>' +
+                '<div class="ch-home-screen" id="chHomeScreen" aria-hidden="true">' +
+                    '<div class="ch-home-header">' +
+                        '<h1>🏠 Home</h1>' +
+                        '<p class="ch-home-sub">New Vespera</p>' +
+                    '</div>' +
+                    '<div class="ch-home-grid">' +
+                        '<button type="button" class="ch-home-app ch-home-taxi" onpointerdown="event.preventDefault();cityHomeTaxi()">' +
+                            '<div class="ch-home-icon">🚕</div>' +
+                            '<div class="ch-home-label">Taxi</div>' +
+                            '<div class="ch-home-desc">Ride service</div>' +
+                        '</button>' +
+                        '<button type="button" class="ch-home-app ch-home-phone" onpointerdown="event.preventDefault();cityTogglePhone()">' +
+                            '<div class="ch-home-icon">📱</div>' +
+                            '<div class="ch-home-label">Phone</div>' +
+                            '<div class="ch-home-desc">City map</div>' +
+                        '</button>' +
+                        '<button type="button" class="ch-home-app ch-home-explore" onpointerdown="event.preventDefault();cityHomeExplore()">' +
+                            '<div class="ch-home-icon">🗺️</div>' +
+                            '<div class="ch-home-label">Explore</div>' +
+                            '<div class="ch-home-desc">Start driving</div>' +
+                        '</button>' +
+                        '<button type="button" class="ch-home-app ch-home-exit" onpointerdown="event.preventDefault();cityCloseGame()">' +
+                            '<div class="ch-home-icon">❌</div>' +
+                            '<div class="ch-home-label">Exit</div>' +
+                            '<div class="ch-home-desc">Leave game</div>' +
+                        '</button>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="ch-phone" id="chPhone" aria-hidden="true">' +
+
         canvas = document.getElementById('chCanvas');
         stage = document.getElementById('chStage');
         ctx = canvas ? canvas.getContext('2d') : null;
