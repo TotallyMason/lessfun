@@ -52,7 +52,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav', familymart: 'familymart.mp3'
     };
-    var AUDIO_VER = '20261568';
+    var AUDIO_VER = '20261569';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -1307,8 +1307,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             ];
             for (var si = 0; si < 4; si++) {
                 var sd = sides[si];
+                if (hash(bl.seed, 311 + si) < 0.38) continue;   // many street sides stay pole-free
                 if (sparse && hash(bl.seed, 301 + si) < 0.5) continue;
-                var spacing = 206 + hash(sd.line * 1.31 + si, sd.side * 7.77 + 3) * 38;
+                var spacing = 258 + hash(sd.line * 1.31 + si, sd.side * 7.77 + 3) * 62;
                 var phase0 = hash(sd.line * 3.17 + sd.side * 13.1, 991.7) * spacing;
                 // keep 46px clear of the block corners (intersections / crosswalks live out there)
                 var k0 = Math.ceil((sd.c - HALF + 46 - phase0) / spacing);
@@ -1388,7 +1389,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             gg.sort(function (a, b) { return a.along - b.along; });
             for (var k = 1; k < gg.length; k++) {
                 var gap = gg[k].along - gg[k - 1].along;
-                if (gap > 20 && gap < 430) spans.push({ p1: gg[k - 1], p2: gg[k] });
+                if (gap > 20 && gap < 820) spans.push({ p1: gg[k - 1], p2: gg[k] });
             }
         }
         S.wireSpans = spans;
@@ -7263,7 +7264,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (gap < 8) return;
         var nx = -dy / gap, ny = dx / gap;                  // perpendicular to the span
         var off = (wi >= 0 && wi < 4) ? (wi - 1.5) * 3.4 : 0;
-        var sag = gap * 0.05 + 4 + (wi < 0 ? 0 : wi * 1.1);
+        var sag = Math.min(gap * 0.05 + 4 + (wi < 0 ? 0 : wi * 1.1), 58);
         ctx.beginPath();
         ctx.moveTo(ax + nx * off, ay + ny * off);
         ctx.quadraticCurveTo((ax + bx) / 2 + nx * off, (ay + by) / 2 + ny * off + sag, bx + nx * off, by + ny * off);
@@ -7282,8 +7283,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             ctx.fill();
         }
         if (S.wireSpans.length) {
-            ctx.strokeStyle = 'rgba(0,0,0,.15)';
-            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = 'rgba(0,0,0,.22)';
+            ctx.lineWidth = 1.4;
             for (i = 0; i < S.wireSpans.length; i++) {
                 var sp = S.wireSpans[i];
                 if (!inView((sp.p1.x + sp.p2.x) / 2, (sp.p1.y + sp.p2.y) / 2, 640)) continue;
@@ -7397,10 +7398,10 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             var mx = (sp.p1.x + sp.p2.x) / 2, my = (sp.p1.y + sp.p2.y) / 2;
             if (!inView(mx, my, 720)) continue;
             var fade = 1;
-            if (S.player) fade = 0.3 + 0.7 * clamp((len(mx - S.player.x, my - S.player.y) - 110) / 170, 0, 1);
+            if (S.player) fade = 0.55 + 0.45 * clamp((len(mx - S.player.x, my - S.player.y) - 110) / 170, 0, 1);
             for (wi = 0; wi < 5; wi++) {
-                ctx.strokeStyle = 'rgba(13,16,22,' + ((wi === 4 ? 0.62 : 0.5) * fade).toFixed(3) + ')';
-                ctx.lineWidth = wi === 4 ? 2.4 : 1.1;
+                ctx.strokeStyle = 'rgba(168,188,212,' + ((wi === 4 ? 0.9 : 0.72) * fade).toFixed(3) + ')';
+                ctx.lineWidth = wi === 4 ? 2.8 : 1.4;
                 wireStroke(sp, wi, 0, 0);
             }
         }
@@ -7409,8 +7410,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         for (i = 0; i < S.poles.length; i++) {
             p = S.poles[i];
             if (!p.drop || !inView(p.x, p.y, 340)) continue;
-            var f2 = S.player ? 0.3 + 0.7 * clamp((len(p.x - S.player.x, p.y - S.player.y) - 110) / 170, 0, 1) : 1;
-            ctx.strokeStyle = 'rgba(13,16,22,' + (0.45 * f2).toFixed(3) + ')';
+            var f2 = S.player ? 0.55 + 0.45 * clamp((len(p.x - S.player.x, p.y - S.player.y) - 110) / 170, 0, 1) : 1;
+            ctx.strokeStyle = 'rgba(150,170,196,' + (0.66 * f2).toFixed(3) + ')';
             ctx.beginPath();
             ctx.moveTo(p.x, p.y - p.hgt + 10);
             ctx.quadraticCurveTo((p.x + p.drop.x) / 2, (p.y - p.hgt + 10 + p.drop.y - 30) / 2 + 7, p.drop.x, p.drop.y - 30);
