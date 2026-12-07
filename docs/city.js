@@ -52,7 +52,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav', familymart: 'familymart.mp3'
     };
-    var AUDIO_VER = '20261572';
+    var AUDIO_VER = '20261573';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -6768,13 +6768,20 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 var pt = pedPoint(ped);
                 ped.x = pt.x; ped.y = pt.y;
                 ped.angle = pt.a + (ped.dir < 0 ? Math.PI : 0);
-                // reaching a corner: 10% chance to cross straight over the road ahead
+                // reaching a corner: 55% chance to cross straight over the road ahead
                 var ePrev = Math.floor(sPrev / (2 * h3));
                 var eNew = Math.floor((((ped.s % per3) + per3) % per3) / (2 * h3));
-                if (eNew !== ePrev && Math.random() < 0.10) {
+                if (eNew !== ePrev && Math.random() < 0.55) {
                     var ctx2 = ped.x + Math.cos(ped.angle) * (CELL - 2 * h3);
                     var cty = ped.y + Math.sin(ped.angle) * (CELL - 2 * h3);
                     if (!onBeltway(ctx2, cty)) ped.cross = { tx: ctx2, ty: cty };
+                } else if (Math.random() < dt * 0.07) {
+                    // mid-side jaywalk: step straight off the kerb and across the road
+                    var ocx = ped.bi * CELL, ocy = ped.bj * CELL;
+                    var ox2 = ped.x - ocx, oy2 = ped.y - ocy;
+                    var om = len(ox2, oy2) || 1;
+                    var jx = ped.x + ox2 / om * (CELL - 2 * h3), jy = ped.y + oy2 / om * (CELL - 2 * h3);
+                    if (!onBeltway(jx, jy)) ped.cross = { tx: jx, ty: jy };
                 }
             }
             ped.x = clamp(ped.x, WORLD_MIN, WORLD_MAX);
