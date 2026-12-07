@@ -13226,6 +13226,74 @@ body.battery-saver .site-snow{display:none}
     color:#eafbff;
 }
 /* Deep-plum handset: squircle metal frame, side buttons, dynamic island. */
+/* New Vespera home screen — an app launcher, so more services can be added later */
+.ch-home-screen {
+    position:absolute; inset:0; z-index:7;
+    display:none; flex-direction:column;
+    padding:24px 18px 40px;
+    box-sizing:border-box;
+    background:
+        radial-gradient(120% 80% at 20% 0%, rgba(95,231,255,.16), transparent 60%),
+        radial-gradient(100% 70% at 90% 100%, rgba(255,157,92,.14), transparent 62%),
+        linear-gradient(165deg, #101822 0%, #0a0e14 55%, #070a0f 100%);
+    pointer-events:auto;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+}
+.ch-home-screen[style*="block"] { display:flex; }
+.ch-home-header { margin-bottom:22px; }
+.ch-home-header h1 {
+    margin:0; font:800 30px/1.1 "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color:#f2f7fc; letter-spacing:-.02em;
+}
+.ch-home-sub {
+    margin:6px 0 0; font:600 13px/1.3 "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color:rgba(190,215,235,.66); letter-spacing:.06em; text-transform:uppercase;
+}
+.ch-home-grid {
+    display:grid; grid-template-columns:repeat(2, minmax(0,1fr));
+    gap:14px; max-width:520px; width:100%;
+}
+.ch-home-app {
+    display:flex; flex-direction:column; align-items:flex-start; gap:3px;
+    padding:18px 16px 16px; min-height:118px;
+    border:1px solid rgba(255,255,255,.09); border-radius:20px;
+    background:linear-gradient(150deg, rgba(255,255,255,.075), rgba(255,255,255,.022));
+    box-shadow:0 12px 30px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.07);
+    color:#eaf4ff; cursor:pointer; text-align:left;
+    transition:transform .13s ease, box-shadow .13s ease, border-color .13s ease, background .13s ease;
+    font-family:"SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-tap-highlight-color:transparent;
+}
+.ch-home-app:hover {
+    transform:translateY(-2px);
+    border-color:rgba(255,255,255,.17);
+    box-shadow:0 16px 38px rgba(0,0,0,.44), inset 0 1px 0 rgba(255,255,255,.1);
+}
+.ch-home-app:active { transform:translateY(0) scale(.985); }
+.ch-home-icon { font-size:32px; line-height:1; margin-bottom:8px; }
+.ch-home-label { font:800 16px/1.2 "SF Pro Display", -apple-system, BlinkMacSystemFont, sans-serif; color:#f4f9ff; }
+.ch-home-desc { font:500 12px/1.35 "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif; color:rgba(185,205,225,.6); }
+.ch-home-taxi { background:linear-gradient(150deg, rgba(255,214,102,.16), rgba(255,255,255,.025)); }
+.ch-home-taxi:hover { border-color:rgba(255,214,102,.34); }
+.ch-home-phone { background:linear-gradient(150deg, rgba(95,231,255,.15), rgba(255,255,255,.025)); }
+.ch-home-phone:hover { border-color:rgba(95,231,255,.32); }
+.ch-home-explore { background:linear-gradient(150deg, rgba(125,255,176,.13), rgba(255,255,255,.025)); }
+.ch-home-explore:hover { border-color:rgba(125,255,176,.3); }
+.ch-home-exit { background:linear-gradient(150deg, rgba(255,120,140,.13), rgba(255,255,255,.025)); }
+.ch-home-exit:hover { border-color:rgba(255,120,140,.3); }
+.ch-home-btn { margin-left:6px; }
+@media (max-width:420px) {
+    .ch-home-grid { grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+    .ch-home-app { min-height:104px; padding:14px 12px 13px; }
+    .ch-home-icon { font-size:27px; }
+    .ch-home-label { font-size:14px; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .ch-home-app { transition:none; }
+    .ch-home-app:hover { transform:none; }
+}
+
 .ch-phone {
     position:absolute; right: 18px; bottom: 48px;
     width:208px; aspect-ratio: 9 / 19.5; box-sizing:border-box;
