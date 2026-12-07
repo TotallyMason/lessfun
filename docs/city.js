@@ -52,7 +52,7 @@
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav', familymart: 'familymart.mp3'
     };
-    var AUDIO_VER = '20261576';
+    var AUDIO_VER = '20261577';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -5394,10 +5394,11 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     /* ------------------------- enterable places ------------------------- */
 
-    var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1 };
+    var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1 };
     var PLACE_TITLES = {
         casino: ['PACHINKO PALMS', 'GOLDEN HANKO CASINO', 'LUCKY SPHINX', 'KABUKICHO CASINO'],
         restaurant: ['RAMEN ICHIBA', 'IZAKAYA BLUE', 'UDON HOUSE', 'OKONOMI GRILL', 'HIRAGI DINER'],
+        wedge: ['DON DON DONKI'],
         apartment: ['KOENJI APARTMENTS', 'SAKURA LOFTS', 'KAEDE COURT'],
         house: ['DEN-EN HOME', 'SAKURA GROVE HOUSE', 'KAEDE HOUSE'],
         shop: ['KONBINI MART', 'DENKI BAZAAR', 'HANDS HARDWARE', 'KIMONO RACK', 'SEICOMART', 'FUDOSAN REALTY'],
@@ -5415,7 +5416,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         jail: 'CELL BLOCK \u00b7 POLICE GUARD',
         warehouse: 'NO COPS \u00b7 NO GUNS',
         hospital: 'ER \u00b7 NURSE STATION',
-        onsen: 'SOAK IN THE HOT WATER \u00b7 FULL HEAL'
+        onsen: 'SOAK IN THE HOT WATER \u00b7 FULL HEAL',
+        wedge: 'HUGE EMPTY HALL \u00b7 NOTHING INSIDE YET'
     };
     var SHOP_ITEMS = [
         { name: 'Snack & coffee', cost: y(40), effect: 'heal' },
@@ -5484,6 +5486,18 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         wh.kind = kind;
         wh.name = placeTitle(kind, idx + 1);
         wh.subtitle = PLACE_SUBS[kind] || PLACE_SUBS.warehouse;
+        if (kind === 'wedge') {
+            // the Don Don Donki: enterable now, but a huge empty hall — nothing inside yet
+            wh.w = 3400; wh.h = 2400;
+            wh.npcs = [];
+            wh.crates = [];
+            wh.stations = [];
+            wh.furn = [];
+            wh.name = 'DON DON DONKI';
+            wh.subtitle = 'HUGE EMPTY HALL \u00b7 NOTHING INSIDE YET';
+            wh.homePrice = 0;
+            return wh;
+        }
         wh.crates = [];
         wh.stations = [];
         wh.furn = [];
