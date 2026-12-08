@@ -116,7 +116,15 @@
     };
     var remoteRacers = {}, localRacerName = '';
     var runOver = false, runSeconds = 0, coinsCollected = 0, coinsAwarded = false, scoreSubmitted = false;
-    var fsdActive = false, fsdLane = 2, fsdThink = 0, fsdSteerTarget = 0, fsdBrake = false, fsdThrottle = false;
+    var fsdActive = false, fsdBrake = false, fsdThrottle = false;
+    // Full self-driving state. `fsdActive` is the master switch: the
+    // autopilot holds the lane, picks its own speed and works the pedals.
+    var fsdTargetSpeed = 0, fsdCruise = 1;
+    // The speed the autosteer decided was safe last frame. The autopilot's
+    // pedal decision runs before the drivetrain is resolved, so it steers off
+    // this cached value — one frame old, which is well inside the latency the
+    // traffic model can tell.
+    var asTargetSpeed = 0;
     var lastPlayerZ = START_Z;
     var audioCtx = null, audioMaster = null, audioCompressor = null, audioListeners = null;
     var audioSamples = {}, audioLoops = {}, audioSynth = null;
@@ -1467,7 +1475,11 @@
         pendingGearIndex = null;
         engineRpm = 850;
         fsdActive = false;
-        fsdThink = 0;
+        fsdThrottle = false;
+        fsdBrake = false;
+        fsdTargetSpeed = 0;
+        autoSteer = false;
+        asTargetSpeed = 0;
         setRunCoins(0);
         var over = $('g3dOver');
         if (over) over.style.display = 'none';
@@ -1487,6 +1499,10 @@
         if (runOver || garage) return;
         runOver = true;
         fsdActive = false;
+        fsdThrottle = false;
+        fsdBrake = false;
+        fsdTargetSpeed = 0;
+        autoSteer = false;
         input.throttle = false; input.brake = false;
         input.left = false; input.right = false; input.nitro = false;
         var flash = $('g3dCrashFlash');
@@ -1538,39 +1554,6 @@
         if (typeof opts.onGameOver === 'function') {
             try { opts.onGameOver(score, Math.max(1, Math.floor(runSeconds))); } catch (e) {}
         }
-    }
-
-    function nearestTrafficGap(lane, pz) {
-        var best = 900;
-        for (var i = 0; i < traffic.length; i++) {
-            var car = traffic[i];
-            if (Math.abs(car.root.position.x - laneCenters[lane]) > 1.7) continue;
-            var dz = car.root.position.z - pz;
-            if (dz > 0 && dz < best) best = dz;
-        }
-        return best;
-    }
-
-    function updateFsd(dt, forwardSpeed) {
-        if (!fsdActive || !chassis) return;
-        var t = chassis.translation();
-        fsdThink -= dt;
-        if (fsdThink <= 0) {
-            fsdThink = 0.28;
-            var bestLane = 0;
-            var bestScore = -99999;
-            for (var l = 0; l < laneCenters.length; l++) {
-                var gap = nearestTrafficGap(l, t.z);
-                var score = Math.min(500, gap) - Math.abs(laneCenters[l] - t.x) * 3;
-                if (score > bestScore) { bestScore = score; bestLane = l; }
-            }
-            fsdLane = bestLane;
-        }
-        var gapAhead = nearestTrafficGap(fsdLane, t.z);
-        var safeGap = 13 + forwardSpeed * 0.55;
-        fsdBrake = gapAhead < safeGap && forwardSpeed > 5;
-        fsdThrottle = !fsdBrake && forwardSpeed < driveMaxSpeed * 0.74;
-        fsdSteerTarget = clamp((laneCenters[fsdLane] - t.x) * 0.60, -1, 1);
     }
 
     function drawRemoteName(rr) {
@@ -3889,12 +3872,84 @@
         }
     }
 
+    // Engine force for the current gear. Kept in its own function so the
+    // autopilot can recompute it once it has decided whether to press the
+    // throttle — the engine force is otherwise calculated before the
+    // autosteer block runs, which is too early for FSD to influence it.
+    function computeEngineForce(on, forwardSpeed, gearPull) {
+        if (!on) return 0;
+        var boosting = input.nitro && nitro > 0 && on;
+        var maxSpeed = boosting ? driveMaxSpeed * 1.30 : driveMaxSpeed;
+        if (forwardSpeed >= maxSpeed) return 0;
+        var falloff = 1 - (forwardSpeed / maxSpeed) * 0.88;
+        var force = 8400 * driveAccel * gearPull * falloff;
+        if (boosting) force += 6400 * driveAccel;
+        return force;
+    }
+
+    // The speed the car can actually sustain at full throttle. The engine
+    // force falls off linearly and reaches zero at driveMaxSpeed, so the
+    // drivetrain tops out a little below that in practice.
+    function fsdPracticalTopSpeed() {
+        return driveMaxSpeed * 0.93;
+    }
+
+    // The speed the autopilot wants to go right now, in the game's internal
+    // speed units. This is the same target the autosteer steers against,
+    // scaled by the driver's cruise setting. It runs before the drivetrain is
+    // resolved so the autopilot's throttle decision reaches the engine, the
+    // anti-wheelie trim and the damage trim in the right order.
+    function fsdWantedSpeed(forwardSpeed) {
+        var wanted = fsdPracticalTopSpeed();
+        var pos = chassis ? chassis.translation() : null;
+        if (pos) {
+            // Slow for the car in front in the lane we are holding.
+            var laneX = highwayCurveX(pos.z) + laneCenters[autoLane];
+            var nearest = 0, best = 1e9;
+            for (var k = 0; k < traffic.length; k++) {
+                var c = traffic[k];
+                if (!c || !c.root || !c.root.isEnabled()) continue;
+                if (Math.abs(c.root.position.x - laneX) > 2.6) continue;
+                var dzc = c.root.position.z - pos.z;
+                if (dzc > -10 && dzc < 95 && dzc < best) { best = dzc; nearest = dzc; }
+            }
+            if (nearest > 0) wanted = Math.min(wanted, Math.max(5, nearest / 2.4));
+            // Slow for the bend ahead — the tyres have to make the corner.
+            var cvA = highwayCurveX(pos.z + 22) - 2 * highwayCurveX(pos.z + 11) + highwayCurveX(pos.z);
+            var cvB = highwayCurveX(pos.z + 55) - 2 * highwayCurveX(pos.z + 40) + highwayCurveX(pos.z + 25);
+            var curvatureAhead = Math.max(Math.abs(cvA) / (11 * 11), Math.abs(cvB) / (15 * 15));
+            var gripForCurve = clamp(1 - tyreHeat * 0.30 - rainIntensity * 0.35, 0.45, 1);
+            if (curvatureAhead > 0.00001) {
+                var curveSpeed = Math.sqrt((6.2 * gripForCurve) / curvatureAhead);
+                wanted = Math.min(wanted, Math.max(11, curveSpeed));
+            }
+            wanted = Math.min(wanted, fsdPracticalTopSpeed() * (1 - rainIntensity * 0.28));
+        }
+        // The driver can ask for a cruise speed below or above the safe
+        // maximum; grip and the road still get the final say.
+        var grip = clamp(1 - tyreHeat * 0.30 - rainIntensity * 0.35, 0.45, 1);
+        wanted *= (0.78 + 0.22 * grip);
+        wanted = Math.min(wanted, fsdPracticalTopSpeed());
+        return wanted;
+    }
+
+    // The driver can ask the autopilot for a slower or faster cruise. The
+    // value scales the safe maximum the autopilot would otherwise pick, so
+    // traffic, bends and grip still have the final say on how fast it goes.
+    function fsdAdjustCruise(delta) {
+        if (!fsdActive) return false;
+        var before = fsdCruise;
+        fsdCruise = clamp(fsdCruise + delta, 0.25, 1.5);
+        if (Math.abs(fsdCruise - before) < 0.001) return true;
+        showToast('FSD CRUISE ' + Math.round(fsdCruise * 100) + '%');
+        return true;
+    }
+
     function applyControls(dt) {
         var speed = chassis.linvel();
         var forwardSpeed = Math.sqrt(speed.x * speed.x + speed.z * speed.z);
         var engineForce = 0;
         var brakeForce = 0;
-        var nitroMax = driveMaxSpeed * 1.30;
         var throttle = input.throttle;
         var brake = input.brake;
 
@@ -3904,6 +3959,63 @@
         }
         var shiftingNow = gearShiftTimer > 0;
         if (shiftingNow) throttle = false;
+
+        // Full FSD: the driver always wins. Grabbing the wheel or the pedals
+        // ends autonomy immediately — the autopilot never fights the player
+        // for control. This runs before the autopilot's own pedal decision so
+        // the hand-back happens on the very same frame.
+        if (fsdActive && (input.left || input.right || input.pointerActive ||
+            input.throttle || input.brake || input.drift)) {
+            fsdActive = false;
+            fsdThrottle = false;
+            fsdBrake = false;
+            fsdTargetSpeed = 0;
+            autoSteer = false;
+            autoNudge = false;
+            autoOverride = 0;
+            var fsdChip = document.getElementById('g3dAutoSteer');
+            if (fsdChip) fsdChip.classList.remove('is-on');
+            showToast('FSD OFF · manual input');
+        }
+
+        // ============================================================
+        //  Full FSD pedal decision. It runs before the drivetrain is
+        //  resolved so the autopilot's throttle reaches the engine,
+        //  the anti-wheelie trim and the damage trim in the right
+        //  order.
+        // ============================================================
+        fsdThrottle = false;
+        fsdBrake = false;
+        if (fsdActive && currentGear === 'D' && !garage && !runOver && !shiftingNow) {
+            // The driver always wins. Any pedal input hands control back.
+            if (input.throttle || input.brake) {
+                fsdThrottle = input.throttle;
+                fsdBrake = input.brake;
+            } else {
+                // Prefer the autosteer's traffic-aware target — it knows about
+                // the car in front, the bend ahead, the grip and the barriers.
+                // Fall back to the standalone estimate before the first frame
+                // has produced one.
+                var base = asTargetSpeed > 0 ? asTargetSpeed : fsdWantedSpeed(forwardSpeed);
+                var fsdWant = base * fsdCruise;
+                fsdTargetSpeed = fsdWant;
+                var fsdErr = fsdWant - forwardSpeed;
+                if (fsdErr > 0.5) {
+                    // Under the target — ease onto the throttle.
+                    throttle = true;
+                    brake = false;
+                    fsdThrottle = true;
+                } else if (fsdErr < -0.8) {
+                    // Over the target — lift off and brake.
+                    throttle = false;
+                    brake = true;
+                    fsdBrake = true;
+                }
+                // On target — coast (throttle and brake both stay off).
+            }
+        } else if (!fsdActive) {
+            fsdTargetSpeed = 0;
+        }
 
         if (isSanta) {
             if (flyTime > 0) {
@@ -3961,17 +4073,10 @@
             }
             gearLabel = String(gearIndex);
             var gearPull = 1.15 - (gearIndex - 1) * 0.05;
+            engineForce = computeEngineForce(throttle, forwardSpeed, gearPull);
             var boosting = input.nitro && nitro > 0 && throttle;
-            var maxSpeed = boosting ? nitroMax : driveMaxSpeed;
-            if (throttle && forwardSpeed < maxSpeed) {
-                var falloff = 1 - (forwardSpeed / maxSpeed) * 0.88;
-                engineForce = 8400 * driveAccel * gearPull * falloff;
-                if (boosting) {
-                    engineForce += 6400 * driveAccel;
-                    nitro = Math.max(0, nitro - dt * 26);
-                }
-            }
-            if (!boosting) nitro = Math.min(100, nitro + dt * 7.5);
+            if (boosting) nitro = Math.max(0, nitro - dt * 26);
+            else nitro = Math.min(100, nitro + dt * 7.5);
             revLevel = clamp(0.10 + Math.min(1, forwardSpeed / Math.max(1, driveMaxSpeed * GEAR_TOPS[gearIndex - 1])) * 0.82 + (throttle ? 0.08 : 0), 0, 1);
             if (brake) brakeForce = 56;
         }
@@ -4131,6 +4236,7 @@
             autoSignalTimer = 0; autoSignal = 0; autoPendingLane = -1;
             autoChanging = false; autoChangeT = 1;
             autoLeftHold = 0; autoRightHold = 0; autoNextPlan = 0; autoOvertake = false;
+            if (!fsdActive) { fsdThrottle = false; fsdBrake = false; fsdTargetSpeed = 0; }
         } else if (chassis) {
             // Any transition into AS, or a fresh AS session, starts the
             // hands-on clock. This keeps the 5 s nudge reliable even if the
@@ -4140,7 +4246,9 @@
             // input proves the driver is holding the wheel. Wall-clock time
             // means the nudge still arrives after 5 s at any frame rate.
             if (input.left || input.right || input.pointerActive || input.throttle || input.brake || input.drift) autoLastSteerAt = performance.now();
-            autoNudge = autoLastSteerAt > 0 && performance.now() - autoLastSteerAt > 5000 && autoOverride < 0.15 && !input.throttle && !input.brake;
+            // Full FSD drives the car itself, so there is no wheel to hold and
+            // no need to nag the driver about it.
+            autoNudge = !fsdActive && autoLastSteerAt > 0 && performance.now() - autoLastSteerAt > 5000 && autoOverride < 0.15 && !input.throttle && !input.brake;
             autoWasOn = true;
 
             if (input.left) autoLeftHold += dt; else autoLeftHold = 0;
@@ -4357,10 +4465,18 @@
                     targetSpeed = Math.min(targetSpeed, leadS.speed + Math.max(0, leadS.gap - safeGap) * 0.55);
                 }
             }
-            if (targetSpeed < 1.0 && forwardSpeed > 0.3) { throttle = false; brake = true; }
-            else if (forwardSpeed > targetSpeed + 1.7) { throttle = false; brake = true; }
-            else if (forwardSpeed > targetSpeed + 0.5) { throttle = false; }
-            // The right pedal stays with the driver; AS only lifts/brakes.
+            if (!fsdActive) {
+                // Plain AS only lifts and brakes — the right pedal stays with
+                // the driver. Under full FSD the autopilot already owns both
+                // pedals (decided earlier in this frame), so these lifts must
+                // not undo its throttle.
+                if (targetSpeed < 1.0 && forwardSpeed > 0.3) { throttle = false; brake = true; }
+                else if (forwardSpeed > targetSpeed + 1.7) { throttle = false; brake = true; }
+                else if (forwardSpeed > targetSpeed + 0.5) { throttle = false; }
+            }
+            // Cache the safe speed for the autopilot's pedal decision, which
+            // runs earlier in the next frame.
+            asTargetSpeed = Math.min(targetSpeed, fsdPracticalTopSpeed());
 
             // Status strip.
             var statusText = 'HOLDING LANE ' + (autoLane + 1);
@@ -4370,6 +4486,9 @@
             else if (autoRecover > 0) { statusText = 'RECOVERING · REDUCED SPEED'; statusTone = 'warn'; }
             else if (asBarrier) { statusText = 'BARRIER · CORRECTING'; statusTone = 'warn'; }
             else if (autoBlockedTimer > 0) { statusText = 'LANE BLOCKED'; statusTone = 'warn'; }
+            else if (fsdActive && fsdBrake) { statusText = 'FSD · BRAKING'; statusTone = 'warn'; }
+            else if (fsdActive && fsdThrottle) { statusText = 'FSD · CRUISING ' + Math.round(fsdTargetSpeed * 3.6 / SPEED_SCALE) + ' KM/H'; }
+            else if (fsdActive) { statusText = 'FSD · HOLDING ' + Math.round(fsdTargetSpeed * 3.6 / SPEED_SCALE) + ' KM/H'; }
             else if (autoChanging) { statusText = 'CHANGING TO LANE ' + (autoLane + 1); }
             else if (autoSignalTimer > 0) { statusText = 'SIGNALLING · LANE ' + (autoPendingLane + 1); }
             else if (leadS && autoLeadGap > 0) { statusText = 'FOLLOWING · ' + Math.round(autoLeadGap) + ' M'; }
@@ -4527,6 +4646,18 @@
         cameraAccelSmooth = 0;
         if (chassis) chassis.setGravityScale(1, true);
         resetCamera(true);
+        // A reset puts the car back on the road from a standstill — the
+        // autopilot cannot keep driving from here, so it stands down.
+        if (fsdActive) {
+            fsdActive = false;
+            fsdThrottle = false;
+            fsdBrake = false;
+            fsdTargetSpeed = 0;
+            autoSteer = false;
+            var resetChip = document.getElementById('g3dAutoSteer');
+            if (resetChip) resetChip.classList.remove('is-on');
+            showToast('FSD OFF · car reset');
+        }
         if (!silent) showToast('RESET · REDLINE GT');
     }
 
@@ -4945,9 +5076,17 @@
                     });
                     e.preventDefault();
                 }
+                else if (k === '[' || k === '{') { fsdAdjustCruise(-0.1); e.preventDefault(); }
+                else if (k === ']' || k === '}') { fsdAdjustCruise(0.1); e.preventDefault(); }
                 else if (k === 'f') {
-                    autoSteer = !autoSteer;
-                    if (autoSteer && chassis) {
+                    // F engages FULL self-driving: the autopilot holds the lane,
+                    // picks its own speed and works the throttle and the brakes.
+                    // The existing lane-keeping autosteer is reused as the
+                    // steering layer, so FSD gets its overtaking and recovery
+                    // behaviour for free.
+                    fsdActive = !fsdActive;
+                    autoSteer = fsdActive;
+                    if (fsdActive && chassis) {
                         var pp = chassis.translation();
                         var offNow = pp.x - highwayCurveX(pp.z);
                         asGuideOffset = offNow;
@@ -4968,10 +5107,21 @@
                         autoPendingLane = -1;
                         autoChanging = false;
                         autoChangeT = 1;
+                        fsdTargetSpeed = 0;
+                        asTargetSpeed = 0;
+                        // The autopilot takes the pedals off the driver.
+                        input.throttle = false;
+                        input.brake = false;
+                        // If the car is not in drive, shift it into drive.
+                        if (currentGear !== 'D' && currentGear !== 'R') setGearMode('D');
+                    } else {
+                        fsdThrottle = false;
+                        fsdBrake = false;
+                        fsdTargetSpeed = 0;
                     }
                     var chip = document.getElementById('g3dAutoSteer');
-                    if (chip) chip.classList.toggle('is-on', autoSteer);
-                    showToast(autoSteer ? 'AUTOSTEER ON · throttle and brakes are still yours' : 'AUTOSTEER OFF');
+                    if (chip) chip.classList.toggle('is-on', fsdActive);
+                    showToast(fsdActive ? 'FSD ON · steering, throttle and brakes are on autopilot' : 'FSD OFF');
                     e.preventDefault();
                 }
             },
@@ -5019,6 +5169,13 @@
             input.pointerSteer = clamp(x * 2.4, -1.35, 1.35);
             input.pointerActive = true;
         }
+        // The mouse wheel trims the FSD cruise speed while the autopilot is
+        // driving. Scrolling up asks for more speed, down for less.
+        canvas.addEventListener('wheel', function (e) {
+            if (!fsdActive) return;
+            var step = e.deltaY < 0 ? 0.05 : -0.05;
+            if (fsdAdjustCruise(step)) e.preventDefault();
+        }, { passive: false });
         canvas.addEventListener('pointerdown', function (e) {
             if (e.pointerType === 'mouse') return;
             pid = e.pointerId;
@@ -5151,10 +5308,12 @@
         coinsAwarded = false;
         scoreSubmitted = false;
         fsdActive = false;
-        fsdThink = 0;
-        fsdSteerTarget = 0;
-        fsdBrake = false;
         fsdThrottle = false;
+        fsdBrake = false;
+        fsdTargetSpeed = 0;
+        fsdCruise = 1;
+        autoSteer = false;
+        asTargetSpeed = 0;
         lastPlayerZ = spawnZ;
         setRunCoins(0);
         input.throttle = false; input.brake = false; input.left = false; input.right = false;
