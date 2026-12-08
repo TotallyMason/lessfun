@@ -73,7 +73,7 @@ const games = [
     { id: 15, name: "Arcade Tycoon", description: "Build your own LessFun arcade, fill it with cabinets and grow the takings", icon: "tycoon", controls: "Click to build, upgrade and expand · earnings continue while away" },
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs, a real jail and flyable choppers", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out (choppers too!) · J toggle FSD (desktop, keeps right) · F shoot · M city map · N clear route · Shift sprint" },
-    { id: 19, name: "Test", description: "Redline GT sandbox — a separate copy for testing changes", icon: "beach", hasBrake: true, hasThrottle: true, controls: "W / ↑ throttle · S / ↓ brake · A D / ← → steer · F full self-driving · Q/E P R N D · Shift/N nitrous · X drift · C camera · L high beams · Space fly in Santa's Sleigh" },
+    { id: 19, name: "Test", description: "Redline GT sandbox — a bare road for testing changes", icon: "beach", hasBrake: true, hasThrottle: true, controls: "W / ↑ throttle · S / ↓ brake · A D / ← → steer · F full self-driving · Q/E P R N D · Shift/N nitrous · X drift · C camera · L high beams · Space fly in Santa's Sleigh" },
 ];
 
 let currentUser = null;
@@ -1184,7 +1184,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=20261208t1'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=20261208t2'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1204,6 +1204,12 @@ function isRacerGame(id) {
    Test is a bare sandbox — it skips straight into driving. */
 function hasGarage(id) {
     return id === 1;
+}
+
+/* Test is a bare-road sandbox: no traffic, no coins on the road, no
+   multiplayer and no roadside scenery. Redline GT keeps everything. */
+function isSandboxGame(id) {
+    return id === 19;
 }
 
 /* One stable API for the arcade. Beach Racer uses Babylon + Rapier while the
@@ -1519,7 +1525,7 @@ function openGameNow(id) {
             '<div class="game3d-hud">' +
                 '<div class="game3d-glass">' +
                     (isRacerGame(game.id) ? '' : '<strong class="game3d-glass-status" id="g3dExtra">-</strong>') +
-                    (game.hasThrottle ? '<span class="game3d-glass-sep"></span><span class="game3d-glass-stat game3d-coin-pill"><small>Coins</small><strong id="g3dRunCoins">0</strong></span>' : '') +
+                    (game.hasThrottle && !isSandboxGame(game.id) ? '<span class="game3d-glass-sep"></span><span class="game3d-glass-stat game3d-coin-pill"><small>Coins</small><strong id="g3dRunCoins">0</strong></span>' : '') +
                     (isRacerGame(game.id) ? '<span class="game3d-glass-sep"></span><div class="g3d-gears" id="g3dGears">' +
                         '<button type="button" data-gear="P" onclick="setRacerGear(\'P\')">P</button>' +
                         '<button type="button" data-gear="R" onclick="setRacerGear(\'R\')">R</button>' +
@@ -1590,7 +1596,7 @@ function openGameNow(id) {
                 '</div>' : '') +
             '<button class="game3d-msg-btn" id="g3dMsgBtn" type="button" onclick="toggleDmSidebar()">Messages</button>' +
 
-            (game.hasThrottle ?
+            ((game.hasThrottle && !isSandboxGame(game.id)) ?
                 '<button class="game3d-mp-btn" id="g3dMpBtn" type="button" onclick="openRacerMpPanel()">Multiplayer</button>' +
                 '<div class="game3d-mp" id="g3dMpPanel" style="display:none;">' +
                     '<div class="game3d-mp-card">' +
@@ -1830,7 +1836,7 @@ function openGameNow(id) {
     }
     startMenuSuppressed = false;
 
-    if (game.hasThrottle) {
+    if (game.hasThrottle && !isSandboxGame(game.id)) {
         racerMpApplyToGame();
     } else if (racerMp.code) {
         racerMpLeave();
@@ -2455,6 +2461,7 @@ function racerMpApplyToGame() {
 
 function openRacerMpPanel() {
     if (currentGameId !== 1) return;
+    if (isSandboxGame(currentGameId)) return;
     racerMp.panelOpen = true;
     racerMp.name = racerMp.name || racerMpSuggestedName();
     var panel = document.getElementById('g3dMpPanel');

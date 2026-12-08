@@ -16,6 +16,18 @@
     var ROAD_WIDTH = 35;
     var SPEED_SCALE = 2;
 
+    /* Test is a bare-road sandbox: just the tarmac, nothing else.
+       Every flag below strips one feature out of the world. */
+    var FEATURES = {
+        traffic: false,   // AI cars and motorcycles on the road
+        coins: false,     // coin pickups on the road
+        multiplayer: false, // remote player cars
+        scenery: false,   // palms, pines, mountains, lamps, signs, tunnels
+        tolls: false,     // toll plazas and their boom barriers
+        stations: false,  // free-service fuel stops
+        events: false     // roadworks barriers and cones
+    };
+
     var engine = null, scene = null, camera = null, canvas = null, container = null;
     var engineIsWebGPU = false;
     var carRoot = null, carVisuals = [], wheelPivots = [], wheelSpins = [], contactShadow = null;
@@ -702,32 +714,34 @@
         road.material = roadMat;
         highwayMeshes.push(road);
 
-        var sand = BABYLON.MeshBuilder.CreateGround('beachSand', {
-            width: 180, height: ROAD_LENGTH, subdivisions: 1
-        }, scene);
-        sand.position.y = -0.18;
-        sand.position.z = ROAD_LENGTH / 2;
-        var sandMat = new BABYLON.PBRMaterial('sandMaterial', scene);
-        sandMat.albedoColor = new BABYLON.Color3(0.58, 0.47, 0.32);
-        sandMat.metallic = 0;
-        sandMat.roughness = 0.96;
-        sand.material = sandMat;
-        sand.freezeWorldMatrix();
-        highwayMeshes.push(sand);
+        if (FEATURES.scenery) {
+            var sand = BABYLON.MeshBuilder.CreateGround('beachSand', {
+                width: 180, height: ROAD_LENGTH, subdivisions: 1
+            }, scene);
+            sand.position.y = -0.18;
+            sand.position.z = ROAD_LENGTH / 2;
+            var sandMat = new BABYLON.PBRMaterial('sandMaterial', scene);
+            sandMat.albedoColor = new BABYLON.Color3(0.58, 0.47, 0.32);
+            sandMat.metallic = 0;
+            sandMat.roughness = 0.96;
+            sand.material = sandMat;
+            sand.freezeWorldMatrix();
+            highwayMeshes.push(sand);
 
-        var water = BABYLON.MeshBuilder.CreateGround('ocean', {
-            width: 1400, height: ROAD_LENGTH + 600, subdivisions: 1
-        }, scene);
-        water.position.y = -0.52;
-        water.position.z = ROAD_LENGTH / 2;
-        var waterMat = new BABYLON.PBRMaterial('oceanMaterial', scene);
-        waterMat.albedoColor = new BABYLON.Color3(0.035, 0.19, 0.31);
-        waterMat.metallic = 0.48;
-        waterMat.roughness = 0.08;
-        waterMat.environmentIntensity = 1.35;
-        water.material = waterMat;
-        water.freezeWorldMatrix();
-        highwayMeshes.push(water);
+            var water = BABYLON.MeshBuilder.CreateGround('ocean', {
+                width: 1400, height: ROAD_LENGTH + 600, subdivisions: 1
+            }, scene);
+            water.position.y = -0.52;
+            water.position.z = ROAD_LENGTH / 2;
+            var waterMat = new BABYLON.PBRMaterial('oceanMaterial', scene);
+            waterMat.albedoColor = new BABYLON.Color3(0.035, 0.19, 0.31);
+            waterMat.metallic = 0.48;
+            waterMat.roughness = 0.08;
+            waterMat.environmentIntensity = 1.35;
+            water.material = waterMat;
+            water.freezeWorldMatrix();
+            highwayMeshes.push(water);
+        }
 
         // Curved guardrail ribbons follow the road centreline.
         var railMat = new BABYLON.PBRMaterial('guardrailMaterial', scene);
@@ -759,16 +773,18 @@
             highwayMeshes.push(rail);
         });
 
-        createRoadsideLights(low);
-        createPalms(low);
-        createPines();
-        createMountains();
-        createRoadSigns();
-        createTunnels();
-        createTollPlazas();
-        createServiceStations();
-        createHighwayEvents();
-        loadStreetLampModel(low);
+        if (FEATURES.scenery) {
+            createRoadsideLights(low);
+            createPalms(low);
+            createPines();
+            createMountains();
+            createRoadSigns();
+            createTunnels();
+        }
+        if (FEATURES.tolls) createTollPlazas();
+        if (FEATURES.stations) createServiceStations();
+        if (FEATURES.events) createHighwayEvents();
+        if (FEATURES.scenery) loadStreetLampModel(low);
     }
 
     function createRoadsideLights(low) {
@@ -1428,6 +1444,7 @@
 
     function spawnRunTraffic(initial) {
         if (training) return;
+        if (!FEATURES.traffic) return;
         if (!traffic.length) {
             var count = isLowPower() ? 6 : 10;
             var styles = ['sedan', 'sport', 'suv', 'exotic', 'ferrari', 'lamborghini', 'porsche', 'van', 'truck', 'hatch', 'bus', 'sport', 'exotic', 'ferrari', 'lamborghini'];
@@ -1448,6 +1465,7 @@
     }
 
     function spawnRunCoins(initial) {
+        if (!FEATURES.coins) return;
         if (!coinPickups.length) {
             var count = isLowPower() ? 10 : 16;
             for (var i = 0; i < count; i++) coinPickups.push(makeCoinPickup(i));
@@ -1636,6 +1654,14 @@
 
     function setRemoteRacers(list) {
         if (!scene) return;
+        if (!FEATURES.multiplayer) {
+            // Multiplayer is disabled: make sure no remote cars linger.
+            Object.keys(remoteRacers).forEach(function (id) {
+                disposeRemoteRacer(remoteRacers[id]);
+                delete remoteRacers[id];
+            });
+            return;
+        }
         var seen = {};
         list = Array.isArray(list) ? list : [];
         for (var i = 0; i < list.length; i++) {
@@ -1668,6 +1694,7 @@
     }
 
     function multiplayerPlace() {
+        if (!FEATURES.multiplayer) return null;
         var ids = Object.keys(remoteRacers);
         if (!localRacerName || !ids.length) return null;
         var list = [{ distance: distance, local: true }];
@@ -4993,14 +5020,14 @@
         lastFrame = now;
         if (!paused && !garage) {
             stepPhysics(dt);
-            updateTraffic(dt);
-            updateTolls(dt);
-            updateTunnels(dt);
-            updateCoins(dt);
-            updateServiceStations(dt);
-            updateHighwayEvents(dt);
+            if (FEATURES.traffic) updateTraffic(dt);
+            if (FEATURES.tolls) updateTolls(dt);
+            if (FEATURES.scenery) updateTunnels(dt);
+            if (FEATURES.coins) updateCoins(dt);
+            if (FEATURES.stations) updateServiceStations(dt);
+            if (FEATURES.events) updateHighwayEvents(dt);
         } else if (!paused) {
-            updateCoins(dt);
+            if (FEATURES.coins) updateCoins(dt);
         }
         if (exhaustSmoke) {
             var revvingN = currentGear === 'N' && revLevel > 0.10 && !garage && !runOver;
@@ -5020,7 +5047,7 @@
         wallImpactCool = Math.max(0, wallImpactCool - dt);
         var speedFrac = clamp(displaySpeed / Math.max(1, driveMaxSpeed), 0, 1);
         motionBlurStrength = 0.055 + speedFrac * 0.095 + (input.nitro && nitro > 0 ? 0.030 : 0);
-        updateRemoteRacers(dt);
+        if (FEATURES.multiplayer) updateRemoteRacers(dt);
         syncCarVisual(dt);
         updateAudio();
         updateTraining();
