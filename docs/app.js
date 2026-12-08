@@ -1072,7 +1072,9 @@ function flashGarageShopStatus(message, isError) {
 }
 
 function openGarageStore() {
-    if (isRacerGame(currentGameId)) { openGarageShop(); return; }
+    // Only Redline GT has the in-game parts shop. Test has no garage at all,
+    // so its Garage button opens the main garage view like any other game.
+    if (hasGarage(currentGameId)) { openGarageShop(); return; }
     closeGame();
     showView('garage');
 }
@@ -1196,6 +1198,12 @@ function ensureTestRacer() {
    Both share the same HUD layout and the same garage flow. */
 function isRacerGame(id) {
     return id === 1 || id === 19;
+}
+
+/* Only Redline GT has the garage, the parts shop and the car showroom.
+   Test is a bare sandbox — it skips straight into driving. */
+function hasGarage(id) {
+    return id === 1;
 }
 
 /* One stable API for the arcade. Beach Racer uses Babylon + Rapier while the
@@ -1642,8 +1650,8 @@ function openGameNow(id) {
                     '</div>' +
                 '</div>' : '') +
             '<div class="game3d-toast" id="g3dToast"></div>' +
-            (isRacerGame(game.id) ?
-                '<div class="racer-training-banner" id="racerTrainingBanner" style="display:none;"></div>' +
+            (isRacerGame(game.id) ? '<div class="racer-training-banner" id="racerTrainingBanner" style="display:none;"></div>' : '') +
+            (hasGarage(game.id) ?
                 '<div class="game3d-garage" id="g3dGarage">' +
                     '<div class="game3d-garage-card">' +
                         '<span class="game3d-garage-kicker">REDLINE GT · ' + (IS_HOLIDAY_UI ? 'HOLIDAY GARAGE' : 'GARAGE') + '</span>' +
@@ -1659,7 +1667,7 @@ function openGameNow(id) {
                         '</div>' +
                     '</div>' +
                 '</div>' : '') +
-            (isRacerGame(game.id) ?
+            (hasGarage(game.id) ?
                 '<div class="game3d-garage-shop" id="g3dGarageShop" style="display:none;">' +
                     '<div class="game3d-garage-shop-inner">' +
                         '<div class="game3d-garage-shop-head">' +
@@ -1674,7 +1682,7 @@ function openGameNow(id) {
                 '</div>' : '') +
             (isRacerGame(game.id) ? '<div class="g3d-race-load" id="g3dRaceLoad"><div class="g3d-race-load-card"><div class="g3d-race-spinner"></div><strong id="g3dRaceLoadText">RACE LOADING</strong><span>Building the closed circuit…</span></div></div>' : '') +
             (isRacerGame(game.id) ? '<div class="g3d-race-hud" id="g3dRaceHud"><span id="g3dRaceLap">LAP 1/3</span><strong id="g3dRacePos">POS 1/5</strong><span id="g3dRaceTime">0:00.0</span></div>' : '') +
-            (isRacerGame(game.id) ?
+            (hasGarage(game.id) ?
                 '<div class="game3d-showroom" id="g3dShowroom" style="display:none;">' +
                     '<div class="game3d-showroom-inner">' +
                         '<div class="game3d-showroom-head">' +
@@ -1759,13 +1767,13 @@ function openGameNow(id) {
         return;
     }
 
-    var showGarageOnReady = isRacerGame(id) && !garageSuppressed;
+    var showGarageOnReady = hasGarage(id) && !garageSuppressed;
     if (window.Games3D) {
         window.Games3D.start(id, document.getElementById('g3dCanvas'), {
             name: game.name,
             cosmetics: getEquippedCosmetics(),
             car: getEquippedCar(),
-            garage: isRacerGame(id) && !garageSuppressed,
+            garage: hasGarage(id) && !garageSuppressed,
             raceMode: false,
             raceAi: false,
             giftMode: giftModeSetting,
@@ -1795,7 +1803,7 @@ function openGameNow(id) {
         if (isRacerGame(id)) giftModeSetting = false;
         if (id === 7) snowStormMode = false;
     }
-    if (isRacerGame(id) && !garageSuppressed) {
+    if (hasGarage(id) && !garageSuppressed) {
         if (window.Games3D && window.Games3D.setGarageMode) window.Games3D.setGarageMode(true);
         const garage = document.getElementById('g3dGarage');
         if (garage) garage.style.display = 'flex';
