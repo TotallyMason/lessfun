@@ -152,7 +152,7 @@
         home: null, shift: null, totalEarned: 0, saveT: 0,
         taxi: null, taxiFleet: null,
         heist: null, heistCool: 0,
-        fsd: { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0 }
+        fsd: { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0, lane: 1 }
     };
 
     /* ------------------------- bank heists ------------------------- */
@@ -1666,7 +1666,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         S.trafficTimer = 0; S.copTimer = 0;
         S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, slot: -1, autoPhone: false, alertOn: false };
         S.enteredCar = false;
-        S.fsd = { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0 };
+        S.fsd = { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0, lane: 1 };
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
             hp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0,
@@ -4855,8 +4855,65 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
     function fsdBuildRoute() {
         var f = S.fsd;
         if (!f.dest) return;
-        f.route = routeForPlayer(f.dest.x, f.dest.y);
+        var route = routeForPlayer(f.dest.x, f.dest.y);
+        // computeRoute() walks to the nearest grid node and then appends the
+        // real destination, so the route can overshoot and double back. A
+        // double-back flips the right-hand lane and sends the car across the
+        // median, so cut the route where it reverses and aim straight at the
+        // destination from there.
+        var trimmed = [route[0]];
+        for (var i = 1; i < route.length; i++) {
+            var p0 = route[i - 1], p1 = route[i];
+            var dx = p1.x - p0.x, dy = p1.y - p0.y;
+            var reversing = false;
+            if (trimmed.length >= 2) {
+                var q = trimmed[trimmed.length - 2], r = trimmed[trimmed.length - 1];
+                var pdx = r.x - q.x, pdy = r.y - q.y;
+                var pl = len(pdx, pdy), cl = len(dx, dy);
+                if (pl > 1 && cl > 1 && (pdx * dx + pdy * dy) / (pl * cl) < 0) reversing = true;
+            }
+            if (reversing) {
+                // we have already driven past the destination — drop the
+                // overshoot and head straight for it
+                trimmed.pop();
+                trimmed.push({ x: f.dest.x, y: f.dest.y });
+                break;
+            }
+            trimmed.push(p1);
+        }
+        if (trimmed.length < 2) trimmed = route;
+        f.route = trimmed;
         f.idx = 1;
+    }
+
+    // FSD keeps to the right-hand lane, the same side the traffic AI uses.
+    // In screen coords (Y points down) the right-hand normal of a heading
+    // vector d is (-d.y, d.x) — this reproduces the +34/-34 lane offsets
+    // that placeTraffic() gives every AI car.
+    var FSD_LANE = 34;
+    function fsdLaneOffset(dx, dy, amount) {
+        var l = len(dx, dy);
+        if (l < 0.001) return { x: 0, y: 0 };
+        var nx = dx / l, ny = dy / l;
+        return { x: -ny * amount, y: nx * amount };
+    }
+
+    // How strongly to hold the right-hand lane right here.
+    // 0 in the middle of a junction (no lane to hold), 1 on a clear stretch
+    // of road. Blending between them stops the car from swerving across the
+    // median when it turns.
+    function fsdLaneBlend(car) {
+        // distance to the nearest road centreline on each axis
+        var dx = Math.abs(car.x - (Math.round(car.x / CELL - 0.5) + 0.5) * CELL);
+        var dy = Math.abs(car.y - (Math.round(car.y / CELL - 0.5) + 0.5) * CELL);
+        // the axis we are driving along is the one we are furthest from
+        var along = Math.max(dx, dy);
+        // a junction is where both centrelines are close together
+        var cross = Math.min(dx, dy);
+        var junction = 1 - clamp((cross - 78) / 92, 0, 1);
+        // we must actually be on a road to hold a lane
+        var onRoad = clamp((along - 46) / 46, 0, 1);
+        return clamp(junction * onRoad, 0, 1);
     }
 
     // Look for something directly ahead that we should slow down for.
@@ -4956,6 +5013,18 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 }
             }
         }
+
+        // Hug the right-hand lane. The offset is measured from the car's own
+        // heading (not the route segment) so it stays stable even where the
+        // route doubles back, and it is faded out in junctions where there is
+        // no lane to hold.
+        var laneAmt = FSD_LANE * fsdLaneBlend(car);
+        if (laneAmt > 0.5) {
+            var off = fsdLaneOffset(Math.cos(car.angle), Math.sin(car.angle), laneAmt);
+            aimX += off.x;
+            aimY += off.y;
+        }
+
         var want = Math.atan2(aimY - car.y, aimX - car.x);
         var diff = norm(want - car.angle);
 
@@ -4966,19 +5035,22 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         car.angle = norm(car.angle + clamp(diff, -turnRate * dt, turnRate * dt));
 
         // speed: slow for corners, for traffic ahead, and for the final turn
-        var corner = clamp(1 - Math.abs(diff) * 1.15, 0.22, 1);
+        var corner = clamp(1 - Math.abs(diff) * 1.05, 0.3, 1);
         var maxFwd = car.maxFwd || (car.tank ? 380 : 520);
-        var cruise = Math.min(f.cruise || (car.tank ? 210 : 340), maxFwd);
+        // cruise near the vehicle's own top speed, scaled by how fast it is
+        // built: a yatai crawls, a drift car flies
+        var cruise = f.cruise || clamp(maxFwd * 0.9, 200, maxFwd);
+        if (car.tank) cruise = Math.min(cruise, 270);
         var cap = cruise * corner;
-        if (Math.abs(diff) > 1.2) cap = Math.min(cap, cruise * 0.32);
-        var obstacle = fsdObstacleAhead(car, 210);
+        if (Math.abs(diff) > 1.2) cap = Math.min(cap, cruise * 0.42);
+        var obstacle = fsdObstacleAhead(car, 240);
         if (obstacle > 0) cap = Math.min(cap, cruise * (1 - obstacle * 0.85));
         // ease off when close to the end of the route
         var remain = len(route[route.length - 1].x - car.x, route[route.length - 1].y - car.y);
         if (remain < 220) cap = Math.min(cap, cruise * clamp(remain / 220, 0.18, 1));
         if (cap < 40) cap = 40;
 
-        var response = cap < car.speed ? 4.6 : 1.5;
+        var response = cap < car.speed ? 5.2 : 2.2;
         car.speed += (cap - car.speed) * Math.min(1, dt * response);
         if (car.speed < 5) car.speed = 0;
         car.vx = Math.cos(car.angle) * car.speed;
@@ -4997,7 +5069,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         f.blink += dt;
         if (obstacle > 0.35) f.status = 'avoiding';
         else if (Math.abs(diff) > 1.0) f.status = 'turning';
-        else f.status = (f.destLabel === 'cruise') ? 'cruising' : 'navigating';
+        else if (f.destLabel === 'cruise') f.status = 'cruising';
+        else f.status = 'navigating';
+        f.lane = fsdLaneBlend(car);
     }
 
     function updateFsd(dt) {
@@ -10517,7 +10591,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         ctx.font = '600 9px ' + FONT;
         var hint = p.car
             ? (S.fsd && S.fsd.on)
-                ? 'FSD ACTIVE · touch a key to take over · E get out'
+                ? 'FSD ACTIVE · keeps right · touch a key to take over · E get out'
                 : 'WASD drive · SPACE handbrake · J toggle FSD · F drive-by · E get out · P phone · R reload'
             : 'WASD walk · SHIFT sprint · E take a car · F / SPACE shoot · P phone · R reload';
         ctx.fillText(hint, 18, H - 18);
@@ -11086,6 +11160,25 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         ctx.font = '700 9px ' + FONT;
         ctx.fillStyle = accent;
         ctx.fillText(stateTxt, x + pad + 11 + lw + gap, y + h / 2 + 3.5);
+
+        // small keep-right lane marker to the left of the label
+        var lane = f.lane == null ? 1 : f.lane;
+        var mx = x + pad + 3, my = y + h / 2;
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(-Math.PI / 2);           // arrow points along the car's heading
+        ctx.globalAlpha = 0.25 + 0.75 * lane;
+        ctx.strokeStyle = '#7dffb0';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(0, -5);
+        ctx.lineTo(0, 4);
+        ctx.moveTo(-2.6, 1.4);
+        ctx.lineTo(0, 4);
+        ctx.lineTo(2.6, 1.4);
+        ctx.stroke();
+        ctx.restore();
+        ctx.globalAlpha = 1;
     }
 
     function minimapRect() {
