@@ -32,7 +32,8 @@
         runway: true,     // runway markings instead of highway lane lines
         fsd: false,       // full self-driving (the F key)
         autosteer: false, // the lane-keeping autosteer the FSD rides on
-        gearbox: false    // the multi-speed gearbox (off = one ratio only)
+        gearbox: false,   // the multi-speed gearbox (off = one ratio only)
+        infinite: true    // the runway never ends — the strip recycles ahead
     };
 
     var engine = null, scene = null, camera = null, canvas = null, container = null;
@@ -64,6 +65,16 @@
     var absActive = false;
     var worldMode = 'highway', cityRoot = null, cityBuildings = [], highwayMeshes = [], highwayExits = [], savedHighwayZ = START_Z + 500, portalCooldown = 0;
     var CITY_X = 0, CITY_Z = 50000;
+    /* The infinite runway. A fixed-length strip of geometry is built once and
+       then rewritten ahead of the car as it drives, so the runway never ends.
+       The centreline curve is periodic, so a recycled strip lines up with
+       the old one seamlessly. */
+    var INF_CHUNK = 4000;        // length of the recycled strip
+    var infChunkStart = 0;       // world z the strip currently starts at
+    var infRoad = null, infLand = null, infRoadData = null, infLandData = null;
+    var infRoadSegments = 200, infLandSegments = 60;
+    var infThreshold = null, infThresholdZ = 0;
+    var infGroundBody = null, infGroundCollider = null;
     function highwayCurveX(z) {
         var d = z - START_Z;
         // Gentle sweeping curves: clearly curved, without the snake-like feel.
@@ -718,9 +729,193 @@
         tex.wrapU = BABYLON.Texture.CLAMP_ADDRESSMODE;
         tex.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
         tex.uScale = 1;
-        tex.vScale = ROAD_LENGTH / 60;
+        // The mesh UVs already carry the world distance (one texture repeat
+        // every 60 units), so the texture itself must not scale them again.
+        tex.vScale = 1;
         tex.anisotropicFilteringLevel = 8;
         return tex;
+    }
+
+    /* ================================================================
+       The infinite runway.
+
+       The strip is one long ribbon of geometry that is rewritten in place
+       as the car drives. When the car gets near the end of the current
+       strip, the whole thing is rebuilt a chunk further along. Because the
+       centreline curve is periodic, the rebuilt strip lines up exactly with
+       where the old one ended, so there is never a visible seam.
+       ================================================================ */
+
+    // Build (or rebuild) the runway strip and the land either side of it so
+    // they cover [startZ, startZ + INF_CHUNK].
+    function buildInfiniteStrip(startZ) {
+        infChunkStart = startZ;
+
+        // --- The runway surface ---
+        var roadPositions = [], roadIndices = [], roadUvs = [];
+        for (var ri = 0; ri <= infRoadSegments; ri++) {
+            var t = ri / infRoadSegments;
+            var rz = startZ + t * INF_CHUNK;
+            var rx = highwayCurveX(rz);
+            roadPositions.push(rx - ROAD_WIDTH / 2, 0.02, rz);
+            roadPositions.push(rx + ROAD_WIDTH / 2, 0.02, rz);
+            // V runs with the world distance so the markings scroll smoothly
+            // when the strip is rebuilt at a new offset.
+            roadUvs.push(0, rz / 60);
+            roadUvs.push(1, rz / 60);
+            if (ri < infRoadSegments) {
+                var base = ri * 2;
+                roadIndices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+            }
+        }
+        var roadNormals = [];
+        BABYLON.VertexData.ComputeNormals(roadPositions, roadIndices, roadNormals);
+        if (!infRoadData) {
+            infRoadData = new BABYLON.VertexData();
+            infRoadData.positions = roadPositions;
+            infRoadData.indices = roadIndices;
+            infRoadData.uvs = roadUvs;
+            infRoadData.normals = roadNormals;
+            infRoad = new BABYLON.Mesh('runwayStrip', scene);
+            infRoadData.applyToMesh(infRoad, true);
+            infRoad.receiveShadows = true;
+            var roadMat = new BABYLON.PBRMaterial('bakedRoadMaterial', scene);
+            roadMat.albedoTexture = makeRunwayTexture();
+            roadMat.albedoColor = new BABYLON.Color3(1, 1, 1);
+            roadMat.metallic = 0.16;
+            roadMat.roughness = 0.58;
+            roadMat.environmentIntensity = 1.05;
+            roadMat.clearCoat.isEnabled = true;
+            roadMat.clearCoat.intensity = 0.34;
+            roadMat.clearCoat.roughness = 0.14;
+            roadMat.backFaceCulling = false;
+            infRoad.material = roadMat;
+            infRoad.alwaysSelectAsActiveMesh = true;
+            highwayMeshes.push(infRoad);
+        } else {
+            infRoad.updateVerticesData(BABYLON.VertexBuffer.PositionKind, roadPositions, false, false);
+            infRoad.updateVerticesData(BABYLON.VertexBuffer.NormalKind, roadNormals, false, false);
+            infRoad.updateVerticesData(BABYLON.VertexBuffer.UVKind, roadUvs, false, false);
+        }
+
+        // --- The land either side ---
+        if (FEATURES.land) {
+            var halfWidth = 900;
+            var landPositions = [], landIndices = [], landUvs = [], landNormals = [];
+            for (var li = 0; li <= infLandSegments; li++) {
+                var lt = li / infLandSegments;
+                var lz = startZ + lt * INF_CHUNK;
+                var lx = highwayCurveX(lz);
+                landPositions.push(lx - halfWidth, -0.06, lz);
+                landPositions.push(lx + halfWidth, -0.06, lz);
+                landUvs.push(0, lz / 120);
+                landUvs.push(26, lz / 120);
+                if (li < infLandSegments) {
+                    var lbase = li * 2;
+                    landIndices.push(lbase, lbase + 1, lbase + 2, lbase + 1, lbase + 3, lbase + 2);
+                }
+            }
+            BABYLON.VertexData.ComputeNormals(landPositions, landIndices, landNormals);
+            if (!infLandData) {
+                infLandData = new BABYLON.VertexData();
+                infLandData.positions = landPositions;
+                infLandData.indices = landIndices;
+                infLandData.uvs = landUvs;
+                infLandData.normals = landNormals;
+                infLand = new BABYLON.Mesh('surroundingLand', scene);
+                infLandData.applyToMesh(infLand, true);
+                infLand.receiveShadows = true;
+                infLand.isPickable = false;
+                var grassMat = new BABYLON.PBRMaterial('landGrass', scene);
+                grassMat.albedoTexture = makeLandTexture();
+                grassMat.albedoColor = new BABYLON.Color3(1, 1, 1);
+                grassMat.metallic = 0;
+                grassMat.roughness = 0.95;
+                grassMat.environmentIntensity = 0.85;
+                infLand.material = grassMat;
+                infLand.alwaysSelectAsActiveMesh = true;
+                highwayMeshes.push(infLand);
+            } else {
+                infLand.updateVerticesData(BABYLON.VertexBuffer.PositionKind, landPositions, false, false);
+                infLand.updateVerticesData(BABYLON.VertexBuffer.NormalKind, landNormals, false, false);
+                infLand.updateVerticesData(BABYLON.VertexBuffer.UVKind, landUvs, false, false);
+            }
+        }
+
+        // --- The painted threshold a little way into the strip ---
+        buildInfiniteThreshold(startZ + INF_CHUNK * 0.25);
+    }
+
+    // The threshold bars sit at a fixed point ahead of the strip's start and
+    // are moved forward whenever the strip is rebuilt. They mark a landing
+    // zone, not the end of the runway — the strip itself continues past them.
+    function buildInfiniteThreshold(z) {
+        if (!infThreshold) {
+            var paint = new BABYLON.StandardMaterial('runwayPaint', scene);
+            paint.diffuseColor = new BABYLON.Color3(0.94, 0.95, 0.92);
+            paint.emissiveColor = new BABYLON.Color3(0.20, 0.21, 0.20);
+            paint.specularColor = new BABYLON.Color3(0.05, 0.05, 0.05);
+
+            var barCount = 6;
+            var barWidth = 1.5;
+            var gap = 2.4;
+            var stripeSpan = barCount * barWidth + (barCount - 1) * gap;
+            var startOffset = -stripeSpan / 2;
+
+            infThreshold = new BABYLON.TransformNode('runwayThreshold', scene);
+            for (var b = 0; b < barCount; b++) {
+                var bar = BABYLON.MeshBuilder.CreateBox('thresholdBar' + b, {
+                    width: barWidth, height: 0.03, depth: 26
+                }, scene);
+                bar.position.set(startOffset + b * (barWidth + gap), 0.03, 0);
+                bar.material = paint;
+                bar.parent = infThreshold;
+                bar.isPickable = false;
+                bar.receiveShadows = true;
+            }
+            for (var t = 0; t < 2; t++) {
+                for (var s = 0; s < 3; s++) {
+                    var zoneBar = BABYLON.MeshBuilder.CreateBox('tdzBar' + t + '_' + s, {
+                        width: 1.1, height: 0.03, depth: 14
+                    }, scene);
+                    zoneBar.position.set((s - 1) * 6.5 - 5.0, 0.03, 78 + t * 52);
+                    zoneBar.material = paint;
+                    zoneBar.parent = infThreshold;
+                    zoneBar.isPickable = false;
+                }
+            }
+            highwayMeshes.push(infThreshold);
+        }
+        infThresholdZ = z;
+        infThreshold.position.set(highwayCurveX(z), 0, z);
+        infThreshold.rotation.y = Math.atan2(highwayCurveX(z + 5) - highwayCurveX(z - 5), 10);
+    }
+
+    // Keep the strip ahead of the car. When the car drives past the end of
+    // the current chunk, the strip is rebuilt starting at the next chunk.
+    function updateInfiniteStrip(carZ) {
+        if (!FEATURES.infinite) return;
+        // The strip has to cover the car, so the start must be at or before
+        // it. Rounding down to the nearest chunk guarantees that, and it
+        // also means consecutive rebuilds are always exactly one chunk
+        // apart — which is what keeps the seam invisible.
+        var chunkIndex = Math.floor(carZ / INF_CHUNK);
+        var targetStart = chunkIndex * INF_CHUNK;
+        if (targetStart !== infChunkStart) {
+            buildInfiniteStrip(targetStart);
+            moveInfiniteGround(targetStart);
+        }
+    }
+
+    // The ground collider follows the strip so the car always has tarmac and
+    // land under it, no matter how far it has driven.
+    function moveInfiniteGround(startZ) {
+        if (!infGroundBody || !world || !rapier) return;
+        var half = FEATURES.guardrails ? 600 : 1000;
+        infGroundBody.setTranslation({ x: 0, y: -0.5, z: startZ + INF_CHUNK / 2 }, true);
+        if (infGroundCollider) {
+            infGroundCollider.setHalfExtents({ x: half, y: 0.5, z: INF_CHUNK / 2 });
+        }
     }
 
     function createEnvironment() {
@@ -764,6 +959,10 @@
         shadow.darkness = 0.34;
         shadow.bias = 0.0015;
 
+        if (FEATURES.infinite) {
+            // The runway is recycled ahead of the car, so it never ends.
+            buildInfiniteStrip(0);
+        } else {
         var roadSegments = 1200;
         var roadPositions = [], roadIndices = [], roadUvs = [];
         for (var ri = 0; ri <= roadSegments; ri++) {
@@ -802,6 +1001,7 @@
         highwayMeshes.push(road);
 
         if (FEATURES.land) createSurroundingLand();
+        }
 
         if (FEATURES.scenery) {
             var sand = BABYLON.MeshBuilder.CreateGround('beachSand', {
@@ -833,7 +1033,7 @@
         }
 
         // Curved guardrail ribbons follow the road centreline.
-        if (FEATURES.guardrails) {
+        if (FEATURES.guardrails && !FEATURES.infinite) {
             var railMat = new BABYLON.PBRMaterial('guardrailMaterial', scene);
             railMat.albedoColor = new BABYLON.Color3(0.24, 0.27, 0.29);
             railMat.metallic = 0.55;
@@ -957,7 +1157,9 @@
         tex.wrapU = BABYLON.Texture.WRAP_ADDRESSMODE;
         tex.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
         tex.uScale = 26;
-        tex.vScale = ROAD_LENGTH / 120;
+        // The mesh UVs already carry the world distance (one repeat every 120
+        // units), so the texture must not scale them again.
+        tex.vScale = 1;
         tex.anisotropicFilteringLevel = 4;
         return tex;
     }
@@ -4034,10 +4236,19 @@
         world.timestep = 1 / 60;
 
         // The ground collider spans the whole land, so the car can drive off
-        // the strip when the guardrails are not there to stop it.
+        // the strip when the guardrails are not there to stop it. On the
+        // infinite runway it follows the recycled strip instead.
         var groundHalf = FEATURES.guardrails ? 600 : 1000;
-        var ground = world.createRigidBody(rapier.RigidBodyDesc.fixed().setTranslation(0, -0.5, ROAD_LENGTH / 2));
-        world.createCollider(rapier.ColliderDesc.cuboid(groundHalf, 0.5, ROAD_LENGTH / 2).setFriction(1.0), ground);
+        if (FEATURES.infinite) {
+            infGroundBody = world.createRigidBody(rapier.RigidBodyDesc.fixed()
+                .setTranslation(0, -0.5, infChunkStart + INF_CHUNK / 2));
+            infGroundCollider = world.createCollider(
+                rapier.ColliderDesc.cuboid(groundHalf, 0.5, INF_CHUNK / 2).setFriction(1.0),
+                infGroundBody);
+        } else {
+            var ground = world.createRigidBody(rapier.RigidBodyDesc.fixed().setTranslation(0, -0.5, ROAD_LENGTH / 2));
+            world.createCollider(rapier.ColliderDesc.cuboid(groundHalf, 0.5, ROAD_LENGTH / 2).setFriction(1.0), ground);
+        }
 
         var cityGround = world.createRigidBody(rapier.RigidBodyDesc.fixed().setTranslation(CITY_X, -0.5, CITY_Z));
         world.createCollider(rapier.ColliderDesc.cuboid(230, 0.5, 230).setFriction(1.0), cityGround);
@@ -4050,7 +4261,7 @@
         // highway, matching the visible rail ribbons (visual rails sit at
         // highwayCurveX(z) ± (ROAD_WIDTH/2 + 0.5)). Chords are yaw-aligned so the
         // curve stays smooth. Rails span y 0.02–0.86, so jumps still clear them.
-        if (FEATURES.guardrails) {
+        if (FEATURES.guardrails && !FEATURES.infinite) {
             var railSteps = 400;
             [-1, 1].forEach(function (side) {
                 for (var ri = 0; ri < railSteps; ri++) {
@@ -4852,18 +5063,21 @@
         updateWorldPortals(dt);
         lastPlayerZ = t.z;
 
-        if (worldMode === 'highway' && t.z > ROAD_LENGTH - 220) {
+        if (worldMode === 'highway' && !FEATURES.infinite && t.z > ROAD_LENGTH - 220) {
             chassis.setTranslation({ x: highwayCurveX(spawnZ + 20), y: 0.92, z: spawnZ + 20 }, true);
             chassis.setLinvel({ x: 0, y: 0, z: 0 }, true);
             resetRunWorld();
         }
+        // The infinite runway has no end: the strip is rebuilt further ahead
+        // as the car drives, so there is never anything to fall off.
+        if (worldMode === 'highway') updateInfiniteStrip(t.z);
         // Use distance from the road centre, not raw world X, so the stronger
         // curves never trigger a false "off the map" reset.
         var roadOffset = t.x - highwayCurveX(t.z);
         // With the guardrails gone the car is free to roam the land, so the
         // off-map limit has to stretch well past the strip.
         var offMapLimit = ROAD_WIDTH / 2 + (FEATURES.guardrails ? 26 : 420);
-        if (t.y < -3 || Math.abs(roadOffset) > offMapLimit || t.z < -20) resetCar(false);
+        if (t.y < -3 || Math.abs(roadOffset) > offMapLimit || (t.z < -20 && !FEATURES.infinite)) resetCar(false);
         var q = chassis.rotation();
         var upY = 1 - 2 * (q.x * q.x + q.z * q.z);
         if (upY < 0.25 && displaySpeed < 3.0) {
@@ -4876,7 +5090,13 @@
 
     function resetCar(keepDistance, silent) {
         if (!chassis) return;
-        var resetZ = spawnZ;
+        // On the infinite runway there is no start line to return to, so the
+        // car resets onto the centreline near where it already is. The
+        // chunk start is always at or behind the car, so the reset never
+        // teleports it backwards more than one chunk.
+        var resetZ = FEATURES.infinite
+            ? Math.max(spawnZ, Math.floor(chassis.translation().z / INF_CHUNK) * INF_CHUNK + 40)
+            : spawnZ;
         chassis.setTranslation({ x: highwayCurveX(resetZ), y: 0.92, z: resetZ }, true);
         chassis.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
         chassis.setLinvel({ x: 0, y: 0, z: 0 }, true);

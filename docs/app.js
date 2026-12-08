@@ -73,7 +73,7 @@ const games = [
     { id: 15, name: "Arcade Tycoon", description: "Build your own LessFun arcade, fill it with cabinets and grow the takings", icon: "tycoon", controls: "Click to build, upgrade and expand · earnings continue while away" },
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs, a real jail and flyable choppers", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out (choppers too!) · J toggle FSD (desktop, keeps right) · F shoot · M city map · N clear route · Shift sprint" },
-    { id: 19, name: "Test", description: "Redline GT sandbox — a bare runway with open land around it", icon: "beach", hasBrake: true, hasThrottle: true, controls: "W / ↑ throttle · S / ↓ brake · A D / ← → steer · Shift/N nitrous · X drift · C camera · L high beams · R reset · Space fly in Santa's Sleigh" },
+    { id: 19, name: "Test", description: "Redline GT sandbox — an endless runway with open land around it", icon: "beach", hasBrake: true, hasThrottle: true, controls: "W / ↑ throttle · S / ↓ brake · A D / ← → steer · Shift/N nitrous · X drift · C camera · L high beams · R reset · Space fly in Santa's Sleigh" },
 ];
 
 let currentUser = null;
@@ -1184,7 +1184,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=20261208t4'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=20261208t5'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
