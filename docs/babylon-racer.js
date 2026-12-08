@@ -119,7 +119,11 @@
     var fsdActive = false, fsdBrake = false, fsdThrottle = false;
     // Full self-driving state. `fsdActive` is the master switch: the
     // autopilot holds the lane, picks its own speed and works the pedals.
-    var fsdTargetSpeed = 0, fsdCruise = 1;
+    var fsdTargetSpeed = 0;
+    // The autopilot always drives flat out: it asks for 150% of the safe
+    // maximum and lets the traffic model, the bends and the grip pull it
+    // back down to something survivable.
+    var FSD_SPEED_MULT = 1.5;
     // The speed the autosteer decided was safe last frame. The autopilot's
     // pedal decision runs before the drivetrain is resolved, so it steers off
     // this cached value — one frame old, which is well inside the latency the
@@ -3895,10 +3899,10 @@
     }
 
     // The speed the autopilot wants to go right now, in the game's internal
-    // speed units. This is the same target the autosteer steers against,
-    // scaled by the driver's cruise setting. It runs before the drivetrain is
-    // resolved so the autopilot's throttle decision reaches the engine, the
-    // anti-wheelie trim and the damage trim in the right order.
+    // speed units. This is the same target the autosteer steers against. It
+    // runs before the drivetrain is resolved so the autopilot's throttle
+    // decision reaches the engine, the anti-wheelie trim and the damage trim
+    // in the right order.
     function fsdWantedSpeed(forwardSpeed) {
         var wanted = fsdPracticalTopSpeed();
         var pos = chassis ? chassis.translation() : null;
@@ -3925,24 +3929,11 @@
             }
             wanted = Math.min(wanted, fsdPracticalTopSpeed() * (1 - rainIntensity * 0.28));
         }
-        // The driver can ask for a cruise speed below or above the safe
-        // maximum; grip and the road still get the final say.
+        // Grip and the road still have the final say on how fast it goes.
         var grip = clamp(1 - tyreHeat * 0.30 - rainIntensity * 0.35, 0.45, 1);
         wanted *= (0.78 + 0.22 * grip);
         wanted = Math.min(wanted, fsdPracticalTopSpeed());
         return wanted;
-    }
-
-    // The driver can ask the autopilot for a slower or faster cruise. The
-    // value scales the safe maximum the autopilot would otherwise pick, so
-    // traffic, bends and grip still have the final say on how fast it goes.
-    function fsdAdjustCruise(delta) {
-        if (!fsdActive) return false;
-        var before = fsdCruise;
-        fsdCruise = clamp(fsdCruise + delta, 0.25, 1.5);
-        if (Math.abs(fsdCruise - before) < 0.001) return true;
-        showToast('FSD CRUISE ' + Math.round(fsdCruise * 100) + '%');
-        return true;
     }
 
     function applyControls(dt) {
@@ -3995,9 +3986,10 @@
                 // Prefer the autosteer's traffic-aware target — it knows about
                 // the car in front, the bend ahead, the grip and the barriers.
                 // Fall back to the standalone estimate before the first frame
-                // has produced one.
+                // has produced one. The autopilot asks for 150% of it and lets
+                // the road pull it back down to something survivable.
                 var base = asTargetSpeed > 0 ? asTargetSpeed : fsdWantedSpeed(forwardSpeed);
-                var fsdWant = base * fsdCruise;
+                var fsdWant = base * FSD_SPEED_MULT;
                 fsdTargetSpeed = fsdWant;
                 var fsdErr = fsdWant - forwardSpeed;
                 if (fsdErr > 0.5) {
@@ -4487,8 +4479,8 @@
             else if (asBarrier) { statusText = 'BARRIER · CORRECTING'; statusTone = 'warn'; }
             else if (autoBlockedTimer > 0) { statusText = 'LANE BLOCKED'; statusTone = 'warn'; }
             else if (fsdActive && fsdBrake) { statusText = 'FSD · BRAKING'; statusTone = 'warn'; }
-            else if (fsdActive && fsdThrottle) { statusText = 'FSD · CRUISING ' + Math.round(fsdTargetSpeed * 3.6 / SPEED_SCALE) + ' KM/H'; }
-            else if (fsdActive) { statusText = 'FSD · HOLDING ' + Math.round(fsdTargetSpeed * 3.6 / SPEED_SCALE) + ' KM/H'; }
+            else if (fsdActive && fsdThrottle) { statusText = 'FSD · FLAT OUT ' + Math.round(forwardSpeed * 3.6 / SPEED_SCALE) + ' KM/H'; }
+            else if (fsdActive) { statusText = 'FSD · HOLDING ' + Math.round(forwardSpeed * 3.6 / SPEED_SCALE) + ' KM/H'; }
             else if (autoChanging) { statusText = 'CHANGING TO LANE ' + (autoLane + 1); }
             else if (autoSignalTimer > 0) { statusText = 'SIGNALLING · LANE ' + (autoPendingLane + 1); }
             else if (leadS && autoLeadGap > 0) { statusText = 'FOLLOWING · ' + Math.round(autoLeadGap) + ' M'; }
@@ -5076,8 +5068,6 @@
                     });
                     e.preventDefault();
                 }
-                else if (k === '[' || k === '{') { fsdAdjustCruise(-0.1); e.preventDefault(); }
-                else if (k === ']' || k === '}') { fsdAdjustCruise(0.1); e.preventDefault(); }
                 else if (k === 'f') {
                     // F engages FULL self-driving: the autopilot holds the lane,
                     // picks its own speed and works the throttle and the brakes.
@@ -5169,13 +5159,6 @@
             input.pointerSteer = clamp(x * 2.4, -1.35, 1.35);
             input.pointerActive = true;
         }
-        // The mouse wheel trims the FSD cruise speed while the autopilot is
-        // driving. Scrolling up asks for more speed, down for less.
-        canvas.addEventListener('wheel', function (e) {
-            if (!fsdActive) return;
-            var step = e.deltaY < 0 ? 0.05 : -0.05;
-            if (fsdAdjustCruise(step)) e.preventDefault();
-        }, { passive: false });
         canvas.addEventListener('pointerdown', function (e) {
             if (e.pointerType === 'mouse') return;
             pid = e.pointerId;
@@ -5311,7 +5294,6 @@
         fsdThrottle = false;
         fsdBrake = false;
         fsdTargetSpeed = 0;
-        fsdCruise = 1;
         autoSteer = false;
         asTargetSpeed = 0;
         lastPlayerZ = spawnZ;
