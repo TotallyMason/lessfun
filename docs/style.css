@@ -6421,6 +6421,30 @@ body::before {
     padding: 0 16px;
 }
 
+/* Test is the bare-runway sandbox: no HUD overlay of any kind, just the
+   3D scene filling the frame. */
+.game3d-wrap.is-sandbox .game3d-hud,
+.game3d-wrap.is-sandbox .game3d-hint,
+.game3d-wrap.is-sandbox .game3d-throttle,
+.game3d-wrap.is-sandbox .game3d-brake,
+.game3d-wrap.is-sandbox .game3d-ignition,
+.game3d-wrap.is-sandbox .game3d-nitro,
+.game3d-wrap.is-sandbox .game3d-touch-controls,
+.game3d-wrap.is-sandbox .game3d-msg-btn,
+.game3d-wrap.is-sandbox .game3d-mp-btn,
+.game3d-wrap.is-sandbox .game3d-pedals,
+.game3d-wrap.is-sandbox .g3d-gears,
+.game3d-wrap.is-sandbox .g3d-gauges,
+.game3d-wrap.is-sandbox .g3d-fps,
+.game3d-wrap.is-sandbox .g3d-mobile-speed,
+.game3d-wrap.is-sandbox .g3d-as-status,
+.game3d-wrap.is-sandbox .g3d-race-hud,
+.game3d-wrap.is-sandbox .g3d-race-load,
+.game3d-wrap.is-sandbox .game3d-toast,
+.game3d-wrap.is-sandbox .racer-training-banner {
+    display: none !important;
+}
+
 .game3d-wrap.is-garage .game3d-hud,
 .game3d-wrap.is-garage .game3d-hint,
 .game3d-wrap.is-garage .game3d-throttle,

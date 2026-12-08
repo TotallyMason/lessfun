@@ -73,7 +73,7 @@ const games = [
     { id: 15, name: "Arcade Tycoon", description: "Build your own LessFun arcade, fill it with cabinets and grow the takings", icon: "tycoon", controls: "Click to build, upgrade and expand · earnings continue while away" },
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs, a real jail and flyable choppers", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out (choppers too!) · J toggle FSD (desktop, keeps right) · F shoot · M city map · N clear route · Shift sprint" },
-    { id: 19, name: "Test", description: "Redline GT sandbox — a bare road for testing changes", icon: "beach", hasBrake: true, hasThrottle: true, controls: "W / ↑ throttle · S / ↓ brake · A D / ← → steer · F full self-driving · Q/E P R N D · Shift/N nitrous · X drift · C camera · L high beams · Space fly in Santa's Sleigh" },
+    { id: 19, name: "Test", description: "Redline GT sandbox — a bare runway with open land around it", icon: "beach", hasBrake: true, hasThrottle: true, controls: "W / ↑ throttle · S / ↓ brake · A D / ← → steer · F full self-driving · Q/E P R N D · Shift/N nitrous · X drift · C camera · L high beams · Space fly in Santa's Sleigh" },
 ];
 
 let currentUser = null;
@@ -1184,7 +1184,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=20261208t2'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=20261208t3'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1521,7 +1521,8 @@ function openGameNow(id) {
     document.getElementById('modalGameTitle').textContent = game.name;
     const body = document.getElementById('modalGameBody');
     body.innerHTML =
-        '<div class="game3d-wrap' + (isRacerGame(game.id) ? ' is-racer' : '') + '">' +
+        '<div class="game3d-wrap' + (isRacerGame(game.id) ? ' is-racer' : '') + (isSandboxGame(game.id) ? ' is-sandbox' : '') + '">' +
+            (isSandboxGame(game.id) ? '' :
             '<div class="game3d-hud">' +
                 '<div class="game3d-glass">' +
                     (isRacerGame(game.id) ? '' : '<strong class="game3d-glass-status" id="g3dExtra">-</strong>') +
@@ -1533,13 +1534,13 @@ function openGameNow(id) {
                         '<button type="button" data-gear="D" onclick="setRacerGear(\'D\')" class="is-active">D</button>' +
                     '</div>' : '') +
                 '</div>' +
-            '</div>' +
+            '</div>') +
             '<div id="g3dCanvas" class="game3d-canvas"></div>' +
-            (isRacerGame(game.id) ? '<div class="g3d-fps" id="g3dFps" aria-hidden="true">-- FPS</div>' : '') +
-            (isRacerGame(game.id) ? '<div class="g3d-mobile-speed" id="g3dMobileSpeed"><b id="g3dMSpeed">0</b><span>km/h</span><em id="g3dMGear">1</em></div>' : '') +
-            (isRacerGame(game.id) ? '<div class="g3d-as-status" id="g3dAsStatus"><i></i><span>HOLDING LANE</span></div>' : '') +
+            (isRacerGame(game.id) && !isSandboxGame(game.id) ? '<div class="g3d-fps" id="g3dFps" aria-hidden="true">-- FPS</div>' : '') +
+            (isRacerGame(game.id) && !isSandboxGame(game.id) ? '<div class="g3d-mobile-speed" id="g3dMobileSpeed"><b id="g3dMSpeed">0</b><span>km/h</span><em id="g3dMGear">1</em></div>' : '') +
+            (isRacerGame(game.id) && !isSandboxGame(game.id) ? '<div class="g3d-as-status" id="g3dAsStatus"><i></i><span>HOLDING LANE</span></div>' : '') +
 
-            (isRacerGame(game.id) ?
+            (isRacerGame(game.id) && !isSandboxGame(game.id) ?
                 '<div class="g3d-gauges" id="g3dGauges">' +
                     '<div class="g3d-tach g3d-tach-cluster" id="g3dTach">' +
                         '<div class="g3d-tach-ticks"></div>' +
@@ -1578,6 +1579,7 @@ function openGameNow(id) {
                         '</div>' +
                     '</div>' +
                 '</div>' : '') +
+            (isSandboxGame(game.id) ? '' :
             '<div class="game3d-remote-cams" id="g3dRemoteCams" style="display:none;"></div>' +
             '<div class="game3d-hint">' + (game.controls || '') + '</div>' +
             (game.hasThrottle ? '<button class="game3d-throttle" id="g3dThrottle" type="button">Throttle</button>' : '') +
@@ -1593,8 +1595,8 @@ function openGameNow(id) {
                     '<button type="button" class="game3d-touch-btn is-steer is-steer-left" aria-label="Steer left" onpointerdown="event.preventDefault();mobileSteer(-1,true)" onpointerup="mobileSteer(-1,false)" onpointercancel="mobileSteer(-1,false)" onpointerleave="mobileSteer(-1,false)">‹</button>' +
                     '<button type="button" class="game3d-touch-btn is-steer is-steer-right" aria-label="Steer right" onpointerdown="event.preventDefault();mobileSteer(1,true)" onpointerup="mobileSteer(1,false)" onpointercancel="mobileSteer(1,false)" onpointerleave="mobileSteer(1,false)">›</button>' +
                     (isRacerGame(game.id) ? '<button type="button" class="game3d-touch-btn is-nitro" onpointerdown="event.preventDefault();mobileHold(\'nitro\',true)" onpointerup="mobileHold(\'nitro\',false)" onpointercancel="mobileHold(\'nitro\',false)" onpointerleave="mobileHold(\'nitro\',false)">NOS</button>' : '') +
-                '</div>' : '') +
-            '<button class="game3d-msg-btn" id="g3dMsgBtn" type="button" onclick="toggleDmSidebar()">Messages</button>' +
+                '</div>' : '')) +
+            (isSandboxGame(game.id) ? '' : '<button class="game3d-msg-btn" id="g3dMsgBtn" type="button" onclick="toggleDmSidebar()">Messages</button>') +
 
             ((game.hasThrottle && !isSandboxGame(game.id)) ?
                 '<button class="game3d-mp-btn" id="g3dMpBtn" type="button" onclick="openRacerMpPanel()">Multiplayer</button>' +
@@ -1655,8 +1657,9 @@ function openGameNow(id) {
                         '</div>' +
                     '</div>' +
                 '</div>' : '') +
+            (isSandboxGame(game.id) ? '' :
             '<div class="game3d-toast" id="g3dToast"></div>' +
-            (isRacerGame(game.id) ? '<div class="racer-training-banner" id="racerTrainingBanner" style="display:none;"></div>' : '') +
+            (isRacerGame(game.id) ? '<div class="racer-training-banner" id="racerTrainingBanner" style="display:none;"></div>' : '')) +
             (hasGarage(game.id) ?
                 '<div class="game3d-garage" id="g3dGarage">' +
                     '<div class="game3d-garage-card">' +
@@ -1686,8 +1689,8 @@ function openGameNow(id) {
                         '<p class="game3d-mp-status" id="g3dShopStatus"></p>' +
                     '</div>' +
                 '</div>' : '') +
-            (isRacerGame(game.id) ? '<div class="g3d-race-load" id="g3dRaceLoad"><div class="g3d-race-load-card"><div class="g3d-race-spinner"></div><strong id="g3dRaceLoadText">RACE LOADING</strong><span>Building the closed circuit…</span></div></div>' : '') +
-            (isRacerGame(game.id) ? '<div class="g3d-race-hud" id="g3dRaceHud"><span id="g3dRaceLap">LAP 1/3</span><strong id="g3dRacePos">POS 1/5</strong><span id="g3dRaceTime">0:00.0</span></div>' : '') +
+            (isRacerGame(game.id) && !isSandboxGame(game.id) ? '<div class="g3d-race-load" id="g3dRaceLoad"><div class="g3d-race-load-card"><div class="g3d-race-spinner"></div><strong id="g3dRaceLoadText">RACE LOADING</strong><span>Building the closed circuit…</span></div></div>' : '') +
+            (isRacerGame(game.id) && !isSandboxGame(game.id) ? '<div class="g3d-race-hud" id="g3dRaceHud"><span id="g3dRaceLap">LAP 1/3</span><strong id="g3dRacePos">POS 1/5</strong><span id="g3dRaceTime">0:00.0</span></div>' : '') +
             (hasGarage(game.id) ?
                 '<div class="game3d-showroom" id="g3dShowroom" style="display:none;">' +
                     '<div class="game3d-showroom-inner">' +
@@ -1752,6 +1755,7 @@ function openGameNow(id) {
                     '</div>' +
                 '</div>' : '') +
 
+            (isSandboxGame(game.id) ? '' :
             '<div class="game3d-crash" id="g3dCrashFlash"></div>' +
             '<div class="g3d-grain" aria-hidden="true"></div>' +
             (isRacerGame(game.id) ? '<div class="g3d-cinema" id="g3dCinema"></div>' : '') +
@@ -1764,7 +1768,7 @@ function openGameNow(id) {
                     '<p class="game3d-earned" id="g3dEarned" style="display:none;"></p>' +
                     '<button class="game-btn-3d" onclick="restartGame3D()">Play Again</button>' +
                 '</div>' +
-            '</div>' +
+            '</div>') +
         '</div>';
     document.getElementById('gameModal').style.display = 'flex';
 

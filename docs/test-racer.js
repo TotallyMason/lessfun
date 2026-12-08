@@ -16,8 +16,9 @@
     var ROAD_WIDTH = 35;
     var SPEED_SCALE = 2;
 
-    /* Test is a bare-road sandbox: just the tarmac, nothing else.
-       Every flag below strips one feature out of the world. */
+    /* Test is a bare-runway sandbox: just the tarmac and the land around
+       it, nothing else. Every flag below strips one feature out of the
+       world. */
     var FEATURES = {
         traffic: false,   // AI cars and motorcycles on the road
         coins: false,     // coin pickups on the road
@@ -25,7 +26,10 @@
         scenery: false,   // palms, pines, mountains, lamps, signs, tunnels
         tolls: false,     // toll plazas and their boom barriers
         stations: false,  // free-service fuel stops
-        events: false     // roadworks barriers and cones
+        events: false,    // roadworks barriers and cones
+        guardrails: false,// the rail ribbons and their collision walls
+        land: true,       // grass/terrain around the strip
+        runway: true      // runway markings instead of highway lane lines
     };
 
     var engine = null, scene = null, camera = null, canvas = null, container = null;
@@ -93,7 +97,7 @@
     var serviceStations = [], highwayEvents = [];
     var rainSystem = null, rainIntensity = 0, rainTarget = 0, weatherTimer = 25, rainChip = null;
     var tunnels = [], tunnelDark = 0, baseSunIntensity = 0.62, hemi = null;
-    var autoSteer = false, autoLane = 3, autoLaneTimer = 0, autoPrevLeft = false, autoPrevRight = false, autoLaneFlash = 0, autoOffset = 1.83, autoDesired = 0;
+    var autoSteer = false, autoLane = FEATURES.runway ? 0 : 3, autoLaneTimer = 0, autoPrevLeft = false, autoPrevRight = false, autoLaneFlash = 0, autoOffset = FEATURES.runway ? 0 : 1.83, autoDesired = 0;
     var autoSignal = 0, autoSignalTimer = 0, autoPendingLane = -1;
     var autoChanging = false, autoChangeT = 1, autoChangeDur = 1.6, autoChangeFrom = 0, autoChangeTo = 0;
     var autoHands = 0, autoNudge = false, autoOverride = 0, autoRecover = 0;
@@ -105,7 +109,9 @@
     var driveMaxSpeed = 67, driveAccel = 1, driveGrip = 3.85, baseGrip = 3.85, tyreHeat = 0;
     var engineDamage = 0, transDamage = 0, bodyDamage = 0;
     var heatMode = 'idle', accelHold = 0, brakeHold = 0, coastHold = 0;
-    var laneCenters = [-11.25, -6.75, -2.25, 2.25, 6.75, 11.25];
+    // Six highway lanes. On the runway there is only one centreline, so the
+    // lane list collapses to a single lane sitting on it.
+    var laneCenters = FEATURES.runway ? [0] : [-11.25, -6.75, -2.25, 2.25, 6.75, 11.25];
     var traffic = [], coinPickups = [], trafficTimer = 0;
     // Traffic AI tuning. The car-following model is a trimmed IDM (Intelligent
     // Driver Model): each car keeps a desired gap to whatever is in front of
@@ -636,6 +642,83 @@
         return tex;
     }
 
+    /* A runway surface: one wide strip of tarmac with real airport
+       markings — solid white edge lines, a dashed centreline, threshold
+       bars at both ends and side tick marks. The texture repeats down the
+       length, so the threshold bars are drawn as separate geometry at the
+       two ends of the strip instead. */
+    function makeRunwayTexture() {
+        var size = 512;
+        var tex = new BABYLON.DynamicTexture('bakedRunwaySurface', { width: size, height: size }, scene, false);
+        var ctx = tex.getContext();
+        var i, x, y, g;
+
+        // Runway tarmac: cooler and slightly darker than the highway asphalt.
+        ctx.fillStyle = '#2a2d31';
+        ctx.fillRect(0, 0, size, size);
+
+        // Fine aggregate.
+        for (i = 0; i < 3000; i++) {
+            x = Math.random() * size;
+            y = Math.random() * size;
+            var a = 0.015 + Math.random() * 0.045;
+            ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,' + a + ')' : 'rgba(0,0,0,' + (a + 0.02) + ')';
+            ctx.fillRect(x, y, 1 + Math.random() * 2, 1 + Math.random() * 5);
+        }
+        // Long tar repairs and the rubber skid streaks near the centreline.
+        ctx.strokeStyle = 'rgba(9,10,12,0.22)';
+        ctx.lineWidth = 2;
+        for (i = 0; i < 4; i++) {
+            ctx.beginPath();
+            y = Math.random() * size;
+            ctx.moveTo(0, y);
+            for (x = 0; x <= size; x += 32) {
+                y += (Math.random() - 0.5) * 8;
+                ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(18,18,20,0.20)';
+        ctx.fillRect(size * 0.5 - 26, 0, 12, size);
+        ctx.fillRect(size * 0.5 + 14, 0, 12, size);
+
+        // Soft darkening at the very edges where the tarmac meets the land.
+        var edge = ctx.createLinearGradient(0, 0, 40, 0);
+        edge.addColorStop(0, 'rgba(0,0,0,0.34)');
+        edge.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = edge;
+        ctx.fillRect(0, 0, 40, size);
+        edge = ctx.createLinearGradient(size, 0, size - 40, 0);
+        edge.addColorStop(0, 'rgba(0,0,0,0.34)');
+        edge.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = edge;
+        ctx.fillRect(size - 40, 0, 40, size);
+
+        // Dashed centreline down the middle of the strip.
+        ctx.fillStyle = 'rgba(240,242,236,0.86)';
+        ctx.fillRect(size * 0.5 - 3, 0, 6, size);
+
+        // Solid white edge lines.
+        ctx.fillStyle = 'rgba(240,242,236,0.80)';
+        ctx.fillRect(26, 0, 6, size);
+        ctx.fillRect(size - 32, 0, 6, size);
+
+        // Side tick marks: short bars marching down the shoulders.
+        ctx.fillStyle = 'rgba(240,242,236,0.42)';
+        for (y = 20; y < size; y += 128) {
+            ctx.fillRect(48, y, 22, 5);
+            ctx.fillRect(size - 70, y, 22, 5);
+        }
+
+        tex.update(false);
+        tex.wrapU = BABYLON.Texture.CLAMP_ADDRESSMODE;
+        tex.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
+        tex.uScale = 1;
+        tex.vScale = ROAD_LENGTH / 60;
+        tex.anisotropicFilteringLevel = 8;
+        return tex;
+    }
+
     function createEnvironment() {
         var low = isLowPower();
         scene.clearColor = new BABYLON.Color4(0.008, 0.014, 0.035, 1);
@@ -698,11 +781,11 @@
         roadData.indices = roadIndices;
         roadData.uvs = roadUvs;
         roadData.normals = roadNormals;
-        var road = new BABYLON.Mesh('coastalRoad', scene);
+        var road = new BABYLON.Mesh(FEATURES.runway ? 'runwayStrip' : 'coastalRoad', scene);
         roadData.applyToMesh(road);
         road.receiveShadows = true;
         var roadMat = new BABYLON.PBRMaterial('bakedRoadMaterial', scene);
-        roadMat.albedoTexture = makeBakedRoadTexture();
+        roadMat.albedoTexture = FEATURES.runway ? makeRunwayTexture() : makeBakedRoadTexture();
         roadMat.albedoColor = new BABYLON.Color3(1, 1, 1);
         roadMat.metallic = 0.16;
         roadMat.roughness = 0.58;
@@ -713,6 +796,8 @@
         roadMat.backFaceCulling = false;
         road.material = roadMat;
         highwayMeshes.push(road);
+
+        if (FEATURES.land) createSurroundingLand();
 
         if (FEATURES.scenery) {
             var sand = BABYLON.MeshBuilder.CreateGround('beachSand', {
@@ -744,34 +829,36 @@
         }
 
         // Curved guardrail ribbons follow the road centreline.
-        var railMat = new BABYLON.PBRMaterial('guardrailMaterial', scene);
-        railMat.albedoColor = new BABYLON.Color3(0.24, 0.27, 0.29);
-        railMat.metallic = 0.55;
-        railMat.roughness = 0.45;
-        railMat.backFaceCulling = false;
-        [-1, 1].forEach(function (side) {
-            var railPositions = [], railIndices = [], railNormals = [];
-            for (var gi = 0; gi <= roadSegments; gi++) {
-                var gz = (gi / roadSegments) * ROAD_LENGTH;
-                var gx = highwayCurveX(gz) + side * (ROAD_WIDTH / 2 + 0.5);
-                railPositions.push(gx, 0.02, gz);
-                railPositions.push(gx, 0.86, gz);
-                if (gi < roadSegments) {
-                    var gb = gi * 2;
-                    railIndices.push(gb, gb + 2, gb + 1, gb + 1, gb + 2, gb + 3);
+        if (FEATURES.guardrails) {
+            var railMat = new BABYLON.PBRMaterial('guardrailMaterial', scene);
+            railMat.albedoColor = new BABYLON.Color3(0.24, 0.27, 0.29);
+            railMat.metallic = 0.55;
+            railMat.roughness = 0.45;
+            railMat.backFaceCulling = false;
+            [-1, 1].forEach(function (side) {
+                var railPositions = [], railIndices = [], railNormals = [];
+                for (var gi = 0; gi <= roadSegments; gi++) {
+                    var gz = (gi / roadSegments) * ROAD_LENGTH;
+                    var gx = highwayCurveX(gz) + side * (ROAD_WIDTH / 2 + 0.5);
+                    railPositions.push(gx, 0.02, gz);
+                    railPositions.push(gx, 0.86, gz);
+                    if (gi < roadSegments) {
+                        var gb = gi * 2;
+                        railIndices.push(gb, gb + 2, gb + 1, gb + 1, gb + 2, gb + 3);
+                    }
                 }
-            }
-            BABYLON.VertexData.ComputeNormals(railPositions, railIndices, railNormals);
-            var railData = new BABYLON.VertexData();
-            railData.positions = railPositions;
-            railData.indices = railIndices;
-            railData.normals = railNormals;
-            var rail = new BABYLON.Mesh('guardrail' + side, scene);
-            railData.applyToMesh(rail);
-            rail.material = railMat;
-            rail.receiveShadows = true;
-            highwayMeshes.push(rail);
-        });
+                BABYLON.VertexData.ComputeNormals(railPositions, railIndices, railNormals);
+                var railData = new BABYLON.VertexData();
+                railData.positions = railPositions;
+                railData.indices = railIndices;
+                railData.normals = railNormals;
+                var rail = new BABYLON.Mesh('guardrail' + side, scene);
+                railData.applyToMesh(rail);
+                rail.material = railMat;
+                rail.receiveShadows = true;
+                highwayMeshes.push(rail);
+            });
+        }
 
         if (FEATURES.scenery) {
             createRoadsideLights(low);
@@ -785,6 +872,137 @@
         if (FEATURES.stations) createServiceStations();
         if (FEATURES.events) createHighwayEvents();
         if (FEATURES.scenery) loadStreetLampModel(low);
+    }
+
+    /* Flat open land around the strip. It follows the same sweeping curve as
+       the runway so the ground never pokes through the tarmac, and it is
+       built as a wide ribbon rather than a flat plane for the same reason. */
+    function createSurroundingLand() {
+        var landSegments = 240;
+        var halfWidth = 900;
+        var positions = [], indices = [], normals = [], uvs = [];
+        for (var li = 0; li <= landSegments; li++) {
+            var lz = (li / landSegments) * ROAD_LENGTH;
+            var lx = highwayCurveX(lz);
+            positions.push(lx - halfWidth, -0.06, lz);
+            positions.push(lx + halfWidth, -0.06, lz);
+            uvs.push(0, li / landSegments);
+            uvs.push(1, li / landSegments);
+            if (li < landSegments) {
+                var lbase = li * 2;
+                indices.push(lbase, lbase + 1, lbase + 2, lbase + 1, lbase + 3, lbase + 2);
+            }
+        }
+        BABYLON.VertexData.ComputeNormals(positions, indices, normals);
+        var landData = new BABYLON.VertexData();
+        landData.positions = positions;
+        landData.indices = indices;
+        landData.normals = normals;
+        landData.uvs = uvs;
+        var land = new BABYLON.Mesh('surroundingLand', scene);
+        landData.applyToMesh(land);
+        land.receiveShadows = true;
+        land.isPickable = false;
+
+        var grassMat = new BABYLON.PBRMaterial('landGrass', scene);
+        grassMat.albedoTexture = makeLandTexture();
+        grassMat.albedoColor = new BABYLON.Color3(1, 1, 1);
+        grassMat.metallic = 0;
+        grassMat.roughness = 0.95;
+        grassMat.environmentIntensity = 0.85;
+        land.material = grassMat;
+        land.freezeWorldMatrix();
+        highwayMeshes.push(land);
+
+        // A flat apron either side of the threshold so the runway does not
+        // just end in mid-air at the far end of the strip.
+        createRunwayThreshold();
+    }
+
+    /* Mottled grass/dirt texture for the land around the strip. */
+    function makeLandTexture() {
+        var size = 512;
+        var tex = new BABYLON.DynamicTexture('landTexture', { width: size, height: size }, scene, false);
+        var ctx = tex.getContext();
+        var i, x, y, g;
+
+        ctx.fillStyle = '#2f3a26';
+        ctx.fillRect(0, 0, size, size);
+
+        // Broad patches of lighter and darker grass.
+        for (i = 0; i < 90; i++) {
+            x = Math.random() * size;
+            y = Math.random() * size;
+            var r = 30 + Math.random() * 110;
+            g = ctx.createRadialGradient(x, y, 2, x, y, r);
+            var light = Math.random() > 0.5;
+            g.addColorStop(0, light ? 'rgba(96,116,72,0.22)' : 'rgba(28,36,22,0.24)');
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        // Fine speckle so the ground does not look flat up close.
+        for (i = 0; i < 5200; i++) {
+            x = Math.random() * size;
+            y = Math.random() * size;
+            var a = 0.02 + Math.random() * 0.07;
+            ctx.fillStyle = Math.random() > 0.5 ? 'rgba(150,170,110,' + a + ')' : 'rgba(20,26,16,' + a + ')';
+            ctx.fillRect(x, y, 1 + Math.random() * 3, 1 + Math.random() * 3);
+        }
+        tex.update(false);
+        tex.wrapU = BABYLON.Texture.WRAP_ADDRESSMODE;
+        tex.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
+        tex.uScale = 26;
+        tex.vScale = ROAD_LENGTH / 120;
+        tex.anisotropicFilteringLevel = 4;
+        return tex;
+    }
+
+    /* The painted threshold at each end of the strip: a row of white bars
+       across the runway, plus the runway designator numbers at each end. */
+    function createRunwayThreshold() {
+        var paint = new BABYLON.StandardMaterial('runwayPaint', scene);
+        paint.diffuseColor = new BABYLON.Color3(0.94, 0.95, 0.92);
+        paint.emissiveColor = new BABYLON.Color3(0.20, 0.21, 0.20);
+        paint.specularColor = new BABYLON.Color3(0.05, 0.05, 0.05);
+
+        var barCount = 6;
+        var barWidth = 1.5;
+        var gap = 2.4;
+        var stripeSpan = barCount * barWidth + (barCount - 1) * gap;
+        var startOffset = -stripeSpan / 2;
+
+        // One threshold at each end of the strip.
+        [{ z: 120, flip: 1 }, { z: ROAD_LENGTH - 120, flip: -1 }].forEach(function (end) {
+            var cx = highwayCurveX(end.z);
+            var yaw = Math.atan2(highwayCurveX(end.z + 5) - highwayCurveX(end.z - 5), 10);
+            var root = new BABYLON.TransformNode('runwayThreshold' + end.z, scene);
+            root.position.set(cx, 0, end.z);
+            root.rotation.y = yaw;
+            for (var b = 0; b < barCount; b++) {
+                var bar = BABYLON.MeshBuilder.CreateBox('thresholdBar' + end.z + '_' + b, {
+                    width: barWidth, height: 0.03, depth: 26
+                }, scene);
+                bar.position.set(startOffset + b * (barWidth + gap), 0.03, 0);
+                bar.material = paint;
+                bar.parent = root;
+                bar.isPickable = false;
+                bar.receiveShadows = true;
+            }
+            // Two touchdown-zone bar groups further in from the threshold.
+            for (var t = 0; t < 2; t++) {
+                for (var s = 0; s < 3; s++) {
+                    var zoneBar = BABYLON.MeshBuilder.CreateBox('tdzBar' + end.z + '_' + t + '_' + s, {
+                        width: 1.1, height: 0.03, depth: 14
+                    }, scene);
+                    zoneBar.position.set((s - 1) * 6.5 - 5.0, 0.03, end.flip * (78 + t * 52));
+                    zoneBar.material = paint;
+                    zoneBar.parent = root;
+                    zoneBar.isPickable = false;
+                }
+            }
+            highwayMeshes.push(root);
+        });
     }
 
     function createRoadsideLights(low) {
@@ -3811,8 +4029,11 @@
         world = new rapier.World({ x: 0, y: -9.81, z: 0 });
         world.timestep = 1 / 60;
 
+        // The ground collider spans the whole land, so the car can drive off
+        // the strip when the guardrails are not there to stop it.
+        var groundHalf = FEATURES.guardrails ? 600 : 1000;
         var ground = world.createRigidBody(rapier.RigidBodyDesc.fixed().setTranslation(0, -0.5, ROAD_LENGTH / 2));
-        world.createCollider(rapier.ColliderDesc.cuboid(600, 0.5, ROAD_LENGTH / 2).setFriction(1.0), ground);
+        world.createCollider(rapier.ColliderDesc.cuboid(groundHalf, 0.5, ROAD_LENGTH / 2).setFriction(1.0), ground);
 
         var cityGround = world.createRigidBody(rapier.RigidBodyDesc.fixed().setTranslation(CITY_X, -0.5, CITY_Z));
         world.createCollider(rapier.ColliderDesc.cuboid(230, 0.5, 230).setFriction(1.0), cityGround);
@@ -3825,23 +4046,25 @@
         // highway, matching the visible rail ribbons (visual rails sit at
         // highwayCurveX(z) ± (ROAD_WIDTH/2 + 0.5)). Chords are yaw-aligned so the
         // curve stays smooth. Rails span y 0.02–0.86, so jumps still clear them.
-        var railSteps = 400;
-        [-1, 1].forEach(function (side) {
-            for (var ri = 0; ri < railSteps; ri++) {
-                var z0 = (ri / railSteps) * ROAD_LENGTH;
-                var z1 = ((ri + 1) / railSteps) * ROAD_LENGTH;
-                var x0 = highwayCurveX(z0) + side * (ROAD_WIDTH / 2 + 0.5);
-                var x1 = highwayCurveX(z1) + side * (ROAD_WIDTH / 2 + 0.5);
-                var mx = (x0 + x1) / 2;
-                var mz = (z0 + z1) / 2;
-                var yaw = Math.atan2(x1 - x0, z1 - z0);
-                var segLen = Math.hypot(x1 - x0, z1 - z0);
-                var railBody = world.createRigidBody(rapier.RigidBodyDesc.fixed()
-                    .setTranslation(mx, 0.45, mz)
-                    .setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }));
-                world.createCollider(rapier.ColliderDesc.cuboid(0.22, 0.5, segLen / 2 + 0.1), railBody);
-            }
-        });
+        if (FEATURES.guardrails) {
+            var railSteps = 400;
+            [-1, 1].forEach(function (side) {
+                for (var ri = 0; ri < railSteps; ri++) {
+                    var z0 = (ri / railSteps) * ROAD_LENGTH;
+                    var z1 = ((ri + 1) / railSteps) * ROAD_LENGTH;
+                    var x0 = highwayCurveX(z0) + side * (ROAD_WIDTH / 2 + 0.5);
+                    var x1 = highwayCurveX(z1) + side * (ROAD_WIDTH / 2 + 0.5);
+                    var mx = (x0 + x1) / 2;
+                    var mz = (z0 + z1) / 2;
+                    var yaw = Math.atan2(x1 - x0, z1 - z0);
+                    var segLen = Math.hypot(x1 - x0, z1 - z0);
+                    var railBody = world.createRigidBody(rapier.RigidBodyDesc.fixed()
+                        .setTranslation(mx, 0.45, mz)
+                        .setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }));
+                    world.createCollider(rapier.ColliderDesc.cuboid(0.22, 0.5, segLen / 2 + 0.1), railBody);
+                }
+            });
+        }
 
         chassis = world.createRigidBody(rapier.RigidBodyDesc.dynamic()
             .setTranslation(0, 0.92, spawnZ)
@@ -4633,7 +4856,10 @@
         // Use distance from the road centre, not raw world X, so the stronger
         // curves never trigger a false "off the map" reset.
         var roadOffset = t.x - highwayCurveX(t.z);
-        if (t.y < -3 || Math.abs(roadOffset) > ROAD_WIDTH / 2 + 26 || t.z < -20) resetCar(false);
+        // With the guardrails gone the car is free to roam the land, so the
+        // off-map limit has to stretch well past the strip.
+        var offMapLimit = ROAD_WIDTH / 2 + (FEATURES.guardrails ? 26 : 420);
+        if (t.y < -3 || Math.abs(roadOffset) > offMapLimit || t.z < -20) resetCar(false);
         var q = chassis.rotation();
         var upY = 1 - 2 * (q.x * q.x + q.z * q.z);
         if (upY < 0.25 && displaySpeed < 3.0) {
