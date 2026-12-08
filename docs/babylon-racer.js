@@ -93,6 +93,27 @@
     var heatMode = 'idle', accelHold = 0, brakeHold = 0, coastHold = 0;
     var laneCenters = [-11.25, -6.75, -2.25, 2.25, 6.75, 11.25];
     var traffic = [], coinPickups = [], trafficTimer = 0;
+    // Traffic AI tuning. The car-following model is a trimmed IDM (Intelligent
+    // Driver Model): each car keeps a desired gap to whatever is in front of
+    // it and eases off the throttle / stands on the brakes to preserve it.
+    var TRAFFIC_AI = {
+        // Desired standstill gap (s0, metres) and the time-gap multiplier
+        // (T, seconds). T is the number of seconds of headway a driver wants
+        // at speed, so the gap we aim for grows with speed — that is what
+        // makes traffic brake early and smoothly instead of late and sharply.
+        minGap: 6.0,
+        gapTime: 1.1,
+        // Comfortable acceleration (m/s^2), comfortable deceleration (m/s^2)
+        // and the emergency braking limit (m/s^2).
+        accel: 2.4,
+        comfortBrake: 4.0,
+        brake: 9.0,
+        // Lateral scan half-width (m) used when looking for a gap to move into.
+        scanWidth: 2.6,
+        // Extra caution for trucks and buses — they need longer to stop.
+        heavyBrakeScale: 0.72,
+        heavyAccelScale: 0.55
+    };
     var remoteRacers = {}, localRacerName = '';
     var runOver = false, runSeconds = 0, coinsCollected = 0, coinsAwarded = false, scoreSubmitted = false;
     var fsdActive = false, fsdLane = 2, fsdThink = 0, fsdSteerTarget = 0, fsdBrake = false, fsdThrottle = false;
@@ -1277,7 +1298,10 @@
             paint: paint, brakeMat: brakeMat, cruise: 18, braking: false,
             indMatL: indMatL, indMatR: indMatR, aiBlink: Math.random() * 10,
             aiState: 'drive', aiThink: 0, aiPlan: '', aiTargetLane: -1,
-            aiSignalSide: 0, aiCooldown: 1 + Math.random() * 2, boost: 0
+            aiSignalSide: 0, aiCooldown: 1 + Math.random() * 2, boost: 0,
+            // Per-driver personality: how eagerly they keep a gap. Some
+            // drivers tailgate, some leave a lot of road.
+            aiGapScale: 0.85 + Math.random() * 0.35
         };
     }
 
@@ -1328,6 +1352,8 @@
             paint: paint, brakeMat: brakeMat, cruise: 20, braking: false, laneOffset: 0,
             aiState: 'drive', aiThink: 0, aiPlan: '', aiTargetLane: -1,
             aiSignalSide: 0, aiCooldown: 1 + Math.random() * 2, boost: 0, aiBlink: Math.random() * 10,
+            // Motorcycles keep a tighter gap than the cars.
+            aiGapScale: 0.72 + Math.random() * 0.25,
             indMatL: indL, indMatR: indR
         };
     }
@@ -1357,6 +1383,10 @@
         car.aiSignalSide = 0;
         car.aiCooldown = 1 + Math.random() * 2.5;
         car.boost = 0;
+        car.braking = false;
+        // Re-roll the driver personality so recycled cars do not all drive
+        // exactly the same way.
+        car.aiGapScale = 0.85 + Math.random() * 0.35;
     }
 
     function makeCoinPickup(index) {
@@ -1714,6 +1744,200 @@
         return true;
     }
 
+    /* --------------------------------------------------------------------
+       Traffic AI — gap-keeping, hazard braking and blocked-lane escapes
+       -------------------------------------------------------------------- */
+
+    // Returns the nearest vehicle in front of `car` that it should follow.
+    // The player counts as a lead vehicle when they are in the same lane and
+    // slower than the traffic car — otherwise traffic drives straight through
+    // you instead of reacting.
+    function trafficLeadVehicle(car) {
+        var bestGap = Infinity;
+        var lead = null;
+        var cz = car.root.position.z;
+        var laneOff = laneCenters[car.lane];
+        var scan = TRAFFIC_AI.scanWidth;
+
+        for (var i = 0; i < traffic.length; i++) {
+            var other = traffic[i];
+            if (other === car) continue;
+            // Only cars in this lane (or drifting into it) matter.
+            var otherOff = laneCenters[other.lane];
+            if (Math.abs(otherOff - laneOff) > scan) continue;
+            var gap = other.root.position.z - cz;
+            if (gap <= 0 || gap >= bestGap) continue;
+            bestGap = gap;
+            lead = other;
+        }
+
+        // The player is a lead vehicle when they sit ahead in this lane and
+        // are slower than us — traffic then brakes down behind them.
+        // Compare lateral offsets from the centreline (each measured at its
+        // own z) rather than raw world X, or the curve makes every car on a
+        // bend look like it is in the wrong lane.
+        if (!garage && !runOver && !paused && chassis) {
+            var p = chassis.translation();
+            var playerGap = p.z - cz;
+            var playerOffset = p.x - highwayCurveX(p.z);
+            var playerInLane = Math.abs(playerOffset - laneOff) < 2.3;
+            if (playerGap > 0 && playerInLane && playerGap < bestGap) {
+                var playerSpeed = Math.max(0, displaySpeed);
+                if (playerSpeed < car.speed + 1.5) {
+                    bestGap = playerGap;
+                    lead = { root: { position: { x: p.x, z: p.z } }, speed: playerSpeed, isPlayer: true, spec: TRAFFIC_SPECS.sedan };
+                }
+            }
+        }
+        return lead ? { gap: bestGap, vehicle: lead } : null;
+    }
+
+    // Static hazards the traffic must slow for: roadworks barriers and toll
+    // plazas. Returns the distance to the nearest hard obstacle in this lane,
+    // or Infinity.
+    function trafficHazardGap(car) {
+        var best = Infinity;
+        var cz = car.root.position.z;
+        var laneOff = laneCenters[car.lane];
+        var ahead = 140;
+
+        // Roadworks barriers sit in a single lane.
+        for (var e = 0; e < highwayEvents.length; e++) {
+            var ev = highwayEvents[e];
+            if (Math.abs(ev.off - laneOff) > 2.2) continue;
+            var dz = ev.z - cz;
+            if (dz > 0 && dz < ahead && dz < best) best = dz;
+        }
+
+        // Toll plazas: traffic queues up for a booth that still has its boom
+        // down. The ETC lane is always open, and the two shoulder lanes have
+        // no booth at all, so traffic in those rolls straight through.
+        for (var t = 0; t < tollPlazas.length; t++) {
+            var plaza = tollPlazas[t];
+            var dzT = plaza.z - cz;
+            if (dzT <= 0 || dzT > ahead || dzT >= best) continue;
+            for (var l = 0; l < plaza.lanes.length; l++) {
+                var lane = plaza.lanes[l];
+                if (Math.abs((lane.x - highwayCurveX(plaza.z)) - laneOff) > 2.6) continue;
+                // A closed boom means stop; an ETC lane means roll through.
+                if (lane.etc) break;
+                best = dzT;
+                break;
+            }
+        }
+
+        return best;
+    }
+
+    // Distance to the next tunnel mouth, used for a gentle lift-off rather
+    // than a hard stop (a tunnel is not a wall).
+    function trafficTunnelGap(car) {
+        var best = Infinity;
+        var cz = car.root.position.z;
+        for (var n = 0; n < tunnels.length; n++) {
+            var dz = tunnels[n].from - cz;
+            if (dz > 0 && dz < 120 && dz < best) best = dz;
+        }
+        return best;
+    }
+
+    // IDM-style acceleration command for one traffic car.
+    // Returns the desired acceleration (m/s^2); negative means brake.
+    //
+    // This follows Treiber's Intelligent Driver Model:
+    //
+    //   s* = s0 + max(0, v*T + v*dv / (2*sqrt(a*b)))
+    //   a  = a_max * [ 1 - (v/v0)^4 - (s*/s)^2 ]
+    //
+    // The s* term is the part that makes the model feel human: it grows with
+    // speed and with how fast we are closing on the vehicle ahead, so the
+    // driver starts easing off at exactly the right moment instead of
+    // reacting late.
+    function trafficDesiredAccel(car, gapInfo, hazardGap, tunnelGap) {
+        var desiredSpeed = car.cruise * (1 + car.boost * 0.30);
+        var accel = TRAFFIC_AI.accel;
+        var comfort = TRAFFIC_AI.comfortBrake;
+        var brakeMax = TRAFFIC_AI.brake;
+        var heavy = car.style === 'truck' || car.style === 'bus';
+        if (heavy) { accel *= TRAFFIC_AI.heavyAccelScale; comfort *= TRAFFIC_AI.heavyBrakeScale; brakeMax *= TRAFFIC_AI.heavyBrakeScale; }
+
+        // Speed term: accelerate toward the cruise speed. The quartic gives a
+        // gentle approach so the car eases onto its cruise rather than
+        // snapping to it.
+        var ratio = clamp(car.speed / Math.max(1, desiredSpeed), 0, 4);
+        var free = 1 - ratio * ratio * ratio * ratio;
+
+        // Interaction term: keep a safe gap to the lead vehicle.
+        var interact = 0;
+        if (gapInfo) {
+            var gap = Math.max(0.5, gapInfo.gap);
+            var leadSpeed = gapInfo.vehicle.speed || 0;
+            // Each driver keeps a slightly different gap — some tailgate,
+            // some leave a lot of road. aiGapScale scales that preference.
+            var gapScale = car.aiGapScale == null ? 1 : car.aiGapScale;
+            var s0 = TRAFFIC_AI.minGap * gapScale;
+            var T = TRAFFIC_AI.gapTime * gapScale;
+            var dv = car.speed - leadSpeed;
+            // The gap we want to end up with. The last term is the classic IDM
+            // anticipation term — the faster we are closing, the further back
+            // we want to sit.
+            var sStar = s0 + Math.max(0, car.speed * T + (car.speed * dv) / (2 * Math.sqrt(accel * comfort)));
+            interact = Math.pow(sStar / gap, 2);
+        }
+
+        // Hazard term: brake hard for a wall-like obstacle in our lane.
+        var hazard = 0;
+        if (hazardGap < Infinity) {
+            var stopGap = 12 + car.speed * 0.5;
+            if (hazardGap < stopGap) {
+                var hDelta = hazardGap - stopGap;
+                hazard = -brakeMax * clamp(-hDelta / Math.max(2, stopGap), 0, 1);
+            }
+        }
+
+        // Tunnel term: a gentle lift-off for the lighting change, never a stop.
+        var tunnel = 0;
+        if (tunnelGap < Infinity) {
+            var tunnelStop = 40 + car.speed * 1.2;
+            if (tunnelGap < tunnelStop) {
+                tunnel = -brakeMax * 0.22 * clamp((tunnelStop - tunnelGap) / Math.max(4, tunnelStop), 0, 1);
+            }
+        }
+
+        var total = accel * (free - interact) + hazard + tunnel;
+        // Final safety clamp. When the gap is genuinely too small we commit
+        // to hard braking rather than trusting the soft terms above, which
+        // are deliberately gentle so traffic does not look twitchy.
+        if (gapInfo && gapInfo.gap < 9) {
+            var deficit = (9 - gapInfo.gap) / 9;
+            total = Math.min(total, -brakeMax * (0.55 + deficit * 0.45));
+        }
+        if (hazardGap < 14) total = Math.min(total, -brakeMax * 0.6);
+        return clamp(total, -brakeMax, accel * 1.6);
+    }
+
+    // Find a neighbouring lane where this car could safely move to escape a
+    // jam. Returns the lane index or -1.
+    function trafficEscapeLane(car) {
+        var sides = car.lane % 2 === 0 ? [-1, 1] : [1, -1];
+        for (var i = 0; i < sides.length; i++) {
+            var target = car.lane + sides[i];
+            if (target < 0 || target >= laneCenters.length) continue;
+            if (!trafficLaneClear(car, target)) continue;
+            // Make sure the new lane is not blocked further ahead either.
+            var blocked = false;
+            for (var o = 0; o < traffic.length; o++) {
+                var other = traffic[o];
+                if (other === car || other.lane !== target) continue;
+                var gap = other.root.position.z - car.root.position.z;
+                if (gap > 0 && gap < 42) { blocked = true; break; }
+            }
+            if (blocked) continue;
+            return target;
+        }
+        return -1;
+    }
+
     function updateTraffic(dt) {
         if (!chassis) return;
         if (worldMode !== 'highway') {
@@ -1739,14 +1963,13 @@
             for (var w = 0; w < car.wheels.length; w++) car.wheels[w].rotation.x += car.speed * dt * 3.2;
             car.cool = Math.max(0, car.cool - dt);
 
-            // Simple car-following so traffic brakes realistically.
-            var leadGap = 999;
-            for (var oi = 0; oi < traffic.length; oi++) {
-                var other = traffic[oi];
-                if (other === car || other.lane !== car.lane) continue;
-                var gapZ = other.root.position.z - car.root.position.z;
-                if (gapZ > 0 && gapZ < leadGap) leadGap = gapZ;
-            }
+            // ---- Gap keeping ----
+            // The nearest vehicle in front of us in this lane (or the player,
+            // when they are slower than us) sets the speed we want to hold.
+            var gapInfo = trafficLeadVehicle(car);
+            var leadGap = gapInfo ? gapInfo.gap : 999;
+            var hazardGap = trafficHazardGap(car);
+            var tunnelGap = trafficTunnelGap(car);
             // ---- Reactive traffic ----
             // A player tucked in right behind makes the AI either pick up the
             // pace or move over. It always signals and hesitates first.
@@ -1756,22 +1979,50 @@
                 gapBehind > 0 && gapBehind < 15 && displaySpeed > car.speed - 2.5;
             if (car.aiCooldown > 0) car.aiCooldown = Math.max(0, car.aiCooldown - dt);
             // Traffic moves over for roadworks instead of clipping through them.
+            // It signals first, waits for the neighbouring lane to clear, then
+            // crosses over — the same flow used for a blocked lane.
             if (car.aiState === 'drive' && car.aiCooldown <= 0) {
                 for (var ei = 0; ei < highwayEvents.length; ei++) {
                     var evT = highwayEvents[ei];
                     var dzE = evT.z - car.root.position.z;
-                    if (dzE > 12 && dzE < 55 && Math.abs(evT.off - laneCenters[car.lane]) < 2.2) {
+                    if (dzE > 12 && dzE < 70 && Math.abs(evT.off - laneCenters[car.lane]) < 2.2) {
                         var sides = [car.lane + 1, car.lane - 1];
                         for (var si = 0; si < sides.length; si++) {
                             var sl = sides[si];
                             if (sl >= 0 && sl < laneCenters.length && trafficLaneClear(car, sl)) {
-                                car.lane = sl;
-                                car.aiCooldown = 2.5;
+                                car.aiState = 'hesitate';
+                                car.aiThink = 0.30 + Math.random() * 0.35;
+                                car.aiPlan = 'lane';
+                                car.aiTargetLane = sl;
+                                car.aiSignalSide = sl > car.lane ? 1 : -1;
+                                car.aiCooldown = 4 + Math.random() * 2;
                                 break;
                             }
                         }
                         break;
                     }
+                }
+            }
+
+            // ---- Blocked-lane escape ----
+            // When the car ahead has us crawling and we cannot get past on the
+            // current line, signal and move over instead of sitting on the
+            // bumper forever. "Stuck" means we are well below our own cruise
+            // speed with a vehicle close in front — following normally keeps
+            // a much larger gap, so this only fires in a genuine jam.
+            var stuck = car.speed < car.cruise * 0.62 && leadGap < 22;
+            // A hard stall (barely moving with a car right in front) is worth
+            // acting on even if the cooldown has not run out yet.
+            var wedged = car.speed < car.cruise * 0.40 && leadGap < 16;
+            if (car.aiState === 'drive' && (wedged || (car.aiCooldown <= 0 && stuck))) {
+                var escapeLane = trafficEscapeLane(car);
+                if (escapeLane >= 0) {
+                    car.aiState = 'hesitate';
+                    car.aiThink = 0.35 + Math.random() * 0.45;
+                    car.aiPlan = 'lane';
+                    car.aiTargetLane = escapeLane;
+                    car.aiSignalSide = escapeLane > car.lane ? 1 : -1;
+                    car.aiCooldown = 6 + Math.random() * 3;
                 }
             }
 
@@ -1839,19 +2090,28 @@
             if (!car.cruise) car.cruise = car.speed;
             var desired = car.cruise * (1 + car.boost * 0.30);
             if (car.aiState === 'hesitate') desired = Math.min(desired, Math.max(4, car.speed - 1.2));
-            if (leadGap < 16) desired = Math.min(desired, Math.max(6, car.cruise * (leadGap / 16)));
-            if (leadGap < 8) desired = Math.min(desired, 6);
-            var accelRate = desired > car.speed ? (2.6 + car.boost * 2.4) : 8.5;
+
+            // The gap-keeping model replaces the old "clamp the cruise speed"
+            // rule: we now ask for an acceleration and let the model ease off
+            // the throttle or stand on the brakes to hold a safe gap.
+            var wantedAccel = trafficDesiredAccel(car, gapInfo, hazardGap, tunnelGap);
+            // Hesitating traffic eases off rather than stopping dead — it is
+            // signalling and about to move over, not pulling over.
+            if (car.aiState === 'hesitate') wantedAccel = Math.min(wantedAccel, -0.45);
             var prevSpeed = car.speed;
-            car.speed += clamp(desired - car.speed, -accelRate * dt, accelRate * dt);
+            car.speed = Math.max(0, car.speed + wantedAccel * dt);
+            // Never let the model push a car past its own cruise speed.
+            if (car.speed > desired + 0.5) car.speed = desired + 0.5;
             var slowing = car.speed < prevSpeed - 0.02;
-            car.braking = slowing || leadGap < 9;
+            // Brake lights come on for any real deceleration, not just a
+            // hard stop — that is what makes traffic read as alive.
+            car.braking = slowing || wantedAccel < -0.35 || leadGap < 11;
             if (car.brakeMat) {
                 var glow = car.braking ? 1.6 : 0.55;
                 car.brakeMat.emissiveColor.set(glow, 0.03, 0.03);
             }
             // hazard blink when really hard on the brakes
-            if (car.braking && leadGap < 7) {
+            if (car.braking && (leadGap < 7 || hazardGap < 10)) {
                 var blink = (Math.sin(performance.now() * 0.012) > 0);
                 if (car.brakeMat) car.brakeMat.emissiveColor.set(blink ? 2.4 : 0.4, 0.02, 0.02);
             }
