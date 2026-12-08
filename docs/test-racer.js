@@ -29,7 +29,10 @@
         events: false,    // roadworks barriers and cones
         guardrails: false,// the rail ribbons and their collision walls
         land: true,       // grass/terrain around the strip
-        runway: true      // runway markings instead of highway lane lines
+        runway: true,     // runway markings instead of highway lane lines
+        fsd: false,       // full self-driving (the F key)
+        autosteer: false, // the lane-keeping autosteer the FSD rides on
+        gearbox: false    // the multi-speed gearbox (off = one ratio only)
     };
 
     var engine = null, scene = null, camera = null, canvas = null, container = null;
@@ -84,7 +87,8 @@
     var gearIndex = 1, manualGearTimer = 0, revLevel = 0;
     var gearShiftTimer = 0, pendingGear = null, pendingGearIndex = null;
     var engineRpm = 850;
-    var GEAR_TOPS = [0.14, 0.24, 0.35, 0.47, 0.60, 0.73, 0.86, 1.0];
+    // One ratio only: a single top speed covering the whole range.
+    var GEAR_TOPS = FEATURES.gearbox ? [0.14, 0.24, 0.35, 0.47, 0.60, 0.73, 0.86, 1.0] : [1.0];
     var camPos = null, camTarget = null;
     var resetClock = 0, flipTime = 0, toastTimer = 0;
     var opts = {};
@@ -4113,7 +4117,7 @@
 
     function applyPendingGear() {
         if (pendingGear !== null) {
-            currentGear = pendingGear;
+            currentGear = FEATURES.gearbox ? pendingGear : 'D';
             gearLabel = currentGear === 'D' ? '1' : currentGear;
             if (currentGear === 'D') gearIndex = 1;
             else revLevel = 0;
@@ -4121,7 +4125,7 @@
             pendingGearIndex = null;
             playGearSound();
         } else if (pendingGearIndex !== null) {
-            gearIndex = clamp(pendingGearIndex, 1, 8);
+            gearIndex = clamp(pendingGearIndex, 1, FEATURES.gearbox ? 8 : 1);
             gearLabel = String(gearIndex);
             pendingGearIndex = null;
             playGearSound();
@@ -4229,7 +4233,7 @@
         // ============================================================
         fsdThrottle = false;
         fsdBrake = false;
-        if (fsdActive && currentGear === 'D' && !garage && !runOver && !shiftingNow) {
+        if (fsdActive && FEATURES.fsd && currentGear === 'D' && !garage && !runOver && !shiftingNow) {
             // The driver always wins. Any pedal input hands control back.
             if (input.throttle || input.brake) {
                 fsdThrottle = input.throttle;
@@ -4303,7 +4307,7 @@
             if (throttle) engineForce = -1450 * driveAccel;
             if (brake) brakeForce = 38;
         } else {
-            if (!shiftingNow && pendingGearIndex === null && pendingGear === null) {
+            if (FEATURES.gearbox && !shiftingNow && pendingGearIndex === null && pendingGear === null) {
                 var nextAutoGear = gearIndex;
                 while (nextAutoGear < 8 && forwardSpeed > driveMaxSpeed * GEAR_TOPS[nextAutoGear - 1] * 0.96) nextAutoGear++;
                 while (nextAutoGear > 1 && forwardSpeed < driveMaxSpeed * GEAR_TOPS[nextAutoGear - 2] * 0.68) nextAutoGear--;
@@ -4315,8 +4319,8 @@
                     playGearSound();
                 }
             }
-            gearLabel = String(gearIndex);
-            var gearPull = 1.15 - (gearIndex - 1) * 0.05;
+            gearLabel = FEATURES.gearbox ? String(gearIndex) : '1';
+            var gearPull = FEATURES.gearbox ? 1.15 - (gearIndex - 1) * 0.05 : 1.0;
             engineForce = computeEngineForce(throttle, forwardSpeed, gearPull);
             var boosting = input.nitro && nitro > 0 && throttle;
             if (boosting) nitro = Math.max(0, nitro - dt * 26);
@@ -4473,7 +4477,7 @@
             autoLaneTimer = Math.max(autoLaneTimer, 0.2);
         }
 
-        if (!autoSteer) {
+        if (!autoSteer || !FEATURES.autosteer) {
             autoWasOn = false;
             autoCurveSlow = 0;
             autoHands = 0; autoNudge = false; autoOverride = 0; autoRecover = 0;
@@ -5309,8 +5313,8 @@
                 }
                 else if (k === 'shift') { input.nitro = true; e.preventDefault(); }
                 else if (k === 'x') { input.drift = true; e.preventDefault(); }
-                else if (k === 'q') { shiftGear(-1); e.preventDefault(); }
-                else if (k === 'e') { shiftGear(1); e.preventDefault(); }
+                else if (k === 'q') { if (FEATURES.gearbox) { shiftGear(-1); e.preventDefault(); } }
+                else if (k === 'e') { if (FEATURES.gearbox) { shiftGear(1); e.preventDefault(); } }
                 else if (k === 'r') { resetCar(true); e.preventDefault(); }
                 else if (k === 'c') { cameraMode = (cameraMode + 1) % 2; applyViewMode(); showToast(cameraMode ? 'THIRD PERSON' : 'FIRST PERSON'); e.preventDefault(); }
                 else if (k === 'l') {
@@ -5324,6 +5328,7 @@
                     e.preventDefault();
                 }
                 else if (k === 'f') {
+                    if (!FEATURES.fsd) { e.preventDefault(); return; }
                     // F engages FULL self-driving: the autopilot holds the lane,
                     // picks its own speed and works the throttle and the brakes.
                     // The existing lane-keeping autosteer is reused as the
@@ -6024,6 +6029,8 @@
     function setGearMode(mode) {
         mode = String(mode || '').toUpperCase();
         if (mode !== 'P' && mode !== 'R' && mode !== 'N' && mode !== 'D') mode = 'D';
+        // One gear only: drive is the only ratio there is.
+        if (!FEATURES.gearbox) mode = 'D';
         if (mode === currentGear && gearShiftTimer <= 0) return;
         pendingGear = mode;
         pendingGearIndex = null;
@@ -6033,6 +6040,7 @@
 
     function shiftGear(direction) {
         if (!ready || garage || runOver) return;
+        if (!FEATURES.gearbox) return;
         var order = ['P', 'R', 'N', 'D'];
         var base = pendingGear !== null ? pendingGear : currentGear;
         var idx = order.indexOf(base);
