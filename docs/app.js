@@ -73,6 +73,7 @@ const games = [
     { id: 15, name: "Arcade Tycoon", description: "Build your own LessFun arcade, fill it with cabinets and grow the takings", icon: "tycoon", controls: "Click to build, upgrade and expand · earnings continue while away" },
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs, a real jail and flyable choppers", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out (choppers too!) · J toggle FSD (desktop, keeps right) · F shoot · M city map · N clear route · Shift sprint" },
+    { id: 19, name: "Test", description: "Redline GT sandbox — a separate copy for testing changes", icon: "beach", hasBrake: true, hasThrottle: true, controls: "W / ↑ throttle · S / ↓ brake · A D / ← → steer · F full self-driving · Q/E P R N D · Shift/N nitrous · X drift · C camera · L high beams · Space fly in Santa's Sleigh" },
 ];
 
 let currentUser = null;
@@ -1071,7 +1072,7 @@ function flashGarageShopStatus(message, isError) {
 }
 
 function openGarageStore() {
-    if (currentGameId === 1) { openGarageShop(); return; }
+    if (isRacerGame(currentGameId)) { openGarageShop(); return; }
     closeGame();
     showView('garage');
 }
@@ -1127,6 +1128,8 @@ function loadScriptOnce(src) {
 let enginePromise = null;
 let babylonRacerPromise = null;
 let babylonRacerUnavailable = false;
+let testRacerPromise = null;
+let testRacerUnavailable = false;
 let landingPromise = null;
 let tranqPromise = null;
 let drawGuessPromise = null;
@@ -1169,10 +1172,37 @@ function ensureBabylonRacer() {
     return babylonRacerPromise;
 }
 
+/* Test is a standalone copy of Redline GT with its own module and its own
+   state, so the two racers can be changed and tested side by side. */
+function ensureTestRacer() {
+    if (window.TestRacer && !window.TestRacer.hasFailed()) return Promise.resolve();
+    if (testRacerUnavailable) return Promise.reject(new Error('Test racer is unavailable'));
+    if (!testRacerPromise) {
+        testRacerPromise = loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs@7.54.0/babylon.js')
+            .then(function () {
+                return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
+            })
+            .then(function () { return loadScriptOnce('test-racer.js?v=20261208t1'); })
+            .catch(function (error) {
+                testRacerPromise = null;
+                testRacerUnavailable = true;
+                throw error;
+            });
+    }
+    return testRacerPromise;
+}
+
+/* Redline GT (1) and Test (19) are the same racer with separate modules.
+   Both share the same HUD layout and the same garage flow. */
+function isRacerGame(id) {
+    return id === 1 || id === 19;
+}
+
 /* One stable API for the arcade. Beach Racer uses Babylon + Rapier while the
    other 3D games keep using the original Three.js engine. */
 function game3dPick() {
     if (currentGameId === 1 && window.BabylonRacer && !window.BabylonRacer.hasFailed()) return window.BabylonRacer;
+    if (currentGameId === 19 && window.TestRacer && !window.TestRacer.hasFailed()) return window.TestRacer;
     return window.Games3DThree || null;
 }
 
@@ -1191,6 +1221,9 @@ var Game3DRouter = {
     start: function (id, containerEl, options) {
         if (id === 1 && window.BabylonRacer && !window.BabylonRacer.hasFailed()) {
             return window.BabylonRacer.start(containerEl, options || {});
+        }
+        if (id === 19 && window.TestRacer && !window.TestRacer.hasFailed()) {
+            return window.TestRacer.start(containerEl, options || {});
         }
         return window.Games3DThree && window.Games3DThree.start(id, containerEl, options);
     }
@@ -1213,6 +1246,22 @@ window.LessFunBabylonFallback = function () {
     showViewLoader('Switching to the Three.js racer…', 'The Babylon renderer could not start on this device.');
     ensure3DEngine().then(function () {
         openGameNow(1);
+        hideViewLoader();
+    }).catch(function () {
+        hideViewLoader();
+        if (typeof showGameToast === 'function') showGameToast('Could not start the 3D racer.');
+    });
+};
+
+window.LessFunTestFallback = function () {
+    if (currentGameId !== 19) return;
+    testRacerUnavailable = true;
+    if (window.TestRacer) {
+        try { window.TestRacer.stop(); } catch (e) {}
+    }
+    showViewLoader('Switching to the Three.js racer…', 'The Babylon renderer could not start on this device.');
+    ensure3DEngine().then(function () {
+        openGameNow(19);
         hideViewLoader();
     }).catch(function () {
         hideViewLoader();
@@ -1306,6 +1355,7 @@ function cancelPreloadGame() {
 
 function preloadGame(id) {
     if (id === 1) { ensureBabylonRacer().catch(function () {}); return; }
+    if (id === 19) { ensureTestRacer().catch(function () {}); return; }
     if (id === 13) { ensureLanding().catch(function () {}); return; }
     if (id === 14) { ensureTranq().catch(function () {}); return; }
     if (id === 8) { ensureDrawGuess().catch(function () {}); return; }
@@ -1339,6 +1389,20 @@ function openGame(id) {
             return ensure3DEngine();
         });
         racerLoad.then(function () {
+            if (token === gameOpenToken) { setViewLoaderDetail('Building the game world…'); openGameNow(id); hideViewLoader(); }
+        }).catch(function () {
+            hideViewLoader();
+            alert('Could not load the 3D engine. Check your connection and try again.');
+        });
+        return;
+    }
+    if (id === 19) {
+        showViewLoader('Loading ' + game.name + '…', testRacerUnavailable ? 'Downloading the Three.js engine…' : 'Downloading Babylon.js, Rapier and the HDR environment…');
+        var testLoad = testRacerUnavailable ? ensure3DEngine() : ensureTestRacer().catch(function () {
+            testRacerUnavailable = true;
+            return ensure3DEngine();
+        });
+        testLoad.then(function () {
             if (token === gameOpenToken) { setViewLoaderDetail('Building the game world…'); openGameNow(id); hideViewLoader(); }
         }).catch(function () {
             hideViewLoader();
@@ -1443,12 +1507,12 @@ function openGameNow(id) {
     document.getElementById('modalGameTitle').textContent = game.name;
     const body = document.getElementById('modalGameBody');
     body.innerHTML =
-        '<div class="game3d-wrap' + (game.id === 1 ? ' is-racer' : '') + '">' +
+        '<div class="game3d-wrap' + (isRacerGame(game.id) ? ' is-racer' : '') + '">' +
             '<div class="game3d-hud">' +
                 '<div class="game3d-glass">' +
-                    (game.id === 1 ? '' : '<strong class="game3d-glass-status" id="g3dExtra">-</strong>') +
+                    (isRacerGame(game.id) ? '' : '<strong class="game3d-glass-status" id="g3dExtra">-</strong>') +
                     (game.hasThrottle ? '<span class="game3d-glass-sep"></span><span class="game3d-glass-stat game3d-coin-pill"><small>Coins</small><strong id="g3dRunCoins">0</strong></span>' : '') +
-                    (game.id === 1 ? '<span class="game3d-glass-sep"></span><div class="g3d-gears" id="g3dGears">' +
+                    (isRacerGame(game.id) ? '<span class="game3d-glass-sep"></span><div class="g3d-gears" id="g3dGears">' +
                         '<button type="button" data-gear="P" onclick="setRacerGear(\'P\')">P</button>' +
                         '<button type="button" data-gear="R" onclick="setRacerGear(\'R\')">R</button>' +
                         '<button type="button" data-gear="N" onclick="setRacerGear(\'N\')">N</button>' +
@@ -1457,11 +1521,11 @@ function openGameNow(id) {
                 '</div>' +
             '</div>' +
             '<div id="g3dCanvas" class="game3d-canvas"></div>' +
-            (game.id === 1 ? '<div class="g3d-fps" id="g3dFps" aria-hidden="true">-- FPS</div>' : '') +
-            (game.id === 1 ? '<div class="g3d-mobile-speed" id="g3dMobileSpeed"><b id="g3dMSpeed">0</b><span>km/h</span><em id="g3dMGear">1</em></div>' : '') +
-            (game.id === 1 ? '<div class="g3d-as-status" id="g3dAsStatus"><i></i><span>HOLDING LANE</span></div>' : '') +
+            (isRacerGame(game.id) ? '<div class="g3d-fps" id="g3dFps" aria-hidden="true">-- FPS</div>' : '') +
+            (isRacerGame(game.id) ? '<div class="g3d-mobile-speed" id="g3dMobileSpeed"><b id="g3dMSpeed">0</b><span>km/h</span><em id="g3dMGear">1</em></div>' : '') +
+            (isRacerGame(game.id) ? '<div class="g3d-as-status" id="g3dAsStatus"><i></i><span>HOLDING LANE</span></div>' : '') +
 
-            (game.id === 1 ?
+            (isRacerGame(game.id) ?
                 '<div class="g3d-gauges" id="g3dGauges">' +
                     '<div class="g3d-tach g3d-tach-cluster" id="g3dTach">' +
                         '<div class="g3d-tach-ticks"></div>' +
@@ -1510,11 +1574,11 @@ function openGameNow(id) {
                     '<div class="game3d-pedal-row"><span>THR</span><div class="game3d-pedal-track is-throttle"><i id="g3dThrottleFill"></i></div></div>' +
                     '<div class="game3d-pedal-row"><span>BRK</span><div class="game3d-pedal-track is-brake"><i id="g3dBrakeFill"></i></div></div>' +
                 '</div>' : '') +
-            (game.id === 1 ?
+            (isRacerGame(game.id) ?
                 '<div class="game3d-touch-controls">' +
                     '<button type="button" class="game3d-touch-btn is-steer is-steer-left" aria-label="Steer left" onpointerdown="event.preventDefault();mobileSteer(-1,true)" onpointerup="mobileSteer(-1,false)" onpointercancel="mobileSteer(-1,false)" onpointerleave="mobileSteer(-1,false)">‹</button>' +
                     '<button type="button" class="game3d-touch-btn is-steer is-steer-right" aria-label="Steer right" onpointerdown="event.preventDefault();mobileSteer(1,true)" onpointerup="mobileSteer(1,false)" onpointercancel="mobileSteer(1,false)" onpointerleave="mobileSteer(1,false)">›</button>' +
-                    (game.id === 1 ? '<button type="button" class="game3d-touch-btn is-nitro" onpointerdown="event.preventDefault();mobileHold(\'nitro\',true)" onpointerup="mobileHold(\'nitro\',false)" onpointercancel="mobileHold(\'nitro\',false)" onpointerleave="mobileHold(\'nitro\',false)">NOS</button>' : '') +
+                    (isRacerGame(game.id) ? '<button type="button" class="game3d-touch-btn is-nitro" onpointerdown="event.preventDefault();mobileHold(\'nitro\',true)" onpointerup="mobileHold(\'nitro\',false)" onpointercancel="mobileHold(\'nitro\',false)" onpointerleave="mobileHold(\'nitro\',false)">NOS</button>' : '') +
                 '</div>' : '') +
             '<button class="game3d-msg-btn" id="g3dMsgBtn" type="button" onclick="toggleDmSidebar()">Messages</button>' +
 
@@ -1578,7 +1642,7 @@ function openGameNow(id) {
                     '</div>' +
                 '</div>' : '') +
             '<div class="game3d-toast" id="g3dToast"></div>' +
-            (game.id === 1 ?
+            (isRacerGame(game.id) ?
                 '<div class="racer-training-banner" id="racerTrainingBanner" style="display:none;"></div>' +
                 '<div class="game3d-garage" id="g3dGarage">' +
                     '<div class="game3d-garage-card">' +
@@ -1595,7 +1659,7 @@ function openGameNow(id) {
                         '</div>' +
                     '</div>' +
                 '</div>' : '') +
-            (game.id === 1 ?
+            (isRacerGame(game.id) ?
                 '<div class="game3d-garage-shop" id="g3dGarageShop" style="display:none;">' +
                     '<div class="game3d-garage-shop-inner">' +
                         '<div class="game3d-garage-shop-head">' +
@@ -1608,9 +1672,9 @@ function openGameNow(id) {
                         '<p class="game3d-mp-status" id="g3dShopStatus"></p>' +
                     '</div>' +
                 '</div>' : '') +
-            (game.id === 1 ? '<div class="g3d-race-load" id="g3dRaceLoad"><div class="g3d-race-load-card"><div class="g3d-race-spinner"></div><strong id="g3dRaceLoadText">RACE LOADING</strong><span>Building the closed circuit…</span></div></div>' : '') +
-            (game.id === 1 ? '<div class="g3d-race-hud" id="g3dRaceHud"><span id="g3dRaceLap">LAP 1/3</span><strong id="g3dRacePos">POS 1/5</strong><span id="g3dRaceTime">0:00.0</span></div>' : '') +
-            (game.id === 1 ?
+            (isRacerGame(game.id) ? '<div class="g3d-race-load" id="g3dRaceLoad"><div class="g3d-race-load-card"><div class="g3d-race-spinner"></div><strong id="g3dRaceLoadText">RACE LOADING</strong><span>Building the closed circuit…</span></div></div>' : '') +
+            (isRacerGame(game.id) ? '<div class="g3d-race-hud" id="g3dRaceHud"><span id="g3dRaceLap">LAP 1/3</span><strong id="g3dRacePos">POS 1/5</strong><span id="g3dRaceTime">0:00.0</span></div>' : '') +
+            (isRacerGame(game.id) ?
                 '<div class="game3d-showroom" id="g3dShowroom" style="display:none;">' +
                     '<div class="game3d-showroom-inner">' +
                         '<div class="game3d-showroom-head">' +
@@ -1676,7 +1740,7 @@ function openGameNow(id) {
 
             '<div class="game3d-crash" id="g3dCrashFlash"></div>' +
             '<div class="g3d-grain" aria-hidden="true"></div>' +
-            (game.id === 1 ? '<div class="g3d-cinema" id="g3dCinema"></div>' : '') +
+            (isRacerGame(game.id) ? '<div class="g3d-cinema" id="g3dCinema"></div>' : '') +
             (game.hasThrottle ? '<div class="g3d-banner" id="g3dBanner"></div>' : '') +
             '<div class="game3d-warning" id="g3dWarning"></div>' +
             '<div class="game3d-over" id="g3dOver" style="display:none;">' +
@@ -1695,13 +1759,13 @@ function openGameNow(id) {
         return;
     }
 
-    var showGarageOnReady = id === 1 && !garageSuppressed;
+    var showGarageOnReady = isRacerGame(id) && !garageSuppressed;
     if (window.Games3D) {
         window.Games3D.start(id, document.getElementById('g3dCanvas'), {
             name: game.name,
             cosmetics: getEquippedCosmetics(),
             car: getEquippedCar(),
-            garage: id === 1 && !garageSuppressed,
+            garage: isRacerGame(id) && !garageSuppressed,
             raceMode: false,
             raceAi: false,
             giftMode: giftModeSetting,
@@ -1716,7 +1780,7 @@ function openGameNow(id) {
                 // Everything is loaded and the first frame is ready — only now
                 // dismiss the loader, then stop showing loading states.
                 if (gameOpenToken) { /* token guard */ }
-                if (id === 1 && window.Games3D && window.Games3D.setGarageMode) {
+                if (isRacerGame(id) && window.Games3D && window.Games3D.setGarageMode) {
                     window.Games3D.setGarageMode(!!showGarageOnReady);
                 }
                 setViewLoaderDetail('Ready');
@@ -1728,10 +1792,10 @@ function openGameNow(id) {
         applyRenderScaleSetting();
         applySoundSetting();
         applyUnitSetting();
-        if (id === 1) giftModeSetting = false;
+        if (isRacerGame(id)) giftModeSetting = false;
         if (id === 7) snowStormMode = false;
     }
-    if (id === 1 && !garageSuppressed) {
+    if (isRacerGame(id) && !garageSuppressed) {
         if (window.Games3D && window.Games3D.setGarageMode) window.Games3D.setGarageMode(true);
         const garage = document.getElementById('g3dGarage');
         if (garage) garage.style.display = 'flex';
@@ -2674,7 +2738,7 @@ function racerMpPrepareRace() {
         window.Games3D.setRemoteRacers([]);
         window.Games3D.setPaused(false);
     }
-    if (currentGameId === 1) {
+    if (isRacerGame(currentGameId)) {
         restartGame3D();
     } else {
         showView('games');
@@ -4012,7 +4076,7 @@ function setUnitSetting(value) {
     unitSetting = 'kmh';
     try { localStorage.setItem('lessfun_units', unitSetting); } catch (e) {}
     applyUnitSetting();
-    if (currentGameId === 1 && window.Games3D) {
+    if (isRacerGame(currentGameId) && window.Games3D) {
         window.Games3D.setPaused(false);
     }
 }

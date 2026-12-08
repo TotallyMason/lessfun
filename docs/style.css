@@ -12999,6 +12999,19 @@ body.battery-saver .site-snow{display:none}
     box-shadow: 0 6px 14px rgba(0,0,0,.5);
 }
 
+/* 19 · Test — a cooler, more clinical take on the Redline GT coastal card */
+.gc-19 { background: linear-gradient(180deg,#061019 0%,#0b2733 44%,#a8472a 72%,#f2a45c 100%); }
+.gc-19 .gc-art::before {
+    content:""; position:absolute; left:-8%; right:-8%; bottom:-24%; height:70%;
+    background: linear-gradient(180deg,#101820,#04070b);
+    clip-path: polygon(34% 0,66% 0,100% 100%,0 100%);
+}
+.gc-19 .gc-art::after {
+    content:""; position:absolute; left:42%; right:42%; bottom:4%; height:4px;
+    background: repeating-linear-gradient(180deg,#7fe8ff 0 9px,transparent 9px 22px);
+    opacity:.6; filter:blur(.3px);
+}
+
 .ch-wrap { display:flex; flex-direction:column; width:100%; height:100%; min-height:0; }
 .ch-stage {
     position: relative;
