@@ -261,15 +261,31 @@
     var mouseLookX = 0, mouseLookY = 0, mouseLookActive = false;
     var MOUSE_LOOK_RANGE = 0.42;   // how far from the centre the mouse has
                                     // to be before the push is full
-    /* How hard the mouse shoves the aircraft about, and how hard it
-       swings the nose round. The push is a sideways shove at the nose
-       and the torque turns it towards the point.
+    /* How the mouse pushes the aircraft.
 
-       The shove is kept below the point where the tyres would let go.
-       Any harder and the aircraft simply slides sideways instead of
-       turning, which feels like ice-skating rather than being pushed. */
-    var MOUSE_PUSH_FORCE = 16000;
-    var MOUSE_PUSH_TORQUE = 3000;
+       The push is a rate-limited pursuit, not a shove. The mouse picks a
+       heading in the world, and the aircraft swings its nose round
+       towards that heading — but it can only turn so fast, and it stops
+       when it gets there. This matters: a shove that is applied every
+       frame keeps piling up, and the aircraft either slides sideways
+       like it is on ice or spins right round. A turn that is capped can
+       do neither.
+
+       The turn rate is capped at MOUSE_PUSH_RATE radians a second, and
+       the torque is what it takes to reach that rate against the
+       aircraft's own inertia — so the aircraft's mass decides how hard
+       it has to be shoved round. */
+    var MOUSE_PUSH_RATE = 3.0;      // the fastest the nose can swing round
+    var MOUSE_PUSH_STRENGTH = 4;    // how hard it tries to reach that rate
+    var MOUSE_PUSH_ANGLE = 0.9;     // how far the mouse can ask it to turn
+    /* The aircraft's own turning inertia, about its vertical axis. It
+       is a box 1.82 wide and 4.20 long, so the inertia is a twelfth of
+       the mass times the sum of the squares of those two. The torque
+       needed to swing the nose is this times the wanted turn rate. */
+    function aircraftInertia() {
+        var mass = 980 * AIRCRAFT_MASS_MULTIPLIER;
+        return mass * (1.82 * 1.82 + 4.20 * 4.20) / 12;
+    }
 
     function $(id) { return document.getElementById(id); }
     function num(v, fallback) { v = Number(v); return isFinite(v) ? v : fallback; }
@@ -5745,56 +5761,36 @@
 
         /* The aircraft's nose-steering. Where the mouse points, the
            aircraft is pushed — the way a real aeroplane is shoved around
-           on the ground by a handler walking alongside it. The push is
-           strongest when the aircraft is barely moving: at speed the
-           aerodynamics do the steering and the ground handler has no
-           say, exactly as they do not in reality.
+           on the ground by a handler walking alongside it.
 
-           The push has two parts. A sideways shove at the nose slides
-           the aircraft towards the point, and a turning moment makes it
-           swing its nose that way, so the aircraft ends up pointing where
-           it is being pushed rather than merely sliding sideways. */
+           The push is a capped turn, not a shove. The mouse asks for a
+           heading; the aircraft swings its nose round towards it, but
+           it can only turn so fast and it stops when it gets there. A
+           shove applied every frame would pile up and either skid the
+           aircraft sideways or spin it right round. */
         if (FEATURES.aircraft && mouseLookActive && Math.abs(mouseLookX) > 0.02) {
-            // The sideways shove fades out as the aircraft picks up
-            // speed, and it is strongest at low speed.
-            var slowFactor = clamp(1 - forwardSpeed / 90, 0, 1);
-            if (slowFactor > 0) {
-                var rightNow = chassis.rotation();
-                var yawNow = forwardYaw(rightNow);
-                // The aircraft's right-hand side, so the push always goes
-                // the way the aircraft is facing.
-                var rx = Math.cos(yawNow);
-                var rz = -Math.sin(yawNow);
-                // The direction the mouse is pointing, in world terms.
-                var wantYaw = yawNow + mouseLookX * 0.6;
-                // How far off the nose is from the point, and which way.
-                var offYaw = Math.atan2(
-                    Math.sin(wantYaw - yawNow), Math.cos(wantYaw - yawNow));
-                var shove = Math.abs(mouseLookX) * slowFactor;
-                var nosePoint = {
-                    x: chassis.translation().x + rx * 0.2,
-                    y: chassis.translation().y,
-                    z: chassis.translation().z + rz * 0.2
-                };
-                // The shove is a force, so it has to scale with the
-                // machine's weight to move it the same amount.
-                var pushForce = MOUSE_PUSH_FORCE * AIRCRAFT_MASS_MULTIPLIER;
-                var pushTorque = MOUSE_PUSH_TORQUE * AIRCRAFT_MASS_MULTIPLIER;
-                var side = mouseLookX < 0 ? -1 : 1;
-                chassis.applyImpulseAtPoint(
-                    { x: rx * side * shove * pushForce * dt, y: 0, z: rz * side * shove * pushForce * dt },
-                    nosePoint,
-                    true
-                );
-                /* The turning moment, scaled by how far off the nose is.
-                   The aircraft steers *towards* the point rather than
-                   being spun by a constant torque, so it settles on the
-                   new heading instead of pirouetting. */
-                chassis.applyTorqueImpulse(
-                    { x: 0, y: -offYaw * pushTorque * dt, z: 0 },
-                    true
-                );
-            }
+            var rightNow = chassis.rotation();
+            var yawNow = forwardYaw(rightNow);
+            /* The heading the mouse is asking for. The camera looks down
+               the runway, so screen-left is world-left. */
+            var wantYaw = -mouseLookX * MOUSE_PUSH_ANGLE;
+            // How far off the nose is from it, and which way.
+            var offYaw = Math.atan2(
+                Math.sin(wantYaw - yawNow), Math.cos(wantYaw - yawNow));
+            /* The turn rate we want, capped so the aircraft cannot whip
+               its nose round. */
+            var wantRate = clamp(offYaw * MOUSE_PUSH_STRENGTH,
+                -MOUSE_PUSH_RATE, MOUSE_PUSH_RATE);
+            // The turn rate it actually has.
+            var haveRate = chassis.angvel().y;
+            /* The torque that brings one to the other. It is worked out
+               from the aircraft's own inertia, so a heavier machine
+               needs a harder shove to swing round at the same rate. */
+            var pushTorque = (wantRate - haveRate) * aircraftInertia();
+            chassis.applyTorqueImpulse(
+                { x: 0, y: pushTorque * dt, z: 0 },
+                true
+            );
         }
 
         // AWD launch distribution keeps the nose down while the front axle

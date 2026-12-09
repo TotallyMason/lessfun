@@ -1,6 +1,15 @@
-// Checks the aircraft's mouse-directed push: pointing the mouse to one
-// side must push the aircraft that way and swing its nose round, and
-// the push must fade out as the aircraft picks up speed.
+// Checks the aircraft's mouse-directed push.
+//
+// The push is a capped turn, not a shove: the mouse asks for a heading
+// in the world and the aircraft swings its nose round towards it, at a
+// limited rate, and stops when it gets there.
+//
+// These are the things that must hold:
+//   - pointing right turns the nose right, and left turns it left
+//   - the aircraft never swings past the point it was asked for
+//   - the turn is proportional: a small mouse offset turns less
+//   - the mouse in the middle does nothing at all
+//   - the aircraft stays on the ground throughout
 //
 // The forces here mirror docs/test-racer.js exactly.
 const fs = require('fs');
@@ -31,8 +40,15 @@ async function loadRapier() {
     await rapier.init();
 
     const MASS_MUL = 4;
-    let MOUSE_PUSH_FORCE = 16000;
-    let MOUSE_PUSH_TORQUE = 3000;
+    const THRUST_MUL = 12;
+    const FALLOFF = 0.40;
+    const maxSpeed = 536.4;
+    const MOUSE_PUSH_RATE = 3.0;
+    const MOUSE_PUSH_STRENGTH = 4;
+    const MOUSE_PUSH_ANGLE = 0.9;
+    const mass = 980 * MASS_MUL;
+    const inertia = mass * (1.82 * 1.82 + 4.20 * 4.20) / 12;
+
     function build() {
         const world = new rapier.World({ x: 0, y: -9.81, z: 0 });
         world.timestep = 1 / 60;
@@ -48,7 +64,7 @@ async function loadRapier() {
             .setCcdEnabled(true));
         world.createCollider(
             rapier.ColliderDesc.cuboid(0.91, 0.02, 2.10)
-                .setMass(980 * MASS_MUL).setFriction(0.7), chassis);
+                .setMass(mass).setFriction(0.7), chassis);
         const vehicle = world.createVehicleController(chassis);
         const defs = [{ x: -0.93, z: 1.36 }, { x: 0.93, z: 1.36 },
                       { x: -0.97, z: -1.38 }, { x: 0.97, z: -1.38 }];
@@ -69,55 +85,50 @@ async function loadRapier() {
     function forwardYaw(q) {
         return Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.z * q.z));
     }
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
-    // Pushes the aircraft the way the game does, for `seconds`, with the
-    // mouse held at `mouseX` (from -1 to 1).
-    //
-    // The nose-steering is not a constant torque. It steers *towards*
-    // the point: the further the nose is from the direction the mouse is
-    // pointing, the harder it turns, and once the nose is pointing the
-    // right way the turning stops. Without that the aircraft would spin
-    // right round.
-    function run(mouseX, seconds, startSpeed) {
+    /* Runs the aircraft for `seconds` with the mouse at `mouseX`
+       (from -1 to 1). With the throttle on, it drives away down the
+       runway, which is the case that matters. */
+    function run(mouseX, seconds, startSpeed, throttle) {
         const { world, groundBody, groundCollider, chassis, vehicle, groundStart } = build();
-        if (startSpeed > 0) {
-            chassis.setLinvel({ x: 0, y: 0, z: startSpeed }, true);
-        }
+        if (startSpeed > 0) chassis.setLinvel({ x: 0, y: 0, z: startSpeed }, true);
         const startX = chassis.translation().x;
         const startYaw = forwardYaw(chassis.rotation());
         let maxLateral = 0;
+        let maxYaw = 0;
         for (let step = 0; step < 60 * seconds; step++) {
             const v = chassis.linvel();
-            const forwardSpeed = Math.sqrt(v.x * v.x + v.z * v.z);
-            const slowFactor = Math.max(0, Math.min(1, 1 - forwardSpeed / 90));
-            if (Math.abs(mouseX) > 0.02 && slowFactor > 0) {
+            const speed = Math.sqrt(v.x * v.x + v.z * v.z);
+            let force = 0;
+            if (throttle && speed < maxSpeed) {
+                force = 8400 * THRUST_MUL * (1 - (speed / maxSpeed) * FALLOFF);
+            }
+            vehicle.setWheelEngineForce(0, force * 0.28);
+            vehicle.setWheelEngineForce(1, force * 0.28);
+            vehicle.setWheelEngineForce(2, force * 0.22);
+            vehicle.setWheelEngineForce(3, force * 0.22);
+            for (let i = 0; i < 4; i++) vehicle.setWheelBrake(i, 0);
+
+            if (Math.abs(mouseX) > 0.02) {
                 const q = chassis.rotation();
                 const yaw = forwardYaw(q);
-                const rx = Math.cos(yaw);
-                const rz = -Math.sin(yaw);
-                // The direction the mouse is pointing, in world terms.
-                const wantYaw = yaw + mouseX * 0.6;
-                // How far off the nose is from the point, and which way.
+                const wantYaw = -mouseX * MOUSE_PUSH_ANGLE;
                 const off = Math.atan2(
                     Math.sin(wantYaw - yaw), Math.cos(wantYaw - yaw));
-                // The shove is always towards the point.
-                const push = Math.abs(mouseX) * slowFactor;
-                const t = chassis.translation();
-                const nosePoint = { x: t.x + rx * 0.2, y: t.y, z: t.z + rz * 0.2 };
-                const pushForce = MOUSE_PUSH_FORCE * MASS_MUL;
-                const pushTorque = MOUSE_PUSH_TORQUE * MASS_MUL;
-                chassis.applyImpulseAtPoint(
-                    { x: rx * Math.sign(mouseX) * push * pushForce / 60, y: 0,
-                      z: rz * Math.sign(mouseX) * push * pushForce / 60 },
-                    nosePoint, true);
-                // The turning moment, scaled by how far off the nose is.
+                const wantRate = clamp(off * MOUSE_PUSH_STRENGTH,
+                    -MOUSE_PUSH_RATE, MOUSE_PUSH_RATE);
+                const haveRate = chassis.angvel().y;
+                const pushTorque = (wantRate - haveRate) * inertia;
                 chassis.applyTorqueImpulse(
-                    { x: 0, y: -off * pushTorque / 60, z: 0 }, true);
+                    { x: 0, y: pushTorque / 60, z: 0 }, true);
             }
             vehicle.updateVehicle(1 / 60);
             world.step();
             const p = chassis.translation();
             maxLateral = Math.max(maxLateral, Math.abs(p.x - startX));
+            const y2 = forwardYaw(chassis.rotation()) - startYaw;
+            maxYaw = Math.max(maxYaw, Math.abs(y2));
             const ci = Math.floor(p.z / 4000);
             if (ci * 4000 !== groundStart.v) {
                 groundStart.v = ci * 4000;
@@ -130,81 +141,70 @@ async function loadRapier() {
             lateral: p.x - startX,
             maxLateral,
             yaw: forwardYaw(chassis.rotation()) - startYaw,
+            maxYaw,
+            speed: Math.hypot(chassis.linvel().x, chassis.linvel().z),
             y: p.y
         };
     }
 
-    console.log('=== pointing the mouse right ===');
-    const right = run(1, 3, 0);
-    console.log('  lateral: ' + right.lateral.toFixed(2) + '  yaw: ' + right.yaw.toFixed(3) + ' rad');
+    const deg = r => (r * 180 / Math.PI).toFixed(0);
 
-    console.log('=== pointing the mouse left ===');
-    const left = run(-1, 3, 0);
-    console.log('  lateral: ' + left.lateral.toFixed(2) + '  yaw: ' + left.yaw.toFixed(3) + ' rad');
+    console.log('=== standing still ===');
+    const still = run(1, 6, 0, false);
+    console.log('  right: yaw ' + deg(still.yaw) + ' deg  lateral ' + still.lateral.toFixed(2));
+    const stillLeft = run(-1, 6, 0, false);
+    console.log('  left:  yaw ' + deg(stillLeft.yaw) + ' deg  lateral ' + stillLeft.lateral.toFixed(2));
 
-    console.log('=== pointing straight ahead ===');
-    const centre = run(0, 3, 0);
-    console.log('  lateral: ' + centre.lateral.toFixed(2) + '  yaw: ' + centre.yaw.toFixed(3) + ' rad');
-
-    console.log('=== pointing right, already moving fast ===');
-    const fast = run(1, 3, 200);
-    console.log('  lateral: ' + fast.lateral.toFixed(2) + '  yaw: ' + fast.yaw.toFixed(3) + ' rad');
-
-    console.log('=== torque strengths ===');
-    for (const tq of [800, 1200, 1600, 2000, 3000]) {
-        MOUSE_PUSH_TORQUE = tq;
-        const r = run(1, 3, 0);
-        const r10 = run(1, 10, 0);
-        console.log('  torque ' + String(tq).padStart(4) +
-            '  at 3s: lateral ' + r.lateral.toFixed(2).padStart(6) +
-            '  yaw ' + (r.yaw * 180 / Math.PI).toFixed(0).padStart(4) + ' deg' +
-            '   at 10s: lateral ' + r10.lateral.toFixed(2).padStart(6) +
-            '  yaw ' + (r10.yaw * 180 / Math.PI).toFixed(0).padStart(4) + ' deg');
-    }
-    console.log('=== push force strengths (torque 800) ===');
-    MOUSE_PUSH_TORQUE = 800;
-    for (const pf of [4000, 6000, 8000, 12000, 16000, 26000]) {
-        MOUSE_PUSH_FORCE = pf;
-        const r = run(1, 3, 0);
-        const r10 = run(1, 10, 0);
-        console.log('  force ' + String(pf).padStart(5) +
-            '  at 3s: lateral ' + r.lateral.toFixed(2).padStart(6) +
-            '  yaw ' + (r.yaw * 180 / Math.PI).toFixed(0).padStart(4) + ' deg' +
-            '   at 10s: lateral ' + r10.lateral.toFixed(2).padStart(7) +
-            '  yaw ' + (r10.yaw * 180 / Math.PI).toFixed(0).padStart(4) + ' deg');
-    }
-    MOUSE_PUSH_FORCE = 16000;
-    MOUSE_PUSH_TORQUE = 3000;
+    console.log('=== driving away ===');
+    const right = run(1, 10, 100, true);
+    console.log('  right: yaw ' + deg(right.yaw) + ' deg  lateral ' + right.lateral.toFixed(2) +
+        '  speed ' + Math.round(right.speed * 2.23694 / 2) + ' mph');
+    const left = run(-1, 10, 100, true);
+    console.log('  left:  yaw ' + deg(left.yaw) + ' deg  lateral ' + left.lateral.toFixed(2));
+    const centre = run(0, 10, 100, true);
+    console.log('  centre: yaw ' + deg(centre.yaw) + ' deg  lateral ' + centre.lateral.toFixed(2));
+    const half = run(0.5, 10, 100, true);
+    console.log('  half:  yaw ' + deg(half.yaw) + ' deg  lateral ' + half.lateral.toFixed(2));
     console.log();
 
-    check(right.lateral > 0.5,
-        'pointing the mouse right pushes the aircraft right',
-        'lateral=' + right.lateral.toFixed(2));
-    check(left.lateral < -0.5,
-        'pointing the mouse left pushes the aircraft left',
-        'lateral=' + left.lateral.toFixed(2));
-    check(Math.abs(centre.lateral) < 0.2,
-        'pointing straight ahead pushes nowhere',
+    // The mouse on the right asks for a heading to the right, so the
+    // nose must swing that way.
+    check(right.yaw < -0.05,
+        'pointing the mouse right swings the nose right',
+        'yaw=' + deg(right.yaw) + ' deg');
+    check(left.yaw > 0.05,
+        'pointing the mouse left swings the nose left',
+        'yaw=' + deg(left.yaw) + ' deg');
+    // It must be a real movement, not a nudge.
+    check(Math.abs(right.yaw) > 0.25,
+        'the swing is a real turn',
+        'yaw=' + deg(right.yaw) + ' deg');
+    // It must not swing past the point it was asked for.
+    const asked = MOUSE_PUSH_ANGLE;
+    check(Math.abs(right.yaw) <= asked + 0.05,
+        'the nose does not swing past the point it was asked for',
+        'yaw=' + deg(right.yaw) + ' deg, asked for ' + deg(asked) + ' deg');
+    check(Math.abs(right.maxYaw) <= asked + 0.05,
+        'the nose never swings past the point at any moment',
+        'max=' + deg(right.maxYaw) + ' deg');
+    // It has to be proportional.
+    check(Math.abs(half.yaw) < Math.abs(right.yaw) * 0.85,
+        'a smaller mouse offset turns less',
+        'half=' + deg(half.yaw) + ' deg  full=' + deg(right.yaw) + ' deg');
+    // The mouse in the middle must do nothing.
+    check(Math.abs(centre.yaw) < 0.02,
+        'the mouse in the middle pushes nowhere',
+        'yaw=' + deg(centre.yaw) + ' deg');
+    check(Math.abs(centre.lateral) < 1,
+        'the mouse in the middle slides the aircraft nowhere',
         'lateral=' + centre.lateral.toFixed(2));
-    check(right.yaw < -0.02,
-        'the aircraft swings its nose towards the point',
-        'yaw=' + (right.yaw * 180 / Math.PI).toFixed(0) + ' deg');
-    check(left.yaw > 0.02,
-        'the aircraft swings its nose the other way too',
-        'yaw=' + (left.yaw * 180 / Math.PI).toFixed(0) + ' deg');
-    // It must turn towards the point without spinning right round.
-    check(Math.abs(right.yaw) < 1.2,
-        'the aircraft turns towards the point without spinning round',
-        'yaw=' + (right.yaw * 180 / Math.PI).toFixed(0) + ' deg');
-    // The turn has to be noticeable, or the push does nothing.
-    check(Math.abs(right.yaw) > 0.08,
-        'the turn towards the point is noticeable',
-        'yaw=' + (right.yaw * 180 / Math.PI).toFixed(0) + ' deg');
-    check(Math.abs(fast.lateral) < Math.abs(right.lateral) * 0.5,
-        'the push fades out as the aircraft speeds up',
-        'fast=' + fast.lateral.toFixed(2) + ' slow=' + right.lateral.toFixed(2));
+    // And the aircraft must actually travel across the runway.
+    check(Math.abs(right.lateral) > 50,
+        'the aircraft really travels across the runway',
+        'lateral=' + right.lateral.toFixed(1) + ' units');
+    // It must stay on the ground.
     check(right.y > -0.1 && right.y < 0.5,
-        'the aircraft stays on the ground while it is pushed',
+        'the aircraft stays on the ground while it turns',
         'y=' + right.y.toFixed(3));
 
     console.log();
