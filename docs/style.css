@@ -38,11 +38,10 @@ body {
 .top-nav {
     position: sticky;
     top: 0;
-    background: rgba(0, 0, 0, 0.8);
-    backdrop-filter: saturate(180%) blur(20px);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(0, 0, 0, 0.6);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     z-index: 100;
+    transition: all 0.2s ease-out;
 }
 
 .nav-container {
@@ -52,9 +51,8 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 52px;
+    height: 48px;
     position: relative;
-    transition: height .22s ease, padding .22s ease;
 }
 
 .top-nav.nav-compact .nav-container {
@@ -74,28 +72,34 @@ body {
 
 .social-tabs {
     display: flex;
-    gap: 8px;
+    gap: 12px;
     max-width: 1200px;
-    margin: 12px auto 0;
+    margin: 8px auto 0;
     padding: 0 24px;
     justify-content: center;
 }
 
 .social-tab {
     border: 0;
-    padding: 8px 16px;
-    border-radius: 10px;
-    background: rgba(255,255,255,.08);
-    color: #eaf4fb;
+    padding: 6px 14px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.06);
+    color: #a0b6c9;
     font: inherit;
     font-size: 12px;
-    font-weight: 800;
+    font-weight: 500;
     cursor: pointer;
+    transition: all 0.2s ease-out;
+}
+
+.social-tab:hover {
+    background: rgba(255,255,255,0.12);
 }
 
 .social-tab.active {
-    background: linear-gradient(180deg,#7fd8ff,#2aa9d8);
-    color: #05232d;
+    background: rgba(156, 166, 196, 0.2);
+    color: #a0b6c9;
+    font-weight: 600;
 }
 
 .nav-left, .nav-center, .nav-right {
@@ -271,117 +275,105 @@ h1 {
 }
 
 .game-card {
-    background: linear-gradient(145deg, rgba(40, 40, 45, 0.9) 0%, rgba(20, 20, 25, 0.9) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 16px;
-    padding: 24px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 20px;
     cursor: pointer;
-    transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
-    box-shadow: 
-        0 10px 40px rgba(0, 0, 0, 0.5),
-        inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    animation: fadeInUp 0.6s cubic-bezier(0.23, 1, 0.32, 1) backwards;
-    transform-style: preserve-3d;
-    perspective: 1000px;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    animation: fadeInUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) backwards;
 }
 
-.game-card:nth-child(1) { animation-delay: 0.05s; }
-.game-card:nth-child(2) { animation-delay: 0.1s; }
-.game-card:nth-child(3) { animation-delay: 0.15s; }
-.game-card:nth-child(4) { animation-delay: 0.2s; }
-.game-card:nth-child(5) { animation-delay: 0.25s; }
-.game-card:nth-child(6) { animation-delay: 0.3s; }
-.game-card:nth-child(7) { animation-delay: 0.35s; }
-.game-card:nth-child(8) { animation-delay: 0.4s; }
-.game-card:nth-child(9) { animation-delay: 0.45s; }
-.game-card:nth-child(10) { animation-delay: 0.5s; }
-
 .game-card:hover {
-    background: linear-gradient(145deg, rgba(60, 60, 70, 0.95) 0%, rgba(30, 30, 40, 0.95) 100%);
-    border-color: rgba(168, 85, 247, 0.5);
-    transform: translateY(-8px) rotateX(5deg) scale(1.02);
-    box-shadow: 
-        0 25px 60px rgba(138, 43, 226, 0.3),
-        0 0 0 1px rgba(168, 85, 247, 0.3),
-        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(156, 166, 196, 0.4);
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
 }
 
 .game-card:active {
-    transform: translateY(-4px) rotateX(2deg) scale(0.98);
-    transition: all 0.15s cubic-bezier(0.23, 1, 0.32, 1);
+    transform: translateY(-2px);
+    transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @keyframes fadeInUp {
     from {
         opacity: 0;
-        transform: translateY(30px) rotateX(-10deg);
+        transform: translateY(20px);
     }
     to {
         opacity: 1;
-        transform: translateY(0) rotateX(0deg);
+        transform: translateY(0);
     }
 }
 
 .game-icon {
-    width: 56px;
-    height: 56px;
-    border-radius: 14px;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
     margin-bottom: 16px;
-    background: linear-gradient(135deg, rgba(168, 85, 247, 0.9) 0%, rgba(236, 72, 153, 0.9) 100%);
+    background: rgba(255, 255, 255, 0.08);
+}
     box-shadow: 
         0 8px 20px rgba(168, 85, 247, 0.4),
         inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .game-card .game-card-title, .game-card h3 {
-    font-size: 19px;
-    font-weight: 600;
-    margin-bottom: 4px;
-    letter-spacing: -0.01em;
+    font-size: 18px;
+    font-weight: 500;
+    margin-bottom: 6px;
+    letter-spacing: -0.005em;
 }
 
 .game-card p {
-    color: rgba(255, 255, 255, 0.6);
-    font-size: 15px;
-    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 14px;
+    line-height: 1.5;
 }
 
 /* Store */
 .store-section {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 16px;
+    gap: 24px;
 }
 
 .store-card {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.04) 100%);
-    border: 0.5px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 12px;
     padding: 24px;
     text-align: center;
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    transition: all 0.2s ease-out;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.store-card:hover {
+    background: rgba(255, 255, 255, 0.05);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
 }
 
 .store-icon {
-    width: 64px;
-    height: 64px;
+    width: 56px;
+    height: 56px;
     margin: 0 auto 16px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, rgba(168, 85, 247, 0.15) 0%, rgba(236, 72, 153, 0.15) 100%);
-    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
 }
 
 .store-card h2 {
-    font-size: 22px;
-    font-weight: 600;
-    margin-bottom: 6px;
-    letter-spacing: -0.01em;
+    font-size: 20px;
+    font-weight: 500;
+    margin-bottom: 8px;
 }
 
 .store-card p {
