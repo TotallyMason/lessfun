@@ -227,8 +227,25 @@
 
     var input = {
         throttle: false, brake: false, left: false, right: false,
-        drift: false, nitro: false, pointerSteer: 0, pointerActive: false
+        drift: false, nitro: false, pointerSteer: 0, pointerActive: false,
+        // The keys themselves, tracked separately from the throttle and
+        // brake flags so the aircraft's lever can tell "still held down"
+        // from "the lever is at idle".
+        throttleKey: false, brakeKey: false
     };
+
+    /* The throttle lever. W pushes it forward, S pulls it back, and it
+       stays where it is left — the way a real throttle quadrant works,
+       and the way a jet's throttle levers work too. It runs from 0 (idle)
+       to 1 (full power).
+
+       The car keeps its old pedals: W is full throttle, S is the brake.
+       The aircraft gets the lever, because a plane with a binary
+       on/off throttle is no fun to fly. */
+    var throttleLevel = 0;
+    var THROTTLE_RATE = 0.85;      // how fast the lever moves, per second
+    var THROTTLE_HOLD_RATE = 1.7;  // how fast it moves when W is held down
+    var throttleLever = false;     // true when the aircraft uses the lever
 
     function $(id) { return document.getElementById(id); }
     function num(v, fallback) { v = Number(v); return isFinite(v) ? v : fallback; }
@@ -1387,6 +1404,10 @@
     function createCar() {
         carRoot = new BABYLON.TransformNode('babylonRacerCar', scene);
         if (FEATURES.aircraft) {
+            // The aircraft has a throttle lever rather than pedals: W and S
+            // push it up and pull it back, and it stays where it is left.
+            throttleLever = true;
+            throttleLevel = 0;
             createAircraft();
             return;
         }
@@ -5034,6 +5055,10 @@
     // autosteer block runs, which is too early for FSD to influence it.
     function computeEngineForce(on, forwardSpeed, gearPull) {
         if (!on) return 0;
+        /* The aircraft's throttle is a lever, so the thrust is scaled by
+           where the lever sits. The car's throttle is a pedal: on is on. */
+        var lever = throttleLever ? throttleLevel : 1;
+        if (lever <= 0) return 0;
         var boosting = input.nitro && nitro > 0 && on;
         var maxSpeed = boosting ? driveMaxSpeed * 1.30 : driveMaxSpeed;
         if (forwardSpeed >= maxSpeed) return 0;
@@ -5045,8 +5070,8 @@
         var falloff = 1 - (forwardSpeed / maxSpeed) * falloffK;
         // The aircraft has much bigger engines, so it gets far more thrust.
         var thrust = FEATURES.aircraft ? AIRCRAFT_THRUST_MULTIPLIER : 1;
-        var force = 8400 * driveAccel * gearPull * falloff * thrust;
-        if (boosting) force += 6400 * driveAccel * thrust;
+        var force = 8400 * driveAccel * gearPull * falloff * thrust * lever;
+        if (boosting) force += 6400 * driveAccel * thrust * lever;
         return force;
     }
 
@@ -5100,6 +5125,19 @@
         var forwardSpeed = Math.sqrt(speed.x * speed.x + speed.z * speed.z);
         var engineForce = 0;
         var brakeForce = 0;
+
+        /* The aircraft's throttle lever moves while W or S is held down.
+           A single press nudges it, a held key pushes it steadily. */
+        if (throttleLever) {
+            if (input.throttleKey) {
+                throttleLevel = clamp(throttleLevel + THROTTLE_HOLD_RATE * dt, 0, 1);
+            } else if (input.brakeKey) {
+                throttleLevel = clamp(throttleLevel - THROTTLE_HOLD_RATE * dt, 0, 1);
+            }
+            input.throttle = throttleLevel > 0;
+            input.brake = throttleLevel <= 0;
+        }
+
         var throttle = input.throttle;
         var brake = input.brake;
 
@@ -5816,6 +5854,10 @@
         accumulator = 0;
         flipTime = 0;
         nitro = 100;
+        // A reset puts the throttle lever back at idle.
+        throttleLevel = 0;
+        input.throttleKey = false;
+        input.brakeKey = false;
         if (worldMode === 'city') setWorldMode('highway');
         flyTime = 0;
         flyCooldown = 0;
@@ -6019,6 +6061,22 @@
     function updateHud(dt) {
         hudTimer += dt;
         speedHudTimer += dt;
+
+        /* The aircraft's throttle readout. The Test sandbox has no HUD
+           cluster, so the lever's position is shown on its own small
+           green indicator. */
+        if (throttleLever) {
+            var thrPct = Math.round(clamp(throttleLevel, 0, 1) * 100);
+            setText('g3dThrottlePercent', thrPct + '%');
+            var thrFill = $('g3dThrottleFill2');
+            if (thrFill) {
+                var pctWidth = clamp(throttleLevel, 0, 1) * 100;
+                if (thrFill.style.width !== pctWidth.toFixed(1) + '%') {
+                    thrFill.style.width = pctWidth.toFixed(1) + '%';
+                }
+            }
+        }
+
         var raw = displaySpeed;
         var gaugeSpeed = 0;
         if (currentGear === 'D') {
@@ -6256,8 +6314,33 @@
                 if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
                 var k = String(e.key || '').toLowerCase();
                 if (!k) return;
-                if (k === 'w' || k === 'arrowup') { input.throttle = true; autoLastSteerAt = performance.now(); e.preventDefault(); }
-                else if (k === 's' || k === 'arrowdown') { input.brake = true; autoLastSteerAt = performance.now(); e.preventDefault(); }
+                if (k === 'w' || k === 'arrowup') {
+                    input.throttleKey = true;
+                    if (throttleLever) {
+                        // The aircraft's throttle lever: a single press
+                        // nudges it up, holding it down keeps pushing it.
+                        throttleLevel = clamp(throttleLevel + 0.1, 0, 1);
+                        input.throttle = throttleLevel > 0;
+                        input.brake = false;
+                    } else {
+                        input.throttle = true;
+                    }
+                    autoLastSteerAt = performance.now();
+                    e.preventDefault();
+                }
+                else if (k === 's' || k === 'arrowdown') {
+                    input.brakeKey = true;
+                    if (throttleLever) {
+                        // Pull the lever back. At idle it becomes the brake.
+                        throttleLevel = clamp(throttleLevel - 0.1, 0, 1);
+                        input.throttle = throttleLevel > 0;
+                        input.brake = throttleLevel <= 0;
+                    } else {
+                        input.brake = true;
+                    }
+                    autoLastSteerAt = performance.now();
+                    e.preventDefault();
+                }
                 else if (k === 'a' || k === 'arrowleft') { input.left = true; autoSteerDownAt.left = performance.now(); e.preventDefault(); }
                 else if (k === 'd' || k === 'arrowright') { input.right = true; autoSteerDownAt.right = performance.now(); e.preventDefault(); }
                 else if (k === ' ') {
@@ -6331,8 +6414,16 @@
             },
             up: function (e) {
                 var k = String(e.key || '').toLowerCase();
-                if (k === 'w' || k === 'arrowup') input.throttle = false;
-                else if (k === 's' || k === 'arrowdown') input.brake = false;
+                // The aircraft's throttle lever keeps its position when the
+                // key is released, so only the car's pedals are released.
+                if (k === 'w' || k === 'arrowup') {
+                    input.throttleKey = false;
+                    if (!throttleLever) input.throttle = false;
+                }
+                else if (k === 's' || k === 'arrowdown') {
+                    input.brakeKey = false;
+                    if (!throttleLever) input.brake = false;
+                }
                 else if (k === 'a' || k === 'arrowleft') {
                     input.left = false;
                     if (autoSteer && autoSteerDownAt.left && performance.now() - autoSteerDownAt.left < 450) autoTapRequest = 1;
@@ -6346,6 +6437,7 @@
             },
             blur: function () {
                 input.throttle = false; input.brake = false;
+                input.throttleKey = false; input.brakeKey = false;
                 input.left = false; input.right = false;
                 input.nitro = false; input.drift = false; input.pointerActive = false;
             }
@@ -6516,7 +6608,10 @@
         lastPlayerZ = spawnZ;
         setRunCoins(0);
         input.throttle = false; input.brake = false; input.left = false; input.right = false;
+        input.throttleKey = false; input.brakeKey = false;
         input.drift = false; input.nitro = false; input.pointerActive = false; input.pointerSteer = 0;
+        // A fresh start puts the throttle lever back at idle.
+        throttleLevel = 0;
         engine = null; engineIsWebGPU = false;
         scene = null;
         world = null;
@@ -6959,6 +7054,7 @@
         paused = !!on;
         if (on) {
             input.throttle = false; input.brake = false;
+            input.throttleKey = false; input.brakeKey = false;
             input.left = false; input.right = false;
             input.nitro = false; input.drift = false;
         }
@@ -7007,8 +7103,30 @@
     }
 
     function setGear(mode) { setGearMode(mode); }
-    function setThrottle(on) { input.throttle = !!on; if (on) autoLastSteerAt = performance.now(); if (on && currentGear === 'P') setGearMode('D'); }
-    function setBrake(on) { input.brake = !!on; if (on) autoLastSteerAt = performance.now(); }
+    function setThrottle(on) {
+        if (throttleLever) {
+            // The aircraft's throttle is a lever, so the on/off button
+            // snaps it to full power or back to idle.
+            throttleLevel = on ? 1 : 0;
+            input.throttle = throttleLevel > 0;
+            input.brake = throttleLevel <= 0;
+        } else {
+            input.throttle = !!on;
+        }
+        if (on) autoLastSteerAt = performance.now();
+        if (on && currentGear === 'P') setGearMode('D');
+    }
+    function setBrake(on) {
+        if (throttleLever) {
+            // Pull the lever back to idle, which is the brake.
+            throttleLevel = 0;
+            input.throttle = false;
+            input.brake = true;
+        } else {
+            input.brake = !!on;
+        }
+        if (on) autoLastSteerAt = performance.now();
+    }
     function setDrift(on) { input.drift = !!on; }
     function setNitro(on) { input.nitro = !!on; }
     function setUnitSystem(value) { unit = 'kmh'; }

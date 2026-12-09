@@ -1184,7 +1184,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=20261209fastplane'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=20261209throttle'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1536,6 +1536,11 @@ function openGameNow(id) {
                 '</div>' +
             '</div>') +
             '<div id="g3dCanvas" class="game3d-canvas"></div>' +
+            /* The Test sandbox has no HUD cluster, but the aircraft's
+               throttle lever needs a readout so the player can see where
+               the lever is sitting. It is green, like a real throttle
+               indicator. */
+            (isSandboxGame(game.id) ? '<div class="g3d-throttle-readout" id="g3dThrottleReadout"><span>THR</span><b id="g3dThrottlePercent">0%</b><i class="g3d-throttle-track"><em id="g3dThrottleFill2"></em></i></div>' : '') +
             (isRacerGame(game.id) && !isSandboxGame(game.id) ? '<div class="g3d-fps" id="g3dFps" aria-hidden="true">-- FPS</div>' : '') +
             (isRacerGame(game.id) && !isSandboxGame(game.id) ? '<div class="g3d-mobile-speed" id="g3dMobileSpeed"><b id="g3dMSpeed">0</b><span>km/h</span><em id="g3dMGear">1</em></div>' : '') +
             (isRacerGame(game.id) && !isSandboxGame(game.id) ? '<div class="g3d-as-status" id="g3dAsStatus"><i></i><span>HOLDING LANE</span></div>' : '') +

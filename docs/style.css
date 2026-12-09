@@ -8978,6 +8978,65 @@ body.film-grain-on .g3d-grain { display: block; }
     .game3d-pedal-track { width: 9px; height: 58px; }
 }
 
+/* The aircraft's throttle readout. The Test sandbox has no HUD cluster,
+   so the lever gets its own small green indicator in the corner. */
+.g3d-throttle-readout {
+    position: absolute;
+    left: 18px;
+    bottom: 22px;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 9px 12px 10px;
+    border-radius: 14px;
+    background: rgba(4, 12, 9, 0.62);
+    border: 1px solid rgba(90, 255, 160, 0.28);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(60, 220, 130, 0.08);
+    backdrop-filter: blur(9px);
+    -webkit-backdrop-filter: blur(9px);
+    pointer-events: none;
+    user-select: none;
+}
+.g3d-throttle-readout > span {
+    color: rgba(150, 235, 185, 0.78);
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.16em;
+}
+.g3d-throttle-readout > b {
+    color: #7dff9d;
+    font-size: 21px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    text-shadow: 0 0 14px rgba(90, 255, 160, 0.75);
+    font-variant-numeric: tabular-nums;
+}
+.g3d-throttle-track {
+    display: block;
+    width: 74px;
+    height: 7px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.11);
+}
+.g3d-throttle-track > em {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #2fa56f, #7dff9d);
+    box-shadow: 0 0 10px rgba(90, 255, 160, 0.65);
+    transition: width 0.05s linear;
+}
+@media (max-width: 640px) {
+    .g3d-throttle-readout { left: 12px; bottom: 14px; padding: 7px 9px 8px; }
+    .g3d-throttle-readout > b { font-size: 17px; }
+    .g3d-throttle-track { width: 58px; height: 6px; }
+}
+
 /* Beach Racer race chooser */
 .game3d-race-choice {
     position: absolute;
