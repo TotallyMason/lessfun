@@ -150,8 +150,12 @@
                   instead of giving up early, the way a jet at full
                   throttle keeps pushing right up to its limit. */
     var AIRCRAFT_SPEED_MULTIPLIER = 3;
-    var AIRCRAFT_THRUST_MULTIPLIER = 5;
+    var AIRCRAFT_THRUST_MULTIPLIER = 12;
     var AIRCRAFT_FALLOFF = 0.40;
+    /* A heavy aircraft takes a long time to get going. It weighs four
+       times as much as the car, so it pulls up far more gently and takes
+       its time to reach speed. */
+    var AIRCRAFT_MASS_MULTIPLIER = 4;
     var engineDamage = 0, transDamage = 0, bodyDamage = 0;
     var heatMode = 'idle', accelHold = 0, brakeHold = 0, coastHold = 0;
     // Six highway lanes. On the runway there is only one centreline, so the
@@ -247,9 +251,34 @@
     var THROTTLE_HOLD_RATE = 1.7;  // how fast it moves when W is held down
     var throttleLever = false;     // true when the aircraft uses the lever
 
+    /* Where the mouse is pointing, as an offset from the middle of the
+       screen: -1 is hard left, +1 is hard right, and 0 is straight
+       ahead. The aircraft uses it to push itself towards the point, the
+       way a real aircraft's nose-steering does.
+
+       The pointer has to be over the game for this to mean anything, so
+       it only counts while the mouse is actually on the canvas. */
+    var mouseLookX = 0, mouseLookY = 0, mouseLookActive = false;
+    var MOUSE_LOOK_RANGE = 0.42;   // how far from the centre the mouse has
+                                    // to be before the push is full
+    /* How hard the mouse shoves the aircraft about, and how hard it
+       swings the nose round. The push is a sideways shove at the nose
+       and the torque turns it towards the point.
+
+       The shove is kept below the point where the tyres would let go.
+       Any harder and the aircraft simply slides sideways instead of
+       turning, which feels like ice-skating rather than being pushed. */
+    var MOUSE_PUSH_FORCE = 16000;
+    var MOUSE_PUSH_TORQUE = 3000;
+
     function $(id) { return document.getElementById(id); }
     function num(v, fallback) { v = Number(v); return isFinite(v) ? v : fallback; }
     function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    /* The direction the aircraft is pointing, as a yaw angle in radians.
+       Zero means it is facing straight down the runway. */
+    function forwardYaw(q) {
+        return Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.z * q.z));
+    }
     function setText(id, value) {
         var el = $(id);
         if (!el) return;
@@ -4983,7 +5012,12 @@
            and the aircraft's own wheels — which are modelled down at
            y = 0 — rest on the tarmac. */
         var chassisHalfHeight = FEATURES.aircraft ? 0.02 : 0.29;
-        world.createCollider(rapier.ColliderDesc.cuboid(0.91, chassisHalfHeight, 2.10).setMass(980).setFriction(0.7), chassis);
+        /* The aircraft weighs four times as much as the car. A heavy
+           machine pulls up far more gently, so the same thrust gives it
+           a much slower acceleration — which is what a real airliner
+           feels like on the roll. */
+        var chassisMass = FEATURES.aircraft ? 980 * AIRCRAFT_MASS_MULTIPLIER : 980;
+        world.createCollider(rapier.ColliderDesc.cuboid(0.91, chassisHalfHeight, 2.10).setMass(chassisMass).setFriction(0.7), chassis);
 
         vehicle = world.createVehicleController(chassis);
         var defs = [
@@ -5279,10 +5313,14 @@
         if (forwardLift > 0.025 && carY < 1.6) {
             var antiWheelie = clamp((forwardLift - 0.025) * 3.6, 0, 1);
             engineForce *= 1 - antiWheelie * 0.72;
-            chassis.applyTorqueImpulse({ x: 42000 * antiWheelie * dt, y: 0, z: 0 }, true);
+            /* The stabilising torque has to scale with the machine's
+               weight, or a four-times-heavier aircraft would be flipped
+               over by a torque meant for a car. */
+            var weightScale = FEATURES.aircraft ? AIRCRAFT_MASS_MULTIPLIER : 1;
+            chassis.applyTorqueImpulse({ x: 42000 * weightScale * antiWheelie * dt, y: 0, z: 0 }, true);
             var frontPoint = chassis.translation();
             chassis.applyImpulseAtPoint(
-                { x: 0, y: -1900 * antiWheelie * dt, z: 0 },
+                { x: 0, y: -1900 * weightScale * antiWheelie * dt, z: 0 },
                 { x: frontPoint.x, y: frontPoint.y + 0.05, z: frontPoint.z + 1.35 },
                 true
             );
@@ -5705,6 +5743,60 @@
         vehicle.setWheelSteering(2, 0);
         vehicle.setWheelSteering(3, 0);
 
+        /* The aircraft's nose-steering. Where the mouse points, the
+           aircraft is pushed — the way a real aeroplane is shoved around
+           on the ground by a handler walking alongside it. The push is
+           strongest when the aircraft is barely moving: at speed the
+           aerodynamics do the steering and the ground handler has no
+           say, exactly as they do not in reality.
+
+           The push has two parts. A sideways shove at the nose slides
+           the aircraft towards the point, and a turning moment makes it
+           swing its nose that way, so the aircraft ends up pointing where
+           it is being pushed rather than merely sliding sideways. */
+        if (FEATURES.aircraft && mouseLookActive && Math.abs(mouseLookX) > 0.02) {
+            // The sideways shove fades out as the aircraft picks up
+            // speed, and it is strongest at low speed.
+            var slowFactor = clamp(1 - forwardSpeed / 90, 0, 1);
+            if (slowFactor > 0) {
+                var rightNow = chassis.rotation();
+                var yawNow = forwardYaw(rightNow);
+                // The aircraft's right-hand side, so the push always goes
+                // the way the aircraft is facing.
+                var rx = Math.cos(yawNow);
+                var rz = -Math.sin(yawNow);
+                // The direction the mouse is pointing, in world terms.
+                var wantYaw = yawNow + mouseLookX * 0.6;
+                // How far off the nose is from the point, and which way.
+                var offYaw = Math.atan2(
+                    Math.sin(wantYaw - yawNow), Math.cos(wantYaw - yawNow));
+                var shove = Math.abs(mouseLookX) * slowFactor;
+                var nosePoint = {
+                    x: chassis.translation().x + rx * 0.2,
+                    y: chassis.translation().y,
+                    z: chassis.translation().z + rz * 0.2
+                };
+                // The shove is a force, so it has to scale with the
+                // machine's weight to move it the same amount.
+                var pushForce = MOUSE_PUSH_FORCE * AIRCRAFT_MASS_MULTIPLIER;
+                var pushTorque = MOUSE_PUSH_TORQUE * AIRCRAFT_MASS_MULTIPLIER;
+                var side = mouseLookX < 0 ? -1 : 1;
+                chassis.applyImpulseAtPoint(
+                    { x: rx * side * shove * pushForce * dt, y: 0, z: rz * side * shove * pushForce * dt },
+                    nosePoint,
+                    true
+                );
+                /* The turning moment, scaled by how far off the nose is.
+                   The aircraft steers *towards* the point rather than
+                   being spun by a constant torque, so it settles on the
+                   new heading instead of pirouetting. */
+                chassis.applyTorqueImpulse(
+                    { x: 0, y: -offYaw * pushTorque * dt, z: 0 },
+                    true
+                );
+            }
+        }
+
         // AWD launch distribution keeps the nose down while the front axle
         // helps pull out of corners and off the line.
         var frontForce = engineForce * 0.28;
@@ -5762,6 +5854,9 @@
         }
 
         // Light aerodynamic drag; keeps the car from coasting forever.
+        // Drag comes from the shape of the machine, not its weight, so a
+        // heavier aircraft feels the same wind resistance as a lighter
+        // one of the same size.
         var v = chassis.linvel();
         var drag = 0.006 * forwardSpeed;
         chassis.applyImpulse({ x: -v.x * drag * dt, y: 0, z: -v.z * drag * dt }, true);
@@ -5782,7 +5877,7 @@
 
         if (input.drift && forwardSpeed > 8) {
             driftScore += forwardSpeed * dt * 0.38;
-            chassis.applyTorqueImpulse({ x: 0, y: steerVisual * 190 * dt, z: 0 }, true);
+            chassis.applyTorqueImpulse({ x: 0, y: steerVisual * 190 * (FEATURES.aircraft ? AIRCRAFT_MASS_MULTIPLIER : 1) * dt, z: 0 }, true);
         }
         if (!input.drift && driftScore > 0) driftScore = Math.max(0, driftScore - dt * 12);
     }
@@ -6440,11 +6535,44 @@
                 input.throttleKey = false; input.brakeKey = false;
                 input.left = false; input.right = false;
                 input.nitro = false; input.drift = false; input.pointerActive = false;
+                mouseLookActive = false;
+                mouseLookX = 0; mouseLookY = 0;
             }
         };
         global.addEventListener('keydown', keyHandlers.down);
         global.addEventListener('keyup', keyHandlers.up);
         global.addEventListener('blur', keyHandlers.blur);
+        bindMouseLook();
+    }
+
+    /* Track where the mouse is pointing, so the aircraft can push itself
+       towards it. The pointer only counts when it is over the canvas, so
+       moving the mouse off the game stops the push rather than sending
+       the aircraft off to some far corner of the screen. */
+    function bindMouseLook() {
+        if (!canvas) return;
+        function update(e) {
+            if (!canvas) return;
+            var rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            var nx = ((e.clientX - rect.left) / rect.width) - 0.5;
+            var ny = ((e.clientY - rect.top) / rect.height) - 0.5;
+            // How far the pointer is from the middle, in each direction.
+            mouseLookX = clamp(nx / MOUSE_LOOK_RANGE, -1, 1);
+            mouseLookY = clamp(ny / MOUSE_LOOK_RANGE, -1, 1);
+            mouseLookActive = true;
+        }
+        canvas.addEventListener('pointermove', function (e) {
+            if (e.pointerType && e.pointerType !== 'mouse') return;
+            update(e);
+        });
+        canvas.addEventListener('pointerleave', function () {
+            mouseLookActive = false;
+            mouseLookX = 0; mouseLookY = 0;
+        });
+        canvas.addEventListener('pointerenter', function () {
+            mouseLookActive = true;
+        });
     }
 
     function unbindInput() {
