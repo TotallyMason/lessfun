@@ -33,8 +33,22 @@
         fsd: false,       // full self-driving (the F key)
         autosteer: false, // the lane-keeping autosteer the FSD rides on
         gearbox: false,   // the multi-speed gearbox (off = one ratio only)
-        infinite: true    // the runway never ends — the strip recycles ahead
+        infinite: true,   // the runway never ends — the strip recycles ahead
+        aircraft: true    // an Airbus A350 stands in for the car (it still
+                          // rolls on the car's physics for now)
     };
+
+    /* The A350 model is a full-size aircraft: 61.58 m span, 67.93 m long.
+       The runway is 35 units wide, so the model is scaled down until its
+       wings just about match the tarmac — the way a real widebody sits on
+       a real runway. */
+    var AIRCRAFT_SCALE = 0.55;
+    var AIRCRAFT_MODEL = 'a350.glb';
+    /* The aircraft's wheels are modelled down at y = 0, but the chassis
+       (and therefore carRoot) rides 0.92 units up. Drop the model by the
+       same amount the car's own tyres sit below the chassis, so the plane's
+       wheels rest on the tarmac at exactly the height the car's do. */
+    var AIRCRAFT_Y_OFFSET = -0.78;
 
     var engine = null, scene = null, camera = null, canvas = null, container = null;
     var engineIsWebGPU = false;
@@ -60,6 +74,7 @@
     var qualityLastAutoAt = 0;
     var vhsPost = null, glowLayer = null;
     var realCarRoot = null, realCarLoading = false, carPaintHex = 0xc2280b;
+    var aircraftRoot = null, aircraftLoading = false;
     var proceduralLampMeshes = [];
     var vehicleModelLibrary = null, vehicleModelsLoading = false;
     var absActive = false;
@@ -1337,7 +1352,11 @@
         mat.emissiveColor = new BABYLON.Color3(0, 0, 0);
         mat.disableLighting = true;
         mat.backFaceCulling = false;
-        contactShadow = BABYLON.MeshBuilder.CreateGround('carContactShadow', { width: 3.1, height: 5.3 }, scene);
+        // The shadow blob is stretched to the size of the vehicle: an
+        // aircraft needs a much longer, wider blob than a car.
+        var sw = FEATURES.aircraft ? 34 : 3.1;
+        var sh = FEATURES.aircraft ? 40 : 5.3;
+        contactShadow = BABYLON.MeshBuilder.CreateGround('carContactShadow', { width: sw, height: sh }, scene);
         contactShadow.material = mat;
         contactShadow.isPickable = false;
         contactShadow.position.y = 0.045;
@@ -1345,6 +1364,75 @@
 
     function createCar() {
         carRoot = new BABYLON.TransformNode('babylonRacerCar', scene);
+        if (FEATURES.aircraft) {
+            createAircraft();
+            return;
+        }
+        createCarBody();
+    }
+
+    /* The aircraft stands in for the car. The model is a full-size Airbus
+       A350 (61.58 m span, 67.93 m long), so it is scaled down to sit on
+       the 35-unit runway, and it is parented to the same transform node the
+       car uses — so the existing physics still drives it. */
+    function createAircraft() {
+        carRoot.scaling.set(1, 1, 1);
+        var fill = new BABYLON.PointLight('aircraftFill', new BABYLON.Vector3(0, 9.0, -4.0), scene);
+        fill.parent = carRoot;
+        fill.intensity = 0.5;
+        fill.range = 40;
+        fill.diffuse = new BABYLON.Color3(0.42, 0.62, 1.0);
+        fill.specular = new BABYLON.Color3(0.18, 0.28, 0.46);
+        // The aircraft has no modelled cabin, so there are no headlights to
+        // switch on — the array stays empty and the HUD code copes with it.
+        headlights = [];
+        loadAircraftModel();
+    }
+
+    function loadAircraftModel() {
+        if (aircraftRoot || aircraftLoading || !BABYLON.SceneLoader || !BABYLON.SceneLoader.ImportMeshAsync) return;
+        aircraftLoading = true;
+        BABYLON.SceneLoader.ImportMeshAsync('', 'models/', AIRCRAFT_MODEL, scene).then(function (res) {
+            aircraftLoading = false;
+            if (!active || !carRoot) {
+                res.meshes.forEach(function (m) { try { m.dispose(); } catch (e) {} });
+                return;
+            }
+            var meshes = res.meshes || [];
+            if (!meshes.length) return;
+            var root = meshes[0];
+            root.parent = carRoot;
+            root.rotationQuaternion = null;
+            root.rotation.set(0, 0, 0);
+            root.position.set(0, AIRCRAFT_Y_OFFSET, 0);
+            root.scaling.set(AIRCRAFT_SCALE, AIRCRAFT_SCALE, AIRCRAFT_SCALE);
+            meshes.forEach(function (m) {
+                m.receiveShadows = true;
+                m.isPickable = false;
+                // The GLB holds 26 flat-colour materials on one mesh, so
+                // Babylon gives it a MultiMaterial. The per-part settings
+                // have to be applied to each sub-material, not the wrapper.
+                var mats = [];
+                if (m.material && m.material.subMaterials) mats = m.material.subMaterials;
+                else if (m.material) mats = [m.material];
+                mats.forEach(function (mat) {
+                    // The flat-colour PBR materials in the GLB read a little
+                    // dull under the game's HDR environment; lift them a touch.
+                    if (mat.environmentIntensity !== undefined) mat.environmentIntensity = 1.1;
+                    if (mat.backFaceCulling !== undefined) mat.backFaceCulling = false;
+                    if (mat.maxSimultaneousLights !== undefined) mat.maxSimultaneousLights = 4;
+                });
+                if (shadow) shadow.addShadowCaster(m, true);
+            });
+            aircraftRoot = root;
+            applyViewMode();
+        }).catch(function () {
+            aircraftLoading = false;
+            // If the model cannot be fetched the runway is still drivable.
+        });
+    }
+
+    function createCarBody() {
         var style = selectedCar ? String(selectedCar.style || '') : '';
         var paintHex = selectedCar && selectedCar.threeColor != null
             ? selectedCar.threeColor
@@ -2629,6 +2717,7 @@
     }
 
     function loadRealCarModel() {
+        if (FEATURES.aircraft) return;
         if (isSanta || !selectedCar || realCarLoading || !BABYLON.SceneLoader || !BABYLON.SceneLoader.ImportMeshAsync) return;
         var skipStyles = { truck: 1, bus: 1, van: 1, limo: 1, monster: 1, offroad: 1 };
         if (skipStyles[selectedCar.style]) return;
@@ -2752,6 +2841,13 @@
             debrisTireMat.albedoColor = new BABYLON.Color3(0.012, 0.013, 0.015);
             debrisTireMat.metallic = 0;
             debrisTireMat.roughness = 0.9;
+            if (FEATURES.aircraft) {
+                // The aircraft sheds white fuselage skin, not car paint.
+                debrisPaintMat.albedoColor = new BABYLON.Color3(0.82, 0.84, 0.86);
+                debrisPaintMat.metallic = 0.35;
+                debrisPaintMat.roughness = 0.42;
+                debrisCarbonMat.albedoColor = new BABYLON.Color3(0.24, 0.26, 0.29);
+            }
         }
         var count = Math.max(3, Math.min(9, 3 + Math.round((intensity || 0) * 0.5)));
         for (var i = 0; i < count; i++) {
@@ -2846,12 +2942,26 @@
 
         exhaustEmitter = new BABYLON.TransformNode('exhaustSmokeEmitter', scene);
         exhaustEmitter.parent = carRoot;
-        exhaustEmitter.position.set(0, -0.02, -2.28);
+        if (FEATURES.aircraft) {
+            // The A350's two engines are mounted on the fuselage, just
+            // ahead of the wing root. The exhausts sit at the aft end of
+            // the nacelles.
+            exhaustEmitter.position.set(0, 0.60, 8.5);
+        } else {
+            exhaustEmitter.position.set(0, -0.02, -2.28);
+        }
         var ps = new BABYLON.ParticleSystem('exhaustSmoke', isLowPower() ? 140 : 260, scene);
         ps.particleTexture = tex;
         ps.emitter = exhaustEmitter;
-        ps.minEmitBox = new BABYLON.Vector3(-0.72, -0.08, -0.16);
-        ps.maxEmitBox = new BABYLON.Vector3(0.72, 0.22, 0.16);
+        if (FEATURES.aircraft) {
+            // The smoke comes out of the two engine nacelles, which sit
+            // either side of the fuselage.
+            ps.minEmitBox = new BABYLON.Vector3(-3.9, -0.20, -0.30);
+            ps.maxEmitBox = new BABYLON.Vector3(-2.9, 0.20, 0.30);
+        } else {
+            ps.minEmitBox = new BABYLON.Vector3(-0.72, -0.08, -0.16);
+            ps.maxEmitBox = new BABYLON.Vector3(0.72, 0.22, 0.16);
+        }
         ps.color1 = new BABYLON.Color4(0.62, 0.63, 0.66, 0.42);
         ps.color2 = new BABYLON.Color4(0.34, 0.35, 0.38, 0.28);
         ps.colorDead = new BABYLON.Color4(0.12, 0.12, 0.14, 0);
@@ -2878,12 +2988,23 @@
         if (!smokeTexture) return;
         driftEmitter = new BABYLON.TransformNode('driftSmokeEmitter', scene);
         driftEmitter.parent = carRoot;
-        driftEmitter.position.set(0, -0.38, -1.35);
+        if (FEATURES.aircraft) {
+            // The aircraft's main gear is wide and well forward of the tail,
+            // so the tyre smoke comes from the bogies, not the tail.
+            driftEmitter.position.set(0, 0.05, 12.0);
+        } else {
+            driftEmitter.position.set(0, -0.38, -1.35);
+        }
         var ps = new BABYLON.ParticleSystem('driftSmoke', isLowPower() ? 90 : 160, scene);
         ps.particleTexture = smokeTexture;
         ps.emitter = driftEmitter;
-        ps.minEmitBox = new BABYLON.Vector3(-0.95, -0.12, -0.35);
-        ps.maxEmitBox = new BABYLON.Vector3(0.95, 0.18, 0.35);
+        if (FEATURES.aircraft) {
+            ps.minEmitBox = new BABYLON.Vector3(-4.2, -0.05, -1.0);
+            ps.maxEmitBox = new BABYLON.Vector3(4.2, 0.25, 1.0);
+        } else {
+            ps.minEmitBox = new BABYLON.Vector3(-0.95, -0.12, -0.35);
+            ps.maxEmitBox = new BABYLON.Vector3(0.95, 0.18, 0.35);
+        }
         ps.color1 = new BABYLON.Color4(0.78, 0.78, 0.80, 0.38);
         ps.color2 = new BABYLON.Color4(0.46, 0.46, 0.49, 0.24);
         ps.colorDead = new BABYLON.Color4(0.18, 0.18, 0.20, 0);
@@ -3747,6 +3868,13 @@
         interiorRoot = new BABYLON.TransformNode('interiorRoot', scene);
         interiorRoot.parent = carRoot;
         interiorRoot.setEnabled(false);
+        if (FEATURES.aircraft) {
+            // The aircraft model has no cabin to sit in.
+            interiorLight = null;
+            interiorFill = null;
+            interiorGaugeLight = null;
+            return;
+        }
 
         var leather = new BABYLON.PBRMaterial('interiorLeather', scene);
         leather.albedoColor = new BABYLON.Color3(0.24, 0.235, 0.225);
@@ -4096,6 +4224,17 @@
         var showExterior = !!garage || cameraMode === 1;
         var hudGauges = document.getElementById('g3dGauges');
         if (hudGauges) hudGauges.style.display = '';
+        if (aircraftRoot) {
+            // The aircraft has no modelled cabin, so it is always seen from
+            // outside — the "cockpit" view would look straight into the
+            // inside of the fuselage.
+            aircraftRoot.setEnabled(true);
+            if (interiorRoot) interiorRoot.setEnabled(false);
+            if (interiorLight) interiorLight.setEnabled(false);
+            if (interiorFill) interiorFill.setEnabled(false);
+            if (interiorGaugeLight) interiorGaugeLight.setEnabled(false);
+            return;
+        }
         if (realCarRoot) realCarRoot.setEnabled(showExterior);
         else {
             carVisuals.forEach(function (m) { m.setEnabled(showExterior); });
@@ -5195,6 +5334,20 @@
         var forward = BABYLON.Vector3.TransformNormal(new BABYLON.Vector3(0, 0, 1), rotMatrix);
         var right = BABYLON.Vector3.TransformNormal(new BABYLON.Vector3(1, 0, 0), rotMatrix);
         var speedFactor = clamp(displaySpeed / 75, 0, 1);
+        if (FEATURES.aircraft) {
+            // The aircraft has no modelled cabin, so the camera always sits
+            // behind and above it. It is a long, wide machine, so the view
+            // pulls back much further than the car's.
+            var airTarget = carPos.add(forward.scale(13.0)).add(new BABYLON.Vector3(0, 4.2, 0));
+            var airPos = carPos.subtract(forward.scale(44.0)).add(new BABYLON.Vector3(0, 16.0, 0));
+            camPos = BABYLON.Vector3.Lerp(camPos, airPos, 1 - Math.pow(0.001, dt));
+            camTarget = BABYLON.Vector3.Lerp(camTarget, airTarget, 1 - Math.pow(0.0007, dt));
+            camera.position.copyFrom(camPos);
+            camera.upVector.set(0, 1, 0);
+            camera.setTarget(camTarget);
+            camera.fov = 0.92 + speedFactor * 0.06;
+            return;
+        }
         if (cameraMode === 1) {
             var chaseTarget = carPos.add(forward.scale(5.0)).add(new BABYLON.Vector3(0, 0.9, 0));
             var chasePos = carPos.subtract(forward.scale(8.8)).add(new BABYLON.Vector3(0, 3.45, 0));
@@ -5736,6 +5889,8 @@
         flyCooldown = 0;
         realCarRoot = null;
         realCarLoading = false;
+        aircraftRoot = null;
+        aircraftLoading = false;
         vehicleModelLibrary = null;
         vehicleModelsLoading = false;
         worldMode = 'highway';
@@ -5903,6 +6058,8 @@
         smokeTexture = null;
         realCarRoot = null;
         realCarLoading = false;
+        aircraftRoot = null;
+        aircraftLoading = false;
         vehicleModelLibrary = null;
         vehicleModelsLoading = false;
         worldMode = 'highway';

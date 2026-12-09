@@ -1184,7 +1184,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=20261208t5'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=20261209a350'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
