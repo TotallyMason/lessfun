@@ -135,6 +135,23 @@
     var autoLeadGap = 0, autoLeadSpeed = 0, autoTgrip = 1, autoCurveSlow = 0;
     var asLaneLines = null, asGuideOffset = 0;
     var driveMaxSpeed = 67, driveAccel = 1, driveGrip = 3.85, baseGrip = 3.85, tyreHeat = 0;
+    /* The aircraft goes three times faster than the car. It has a lot
+       more room to move — the runway is 35 units wide and endless, and
+       there is no traffic to slow it down — so it needs the pace to make
+       the endless strip worth driving.
+
+       Three numbers go with it:
+         SPEED  — the top speed is three times the car's.
+         THRUST — the engines have to be much stronger than the car's,
+                  or the aircraft would run out of push long before it
+                  reached its new top speed and would settle at about
+                  half of it.
+         FALLOFF— the thrust tapers off gently towards the top speed
+                  instead of giving up early, the way a jet at full
+                  throttle keeps pushing right up to its limit. */
+    var AIRCRAFT_SPEED_MULTIPLIER = 3;
+    var AIRCRAFT_THRUST_MULTIPLIER = 5;
+    var AIRCRAFT_FALLOFF = 0.40;
     var engineDamage = 0, transDamage = 0, bodyDamage = 0;
     var heatMode = 'idle', accelHold = 0, brakeHold = 0, coastHold = 0;
     // Six highway lanes. On the runway there is only one centreline, so the
@@ -936,7 +953,11 @@
         scene.clearColor = new BABYLON.Color4(0.008, 0.014, 0.035, 1);
         scene.ambientColor = new BABYLON.Color3(0.045, 0.055, 0.09);
         scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
-        scene.fogDensity = 0.0016;
+        // The aircraft moves three times as fast, so it would reach the
+        // fog wall in a third of the distance. Thin the fog for it so
+        // the runway ahead stays visible — at 600 mph it covers 536
+        // units a second, so it needs a long view.
+        scene.fogDensity = FEATURES.aircraft ? 0.00045 : 0.0016;
         scene.fogColor = new BABYLON.Color3(0.025, 0.035, 0.065);
 
         try {
@@ -4927,7 +4948,12 @@
         chassis = world.createRigidBody(rapier.RigidBodyDesc.dynamic()
             .setTranslation(0, 0.92, spawnZ)
             .setLinearDamping(0.035)
-            .setAngularDamping(0.92)
+            /* The aircraft's own wheels are modelled down at y = 0 and its
+               ray-cast wheels are tiny, so it rides on a very short
+               suspension. Without extra angular damping it hops about
+               at speed. The car keeps its own damping, so its handling
+               is unchanged. */
+            .setAngularDamping(FEATURES.aircraft ? 2.0 : 0.92)
             .setCanSleep(false)
             .setCcdEnabled(true));
         /* The chassis rests on the ground at its collider's half-height.
@@ -5011,9 +5037,16 @@
         var boosting = input.nitro && nitro > 0 && on;
         var maxSpeed = boosting ? driveMaxSpeed * 1.30 : driveMaxSpeed;
         if (forwardSpeed >= maxSpeed) return 0;
-        var falloff = 1 - (forwardSpeed / maxSpeed) * 0.88;
-        var force = 8400 * driveAccel * gearPull * falloff;
-        if (boosting) force += 6400 * driveAccel;
+        /* The thrust tapers off towards the top speed. The car's tapers
+           off sharply, which stops it from feeling draggy. The aircraft
+           taps off gently instead, so it keeps accelerating right up to
+           three times the car's speed — its engines are far stronger. */
+        var falloffK = FEATURES.aircraft ? AIRCRAFT_FALLOFF : 0.88;
+        var falloff = 1 - (forwardSpeed / maxSpeed) * falloffK;
+        // The aircraft has much bigger engines, so it gets far more thrust.
+        var thrust = FEATURES.aircraft ? AIRCRAFT_THRUST_MULTIPLIER : 1;
+        var force = 8400 * driveAccel * gearPull * falloff * thrust;
+        if (boosting) force += 6400 * driveAccel * thrust;
         return force;
     }
 
@@ -5227,9 +5260,18 @@
             brakeForce = 30 + Math.abs(Math.sin(performance.now() * 0.043)) * 14;
         }
 
-        if (engineRpm > 7100 && currentGear === 'D') transDamage = Math.min(1, transDamage + dt * 0.28);
+        if (engineRpm > 7100 && currentGear === 'D') {
+            // The aircraft has no gearbox to wear out — its "engine" is a
+            // jet, so the redline does not damage it.
+            if (!FEATURES.aircraft) transDamage = Math.min(1, transDamage + dt * 0.28);
+        }
         engineForce *= (1 - engineDamage * 0.30 - transDamage * 0.15);
-        var steerMax = 0.46 - Math.min(0.36, forwardSpeed / 150);
+        /* The steering is trimmed down as the speed rises so the car
+           cannot be flick-spin at 200 mph. The aircraft is three times
+           quicker, so its falloff has to be scaled to match or it would
+           barely steer at all at its own top speed. */
+        var steerSpeedScale = FEATURES.aircraft ? AIRCRAFT_SPEED_MULTIPLIER : 1;
+        var steerMax = 0.46 - Math.min(0.36, forwardSpeed / (150 * steerSpeedScale));
         var steerTarget = 0;
         // With autosteer engaged the keys are lane requests only — they never
         // feed steering directly.
@@ -5647,7 +5689,13 @@
         if (coastHold >= 2) heatMode = 'cooling';
 
         var lateralLoad = Math.abs(steerVisual) * forwardSpeed;
-        if (heatMode === 'heating') {
+        if (FEATURES.aircraft) {
+            // The aircraft's tyres do not heat up and lose grip the way a
+            // car's do, and at three times the speed the heat rate would
+            // peg the gauge instantly.
+            tyreHeat = Math.max(0, tyreHeat - dt * 0.32);
+            heatMode = 'cooling';
+        } else if (heatMode === 'heating') {
             var heatRate = 0.045 + forwardSpeed * 0.0045 + lateralLoad * 0.0032;
             if (input.drift) heatRate += 0.07;
             tyreHeat = clamp(tyreHeat + heatRate * dt, 0, 1);
@@ -5858,14 +5906,23 @@
             // The aircraft has no modelled cabin, so the camera always sits
             // behind and above it. It is a long, wide machine, so the view
             // pulls back much further than the car's.
+            //
+            // It also moves three times as fast, so the camera's speed
+            // response is scaled to the aircraft's own top speed and the
+            // view pulls back further as it accelerates.
+            var airSpeedFactor = clamp(displaySpeed / (75 * AIRCRAFT_SPEED_MULTIPLIER), 0, 1);
             var airTarget = carPos.add(forward.scale(7.0)).add(new BABYLON.Vector3(0, 4.5, 0));
-            var airPos = carPos.subtract(forward.scale(42.0)).add(new BABYLON.Vector3(0, 15.0, 0));
+            /* The camera only pulls back a little as the aircraft gathers
+               speed. The aircraft is a big machine, so it already fills
+               the frame from 42 units back — pulling back much further
+               would shrink it to a speck on a very long runway. */
+            var airPos = carPos.subtract(forward.scale(42.0 + airSpeedFactor * 6.0)).add(new BABYLON.Vector3(0, 15.0 + airSpeedFactor * 2.0, 0));
             camPos = BABYLON.Vector3.Lerp(camPos, airPos, 1 - Math.pow(0.001, dt));
             camTarget = BABYLON.Vector3.Lerp(camTarget, airTarget, 1 - Math.pow(0.0007, dt));
             camera.position.copyFrom(camPos);
             camera.upVector.set(0, 1, 0);
             camera.setTarget(camTarget);
-            camera.fov = 0.92 + speedFactor * 0.06;
+            camera.fov = 0.92 + airSpeedFactor * 0.06;
             return;
         }
         if (cameraMode === 1) {
@@ -6434,6 +6491,8 @@
         var upgradeTop = selectedCar ? clamp(perfTop / baseTopFactor, 0.88, 1.4) : clamp(perfTop, 1.0, 1.6);
         var topMph = (selectedCar ? (selectedCar.topSpeed || 192) : 200) * upgradeTop;
         driveMaxSpeed = clamp(topMph / 2.23694, 32, 145) * 2;
+        // The aircraft is three times quicker than the car.
+        if (FEATURES.aircraft) driveMaxSpeed *= AIRCRAFT_SPEED_MULTIPLIER;
         driveAccel = clamp(num(perf.accel, 1) || 1, 0.55, 2.4);
         driveGrip = clamp(3.85 * (num(perf.grip, 1) || 1), 2.8, 5.8);
         baseGrip = driveGrip;

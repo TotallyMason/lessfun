@@ -7,3 +7,6 @@ xcuserdata/
 # Local simulator screenshots / verification artifacts
 screenshot-*.png
 .env
+
+# Cached Rapier build used by the aircraft speed test
+tools/rapier.js
