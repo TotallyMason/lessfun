@@ -287,6 +287,65 @@
         return mass * (1.82 * 1.82 + 4.20 * 4.20) / 12;
     }
 
+    /* ----------------------------------------------------------------
+       The flight model.
+
+       The aircraft is a car with wheels, and the wheels hold the body
+       flat and stop it rotating — no amount of torque will pitch it,
+       because the suspension passes the moment straight into the
+       ground. So the aircraft's attitude is *commanded* rather than
+       simulated: the mouse says "nose up ten degrees" and the
+       aircraft is given that attitude, while the physics decides where
+       it goes. This is how arcade flight games work, and it is
+       predictable.
+
+       Four forces are at work:
+         THRUST — along the nose, from the throttle lever.
+         LIFT   — along the aircraft's back, made by the wing. It is
+                  proportional to the square of the speed, so a slow
+                  aircraft makes no lift at all and a fast one makes a
+                  great deal.
+         DRAG   — against the movement through the air.
+         GRAVITY— straight down, from the physics engine.
+
+       The wing's lift coefficient is worked out from the balance: the
+       wing must make exactly the aircraft's weight at its cruise
+       speed, or the aircraft would either sink or climb away for
+       good and never come back. */
+    var AIRCRAFT_WING_AREA = 110;   // square units
+    var AIRCRAFT_CRUISE_SPEED = 170; // m/s
+    var AIRCRAFT_CRUISE_AOA = 0.12;  // radians
+    var AIRCRAFT_STALL_AOA = 0.30;   // radians
+    var AIRCRAFT_DRAG_RATIO = 0.05;  // drag as a fraction of the lift
+    var AIRCRAFT_PARASITE_DRAG = 0.010;
+    var AIRCRAFT_LIFT_COEFF =
+        (980 * AIRCRAFT_MASS_MULTIPLIER * 9.81) /
+        (0.5 * 1.225 * AIRCRAFT_CRUISE_SPEED * AIRCRAFT_CRUISE_SPEED *
+            AIRCRAFT_WING_AREA *
+            (Math.sin(2 * AIRCRAFT_CRUISE_AOA) / Math.sin(2 * AIRCRAFT_STALL_AOA)));
+    /* How far the mouse can ask the nose to pitch, and how fast the
+       aircraft rolls into the new attitude. */
+    var AIRCRAFT_MAX_PITCH = 0.22;   // radians, about 13 degrees
+    var AIRCRAFT_ATTITUDE_RATE = 3.5;
+    /* The speed at which the aircraft rotates for take-off. Below this
+       it keeps its wheels flat, because a nose-up attitude from a
+       standstill would only dig them in. */
+    var AIRCRAFT_ROTATE_SPEED = 120; // m/s, about 134 mph
+    /* The commanded attitude, smoothed towards what the mouse asks
+       for. */
+    var aircraftPitch = 0;
+    var aircraftYaw = 0;
+    /* Whether the aircraft is still down on its wheels. The wheels
+       carry it until the lift beats its weight. */
+    var airOnGround = true;
+
+    /* The lift the wing makes at a given speed and angle of attack. */
+    function aircraftLift(speed, aoa) {
+        var aoaFactor = Math.sin(2 * aoa) / Math.sin(2 * AIRCRAFT_STALL_AOA);
+        return 0.5 * 1.225 * speed * speed * AIRCRAFT_WING_AREA *
+            AIRCRAFT_LIFT_COEFF * aoaFactor;
+    }
+
     function $(id) { return document.getElementById(id); }
     function num(v, fallback) { v = Number(v); return isFinite(v) ? v : fallback; }
     function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -5323,10 +5382,14 @@
         // Anti-wheelie pitch control: the rear-drive launch is strong enough
         // to lift the nose, so add a small stabilising torque and trim torque
         // while the front is still lifting.
+        //
+        // The aircraft does not need it. Its attitude is commanded by the
+        // mouse, so the anti-wheelie would fight the pilot's own hand and
+        // hold the nose down through the take-off.
         var qNow = chassis.rotation();
         var forwardLift = 2 * (qNow.y * qNow.z - qNow.x * qNow.w);
         var carY = chassis.translation().y;
-        if (forwardLift > 0.025 && carY < 1.6) {
+        if (!FEATURES.aircraft && forwardLift > 0.025 && carY < 1.6) {
             var antiWheelie = clamp((forwardLift - 0.025) * 3.6, 0, 1);
             engineForce *= 1 - antiWheelie * 0.72;
             /* The stabilising torque has to scale with the machine's
@@ -5341,9 +5404,9 @@
                 true
             );
             var angNow = chassis.angvel();
-            // Nose-up rotation is negative around X. Stop the chassis from
+            // Nose-up rotation is positive around X. Stop the chassis from
             // building a big wheelie while still allowing suspension pitch.
-            if (angNow.x < -0.30) chassis.setAngvel({ x: -0.30, y: angNow.y, z: angNow.z }, true);
+            if (angNow.x > 0.30) chassis.setAngvel({ x: 0.30, y: angNow.y, z: angNow.z }, true);
         }
 
         absActive = false;
@@ -5759,48 +5822,159 @@
         vehicle.setWheelSteering(2, 0);
         vehicle.setWheelSteering(3, 0);
 
-        /* The aircraft's nose-steering. Where the mouse points, the
-           aircraft is pushed — the way a real aeroplane is shoved around
-           on the ground by a handler walking alongside it.
+        /* ----------------------------------------------------------------
+           The flight model.
 
-           The push is a capped turn, not a shove. The mouse asks for a
-           heading; the aircraft swings its nose round towards it, but
-           it can only turn so fast and it stops when it gets there. A
-           shove applied every frame would pile up and either skid the
-           aircraft sideways or spin it right round. */
-        if (FEATURES.aircraft && mouseLookActive && Math.abs(mouseLookX) > 0.02) {
-            var rightNow = chassis.rotation();
-            var yawNow = forwardYaw(rightNow);
-            /* The heading the mouse is asking for. The camera looks down
-               the runway, so screen-left is world-left. */
-            var wantYaw = -mouseLookX * MOUSE_PUSH_ANGLE;
-            // How far off the nose is from it, and which way.
-            var offYaw = Math.atan2(
-                Math.sin(wantYaw - yawNow), Math.cos(wantYaw - yawNow));
-            /* The turn rate we want, capped so the aircraft cannot whip
-               its nose round. */
-            var wantRate = clamp(offYaw * MOUSE_PUSH_STRENGTH,
-                -MOUSE_PUSH_RATE, MOUSE_PUSH_RATE);
-            // The turn rate it actually has.
-            var haveRate = chassis.angvel().y;
-            /* The torque that brings one to the other. It is worked out
-               from the aircraft's own inertia, so a heavier machine
-               needs a harder shove to swing round at the same rate. */
-            var pushTorque = (wantRate - haveRate) * aircraftInertia();
-            chassis.applyTorqueImpulse(
-                { x: 0, y: pushTorque * dt, z: 0 },
-                true
-            );
+           The mouse's height sets the pitch — pull it back and the nose
+           comes up, push it forward and the nose goes down. The mouse's
+           sideways position sets the heading.
+
+           The attitude is commanded rather than simulated, because the
+           wheels hold the aircraft flat on the ground and swallow any
+           moment. The physics then decides where it goes: the wing
+           makes lift, the engines push it along the nose, the air holds
+           it back, and gravity pulls it down. */
+        if (FEATURES.aircraft) {
+            var airPos = chassis.translation();
+            /* It is on the ground while it is still down on its wheels.
+               The wheels carry it until the lift beats its weight. */
+            var onGround = airPos.y < 0.6;
+            airOnGround = onGround;
+
+            /* The commanded attitude, smoothed towards what the mouse
+               is asking for.
+
+               The mouse's height sets the pitch, the way pulling back
+               on a control column raises the nose: the pointer below
+               the middle of the screen is a pull-back, so the nose
+               goes up.
+
+               On the ground the aircraft keeps its wheels flat and only
+               starts to raise its nose as it reaches rotation speed —
+               the way a real aircraft rotates for take-off. Pitching it
+               up from a standstill would just dig the wheels in.
+
+               The nose-down attitude is kept shallow while it is on the
+               ground, because a steep one puts the tail into the
+               runway and the wheels then launch the aircraft. */
+            var rotating = forwardSpeed >= AIRCRAFT_ROTATE_SPEED;
+            var wantPitch = (rotating && mouseLookActive)
+                ? mouseLookY * AIRCRAFT_MAX_PITCH : 0;
+            var wantHeading = (rotating && mouseLookActive)
+                ? -mouseLookX * MOUSE_PUSH_ANGLE : 0;
+            aircraftPitch += (wantPitch - aircraftPitch) *
+                Math.min(1, dt * AIRCRAFT_ATTITUDE_RATE);
+            aircraftYaw += (wantHeading - aircraftYaw) *
+                Math.min(1, dt * AIRCRAFT_ATTITUDE_RATE);
+            /* While it is on the ground the nose is not allowed to drop
+               below level. The nose-up attitude is left alone, so the
+               aircraft can still rotate for take-off. */
+            if (onGround && aircraftPitch < 0) {
+                aircraftPitch *= Math.max(0, 1 - dt * 6);
+            }
+
+            /* The attitude, as a rotation: yaw about the vertical, then
+               pitch about the yawed right-hand side. */
+            var halfYaw = aircraftYaw / 2;
+            var halfPitch = aircraftPitch / 2;
+            var hy = Math.sin(halfYaw), hw = Math.cos(halfYaw);
+            var hp = Math.sin(halfPitch), hpc = Math.cos(halfPitch);
+            chassis.setRotation({
+                x: hw * hp,
+                y: hy * hpc,
+                z: -hy * hp,
+                w: hw * hpc
+            }, true);
+            chassis.setAngvel({ x: 0, y: 0, z: 0 }, true);
+
+            /* The aircraft's own axes, from the commanded attitude. */
+            var sinYaw = Math.sin(aircraftYaw), cosYaw = Math.cos(aircraftYaw);
+            var sinPitch = Math.sin(aircraftPitch), cosPitch = Math.cos(aircraftPitch);
+            var fwdX = sinYaw * cosPitch;
+            var fwdY = sinPitch;
+            var fwdZ = cosYaw * cosPitch;
+            var upX = -sinYaw * sinPitch;
+            var upY = cosPitch;
+            var upZ = -cosYaw * sinPitch;
+
+            /* The speed along the aircraft's own nose. */
+            var airVel = chassis.linvel();
+            var fwdSpeed = airVel.x * fwdX + airVel.y * fwdY + airVel.z * fwdZ;
+
+            /* The angle of attack: the difference between where the nose
+               points and where the aircraft is actually going. A wing
+               makes lift out of that difference and nothing else.
+
+               On the ground the wing cannot make a downward force —
+               there is nothing under it to push against, and a
+               downward force would only launch the wheels off the
+               runway. So the angle of attack is held at the smallest
+               value that makes lift, while it is on the ground. */
+            var pathAngle = Math.atan2(airVel.y, Math.max(0.001, Math.hypot(airVel.x, airVel.z)));
+            var rawAoa = aircraftPitch - pathAngle;
+            var aoa = clamp(rawAoa, -AIRCRAFT_STALL_AOA, AIRCRAFT_STALL_AOA);
+            if (onGround && aoa < 0) aoa = 0;
+            var stalled = Math.abs(rawAoa) > AIRCRAFT_STALL_AOA;
+            var lift = aircraftLift(fwdSpeed, aoa) * (stalled ? 0.30 : 1);
+
+            /* The lift, along the aircraft's back. */
+            chassis.applyImpulse({
+                x: upX * lift * dt, y: upY * lift * dt, z: upZ * lift * dt
+            }, true);
+
+            /* The drag, against the movement through the air. */
+            var airSpeed = Math.hypot(airVel.x, airVel.z);
+            var drag = lift * AIRCRAFT_DRAG_RATIO +
+                0.5 * 1.225 * airSpeed * airSpeed * AIRCRAFT_WING_AREA * AIRCRAFT_PARASITE_DRAG;
+            if (airSpeed > 0.5) {
+                chassis.applyImpulse({
+                    x: -airVel.x * drag * dt / airSpeed,
+                    y: 0,
+                    z: -airVel.z * drag * dt / airSpeed
+                }, true);
+            }
+
+            /* The thrust.
+
+               On the ground the thrust pushes along the runway, not
+               along the tilted nose. A real aircraft's engines push
+               along its fuselage, but its wheels roll and the grip
+               acts along the ground — so a nose-up attitude does not
+               stop it accelerating. Once it is in the air the thrust
+               goes along the nose, where it belongs, and the wheels
+               stop pushing altogether. */
+            if (onGround) {
+                var groundX = Math.sin(aircraftYaw);
+                var groundZ = Math.cos(aircraftYaw);
+                chassis.applyImpulse({
+                    x: groundX * engineForce * dt,
+                    y: 0,
+                    z: groundZ * engineForce * dt
+                }, true);
+            } else {
+                chassis.applyImpulse({
+                    x: fwdX * engineForce * dt,
+                    y: fwdY * engineForce * dt,
+                    z: fwdZ * engineForce * dt
+                }, true);
+            }
         }
 
         // AWD launch distribution keeps the nose down while the front axle
         // helps pull out of corners and off the line.
+        //
+        // In the air the wheels cannot push the aircraft at all — the
+        // engines push the body itself, so the wheels are left idle.
         var frontForce = engineForce * 0.28;
         var rearForce = engineForce * 0.22;
-        vehicle.setWheelEngineForce(0, frontForce);
-        vehicle.setWheelEngineForce(1, frontForce);
-        vehicle.setWheelEngineForce(2, rearForce);
-        vehicle.setWheelEngineForce(3, rearForce);
+        if (!FEATURES.aircraft || airOnGround) {
+            vehicle.setWheelEngineForce(0, frontForce);
+            vehicle.setWheelEngineForce(1, frontForce);
+            vehicle.setWheelEngineForce(2, rearForce);
+            vehicle.setWheelEngineForce(3, rearForce);
+        } else {
+            for (var ew2 = 0; ew2 < 4; ew2++) vehicle.setWheelEngineForce(ew2, 0);
+        }
 
         // Tyre heat is state based: it only starts after 5 s of continuous
         // throttle or braking, and only cools after 5 s of neither.
@@ -5949,6 +6123,10 @@
         throttleLevel = 0;
         input.throttleKey = false;
         input.brakeKey = false;
+        // And the aircraft back to level and straight ahead.
+        aircraftPitch = 0;
+        aircraftYaw = 0;
+        airOnGround = true;
         if (worldMode === 'city') setWorldMode('highway');
         flyTime = 0;
         flyCooldown = 0;
@@ -6044,12 +6222,16 @@
             // response is scaled to the aircraft's own top speed and the
             // view pulls back further as it accelerates.
             var airSpeedFactor = clamp(displaySpeed / (75 * AIRCRAFT_SPEED_MULTIPLIER), 0, 1);
-            var airTarget = carPos.add(forward.scale(7.0)).add(new BABYLON.Vector3(0, 4.5, 0));
+            /* The camera sits behind the aircraft and above it, along the
+               aircraft's own up direction. When the aircraft climbs, the
+               camera climbs with it rather than dropping underneath. */
+            var airUp = BABYLON.Vector3.TransformNormal(new BABYLON.Vector3(0, 1, 0), rotMatrix);
+            var airTarget = carPos.add(forward.scale(7.0)).add(airUp.scale(4.5));
             /* The camera only pulls back a little as the aircraft gathers
                speed. The aircraft is a big machine, so it already fills
                the frame from 42 units back — pulling back much further
                would shrink it to a speck on a very long runway. */
-            var airPos = carPos.subtract(forward.scale(42.0 + airSpeedFactor * 6.0)).add(new BABYLON.Vector3(0, 15.0 + airSpeedFactor * 2.0, 0));
+            var airPos = carPos.subtract(forward.scale(42.0 + airSpeedFactor * 6.0)).add(airUp.scale(15.0 + airSpeedFactor * 2.0));
             camPos = BABYLON.Vector3.Lerp(camPos, airPos, 1 - Math.pow(0.001, dt));
             camTarget = BABYLON.Vector3.Lerp(camTarget, airTarget, 1 - Math.pow(0.0007, dt));
             camera.position.copyFrom(camPos);
@@ -6164,6 +6346,18 @@
                 var pctWidth = clamp(throttleLevel, 0, 1) * 100;
                 if (thrFill.style.width !== pctWidth.toFixed(1) + '%') {
                     thrFill.style.width = pctWidth.toFixed(1) + '%';
+                }
+            }
+            /* The altitude, next to the throttle. It lights up once the
+               aircraft is off the ground, so the player can tell at a
+               glance when the wheels have left the runway. */
+            var altEl = $('g3dAltitude');
+            if (altEl && FEATURES.aircraft) {
+                var altMetres = Math.max(0, Math.round(chassis ? chassis.translation().y : 0));
+                setText('g3dAltitude', String(altMetres));
+                var inAir = altMetres > 2;
+                if (altEl.className !== (inAir ? 'g3d-alt-value g3d-alt-air' : 'g3d-alt-value')) {
+                    altEl.className = inAir ? 'g3d-alt-value g3d-alt-air' : 'g3d-alt-value';
                 }
             }
         }
@@ -6533,6 +6727,11 @@
                 input.nitro = false; input.drift = false; input.pointerActive = false;
                 mouseLookActive = false;
                 mouseLookX = 0; mouseLookY = 0;
+                /* The aircraft keeps its attitude when the window loses
+                   focus. It is in the air, and dropping its nose because
+                   the player looked away would be a nasty surprise. The
+                   attitude is brought back to level when the game is
+                   reset. */
             }
         };
         global.addEventListener('keydown', keyHandlers.down);
@@ -6565,6 +6764,11 @@
         canvas.addEventListener('pointerleave', function () {
             mouseLookActive = false;
             mouseLookX = 0; mouseLookY = 0;
+            /* The aircraft keeps its attitude when the mouse leaves the
+               game — it is in the air, and dropping its nose because
+               the pointer wandered off would be a nasty surprise. The
+               attitude is brought back to level when the game is reset
+               or the window loses focus. */
         });
         canvas.addEventListener('pointerenter', function () {
             mouseLookActive = true;
@@ -6736,6 +6940,10 @@
         input.drift = false; input.nitro = false; input.pointerActive = false; input.pointerSteer = 0;
         // A fresh start puts the throttle lever back at idle.
         throttleLevel = 0;
+        // And the aircraft back to level and straight ahead.
+        aircraftPitch = 0;
+        aircraftYaw = 0;
+        airOnGround = true;
         engine = null; engineIsWebGPU = false;
         scene = null;
         world = null;
@@ -7183,7 +7391,6 @@
             input.nitro = false; input.drift = false;
         }
     }
-
     function setGarageMode(on) {
         garage = !!on;
         if (garage) {
@@ -7446,7 +7653,19 @@
                 noseZ: maxZ,
                 tailZ: minZ,
                 chassis: { x: p.x, y: p.y, z: p.z },
-                carRoot: carRoot ? { x: carRoot.position.x, y: carRoot.position.y, z: carRoot.position.z } : null
+                carRoot: carRoot ? { x: carRoot.position.x, y: carRoot.position.y, z: carRoot.position.z } : null,
+                /* The flight state, so the flight model can be checked
+                   without having to eyeball it. */
+                flight: {
+                    pitch: aircraftPitch,
+                    yaw: aircraftYaw,
+                    onGround: airOnGround,
+                    altitude: p.y,
+                    speed: chassis ? Math.hypot(chassis.linvel().x, chassis.linvel().z) : 0,
+                    /* The game's own clock, so a test can work out how
+                       much game time has actually passed. */
+                    elapsed: runSeconds
+                }
             };
         },
         autoDebug: function () {

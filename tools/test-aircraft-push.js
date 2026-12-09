@@ -43,14 +43,24 @@ async function loadRapier() {
     const THRUST_MUL = 12;
     const FALLOFF = 0.40;
     const maxSpeed = 536.4;
-    const MOUSE_PUSH_RATE = 3.0;
-    const MOUSE_PUSH_STRENGTH = 4;
     const MOUSE_PUSH_ANGLE = 0.9;
+    const ATTITUDE_RATE = 3.5;
+    const ROTATE_SPEED = 120;
     const mass = 980 * MASS_MUL;
-    const inertia = mass * (1.82 * 1.82 + 4.20 * 4.20) / 12;
+    const g = 9.81;
+    const WING_AREA = 110;
+    const CRUISE_SPEED = 170;
+    const CRUISE_AOA = 0.12;
+    const STALL_AOA = 0.30;
+    const DRAG_RATIO = 0.05;
+    const PARASITE_DRAG = 0.010;
+    const LIFT_COEFF = (mass * g) /
+        (0.5 * 1.225 * CRUISE_SPEED * CRUISE_SPEED * WING_AREA *
+            (Math.sin(2 * CRUISE_AOA) / Math.sin(2 * STALL_AOA)));
+    const MAX_PITCH = 0.22;
 
     function build() {
-        const world = new rapier.World({ x: 0, y: -9.81, z: 0 });
+        const world = new rapier.World({ x: 0, y: -g, z: 0 });
         world.timestep = 1 / 60;
         const groundBody = world.createRigidBody(
             rapier.RigidBodyDesc.fixed().setTranslation(0, -0.5, 2000));
@@ -86,6 +96,10 @@ async function loadRapier() {
         return Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.z * q.z));
     }
     function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function liftAt(speed, aoa) {
+        const aoaFactor = Math.sin(2 * aoa) / Math.sin(2 * STALL_AOA);
+        return 0.5 * 1.225 * speed * speed * WING_AREA * LIFT_COEFF * aoaFactor;
+    }
 
     /* Runs the aircraft for `seconds` with the mouse at `mouseX`
        (from -1 to 1). With the throttle on, it drives away down the
@@ -97,39 +111,97 @@ async function loadRapier() {
         const startYaw = forwardYaw(chassis.rotation());
         let maxLateral = 0;
         let maxYaw = 0;
+        const dt = 1 / 60;
+        let cmdPitch = 0, cmdYaw = 0;
         for (let step = 0; step < 60 * seconds; step++) {
             const v = chassis.linvel();
-            const speed = Math.sqrt(v.x * v.x + v.z * v.z);
+            const speed = Math.hypot(v.x, v.z);
+            const p = chassis.translation();
+            const onGround = p.y < 0.6;
             let force = 0;
             if (throttle && speed < maxSpeed) {
                 force = 8400 * THRUST_MUL * (1 - (speed / maxSpeed) * FALLOFF);
             }
-            vehicle.setWheelEngineForce(0, force * 0.28);
-            vehicle.setWheelEngineForce(1, force * 0.28);
-            vehicle.setWheelEngineForce(2, force * 0.22);
-            vehicle.setWheelEngineForce(3, force * 0.22);
-            for (let i = 0; i < 4; i++) vehicle.setWheelBrake(i, 0);
 
-            if (Math.abs(mouseX) > 0.02) {
-                const q = chassis.rotation();
-                const yaw = forwardYaw(q);
-                const wantYaw = -mouseX * MOUSE_PUSH_ANGLE;
-                const off = Math.atan2(
-                    Math.sin(wantYaw - yaw), Math.cos(wantYaw - yaw));
-                const wantRate = clamp(off * MOUSE_PUSH_STRENGTH,
-                    -MOUSE_PUSH_RATE, MOUSE_PUSH_RATE);
-                const haveRate = chassis.angvel().y;
-                const pushTorque = (wantRate - haveRate) * inertia;
-                chassis.applyTorqueImpulse(
-                    { x: 0, y: pushTorque / 60, z: 0 }, true);
+            /* The commanded attitude. The mouse's sideways position sets
+               the heading; the height of the pointer is left at the
+               middle, so the nose stays level. */
+            const rotating = speed >= ROTATE_SPEED;
+            const wantPitch = rotating ? 0 * MAX_PITCH : 0;
+            const wantHeading = rotating ? -mouseX * MOUSE_PUSH_ANGLE : 0;
+            cmdPitch += (wantPitch - cmdPitch) * Math.min(1, dt * ATTITUDE_RATE);
+            cmdYaw += (wantHeading - cmdYaw) * Math.min(1, dt * ATTITUDE_RATE);
+            if (onGround && cmdPitch < 0) cmdPitch *= Math.max(0, 1 - dt * 6);
+
+            /* The thrust. */
+            if (onGround) {
+                vehicle.setWheelEngineForce(0, force * 0.28);
+                vehicle.setWheelEngineForce(1, force * 0.28);
+                vehicle.setWheelEngineForce(2, force * 0.22);
+                vehicle.setWheelEngineForce(3, force * 0.22);
+                const gx = Math.sin(cmdYaw), gz = Math.cos(cmdYaw);
+                chassis.applyImpulse({
+                    x: gx * force * dt, y: 0, z: gz * force * dt
+                }, true);
+            } else {
+                for (let i = 0; i < 4; i++) vehicle.setWheelEngineForce(i, 0);
             }
+
+            /* The attitude, as a rotation. */
+            const halfYaw = cmdYaw / 2;
+            const halfPitch = cmdPitch / 2;
+            const hy = Math.sin(halfYaw), hw = Math.cos(halfYaw);
+            const hp = Math.sin(halfPitch), hpc = Math.cos(halfPitch);
+            chassis.setRotation({
+                x: hw * hp, y: hy * hpc, z: -hy * hp, w: hw * hpc
+            }, true);
+            chassis.setAngvel({ x: 0, y: 0, z: 0 }, true);
+
+            /* The aircraft's own axes. */
+            const sinYaw = Math.sin(cmdYaw), cosYaw = Math.cos(cmdYaw);
+            const sinPitch = Math.sin(cmdPitch), cosPitch = Math.cos(cmdPitch);
+            const fwdX = sinYaw * cosPitch;
+            const fwdY = sinPitch;
+            const fwdZ = cosYaw * cosPitch;
+            const upX = -sinYaw * sinPitch;
+            const upY = cosPitch;
+            const upZ = -cosYaw * sinPitch;
+
+            const airVel = chassis.linvel();
+            const fwdSpeed = airVel.x * fwdX + airVel.y * fwdY + airVel.z * fwdZ;
+            const pathAngle = Math.atan2(airVel.y, Math.max(0.001, Math.hypot(airVel.x, airVel.z)));
+            const rawAoa = cmdPitch - pathAngle;
+            let aoa = clamp(rawAoa, -STALL_AOA, STALL_AOA);
+            if (onGround && aoa < 0) aoa = 0;
+            const stalled = Math.abs(rawAoa) > STALL_AOA;
+            const lift = liftAt(fwdSpeed, aoa) * (stalled ? 0.30 : 1);
+            chassis.applyImpulse({
+                x: upX * lift * dt, y: upY * lift * dt, z: upZ * lift * dt
+            }, true);
+
+            const airSpeed = Math.hypot(airVel.x, airVel.z);
+            const drag = lift * DRAG_RATIO +
+                0.5 * 1.225 * airSpeed * airSpeed * WING_AREA * PARASITE_DRAG;
+            if (airSpeed > 0.5) {
+                chassis.applyImpulse({
+                    x: -airVel.x * drag * dt / airSpeed, y: 0,
+                    z: -airVel.z * drag * dt / airSpeed
+                }, true);
+            }
+            if (!onGround) {
+                chassis.applyImpulse({
+                    x: fwdX * force * dt, y: fwdY * force * dt, z: fwdZ * force * dt
+                }, true);
+            }
+
+            for (let i = 0; i < 4; i++) vehicle.setWheelBrake(i, 0);
             vehicle.updateVehicle(1 / 60);
             world.step();
-            const p = chassis.translation();
-            maxLateral = Math.max(maxLateral, Math.abs(p.x - startX));
+            const p2 = chassis.translation();
+            maxLateral = Math.max(maxLateral, Math.abs(p2.x - startX));
             const y2 = forwardYaw(chassis.rotation()) - startYaw;
             maxYaw = Math.max(maxYaw, Math.abs(y2));
-            const ci = Math.floor(p.z / 4000);
+            const ci = Math.floor(p2.z / 4000);
             if (ci * 4000 !== groundStart.v) {
                 groundStart.v = ci * 4000;
                 groundBody.setTranslation({ x: 0, y: -0.5, z: groundStart.v + 2000 }, true);

@@ -9031,9 +9031,30 @@ body.film-grain-on .g3d-grain { display: block; }
     box-shadow: 0 0 10px rgba(90, 255, 160, 0.65);
     transition: width 0.05s linear;
 }
+/* The altitude, sitting under the throttle. It only lights up once the
+   aircraft is off the ground, so the player can tell at a glance when
+   the wheels have left the runway. */
+.g3d-throttle-readout > .g3d-alt-label {
+    margin-top: 3px;
+    color: rgba(150, 235, 185, 0.55);
+}
+.g3d-throttle-readout > .g3d-alt-value {
+    font-size: 15px;
+    color: rgba(125, 255, 157, 0.45);
+    text-shadow: none;
+}
+.g3d-throttle-readout > .g3d-alt-value.g3d-alt-air {
+    color: #7dff9d;
+    text-shadow: 0 0 14px rgba(90, 255, 160, 0.75);
+}
+.g3d-throttle-readout > .g3d-alt-unit {
+    margin-top: -4px;
+    color: rgba(150, 235, 185, 0.55);
+}
 @media (max-width: 640px) {
     .g3d-throttle-readout { left: 12px; bottom: 14px; padding: 7px 9px 8px; }
     .g3d-throttle-readout > b { font-size: 17px; }
+    .g3d-throttle-readout > .g3d-alt-value { font-size: 13px; }
     .g3d-throttle-track { width: 58px; height: 6px; }
 }
 
