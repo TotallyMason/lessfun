@@ -34,15 +34,16 @@
         autosteer: false, // the lane-keeping autosteer the FSD rides on
         gearbox: false,   // the multi-speed gearbox (off = one ratio only)
         infinite: true,   // the runway never ends — the strip recycles ahead
-        aircraft: true    // an Airbus A350 stands in for the car (it still
-                          // rolls on the car's physics for now)
+        aircraft: true    // a widebody airliner stands in for the car (it
+                          // still rolls on the car's physics for now)
     };
 
-    /* The A350 model is used exactly as it was authored: no scaling, no
-       rotation, no offset. It is a full-size aircraft — 61.58 m span,
-       67.93 m long — so it overhangs the 35-unit runway, which is what a
-       real widebody does on a real runway. */
-    var AIRCRAFT_MODEL = 'a350.glb';
+    /* The aircraft is built from scratch out of Babylon primitives — no
+       model file is loaded. Its dimensions are set by the builder below:
+       a 34-unit fuselage with a 35-unit wingspan, so it is about the same
+       size as the runway it drives down. */
+    var AIRCRAFT_SPAN = 35.0;
+    var AIRCRAFT_LENGTH = 34.0;
 
     var engine = null, scene = null, camera = null, canvas = null, container = null;
     var engineIsWebGPU = false;
@@ -69,6 +70,9 @@
     var vhsPost = null, glowLayer = null;
     var realCarRoot = null, realCarLoading = false, carPaintHex = 0xc2280b;
     var aircraftRoot = null, aircraftLoading = false;
+    // The parts of the procedurally built aircraft, so they can be hidden
+    // and disposed as one.
+    var aircraftParts = [];
     var proceduralLampMeshes = [];
     var vehicleModelLibrary = null, vehicleModelsLoading = false;
     var absActive = false;
@@ -959,7 +963,7 @@
         sun.autoUpdateExtends = false;
         // The shadow frustum has to cover the whole vehicle. An A350 has a
         // 62 m wingspan, so the box is much wider for it than for a car.
-        var shadowBox = FEATURES.aircraft ? 80 : 45;
+        var shadowBox = FEATURES.aircraft ? 50 : 45;
         sun.orthoLeft = -shadowBox;
         sun.orthoRight = shadowBox;
         sun.orthoTop = shadowBox;
@@ -1351,8 +1355,8 @@
         mat.backFaceCulling = false;
         // The shadow blob is stretched to the size of the vehicle: an
         // aircraft needs a much longer, wider blob than a car.
-        var sw = FEATURES.aircraft ? 62 : 3.1;
-        var sh = FEATURES.aircraft ? 68 : 5.3;
+        var sw = FEATURES.aircraft ? 36 : 3.1;
+        var sh = FEATURES.aircraft ? 38 : 5.3;
         contactShadow = BABYLON.MeshBuilder.CreateGround('carContactShadow', { width: sw, height: sh }, scene);
         contactShadow.material = mat;
         contactShadow.isPickable = false;
@@ -1375,57 +1379,562 @@
        drives it. */
     function createAircraft() {
         carRoot.scaling.set(1, 1, 1);
-        var fill = new BABYLON.PointLight('aircraftFill', new BABYLON.Vector3(0, 18.0, -8.0), scene);
+        var fill = new BABYLON.PointLight('aircraftFill', new BABYLON.Vector3(0, 9.0, -4.0), scene);
         fill.parent = carRoot;
         fill.intensity = 0.5;
-        fill.range = 90;
+        fill.range = 55;
         fill.diffuse = new BABYLON.Color3(0.42, 0.62, 1.0);
         fill.specular = new BABYLON.Color3(0.18, 0.28, 0.46);
         // The aircraft has no modelled cabin, so there are no headlights to
         // switch on — the array stays empty and the HUD code copes with it.
         headlights = [];
-        loadAircraftModel();
+        buildAircraft();
     }
 
-    function loadAircraftModel() {
-        if (aircraftRoot || aircraftLoading || !BABYLON.SceneLoader || !BABYLON.SceneLoader.ImportMeshAsync) return;
-        aircraftLoading = true;
-        BABYLON.SceneLoader.ImportMeshAsync('', 'models/', AIRCRAFT_MODEL, scene).then(function (res) {
-            aircraftLoading = false;
-            if (!active || !carRoot) {
-                res.meshes.forEach(function (m) { try { m.dispose(); } catch (e) {} });
-                return;
+    /* ------------------------------------------------------------ the plane
+       The aircraft is built from scratch out of Babylon primitives: a
+       twin-engine widebody with swept wings, a T-tail-less conventional
+       tail, and tricycle gear. The nose points at +Z, the way the car
+       drives, and the wheels rest on y = 0.
+
+       Everything is parented to a single transform node so it can be
+       hidden and shown as one thing. */
+    function buildAircraft() {
+        var root = new BABYLON.TransformNode('aircraft', scene);
+        root.parent = carRoot;
+
+        // ---- materials
+        var skin = new BABYLON.PBRMaterial('aircraftSkin', scene);
+        skin.albedoColor = new BABYLON.Color3(0.90, 0.92, 0.95);
+        skin.metallic = 0.18;
+        skin.roughness = 0.38;
+        skin.environmentIntensity = 1.15;
+        skin.backFaceCulling = false;
+        skin.maxSimultaneousLights = 4;
+
+        // The underside and the engine nacelles are a shade darker, the
+        // way a real airframe's belly reads against the tarmac.
+        var belly = new BABYLON.PBRMaterial('aircraftBelly', scene);
+        belly.albedoColor = new BABYLON.Color3(0.72, 0.75, 0.79);
+        belly.metallic = 0.20;
+        belly.roughness = 0.45;
+        belly.environmentIntensity = 1.1;
+        belly.backFaceCulling = false;
+        belly.maxSimultaneousLights = 4;
+
+        // The livery: a deep blue cheat-line down the fuselage.
+        var livery = new BABYLON.PBRMaterial('aircraftLivery', scene);
+        livery.albedoColor = new BABYLON.Color3(0.05, 0.18, 0.42);
+        livery.metallic = 0.30;
+        livery.roughness = 0.30;
+        livery.environmentIntensity = 1.2;
+        livery.backFaceCulling = false;
+        livery.maxSimultaneousLights = 4;
+
+        var glass = new BABYLON.PBRMaterial('aircraftGlass', scene);
+        glass.albedoColor = new BABYLON.Color3(0.02, 0.05, 0.09);
+        glass.metallic = 0.55;
+        glass.roughness = 0.06;
+        glass.alpha = 0.86;
+        glass.transparencyMode = BABYLON.Material.MATERIAL_ALPHABLEND;
+        glass.environmentIntensity = 1.4;
+        glass.backFaceCulling = false;
+
+        var metal = new BABYLON.PBRMaterial('aircraftMetal', scene);
+        metal.albedoColor = new BABYLON.Color3(0.68, 0.71, 0.75);
+        metal.metallic = 0.92;
+        metal.roughness = 0.22;
+        metal.environmentIntensity = 1.25;
+
+        var rubber = new BABYLON.PBRMaterial('aircraftRubber', scene);
+        rubber.albedoColor = new BABYLON.Color3(0.03, 0.03, 0.035);
+        rubber.metallic = 0.05;
+        rubber.roughness = 0.85;
+
+        var engineMat = new BABYLON.PBRMaterial('aircraftEngine', scene);
+        engineMat.albedoColor = new BABYLON.Color3(0.55, 0.58, 0.63);
+        engineMat.metallic = 0.80;
+        engineMat.roughness = 0.28;
+        engineMat.environmentIntensity = 1.2;
+
+        var intake = new BABYLON.PBRMaterial('aircraftIntake', scene);
+        intake.albedoColor = new BABYLON.Color3(0.02, 0.02, 0.025);
+        intake.metallic = 0.45;
+        intake.roughness = 0.5;
+
+        var parts = [];
+        function track(m) {
+            m.parent = root;
+            m.receiveShadows = true;
+            m.isPickable = false;
+            if (shadow) shadow.addShadowCaster(m, true);
+            parts.push(m);
+            return m;
+        }
+
+        // ---- the fuselage: a long tube, nose at +Z
+        // Built as a lathe-like series of tapered cylinders so the nose
+        // rounds off and the tail cones up.
+        //
+        // The fuselage sits high enough for the engines and the gear to
+        // hang clear of the ground, the way an airliner stands on its
+        // wheels.
+        var FUS_LEN = 34.0;
+        var FUS_R = 1.95;
+        var FUS_Y = 2.05;                          // the fuselage centreline
+        var sections = [
+            // z (centre), radius, material
+            { z: 16.2, r: 0.16, m: skin },   // nose tip
+            { z: 14.6, r: 0.72, m: skin },
+            { z: 12.8, r: 1.30, m: skin },
+            { z: 10.4, r: 1.76, m: skin },
+            { z: 6.0,  r: 1.95, m: skin },    // forward cabin
+            { z: -2.0, r: 1.95, m: skin },    // main cabin
+            { z: -9.0, r: 1.88, m: skin },
+            { z: -13.6, r: 1.55, m: belly },  // tail cone
+            { z: -16.4, r: 0.92, m: belly },
+            { z: -17.8, r: 0.40, m: belly }
+        ];
+        for (var i = 0; i < sections.length - 1; i++) {
+            var a = sections[i], b = sections[i + 1];
+            var len = Math.abs(a.z - b.z);
+            var seg = BABYLON.MeshBuilder.CreateCylinder('fusSeg' + i, {
+                height: len,
+                diameterTop: a.r * 2,
+                diameterBottom: b.r * 2,
+                tessellation: 20,
+                subdivisions: 1
+            }, scene);
+            seg.rotation.x = Math.PI / 2;
+            seg.position.set(0, FUS_Y, (a.z + b.z) / 2);
+            seg.material = a.m;
+            track(seg);
+        }
+
+        // The belly is a shade darker, so give the lower half its own
+        // skin by adding a flattened ellipsoid underneath.
+        var under = BABYLON.MeshBuilder.CreateSphere('fusBelly', {
+            diameterX: 3.7, diameterY: 3.6, diameterZ: 30.0, segments: 16
+        }, scene);
+        under.scaling.set(1, 0.52, 1);
+        under.position.set(0, FUS_Y - 1.02, -1.0);
+        under.material = belly;
+        track(under);
+
+        // ---- the livery: a cheat-line round the fuselage and a tail band
+        var stripe = BABYLON.MeshBuilder.CreateCylinder('fusStripe', {
+            height: FUS_LEN * 0.62,
+            diameter: FUS_R * 2 + 0.03,
+            tessellation: 24
+        }, scene);
+        stripe.rotation.x = Math.PI / 2;
+        stripe.position.set(0, FUS_Y + 0.18, -1.0);
+        stripe.material = livery;
+        // Only the lower part of the stripe shows, so cut it down to a
+        // shallow band by squeezing it vertically.
+        stripe.scaling.set(1, 0.30, 1);
+        track(stripe);
+
+        // ---- cockpit glazing
+        var cockpit = BABYLON.MeshBuilder.CreateSphere('cockpitGlass', {
+            diameterX: 3.2, diameterY: 1.5, diameterZ: 3.0, segments: 14
+        }, scene);
+        cockpit.scaling.set(1, 0.62, 1);
+        cockpit.position.set(0, FUS_Y + 0.62, 11.9);
+        cockpit.material = glass;
+        track(cockpit);
+
+        // The passenger windows, a row down each side.
+        for (var w = 0; w < 22; w++) {
+            var wz = 8.4 - w * 0.94;
+            if (wz < -8.6) break;
+            for (var side = -1; side <= 1; side += 2) {
+                var win = BABYLON.MeshBuilder.CreateBox('window' + w + '_' + side, {
+                    width: 0.06, height: 0.42, depth: 0.62
+                }, scene);
+                win.position.set(side * 1.90, FUS_Y + 0.62, wz);
+                win.material = glass;
+                track(win);
             }
-            var meshes = res.meshes || [];
-            if (!meshes.length) return;
-            var root = meshes[0];
-            root.parent = carRoot;
-            // The model is used exactly as authored — its transform is left
-            // alone.
-            meshes.forEach(function (m) {
-                m.receiveShadows = true;
-                m.isPickable = false;
-                // The GLB holds 26 flat-colour materials on one mesh, so
-                // Babylon gives it a MultiMaterial. The per-part settings
-                // have to be applied to each sub-material, not the wrapper.
-                var mats = [];
-                if (m.material && m.material.subMaterials) mats = m.material.subMaterials;
-                else if (m.material) mats = [m.material];
-                mats.forEach(function (mat) {
-                    // The flat-colour PBR materials in the GLB read a little
-                    // dull under the game's HDR environment; lift them a touch.
-                    if (mat.environmentIntensity !== undefined) mat.environmentIntensity = 1.1;
-                    if (mat.backFaceCulling !== undefined) mat.backFaceCulling = false;
-                    if (mat.maxSimultaneousLights !== undefined) mat.maxSimultaneousLights = 4;
-                });
-                if (shadow) shadow.addShadowCaster(m, true);
-            });
-            aircraftRoot = root;
-            applyViewMode();
-        }).catch(function () {
-            aircraftLoading = false;
-            // If the model cannot be fetched the runway is still drivable.
+        }
+
+        // The cockpit side windows.
+        for (var cs = -1; cs <= 1; cs += 2) {
+            var cw = BABYLON.MeshBuilder.CreateBox('cockpitSide' + cs, {
+                width: 0.06, height: 0.52, depth: 1.5
+            }, scene);
+            cw.position.set(cs * 1.62, FUS_Y + 0.52, 11.3);
+            cw.material = glass;
+            track(cw);
+        }
+
+        // ---- the wings
+        // Swept back and tapered, with a slight dihedral. The root sits on
+        // the fuselage at about z = -1, the tip well aft.
+        function buildWing(side) {
+            var span = 15.6;                       // outboard half-span
+            var rootChord = 9.6;
+            var tipChord = 2.5;
+            var sweep = 8.2;                       // how far aft the tip sits
+            var dihedral = 0.9;                    // how far the tip rises
+
+            // The wing is built from a tapering box, then skewed so the
+            // leading edge sweeps back.
+            var wing = BABYLON.MeshBuilder.CreateBox('wing' + side, {
+                width: span, height: 0.42, depth: 1
+            }, scene);
+            wing.scaling.z = 1;
+            // Build the planform by scaling a unit box and then rotating
+            // it in the horizontal plane for the sweep.
+            wing.scaling.set(1, 1, 1);
+            wing.bakeCurrentTransformIntoVertices();
+
+            // Simpler and more controllable: make the wing from a custom
+            // quad strip so the taper and sweep are exact.
+            wing.dispose();
+
+            var positions = [];
+            var indices = [];
+            var uSteps = 6;
+            var vSteps = 2;
+            function point(u, v) {
+                // u: 0 at the root, 1 at the tip. v: 0 at the leading
+                // edge, 1 at the trailing edge.
+                var chord = rootChord + (tipChord - rootChord) * u;
+                var leZ = 3.2 - sweep * u;                  // leading edge
+                var z = leZ - chord * v;
+                var x = side * (1.7 + span * u);
+                // The wing is mounted low on the fuselage and rises with
+                // the dihedral, so the tips are well above the root.
+                var y = 1.30 + dihedral * u * u + 0.18 * Math.sin(Math.PI * u);
+                return [x, y, z];
+            }
+            for (var ui = 0; ui <= uSteps; ui++) {
+                for (var vi = 0; vi <= vSteps; vi++) {
+                    var p = point(ui / uSteps, vi / vSteps);
+                    positions.push(p[0], p[1], p[2]);
+                }
+            }
+            var row = vSteps + 1;
+            for (var uj = 0; uj < uSteps; uj++) {
+                for (var vj = 0; vj < vSteps; vj++) {
+                    var a0 = uj * row + vj;
+                    var b0 = a0 + 1;
+                    var c0 = a0 + row;
+                    var d0 = c0 + 1;
+                    if (side > 0) indices.push(a0, c0, b0, b0, c0, d0);
+                    else indices.push(a0, b0, c0, b0, d0, c0);
+                }
+            }
+            var mesh = new BABYLON.Mesh('wing' + side, scene);
+            var vd = new BABYLON.VertexData();
+            vd.positions = positions;
+            vd.indices = indices;
+            vd.normals = [];
+            BABYLON.VertexData.ComputeNormals(positions, indices, vd.normals);
+            vd.applyToMesh(mesh);
+            mesh.material = skin;
+            track(mesh);
+
+            // The wingtip fence.
+            var fence = BABYLON.MeshBuilder.CreateBox('fence' + side, {
+                width: 0.22, height: 1.55, depth: tipChord * 0.9
+            }, scene);
+            fence.position.set(side * (1.7 + span), 1.30 + dihedral + 0.7, 3.2 - sweep - tipChord * 0.45);
+            fence.material = livery;
+            track(fence);
+
+            // The winglet, canted up from the tip.
+            var winglet = BABYLON.MeshBuilder.CreateBox('winglet' + side, {
+                width: 0.30, height: 2.4, depth: tipChord * 0.92
+            }, scene);
+            winglet.position.set(side * (1.7 + span + 0.10), 1.30 + dihedral + 1.5, 3.2 - sweep - tipChord * 0.46);
+            winglet.rotation.z = side * -0.20;
+            winglet.material = livery;
+            track(winglet);
+        }
+        buildWing(1);
+        buildWing(-1);
+
+        // ---- the engines
+        // Two nacelles slung under the wing, a little inboard of the
+        // leading edge, with a dark intake and a fan face.
+        function buildEngine(side) {
+            // The nacelle hangs forward of and below the wing. The wing's
+            // leading edge is at z = 3.2 at the root and sweeps aft, so
+            // the engines sit just ahead of it.
+            var ez = 1.9;
+            var ex = side * 4.6;
+            // The nacelle hangs below the wing. Its centre has to sit
+            // high enough that the bottom of the cowl clears the ground.
+            var ey = 1.35;
+
+            var nacelle = BABYLON.MeshBuilder.CreateCylinder('nacelle' + side, {
+                height: 4.6,
+                diameterTop: 2.35,
+                diameterBottom: 2.05,
+                tessellation: 20
+            }, scene);
+            nacelle.rotation.x = Math.PI / 2;
+            nacelle.position.set(ex, ey, ez);
+            nacelle.material = skin;
+            track(nacelle);
+
+            // The intake lip and the dark duct behind it. The lip is a
+            // thin ring that sits just proud of the cowl.
+            var lip = BABYLON.MeshBuilder.CreateCylinder('intakeLip' + side, {
+                height: 0.34,
+                diameter: 2.42,
+                tessellation: 20
+            }, scene);
+            lip.rotation.x = Math.PI / 2;
+            lip.position.set(ex, ey, ez + 2.28);
+            lip.material = metal;
+            track(lip);
+
+            var duct = BABYLON.MeshBuilder.CreateCylinder('intake' + side, {
+                height: 0.40,
+                diameter: 2.12,
+                tessellation: 20
+            }, scene);
+            duct.rotation.x = Math.PI / 2;
+            duct.position.set(ex, ey, ez + 2.14);
+            duct.material = intake;
+            track(duct);
+
+            // The fan face.
+            var fan = BABYLON.MeshBuilder.CreateCylinder('fan' + side, {
+                height: 0.30,
+                diameter: 1.95,
+                tessellation: 18
+            }, scene);
+            fan.rotation.x = Math.PI / 2;
+            fan.position.set(ex, ey, ez + 1.86);
+            fan.material = metal;
+            track(fan);
+
+            // The exhaust cone at the back.
+            var cone = BABYLON.MeshBuilder.CreateCylinder('exhaustCone' + side, {
+                height: 1.1,
+                diameterTop: 1.35,
+                diameterBottom: 1.55,
+                tessellation: 18
+            }, scene);
+            cone.rotation.x = Math.PI / 2;
+            cone.position.set(ex, ey, ez - 2.75);
+            cone.material = metal;
+            track(cone);
+
+            // The pylon joining the nacelle to the wing above it.
+            var pylon = BABYLON.MeshBuilder.CreateBox('pylon' + side, {
+                width: 0.34, height: 1.5, depth: 3.2
+            }, scene);
+            pylon.position.set(ex, ey + 0.95, ez + 0.15);
+            pylon.rotation.x = -0.10;
+            pylon.material = skin;
+            track(pylon);
+        }
+        buildEngine(1);
+        buildEngine(-1);
+
+        // ---- the tail
+        // A swept vertical fin with the livery on it, plus a swept
+        // horizontal stabiliser at the base.
+        var finPositions = [];
+        var finIndices = [];
+        var finU = 4, finV = 2;
+        function finPoint(u, v) {
+            // u: 0 at the base, 1 at the top. v: 0 leading edge, 1 trailing.
+            var height = 7.6;
+            var rootChord = 8.4;
+            var tipChord = 3.1;
+            var chord = rootChord + (tipChord - rootChord) * u;
+            var leZ = -12.0 - 3.6 * u;
+            return [0, FUS_Y + 1.5 + height * u, leZ - chord * v];
+        }
+        for (var fu = 0; fu <= finU; fu++) {
+            for (var fv = 0; fv <= finV; fv++) {
+                var fp = finPoint(fu / finU, fv / finV);
+                finPositions.push(fp[0], fp[1], fp[2]);
+            }
+        }
+        var finRow = finV + 1;
+        for (var fui = 0; fui < finU; fui++) {
+            for (var fvi = 0; fvi < finV; fvi++) {
+                var fa = fui * finRow + fvi;
+                var fb = fa + 1;
+                var fc = fa + finRow;
+                var fd = fc + 1;
+                finIndices.push(fa, fc, fb, fb, fc, fd);
+            }
+        }
+        var fin = new BABYLON.Mesh('tailFin', scene);
+        var finVd = new BABYLON.VertexData();
+        finVd.positions = finPositions;
+        finVd.indices = finIndices;
+        finVd.normals = [];
+        BABYLON.VertexData.ComputeNormals(finPositions, finIndices, finVd.normals);
+        finVd.applyToMesh(fin);
+        fin.material = livery;
+        track(fin);
+
+        // The horizontal stabiliser, in two halves.
+        function buildStab(side) {
+            var span = 6.2;
+            var rootChord = 4.4;
+            var tipChord = 1.7;
+            var sweep = 2.6;
+            var positions = [];
+            var indices = [];
+            var uSteps = 4, vSteps = 1;
+            function sp(u, v) {
+                var chord = rootChord + (tipChord - rootChord) * u;
+                var leZ = -13.4 - sweep * u;
+                return [side * (0.55 + span * u), FUS_Y + 1.72 - 0.18 * u, leZ - chord * v];
+            }
+            for (var ui = 0; ui <= uSteps; ui++) {
+                for (var vi = 0; vi <= vSteps; vi++) {
+                    var p = sp(ui / uSteps, vi / vSteps);
+                    positions.push(p[0], p[1], p[2]);
+                }
+            }
+            var row = vSteps + 1;
+            for (var uj = 0; uj < uSteps; uj++) {
+                for (var vj = 0; vj < vSteps; vj++) {
+                    var a0 = uj * row + vj;
+                    var b0 = a0 + 1;
+                    var c0 = a0 + row;
+                    var d0 = c0 + 1;
+                    if (side > 0) indices.push(a0, c0, b0, b0, c0, d0);
+                    else indices.push(a0, b0, c0, b0, d0, c0);
+                }
+            }
+            var mesh = new BABYLON.Mesh('stab' + side, scene);
+            var vd = new BABYLON.VertexData();
+            vd.positions = positions;
+            vd.indices = indices;
+            vd.normals = [];
+            BABYLON.VertexData.ComputeNormals(positions, indices, vd.normals);
+            vd.applyToMesh(mesh);
+            mesh.material = skin;
+            track(mesh);
+        }
+        buildStab(1);
+        buildStab(-1);
+
+        // ---- the gear
+        // A nose strut under the cockpit and two main bogies under the
+        // wing roots, with wheels that touch y = 0.
+        function buildWheel(name, x, y, z, diameter, width) {
+            var tyre = BABYLON.MeshBuilder.CreateCylinder(name + 'Tyre', {
+                height: width, diameter: diameter, tessellation: 16
+            }, scene);
+            tyre.rotation.z = Math.PI / 2;
+            tyre.position.set(x, y, z);
+            tyre.material = rubber;
+            track(tyre);
+
+            var hub = BABYLON.MeshBuilder.CreateCylinder(name + 'Hub', {
+                height: width + 0.03, diameter: diameter * 0.48, tessellation: 12
+            }, scene);
+            hub.rotation.z = Math.PI / 2;
+            hub.position.set(x, y, z);
+            hub.material = metal;
+            track(hub);
+            return tyre;
+        }
+
+        // The nose gear: a slim strut with a pair of small wheels. The
+        // strut reaches down from the raised fuselage to the wheels.
+        var noseWheelR = 0.42;
+        buildWheel('noseL', -0.32, noseWheelR, 10.4, noseWheelR * 2, 0.30);
+        buildWheel('noseR', 0.32, noseWheelR, 10.4, noseWheelR * 2, 0.30);
+        var noseStrutLen = FUS_Y - noseWheelR - 0.35;
+        var noseStrut = BABYLON.MeshBuilder.CreateCylinder('noseStrut', {
+            height: noseStrutLen, diameter: 0.20, tessellation: 10
+        }, scene);
+        noseStrut.position.set(0, noseWheelR + noseStrutLen / 2, 10.4);
+        noseStrut.material = metal;
+        track(noseStrut);
+
+        // The main gear: two bogies of four wheels each, wider apart and
+        // further back than the engines.
+        var mainR = 0.62;
+        var mainZ = -2.4;
+        for (var g = -1; g <= 1; g += 2) {
+            for (var ax = 0; ax < 2; ax++) {
+                var wz = mainZ + (ax - 0.5) * 1.25;
+                buildWheel('main' + g + '_' + ax + '_A', g * 3.05 - 0.30, mainR, wz, mainR * 2, 0.42);
+                buildWheel('main' + g + '_' + ax + '_B', g * 3.05 + 0.30, mainR, wz, mainR * 2, 0.42);
+            }
+            var legLen = FUS_Y - mainR - 0.55;
+            var leg = BABYLON.MeshBuilder.CreateCylinder('mainLeg' + g, {
+                height: legLen, diameter: 0.28, tessellation: 10
+            }, scene);
+            leg.position.set(g * 3.05, mainR + legLen / 2, mainZ);
+            leg.rotation.z = g * 0.10;
+            leg.material = metal;
+            track(leg);
+        }
+
+        // The gear bay fairings, so the belly does not look flat where
+        // the legs come down.
+        for (var bg = -1; bg <= 1; bg += 2) {
+            var bay = BABYLON.MeshBuilder.CreateSphere('gearBay' + bg, {
+                diameterX: 1.5, diameterY: 0.9, diameterZ: 4.6, segments: 10
+            }, scene);
+            bay.scaling.set(1, 0.6, 1);
+            bay.position.set(bg * 3.05, FUS_Y - 1.72, mainZ);
+            bay.material = belly;
+            track(bay);
+        }
+
+        // ---- the lights
+        // Red on the left wingtip, green on the right, white at the tail.
+        var navL = BABYLON.MeshBuilder.CreateSphere('navL', { diameter: 0.34, segments: 8 }, scene);
+        navL.position.set(-(1.7 + 15.6), 1.30 + 0.9 + 1.1, 3.2 - 8.2 - 1.1);
+        navL.material = makeEmissive(1.0, 0.12, 0.12);
+        track(navL);
+
+        var navR = BABYLON.MeshBuilder.CreateSphere('navR', { diameter: 0.34, segments: 8 }, scene);
+        navR.position.set((1.7 + 15.6), 1.30 + 0.9 + 1.1, 3.2 - 8.2 - 1.1);
+        navR.material = makeEmissive(0.12, 1.0, 0.24);
+        track(navR);
+
+        var strobe = BABYLON.MeshBuilder.CreateSphere('strobe', { diameter: 0.28, segments: 8 }, scene);
+        strobe.position.set(0, FUS_Y + 1.5 + 7.6 + 0.1, -12.0 - 3.6 - 1.2);
+        strobe.material = makeEmissive(1.0, 1.0, 1.0);
+        track(strobe);
+
+        aircraftRoot = root;
+        aircraftParts = parts;
+        applyViewMode();
+    }
+
+    function makeEmissive(r, g, b) {
+        var m = new BABYLON.StandardMaterial('emissive', scene);
+        m.diffuseColor = new BABYLON.Color3(r, g, b);
+        m.emissiveColor = new BABYLON.Color3(r, g, b);
+        m.disableLighting = true;
+        return m;
+    }
+
+    /* Tears the aircraft down. The model is built from primitives rather
+       than loaded from a file, so the meshes have to be disposed by hand
+       or they would pile up every time the scene is rebuilt. */
+    function disposeAircraft() {
+        aircraftParts.forEach(function (m) {
+            try {
+                if (shadow) shadow.removeShadowCaster(m);
+                m.dispose();
+            } catch (e) {}
         });
+        aircraftParts = [];
+        if (aircraftRoot) {
+            try { aircraftRoot.dispose(); } catch (e) {}
+        }
+        aircraftRoot = null;
+        aircraftLoading = false;
     }
 
     function createCarBody() {
@@ -2939,11 +3448,11 @@
         exhaustEmitter = new BABYLON.TransformNode('exhaustSmokeEmitter', scene);
         exhaustEmitter.parent = carRoot;
         if (FEATURES.aircraft) {
-            // The A350's two engines are mounted on the fuselage, just
-            // ahead of the wing root. The exhausts sit at the aft end of
-            // the nacelles.
-            exhaustEmitter.position.set(0, 2.50, 15.5);
-        } else {            exhaustEmitter.position.set(0, -0.02, -2.28);
+            // The aircraft's two engines are slung under the wing. The
+            // exhausts sit at the aft end of the nacelles.
+            exhaustEmitter.position.set(0, 1.35, -0.9);
+        } else {
+            exhaustEmitter.position.set(0, -0.02, -2.28);
         }
         var ps = new BABYLON.ParticleSystem('exhaustSmoke', isLowPower() ? 140 : 260, scene);
         ps.particleTexture = tex;
@@ -2951,8 +3460,8 @@
         if (FEATURES.aircraft) {
             // The smoke comes out of the two engine nacelles, which sit
             // either side of the fuselage.
-            ps.minEmitBox = new BABYLON.Vector3(-7.1, -0.4, -0.6);
-            ps.maxEmitBox = new BABYLON.Vector3(-5.3, 0.4, 0.6);
+            ps.minEmitBox = new BABYLON.Vector3(-5.3, -0.35, -0.5);
+            ps.maxEmitBox = new BABYLON.Vector3(-3.9, 0.35, 0.5);
         } else {
             ps.minEmitBox = new BABYLON.Vector3(-0.72, -0.08, -0.16);
             ps.maxEmitBox = new BABYLON.Vector3(0.72, 0.22, 0.16);
@@ -2986,7 +3495,7 @@
         if (FEATURES.aircraft) {
             // The aircraft's main gear is wide and well forward of the tail,
             // so the tyre smoke comes from the bogies, not the tail.
-            driftEmitter.position.set(0, 0.05, 22.0);
+            driftEmitter.position.set(0, 0.05, -2.4);
         } else {
             driftEmitter.position.set(0, -0.38, -1.35);
         }
@@ -2994,8 +3503,8 @@
         ps.particleTexture = smokeTexture;
         ps.emitter = driftEmitter;
         if (FEATURES.aircraft) {
-            ps.minEmitBox = new BABYLON.Vector3(-7.6, -0.1, -1.8);
-            ps.maxEmitBox = new BABYLON.Vector3(7.6, 0.45, 1.8);
+            ps.minEmitBox = new BABYLON.Vector3(-3.6, -0.1, -1.4);
+            ps.maxEmitBox = new BABYLON.Vector3(3.6, 0.45, 1.4);
         } else {
             ps.minEmitBox = new BABYLON.Vector3(-0.95, -0.12, -0.35);
             ps.maxEmitBox = new BABYLON.Vector3(0.95, 0.18, 0.35);
@@ -4421,7 +4930,13 @@
             .setAngularDamping(0.92)
             .setCanSleep(false)
             .setCcdEnabled(true));
-        world.createCollider(rapier.ColliderDesc.cuboid(0.91, 0.29, 2.10).setMass(980).setFriction(0.7), chassis);
+        /* The chassis rests on the ground at its collider's half-height.
+           The car keeps its own collider so its driving feel is unchanged.
+           The aircraft's collider is thin, so carRoot settles near y = 0
+           and the aircraft's own wheels — which are modelled down at
+           y = 0 — rest on the tarmac. */
+        var chassisHalfHeight = FEATURES.aircraft ? 0.02 : 0.29;
+        world.createCollider(rapier.ColliderDesc.cuboid(0.91, chassisHalfHeight, 2.10).setMass(980).setFriction(0.7), chassis);
 
         vehicle = world.createVehicleController(chassis);
         var defs = [
@@ -4430,14 +4945,24 @@
             { name: 'RL', x: -0.97, z: -1.38, front: false },
             { name: 'RR', x: 0.97, z: -1.38, front: false }
         ];
+        /* The aircraft's chassis rides low, so its ray-cast wheels sit
+           lower too — otherwise they would push the chassis back up and
+           the aircraft's own wheels would hang in the air. */
+        var wheelY = FEATURES.aircraft ? -0.02 : -0.16;
+        var wheelRadius = FEATURES.aircraft ? 0.02 : 0.34;
+        /* The suspension's rest length is how far the chassis hangs above
+           the wheels. The aircraft's own wheels are modelled down at
+           y = 0, so its suspension has to be short for them to rest on
+           the tarmac. */
+        var suspensionRest = FEATURES.aircraft ? 0.02 : 0.35;
         for (var i = 0; i < defs.length; i++) {
             var d = defs[i];
             vehicle.addWheel(
-                { x: d.x, y: -0.16, z: d.z },
+                { x: d.x, y: wheelY, z: d.z },
                 { x: 0, y: -1, z: 0 },
                 { x: -1, y: 0, z: 0 },
-                0.34,
-                0.35
+                wheelRadius,
+                suspensionRest
             );
             vehicle.setWheelMaxSuspensionTravel(i, 0.26);
             vehicle.setWheelSuspensionStiffness(i, 34);
@@ -5333,8 +5858,8 @@
             // The aircraft has no modelled cabin, so the camera always sits
             // behind and above it. It is a long, wide machine, so the view
             // pulls back much further than the car's.
-            var airTarget = carPos.add(forward.scale(22.0)).add(new BABYLON.Vector3(0, 7.0, 0));
-            var airPos = carPos.subtract(forward.scale(72.0)).add(new BABYLON.Vector3(0, 26.0, 0));
+            var airTarget = carPos.add(forward.scale(7.0)).add(new BABYLON.Vector3(0, 4.5, 0));
+            var airPos = carPos.subtract(forward.scale(42.0)).add(new BABYLON.Vector3(0, 15.0, 0));
             camPos = BABYLON.Vector3.Lerp(camPos, airPos, 1 - Math.pow(0.001, dt));
             camTarget = BABYLON.Vector3.Lerp(camTarget, airTarget, 1 - Math.pow(0.0007, dt));
             camera.position.copyFrom(camPos);
@@ -5429,7 +5954,7 @@
             // The sun follows the vehicle so the shadow frustum stays over
             // it. The aircraft is a much bigger machine, so the sun sits
             // further back.
-            if (FEATURES.aircraft) sun.position.set(t.x + 110, 150, t.z - 150);
+            if (FEATURES.aircraft) sun.position.set(t.x + 75, 110, t.z - 110);
             else sun.position.set(t.x + 60, 90, t.z - 90);
         }
     }
@@ -5888,8 +6413,7 @@
         flyCooldown = 0;
         realCarRoot = null;
         realCarLoading = false;
-        aircraftRoot = null;
-        aircraftLoading = false;
+        disposeAircraft();
         vehicleModelLibrary = null;
         vehicleModelsLoading = false;
         worldMode = 'highway';
@@ -6057,8 +6581,7 @@
         smokeTexture = null;
         realCarRoot = null;
         realCarLoading = false;
-        aircraftRoot = null;
-        aircraftLoading = false;
+        disposeAircraft();
         vehicleModelLibrary = null;
         vehicleModelsLoading = false;
         worldMode = 'highway';
@@ -6594,6 +7117,37 @@
 
     global.TestRacer = {
         curveX: highwayCurveX,
+        /* Reports the aircraft's geometry and where it is sitting, so the
+           model can be checked without having to eyeball it. */
+        aircraftInfo: function () {
+            if (!aircraftRoot) return null;
+            var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, minZ = 1e9, maxZ = -1e9;
+            var tris = 0;
+            for (var i = 0; i < aircraftParts.length; i++) {
+                var m = aircraftParts[i];
+                try {
+                    m.computeWorldMatrix(true);
+                    var bb = m.getBoundingInfo().boundingBox;
+                    minX = Math.min(minX, bb.minimumWorld.x); maxX = Math.max(maxX, bb.maximumWorld.x);
+                    minY = Math.min(minY, bb.minimumWorld.y); maxY = Math.max(maxY, bb.maximumWorld.y);
+                    minZ = Math.min(minZ, bb.minimumWorld.z); maxZ = Math.max(maxZ, bb.maximumWorld.z);
+                    tris += m.getTotalIndices() / 3;
+                } catch (e) {}
+            }
+            var p = chassis ? chassis.translation() : { x: 0, y: 0, z: 0 };
+            return {
+                parts: aircraftParts.length,
+                triangles: tris,
+                span: maxX - minX,
+                length: maxZ - minZ,
+                height: maxY - minY,
+                minY: minY,
+                noseZ: maxZ,
+                tailZ: minZ,
+                chassis: { x: p.x, y: p.y, z: p.z },
+                carRoot: carRoot ? { x: carRoot.position.x, y: carRoot.position.y, z: carRoot.position.z } : null
+            };
+        },
         autoDebug: function () {
             if (!chassis) return null;
             var p = chassis.translation();
