@@ -4791,7 +4791,7 @@
                 wheelSpins[i].rotation.x += speed * dt * 4.2;
             }
         }
-        if (interiorSteeringWheel) interiorSteeringWheel.rotation.z = -steerVisual * 1.18;
+        if (interiorSteeringWheel) interiorSteeringWheel.rotation.z = -steerVisual * 0.75;
         if (contactShadow) {
             contactShadow.position.x = t.x;
             contactShadow.position.z = t.z;
