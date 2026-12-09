@@ -195,35 +195,41 @@ const tail = all.filter(p => p[2] < 0 && p[1] > height * 0.5 && Math.abs(p[0]) <
 check(tail.length > 20, 'the vertical fin is at the tail', tail.length + ' points');
 
 // ------------------------------------------------------------ the placement
-const SCALE = 0.55;
+// The model is used exactly as it was authored: no scaling, no offset.
+const SCALE = 1;
 const ROAD_WIDTH = 35;
 console.log();
 console.log('=== on the runway ===');
-console.log('  the model is scaled by ' + SCALE);
+console.log('  the model is used at its authored size');
 console.log('  the runway is ' + ROAD_WIDTH + ' units wide');
 console.log('  the aircraft is ' + (span * SCALE).toFixed(1) + ' units across and ' + (length * SCALE).toFixed(1) + ' units long');
 console.log();
-check(span * SCALE < ROAD_WIDTH * 1.15, 'the wings roughly match the runway width',
+check(span > ROAD_WIDTH, 'the aircraft is wider than the runway, as a real widebody is',
     (span * SCALE).toFixed(1) + ' units across a ' + ROAD_WIDTH + ' unit runway');
-check(length * SCALE < 60, 'the aircraft is not absurdly long', (length * SCALE).toFixed(1) + ' units');
+check(length > 50, 'the aircraft is a long machine', (length * SCALE).toFixed(1) + ' units');
 check(height * SCALE < 20, 'the aircraft is not absurdly tall', (height * SCALE).toFixed(1) + ' units');
 
 // The contact shadow has to be at least as big as the aircraft.
-check(34 >= span * SCALE * 0.9, 'the contact shadow covers the aircraft',
-    'shadow 34 wide vs ' + (span * SCALE).toFixed(1) + ' aircraft');
-check(40 >= length * SCALE * 0.9, 'the contact shadow is long enough',
-    'shadow 40 long vs ' + (length * SCALE).toFixed(1) + ' aircraft');
+check(62 >= span * SCALE * 0.9, 'the contact shadow covers the aircraft',
+    'shadow 62 wide vs ' + (span * SCALE).toFixed(1) + ' aircraft');
+check(68 >= length * SCALE * 0.9, 'the contact shadow is long enough',
+    'shadow 68 long vs ' + (length * SCALE).toFixed(1) + ' aircraft');
 
 // ------------------------------------------------------------- the module
 const src = fs.readFileSync(path.join(DOCS, 'test-racer.js'), 'utf8');
 console.log();
 console.log('=== the module ===');
-check(/var AIRCRAFT_SCALE = 0\.55;/.test(src), 'the module scales the model by 0.55');
-check(/root\.scaling\.set\(AIRCRAFT_SCALE, AIRCRAFT_SCALE, AIRCRAFT_SCALE\)/.test(src),
-    'the scale is applied to the model root');
-check(/root\.position\.set\(0, AIRCRAFT_Y_OFFSET, 0\)/.test(src), 'the model is dropped onto the tarmac');
-check(/var AIRCRAFT_Y_OFFSET = -0\.78;/.test(src), 'the drop is the height the car\'s own tyres sit at');
-check(/root\.rotation\.set\(0, 0, 0\)/.test(src), 'the model is not rotated (the GLB is already nose-forward)');
+check(!/AIRCRAFT_SCALE/.test(src), 'the module does not scale the model');
+check(!/AIRCRAFT_Y_OFFSET/.test(src), 'the module does not offset the model');
+// The aircraft loader must not touch the model's own transform. (The car
+// loader further down does set its root's position and rotation, so the
+// check has to be scoped to the aircraft function.)
+const aircraftLoader = src.slice(src.indexOf('function loadAircraftModel()'),
+    src.indexOf('function createCarBody()'));
+check(!/root\.scaling\.set/.test(aircraftLoader), 'the model root keeps its own scale');
+check(!/root\.position\.set/.test(aircraftLoader), 'the model root keeps its own position');
+check(!/root\.rotation\.set/.test(aircraftLoader), 'the model root keeps its own rotation');
+check(/root\.parent = carRoot;/.test(src), 'the model is parented to the car root');
 // The glTF loader resolves "models/a350.glb" relative to the page.
 check(/ImportMeshAsync\('', 'models\/', AIRCRAFT_MODEL, scene\)/.test(src),
     'the model path is relative to the site root');

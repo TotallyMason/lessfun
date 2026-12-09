@@ -38,17 +38,11 @@
                           // rolls on the car's physics for now)
     };
 
-    /* The A350 model is a full-size aircraft: 61.58 m span, 67.93 m long.
-       The runway is 35 units wide, so the model is scaled down until its
-       wings just about match the tarmac — the way a real widebody sits on
-       a real runway. */
-    var AIRCRAFT_SCALE = 0.55;
+    /* The A350 model is used exactly as it was authored: no scaling, no
+       rotation, no offset. It is a full-size aircraft — 61.58 m span,
+       67.93 m long — so it overhangs the 35-unit runway, which is what a
+       real widebody does on a real runway. */
     var AIRCRAFT_MODEL = 'a350.glb';
-    /* The aircraft's wheels are modelled down at y = 0, but the chassis
-       (and therefore carRoot) rides 0.92 units up. Drop the model by the
-       same amount the car's own tyres sit below the chassis, so the plane's
-       wheels rest on the tarmac at exactly the height the car's do. */
-    var AIRCRAFT_Y_OFFSET = -0.78;
 
     var engine = null, scene = null, camera = null, canvas = null, container = null;
     var engineIsWebGPU = false;
@@ -963,10 +957,13 @@
         sun.shadowMinZ = 1;
         sun.shadowMaxZ = 220;
         sun.autoUpdateExtends = false;
-        sun.orthoLeft = -45;
-        sun.orthoRight = 45;
-        sun.orthoTop = 45;
-        sun.orthoBottom = -45;
+        // The shadow frustum has to cover the whole vehicle. An A350 has a
+        // 62 m wingspan, so the box is much wider for it than for a car.
+        var shadowBox = FEATURES.aircraft ? 80 : 45;
+        sun.orthoLeft = -shadowBox;
+        sun.orthoRight = shadowBox;
+        sun.orthoTop = shadowBox;
+        sun.orthoBottom = -shadowBox;
 
         shadow = new BABYLON.ShadowGenerator(low ? 512 : 1024, sun);
         shadow.useBlurExponentialShadowMap = true;
@@ -1354,8 +1351,8 @@
         mat.backFaceCulling = false;
         // The shadow blob is stretched to the size of the vehicle: an
         // aircraft needs a much longer, wider blob than a car.
-        var sw = FEATURES.aircraft ? 34 : 3.1;
-        var sh = FEATURES.aircraft ? 40 : 5.3;
+        var sw = FEATURES.aircraft ? 62 : 3.1;
+        var sh = FEATURES.aircraft ? 68 : 5.3;
         contactShadow = BABYLON.MeshBuilder.CreateGround('carContactShadow', { width: sw, height: sh }, scene);
         contactShadow.material = mat;
         contactShadow.isPickable = false;
@@ -1372,15 +1369,16 @@
     }
 
     /* The aircraft stands in for the car. The model is a full-size Airbus
-       A350 (61.58 m span, 67.93 m long), so it is scaled down to sit on
-       the 35-unit runway, and it is parented to the same transform node the
-       car uses — so the existing physics still drives it. */
+       A350 (61.58 m span, 67.93 m long) and is used exactly as it was
+       authored — its own transform is left alone. It is parented to the
+       same transform node the car uses, so the existing physics still
+       drives it. */
     function createAircraft() {
         carRoot.scaling.set(1, 1, 1);
-        var fill = new BABYLON.PointLight('aircraftFill', new BABYLON.Vector3(0, 9.0, -4.0), scene);
+        var fill = new BABYLON.PointLight('aircraftFill', new BABYLON.Vector3(0, 18.0, -8.0), scene);
         fill.parent = carRoot;
         fill.intensity = 0.5;
-        fill.range = 40;
+        fill.range = 90;
         fill.diffuse = new BABYLON.Color3(0.42, 0.62, 1.0);
         fill.specular = new BABYLON.Color3(0.18, 0.28, 0.46);
         // The aircraft has no modelled cabin, so there are no headlights to
@@ -1402,10 +1400,8 @@
             if (!meshes.length) return;
             var root = meshes[0];
             root.parent = carRoot;
-            root.rotationQuaternion = null;
-            root.rotation.set(0, 0, 0);
-            root.position.set(0, AIRCRAFT_Y_OFFSET, 0);
-            root.scaling.set(AIRCRAFT_SCALE, AIRCRAFT_SCALE, AIRCRAFT_SCALE);
+            // The model is used exactly as authored — its transform is left
+            // alone.
             meshes.forEach(function (m) {
                 m.receiveShadows = true;
                 m.isPickable = false;
@@ -2946,9 +2942,8 @@
             // The A350's two engines are mounted on the fuselage, just
             // ahead of the wing root. The exhausts sit at the aft end of
             // the nacelles.
-            exhaustEmitter.position.set(0, 0.60, 8.5);
-        } else {
-            exhaustEmitter.position.set(0, -0.02, -2.28);
+            exhaustEmitter.position.set(0, 2.50, 15.5);
+        } else {            exhaustEmitter.position.set(0, -0.02, -2.28);
         }
         var ps = new BABYLON.ParticleSystem('exhaustSmoke', isLowPower() ? 140 : 260, scene);
         ps.particleTexture = tex;
@@ -2956,8 +2951,8 @@
         if (FEATURES.aircraft) {
             // The smoke comes out of the two engine nacelles, which sit
             // either side of the fuselage.
-            ps.minEmitBox = new BABYLON.Vector3(-3.9, -0.20, -0.30);
-            ps.maxEmitBox = new BABYLON.Vector3(-2.9, 0.20, 0.30);
+            ps.minEmitBox = new BABYLON.Vector3(-7.1, -0.4, -0.6);
+            ps.maxEmitBox = new BABYLON.Vector3(-5.3, 0.4, 0.6);
         } else {
             ps.minEmitBox = new BABYLON.Vector3(-0.72, -0.08, -0.16);
             ps.maxEmitBox = new BABYLON.Vector3(0.72, 0.22, 0.16);
@@ -2991,7 +2986,7 @@
         if (FEATURES.aircraft) {
             // The aircraft's main gear is wide and well forward of the tail,
             // so the tyre smoke comes from the bogies, not the tail.
-            driftEmitter.position.set(0, 0.05, 12.0);
+            driftEmitter.position.set(0, 0.05, 22.0);
         } else {
             driftEmitter.position.set(0, -0.38, -1.35);
         }
@@ -2999,8 +2994,8 @@
         ps.particleTexture = smokeTexture;
         ps.emitter = driftEmitter;
         if (FEATURES.aircraft) {
-            ps.minEmitBox = new BABYLON.Vector3(-4.2, -0.05, -1.0);
-            ps.maxEmitBox = new BABYLON.Vector3(4.2, 0.25, 1.0);
+            ps.minEmitBox = new BABYLON.Vector3(-7.6, -0.1, -1.8);
+            ps.maxEmitBox = new BABYLON.Vector3(7.6, 0.45, 1.8);
         } else {
             ps.minEmitBox = new BABYLON.Vector3(-0.95, -0.12, -0.35);
             ps.maxEmitBox = new BABYLON.Vector3(0.95, 0.18, 0.35);
@@ -5338,8 +5333,8 @@
             // The aircraft has no modelled cabin, so the camera always sits
             // behind and above it. It is a long, wide machine, so the view
             // pulls back much further than the car's.
-            var airTarget = carPos.add(forward.scale(13.0)).add(new BABYLON.Vector3(0, 4.2, 0));
-            var airPos = carPos.subtract(forward.scale(44.0)).add(new BABYLON.Vector3(0, 16.0, 0));
+            var airTarget = carPos.add(forward.scale(22.0)).add(new BABYLON.Vector3(0, 7.0, 0));
+            var airPos = carPos.subtract(forward.scale(72.0)).add(new BABYLON.Vector3(0, 26.0, 0));
             camPos = BABYLON.Vector3.Lerp(camPos, airPos, 1 - Math.pow(0.001, dt));
             camTarget = BABYLON.Vector3.Lerp(camTarget, airTarget, 1 - Math.pow(0.0007, dt));
             camera.position.copyFrom(camPos);
@@ -5431,7 +5426,11 @@
             contactShadow.rotation.y = euler.y;
         }
         if (sun) {
-            sun.position.set(t.x + 60, 90, t.z - 90);
+            // The sun follows the vehicle so the shadow frustum stays over
+            // it. The aircraft is a much bigger machine, so the sun sits
+            // further back.
+            if (FEATURES.aircraft) sun.position.set(t.x + 110, 150, t.z - 150);
+            else sun.position.set(t.x + 60, 90, t.z - 90);
         }
     }
 
