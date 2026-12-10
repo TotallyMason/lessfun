@@ -96,10 +96,12 @@ let drawGame = {
     id: '',
     name: '',
     players: {},
-    hostId: '',
     word: '',
     drawerId: '',
     roundEnd: 0,
+    nextRoundAt: 0,
+    roundId: '',
+    endedRoundId: '',
     timer: 0,
     drawing: false,
     lastPoint: null,
@@ -108,7 +110,6 @@ let drawGame = {
     eraser: false,
     scores: {},
     guesses: {},
-    chosenDrawer: '',
     roundActive: false
 };
 
@@ -121,8 +122,15 @@ function dgName() {
     return 'Guest-' + Math.random().toString(36).slice(2, 6);
 }
 
-function dgIsHost() {
-    return drawGame.hostId === drawGame.id;
+const DG_ROUND_MS = 60000;
+const DG_BETWEEN_ROUNDS_MS = 4000;
+
+/* There is no visible host. One deterministic coordinator starts rounds
+   so two browsers cannot start different rounds at the same time. The
+   current drawer, rather than a host, validates guesses. */
+function dgIsRoundCoordinator() {
+    var list = dgPlayersSorted();
+    return !!list.length && list[0].id === drawGame.id;
 }
 
 function dgIsDrawer() {
@@ -152,12 +160,11 @@ function dgPlayersSorted() {
 }
 
 function dgRenderPlayers() {
-    var host = document.getElementById('dgPlayers');
-    if (!host) return;
+    var listEl = document.getElementById('dgPlayers');
+    if (!listEl) return;
     var list = dgPlayersSorted();
-    host.innerHTML = list.map(function (p) {
+    listEl.innerHTML = list.map(function (p) {
         var tags = [];
-        if (p.id === drawGame.hostId) tags.push('host');
         if (p.id === drawGame.drawerId) tags.push('drawing');
         if (p.id === drawGame.id) tags.push('you');
         return '<div class="dg-player' + (p.id === drawGame.id ? ' is-me' : '') + (p.id === drawGame.drawerId ? ' is-drawing' : '') + '">' +
@@ -168,22 +175,6 @@ function dgRenderPlayers() {
         '</div>';
     }).join('') || '<p class="dg-empty">Connecting…</p>';
 
-    var select = document.getElementById('dgDrawerSelect');
-    var wrap = document.getElementById('dgChooseWrap');
-    if (wrap) wrap.style.display = (dgIsHost() && !drawGame.roundActive && list.length > 1) ? 'flex' : 'none';
-    if (select) {
-        var current = drawGame.chosenDrawer || '';
-        select.innerHTML = list.map(function (p) {
-            return '<option value="' + escapeAttr(p.id) + '"' + (p.id === current ? ' selected' : '') + '>' + escapeHtml(p.name) + '</option>';
-        }).join('');
-        if (list.length && !list.some(function (p) { return p.id === current; })) {
-            drawGame.chosenDrawer = list[0].id;
-            select.value = list[0].id;
-        } else if (!current && list.length) {
-            drawGame.chosenDrawer = list[0].id;
-            select.value = list[0].id;
-        }
-    }
     var banner = document.getElementById('dgDrawerBanner');
     if (banner) {
         if (drawGame.roundActive && drawGame.drawerId) {
@@ -191,12 +182,10 @@ function dgRenderPlayers() {
             banner.textContent = '✏️ ' + (drawer ? drawer.name : 'A player') + ' is drawing' + (dgIsDrawer() ? ' — that is you!' : '');
             banner.classList.add('is-active');
         } else {
-            banner.textContent = dgIsHost() ? 'Choose a drawer and start the round' : 'Waiting for the host to start…';
+            banner.textContent = list.length >= 2 ? 'Next round starts automatically…' : 'Waiting for 2 players…';
             banner.classList.remove('is-active');
         }
     }
-    var startBtn = document.getElementById('dgStartBtn');
-    if (startBtn) startBtn.style.display = (dgIsHost() && !drawGame.roundActive) ? 'inline-flex' : 'none';
 }
 
 function dgRenderWord() {
@@ -263,24 +252,41 @@ function dgClearCanvas() {
     g.fillRect(0, 0, canvas.width, canvas.height);
 }
 
-function dgChooseDrawer(id) {
-    drawGame.chosenDrawer = String(id || '');
+function dgMaybeStartRound() {
+    if (drawGame.roundActive || !supabaseClient) return;
+    var list = dgPlayersSorted();
+    if (list.length < 2) {
+        drawGame.nextRoundAt = 0;
+        dgSetStatus('Waiting for 2 players…');
+        return;
+    }
+    if (drawGame.nextRoundAt && Date.now() < drawGame.nextRoundAt) return;
+    if (dgIsRoundCoordinator()) dgStartRound();
 }
 
 function dgStartRound() {
-    if (!dgIsHost() || !supabaseClient) return;
+    if (drawGame.roundActive || !supabaseClient || !dgIsRoundCoordinator()) return;
     var list = dgPlayersSorted();
-    if (list.length < 2) { dgSetStatus('Need at least 2 players to start.'); return; }
+    if (list.length < 2) { dgSetStatus('Waiting for 2 players…'); return; }
     var candidates = list.filter(function (p) { return p.id !== drawGame.drawerId; });
     if (!candidates.length) candidates = list;
     var drawer = candidates[Math.floor(Math.random() * candidates.length)];
     var word = DG_WORDS[Math.floor(Math.random() * DG_WORDS.length)];
     drawGame.word = word;
     drawGame.drawerId = drawer.id;
+    drawGame.roundId = drawer.id + '-' + Date.now();
+    drawGame.endedRoundId = '';
     drawGame.roundActive = true;
-    drawGame.roundEnd = Date.now() + 60000;
+    drawGame.roundEnd = Date.now() + DG_ROUND_MS;
+    drawGame.nextRoundAt = 0;
     drawGame.guesses = {};
-    dgSend('dg-round', { word: word, drawerId: drawer.id, endsAt: drawGame.roundEnd, scores: drawGame.scores });
+    dgSend('dg-round', {
+        roundId: drawGame.roundId,
+        word: word,
+        drawerId: drawer.id,
+        endsAt: drawGame.roundEnd,
+        scores: drawGame.scores
+    });
     dgClearCanvas();
     dgRenderWord();
     dgRenderPlayers();
@@ -288,14 +294,34 @@ function dgStartRound() {
     dgSetStatus('60 seconds. Drawer: ' + drawer.name);
 }
 
-function dgEndRound() {
-    if (!drawGame.roundActive) return;
+function dgShowRoundEnd(payload) {
+    var roundId = payload.roundId || drawGame.roundId;
+    // Ignore an old end event arriving after a newer round has begun, and
+    // ignore a duplicate echo of an end already shown on this browser.
+    if (drawGame.roundActive && payload.roundId && payload.roundId !== drawGame.roundId) return;
+    if (roundId && drawGame.endedRoundId === roundId) return;
+    drawGame.endedRoundId = roundId;
     drawGame.roundActive = false;
-    dgSend('dg-end', { word: drawGame.word, scores: drawGame.scores });
+    drawGame.nextRoundAt = Number(payload.nextRoundAt) || (Date.now() + DG_BETWEEN_ROUNDS_MS);
+    drawGame.scores = payload.scores || drawGame.scores;
     dgRenderWord();
     dgRenderPlayers();
-    dgAppendChat('', 'Round over. The word was "' + drawGame.word + '".', true);
-    dgSetStatus('Round over. Host can start another.');
+    dgAppendChat('', 'Round over. The word was "' + (payload.word || drawGame.word) + '".', true);
+    dgSetStatus(payload.reason === 'guessed' ? 'Guessed! Next round in 4 seconds.' :
+        (payload.reason === 'timeout' ? 'Time up! Next round in 4 seconds.' : 'Drawer left. Next round in 4 seconds.'));
+}
+
+function dgEndRound(reason) {
+    if (!drawGame.roundActive) return;
+    var payload = {
+        roundId: drawGame.roundId,
+        word: drawGame.word,
+        scores: drawGame.scores,
+        reason: reason || 'timeout',
+        nextRoundAt: Date.now() + DG_BETWEEN_ROUNDS_MS
+    };
+    dgSend('dg-end', payload);
+    dgShowRoundEnd(payload);
 }
 
 function dgHandleGuess(payload) {
@@ -304,16 +330,21 @@ function dgHandleGuess(payload) {
     var guess = String(payload.text || '').trim().toLowerCase();
     if (!guess) return;
     dgAppendChat(payload.name, payload.text, false);
-    if (!dgIsHost()) return;
-    if (guess !== drawGame.word.toLowerCase()) return;
+    // The drawer is the only client that validates the word. This avoids
+    // several browsers awarding the same first correct guess.
+    if (!dgIsDrawer() || guess !== drawGame.word.toLowerCase()) return;
     drawGame.guesses[payload.id] = true;
     drawGame.scores[payload.id] = (drawGame.scores[payload.id] || 0) + 1;
     drawGame.scores[drawGame.drawerId] = (drawGame.scores[drawGame.drawerId] || 0) + 1;
-    dgSend('dg-correct', { id: payload.id, name: payload.name, scores: drawGame.scores });
+    dgSend('dg-correct', {
+        roundId: drawGame.roundId,
+        id: payload.id,
+        name: payload.name,
+        scores: drawGame.scores
+    });
     dgAppendChat('', payload.name + ' guessed it!', true);
     dgRenderPlayers();
-    var correctCount = Object.keys(drawGame.guesses).length;
-    if (correctCount >= Math.max(1, Object.keys(drawGame.players).length - 1)) dgEndRound();
+    dgEndRound('guessed');
 }
 
 function dgConnect() {
@@ -332,9 +363,20 @@ function dgConnect() {
             });
         });
         var sorted = dgPlayersSorted();
-        drawGame.hostId = sorted.length ? sorted[0].id : drawGame.id;
+        // Recover automatically if the drawer leaves or the room drops
+        // below two players. No one has to assume a host role.
+        if (drawGame.roundActive && (sorted.length < 2 || !drawGame.players[drawGame.drawerId])) {
+            dgShowRoundEnd({
+                roundId: drawGame.roundId,
+                word: drawGame.word,
+                scores: drawGame.scores,
+                reason: 'drawer-left',
+                nextRoundAt: Date.now() + DG_BETWEEN_ROUNDS_MS
+            });
+        }
         dgRenderPlayers();
         dgRenderWord();
+        dgMaybeStartRound();
     });
     drawGame.channel.on('broadcast', { event: 'dg-line' }, function (msg) {
         var p = msg.payload || {};
@@ -354,7 +396,10 @@ function dgConnect() {
         var p = msg.payload || {};
         drawGame.word = p.word || '';
         drawGame.drawerId = p.drawerId || '';
+        drawGame.roundId = p.roundId || (drawGame.drawerId + '-' + p.endsAt);
+        drawGame.endedRoundId = '';
         drawGame.roundEnd = p.endsAt || 0;
+        drawGame.nextRoundAt = 0;
         drawGame.scores = p.scores || drawGame.scores;
         drawGame.roundActive = true;
         drawGame.guesses = {};
@@ -362,18 +407,15 @@ function dgConnect() {
         dgRenderWord();
         dgRenderPlayers();
         dgAppendChat('', 'New round! The word has ' + drawGame.word.length + ' letters.', true);
+        dgSetStatus('60 seconds. Drawing in progress.');
     });
     drawGame.channel.on('broadcast', { event: 'dg-end' }, function (msg) {
-        var p = msg.payload || {};
-        drawGame.roundActive = false;
-        drawGame.scores = p.scores || drawGame.scores;
-        dgRenderWord();
-        dgRenderPlayers();
-        dgAppendChat('', 'Round over. The word was "' + (p.word || drawGame.word) + '".', true);
+        dgShowRoundEnd(msg.payload || {});
     });
     drawGame.channel.on('broadcast', { event: 'dg-guess' }, function (msg) { dgHandleGuess(msg.payload || {}); });
     drawGame.channel.on('broadcast', { event: 'dg-correct' }, function (msg) {
         var p = msg.payload || {};
+        if (p.roundId && drawGame.roundId && p.roundId !== drawGame.roundId) return;
         drawGame.scores = p.scores || drawGame.scores;
         if (p.id && !drawGame.guesses[p.id]) {
             drawGame.guesses[p.id] = true;
@@ -390,13 +432,14 @@ function dgConnect() {
     clearInterval(drawGame.timer);
     drawGame.timer = setInterval(function () {
         var t = document.getElementById('dgTimer');
-        if (!t) return;
         if (drawGame.roundActive) {
             var left = Math.max(0, Math.ceil((drawGame.roundEnd - Date.now()) / 1000));
-            t.textContent = left + 's';
-            if (left <= 0 && dgIsHost()) dgEndRound();
+            if (t) t.textContent = left + 's';
+            if (left <= 0 && dgIsDrawer()) dgEndRound('timeout');
         } else {
-            t.textContent = '--';
+            var next = drawGame.nextRoundAt ? Math.max(0, Math.ceil((drawGame.nextRoundAt - Date.now()) / 1000)) : 0;
+            if (t) t.textContent = next ? next + 's' : '--';
+            dgMaybeStartRound();
         }
     }, 250);
 }
@@ -410,6 +453,9 @@ function dgDestroy() {
     drawGame.channel = null;
     drawGame.players = {};
     drawGame.roundActive = false;
+    drawGame.nextRoundAt = 0;
+    drawGame.roundId = '';
+    drawGame.endedRoundId = '';
 }
 
 function openDrawGuessGame() {
@@ -443,7 +489,6 @@ function openDrawGuessGame() {
                 '<div class="dg-sizes"><button type="button" onclick="dgSetSize(2)">S</button><button type="button" onclick="dgSetSize(4)">M</button><button type="button" onclick="dgSetSize(8)">L</button></div>' +
                 '<button type="button" class="dg-tool" onclick="dgToggleEraser()">Eraser</button>' +
                 '<button type="button" class="dg-tool" onclick="dgClear()">Clear</button>' +
-                '<button type="button" class="dg-tool dg-start" id="dgStartBtn" onclick="dgStartRound()">Start round</button>' +
                 '<button type="button" class="dg-tool" onclick="closeGame()">Leave</button>' +
             '</div>' +
         '</div>';
@@ -494,7 +539,7 @@ function dgSubmitGuess() {
         return;
     }
     dgSend('dg-guess', { id: drawGame.id, name: drawGame.name, text: text });
-    if (!dgIsHost()) dgAppendChat(drawGame.name, text, false);
+    dgAppendChat(drawGame.name, text, false);
 }
 
 function dgPointerDown(e) {
