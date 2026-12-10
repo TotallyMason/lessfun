@@ -641,20 +641,25 @@ function showView(view) {
         var cnav = document.getElementById('nav-community'); if (cnav) cnav.classList.add('active');
         var snav2 = document.getElementById('nav-social'); if (snav2) snav2.classList.add('active');
         communityVisibleCount = COMMUNITY_PAGE_SIZE;
-        renderViewDeferred('Opening Community…', function () { return loadAvatarCache().then(function () { return renderCommunity(); }); });
+        renderCommunity();
+        loadAvatarCache().then(function () { return renderCommunity(); });
     }
     else if (view === 'users') {
         if (document.getElementById('usersView')) {
             document.getElementById('usersView').style.display = 'block';
             var unav = document.getElementById('nav-users'); if (unav) unav.classList.add('active');
             var snav3 = document.getElementById('nav-social'); if (snav3) snav3.classList.add('active');
-            renderViewDeferred('Opening Friends…', function () { return loadAvatarCache().then(function () { renderFriends(); partyRender(); return loadNotifications(false); }).then(function () { renderFriendGifts(); }); });
+            renderFriends();
+            partyRender();
+            renderFriendGifts();
+            loadAvatarCache().then(function () { renderFriends(); partyRender(); return loadNotifications(false); }).then(function () { renderFriendGifts(); });
         }
     }
     else if (view === 'store') {
         document.getElementById('storeView').style.display = 'block';
         document.getElementById('nav-store').classList.add('active');
-        renderViewDeferred('Opening Store…', function () { renderWalletUI(); renderStore(); });
+        renderWalletUI();
+        renderStore();
     }
     else if (view === 'garage') {
         document.getElementById('garageView').style.display = 'block';
@@ -744,14 +749,18 @@ function switchSocial(tab) {
         if (users) users.style.display = 'block';
         if (btnC) btnC.classList.remove('active');
         if (btnF) btnF.classList.add('active');
-        renderViewDeferred('Opening Friends…', function () { return loadAvatarCache().then(function () { renderFriends(); partyRender(); return loadNotifications(false); }).then(function () { renderFriendGifts(); }); });
+        renderFriends();
+        partyRender();
+        renderFriendGifts();
+        loadAvatarCache().then(function () { renderFriends(); partyRender(); return loadNotifications(false); }).then(function () { renderFriendGifts(); });
     } else {
         if (comm) comm.style.display = 'block';
         if (users) users.style.display = 'none';
         if (btnC) btnC.classList.add('active');
         if (btnF) btnF.classList.remove('active');
         communityVisibleCount = COMMUNITY_PAGE_SIZE;
-        renderViewDeferred('Opening Community…', function () { return loadAvatarCache().then(function () { return renderCommunity(); }); });
+        renderCommunity();
+        loadAvatarCache().then(function () { return renderCommunity(); });
     }
 }
 
@@ -1396,7 +1405,7 @@ function openDashGame() {
                 '<span>Experimental WebGL simulator · desktop Chrome recommended · mobile support is limited.</span>' +
                 '<a href="https://github.com/mattbradley/dash" target="_blank" rel="noopener noreferrer">Matt Bradley · MIT license</a>' +
             '</div>' +
-            '<iframe class="dash-game-frame" src="dash/index.html?v=20261210path" title="Dash Self-Driving Car Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
+            '<iframe class="dash-game-frame" src="dash/index.html?v=20261210topbar" title="Dash Self-Driving Car Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
         '</div>';
     document.getElementById('gameModal').style.display = 'flex';
 }
