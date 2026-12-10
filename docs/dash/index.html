@@ -2,11 +2,10 @@
 	<head>
         <title>Dash - WebGL Self-Driving Car Simulator</title>
         <link rel="stylesheet" href="vendor/bulma.min.css" />
-        <link rel="stylesheet" href="css/dash.css?v=20261210topbar" />
+        <link rel="stylesheet" href="css/dash.css?v=20261210kmh2" />
         <meta charset="utf-8" />
 	</head>
 	<body>
-        <div id="lessfun-topbar" aria-hidden="true"></div>
         <div id="container">
             <div id="dashboard" class="gui-box sim-mode-box">
                 <div id="planner-error" class="gui-box is-size-7 is-hidden" style="background: #422b;">
@@ -170,7 +169,7 @@
                                 <div class="control" style="margin-right: 0.5rem;">
                                     <input id="editor-initial-speed" class="input is-small" type="text" style="width: 60px;" />
                                 </div>
-                                <span class="is-size-7 has-text-grey" style="padding-top: 0.375rem;">m/s</span>
+                                <span class="is-size-7 has-text-grey" style="padding-top: 0.375rem;">km/h</span>
                             </div>
                         </div>
                     </div>
@@ -183,7 +182,7 @@
                                 <div class="control" style="margin-right: 0.5rem;">
                                     <input id="editor-speed-limit" class="input is-small" type="text" style="width: 60px;" />
                                 </div>
-                                <span class="is-size-7 has-text-grey" style="padding-top: 0.375rem;">m/s</span>
+                                <span class="is-size-7 has-text-grey" style="padding-top: 0.375rem;">km/h</span>
                             </div>
                         </div>
                     </div>
@@ -236,7 +235,7 @@
                             <abbr class="is-size-7 has-text-grey-lighter" title="Initial station-latitude position; station is in meters, and latitude is normalized where -1 is the left boundary and +1 is the right boundary">SL Position</abbr>
                         </div>
                         <div class="column is-3 has-text-centered">
-                            <abbr class="is-size-7 has-text-grey-lighter" title="Station-latitude velocity in m/s">SL Velocity</abbr>
+                            <abbr class="is-size-7 has-text-grey-lighter" title="Station-latitude velocity in km/h">SL Velocity</abbr>
                         </div>
                         <div class="column is-1"></div>
                     </div>
@@ -597,6 +596,6 @@
         <script src="vendor/THREE.MeshLine.js"></script>
         <script src="js/Utils.js"></script>
         <script src="dist/PathPlannerWorker.js"></script>
-        <script src="dist/Dash.js?v=20261210kmh"></script>
+        <script src="dist/Dash.js?v=20261210kmh2"></script>
 	</body>
 </html>

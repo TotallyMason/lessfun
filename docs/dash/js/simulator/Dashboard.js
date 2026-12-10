@@ -1,6 +1,5 @@
 import Car from "../physics/Car.js";
 
-const MPS_TO_MPH = 2.23694;
 const MPS_TO_KMH = 3.6;
 const METERS_TO_FEET = 3.28084;
 
@@ -37,7 +36,7 @@ export default class Dashboard {
     this.stationUnitsDom = document.getElementById('station-units');
     this.latitudeUnitsDom = document.getElementById('latitude-units');
 
-    [this.speedUnitsDom, this.stationUnitsDom, this.latitudeUnitsDom].forEach(el => {
+    [this.stationUnitsDom, this.latitudeUnitsDom].forEach(el => {
       el.addEventListener('click', event => {
         this.toggleUnits();
       });
@@ -45,20 +44,16 @@ export default class Dashboard {
   }
 
   toggleUnits() {
-    let speedUnits;
     let distanceUnits;
 
     if (this.units == 'metric') {
       this.units = 'imperial';
-      speedUnits = 'mph';
       distanceUnits = 'feet';
     } else {
       this.units = 'metric';
-      speedUnits = 'km/h';
       distanceUnits = 'meters';
     }
 
-    this.speedUnitsDom.textContent = speedUnits;
     this.stationUnitsDom.textContent = distanceUnits;
     this.latitudeUnitsDom.textContent = distanceUnits;
   }
@@ -102,12 +97,10 @@ export default class Dashboard {
     this.brakeDom.style.clipPath = `inset(50% 50% 0 ${50 - controls.brake * 25}%)`;
     this.gasDom.style.clipPath = `inset(50% ${50 - Math.abs(controls.gas) * 25}% 0 50%)`;
 
+    speed *= MPS_TO_KMH;
     if (this.units == 'imperial') {
-      speed *= MPS_TO_MPH;
       station = station !== null ? station * METERS_TO_FEET : null;
       latitude = latitude !== null ? latitude * METERS_TO_FEET : null;
-    } else {
-      speed *= MPS_TO_KMH;
     }
 
     let latitudeText = latitude !== null ? latitude.toFixed(2) : '—';
