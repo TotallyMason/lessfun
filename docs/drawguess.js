@@ -17,6 +17,79 @@ const DG_WORDS = [
 if (document.documentElement.classList.contains('is-holiday')) {
     DG_WORDS.push('santa', 'reindeer', 'sleigh', 'snowflake', 'wreath', 'gingerbread', 'stocking', 'ornament', 'nutcracker', 'candy cane');
 }
+/* Additional concrete nouns that are quick to recognise and practical to
+   draw. Append without reassigning DG_WORDS: it is intentionally const. */
+const DG_MORE_WORDS = [
+    // Animals
+    'cat', 'dog', 'lion', 'tiger', 'elephant', 'zebra', 'horse', 'cow', 'pig', 'sheep',
+    'goat', 'chicken', 'duck', 'goose', 'turkey', 'rabbit', 'mouse', 'rat', 'hamster', 'fox',
+    'wolf', 'bear', 'panda', 'koala', 'kangaroo', 'monkey', 'gorilla', 'deer', 'moose', 'camel',
+    'llama', 'hippopotamus', 'rhinoceros', 'crocodile', 'alligator', 'snake', 'turtle', 'frog', 'toad', 'lizard',
+    'spider', 'ant', 'bee', 'butterfly', 'ladybug', 'snail', 'worm', 'fish', 'shark', 'whale',
+    'dolphin', 'seal', 'walrus', 'crab', 'lobster', 'shrimp', 'jellyfish', 'seahorse', 'starfish', 'squid',
+    'eagle', 'owl', 'parrot', 'flamingo', 'peacock', 'swan', 'crow', 'pigeon', 'woodpecker', 'bat',
+
+    // Food and drink
+    'apple', 'orange', 'pear', 'peach', 'plum', 'grapes', 'mango', 'papaya', 'lemon', 'lime',
+    'cherry', 'blueberry', 'raspberry', 'blackberry', 'kiwi', 'melon', 'fig', 'avocado', 'tomato', 'potato',
+    'onion', 'garlic', 'pepper', 'cucumber', 'lettuce', 'cabbage', 'spinach', 'peas', 'beans', 'corn',
+    'mushroom', 'egg', 'cheese', 'bread', 'toast', 'bagel', 'croissant', 'pancake', 'waffle', 'cereal',
+    'rice', 'pasta', 'spaghetti', 'lasagna', 'sandwich', 'hotdog', 'taco', 'burrito', 'nachos', 'fries',
+    'chips', 'popcorn', 'pretzel', 'cookie', 'cake', 'cupcake', 'donut', 'pie', 'candy', 'chocolate',
+    'lollipop', 'gelato', 'milkshake', 'smoothie', 'coffee', 'tea', 'juice', 'lemonade', 'soda', 'water',
+    'milk', 'honey', 'jam', 'butter', 'salt', 'sugar',
+
+    // Home, school and everyday objects
+    'table', 'chair', 'sofa', 'bed', 'pillow', 'blanket', 'bookshelf', 'cupboard', 'drawer', 'desk',
+    'stool', 'bench', 'carpet', 'curtain', 'vase', 'basket', 'bucket', 'box', 'bottle', 'cup',
+    'mug', 'glass', 'plate', 'bowl', 'fork', 'knife', 'spoon', 'chopsticks', 'napkin', 'toothbrush',
+    'toothpaste', 'soap', 'shampoo', 'towel', 'hairbrush', 'comb', 'scissors', 'glue', 'tape', 'stapler',
+    'ruler', 'pencil', 'pen', 'crayon', 'marker', 'eraser', 'paintbrush', 'palette', 'canvas', 'paper',
+    'notebook', 'book', 'newspaper', 'magazine', 'envelope', 'stamp', 'backpack', 'suitcase', 'wallet', 'purse',
+    'watch', 'glasses', 'sunglasses', 'hat', 'cap', 'crown', 'helmet', 'mask', 'glove', 'scarf',
+    'tie', 'belt', 'shirt', 'pants', 'shorts', 'dress', 'skirt', 'jacket', 'coat', 'sweater',
+    'sock', 'shoe', 'boot', 'sandal', 'ring', 'necklace', 'bracelet', 'earrings', 'phone', 'computer',
+    'keyboard', 'printer', 'monitor', 'television', 'radio', 'speaker', 'calculator', 'battery', 'charger', 'flashlight',
+    'lightbulb', 'fan', 'vacuum', 'toaster', 'blender', 'microwave', 'oven', 'refrigerator', 'kettle', 'bin',
+
+    // Transport and places
+    'car', 'truck', 'van', 'ambulance', 'firetruck', 'tractor', 'scooter', 'skateboard', 'tram', 'ferry',
+    'canoe', 'kayak', 'yacht', 'crane', 'bulldozer', 'spaceship', 'ufo', 'carriage', 'wagon', 'wheelchair',
+    'stroller', 'parachute', 'tunnel', 'road', 'highway', 'airport', 'station', 'school', 'hospital', 'library',
+    'museum', 'bakery', 'restaurant', 'hotel', 'house', 'apartment', 'barn', 'farm', 'factory', 'office',
+    'shop', 'market', 'church', 'temple', 'tower', 'lighthouse', 'igloo', 'tent', 'cabin', 'cottage',
+    'skyscraper', 'stadium', 'aquarium', 'zoo', 'circus',
+
+    // Nature and weather
+    'tree', 'leaf', 'flower', 'rose', 'tulip', 'daisy', 'orchid', 'cactus', 'bamboo', 'grass',
+    'acorn', 'seed', 'branch', 'root', 'rock', 'stone', 'sand', 'pebble', 'mountain', 'hill',
+    'valley', 'river', 'lake', 'ocean', 'sea', 'beach', 'desert', 'forest', 'jungle', 'waterfall',
+    'glacier', 'iceberg', 'cave', 'cliff', 'wave', 'rain', 'snow', 'ice', 'wind', 'storm',
+    'hurricane', 'tornado', 'cyclone', 'flood', 'drought', 'fog', 'mist', 'dew', 'frost', 'comet',
+    'meteor', 'eclipse', 'galaxy', 'universe', 'orbit',
+
+    // Sports, activities and instruments
+    'soccer', 'football', 'basketball', 'baseball', 'tennis', 'badminton', 'volleyball', 'hockey', 'golf', 'rugby',
+    'cricket', 'bowling', 'boxing', 'wrestling', 'karate', 'judo', 'fencing', 'archery', 'swimming', 'diving',
+    'surfing', 'sailing', 'skiing', 'snowboarding', 'skating', 'cycling', 'running', 'jumping', 'climbing', 'dancing',
+    'singing', 'yoga', 'camping', 'fishing', 'hiking', 'chess', 'checkers', 'dominoes', 'darts', 'billiards',
+    'violin', 'cello', 'trumpet', 'trombone', 'saxophone', 'flute', 'clarinet', 'harp', 'banjo', 'ukulele',
+    'accordion', 'xylophone', 'tambourine',
+
+    // People and professions
+    'doctor', 'nurse', 'dentist', 'teacher', 'student', 'scientist', 'chef', 'baker', 'farmer', 'fisherman',
+    'police', 'firefighter', 'soldier', 'sailor', 'pilot', 'driver', 'mechanic', 'engineer', 'builder', 'plumber',
+    'electrician', 'carpenter', 'painter', 'artist', 'musician', 'singer', 'dancer', 'actor', 'photographer', 'journalist',
+    'judge', 'lawyer', 'barber', 'tailor', 'cashier', 'waiter', 'waitress', 'athlete', 'referee', 'king',
+    'queen', 'prince', 'princess', 'knight', 'ninja', 'samurai', 'cowboy', 'clown', 'magician', 'fairy',
+
+    // Fantasy
+    'unicorn', 'phoenix', 'centaur', 'pegasus', 'elf', 'gnome', 'troll', 'ogre', 'goblin', 'zombie',
+    'angel', 'demon', 'genie', 'sphinx', 'cyclops', 'minotaur', 'hydra', 'kraken'
+];
+DG_MORE_WORDS.forEach(function (word) {
+    if (DG_WORDS.indexOf(word) === -1) DG_WORDS.push(word);
+});
 const DG_COLORS = ['#ffffff', '#111111', '#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5', '#ff7b00'];
 let drawGame = {
     channel: null,
