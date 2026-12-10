@@ -74,6 +74,7 @@ const games = [
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs, a real jail and flyable choppers", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out (choppers too!) · J toggle FSD (desktop, keeps right) · F shoot · M city map · N clear route · Shift sprint" },
     { id: 19, name: "Test", description: "Redline GT sandbox — an endless runway with open land around it", icon: "beach", hasBrake: true, hasThrottle: true, controls: "W / ↑ throttle lever up · S / ↓ throttle lever down · mouse down / pull back raises the nose · mouse up / push forward lowers it · mouse sideways sets heading · A D / ← → steer · Shift/N nitrous · X drift · C camera · L high beams · R reset · Space fly in Santa's Sleigh" },
+    { id: 20, name: "Dash", description: "Experimental self-driving car simulator with manual and autonomous modes", icon: "car", controls: "Desktop Chrome recommended · choose Manual or Autonomous · load an example scenario or create your own" },
 ];
 
 let currentUser = null;
@@ -1377,13 +1378,28 @@ function preloadGame(id) {
     if (id === 15) { ensureTycoon().catch(function () {}); return; }
     if (id === 17) { ensure2048().catch(function () {}); return; }
     if (id === 18) { ensureCity().catch(function () {}); return; }
-    if (id === 6) return;
+    if (id === 6 || id === 20) return;
     ensure3DEngine().catch(function () {});
 }
 
 function startSnowStorm() {
     snowStormMode = true;
     openGame(7);
+}
+
+function openDashGame() {
+    currentGameId = 20;
+    trackRecentGame(20);
+    document.getElementById('modalGameTitle').textContent = 'Dash';
+    document.getElementById('modalGameBody').innerHTML =
+        '<div class="dash-game-shell">' +
+            '<div class="dash-game-note">' +
+                '<span>Experimental WebGL simulator · desktop Chrome recommended · mobile support is limited.</span>' +
+                '<a href="https://github.com/mattbradley/dash" target="_blank" rel="noopener noreferrer">Matt Bradley · MIT license</a>' +
+            '</div>' +
+            '<iframe class="dash-game-frame" src="dash/index.html" title="Dash Self-Driving Car Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
+        '</div>';
+    document.getElementById('gameModal').style.display = 'flex';
 }
 
 function openGame(id) {
@@ -1395,7 +1411,7 @@ function openGame(id) {
     }
     if (window.Tycoon && currentGameId === 15 && id !== 15) window.Tycoon.close();
     const token = ++gameOpenToken;
-    if (id === 6) { openGameNow(id); return; }
+    if (id === 6 || id === 20) { openGameNow(id); return; }
     if (id === 1) {
         showViewLoader('Loading ' + game.name + '…', babylonRacerUnavailable ? 'Downloading the Three.js engine…' : 'Downloading Babylon.js, Rapier and the HDR environment…');
         var racerLoad = babylonRacerUnavailable ? ensure3DEngine() : ensureBabylonRacer().catch(function () {
@@ -1501,6 +1517,7 @@ function openGameNow(id) {
     if (!gameHistoryPushed) {
         try { history.pushState({ lessfunGame: id }, ''); gameHistoryPushed = true; } catch (e) {}
     }
+    if (id === 20) { openDashGame(); return; }
     if (id === 18) { openCityGame(); return; }
     if (id === 17) {
         currentGameId = 17;
