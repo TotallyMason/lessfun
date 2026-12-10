@@ -5859,19 +5859,13 @@
                runway and the wheels then launch the aircraft. */
             var rotating = forwardSpeed >= AIRCRAFT_ROTATE_SPEED;
             var wantPitch = (rotating && mouseLookActive)
-                ? mouseLookY * AIRCRAFT_MAX_PITCH : 0;
+                ? -mouseLookY * AIRCRAFT_MAX_PITCH : 0;
             var wantHeading = (rotating && mouseLookActive)
                 ? -mouseLookX * MOUSE_PUSH_ANGLE : 0;
             aircraftPitch += (wantPitch - aircraftPitch) *
                 Math.min(1, dt * AIRCRAFT_ATTITUDE_RATE);
             aircraftYaw += (wantHeading - aircraftYaw) *
                 Math.min(1, dt * AIRCRAFT_ATTITUDE_RATE);
-            /* While it is on the ground the nose is not allowed to drop
-               below level. The nose-up attitude is left alone, so the
-               aircraft can still rotate for take-off. */
-            if (onGround && aircraftPitch < 0) {
-                aircraftPitch *= Math.max(0, 1 - dt * 6);
-            }
 
             /* The attitude, as a rotation: yaw about the vertical, then
                pitch about the yawed right-hand side. */
