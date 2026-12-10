@@ -702,3 +702,168 @@ html.is-paper .cookie-shop-head h2,
 html.is-paper .cookie-balance {
     text-transform: lowercase !important;
 }
+
+/* ============================================================
+   Accessibility and fluidity corrections
+   One final layer for readable type, visible controls, 44px
+   targets, immediate content and compact, responsive dialogs.
+   ============================================================ */
+:root { --m-control-line: #76767c; }
+
+html.is-paper body { font-size: 16px; letter-spacing: 0; }
+html.is-paper h3 { font-size: 18px !important; line-height: 1.25 !important; }
+html.is-paper .subtitle { font-size: 15px !important; letter-spacing: 0 !important; }
+html.is-paper .game-card h2,
+html.is-paper .game-card .game-card-title { font-size: 17px !important; }
+html.is-paper .game-card > p { font-size: 14px !important; color: var(--m-ink-2) !important; line-height: 1.5 !important; }
+html.is-paper .game-card {
+    appearance: none;
+    -webkit-appearance: none;
+    display: block;
+    width: 100%;
+    color: var(--m-ink);
+    font: inherit;
+    text-align: left;
+    animation: none !important;
+}
+html.is-paper .view { padding-top: 0 !important; animation: none !important; }
+html.is-paper .container { padding-top: 28px !important; }
+html.is-paper .game-featured-tag,
+html.is-paper .game-locked-tag { font-size: 12px !important; letter-spacing: .02em !important; }
+html.is-paper .snow-event-copy > span,
+html.is-paper .daily-gift-copy span,
+html.is-paper .store-balance-label,
+html.is-paper .friends-kicker { font-size: 12px !important; letter-spacing: .08em !important; }
+html.is-paper .snow-leaderboard h3 { font-size: 13px !important; }
+html.is-paper .snow-event-copy p,
+html.is-paper .cookie-shop-head p { font-size: 14px !important; color: var(--m-ink-2) !important; }
+html.is-paper .daily-gift-copy p { font-size: 13px !important; }
+html.is-paper .daily-gift-tile span,
+html.is-paper .daily-gift-tile small { font-size: 12px !important; line-height: 1.25; letter-spacing: .02em; }
+html.is-paper .daily-gift-tile strong { font-size: 14px !important; }
+html.is-paper .daily-gift-note,
+html.is-paper .daily-gift-streak span,
+html.is-paper .daily-gift-result { font-size: 12px !important; }
+html.is-paper .cookie-actions button { min-height: 44px; font-size: 14px !important; }
+html.is-paper .recent-label { font-size: 12px; color: var(--m-ink-2); }
+html.is-paper .recent-chip { min-height: 36px; font-size: 13px; }
+
+/* Secondary copy stays legible on the actual dark surfaces. */
+html.is-paper .reply-time,
+html.is-paper .reply-empty,
+html.is-paper .reply-signin,
+html.is-paper .store-note,
+html.is-paper .friends-section-head small,
+html.is-paper .daily-gift-note { color: var(--m-ink-2) !important; }
+html.is-paper .reply-time { font-size: 12px; }
+html.is-paper .reply-delete { font-size: 12px; color: var(--m-ink-2); }
+
+/* Stronger boundaries only where they identify a control. */
+html.is-paper input[type="text"],
+html.is-paper input[type="search"],
+html.is-paper input[type="email"],
+html.is-paper input[type="password"],
+html.is-paper input[type="number"],
+html.is-paper textarea,
+html.is-paper select,
+html.is-paper .store-search,
+html.is-paper .game-btn-3d.is-secondary,
+html.is-paper .portal-btn,
+html.is-paper .btn,
+html.is-paper .cookie-actions button { border-color: var(--m-control-line) !important; }
+
+/* Comfortable targets, including compact icon and text actions. */
+html.is-paper .nav-btn { min-height: 44px; font-size: 13px !important; }
+html.is-paper .logo { min-width: 44px; min-height: 44px; justify-content: center; cursor: pointer; }
+html.is-paper .social-tab { min-height: 44px; font-size: 13px; }
+html.is-paper .store-tab,
+html.is-paper .settings-tab,
+html.is-paper .friends-refresh,
+html.is-paper .game-btn-3d,
+html.is-paper .portal-btn,
+html.is-paper .daily-gift-btn,
+html.is-paper .ios-pill-btn { min-height: 44px; }
+html.is-paper .promo-close,
+html.is-paper .ios-sheet-close,
+html.is-paper .modal-close { width: 44px !important; height: 44px !important; min-width: 44px; }
+html.is-paper .reaction-btn,
+html.is-paper .reply-delete,
+html.is-paper .post-attach-btn,
+html.is-paper .friends-gift,
+html.is-paper .profile-photo-btn,
+html.is-paper .auth-link { min-height: 40px; }
+html.is-paper .game3d-dm-send,
+html.is-paper .game3d-dm-emoji-btn,
+html.is-paper .game3d-dm-x { width: 44px !important; height: 44px !important; }
+html.is-paper button:focus-visible,
+html.is-paper a:focus-visible,
+html.is-paper [role="button"]:focus-visible,
+html.is-paper input:focus-visible,
+html.is-paper textarea:focus-visible,
+html.is-paper select:focus-visible {
+    outline: 2px solid var(--m-blue) !important;
+    outline-offset: 3px;
+}
+
+/* Compact tasks are compact dialogs, not accidental full-screen pages. */
+html.is-paper .modal:not(#gameModal) { padding: 16px; align-items: center; justify-content: center; }
+html.is-paper .modal:not(#gameModal) .modal-content {
+    width: 100%;
+    height: auto !important;
+    min-height: 0;
+    max-height: calc(100dvh - 32px) !important;
+    margin: auto !important;
+    overflow-y: auto;
+    animation: auditDialogIn .16s ease-out both !important;
+}
+html.is-paper .modal:not(#gameModal) .modal-header { padding: 16px 20px; }
+html.is-paper .modal:not(#gameModal) .modal-body { padding: 22px !important; }
+@keyframes auditDialogIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* The sheet's transform is driven by its interruptible pointer/spring
+   controller, never by a fixed CSS transition. */
+html.is-paper .ios-sheet-card { transition: none !important; animation: none !important; }
+html.is-paper .ios-sheet-grabber { position: relative; height: 24px; margin: 2px auto 0; touch-action: none; cursor: grab; }
+html.is-paper .ios-sheet-grabber::before { content: ''; position: absolute; left: 50%; top: 8px; width: 42px; height: 5px; border-radius: 99px; background: rgba(255,255,255,.3); transform: translateX(-50%); }
+html.is-paper .ios-sheet-head { touch-action: none; }
+html.is-paper .ios-sheet-close { touch-action: manipulation; }
+
+@media (max-width: 900px) {
+    html.is-paper .container { padding-top: 22px !important; }
+    html.is-paper .nav-container { gap: 6px !important; padding-left: 12px !important; padding-right: 12px !important; }
+}
+@media (max-width: 600px) {
+    /* Every primary destination stays visible as a 44px icon button. */
+    html.is-paper .nav-btn { width: 44px; min-width: 44px; padding: 0 !important; justify-content: center; font-size: 0 !important; }
+    html.is-paper .nav-btn svg { width: 18px !important; height: 18px !important; margin: 0 !important; }
+    html.is-paper .nav-center { gap: 2px !important; padding: 0 !important; }
+    html.is-paper .nav-right { gap: 2px !important; }
+    html.is-paper .modal:not(#gameModal) .modal-header { padding: 14px 16px; }
+    html.is-paper .modal:not(#gameModal) .modal-body { padding: 18px !important; }
+}
+@media (max-width: 820px), (pointer: coarse) {
+    html.is-paper body input,
+    html.is-paper body textarea,
+    html.is-paper body select,
+    html.is-paper body .store-search { font-size: 16px !important; }
+    html.is-paper .nav-btn,
+    html.is-paper .social-tab,
+    html.is-paper .store-tab,
+    html.is-paper .settings-tab,
+    html.is-paper .friends-refresh,
+    html.is-paper .game-btn-3d,
+    html.is-paper .portal-btn,
+    html.is-paper .daily-gift-btn,
+    html.is-paper .ios-pill-btn,
+    html.is-paper .reaction-btn,
+    html.is-paper .reply-delete,
+    html.is-paper .friends-gift,
+    html.is-paper .profile-photo-btn,
+    html.is-paper .auth-link,
+    html.is-paper .game3d-mp-primary,
+    html.is-paper .game3d-mp-secondary { min-height: 44px !important; touch-action: manipulation; }
+    html.is-paper .toggle { min-height: 44px; align-items: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+    html.is-paper .modal:not(#gameModal) .modal-content { animation: none !important; }
+}

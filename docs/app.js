@@ -587,28 +587,21 @@ function setViewLoaderDetail(text) {
 function hideViewLoader() {
     var el = document.getElementById('viewLoader');
     if (!el) return;
-    var wait = Math.max(0, 700 - (Date.now() - viewLoaderShownAt));
     clearTimeout(viewLoaderHideTimer);
-    viewLoaderHideTimer = setTimeout(function () {
-        el.classList.remove('is-visible');
-        setTimeout(function () {
-            if (!el.classList.contains('is-visible')) el.style.display = 'none';
-        }, 240);
-    }, wait);
+    // Real loading time is already visible; never add a cosmetic minimum.
+    el.classList.remove('is-visible');
+    el.style.display = 'none';
 }
 
 let viewRenderToken = 0;
 function renderViewDeferred(label, fn) {
     var token = ++viewRenderToken;
     showViewLoader(label);
-    setTimeout(function () {
-        if (token !== viewRenderToken) return;
-        var result;
-        try { result = fn(); } catch (e) { hideViewLoader(); return; }
-        Promise.resolve(result).finally(function () {
-            if (token === viewRenderToken) hideViewLoader();
-        });
-    }, 40);
+    var result;
+    try { result = fn(); } catch (e) { hideViewLoader(); return; }
+    Promise.resolve(result).finally(function () {
+        if (token === viewRenderToken) hideViewLoader();
+    });
 }
 
 /* Keep every on-page version label in step with APP_VERSION. */
@@ -814,7 +807,7 @@ function renderGames() {
     gameList.innerHTML = list.map(game => {
         const locked = disabled[game.id] && !isOwner();
         return `
-        <div class="game-card${locked ? ' is-disabled' : ''}" onclick="cancelPreloadGame(); openGame(${game.id})" onpointerenter="schedulePreloadGame(${game.id})" onpointerleave="cancelPreloadGame()" onfocus="schedulePreloadGame(${game.id})" onblur="cancelPreloadGame()">
+        <button type="button" class="game-card${locked ? ' is-disabled' : ''}" onclick="cancelPreloadGame(); openGame(${game.id})" onpointerenter="schedulePreloadGame(${game.id})" onpointerleave="cancelPreloadGame()" onfocus="schedulePreloadGame(${game.id})" onblur="cancelPreloadGame()" aria-label="Play ${escapeHtml(game.name)}" ${locked ? 'aria-disabled="true"' : ''}>
             <div class="game-cover gc-${game.id}" aria-hidden="true">
                 <img class="gc-photo" src="game-art/game-${game.id}.jpg?v=20261537" alt="" loading="lazy" onerror="this.style.display='none'">
                 <span class="gc-badge">${getIcon(game.icon).replace('width="24" height="24"', 'width="16" height="16"')}</span>
@@ -823,7 +816,7 @@ function renderGames() {
             <h2 class="game-card-title">${game.name}${siteSettings.featured_game && gameBySlug(siteSettings.featured_game) && gameBySlug(siteSettings.featured_game).id === game.id ? ' <span class="game-featured-tag">FEATURED</span>' : ''}</h2>
             <p>${game.description}</p>
             ${locked ? '<span class="game-locked-tag">Temporarily unavailable</span>' : ''}
-        </div>
+        </button>
     `;
     }).join('');
 }
@@ -12626,6 +12619,183 @@ function parseReleaseNotes() {
     return entries;
 }
 
+/* Dialog semantics and focus are handled centrally so every existing modal
+   gets the same accessible name, close label and focus restoration. */
+const auditDialogState = new WeakMap();
+const auditFocusable = 'button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+function auditDialogVisible(modal) {
+    return modal && modal.style.display !== 'none' && getComputedStyle(modal).display !== 'none';
+}
+function auditSyncDialog(modal) {
+    var state = auditDialogState.get(modal) || { open: false, origin: null };
+    var open = auditDialogVisible(modal);
+    if (open === state.open) return;
+    state.open = open;
+    auditDialogState.set(modal, state);
+    modal.setAttribute('aria-hidden', open ? 'false' : 'true');
+    if (open) {
+        var active = document.activeElement;
+        state.origin = active && !modal.contains(active) ? active : null;
+        requestAnimationFrame(function () {
+            if (!auditDialogVisible(modal)) return;
+            var target = modal.querySelector('input:not([type="hidden"]):not([disabled]),textarea:not([disabled]),' + auditFocusable);
+            if (target) target.focus({ preventScroll: true });
+        });
+    } else if (state.origin && state.origin.isConnected) {
+        state.origin.focus({ preventScroll: true });
+        state.origin = null;
+    }
+}
+function auditPrepareDialog(modal) {
+    if (!modal || modal.dataset.auditDialogReady) return;
+    modal.dataset.auditDialogReady = 'true';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-hidden', auditDialogVisible(modal) ? 'false' : 'true');
+    var title = modal.querySelector('.modal-header h2,.ios-sheet-head h2,h1,h2,h3');
+    if (title) {
+        if (!title.id) title.id = 'dialog-title-' + (modal.id || Math.random().toString(36).slice(2, 8));
+        modal.setAttribute('aria-labelledby', title.id);
+    } else if (!modal.getAttribute('aria-label')) {
+        modal.setAttribute('aria-label', 'Dialog');
+    }
+    modal.querySelectorAll('.modal-close,.ios-sheet-close').forEach(function (button) {
+        if (!button.getAttribute('aria-label')) {
+            button.setAttribute('aria-label', /fullscreen/i.test(button.title || '') ? 'Toggle fullscreen' : 'Close dialog');
+        }
+    });
+    auditDialogState.set(modal, { open: auditDialogVisible(modal), origin: null });
+    var observer = new MutationObserver(function () { auditSyncDialog(modal); });
+    observer.observe(modal, { attributes: true, attributeFilter: ['style', 'class'] });
+}
+function auditInitDialogs() {
+    document.querySelectorAll('.modal,.ios-sheet').forEach(auditPrepareDialog);
+    document.querySelectorAll('.nav-btn').forEach(function (button) {
+        if (!button.getAttribute('aria-label')) {
+            var label = button.textContent.trim().replace(/\s+/g, ' ');
+            if (label) button.setAttribute('aria-label', label);
+        }
+    });
+}
+document.addEventListener('DOMContentLoaded', auditInitDialogs);
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Tab') return;
+    var dialogs = Array.from(document.querySelectorAll('.modal:not(#gameModal),.ios-sheet')).filter(auditDialogVisible);
+    var modal = dialogs[dialogs.length - 1];
+    if (!modal) return;
+    var items = Array.from(modal.querySelectorAll(auditFocusable)).filter(function (el) {
+        return el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
+    });
+    if (!items.length) { event.preventDefault(); return; }
+    var first = items[0], last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+});
+
+const auditSheet = { value: 0, velocity: 0, raf: 0, timer: 0, dragging: false, pointerId: null, startY: 0, startValue: 0, lastY: 0, lastTime: 0 };
+function auditSheetReducedMotion() {
+    return reduceMotionSetting || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+function auditSheetSet(value) {
+    auditSheet.value = value;
+    var card = document.querySelector('#whatsNewModal .ios-sheet-card');
+    if (card) card.style.transform = 'translateY(' + value.toFixed(2) + 'px)';
+}
+function auditSheetAnimate(target, velocity, done) {
+    cancelAnimationFrame(auditSheet.raf);
+    clearTimeout(auditSheet.timer);
+    var modal = document.getElementById('whatsNewModal');
+    if (!modal) return;
+    if (auditSheetReducedMotion()) {
+        auditSheetSet(target);
+        auditSheet.velocity = 0;
+        if (done) done();
+        return;
+    }
+    var started = performance.now();
+    var startValue = auditSheet.value;
+    var startVelocity = Number(velocity) || 0;
+    var omega = 18; // critically damped, approximately 0.35s response
+    var delta = startValue - target;
+    var coefficient = startVelocity + omega * delta;
+    var finished = false;
+    function finish() {
+        if (finished) return;
+        finished = true;
+        clearTimeout(auditSheet.timer);
+        cancelAnimationFrame(auditSheet.raf);
+        auditSheetSet(target);
+        auditSheet.velocity = 0;
+        if (done) done();
+    }
+    function frame(now) {
+        var t = Math.max(0, (now - started) / 1000);
+        var decay = Math.exp(-omega * t);
+        // Analytic critical spring: smooth on slow frames, with position and
+        // velocity inherited from the live gesture on every re-target.
+        var offset = (delta + coefficient * t) * decay;
+        auditSheetSet(target + offset);
+        if (Math.abs(offset) < 0.35 && t > 0.12) { finish(); return; }
+        auditSheet.raf = requestAnimationFrame(frame);
+    }
+    // A slow GPU must not hold the sheet or its backdrop hostage while
+    // waiting for one final animation frame.
+    auditSheet.timer = setTimeout(finish, 500);
+    auditSheet.raf = requestAnimationFrame(frame);
+}
+function auditSheetDown(event) {
+    if (event.button != null && event.button !== 0) return;
+    if (event.target.closest('.ios-sheet-close')) return;
+    var card = document.querySelector('#whatsNewModal .ios-sheet-card');
+    if (!card) return;
+    cancelAnimationFrame(auditSheet.raf);
+    clearTimeout(auditSheet.timer);
+    auditSheet.dragging = true;
+    auditSheet.pointerId = event.pointerId;
+    auditSheet.startY = event.clientY;
+    auditSheet.startValue = auditSheet.value;
+    auditSheet.lastY = event.clientY;
+    auditSheet.lastTime = performance.now();
+    auditSheet.velocity = 0;
+    card.classList.add('is-dragging');
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch (e) {}
+    event.preventDefault();
+}
+function auditSheetMove(event) {
+    if (!auditSheet.dragging || event.pointerId !== auditSheet.pointerId) return;
+    var now = performance.now();
+    var dt = Math.max(0.001, (now - auditSheet.lastTime) / 1000);
+    auditSheet.velocity = (event.clientY - auditSheet.lastY) / dt;
+    auditSheet.lastY = event.clientY;
+    auditSheet.lastTime = now;
+    var next = auditSheet.startValue + event.clientY - auditSheet.startY;
+    // Downward travel is direct; upward overscroll is softly resisted.
+    auditSheetSet(next < 0 ? next * 0.22 : next);
+    event.preventDefault();
+}
+function auditSheetUp(event) {
+    if (!auditSheet.dragging || event.pointerId !== auditSheet.pointerId) return;
+    auditSheet.dragging = false;
+    var card = document.querySelector('#whatsNewModal .ios-sheet-card');
+    if (card) card.classList.remove('is-dragging');
+    var height = card ? card.offsetHeight : 400;
+    var projected = auditSheet.value + auditSheet.velocity * 0.15;
+    if (projected > height * 0.32 || auditSheet.velocity > 700) closeWhatsNew(auditSheet.velocity);
+    else auditSheetAnimate(0, auditSheet.velocity);
+}
+function auditInitSheet() {
+    var grabber = document.querySelector('#whatsNewModal .ios-sheet-grabber');
+    var head = document.querySelector('#whatsNewModal .ios-sheet-head');
+    [grabber, head].forEach(function (el) {
+        if (!el) return;
+        el.addEventListener('pointerdown', auditSheetDown);
+        el.addEventListener('pointermove', auditSheetMove);
+        el.addEventListener('pointerup', auditSheetUp);
+        el.addEventListener('pointercancel', auditSheetUp);
+    });
+}
+document.addEventListener('DOMContentLoaded', auditInitSheet);
+
 function openWhatsNew() {
     var modal = document.getElementById('whatsNewModal');
     var list = document.getElementById('whatsNewList');
@@ -12639,19 +12809,24 @@ function openWhatsNew() {
             '</article>';
         }).join('')
         : '<p class="whats-new-empty">No release notes yet.</p>';
+    cancelAnimationFrame(auditSheet.raf);
     modal.style.display = 'flex';
-    modal.classList.remove('is-open');
-    requestAnimationFrame(function () { requestAnimationFrame(function () { modal.classList.add('is-open'); }); });
+    modal.classList.add('is-open');
+    var card = modal.querySelector('.ios-sheet-card');
+    auditSheetSet(card ? card.offsetHeight : window.innerHeight);
+    modal.classList.add('is-open');
+    auditSheetAnimate(0, 0);
     list.scrollTop = 0;
 }
 
-function closeWhatsNew() {
+function closeWhatsNew(initialVelocity) {
     var modal = document.getElementById('whatsNewModal');
     if (!modal) return;
     modal.classList.remove('is-open');
-    setTimeout(function () {
-        if (!modal.classList.contains('is-open')) modal.style.display = 'none';
-    }, 260);
+    var card = modal.querySelector('.ios-sheet-card');
+    auditSheetAnimate(card ? card.offsetHeight : window.innerHeight,
+        typeof initialVelocity === 'number' ? initialVelocity : 0,
+        function () { if (!modal.classList.contains('is-open')) modal.style.display = 'none'; });
 }
 
 document.addEventListener('keydown', function (e) {
