@@ -1714,6 +1714,19 @@
             track(cw);
         }
 
+        // Visual nose cone: tilts up when climbing, down when descending
+        var noseCone = BABYLON.MeshBuilder.CreateCone('noseCone', {
+            diameter: 0.88,
+            height: 2.1,
+            tessellation: 12
+        }, scene);
+        noseCone.position.set(0, FUS_Y + 0.18, 16.1);
+        noseCone.material = skin;
+        noseCone.isVisible = !FEATURES.aircraft ? false : true;
+        // Parent it to the visual body root, not the physics chassis
+        // It will be rotated based on flight path
+        carVisuals.push(noseCone);
+
         // ---- the wings
         // Swept back and tapered, with a slight dihedral. The root sits on
         // the fuselage at about z = -1, the tip well aft.
@@ -6310,6 +6323,16 @@
             }
         }
         if (interiorSteeringWheel) interiorSteeringWheel.rotation.z = -steerVisual * 1.18;
+
+        // Visual nose cone: tilt up when climbing, down when descending
+        if (FEATURES.aircraft && noseCone) {
+            var airVel = chassis.linvel();
+            var pathAngle = Math.atan2(airVel.y, Math.max(0.001, Math.hypot(airVel.x, airVel.z)));
+            // Scale the tilt for visual effect
+            var noseTilt = -pathAngle * 3.5;
+            noseCone.rotation.x = noseTilt;
+        }
+
         if (contactShadow) {
             contactShadow.position.x = t.x;
             contactShadow.position.z = t.z;
