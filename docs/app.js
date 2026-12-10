@@ -73,7 +73,7 @@ const games = [
     { id: 15, name: "Arcade Tycoon", description: "Build your own LessFun arcade, fill it with cabinets and grow the takings", icon: "tycoon", controls: "Click to build, upgrade and expand · earnings continue while away" },
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs, a real jail and flyable choppers", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out (choppers too!) · J toggle FSD (desktop, keeps right) · F shoot · M city map · N clear route · Shift sprint" },
-    { id: 19, name: "Test", description: "Redline GT sandbox — an endless runway with open land around it", icon: "beach", hasBrake: true, hasThrottle: true, controls: "W / ↑ throttle lever up · S / ↓ throttle lever down · mouse points where the aircraft flies — up and down for pitch, sideways for heading · pull the mouse back to take off · A D / ← → steer · Shift/N nitrous · X drift · C camera · L high beams · R reset · Space fly in Santa's Sleigh" },
+    { id: 19, name: "Test", description: "Redline GT sandbox — an endless runway with open land around it", icon: "beach", hasBrake: true, hasThrottle: true, controls: "W / ↑ throttle lever up · S / ↓ throttle lever down · mouse down / pull back raises the nose · mouse up / push forward lowers it · mouse sideways sets heading · A D / ← → steer · Shift/N nitrous · X drift · C camera · L high beams · R reset · Space fly in Santa's Sleigh" },
 ];
 
 let currentUser = null;
@@ -1184,7 +1184,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=20261209flight'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=20261210hud'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1536,13 +1536,20 @@ function openGameNow(id) {
                 '</div>' +
             '</div>') +
             '<div id="g3dCanvas" class="game3d-canvas"></div>' +
-            /* The Test sandbox has no HUD cluster, but the aircraft's
-               throttle lever needs a readout so the player can see where
-               the lever is sitting. It is green, like a real throttle
-               indicator. The altitude sits next to it, because once the
-               aircraft is in the air the height is the thing the player
-               wants to read. */
-            (isSandboxGame(game.id) ? '<div class="g3d-throttle-readout" id="g3dThrottleReadout"><span>THR</span><b id="g3dThrottlePercent">0%</b><i class="g3d-throttle-track"><em id="g3dThrottleFill2"></em></i><span class="g3d-alt-label">ALT</span><b class="g3d-alt-value" id="g3dAltitude">0</b><span class="g3d-alt-unit">m</span></div>' : '') +
+            /* The Test sandbox has no car HUD cluster. The aircraft gets a
+               compact flight instrument panel and a separate throttle
+               lever readout. Airspeed uses the same scaled mph as the
+               rest of the racer, so rotation is shown at 134 mph. */
+            (isSandboxGame(game.id) ?
+                '<div class="g3d-flight-hud" id="g3dFlightHud" aria-label="Flight instruments">' +
+                    '<div class="g3d-flight-status" id="g3dFlightStatus">ON GROUND</div>' +
+                    '<div class="g3d-flight-instruments">' +
+                        '<div class="g3d-flight-instrument"><span>IAS</span><b id="g3dAirspeed">0</b><small>mph</small></div>' +
+                        '<div class="g3d-flight-instrument"><span>ALT</span><b id="g3dAltitude">0</b><small>m</small></div>' +
+                        '<div class="g3d-flight-instrument"><span>V/S</span><b id="g3dVerticalSpeed">0.0</b><small>m/s</small></div>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="g3d-throttle-readout" id="g3dThrottleReadout"><span>THR</span><b id="g3dThrottlePercent">0%</b><i class="g3d-throttle-track"><em id="g3dThrottleFill2"></em></i></div>' : '') +
             (isRacerGame(game.id) && !isSandboxGame(game.id) ? '<div class="g3d-fps" id="g3dFps" aria-hidden="true">-- FPS</div>' : '') +
             (isRacerGame(game.id) && !isSandboxGame(game.id) ? '<div class="g3d-mobile-speed" id="g3dMobileSpeed"><b id="g3dMSpeed">0</b><span>km/h</span><em id="g3dMGear">1</em></div>' : '') +
             (isRacerGame(game.id) && !isSandboxGame(game.id) ? '<div class="g3d-as-status" id="g3dAsStatus"><i></i><span>HOLDING LANE</span></div>' : '') +

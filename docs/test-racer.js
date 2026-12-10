@@ -48,6 +48,7 @@
     var engine = null, scene = null, camera = null, canvas = null, container = null;
     var engineIsWebGPU = false;
     var carRoot = null, carVisuals = [], wheelPivots = [], wheelSpins = [], contactShadow = null;
+    var aircraftNoseCone = null;
     var sun = null, shadow = null, sky = null, exhaustSmoke = null, exhaustEmitter = null;
     var impactSparks = null, impactSmoke = null, impactSparkTimer = 0, crashShake = 0, wallImpactCool = 0;
     var interiorRoot = null, interiorLight = null, interiorFill = null, interiorGaugeLight = null, interiorScreenTex = null, centerScreenTex = null, interiorSteeringWheel = null;
@@ -1714,18 +1715,18 @@
             track(cw);
         }
 
-        // Visual nose cone: tilts up when climbing, down when descending
-        var noseCone = BABYLON.MeshBuilder.CreateCone('noseCone', {
+        // Visual nose cone: tilts up when climbing, down when descending.
+        // It is tracked with the rest of the aircraft so it follows the
+        // fuselage and is disposed with it when the scene is rebuilt.
+        aircraftNoseCone = BABYLON.MeshBuilder.CreateCone('noseCone', {
             diameter: 0.88,
             height: 2.1,
             tessellation: 12
         }, scene);
-        noseCone.position.set(0, FUS_Y + 0.18, 16.1);
-        noseCone.material = skin;
-        noseCone.isVisible = !FEATURES.aircraft ? false : true;
-        // Parent it to the visual body root, not the physics chassis
-        // It will be rotated based on flight path
-        carVisuals.push(noseCone);
+        aircraftNoseCone.position.set(0, FUS_Y + 0.18, 16.1);
+        aircraftNoseCone.rotation.x = Math.PI / 2;
+        aircraftNoseCone.material = skin;
+        track(aircraftNoseCone);
 
         // ---- the wings
         // Swept back and tapered, with a slight dihedral. The root sits on
@@ -2093,6 +2094,7 @@
             try { aircraftRoot.dispose(); } catch (e) {}
         }
         aircraftRoot = null;
+        aircraftNoseCone = null;
         aircraftLoading = false;
     }
 
@@ -5879,6 +5881,12 @@
                 Math.min(1, dt * AIRCRAFT_ATTITUDE_RATE);
             aircraftYaw += (wantHeading - aircraftYaw) *
                 Math.min(1, dt * AIRCRAFT_ATTITUDE_RATE);
+            /* Nose-down is damped while the wheels are on the runway so
+               pushing forward cannot drive the tail into the ground and
+               launch the aircraft. Nose-up remains free for rotation. */
+            if (onGround && aircraftPitch < 0) {
+                aircraftPitch *= Math.max(0, 1 - dt * 6);
+            }
 
             /* The attitude, as a rotation: yaw about the vertical, then
                pitch about the yawed right-hand side. */
@@ -6324,13 +6332,11 @@
         }
         if (interiorSteeringWheel) interiorSteeringWheel.rotation.z = -steerVisual * 1.18;
 
-        // Visual nose cone: tilt up when climbing, down when descending
-        if (FEATURES.aircraft && noseCone) {
-            var airVel = chassis.linvel();
-            var pathAngle = Math.atan2(airVel.y, Math.max(0.001, Math.hypot(airVel.x, airVel.z)));
-            // Scale the tilt for visual effect
-            var noseTilt = -pathAngle * 3.5;
-            noseCone.rotation.x = noseTilt;
+        // Visual nose cone: tilt up when climbing, down when descending.
+        if (FEATURES.aircraft && aircraftNoseCone) {
+            var noseVel = chassis.linvel();
+            var nosePath = Math.atan2(noseVel.y, Math.max(0.001, Math.hypot(noseVel.x, noseVel.z)));
+            aircraftNoseCone.rotation.x = Math.PI / 2 - clamp(nosePath, -0.35, 0.35);
         }
 
         if (contactShadow) {
@@ -6365,16 +6371,53 @@
                     thrFill.style.width = pctWidth.toFixed(1) + '%';
                 }
             }
-            /* The altitude, next to the throttle. It lights up once the
-               aircraft is off the ground, so the player can tell at a
-               glance when the wheels have left the runway. */
-            var altEl = $('g3dAltitude');
-            if (altEl && FEATURES.aircraft) {
+            /* The flight instruments: indicated airspeed, altitude and
+               vertical speed. The status line calls out rotation and a
+               stall using the same flight-path angle as the wing model. */
+            if (FEATURES.aircraft) {
+                var flightVel = chassis ? chassis.linvel() : { x: 0, y: 0, z: 0 };
+                var flightGroundSpeed = Math.hypot(flightVel.x, flightVel.z);
+                var flightAirspeed = Math.hypot(flightVel.x, flightVel.y, flightVel.z);
                 var altMetres = Math.max(0, Math.round(chassis ? chassis.translation().y : 0));
-                setText('g3dAltitude', String(altMetres));
                 var inAir = altMetres > 2;
-                if (altEl.className !== (inAir ? 'g3d-alt-value g3d-alt-air' : 'g3d-alt-value')) {
-                    altEl.className = inAir ? 'g3d-alt-value g3d-alt-air' : 'g3d-alt-value';
+                var verticalSpeed = Math.abs(flightVel.y) < 0.05 ? 0 : flightVel.y;
+
+                setText('g3dAirspeed', String(Math.round(flightAirspeed * 2.23694 / SPEED_SCALE)));
+                setText('g3dAltitude', String(altMetres));
+                setText('g3dVerticalSpeed', (verticalSpeed > 0 ? '+' : '') + verticalSpeed.toFixed(1));
+
+                var altEl = $('g3dAltitude');
+                if (altEl) altEl.classList.toggle('g3d-alt-air', inAir);
+
+                var flightPath = Math.atan2(flightVel.y, Math.max(0.001, flightGroundSpeed));
+                var flightAoa = aircraftPitch - flightPath;
+                var flightOnGround = chassis ? chassis.translation().y < 0.6 : true;
+                var flightStatus = 'ON GROUND';
+                var flightStatusClass = '';
+                if (!flightOnGround && Math.abs(flightAoa) > AIRCRAFT_STALL_AOA) {
+                    flightStatus = 'STALL';
+                    flightStatusClass = ' is-stall';
+                } else if (flightOnGround && flightGroundSpeed >= AIRCRAFT_ROTATE_SPEED) {
+                    flightStatus = 'ROTATE · PULL BACK';
+                    flightStatusClass = ' is-rotate';
+                } else if (flightOnGround && flightGroundSpeed >= AIRCRAFT_ROTATE_SPEED * 0.75) {
+                    flightStatus = 'ROTATE AT 134 MPH';
+                    flightStatusClass = ' is-rotate';
+                } else if (!flightOnGround && verticalSpeed > 1) {
+                    flightStatus = 'CLIMBING';
+                    flightStatusClass = ' is-airborne';
+                } else if (!flightOnGround && verticalSpeed < -1) {
+                    flightStatus = 'DESCENDING';
+                    flightStatusClass = ' is-airborne';
+                } else if (!flightOnGround) {
+                    flightStatus = 'AIRBORNE';
+                    flightStatusClass = ' is-airborne';
+                }
+                setText('g3dFlightStatus', flightStatus);
+                var flightStatusEl = $('g3dFlightStatus');
+                var nextStatusClass = 'g3d-flight-status' + flightStatusClass;
+                if (flightStatusEl && flightStatusEl.className !== nextStatusClass) {
+                    flightStatusEl.className = nextStatusClass;
                 }
             }
         }

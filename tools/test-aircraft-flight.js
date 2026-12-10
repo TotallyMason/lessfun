@@ -132,7 +132,7 @@ async function loadRapier() {
                ground, because a steep one puts the tail into the
                runway and the wheels then launch the aircraft. */
             const rotating = speed >= ROTATE_SPEED;
-            const wantPitch = rotating ? mouseY * MAX_PITCH : 0;
+            const wantPitch = rotating ? -mouseY * MAX_PITCH : 0;
             const wantHeading = rotating ? -mouseX * PUSH_ANGLE : 0;
             cmdPitch += (wantPitch - cmdPitch) * Math.min(1, dt * ATTITUDE_RATE);
             cmdYaw += (wantHeading - cmdYaw) * Math.min(1, dt * ATTITUDE_RATE);
@@ -229,7 +229,7 @@ async function loadRapier() {
     const mph = s => Math.round(s * 2.23694 / 2);
 
     console.log('=== taking off, mouse pulled back ===');
-    const climb = run(40, 0, 1, {});
+    const climb = run(40, 0, -1, {});
     console.log('  liftoff at ' + (climb.liftoffAt < 0 ? 'never' : climb.liftoffAt.toFixed(1) + 's') +
         '  max height ' + climb.maxY.toFixed(1) +
         '  top ' + mph(climb.top) + ' mph');
@@ -241,18 +241,18 @@ async function loadRapier() {
         '  top ' + mph(level.top) + ' mph');
 
     console.log('=== nose down, mouse pushed forward ===');
-    const dive = run(40, 0, -1, {});
+    const dive = run(40, 0, 1, {});
     console.log('  liftoff at ' + (dive.liftoffAt < 0 ? 'never' : dive.liftoffAt.toFixed(1) + 's') +
         '  max height ' + dive.maxY.toFixed(1));
 
     console.log('=== climbing and turning right ===');
-    const right = run(30, 1, 1, {});
+    const right = run(30, 1, -1, {});
     console.log('  liftoff at ' + (right.liftoffAt < 0 ? 'never' : right.liftoffAt.toFixed(1) + 's') +
         '  max height ' + right.maxY.toFixed(1) +
         '  travelled ' + right.finalX.toFixed(1) + ' units to the side');
 
     console.log('=== climbing and turning left ===');
-    const left = run(30, -1, 1, {});
+    const left = run(30, -1, -1, {});
     console.log('  liftoff at ' + (left.liftoffAt < 0 ? 'never' : left.liftoffAt.toFixed(1) + 's') +
         '  max height ' + left.maxY.toFixed(1) +
         '  travelled ' + left.finalX.toFixed(1) + ' units to the side');

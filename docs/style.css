@@ -9023,31 +9023,86 @@ body.film-grain-on .g3d-grain { display: block; }
     box-shadow: 0 0 10px rgba(90, 255, 160, 0.65);
     transition: width 0.05s linear;
 }
-/* The altitude, sitting under the throttle. It only lights up once the
-   aircraft is off the ground, so the player can tell at a glance when
-   the wheels have left the runway. */
-.g3d-throttle-readout > .g3d-alt-label {
-    margin-top: 3px;
-    color: rgba(150, 235, 185, 0.55);
+/* Test aircraft flight instruments. Kept separate from the throttle so
+   the three primary flight values remain easy to scan at a glance. */
+.g3d-flight-hud {
+    position: absolute;
+    top: 18px;
+    left: 18px;
+    z-index: 6;
+    width: 286px;
+    padding: 12px;
+    border-radius: 14px;
+    background: rgba(8, 14, 22, 0.68);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.30);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    pointer-events: none;
+    user-select: none;
 }
-.g3d-throttle-readout > .g3d-alt-value {
-    font-size: 15px;
-    color: rgba(125, 255, 157, 0.45);
-    text-shadow: none;
+.g3d-flight-status {
+    margin-bottom: 10px;
+    color: rgba(225, 235, 245, 0.62);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-align: center;
 }
-.g3d-throttle-readout > .g3d-alt-value.g3d-alt-air {
+.g3d-flight-status.is-airborne,
+.g3d-flight-status.is-rotate {
     color: #7dff9d;
-    text-shadow: 0 0 14px rgba(90, 255, 160, 0.75);
 }
-.g3d-throttle-readout > .g3d-alt-unit {
-    margin-top: -4px;
-    color: rgba(150, 235, 185, 0.55);
+.g3d-flight-status.is-stall {
+    color: #ff6678;
+    font-weight: 900;
+    text-shadow: 0 0 12px rgba(255, 70, 95, 0.55);
+}
+.g3d-flight-instruments {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+.g3d-flight-instrument {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 8px 4px 7px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.035);
+}
+.g3d-flight-instrument > span,
+.g3d-flight-instrument > small {
+    color: rgba(210, 226, 240, 0.52);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+}
+.g3d-flight-instrument > b {
+    color: #eef8ff;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+.g3d-flight-instrument > b.g3d-alt-air {
+    color: #7dff9d;
+}
+.g3d-flight-instrument > small {
+    font-size: 8px;
+    letter-spacing: 0.04em;
 }
 @media (max-width: 640px) {
     .g3d-throttle-readout { left: 12px; bottom: 14px; padding: 7px 9px 8px; }
     .g3d-throttle-readout > b { font-size: 17px; }
-    .g3d-throttle-readout > .g3d-alt-value { font-size: 13px; }
     .g3d-throttle-track { width: 58px; height: 6px; }
+    .g3d-flight-hud { top: 12px; left: 12px; width: 246px; padding: 9px; }
+    .g3d-flight-status { margin-bottom: 7px; font-size: 9px; }
+    .g3d-flight-instruments { gap: 5px; }
+    .g3d-flight-instrument { padding: 6px 3px 5px; }
+    .g3d-flight-instrument > b { font-size: 18px; }
 }
 
 /* Beach Racer race chooser */
