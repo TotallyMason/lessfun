@@ -1396,7 +1396,7 @@ function openDashGame() {
                 '<span>Experimental WebGL simulator · desktop Chrome recommended · mobile support is limited.</span>' +
                 '<a href="https://github.com/mattbradley/dash" target="_blank" rel="noopener noreferrer">Matt Bradley · MIT license</a>' +
             '</div>' +
-            '<iframe class="dash-game-frame" src="dash/index.html" title="Dash Self-Driving Car Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
+            '<iframe class="dash-game-frame" src="dash/index.html?v=20261210path" title="Dash Self-Driving Car Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
         '</div>';
     document.getElementById('gameModal').style.display = 'flex';
 }
