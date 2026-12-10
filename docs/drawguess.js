@@ -340,7 +340,16 @@ function dgConnect() {
         var p = msg.payload || {};
         dgDrawLine(p.x1, p.y1, p.x2, p.y2, p.color, p.size, p.erase);
     });
-    drawGame.channel.on('broadcast', { event: 'dg-clear' }, function () { dgClearCanvas(); });
+    drawGame.channel.on('broadcast', { event: 'dg-clear' }, function (msg) {
+        var p = msg.payload || {};
+        // The sender appends its own message immediately. Supabase does not
+        // echo broadcasts by default, but the id check also prevents a
+        // duplicate if self-broadcast is enabled later.
+        if (p.id !== drawGame.id) {
+            dgAppendChat('', (p.name || 'Someone') + ' cleared the board!', true);
+        }
+        dgClearCanvas();
+    });
     drawGame.channel.on('broadcast', { event: 'dg-round' }, function (msg) {
         var p = msg.payload || {};
         drawGame.word = p.word || '';
@@ -468,7 +477,11 @@ function dgSetColor(color) {
 
 function dgSetSize(size) { drawGame.size = Number(size) || 4; }
 function dgToggleEraser() { drawGame.eraser = !drawGame.eraser; }
-function dgClear() { dgClearCanvas(); dgSend('dg-clear', {}); }
+function dgClear() {
+    dgAppendChat('', drawGame.name + ' cleared the board!', true);
+    dgClearCanvas();
+    dgSend('dg-clear', { id: drawGame.id, name: drawGame.name });
+}
 function dgSubmitGuess() {
     var input = document.getElementById('dgGuess');
     if (!input) return;
