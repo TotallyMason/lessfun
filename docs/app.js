@@ -13041,15 +13041,22 @@ function updateSideScroll(dt) {
     ssPlayer.x += ssPlayer.vx * dt;
     ssPlayer.y += ssPlayer.vy * dt;
     
-    // Ground collision
-    const groundY = getTerrainHeightAt(ssPlayer.x + ssPlayer.width / 2) - ssPlayer.height;
+    // Ground collision - check multiple points across player width
+    const leftX = ssPlayer.x;
+    const rightX = ssPlayer.x + ssPlayer.width;
+    const centerX = ssPlayer.x + ssPlayer.width / 2;
+    
+    // Ensure chunks exist for collision area
+    ensureChunksForRange(leftX, rightX);
+    
+    const groundY = getTerrainHeightAt(centerX) - ssPlayer.height;
     if (ssPlayer.y >= groundY) {
         ssPlayer.y = groundY;
         ssPlayer.vy = 0;
     }
     
-    // Ceiling collision (optional - prevent going too high)
-    const ceilingY = getTerrainHeightAt(ssPlayer.x + ssPlayer.width / 2) - 200;
+    // Ceiling collision
+    const ceilingY = getTerrainHeightAt(centerX) - 200;
     if (ssPlayer.y < ceilingY && ssPlayer.vy < 0) {
         ssPlayer.y = ceilingY;
         ssPlayer.vy = 0;
@@ -13071,34 +13078,47 @@ function isOnGround() {
     return Math.abs(ssPlayer.y - groundY) < 2 && ssPlayer.vy >= 0;
 }
 
+function ensureChunksForRange(minX, maxX) {
+    const startChunk = Math.floor(minX / ssChunkSize);
+    const endChunk = Math.floor(maxX / ssChunkSize);
+    for (let cx = startChunk; cx <= endChunk; cx++) {
+        generateChunk(cx);
+    }
+}
+
 function getTerrainHeightAt(worldX) {
     // Check actual chunk tiles for the topmost solid block at this X position
-    const tileX = Math.floor(worldX / ssTileSize) * ssTileSize;
-    const chunkX = Math.floor(tileX / ssChunkSize);
-    const key = getChunkKey(chunkX);
-    const chunk = ssChunks.get(key);
+    // Check 3 columns (center, left, right) for smoother collision
+    const tileXCenter = Math.floor(worldX / ssTileSize) * ssTileSize;
+    const tileXLeft = tileXCenter - ssTileSize;
+    const tileXRight = tileXCenter + ssTileSize;
     
-    if (chunk) {
-        // Find the highest 'top' tile at this X
-        let highestTopY = -Infinity;
-        for (const tile of chunk.tiles) {
-            if (tile.x === tileX && tile.type === 'top') {
-                if (tile.y > highestTopY) {
-                    highestTopY = tile.y;
+    let highestTopY = -Infinity;
+    let foundAny = false;
+    
+    for (const tileX of [tileXLeft, tileXCenter, tileXRight]) {
+        const chunkX = Math.floor(tileX / ssChunkSize);
+        const key = getChunkKey(chunkX);
+        const chunk = ssChunks.get(key);
+        
+        if (chunk) {
+            for (const tile of chunk.tiles) {
+                if (tile.x === tileX && tile.type === 'top') {
+                    if (tile.y > highestTopY) {
+                        highestTopY = tile.y;
+                        foundAny = true;
+                    }
                 }
             }
         }
-        if (highestTopY !== -Infinity) {
-            return highestTopY + ssTileSize; // Return Y position of top of block
-        }
+    }
+    
+    if (foundAny) {
+        return highestTopY + ssTileSize; // Return Y position of top of block
     }
     
     // Fallback to procedural generation if no chunk data
-    const scale = 0.005;
-    const height = Math.sin(worldX * scale) * 140 + 
-                   Math.sin(worldX * scale * 2.3) * 70 + 
-                   Math.sin(worldX * scale * 0.5) * 220;
-    return ssCanvas.height / 2 + 180 + height;
+    return getProceduralHeight(worldX);
 }
 
 function getChunkKey(chunkX) {
