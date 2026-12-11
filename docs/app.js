@@ -13078,9 +13078,6 @@ function renderSideScroll() {
     // Far background mountains (parallax)
     renderBackgroundMountains(ctx);
     
-    // Clouds
-    renderClouds(ctx);
-    
     // Render chunks
     const chunks = getVisibleChunks();
     for (const chunk of chunks) {
@@ -13110,24 +13107,6 @@ function renderBackgroundMountains(ctx) {
         }
         ctx.lineTo(offset + 800, ssCanvas.height);
         ctx.closePath();
-        ctx.fill();
-    }
-}
-
-function renderClouds(ctx) {
-    const parallax = 0.05;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
-    
-    for (let i = 0; i < 8; i++) {
-        const seed = i * 12345;
-        const x = (seed + ssCamera.x * parallax * 100) % (ssCanvas.width + 400) - 200;
-        const y = 100 + (seed * 789) % 200;
-        
-        ctx.beginPath();
-        ctx.arc(x, y, 40, 0, Math.PI * 2);
-        ctx.arc(x + 35, y, 30, 0, Math.PI * 2);
-        ctx.arc(x + 70, y, 40, 0, Math.PI * 2);
-        ctx.arc(x + 35, y - 25, 30, 0, Math.PI * 2);
         ctx.fill();
     }
 }
@@ -13222,40 +13201,25 @@ function renderRock(ctx, x, y) {
 function renderPlayer(ctx) {
     const screenX = ssPlayer.x - ssCamera.x;
     const screenY = ssPlayer.y - ssCamera.y;
+    const blockSize = 20;
     
-    // Shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-    ctx.beginPath();
-    ctx.ellipse(screenX + ssPlayer.width / 2, screenY + ssPlayer.height, ssPlayer.width / 2, 8, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // Two blocks: body (bottom) and head (top)
+    // Body block
+    ctx.fillStyle = '#4fc3f7';
+    ctx.fillRect(screenX + (ssPlayer.width - blockSize) / 2, screenY + ssPlayer.height - blockSize, blockSize, blockSize);
     
-    // Body
-    const bodyGrad = ctx.createLinearGradient(screenX, screenY, screenX + ssPlayer.width, screenY + ssPlayer.height);
-    bodyGrad.addColorStop(0, '#4fc3f7');
-    bodyGrad.addColorStop(1, '#0288d1');
-    ctx.fillStyle = bodyGrad;
-    ctx.fillRect(screenX, screenY, ssPlayer.width, ssPlayer.height);
+    // Head block (sits on top of body)
+    ctx.fillStyle = '#29b6f6';
+    ctx.fillRect(screenX + (ssPlayer.width - blockSize) / 2, screenY + ssPlayer.height - blockSize * 2, blockSize, blockSize);
     
-    // Head
-    ctx.fillStyle = '#fff3e0';
-    ctx.beginPath();
-    ctx.arc(screenX + ssPlayer.width / 2, screenY - 10, 18, 0, Math.PI * 2);
-    ctx.fill();
-    
-    // Eyes
-    ctx.fillStyle = '#212121';
-    const eyeOffset = ssPlayer.vx > 0 ? 4 : (ssPlayer.vx < 0 ? -4 : 0);
-    ctx.beginPath();
-    ctx.arc(screenX + ssPlayer.width / 2 - 6 + eyeOffset, screenY - 12, 3, 0, Math.PI * 2);
-    ctx.arc(screenX + ssPlayer.width / 2 + 6 + eyeOffset, screenY - 12, 3, 0, Math.PI * 2);
-    ctx.fill();
-    
-    // Eye highlights
+    // Simple direction indicator - small dot on front of head block
+    const facingRight = ssPlayer.vx >= 0;
     ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.arc(screenX + ssPlayer.width / 2 - 6 + eyeOffset, screenY - 14, 1.5, 0, Math.PI * 2);
-    ctx.arc(screenX + ssPlayer.width / 2 + 6 + eyeOffset, screenY - 14, 1.5, 0, Math.PI * 2);
-    ctx.fill();
+    if (facingRight) {
+        ctx.fillRect(screenX + (ssPlayer.width + blockSize) / 2 - 4, screenY + ssPlayer.height - blockSize * 2 + 6, 4, 4);
+    } else {
+        ctx.fillRect(screenX + (ssPlayer.width - blockSize) / 2, screenY + ssPlayer.height - blockSize * 2 + 6, 4, 4);
+    }
 }
 
 function updateSideScrollHUD() {
