@@ -657,9 +657,9 @@ export default class Simulator {
     else
       this.autonomousCarController = new FollowController(followPath, this.car);
 
-    // In manual mode, only show a short preview of the path (50m)
+    // In manual mode, only show a short preview of the path (10m)
     const isManualMode = this.carControllerMode === 'manual';
-    const MAX_MANUAL_PREVIEW_DIST = 50;
+    const MAX_MANUAL_PREVIEW_DIST = 10;
     
     let displayPath = path;
     if (isManualMode) {
