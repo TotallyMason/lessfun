@@ -74,7 +74,7 @@ const games = [
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs, a real jail and flyable choppers", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out (choppers too!) · J toggle FSD (desktop, keeps right) · F shoot · M city map · N clear route · Shift sprint" },
     { id: 20, name: "Dash", description: "Experimental self-driving car simulator with manual and autonomous modes", icon: "car", controls: "Desktop Chrome recommended · choose Manual or Autonomous · load an example scenario or create your own" },
-    { id: 23, name: "Skyward", description: "Arcade flight simulator — take off, fly through rings, land on the runway", icon: "skyward", controls: "W/S pitch · A/D roll · Q/E rudder · ↑/↓ throttle · C camera · R respawn · B mission · N free flight" },
+    { id: 23, name: "Skyward", description: "Arcade flight simulator — take off, fly through rings, land on the runway", icon: "skyward", controls: "W/S pitch · A/D roll · Q/E rudder · ↑/↓ throttle · C camera · R respawn · B mission" },
 ];
 
 let currentUser = null;

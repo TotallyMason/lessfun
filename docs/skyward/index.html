@@ -259,7 +259,7 @@
     W/S pitch &nbsp;&middot;&nbsp; A/D roll<br>
     Q/E rudder &nbsp;&middot;&nbsp; &uarr;/&darr; throttle<br>
     SPACE brakes &nbsp;&middot;&nbsp; R respawn<br>
-    B mission &nbsp;&middot;&nbsp; N free course<br>
+    B mission<br>
     C camera &nbsp;&middot;&nbsp; Z map &nbsp;&middot;&nbsp; M mute<br>
     L logbook<br>
     <span style="opacity:.55">H hide this &nbsp;&middot;&nbsp; I instruments</span>
@@ -363,7 +363,7 @@
       <tr><td>C</td><td>chase / close / cockpit view</td></tr>
       <tr><td>R</td><td>respawn</td></tr>
       <tr><td>B</td><td>new mission</td></tr>
-      <tr><td>N / M</td><td>free gate course / mute</td></tr>
+      <tr><td>M</td><td>mute</td></tr>
       <tr><td>Z</td><td>minimap zoom</td></tr>
       <tr><td>SPACE</td><td>wheel brakes on the ground</td></tr>
       <tr><td>H / I</td><td>hide controls / instruments</td></tr>
@@ -1980,7 +1980,7 @@ function guarded(code, keyLabel, action) {
 // ---------------------------------------------------------------------------
 const keys = new Set();
 const TRACKED = new Set([
-  'KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyC','KeyM','KeyN','KeyZ','KeyB','KeyH','KeyI','KeyL',
+  'KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyC','KeyM','KeyZ','KeyB','KeyH','KeyI','KeyL',
   'ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','ShiftLeft','ShiftRight'
 ]);
 
@@ -2007,7 +2007,6 @@ addEventListener('keydown', (e) => {
   }
   if (e.code === 'KeyC') cameraMode = (cameraMode + 1) % 3;
   if (e.code === 'KeyM') { muted = !muted; setBanner(muted ? 'SOUND OFF' : 'SOUND ON', 0.9); }
-  if (e.code === 'KeyN') guarded('KeyN', 'N', () => { endMission(); newCourse(); });
   if (e.code === 'KeyB') guarded('KeyB', 'B', startMission);
   if (e.code === 'KeyZ') cycleMapZoom();
   if (e.code === 'KeyH') toggleHelp();
