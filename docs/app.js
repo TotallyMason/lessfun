@@ -13006,8 +13006,7 @@ function generateChunk(chunkX) {
     
     const chunk = {
         x: chunkX * ssChunkSize,
-        tiles: [],
-        decorations: []
+        tiles: []
     };
     
     // Generate terrain tiles
@@ -13019,15 +13018,6 @@ function generateChunk(chunkX) {
         // Ground tiles
         for (let ty = tileY; ty < ssCanvas.height + ssCamera.y + ssChunkSize; ty += ssTileSize) {
             chunk.tiles.push({ x: worldX, y: ty, type: ty === tileY ? 'top' : 'dirt' });
-        }
-        
-        // Random decorations
-        if (Math.random() < 0.02) {
-            chunk.decorations.push({
-                x: worldX,
-                y: tileY - 64,
-                type: Math.random() < 0.5 ? 'tree' : 'rock'
-            });
         }
     }
     
@@ -13140,62 +13130,6 @@ function renderChunk(ctx, chunk) {
             ctx.fillRect(screenX, screenY, ssTileSize, ssTileSize);
         }
     }
-    
-    // Render decorations
-    for (const deco of chunk.decorations) {
-        const screenX = deco.x - ssCamera.x;
-        const screenY = deco.y - ssCamera.y;
-        
-        if (screenX + 64 < 0 || screenX > ssCanvas.width || 
-            screenY + 64 < 0 || screenY > ssCanvas.height) continue;
-        
-        if (deco.type === 'tree') {
-            renderTree(ctx, screenX, screenY);
-        } else {
-            renderRock(ctx, screenX, screenY);
-        }
-    }
-}
-
-function renderTree(ctx, x, y) {
-    // Trunk
-    ctx.fillStyle = '#3e2723';
-    ctx.fillRect(x + 24, y + 40, 16, 40);
-    
-    // Leaves
-    ctx.fillStyle = '#1b5e20';
-    ctx.beginPath();
-    ctx.arc(x + 32, y + 20, 28, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(x + 10, y + 35, 20, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(x + 54, y + 35, 20, 0, Math.PI * 2);
-    ctx.fill();
-}
-
-function renderRock(ctx, x, y) {
-    ctx.fillStyle = '#4e4e4e';
-    ctx.beginPath();
-    ctx.moveTo(x, y + 32);
-    ctx.lineTo(x + 10, y);
-    ctx.lineTo(x + 40, y + 5);
-    ctx.lineTo(x + 50, y + 32);
-    ctx.lineTo(x + 30, y + 40);
-    ctx.lineTo(x + 5, y + 38);
-    ctx.closePath();
-    ctx.fill();
-    
-    // Highlight
-    ctx.fillStyle = '#6e6e6e';
-    ctx.beginPath();
-    ctx.moveTo(x + 5, y + 38);
-    ctx.lineTo(x + 10, y);
-    ctx.lineTo(x + 25, y + 5);
-    ctx.lineTo(x + 15, y + 30);
-    ctx.closePath();
-    ctx.fill();
 }
 
 function renderPlayer(ctx) {
