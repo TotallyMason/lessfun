@@ -418,19 +418,19 @@
 
     if (state.view === 'pack') {
       renderPackView(col);
-      document.getElementById('cpPack').style.display = '';
+      document.getElementById('cpPack').style.display = 'flex';
     } else if (state.view === 'reveal') {
       renderRevealView();
-      document.getElementById('cpReveal').style.display = '';
+      document.getElementById('cpReveal').style.display = 'flex';
     } else if (state.view === 'summary') {
       renderSummaryView();
-      document.getElementById('cpSummary').style.display = '';
+      document.getElementById('cpSummary').style.display = 'flex';
     } else if (state.view === 'album') {
       renderAlbumView(col);
-      document.getElementById('cpAlbum').style.display = '';
+      document.getElementById('cpAlbum').style.display = 'flex';
     } else if (state.view === 'detail') {
       renderDetailView(col);
-      document.getElementById('cpDetail').style.display = '';
+      document.getElementById('cpDetail').style.display = 'flex';
     }
   }
 
