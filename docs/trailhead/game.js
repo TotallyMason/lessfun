@@ -10,6 +10,8 @@
     var EYE_HEIGHT = 1.7;
     var WALK = 5;
     var RUN = 9;
+    var JUMP_SPEED = 5.5;
+    var GRAVITY = 14;
 
     function terrainHeight(x, z) {
         return 16 * Math.sin(x * 0.018) * Math.cos(z * 0.022)
@@ -98,11 +100,14 @@
     }
 
     // Player state.
-    var player = { x: 0, z: 8, yaw: 0, pitch: 0 };
+    var player = { x: 0, z: 8, yaw: 0, pitch: 0, lift: 0, vy: 0, onGround: true };
     var keys = {};
     var locked = false;
 
-    window.addEventListener('keydown', function (e) { keys[e.code] = true; });
+    window.addEventListener('keydown', function (e) {
+        keys[e.code] = true;
+        if (e.code === 'Space') e.preventDefault();
+    });
     window.addEventListener('keyup', function (e) { keys[e.code] = false; });
 
     renderer.domElement.addEventListener('click', function () {
@@ -166,7 +171,20 @@
             player.z = Math.max(-half, Math.min(half, player.z));
         }
         var groundY = terrainHeight(player.x, player.z);
-        camera.position.set(player.x, groundY + EYE_HEIGHT, player.z);
+        if (keys.Space && player.onGround) {
+            player.vy = JUMP_SPEED;
+            player.onGround = false;
+        }
+        if (!player.onGround) {
+            player.vy -= GRAVITY * dt;
+            player.lift += player.vy * dt;
+            if (player.lift <= 0) {
+                player.lift = 0;
+                player.vy = 0;
+                player.onGround = true;
+            }
+        }
+        camera.position.set(player.x, groundY + player.lift + EYE_HEIGHT, player.z);
         camera.rotation.order = 'YXZ';
         camera.rotation.y = player.yaw;
         camera.rotation.x = player.pitch;
