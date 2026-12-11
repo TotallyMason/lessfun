@@ -260,8 +260,7 @@
     Q/E rudder &nbsp;&middot;&nbsp; &uarr;/&darr; throttle<br>
     SPACE brakes &nbsp;&middot;&nbsp; R respawn<br>
     B mission &nbsp;&middot;&nbsp; N free course<br>
-    C camera &nbsp;&middot;&nbsp; Z map &nbsp;&middot;&nbsp; M mute<br>
-    L logbook<br>
+    C camera &nbsp;&middot;&nbsp; M map<br>
     <span style="opacity:.55">H hide this &nbsp;&middot;&nbsp; I instruments</span>
   </div>
 
@@ -277,7 +276,6 @@
 
   <div class="panel" id="right">
     <div id="misHdr"></div>
-    <div class="row"><span class="k" id="lblGates">RINGS</span><span class="v big" id="rings">0/12</span></div>
     <div class="row"><span class="k">NEXT</span><span class="v" id="next">—</span></div>
     <div class="row"><span class="k">TIME</span><span class="v" id="time">0.0</span></div>
     <div class="row"><span class="k" id="lblBest">BEST</span><span class="v" id="best">—</span></div>
@@ -310,21 +308,6 @@
   <div id="marker"><span id="marker-dist"></span></div>
   <div id="banner"></div>
   <div id="confirm"></div>
-
-  <div id="logbook">
-    <div class="lgHd">LOGBOOK <span><b>R</b> to reset &nbsp;&middot;&nbsp; <b>L</b> to close</span></div>
-    <div class="lgTotals" id="lgTotals"></div>
-    <div class="lgCols">
-      <div>
-        <div class="lgSub">RECENT FLIGHTS</div>
-        <table id="lgFlights"></table>
-      </div>
-      <div class="lgSide">
-        <div class="lgSub">BEST BY ROUTE</div>
-        <table id="lgRoutes"></table>
-      </div>
-    </div>
-  </div>
 
   <div id="missionResult">
     <div class="hd">MISSION <b id="mrGrade">A</b></div>
@@ -1214,9 +1197,9 @@ plane.traverse((o) => { if (o.isMesh) o.castShadow = true; });
 scene.add(plane);
 
 // ---------------------------------------------------------------------------
-// Ring course
+// Ring course - DISABLED
 // ---------------------------------------------------------------------------
-const RING_COUNT = 12;
+const RING_COUNT = 0;
 const RING_R = 62;
 const ringGeo = new THREE.TorusGeometry(RING_R, 3.4, 10, 44);
 const rings = [];
@@ -1239,31 +1222,7 @@ function buildCourse() {
   rings.length = 0;
   nextRing = 0;
   courseDone = false;
-
-  const p = plane.position.clone();
-  const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(plane.quaternion).setY(0).normalize();
-
-  for (let i = 0; i < RING_COUNT; i++) {
-    // Wander forward, but curve back toward the middle if we near the edge.
-    if (Math.hypot(p.x, p.z) > WORLD * 0.33) {
-      const home = new THREE.Vector3(-p.x, 0, -p.z).normalize();
-      dir.lerp(home, 0.55).normalize();
-    } else {
-      dir.applyAxisAngle(WORLD_UP, (Math.random() - 0.5) * 1.15).normalize();
-    }
-    p.addScaledVector(dir, 950 + Math.random() * 750);
-
-    const ground = Math.max(terrainHeight(p.x, p.z), SEA_LEVEL);
-    p.y = ground + 220 + Math.random() * 430;
-
-    const mesh = new THREE.Mesh(ringGeo, ringMaterial());
-    mesh.position.copy(p);
-    mesh.lookAt(p.clone().addScaledVector(dir, 100));
-    mesh.rotateY((Math.random() - 0.5) * 0.5);
-    mesh.rotateX((Math.random() - 0.5) * 0.35);
-    scene.add(mesh);
-    rings.push({ mesh, spin: (Math.random() - 0.5) * 0.5 });
-  }
+  // Rings disabled - no gates generated
 }
 
 const prevPos = new THREE.Vector3();
@@ -1271,29 +1230,8 @@ const lp = new THREE.Vector3();
 const lc = new THREE.Vector3();
 
 function checkRing() {
-  if (courseDone || nextRing >= rings.length) return;
-  const ring = rings[nextRing];
-  ring.mesh.updateMatrixWorld();
-  ring.mesh.worldToLocal(lp.copy(prevPos));
-  ring.mesh.worldToLocal(lc.copy(plane.position));
-  if ((lp.z > 0) === (lc.z > 0)) return;
-
-  // Where did the flight path pierce the ring's plane?
-  const t = lp.z / (lp.z - lc.z);
-  const x = lp.x + (lc.x - lp.x) * t;
-  const y = lp.y + (lc.y - lp.y) * t;
-  if (Math.hypot(x, y) > RING_R) return;
-
-  fading.push({ mesh: ring.mesh, t: 0 });
-  ring.mesh.material.emissive.setHex(0x8affc1);
-  ring.mesh.material.emissiveIntensity = 2.2;
-  nextRing++;
-  chime(nextRing);
-  whoosh(state.speed);
-
-  if (nextRing >= rings.length) {
-    courseDone = true;
-    finishCourse();
+  // Rings disabled
+}
   } else if (nextRing % 4 === 0) {
     // A progress call every fourth gate — often enough to feel watched, rare
     // enough not to crowd the frequency.
@@ -1321,17 +1259,17 @@ function updateRings(dt, t) {
 }
 
 // ---------------------------------------------------------------------------
-// Logbook — the only thing in here that outlives the session
+// Logbook — DISABLED
 // ---------------------------------------------------------------------------
 const LOG_KEY = 'skyward.logbook';
-const LOG_MAX = 60;          // keep recent flights bounded; totals are forever
+const LOG_MAX = 60;
 
 const logbook = {
   version: 1,
   flights: [],
   totals: { flights: 0, seconds: 0, landings: 0, gates: 0, crashes: 0, gradeSum: 0 },
-  routes: {},                // "MARROW>BRINE" -> best mission score
-  fields: {}                 // field name -> arrivals
+  routes: {},
+  fields: {}
 };
 
 (function loadLogbook() {
@@ -1339,143 +1277,44 @@ const logbook = {
     const raw = localStorage.getItem(LOG_KEY);
     if (!raw) return;
     const saved = JSON.parse(raw);
-    if (!saved || saved.version !== 1) return;   // ignore anything we cannot read
+    if (!saved || saved.version !== 1) return;
     Object.assign(logbook, saved);
-    // Guard against a truncated or hand-edited file.
     logbook.flights = Array.isArray(logbook.flights) ? logbook.flights : [];
     for (const k of ['flights', 'seconds', 'landings', 'gates', 'crashes', 'gradeSum']) {
       if (!Number.isFinite(logbook.totals[k])) logbook.totals[k] = 0;
     }
   } catch (e) {
-    // A corrupt logbook should cost you your history, never the game.
     console.warn('logbook unreadable, starting fresh', e);
   }
 })();
 
 let logDirty = false;
-function saveLogbook() {
-  try {
-    localStorage.setItem(LOG_KEY, JSON.stringify(logbook));
-    logDirty = false;
-  } catch (e) {
-    logDirty = false;   // out of quota: drop it rather than retry every frame
-  }
-}
-
-// Airborne seconds accumulate continuously; flush on a timer so we are not
-// writing to storage every frame.
-let logFlushTimer = 0;
-function updateLogbook(dt) {
-  if (state.started && !state.onGround && !state.crashed) {
-    logbook.totals.seconds += dt;
-    logDirty = true;
-  }
-  logFlushTimer -= dt;
-  if (logFlushTimer <= 0) {
-    logFlushTimer = 20;
-    if (logDirty) saveLogbook();
-  }
-}
+function saveLogbook() {}
+function updateLogbook(dt) {}
 
 const GRADE_POINTS = { 'A+': 6, 'A': 5, 'B': 4, 'C': 3, 'D': 2, 'E': 1 };
 
 function logFlight(entry) {
-  entry.at = Date.now();
-  logbook.flights.unshift(entry);
-  if (logbook.flights.length > LOG_MAX) logbook.flights.length = LOG_MAX;
-
-  logbook.totals.flights++;
-  if (entry.landing) {
-    logbook.totals.landings++;
-    logbook.totals.gradeSum += GRADE_POINTS[entry.landing.grade] || 0;
-  }
-  if (entry.gates) logbook.totals.gates += entry.gates;
-  if (entry.field) logbook.fields[entry.field] = (logbook.fields[entry.field] || 0) + 1;
-
-  if (entry.route && Number.isFinite(entry.score)) {
-    const prev = logbook.routes[entry.route];
-    if (prev === undefined || entry.score > prev) {
-      logbook.routes[entry.route] = entry.score;
-      entry.routeBest = true;
-    }
-  }
-  saveLogbook();
+  // Logbook disabled
   return entry;
 }
 
 function logCrash() {
-  logbook.totals.crashes++;
-  logDirty = true;
+  // Logbook disabled
 }
 
-// ---- the logbook screen
+// Logbook UI disabled - no-op functions
 const lgEl = {
-  panel: document.getElementById('logbook'),
-  totals: document.getElementById('lgTotals'),
-  flights: document.getElementById('lgFlights'),
-  routes: document.getElementById('lgRoutes')
+  panel: null,
+  totals: null,
+  flights: null,
+  routes: null
 };
 
-function renderLogbook() {
-  const t = logbook.totals;
-  lgEl.totals.innerHTML = [
-    ['FLIGHTS', t.flights],
-    ['AIR TIME', hoursText(t.seconds)],
-    ['LANDINGS', t.landings],
-    ['AVG GRADE', averageGrade()],
-    ['GATES', t.gates],
-    ['CRASHES', t.crashes],
-    ['FIELDS', `${Object.keys(logbook.fields).length}/${airfields.length}`]
-  ].map(([k, v]) => `<div><b>${v}</b><i>${k}</i></div>`).join('');
+function renderLogbook() {}
+function toggleLogbook() {}
 
-  const rows = logbook.flights.slice(0, 9).map(f => {
-    const when = new Date(f.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    const what = f.kind === 'mission'
-      ? `${f.route.replace('>', ' → ')}`
-      : `${f.field.split(' ')[0]} landing`;
-    const detail = f.kind === 'mission'
-      ? `${f.gates}/${f.gatesTotal} gates · ${f.seconds}s`
-      : `rwy ${f.rwy}`;
-    const score = f.kind === 'mission'
-      ? `<span class="${f.routeBest ? 'pb' : 'g'}">${f.score}</span> ${f.grade}`
-      : `<span class="g">${f.landing.score}</span> ${f.landing.grade}`;
-    return `<tr><td class="dim">${when}</td><td>${what}</td>
-            <td class="dim">${detail}</td><td class="dim">${f.wx}</td>
-            <td class="r">${score}</td></tr>`;
-  }).join('');
-  lgEl.flights.innerHTML = rows || '<tr><td class="empty">No flights yet — press B for a mission.</td></tr>';
-
-  const routes = Object.entries(logbook.routes).sort((a, b) => b[1] - a[1]).slice(0, 9);
-  lgEl.routes.innerHTML = routes.length
-    ? routes.map(([k, v]) => `<tr><td class="w">${k.replace('>', ' → ')}</td><td class="r g">${v}</td></tr>`).join('')
-    : '<tr><td class="empty">Nothing flown yet.</td></tr>';
-}
-
-function toggleLogbook() {
-  const showing = lgEl.panel.classList.toggle('on');
-  if (showing) renderLogbook();
-}
-
-// Wipe the career. The standalone bests live under their own keys but are part
-// of the same record — leaving them would show a personal best with no flights
-// behind it.
-function resetLogbook() {
-  logbook.flights.length = 0;
-  logbook.totals = { flights: 0, seconds: 0, landings: 0, gates: 0, crashes: 0, gradeSum: 0 };
-  logbook.routes = {};
-  logbook.fields = {};
-  saveLogbook();
-
-  best = null;
-  bestLanding = null;
-  bestMission = null;
-  for (const k of [BEST_KEY, LAND_KEY, MISSION_KEY]) {
-    try { localStorage.removeItem(k); } catch (e) { /* nothing worth failing over */ }
-  }
-
-  renderLogbook();
-  setBanner('<b>LOGBOOK CLEARED</b>', 2.2);
-}
+function resetLogbook() {}
 
 function routeKey(from, to) {
   return `${from.name.split(' ')[0]}>${to.name.split(' ')[0]}`;
@@ -1706,7 +1545,7 @@ respawn();
 let audio = null, master = null, engineGain = null, engineFilter = null, noiseBuf = null;
 let bedBuf = null, slipstream = null, rainLayer = null, rumbleLayer = null;
 const engineOscs = [];
-let muted = false;
+const muted = false; // Mute disabled
 
 function initAudio() {
   if (audio) return;
@@ -1980,7 +1819,7 @@ function guarded(code, keyLabel, action) {
 // ---------------------------------------------------------------------------
 const keys = new Set();
 const TRACKED = new Set([
-  'KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyC','KeyM','KeyN','KeyZ','KeyB','KeyH','KeyI','KeyL',
+  'KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyC','KeyM','KeyN','KeyB','KeyH','KeyI',
   'ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','ShiftLeft','ShiftRight'
 ]);
 
@@ -1999,20 +1838,14 @@ addEventListener('keydown', (e) => {
   // R means reset while the logbook is open, respawn otherwise — and erasing a
   // career always asks first, whatever else is going on.
   if (e.code === 'KeyR') {
-    if (lgEl.panel.classList.contains('on')) {
-      requestConfirm('KeyR', 'R', 'ERASE THE WHOLE LOGBOOK?', resetLogbook);
-    } else {
-      respawn();
-    }
+    respawn();
   }
   if (e.code === 'KeyC') cameraMode = (cameraMode + 1) % 3;
-  if (e.code === 'KeyM') { muted = !muted; setBanner(muted ? 'SOUND OFF' : 'SOUND ON', 0.9); }
-  if (e.code === 'KeyN') guarded('KeyN', 'N', () => { endMission(); newCourse(); });
-  if (e.code === 'KeyB') guarded('KeyB', 'B', startMission);
-  if (e.code === 'KeyZ') cycleMapZoom();
+  if (e.code === 'KeyM') cycleMapZoom();
+  if (e.code === 'KeyN') newCourse();
+  if (e.code === 'KeyB') startMission();
   if (e.code === 'KeyH') toggleHelp();
   if (e.code === 'KeyI') instPanel.classList.toggle('hidden');
-  if (e.code === 'KeyL') toggleLogbook();
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
