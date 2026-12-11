@@ -668,7 +668,7 @@ export default class Simulator {
       pathLine.geometry,
       new MeshLineMaterial({
         color: color,
-        lineWidth: 0.55,
+        lineWidth: 2.0,
         resolution: new THREE.Vector2(this.renderer.domElement.clientWidth, this.renderer.domElement.clientHeight)
       })
     );
