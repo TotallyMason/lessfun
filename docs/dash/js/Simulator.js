@@ -657,8 +657,28 @@ export default class Simulator {
     else
       this.autonomousCarController = new FollowController(followPath, this.car);
 
+    // In manual mode, only show a short preview of the path (50m)
+    const isManualMode = this.carControllerMode === 'manual';
+    const MAX_MANUAL_PREVIEW_DIST = 50;
+    
+    let displayPath = path;
+    if (isManualMode) {
+      // Truncate path to MAX_MANUAL_PREVIEW_DIST from vehicle
+      let accumDist = 0;
+      displayPath = [];
+      for (let i = 0; i < path.length; i++) {
+        displayPath.push(path[i]);
+        if (i > 0) {
+          const prev = path[i - 1];
+          const curr = path[i];
+          accumDist += Math.hypot(curr.pos.x - prev.pos.x, curr.pos.y - prev.pos.y);
+          if (accumDist >= MAX_MANUAL_PREVIEW_DIST) break;
+        }
+      }
+    }
+
     const pathGeometry = new THREE.Geometry();
-    pathGeometry.setFromPoints(path.map(p => new THREE.Vector3(p.pos.x, 0, p.pos.y)));
+    pathGeometry.setFromPoints(displayPath.map(p => new THREE.Vector3(p.pos.x, 0, p.pos.y)));
     const pathLine = new MeshLine();
     pathLine.setGeometry(pathGeometry);
 
