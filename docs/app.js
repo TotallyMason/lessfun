@@ -12988,12 +12988,12 @@ function isOnGround() {
 }
 
 function getTerrainHeightAt(worldX) {
-    // Procedural terrain using sine waves
+    // Procedural terrain using sine waves - increased amplitude for more height variation
     const scale = 0.005;
-    const height = Math.sin(worldX * scale) * 60 + 
-                   Math.sin(worldX * scale * 2.3) * 30 + 
-                   Math.sin(worldX * scale * 0.5) * 100;
-    return ssCanvas.height / 2 + 200 + height;
+    const height = Math.sin(worldX * scale) * 140 + 
+                   Math.sin(worldX * scale * 2.3) * 70 + 
+                   Math.sin(worldX * scale * 0.5) * 220;
+    return ssCanvas.height / 2 + 180 + height;
 }
 
 function getChunkKey(chunkX) {
