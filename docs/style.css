@@ -13813,3 +13813,32 @@ input, textarea, button, select, option {
 .view-loader-card small {
     text-transform: uppercase !important;
 }
+
+/* Game card icon for frontier */
+.game-icon.frontier::before {
+    content: "";
+    width: 48px;
+    height: 48px;
+    background: 
+        radial-gradient(ellipse at 50% 80%, #2d7d2d 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 20%, #b87a4a 0%, transparent 40%),
+        linear-gradient(135deg, #1a2a1a 0%, #2d4a2d 50%, #3d3d2a 100%);
+    border-radius: 12px;
+    box-shadow: 
+        inset 0 -2px 4px rgba(0,0,0,0.3),
+        0 0 20px rgba(45, 125, 45, 0.4),
+        0 4px 12px rgba(0,0,0,0.5);
+    position: relative;
+}
+.game-icon.frontier::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 8px;
+    height: 8px;
+    background: #ffd700;
+    border-radius: 50%;
+    box-shadow: 0 0 8px #ffd700, 0 0 16px #ffd700;
+}

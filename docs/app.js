@@ -74,6 +74,7 @@ const games = [
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs, a real jail and flyable choppers", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out (choppers too!) · J toggle FSD (desktop, keeps right) · F shoot · M city map · N clear route · Shift sprint" },
     { id: 20, name: "Dash", description: "Experimental self-driving car simulator with manual and autonomous modes", icon: "car", controls: "Desktop Chrome recommended · choose Manual or Autonomous · load an example scenario or create your own" },
+    { id: 22, name: "Frontier", description: "Top-down open world survival — explore, gather, build, survive", icon: "frontier", controls: "WASD move · click gather · I inventory · B build · M map · E interact · 1-5 quick slots" },
 ];
 
 let currentUser = null;
@@ -1404,6 +1405,30 @@ function openDashGame() {
     document.getElementById('gameModal').style.display = 'flex';
 }
 
+function openFrontierGame() {
+    currentGameId = 22;
+    trackRecentGame(22);
+    document.getElementById('modalGameTitle').textContent = 'Frontier';
+    document.getElementById('modalGameBody').innerHTML =
+        '<div class="frontier-game-shell">' +
+            '<canvas id="frontierCanvas" class="frontier-canvas"></canvas>' +
+            '<div class="frontier-hud">' +
+                '<div class="frontier-stats">' +
+                    '<div class="frontier-stat"><span class="stat-icon">❤</span><span id="frHP">100</span>/100</div>' +
+                    '<div class="frontier-stat"><span class="stat-icon">🍖</span><span id="frHunger">100</span>/100</div>' +
+                    '<div class="frontier-stat"><span class="stat-icon">⚡</span><span id="frStamina">100</span>/100</div>' +
+                    '<div class="frontier-stat"><span class="stat-icon">🌡</span><span id="frTemp">20</span>°C</div>' +
+                    '<div class="frontier-stat"><span class="stat-icon">📍</span><span id="frCoords">0, 0</span></div>' +
+                    '<div class="frontier-stat"><span class="stat-icon">🌲</span><span id="frBiome">Plains</span></div>' +
+                '</div>' +
+                '<div class="frontier-inventory" id="frInventory"></div>' +
+                '<div class="frontier-hotbar" id="frHotbar"></div>' +
+                '<div class="frontier-minimap" id="frMinimap"></div>' +
+            '</div>';
+    document.getElementById('gameModal').style.display = 'flex';
+    initFrontierGame();
+}
+
 function openGame(id) {
     const game = games.find(g => g.id === id);
     if (!game) return;
@@ -1413,7 +1438,7 @@ function openGame(id) {
     }
     if (window.Tycoon && currentGameId === 15 && id !== 15) window.Tycoon.close();
     const token = ++gameOpenToken;
-    if (id === 6 || id === 20) { openGameNow(id); return; }
+    if (id === 6 || id === 20 || id === 22) { openGameNow(id); return; }
     if (id === 1) {
         showViewLoader('Loading ' + game.name + '…', babylonRacerUnavailable ? 'Downloading the Three.js engine…' : 'Downloading Babylon.js, Rapier and the HDR environment…');
         var racerLoad = babylonRacerUnavailable ? ensure3DEngine() : ensureBabylonRacer().catch(function () {
@@ -1520,6 +1545,7 @@ function openGameNow(id) {
         try { history.pushState({ lessfunGame: id }, ''); gameHistoryPushed = true; } catch (e) {}
     }
     if (id === 20) { openDashGame(); return; }
+    if (id === 22) { openFrontierGame(); return; }
     if (id === 18) { openCityGame(); return; }
     if (id === 17) {
         currentGameId = 17;
@@ -12963,3 +12989,1361 @@ function initBatterySaver() {
         b.addEventListener('chargingchange', update);
     }).catch(function () {});
 }
+
+// ============ FRONTIER GAME (ID: 22) ============
+
+let frCanvas = null;
+let frCtx = null;
+let frRunning = false;
+let frAnimationId = null;
+let frPlayer = null;
+let frWorld = null;
+let frCamera = { x: 0, y: 0 };
+let frKeys = { w: false, a: false, s: false, d: false };
+let frMouse = { x: 0, y: 0, worldX: 0, worldY: 0 };
+let frLastTime = 0;
+let frInventory = [];
+let frHotbar = Array(5).fill(null);
+let frSelectedSlot = 0;
+let frTerrain = null;
+let frChunkSize = 64;
+let frTileSize = 1;
+let frViewDistance = 8; // chunks
+let frLastChunkUpdate = { x: -999, y: -999 };
+let frDayTime = 0;
+let frDayLength = 600000; // 10 minutes per day
+let frLastSave = 0;
+let frSaveInterval = 30000; // 30 seconds
+let frTarget = null;
+let frGatherCooldown = 0;
+
+const FR_BIOMES = {
+    deep_water: { name: 'Deep Water', color: '#0d1b3a', walkable: false, temp: 10 },
+    shallow_water: { name: 'Shallow Water', color: '#1a3a5c', walkable: false, temp: 12 },
+    beach: { name: 'Beach', color: '#e8d5b7', walkable: true, temp: 22 },
+    plains: { name: 'Plains', color: '#6ab04c', walkable: true, temp: 20 },
+    forest: { name: 'Forest', color: '#2d7d2d', walkable: true, temp: 18 },
+    swamp: { name: 'Swamp', color: '#3d5c3d', walkable: true, moveMult: 0.5, temp: 22 },
+    hills: { name: 'Hills', color: '#5a8c3d', walkable: true, moveMult: 0.7, temp: 16 },
+    mountains: { name: 'Mountains', color: '#6b6b6b', walkable: true, moveMult: 0.4, temp: 8 },
+    peaks: { name: 'Peaks', color: '#e8f0f8', walkable: true, moveMult: 0.3, temp: -5 },
+    desert: { name: 'Desert', color: '#e8d0a0', walkable: true, moveMult: 0.8, temp: 35 },
+    badlands: { name: 'Badlands', color: '#b87a4a', walkable: true, moveMult: 0.6, temp: 30 },
+    tundra: { name: 'Tundra', color: '#a8c8d0', walkable: true, moveMult: 0.7, temp: -10 },
+    taiga: { name: 'Taiga', color: '#4a6b4a', walkable: true, temp: 5 },
+    frozen: { name: 'Frozen', color: '#ffffff', walkable: true, moveMult: 0.4, temp: -20 },
+};
+
+const FR_ITEMS = {
+    wood: { name: 'Wood', icon: '🪵', stack: 999, type: 'resource' },
+    stone: { name: 'Stone', icon: '🪨', stack: 999, type: 'resource' },
+    fiber: { name: 'Plant Fiber', icon: '🌿', stack: 999, type: 'resource' },
+    meat: { name: 'Raw Meat', icon: '🥩', stack: 20, type: 'food', hunger: 15 },
+    cooked_meat: { name: 'Cooked Meat', icon: '🍖', stack: 20, type: 'food', hunger: 35 },
+    berries: { name: 'Berries', icon: '🍓', stack: 40, type: 'food', hunger: 8 },
+    water: { name: 'Water', icon: '💧', stack: 20, type: 'drink', thirst: 25 },
+    wood_pickaxe: { name: 'Wooden Pickaxe', icon: '⛏️', stack: 1, type: 'tool', power: 1, durability: 50, maxDur: 50 },
+    stone_pickaxe: { name: 'Stone Pickaxe', icon: '⛏️', stack: 1, type: 'tool', power: 2, durability: 150, maxDur: 150 },
+    wood_axe: { name: 'Wooden Axe', icon: '🪓', stack: 1, type: 'tool', power: 1, durability: 50, maxDur: 50 },
+    stone_axe: { name: 'Stone Axe', icon: '🪓', stack: 1, type: 'tool', power: 2, durability: 150, maxDur: 150 },
+    wood_sword: { name: 'Wooden Sword', icon: '⚔️', stack: 1, type: 'weapon', dmg: 5, durability: 40, maxDur: 40 },
+    stone_sword: { name: 'Stone Sword', icon: '⚔️', stack: 1, type: 'weapon', dmg: 8, durability: 120, maxDur: 120 },
+    campfire: { name: 'Campfire', icon: '🔥', stack: 1, type: 'placeable', burnTime: 120000 },
+    wall_wood: { name: 'Wood Wall', icon: '🧱', stack: 20, type: 'buildable', hp: 100 },
+    floor_wood: { name: 'Wood Floor', icon: '🪵', stack: 20, type: 'buildable', hp: 80 },
+    door_wood: { name: 'Wood Door', icon: '🚪', stack: 1, type: 'buildable', hp: 150 },
+    chest: { name: 'Chest', icon: '📦', stack: 1, type: 'storage', slots: 24 },
+};
+
+const FR_RECIPES = {
+    wood_pickaxe: { wood: 5, stone: 2 },
+    stone_pickaxe: { wood: 3, stone: 10 },
+    wood_axe: { wood: 4, stone: 3 },
+    stone_axe: { wood: 2, stone: 8 },
+    wood_sword: { wood: 4, stone: 2 },
+    stone_sword: { wood: 2, stone: 8 },
+    campfire: { wood: 10, stone: 5 },
+    wall_wood: { wood: 10 },
+    floor_wood: { wood: 5 },
+    door_wood: { wood: 15 },
+    chest: { wood: 20 },
+};
+
+const FR_GATHER = {
+    forest: { wood: 0.8, fiber: 0.3, berries: 0.15 },
+    plains: { fiber: 0.5, berries: 0.1 },
+    forest: { wood: 0.8, fiber: 0.3, berries: 0.15 },
+    mountains: { stone: 0.9, ore: 0.1 },
+    hills: { stone: 0.6, ore: 0.05 },
+    swamp: { fiber: 0.6, clay: 0.2 },
+    beach: { sand: 0.7, shell: 0.2 },
+    desert: { sand: 0.8, cactus: 0.2 },
+};
+
+function initFrontierGame() {
+    frCanvas = document.getElementById('frontierCanvas');
+    if (!frCanvas) return;
+
+    frCtx = frCanvas.getContext('2d');
+
+    // Load saved game
+    loadFrontierSave();
+
+    // Initialize terrain generator
+    frTerrain = new ProceduralTerrain({
+        seed: getFrontierSeed(),
+        chunkSize: frChunkSize,
+        tileSize: frTileSize,
+        noiseScale: 0.008,
+        seaLevel: 0.32,
+        resourceDensity: 0.015
+    });
+
+    // Initialize player
+    if (!frPlayer) {
+        frPlayer = {
+            x: 0,
+            y: 0,
+            hp: 100,
+            maxHp: 100,
+            hunger: 100,
+            maxHunger: 100,
+            stamina: 100,
+            maxStamina: 100,
+            temp: 20,
+            xp: 0,
+            level: 1,
+            speed: 3.5,
+            attackCooldown: 0,
+            invulnTime: 0,
+            direction: 1,
+            animFrame: 0,
+            animTime: 0
+        };
+    }
+
+    // Generate initial chunks around player
+    updateChunksAroundPlayer();
+
+    // Setup canvas
+    resizeFrontierCanvas();
+    window.addEventListener('resize', resizeFrontierCanvas);
+
+    // Input
+    window.addEventListener('keydown', frKeyDown);
+    window.addEventListener('keyup', frKeyUp);
+    frCanvas.addEventListener('mousemove', frMouseMove);
+    frCanvas.addEventListener('mousedown', frMouseDown);
+    frCanvas.addEventListener('mouseup', frMouseUp);
+    frCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    frCanvas.addEventListener('wheel', frWheel, { passive: false });
+
+    // Hotbar keys
+    for (let i = 1; i <= 5; i++) {
+        window.addEventListener('keydown', (e) => {
+            if (e.key === String(i) && frRunning) {
+                frSelectedSlot = i - 1;
+                updateHotbarUI();
+            }
+        });
+    }
+
+    // Inventory key
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'i' || e.key === 'I') {
+            toggleInventory();
+        }
+        if (e.key === 'm' || e.key === 'M') {
+            toggleMap();
+        }
+        if (e.key === 'b' || e.key === 'B') {
+            toggleBuildMenu();
+        }
+        if (e.key === 'e' || e.key === 'E') {
+            interact();
+        }
+        if (e.key === 'c' || e.key === 'C') {
+            toggleCraftMenu();
+        }
+    });
+
+    // Start game loop
+    frRunning = true;
+    frLastTime = performance.now();
+    frAnimationId = requestAnimationFrame(frontierGameLoop);
+
+    // Update UI
+    updateAllUI();
+}
+
+function resizeFrontierCanvas() {
+    if (!frCanvas) return;
+    const shell = document.querySelector('.frontier-game-shell');
+    if (!shell) return;
+    const rect = shell.getBoundingClientRect();
+    frCanvas.width = rect.width;
+    frCanvas.height = rect.height;
+}
+
+function getFrontierSeed() {
+    // Use a persistent seed per user
+    let seed = localStorage.getItem('frontier_seed');
+    if (!seed) {
+        seed = Math.floor(Math.random() * 2147483647).toString();
+        localStorage.setItem('frontier_seed', seed);
+    }
+    return parseInt(seed);
+}
+
+function updateChunksAroundPlayer() {
+    const cx = Math.floor(frPlayer.x / frChunkSize);
+    const cy = Math.floor(frPlayer.y / frChunkSize);
+
+    if (cx === frLastChunkUpdate.x && cy === frLastChunkUpdate.y) return;
+
+    frLastChunkUpdate = { x: cx, y: cy };
+
+    // Unload distant chunks
+    for (const [key, chunk] of frTerrain.chunkCache.entries()) {
+        const [ccx, ccy] = key.split(',').map(Number);
+        if (Math.abs(ccx - cx) > frViewDistance || Math.abs(ccy - cy) > frViewDistance) {
+            frTerrain.chunkCache.delete(key);
+        }
+    }
+
+    // Load nearby chunks
+    for (let x = -frViewDistance; x <= frViewDistance; x++) {
+        for (let y = -frViewDistance; y <= frViewDistance; y++) {
+            frTerrain.getChunk(cx + x, cy + y);
+        }
+    }
+}
+
+function frontierGameLoop(time) {
+    if (!frRunning) return;
+
+    const dt = Math.min((time - frLastTime) / 1000, 0.1);
+    frLastTime = time;
+
+    updateDayCycle(dt);
+    updatePlayer(dt);
+    updateCamera();
+    updateChunksAroundPlayer();
+    updateGatherCooldown(dt);
+    renderFrontier();
+
+    // Auto-save
+    if (time - frLastSave > frSaveInterval) {
+        saveFrontierGame();
+        frLastSave = time;
+    }
+
+    frAnimationId = requestAnimationFrame(frontierGameLoop);
+}
+
+function updateDayCycle(dt) {
+    frDayTime = (frDayTime + dt * 1000) % frDayLength;
+    const dayProgress = frDayTime / frDayLength;
+    const isDay = dayProgress < 0.5;
+
+    // Temperature varies by biome and time
+    const tile = frTerrain.getTile(Math.floor(frPlayer.x), Math.floor(frPlayer.y));
+    const biome = FR_BIOMES[tile.biome] || FR_BIOMES.plains;
+    const baseTemp = biome.temp;
+    const timeTemp = isDay ? 5 : -5;
+    frPlayer.temp = Math.round(baseTemp + timeTemp + (Math.random() - 0.5) * 2);
+
+    // Hunger/Thirst decay
+    frPlayer.hunger = Math.max(0, frPlayer.hunger - dt * 0.02);
+    if (frPlayer.hunger < 20) {
+        frPlayer.hp = Math.max(1, frPlayer.hp - dt * 0.5);
+    }
+
+    // Stamina regen
+    const moving = frKeys.w || frKeys.a || frKeys.s || frKeys.d;
+    if (moving && frPlayer.stamina < frPlayer.maxStamina) {
+        frPlayer.stamina = Math.min(frPlayer.maxStamina, frPlayer.stamina + dt * 15);
+    } else if (!moving && frPlayer.stamina < frPlayer.maxStamina) {
+        frPlayer.stamina = Math.min(frPlayer.maxStamina, frPlayer.stamina + dt * 25);
+    }
+
+    // HP regen when well-fed
+    if (frPlayer.hunger > 80 && frPlayer.hp < frPlayer.maxHp) {
+        frPlayer.hp = Math.min(frPlayer.maxHp, frPlayer.hp + dt * 0.5);
+    }
+
+    // Temp effects
+    if (frPlayer.temp < 0) {
+        frPlayer.hp = Math.max(1, frPlayer.hp - dt * 0.3);
+    }
+    if (frPlayer.temp > 40) {
+        frPlayer.hp = Math.max(1, frPlayer.hp - dt * 0.5);
+    }
+}
+
+function updatePlayer(dt) {
+    // Movement
+    let dx = 0, dy = 0;
+    if (frKeys.w) dy -= 1;
+    if (frKeys.s) dy += 1;
+    if (frKeys.a) dx -= 1;
+    if (frKeys.d) dx += 1;
+
+    if (dx !== 0 || dy !== 0) {
+        const len = Math.sqrt(dx * dx + dy * dy);
+        dx /= len;
+        dy /= len;
+
+        const tile = frTerrain.getTile(Math.floor(frPlayer.x + dx * 0.5), Math.floor(frPlayer.y + dy * 0.5));
+        const biome = FR_BIOMES[tile.biome] || FR_BIOMES.plains;
+        const moveMult = biome.moveMult || 1;
+
+        // Stamina cost for sprinting (shift)
+        let speed = frPlayer.speed;
+        if (frKeys.shift && frPlayer.stamina > 5) {
+            speed *= 1.7;
+            frPlayer.stamina = Math.max(0, frPlayer.stamina - dt * 10);
+        }
+
+        frPlayer.x += dx * speed * moveMult * dt;
+        frPlayer.y += dy * speed * moveMult * dt;
+
+        // Update direction for sprite
+        if (dx > 0) frPlayer.direction = 1;
+        else if (dx < 0) frPlayer.direction = -1;
+
+        // Animation
+        frPlayer.animTime += dt * 10;
+        frPlayer.animFrame = Math.floor(frPlayer.animTime) % 4;
+    } else {
+        frPlayer.animFrame = 0;
+        frPlayer.animTime = 0;
+    }
+
+    // Attack cooldown
+    if (frPlayer.attackCooldown > 0) frPlayer.attackCooldown -= dt;
+    if (frPlayer.invulnTime > 0) frPlayer.invulnTime -= dt;
+
+    // Clamp values
+    frPlayer.hp = Math.max(0, Math.min(frPlayer.maxHp, frPlayer.hp));
+    frPlayer.hunger = Math.max(0, Math.min(frPlayer.maxHunger, frPlayer.hunger));
+    frPlayer.stamina = Math.max(0, Math.min(frPlayer.maxStamina, frPlayer.stamina));
+}
+
+function updateCamera() {
+    frCamera.x = frPlayer.x - frCanvas.width / 2 / frTileSize;
+    frCamera.y = frPlayer.y - frCanvas.height / 2 / frTileSize;
+}
+
+function renderFrontier() {
+    if (!frCtx || !frCanvas) return;
+
+    const ctx = frCtx;
+    const w = frCanvas.width;
+    const h = frCanvas.height;
+
+    // Clear
+    ctx.fillStyle = '#0a0f16';
+    ctx.fillRect(0, 0, w, h);
+
+    // Day/night sky
+    const dayProgress = frDayTime / frDayLength;
+    const isDay = dayProgress < 0.5;
+    const skyColor = isDay
+        ? lerpColor('#87ceeb', '#1a1a2e', Math.abs(dayProgress - 0.5) * 2)
+        : lerpColor('#1a1a2e', '#0a0f16', Math.abs(dayProgress - 0.5) * 2);
+    ctx.fillStyle = skyColor;
+    ctx.fillRect(0, 0, w, h);
+
+    // Sun/moon
+    const sunX = w * dayProgress;
+    const sunY = h * 0.3;
+    ctx.fillStyle = isDay ? '#ffeb3b' : '#e8e8e8';
+    ctx.globalAlpha = isDay ? 0.9 : 0.6;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Tiles
+    const tileSize = 32 * (frCanvas.width / 1280); // Base 32px at 1280px width
+    const ts = tileSize;
+
+    const visible = getVisibleTiles();
+    for (const tile of visible) {
+        const sx = (tile.x - camera.x) * 32 * (frCanvas.width / 1280) + canvas.width / 2;
+        const sy = (tile.y - camera.y) * 32 * (frCanvas.height / 720) + canvas.height / 2;
+        const ts = 32 * (canvas.width / 1280);
+
+        if (sx + ts < 0 || sx > canvas.width || sy + ts < 0 || sy > canvas.height) continue;
+
+        // Base biome color
+        ctx.fillStyle = tile.color;
+        ctx.fillRect(sx, sy, ts + 1, sy + ts + 1);
+
+        // River overlay
+        if (tile.isRiver) {
+            ctx.fillStyle = 'rgba(42, 90, 138, 0.6)';
+            ctx.fillRect(sx, sy, ts, ts);
+        }
+
+        // Road
+        if (tile.isRoad) {
+            ctx.fillStyle = 'rgba(74, 74, 74, 0.8)';
+            ctx.fillRect(sx + 4, sy + 4, ts - 8, ts - 8);
+        }
+
+        // Resources
+        if (tile.resources.length > 0) {
+            ctx.fillStyle = '#ffff00';
+            ctx.fillRect(sx + ts - 4, sy + 2, 3, 3);
+        }
+    }
+
+    // Entities (trees, rocks, etc.)
+    renderEntities();
+
+    // Player
+    renderPlayer();
+
+    // UI
+    renderMinimap();
+}
+
+function getVisibleTiles() {
+    const tiles = [];
+    const radiusX = Math.ceil(frCanvas.width / 64) + 2;
+    const radiusY = Math.ceil(frCanvas.height / 64) + 2;
+    const px = Math.floor(frPlayer.x);
+    const py = Math.floor(frPlayer.y);
+
+    for (let x = -20; x <= 20; x++) {
+        for (let y = -20; y <= 20; y++) {
+            const tile = frTerrain.getTile(px + x, py + y);
+            tiles.push({ x: px + x, y: py + y, ...tile });
+        }
+    }
+    return tiles;
+}
+
+function renderEntities() {
+    // Render trees, rocks, bushes, entities
+    const px = Math.floor(frPlayer.x);
+    const py = Math.floor(frPlayer.y);
+
+    for (let x = -25; x <= 25; x++) {
+        for (let y = -25; y <= 25; y++) {
+            const wx = px + x;
+            const wy = py + y;
+            const tile = frTerrain.getTile(wx, wy);
+
+            if (!tile.walkable || tile.isRiver) continue;
+
+            // Deterministic entity placement based on position hash
+            const hash = hashCode(wx * 10000 + wy);
+            const entityChance = getEntityChance(tile.biome);
+
+            if (hash % 10000 < entityChance * 10000) {
+                const entityType = getEntityType(tile.biome, hash);
+                renderEntity(wx, wy, entityType);
+            }
+        }
+    }
+}
+
+function getEntityChance(biome) {
+    const chances = {
+        forest: 150,
+        taiga: 120,
+        plains: 30,
+        hills: 40,
+        mountains: 20,
+        swamp: 60,
+        beach: 10,
+        desert: 15,
+        badlands: 25,
+        tundra: 35,
+        taiga: 100,
+        frozen: 10
+    };
+    return chances[biome] || 10;
+}
+
+function getEntityType(biome, hash) {
+    const types = {
+        forest: ['tree_oak', 'tree_pine', 'bush', 'mushroom', 'log'],
+        taiga: ['tree_pine', 'tree_spruce', 'bush', 'log'],
+        plains: ['flower', 'grass_tall', 'rock_small'],
+        hills: ['rock_medium', 'bush', 'flower'],
+        mountains: ['rock_large', 'ore_vein', 'crystal'],
+        swamp: ['tree_mangrove', 'mushroom', 'lily_pad'],
+        beach: ['palm', 'rock_small', 'shell'],
+        desert: ['cactus', 'rock_medium', 'skeleton'],
+        badlands: ['rock_large', 'cactus', 'bone'],
+        tundra: ['rock_medium', 'lichen', 'ice_chunk'],
+        frozen: ['ice_chunk', 'crystal', 'ruin']
+    };
+    const list = types[biome] || ['rock_small'];
+    return list[hash % list.length];
+}
+
+function renderEntity(wx, wy, type) {
+    const ctx = frCtx;
+    if (!ctx) return;
+
+    const sx = (wx - camera.x) * 32 * (frCanvas.width / 1280) + canvas.width / 2;
+    const sy = (wy - camera.y) * 32 * (frCanvas.height / 720) + canvas.height / 2;
+    const ts = 32 * (canvas.width / 1280);
+
+    if (sx + 16 < 0 || sx - 16 > canvas.width || sy + 16 < 0 || sy - 16 > canvas.height) return;
+
+    ctx.save();
+    ctx.translate(sx, sy);
+
+    const colors = {
+        tree_oak: '#2d5a2d', tree_pine: '#1a4d1a', tree_spruce: '#1a3d1a',
+        tree_mangrove: '#2d4a2d', palm: '#2d7d2d', cactus: '#3d6b3d',
+        bush: '#3a7a3a', flower: '#ff6b9d', grass_tall: '#4a8a4a',
+        rock_small: '#5a5a5a', rock_medium: '#4a4a4a', rock_large: '#3a3a3a',
+        ore_vein: '#b87333', crystal: '#00ffff', log: '#4a3a2a',
+        mushroom: '#ff6b6b', lily_pad: '#2d8a2d', palm: '#2d7d2d',
+        shell: '#ffe4b5', cactus: '#3d6b3d', skeleton: '#f5f5dc',
+        bone: '#f5f5e0', lichen: '#a8c8a0', ice_chunk: '#c8f0ff',
+        ruin: '#5a4a3a'
+    };
+
+    const color = colors[type] || '#888888';
+
+    // Draw entity
+    ctx.fillStyle = color;
+    if (type.includes('tree') || type.includes('cactus') || type.includes('palm')) {
+        // Trunk
+        ctx.fillStyle = '#4a3a2a';
+        ctx.fillRect(-3, 8, 6, 12);
+        // Foliage
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(0, 4, 10, 0, Math.PI * 2);
+        ctx.fill();
+    } else if (type.includes('rock') || type.includes('ore') || type.includes('crystal') || type.includes('ice')) {
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+            const angle = (i / 6) * Math.PI * 2;
+            const r = 8 + (hashCode(type + i) % 4);
+            ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        if (type === 'ore_vein') {
+            ctx.fillStyle = '#ffd700';
+            ctx.beginPath();
+            ctx.arc(0, 0, 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        if (type === 'crystal') {
+            ctx.fillStyle = '#00ffff88';
+            ctx.beginPath();
+            ctx.moveTo(0, -6);
+            ctx.lineTo(4, 0);
+            ctx.lineTo(0, 6);
+            ctx.lineTo(-4, 0);
+            ctx.closePath();
+            ctx.fill();
+        }
+    } else if (type.includes('bush') || type.includes('flower') || type.includes('mushroom') || type.includes('grass')) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(0, 0, 6, 0, Math.PI * 2);
+        ctx.fill();
+    } else if (type.includes('log')) {
+        ctx.fillStyle = '#4a3a2a';
+        ctx.fillRect(-10, -4, 20, 8);
+    } else if (type === 'cactus') {
+        ctx.fillStyle = '#3d6b3d';
+        ctx.fillRect(-3, -16, 6, 20);
+        ctx.fillRect(-8, -8, 4, 8);
+        ctx.fillRect(4, -8, 4, 8);
+    } else if (type === 'palm') {
+        ctx.fillStyle = '#4a3a2a';
+        ctx.fillRect(-2, 8, 4, 20);
+        ctx.fillStyle = '#2d7d2d';
+        ctx.beginPath();
+        ctx.moveTo(0, 8);
+        ctx.lineTo(-12, -4);
+        ctx.lineTo(12, -4);
+        ctx.fill();
+    }
+
+    ctx.restore();
+}
+
+function renderPlayer() {
+    const ctx = frCtx;
+    if (!ctx) return;
+
+    const sx = canvas.width / 2;
+    const sy = canvas.height / 2;
+    const dir = frPlayer.direction;
+
+    ctx.save();
+    ctx.translate(sx, sy);
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.beginPath();
+    ctx.ellipse(0, 18, 14, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Body
+    const bodyColor = frPlayer.invulnTime > 0 && Math.floor(Date.now() / 100) % 2 === 0 ? '#ff6b6b' : '#4fc3f7';
+    ctx.fillStyle = bodyColor;
+    ctx.fillRect(-10 * dir, -30, 20 * dir, 30);
+
+    // Head
+    ctx.fillStyle = '#ffdbac';
+    ctx.beginPath();
+    ctx.arc(0 * dir, -38, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eyes
+    ctx.fillStyle = '#212121';
+    const eyeX = 4 * dir;
+    ctx.beginPath();
+    ctx.arc(eyeX - 3, -40, 2, 0, Math.PI * 2);
+    ctx.arc(eyeX + 3, -40, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tool in hand
+    const heldItem = frHotbar[frSelectedSlot];
+    if (heldItem) {
+        const item = FR_ITEMS[heldItem.id];
+        if (item && (item.type === 'tool' || item.type === 'weapon')) {
+            ctx.fillStyle = item.icon === '⛏️' ? '#8b7355' : (item.icon === '🪓' ? '#8b7355' : '#c0c0c0');
+            ctx.fillRect(12 * dir, -20, 16 * dir, 4);
+            ctx.fillStyle = item.icon === '⛏️' ? '#4a4a4a' : (item.icon === '🪓' ? '#4a4a4a' : '#888');
+            ctx.fillRect(12 * dir, -24, 4 * dir, 10);
+        }
+    }
+
+    ctx.restore();
+}
+
+function renderMinimap() {
+    const ctx = frCtx;
+    if (!ctx) return;
+
+    const mapSize = 180;
+    const mapX = canvas.width - mapSize - 20;
+    const mapY = 20;
+    const scale = mapSize / (frViewDistance * frChunkSize * 2);
+
+    ctx.save();
+    ctx.translate(mapX, mapY);
+
+    // Background
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+    ctx.fillRect(0, 0, mapSize, mapSize);
+    ctx.strokeStyle = '#444';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(0, 0, mapSize, mapSize);
+
+    // Tiles
+    const px = Math.floor(frPlayer.x);
+    const py = Math.floor(frPlayer.y);
+    const radius = frViewDistance * frChunkSize;
+
+    for (let x = -radius; x <= radius; x += 4) {
+        for (let y = -radius; y <= radius; y += 4) {
+            const tile = frTerrain.getTile(px + x, py + y);
+            const color = FR_BIOMES[tile.biome]?.color || '#6ab04c';
+            ctx.fillStyle = color;
+            const mx = (x + radius) * scale;
+            const my = (y + radius) * scale;
+            ctx.fillRect(mx, my, scale * 4, scale * 4);
+        }
+    }
+
+    // Player marker
+    ctx.fillStyle = '#4fc3f7';
+    ctx.beginPath();
+    ctx.arc(mapSize / 2, mapSize / 2, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Direction indicator
+    ctx.strokeStyle = '#4fc3f7';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(mapSize / 2, mapSize / 2);
+    ctx.lineTo(mapSize / 2 + Math.cos(frPlayer.direction * Math.PI / 2) * 12, mapSize / 2 + Math.sin(frPlayer.direction * Math.PI / 2) * 12);
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+function updateAllUI() {
+    updateStatsUI();
+    updateInventoryUI();
+    updateHotbarUI();
+}
+
+function updateStatsUI() {
+    const hpEl = document.getElementById('frHP');
+    const hungerEl = document.getElementById('frHunger');
+    const staminaEl = document.getElementById('frStamina');
+    const tempEl = document.getElementById('frTemp');
+    const coordsEl = document.getElementById('frCoords');
+    const biomeEl = document.getElementById('frBiome');
+
+    if (hpEl) hpEl.textContent = Math.max(0, Math.floor(frPlayer.hp));
+    if (hungerEl) hungerEl.textContent = Math.floor(frPlayer.hunger);
+    if (staminaEl) staminaEl.textContent = Math.floor(frPlayer.stamina);
+    if (tempEl) tempEl.textContent = Math.round(frPlayer.temp);
+    if (coordsEl) coordsEl.textContent = `${Math.floor(frPlayer.x)}, ${Math.floor(frPlayer.y)}`;
+    if (biomeEl) {
+        const tile = frTerrain.getTile(Math.floor(frPlayer.x), Math.floor(frPlayer.y));
+        biomeEl.textContent = FR_BIOMES[tile.biome]?.name || 'Unknown';
+    }
+}
+
+function updateInventoryUI() {
+    const container = document.getElementById('frInventory');
+    if (!container) return;
+
+    // Show inventory when I key pressed
+    container.innerHTML = '';
+
+    const title = document.createElement('div');
+    title.style.cssText = 'font-weight: 600; margin-bottom: 8px; color: #8affc1; font-size: 14px;';
+    title.textContent = 'INVENTORY';
+    container.appendChild(title);
+
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px;';
+    container.appendChild(grid);
+
+    for (let i = 0; i < 24; i++) {
+        const slot = document.createElement('div');
+        slot.style.cssText = 'aspect-ratio: 1; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; position: relative;';
+        slot.dataset.slot = i;
+
+        const item = frInventory[i];
+        if (item) {
+            const itemData = FR_ITEMS[item.id];
+            if (itemData) {
+                const icon = document.createElement('div');
+                icon.style.cssText = 'font-size: 24px; line-height: 1;';
+                icon.textContent = itemData.icon;
+                slot.appendChild(icon);
+
+                if (item.amount > 1) {
+                    const count = document.createElement('div');
+                    count.style.cssText = 'font-size: 10px; color: #fff; font-weight: 600; position: absolute; bottom: 2px; right: 2px;';
+                    count.textContent = item.amount;
+                    slot.appendChild(count);
+                }
+
+                if (item.durability !== undefined) {
+                    const dur = document.createElement('div');
+                    dur.style.cssText = 'position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #ff4444, #ffaa00, #44ff44); transform-origin: left; transform: scaleX(' + (item.durability / (item.maxDur || 1)) + '); border-radius: 0 0 4px 4px;';
+                    slot.appendChild(dur);
+                }
+
+                slot.title = itemData.name + (item.durability !== undefined ? ` (${item.durability}/${item.maxDur})` : '');
+            }
+        }
+        grid.appendChild(slot);
+    }
+
+    // Quick craft buttons
+    const craftBtn = document.createElement('button');
+    craftBtn.textContent = 'Craft (C)';
+    craftBtn.style.cssText = 'margin-top: 12px; padding: 8px 16px; background: linear-gradient(135deg, #8b5cf6, #ec4899); border: none; border-radius: 8px; color: white; font-weight: 600; cursor: pointer; width: 100%;';
+    craftBtn.onclick = toggleCraftMenu;
+    container.appendChild(craftBtn);
+}
+
+function updateHotbarUI() {
+    const container = document.getElementById('frHotbar');
+    if (!container) return;
+
+    container.innerHTML = '';
+
+    for (let i = 0; i < 5; i++) {
+        const slot = document.createElement('div');
+        slot.style.cssText = 'flex: 1; max-width: 60px; aspect-ratio: 1; background: rgba(0,0,0,0.5); border: 2px solid ' + (i === frSelectedSlot ? '#f59e0b' : 'rgba(255,255,255,0.15)') + '; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px; position: relative; transition: border-color 0.1s;';
+        slot.dataset.slot = i;
+
+        const item = frHotbar[i];
+        if (item) {
+            const itemData = FR_ITEMS[item.id];
+            if (itemData) {
+                const icon = document.createElement('div');
+                icon.style.cssText = 'font-size: 22px; line-height: 1; margin-bottom: 2px;';
+                icon.textContent = itemData.icon;
+                slot.appendChild(icon);
+
+                if (item.amount > 1) {
+                    const count = document.createElement('div');
+                    count.style.cssText = 'font-size: 10px; color: #fff; font-weight: 600;';
+                    count.textContent = item.amount;
+                    slot.appendChild(count);
+                }
+
+                if (item.durability !== undefined) {
+                    const dur = document.createElement('div');
+                    dur.style.cssText = 'position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #ff4444, #ffaa00, #44ff44); transform-origin: left; transform: scaleX(' + (item.durability / (item.maxDur || 1)) + '); border-radius: 0 0 4px 4px;';
+                    slot.appendChild(dur);
+                }
+            }
+        }
+        slot.title = item ? FR_ITEMS[item.id]?.name : 'Empty';
+        container.appendChild(slot);
+    }
+
+    // Key hints
+    const hints = document.createElement('div');
+    hints.style.cssText = 'display: flex; gap: 8px; margin-top: 8px; font-size: 11px; color: rgba(255,255,255,0.4);';
+    hints.innerHTML = '<span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>';
+    container.appendChild(hints);
+}
+
+function toggleInventory() {
+    const container = document.getElementById('frInventory');
+    if (container) {
+        container.style.display = container.style.display === 'none' ? 'block' : 'none';
+        if (container.style.display === 'block') updateInventoryUI();
+    }
+}
+
+function toggleCraftMenu() {
+    // Simple craft menu modal
+    const existing = document.getElementById('frontierCraftModal');
+    if (existing) {
+        existing.remove();
+        return;
+    }
+
+    const modal = document.createElement('div');
+    modal.id = 'frontierCraftModal';
+    modal.style.cssText = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(10,15,22,0.98); border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; padding: 24px; min-width: 400px; max-width: 90vw; max-height: 80vh; overflow-y: auto; z-index: 1000; backdrop-filter: blur(16px);';
+    modal.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h3 style="color: #8affc1; margin: 0;">Crafting</h3>
+            <button onclick="this.closest('#frontierCraftModal').remove()" style="background: none; border: none; color: #888; font-size: 20px; cursor: pointer;">×</button>
+        </div>
+        <div id="craftList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px;"></div>
+    `;
+    document.body.appendChild(modal);
+
+    const list = document.getElementById('craftList');
+    for (const [itemId, recipe] of Object.entries(FR_RECIPES)) {
+        const item = FR_ITEMS[itemId];
+        if (!item) continue;
+
+        const canCraft = Object.entries(recipe).every(([res, amt]) => {
+            const have = frInventory.find(s => s?.id === res)?.amount || 0;
+            return have >= amt;
+        });
+
+        const btn = document.createElement('button');
+        btn.style.cssText = `padding: 12px 16px; background: ${canCraft ? 'linear-gradient(135deg, #2d6a2d, #1a4a1a)' : 'rgba(255,255,255,0.05)'}; border: 1px solid ${canCraft ? '#44aa44' : 'rgba(255,255,255,0.1)'}; border-radius: 10px; color: ${canCraft ? '#fff' : 'rgba(255,255,255,0.5)'}; font: inherit; cursor: ${canCraft ? 'pointer' : 'not-allowed'}; display: flex; flex-direction: column; gap: 6px; transition: all 0.15s;`;
+        btn.disabled = !canCraft;
+        btn.onclick = () => craftItem(itemId);
+        btn.innerHTML = `
+            <div style="display: flex; align-items: center; gap: 8px; font-weight: 600;">
+                <span style="font-size: 20px;">${item.icon}</span>
+                <span>${item.name}</span>
+            </div>
+            <div style="font-size: 11px; opacity: 0.8;">
+                ${Object.entries(recipe).map(([res, amt]) => {
+                    const have = frInventory.find(s => s?.id === res)?.amount || 0;
+                    const resData = FR_ITEMS[res];
+                    return `${resData?.icon || ''} ${have}/${amt}`;
+                }).join(' · ')}
+            </div>
+        `;
+        list.appendChild(btn);
+    }
+}
+
+function craftItem(itemId) {
+    const recipe = FR_RECIPES[itemId];
+    if (!recipe) return;
+
+    // Check resources
+    for (const [res, amt] of Object.entries(recipe)) {
+        const have = frInventory.find(s => s?.id === res)?.amount || 0;
+        if (have < amt) return;
+    }
+
+    // Consume
+    for (const [res, amt] of Object.entries(recipe)) {
+        const slot = frInventory.find(s => s?.id === res);
+        if (slot) {
+            slot.amount -= amt;
+            if (slot.amount <= 0) {
+                const idx = frInventory.indexOf(slot);
+                frInventory.splice(idx, 1);
+            }
+        }
+    }
+
+    // Add result
+    const itemData = FR_ITEMS[itemId];
+    const existing = frInventory.find(s => s?.id === itemId);
+    if (existing) {
+        existing.amount += 1;
+    } else {
+        frInventory.push({ id: itemId, amount: 1, durability: itemData.maxDur });
+    }
+
+    showGameToast(`Crafted ${itemData.name}!`);
+    updateInventoryUI();
+    updateHotbarUI();
+
+    // Close modal
+    const modal = document.getElementById('frontierCraftModal');
+    if (modal) modal.remove();
+}
+
+function frKeyDown(e) {
+    const key = e.key.toLowerCase();
+    if (key in frKeys) {
+        frKeys[key] = true;
+        e.preventDefault();
+    }
+    if (e.key === 'Shift') frKeys.shift = true;
+}
+
+function frKeyUp(e) {
+    const key = e.key.toLowerCase();
+    if (key in frKeys) {
+        frKeys[key] = false;
+    }
+    if (e.key === 'Shift') frKeys.shift = false;
+}
+
+function frMouseMove(e) {
+    const rect = frCanvas.getBoundingClientRect();
+    frMouse.x = e.clientX - rect.left;
+    frMouse.y = e.clientY - rect.top;
+
+    // World coordinates
+    frMouse.worldX = frPlayer.x + (frMouse.x - frCanvas.width / 2) / 32;
+    frMouse.worldY = frPlayer.y + (frMouse.y - frCanvas.height / 2) / 32;
+}
+
+function frMouseDown(e) {
+    if (e.button === 0) { // Left click - attack/interact
+        attack();
+    } else if (e.button === 2) { // Right click - place/use
+        placeBlock();
+    }
+}
+
+function frMouseUp(e) {
+    // Handle drag end if needed
+}
+
+function frWheel(e) {
+    e.preventDefault();
+    frSelectedSlot = (frSelectedSlot + (e.deltaY > 0 ? 1 : -1) + 5) % 5;
+    updateHotbarUI();
+}
+
+function attack() {
+    if (frPlayer.attackCooldown > 0) return;
+
+    const heldItem = frHotbar[frSelectedSlot];
+    const itemData = heldItem ? FR_ITEMS[heldItem.id] : null;
+    const dmg = itemData?.dmg || 3;
+    const range = itemData?.type === 'weapon' ? 2.5 : 1.5;
+
+    frPlayer.attackCooldown = itemData?.type === 'weapon' ? 0.4 : 0.6;
+
+    // Check entities in range
+    const px = frPlayer.x;
+    const py = frPlayer.y;
+    const dir = frPlayer.direction;
+
+    // For now, just damage terrain entities
+    const tx = Math.floor(px + Math.cos(frPlayer.direction * Math.PI / 2) * range);
+    const ty = Math.floor(py + Math.sin(frPlayer.direction * Math.PI / 2) * range);
+    const tile = frTerrain.getTile(tx, ty);
+
+    if (tile && (tile.biome === 'forest' || tile.biome === 'taiga')) {
+        // Damage tree
+        showGameToast('Chopped wood! +1 Wood');
+        addItem('wood', 1);
+    } else if (tile && (tile.biome === 'mountains' || tile.biome === 'hills')) {
+        showGameToast('Mined stone! +1 Stone');
+        addItem('stone', 1);
+    } else if (tile && tile.biome === 'swamp') {
+        showGameToast('Gathered fiber! +1 Fiber');
+        addItem('fiber', 1);
+    } else {
+        showGameToast('Nothing to gather here.');
+    }
+}
+
+function placeBlock() {
+    const heldItem = frHotbar[frSelectedSlot];
+    if (!heldItem) return;
+
+    const itemData = FR_ITEMS[heldItem.id];
+    if (!itemData || itemData.type !== 'buildable' && itemData.type !== 'placeable') {
+        showGameToast('Cannot place this item.');
+        return;
+    }
+
+    // Place at mouse position
+    const tx = Math.floor(frMouse.worldX);
+    const ty = Math.floor(frMouse.worldY);
+
+    // Check if tile is valid
+    const tile = frTerrain.getTile(tx, ty);
+    if (!tile.walkable || tile.isRiver) {
+        showGameToast('Cannot place here.');
+        return;
+    }
+
+    // Check distance
+    const dist = Math.hypot(frPlayer.x - tx, frPlayer.y - ty);
+    if (dist > 4) {
+        showGameToast('Too far away.');
+        return;
+    }
+
+    // Place
+    consumeItem(heldItem.id, 1);
+    // In a full implementation, this would add to a placed objects array
+    showGameToast(`Placed ${FR_ITEMS[heldItem.id].name}!`);
+}
+
+function interact() {
+    const tx = Math.floor(frPlayer.x + frPlayer.direction * 1.5);
+    const ty = Math.floor(frPlayer.y);
+    const tile = frTerrain.getTile(tx, ty);
+
+    // Check for chests, campfires, etc.
+    showGameToast('Interacted with ' + tile.biome);
+}
+
+function gather() {
+    if (frGatherCooldown > 0) return;
+    frGatherCooldown = 1.5;
+
+    const tile = frTerrain.getTile(Math.floor(frPlayer.x), Math.floor(frPlayer.y));
+    const biome = tile.biome;
+    const gather = FR_GATHER[biome];
+
+    if (!gather) {
+        showGameToast('Nothing to gather here.');
+        return;
+    }
+
+    for (const [resource, chance] of Object.entries(gather)) {
+        if (Math.random() < chance) {
+            addItem(resource, 1);
+            showGameToast(`Gathered ${FR_ITEMS[resource]?.name || resource}!`);
+        }
+    }
+}
+
+function addItem(itemId, amount) {
+    const itemData = FR_ITEMS[itemId];
+    if (!itemData) return false;
+
+    // Try stack in hotbar first
+    for (let i = 0; i < 5; i++) {
+        if (frHotbar[i] && frHotbar[i].id === itemId && frHotbar[i].amount < (itemData.stack || 999)) {
+            const space = (itemData.stack || 999) - frHotbar[i].amount;
+            const add = Math.min(amount, space);
+            frHotbar[i].amount += add;
+            amount -= add;
+            if (amount === 0) return true;
+        }
+    }
+
+    // Then inventory
+    for (let i = 0; i < frInventory.length; i++) {
+        if (frInventory[i] && frInventory[i].id === itemId && frInventory[i].amount < (itemData.stack || 999)) {
+            const space = (itemData.stack || 999) - frInventory[i].amount;
+            const add = Math.min(amount, space);
+            frInventory[i].amount += add;
+            amount -= add;
+            if (amount === 0) return true;
+        }
+    }
+
+    // New slot in inventory
+    for (let i = 0; i < frInventory.length; i++) {
+        if (!frInventory[i] && amount > 0) {
+            const add = Math.min(amount, itemData.stack || 999);
+            frInventory[i] = { id: itemId, amount: add, durability: FR_ITEMS[itemId].maxDur };
+            amount -= add;
+            if (amount === 0) return true;
+        }
+    }
+
+    // New slot in hotbar
+    for (let i = 0; i < 5; i++) {
+        if (!frHotbar[i] && amount > 0) {
+            const add = Math.min(amount, itemData.stack || 999);
+            frHotbar[i] = { id: itemId, amount: add, durability: FR_ITEMS[itemId].maxDur };
+            amount -= add;
+            if (amount === 0) return true;
+        }
+    }
+
+    return amount === 0;
+}
+
+function consumeItem(itemId, amount) {
+    // Hotbar first
+    for (let i = 0; i < 5; i++) {
+        if (frHotbar[i] && frHotbar[i].id === itemId) {
+            frHotbar[i].amount -= amount;
+            if (frHotbar[i].amount <= 0) frHotbar[i] = null;
+            updateHotbarUI();
+            return true;
+        }
+    }
+
+    // Inventory
+    for (let i = 0; i < frInventory.length; i++) {
+        if (frInventory[i] && frInventory[i].id === itemId) {
+            frInventory[i].amount -= amount;
+            if (frInventory[i].amount <= 0) frInventory[i] = null;
+            updateInventoryUI();
+            return true;
+        }
+    }
+    return false;
+}
+
+function toggleBuildMenu() {
+    showGameToast('Build menu coming soon! (B key)');
+}
+
+function toggleMap() {
+    showGameToast('Full map coming soon! (M key)');
+}
+
+function saveFrontierGame() {
+    if (!frPlayer || !currentUser) return;
+
+    const saveData = {
+        seed: getFrontierSeed(),
+        player: {
+            x: frPlayer.x,
+            y: frPlayer.y,
+            hp: frPlayer.hp,
+            hunger: frPlayer.hunger,
+            stamina: frPlayer.stamina,
+            temp: frPlayer.temp,
+            xp: frPlayer.xp,
+            level: frPlayer.level
+        },
+        inventory: frInventory,
+        hotbar: frHotbar,
+        selectedSlot: frSelectedSlot,
+        dayTime: frDayTime,
+        version: 1
+    };
+
+    try {
+        localStorage.setItem('frontier_save_' + currentUser.username, JSON.stringify(saveData));
+        console.log('Frontier saved');
+    } catch (e) {
+        console.error('Save failed:', e);
+    }
+}
+
+function loadFrontierSave() {
+    if (!currentUser) return;
+
+    try {
+        const saved = localStorage.getItem('frontier_save_' + currentUser.username);
+        if (saved) {
+            const data = JSON.parse(saved);
+            frPlayer = {
+                ...frPlayer,
+                ...data.player
+            };
+            frInventory = data.inventory || [];
+            frHotbar = data.hotbar || Array(5).fill(null);
+            frSelectedSlot = data.selectedSlot || 0;
+            frDayTime = data.dayTime || 0;
+        }
+    } catch (e) {
+        console.error('Load failed:', e);
+    }
+}
+
+function closeFrontierGame() {
+    if (!frRunning) return;
+
+    saveFrontierGame();
+
+    frRunning = false;
+    if (frAnimationId) {
+        cancelAnimationFrame(frAnimationId);
+        frAnimationId = null;
+    }
+
+    window.removeEventListener('keydown', frKeyDown);
+    window.removeEventListener('keyup', frKeyUp);
+    window.removeEventListener('resize', resizeFrontierCanvas);
+    if (frCanvas) {
+        frCanvas.removeEventListener('mousemove', frMouseMove);
+        frCanvas.removeEventListener('mousedown', frMouseDown);
+        frCanvas.removeEventListener('mouseup', frMouseUp);
+        frCanvas.removeEventListener('wheel', frWheel);
+    }
+
+    // Clean up modals
+    const modal = document.getElementById('frontierCraftModal');
+    if (modal) modal.remove();
+
+    frTerrain = null;
+    frPlayer = null;
+    frChunkCache.clear();
+}
+
+function hashCode(str) {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+        const char = str.charCodeAt(i);
+        hash = ((hash << 5) - hash) + char;
+        hash = hash & hash;
+    }
+    return Math.abs(hash);
+}
+
+function lerpColor(a, b, t) {
+    const ca = parseInt(a.slice(1), 16);
+    const cb = parseInt(b.slice(1), 16);
+    const ar = (ca >> 16) & 255;
+    const ag = (ca >> 8) & 255;
+    const ab = ca & 255;
+    const br = (cb >> 16) & 255;
+    const bg = (cb >> 8) & 255;
+    const bb = cb & 255;
+    const r = Math.round(ar + (br - ar) * t);
+    const g = Math.round(ag + (bg - ag) * t);
+    const bl = Math.round(ab + (bb - ab) * t);
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1);
+}
+
+// Add CSS for Frontier
+const frontierCSS = `
+.frontier-game-shell {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: #0a0f16;
+    overflow: hidden;
+}
+
+.frontier-canvas {
+    flex: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #0a0f16;
+}
+
+.frontier-hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    padding: 16px;
+}
+
+.frontier-stats {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    z-index: 10;
+}
+
+.frontier-stat {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    background: linear-gradient(145deg, rgba(255,255,255,0.1), rgba(255,255,255,0.02));
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    backdrop-filter: blur(12px) saturate(150%);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    font-size: 13px;
+    color: #fff;
+    white-space: nowrap;
+}
+
+.stat-icon { font-size: 14px; }
+
+.frontier-inventory {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: linear-gradient(145deg, rgba(10,15,22,0.98), rgba(6,18,28,0.95));
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px;
+    padding: 24px;
+    min-width: 480px;
+    max-width: 90vw;
+    max-height: 80vh;
+    overflow-y: auto;
+    z-index: 100;
+    display: none;
+    backdrop-filter: blur(20px) saturate(150%);
+    box-shadow: 0 16px 48px rgba(0,0,0,0.5);
+}
+
+.frontier-hotbar {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 10px;
+    padding: 8px 16px;
+    background: linear-gradient(145deg, rgba(10,15,22,0.9), rgba(6,18,28,0.95));
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 14px;
+    backdrop-filter: blur(16px) saturate(150%);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    z-index: 50;
+}
+
+.frontier-minimap {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 10;
+    pointer-events: none;
+}
+
+#frontierCraftModal {
+    animation: slideIn 0.2s ease;
+}
+
+@keyframes slideIn {
+    from { opacity: 0; transform: translate(-50%, -50%) scale(0.95); }
+    to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+`;
+
+// Inject CSS
+const styleSheet = document.createElement('style');
+styleSheet.textContent = frontierCSS;
+document.head.appendChild(styleSheet);
+
