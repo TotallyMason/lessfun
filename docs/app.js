@@ -12859,6 +12859,9 @@ let ssLastTime = 0;
 let ssTerrainHeight = 128;
 let ssMouse = { x: 0, y: 0, worldX: 0, worldY: 0 };
 let ssHoveredTile = null;
+let ssSaveTimer = 0;
+const SS_SAVE_INTERVAL = 1000; // 1 second
+const SS_STORAGE_KEY = 'lessfun_sidescroll_map';
 
 function initSideScrollGame() {
     ssCanvas = document.getElementById('sidescrollCanvas');
@@ -12955,6 +12958,30 @@ function deleteTile(hoveredTile) {
     const chunk = ssChunks.get(hoveredTile.chunkKey);
     if (chunk) {
         chunk.tiles.splice(hoveredTile.tileIndex, 1);
+        
+        // If we deleted a 'top' tile, promote the next tile below to 'top'
+        const deletedTile = hoveredTile.tile;
+        if (deletedTile.type === 'top') {
+            // Find the highest tile below the deleted one at same X
+            let highestBelow = null;
+            let highestY = -Infinity;
+            for (const tile of chunk.tiles) {
+                if (tile.x === deletedTile.x && tile.y > deletedTile.y) {
+                    if (tile.y > highestY) {
+                        highestY = tile.y;
+                        highestBelow = tile;
+                    }
+                }
+            }
+            if (highestBelow) {
+                highestBelow.type = 'top';
+            }
+        }
+        
+        // Save this chunk
+        const chunkX = Math.floor(chunk.x / ssChunkSize);
+        saveChunkTiles(chunkX, chunk.tiles);
+        
         ssHoveredTile = null;
     }
 }
@@ -12967,6 +12994,13 @@ function sideScrollGameLoop(time) {
     
     updateSideScroll(dt);
     renderSideScroll();
+    
+    // Auto-save every second
+    ssSaveTimer += dt * 1000;
+    if (ssSaveTimer >= SS_SAVE_INTERVAL) {
+        saveAllChunks();
+        ssSaveTimer = 0;
+    }
     
     ssAnimationId = requestAnimationFrame(sideScrollGameLoop);
 }
@@ -13038,7 +13072,28 @@ function isOnGround() {
 }
 
 function getTerrainHeightAt(worldX) {
-    // Procedural terrain using sine waves - increased amplitude for more height variation
+    // Check actual chunk tiles for the topmost solid block at this X position
+    const tileX = Math.floor(worldX / ssTileSize) * ssTileSize;
+    const chunkX = Math.floor(tileX / ssChunkSize);
+    const key = getChunkKey(chunkX);
+    const chunk = ssChunks.get(key);
+    
+    if (chunk) {
+        // Find the highest 'top' tile at this X
+        let highestTopY = -Infinity;
+        for (const tile of chunk.tiles) {
+            if (tile.x === tileX && tile.type === 'top') {
+                if (tile.y > highestTopY) {
+                    highestTopY = tile.y;
+                }
+            }
+        }
+        if (highestTopY !== -Infinity) {
+            return highestTopY + ssTileSize; // Return Y position of top of block
+        }
+    }
+    
+    // Fallback to procedural generation if no chunk data
     const scale = 0.005;
     const height = Math.sin(worldX * scale) * 140 + 
                    Math.sin(worldX * scale * 2.3) * 70 + 
@@ -13059,10 +13114,18 @@ function generateChunk(chunkX) {
         tiles: []
     };
     
-    // Generate terrain tiles
+    // Try to load saved tiles first
+    const savedTiles = loadChunkTiles(chunkX);
+    if (savedTiles && savedTiles.length > 0) {
+        chunk.tiles = savedTiles;
+        ssChunks.set(key, chunk);
+        return chunk;
+    }
+    
+    // Generate terrain tiles procedurally
     for (let tx = 0; tx < ssChunkSize / ssTileSize; tx++) {
         const worldX = chunk.x + tx * ssTileSize;
-        const height = getTerrainHeightAt(worldX);
+        const height = getProceduralHeight(worldX);
         const tileY = Math.floor(height / ssTileSize) * ssTileSize;
         
         // Ground tiles
@@ -13073,6 +13136,47 @@ function generateChunk(chunkX) {
     
     ssChunks.set(key, chunk);
     return chunk;
+}
+
+function getProceduralHeight(worldX) {
+    // Procedural terrain using sine waves - increased amplitude for more height variation
+    const scale = 0.005;
+    const height = Math.sin(worldX * scale) * 140 + 
+                   Math.sin(worldX * scale * 2.3) * 70 + 
+                   Math.sin(worldX * scale * 0.5) * 220;
+    return ssCanvas.height / 2 + 180 + height;
+}
+
+function saveChunkTiles(chunkX, tiles) {
+    try {
+        const allSaved = JSON.parse(localStorage.getItem(SS_STORAGE_KEY) || '{}');
+        allSaved[chunkX] = tiles.map(t => ({ x: t.x, y: t.y, type: t.type }));
+        localStorage.setItem(SS_STORAGE_KEY, JSON.stringify(allSaved));
+    } catch (e) {
+        console.warn('Failed to save chunk:', e);
+    }
+}
+
+function loadChunkTiles(chunkX) {
+    try {
+        const allSaved = JSON.parse(localStorage.getItem(SS_STORAGE_KEY) || '{}');
+        return allSaved[chunkX] || null;
+    } catch (e) {
+        return null;
+    }
+}
+
+function saveAllChunks() {
+    try {
+        const allSaved = {};
+        for (const [key, chunk] of ssChunks.entries()) {
+            const chunkX = Math.floor(chunk.x / ssChunkSize);
+            allSaved[chunkX] = chunk.tiles.map(t => ({ x: t.x, y: t.y, type: t.type }));
+        }
+        localStorage.setItem(SS_STORAGE_KEY, JSON.stringify(allSaved));
+    } catch (e) {
+        console.warn('Failed to save map:', e);
+    }
 }
 
 function getVisibleChunks() {
