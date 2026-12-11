@@ -213,6 +213,13 @@
                     </svg>
                     store
                 </button>
+                <button class="nav-btn" onclick="showView('shorts')" id="nav-shorts">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="margin-right:6px;">
+                        <rect x="2" y="4" width="12" height="8" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M4 8h8M4 10h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                    shorts
+                </button>
             </div>
             <div class="nav-right" style="gap:12px;">
                 <button class="nav-btn" id="pwaInstallBtn" onclick="installLessFun()" title="Install LessFun" style="display:none;">
@@ -284,6 +291,26 @@
             </div>
             <div id="recentGames" class="recent-games" style="display:none;"></div>
             <div id="gameList" class="game-grid"></div>
+        </div>
+    </div>
+
+    <!-- Shorts View -->
+    <div id="shortsView" class="view" style="display: none;">
+        <div class="container">
+            <header>
+                <h1>shorts</h1>
+                <p class="subtitle">coming soon — short-form gameplay clips & highlights</p>
+            </header>
+            <div class="shorts-placeholder">
+                <div class="shorts-empty">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.3;margin-bottom:16px;">
+                        <rect x="2" y="4" width="20" height="16" rx="2"/>
+                        <path d="M4 10h16M4 14h8"/>
+                    </svg>
+                    <p style="color:rgba(255,255,255,0.4);font-size:16px;">Nothing here yet</p>
+                    <p style="color:rgba(255,255,255,0.2);font-size:13px;margin-top:8px;">Short-form clips & highlights coming soon</p>
+                </div>
+            </div>
         </div>
     </div>
 
