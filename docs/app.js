@@ -5804,6 +5804,143 @@ function debugRefillOwnerCash() {
     showDebugStatus('Refilled yen to \u00a51,600,000.', false);
 }
 
+// ============ DEBUG SHORTS UPLOAD ============
+
+async function debugUploadShort() {
+    if (!debugGuard()) return;
+    if (!isOwner()) {
+        showDebugStatus('Only TotallyMason can use this.', true);
+        return;
+    }
+    const fileInput = document.getElementById('debugShortsFile');
+    if (!fileInput || !fileInput.files.length) {
+        showDebugStatus('Choose a video file first.', true);
+        return;
+    }
+    const file = fileInput.files[0];
+
+    if (!file.type.startsWith('video/')) {
+        showDebugStatus('Please select a video file.', true);
+        return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+        showDebugStatus('File too large (max 100MB).', true);
+        return;
+    }
+
+    document.getElementById('debugShortsProgress').style.display = 'block';
+    document.getElementById('debugShortsStatus').textContent = 'Uploading…';
+    document.querySelector('#debugShortsProgress .shorts-progress-bar i').style.width = '0%';
+    document.getElementById('debugShortsError').style.display = 'none';
+    document.getElementById('debugShortsMeta').style.display = 'none';
+
+    try {
+        const supabase = getSupabase();
+        if (!supabase) throw new Error('Not connected to Supabase');
+
+        const fileExt = file.name.split('.').pop();
+        const fileName = `${currentUser.id}/${Date.now()}.${fileExt}`;
+        const { data: uploadData, error: uploadError } = await supabase.storage
+            .from('shorts')
+            .upload(fileName, file, { cacheControl: '3600', upsert: false });
+
+        if (uploadError) throw uploadError;
+
+        const { data: { publicUrl } } = supabase.storage
+            .from('shorts')
+            .getPublicUrl(uploadData.path);
+
+        const metadata = await getVideoMetadata(file);
+
+        document.getElementById('debugShortsProgress').style.display = 'none';
+        document.getElementById('debugShortsMeta').style.display = 'flex';
+        document.getElementById('debugShortsTitle').value = '';
+        document.getElementById('debugShortsTags').value = '';
+
+        window.__pendingShort = {
+            videoUrl: publicUrl,
+            path: uploadData.path,
+            duration: metadata.duration,
+            width: metadata.width,
+            height: metadata.height
+        };
+
+    } catch (err) {
+        console.error(err);
+        showDebugStatus(err.message || 'Upload failed', true);
+    }
+}
+
+async function submitDebugShort() {
+    const pending = window.__pendingShort;
+    if (!pending) return;
+
+    const title = document.getElementById('debugShortsTitle')?.value.trim();
+    const tags = document.getElementById('debugShortsTags')?.value
+        .split(',')
+        .map(t => t.trim().toLowerCase())
+        .filter(Boolean);
+
+    const supabase = getSupabase();
+    if (!supabase) return;
+
+    const { error } = await supabase.from('shorts').insert({
+        user_id: currentUser.id,
+        title: title || null,
+        video_url: pending.videoUrl,
+        duration_seconds: pending.duration,
+        width: pending.width,
+        height: pending.height,
+        tags: tags,
+        game_id: 0
+    });
+
+    if (error) {
+        showDebugStatus(error.message, true);
+        return;
+    }
+
+    window.__pendingShort = null;
+    document.getElementById('debugShortsTitle').value = '';
+    document.getElementById('debugShortsTags').value = '';
+    document.getElementById('debugShortsMeta').style.display = 'none';
+    document.getElementById('debugShortsFile').value = '';
+    document.getElementById('debugShortsProgress').style.display = 'none';
+
+    showDebugStatus('Short published!', false);
+    loadShorts(true);
+}
+
+function getVideoMetadata(file) {
+    return new Promise((resolve) => {
+        const video = document.createElement('video');
+        video.preload = 'metadata';
+        video.onloadedmetadata = () => {
+            URL.revokeObjectURL(url);
+            resolve({
+                duration: Math.round(video.duration),
+                width: video.videoWidth,
+                height: video.videoHeight
+            });
+        };
+        video.onerror = () => {
+            URL.revokeObjectURL(url);
+            resolve({ duration: 0, width: 0, height: 0 });
+        };
+        const url = URL.createObjectURL(file);
+        video.src = url;
+    });
+}
+
+function showDebugStatus(message, isError) {
+    const el = document.getElementById('debugStatus');
+    if (el) {
+        el.textContent = message;
+        el.style.color = isError ? '#ff6b6b' : '#8affc1';
+        setTimeout(() => { el.textContent = ''; }, 5000);
+    }
+}
+
 async function debugGiveCoins() {
     if (!debugGuard()) return;
     if (!supabaseClient) {
