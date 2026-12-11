@@ -31,7 +31,8 @@
     --m-pill:      980px;
     --m-shadow:    0 4px 20px rgba(0, 0, 0, .06);
     --m-shadow-lg: 0 24px 80px rgba(0, 0, 0, .16);
-    --m-fast:      220ms cubic-bezier(.28, .11, .32, 1);
+    --m-ease:      cubic-bezier(.22, 1, .36, 1);
+    --m-fast:      220ms var(--m-ease);
     --m-nav:       rgba(251, 251, 253, .78);
 }
 
@@ -435,7 +436,8 @@ html.is-paper .update-shutdown-card {
 html.is-paper .updates-list li { color: var(--m-ink-2) !important; }
 html.is-paper .updates-list strong { color: var(--m-ink) !important; font-weight: 600 !important; }
 html.is-paper .toggle-slider { background: var(--m-fill) !important; }
-html.is-paper .toggle-slider:before { background: #fff !important; box-shadow: 0 1px 3px rgba(0,0,0,.2) !important; }
+html.is-paper .toggle-slider:before { background: #fff !important; box-shadow: 0 1px 3px rgba(0,0,0,.2) !important; transition: transform .28s var(--m-ease), background .28s var(--m-ease) !important; }
+html.is-paper .toggle-slider { transition: background .28s var(--m-ease) !important; }
 
 /* ============================================================
    Restraint pass — the page should read as one quiet surface:
@@ -527,9 +529,9 @@ html.is-paper .update-shutdown-card {
 }
 html.is-paper .game-card { padding: 8px 8px 14px !important; }
 html.is-paper .game-card:hover {
-    transform: none !important;
+    transform: translateY(-2px) !important;
     border-color: var(--m-line-2) !important;
-    box-shadow: none !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .08) !important;
 }
 html.is-paper .cosmetic-card:hover { transform: none !important; border-color: var(--m-line-2) !important; box-shadow: none !important; }
 html.is-paper .modal-content { border: 1px solid var(--m-line) !important; }
@@ -543,7 +545,10 @@ html.is-paper .nav-btn.active { background: transparent !important; color: var(-
 html.is-paper .nav-btn.active::after {
     content: ""; display: block; position: absolute; left: 50%; bottom: 2px;
     width: 14px; height: 1px; margin-left: -7px; background: var(--m-ink);
+    transform: scaleX(1);
+    animation: auditUnderlineIn .28s var(--m-ease) both;
 }
+@keyframes auditUnderlineIn { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 html.is-paper .nav-btn { position: relative; }
 
 /* snow event: a quiet band, not a hero card */
@@ -788,11 +793,11 @@ html.is-paper .modal:not(#gameModal) .modal-content {
     max-height: calc(100dvh - 32px) !important;
     margin: auto !important;
     overflow-y: auto;
-    animation: auditDialogIn .16s ease-out both !important;
+    animation: auditDialogIn .28s var(--m-ease) both !important;
 }
 html.is-paper .modal:not(#gameModal) .modal-header { padding: 16px 20px; }
 html.is-paper .modal:not(#gameModal) .modal-body { padding: 22px !important; }
-@keyframes auditDialogIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes auditDialogIn { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
 
 /* The sheet's transform is driven by its interruptible pointer/spring
    controller, never by a fixed CSS transition. */
@@ -838,6 +843,13 @@ html.is-paper .ios-sheet-close { touch-action: manipulation; }
     html.is-paper .game3d-mp-secondary { min-height: 44px !important; touch-action: manipulation; }
     html.is-paper .toggle { min-height: 44px; align-items: center; }
 }
+@keyframes auditBackdropIn { from { opacity: 0; } to { opacity: 1; } }
+html.is-paper .modal-backdrop { animation: auditBackdropIn .28s var(--m-ease) both; }
 @media (prefers-reduced-motion: reduce) {
-    html.is-paper .modal:not(#gameModal) .modal-content { animation: none !important; }
+    html.is-paper .modal:not(#gameModal) .modal-content,
+    html.is-paper .modal-backdrop,
+    html.is-paper .nav-btn.active::after { animation: none !important; }
+    html.is-paper .toggle-slider,
+    html.is-paper .toggle-slider:before { transition: none !important; }
+    html.is-paper .game-card:hover { transform: none !important; }
 }
