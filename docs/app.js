@@ -12846,6 +12846,12 @@ function initShorts() {
         }
     }
 
+    // Show owner upload button only for totallymason
+    const ownerBtn = document.getElementById('shortsOwnerUploadBtn');
+    if (ownerBtn && currentUser && currentUser.type === 'user' && currentUser.username === 'TotallyMason') {
+        ownerBtn.style.display = 'inline-flex';
+    }
+
     loadShorts(true);
     setupShortsObserver();
 }
