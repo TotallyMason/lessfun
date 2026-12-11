@@ -457,12 +457,12 @@ html.is-paper ::selection { background: var(--m-ink) !important; color: var(--m-
 
 /* quieter type */
 
-html.is-paper h1 { font-size: clamp(26px, 3vw, 34px) !important; letter-spacing: -0.028em !important; }
+html.is-paper h1 { font-size: clamp(40px, 5.2vw, 56px) !important; letter-spacing: -0.035em !important; }
 html.is-paper h2 { font-size: clamp(19px, 2vw, 22px) !important; letter-spacing: -0.024em !important; }
 html.is-paper h3 { font-size: 15px !important; }
 html.is-paper .subtitle { font-size: 13.5px !important; color: var(--m-ink-3) !important; }
 html.is-paper header h1 { margin-bottom: 4px !important; }
-html.is-paper header { margin-bottom: 22px !important; }
+html.is-paper header { margin-bottom: 40px !important; }
 
 /* one monochrome accent */
 
@@ -470,8 +470,8 @@ html.is-paper .game-btn-3d:not(.is-secondary),
 html.is-paper .game-btn-3d,
 html.is-paper .focus-mode-resume,
 html.is-paper .daily-gift-btn {
-    background: var(--m-ink) !important;
-    color: var(--m-bg) !important;
+    background: var(--m-blue) !important;
+    color: #fff !important;
     border: 0 !important;
     box-shadow: none !important;
     font-weight: 500 !important;
@@ -479,7 +479,7 @@ html.is-paper .daily-gift-btn {
 }
 html.is-paper .game-btn-3d:hover,
 html.is-paper .focus-mode-resume:hover,
-html.is-paper .daily-gift-btn:hover { background: var(--m-ink) !important; opacity: .82; }
+html.is-paper .daily-gift-btn:hover { background: var(--m-blue-hi) !important; opacity: .82; }
 html.is-paper .game-btn-3d.is-secondary {
     background: transparent !important;
     color: var(--m-ink) !important;
@@ -567,23 +567,18 @@ html.is-paper .snow-event-copy h2 {
     font-size: 22px !important; 
     color: var(--m-ink) !important; 
     margin: 4px 0 6px !important;
-    text-transform: lowercase !important;
 }
-html.is-paper .snow-event-copy h2,
-html.is-paper .daily-gift-art { filter: grayscale(1); }
 html.is-paper .snow-event-copy p { 
     color: var(--m-ink-2) !important; 
     font-size: 13px !important; 
     line-height: 1.55 !important;
-    text-transform: lowercase !important;
 }
 html.is-paper .snow-event-copy .snow-countdown {
     color: var(--m-ink-3) !important; font-weight: 500 !important; font-size: 12px !important;
-    text-transform: lowercase !important;
 }
 html.is-paper .snow-leaderboard h3 {
     color: var(--m-ink-3) !important; font-size: 11px !important; font-weight: 500 !important;
-    letter-spacing: .1em !important; text-transform: lowercase !important; margin-bottom: 10px !important;
+    letter-spacing: .1em !important; margin-bottom: 10px !important;
 }
 
 /* daily gift: a single line of information */
@@ -681,27 +676,6 @@ html.is-paper .cookie-actions button {
 }
 html.is-paper .cookie-actions button:hover { border-color: var(--m-ink-3) !important; background: transparent !important; }
 
-/* lowercase text style for Cupertino theme */
-html.is-paper h1,
-html.is-paper h2,
-html.is-paper h3,
-html.is-paper p,
-html.is-paper .subtitle,
-html.is-paper .game-btn-3d {
-    text-transform: none !important;
-}
-html.is-paper .game-card h2,
-html.is-paper .game-card .game-card-title,
-html.is-paper .game-card > p,
-html.is-paper .store-balance-label,
-html.is-paper .store-balance-value,
-html.is-paper .store-balance-hint,
-html.is-paper .store-balance-label,
-html.is-paper .cookie-shop-head p,
-html.is-paper .cookie-shop-head h2,
-html.is-paper .cookie-balance {
-    text-transform: lowercase !important;
-}
 
 /* ============================================================
    Accessibility and fluidity corrections
@@ -727,7 +701,7 @@ html.is-paper .game-card {
     animation: none !important;
 }
 html.is-paper .view { padding-top: 0 !important; animation: none !important; }
-html.is-paper .container { padding-top: 28px !important; }
+html.is-paper .container { padding-top: 48px !important; }
 html.is-paper .game-featured-tag,
 html.is-paper .game-locked-tag { font-size: 12px !important; letter-spacing: .02em !important; }
 html.is-paper .snow-event-copy > span,
