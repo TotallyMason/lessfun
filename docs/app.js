@@ -1412,7 +1412,7 @@ function openSkywardGame() {
     document.getElementById('modalGameTitle').textContent = 'Skyward';
     document.getElementById('modalGameBody').innerHTML =
         '<div class="skyward-game-shell">' +
-            '<iframe class="skyward-game-frame" src="skyward/index.html?v=20261211" title="Skyward Flight Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
+            '<iframe class="skyward-game-frame" src="skyward/index.html?v=20261211nr" title="Skyward Flight Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
         '</div>';
     document.getElementById('gameModal').style.display = 'flex';
 }
