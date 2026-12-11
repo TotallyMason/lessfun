@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Procedural Terrain Generator Test</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+            background: #0a0f16; 
+            color: #e8e8e8; 
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        h1 { font-size: 24px; margin-bottom: 20px; }
+        .controls { 
+            display: flex; 
+            gap: 16px; 
+            margin-bottom: 20px; 
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .control-group { display: flex; gap: 8px; align-items: center; }
+        label { font-size: 13px; color: #888; min-width: 80px; }
+        input[type="number"], input[type="text"], select {
+            padding: 8px 12px;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 8px;
+            color: white;
+            font: inherit;
+            font-size: 13px;
+        }
+        button {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #8b5cf6, #ec4899);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        button:hover { transform: translateY(-1px); }
+        .stats { display: flex; gap: 24px; margin-bottom: 16px; flex-wrap: wrap; }
+        .stat { 
+            background: rgba(255,255,255,0.04); 
+            padding: 12px 20px; 
+            border-radius: 10px; 
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .stat-value { font-size: 20px; font-weight: 700; color: #8affc1; }
+        .stat-label { font-size: 11px; color: #888; text-transform: uppercase; }
+        #canvas { 
+            border: 1px solid rgba(255,255,255,0.12); 
+            border-radius: 12px; 
+            background: #0a0f16;
+            display: block;
+            cursor: grab;
+        }
+        .biome-legend {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+            padding: 16px;
+            background: rgba(255,255,255,0.02);
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+        .legend-color { width: 16px; height: 16px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.1); }
+        .coords { font-family: monospace; font-size: 13px; color: #8affc1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Procedural Top-Down Terrain Generator</h1>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label>Seed:</label>
+                <input type="number" id="seedInput" value="12345" min="0" max="2147483647">
+            </div>
+            <div class="control-group">
+                <label>Chunk Size:</label>
+                <select id="chunkSizeSelect">
+                    <option value="32">32</option>
+                    <option value="64" selected>64</option>
+                    <option value="128">128</option>
+                    <option value="256">256</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>Noise Scale:</label>
+                <input type="number" id="noiseScaleInput" value="0.01" step="0.001" min="0.001" max="0.1">
+            </div>
+            <div class="control-group">
+                <label>Sea Level:</label>
+                <input type="number" id="seaLevelInput" value="0.35" step="0.01" min="0" max="1">
+            </div>
+            <div class="control-group">
+                <label>Resource Density:</label>
+                <input type="number" id="resourceDensityInput" value="0.02" step="0.005" min="0" max="0.1">
+            </div>
+            <button id="regenerateBtn">Regenerate World</button>
+        </div>
+        
+        <div class="stats">
+            <div class="stat">
+                <div class="stat-value" id="statChunks">0</div>
+                <div class="stat-label">Chunks Loaded</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value" id="statTiles">0</div>
+                <div class="stat-label">Tiles Rendered</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value" id="statBiomes">0</div>
+                <div class="stat-label">Biomes Found</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value" id="statResources">0</div>
+                <div class="stat-label">Resource Nodes</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value" id="statPOIs">0</div>
+                <div class="stat-label">POIs</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value coords" id="mouseCoords">X: 0, Y: 0</div>
+                <div class="stat-label">Mouse Position</div>
+            </div>
+        </div>
+        
+        <canvas id="canvas" width="1280" height="720"></canvas>
+        
+        <div class="biome-legend" id="biomeLegend"></div>
+    </div>
+
+    <script type="module">
+        import { ProceduralTerrain } from './js/terrain/ProceduralTerrain.js';
+        
+        // ============================================================
+        // INITIALIZATION
+        // ============================================================
+        
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        let terrain = null;
+        let camera = { x: 0, y: 0 };
+        let zoom = 1;
+        let isDragging = false;
+        let lastMouseX = 0, lastMouseY = 0;
+        
+        // View settings
+        const TILE_SIZE_BASE = 16; // pixels per tile at zoom 1
+        let viewCenterX = 0, viewCenterY = 0;
+        
+        // Stats
+        let stats = { chunks: 0, tiles: 0, biomes: new Set(), resources: 0, pois: 0 };
+        
+        // Biome colors for legend
+        const biomeColors = {
+            deep_water: '#0d1b3a',
+            shallow_water: '#1a3a5c',
+            beach: '#e8d5b7',
+            plains: '#6ab04c',
+            forest: '#2d7d2d',
+            swamp: '#3d5c3d',
+            hills: '#5a8c3d',
+            mountains: '#6b6b6b',
+            peaks: '#e8f0f8',
+            desert: '#e8d0a0',
+            badlands: '#b87a4a',
+            tundra: '#a8c8d0',
+            taiga: '#4a6b4a',
+            frozen: '#ffffff',
+            river: '#2a5a8a',
+            road: '#4a4a4a'
+        };
+        
+        // ============================================================
+        // INITIALIZATION
+        // ============================================================
+        
+        function initTerrain() {
+            const seed = parseInt(document.getElementById('seedInput').value) || 12345;
+            const chunkSize = parseInt(document.getElementById('chunkSizeSelect').value);
+            const noiseScale = parseFloat(document.getElementById('noiseScaleInput').value);
+            const seaLevel = parseFloat(document.getElementById('seaLevelInput').value);
+            const resourceDensity = parseFloat(document.getElementById('resourceDensityInput').value);
+            
+            terrain = new ProceduralTerrain({
+                seed,
+                chunkSize,
+                noiseScale,
+                seaLevel,
+                resourceDensity
+            });
+            
+            // Reset view
+            camera = { x: 0, y: 0 };
+            zoom = 1;
+            viewCenterX = canvas.width / 2;
+            viewCenterY = canvas.height / 2;
+            
+            // Clear stats
+            stats = { chunks: 0, tiles: 0, biomes: new Set(), resources: 0, pois: 0 };
+            
+            // Generate initial chunks around center
+            generateChunksAround(0, 0, 3);
+            
+            render();
+            updateStats();
+            renderLegend();
+        }
+        
+        // ============================================================
+        // CHUNK MANAGEMENT
+        // ============================================================
+        
+        function generateChunksAround(cx, cy, radius) {
+            for (let x = -radius; x <= radius; x++) {
+                for (let y = -radius; y <= radius; y++) {
+                    terrain.getChunk(cx + x, cy + y);
+                }
+            }
+        }
+        
+        function getVisibleChunks() {
+            const tileSize = TILE_SIZE_BASE * zoom;
+            const screenTilesX = Math.ceil(canvas.width / tileSize) + 2;
+            const screenTilesY = Math.ceil(canvas.height / tileSize) + 2;
+            
+            const startTileX = Math.floor(-camera.x / tileSize) - 1;
+            const startTileY = Math.floor(-camera.y / tileSize) - 1;
+            const endTileX = startTileX + screenTilesX;
+            const endTileY = startTileY + screenTilesY;
+            
+            const chunkSize = terrain.chunkSize;
+            const startCX = Math.floor(startTileX / chunkSize);
+            const startCY = Math.floor(startTileY / chunkSize);
+            const endCX = Math.ceil(endTileX / chunkSize);
+            const endCY = Math.ceil(endTileY / chunkSize);
+            
+            return { startCX, startCY, endCX, endCY, startTileX, startTileY };
+        }
+        
+        // ============================================================
+        // RENDERING
+        // ============================================================
+        
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const tileSize = TILE_SIZE_BASE * zoom;
+            const visible = getVisibleChunks();
+            
+            stats.tiles = 0;
+            stats.biomes.clear();
+            stats.resources = 0;
+            stats.pois = 0;
+            
+            // Render tiles
+            for (let cx = visible.startCX; cx <= visible.endCX; cx++) {
+                for (let cy = visible.startCY; cy <= visible.endCY; cy++) {
+                    const chunk = terrain.getChunk(cx, cy);
+                    stats.chunks++;
+                    stats.tiles += chunk.tiles.length * chunk.tiles[0].length;
+                    stats.resources += chunk.resources.length;
+                    stats.pois += chunk.pois.length;
+                    
+                    for (let x = 0; x < chunk.tiles.length; x++) {
+                        for (let y = 0; y < chunk.tiles[x].length; y++) {
+                            const tile = chunk.tiles[x][y];
+                            stats.biomes.add(tile.biome);
+                            
+                            const wx = chunk.cx * terrain.chunkSize + x;
+                            const wy = chunk.cy * terrain.chunkSize + y;
+                            
+                            const sx = viewCenterX + (wx * TILE_SIZE_BASE + camera.x) * zoom;
+                            const sy = viewCenterY + (wy * TILE_SIZE_BASE + camera.y) * zoom;
+                            const ts = tileSize;
+                            
+                            // Skip if off-screen
+                            if (sx + ts < 0 || sx > canvas.width || sy + ts < 0 || sy > canvas.height) continue;
+                            
+                            // Draw biome color
+                            ctx.fillStyle = tile.color;
+                            ctx.fillRect(sx, sy, ts + 1, ts + 1);
+                            
+                            // Draw river
+                            if (tile.isRiver) {
+                                ctx.strokeStyle = '#2a5a8a';
+                                ctx.lineWidth = Math.max(1, zoom * 2);
+                                ctx.strokeRect(sx, sy, ts, ts);
+                            }
+                            
+                            // Draw road
+                            if (tile.isRoad) {
+                                ctx.strokeStyle = '#666666';
+                                ctx.lineWidth = Math.max(1, zoom * 1.5);
+                                ctx.strokeRect(sx + 1, sy + 1, ts - 2, ts - 2);
+                            }
+                            
+                            // Draw resource indicator
+                            if (tile.resources.length > 0) {
+                                ctx.fillStyle = '#ffff00';
+                                ctx.fillRect(sx + ts - 4, sy + 2, 3, 3);
+                            }
+                            
+                            stats.tiles++;
+                        }
+                    }
+                }
+            }
+            
+            // Draw POIs
+            for (let cx = visible.startCX; cx <= visible.endCX; cx++) {
+                for (let cy = visible.startCY; cy <= visible.endCY; cy++) {
+                    const chunk = terrain.getChunk(cx, cy);
+                    for (const poi of chunk.pois) {
+                        const sx = viewCenterX + (poi.x * TILE_SIZE_BASE + camera.x) * zoom;
+                        const sy = viewCenterY + (poi.y * TILE_SIZE_BASE + camera.y) * zoom;
+                        const ts = tileSize;
+                        
+                        if (sx + ts < 0 || sx > canvas.width || sy + ts < 0 || sy > canvas.height) continue;
+                        
+                        ctx.fillStyle = '#ff6b6b';
+                        ctx.beginPath();
+                        ctx.arc(sx + ts/2, sy + ts/2, Math.max(3, ts/3), 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        ctx.fillStyle = 'white';
+                        ctx.font = 'bold 10px monospace';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('?', sx + ts/2, sy + ts/2 + 3);
+                    }
+                }
+            }
+            
+            // Grid lines (optional, at higher zoom)
+            if (zoom > 1.5) {
+                ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+                ctx.lineWidth = 0.5;
+                const tileSize = TILE_SIZE_BASE * zoom;
+                const startX = Math.floor(-camera.x / tileSize) - 1;
+                const endX = startX + Math.ceil(canvas.width / tileSize) + 2;
+                const startY = Math.floor(-camera.y / tileSize) - 1;
+                const endY = startY + Math.ceil(canvas.height / tileSize) + 2;
+                
+                for (let x = startX; x <= endX; x++) {
+                    const sx = viewCenterX + (x * TILE_SIZE_BASE + camera.x) * zoom;
+                    ctx.beginPath();
+                    ctx.moveTo(sx, 0);
+                    ctx.lineTo(sx, canvas.height);
+                    ctx.stroke();
+                }
+                for (let y = startY; y <= endY; y++) {
+                    const sy = viewCenterY + (y * TILE_SIZE_BASE + camera.y) * zoom;
+                    ctx.beginPath();
+                    ctx.moveTo(0, sy);
+                    ctx.lineTo(canvas.width, sy);
+                    ctx.stroke();
+                }
+            }
+        }
+        
+        // ============================================================
+        // LEGEND
+        // ============================================================
+        
+        function renderLegend() {
+            const legend = document.getElementById('biomeLegend');
+            legend.innerHTML = '';
+            
+            // Sort biomes by name
+            const biomes = Object.entries(terrain.biomes)
+                .filter(([id, b]) => b.weight > 0)
+                .sort((a, b) => a[1].name.localeCompare(b[1].name));
+            
+            for (const [id, biome] of biomes) {
+                const item = document.createElement('div');
+                item.className = 'legend-item';
+                item.innerHTML = `
+                    <div class="legend-color" style="background: ${biome.color}"></div>
+                    <span>${biome.name}</span>
+                `;
+                legend.appendChild(item);
+            }
+        }
+        
+        // ============================================================
+        // STATS
+        // ============================================================
+        
+        function updateStats() {
+            document.getElementById('statChunks').textContent = stats.chunks;
+            document.getElementById('statTiles').textContent = stats.tiles.toLocaleString();
+            document.getElementById('statBiomes').textContent = stats.biomes.size;
+            document.getElementById('statResources').textContent = stats.resources;
+            document.getElementById('statPOIs').textContent = stats.pois;
+        }
+        
+        // ============================================================
+        // INPUT HANDLING
+        // ============================================================
+        
+        canvas.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            lastMouseX = e.clientX;
+            lastMouseY = e.clientY;
+            canvas.style.cursor = 'grabbing';
+        });
+        
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            
+            const dx = e.clientX - lastMouseX;
+            const dy = e.clientY - lastMouseY;
+            
+            camera.x -= dx / zoom;
+            camera.y -= dy / zoom;
+            
+            lastMouseX = e.clientX;
+            lastMouseY = e.clientY;
+            
+            render();
+            updateStats();
+        });
+        
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+            canvas.style.cursor = 'grab';
+        });
+        
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            
+            // World position under mouse before zoom
+            const worldX = (mouseX - viewCenterX - camera.x * zoom) / (TILE_SIZE_BASE * zoom);
+            const worldY = (mouseY - viewCenterY - camera.y * zoom) / (TILE_SIZE_BASE * zoom);
+            
+            // Zoom
+            const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
+            zoom = Math.max(0.3, Math.min(5, zoom * zoomFactor));
+            
+            // Adjust camera to keep world position under mouse
+            camera.x = mouseX - viewCenterX - worldX * TILE_SIZE_BASE * zoom;
+            camera.y = mouseY - viewCenterY - worldY * TILE_SIZE_BASE * zoom;
+            
+            render();
+            updateStats();
+        }, { passive: false });
+        
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            
+            const tileSize = TILE_SIZE_BASE * zoom;
+            const wx = Math.floor((mouseX - viewCenterX - camera.x * zoom) / tileSize);
+            const wy = Math.floor((mouseY - viewCenterY - camera.y * zoom) / tileSize);
+            
+            document.getElementById('mouseCoords').textContent = `X: ${wx}, Y: ${wy}`;
+            
+            // Show tile info on hover
+            const tile = terrain.getTile(wx, wy);
+            if (tile) {
+                canvas.title = `${tile.biome} | Elev: ${tile.elevation.toFixed(3)} | Moist: ${tile.moisture.toFixed(2)} | Temp: ${tile.temperature.toFixed(2)} | Resources: ${tile.resources.length}`;
+            }
+        });
+        
+        // Controls
+        document.getElementById('regenerateBtn').addEventListener('click', initTerrain);
+        
+        document.getElementById('seedInput').addEventListener('change', initTerrain);
+        document.getElementById('chunkSizeSelect').addEventListener('change', initTerrain);
+        document.getElementById('noiseScaleInput').addEventListener('change', initTerrain);
+        document.getElementById('seaLevelInput').addEventListener('change', initTerrain);
+        document.getElementById('resourceDensityInput').addEventListener('change', initTerrain);
+        
+        // Keyboard controls
+        window.addEventListener('keydown', (e) => {
+            const speed = 50 / zoom;
+            switch(e.key) {
+                case 'ArrowUp': case 'w': camera.y += speed; break;
+                case 'ArrowDown': case 's': camera.y -= speed; break;
+                case 'ArrowLeft': case 'a': camera.x += speed; break;
+                case 'ArrowRight': case 'd': camera.x -= speed; break;
+                case '+': case '=': zoom = Math.min(5, zoom * 1.2); break;
+                case '-': case '_': zoom = Math.max(0.3, zoom / 1.2); break;
+                case '0': zoom = 1; camera.x = 0; camera.y = 0; break;
+                case 'r': initTerrain(); break;
+            }
+            if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','+','-','0','r'].includes(e.key)) {
+                render();
+                updateStats();
+            }
+        });
+        
+        // ============================================================
+        // START
+        // ============================================================
+        
+        initTerrain();
+    </script>
+</body>
+</html>
