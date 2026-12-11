@@ -6746,8 +6746,7 @@ const SHELLS_START = 100;
 const WALLET_STORAGE_PREFIX = 'lessfun_wallet_v1_';
 const DAILY_BONUS = 25;
 const STREAK_BONUSES = { 3: 150, 7: 400, 14: 1000 };
-const DAILY_GIFTS = [50, 75, 100, 150, 200, 300, 500];
-const GIFT_COOLDOWN_MS = 4 * 60 * 60 * 1000; // gifts refresh every 4 hours
+
 function giftClaimTs(value) {
     if (!value) return 0;
     var str = String(value);
@@ -8101,118 +8100,6 @@ function applyGlobalCosmetics() {
     root.style.setProperty('--frame-color', frameOn ? (frame.color || '#ffd166') : 'transparent');
 }
 
-function dailyGiftState() {
-    var gift = (wallet && wallet.gift) || { lastClaim: '', streak: 0 };
-    var last = giftClaimTs(gift.lastClaim);
-    var now = Date.now();
-    var claimed = last > 0 && (now - last) < GIFT_COOLDOWN_MS;
-    var gap = last ? now - last : Infinity;
-    var streak;
-    if (claimed) streak = Math.max(1, Number(gift.streak) || 1);
-    else if (gap < GIFT_COOLDOWN_MS * 2.5) streak = Math.max(1, (Number(gift.streak) || 0) + 1);
-    else streak = 1;
-    var day = ((streak - 1) % 7) + 1;
-    return {
-        claimed: claimed,
-        streak: streak,
-        day: day,
-        amount: DAILY_GIFTS[day - 1],
-        lastClaim: gift.lastClaim,
-        remaining: claimed ? (last + GIFT_COOLDOWN_MS - now) : 0
-    };
-}
-
-function renderDailyGift() {
-    var banner = document.getElementById('dailyGiftBanner');
-    if (!banner) return;
-    var title = document.getElementById('dailyGiftTitle');
-    var sub = document.getElementById('dailyGiftSub');
-    var btn = document.getElementById('dailyGiftBtn');
-    if (!wallet) {
-        if (title) title.textContent = 'Daily gift';
-        if (sub) sub.textContent = 'Loading your reward…';
-        if (btn) { btn.disabled = true; btn.textContent = 'Loading'; }
-        return;
-    }
-    var st = dailyGiftState();
-    banner.classList.toggle('is-claimed', st.claimed);
-    if (title) title.textContent = st.claimed ? 'Gift claimed' : 'Daily gift ready';
-    if (sub) {
-        sub.textContent = st.claimed
-            ? 'Next gift in ' + formatGiftRemaining(st.remaining) + ' · ' + st.streak + '-claim streak'
-            : 'Every 4 hours · ' + st.amount.toLocaleString() + ' Coins · ' + st.streak + '-claim streak';
-    }
-    if (btn) {
-        btn.disabled = st.claimed;
-        btn.textContent = st.claimed ? 'Claimed ✓' : 'Claim ' + st.amount.toLocaleString();
-    }
-}
-
-function openDailyGift() {
-    if (!wallet) { showGameToast('Daily gift is still loading.'); return; }
-    var modal = document.getElementById('dailyGiftModal');
-    if (!modal) return;
-    renderDailyGiftModal();
-    modal.style.display = 'flex';
-}
-
-function closeDailyGift() {
-    var modal = document.getElementById('dailyGiftModal');
-    if (modal) modal.style.display = 'none';
-}
-
-function renderDailyGiftModal() {
-    var grid = document.getElementById('dailyGiftGrid');
-    if (!grid || !wallet) return;
-    var st = dailyGiftState();
-    var streakEl = document.getElementById('dailyGiftStreak');
-    if (streakEl) streakEl.innerHTML = '<strong>' + st.streak + '-claim streak</strong><span>Gift ' + st.day + ' of 7 · every 4 hours</span>';
-    grid.innerHTML = DAILY_GIFTS.map(function (amount, index) {
-        var day = index + 1;
-        var claimed = st.claimed ? day <= st.day : day < st.day;
-        var current = day === st.day && !st.claimed;
-        var cls = 'daily-gift-tile' + (claimed ? ' is-claimed' : '') + (current ? ' is-current' : '');
-        return '<div class="' + cls + '">' +
-            '<span>DAY ' + day + '</span>' +
-            '<strong>' + amount.toLocaleString() + '</strong>' +
-            '<small>Coins</small>' +
-            '<i>' + (claimed ? '✓' : (current ? '🎁' : '')) + '</i>' +
-        '</div>';
-    }).join('');
-    var balance = document.getElementById('dailyGiftBalance');
-    if (balance) balance.innerHTML = shellIcon(13) + ' ' + wallet.shells.toLocaleString() + ' Coins';
-    var claim = document.getElementById('dailyGiftClaim');
-    if (claim) {
-        claim.disabled = st.claimed;
-        claim.textContent = st.claimed ? 'Next gift in ' + formatGiftRemaining(st.remaining) : 'Claim ' + st.amount.toLocaleString() + ' Coins';
-    }
-    var note = document.getElementById('dailyGiftNote');
-    if (note) {
-        if (!currentUser || currentUser.type !== 'user') note.textContent = 'Sign in to keep your gift streak across devices.';
-        else note.textContent = st.claimed ? 'Next gift unlocks in ' + formatGiftRemaining(st.remaining) + '.' : 'Claim now — gifts refresh every 4 hours.';
-    }
-}
-
-async function claimDailyGift() {
-    if (!wallet) { showGameToast('Daily gift is still loading.'); return; }
-    var st = dailyGiftState();
-    if (st.claimed) { showGameToast('Gift ready again in ' + formatGiftRemaining(st.remaining) + '.'); return; }
-    var reward = await serverAwardCoins(st.amount, 'gift');
-    if (!reward.ok) {
-        showGameToast(reward.error || 'Could not claim the gift.');
-        return;
-    }
-    wallet.gift = { lastClaim: String(Date.now()), streak: st.streak };
-    var cookieBonus = isHolidayEvent() ? 3 : 0;
-    if (cookieBonus) wallet.cookies = Math.max(0, (Number(wallet.cookies) || 0) + cookieBonus);
-    await saveWallet();
-    renderWalletUI();
-    renderDailyGiftModal();
-    var result = document.getElementById('dailyGiftResult');
-    if (result) result.textContent = '+' + reward.amount.toLocaleString() + ' Coins' + (cookieBonus ? ' · +' + cookieBonus + ' Cookies' : '') + ' · ' + st.streak + '-claim streak';
-    showGameToast('Daily gift · +' + reward.amount.toLocaleString() + ' Coins' + (cookieBonus ? ' · +' + cookieBonus + ' Cookies' : ''));
-}
-
 function adventNow() {
     if (window.__adventTestDate && typeof isOwner === 'function' && isOwner()) return new Date(window.__adventTestDate);
     return new Date();
@@ -8344,8 +8231,6 @@ function renderWalletUI() {
         garageGuest.style.display = (!currentUser || currentUser.type !== 'user') ? 'block' : 'none';
     }
     applyGlobalCosmetics();
-    renderDailyGift();
-    if (!window.__giftTick) { window.__giftTick = setInterval(renderDailyGift, 30000); }
 }
 
 function getEquippedCar() {

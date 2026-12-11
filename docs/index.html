@@ -74,7 +74,7 @@
     </script>
     <link rel="stylesheet" href="style.css?v=20261210kmh2" data-lessfun-css>
     <link rel="stylesheet" href="minimal.css?v=20261210audit">
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.336" as="script" data-lessfun-app>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.337" as="script" data-lessfun-app>
     <link rel="preload" href="video/japan-is-beautiful.mp4" as="video" type="video/mp4">
 </head>
 <body>
@@ -259,15 +259,6 @@
                         <path d="M9 3L3 9M3 3L9 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                     </svg>
                 </button>
-            </div>
-            <div class="daily-gift-banner" id="dailyGiftBanner" onclick="openDailyGift()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDailyGift();}">
-                <div class="daily-gift-art">🎁</div>
-                <div class="daily-gift-copy">
-                    <span>gift · every 4 hours</span>
-                    <h2 id="dailyGiftTitle">Daily gift</h2>
-                    <p id="dailyGiftSub">Loading your reward…</p>
-                </div>
-                <button type="button" class="daily-gift-btn" id="dailyGiftBtn" onclick="event.stopPropagation();openDailyGift()">View</button>
             </div>
             <header>
                 <h1>games</h1>
@@ -1190,6 +1181,8 @@
 
 <li><strong>27.2.325</strong> — Full Apple-design audit pass: keyboard-accessible game cards, 44px touch targets, 16px mobile inputs, clearer typography and contrast, compact accessible dialogs, immediate loading dismissal, tighter page spacing, mobile navigation that keeps every destination visible, and a draggable What’s New sheet with interruptible spring motion.</li>
 
+<li><strong>27.2.337</strong> — Removed the daily gift system. The 4-hourly gift banner, modal, and all related logic have been removed from the codebase.</li>
+
 <li><strong>27.2.324</strong> — Dash gains an empty 44px top bar in <code>#1C1C1E</code>. Social and Store now open immediately without the artificial loading screen; avatars and social data still refresh in the background.</li>
 
 <li><strong>27.2.323</strong> — Dash’s autonomous planned path is now a much thicker Tesla-style blue line. The trajectory width increased from 0.15 to 0.55, and all planned-path segments use the same bright blue instead of orange/yellow.</li>
@@ -1857,28 +1850,6 @@
         </div>
     </div>
 
-    <div id="dailyGiftModal" class="modal" style="display: none;">
-        <div class="modal-backdrop" onclick="closeDailyGift()"></div>
-        <div class="modal-content daily-gift-modal" style="max-width: 540px; margin: auto;">
-            <div class="modal-header">
-                <h2>Daily Gifts</h2>
-                <button class="modal-close" onclick="closeDailyGift()">
-                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                        <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                    </svg>
-                </button>
-            </div>
-            <div class="modal-body" style="display: block; padding: 18px 20px 22px;">
-                <div class="daily-gift-streak" id="dailyGiftStreak"><strong>1-day streak</strong><span>Day 1 of 7</span></div>
-                <div class="daily-gift-grid" id="dailyGiftGrid"></div>
-                <div class="daily-gift-foot">
-                    <div class="daily-gift-balance" id="dailyGiftBalance">— Coins</div>
-                    <p class="daily-gift-note" id="dailyGiftNote"></p>
-                </div>
-                <button type="button" class="daily-gift-claim" id="dailyGiftClaim" onclick="claimDailyGift()">Claim</button>
-                <p class="daily-gift-result" id="dailyGiftResult"></p>
-            </div>
-        </div>
     </div>
 
     <div id="giftModal" class="modal" style="display: none;">
@@ -2038,7 +2009,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
          <script src="webgpu.js?v=20261206w1"></script>
-         <script src="app.js?v=LessFun-Public-Beta-27.2.336" data-lessfun-app></script>
+         <script src="app.js?v=LessFun-Public-Beta-27.2.337" data-lessfun-app></script>
 
     <script src="easter.js?v=20261614" defer></script>
 </body>
