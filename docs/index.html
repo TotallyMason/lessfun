@@ -299,17 +299,51 @@
         <div class="container">
             <header>
                 <h1>shorts</h1>
-                <p class="subtitle">coming soon — short-form gameplay clips & highlights</p>
+                <p class="subtitle">short-form gameplay clips & highlights</p>
             </header>
-            <div class="shorts-placeholder">
-                <div class="shorts-empty">
+
+            <!-- Upload Area (shows when signed in) -->
+            <div id="shortsUploadArea" class="shorts-upload-area" style="display: none;">
+                <div class="shorts-upload-card">
+                    <h3>Upload a Short</h3>
+                    <p class="shorts-upload-hint">Drag & drop or click to select • MP4/WebM • Max 60s • Vertical (9:16) recommended</p>
+                    <input type="file" id="shortsFileInput" accept="video/mp4,video/webm,video/quicktime" style="display: none;">
+                    <button type="button" class="shorts-upload-btn" onclick="document.getElementById('shortsFileInput').click()">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M17 15v5.5a2 2 0 0 1-2 2h-4.5"/>
+                        </svg>
+                        Choose Video
+                    </button>
+                    <div id="shortsUploadProgress" class="shorts-upload-progress" style="display: none;">
+                        <div class="shorts-progress-bar"><i></i></div>
+                        <p id="shortsUploadStatus">Preparing…</p>
+                    </div>
+                    <p id="shortsUploadError" class="shorts-upload-error" style="display: none;"></p>
+                    <div id="shortsUploadMetadata" class="shorts-upload-metadata" style="display: none;">
+                        <input type="text" id="shortsTitle" placeholder="Title (optional)" maxlength="80">
+                        <input type="text" id="shortsTags" placeholder="Tags (comma separated, e.g. redline, drift, crash)" maxlength="120">
+                        <button type="button" class="shorts-upload-submit" onclick="submitShort()">Publish</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feed -->
+            <div id="shortsFeed" class="shorts-feed">
+                <div id="shortsLoading" class="shorts-loading">Loading shorts…</div>
+                <div id="shortsEmpty" class="shorts-empty" style="display: none;">
                     <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.3;margin-bottom:16px;">
                         <rect x="2" y="4" width="20" height="16" rx="2"/>
                         <path d="M4 10h16M4 14h8"/>
                     </svg>
-                    <p style="color:rgba(255,255,255,0.4);font-size:16px;">Nothing here yet</p>
-                    <p style="color:rgba(255,255,255,0.2);font-size:13px;margin-top:8px;">Short-form clips & highlights coming soon</p>
+                    <p style="color:rgba(255,255,255,0.4);font-size:16px;">No shorts yet</p>
+                    <p style="color:rgba(255,255,255,0.2);font-size:13px;margin-top:8px;">Be the first to upload a short!</p>
                 </div>
+                <div id="shortsContainer" class="shorts-container"></div>
+            </div>
+
+            <!-- Load More Trigger -->
+            <div id="shortsLoadMore" class="shorts-load-more" style="display: none;">
+                <button type="button" class="shorts-load-btn" onclick="loadMoreShorts()">Load More</button>
             </div>
         </div>
     </div>
