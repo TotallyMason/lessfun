@@ -74,6 +74,7 @@ const games = [
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs, a real jail and flyable choppers", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out (choppers too!) · J toggle FSD (desktop, keeps right) · F shoot · M city map · N clear route · Shift sprint" },
     { id: 20, name: "Dash", description: "Experimental self-driving car simulator with manual and autonomous modes", icon: "car", controls: "Desktop Chrome recommended · choose Manual or Autonomous · load an example scenario or create your own" },
+    { id: 23, name: "Skyward", description: "Arcade flight simulator — take off, fly through rings, land on the runway", icon: "skyward", controls: "W/S pitch · A/D roll · Q/E rudder · ↑/↓ throttle · C camera · R respawn · B mission · N free flight" },
 ];
 
 let currentUser = null;
@@ -559,6 +560,7 @@ function getIcon(name) {
         "tycoon": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8v5H8z"/><circle cx="10" cy="16" r="1" fill="white"/><circle cx="14" cy="16" r="1" fill="white"/><path d="M9 21v-2M15 21v-2"/></svg>',
         "city": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linejoin="round"><path d="M3 21V9l5-3v15M8 21V6l6-3v18M14 21V11l7 3v7"/><path d="M5 12h1M5 15h1M11 9h1M11 12h1M11 15h1M17 15h1M17 18h1"/></svg>',
         "laptop": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4" width="15" height="10.5" rx="1.5"/><path d="M2.5 18.5h19l-1.6-3H4.1l-1.6 3Z"/><path d="M10.5 20.5h3"/></svg>',
+        "skyward": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2z"/><path d="M12 16.5c-2.5 0-4.5-2-4.5-4.5S9.5 7.5 12 7.5s4.5 2 4.5 4.5-2 4.5-4.5 4.5z"/><path d="M12 2v4M12 18v4M3 12h4M18 12h4"/></svg>',
     };
     return icons[name] || '';
 }
@@ -1404,6 +1406,17 @@ function openDashGame() {
     document.getElementById('gameModal').style.display = 'flex';
 }
 
+function openSkywardGame() {
+    currentGameId = 23;
+    trackRecentGame(23);
+    document.getElementById('modalGameTitle').textContent = 'Skyward';
+    document.getElementById('modalGameBody').innerHTML =
+        '<div class="skyward-game-shell">' +
+            '<iframe class="skyward-game-frame" src="skyward/index.html?v=20261211" title="Skyward Flight Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
+        '</div>';
+    document.getElementById('gameModal').style.display = 'flex';
+}
+
 function openGame(id) {
     const game = games.find(g => g.id === id);
     if (!game) return;
@@ -1413,7 +1426,7 @@ function openGame(id) {
     }
     if (window.Tycoon && currentGameId === 15 && id !== 15) window.Tycoon.close();
     const token = ++gameOpenToken;
-    if (id === 6 || id === 20) { openGameNow(id); return; }
+    if (id === 6 || id === 20 || id === 23) { openGameNow(id); return; }
     if (id === 1) {
         showViewLoader('Loading ' + game.name + '…', babylonRacerUnavailable ? 'Downloading the Three.js engine…' : 'Downloading Babylon.js, Rapier and the HDR environment…');
         var racerLoad = babylonRacerUnavailable ? ensure3DEngine() : ensureBabylonRacer().catch(function () {
@@ -1520,6 +1533,7 @@ function openGameNow(id) {
         try { history.pushState({ lessfunGame: id }, ''); gameHistoryPushed = true; } catch (e) {}
     }
     if (id === 20) { openDashGame(); return; }
+    if (id === 23) { openSkywardGame(); return; }
     if (id === 18) { openCityGame(); return; }
     if (id === 17) {
         currentGameId = 17;
