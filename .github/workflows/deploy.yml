@@ -75,7 +75,7 @@ jobs:
               f.write(sw)
           print(f"Version: {version}, Token: {token}")
           PY
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: ./docs
       - id: deployment
