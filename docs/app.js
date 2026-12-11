@@ -13201,24 +13201,46 @@ function renderRock(ctx, x, y) {
 function renderPlayer(ctx) {
     const screenX = ssPlayer.x - ssCamera.x;
     const screenY = ssPlayer.y - ssCamera.y;
-    const blockSize = 20;
+    const blockSize = 24;
     
-    // Two blocks: body (bottom) and head (top)
-    // Body block
+    // Two blocks: body (bottom) and head (top) - positioned so feet are at screenY + ssPlayer.height
+    const feetY = screenY + ssPlayer.height;
+    
+    // Body block (cyan)
     ctx.fillStyle = '#4fc3f7';
-    ctx.fillRect(screenX + (ssPlayer.width - blockSize) / 2, screenY + ssPlayer.height - blockSize, blockSize, blockSize);
+    ctx.fillRect(screenX + (ssPlayer.width - blockSize) / 2, feetY - blockSize, blockSize, blockSize);
     
-    // Head block (sits on top of body)
-    ctx.fillStyle = '#29b6f6';
-    ctx.fillRect(screenX + (ssPlayer.width - blockSize) / 2, screenY + ssPlayer.height - blockSize * 2, blockSize, blockSize);
+    // Head block (peach) - sits on top of body
+    const headY = feetY - blockSize * 2;
+    ctx.fillStyle = '#ffdab9'; // peach
+    ctx.fillRect(screenX + (ssPlayer.width - blockSize) / 2, headY, blockSize, blockSize);
     
-    // Simple direction indicator - small dot on front of head block
+    // Eyes on head block
     const facingRight = ssPlayer.vx >= 0;
+    const eyeSize = 4;
+    const eyeY = headY + 6;
+    const eyeSpacing = 6;
+    const centerX = screenX + ssPlayer.width / 2;
+    
+    ctx.fillStyle = '#212121'; // dark eyes
+    if (facingRight) {
+        // Right eye slightly right
+        ctx.fillRect(centerX + eyeSpacing / 2, eyeY, eyeSize, eyeSize);
+        ctx.fillRect(centerX + eyeSpacing / 2 + eyeSize + 2, eyeY, eyeSize, eyeSize);
+    } else {
+        // Left eye slightly left
+        ctx.fillRect(centerX - eyeSpacing / 2 - eyeSize, eyeY, eyeSize, eyeSize);
+        ctx.fillRect(centerX - eyeSpacing / 2 - eyeSize * 2 - 2, eyeY, eyeSize, eyeSize);
+    }
+    
+    // Eye highlights (white dots)
     ctx.fillStyle = '#fff';
     if (facingRight) {
-        ctx.fillRect(screenX + (ssPlayer.width + blockSize) / 2 - 4, screenY + ssPlayer.height - blockSize * 2 + 6, 4, 4);
+        ctx.fillRect(centerX + eyeSpacing / 2 + 1, eyeY + 1, 2, 2);
+        ctx.fillRect(centerX + eyeSpacing / 2 + eyeSize + 3, eyeY + 1, 2, 2);
     } else {
-        ctx.fillRect(screenX + (ssPlayer.width - blockSize) / 2, screenY + ssPlayer.height - blockSize * 2 + 6, 4, 4);
+        ctx.fillRect(centerX - eyeSpacing / 2 - eyeSize + 1, eyeY + 1, 2, 2);
+        ctx.fillRect(centerX - eyeSpacing / 2 - eyeSize * 2 - 1, eyeY + 1, 2, 2);
     }
 }
 
