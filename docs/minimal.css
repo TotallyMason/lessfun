@@ -703,8 +703,22 @@ html.is-paper .game-card {
     color: var(--m-ink);
     font: inherit;
     text-align: left;
-    animation: none !important;
+    animation: auditCardIn .5s var(--m-ease) backwards !important;
 }
+@keyframes auditCardIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+html.is-paper .game-card:nth-child(2) { animation-delay: 50ms !important; }
+html.is-paper .game-card:nth-child(3) { animation-delay: 100ms !important; }
+html.is-paper .game-card:nth-child(4) { animation-delay: 150ms !important; }
+html.is-paper .game-card:nth-child(5) { animation-delay: 200ms !important; }
+html.is-paper .game-card:nth-child(6) { animation-delay: 250ms !important; }
+html.is-paper .game-card:nth-child(7) { animation-delay: 300ms !important; }
+html.is-paper .game-card:nth-child(8) { animation-delay: 350ms !important; }
+html.is-paper .game-card:nth-child(9) { animation-delay: 400ms !important; }
+html.is-paper .game-card:nth-child(10) { animation-delay: 450ms !important; }
+html.is-paper .game-card:nth-child(11) { animation-delay: 500ms !important; }
+html.is-paper .game-card:nth-child(12) { animation-delay: 550ms !important; }
+html.is-paper #gameList:empty { min-height: 320px; border-radius: var(--m-r); background: linear-gradient(90deg, var(--m-fill) 25%, var(--m-surface-2) 50%, var(--m-fill) 75%) 0 0 / 200% 100%; animation: auditShimmer 1.4s linear infinite; }
+@keyframes auditShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 html.is-paper .view { padding-top: 0 !important; animation: none !important; }
 html.is-paper .container { padding-top: 48px !important; }
 html.is-paper .game-featured-tag,
@@ -852,4 +866,5 @@ html.is-paper .modal-backdrop { animation: auditBackdropIn .28s var(--m-ease) bo
     html.is-paper .toggle-slider,
     html.is-paper .toggle-slider:before { transition: none !important; }
     html.is-paper .game-card:hover { transform: none !important; }
+    html.is-paper .game-card, html.is-paper #gameList:empty { animation: none !important; }
 }
