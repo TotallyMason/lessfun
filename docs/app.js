@@ -12857,6 +12857,8 @@ let ssTileSize = 32;
 let ssWorldSeed = Math.random() * 10000;
 let ssLastTime = 0;
 let ssTerrainHeight = 128;
+let ssMouse = { x: 0, y: 0, worldX: 0, worldY: 0 };
+let ssHoveredTile = null;
 
 function initSideScrollGame() {
     ssCanvas = document.getElementById('sidescrollCanvas');
@@ -12875,6 +12877,9 @@ function initSideScrollGame() {
     // Input handlers
     window.addEventListener('keydown', ssKeyDown);
     window.addEventListener('keyup', ssKeyUp);
+    ssCanvas.addEventListener('mousemove', ssMouseMove);
+    ssCanvas.addEventListener('mousedown', ssMouseDown);
+    ssCanvas.addEventListener('mouseleave', ssMouseLeave);
     
     // Start game loop
     ssRunning = true;
@@ -12906,6 +12911,51 @@ function ssKeyUp(e) {
     if (key in ssKeys) {
         ssKeys[key] = false;
         e.preventDefault();
+    }
+}
+
+function ssMouseMove(e) {
+    const rect = ssCanvas.getBoundingClientRect();
+    ssMouse.x = e.clientX - rect.left;
+    ssMouse.y = e.clientY - rect.top;
+    ssMouse.worldX = ssMouse.x + ssCamera.x;
+    ssMouse.worldY = ssMouse.y + ssCamera.y;
+    
+    // Find hovered tile
+    ssHoveredTile = getTileAt(ssMouse.worldX, ssMouse.worldY);
+}
+
+function ssMouseDown(e) {
+    if (ssHoveredTile) {
+        deleteTile(ssHoveredTile);
+    }
+}
+
+function ssMouseLeave(e) {
+    ssHoveredTile = null;
+}
+
+function getTileAt(worldX, worldY) {
+    const tileX = Math.floor(worldX / ssTileSize) * ssTileSize;
+    const tileY = Math.floor(worldY / ssTileSize) * ssTileSize;
+    
+    // Check if this tile exists in our chunks
+    for (const [key, chunk] of ssChunks.entries()) {
+        for (let i = 0; i < chunk.tiles.length; i++) {
+            const tile = chunk.tiles[i];
+            if (tile.x === tileX && tile.y === tileY) {
+                return { chunkKey: key, tileIndex: i, tile: tile };
+            }
+        }
+    }
+    return null;
+}
+
+function deleteTile(hoveredTile) {
+    const chunk = ssChunks.get(hoveredTile.chunkKey);
+    if (chunk) {
+        chunk.tiles.splice(hoveredTile.tileIndex, 1);
+        ssHoveredTile = null;
     }
 }
 
@@ -13077,6 +13127,19 @@ function renderSideScroll() {
     // Render player
     renderPlayer(ctx);
     
+    // Render hovered tile outline
+    if (ssHoveredTile) {
+        const screenX = ssHoveredTile.tile.x - ssCamera.x;
+        const screenY = ssHoveredTile.tile.y - ssCamera.y;
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(screenX + 1, screenY + 1, ssTileSize - 2, ssTileSize - 2);
+        // Inner glow
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(screenX + 2, screenY + 2, ssTileSize - 4, ssTileSize - 4);
+    }
+    
     // Debug grid (optional)
     // renderDebugGrid(ctx);
 }
@@ -13198,6 +13261,11 @@ function closeSideScrollGame() {
     window.removeEventListener('keydown', ssKeyDown);
     window.removeEventListener('keyup', ssKeyUp);
     window.removeEventListener('resize', resizeSideScrollCanvas);
+    if (ssCanvas) {
+        ssCanvas.removeEventListener('mousemove', ssMouseMove);
+        ssCanvas.removeEventListener('mousedown', ssMouseDown);
+        ssCanvas.removeEventListener('mouseleave', ssMouseLeave);
+    }
     ssChunks.clear();
 }
 
