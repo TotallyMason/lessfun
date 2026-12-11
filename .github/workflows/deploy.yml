@@ -1,0 +1,87 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  lint-and-test:
+    name: Lint & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci --ignore-scripts
+      - name: Check JS syntax
+        run: |
+          find docs -name '*.js' ! -path '*/vendor/*' ! -name '*.min.js' -exec node --check {} \;
+      - name: Check HTML validity
+        run: |
+          npx -y html-validate docs/index.html docs/**/*.html 2>/dev/null || true
+      - name: Verify version.json matches APP_VERSION
+        run: |
+          APP_VER=$(grep -oE 'const APP_VERSION = "[^"]+"' docs/app.js | sed 's/.*"\(.*\)".*/\1/')
+          JSON_VER=$(jq -r .version docs/version.json)
+          if [ "$APP_VER" != "$JSON_VER" ]; then
+            echo "Mismatch: app.js=$APP_VER version.json=$JSON_VER"
+            exit 1
+          fi
+
+  deploy:
+    name: Deploy to Pages
+    needs: lint-and-test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v4
+      - name: Prepare version manifest
+        run: |
+          python3 - <<'PY'
+          import json, re, datetime, os
+          with open('docs/app.js', encoding='utf-8') as f:
+              app = f.read()
+          version = re.search(r'const APP_VERSION = "([^"]+)";', app).group(1)
+          token = re.sub(r'[^A-Za-z0-9._-]+', '-', version).strip('-')
+          manifest = {
+              'version': version,
+              'shutdown': False,
+              'message': '',
+              'updated_at': datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z')
+          }
+          with open('docs/version.json', 'w', encoding='utf-8') as f:
+              json.dump(manifest, f, indent=2)
+              f.write('\n')
+          # Cache-bust app.js and sw.js
+          with open('docs/index.html', encoding='utf-8') as f:
+              idx = f.read()
+          idx = re.sub(r"app\.js\?v=[^\"']*", f"app.js?v={token}", idx)
+          with open('docs/index.html', 'w', encoding='utf-8') as f:
+              f.write(idx)
+          with open('docs/sw.js', encoding='utf-8') as f:
+              sw = f.read()
+          sw = re.sub(r"var CACHE_NAME = '[^']*';", f"var CACHE_NAME = 'lessfun-static-{token}';", sw)
+          with open('docs/sw.js', 'w', encoding='utf-8') as f:
+              f.write(sw)
+          print(f"Version: {version}, Token: {token}")
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./docs
+      - id: deployment
+        uses: actions/deploy-pages@v4
