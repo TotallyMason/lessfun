@@ -13371,15 +13371,15 @@ function renderFrontier() {
 
     const visible = getVisibleTiles();
     for (const tile of visible) {
-        const sx = (tile.x - camera.x) * 32 * (frCanvas.width / 1280) + canvas.width / 2;
-        const sy = (tile.y - camera.y) * 32 * (frCanvas.height / 720) + canvas.height / 2;
-        const ts = 32 * (canvas.width / 1280);
+        const sx = (tile.x - frCamera.x) * 32 * (frCanvas.width / 1280) + w / 2;
+        const sy = (tile.y - frCamera.y) * 32 * (frCanvas.height / 720) + h / 2;
+        const ts = 32 * (w / 1280);
 
-        if (sx + ts < 0 || sx > canvas.width || sy + ts < 0 || sy > canvas.height) continue;
+        if (sx + ts < 0 || sx > w || sy + ts < 0 || sy > h) continue;
 
         // Base biome color
         ctx.fillStyle = tile.color;
-        ctx.fillRect(sx, sy, ts + 1, sy + ts + 1);
+        ctx.fillRect(sx, sy, ts + 1, ts + 1);
 
         // River overlay
         if (tile.isRiver) {
@@ -13491,11 +13491,13 @@ function renderEntity(wx, wy, type) {
     const ctx = frCtx;
     if (!ctx) return;
 
-    const sx = (wx - camera.x) * 32 * (frCanvas.width / 1280) + canvas.width / 2;
-    const sy = (wy - camera.y) * 32 * (frCanvas.height / 720) + canvas.height / 2;
-    const ts = 32 * (canvas.width / 1280);
+    const w = frCanvas.width;
+    const h = frCanvas.height;
+    const sx = (wx - frCamera.x) * 32 * (w / 1280) + w / 2;
+    const sy = (wy - frCamera.y) * 32 * (h / 720) + h / 2;
+    const ts = 32 * (w / 1280);
 
-    if (sx + 16 < 0 || sx - 16 > canvas.width || sy + 16 < 0 || sy - 16 > canvas.height) return;
+    if (sx + 16 < 0 || sx - 16 > w || sy + 16 < 0 || sy - 16 > h) return;
 
     ctx.save();
     ctx.translate(sx, sy);
@@ -13581,8 +13583,8 @@ function renderPlayer() {
     const ctx = frCtx;
     if (!ctx) return;
 
-    const sx = canvas.width / 2;
-    const sy = canvas.height / 2;
+    const sx = frCanvas.width / 2;
+    const sy = frCanvas.height / 2;
     const dir = frPlayer.direction;
 
     ctx.save();
@@ -13633,7 +13635,7 @@ function renderMinimap() {
     if (!ctx) return;
 
     const mapSize = 180;
-    const mapX = canvas.width - mapSize - 20;
+    const mapX = frCanvas.width - mapSize - 20;
     const mapY = 20;
     const scale = mapSize / (frViewDistance * frChunkSize * 2);
 
