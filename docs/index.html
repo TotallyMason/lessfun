@@ -213,13 +213,6 @@
                     </svg>
                     store
                 </button>
-                <button class="nav-btn" onclick="showView('shorts')" id="nav-shorts">
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="margin-right:6px;">
-                        <rect x="2" y="4" width="12" height="8" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
-                        <path d="M4 8h8M4 10h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                    </svg>
-                    shorts
-                </button>
             </div>
             <div class="nav-right" style="gap:12px;">
                 <button class="nav-btn" id="pwaInstallBtn" onclick="installLessFun()" title="Install LessFun" style="display:none;">
@@ -291,66 +284,6 @@
             </div>
             <div id="recentGames" class="recent-games" style="display:none;"></div>
             <div id="gameList" class="game-grid"></div>
-        </div>
-    </div>
-
-    <!-- Shorts View -->
-    <div id="shortsView" class="view" style="display: none;">
-        <div class="container">
-            <header>
-                <h1>shorts</h1>
-                <p class="subtitle">short-form gameplay clips & highlights</p>
-                <button type="button" id="shortsOwnerUploadBtn" class="shorts-owner-btn" style="display: none;" onclick="document.getElementById('shortsFileInput').click()" title="Owner upload">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M17 15v5.5a2 2 0 0 1-2 2h-4.5"/>
-                    </svg>
-                    Upload Short
-                </button>
-            </header>
-
-            <!-- Upload Area (shows when signed in) -->
-            <div id="shortsUploadArea" class="shorts-upload-area" style="display: none;">
-                <div class="shorts-upload-card">
-                    <h3>Upload a Short</h3>
-                    <p class="shorts-upload-hint">Drag & drop or click to select • MP4/WebM • Max 60s • Vertical (9:16) recommended</p>
-                    <input type="file" id="shortsFileInput" accept="video/mp4,video/webm,video/quicktime" style="display: none;">
-                    <button type="button" class="shorts-upload-btn" onclick="document.getElementById('shortsFileInput').click()">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M17 15v5.5a2 2 0 0 1-2 2h-4.5"/>
-                        </svg>
-                        Choose Video
-                    </button>
-                    <div id="shortsUploadProgress" class="shorts-upload-progress" style="display: none;">
-                        <div class="shorts-progress-bar"><i></i></div>
-                        <p id="shortsUploadStatus">Preparing…</p>
-                    </div>
-                    <p id="shortsUploadError" class="shorts-upload-error" style="display: none;"></p>
-                    <div id="shortsUploadMetadata" class="shorts-upload-metadata" style="display: none;">
-                        <input type="text" id="shortsTitle" placeholder="Title (optional)" maxlength="80">
-                        <input type="text" id="shortsTags" placeholder="Tags (comma separated, e.g. redline, drift, crash)" maxlength="120">
-                        <button type="button" class="shorts-upload-submit" onclick="submitShort()">Publish</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Feed -->
-            <div id="shortsFeed" class="shorts-feed">
-                <div id="shortsLoading" class="shorts-loading">Loading shorts…</div>
-                <div id="shortsEmpty" class="shorts-empty" style="display: none;">
-                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.3;margin-bottom:16px;">
-                        <rect x="2" y="4" width="20" height="16" rx="2"/>
-                        <path d="M4 10h16M4 14h8"/>
-                    </svg>
-                    <p style="color:rgba(255,255,255,0.4);font-size:16px;">No shorts yet</p>
-                    <p style="color:rgba(255,255,255,0.2);font-size:13px;margin-top:8px;">Be the first to upload a short!</p>
-                </div>
-                <div id="shortsContainer" class="shorts-container"></div>
-            </div>
-
-            <!-- Load More Trigger -->
-            <div id="shortsLoadMore" class="shorts-load-more" style="display: none;">
-                <button type="button" class="shorts-load-btn" onclick="loadMoreShorts()">Load More</button>
-            </div>
         </div>
     </div>
 
@@ -973,30 +906,6 @@
                         <h3>Export data</h3>
                         <p>Download accounts, posts, wallets, scores, presence, friendships, and settings as JSON. Includes passwords.</p>
                         <button class="debug-tool-btn" onclick="exportDebugData()">Export JSON</button>
-                    </div>
-
-                    <div class="debug-tool-card debug-grant-card">
-                        <h3>Shorts upload (Owner)</h3>
-                        <p>Upload a short directly to cloud storage. Only visible to TotallyMason.</p>
-                        <div class="debug-grant-form">
-                            <input type="file" id="debugShortsFile" accept="video/mp4,video/webm,video/quicktime" style="display: none;">
-                            <button type="button" class="debug-tool-btn" onclick="document.getElementById('debugShortsFile').click()">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;">
-                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M17 15v5.5a2 2 0 0 1-2 2h-4.5"/>
-                                </svg>
-                                Choose Video
-                            </button>
-                            <div id="debugShortsProgress" style="display: none; margin-top: 12px;">
-                                <div class="shorts-progress-bar" style="height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden;"><i style="display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #8b5cf6, #ec4899); transition: width 0.1s linear;"></i></div>
-                                <p id="debugShortsStatus" style="font-size: 13px; color: rgba(255,255,255,0.7); text-align: center; margin-top: 8px;">Preparing…</p>
-                            </div>
-                            <p id="debugShortsError" style="display: none; margin-top: 12px; padding: 12px; background: rgba(236, 72, 153, 0.2); border: 1px solid rgba(236, 72, 153, 0.4); border-radius: 8px; color: #fda4af; font-size: 13px;"></p>
-                            <div id="debugShortsMeta" style="display: none; margin-top: 16px; display: flex; flex-direction: column; gap: 12px;">
-                                <input type="text" id="debugShortsTitle" placeholder="Title (optional)" maxlength="80" style="padding: 12px 16px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; color: white; font: inherit; font-size: 14px;">
-                                <input type="text" id="debugShortsTags" placeholder="Tags (comma separated, e.g. redline, drift, crash)" maxlength="120" style="padding: 12px 16px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; color: white; font: inherit; font-size: 14px;">
-                                <button type="button" class="debug-tool-btn" onclick="submitDebugShort()" style="margin-top: 4px;">Publish Short</button>
-                            </div>
-                        </div>
                     </div>
 
                     <div class="debug-tool-card">
