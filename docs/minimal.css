@@ -861,9 +861,8 @@ html.is-paper .ios-sheet-close { touch-action: manipulation; }
 html.is-paper .modal-backdrop { animation: auditBackdropIn .28s var(--m-ease) both; }
 
 /* ============================================================
-   Card Packs iframe sizing (game 24)
+   Skyward / Dash iframe sizing
    ============================================================ */
-html.is-paper .cardpacks-game-frame,
 html.is-paper .skyward-game-frame,
 html.is-paper .dash-game-frame {
     width: 100%;
@@ -872,7 +871,6 @@ html.is-paper .dash-game-frame {
     border-radius: 0;
     display: block;
 }
-html.is-paper .cardpacks-game-shell,
 html.is-paper .skyward-game-shell,
 html.is-paper .dash-game-shell {
     width: 100%;
