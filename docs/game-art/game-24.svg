@@ -1,0 +1,36 @@
+<svg width="400" height="400" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e64a19"/><stop offset="100%" stop-color="#ff7043"/>
+    </linearGradient>
+    <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0288d1"/><stop offset="100%" stop-color="#4fc3f7"/>
+    </linearGradient>
+    <linearGradient id="g3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#43a047"/><stop offset="100%" stop-color="#81c784"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+  <rect width="400" height="400" fill="#0a0f16"/>
+  <!-- Pack sheet -->
+  <rect x="130" y="130" width="140" height="190" rx="14" fill="#161922" stroke="#333" stroke-width="2"/>
+  <rect x="130" y="130" width="140" height="28" rx="12" fill="#1c1f26"/>
+  <!-- Cards fanning out -->
+  <g transform="translate(150, 200) rotate(-15)">
+    <rect width="100" height="140" rx="10" fill="url(#g1)" stroke="#fff" stroke-width="2" filter="url(#glow)"/>
+    <rect x="8" y="8" width="84" height="24" rx="6" fill="rgba(0,0,0,.3)"/>
+  </g>
+  <g transform="translate(175, 190) rotate(-5)">
+    <rect width="100" height="140" rx="10" fill="url(#g2)" stroke="#fff" stroke-width="2" filter="url(#glow)"/>
+    <rect x="8" y="8" width="84" height="24" rx="6" fill="rgba(0,0,0,.3)"/>
+  </g>
+  <g transform="translate(200, 180) rotate(5)">
+    <rect width="100" height="140" rx="10" fill="url(#g3)" stroke="#fff" stroke-width="2" filter="url(#glow)"/>
+    <rect x="8" y="8" width="84" height="24" rx="6" fill="rgba(0,0,0,.3)"/>
+  </g>
+  <text x="200" y="360" font-family="system-ui, sans-serif" font-size="16" font-weight="700" fill="#f5f5f7" text-anchor="middle">Card Packs</text>
+  <text x="200" y="380" font-family="system-ui, sans-serif" font-size="12" fill="#a1a1a6" text-anchor="middle">100 Coins per pack</text>
+</svg>
