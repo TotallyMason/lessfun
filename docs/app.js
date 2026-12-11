@@ -74,6 +74,7 @@ const games = [
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs, a real jail and flyable choppers", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out (choppers too!) · J toggle FSD (desktop, keeps right) · F shoot · M city map · N clear route · Shift sprint" },
     { id: 20, name: "Dash", description: "Experimental self-driving car simulator with manual and autonomous modes", icon: "car", controls: "Desktop Chrome recommended · choose Manual or Autonomous · load an example scenario or create your own" },
+    { id: 22, name: "Skyward", description: "3D flight simulator — take off, fly through gates, and land at the airfield", icon: "skyward", controls: "W/S pitch · A/D roll · Q/E yaw · Shift throttle · B mission · N free flight · Mouse look" },
 ];
 
 let currentUser = null;
@@ -1388,6 +1389,17 @@ function startSnowStorm() {
     openGame(7);
 }
 
+function openSkywardGame() {
+    currentGameId = 22;
+    trackRecentGame(22);
+    document.getElementById('modalGameTitle').textContent = 'Skyward';
+    document.getElementById('modalGameBody').innerHTML =
+        '<div class="skyward-game-shell">' +
+            '<iframe class="skyward-game-frame" src="skyward/index.html?v=20261211" title="Skyward Flight Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
+        '</div>';
+    document.getElementById('gameModal').style.display = 'flex';
+}
+
 function openDashGame() {
     currentGameId = 20;
     trackRecentGame(20);
@@ -1408,7 +1420,7 @@ function openGame(id) {
     }
     if (window.Tycoon && currentGameId === 15 && id !== 15) window.Tycoon.close();
     const token = ++gameOpenToken;
-    if (id === 6 || id === 20) { openGameNow(id); return; }
+    if (id === 6 || id === 20 || id === 22) { openGameNow(id); return; }
     if (id === 1) {
         showViewLoader('Loading ' + game.name + '…', babylonRacerUnavailable ? 'Downloading the Three.js engine…' : 'Downloading Babylon.js, Rapier and the HDR environment…');
         var racerLoad = babylonRacerUnavailable ? ensure3DEngine() : ensureBabylonRacer().catch(function () {
@@ -1530,6 +1542,7 @@ function openGameNow(id) {
     if (id === 13) { openLandingSim(); return; }
     if (id === 14) { openTranqGame(); return; }
     if (id === 15) { openTycoonGame(); return; }
+    if (id === 22) { openSkywardGame(); return; }
     currentGameId = id;
     trackRecentGame(id);
     document.getElementById('modalGameTitle').textContent = game.name;
