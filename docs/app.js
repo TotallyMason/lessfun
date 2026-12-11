@@ -74,6 +74,7 @@ const games = [
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs, a real jail and flyable choppers", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out (choppers too!) · J toggle FSD (desktop, keeps right) · F shoot · M city map · N clear route · Shift sprint" },
     { id: 20, name: "Dash", description: "Experimental self-driving car simulator with manual and autonomous modes", icon: "car", controls: "Desktop Chrome recommended · choose Manual or Autonomous · load an example scenario or create your own" },
+    { id: 21, name: "Side Scroll", description: "Side-view infinite map with WASD movement", icon: "terrain", controls: "WASD to move · infinite procedural terrain" },
 ];
 
 let currentUser = null;
@@ -1388,6 +1389,23 @@ function startSnowStorm() {
     openGame(7);
 }
 
+function openSideScrollGame() {
+    currentGameId = 21;
+    trackRecentGame(21);
+    document.getElementById('modalGameTitle').textContent = 'Side Scroll';
+    document.getElementById('modalGameBody').innerHTML =
+        '<div class="sidescroll-game-shell">' +
+            '<canvas id="sidescrollCanvas" class="sidescroll-canvas"></canvas>' +
+            '<div class="sidescroll-hud">' +
+                '<div class="sidescroll-stat">X: <span id="ssPosX">0</span></div>' +
+                '<div class="sidescroll-stat">Y: <span id="ssPosY">0</span></div>' +
+                '<div class="sidescroll-stat">Chunks: <span id="ssChunks">0</span></div>' +
+            '</div>' +
+        '</div>';
+    document.getElementById('gameModal').style.display = 'flex';
+    initSideScrollGame();
+}
+
 function openDashGame() {
     currentGameId = 20;
     trackRecentGame(20);
@@ -1408,7 +1426,7 @@ function openGame(id) {
     }
     if (window.Tycoon && currentGameId === 15 && id !== 15) window.Tycoon.close();
     const token = ++gameOpenToken;
-    if (id === 6 || id === 20) { openGameNow(id); return; }
+    if (id === 6 || id === 20 || id === 21) { openGameNow(id); return; }
     if (id === 1) {
         showViewLoader('Loading ' + game.name + '…', babylonRacerUnavailable ? 'Downloading the Three.js engine…' : 'Downloading Babylon.js, Rapier and the HDR environment…');
         var racerLoad = babylonRacerUnavailable ? ensure3DEngine() : ensureBabylonRacer().catch(function () {
@@ -1530,6 +1548,7 @@ function openGameNow(id) {
     if (id === 13) { openLandingSim(); return; }
     if (id === 14) { openTranqGame(); return; }
     if (id === 15) { openTycoonGame(); return; }
+    if (id === 21) { openSideScrollGame(); return; }
     currentGameId = id;
     trackRecentGame(id);
     document.getElementById('modalGameTitle').textContent = game.name;
@@ -1958,6 +1977,7 @@ function closeGame(fromHistory) {
     if (typeof tranqCleanup === 'function') tranqCleanup();
     if (typeof cityCleanup === 'function') cityCleanup();
     if (typeof laptopBuilderCleanup === 'function') laptopBuilderCleanup();
+    if (typeof closeSideScrollGame === 'function') closeSideScrollGame();
     funtutuToken++;
     funtutuRunning = false;
     document.getElementById('gameModal').style.display = 'none';
@@ -12820,6 +12840,445 @@ function initBatterySaver() {
         b.addEventListener('levelchange', update);
         b.addEventListener('chargingchange', update);
     }).catch(function () {});
+}
+
+// ============ SIDE SCROLL GAME (ID: 21) ============
+
+let ssCanvas = null;
+let ssCtx = null;
+let ssRunning = false;
+let ssAnimationId = null;
+let ssPlayer = { x: 0, y: 0, vx: 0, vy: 0, width: 40, height: 60 };
+let ssCamera = { x: 0, y: 0 };
+let ssKeys = { w: false, a: false, s: false, d: false };
+let ssChunks = new Map();
+let ssChunkSize = 512;
+let ssTileSize = 32;
+let ssWorldSeed = Math.random() * 10000;
+let ssLastTime = 0;
+let ssTerrainHeight = 128;
+
+function initSideScrollGame() {
+    ssCanvas = document.getElementById('sidescrollCanvas');
+    if (!ssCanvas) return;
+    
+    ssCtx = ssCanvas.getContext('2d');
+    
+    // Set canvas size
+    resizeSideScrollCanvas();
+    window.addEventListener('resize', resizeSideScrollCanvas);
+    
+    // Initialize player at ground level
+    ssPlayer.x = 0;
+    ssPlayer.y = getTerrainHeightAt(0) - ssPlayer.height;
+    
+    // Input handlers
+    window.addEventListener('keydown', ssKeyDown);
+    window.addEventListener('keyup', ssKeyUp);
+    
+    // Start game loop
+    ssRunning = true;
+    ssLastTime = performance.now();
+    ssAnimationId = requestAnimationFrame(sideScrollGameLoop);
+}
+
+function resizeSideScrollCanvas() {
+    if (!ssCanvas) return;
+    const shell = document.querySelector('.sidescroll-game-shell');
+    if (!shell) return;
+    const rect = shell.getBoundingClientRect();
+    ssCanvas.width = rect.width;
+    ssCanvas.height = rect.height;
+    ssCamera.x = ssPlayer.x - ssCanvas.width / 2;
+    ssCamera.y = ssPlayer.y - ssCanvas.height / 2;
+}
+
+function ssKeyDown(e) {
+    const key = e.key.toLowerCase();
+    if (key in ssKeys) {
+        ssKeys[key] = true;
+        e.preventDefault();
+    }
+}
+
+function ssKeyUp(e) {
+    const key = e.key.toLowerCase();
+    if (key in ssKeys) {
+        ssKeys[key] = false;
+        e.preventDefault();
+    }
+}
+
+function sideScrollGameLoop(time) {
+    if (!ssRunning) return;
+    
+    const dt = Math.min((time - ssLastTime) / 1000, 1/30);
+    ssLastTime = time;
+    
+    updateSideScroll(dt);
+    renderSideScroll();
+    
+    ssAnimationId = requestAnimationFrame(sideScrollGameLoop);
+}
+
+function updateSideScroll(dt) {
+    const ACCEL = 800;
+    const DECEL = 1200;
+    const MAX_SPEED = 300;
+    const JUMP_SPEED = 500;
+    const GRAVITY = 1200;
+    
+    // Horizontal movement
+    let ax = 0;
+    if (ssKeys.a) ax -= 1;
+    if (ssKeys.d) ax += 1;
+    
+    if (ax !== 0) {
+        ssPlayer.vx += ax * ACCEL * dt;
+        ssPlayer.vx = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, ssPlayer.vx));
+    } else {
+        // Deceleration
+        if (ssPlayer.vx > 0) {
+            ssPlayer.vx = Math.max(0, ssPlayer.vx - DECEL * dt);
+        } else if (ssPlayer.vx < 0) {
+            ssPlayer.vx = Math.min(0, ssPlayer.vx + DECEL * dt);
+        }
+    }
+    
+    // Jump
+    if (ssKeys.w && isOnGround()) {
+        ssPlayer.vy = -JUMP_SPEED;
+    }
+    
+    // Apply gravity
+    ssPlayer.vy += GRAVITY * dt;
+    
+    // Update position
+    ssPlayer.x += ssPlayer.vx * dt;
+    ssPlayer.y += ssPlayer.vy * dt;
+    
+    // Ground collision
+    const groundY = getTerrainHeightAt(ssPlayer.x + ssPlayer.width / 2) - ssPlayer.height;
+    if (ssPlayer.y >= groundY) {
+        ssPlayer.y = groundY;
+        ssPlayer.vy = 0;
+    }
+    
+    // Ceiling collision (optional - prevent going too high)
+    const ceilingY = getTerrainHeightAt(ssPlayer.x + ssPlayer.width / 2) - 200;
+    if (ssPlayer.y < ceilingY && ssPlayer.vy < 0) {
+        ssPlayer.y = ceilingY;
+        ssPlayer.vy = 0;
+    }
+    
+    // Update camera to follow player
+    ssCamera.x = ssPlayer.x - ssCanvas.width / 2;
+    ssCamera.y = ssPlayer.y - ssCanvas.height / 2;
+    
+    // Update HUD
+    updateSideScrollHUD();
+    
+    // Clean up distant chunks
+    cleanupChunks();
+}
+
+function isOnGround() {
+    const groundY = getTerrainHeightAt(ssPlayer.x + ssPlayer.width / 2) - ssPlayer.height;
+    return Math.abs(ssPlayer.y - groundY) < 2 && ssPlayer.vy >= 0;
+}
+
+function getTerrainHeightAt(worldX) {
+    // Procedural terrain using sine waves
+    const scale = 0.005;
+    const height = Math.sin(worldX * scale) * 60 + 
+                   Math.sin(worldX * scale * 2.3) * 30 + 
+                   Math.sin(worldX * scale * 0.5) * 100;
+    return ssCanvas.height / 2 + 200 + height;
+}
+
+function getChunkKey(chunkX) {
+    return chunkX;
+}
+
+function generateChunk(chunkX) {
+    const key = getChunkKey(chunkX);
+    if (ssChunks.has(key)) return ssChunks.get(key);
+    
+    const chunk = {
+        x: chunkX * ssChunkSize,
+        tiles: [],
+        decorations: []
+    };
+    
+    // Generate terrain tiles
+    for (let tx = 0; tx < ssChunkSize / ssTileSize; tx++) {
+        const worldX = chunk.x + tx * ssTileSize;
+        const height = getTerrainHeightAt(worldX);
+        const tileY = Math.floor(height / ssTileSize) * ssTileSize;
+        
+        // Ground tiles
+        for (let ty = tileY; ty < ssCanvas.height + ssCamera.y + ssChunkSize; ty += ssTileSize) {
+            chunk.tiles.push({ x: worldX, y: ty, type: ty === tileY ? 'top' : 'dirt' });
+        }
+        
+        // Random decorations
+        if (Math.random() < 0.02) {
+            chunk.decorations.push({
+                x: worldX,
+                y: tileY - 64,
+                type: Math.random() < 0.5 ? 'tree' : 'rock'
+            });
+        }
+    }
+    
+    ssChunks.set(key, chunk);
+    return chunk;
+}
+
+function getVisibleChunks() {
+    const startX = Math.floor((ssCamera.x - ssChunkSize) / ssChunkSize);
+    const endX = Math.floor((ssCamera.x + ssCanvas.width + ssChunkSize) / ssChunkSize);
+    const chunks = [];
+    for (let cx = startX; cx <= endX; cx++) {
+        chunks.push(generateChunk(cx));
+    }
+    return chunks;
+}
+
+function cleanupChunks() {
+    const visibleStart = Math.floor((ssCamera.x - ssChunkSize * 2) / ssChunkSize);
+    const visibleEnd = Math.floor((ssCamera.x + ssCanvas.width + ssChunkSize * 2) / ssChunkSize);
+    
+    for (const [key, chunk] of ssChunks.entries()) {
+        if (chunk.x < visibleStart * ssChunkSize || chunk.x > visibleEnd * ssChunkSize) {
+            ssChunks.delete(key);
+        }
+    }
+}
+
+function renderSideScroll() {
+    if (!ssCtx || !ssCanvas) return;
+    
+    const ctx = ssCtx;
+    const w = ssCanvas.width;
+    const h = ssCanvas.height;
+    
+    // Clear
+    ctx.fillStyle = '#1a1a2e';
+    ctx.fillRect(0, 0, w, h);
+    
+    // Sky gradient
+    const skyGradient = ctx.createLinearGradient(0, 0, 0, h);
+    skyGradient.addColorStop(0, '#0d1b2a');
+    skyGradient.addColorStop(0.5, '#1b263b');
+    skyGradient.addColorStop(1, '#2d3a4f');
+    ctx.fillStyle = skyGradient;
+    ctx.fillRect(0, 0, w, h);
+    
+    // Far background mountains (parallax)
+    renderBackgroundMountains(ctx);
+    
+    // Clouds
+    renderClouds(ctx);
+    
+    // Render chunks
+    const chunks = getVisibleChunks();
+    for (const chunk of chunks) {
+        renderChunk(ctx, chunk);
+    }
+    
+    // Render player
+    renderPlayer(ctx);
+    
+    // Debug grid (optional)
+    // renderDebugGrid(ctx);
+}
+
+function renderBackgroundMountains(ctx) {
+    const parallax = 0.1;
+    const mountainColor = '#2d3a4f';
+    ctx.fillStyle = mountainColor;
+    
+    for (let i = 0; i < 5; i++) {
+        const offset = (i * 800 + ssCamera.x * parallax) % 4000 - 1000;
+        ctx.beginPath();
+        ctx.moveTo(offset, ssCanvas.height);
+        for (let x = 0; x <= 800; x += 40) {
+            const wx = offset + x;
+            const h = Math.sin(wx * 0.002) * 80 + Math.sin(wx * 0.005) * 40 + 150;
+            ctx.lineTo(wx, ssCanvas.height - h);
+        }
+        ctx.lineTo(offset + 800, ssCanvas.height);
+        ctx.closePath();
+        ctx.fill();
+    }
+}
+
+function renderClouds(ctx) {
+    const parallax = 0.05;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+    
+    for (let i = 0; i < 8; i++) {
+        const seed = i * 12345;
+        const x = (seed + ssCamera.x * parallax * 100) % (ssCanvas.width + 400) - 200;
+        const y = 100 + (seed * 789) % 200;
+        
+        ctx.beginPath();
+        ctx.arc(x, y, 40, 0, Math.PI * 2);
+        ctx.arc(x + 35, y, 30, 0, Math.PI * 2);
+        ctx.arc(x + 70, y, 40, 0, Math.PI * 2);
+        ctx.arc(x + 35, y - 25, 30, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+
+function renderChunk(ctx, chunk) {
+    // Render tiles
+    for (const tile of chunk.tiles) {
+        const screenX = tile.x - ssCamera.x;
+        const screenY = tile.y - ssCamera.y;
+        
+        if (screenX + ssTileSize < 0 || screenX > ssCanvas.width || 
+            screenY + ssTileSize < 0 || screenY > ssCanvas.height) continue;
+        
+        if (tile.type === 'top') {
+            // Grass top
+            const grad = ctx.createLinearGradient(0, screenY, 0, screenY + ssTileSize);
+            grad.addColorStop(0, '#2d6a2d');
+            grad.addColorStop(1, '#1a4a1a');
+            ctx.fillStyle = grad;
+            ctx.fillRect(screenX, screenY, ssTileSize, ssTileSize);
+            
+            // Grass detail
+            ctx.fillStyle = '#3a8a3a';
+            ctx.fillRect(screenX, screenY, ssTileSize, 4);
+        } else {
+            // Dirt
+            const grad = ctx.createLinearGradient(0, screenY, 0, screenY + ssTileSize);
+            grad.addColorStop(0, '#5d4037');
+            grad.addColorStop(1, '#3e2723');
+            ctx.fillStyle = grad;
+            ctx.fillRect(screenX, screenY, ssTileSize, ssTileSize);
+        }
+    }
+    
+    // Render decorations
+    for (const deco of chunk.decorations) {
+        const screenX = deco.x - ssCamera.x;
+        const screenY = deco.y - ssCamera.y;
+        
+        if (screenX + 64 < 0 || screenX > ssCanvas.width || 
+            screenY + 64 < 0 || screenY > ssCanvas.height) continue;
+        
+        if (deco.type === 'tree') {
+            renderTree(ctx, screenX, screenY);
+        } else {
+            renderRock(ctx, screenX, screenY);
+        }
+    }
+}
+
+function renderTree(ctx, x, y) {
+    // Trunk
+    ctx.fillStyle = '#3e2723';
+    ctx.fillRect(x + 24, y + 40, 16, 40);
+    
+    // Leaves
+    ctx.fillStyle = '#1b5e20';
+    ctx.beginPath();
+    ctx.arc(x + 32, y + 20, 28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x + 10, y + 35, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x + 54, y + 35, 20, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+function renderRock(ctx, x, y) {
+    ctx.fillStyle = '#4e4e4e';
+    ctx.beginPath();
+    ctx.moveTo(x, y + 32);
+    ctx.lineTo(x + 10, y);
+    ctx.lineTo(x + 40, y + 5);
+    ctx.lineTo(x + 50, y + 32);
+    ctx.lineTo(x + 30, y + 40);
+    ctx.lineTo(x + 5, y + 38);
+    ctx.closePath();
+    ctx.fill();
+    
+    // Highlight
+    ctx.fillStyle = '#6e6e6e';
+    ctx.beginPath();
+    ctx.moveTo(x + 5, y + 38);
+    ctx.lineTo(x + 10, y);
+    ctx.lineTo(x + 25, y + 5);
+    ctx.lineTo(x + 15, y + 30);
+    ctx.closePath();
+    ctx.fill();
+}
+
+function renderPlayer(ctx) {
+    const screenX = ssPlayer.x - ssCamera.x;
+    const screenY = ssPlayer.y - ssCamera.y;
+    
+    // Shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    ctx.beginPath();
+    ctx.ellipse(screenX + ssPlayer.width / 2, screenY + ssPlayer.height, ssPlayer.width / 2, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Body
+    const bodyGrad = ctx.createLinearGradient(screenX, screenY, screenX + ssPlayer.width, screenY + ssPlayer.height);
+    bodyGrad.addColorStop(0, '#4fc3f7');
+    bodyGrad.addColorStop(1, '#0288d1');
+    ctx.fillStyle = bodyGrad;
+    ctx.fillRect(screenX, screenY, ssPlayer.width, ssPlayer.height);
+    
+    // Head
+    ctx.fillStyle = '#fff3e0';
+    ctx.beginPath();
+    ctx.arc(screenX + ssPlayer.width / 2, screenY - 10, 18, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Eyes
+    ctx.fillStyle = '#212121';
+    const eyeOffset = ssPlayer.vx > 0 ? 4 : (ssPlayer.vx < 0 ? -4 : 0);
+    ctx.beginPath();
+    ctx.arc(screenX + ssPlayer.width / 2 - 6 + eyeOffset, screenY - 12, 3, 0, Math.PI * 2);
+    ctx.arc(screenX + ssPlayer.width / 2 + 6 + eyeOffset, screenY - 12, 3, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Eye highlights
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(screenX + ssPlayer.width / 2 - 6 + eyeOffset, screenY - 14, 1.5, 0, Math.PI * 2);
+    ctx.arc(screenX + ssPlayer.width / 2 + 6 + eyeOffset, screenY - 14, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+function updateSideScrollHUD() {
+    const posX = document.getElementById('ssPosX');
+    const posY = document.getElementById('ssPosY');
+    const chunks = document.getElementById('ssChunks');
+    
+    if (posX) posX.textContent = Math.round(ssPlayer.x);
+    if (posY) posY.textContent = Math.round(ssPlayer.y);
+    if (chunks) chunks.textContent = ssChunks.size;
+}
+
+// Cleanup when game closes
+function closeSideScrollGame() {
+    ssRunning = false;
+    if (ssAnimationId) {
+        cancelAnimationFrame(ssAnimationId);
+        ssAnimationId = null;
+    }
+    window.removeEventListener('keydown', ssKeyDown);
+    window.removeEventListener('keyup', ssKeyUp);
+    window.removeEventListener('resize', resizeSideScrollCanvas);
+    ssChunks.clear();
 }
 
 document.addEventListener('DOMContentLoaded', initBatterySaver);
