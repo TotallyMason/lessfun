@@ -13814,6 +13814,25 @@ input, textarea, button, select, option {
     text-transform: uppercase !important;
 }
 
+/* Skyward game shell styles */
+.skyward-game-shell {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: #0a0f16;
+    overflow: hidden;
+}
+
+.skyward-game-frame {
+    flex: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: #0a0f16;
+}
+
 /* Game card icon for skyward */
 .game-icon.skyward::before {
     content: "";
