@@ -75,6 +75,7 @@ const games = [
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs, a real jail and flyable choppers", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out (choppers too!) · J toggle FSD (desktop, keeps right) · F shoot · M city map · N clear route · Shift sprint" },
     { id: 20, name: "Dash", description: "Experimental self-driving car simulator with manual and autonomous modes", icon: "car", controls: "Desktop Chrome recommended · choose Manual or Autonomous · load an example scenario or create your own" },
     { id: 23, name: "Skyward", description: "Arcade flight simulator — take off, fly through rings, land on the runway", icon: "skyward", controls: "W/S pitch · A/D roll · Q/E rudder · ↑/↓ throttle · C camera · R respawn · B mission" },
+    { id: 24, name: "Endless Walk", description: "Walk an endless top-down world, generated as you go", icon: "endless", controls: "WASD walk · Shift run" },
 ];
 
 let currentUser = null;
@@ -561,6 +562,7 @@ function getIcon(name) {
         "city": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linejoin="round"><path d="M3 21V9l5-3v15M8 21V6l6-3v18M14 21V11l7 3v7"/><path d="M5 12h1M5 15h1M11 9h1M11 12h1M11 15h1M17 15h1M17 18h1"/></svg>',
         "laptop": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4" width="15" height="10.5" rx="1.5"/><path d="M2.5 18.5h19l-1.6-3H4.1l-1.6 3Z"/><path d="M10.5 20.5h3"/></svg>',
         "skyward": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2z"/><path d="M12 16.5c-2.5 0-4.5-2-4.5-4.5S9.5 7.5 12 7.5s4.5 2 4.5 4.5-2 4.5-4.5 4.5z"/><path d="M12 2v4M12 18v4M3 12h4M18 12h4"/></svg>',
+        "endless": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.2"/><path d="M12 8v6M9 21l3-7 3 7M8.5 11.5 12 10l3.5 1.5"/></svg>',
     };
     return icons[name] || '';
 }
@@ -1417,6 +1419,17 @@ function openSkywardGame() {
     document.getElementById('gameModal').style.display = 'flex';
 }
 
+function openEndlessGame() {
+    currentGameId = 24;
+    trackRecentGame(24);
+    document.getElementById('modalGameTitle').textContent = 'Endless Walk';
+    document.getElementById('modalGameBody').innerHTML =
+        '<div class="endless-game-shell">' +
+            '<iframe class="endless-game-frame" src="endless/index.html" title="Endless Walk" allow="fullscreen" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>' +
+        '</div>';
+    document.getElementById('gameModal').style.display = 'flex';
+}
+
 function openGame(id) {
     const game = games.find(g => g.id === id);
     if (!game) return;
@@ -1426,7 +1439,7 @@ function openGame(id) {
     }
     if (window.Tycoon && currentGameId === 15 && id !== 15) window.Tycoon.close();
     const token = ++gameOpenToken;
-    if (id === 6 || id === 20 || id === 23) { openGameNow(id); return; }
+    if (id === 6 || id === 20 || id === 23 || id === 24) { openGameNow(id); return; }
     if (id === 1) {
         showViewLoader('Loading ' + game.name + '…', babylonRacerUnavailable ? 'Downloading the Three.js engine…' : 'Downloading Babylon.js, Rapier and the HDR environment…');
         var racerLoad = babylonRacerUnavailable ? ensure3DEngine() : ensureBabylonRacer().catch(function () {
@@ -1534,6 +1547,7 @@ function openGameNow(id) {
     }
     if (id === 20) { openDashGame(); return; }
     if (id === 23) { openSkywardGame(); return; }
+    if (id === 24) { openEndlessGame(); return; }
     if (id === 18) { openCityGame(); return; }
     if (id === 17) {
         currentGameId = 17;
