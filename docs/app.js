@@ -75,7 +75,7 @@ const games = [
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs, a real jail and flyable choppers", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out (choppers too!) · J toggle FSD (desktop, keeps right) · F shoot · M city map · N clear route · Shift sprint" },
     { id: 20, name: "Dash", description: "Experimental self-driving car simulator with manual and autonomous modes", icon: "car", controls: "Desktop Chrome recommended · choose Manual or Autonomous · load an example scenario or create your own" },
     { id: 23, name: "Skyward", description: "Arcade flight simulator — take off, fly through rings, land on the runway", icon: "skyward", controls: "W/S pitch · A/D roll · Q/E rudder · ↑/↓ throttle · C camera · R respawn · B mission" },
-    { id: 25, name: "Daily Puzzle", description: "Wordle-style daily word game — one puzzle per day, streak rewards", icon: "puzzle", controls: "Type or tap letters · Enter to submit · green = correct spot, yellow = wrong spot" },
+    { id: 25, name: "Lerdle", description: "Wordle-style unlimited word game — new random word every game, streak rewards", icon: "puzzle", controls: "Type or tap letters · Enter to submit · green = correct spot, yellow = wrong spot" },
 ];
 
 let currentUser = null;
@@ -1419,13 +1419,13 @@ function openSkywardGame() {
     document.getElementById('gameModal').style.display = 'flex';
 }
 
-function openDailyPuzzleGame() {
+function openLerdleGame() {
     currentGameId = 25;
     trackRecentGame(25);
-    document.getElementById('modalGameTitle').textContent = 'Daily Puzzle';
+    document.getElementById('modalGameTitle').textContent = 'Lerdle';
     document.getElementById('modalGameBody').innerHTML =
-        '<div class="dailypuzzle-game-shell">' +
-            '<iframe class="dailypuzzle-game-frame" src="daily-puzzle/index.html?v=20261212dp1" title="Daily Puzzle" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups"></iframe>' +
+        '<div class="lerdle-game-shell">' +
+            '<iframe class="lerdle-game-frame" src="daily-puzzle/index.html?v=20261212lerdle1" title="Lerdle" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups"></iframe>' +
         '</div>';
     document.getElementById('gameModal').style.display = 'flex';
 }
@@ -1547,7 +1547,7 @@ function openGameNow(id) {
     }
     if (id === 20) { openDashGame(); return; }
     if (id === 23) { openSkywardGame(); return; }
-    if (id === 25) { openDailyPuzzleGame(); return; }
+    if (id === 25) { openLerdleGame(); return; }
     if (id === 18) { openCityGame(); return; }
     if (id === 17) {
         currentGameId = 17;

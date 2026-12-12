@@ -1,4 +1,4 @@
-// Daily Puzzle — Wordle-style daily word game
+// Lerdle — Wordle-style unlimited word game
 // Runs inside an iframe. Saves stats to localStorage, syncs to Supabase.
 
 (function () {
@@ -90,42 +90,36 @@
     'GUARD','GUESS','GUEST','GUIDE','HAPPY','HEART','HEAVY','HENCE','HORSE','HOTEL',
     'HOUSE','HUMAN','IDEAL','IMAGE','INDEX','INNER','INPUT','ISSUE','JAPAN','JOINT',
     'JUDGE','KNOWN','LABEL','LARGE','LASER','LATER','LAUGH','LAYER','LEARN','LEASE',
-    'LEAST','LEAVE','LEGAL','LEVEL','LIGHT','LIMIT','LINKS','LIVES','LOCAL','LOOSE',
-    'LOWER','LUCKY','LUNCH','MAGIC','MAJOR','MAKER','MARCH','MATCH','MAYBE','MAYOR',
-    'MEANT','MEDIA','METAL','MIGHT','MINOR','MINUS','MIXED','MODEL','MONEY','MONTH',
-    'MORAL','MOTOR','MOUSE','MOUTH','MOVIE','MUSIC','NEEDS','NEVER','NEWLY','NIGHT',
-    'NOISE','NORTH','NOTED','NOVEL','NURSE','OCCUR','OCEAN','OFFER','OFTEN','ORDER',
-    'OTHER','OUGHT','OWNER','PAINT','PANEL','PAPER','PARTY','PEACE','PETER','PHASE',
-    'PHONE','PHOTO','PIECE','PITCH','PLACE','PLAIN','PLANE','PLANT','PLATE','POINT',
-    'POUND','POWER','PRESS','PRICE','PRIDE','PRIME','PRINT','PRIOR','PRIZE','PROOF',
-    'PROUD','PROVE','QUEEN','QUICK','QUIET','QUITE','RADIO','RAISE','RANGE','RAPID',
-    'RATIO','REACH','READY','REFER','RIGHT','RIVAL','RIVER','ROUGH','ROUND','ROUTE',
-    'ROYAL','RURAL','SCALE','SCENE','SCOPE','SCORE','SENSE','SERVE','SETUP','SEVEN',
-    'SHALL','SHAPE','SHARE','SHARP','SHEET','SHELF','SHELL','SHIFT','SHIRT','SHOCK',
-    'SHOOT','SHORT','SHOWN','SIGHT','SINCE','SIXTH','SIXTY','SKILL','SLEEP','SLIDE',
-    'SMALL','SMART','SMILE','SMOKE','SOLID','SOLVE','SORRY','SOUND','SOUTH','SPACE',
-    'SPARE','SPEAK','SPEED','SPEND','SPENT','SPLIT','SPOKE','SPORT','SQUAD','STAFF',
-    'STAGE','STAKE','STAND','START','STATE','STEAM','STEEL','STEEP','STEER','STICK',
-    'STILL','STOCK','STONE','STOOD','STORE','STORM','STORY','STRIP','STUCK','STUDY',
-    'STUFF','STYLE','SUGAR','SUITE','SUPER','SWEET','TABLE','TAKEN','TASTE','TEACH',
-    'TEAMS','TEETH','THANK','THEIR','THERE','THESE','THICK','THING','THINK','THIRD',
-    'THOSE','THREE','THREW','THROW','TIGHT','TIMES','TIRED','TITLE','TODAY','TOPIC',
-    'TOTAL','TOUCH','TOUGH','TOWER','TRACK','TRADE','TRAIN','TREAT','TREND','TRIAL',
-    'TRIBE','TRICK','TRIED','TRIES','TRUCK','TRULY','TRUNK','TRUST','TRUTH','TWICE',
-    'UNDER','UNDUE','UNION','UNITY','UNTIL','UPPER','UPSET','URBAN','USAGE','USUAL',
-    'VALID','VALUE','VIDEO','VIRUS','VISIT','VITAL','VOICE','WASTE','WATCH','WATER',
-    'WAVES','WEIGH','WEIRD','WHEEL','WHERE','WHICH','WHILE','WHITE','WHOLE','WHOSE',
-    'WOMAN','WOMEN','WORLD','WORRY','WORSE','WORST','WORTH','WOULD','WRITE','WRONG',
-    'WROTE','YIELD','YOUNG','YOUTH'
+    'LEAST','LEAVE','LEGAL','LEVEL','LEWIS','LIGHT','LIMIT','LINKS','LIVES','LOCAL',
+    'LOOSE','LOWER','LUCKY','LUNCH','MAGIC','MAJOR','MAKER','MARCH','MATCH','MAYBE',
+    'MAYOR','MEANT','MEDIA','METAL','MIGHT','MINOR','MINUS','MIXED','MODEL','MONEY',
+    'MONTH','MORAL','MOTOR','MOUNT','MOUSE','MOUTH','MOVIE','MUSIC','NEEDS','NEVER',
+    'NEWLY','NIGHT','NOISE','NORTH','NOTED','NOVEL','NURSE','OCCUR','OCEAN','OFFER',
+    'OFTEN','ORDER','OTHER','OUGHT','OWNER','PAINT','PANEL','PAPER','PARTY','PEACE',
+    'PETER','PHASE','PHONE','PHOTO','PIECE','PITCH','PLACE','PLAIN','PLANE','PLANT',
+    'PLATE','POINT','POUND','POWER','PRESS','PRICE','PRIDE','PRIME','PRINT','PRIOR',
+    'PRIZE','PROOF','PROUD','PROVE','QUEEN','QUICK','QUIET','QUITE','RADIO','RAISE',
+    'RANGE','RAPID','RATIO','REACH','READY','REFER','RIGHT','RIVAL','RIVER','ROUGH',
+    'ROUND','ROUTE','ROYAL','RURAL','SCALE','SCENE','SCOPE','SCORE','SENSE','SERVE',
+    'SETUP','SEVEN','SHALL','SHAPE','SHARE','SHARP','SHEET','SHELF','SHELL','SHIFT',
+    'SHIRT','SHOCK','SHOOT','SHORT','SHOWN','SIGHT','SINCE','SIXTH','SIXTY','SKILL',
+    'SLEEP','SLIDE','SMALL','SMART','SMILE','SMOKE','SOLID','SOLVE','SORRY','SOUND',
+    'SOUTH','SPACE','SPARE','SPEAK','SPEED','SPEND','SPENT','SPLIT','SPOKE','SPORT',
+    'SQUAD','STAFF','STAGE','STAKE','STAND','START','STATE','STEAM','STEEL','STEEP',
+    'STEER','STICK','STILL','STOCK','STONE','STOOD','STORE','STORM','STORY','STRIP',
+    'STUCK','STUDY','STUFF','STYLE','SUGAR','SUITE','SUPER','SWEET','TABLE','TAKEN',
+    'TASTE','TEACH','TEAMS','TEETH','THANK','THEIR','THERE','THESE','THICK','THING',
+    'THINK','THIRD','THOSE','THREE','THREW','THROW','TIGHT','TIMES','TIRED','TITLE',
+    'TODAY','TOPIC','TOTAL','TOUCH','TOUGH','TOWER','TRACK','TRADE','TRAIN','TREAT',
+    'TREND','TRIAL','TRIBE','TRICK','TRIED','TRIES','TRUCK','TRULY','TRUNK','TRUST',
+    'TRUTH','TWICE','UNDER','UNDUE','UNION','UNITY','UNTIL','UPPER','UPSET','URBAN',
+    'USAGE','USUAL','VALID','VALUE','VIDEO','VIRUS','VISIT','VITAL','VOICE','WASTE',
+    'WATCH','WATER','WAVES','WEIGH','WEIRD','WHEEL','WHERE','WHICH','WHILE','WHITE',
+    'WHOLE','WHOSE','WOMAN','WOMEN','WORLD','WORRY','WORSE','WORST','WORTH','WOULD',
+    'WRITE','WRONG','WROTE','YIELD','YOUNG','YOUTH'
   ];
 
-  const STORAGE_KEY = 'dailypuzzle.stats_v1';
-  const PUZZLE_DATE_KEY = 'dailypuzzle.date_v1';
-
-  function todayKey() {
-    var d = new Date();
-    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-  }
+  const STORAGE_KEY = 'lerdle.stats_v1';
 
   function loadStats() {
     try {
@@ -146,24 +140,8 @@
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
   }
 
-  function loadTodayState() {
-    var key = todayKey();
-    var stored = localStorage.getItem(PUZZLE_DATE_KEY + '_' + key);
-    if (!stored) return { guesses: [], finished: false, won: false };
-    try { return JSON.parse(stored); } catch (e) { return { guesses: [], finished: false, won: false }; }
-  }
-
-  function saveTodayState(state) {
-    var key = todayKey();
-    localStorage.setItem(PUZZLE_DATE_KEY + '_' + key, JSON.stringify(state));
-  }
-
-  function getTodaysAnswer() {
-    // Deterministic from date for offline play; Supabase overrides if available
-    var key = todayKey();
-    var idx = 0;
-    for (var i = 0; i < key.length; i++) idx = (idx * 31 + key.charCodeAt(i)) >>> 0;
-    return ANSWER_WORDS[idx % ANSWER_WORDS.length];
+  function pickRandomAnswer() {
+    return ANSWER_WORDS[Math.floor(Math.random() * ANSWER_WORDS.length)];
   }
 
   // Supabase sync
@@ -195,17 +173,6 @@
     } catch (e) { return ''; }
   }
 
-  async function dpFetchAnswer() {
-    if (!dpSignedIn()) return null;
-    var client = dpClient();
-    if (!client) return null;
-    try {
-      var res = await client.from('daily_puzzles').select('answer').eq('puzzle_date', todayKey()).maybeSingle();
-      if (res.data && res.data.answer) return res.data.answer.toUpperCase();
-    } catch (e) {}
-    return null;
-  }
-
   async function dpSubmitAttempt(guesses, won) {
     if (!dpSignedIn()) return;
     var client = dpClient();
@@ -213,7 +180,7 @@
     try {
       await client.from('daily_puzzle_attempts').upsert({
         username: dpUsername(),
-        puzzle_date: todayKey(),
+        puzzle_date: new Date().toISOString().split('T')[0],
         guesses: guesses,
         won: won,
         finished_at: new Date().toISOString()
@@ -232,7 +199,7 @@
       var won = res.data.filter(r => r.won).length;
       var streak = 0, maxStreak = 0, currentStreak = 0;
       var guessDist = [0,0,0,0,0,0];
-      var sorted = res.data.sort((a,b) => new Date(b.puzzle_date) - new Date(a.puzzle_date));
+      var sorted = res.data.sort((a,b) => new Date(b.finished_at) - new Date(a.finished_at));
       for (var r of sorted) {
         if (r.won) {
           currentStreak++;
@@ -255,8 +222,7 @@
     row: 0,
     finished: false,
     won: false,
-    animating: false,
-    answerSource: 'local'
+    animating: false
   };
 
   var els = {};
@@ -277,7 +243,8 @@
       modalText: document.getElementById('dpModalText'),
       modalShare: document.getElementById('dpShare'),
       modalBtn: document.getElementById('dpModalBtn'),
-      modalShareBtn: document.getElementById('dpModalShare')
+      modalShareBtn: document.getElementById('dpModalShare'),
+      newGameBtn: document.getElementById('dpNewGameBtn')
     };
     if (!els.board) return;
 
@@ -286,6 +253,10 @@
     loadGame();
     renderStats();
     startGame();
+
+    if (els.newGameBtn) {
+      els.newGameBtn.addEventListener('click', newGame);
+    }
   }
 
   function buildBoard() {
@@ -328,23 +299,31 @@
     });
   }
 
-  async function startGame() {
-    // Try Supabase for answer
-    var remote = await dpFetchAnswer();
-    state.answer = remote || getTodaysAnswer();
-    state.answerSource = remote ? 'supabase' : 'local';
-    state.answer = state.answer.toUpperCase();
-
-    // Load today's progress
-    var today = loadTodayState();
-    state.guesses = today.guesses || [];
-    state.row = state.guesses.length;
-    state.finished = today.finished || false;
-    state.won = today.won || false;
+  function startGame() {
+    state.answer = pickRandomAnswer();
+    state.guesses = [];
+    state.currentGuess = '';
+    state.row = 0;
+    state.finished = false;
+    state.won = false;
+    state.animating = false;
 
     renderBoard();
     updateKeyboard();
-    if (state.finished) showResult();
+    if (els.message) els.message.textContent = '';
+  }
+
+  function newGame() {
+    if (state.animating) return;
+    if (!state.finished) {
+      // Count as a loss if quitting early
+      var stats = loadStats();
+      stats.played++;
+      stats.streak = 0;
+      saveStats(stats);
+      renderStats(stats);
+    }
+    startGame();
   }
 
   function loadGame() {
@@ -373,7 +352,6 @@
         var ch = state.guesses[r][c];
         tile.textContent = ch;
         tile.classList.add('filled');
-        // Apply persistent color from evaluation
         var result = evaluateGuess(state.guesses[r]);
         if (result[c] === 2) tile.classList.add('correct');
         else if (result[c] === 1) tile.classList.add('present');
@@ -386,7 +364,7 @@
   }
 
   function updateKeyboard() {
-    var keyStates = {}; // correct > present > absent
+    var keyStates = {};
     state.guesses.forEach(function (guess) {
       var result = evaluateGuess(guess);
       for (var i = 0; i < 5; i++) {
@@ -407,12 +385,10 @@
   }
 
   function evaluateGuess(guess) {
-    // 2 = correct (green), 1 = present/yellow, 0 = absent/gray
     var answer = state.answer;
     var result = [0,0,0,0,0];
     var answerCounts = {};
 
-    // First pass: correct positions
     for (var i = 0; i < 5; i++) {
       if (guess[i] === answer[i]) {
         result[i] = 2;
@@ -420,7 +396,6 @@
         answerCounts[answer[i]] = (answerCounts[answer[i]] || 0) + 1;
       }
     }
-    // Second pass: present
     for (var i = 0; i < 5; i++) {
       if (result[i] === 0 && answerCounts[guess[i]] > 0) {
         result[i] = 1;
@@ -479,7 +454,6 @@
         state.won = false;
         finishGame(false);
       } else {
-        saveTodayState({ guesses: state.guesses, finished: state.finished, won: state.won });
         renderBoard();
         updateKeyboard();
       }
@@ -529,7 +503,6 @@
     }
     saveStats(stats);
     renderStats(stats);
-    saveTodayState({ guesses: state.guesses, finished: true, won: won });
     dpSubmitAttempt(state.guesses, won);
     showResult(won);
   }
@@ -545,7 +518,6 @@
       els.modalTitle.textContent = 'Nice try';
       els.modalText.textContent = 'The word was ' + state.answer;
     }
-    // Build share emoji grid
     var shareHtml = '';
     state.guesses.forEach(function (guess) {
       var res = evaluateGuess(guess);
@@ -566,7 +538,7 @@
   }
 
   function shareResult() {
-    var text = 'Daily Puzzle ' + todayKey() + ' ' + state.guesses.length + '/6\n\n';
+    var text = 'Lerdle ' + state.guesses.length + '/6\n\n';
     state.guesses.forEach(function (guess) {
       var res = evaluateGuess(guess);
       res.forEach(function (r) {
@@ -576,7 +548,7 @@
     });
     text += '\nlessfun.github.io';
     if (navigator.share) {
-      navigator.share({ title: 'Daily Puzzle', text: text });
+      navigator.share({ title: 'Lerdle', text: text });
     } else {
       navigator.clipboard.writeText(text).then(function () {
         els.modalBtn.textContent = 'Copied!';
@@ -585,7 +557,6 @@
     }
   }
 
-  // Keyboard support
   document.addEventListener('keydown', function (e) {
     if (state.finished || state.animating) return;
     if (e.key === 'Enter') submitGuess();
@@ -593,11 +564,11 @@
     else if (/^[a-zA-Z]$/.test(e.key)) addLetter(e.key.toUpperCase());
   });
 
-  // Public API
-  window.DailyPuzzleUI = {
+  window.LerdleUI = {
     init: initUI,
     closeModal: closeModal,
-    shareResult: shareResult
+    shareResult: shareResult,
+    newGame: newGame
   };
 
 })();

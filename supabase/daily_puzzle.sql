@@ -1,4 +1,4 @@
--- LessFun — Daily Puzzle (Wordle-style)
+-- LessFun — Lerdle (Wordle-style unlimited)
 -- Run once in Supabase SQL Editor
 
 create table if not exists public.daily_puzzles (
@@ -39,16 +39,3 @@ create policy "lessfun_daily_puzzle_attempts_write"
 grant select on public.daily_puzzles to anon, authenticated;
 grant select, insert, update on public.daily_puzzle_attempts to anon, authenticated;
 
--- Seed with a few answers (add more manually or via script)
-insert into public.daily_puzzles (puzzle_date, answer) values
-    ('2026-12-12', 'CRANE'),
-    ('2026-12-13', 'SLATE'),
-    ('2026-12-14', 'TRACE'),
-    ('2026-12-15', 'ADIEU'),
-    ('2026-12-16', 'ROAST'),
-    ('2026-12-17', 'PILOT'),
-    ('2026-12-18', 'MOUNT'),
-    ('2026-12-19', 'BRICK'),
-    ('2026-12-20', 'FLAME'),
-    ('2026-12-21', 'GHOST')
-on conflict (puzzle_date) do nothing;
