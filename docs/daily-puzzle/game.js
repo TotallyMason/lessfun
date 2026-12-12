@@ -303,32 +303,28 @@
 
   function buildKeyboard() {
     var rows = [
-      'QWERTYUIOP',
-      'ASDFGHJKL',
-      'ENTER ZXCVBNM BACK'
+      { class: 'row1', keys: ['Q','W','E','R','T','Y','U','I','O','P'] },
+      { class: 'row2', keys: ['A','S','D','F','G','H','J','K','L'] },
+      { class: 'row3', keys: ['ENTER','Z','X','C','V','B','N','M','BACK'] }
     ];
     els.keyboard.innerHTML = '';
     rows.forEach(function (row) {
-      row.split(' ').forEach(function (key) {
+      var rowDiv = document.createElement('div');
+      rowDiv.className = 'dp-keyboard-row ' + row.class;
+      row.keys.forEach(function (key) {
+        var btn = document.createElement('button');
         if (key === 'ENTER' || key === 'BACK') {
-          var btn = document.createElement('button');
           btn.className = 'dp-key wide';
           btn.textContent = key === 'ENTER' ? '⏎' : '⌫';
-          btn.dataset.key = key;
-          btn.addEventListener('click', () => handleKey(key));
-          els.keyboard.appendChild(btn);
         } else {
-          for (var i = 0; i < key.length; i++) {
-            var ch = key[i];
-            var btn = document.createElement('button');
-            btn.className = 'dp-key';
-            btn.textContent = ch;
-            btn.dataset.key = ch;
-            btn.addEventListener('click', () => handleKey(ch));
-            els.keyboard.appendChild(btn);
-          }
+          btn.className = 'dp-key';
+          btn.textContent = key;
         }
+        btn.dataset.key = key;
+        btn.addEventListener('click', () => handleKey(key));
+        rowDiv.appendChild(btn);
       });
+      els.keyboard.appendChild(rowDiv);
     });
   }
 
@@ -377,6 +373,11 @@
         var ch = state.guesses[r][c];
         tile.textContent = ch;
         tile.classList.add('filled');
+        // Apply persistent color from evaluation
+        var result = evaluateGuess(state.guesses[r]);
+        if (result[c] === 2) tile.classList.add('correct');
+        else if (result[c] === 1) tile.classList.add('present');
+        else tile.classList.add('absent');
       } else if (r === state.row && c < state.currentGuess.length) {
         tile.textContent = state.currentGuess[c];
         tile.classList.add('filled');
