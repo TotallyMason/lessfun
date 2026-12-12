@@ -1437,7 +1437,7 @@ function openEndlessGame() {
 }
 
 // Milo Assistant
-const MILO_MODEL = 'nvidia/nemotron-3-5-lightning-30b-a3b';
+const MILO_MODEL = 'nvidia/nemotron-3-5-bolt-e4b';
 // Use a proxy to avoid CORS issues. Set to your Cloudflare Worker URL after deployment.
 // Example: 'https://milo-proxy.your-subdomain.workers.dev'
 // For local testing, you can use a CORS proxy (not for production):
