@@ -1437,31 +1437,21 @@ function openEndlessGame() {
 }
 
 // Milo Assistant
-const MILO_API_KEY_KEY = 'milo_nvidia_api_key';
-const MILO_MODEL = 'nvidia/nemotron-3-5-bolt-e4b';
+const MILO_MODEL = 'nvidia/nemotron-3-5-lightning-30b-a3b';
 const MILO_API_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
+const MILO_API_KEY = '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';
 
-let miloApiKey = '';
 let miloConversation = [];
 
 function initMilo() {
-    var savedKey = localStorage.getItem(MILO_API_KEY_KEY);
-    if (savedKey) {
-        miloApiKey = savedKey;
-        showMiloChat();
-        loadMiloHistory();
-    } else {
-        showMiloSetup();
-    }
+    miloApiKey = MILO_API_KEY;
+    showMiloChat();
+    loadMiloHistory();
 }
 
 function showMiloSetup() {
-    document.getElementById('miloSetup').style.display = 'block';
-    document.getElementById('miloChat').style.display = 'none';
-    var input = document.getElementById('miloApiKey');
-    if (input) input.value = '';
-    var status = document.getElementById('miloKeyStatus');
-    if (status) status.textContent = '';
+    // No setup needed - API key is hardcoded
+    showMiloChat();
 }
 
 function showMiloChat() {
@@ -1469,20 +1459,6 @@ function showMiloChat() {
     document.getElementById('miloChat').style.display = 'flex';
     var input = document.getElementById('miloInput');
     if (input) { input.focus(); input.addEventListener('keydown', function(e) { if (e.key === 'Enter') sendMiloMessage(); }); }
-}
-
-function saveMiloApiKey() {
-    var input = document.getElementById('miloApiKey');
-    var status = document.getElementById('miloKeyStatus');
-    if (!input || !input.value.trim()) {
-        if (status) status.textContent = 'Please enter an API key';
-        return;
-    }
-    miloApiKey = input.value.trim();
-    localStorage.setItem(MILO_API_KEY_KEY, miloApiKey);
-    if (status) { status.textContent = 'Key saved! Connecting...'; status.style.color = 'var(--m-blue)'; }
-    showMiloChat();
-    loadMiloHistory();
 }
 
 function loadMiloHistory() {
