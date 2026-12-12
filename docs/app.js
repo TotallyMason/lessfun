@@ -630,6 +630,7 @@ function showView(view) {
     document.getElementById('communityView').style.display = 'none';
     if(document.getElementById('usersView')) document.getElementById('usersView').style.display = 'none';
     if(document.getElementById('debugView')) document.getElementById('debugView').style.display = 'none';
+    if(document.getElementById('miloView')) document.getElementById('miloView').style.display = 'none';
     document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
     if (document.getElementById('profileModal')) document.getElementById('profileModal').style.display = 'none';
     if (view === 'games') { document.getElementById('gamesView').style.display = 'block'; document.getElementById('nav-games').classList.add('active'); }
@@ -680,6 +681,11 @@ function showView(view) {
         // Shorts view - empty for now
         document.getElementById('nav-shorts').classList.add('active');
         // TODO: Add shorts content
+    }
+    else if (view === 'milo') {
+        document.getElementById('miloView').style.display = 'block';
+        document.getElementById('nav-milo').classList.add('active');
+        initMilo();
     }
     else if (view === 'debug') {
         document.getElementById('debugView').style.display = 'block';
@@ -1428,6 +1434,167 @@ function openEndlessGame() {
             '<iframe class="endless-game-frame" src="endless/index.html" title="Endless Walk" allow="fullscreen" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>' +
         '</div>';
     document.getElementById('gameModal').style.display = 'flex';
+}
+
+// Milo Assistant
+const MILO_API_KEY_KEY = 'milo_nvidia_api_key';
+const MILO_MODEL = 'nvidia/nemotron-3-5-bolt-e4b';
+const MILO_API_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
+
+let miloApiKey = '';
+let miloConversation = [];
+
+function initMilo() {
+    var savedKey = localStorage.getItem(MILO_API_KEY_KEY);
+    if (savedKey) {
+        miloApiKey = savedKey;
+        showMiloChat();
+        loadMiloHistory();
+    } else {
+        showMiloSetup();
+    }
+}
+
+function showMiloSetup() {
+    document.getElementById('miloSetup').style.display = 'block';
+    document.getElementById('miloChat').style.display = 'none';
+    var input = document.getElementById('miloApiKey');
+    if (input) input.value = '';
+    var status = document.getElementById('miloKeyStatus');
+    if (status) status.textContent = '';
+}
+
+function showMiloChat() {
+    document.getElementById('miloSetup').style.display = 'none';
+    document.getElementById('miloChat').style.display = 'flex';
+    var input = document.getElementById('miloInput');
+    if (input) { input.focus(); input.addEventListener('keydown', function(e) { if (e.key === 'Enter') sendMiloMessage(); }); }
+}
+
+function saveMiloApiKey() {
+    var input = document.getElementById('miloApiKey');
+    var status = document.getElementById('miloKeyStatus');
+    if (!input || !input.value.trim()) {
+        if (status) status.textContent = 'Please enter an API key';
+        return;
+    }
+    miloApiKey = input.value.trim();
+    localStorage.setItem(MILO_API_KEY_KEY, miloApiKey);
+    if (status) { status.textContent = 'Key saved! Connecting...'; status.style.color = 'var(--m-blue)'; }
+    showMiloChat();
+    loadMiloHistory();
+}
+
+function loadMiloHistory() {
+    try {
+        var saved = localStorage.getItem('milo_conversation');
+        if (saved) {
+            miloConversation = JSON.parse(saved);
+            renderMiloMessages();
+        }
+    } catch (e) {}
+}
+
+function saveMiloHistory() {
+    try {
+        localStorage.setItem('milo_conversation', JSON.stringify(miloConversation.slice(-50)));
+    } catch (e) {}
+}
+
+function renderMiloMessages() {
+    var container = document.getElementById('miloMessages');
+    if (!container) return;
+    container.innerHTML = '';
+    miloConversation.forEach(function(msg) {
+        var div = document.createElement('div');
+        div.style.display = 'flex';
+        div.style.flexDirection = 'column';
+        div.style.gap = '4px';
+        div.style.maxWidth = '85%';
+        div.style.alignItems = msg.role === 'user' ? 'flex-end' : 'flex-start';
+        var bubble = document.createElement('div');
+        bubble.style.padding = '10px 14px';
+        bubble.style.borderRadius = '18px';
+        bubble.style.fontSize = '14px';
+        bubble.style.lineHeight = '1.5';
+        bubble.style.whiteSpace = 'pre-wrap';
+        if (msg.role === 'user') {
+            bubble.style.background = 'var(--m-blue)';
+            bubble.style.color = '#fff';
+            bubble.style.borderBottomRightRadius = '4px';
+        } else {
+            bubble.style.background = 'var(--m-fill)';
+            bubble.style.color = 'var(--m-ink)';
+            bubble.style.borderBottomLeftRadius = '4px';
+        }
+        bubble.textContent = msg.content;
+        div.appendChild(bubble);
+        container.appendChild(div);
+    });
+    container.scrollTop = container.scrollHeight;
+}
+
+function appendMiloMessage(role, content) {
+    miloConversation.push({ role: role, content: content });
+    saveMiloHistory();
+    renderMiloMessages();
+}
+
+function setMiloStatus(text, isError) {
+    var el = document.getElementById('miloStatus');
+    if (el) { el.textContent = text; el.style.color = isError ? 'var(--m-red, #ff4444)' : 'var(--m-ink-3)'; }
+}
+
+async function sendMiloMessage() {
+    var input = document.getElementById('miloInput');
+    var sendBtn = document.getElementById('miloSendBtn');
+    if (!input || !input.value.trim()) return;
+    if (!miloApiKey) { setMiloStatus('No API key configured', true); return; }
+
+    var message = input.value.trim();
+    input.value = '';
+    if (sendBtn) sendBtn.disabled = true;
+    setMiloStatus('Thinking...', false);
+
+    appendMiloMessage('user', message);
+
+    var messages = [
+        { role: 'system', content: 'You are Milo, a helpful AI assistant for LessFun, a browser arcade by TotallyMason. Be concise, friendly, and knowledgeable about games, coding, and general topics.' }
+    ].concat(miloConversation.slice(-10).map(function(m) { return { role: m.role, content: m.content }; }));
+
+    try {
+        var response = await fetch(MILO_API_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + miloApiKey
+            },
+            body: JSON.stringify({
+                model: MILO_MODEL,
+                messages: messages,
+                temperature: 0.7,
+                max_tokens: 1024,
+                stream: false
+            })
+        });
+
+        if (!response.ok) {
+            var err = await response.json().catch(function() { return { error: { message: 'HTTP ' + response.status } }; });
+            throw new Error(err.error?.message || 'Request failed');
+        }
+
+        var data = await response.json();
+        var reply = data.choices?.[0]?.message?.content || 'No response';
+        appendMiloMessage('assistant', reply);
+        setMiloStatus('', false);
+    } catch (e) {
+        setMiloStatus('Error: ' + (e.message || 'Unknown error'), true);
+        appendMiloMessage('assistant', 'Sorry, I encountered an error: ' + (e.message || 'Unknown error'));
+    } finally {
+        if (sendBtn) sendBtn.disabled = false;
+        var input = document.getElementById('miloInput');
+        if (input) input.focus();
+    }
 }
 
 function openGame(id) {
