@@ -1564,11 +1564,14 @@ async function sendMiloMessage() {
         setMiloStatus('', false);
     } catch (e) {
         var errorMsg = e.message || 'Unknown error';
+        var errorDetails = '';
         if (errorMsg.includes('Failed to fetch') || errorMsg.includes('NetworkError') || errorMsg.includes('network')) {
             errorMsg = 'Network error - unable to reach the AI service. Please check your connection and try again.';
         }
+        // Add detailed error log to the response
+        errorDetails = '\n\n<details>\n<summary>⚠️ Error Details</summary>\n\n**Message:** ' + (e.message || 'Unknown') + '\n\n**Stack:**\n```\n' + (e.stack || 'No stack trace') + '\n```\n\n**Response Status:** ' + (e.response ? e.response.status : 'N/A') + '\n\n**Timestamp:** ' + new Date().toISOString() + '\n</details>';
         setMiloStatus('Error: ' + errorMsg, true);
-        appendMiloMessage('assistant', 'Sorry, I encountered an error: ' + errorMsg);
+        appendMiloMessage('assistant', 'Sorry, I encountered an error: ' + errorMsg + errorDetails);
     } finally {
         if (sendBtn) sendBtn.disabled = false;
         var input = document.getElementById('miloInput');
