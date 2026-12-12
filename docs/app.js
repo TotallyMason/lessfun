@@ -1438,16 +1438,15 @@ function openEndlessGame() {
 
 // Milo Assistant
 const MILO_MODEL = 'nvidia/nemotron-3-5-lightning-30b-a3b';
-const MILO_API_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
+// Use a proxy to avoid CORS issues. Set to your Cloudflare Worker URL after deployment.
+// Example: 'https://milo-proxy.your-subdomain.workers.dev'
+// For local testing, you can use a CORS proxy (not for production):
+// const MILO_API_URL = 'https://cors-anywhere.herokuapp.com/https://integrate.api.nvidia.com/v1/chat/completions';
+const MILO_API_URL = 'https://milo-proxy.masonwongyijie-c99.workers.dev';
 const MILO_API_KEY = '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';
 
 let miloConversation = [];
-
-function initMilo() {
-    miloApiKey = MILO_API_KEY;
-    showMiloChat();
-    loadMiloHistory();
-}
+let miloApiKey = MILO_API_KEY;
 
 function showMiloSetup() {
     // No setup needed - API key is hardcoded
