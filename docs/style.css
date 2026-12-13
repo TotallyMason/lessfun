@@ -13848,3 +13848,49 @@ input, textarea, button, select, option {
         0 0 20px rgba(63, 208, 255, 0.4),
         0 4px 12px rgba(0,0,0,0.5);
 }
+
+/* Milo typing indicator */
+#miloTypingIndicator {
+    display: flex;
+    align-items: center;
+    padding: 10px 14px;
+    background: var(--m-fill);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 18px;
+    border-bottom-left-radius: 4px;
+    max-width: 85%;
+}
+
+.typing-indicator {
+    display: flex;
+    gap: 3px;
+    align-items: center;
+}
+
+.typing-indicator span {
+    width: 6px;
+    height: 6px;
+    background: var(--m-ink-3, #888);
+    border-radius: 50%;
+    opacity: 0.6;
+    animation: typingBounce 1.4s infinite ease-in-out both;
+}
+
+.typing-indicator span:nth-child(1) {
+    animation-delay: -0.32s;
+}
+
+.typing-indicator span:nth-child(2) {
+    animation-delay: -0.16s;
+}
+
+@keyframes typingBounce {
+    0%, 80%, 100% {
+        transform: scale(0.8);
+        opacity: 0.5;
+    }
+    40% {
+        transform: scale(1.2);
+        opacity: 1;
+    }
+}

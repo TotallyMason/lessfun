@@ -1546,6 +1546,40 @@ function setMiloStatus(text, isError) {
     if (el) { el.textContent = text; el.style.color = isError ? 'var(--m-red, #ff4444)' : 'var(--m-ink-3)'; }
 }
 
+function showMiloTypingIndicator(show) {
+    var container = document.getElementById('miloMessages');
+    if (!container) return;
+    
+    var existing = document.getElementById('miloTypingIndicator');
+    if (show) {
+        if (!existing) {
+            var div = document.createElement('div');
+            div.id = 'miloTypingIndicator';
+            div.style.display = 'flex';
+            div.style.flexDirection = 'column';
+            div.style.gap = '2px';
+            div.style.maxWidth = '85%';
+            div.style.alignItems = 'flex-start';
+            var bubble = document.createElement('div');
+            bubble.style.padding = '10px 14px';
+            bubble.style.borderRadius = '18px';
+            bubble.style.fontSize = '14px';
+            bubble.style.lineHeight = '1.5';
+            bubble.style.whiteSpace = 'pre-wrap';
+            bubble.style.background = 'var(--m-fill)';
+            bubble.style.color = 'var(--m-ink)';
+            bubble.style.borderBottomLeftRadius = '4px';
+            bubble.style.borderBottomRightRadius = '18px';
+            bubble.innerHTML = '<span class="typing-indicator"><span></span><span></span><span></span></span>';
+            div.appendChild(bubble);
+            document.getElementById('miloMessages').appendChild(div);
+            document.getElementById('miloMessages').scrollTop = document.getElementById('miloMessages').scrollHeight;
+        }
+    } else {
+        if (existing) existing.remove();
+    }
+}
+
 function estimateTokens(text) {
     if (!text) return 0;
     // Rough estimation: ~4 characters per token for English text
@@ -1609,6 +1643,9 @@ async function sendMiloMessage() {
 
     appendMiloMessage('user', message);
 
+    // Show typing indicator
+    showMiloTypingIndicator(true);
+
     // Build user context for system prompt
     var userContext = buildUserContext();
 
@@ -1649,10 +1686,11 @@ async function sendMiloMessage() {
         }
 
         var data = await response.json();
+        
+        // Hide typing indicator
+        showMiloTypingIndicator(false);
+        
         var reply = data.choices?.[0]?.message?.content || 'No response';
-
-        // Calculate timing and tokens
-        var endTime = performance.now();
         var elapsedMs = Math.floor(endTime - startTime); // Round down
         var tokenCount = estimateTokens(reply);
         var tokensPerSec = (tokenCount / (elapsedMs / 1000)).toFixed(1);
@@ -1683,6 +1721,8 @@ async function sendMiloMessage() {
         setMiloStatus('Error: ' + errorMsg, true);
         appendMiloMessage('assistant', 'Sorry, I encountered an error: ' + errorMsg + errorDetails);
     } finally {
+        // Always hide typing indicator
+        showMiloTypingIndicator(false);
         if (sendBtn) sendBtn.disabled = false;
         var input = document.getElementById('miloInput');
         if (input) input.focus();
