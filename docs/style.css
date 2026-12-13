@@ -13851,19 +13851,20 @@ input, textarea, button, select, option {
 
 /* Milo typing indicator */
 #miloTypingIndicator {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    padding: 10px 14px;
+    padding: 8px 12px;
     background: var(--m-fill);
     border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 18px;
+    border-radius: 16px;
     border-bottom-left-radius: 4px;
-    max-width: 85%;
+    width: auto;
+    max-width: none;
 }
 
 .typing-indicator {
     display: flex;
-    gap: 3px;
+    gap: 4px;
     align-items: center;
 }
 
