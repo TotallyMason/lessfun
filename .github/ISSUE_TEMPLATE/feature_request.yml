@@ -1,0 +1,65 @@
+name: Feature Request
+description: Suggest a new feature or improvement
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea! Describe what you'd like to see.
+  - type: input
+    id: area
+    attributes:
+      label: Area
+      description: Game, economy, social, meta, owner tools, etc.
+      placeholder: e.g. Redline GT / Card Packs / Wallet / Friends / Settings
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: One-sentence pitch
+      placeholder: Add a daily puzzle game with streak rewards
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: Details
+      description: How should it work? UI, rules, rewards, integration with existing systems
+      placeholder: |
+        - New game ID 25, icon "puzzle"
+        - One puzzle per day, 5-letter word
+        - Streak saved to Supabase (like wallet)
+        - Reward: 50 Coins + streak bonus
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Why?
+      description: What problem does this solve? Who benefits?
+      placeholder: Daily retention hook, low dev effort, fits existing economy
+    validations:
+      required: false
+  - type: dropdown
+    id: effort
+    attributes:
+      label: Estimated effort
+      options:
+        - Tiny (< 1 day)
+        - Small (1-3 days)
+        - Medium (1-2 weeks)
+        - Large (month+)
+    validations:
+      required: false
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues/feature requests first
+          required: true
+        - label: This fits LessFun's scope (browser arcade, no download)
+          required: true

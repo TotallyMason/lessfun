@@ -72,14 +72,12 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261210dash" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=20261210audit">
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.326" as="script" data-lessfun-app>
-    <link rel="preload" href="video/japan-is-beautiful.mp4" as="video" type="video/mp4">
+    <link rel="stylesheet" href="style.css?v=20261211ss29" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=20261211audit29">
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.295" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
-        <video class="bg-video" src="video/japan-is-beautiful.mp4" autoplay muted loop playsinline preload="auto"></video>
         <div class="site-loader-shade"></div>
         <div class="site-loader-aurora"></div>
         <div class="site-loader-content">
@@ -96,7 +94,6 @@
     </div>
     <canvas id="siteSnow" class="site-snow" aria-hidden="true"></canvas>
     <div id="viewLoader" class="view-loader" role="status" aria-live="polite">
-        <video class="bg-video" src="video/japan-is-beautiful.mp4" autoplay muted loop playsinline preload="auto"></video>
         <div class="view-loader-shade"></div>
         <div class="view-loader-card">
             <span class="view-loader-spinner"></span>
@@ -260,20 +257,11 @@
                     </svg>
                 </button>
             </div>
-            <div class="daily-gift-banner" id="dailyGiftBanner" onclick="openDailyGift()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDailyGift();}">
-                <div class="daily-gift-art">🎁</div>
-                <div class="daily-gift-copy">
-                    <span>gift · every 4 hours</span>
-                    <h2 id="dailyGiftTitle">Daily gift</h2>
-                    <p id="dailyGiftSub">Loading your reward…</p>
-                </div>
-                <button type="button" class="daily-gift-btn" id="dailyGiftBtn" onclick="event.stopPropagation();openDailyGift()">View</button>
-            </div>
             <header>
                 <h1>games</h1>
                 <p class="subtitle">all your favorite mini games</p>
-                <a class="portal-btn" href="https://meggreatness.okiecheong888.chatgpt.site" target="_blank" rel="noopener noreferrer">
-                    <span>Meggreatness</span>
+                <a class="portal-btn" href="https://infinium.okiecheong888.chatgpt.site/" target="_blank" rel="noopener noreferrer">
+                    <span>Infinium</span>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
                 </a>
             </header>
@@ -916,6 +904,7 @@
                         <p>Download accounts, posts, wallets, scores, presence, friendships, and settings as JSON. Includes passwords.</p>
                         <button class="debug-tool-btn" onclick="exportDebugData()">Export JSON</button>
                     </div>
+
                     <div class="debug-tool-card">
                         <h3>Local cache</h3>
                         <p>Clear this browser's cached scores, pinned posts, and Coins wallets.</p>
@@ -1184,13 +1173,19 @@
                     <div class="info-card">
                         <div class="info-card-head"><h3>Latest Updates</h3><button type="button" class="ios-pill-btn" onclick="openWhatsNew()">See all →</button></div>
                         <ul class="updates-list is-long">
-                            <li><strong>27.2.326</strong> — Dash now displays speed in <strong>km/h</strong> using the correct m/s × 3.6 conversion. The units button still switches to mph and back, while editor physics inputs remain in m/s.</li>
+                            <li><strong>27.2.327</strong> — Dash now uses km/h everywhere: dashboard, Initial Speed, Speed Limit and dynamic-obstacle velocities. Both editor defaults are 100 km/h. The 44px top bar and separate experimental/attribution strip were removed; MIT attribution remains in Dash’s About dialog and license files.</li>
+
+<li><strong>27.2.326</strong> — Dash now displays speed in <strong>km/h</strong> using the correct m/s × 3.6 conversion. The units button still switches to mph and back, while editor physics inputs remain in m/s.</li>
 
 <li><strong>27.2.325</strong> — Full Apple-design audit pass: keyboard-accessible game cards, 44px touch targets, 16px mobile inputs, clearer typography and contrast, compact accessible dialogs, immediate loading dismissal, tighter page spacing, mobile navigation that keeps every destination visible, and a draggable What’s New sheet with interruptible spring motion.</li>
 
+<li><strong>27.2.337</strong> — Removed the daily gift system. The 4-hourly gift banner, modal, and all related logic have been removed from the codebase.</li>
+
 <li><strong>27.2.324</strong> — Dash gains an empty 44px top bar in <code>#1C1C1E</code>. Social and Store now open immediately without the artificial loading screen; avatars and social data still refresh in the background.</li>
 
-<li><strong>27.2.323</strong> — Dash’s autonomous planned path is now a much thicker Tesla-style blue line. The trajectory width increased from 0.15 to 0.55, and all planned-path segments use the same bright blue instead of orange/yellow.</li>
+<li><strong>27.2.323</strong> — Dash's autonomous planned path is now a much thicker Tesla-style blue line. The trajectory width increased from 0.15 to 0.55, and all planned-path segments use the same bright blue instead of orange/yellow.</li>
+
+<li><strong>27.2.348</strong> — Dash's autonomous planned path line thickness increased from 0.55 to 2.0 for much better visibility.</li>
 
 <li><strong>27.2.322</strong> — Removed the Test game from the games list and disabled its direct launch route. Dash and all other games remain available.</li>
 
@@ -1297,7 +1292,7 @@
                             <li><strong>1.32.87</strong> — Boeing Landing gets better flight and ground physics, an infinite runway, and the ability to land, roll out, add power and take off again for another circuit.</li>
                             <li><strong>1.32.88</strong> — Boeing Landing suspension now uses a real oleo-pneumatic model: polytropic gas spring, velocity-squared hydraulic damping, seal friction and tire deflection, with controlled compression and rebound.</li>
                             <li><strong>1.32.89</strong> — Daily Gifts: claim once a day on the Games page for 50–500 Coins across a seven-day streak, synced to your account.</li>
-                            <li><strong>1.32.90</strong> — Added a single Meggreatness portal button on the Games page.</li>
+                            <li><strong>1.32.90</strong> — Added a single Infinium portal button on the Games page.</li>
                             <li><strong>1.32.91</strong> — Refreshed the whole site with a softer Apple-style liquid-glass system: floating glass navigation, clearer frosted cards, refined typography, ambient light and blue glass actions.</li>
                             <li><strong>1.32.92</strong> — Added iOS 27-style motion: spring view transitions, blur-to-clear card entrances, pointer-tracked specular highlights, tactile button compression and fluid sheet animations.</li>
                             <li><strong>1.32.93</strong> — New Tranq Arena: solo vs bots or the public multiplayer lobby. Dart rivals to sleep, spend energy to revive and survive to the final two.</li>
@@ -1855,28 +1850,6 @@
         </div>
     </div>
 
-    <div id="dailyGiftModal" class="modal" style="display: none;">
-        <div class="modal-backdrop" onclick="closeDailyGift()"></div>
-        <div class="modal-content daily-gift-modal" style="max-width: 540px; margin: auto;">
-            <div class="modal-header">
-                <h2>Daily Gifts</h2>
-                <button class="modal-close" onclick="closeDailyGift()">
-                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                        <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                    </svg>
-                </button>
-            </div>
-            <div class="modal-body" style="display: block; padding: 18px 20px 22px;">
-                <div class="daily-gift-streak" id="dailyGiftStreak"><strong>1-day streak</strong><span>Day 1 of 7</span></div>
-                <div class="daily-gift-grid" id="dailyGiftGrid"></div>
-                <div class="daily-gift-foot">
-                    <div class="daily-gift-balance" id="dailyGiftBalance">— Coins</div>
-                    <p class="daily-gift-note" id="dailyGiftNote"></p>
-                </div>
-                <button type="button" class="daily-gift-claim" id="dailyGiftClaim" onclick="claimDailyGift()">Claim</button>
-                <p class="daily-gift-result" id="dailyGiftResult"></p>
-            </div>
-        </div>
     </div>
 
     <div id="giftModal" class="modal" style="display: none;">
@@ -2036,7 +2009,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
          <script src="webgpu.js?v=20261206w1"></script>
-         <script src="app.js?v=LessFun-Public-Beta-27.2.326" data-lessfun-app></script>
+         <script src="app.js?v=LessFun-Public-Beta-27.2.295" data-lessfun-app></script>
 
     <script src="easter.js?v=20261614" defer></script>
 </body>
