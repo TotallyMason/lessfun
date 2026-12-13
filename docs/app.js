@@ -1615,7 +1615,7 @@ async function sendMiloMessage() {
                 messages: messages,
                 temperature: 0.7,
                 max_tokens: 2048,
-                stream: true
+                stream: false
             })
         });
 
@@ -1624,83 +1624,9 @@ async function sendMiloMessage() {
             throw new Error(err.error?.message || 'Request failed');
         }
 
-        // Handle streaming response
-        var reader = response.body.getReader();
-        var decoder = new TextDecoder();
-        var buffer = '';
-        var assistantMessageId = 'milo-msg-' + Date.now();
-        var assistantBubble = null;
-
-        // Create assistant message bubble immediately
-        var container = document.getElementById('miloMessages');
-        if (container) {
-            var div = document.createElement('div');
-            div.id = assistantMessageId;
-            div.style.display = 'flex';
-            div.style.flexDirection = 'column';
-            div.style.gap = '4px';
-            div.style.maxWidth = '85%';
-            div.style.alignItems = 'flex-start';
-            var bubble = document.createElement('div');
-            bubble.style.padding = '10px 14px';
-            bubble.style.borderRadius = '18px';
-            bubble.style.fontSize = '14px';
-            bubble.style.lineHeight = '1.5';
-            bubble.style.whiteSpace = 'pre-wrap';
-            bubble.style.background = 'rgba(255,255,255,0.06)';
-            bubble.style.border = '1px solid rgba(255,255,255,0.1)';
-            bubble.style.maxWidth = '100%';
-            var contentDiv = document.createElement('div');
-            contentDiv.id = assistantMessageId + '-content';
-            contentDiv.innerHTML = '<span class="typing-indicator">●●●</span>';
-            bubble.appendChild(contentDiv);
-            div.appendChild(bubble);
-            container.appendChild(div);
-            assistantBubble = contentDiv;
-            container.scrollTop = container.scrollHeight;
-        }
-
-        var fullReply = '';
-        var firstChunk = true;
-        var buffer = '';
-        var decoder = new TextDecoder();
-
-        while (true) {
-            var { done, value } = await reader.read();
-            if (done) break;
-
-            buffer += decoder.decode(value, { stream: true });
-
-            var lines = buffer.split('\n');
-            buffer = lines.pop();
-
-            for (var i = 0; i < lines.length; i++) {
-                var line = lines[i].trim();
-                if (!line.startsWith('data: ')) continue;
-                if (line === 'data: [DONE]') continue;
-
-                try {
-                    var chunk = JSON.parse(line.slice(6));
-                    var delta = chunk.choices?.[0]?.delta?.content || '';
-                    if (delta) {
-                        fullReply += delta;
-                        if (assistantBubble) {
-                            if (firstChunk) {
-                                assistantBubble.innerHTML = '';
-                                firstChunk = false;
-                            }
-                            assistantBubble.textContent = fullReply;
-                        }
-                    }
-                } catch (e) {}
-            }
-        }
-
-        if (fullReply) {
-            appendMiloMessage('assistant', fullReply);
-        } else {
-            appendMiloMessage('assistant', 'No response received');
-        }
+        var data = await response.json();
+        var reply = data.choices?.[0]?.message?.content || 'No response';
+        appendMiloMessage('assistant', reply);
         setMiloStatus('', false);
     } catch (e) {
         var errorMsg = e.message || 'Unknown error';
