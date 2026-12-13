@@ -1691,6 +1691,8 @@ async function sendMiloMessage() {
         // Hide typing indicator
         showMiloTypingIndicator(false);
         
+        // Calculate timing and tokens
+        var endTime = performance.now();
         var reply = data.choices?.[0]?.message?.content || 'No response';
         var elapsedMs = Math.floor(endTime - startTime); // Round down
         var tokenCount = estimateTokens(reply);
