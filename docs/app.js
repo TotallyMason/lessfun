@@ -1626,7 +1626,7 @@ async function sendMiloMessage() {
 
     var messages = [
         { role: 'system', content: buildSystemPrompt(buildUserContext()) }
-    ].concat(miloConversation.slice(-10).map(function(m) { return { role: m.role, content: m.content }; }));
+    ].concat(miloConversation.slice(-5).map(function(m) { return { role: m.role, content: m.content }; }));
 
     try {
         var startTime = performance.now();
@@ -1639,8 +1639,8 @@ async function sendMiloMessage() {
             body: JSON.stringify({
                 model: MILO_MODEL,
                 messages: messages,
-                temperature: 0.7,
-                max_tokens: 2048,
+                temperature: 0.2,
+                max_tokens: 128,
                 stream: false
             })
         });
