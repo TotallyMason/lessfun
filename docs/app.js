@@ -1655,7 +1655,17 @@ async function sendMiloMessage() {
 
         if (!response.ok) {
             var err = await response.json().catch(function() { return { error: { message: 'HTTP ' + response.status } }; });
-            throw new Error(err.error?.message || 'Request failed');
+            var status = response.status;
+            var errMsg = err.error?.message || 'Request failed';
+            
+            // Handle rate limiting specifically
+            if (status === 429) {
+                var retryAfter = response.headers.get('Retry-After');
+                var waitTime = retryAfter ? retryAfter + ' seconds' : 'a moment';
+                throw new Error('Too many requests - rate limit exceeded. Please wait ' + waitTime + ' before trying again.');
+            }
+            
+            throw new Error(errMsg);
         }
 
         var data = await response.json();
@@ -1675,9 +1685,14 @@ async function sendMiloMessage() {
     } catch (e) {
         var errorMsg = e.message || 'Unknown error';
         var errorDetails = '';
-        if (errorMsg.includes('Failed to fetch') || errorMsg.includes('NetworkError') || errorMsg.includes('network')) {
+        
+        // Handle rate limiting specifically
+        if (errorMsg.includes('rate limit') || errorMsg.includes('Too many requests') || errorMsg.includes('429')) {
+            errorMsg = '⏳ Too many requests! You\'ve hit the rate limit. Please wait a moment before sending another message.';
+        } else if (errorMsg.includes('Failed to fetch') || errorMsg.includes('NetworkError') || errorMsg.includes('network')) {
             errorMsg = 'Network error - unable to reach the AI service. Please check your connection and try again.';
         }
+        
         errorDetails = '\n\n<details>\n<summary>⚠️ Error Details</summary>\n\n**Message:** ' + (e.message || 'Unknown') + '\n\n**Stack:**\n```\n' + (e.stack || 'No stack trace') + '\n```\n\n**Response Status:** ' + (e.response ? e.response.status : 'N/A') + '\n\n**Timestamp:** ' + new Date().toISOString() + '\n</details>';
         setMiloStatus('Error: ' + errorMsg, true);
         appendMiloMessage('assistant', 'Sorry, I encountered an error: ' + errorMsg + errorDetails);
