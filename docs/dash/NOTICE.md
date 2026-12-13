@@ -14,9 +14,9 @@ https://github.com/mattbradley/dash#browser-support
 
 The LessFun integration adds a game card and iframe shell. It also changes
 the autonomous planned path to a thicker Tesla-style blue line. The matching
-source change is preserved in js/Simulator.js and applied to dist/Dash.js;
-index.html adds a cache-buster to that bundle and an empty #1C1C1E top bar;
-css/dash.css contains the matching layout and bar styles. The dashboard's
-metric speed display uses km/h (m/s × 3.6); the source is preserved in
-js/simulator/Dashboard.js and applied to dist/Dash.js. Other runtime files are
+source change is preserved in js/Simulator.js and applied to dist/Dash.js.
+Dashboard and editor speeds use km/h, defaulting to 100 km/h, with m/s kept
+only as the internal simulation and saved-scenario unit. Matching source is
+preserved in js/simulator/Dashboard.js, Editor.js, and
+DynamicObstacleEditor.js and applied to dist/Dash.js. Other runtime files are
 unchanged from upstream.
