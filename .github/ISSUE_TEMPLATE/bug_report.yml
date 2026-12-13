@@ -1,0 +1,89 @@
+name: Bug Report
+description: Report a bug in LessFun
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please fill in as much as you can.
+  - type: input
+    id: game
+    attributes:
+      label: Game / Feature
+      description: Which game or system? (Redline GT, Card Packs, Skyward, Wallet, Friends, etc.)
+      placeholder: e.g. Redline GT
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug
+      placeholder: When I open a pack, the cards don't flip...
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps
+      placeholder: |
+        1. Open LessFun
+        2. Go to Card Packs
+        3. Buy a pack
+        4. Tap to open
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: Expected behavior
+      placeholder: Cards should flip and show the reveal
+    validations:
+      required: true
+  - type: input
+    id: actual
+    attributes:
+      label: Actual behavior
+      placeholder: Screen stays black / error in console
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Desktop Chrome
+        - Desktop Firefox
+        - Desktop Safari
+        - Mobile Chrome (Android)
+        - Mobile Safari (iOS)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: LessFun version
+      description: From Settings → Version (e.g. LessFun Public Beta 27.2.295)
+      placeholder: LessFun Public Beta 27.2.295
+    validations:
+      required: false
+  - type: textarea
+    id: console
+    attributes:
+      label: Console errors (F12 → Console)
+      description: Paste any red errors
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues first
+          required: true
+        - label: This is not a duplicate
+          required: true

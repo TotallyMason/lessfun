@@ -74,6 +74,7 @@ const games = [
     { id: 17, name: "2048", description: "Slide tiles, merge numbers and reach 2048 — smooth animations included", icon: "t2048", controls: "Arrow keys / WASD on desktop · swipe on touch · NEW GAME resets" },
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs, a real jail and flyable choppers", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out (choppers too!) · J toggle FSD (desktop, keeps right) · F shoot · M city map · N clear route · Shift sprint" },
     { id: 20, name: "Dash", description: "Experimental self-driving car simulator with manual and autonomous modes", icon: "car", controls: "Desktop Chrome recommended · choose Manual or Autonomous · load an example scenario or create your own" },
+    { id: 23, name: "Skyward", description: "Arcade flight simulator — take off, fly through rings, land on the runway", icon: "skyward", controls: "W/S pitch · A/D roll · Q/E rudder · ↑/↓ throttle · C camera · R respawn · B mission" },
 ];
 
 let currentUser = null;
@@ -559,6 +560,7 @@ function getIcon(name) {
         "tycoon": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8v5H8z"/><circle cx="10" cy="16" r="1" fill="white"/><circle cx="14" cy="16" r="1" fill="white"/><path d="M9 21v-2M15 21v-2"/></svg>',
         "city": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linejoin="round"><path d="M3 21V9l5-3v15M8 21V6l6-3v18M14 21V11l7 3v7"/><path d="M5 12h1M5 15h1M11 9h1M11 12h1M11 15h1M17 15h1M17 18h1"/></svg>',
         "laptop": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4" width="15" height="10.5" rx="1.5"/><path d="M2.5 18.5h19l-1.6-3H4.1l-1.6 3Z"/><path d="M10.5 20.5h3"/></svg>',
+        "skyward": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2z"/><path d="M12 16.5c-2.5 0-4.5-2-4.5-4.5S9.5 7.5 12 7.5s4.5 2 4.5 4.5-2 4.5-4.5 4.5z"/><path d="M12 2v4M12 18v4M3 12h4M18 12h4"/></svg>',
     };
     return icons[name] || '';
 }
@@ -671,6 +673,11 @@ function showView(view) {
         var snav = document.getElementById('nav-social');
         if (snav) snav.classList.add('active');
         switchSocial('community');
+    }
+    else if (view === 'shorts') {
+        // Shorts view - empty for now
+        document.getElementById('nav-shorts').classList.add('active');
+        // TODO: Add shorts content
     }
     else if (view === 'debug') {
         document.getElementById('debugView').style.display = 'block';
@@ -1394,11 +1401,18 @@ function openDashGame() {
     document.getElementById('modalGameTitle').textContent = 'Dash';
     document.getElementById('modalGameBody').innerHTML =
         '<div class="dash-game-shell">' +
-            '<div class="dash-game-note">' +
-                '<span>Experimental WebGL simulator · desktop Chrome recommended · mobile support is limited.</span>' +
-                '<a href="https://github.com/mattbradley/dash" target="_blank" rel="noopener noreferrer">Matt Bradley · MIT license</a>' +
-            '</div>' +
-            '<iframe class="dash-game-frame" src="dash/index.html?v=20261210kmh" title="Dash Self-Driving Car Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
+            '<iframe class="dash-game-frame" src="dash/index.html?v=20261210kmh2" title="Dash Self-Driving Car Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
+        '</div>';
+    document.getElementById('gameModal').style.display = 'flex';
+}
+
+function openSkywardGame() {
+    currentGameId = 23;
+    trackRecentGame(23);
+    document.getElementById('modalGameTitle').textContent = 'Skyward';
+    document.getElementById('modalGameBody').innerHTML =
+        '<div class="skyward-game-shell">' +
+            '<iframe class="skyward-game-frame" src="skyward/index.html?v=20261211nr" title="Skyward Flight Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
         '</div>';
     document.getElementById('gameModal').style.display = 'flex';
 }
@@ -1412,7 +1426,7 @@ function openGame(id) {
     }
     if (window.Tycoon && currentGameId === 15 && id !== 15) window.Tycoon.close();
     const token = ++gameOpenToken;
-    if (id === 6 || id === 20) { openGameNow(id); return; }
+    if (id === 6 || id === 20 || id === 23) { openGameNow(id); return; }
     if (id === 1) {
         showViewLoader('Loading ' + game.name + '…', babylonRacerUnavailable ? 'Downloading the Three.js engine…' : 'Downloading Babylon.js, Rapier and the HDR environment…');
         var racerLoad = babylonRacerUnavailable ? ensure3DEngine() : ensureBabylonRacer().catch(function () {
@@ -1519,6 +1533,7 @@ function openGameNow(id) {
         try { history.pushState({ lessfunGame: id }, ''); gameHistoryPushed = true; } catch (e) {}
     }
     if (id === 20) { openDashGame(); return; }
+    if (id === 23) { openSkywardGame(); return; }
     if (id === 18) { openCityGame(); return; }
     if (id === 17) {
         currentGameId = 17;
@@ -5803,6 +5818,143 @@ function debugRefillOwnerCash() {
     showDebugStatus('Refilled yen to \u00a51,600,000.', false);
 }
 
+// ============ DEBUG SHORTS UPLOAD ============
+
+async function debugUploadShort() {
+    if (!debugGuard()) return;
+    if (!isOwner()) {
+        showDebugStatus('Only TotallyMason can use this.', true);
+        return;
+    }
+    const fileInput = document.getElementById('debugShortsFile');
+    if (!fileInput || !fileInput.files.length) {
+        showDebugStatus('Choose a video file first.', true);
+        return;
+    }
+    const file = fileInput.files[0];
+
+    if (!file.type.startsWith('video/')) {
+        showDebugStatus('Please select a video file.', true);
+        return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+        showDebugStatus('File too large (max 100MB).', true);
+        return;
+    }
+
+    document.getElementById('debugShortsProgress').style.display = 'block';
+    document.getElementById('debugShortsStatus').textContent = 'Uploading…';
+    document.querySelector('#debugShortsProgress .shorts-progress-bar i').style.width = '0%';
+    document.getElementById('debugShortsError').style.display = 'none';
+    document.getElementById('debugShortsMeta').style.display = 'none';
+
+    try {
+        const supabase = getSupabase();
+        if (!supabase) throw new Error('Not connected to Supabase');
+
+        const fileExt = file.name.split('.').pop();
+        const fileName = `${currentUser.id}/${Date.now()}.${fileExt}`;
+        const { data: uploadData, error: uploadError } = await supabase.storage
+            .from('shorts')
+            .upload(fileName, file, { cacheControl: '3600', upsert: false });
+
+        if (uploadError) throw uploadError;
+
+        const { data: { publicUrl } } = supabase.storage
+            .from('shorts')
+            .getPublicUrl(uploadData.path);
+
+        const metadata = await getVideoMetadata(file);
+
+        document.getElementById('debugShortsProgress').style.display = 'none';
+        document.getElementById('debugShortsMeta').style.display = 'flex';
+        document.getElementById('debugShortsTitle').value = '';
+        document.getElementById('debugShortsTags').value = '';
+
+        window.__pendingShort = {
+            videoUrl: publicUrl,
+            path: uploadData.path,
+            duration: metadata.duration,
+            width: metadata.width,
+            height: metadata.height
+        };
+
+    } catch (err) {
+        console.error(err);
+        showDebugStatus(err.message || 'Upload failed', true);
+    }
+}
+
+async function submitDebugShort() {
+    const pending = window.__pendingShort;
+    if (!pending) return;
+
+    const title = document.getElementById('debugShortsTitle')?.value.trim();
+    const tags = document.getElementById('debugShortsTags')?.value
+        .split(',')
+        .map(t => t.trim().toLowerCase())
+        .filter(Boolean);
+
+    const supabase = getSupabase();
+    if (!supabase) return;
+
+    const { error } = await supabase.from('shorts').insert({
+        user_id: currentUser.id,
+        title: title || null,
+        video_url: pending.videoUrl,
+        duration_seconds: pending.duration,
+        width: pending.width,
+        height: pending.height,
+        tags: tags,
+        game_id: 0
+    });
+
+    if (error) {
+        showDebugStatus(error.message, true);
+        return;
+    }
+
+    window.__pendingShort = null;
+    document.getElementById('debugShortsTitle').value = '';
+    document.getElementById('debugShortsTags').value = '';
+    document.getElementById('debugShortsMeta').style.display = 'none';
+    document.getElementById('debugShortsFile').value = '';
+    document.getElementById('debugShortsProgress').style.display = 'none';
+
+    showDebugStatus('Short published!', false);
+    loadShorts(true);
+}
+
+function getVideoMetadata(file) {
+    return new Promise((resolve) => {
+        const video = document.createElement('video');
+        video.preload = 'metadata';
+        video.onloadedmetadata = () => {
+            URL.revokeObjectURL(url);
+            resolve({
+                duration: Math.round(video.duration),
+                width: video.videoWidth,
+                height: video.videoHeight
+            });
+        };
+        video.onerror = () => {
+            URL.revokeObjectURL(url);
+            resolve({ duration: 0, width: 0, height: 0 });
+        };
+        const url = URL.createObjectURL(file);
+        video.src = url;
+    });
+}
+
+function showDebugStatus(message, isError) {
+    const el = document.getElementById('debugStatus');
+    if (el) {
+        el.textContent = message;
+        el.style.color = isError ? '#ff6b6b' : '#8affc1';
+        setTimeout(() => { el.textContent = ''; }, 5000);
+    }
+}
+
 async function debugGiveCoins() {
     if (!debugGuard()) return;
     if (!supabaseClient) {
@@ -6750,8 +6902,7 @@ const SHELLS_START = 100;
 const WALLET_STORAGE_PREFIX = 'lessfun_wallet_v1_';
 const DAILY_BONUS = 25;
 const STREAK_BONUSES = { 3: 150, 7: 400, 14: 1000 };
-const DAILY_GIFTS = [50, 75, 100, 150, 200, 300, 500];
-const GIFT_COOLDOWN_MS = 4 * 60 * 60 * 1000; // gifts refresh every 4 hours
+
 function giftClaimTs(value) {
     if (!value) return 0;
     var str = String(value);
@@ -8105,118 +8256,6 @@ function applyGlobalCosmetics() {
     root.style.setProperty('--frame-color', frameOn ? (frame.color || '#ffd166') : 'transparent');
 }
 
-function dailyGiftState() {
-    var gift = (wallet && wallet.gift) || { lastClaim: '', streak: 0 };
-    var last = giftClaimTs(gift.lastClaim);
-    var now = Date.now();
-    var claimed = last > 0 && (now - last) < GIFT_COOLDOWN_MS;
-    var gap = last ? now - last : Infinity;
-    var streak;
-    if (claimed) streak = Math.max(1, Number(gift.streak) || 1);
-    else if (gap < GIFT_COOLDOWN_MS * 2.5) streak = Math.max(1, (Number(gift.streak) || 0) + 1);
-    else streak = 1;
-    var day = ((streak - 1) % 7) + 1;
-    return {
-        claimed: claimed,
-        streak: streak,
-        day: day,
-        amount: DAILY_GIFTS[day - 1],
-        lastClaim: gift.lastClaim,
-        remaining: claimed ? (last + GIFT_COOLDOWN_MS - now) : 0
-    };
-}
-
-function renderDailyGift() {
-    var banner = document.getElementById('dailyGiftBanner');
-    if (!banner) return;
-    var title = document.getElementById('dailyGiftTitle');
-    var sub = document.getElementById('dailyGiftSub');
-    var btn = document.getElementById('dailyGiftBtn');
-    if (!wallet) {
-        if (title) title.textContent = 'Daily gift';
-        if (sub) sub.textContent = 'Loading your reward…';
-        if (btn) { btn.disabled = true; btn.textContent = 'Loading'; }
-        return;
-    }
-    var st = dailyGiftState();
-    banner.classList.toggle('is-claimed', st.claimed);
-    if (title) title.textContent = st.claimed ? 'Gift claimed' : 'Daily gift ready';
-    if (sub) {
-        sub.textContent = st.claimed
-            ? 'Next gift in ' + formatGiftRemaining(st.remaining) + ' · ' + st.streak + '-claim streak'
-            : 'Every 4 hours · ' + st.amount.toLocaleString() + ' Coins · ' + st.streak + '-claim streak';
-    }
-    if (btn) {
-        btn.disabled = st.claimed;
-        btn.textContent = st.claimed ? 'Claimed ✓' : 'Claim ' + st.amount.toLocaleString();
-    }
-}
-
-function openDailyGift() {
-    if (!wallet) { showGameToast('Daily gift is still loading.'); return; }
-    var modal = document.getElementById('dailyGiftModal');
-    if (!modal) return;
-    renderDailyGiftModal();
-    modal.style.display = 'flex';
-}
-
-function closeDailyGift() {
-    var modal = document.getElementById('dailyGiftModal');
-    if (modal) modal.style.display = 'none';
-}
-
-function renderDailyGiftModal() {
-    var grid = document.getElementById('dailyGiftGrid');
-    if (!grid || !wallet) return;
-    var st = dailyGiftState();
-    var streakEl = document.getElementById('dailyGiftStreak');
-    if (streakEl) streakEl.innerHTML = '<strong>' + st.streak + '-claim streak</strong><span>Gift ' + st.day + ' of 7 · every 4 hours</span>';
-    grid.innerHTML = DAILY_GIFTS.map(function (amount, index) {
-        var day = index + 1;
-        var claimed = st.claimed ? day <= st.day : day < st.day;
-        var current = day === st.day && !st.claimed;
-        var cls = 'daily-gift-tile' + (claimed ? ' is-claimed' : '') + (current ? ' is-current' : '');
-        return '<div class="' + cls + '">' +
-            '<span>DAY ' + day + '</span>' +
-            '<strong>' + amount.toLocaleString() + '</strong>' +
-            '<small>Coins</small>' +
-            '<i>' + (claimed ? '✓' : (current ? '🎁' : '')) + '</i>' +
-        '</div>';
-    }).join('');
-    var balance = document.getElementById('dailyGiftBalance');
-    if (balance) balance.innerHTML = shellIcon(13) + ' ' + wallet.shells.toLocaleString() + ' Coins';
-    var claim = document.getElementById('dailyGiftClaim');
-    if (claim) {
-        claim.disabled = st.claimed;
-        claim.textContent = st.claimed ? 'Next gift in ' + formatGiftRemaining(st.remaining) : 'Claim ' + st.amount.toLocaleString() + ' Coins';
-    }
-    var note = document.getElementById('dailyGiftNote');
-    if (note) {
-        if (!currentUser || currentUser.type !== 'user') note.textContent = 'Sign in to keep your gift streak across devices.';
-        else note.textContent = st.claimed ? 'Next gift unlocks in ' + formatGiftRemaining(st.remaining) + '.' : 'Claim now — gifts refresh every 4 hours.';
-    }
-}
-
-async function claimDailyGift() {
-    if (!wallet) { showGameToast('Daily gift is still loading.'); return; }
-    var st = dailyGiftState();
-    if (st.claimed) { showGameToast('Gift ready again in ' + formatGiftRemaining(st.remaining) + '.'); return; }
-    var reward = await serverAwardCoins(st.amount, 'gift');
-    if (!reward.ok) {
-        showGameToast(reward.error || 'Could not claim the gift.');
-        return;
-    }
-    wallet.gift = { lastClaim: String(Date.now()), streak: st.streak };
-    var cookieBonus = isHolidayEvent() ? 3 : 0;
-    if (cookieBonus) wallet.cookies = Math.max(0, (Number(wallet.cookies) || 0) + cookieBonus);
-    await saveWallet();
-    renderWalletUI();
-    renderDailyGiftModal();
-    var result = document.getElementById('dailyGiftResult');
-    if (result) result.textContent = '+' + reward.amount.toLocaleString() + ' Coins' + (cookieBonus ? ' · +' + cookieBonus + ' Cookies' : '') + ' · ' + st.streak + '-claim streak';
-    showGameToast('Daily gift · +' + reward.amount.toLocaleString() + ' Coins' + (cookieBonus ? ' · +' + cookieBonus + ' Cookies' : ''));
-}
-
 function adventNow() {
     if (window.__adventTestDate && typeof isOwner === 'function' && isOwner()) return new Date(window.__adventTestDate);
     return new Date();
@@ -8348,8 +8387,6 @@ function renderWalletUI() {
         garageGuest.style.display = (!currentUser || currentUser.type !== 'user') ? 'block' : 'none';
     }
     applyGlobalCosmetics();
-    renderDailyGift();
-    if (!window.__giftTick) { window.__giftTick = setInterval(renderDailyGift, 30000); }
 }
 
 function getEquippedCar() {
@@ -12941,6 +12978,315 @@ function initBatterySaver() {
     }).catch(function () {});
 }
 
-document.addEventListener('DOMContentLoaded', initBatterySaver);
-if (document.readyState !== 'loading') initBatterySaver();
+// ============ FRONTIER GAME (ID: 22) ============
+
+let frCanvas = null;
+let frCtx = null;
+let frRunning = false;
+let frAnimationId = null;
+let frPlayer = null;
+let frWorld = null;
+let frCamera = { x: 0, y: 0 };
+let frKeys = { w: false, a: false, s: false, d: false };
+let frMouse = { x: 0, y: 0, worldX: 0, worldY: 0 };
+let frLastTime = 0;
+let frInventory = [];
+let frHotbar = Array(5).fill(null);
+let frSelectedSlot = 0;
+let frTerrain = null;
+let frChunkSize = 64;
+let frTileSize = 1;
+let frViewDistance = 8; // chunks
+let frLastChunkUpdate = { x: -999, y: -999 };
+let frDayTime = 0;
+let frDayLength = 600000; // 10 minutes per day
+let frLastSave = 0;
+let frSaveInterval = 30000; // 30 seconds
+let frTarget = null;
+let frGatherCooldown = 0;
+
+const FR_BIOMES = {
+    deep_water: { name: 'Deep Water', color: '#0d1b3a', walkable: false, temp: 10 },
+    shallow_water: { name: 'Shallow Water', color: '#1a3a5c', walkable: false, temp: 12 },
+    beach: { name: 'Beach', color: '#e8d5b7', walkable: true, temp: 22 },
+    plains: { name: 'Plains', color: '#6ab04c', walkable: true, temp: 20 },
+    forest: { name: 'Forest', color: '#2d7d2d', walkable: true, temp: 18 },
+    swamp: { name: 'Swamp', color: '#3d5c3d', walkable: true, moveMult: 0.5, temp: 22 },
+    hills: { name: 'Hills', color: '#5a8c3d', walkable: true, moveMult: 0.7, temp: 16 },
+    mountains: { name: 'Mountains', color: '#6b6b6b', walkable: true, moveMult: 0.4, temp: 8 },
+    peaks: { name: 'Peaks', color: '#e8f0f8', walkable: true, moveMult: 0.3, temp: -5 },
+    desert: { name: 'Desert', color: '#e8d0a0', walkable: true, moveMult: 0.8, temp: 35 },
+    badlands: { name: 'Badlands', color: '#b87a4a', walkable: true, moveMult: 0.6, temp: 30 },
+    tundra: { name: 'Tundra', color: '#a8c8d0', walkable: true, moveMult: 0.7, temp: -10 },
+    taiga: { name: 'Taiga', color: '#4a6b4a', walkable: true, temp: 5 },
+    frozen: { name: 'Frozen', color: '#ffffff', walkable: true, moveMult: 0.4, temp: -20 },
+};
+
+const FR_ITEMS = {
+    wood: { name: 'Wood', icon: '🪵', stack: 999, type: 'resource' },
+    stone: { name: 'Stone', icon: '🪨', stack: 999, type: 'resource' },
+    fiber: { name: 'Plant Fiber', icon: '🌿', stack: 999, type: 'resource' },
+    meat: { name: 'Raw Meat', icon: '🥩', stack: 20, type: 'food', hunger: 15 },
+    cooked_meat: { name: 'Cooked Meat', icon: '🍖', stack: 20, type: 'food', hunger: 35 },
+    berries: { name: 'Berries', icon: '🍓', stack: 40, type: 'food', hunger: 8 },
+    water: { name: 'Water', icon: '💧', stack: 20, type: 'drink', thirst: 25 },
+    wood_pickaxe: { name: 'Wooden Pickaxe', icon: '⛏️', stack: 1, type: 'tool', power: 1, durability: 50, maxDur: 50 },
+    stone_pickaxe: { name: 'Stone Pickaxe', icon: '⛏️', stack: 1, type: 'tool', power: 2, durability: 150, maxDur: 150 },
+    wood_axe: { name: 'Wooden Axe', icon: '🪓', stack: 1, type: 'tool', power: 1, durability: 50, maxDur: 50 },
+    stone_axe: { name: 'Stone Axe', icon: '🪓', stack: 1, type: 'tool', power: 2, durability: 150, maxDur: 150 },
+    wood_sword: { name: 'Wooden Sword', icon: '⚔️', stack: 1, type: 'weapon', dmg: 5, durability: 40, maxDur: 40 },
+    stone_sword: { name: 'Stone Sword', icon: '⚔️', stack: 1, type: 'weapon', dmg: 8, durability: 120, maxDur: 120 },
+    campfire: { name: 'Campfire', icon: '🔥', stack: 1, type: 'placeable', burnTime: 120000 },
+    wall_wood: { name: 'Wood Wall', icon: '🧱', stack: 20, type: 'buildable', hp: 100 },
+    floor_wood: { name: 'Wood Floor', icon: '🪵', stack: 20, type: 'buildable', hp: 80 },
+    door_wood: { name: 'Wood Door', icon: '🚪', stack: 1, type: 'buildable', hp: 150 },
+    chest: { name: 'Chest', icon: '📦', stack: 1, type: 'storage', slots: 24 },
+};
+
+const FR_RECIPES = {
+    wood_pickaxe: { wood: 5, stone: 2 },
+    stone_pickaxe: { wood: 3, stone: 10 },
+    wood_axe: { wood: 4, stone: 3 },
+    stone_axe: { wood: 2, stone: 8 },
+    wood_sword: { wood: 4, stone: 2 },
+    stone_sword: { wood: 2, stone: 8 },
+    campfire: { wood: 10, stone: 5 },
+    wall_wood: { wood: 10 },
+    floor_wood: { wood: 5 },
+    door_wood: { wood: 15 },
+    chest: { wood: 20 },
+};
+
+const FR_GATHER = {
+    forest: { wood: 0.8, fiber: 0.3, berries: 0.15 },
+    plains: { fiber: 0.5, berries: 0.1 },
+    forest: { wood: 0.8, fiber: 0.3, berries: 0.15 },
+    mountains: { stone: 0.9, ore: 0.1 },
+    hills: { stone: 0.6, ore: 0.05 },
+    swamp: { fiber: 0.6, clay: 0.2 },
+    beach: { sand: 0.7, shell: 0.2 },
+    desert: { sand: 0.8, cactus: 0.2 },
+};
+
+function initFrontierGame() {
+    frCanvas = document.getElementById('frontierCanvas');
+    if (!frCanvas) return;
+
+    frCtx = frCanvas.getContext('2d');
+
+    // Load saved game
+    loadFrontierSave();
+
+    // Initialize terrain generator
+    frTerrain = new ProceduralTerrain({
+        seed: getFrontierSeed(),
+        chunkSize: frChunkSize,
+        tileSize: frTileSize,
+        noiseScale: 0.008,
+        seaLevel: 0.32,
+        resourceDensity: 0.015
+    });
+
+    // Initialize player
+    if (!frPlayer) {
+        frPlayer = {
+            x: 0,
+            y: 0,
+            hp: 100,
+            maxHp: 100,
+            hunger: 100,
+            maxHunger: 100,
+            stamina: 100,
+            maxStamina: 100,
+            temp: 20,
+            xp: 0,
+            level: 1,
+            speed: 3.5,
+            attackCooldown: 0,
+            invulnTime: 0,
+            direction: 1,
+            animFrame: 0,
+            animTime: 0
+        };
+    }
+
+    // Generate initial chunks around player
+    updateChunksAroundPlayer();
+
+    // Setup canvas
+    resizeFrontierCanvas();
+    window.addEventListener('resize', resizeFrontierCanvas);
+
+    // Input
+    window.addEventListener('keydown', frKeyDown);
+    window.addEventListener('keyup', frKeyUp);
+    frCanvas.addEventListener('mousemove', frMouseMove);
+    frCanvas.addEventListener('mousedown', frMouseDown);
+    frCanvas.addEventListener('mouseup', frMouseUp);
+    frCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    frCanvas.addEventListener('wheel', frWheel, { passive: false });
+
+    // Hotbar keys
+    for (let i = 1; i <= 5; i++) {
+        window.addEventListener('keydown', (e) => {
+            if (e.key === String(i) && frRunning) {
+                frSelectedSlot = i - 1;
+                updateHotbarUI();
+            }
+        });
+    }
+
+    // Inventory key
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'i' || e.key === 'I') {
+            toggleInventory();
+        }
+        if (e.key === 'm' || e.key === 'M') {
+            toggleMap();
+        }
+        if (e.key === 'b' || e.key === 'B') {
+            toggleBuildMenu();
+        }
+        if (e.key === 'e' || e.key === 'E') {
+            interact();
+        }
+        if (e.key === 'c' || e.key === 'C') {
+            toggleCraftMenu();
+        }
+    });
+
+    // Start game loop
+    frRunning = true;
+    frLastTime = performance.now();
+    frAnimationId = requestAnimationFrame(frontierGameLoop);
+
+    // Update UI
+    updateAllUI();
+}
+
+function lerpColor(a, b, t) {
+    const ca = parseInt(a.slice(1), 16);
+    const cb = parseInt(b.slice(1), 16);
+    const ar = (ca >> 16) & 255;
+    const ag = (ca >> 8) & 255;
+    const ab = ca & 255;
+    const br = (cb >> 16) & 255;
+    const bg = (cb >> 8) & 255;
+    const bb = cb & 255;
+    const r = Math.round(ar + (br - ar) * t);
+    const g = Math.round(ag + (bg - ag) * t);
+    const bl = Math.round(ab + (bb - ab) * t);
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1);
+}
+
+// Add CSS for Frontier
+const frontierCSS = `
+.frontier-game-shell {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: #0a0f16;
+    overflow: hidden;
+}
+
+.frontier-canvas {
+    flex: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #0a0f16;
+}
+
+.frontier-hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    padding: 16px;
+}
+
+.frontier-stats {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    z-index: 10;
+}
+
+.frontier-stat {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    background: linear-gradient(145deg, rgba(255,255,255,0.1), rgba(255,255,255,0.02));
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    backdrop-filter: blur(12px) saturate(150%);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    font-size: 13px;
+    color: #fff;
+    white-space: nowrap;
+}
+
+.stat-icon { font-size: 14px; }
+
+.frontier-inventory {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: linear-gradient(145deg, rgba(10,15,22,0.98), rgba(6,18,28,0.95));
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px;
+    padding: 24px;
+    min-width: 480px;
+    max-width: 90vw;
+    max-height: 80vh;
+    overflow-y: auto;
+    z-index: 100;
+    display: none;
+    backdrop-filter: blur(20px) saturate(150%);
+    box-shadow: 0 16px 48px rgba(0,0,0,0.5);
+}
+
+.frontier-hotbar {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 10px;
+    padding: 8px 16px;
+    background: linear-gradient(145deg, rgba(10,15,22,0.9), rgba(6,18,28,0.95));
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 14px;
+    backdrop-filter: blur(16px) saturate(150%);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    z-index: 50;
+}
+
+.frontier-minimap {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 10;
+    pointer-events: none;
+}
+
+#frontierCraftModal {
+    animation: slideIn 0.2s ease;
+}
+
+@keyframes slideIn {
+    from { opacity: 0; transform: translate(-50%, -50%) scale(0.95); }
+    to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+`;
+
+// Inject CSS
+const styleSheet = document.createElement('style');
+styleSheet.textContent = frontierCSS;
+document.head.appendChild(styleSheet);
 
