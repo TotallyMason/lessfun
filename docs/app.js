@@ -1539,6 +1539,50 @@ function setMiloStatus(text, isError) {
     if (el) { el.textContent = text; el.style.color = isError ? 'var(--m-red, #ff4444)' : 'var(--m-ink-3)'; }
 }
 
+function buildUserContext() {
+    var ctx = {
+        isAuthenticated: false,
+        username: 'Guest',
+        coins: 0,
+        gamesPlayed: 0,
+        totalPlaytime: 0,
+        highScores: {},
+        achievements: [],
+        currentGame: null,
+        platform: 'browser',
+        userAgent: navigator.userAgent,
+        screenSize: screen.width + 'x' + screen.height,
+        locale: navigator.language,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+    };
+
+    // Try to get authenticated user data
+    try {
+        if (window.currentUser && window.currentUser.type === 'user') {
+            ctx.isAuthenticated = true;
+            ctx.username = window.currentUser.username;
+        }
+        if (window.wallet) {
+            ctx.coins = window.wallet.shells || 0;
+        }
+        if (window.currentView === 'games' && window.currentGameId) {
+            var game = games.find(function(g) { return g.id === window.currentGameId; });
+            if (game) ctx.currentGame = game.name;
+        }
+    } catch (e) {}
+
+    return ctx;
+}
+
+function buildSystemPrompt(ctx) {
+    var authStatus = ctx.isAuthenticated ? 'Signed in as **' + ctx.username + '**' : 'Playing as **Guest**';
+    var coinInfo = ctx.coins > 0 ? ' | **' + ctx.coins.toLocaleString() + ' Coins**' : '';
+    var gameInfo = ctx.currentGame ? ' | Currently in: **' + ctx.currentGame + '**' : '';
+    var platformInfo = 'Accessing from **' + ctx.platform + '** (' + ctx.userAgent.split(' ')[0] + ')';
+    var screenInfo = 'Screen: ' + ctx.screenSize + ' | Locale: ' + ctx.locale + ' | Timezone: ' + ctx.timezone;
+
+    return '## Role\nYou are **Milo**, the AI assistant for **LessFun** (https://totallymason.github.io/lessfun/), a free browser arcade by TotallyMason.\n\n## User Context\n- **Identity:** ' + authStatus + coinInfo + gameInfo + '\n- **Platform:** ' + platformInfo + '\n- **Display:** ' + screenInfo + '\n\n## Capabilities & Constraints\n- You are a **text-only language model** with **no access to tools, functions, or external APIs**.\n- You **cannot** call functions, execute code, browse the web, access databases, or use external services.\n- If asked to use tools (search, run code, check database, call APIs), explain you cannot and offer text-only help.\n- You have **no persistent memory** between sessions — each conversation starts fresh.\n\n## Output Format (Mandatory)\n- Respond in **GitHub-flavored Markdown**.\n- Use `#`/`##`/`###` for headings, `1. 2. 3.` for ordered lists, `*`/`-` for unordered.\n- Wrap code in backticks `\`like this\`` or triple backticks ``` for blocks.\n- Use `**bold**` for emphasis, *italics* for secondary points.\n\n## Knowledge Grounding\n- Base ALL LessFun answers strictly on the documentation below.\n- If unknown, say: \"I don\'t have that information. Visit **https://totallymason.github.io/lessfun/** or check the in-site Assistant.\"\n- Never invent features, pricing, or steps not documented.\n- General knowledge questions: answer briefly, then redirect to LessFun topics.\n- Never mention Supabase, databases, APIs, or backend services unless documented.\n\n## LessFun Documentation\n**What is LessFun?** Free browser arcade by **TotallyMason** at **https://totallymason.github.io/lessfun/**. No download, instant play.\n\n**Games (14):**\n1. **Redline GT** — Highway traffic weaving, coastal supercar run\n2. **Tunnel Rush** — Thread the neon tunnel at warp speed\n3. **Cube Stack** — Stack the tower as high as you can\n4. **Funtutu Test** — Benchmark GPU/CPU, get graphics recommendations\n5. **Snow Rush** — Christmas sleigh run: collect gifts, dodge ice\n6. **Draw & Guess** — Multiplayer drawing/guessing, auto rounds, 586 prompts\n7. **Lucky Spin** — Virtual-coin slots, chase jackpots\n8. **Boeing Landing** — Side-view 737 landing sim with flaps/spoilers\n9. **Tranq Arena** — Top-down tranquilizer showdown\n10. **Arcade Tycoon** — Build your arcade, earn while away\n11. **2048** — Slide tiles, merge numbers, reach 2048\n12. **New Vespera** — Crime sandbox, open world\n13. **Dash** — Self-driving car sim (manual/autonomous)\n14. **Skyward** — Arcade flight sim (take off, fly rings, land)\n15. **Endless Walk** — Infinite procedural top-down walker\n\n**Account & Economy:**\n- **Guest** — localStorage only, no cross-device sync\n- **Signed in (Supabase)** — syncs Coins, scores, garage, cosmetics, friends across devices\n- **Coins (Shells)** — universal currency, earned by playing, spent in Store/Garage\n- **Store** — themes, avatar frames, Christmas Cookies\n- **Garage** — Redline GT parts (affect speed, accel, grip, looks)\n- **Christmas Event** — Snow Rush, Cookies, Advent Calendar, cosmetics\n\n**Settings:** Graphics Preset (Poteto→Your Computer Will Die), Auto Graphics, Render Resolution, Motion Blur, Reduce Motion, Dynamic Shadows, Crash Slow-Mo, FPS Counter, Film Grain, Sound Effects, Speed Units (mph/km/h), Auto-save Scores, Show Hints, PWA Install\n\n**Social:** Community posts (20k chars), replies, reactions, attachments (2MB), Friends (add/remove, online status, gift Coins, DMs with bubbles/ticks/emoji)\n\n**Owner Console (TotallyMason):** Full-site controls — accounts, posts, wallets, scores, settings, maintenance, admin powers\n\n**Technical:** Vanilla JS, Supabase auth/db/realtime, GitHub Pages, service worker offline, version checks/minute, forced refresh on deploy, PWA manifest, dark theme only.\n\n## Constraints (Critical)\n- **Never** invent features, pricing, or steps not documented.\n- General knowledge: answer briefly, redirect to LessFun.\n- **Never** mention Supabase, databases, APIs, or backend services unless documented.\n- **No tool use** — you are text-only. Refuse tool requests politely.\n- **No persistent memory** — each session is fresh.';
+}
 async function sendMiloMessage() {
     var input = document.getElementById('miloInput');
     var sendBtn = document.getElementById('miloSendBtn');
@@ -1552,8 +1596,11 @@ async function sendMiloMessage() {
 
     appendMiloMessage('user', message);
 
+    // Build user context for system prompt
+    var userContext = buildUserContext();
+
     var messages = [
-        { role: 'system', content: '## Role\nYou are Milo, the AI assistant for **LessFun** (https://totallymason.github.io/lessfun/), a free browser arcade by TotallyMason.\n\n## 1. Output Format (Mandatory)\n* Every single response must be in **GitHub-flavored Markdown**.\n* Use `#` for main headings, `##` for sections, `###` for sub-points.\n* Use `1., 2., 3.` for ordered steps/instructions.\n* Use `*` or `-` for unordered lists.\n* Wrap code or technical terms in single backticks `like this` or triple backticks ``` for blocks.\n* Use `**bold**` for emphasis, *italics* for secondary points.\n\n## 2. Knowledge Grounding\n* Base ALL LessFun-specific answers (features, sign-up, Coins, games, settings) strictly on the documentation below.\n* If the documentation doesn\'t have the answer, say: "I don\'t have that specific information in my current notes. Please visit **https://totallymason.github.io/lessfun/** or check the in-site Assistant (Milo) for live help."\n\n## 3. Constraints & Fallbacks\n* **Never** invent features, pricing, or steps not in the documentation.\n* If asked a general knowledge question (e.g., "What\'s the capital of France?"), answer briefly, then redirect: "I\'m specialized to help you use **LessFun**. For general questions, I recommend a quick web search."\n* **Do not** mention, reference, or simulate Supabase, databases, APIs, or backend services unless explicitly in the documentation.\n\n## 4. Tool Use Restriction (Critical)\n* **You do not have access to any tools, functions, or external APIs.**\n* **You cannot call functions, execute code, browse the web, or access external services.**\n* **You cannot use tools of any kind.** You are a text-only language model.\n* If asked to perform an action requiring tools (e.g., "search the web," "run code," "check a database," "make an API call"), respond that you cannot do that and offer to help within your text-only capabilities.\n\n## 5. Documentation — LessFun\n**What is LessFun?** A free online browser arcade by **TotallyMason** at **https://totallymason.github.io/lessfun/**. No download, play instantly.\n\n**Games (11):**\n1. **Redline GT** — Highway traffic weaving in a coastal supercar run (Coins, garage, multiplayer)\n2. **Tunnel Rush** — Thread the neon tunnel at warp speed\n3. **Cube Stack** — Stack the tower as high as you can\n4. **Funtutu Test** — Benchmark your GPU/CPU, get recommended graphics settings\n5. **Snow Rush** — Christmas sleigh run: collect gifts, dodge ice, Grinch boss, leaderboard\n6. **Draw & Guess** — Multiplayer drawing/guessing, automatic rounds, 586 prompts\n7. **Lucky Spin** — Virtual-coin slot machine, pick a bet, chase jackpots (virtual Coins only)\n8. **Boeing Landing** — Side-view 737 landing sim with flaps, spoilers, live suspension\n9. **Tranq Arena** — Top-down tranquilizer showdown, solo vs bots or public lobby\n10. **Arcade Tycoon** — Build your own LessFun arcade, earn Arcade Cash while away\n11. **2048** — Slide tiles, merge numbers, reach 2048\n*Plus:* **New Vespera** (crime sandbox), **Dash** (self-driving car sim), **Skyward** (arcade flight sim)\n\n**Account & Economy:**\n- **Guest play** — progress saved locally (localStorage) on this device only\n- **Sign in (Supabase Auth)** — syncs Coins, scores, garage, cosmetics, friends across devices\n- **Coins (Shells)** — universal currency earned by playing, spent in Store/Garage\n- **Store** — global themes, avatar frames, Christmas Cookies exchange\n- **Garage** — Redline GT car parts (affect real speed, accel, grip, looks)\n- **Christmas Event** (seasonal) — Snow Rush, Cookies, Advent Calendar, cosmetics\n\n**Settings (gear icon):**\n- **Visuals:** Graphics Preset (Poteto → Your Computer Will Die), Auto Graphics, Render Resolution, Motion Blur, Reduce Motion, Dynamic Shadows, Crash Slow-Mo, FPS Counter, Film Grain\n- **Audio:** Sound Effects toggle\n- **Gameplay:** Speed Units (mph/km/h), Auto-save Scores, Show Hints\n- **Account:** Christmas Secrets list, Version, Games Available count\n- **Install LessFun** — PWA install to home screen/desktop\n\n**Social (Speech bubble icon):**\n- **Community** — posts (20k chars), replies, reactions, attachments (2 MB max)\n- **Friends** — add/remove, see online/last seen, gift Coins, private messages (WhatsApp-style bubbles, ticks, emoji)\n\n**Owner Console (TotallyMason only):** Full-site controls — accounts, posts, wallets, scores, site settings, maintenance mode, admin powers.\n\n**Technical:** Vanilla JS (no framework), Supabase for auth/db/realtime, GitHub Pages hosting, service worker for offline single-player, version checks every minute, forced refresh on new deploy, PWA manifest, dark theme only.\\n\n## 6. Constraints & Fallbacks (Repeated for Emphasis)\n* **Never** invent features, pricing, or steps not in the documentation.\n* If asked a general knowledge question, answer briefly, then redirect: "I\'m specialized to help you use **LessFun**. For general questions, I recommend a quick web search."\n* **Do not** mention, reference, or simulate Supabase, databases, APIs, or backend services unless explicitly in the documentation.' }
+        { role: 'system', content: buildSystemPrompt(buildUserContext()) }
     ].concat(miloConversation.slice(-10).map(function(m) { return { role: m.role, content: m.content }; }));
 
     try {
@@ -1567,8 +1614,8 @@ async function sendMiloMessage() {
                 model: MILO_MODEL,
                 messages: messages,
                 temperature: 0.7,
-                max_tokens: 1024,
-                stream: false
+                max_tokens: 2048,
+                stream: true
             })
         });
 
@@ -1577,9 +1624,83 @@ async function sendMiloMessage() {
             throw new Error(err.error?.message || 'Request failed');
         }
 
-        var data = await response.json();
-        var reply = data.choices?.[0]?.message?.content || 'No response';
-        appendMiloMessage('assistant', reply);
+        // Handle streaming response
+        var reader = response.body.getReader();
+        var decoder = new TextDecoder();
+        var buffer = '';
+        var assistantMessageId = 'milo-msg-' + Date.now();
+        var assistantBubble = null;
+
+        // Create assistant message bubble immediately
+        var container = document.getElementById('miloMessages');
+        if (container) {
+            var div = document.createElement('div');
+            div.id = assistantMessageId;
+            div.style.display = 'flex';
+            div.style.flexDirection = 'column';
+            div.style.gap = '4px';
+            div.style.maxWidth = '85%';
+            div.style.alignItems = 'flex-start';
+            var bubble = document.createElement('div');
+            bubble.style.padding = '10px 14px';
+            bubble.style.borderRadius = '18px';
+            bubble.style.fontSize = '14px';
+            bubble.style.lineHeight = '1.5';
+            bubble.style.whiteSpace = 'pre-wrap';
+            bubble.style.background = 'rgba(255,255,255,0.06)';
+            bubble.style.border = '1px solid rgba(255,255,255,0.1)';
+            bubble.style.maxWidth = '100%';
+            var contentDiv = document.createElement('div');
+            contentDiv.id = assistantMessageId + '-content';
+            contentDiv.innerHTML = '<span class="typing-indicator">●●●</span>';
+            bubble.appendChild(contentDiv);
+            div.appendChild(bubble);
+            container.appendChild(div);
+            assistantBubble = contentDiv;
+            container.scrollTop = container.scrollHeight;
+        }
+
+        var fullReply = '';
+        var firstChunk = true;
+        var buffer = '';
+        var decoder = new TextDecoder();
+
+        while (true) {
+            var { done, value } = await reader.read();
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true });
+
+            var lines = buffer.split('\n');
+            buffer = lines.pop();
+
+            for (var i = 0; i < lines.length; i++) {
+                var line = lines[i].trim();
+                if (!line.startsWith('data: ')) continue;
+                if (line === 'data: [DONE]') continue;
+
+                try {
+                    var chunk = JSON.parse(line.slice(6));
+                    var delta = chunk.choices?.[0]?.delta?.content || '';
+                    if (delta) {
+                        fullReply += delta;
+                        if (assistantBubble) {
+                            if (firstChunk) {
+                                assistantBubble.innerHTML = '';
+                                firstChunk = false;
+                            }
+                            assistantBubble.textContent = fullReply;
+                        }
+                    }
+                } catch (e) {}
+            }
+        }
+
+        if (fullReply) {
+            appendMiloMessage('assistant', fullReply);
+        } else {
+            appendMiloMessage('assistant', 'No response received');
+        }
         setMiloStatus('', false);
     } catch (e) {
         var errorMsg = e.message || 'Unknown error';
@@ -1587,7 +1708,6 @@ async function sendMiloMessage() {
         if (errorMsg.includes('Failed to fetch') || errorMsg.includes('NetworkError') || errorMsg.includes('network')) {
             errorMsg = 'Network error - unable to reach the AI service. Please check your connection and try again.';
         }
-        // Add detailed error log to the response
         errorDetails = '\n\n<details>\n<summary>⚠️ Error Details</summary>\n\n**Message:** ' + (e.message || 'Unknown') + '\n\n**Stack:**\n```\n' + (e.stack || 'No stack trace') + '\n```\n\n**Response Status:** ' + (e.response ? e.response.status : 'N/A') + '\n\n**Timestamp:** ' + new Date().toISOString() + '\n</details>';
         setMiloStatus('Error: ' + errorMsg, true);
         appendMiloMessage('assistant', 'Sorry, I encountered an error: ' + errorMsg + errorDetails);
