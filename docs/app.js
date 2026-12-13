@@ -1505,30 +1505,22 @@ function renderMiloMessages() {
         }
         div.appendChild(bubble);
         
-        // Add stats line for assistant messages (timing/tokens)
-        if (msg.role === 'assistant' && msg.content.includes('---') && msg.content.includes('tok/s')) {
-            var parts = msg.content.split('---');
-            if (parts.length > 1) {
-                var statsLine = parts[parts.length - 1].trim();
-                var statsEl = document.createElement('div');
-                statsEl.style.fontSize = '11px';
-                statsEl.style.color = 'var(--m-ink-3, #888)';
-                statsEl.style.marginTop = '4px';
-                statsEl.style.marginLeft = msg.role === 'user' ? 'auto' : '0';
-                statsEl.style.marginRight = msg.role === 'user' ? '0' : 'auto';
-                statsEl.style.maxWidth = '85%';
-                statsEl.style.textAlign = msg.role === 'user' ? 'right' : 'left';
-                statsEl.style.fontStyle = 'italic';
-                statsEl.style.opacity = '0.7';
-                statsEl.textContent = statsLine.replace(/^\s*\*|\*\s*$/g, '');
-                div.appendChild(statsEl);
-                // Remove stats from bubble content
-                bubble.innerHTML = renderMarkdown(parts.slice(0, -1).join('---'));
-            } else {
-                bubble.innerHTML = renderMarkdown(msg.content);
-            }
-        } else {
-            bubble.innerHTML = renderMarkdown(msg.content);
+        // Add stats line for assistant messages (timing/tokens) - separate from bubble
+        if (msg.role === 'assistant' && msg.stats) {
+            var statsEl = document.createElement('div');
+            statsEl.style.fontSize = '11px';
+            statsEl.style.color = 'var(--m-ink-3, #888)';
+            statsEl.style.marginTop = '4px';
+            statsEl.style.marginLeft = 'auto';
+            statsEl.style.marginRight = '0';
+            statsEl.style.maxWidth = '85%';
+            statsEl.style.textAlign = 'right';
+            statsEl.style.fontStyle = 'italic';
+            statsEl.style.opacity = '0.7';
+            // Format: 3.4s - 72.3 tok/s (always seconds, rounded down)
+            var timeStr = (msg.stats.elapsedMs / 1000).toFixed(1) + 's';
+            statsEl.textContent = timeStr + ' - ' + msg.stats.tokensPerSec + ' tok/s';
+            div.appendChild(statsEl);
         }
         div.appendChild(bubble);
         container.appendChild(div);
@@ -1556,8 +1548,8 @@ function renderMarkdown(text) {
         .replace(/\n/g, '<br>');
 }
 
-function appendMiloMessage(role, content) {
-    miloConversation.push({ role: role, content: content });
+function appendMiloMessage(role, content, stats) {
+    miloConversation.push({ role: role, content: content, stats: stats });
     renderMiloMessages();
 }
 
@@ -1673,14 +1665,20 @@ async function sendMiloMessage() {
 
         // Calculate timing and tokens
         var endTime = performance.now();
-        var elapsedMs = Math.round(endTime - startTime);
+        var elapsedMs = Math.floor(endTime - startTime); // Round down
         var tokenCount = estimateTokens(reply);
         var tokensPerSec = (tokenCount / (elapsedMs / 1000)).toFixed(1);
-        var timeStr = elapsedMs < 1000 ? elapsedMs + 'ms' : (elapsedMs / 1000).toFixed(1) + 's';
-        var statsLine = '\n\n---\n*' + elapsedMs + 'ms - ' + tokensPerSec + ' tok/s*';
+        var timeStr = (elapsedMs / 1000).toFixed(1) + 's'; // Always show seconds, round down
 
-        var replyWithStats = reply + statsLine;
-        appendMiloMessage('assistant', replyWithStats);
+        // Store stats separately from message content
+        var statsData = {
+            elapsedMs: elapsedMs,
+            timeStr: timeStr,
+            tokensPerSec: tokensPerSec,
+            tokenCount: tokenCount
+        };
+
+        appendMiloMessage('assistant', reply, statsData);
         setMiloStatus('', false);
     } catch (e) {
         var errorMsg = e.message || 'Unknown error';
