@@ -1480,7 +1480,7 @@ function renderMiloMessages() {
         var div = document.createElement('div');
         div.style.display = 'flex';
         div.style.flexDirection = 'column';
-        div.style.gap = '4px';
+        div.style.gap = '2px';
         div.style.maxWidth = '85%';
         div.style.alignItems = msg.role === 'user' ? 'flex-end' : 'flex-start';
         var bubble = document.createElement('div');
@@ -1500,6 +1500,33 @@ function renderMiloMessages() {
         }
         if (msg.role === 'user') {
             bubble.textContent = msg.content;
+        } else {
+            bubble.innerHTML = renderMarkdown(msg.content);
+        }
+        div.appendChild(bubble);
+        
+        // Add stats line for assistant messages (timing/tokens)
+        if (msg.role === 'assistant' && msg.content.includes('---') && msg.content.includes('tok/s')) {
+            var parts = msg.content.split('---');
+            if (parts.length > 1) {
+                var statsLine = parts[parts.length - 1].trim();
+                var statsEl = document.createElement('div');
+                statsEl.style.fontSize = '11px';
+                statsEl.style.color = 'var(--m-ink-3, #888)';
+                statsEl.style.marginTop = '4px';
+                statsEl.style.marginLeft = msg.role === 'user' ? 'auto' : '0';
+                statsEl.style.marginRight = msg.role === 'user' ? '0' : 'auto';
+                statsEl.style.maxWidth = '85%';
+                statsEl.style.textAlign = msg.role === 'user' ? 'right' : 'left';
+                statsEl.style.fontStyle = 'italic';
+                statsEl.style.opacity = '0.7';
+                statsEl.textContent = statsLine.replace(/^\s*\*|\*\s*$/g, '');
+                div.appendChild(statsEl);
+                // Remove stats from bubble content
+                bubble.innerHTML = renderMarkdown(parts.slice(0, -1).join('---'));
+            } else {
+                bubble.innerHTML = renderMarkdown(msg.content);
+            }
         } else {
             bubble.innerHTML = renderMarkdown(msg.content);
         }
