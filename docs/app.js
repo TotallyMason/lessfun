@@ -1539,6 +1539,12 @@ function setMiloStatus(text, isError) {
     if (el) { el.textContent = text; el.style.color = isError ? 'var(--m-red, #ff4444)' : 'var(--m-ink-3)'; }
 }
 
+function estimateTokens(text) {
+    if (!text) return 0;
+    // Rough estimation: ~4 characters per token for English text
+    return Math.ceil(text.length / 4);
+}
+
 function buildUserContext() {
     var ctx = {
         isAuthenticated: false,
@@ -1604,6 +1610,7 @@ async function sendMiloMessage() {
     ].concat(miloConversation.slice(-10).map(function(m) { return { role: m.role, content: m.content }; }));
 
     try {
+        var startTime = performance.now();
         var response = await fetch(MILO_API_URL, {
             method: 'POST',
             headers: {
@@ -1626,7 +1633,17 @@ async function sendMiloMessage() {
 
         var data = await response.json();
         var reply = data.choices?.[0]?.message?.content || 'No response';
-        appendMiloMessage('assistant', reply);
+
+        // Calculate timing and tokens
+        var endTime = performance.now();
+        var elapsedMs = Math.round(endTime - startTime);
+        var tokenCount = estimateTokens(reply);
+        var tokensPerSec = (tokenCount / (elapsedMs / 1000)).toFixed(1);
+        var timeStr = elapsedMs < 1000 ? elapsedMs + 'ms' : (elapsedMs / 1000).toFixed(1) + 's';
+        var statsLine = '\n\n---\n*' + elapsedMs + 'ms - ' + tokensPerSec + ' tok/s*';
+
+        var replyWithStats = reply + statsLine;
+        appendMiloMessage('assistant', replyWithStats);
         setMiloStatus('', false);
     } catch (e) {
         var errorMsg = e.message || 'Unknown error';
