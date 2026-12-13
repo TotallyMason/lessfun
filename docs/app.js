@@ -1449,10 +1449,6 @@ let miloConversation = [];
 let miloApiKey = MILO_API_KEY;
 
 function initMilo() {
-    loadMiloHistory();
-    if (miloConversation.length === 0) {
-        saveMiloHistory();
-    }
     showMiloChat();
 }
 
@@ -1469,19 +1465,11 @@ function showMiloChat() {
 }
 
 function loadMiloHistory() {
-    try {
-        var saved = localStorage.getItem('milo_conversation');
-        if (saved) {
-            miloConversation = JSON.parse(saved);
-            renderMiloMessages();
-        }
-    } catch (e) {}
+    // Session-only: no persistence
 }
 
 function saveMiloHistory() {
-    try {
-        localStorage.setItem('milo_conversation', JSON.stringify(miloConversation.slice(-50)));
-    } catch (e) {}
+    // Session-only: no persistence
 }
 
 function renderMiloMessages() {
@@ -1543,7 +1531,6 @@ function renderMarkdown(text) {
 
 function appendMiloMessage(role, content) {
     miloConversation.push({ role: role, content: content });
-    saveMiloHistory();
     renderMiloMessages();
 }
 
