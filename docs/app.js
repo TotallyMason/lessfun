@@ -1451,20 +1451,6 @@ let miloApiKey = MILO_API_KEY;
 function initMilo() {
     loadMiloHistory();
     if (miloConversation.length === 0) {
-        const welcome = `# Hi there! 👋
-
-Welcome to **LessFun** — your free browser arcade by **TotallyMason**.
-
-I'm **Milo**, your in-site assistant. I can help you with:
-- 🎮 **Game info** (Redline GT, Tunnel Rush, Draw & Guess, and 8+ others)
-- 💰 **Coins, Store & Garage** (earning, spending, car parts, cosmetics)
-- 👤 **Account & Sync** (Guest vs. Signed-in, cross-device progress)
-- ⚙️ **Settings** (graphics, audio, gameplay, PWA install)
-- 💬 **Social** (Community posts, Friends, private messages)
-- 🎄 **Seasonal Events** (Christmas Cookies, Advent Calendar, Snow Rush)
-
-**What can I help you with today?**`;
-        miloConversation.push({ role: 'assistant', content: welcome });
         saveMiloHistory();
     }
     showMiloChat();
