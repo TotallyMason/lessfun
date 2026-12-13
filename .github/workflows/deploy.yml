@@ -19,7 +19,7 @@ jobs:
     name: Lint & Test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check JS syntax
         run: |
           find docs -name '*.js' ! -path '*/vendor/*' ! -name '*.min.js' -exec node --check {} \;
@@ -43,7 +43,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/configure-pages@v4
       - name: Prepare version manifest
         run: |
