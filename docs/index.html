@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.2.330" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.2.330" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.330" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.2.331" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.2.331" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.331" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -467,24 +467,42 @@
     <div id="miloView" class="view" style="display: none;">
         <div class="container milo-wrap">
             <div class="milo-agent" id="miloAgent">
-                <div class="milo-bar">
-                    <div class="milo-orb" id="miloOrb" aria-hidden="true"></div>
-                    <div class="milo-bar-text">
-                        <strong>Milo</strong>
-                        <span id="miloState">ready</span>
+                <aside class="milo-sidebar" id="miloSidebar" aria-label="Conversations">
+                    <div class="milo-sidebar-header">
+                        <strong>Conversations</strong>
+                        <button type="button" class="milo-sidebar-toggle" id="miloSidebarToggle" aria-label="Toggle sidebar" title="Toggle sidebar">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="20" y1="21" x2="20" y2="7"/></svg>
+                        </button>
                     </div>
-                    <button type="button" class="milo-new" onclick="miloNewChat()" title="New conversation">New</button>
-                </div>
-                <div class="milo-messages" id="miloMessages"></div>
-                <div class="milo-dock">
-                    <button type="button" class="milo-jump" id="miloJumpBtn" onclick="miloJumpToLatest()" title="Jump to latest" aria-label="Jump to latest">↓</button>
-                    <div class="milo-chips" id="miloChips"></div>
-                    <div class="milo-field">
-                        <textarea id="miloInput" rows="1" placeholder="Ask Milo anything…" autocomplete="off" spellcheck="false"></textarea>
-                        <button type="button" id="miloSendBtn" onclick="miloSendOrStop()" title="Send" aria-label="Send">↑</button>
+                    <button type="button" class="milo-new-chat" id="miloNewChatBtn" onclick="miloNewChat()" title="New conversation" aria-label="New conversation">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        <span>New chat</span>
+                    </button>
+                    <div class="milo-chat-list" id="miloChatList" role="list" aria-label="Conversation history"></div>
+                </aside>
+                <div class="milo-main">
+                    <div class="milo-bar">
+                        <button type="button" class="milo-menu-btn" id="miloMenuBtn" aria-label="Open conversations" title="Conversations">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="20" y1="21" x2="20" y2="7"/></svg>
+                        </button>
+                        <div class="milo-orb" id="miloOrb" aria-hidden="true"></div>
+                        <div class="milo-bar-text">
+                            <strong>Milo</strong>
+                            <span id="miloState">ready</span>
+                        </div>
+                        <button type="button" class="milo-new" onclick="miloNewChat()" title="New conversation">New</button>
                     </div>
-                    <div class="milo-hint"><kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line</div>
-                    <div class="milo-status" id="miloStatus"></div>
+                    <div class="milo-messages" id="miloMessages"></div>
+                    <div class="milo-dock">
+                        <button type="button" class="milo-jump" id="miloJumpBtn" onclick="miloJumpToLatest()" title="Jump to latest" aria-label="Jump to latest">↓</button>
+                        <div class="milo-chips" id="miloChips"></div>
+                        <div class="milo-field">
+                            <textarea id="miloInput" rows="1" placeholder="Ask Milo anything…" autocomplete="off" spellcheck="false"></textarea>
+                            <button type="button" id="miloSendBtn" onclick="miloSendOrStop()" title="Send" aria-label="Send">↑</button>
+                        </div>
+                        <div class="milo-hint"><kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line</div>
+                        <div class="milo-status" id="miloStatus"></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -2047,7 +2065,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
          <script src="webgpu.js?v=20261206w1"></script>
          <script src="webrtc-multiplayer.js?v=20261214"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.2.330" data-lessfun-app></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.2.331" data-lessfun-app></script>
 
     <script src="easter.js?v=20261614" defer></script>
 </body>

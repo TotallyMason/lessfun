@@ -2313,10 +2313,260 @@ function executeCalculate(args) {
     }
 }
 
+// ============================================================
+// Milo — Chat Persistence & Sidebar
+// ============================================================
+
+var MILO_CHATS_KEY = 'milo_chats_v1';
+var MILO_CURRENT_CHAT_KEY = 'milo_current_chat_v1';
+
+var miloChats = [];
+var miloCurrentChatId = null;
+
+function miloGenerateId() {
+    return 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
+}
+
+function miloLoadChats() {
+    try {
+        var stored = localStorage.getItem(MILO_CHATS_KEY);
+        if (stored) {
+            miloChats = JSON.parse(stored);
+            if (!Array.isArray(miloChats)) miloChats = [];
+        }
+    } catch (e) {
+        miloChats = [];
+    }
+    try {
+        miloCurrentChatId = localStorage.getItem(MILO_CURRENT_CHAT_KEY);
+        if (miloCurrentChatId && !miloChats.find(function(c) { return c.id === miloCurrentChatId; })) {
+            miloCurrentChatId = null;
+        }
+    } catch (e) {
+        miloCurrentChatId = null;
+    }
+    if (!miloCurrentChatId && miloChats.length) {
+        miloCurrentChatId = miloChats[0].id;
+    }
+}
+
+function miloSaveChats() {
+    try {
+        localStorage.setItem(MILO_CHATS_KEY, JSON.stringify(miloChats));
+        if (miloCurrentChatId) localStorage.setItem(MILO_CURRENT_CHAT_KEY, miloCurrentChatId);
+    } catch (e) {}
+}
+
+function miloGetCurrentChat() {
+    return miloChats.find(function(c) { return c.id === miloCurrentChatId; });
+}
+
+function miloCreateChat(title) {
+    var now = Date.now();
+    var chat = {
+        id: miloGenerateId(),
+        title: title || 'New chat',
+        createdAt: now,
+        updatedAt: now,
+        messages: []
+    };
+    miloChats.unshift(chat);
+    miloCurrentChatId = chat.id;
+    miloSaveChats();
+    return chat;
+}
+
+function miloDeleteChat(id) {
+    var idx = miloChats.findIndex(function(c) { return c.id === id; });
+    if (idx >= 0) {
+        miloChats.splice(idx, 1);
+        if (miloCurrentChatId === id) {
+            miloCurrentChatId = miloChats.length ? miloChats[0].id : null;
+        }
+        miloSaveChats();
+    }
+}
+
+function miloRenameChat(id, newTitle) {
+    var chat = miloChats.find(function(c) { return c.id === id; });
+    if (chat) {
+        chat.title = newTitle.trim() || 'Untitled';
+        chat.updatedAt = Date.now();
+        miloSaveChats();
+    }
+}
+
+function miloSwitchChat(id) {
+    if (miloBusy) return;
+    miloCurrentChatId = id;
+    miloSaveChats();
+    miloLoadCurrentChat();
+    renderMiloChatList();
+    var sidebar = document.getElementById('miloSidebar');
+    if (sidebar) sidebar.classList.remove('open');
+    var overlay = document.getElementById('miloSidebarOverlay');
+    if (overlay) overlay.classList.remove('visible');
+}
+
+function miloLoadCurrentChat() {
+    var chat = miloGetCurrentChat();
+    if (chat) {
+        miloConversation = (chat.messages && Array.isArray(chat.messages)) ? chat.messages : [];
+    } else {
+        miloConversation = [];
+    }
+    miloRenderedCount = 0;
+    miloTyping = false;
+    renderMiloMessages();
+    setMiloStatus('', false);
+    var input = document.getElementById('miloInput');
+    if (input) { input.focus(); miloResizeInput(input); }
+}
+
+function miloSaveCurrentChat() {
+    var chat = miloGetCurrentChat();
+    if (chat) {
+        chat.messages = miloConversation;
+        chat.updatedAt = Date.now();
+        if (chat.messages.length && (chat.title === 'New chat' || chat.title === 'Untitled')) {
+            var firstUser = chat.messages.find(function(m) { return m.role === 'user'; });
+            if (firstUser) {
+                chat.title = String(firstUser.content).slice(0, 50) + (firstUser.content.length > 50 ? '…' : '');
+            }
+        }
+        miloSaveChats();
+        renderMiloChatList();
+    }
+}
+
+function miloNewChat() {
+    if (miloBusy) return;
+    var chat = miloCreateChat('New chat');
+    miloLoadCurrentChat();
+    renderMiloChatList();
+    var sidebar = document.getElementById('miloSidebar');
+    if (sidebar) sidebar.classList.remove('open');
+    var overlay = document.getElementById('miloSidebarOverlay');
+    if (overlay) overlay.classList.remove('visible');
+}
+
+function renderMiloChatList() {
+    var list = document.getElementById('miloChatList');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!miloChats.length) {
+        var empty = document.createElement('div');
+        empty.className = 'milo-chat-empty';
+        empty.textContent = 'No conversations yet.\nStart a new chat!';
+        list.appendChild(empty);
+        return;
+    }
+    miloChats.forEach(function(chat) {
+        var item = document.createElement('div');
+        item.className = 'milo-chat-item' + (chat.id === miloCurrentChatId ? ' active' : '');
+        item.dataset.chatId = chat.id;
+        item.setAttribute('role', 'listitem');
+
+        var icon = document.createElement('span');
+        icon.className = 'milo-chat-icon';
+        icon.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+        item.appendChild(icon);
+
+        var info = document.createElement('div');
+        info.className = 'milo-chat-info';
+
+        var titleSpan = document.createElement('div');
+        titleSpan.className = 'milo-chat-title';
+        titleSpan.textContent = chat.title;
+        info.appendChild(titleSpan);
+
+        var editInput = document.createElement('input');
+        editInput.type = 'text';
+        editInput.className = 'milo-chat-edit-input';
+        editInput.value = chat.title;
+        editInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.stopPropagation();
+                miloRenameChat(chat.id, this.value);
+                item.classList.remove('editing');
+                renderMiloChatList();
+            } else if (e.key === 'Escape') {
+                item.classList.remove('editing');
+            }
+        });
+        editInput.addEventListener('blur', function() {
+            miloRenameChat(chat.id, this.value);
+            item.classList.remove('editing');
+        });
+        info.appendChild(editInput);
+
+        var meta = document.createElement('div');
+        meta.className = 'milo-chat-meta';
+        var date = new Date(chat.updatedAt);
+        var today = new Date();
+        var timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        var dateStr = date.toDateString() === today.toDateString() ? 'Today' :
+            date.toDateString() === new Date(today - 86400000).toDateString() ? 'Yesterday' :
+            date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        meta.textContent = dateStr + ' · ' + timeStr + ' · ' + chat.messages.length + ' msg' + (chat.messages.length === 1 ? '' : 's');
+        info.appendChild(meta);
+
+        item.appendChild(info);
+
+        var actions = document.createElement('div');
+        actions.className = 'milo-chat-actions';
+
+        var renameBtn = document.createElement('button');
+        renameBtn.type = 'button';
+        renameBtn.className = 'milo-chat-action rename';
+        renameBtn.title = 'Rename';
+        renameBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
+        renameBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            item.classList.add('editing');
+            var input = item.querySelector('.milo-chat-edit-input');
+            if (input) { input.focus(); input.select(); }
+        });
+        actions.appendChild(renameBtn);
+
+        var deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'milo-chat-action delete';
+        deleteBtn.title = 'Delete';
+        deleteBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+        deleteBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            if (confirm('Delete this conversation?')) {
+                miloDeleteChat(chat.id);
+                renderMiloChatList();
+            }
+        });
+        actions.appendChild(deleteBtn);
+
+        item.appendChild(actions);
+
+        item.addEventListener('click', function() {
+            miloSwitchChat(chat.id);
+        });
+
+        item.addEventListener('dblclick', function(e) {
+            if (e.target === titleSpan || e.target === info) {
+                item.classList.add('editing');
+                var input = item.querySelector('.milo-chat-edit-input');
+                if (input) { input.focus(); input.select(); }
+            }
+        });
+
+        list.appendChild(item);
+    });
+}
+
 let miloConversation = [];
 let miloApiKey = MILO_API_KEY;
 
 function initMilo() {
+    miloLoadChats();
+    miloLoadCurrentChat();
     showMiloChat();
 }
 
@@ -2413,8 +2663,39 @@ function showMiloChat() {
         messages.dataset.miloScrollBound = '1';
         messages.addEventListener('scroll', function() { miloUpdateJump(messages); });
     }
+
+    // Sidebar toggle
+    var menuBtn = document.getElementById('miloMenuBtn');
+    var sidebar = document.getElementById('miloSidebar');
+    var toggleBtn = document.getElementById('miloSidebarToggle');
+    if (menuBtn && sidebar && !menuBtn.dataset.miloBound) {
+        menuBtn.dataset.miloBound = '1';
+        menuBtn.addEventListener('click', function() {
+            sidebar.classList.toggle('open');
+            var overlay = document.getElementById('miloSidebarOverlay');
+            if (!overlay) {
+                overlay = document.createElement('div');
+                overlay.id = 'miloSidebarOverlay';
+                overlay.className = 'milo-sidebar-overlay';
+                overlay.addEventListener('click', function() {
+                    sidebar.classList.remove('open');
+                    overlay.classList.remove('visible');
+                });
+                document.body.appendChild(overlay);
+            }
+            overlay.classList.toggle('visible');
+        });
+    }
+    if (toggleBtn && sidebar && !toggleBtn.dataset.miloBound) {
+        toggleBtn.dataset.miloBound = '1';
+        toggleBtn.addEventListener('click', function() {
+            sidebar.classList.toggle('collapsed');
+        });
+    }
+
     renderMiloChips();
     startMiloPlaceholderRotation();
+    renderMiloChatList();
     renderMiloMessages();
     miloSetState();
 
@@ -2441,11 +2722,11 @@ function showMemoryLoadedNotice() {
 }
 
 function loadMiloHistory() {
-    // Session-only: no persistence
+    // Now handled by miloLoadChats/miloLoadCurrentChat
 }
 
 function saveMiloHistory() {
-    // Session-only: no persistence
+    miloSaveCurrentChat();
 }
 
 var miloRenderedCount = 0;
@@ -2954,6 +3235,7 @@ function renderMarkdown(text) {
 function appendMiloMessage(role, content, stats) {
     miloConversation.push({ role: role, content: content, stats: stats });
     renderMiloMessages();
+    miloSaveCurrentChat();
 }
 
 function miloSetState() {
@@ -3298,6 +3580,7 @@ function miloReasonDelta(text) {
         miloConversation.push(miloReasonMsg);
         miloRenderedCount = miloConversation.length;
         renderMiloMessages();
+        miloSaveCurrentChat();
     }
     miloReasonMsg.content += text;
     miloReasonMsg.detail = miloReasonMsg.content;
@@ -3325,6 +3608,7 @@ function miloReasonDone() {
     miloReasonMsg.detail = miloReasonMsg.content;
     miloReasonMsg = null;
     renderMiloMessages();
+    miloSaveCurrentChat();
 }
 
 function miloStreamPaint() {
@@ -3359,6 +3643,7 @@ function miloStreamDelta(text) {
         miloConversation.push(miloStreamMsg);
         miloRenderedCount = miloConversation.length;
         renderMiloMessages();
+        miloSaveCurrentChat();
     }
     miloStreamMsg.content += text;
     miloScheduleStreamPaint();
@@ -3574,6 +3859,7 @@ async function sendMiloMessage() {
                 planMsg = { role: 'assistant', plan: true, steps: planSteps, progress: 0, state: 'running' };
                 miloConversation.push(planMsg);
                 renderMiloMessages();
+                miloSaveCurrentChat();
             }
         }
 
@@ -3819,6 +4105,7 @@ async function sendMiloMessage() {
                 renderMiloMessages();
             }
             setMiloStatus('Working — step ' + (round + 1) + ' of ' + maxToolRounds + '…', false);
+            miloSaveCurrentChat();
         }
 
         if (miloStopRequested) throw miloStoppedError();
@@ -3835,6 +4122,7 @@ async function sendMiloMessage() {
             planMsg.progress = planMsg.steps.length;
             planDone = true;
             renderMiloMessages();
+            miloSaveCurrentChat();
         }
 
         // Calculate timing and tokens
@@ -3858,6 +4146,7 @@ async function sendMiloMessage() {
             streamedMsg.stats = statsData;
             miloStreamMsg = null;
             renderMiloMessages();
+            miloSaveCurrentChat();
         } else {
             appendMiloMessage('assistant', reply, statsData);
         }
@@ -3880,10 +4169,12 @@ async function sendMiloMessage() {
         if (planMsg && !planDone) {
             planMsg.state = wasStopped ? 'stopped' : 'failed';
             renderMiloMessages();
+            miloSaveCurrentChat();
         }
 
         if (wasStopped) {
             setMiloStatus('Stopped after ' + miloStepCount + ' step' + (miloStepCount === 1 ? '' : 's') + '.', false);
+            miloSaveCurrentChat();
             return;
         }
 
@@ -12418,7 +12709,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.330";
+const APP_VERSION = "LessFun Public Beta 27.2.331";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;

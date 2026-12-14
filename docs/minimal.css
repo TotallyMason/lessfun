@@ -1953,3 +1953,339 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
     text-decoration: underline;
 }
 
+
+/* ============================================================
+   Milo — Sidebar & Chat Persistence
+   ============================================================ */
+
+#miloView .milo-agent {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+}
+
+#miloView .milo-sidebar {
+    width: 280px;
+    min-width: 280px;
+    max-width: 320px;
+    flex: 0 0 280px;
+    border-right: 1px solid var(--m-line);
+    background: var(--m-surface);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: width 220ms var(--m-ease), min-width 220ms var(--m-ease), max-width 220ms var(--m-ease);
+    z-index: 10;
+}
+
+#miloView .milo-sidebar.collapsed {
+    width: 56px;
+    min-width: 56px;
+    max-width: 56px;
+}
+
+#miloView .milo-sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--m-line);
+    flex-shrink: 0;
+}
+
+#miloView .milo-sidebar-header strong {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--m-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#miloView .milo-sidebar.collapsed .milo-sidebar-header strong {
+    display: none;
+}
+
+#miloView .milo-sidebar-toggle {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--m-pill);
+    border: none;
+    background: transparent;
+    color: var(--m-ink-3);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 150ms var(--m-ease), color 150ms var(--m-ease);
+    flex-shrink: 0;
+}
+
+#miloView .milo-sidebar-toggle:hover {
+    background: var(--m-fill);
+    color: var(--m-ink);
+}
+
+#miloView .milo-new-chat {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 14px;
+    margin: 10px 0 6px;
+    border: none;
+    border-radius: 10px;
+    background: var(--m-blue);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 150ms var(--m-ease), transform 120ms var(--m-ease);
+    text-align: left;
+    flex-shrink: 0;
+}
+
+#miloView .milo-new-chat:hover {
+    background: var(--m-blue-hi);
+    transform: translateY(-1px);
+}
+
+#miloView .milo-new-chat:active {
+    transform: translateY(0);
+}
+
+#miloView .milo-sidebar.collapsed .milo-new-chat span {
+    display: none;
+}
+
+#miloView .milo-sidebar.collapsed .milo-new-chat {
+    justify-content: center;
+    padding: 10px;
+}
+
+#miloView .milo-chat-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 8px 12px;
+    scrollbar-width: thin;
+}
+
+#miloView .milo-chat-item {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 150ms var(--m-ease);
+    margin-bottom: 4px;
+}
+
+#miloView .milo-chat-item:hover {
+    background: var(--m-fill);
+}
+
+#miloView .milo-chat-item.active {
+    background: color-mix(in srgb, var(--m-blue) 18%, transparent);
+    outline: 1px solid color-mix(in srgb, var(--m-blue) 40%, transparent);
+}
+
+#miloView .milo-chat-item.dragging {
+    opacity: 0.5;
+}
+
+#miloView .milo-chat-icon {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--m-ink-3);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--m-fill) 60%, transparent);
+    transition: color 150ms var(--m-ease), background 150ms var(--m-ease);
+}
+
+#miloView .milo-chat-item.active .milo-chat-icon {
+    color: var(--m-blue);
+    background: color-mix(in srgb, var(--m-blue) 18%, transparent);
+}
+
+#miloView .milo-chat-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+#miloView .milo-chat-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--m-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.3;
+}
+
+#miloView .milo-chat-item.active .milo-chat-title {
+    color: var(--m-blue);
+}
+
+#miloView .milo-chat-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--m-ink-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#miloView .milo-chat-actions {
+    display: flex;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 150ms var(--m-ease);
+    flex-shrink: 0;
+}
+
+#miloView .milo-chat-item:hover .milo-chat-actions {
+    opacity: 1;
+}
+
+#miloView .milo-chat-action {
+    width: 26px;
+    height: 26px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--m-ink-3);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 150ms var(--m-ease), color 150ms var(--m-ease);
+}
+
+#miloView .milo-chat-action:hover {
+    background: var(--m-fill);
+    color: var(--m-ink);
+}
+
+#miloView .milo-chat-action.delete:hover {
+    background: color-mix(in srgb, #ff453a 18%, transparent);
+    color: #ff453a;
+}
+
+#miloView .milo-chat-item.editing .milo-chat-title {
+    display: none;
+}
+
+#miloView .milo-chat-edit-input {
+    display: none;
+    width: 100%;
+    padding: 2px 6px;
+    border: 1px solid var(--m-blue);
+    border-radius: 4px;
+    background: var(--m-surface);
+    color: var(--m-ink);
+    font-size: 13px;
+    font-weight: 500;
+    outline: none;
+}
+
+#miloView .milo-chat-item.editing .milo-chat-edit-input {
+    display: block;
+}
+
+#miloView .milo-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--m-bg);
+}
+
+#miloView .milo-menu-btn {
+    display: none;
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: var(--m-pill);
+    background: transparent;
+    color: var(--m-ink-2);
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    transition: background 150ms var(--m-ease), color 150ms var(--m-ease);
+    flex-shrink: 0;
+}
+
+#miloView .milo-menu-btn:hover {
+    background: var(--m-fill);
+    color: var(--m-ink);
+}
+
+/* Responsive: sidebar collapses on mobile, toggle via menu button */
+@media (max-width: 760px) {
+    #miloView .milo-sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        z-index: 100;
+        transform: translateX(-100%);
+        box-shadow: 16px 0 48px rgba(0,0,0,.2);
+        border-right: none;
+        border-left: none;
+    }
+    #miloView .milo-sidebar.open {
+        transform: translateX(0);
+    }
+    #miloView .milo-menu-btn {
+        display: flex;
+    }
+    #miloView .milo-bar {
+        padding-left: 4px;
+    }
+}
+
+/* Sidebar overlay on mobile */
+#miloView .milo-sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.3);
+    z-index: 99;
+    opacity: 0;
+    transition: opacity 200ms var(--m-ease);
+}
+@media (max-width: 760px) {
+    #miloView .milo-sidebar-overlay.visible {
+        display: block;
+        opacity: 1;
+    }
+}
+
+/* Empty state for chat list */
+#miloView .milo-chat-empty {
+    padding: 24px 16px;
+    text-align: center;
+    color: var(--m-ink-3);
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #miloView .milo-sidebar,
+    #miloView .milo-chat-item,
+    #miloView .milo-new-chat,
+    #miloView .milo-chat-action {
+        transition: none;
+    }
+}
