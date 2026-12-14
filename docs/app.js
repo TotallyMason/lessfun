@@ -1505,10 +1505,10 @@ function renderMiloMessages() {
             statsEl.style.fontSize = '10px';
             statsEl.style.color = 'var(--m-ink-4, #999)';
             statsEl.style.marginTop = '6px';
-            statsEl.style.marginLeft = 'auto';
+            statsEl.style.marginLeft = '0';
             statsEl.style.marginRight = '0';
             statsEl.style.maxWidth = '85%';
-            statsEl.style.textAlign = 'right';
+            statsEl.style.textAlign = 'left';
             statsEl.style.fontWeight = '400';
             statsEl.style.letterSpacing = '0.01em';
             statsEl.style.opacity = '0.6';
