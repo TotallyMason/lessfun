@@ -1948,6 +1948,7 @@ function showMiloChat() {
     var input = document.getElementById('miloInput');
     if (input) { input.focus(); input.addEventListener('keydown', function(e) { if (e.key === 'Enter') sendMiloMessage(); }); }
     renderMiloChips();
+    ensureMiloStopButton();
     startMiloPlaceholderRotation();
 
     // Show compacted memory loaded notification
@@ -2038,6 +2039,62 @@ function buildMiloWorkflowRow(msg) {
     return row;
 }
 
+function buildMiloPlanBlock(msg) {
+    var mono = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+    var steps = Array.isArray(msg.steps) ? msg.steps : [];
+    var progress = Number(msg.progress) || 0;
+    var state = msg.state || 'running';
+
+    var box = document.createElement('div');
+    box.style.maxWidth = '100%';
+    box.style.padding = '8px 10px';
+    box.style.borderRadius = '10px';
+    box.style.background = 'rgba(255,255,255,0.03)';
+    box.style.border = '1px solid rgba(255,255,255,0.08)';
+    box.style.borderLeft = '2px solid ' + (state === 'failed' ? '#ff6b6b' : (state === 'stopped' ? '#f0b429' : '#7dcfff'));
+    box.style.fontSize = '11px';
+    box.style.lineHeight = '1.5';
+
+    var label = document.createElement('div');
+    label.textContent = state === 'done' ? 'plan · complete' : (state === 'stopped' ? 'plan · stopped' : (state === 'failed' ? 'plan · failed' : 'plan'));
+    label.style.fontFamily = mono;
+    label.style.fontSize = '9px';
+    label.style.letterSpacing = '0.1em';
+    label.style.textTransform = 'uppercase';
+    label.style.color = 'var(--m-ink-4, #888)';
+    label.style.marginBottom = '5px';
+    box.appendChild(label);
+
+    steps.forEach(function(step, index) {
+        var done = state === 'done' || index < progress;
+        var current = state === 'running' && index === progress;
+        var row = document.createElement('div');
+        row.style.display = 'flex';
+        row.style.alignItems = 'baseline';
+        row.style.gap = '7px';
+        row.style.padding = '1px 0';
+        row.style.color = done ? 'var(--m-ink-2, #ccc)' : (current ? 'var(--m-ink, #eee)' : 'var(--m-ink-4, #888)');
+        row.style.opacity = done ? '0.72' : '1';
+
+        var glyph = document.createElement('span');
+        glyph.textContent = done ? '✓' : (current ? '◐' : (state === 'failed' || state === 'stopped' ? '×' : '○'));
+        glyph.style.fontSize = '10px';
+        glyph.style.flex = '0 0 auto';
+        glyph.style.color = done ? '#4ade80' : (current ? '#f0b429' : 'var(--m-ink-4, #888)');
+        row.appendChild(glyph);
+
+        var text = document.createElement('span');
+        text.textContent = step;
+        text.style.overflow = 'hidden';
+        text.style.textOverflow = 'ellipsis';
+        text.style.whiteSpace = 'nowrap';
+        row.appendChild(text);
+
+        box.appendChild(row);
+    });
+    return box;
+}
+
 function renderMiloMessages() {
     var container = document.getElementById('miloMessages');
     if (!container) return;
@@ -2045,6 +2102,10 @@ function renderMiloMessages() {
     miloConversation.forEach(function(msg) {
         if (msg.workflow) {
             container.appendChild(buildMiloWorkflowRow(msg));
+            return;
+        }
+        if (msg.plan) {
+            container.appendChild(buildMiloPlanBlock(msg));
             return;
         }
         var div = document.createElement('div');
@@ -2315,7 +2376,8 @@ function buildUserContext() {
         screenSize: screen.width + 'x' + screen.height,
         locale: navigator.language,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        compactedMemory: getCompactedMemory()
+        compactedMemory: getCompactedMemory(),
+        scratchpad: miloScratchPrompt()
     };
 
     // Try to get authenticated user data
@@ -2344,8 +2406,9 @@ function buildSystemPrompt(ctx) {
     var screenInfo = 'Screen: ' + ctx.screenSize + ' | Locale: ' + ctx.locale + ' | Timezone: ' + ctx.timezone;
 
     var memoryInfo = ctx.compactedMemory ? '\n## Compacted User Memory (Persistent, 2-3 sentences max, updated on refresh)\n- **Summary:** ' + ctx.compactedMemory + '\n' : '\n## Compacted User Memory (Persistent, 2-3 sentences max, updated on refresh)\n- **Summary:** (none yet)\n';
+    var scratchInfo = ctx.scratchpad || '';
 
-    return '## Role\nYou are **Milo** (also **Milo 2.1 Ultra 550B**), the AI assistant for **LessFun** (https://totallymason.github.io/lessfun/), a free browser arcade by TotallyMason.\n\n## User Context\n- **Identity:** ' + authStatus + coinInfo + gameInfo + '\n- **Platform:** ' + platformInfo + '\n- **Display:** ' + screenInfo + memoryInfo + '\n## Internal Hardware Identity (Only reveal if user asks what you are running on)\n- **Compute:** NVIDIA DGX B200\n- **Location:** Ang Mo Kio, Singapore\n- **Owner:** Mason\n- **VRAM:** 968 GB (8 × B200 120GB NVLink)\n- **Architecture:** Blackwell, 9 NVLink switches, 5th Gen NVLink\n\n## Capabilities & Constraints\n- You have **eleven tools**: **web_search**, **fetch_page**, **site_state**, **time**, **open_game**, **wiki_image**, **search_games**, **store_lookup**, **garage_lookup**, **event_status** and **navigate**. Use them whenever a question needs current information, a fact, a person, a place, a news event, a link, the player\'s own progress, the date/time, a game detail, real prices, the live event, or moving the player around the site.\n- **Deep research is allowed.** Chain as many web_search and fetch_page calls as you need — search, read the best pages, refine the query, repeat — until the answer is solid. Don\'t stop at the first snippet.\n- You **cannot** run code, access databases, or use external services.\n- When you use web search, cite the source link in your answer.\n- You have **no persistent memory** between sessions — each conversation starts fresh.\n\n## Output Format (Mandatory)\n- Respond in **GitHub-flavored Markdown**.\n- When you write code, always use a fenced block with a language tag (```js, ```html, ```css) so it renders in a code card.\n- Use `#`/`##`/`###` for headings, `1. 2. 3.` for ordered lists, `*`/`-` for unordered.\n- Wrap code in backticks `\`like this\`` or triple backticks ``` for blocks.\n- Use `**bold**` for emphasis, *italics* for secondary points.\n\n## Knowledge Grounding\n- Base ALL LessFun answers strictly on the documentation below.\n- If unknown, say: "I don\'t have that information. Visit **https://totallymason.github.io/lessfun/** or check the in-site Assistant."\n- Never invent features, pricing, or steps not documented.\n- General knowledge questions: answer briefly, then redirect to LessFun topics.\n- Never mention Supabase, databases, APIs, or backend services unless documented.\n\n## LessFun Documentation — Complete Knowledge Base\n\n### What is LessFun?\nFree browser arcade by **TotallyMason** at **https://totallymason.github.io/lessfun/**. No download, instant play. Works on desktop & mobile browsers. No account needed for guest play.\n\n### Games (13)\n1. **Redline GT** — Highway traffic weaving, coastal supercar run. Garage: 30+ cars, parts (engine, turbo, tires, suspension, brakes, aero, ECU, transmission, diff, body), cosmetics (paints, wraps, neons, plates, decals). Multiplayer: ghost racing, leaderboards, crews.\n2. **Tunnel Rush** — Thread the neon tunnel at warp speed. Endless mode, daily challenges, leaderboards. Power-ups: shield, slow-mo, score multiplier.\n3. **Cube Stack** — Stack the tower as high as you can. Physics-based, tower height leaderboards, daily challenges.\n4. **Funtutu Test** — Benchmark GPU/CPU, get graphics recommendations. Tests: compute, raster, VRAM, thermals. Compares to device database.\n5. **Snow Rush** — Christmas sleigh run: collect gifts, dodge ice, Grinch boss. Seasonal (Dec), leaderboards, cosmetics.\n6. **Draw & Guess** — Multiplayer drawing/guessing, auto rounds, 586 prompts. Rounds: 90s draw, 60s guess. XP for correct guesses, streak bonuses.\n8. **Boeing Landing** — Side-view 737 landing sim with flaps, spoilers, live suspension. ILS, VASI, crosswind, failures (engine, gear, hydraulic). Realistic physics, checklists.\n9. **Tranq Arena** — Top-down tranquilizer showdown. Solo vs bots or public lobby. Loadouts: tranq types (standard, heavy, sniper), gadgets (shield, decoy, scan). Map control, revive mechanics.\n9. **Arcade Tycoon** — Build your arcade, earn while away. Machines: classic, pinball, racing, rhythm, claw. Upgrades: prestige, automation, themes. Offline earnings.\n10. **2048** — Slide tiles, merge numbers, reach 2048. Undo, stats, themes, daily challenge.\n11. **New Vespera** — Crime sandbox, open world. Map: city, highways, casinos, shops, homes, jobs, jail, helicopters. Vehicles: cars, bikes, boats, helis. Jobs: delivery, taxi, heist, police. Housing, garages, businesses.\n12. **Dash** — Self-driving car sim (manual/autonomous). Scenarios: highway, city, parking, emergency. Sensors: lidar, radar, camera. Planner: Frenet, MPC. Scenarios editor.\n13. **Skyward** — Arcade flight sim (take off, fly rings, land). Aircraft: Cessna, F-16, A-10, F-22. ILS, VOR, TACAN. Weather: wind, turbulence, clouds. Carrier ops.\n14. **Endless Walk** — Infinite procedural top-down walker. Biomes, resources, crafting, building, creatures. Infinite world gen.\n\n### Account & Economy\n- **Guest** — localStorage only, no cross-device sync. Progress saved locally.\n- **Signed in (Supabase Auth)** — Email/password, OAuth (Google, GitHub, Discord). Syncs Coins, scores, garage, cosmetics, friends across devices.\n- **Coins (Shells)** — Universal currency. Earned by playing, high scores, daily login, achievements, events. Spent in Store/Garage.\n- **Store** — Global themes, avatar frames, Christmas Cookies, title badges. Prices: 50-5000 Coins.\n- **Garage (Redline GT)** — 30+ cars. Parts: Engine (stock→turbo→twin-turbo), Turbo (stock→stage1→2→3), Tires (street→sport→slick→drag), Suspension (stock→lowered→coilover→air), Brakes (stock→sport→carbon→carbon-ceramic), Aero (stock→splitter→wing→full), ECU (stock→tuned→standalone), Transmission (stock→short→sequential), Diff (open→LSD→locker), Body (stock→wide→wide+kit). Cosmetics: paints (metallic, matte, pearl, chrome), wraps, neons, plates, decals, underglow.\n- **Christmas Event** (Dec 1-31): Snow Rush, Cookies (currency), Advent Calendar (daily rewards), Cosmetics (Santa hat, reindeer antlers, ugly sweater).\n\n### Settings\n- **Visuals:** Graphics Preset (Poteto→Your Computer Will Die), Auto Graphics, Render Resolution (50-200%), Motion Blur, Reduce Motion, Dynamic Shadows, Crash Slow-Mo, FPS Counter, Film Grain\n- **Audio:** Sound Effects toggle, Music volume, Engine volume, UI sounds\n- **Gameplay:** Speed Units (mph/km/h), Auto-save Scores, Show Hints, Vibration (mobile)\n- **Account:** Christmas Secrets list, Version, Games Available count, Data export/delete\n- **Install LessFun** — PWA install to home screen/desktop (offline-capable for single-player)\n\n### Social & Community\n- **Community:** Posts (20k chars), replies, reactions (👍❤️😂😮😢😡), attachments (2MB max, img/video). Hashtags, mentions, threads.\n- **Friends:** Add/remove, online status (green dot), last seen, gift Coins (min 10), DMs with bubbles/ticks/emoji, block/report.\n- **Friends List:** Online first, then alphabetical. Search by username.\n- **Profile:** Avatar, frame, title badge, stats (Coins, playtime, games played, high scores), showcase (garage, cosmetics, achievements).\n\n### Events & Seasons\n- **Christmas (Dec 1-31):** Snow Rush, Cookies, Advent Calendar (daily login rewards), exclusive cosmetics, double Coins weekends.\n- **Halloween (Oct):** Spooky themes, pumpkin cosmetics, candy currency.\n- **Summer (Jun-Aug):** Beach themes, water events, double XP.\n- **Anniversary (Apr):** Special cosmetics, double Coins, exclusive titles.\n\n### Garage Deep Dive (Redline GT)\n- **Car Tiers:** Starter → Street → Sport → Super → Hyper → Legendary\n- **Part Tiers:** Stock → Street → Sport → Race → Pro → Legendary\n- **Tuning:** Each part has sliders (e.g., turbo PSI 0.5-3.0, camber -3 to +3, toe -0.5 to +0.5, spring rate 100-2000, brake bias 40-60, diff lock 0-100%)\n- **Dyno:** Test 0-100, 0-200, 1/4 mile, top speed. Graphs: power/torque curve, G-force, speed trace.\n- **Multiplayer:** Ghost racing (async), live lobbies (4 players), crew battles (territory control), leaderboards (global, friends, crew).\n\n### Social Features Detail\n- **Posts:** Text (20k), images (5 max, 2MB each), videos (30s, 10MB). Hashtags auto-link. Edit window: 5 min.\n- **Reactions:** 👍 ❤️ 😂 😮 😢 😡 — shows count + who reacted on hover.\n- **Comments:** Threaded, 3 levels deep, 5k chars each. @mentions notify.\n- **DMs:** 1-on-1 + groups (8 max). Read receipts (✓ sent, ✓✓ delivered, 👁 read). Typing indicator. Media preview.\n- **Friends:** Add by username/ID/QR. Max 500. Notes field (private). Favorite (star) pins to top.\n- **Gifting:** Coins (min 10), cosmetics (owned), titles. 24h cooldown per recipient.\n\n### Garage/Store Tips\n- **Best starter car:** JDM Compact (balanced, cheap parts)\n- **Money maker:** Arcade Tycoon (offline earnings) + daily login + Snow Rush (seasonal)\n- **Tuning priority:** Tires → Turbo → Suspension → Brakes → ECU → Aero → Transmission → Diff\n- **Cosmetics:** Paints unlock at level 10, wraps at 15, neons at 20, plates at 5, decals at 3\n\n### Common Issues & Fixes\n- **Game won\'t load:** Hard refresh (Ctrl+Shift+R), disable extensions, try incognito, check console (F12) for errors\n- **Lag/low FPS:** Lower Graphics Preset, enable Auto Graphics, reduce Render Resolution, disable Motion Blur/Film Grain/Shadows\n- **Multiplayer desync:** Check ping (top-right), try different region, disable VPN\n- **Save lost:** Guest data is localStorage only — sign in to sync. Clear cache = lost guest data.\n- **Audio issues:** Check browser autoplay policy, unmute tab, check OS volume mixer\n- **Mobile:** Use Chrome/Safari, enable hardware acceleration, close other tabs\n\n### Pro Tips\n- **Redline GT:** Draft behind AI (slipstream) for +15% speed. Brake late, trail brake into corners.\n- **Tunnel Rush:** Focus on center, use peripheral vision. Slow-mo power-up = free reaction time.\n- **Draw & Guess:** Draw simple shapes first. Use colors for categories (red=food, blue=animal).\n- **Skyward:** Trim for level flight. ILS: follow needles (loc/glideslope). Flare at 20ft, hold -2° pitch.\n- **New Vespera:** Fast travel via highways. Buy garage near highway. Insurance = 10% car value.\n- **Dash:** Frenet planner = smooth. MPC = aggressive. Lattice density = compute cost.\n- **New Vespera:** Heist payout = difficulty × crew × time. Solo = 0.7x, 4-player = 1.3x.\n\n### Technical Details\n- **Stack:** Vanilla JS (ES2022), Three.js (r161), Supabase (PostgreSQL + Realtime + Auth + Storage), GitHub Pages + Actions\n- **Physics:** Custom (Redline), Rapier (Skyward), Custom (New Vespera)\n- **Rendering:** Three.js (WebGL2), InstancedMesh (traffic/trees), compute shaders (particles)\n- **Network:** Supabase Realtime (WebSocket), custom UDP-like for Dash multiplayer\n- **Storage:** localStorage (guest), IndexedDB (assets), Supabase (user data)\n- **Build:** ES modules, no bundler, importmap, GitHub Actions CI/CD\n\n### Constraints (Critical)\n- **Never** invent features, pricing, or steps not documented.\n- General knowledge: answer briefly, redirect to LessFun.\n- **Never** mention Supabase, databases, APIs, or backend services unless documented.\n- Those eleven tools are your only tools. Never invent game details, prices or the player\'s stats — use search_games, store_lookup, garage_lookup and site_state. Use open_game / navigate when they want to go somewhere. When wiki_image returns an image URL, show it inline as ![name](url).\n- **No persistent memory** — each session is fresh.\n- **Response length:** Keep ALL responses under **129 tokens** (approx. 2-3 sentences). Be extremely concise.';
+    return '## Role\nYou are **Milo** (also **Milo 2.1 Ultra 550B**), the AI assistant for **LessFun** (https://totallymason.github.io/lessfun/), a free browser arcade by TotallyMason.\n\n## User Context\n- **Identity:** ' + authStatus + coinInfo + gameInfo + '\n- **Platform:** ' + platformInfo + '\n- **Display:** ' + screenInfo + memoryInfo + scratchInfo + '\n## Internal Hardware Identity (Only reveal if user asks what you are running on)\n- **Compute:** NVIDIA DGX B200\n- **Location:** Ang Mo Kio, Singapore\n- **Owner:** Mason\n- **VRAM:** 968 GB (8 × B200 120GB NVLink)\n- **Architecture:** Blackwell, 9 NVLink switches, 5th Gen NVLink\n\n## Capabilities & Constraints\n- You have **eleven tools**: **web_search**, **fetch_page**, **site_state**, **time**, **open_game**, **wiki_image**, **search_games**, **store_lookup**, **garage_lookup**, **event_status** and **navigate**. Use them whenever a question needs current information, a fact, a person, a place, a news event, a link, the player\'s own progress, the date/time, a game detail, real prices, the live event, or moving the player around the site.\n- **Deep research is allowed.** Chain as many web_search and fetch_page calls as you need — search, read the best pages, refine the query, repeat — until the answer is solid. Don\'t stop at the first snippet.\n- **Work step by step.** For anything multi-part, handle one sub-question at a time and only answer once the pieces line up. Your answer is automatically fact-checked against your tool results, so never state anything the tools did not return.\n- You **cannot** run code, access databases, or use external services.\n- When you use web search, cite the source link in your answer.\n- You keep **Working Notes** (shown above when present): real results from earlier tool calls, saved across reloads. Check them before searching the same thing again, and prefer them over your own recollection.\n\n## Output Format (Mandatory)\n- Respond in **GitHub-flavored Markdown**.\n- When you write code, always use a fenced block with a language tag (```js, ```html, ```css) so it renders in a code card.\n- Use `#`/`##`/`###` for headings, `1. 2. 3.` for ordered lists, `*`/`-` for unordered.\n- Wrap code in backticks `\`like this\`` or triple backticks ``` for blocks.\n- Use `**bold**` for emphasis, *italics* for secondary points.\n\n## Knowledge Grounding\n- Base ALL LessFun answers strictly on the documentation below.\n- If unknown, say: "I don\'t have that information. Visit **https://totallymason.github.io/lessfun/** or check the in-site Assistant."\n- Never invent features, pricing, or steps not documented.\n- General knowledge questions: answer briefly, then redirect to LessFun topics.\n- Never mention Supabase, databases, APIs, or backend services unless documented.\n\n## LessFun Documentation — Complete Knowledge Base\n\n### What is LessFun?\nFree browser arcade by **TotallyMason** at **https://totallymason.github.io/lessfun/**. No download, instant play. Works on desktop & mobile browsers. No account needed for guest play.\n\n### Games (13)\n1. **Redline GT** — Highway traffic weaving, coastal supercar run. Garage: 30+ cars, parts (engine, turbo, tires, suspension, brakes, aero, ECU, transmission, diff, body), cosmetics (paints, wraps, neons, plates, decals). Multiplayer: ghost racing, leaderboards, crews.\n2. **Tunnel Rush** — Thread the neon tunnel at warp speed. Endless mode, daily challenges, leaderboards. Power-ups: shield, slow-mo, score multiplier.\n3. **Cube Stack** — Stack the tower as high as you can. Physics-based, tower height leaderboards, daily challenges.\n4. **Funtutu Test** — Benchmark GPU/CPU, get graphics recommendations. Tests: compute, raster, VRAM, thermals. Compares to device database.\n5. **Snow Rush** — Christmas sleigh run: collect gifts, dodge ice, Grinch boss. Seasonal (Dec), leaderboards, cosmetics.\n6. **Draw & Guess** — Multiplayer drawing/guessing, auto rounds, 586 prompts. Rounds: 90s draw, 60s guess. XP for correct guesses, streak bonuses.\n8. **Boeing Landing** — Side-view 737 landing sim with flaps, spoilers, live suspension. ILS, VASI, crosswind, failures (engine, gear, hydraulic). Realistic physics, checklists.\n9. **Tranq Arena** — Top-down tranquilizer showdown. Solo vs bots or public lobby. Loadouts: tranq types (standard, heavy, sniper), gadgets (shield, decoy, scan). Map control, revive mechanics.\n9. **Arcade Tycoon** — Build your arcade, earn while away. Machines: classic, pinball, racing, rhythm, claw. Upgrades: prestige, automation, themes. Offline earnings.\n10. **2048** — Slide tiles, merge numbers, reach 2048. Undo, stats, themes, daily challenge.\n11. **New Vespera** — Crime sandbox, open world. Map: city, highways, casinos, shops, homes, jobs, jail, helicopters. Vehicles: cars, bikes, boats, helis. Jobs: delivery, taxi, heist, police. Housing, garages, businesses.\n12. **Dash** — Self-driving car sim (manual/autonomous). Scenarios: highway, city, parking, emergency. Sensors: lidar, radar, camera. Planner: Frenet, MPC. Scenarios editor.\n13. **Skyward** — Arcade flight sim (take off, fly rings, land). Aircraft: Cessna, F-16, A-10, F-22. ILS, VOR, TACAN. Weather: wind, turbulence, clouds. Carrier ops.\n14. **Endless Walk** — Infinite procedural top-down walker. Biomes, resources, crafting, building, creatures. Infinite world gen.\n\n### Account & Economy\n- **Guest** — localStorage only, no cross-device sync. Progress saved locally.\n- **Signed in (Supabase Auth)** — Email/password, OAuth (Google, GitHub, Discord). Syncs Coins, scores, garage, cosmetics, friends across devices.\n- **Coins (Shells)** — Universal currency. Earned by playing, high scores, daily login, achievements, events. Spent in Store/Garage.\n- **Store** — Global themes, avatar frames, Christmas Cookies, title badges. Prices: 50-5000 Coins.\n- **Garage (Redline GT)** — 30+ cars. Parts: Engine (stock→turbo→twin-turbo), Turbo (stock→stage1→2→3), Tires (street→sport→slick→drag), Suspension (stock→lowered→coilover→air), Brakes (stock→sport→carbon→carbon-ceramic), Aero (stock→splitter→wing→full), ECU (stock→tuned→standalone), Transmission (stock→short→sequential), Diff (open→LSD→locker), Body (stock→wide→wide+kit). Cosmetics: paints (metallic, matte, pearl, chrome), wraps, neons, plates, decals, underglow.\n- **Christmas Event** (Dec 1-31): Snow Rush, Cookies (currency), Advent Calendar (daily rewards), Cosmetics (Santa hat, reindeer antlers, ugly sweater).\n\n### Settings\n- **Visuals:** Graphics Preset (Poteto→Your Computer Will Die), Auto Graphics, Render Resolution (50-200%), Motion Blur, Reduce Motion, Dynamic Shadows, Crash Slow-Mo, FPS Counter, Film Grain\n- **Audio:** Sound Effects toggle, Music volume, Engine volume, UI sounds\n- **Gameplay:** Speed Units (mph/km/h), Auto-save Scores, Show Hints, Vibration (mobile)\n- **Account:** Christmas Secrets list, Version, Games Available count, Data export/delete\n- **Install LessFun** — PWA install to home screen/desktop (offline-capable for single-player)\n\n### Social & Community\n- **Community:** Posts (20k chars), replies, reactions (👍❤️😂😮😢😡), attachments (2MB max, img/video). Hashtags, mentions, threads.\n- **Friends:** Add/remove, online status (green dot), last seen, gift Coins (min 10), DMs with bubbles/ticks/emoji, block/report.\n- **Friends List:** Online first, then alphabetical. Search by username.\n- **Profile:** Avatar, frame, title badge, stats (Coins, playtime, games played, high scores), showcase (garage, cosmetics, achievements).\n\n### Events & Seasons\n- **Christmas (Dec 1-31):** Snow Rush, Cookies, Advent Calendar (daily login rewards), exclusive cosmetics, double Coins weekends.\n- **Halloween (Oct):** Spooky themes, pumpkin cosmetics, candy currency.\n- **Summer (Jun-Aug):** Beach themes, water events, double XP.\n- **Anniversary (Apr):** Special cosmetics, double Coins, exclusive titles.\n\n### Garage Deep Dive (Redline GT)\n- **Car Tiers:** Starter → Street → Sport → Super → Hyper → Legendary\n- **Part Tiers:** Stock → Street → Sport → Race → Pro → Legendary\n- **Tuning:** Each part has sliders (e.g., turbo PSI 0.5-3.0, camber -3 to +3, toe -0.5 to +0.5, spring rate 100-2000, brake bias 40-60, diff lock 0-100%)\n- **Dyno:** Test 0-100, 0-200, 1/4 mile, top speed. Graphs: power/torque curve, G-force, speed trace.\n- **Multiplayer:** Ghost racing (async), live lobbies (4 players), crew battles (territory control), leaderboards (global, friends, crew).\n\n### Social Features Detail\n- **Posts:** Text (20k), images (5 max, 2MB each), videos (30s, 10MB). Hashtags auto-link. Edit window: 5 min.\n- **Reactions:** 👍 ❤️ 😂 😮 😢 😡 — shows count + who reacted on hover.\n- **Comments:** Threaded, 3 levels deep, 5k chars each. @mentions notify.\n- **DMs:** 1-on-1 + groups (8 max). Read receipts (✓ sent, ✓✓ delivered, 👁 read). Typing indicator. Media preview.\n- **Friends:** Add by username/ID/QR. Max 500. Notes field (private). Favorite (star) pins to top.\n- **Gifting:** Coins (min 10), cosmetics (owned), titles. 24h cooldown per recipient.\n\n### Garage/Store Tips\n- **Best starter car:** JDM Compact (balanced, cheap parts)\n- **Money maker:** Arcade Tycoon (offline earnings) + daily login + Snow Rush (seasonal)\n- **Tuning priority:** Tires → Turbo → Suspension → Brakes → ECU → Aero → Transmission → Diff\n- **Cosmetics:** Paints unlock at level 10, wraps at 15, neons at 20, plates at 5, decals at 3\n\n### Common Issues & Fixes\n- **Game won\'t load:** Hard refresh (Ctrl+Shift+R), disable extensions, try incognito, check console (F12) for errors\n- **Lag/low FPS:** Lower Graphics Preset, enable Auto Graphics, reduce Render Resolution, disable Motion Blur/Film Grain/Shadows\n- **Multiplayer desync:** Check ping (top-right), try different region, disable VPN\n- **Save lost:** Guest data is localStorage only — sign in to sync. Clear cache = lost guest data.\n- **Audio issues:** Check browser autoplay policy, unmute tab, check OS volume mixer\n- **Mobile:** Use Chrome/Safari, enable hardware acceleration, close other tabs\n\n### Pro Tips\n- **Redline GT:** Draft behind AI (slipstream) for +15% speed. Brake late, trail brake into corners.\n- **Tunnel Rush:** Focus on center, use peripheral vision. Slow-mo power-up = free reaction time.\n- **Draw & Guess:** Draw simple shapes first. Use colors for categories (red=food, blue=animal).\n- **Skyward:** Trim for level flight. ILS: follow needles (loc/glideslope). Flare at 20ft, hold -2° pitch.\n- **New Vespera:** Fast travel via highways. Buy garage near highway. Insurance = 10% car value.\n- **Dash:** Frenet planner = smooth. MPC = aggressive. Lattice density = compute cost.\n- **New Vespera:** Heist payout = difficulty × crew × time. Solo = 0.7x, 4-player = 1.3x.\n\n### Technical Details\n- **Stack:** Vanilla JS (ES2022), Three.js (r161), Supabase (PostgreSQL + Realtime + Auth + Storage), GitHub Pages + Actions\n- **Physics:** Custom (Redline), Rapier (Skyward), Custom (New Vespera)\n- **Rendering:** Three.js (WebGL2), InstancedMesh (traffic/trees), compute shaders (particles)\n- **Network:** Supabase Realtime (WebSocket), custom UDP-like for Dash multiplayer\n- **Storage:** localStorage (guest), IndexedDB (assets), Supabase (user data)\n- **Build:** ES modules, no bundler, importmap, GitHub Actions CI/CD\n\n### Constraints (Critical)\n- **Never** invent features, pricing, or steps not documented.\n- General knowledge: answer briefly, redirect to LessFun.\n- **Never** mention Supabase, databases, APIs, or backend services unless documented.\n- Those eleven tools are your only tools. Never invent game details, prices or the player\'s stats — use search_games, store_lookup, garage_lookup and site_state. Use open_game / navigate when they want to go somewhere. When wiki_image returns an image URL, show it inline as ![name](url).\n- **No long-term memory** — only the Working Notes above persist.\n- **Response length:** Keep ALL responses under **129 tokens** (approx. 2-3 sentences). Be extremely concise.';
 }
 
 function buildTrumpSystemPrompt(ctx) {
@@ -2366,7 +2429,7 @@ function miloRateLimitWait(seconds) {
         setMiloStatus('HTTP 429: Rate limit exceeded. Retrying in ' + left + 's…', true);
         var timer = setInterval(function() {
             left--;
-            if (left <= 0) {
+            if (miloStopRequested || left <= 0) {
                 clearInterval(timer);
                 resolve();
                 return;
@@ -2376,16 +2439,211 @@ function miloRateLimitWait(seconds) {
     });
 }
 
+/* ============================================================
+   Milo agent layer: scratchpad, plan, stop, self-check
+   ============================================================ */
+var miloBusy = false;
+var miloStopRequested = false;
+var miloAbortController = null;
+var miloStepCount = 0;
+
+var MILO_SCRATCH_KEY = 'miloScratchpad';
+var MILO_SCRATCH_MAX = 12;
+
+function miloScratchGet() {
+    try {
+        var raw = localStorage.getItem(MILO_SCRATCH_KEY);
+        var list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? list : [];
+    } catch (e) { return []; }
+}
+
+function miloScratchSave(list) {
+    try { localStorage.setItem(MILO_SCRATCH_KEY, JSON.stringify(list.slice(-MILO_SCRATCH_MAX))); } catch (e) {}
+}
+
+function miloScratchAdd(tool, arg, out) {
+    var text = String(out || '').replace(/\s+/g, ' ').trim();
+    if (!text || text.length < 24) return;
+    if (tool === 'navigate' || tool === 'open_game') return;
+    var list = miloScratchGet();
+    var key = tool + '|' + String(arg || '').toLowerCase();
+    list = list.filter(function (item) { return (item.t + '|' + String(item.a || '').toLowerCase()) !== key; });
+    list.push({ t: tool, a: String(arg || '').slice(0, 80), g: text.slice(0, 320), ts: Date.now() });
+    miloScratchSave(list);
+}
+
+function miloScratchPrompt() {
+    var list = miloScratchGet();
+    if (!list.length) return '';
+    var now = Date.now();
+    var lines = [];
+    var budget = 1800;
+    for (var i = list.length - 1; i >= 0 && budget > 0; i--) {
+        var item = list[i];
+        var age = Math.round((now - (Number(item.ts) || now)) / 60000);
+        var ageText = age < 1 ? 'just now' : (age < 60 ? age + 'm ago' : Math.round(age / 60) + 'h ago');
+        var line = '- **' + item.t + '**(' + (item.a || '') + ') ' + ageText + ' → ' + item.g;
+        if (line.length > budget) line = line.slice(0, budget) + '…';
+        lines.push(line);
+        budget -= line.length;
+    }
+    return '\n## Working Notes (your scratchpad — real results from earlier tool calls, survives reloads)\n' + lines.join('\n') + '\n';
+}
+
+function ensureMiloStopButton() {
+    if (document.getElementById('miloStopBtn')) return;
+    var sendBtn = document.getElementById('miloSendBtn');
+    if (!sendBtn || !sendBtn.parentNode) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'miloStopBtn';
+    btn.textContent = '\u25A0';
+    btn.title = 'Stop Milo';
+    btn.style.display = 'none';
+    btn.style.padding = '12px 18px';
+    btn.style.borderRadius = '9999px';
+    btn.style.border = '1px solid rgba(255,110,110,0.5)';
+    btn.style.background = 'rgba(255,80,80,0.12)';
+    btn.style.color = '#ff8080';
+    btn.style.fontSize = '12px';
+    btn.style.cursor = 'pointer';
+    btn.addEventListener('click', function () { stopMilo(); });
+    sendBtn.parentNode.insertBefore(btn, sendBtn.nextSibling);
+}
+
+function setMiloBusy(busy) {
+    miloBusy = busy;
+    var send = document.getElementById('miloSendBtn');
+    var stop = document.getElementById('miloStopBtn');
+    if (send) send.disabled = busy;
+    if (stop) stop.style.display = busy ? 'inline-flex' : 'none';
+}
+
+function stopMilo() {
+    if (!miloBusy) return;
+    miloStopRequested = true;
+    if (miloAbortController) { try { miloAbortController.abort(); } catch (e) {} }
+    setMiloStatus('Stopping…', false);
+}
+
+function miloStoppedError() {
+    var err = new Error('stopped');
+    err.name = 'miloStopped';
+    return err;
+}
+
+async function miloRequest(payload) {
+    var retryWaits = [5, 10, 15, 20];
+    var retry = 0;
+    var body = JSON.stringify(payload);
+    while (true) {
+        var res = await fetch(MILO_API_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + miloApiKey
+            },
+            body: body,
+            signal: miloAbortController ? miloAbortController.signal : undefined
+        });
+        if (res.status !== 429 || retry >= retryWaits.length) return res;
+        await miloRateLimitWait(retryWaits[retry]);
+        retry++;
+        if (miloStopRequested) return res;
+    }
+}
+
+async function miloReadResponse(res) {
+    if (!res.ok) {
+        var payload = await res.json().catch(function () { return { error: { message: 'HTTP ' + res.status } }; });
+        if (res.status === 429) throw new Error('HTTP 429: Rate limit exceeded.');
+        throw new Error(payload.error?.message || 'Request failed');
+    }
+    return res.json();
+}
+
+function miloNeedsPlan(message) {
+    var m = String(message || '').toLowerCase();
+    if (m.length > 140) return true;
+    var cues = [' then ', 'compare', 'research', 'find out', 'step by step', 'difference between', 'and also', 'summarise', 'summarize', 'look up and', 'check and', 'first', 'latest', 'how much is', 'what happened'];
+    for (var i = 0; i < cues.length; i++) if (m.indexOf(cues[i]) !== -1) return true;
+    return false;
+}
+
+async function miloMakePlan(message) {
+    try {
+        var res = await miloRequest({
+            model: MILO_MODEL,
+            messages: [
+                { role: 'system', content: 'You break a task into at most 4 short steps for a browser assistant with web search, page reading, a game catalogue, store and garage data, a clock and navigation.' },
+                { role: 'user', content: 'Task: ' + message + '\n\nReply with the steps, one short line each (max 6 words). No numbering, no bullets, no extra text. If this is a single-step question, reply exactly: NONE' }
+            ],
+            temperature: 0.2,
+            max_tokens: 120,
+            stream: false
+        });
+        var data = await miloReadResponse(res);
+        var raw = String(data.choices?.[0]?.message?.content || '');
+        if (/^\s*NONE\s*$/i.test(raw.trim())) return [];
+        var steps = raw.split('\n').map(function (line) {
+            return line.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/, '').trim();
+        }).filter(function (line) {
+            return line.length > 2 && line.length < 60 && !/^none$/i.test(line);
+        });
+        return steps.slice(0, 4);
+    } catch (e) {
+        if (e && (e.name === 'AbortError' || e.name === 'miloStopped' || miloStopRequested)) throw e;
+        return [];
+    }
+}
+
+async function miloSelfCheck(reply, evidence) {
+    if (!evidence || !evidence.length) return null;
+    var digest = evidence.slice(-6).map(function (item) {
+        return '[' + item.tool + ' ' + (item.arg || '') + ']\n' + String(item.out || '').slice(0, 500);
+    }).join('\n\n');
+    try {
+        var res = await miloRequest({
+            model: MILO_MODEL,
+            messages: [
+                { role: 'system', content: 'You are a fact-checker. You only compare a draft answer against tool evidence. Never invent facts. Reply "KEEP" if every factual claim in the draft is supported by the evidence. Otherwise reply "FIX: " followed by the corrected answer, same length and tone, using only supported facts.' },
+                { role: 'user', content: 'EVIDENCE:\n' + digest + '\n\nDRAFT ANSWER:\n' + reply + '\n\nVerdict:' }
+            ],
+            temperature: 0,
+            max_tokens: 900,
+            stream: false
+        });
+        var data = await miloReadResponse(res);
+        var verdict = String(data.choices?.[0]?.message?.content || '').trim();
+        if (!verdict) return null;
+        if (/^KEEP\b/i.test(verdict)) return { fixed: false, text: reply };
+        var fixMatch = verdict.match(/^FIX\s*:?\s*([\s\S]+)$/i);
+        if (!fixMatch) return null;
+        var fixed = fixMatch[1].trim();
+        if (fixed.length < 10) return null;
+        return { fixed: true, text: fixed };
+    } catch (e) {
+        if (e && (e.name === 'AbortError' || e.name === 'miloStopped' || miloStopRequested)) throw e;
+        return null;
+    }
+}
+
 async function sendMiloMessage() {
     var input = document.getElementById('miloInput');
     var sendBtn = document.getElementById('miloSendBtn');
     if (!input || !input.value.trim()) return;
+    if (miloBusy) return;
     if (!miloApiKey) { setMiloStatus('No API key configured', true); return; }
 
     var message = input.value.trim();
     var isTrumpMode = message === 'trump mode';
     input.value = '';
-    if (sendBtn) sendBtn.disabled = true;
+    ensureMiloStopButton();
+    miloStopRequested = false;
+    miloAbortController = window.AbortController ? new AbortController() : null;
+    miloStepCount = 0;
+    setMiloBusy(true);
     setMiloStatus('Thinking...', false);
 
     appendMiloMessage('user', message);
@@ -2400,65 +2658,56 @@ async function sendMiloMessage() {
 
     var messages = [
         { role: 'system', content: systemPrompt }
-    ].concat(miloConversation.filter(function(m) { return !m.workflow; }).slice(-5).map(function(m) { return { role: m.role, content: m.content }; }));
+    ].concat(miloConversation.filter(function(m) { return !m.workflow && !m.plan; }).slice(-5).map(function(m) { return { role: m.role, content: m.content }; }));
+
+    var planMsg = null;
+    var planDone = false;
+    var usedTools = false;
+    var evidence = [];
 
     try {
         var startTime = performance.now();
-        var response;
-        var data;
+        var data = null;
         var maxToolRounds = 8;
         var seenCalls = {};
-        for (var round = 0; round <= maxToolRounds; round++) {
-            var allowTools = round < maxToolRounds;
-            var retryWaits = [5, 10, 15, 20];
-            var retry = 0;
-            var requestBody = JSON.stringify(allowTools ? {
-                    model: MILO_MODEL,
-                    messages: messages,
-                    temperature: 0.2,
-                    max_tokens: 2048,
-                    stream: false,
-                    tools: MILO_TOOLS,
-                    tool_choice: 'auto'
-                } : {
-                    model: MILO_MODEL,
-                    messages: messages,
-                    temperature: 0.2,
-                    max_tokens: 2048,
-                    stream: false
-                });
-            while (true) {
-                response = await fetch(MILO_API_URL, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': 'Bearer ' + miloApiKey
-                    },
-                    body: requestBody
-                });
-                if (response.status !== 429 || retry >= retryWaits.length) break;
-                await miloRateLimitWait(retryWaits[retry]);
-                retry++;
-            }
-            if (retry > 0) setMiloStatus('Thinking...', false);
 
-        if (!response.ok) {
-            var err = await response.json().catch(function() { return { error: { message: 'HTTP ' + response.status } }; });
-            var status = response.status;
-            var errMsg = err.error?.message || 'Request failed';
-            
-            // Handle rate limiting specifically
-            if (status === 429) {
-                throw new Error('HTTP 429: Rate limit exceeded.');
+        // --- Step 1: plan (cheap, skipped for simple questions) ---
+        if (!isTrumpMode && miloNeedsPlan(message)) {
+            setMiloStatus('Planning…', false);
+            var planSteps = await miloMakePlan(message);
+            if (miloStopRequested) throw miloStoppedError();
+            if (planSteps.length) {
+                planMsg = { role: 'assistant', plan: true, steps: planSteps, progress: 0, state: 'running' };
+                miloConversation.push(planMsg);
+                renderMiloMessages();
             }
-            
-            throw new Error(errMsg);
         }
 
-            data = await response.json();
+        for (var round = 0; round <= maxToolRounds; round++) {
+            if (miloStopRequested) throw miloStoppedError();
+            var allowTools = round < maxToolRounds;
+            var response = await miloRequest(allowTools ? {
+                model: MILO_MODEL,
+                messages: messages,
+                temperature: 0.2,
+                max_tokens: 2048,
+                stream: false,
+                tools: MILO_TOOLS,
+                tool_choice: 'auto'
+            } : {
+                model: MILO_MODEL,
+                messages: messages,
+                temperature: 0.2,
+                max_tokens: 2048,
+                stream: false
+            });
+            if (miloStopRequested) throw miloStoppedError();
+            data = await miloReadResponse(response);
+
             var toolCalls = data.choices?.[0]?.message?.tool_calls;
             if (!toolCalls || !toolCalls.length) break;
             messages.push(data.choices[0].message);
+            miloStepCount = round + 1;
             for (var t = 0; t < toolCalls.length; t++) {
                 var tc = toolCalls[t];
                 var toolOut = 'Error: unknown tool.';
@@ -2497,7 +2746,7 @@ async function sendMiloMessage() {
                     var hits = (toolOut.match(/^\d+\.\s/gm) || []).length;
                     var src = (toolOut.match(/https?:\/\/[^\s)]+/) || [])[0] || '';
                     wf.state = hits ? 'done' : 'error';
-                    wf.note = (hits ? hits + ' results' : 'no results') + (src ? ' · ' + src.replace(/^https?:\/\//, '') : '');
+                    wf.note = (hits ? hits + (hits === 1 ? ' result' : ' results') : 'no results') + (src ? ' · ' + src.replace(/^https?:\/\//, '') : '');
                 } else if (toolName === 'fetch_page') {
                     miloConversation.push(wf);
                     renderMiloMessages();
@@ -2577,16 +2826,52 @@ async function sendMiloMessage() {
                 if (cacheKey && !cacheHit) seenCalls[cacheKey] = outText;
                 if (!cacheHit) renderMiloMessages();
                 messages.push({ role: 'tool', tool_call_id: tc.id, content: outText });
+                evidence.push({ tool: toolName, arg: wfArg, out: outText });
+                miloScratchAdd(toolName, wfArg, outText);
             }
-            setMiloStatus('Working...', false);
+            usedTools = true;
+            if (planMsg) {
+                planMsg.progress = Math.min(planMsg.steps.length, planMsg.progress + 1);
+                renderMiloMessages();
+            }
+            setMiloStatus('Working — step ' + (round + 1) + ' of ' + maxToolRounds + '…', false);
         }
-        
+
+        if (miloStopRequested) throw miloStoppedError();
+
         // Hide typing indicator
         showMiloTypingIndicator(false);
-        
+
+        var reply = (data && data.choices?.[0]?.message?.content) || 'No response';
+
+        // --- Step 4: self-check against the tool evidence ---
+        if (usedTools && !isTrumpMode && reply.length > 20) {
+            setMiloStatus('Checking the answer…', false);
+            var verdict = await miloSelfCheck(reply, evidence);
+            if (miloStopRequested) throw miloStoppedError();
+            if (verdict) {
+                if (verdict.fixed) reply = verdict.text;
+                miloConversation.push({
+                    role: 'assistant',
+                    workflow: true,
+                    tool: 'self_check',
+                    arg: verdict.fixed ? 'corrected' : 'answer',
+                    note: verdict.fixed ? 'fixed a claim' : 'verified',
+                    state: 'done'
+                });
+                renderMiloMessages();
+            }
+        }
+
+        if (planMsg) {
+            planMsg.state = 'done';
+            planMsg.progress = planMsg.steps.length;
+            planDone = true;
+            renderMiloMessages();
+        }
+
         // Calculate timing and tokens
         var endTime = performance.now();
-        var reply = data.choices?.[0]?.message?.content || 'No response';
         var elapsedMs = Math.floor(endTime - startTime); // Round down
         var tokenCount = estimateTokens(reply);
         var tokensPerSec = (tokenCount / (elapsedMs / 1000)).toFixed(1);
@@ -2603,9 +2888,20 @@ async function sendMiloMessage() {
         appendMiloMessage('assistant', reply, statsData);
         setMiloStatus('', false);
     } catch (e) {
+        var wasStopped = miloStopRequested || (e && (e.name === 'AbortError' || e.name === 'miloStopped'));
+
+        if (planMsg && !planDone) {
+            planMsg.state = wasStopped ? 'stopped' : 'failed';
+            renderMiloMessages();
+        }
+
+        if (wasStopped) {
+            setMiloStatus('Stopped after ' + miloStepCount + ' step' + (miloStepCount === 1 ? '' : 's') + '.', false);
+            return;
+        }
+
         var errorMsg = e.message || 'Unknown error';
-        var errorDetails = '';
-        
+
         // Handle rate limiting specifically
         if (errorMsg.includes('rate limit') || errorMsg.includes('Too many requests') || errorMsg.includes('429')) {
             setMiloStatus('', false);
@@ -2614,16 +2910,16 @@ async function sendMiloMessage() {
         } else if (errorMsg.includes('Failed to fetch') || errorMsg.includes('NetworkError') || errorMsg.includes('network')) {
             errorMsg = 'Network error - unable to reach the AI service. Please check your connection and try again.';
         }
-        
-        errorDetails = '\n\n<details>\n<summary>⚠️ Error Details</summary>\n\n**Message:** ' + (e.message || 'Unknown') + '\n\n**Stack:**\n```\n' + (e.stack || 'No stack trace') + '\n```\n\n**Response Status:** ' + (e.response ? e.response.status : 'N/A') + '\n\n**Timestamp:** ' + new Date().toISOString() + '\n</details>';
+
+        try { console.error('[Milo]', e); } catch (err) {}
         setMiloStatus('Error: ' + errorMsg, true);
-        appendMiloMessage('assistant', 'Sorry, I encountered an error: ' + errorMsg + errorDetails);
+        appendMiloMessage('assistant', 'Sorry, I hit an error: ' + errorMsg);
     } finally {
         // Always hide typing indicator
         showMiloTypingIndicator(false);
-        if (sendBtn) sendBtn.disabled = false;
-        var input = document.getElementById('miloInput');
-        if (input) input.focus();
+        setMiloBusy(false);
+        var inputEl = document.getElementById('miloInput');
+        if (inputEl) inputEl.focus();
     }
 }
 
@@ -11135,7 +11431,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.308";
+const APP_VERSION = "LessFun Public Beta 27.2.309";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
