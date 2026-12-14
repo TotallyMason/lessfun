@@ -1849,8 +1849,8 @@ function openGame(id) {
         return;
     }
     if (id === 24) {
-        // Backrooms - open in subdirectory
-        window.open('/backrooms/', '_blank');
+        // Backrooms - open in iframe modal
+        openBackroomsIframe();
         return;
     }
     showViewLoader('Loading ' + game.name + '…', 'Downloading the 3D engine…');
@@ -1860,6 +1860,14 @@ function openGame(id) {
         hideViewLoader();
         alert('Could not load the 3D engine. Check your connection and try again.');
     });
+}
+
+function openBackroomsIframe() {
+    document.body.classList.add('in-game');
+    document.getElementById('modalGameTitle').textContent = 'Backrooms';
+    const body = document.getElementById('modalGameBody');
+    body.innerHTML = '<iframe src="/lessfun/backrooms/" style="width:100%;height:100%;border:none;background:#000" allowfullscreen></iframe>';
+    document.getElementById('gameModal').style.display = 'flex';
 }
 
 function openGameNow(id) {
