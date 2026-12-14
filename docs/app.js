@@ -1697,12 +1697,12 @@ const MILO_TOOLS = [{
     type: 'function',
     function: {
         name: 'fs_write',
-        description: 'Write a file to the virtual filesystem. Creates parent directories if needed. Use for saving code, notes, data, configs, or any text content.',
+        description: 'Write a file to the virtual filesystem. Creates parent directories if needed. Use for saving code, notes, data, configs, or any text content. You MUST provide both path AND content parameters. Example: fs_write({path: "/projects/bot.js", content: "console.log(\'hello\')"})',
         parameters: {
             type: 'object',
             properties: {
                 path: { type: 'string', description: 'File path, e.g. "/projects/bot.js" or "/notes/todo.md"' },
-                content: { type: 'string', description: 'File content (text, JSON, code, markdown, etc.)' }
+                content: { type: 'string', description: 'File content (text, JSON, code, markdown, etc.) - REQUIRED, must not be empty' }
             },
             required: ['path', 'content']
         }
@@ -2445,6 +2445,9 @@ function miloFSEnsureParents(path) {
 function executeFSWrite(args) {
     var path = miloFSNormalize(args && args.path);
     var content = String(args && args.content || '');
+    if (!content || content.length === 0) {
+        return 'Error: content parameter is required and must not be empty. Usage: fs_write({path: "/path/file.txt", content: "your content here"})';
+    }
     miloFSEnsureParents(path);
     miloFS[path] = { type: 'file', content: content, mtime: Date.now(), size: content.length };
     miloFSSave();
@@ -13129,7 +13132,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.333";
+const APP_VERSION = "LessFun Public Beta 27.2.334";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
