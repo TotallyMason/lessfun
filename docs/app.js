@@ -322,7 +322,13 @@ let racerMp = {
     camFrames: {},
     camLastSend: 0,
     camRequested: false,
-    status: ''
+    status: '',
+    // WebRTC
+    webrtc: null,
+    webrtcEnabled: false,
+    webrtcSignalingUrl: 'https://webrtc-signaling.masonwongyijie-c99.workers.dev',
+    webrtcPeers: new Map(),
+    webrtcRoomId: null
 };
 
 const PRESENCE_ONLINE_MS = 90000;
@@ -3287,6 +3293,12 @@ function racerMpLeave(quiet) {
     racerMp.publicName = '';
     racerMp.publicChannel = '';
     racerMp.maxPlayers = RACER_MP_MAX;
+
+    // WebRTC cleanup
+    if (racerMp.webrtc) {
+        racerMpWebRTCLeave();
+    }
+
     if (window.Games3D) {
         window.Games3D.setRemoteRacers([]);
         window.Games3D.setLocalRacerName('');
@@ -3294,6 +3306,154 @@ function racerMpLeave(quiet) {
     if (!quiet) racerMpSetStatus('Left the room.');
     racerMpUpdateUi();
     touchPresence();
+}
+
+/* ============================================================
+   WebRTC Multiplayer for Redline GT
+   ============================================================ */
+
+function racerMpWebRTCInit() {
+    if (!window.WebRTCMultiplayer) {
+        racerMpSetStatus('WebRTC module not loaded. Refresh the page.');
+        return null;
+    }
+    if (racerMp.webrtc) {
+        return racerMp.webrtc;
+    }
+    racerMp.webrtc = new WebRTCMultiplayer({
+        signalingUrl: racerMp.webrtcSignalingUrl,
+        onPeerConnect: function(peerId) {
+            racerMpSetStatus('Connected to ' + peerId.substring(0, 8) + ' via WebRTC');
+            racerMp.webrtcPeers.set(peerId, { connected: true });
+            racerMpUpdateUi();
+        },
+        onPeerDisconnect: function(peerId) {
+            racerMpSetStatus('Disconnected from ' + peerId.substring(0, 8));
+            racerMp.webrtcPeers.delete(peerId);
+            racerMpUpdateUi();
+        },
+        onGameState: function(fromPeerId, msg) {
+            racerMpHandleWebRTCState(fromPeerId, msg);
+        },
+        onError: function(err) {
+            console.error('[WebRTC]', err);
+            racerMpSetStatus('WebRTC error: ' + err);
+        }
+    });
+    return racerMp.webrtc;
+}
+
+async function racerMpWebRTCJoin(code, name, isPublic) {
+    racerMpWebRTCInit();
+    var roomId = isPublic ? 'public-' + code : 'room-' + code;
+    racerMp.webrtcRoomId = roomId;
+    racerMp.webrtcEnabled = true;
+
+    var result = await racerMp.webrtc.joinRoom(roomId, 'racer');
+    racerMp.id = racerMp.webrtc.peerId;
+    racerMp.name = name;
+    racerMp.code = code;
+    racerMp.public = isPublic;
+    racerMp.racing = isPublic;
+    racerMp.connected = true;
+    racerMp.joinedAt = Date.now();
+    racerMp.maxPlayers = isPublic ? RACER_MP_PUBLIC_MAX : RACER_MP_MAX;
+
+    // Initialize local player in list
+    racerMp.players = [{
+        id: racerMp.id,
+        name: name || 'You',
+        paint: getEquippedCosmetics().paint,
+        joinedAt: racerMp.joinedAt
+    }];
+
+    racerMpSetStatus(isPublic ? 'Joined public lobby via WebRTC' : 'Joined room ' + code + ' via WebRTC');
+    racerMpApplyToGame();
+    racerMpUpdateUi();
+    return result;
+}
+
+function racerMpWebRTCLeave() {
+    if (racerMp.webrtc) {
+        racerMp.webrtc.leaveRoom();
+        racerMp.webrtc = null;
+    }
+    racerMp.webrtcEnabled = false;
+    racerMp.webrtcRoomId = null;
+    racerMp.webrtcPeers.clear();
+}
+
+function racerMpHandleWebRTCState(fromPeerId, msg) {
+    if (!msg || !msg.id || String(msg.id) === racerMp.id) return;
+    var id = String(msg.id);
+    // Update peer in players list if new
+    if (!racerMp.players.some(function(p) { return p.id === id; })) {
+        racerMp.players.push({
+            id: id,
+            name: racerMpSanitizeName(msg.name) || 'Player',
+            paint: typeof msg.paint === 'number' ? msg.paint : 0xef476f,
+            joinedAt: Date.now()
+        });
+    }
+    // Update remote state
+    racerMp.remotes[id] = {
+        id: id,
+        name: racerMpSanitizeName(msg.name) || 'Player',
+        x: Number(msg.x) || 0,
+        distance: Number(msg.distance) || 0,
+        speed: Number(msg.speed) || 0,
+        gear: Number(msg.gear) || 0,
+        body: msg.body || 'classic',
+        engine: msg.engine || 'stock',
+        paint: typeof msg.paint === 'number' ? msg.paint : 0xef476f,
+        wheel: typeof msg.wheel === 'number' ? msg.wheel : null,
+        engineColor: typeof msg.engineColor === 'number' ? msg.engineColor : null,
+        lastSeen: Date.now()
+    };
+    racerMpUpdateUi();
+}
+
+function racerMpWebRTCSendState() {
+    if (!racerMp.webrtcEnabled || !racerMp.webrtc) return;
+    var cosmetics = getEquippedCosmetics();
+    var payload = {
+        id: racerMp.id,
+        name: racerMp.name,
+        x: 0, // Will be filled by game
+        distance: 0,
+        speed: 0,
+        gear: 0,
+        body: cosmetics.body,
+        engine: cosmetics.engine,
+        paint: cosmetics.paint,
+        wheel: cosmetics.wheel,
+        engineColor: cosmetics.engineColor
+    };
+    racerMp.webrtc.broadcast(payload);
+}
+
+function racerMpWebRTCSendStart() {
+    if (!racerMp.webrtcEnabled || !racerMp.webrtc) return;
+    var payload = { id: racerMp.id, at: Date.now() };
+    racerMp.webrtc.broadcast({ type: 'start', payload: payload });
+}
+
+// Modified tick to use WebRTC when enabled
+var _originalRacerMpTick = null;
+function racerMpEnableWebRTC(enabled) {
+    if (enabled && !_originalRacerMpTick) {
+        _originalRacerMpTick = racerMpTick;
+        racerMpTick = function() {
+            if (racerMp.webrtcEnabled) {
+                racerMpWebRTCSendState();
+            } else {
+                _originalRacerMpTick();
+            }
+        };
+    } else if (!enabled && _originalRacerMpTick) {
+        racerMpTick = _originalRacerMpTick;
+        _originalRacerMpTick = null;
+    }
 }
 
 function racerMpCopyCode() {
