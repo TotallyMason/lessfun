@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.2.319" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.2.319" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.319" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.2.320" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.2.320" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.320" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -477,11 +477,13 @@
                 </div>
                 <div class="milo-messages" id="miloMessages"></div>
                 <div class="milo-dock">
+                    <button type="button" class="milo-jump" id="miloJumpBtn" onclick="miloJumpToLatest()" title="Jump to latest" aria-label="Jump to latest">↓</button>
                     <div class="milo-chips" id="miloChips"></div>
                     <div class="milo-field">
-                        <input type="text" id="miloInput" placeholder="Ask Milo anything…" autocomplete="off" spellcheck="false">
-                        <button type="button" id="miloSendBtn" onclick="miloSendOrStop()" title="Send">↑</button>
+                        <textarea id="miloInput" rows="1" placeholder="Ask Milo anything…" autocomplete="off" spellcheck="false"></textarea>
+                        <button type="button" id="miloSendBtn" onclick="miloSendOrStop()" title="Send" aria-label="Send">↑</button>
                     </div>
+                    <div class="milo-hint"><kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line</div>
                     <div class="milo-status" id="miloStatus"></div>
                 </div>
             </div>
@@ -2045,7 +2047,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
          <script src="webgpu.js?v=20261206w1"></script>
          <script src="webrtc-multiplayer.js?v=20261214"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.2.319" data-lessfun-app></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.2.320" data-lessfun-app></script>
 
     <script src="easter.js?v=20261614" defer></script>
 </body>
