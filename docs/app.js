@@ -1693,6 +1693,86 @@ const MILO_TOOLS = [{
             required: ['expression']
         }
     }
+}, {
+    type: 'function',
+    function: {
+        name: 'fs_write',
+        description: 'Write a file to the virtual filesystem. Creates parent directories if needed. Use for saving code, notes, data, configs, or any text content.',
+        parameters: {
+            type: 'object',
+            properties: {
+                path: { type: 'string', description: 'File path, e.g. "/projects/bot.js" or "/notes/todo.md"' },
+                content: { type: 'string', description: 'File content (text, JSON, code, markdown, etc.)' }
+            },
+            required: ['path', 'content']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'fs_read',
+        description: 'Read a file from the virtual filesystem. Returns content as text. Use to load code, configs, notes, or data files.',
+        parameters: {
+            type: 'object',
+            properties: {
+                path: { type: 'string', description: 'File path, e.g. "/projects/bot.js"' }
+            },
+            required: ['path']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'fs_list',
+        description: 'List files and directories at a path. Returns array of {name, type, size, mtime}. Use to explore the filesystem.',
+        parameters: {
+            type: 'object',
+            properties: {
+                path: { type: 'string', description: 'Directory path, e.g. "/projects" or "/"' }
+            },
+            required: ['path']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'fs_delete',
+        description: 'Delete a file or directory (recursive). Use to remove unwanted files.',
+        parameters: {
+            type: 'object',
+            properties: {
+                path: { type: 'string', description: 'Path to delete' }
+            },
+            required: ['path']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'fs_mkdir',
+        description: 'Create a directory (and parents). Use to organize files.',
+        parameters: {
+            type: 'object',
+            properties: {
+                path: { type: 'string', description: 'Directory path, e.g. "/projects/new_folder"' }
+            },
+            required: ['path']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'fs_exec',
+        description: 'Execute JavaScript code in the filesystem context. Has access to fs_read, fs_write, fs_list, console.log, and can return values. Use for running scripts, data processing, or generating graphical output (return {type:"html", content:"..."} for charts/UI).',
+        parameters: {
+            type: 'object',
+            properties: {
+                code: { type: 'string', description: 'JavaScript code to execute' },
+                args: { type: 'object', description: 'Optional arguments passed to the script' }
+            },
+            required: ['code']
+        }
+    }
 }];
 
 async function executeWebSearch(query) {
@@ -2314,6 +2394,150 @@ function executeCalculate(args) {
 }
 
 // ============================================================
+// Milo — Virtual Filesystem
+// ============================================================
+
+var MILO_FS_KEY = 'milo_fs_v1';
+var MILO_FS_NAME_KEY = 'milo_fs_name_v1';
+
+var miloFS = {};
+var miloFSName = 'workspace';
+
+function miloFSLoad() {
+    try {
+        var stored = localStorage.getItem(MILO_FS_KEY);
+        if (stored) miloFS = JSON.parse(stored);
+        else miloFS = {};
+    } catch (e) { miloFS = {}; }
+    try {
+        miloFSName = localStorage.getItem(MILO_FS_NAME_KEY) || 'workspace';
+    } catch (e) {}
+}
+
+function miloFSSave() {
+    try {
+        localStorage.setItem(MILO_FS_KEY, JSON.stringify(miloFS));
+    } catch (e) {}
+}
+
+function miloFSNormalize(path) {
+    path = String(path || '').trim();
+    if (!path.startsWith('/')) path = '/' + path;
+    return path.replace(/\/+/g, '/').replace(/\/$/, '') || '/';
+}
+
+function miloFSGetNode(path) {
+    path = miloFSNormalize(path);
+    return miloFS[path];
+}
+
+function miloFSEnsureParents(path) {
+    var parts = path.split('/').filter(Boolean);
+    var current = '';
+    for (var i = 0; i < parts.length - 1; i++) {
+        current += '/' + parts[i];
+        if (!miloFS[current]) {
+            miloFS[current] = { type: 'dir', mtime: Date.now() };
+        }
+    }
+}
+
+function executeFSWrite(args) {
+    var path = miloFSNormalize(args && args.path);
+    var content = String(args && args.content || '');
+    miloFSEnsureParents(path);
+    miloFS[path] = { type: 'file', content: content, mtime: Date.now(), size: content.length };
+    miloFSSave();
+    return 'Written: ' + path + ' (' + content.length + ' chars)';
+}
+
+function executeFSRead(args) {
+    var path = miloFSNormalize(args && args.path);
+    var node = miloFSGetNode(path);
+    if (!node) return 'Error: not found: ' + path;
+    if (node.type !== 'file') return 'Error: not a file: ' + path;
+    return node.content;
+}
+
+function executeFSList(args) {
+    var path = miloFSNormalize(args && args.path);
+    var prefix = path === '/' ? '' : path;
+    var results = [];
+    Object.keys(miloFS).forEach(function(key) {
+        if (key === prefix) return;
+        if (key.startsWith(prefix + '/')) {
+            var rest = key.slice(prefix.length + 1);
+            if (!rest.includes('/')) {
+                var node = miloFS[key];
+                results.push({ name: rest, type: node.type, size: node.size || 0, mtime: node.mtime });
+            }
+        }
+    });
+    if (!results.length) return '(empty)';
+    return results.map(function(f) {
+        var date = new Date(f.mtime).toLocaleString();
+        return (f.type === 'dir' ? '📁 ' : '📄 ') + f.name + (f.type === 'file' ? ' (' + f.size + ' bytes)' : '') + ' — ' + date;
+    }).join('\n');
+}
+
+function executeFSDelete(args) {
+    var path = miloFSNormalize(args && args.path);
+    var prefix = path === '/' ? '' : path;
+    var deleted = 0;
+    Object.keys(miloFS).forEach(function(key) {
+        if (key === path || key.startsWith(prefix + '/')) {
+            delete miloFS[key];
+            deleted++;
+        }
+    });
+    miloFSSave();
+    return 'Deleted ' + deleted + ' item' + (deleted === 1 ? '' : 's') + ': ' + path;
+}
+
+function executeFSMkdir(args) {
+    var path = miloFSNormalize(args && args.path);
+    if (miloFS[path] && miloFS[path].type === 'dir') return 'Directory exists: ' + path;
+    miloFSEnsureParents(path);
+    miloFS[path] = { type: 'dir', mtime: Date.now() };
+    miloFSSave();
+    return 'Created directory: ' + path;
+}
+
+function executeFSExec(args) {
+    var code = String(args && args.code || '');
+    var userArgs = args && args.args || {};
+    if (!code.trim()) return 'Error: empty code.';
+    try {
+        var fsAPI = {
+            read: function(p) { var n = miloFSGetNode(miloFSNormalize(p)); return n && n.type === 'file' ? n.content : null; },
+            write: function(p, c) { var np = miloFSNormalize(p); miloFSEnsureParents(np); miloFS[np] = { type: 'file', content: String(c), mtime: Date.now(), size: String(c).length }; miloFSSave(); return 'ok'; },
+            list: function(p) { var np = miloFSNormalize(p); var prefix = np === '/' ? '' : np; var out = []; Object.keys(miloFS).forEach(function(k) { if (k.startsWith(prefix + '/')) { var r = k.slice(prefix.length + 1); if (!r.includes('/')) out.push(miloFS[k]); } }); return out; },
+            delete: function(p) { var np = miloFSNormalize(p); var prefix = np === '/' ? '' : np; var d = 0; Object.keys(miloFS).forEach(function(k) { if (k === np || k.startsWith(prefix + '/')) { delete miloFS[k]; d++; } }); miloFSSave(); return d; },
+            mkdir: function(p) { var np = miloFSNormalize(p); miloFSEnsureParents(np); miloFS[np] = { type: 'dir', mtime: Date.now() }; miloFSSave(); return 'ok'; }
+        };
+        var displayOutput = [];
+        var displayAPI = {
+            html: function(content) { displayOutput.push({ type: 'html', content: content }); },
+            text: function(content) { displayOutput.push({ type: 'text', content: content }); },
+            json: function(obj) { displayOutput.push({ type: 'json', content: JSON.stringify(obj, null, 2) }); },
+            table: function(rows, headers) { displayOutput.push({ type: 'table', rows: rows, headers: headers }); },
+            chart: function(data, options) { displayOutput.push({ type: 'chart', data: data, options: options || {} }); }
+        };
+        var consoleLog = function() { displayOutput.push({ type: 'log', content: Array.from(arguments).map(String).join(' ') }); };
+        var fn = new Function('fs', 'args', 'console', 'display', 'return (async function() {' + code + '})();');
+        var result = fn(fsAPI, userArgs, { log: consoleLog }, displayAPI);
+        if (result && typeof result.then === 'function') {
+            return result.then(function(r) {
+                return { result: r, display: displayOutput };
+            });
+        }
+        return Promise.resolve({ result: result, display: displayOutput });
+    } catch (e) {
+        return Promise.resolve('Error: ' + e.message);
+    }
+}
+
+// ============================================================
 // Milo — Single Chat Persistence
 // ============================================================
 
@@ -2457,6 +2681,7 @@ function showMiloChat() {
     startMiloPlaceholderRotation();
     renderMiloMessages();
     miloSetState();
+    miloFSInit();
 
     // Show compacted memory loaded notification
     var compacted = getCompactedMemory();
@@ -2478,6 +2703,342 @@ function showMemoryLoadedNotice() {
     notice.style.opacity = '0.6';
     notice.textContent = 'Loaded compacted user memory';
     container.appendChild(notice);
+}
+
+// ============================================================
+// Milo — Filesystem Console UI
+// ============================================================
+
+var miloFSTerminalHistory = [];
+var miloFSTerminalHistoryIndex = -1;
+var miloFSSelectedPath = null;
+
+function miloFSInit() {
+    miloFSLoad();
+    var nameEl = document.getElementById('miloFSNameText');
+    var consoleTitle = document.getElementById('miloFSConsoleTitle');
+    if (nameEl) nameEl.textContent = miloFSName;
+    if (consoleTitle) consoleTitle.textContent = miloFSName;
+    miloFSRenderTree();
+    miloFSTerminalInit();
+}
+
+function miloFSToggleConsole() {
+    var consoleEl = document.getElementById('miloFSConsole');
+    if (!consoleEl) return;
+    var isOpen = consoleEl.classList.toggle('open');
+    if (isOpen) {
+        miloFSRenderTree();
+        miloFSTerminalFocus();
+    }
+}
+
+function miloFSSwitchTab(tab) {
+    document.querySelectorAll('.milo-fs-tab').forEach(function(btn) {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+    });
+    document.querySelectorAll('.milo-fs-tab-panel').forEach(function(panel) {
+        panel.classList.toggle('active', panel.id === 'miloFSTab' + tab.charAt(0).toUpperCase() + tab.slice(1));
+    });
+    if (tab === 'terminal') miloFSTerminalFocus();
+    if (tab === 'files') miloFSRenderTree();
+    if (tab === 'display') miloFSRenderDisplay();
+}
+
+function miloFSRenamePrompt() {
+    var newName = prompt('Rename workspace:', miloFSName);
+    if (newName && newName.trim() && newName !== miloFSName) {
+        miloFSName = newName.trim();
+        try { localStorage.setItem(MILO_FS_NAME_KEY, miloFSName); } catch (e) {}
+        var nameEl = document.getElementById('miloFSNameText');
+        var consoleTitle = document.getElementById('miloFSConsoleTitle');
+        if (nameEl) nameEl.textContent = miloFSName;
+        if (consoleTitle) consoleTitle.textContent = miloFSName;
+    }
+}
+
+function miloFSRenderTree() {
+    var container = document.getElementById('miloFSTree');
+    if (!container) return;
+    container.innerHTML = '';
+    var root = { name: '/', type: 'dir', path: '/', children: [] };
+    Object.keys(miloFS).forEach(function(key) {
+        var node = miloFS[key];
+        node._key = key;
+        var parts = key.split('/').filter(Boolean);
+        var current = root;
+        parts.forEach(function(part, i) {
+            var existing = current.children.find(function(c) { return c.name === part; });
+            if (!existing) {
+                existing = { name: part, type: node.type, path: '/' + parts.slice(0, i + 1).join('/'), children: node.type === 'dir' ? [] : undefined, _node: i === parts.length - 1 ? node : null };
+                current.children.push(existing);
+            }
+            current = existing;
+        });
+    });
+    function renderNode(node, depth) {
+        if (!node) return;
+        var el = document.createElement('div');
+        el.className = 'milo-fs-tree-item' + (node.type === 'dir' && node.children && node.children.length ? '' : ' file');
+        el.dataset.path = node.path;
+        if (node.path === miloFSSelectedPath) el.classList.add('selected');
+        var expand = '';
+        if (node.type === 'dir' && node.children && node.children.length) {
+            expand = '<span class="milo-fs-tree-expand"></span>';
+            el.classList.add('collapsed');
+        }
+        var icon = node.type === 'dir' ? '📁' : '📄';
+        var meta = node._node && node._node.size ? ' <span class="milo-fs-tree-meta">' + node._node.size + ' B</span>' : '';
+        el.innerHTML = expand + '<span class="milo-fs-tree-icon">' + icon + '</span><span class="milo-fs-tree-name">' + node.name + '</span>' + meta;
+        if (node.type === 'dir' && node.children && node.children.length) {
+            var childrenDiv = document.createElement('div');
+            childrenDiv.className = 'milo-fs-tree-children';
+            node.children.forEach(function(child) { childrenDiv.appendChild(renderNode(child, depth + 1)); });
+            el.appendChild(childrenDiv);
+            el.querySelector('.milo-fs-tree-expand').addEventListener('click', function(e) {
+                e.stopPropagation();
+                el.classList.toggle('collapsed');
+            });
+        }
+        el.addEventListener('click', function(e) {
+            if (e.target.closest('.milo-fs-tree-expand')) return;
+            document.querySelectorAll('.milo-fs-tree-item').forEach(function(i) { i.classList.remove('selected'); });
+            el.classList.add('selected');
+            miloFSSelectedPath = node.path;
+            if (node.type === 'file' && node._node) {
+                miloFSOpenFile(node.path);
+            }
+        });
+        el.addEventListener('dblclick', function(e) {
+            if (e.target.closest('.milo-fs-tree-expand')) return;
+            if (node.type === 'dir') {
+                el.classList.toggle('collapsed');
+            }
+        });
+        return el;
+    }
+    root.children.forEach(function(child) { container.appendChild(renderNode(child)); });
+}
+
+function miloFSOpenFile(path) {
+    var node = miloFSGetNode(path);
+    if (!node || node.type !== 'file') return;
+    var content = node.content;
+    var ext = path.split('.').pop().toLowerCase();
+    var isText = ['js','ts','jsx','tsx','json','md','txt','html','css','py','sh','yaml','yml','xml','csv','log'].includes(ext);
+    if (isText) {
+        miloFSSwitchTab('terminal');
+        setTimeout(function() {
+            miloFSTerminalRun('fs.read("' + path.replace(/"/g, '\\"') + '")');
+        }, 100);
+    } else {
+        alert('Binary file: ' + path);
+    }
+}
+
+function miloFSNewFile() {
+    var path = prompt('New file path (e.g. /notes/todo.md):', '/');
+    if (!path) return;
+    path = miloFSNormalize(path);
+    if (miloFS[path]) { alert('Already exists'); return; }
+    miloFSEnsureParents(path);
+    miloFS[path] = { type: 'file', content: '', mtime: Date.now(), size: 0 };
+    miloFSSave();
+    miloFSRenderTree();
+}
+
+function miloFSNewFolder() {
+    var path = prompt('New folder path (e.g. /projects/new):', '/');
+    if (!path) return;
+    path = miloFSNormalize(path);
+    if (miloFS[path] && miloFS[path].type === 'dir') { alert('Already exists'); return; }
+    miloFSEnsureParents(path);
+    miloFS[path] = { type: 'dir', mtime: Date.now() };
+    miloFSSave();
+    miloFSRenderTree();
+}
+
+function miloFSRefresh() {
+    miloFSRenderTree();
+}
+
+function miloFSUploadFiles(input) {
+    var files = input.files;
+    if (!files.length) return;
+    Array.from(files).forEach(function(file) {
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            var path = '/uploads/' + file.name;
+            miloFSEnsureParents(path);
+            miloFS[path] = { type: 'file', content: e.target.result, mtime: Date.now(), size: file.size };
+            miloFSSave();
+            miloFSRenderTree();
+        };
+        reader.readAsText(file);
+    });
+    input.value = '';
+}
+
+function miloFSTerminalInit() {
+    var input = document.getElementById('miloFSTerminalInput');
+    if (!input) return;
+    input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            var cmd = this.value.trim();
+            if (cmd) {
+                miloFSTerminalHistory.push(cmd);
+                miloFSTerminalHistoryIndex = miloFSTerminalHistory.length;
+                this.value = '';
+                miloFSTerminalRun(cmd);
+            }
+        } else if (e.key === 'ArrowUp') {
+            if (miloFSTerminalHistoryIndex > 0) {
+                miloFSTerminalHistoryIndex--;
+                this.value = miloFSTerminalHistory[miloFSTerminalHistoryIndex];
+                e.preventDefault();
+            }
+        } else if (e.key === 'ArrowDown') {
+            if (miloFSTerminalHistoryIndex < miloFSTerminalHistory.length - 1) {
+                miloFSTerminalHistoryIndex++;
+                this.value = miloFSTerminalHistory[miloFSTerminalHistoryIndex] || '';
+            } else {
+                miloFSTerminalHistoryIndex = miloFSTerminalHistory.length;
+                this.value = '';
+            }
+            e.preventDefault();
+        } else if (e.key === 'Tab') {
+            e.preventDefault();
+            miloFSTerminalComplete(this);
+        }
+    });
+}
+
+function miloFSTerminalFocus() {
+    var input = document.getElementById('miloFSTerminalInput');
+    if (input) setTimeout(function() { input.focus(); }, 50);
+}
+
+function miloFSTerminalRun(cmd) {
+    var output = document.getElementById('miloFSTerminalOutput');
+    if (!output) return;
+    var line = document.createElement('div');
+    line.className = 'milo-fs-terminal-line input';
+    line.textContent = '$ ' + cmd;
+    output.appendChild(line);
+    output.scrollTop = output.scrollHeight;
+
+    var fsAPI = {
+        read: function(p) { var n = miloFSGetNode(miloFSNormalize(p)); return n && n.type === 'file' ? n.content : null; },
+        write: function(p, c) { var np = miloFSNormalize(p); miloFSEnsureParents(np); miloFS[np] = { type: 'file', content: String(c), mtime: Date.now(), size: String(c).length }; miloFSSave(); return 'ok'; },
+        list: function(p) { var np = miloFSNormalize(p); var prefix = np === '/' ? '' : np; var out = []; Object.keys(miloFS).forEach(function(k) { if (k.startsWith(prefix + '/')) { var r = k.slice(prefix.length + 1); if (!r.includes('/')) out.push(miloFS[k]); } }); return out; },
+        delete: function(p) { var np = miloFSNormalize(p); var prefix = np === '/' ? '' : np; var d = 0; Object.keys(miloFS).forEach(function(k) { if (k === np || k.startsWith(prefix + '/')) { delete miloFS[k]; d++; } }); miloFSSave(); return d; },
+        mkdir: function(p) { var np = miloFSNormalize(p); miloFSEnsureParents(np); miloFS[np] = { type: 'dir', mtime: Date.now() }; miloFSSave(); return 'ok'; }
+    };
+    try {
+        var fn = new Function('fs', 'return (async function() {' + cmd + '})();');
+        var result = fn(fsAPI);
+        if (result && typeof result.then === 'function') {
+            result.then(function(r) {
+                miloFSTerminalPrint(r, 'result');
+            }).catch(function(e) {
+                miloFSTerminalPrint('Error: ' + e.message, 'error');
+            });
+        } else {
+            miloFSTerminalPrint(result, 'result');
+        }
+    } catch (e) {
+        miloFSTerminalPrint('Error: ' + e.message, 'error');
+    }
+}
+
+function miloFSTerminalPrint(value, type) {
+    var output = document.getElementById('miloFSTerminalOutput');
+    if (!output) return;
+    var line = document.createElement('div');
+    line.className = 'milo-fs-terminal-line ' + (type || 'log');
+    if (value === undefined) value = 'undefined';
+    if (value === null) value = 'null';
+    if (typeof value === 'object') {
+        try { value = JSON.stringify(value, null, 2); } catch (e) { value = String(value); }
+    }
+    line.textContent = String(value);
+    output.appendChild(line);
+    output.scrollTop = output.scrollHeight;
+}
+
+function miloFSTerminalComplete(input) {
+    var val = input.value;
+    var cmds = ['fs.read','fs.write','fs.list','fs.delete','fs.mkdir','console.log','display.html','display.text','display.json','display.table','display.chart'];
+    var matches = cmds.filter(function(c) { return c.startsWith(val); });
+    if (matches.length === 1) {
+        input.value = matches[0];
+    } else if (matches.length > 1) {
+        miloFSTerminalPrint(matches.join('  '), 'log');
+    }
+}
+
+function miloFSRenderDisplay() {
+    var container = document.getElementById('miloFSDisplay');
+    if (!container) return;
+    container.innerHTML = '';
+    var displayMsgs = [];
+    miloConversation.forEach(function(msg) {
+        if (msg.display && Array.isArray(msg.display)) {
+            msg.display.forEach(function(d) { displayMsgs.push(d); });
+        }
+        if (msg.workflow && msg.tool === 'fs_exec' && msg.display) {
+            msg.display.forEach(function(d) { displayMsgs.push(d); });
+        }
+    });
+    if (!displayMsgs.length) {
+        container.innerHTML = '<div style="padding:24px;text-align:center;color:var(--m-ink-3);">No display output yet.<br>Run code with <code>display.html()</code>, <code>display.chart()</code>, etc. in the terminal.</div>';
+        return;
+    }
+    displayMsgs.forEach(function(d) {
+        var item = document.createElement('div');
+        item.className = 'milo-fs-display-item';
+        var header = document.createElement('header');
+        header.innerHTML = '<span class="milo-fs-display-type">' + (d.type || 'output') + '</span>';
+        item.appendChild(header);
+        var content = document.createElement('div');
+        if (d.type === 'html') {
+            content.className = 'milo-fs-display-html';
+            content.innerHTML = d.content;
+        } else if (d.type === 'text') {
+            content.style.padding = '12px';
+            content.style.whiteSpace = 'pre-wrap';
+            content.textContent = d.content;
+        } else if (d.type === 'json') {
+            content.className = 'milo-fs-display-json';
+            content.textContent = d.content;
+        } else if (d.type === 'table') {
+            var table = document.createElement('table');
+            table.className = 'milo-fs-display-table';
+            var thead = document.createElement('thead');
+            var tr = document.createElement('tr');
+            (d.headers || []).forEach(function(h) { var th = document.createElement('th'); th.textContent = h; tr.appendChild(th); });
+            thead.appendChild(tr);
+            table.appendChild(thead);
+            var tbody = document.createElement('tbody');
+            (d.rows || []).forEach(function(row) {
+                var tr = document.createElement('tr');
+                row.forEach(function(cell) { var td = document.createElement('td'); td.textContent = cell; tr.appendChild(td); });
+                tbody.appendChild(tr);
+            });
+            table.appendChild(tbody);
+            content.appendChild(table);
+        } else if (d.type === 'chart') {
+            var canvas = document.createElement('canvas');
+            content.appendChild(canvas);
+            setTimeout(function() {
+                if (window.Chart) {
+                    new Chart(canvas.getContext('2d'), d.content);
+                }
+            }, 50);
+        }
+        item.appendChild(content);
+        container.appendChild(item);
+    });
 }
 
 function loadMiloHistory() {
@@ -2543,6 +3104,58 @@ function buildMiloWorkflowRow(msg) {
 
     row.appendChild(head);
     if (hasDetail && msg.open) row.appendChild(miloStepDetailNode(msg));
+    if (msg.display && Array.isArray(msg.display) && msg.display.length) {
+        var displayWrap = document.createElement('div');
+        displayWrap.className = 'milo-step-display';
+        msg.display.forEach(function(d) {
+            var item = document.createElement('div');
+            item.className = 'milo-step-display-item';
+            if (d.type === 'html') {
+                item.innerHTML = d.content;
+            } else if (d.type === 'text') {
+                item.style.padding = '8px';
+                item.style.fontFamily = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+                item.style.fontSize = '11px';
+                item.style.whiteSpace = 'pre-wrap';
+                item.textContent = d.content;
+            } else if (d.type === 'json') {
+                item.style.padding = '8px';
+                item.style.fontFamily = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+                item.style.fontSize = '10px';
+                item.style.maxHeight = '200px';
+                item.style.overflow = 'auto';
+                item.textContent = d.content;
+            } else if (d.type === 'table') {
+                var table = document.createElement('table');
+                table.style.width = '100%';
+                table.style.borderCollapse = 'collapse';
+                table.style.fontSize = '10px';
+                var thead = document.createElement('thead');
+                var tr = document.createElement('tr');
+                (d.headers || []).forEach(function(h) { var th = document.createElement('th'); th.style.padding = '4px 8px'; th.style.border = '1px solid var(--m-line)'; th.style.textAlign = 'left'; th.textContent = h; tr.appendChild(th); });
+                thead.appendChild(tr);
+                table.appendChild(thead);
+                var tbody = document.createElement('tbody');
+                (d.rows || []).forEach(function(row) {
+                    var tr = document.createElement('tr');
+                    row.forEach(function(cell) { var td = document.createElement('td'); td.style.padding = '4px 8px'; td.style.border = '1px solid var(--m-line)'; td.textContent = cell; tr.appendChild(td); });
+                    tbody.appendChild(tr);
+                });
+                table.appendChild(tbody);
+                item.appendChild(table);
+            } else if (d.type === 'chart') {
+                var canvas = document.createElement('canvas');
+                item.appendChild(canvas);
+                setTimeout(function() {
+                    if (window.Chart) {
+                        new Chart(canvas.getContext('2d'), d.content);
+                    }
+                }, 50);
+            }
+            displayWrap.appendChild(item);
+        });
+        row.appendChild(displayWrap);
+    }
     return row;
 }
 
@@ -3837,6 +4450,54 @@ async function sendMiloMessage() {
                     toolOut = executeCalculate(toolArgs);
                     wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
                     wf.note = toolOut.replace(/^Result:\s*/, '');
+                } else if (toolName === 'fs_write') {
+                    wfArg = String(toolArgs.path || '');
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = executeFSWrite(toolArgs);
+                    wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
+                    wf.note = toolOut;
+                } else if (toolName === 'fs_read') {
+                    wfArg = String(toolArgs.path || '');
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = executeFSRead(toolArgs);
+                    wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
+                    wf.note = toolOut.slice(0, 80) + (toolOut.length > 80 ? '…' : '');
+                } else if (toolName === 'fs_list') {
+                    wfArg = String(toolArgs.path || '/');
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = executeFSList(toolArgs);
+                    wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
+                    wf.note = toolOut.split('\n').length + ' item' + (toolOut.split('\n').length === 1 ? '' : 's');
+                } else if (toolName === 'fs_delete') {
+                    wfArg = String(toolArgs.path || '');
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = executeFSDelete(toolArgs);
+                    wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
+                    wf.note = toolOut;
+                } else if (toolName === 'fs_mkdir') {
+                    wfArg = String(toolArgs.path || '');
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = executeFSMkdir(toolArgs);
+                    wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
+                    wf.note = toolOut;
+                } else if (toolName === 'fs_exec') {
+                    wfArg = String(toolArgs.code || '').slice(0, 60) + '…';
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    var execResult = await executeFSExec(toolArgs);
+                    if (typeof execResult === 'object' && execResult.display) {
+                        wf.display = execResult.display;
+                        toolOut = execResult.result !== undefined ? 'Result: ' + String(execResult.result) : 'Executed (display output)';
+                    } else {
+                        toolOut = execResult;
+                    }
+                    wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
+                    wf.note = wf.display ? 'display output' : (toolOut.slice(0, 80) + (toolOut.length > 80 ? '…' : ''));
                 } else if (toolName === 'remind') {
                     wfArg = String(toolArgs.seconds || 0) + 's: ' + String(toolArgs.text || '');
                     miloConversation.push(wf);
@@ -12468,7 +13129,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.332";
+const APP_VERSION = "LessFun Public Beta 27.2.333";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
