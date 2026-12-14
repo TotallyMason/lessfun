@@ -3629,7 +3629,7 @@ function miloVoiceSupported() {
 function miloVoiceInit() {
     var btn = document.getElementById('miloMicBtn');
     if (!btn) return;
-    if (!miloVoiceSupported()) btn.style.display = 'none';
+    if (!miloVoiceSupported()) btn.title = 'Voice input is not available in this browser';
 }
 
 function miloVoicePaint(on) {
@@ -13616,7 +13616,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.350";
+const APP_VERSION = "LessFun Public Beta 27.2.351";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
