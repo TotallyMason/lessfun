@@ -4381,21 +4381,12 @@ function miloReasonDelta(text) {
             detail: '',
             open: false
         };
-        // Insert thinking message right after the current turn's user message (and plan if any)
-        // The conversation currently ends with: [previous turns..., user message, (plan?)]
-        // We want thinking to appear right after the plan (if any) or user message
+        // Keep steps in the order they run: append the thinking row at the end of
+        // the turn, or just before the answer bubble if that bubble already exists.
         var insertIdx = miloConversation.length;
-        for (var i = miloConversation.length - 1; i >= 0; i--) {
-            var m = miloConversation[i];
-            if (m.role === 'user') {
-                // Found the current turn's user message - insert after it (and after any plan)
-                insertIdx = i + 1;
-                // Check if there's a plan right after this user message
-                if (i + 1 < miloConversation.length && miloConversation[i + 1].plan) {
-                    insertIdx = i + 2;
-                }
-                break;
-            }
+        if (miloStreamMsg) {
+            var streamIdx = miloConversation.indexOf(miloStreamMsg);
+            if (streamIdx >= 0) insertIdx = streamIdx;
         }
         miloConversation.splice(insertIdx, 0, miloReasonMsg);
         miloRenderedCount = miloConversation.length;
@@ -13616,7 +13607,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.351";
+const APP_VERSION = "LessFun Public Beta 27.2.352";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
