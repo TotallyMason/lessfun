@@ -2809,7 +2809,12 @@ function buildMiloMessageBubble(msg, isLastAnswer) {
         var statsEl = document.createElement('div');
         statsEl.className = 'milo-stats';
         var timeStr = (msg.stats.elapsedMs / 1000).toFixed(1) + 's';
-        statsEl.textContent = 'Milo 2.1 Ultra 550B · ' + timeStr + ' · ' + msg.stats.tokensPerSec + ' tok/s';
+        var totalTok = msg.stats.tokenCount || msg.stats.outputTokens || 0;
+        var outTok = msg.stats.outputTokens || msg.stats.tokenCount || 0;
+        var reasonTok = msg.stats.reasoningTokens || 0;
+        var outRate = msg.stats.elapsedMs > 0 ? (outTok / (msg.stats.elapsedMs / 1000)).toFixed(1) : '0';
+        var reasonRate = msg.stats.elapsedMs > 0 ? (reasonTok / (msg.stats.elapsedMs / 1000)).toFixed(1) : '0';
+        statsEl.textContent = 'Milo 2.1 Ultra 550B · ' + timeStr + ' · ' + msg.stats.tokensPerSec + ' tok/s (out: ' + outRate + ' · think: ' + reasonRate + ')';
         footer.appendChild(statsEl);
     }
 
@@ -3485,9 +3490,11 @@ var miloReasonMsg = null;
 var miloReasonTimer = null;
 var miloReasonLastPaint = 0;
 var miloReasonStartedAt = 0;
+var miloReasonTokens = 0;
 
 function miloBeginStream() {
     miloStreamMsg = null;
+    miloReasonTokens = 0;
     if (miloStreamFlushTimer) { clearTimeout(miloStreamFlushTimer); miloStreamFlushTimer = null; }
 }
 
@@ -3510,6 +3517,7 @@ function miloReasonPaint() {
 
 function miloReasonDelta(text) {
     if (!text) return;
+    miloReasonTokens += estimateTokens(text);
     if (!miloReasonMsg) {
         miloReasonStartedAt = Date.now();
         miloReasonMsg = {
@@ -4093,11 +4101,12 @@ async function sendMiloMessage() {
             miloSaveChat();
         }
 
-        // Calculate timing and tokens
+        // Calculate timing and tokens (include reasoning tokens)
         var endTime = performance.now();
         var elapsedMs = Math.floor(endTime - startTime); // Round down
-        var tokenCount = estimateTokens(reply);
-        var tokensPerSec = (tokenCount / (elapsedMs / 1000)).toFixed(1);
+        var outputTokens = estimateTokens(reply);
+        var totalTokens = outputTokens + miloReasonTokens;
+        var tokensPerSec = (totalTokens / (elapsedMs / 1000)).toFixed(1);
         var timeStr = (elapsedMs / 1000).toFixed(1) + 's'; // Always show seconds, round down
 
         // Store stats separately from message content
@@ -4105,7 +4114,9 @@ async function sendMiloMessage() {
             elapsedMs: elapsedMs,
             timeStr: timeStr,
             tokensPerSec: tokensPerSec,
-            tokenCount: tokenCount
+            tokenCount: totalTokens,
+            outputTokens: outputTokens,
+            reasoningTokens: miloReasonTokens
         };
 
         if (streamedMsg) {
@@ -12677,7 +12688,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.337";
+const APP_VERSION = "LessFun Public Beta 27.2.338";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
