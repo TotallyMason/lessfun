@@ -2034,3 +2034,118 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
     display: block;
 }
 
+/* ---- grouped tool runs ---- */
+
+#miloView .milo-tool-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+#miloView .milo-tool-group-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--m-line);
+    background: color-mix(in srgb, var(--m-fill) 45%, transparent);
+    color: var(--m-ink-3);
+    font-family: inherit;
+    font-size: 11px;
+    line-height: 1.4;
+    text-align: left;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    transition: background 180ms var(--m-ease), color 180ms var(--m-ease);
+}
+
+#miloView .milo-tool-group-head:hover {
+    background: color-mix(in srgb, var(--m-fill) 70%, transparent);
+}
+
+#miloView .milo-tool-group-name {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--m-ink-2);
+    flex: 0 0 auto;
+}
+
+#miloView .milo-tool-group-note {
+    margin-left: auto;
+    font-size: 10px;
+    color: var(--m-ink-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#miloView .milo-tool-group.has-error .milo-tool-group-note { color: #ff453a; }
+
+#miloView .milo-tool-group-chev {
+    flex: 0 0 auto;
+    font-size: 13px;
+    line-height: 1;
+    color: var(--m-ink-3);
+    transition: transform 200ms var(--m-ease);
+}
+
+#miloView .milo-tool-group.is-open .milo-tool-group-chev { transform: rotate(90deg); }
+
+#miloView .milo-tool-group-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 2px 0 2px 10px;
+    padding-left: 10px;
+    border-left: 1px solid var(--m-line);
+}
+
+/* ---- sources footer ---- */
+
+#miloView .milo-sources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+#miloView .milo-source {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    padding: 3px 8px 3px 6px;
+    border-radius: 999px;
+    border: 1px solid var(--m-line);
+    background: color-mix(in srgb, var(--m-fill) 45%, transparent);
+    color: var(--m-ink-3);
+    font-size: 10px;
+    line-height: 1.4;
+    text-decoration: none;
+    overflow: hidden;
+    transition: color 180ms var(--m-ease), border-color 180ms var(--m-ease), background 180ms var(--m-ease);
+}
+
+#miloView .milo-source:hover {
+    color: var(--m-ink);
+    border-color: color-mix(in srgb, var(--m-blue) 35%, var(--m-line));
+    background: color-mix(in srgb, var(--m-fill) 70%, transparent);
+}
+
+#miloView .milo-source img {
+    width: 14px;
+    height: 14px;
+    flex: 0 0 14px;
+    border-radius: 3px;
+}
+
+#miloView .milo-source span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+

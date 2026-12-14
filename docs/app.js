@@ -2916,6 +2916,7 @@ function miloLoadChat() {
     } catch (e) {
         miloConversation = [];
     }
+    miloOpenToolGroups = Object.create(null);
 }
 
 function miloSaveChat() {
@@ -3195,6 +3196,127 @@ function buildMiloWorkflowRow(msg) {
     return row;
 }
 
+var miloOpenToolGroups = Object.create(null);
+
+function buildMiloToolGroup(group, key) {
+    if (group.length < 2) return buildMiloWorkflowRow(group[0]);
+    var running = null;
+    var done = 0;
+    var errors = 0;
+    group.forEach(function(step) {
+        if (step.state === 'running') running = step;
+        else if (step.state === 'error') errors++;
+        else done++;
+    });
+    var open = Object.prototype.hasOwnProperty.call(miloOpenToolGroups, key)
+        ? miloOpenToolGroups[key]
+        : !!running;
+
+    var wrap = document.createElement('div');
+    wrap.className = 'milo-tool-group'
+        + (running ? ' is-running' : '')
+        + (errors ? ' has-error' : '')
+        + (open ? ' is-open' : '');
+
+    var head = document.createElement('button');
+    head.type = 'button';
+    head.className = 'milo-tool-group-head';
+    head.setAttribute('aria-expanded', open ? 'true' : 'false');
+    head.title = open ? 'Hide tool calls' : 'Show tool calls';
+
+    var dot = document.createElement('span');
+    dot.className = 'milo-step-dot';
+    head.appendChild(dot);
+
+    var name = document.createElement('span');
+    name.className = 'milo-tool-group-name';
+    name.textContent = group.length + ' tools';
+    head.appendChild(name);
+
+    var note = document.createElement('span');
+    note.className = 'milo-tool-group-note';
+    note.textContent = running
+        ? 'running ' + (running.tool || 'tool') + '…'
+        : (done + ' done' + (errors ? ' · ' + errors + ' failed' : ''));
+    head.appendChild(note);
+
+    var chev = document.createElement('span');
+    chev.className = 'milo-tool-group-chev';
+    chev.textContent = '\u203A';
+    head.appendChild(chev);
+
+    head.addEventListener('click', function() {
+        miloOpenToolGroups[key] = !open;
+        renderMiloMessages();
+    });
+    wrap.appendChild(head);
+
+    if (open) {
+        var list = document.createElement('div');
+        list.className = 'milo-tool-group-list';
+        group.forEach(function(step) {
+            list.appendChild(buildMiloWorkflowRow(step));
+        });
+        wrap.appendChild(list);
+    }
+    return wrap;
+}
+
+function miloSourceUrls(text) {
+    var source = String(text || '').replace(/```[\s\S]*?```/g, ' ');
+    var urls = [];
+    var seen = Object.create(null);
+
+    function add(raw) {
+        var url = String(raw || '').replace(/[.,;:!?]+$/, '');
+        var host = '';
+        try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return; }
+        if (!host || seen[host]) return;
+        seen[host] = true;
+        urls.push({ url: url, host: host });
+    }
+
+    var m;
+    var pattern = /(!?)\[[^\]]{0,90}\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s)"'<>]+)/g;
+    while ((m = pattern.exec(source)) !== null) {
+        if (m[1] === '!') continue;
+        add(m[2] || m[3]);
+    }
+    return urls.slice(0, 4);
+}
+
+function buildMiloSources(msg) {
+    if (!msg || msg.role !== 'assistant' || !msg.content) return null;
+    var sources = miloSourceUrls(msg.content);
+    if (!sources.length) return null;
+
+    var wrap = document.createElement('div');
+    wrap.className = 'milo-sources';
+    sources.forEach(function(src) {
+        var link = document.createElement('a');
+        link.className = 'milo-source';
+        link.href = src.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.title = src.url;
+
+        var icon = document.createElement('img');
+        icon.src = 'https://www.google.com/s2/favicons?sz=32&domain=' + encodeURIComponent(src.host);
+        icon.alt = '';
+        icon.loading = 'lazy';
+        icon.width = 14;
+        icon.height = 14;
+        icon.addEventListener('error', function() { icon.style.display = 'none'; });
+        link.appendChild(icon);
+
+        var label = document.createElement('span');
+        label.textContent = src.host;
+        link.appendChild(label);
+        wrap.appendChild(link);
+    });
+    return wrap;
+}
+
 function buildMiloPlanBlock(msg) {
     var steps = Array.isArray(msg.steps) ? msg.steps : [];
     var progress = Number(msg.progress) || 0;
@@ -3239,6 +3361,11 @@ function buildMiloMessageBubble(msg, isLastAnswer) {
     if (msg.role === 'user') bubble.textContent = msg.content;
     else bubble.innerHTML = renderMarkdown(msg.content);
     wrap.appendChild(bubble);
+
+    if (msg.role === 'assistant') {
+        var sources = buildMiloSources(msg);
+        if (sources) wrap.appendChild(sources);
+    }
 
     var footer = document.createElement('div');
     footer.className = 'milo-msg-foot';
@@ -3468,14 +3595,23 @@ function renderMiloMessages() {
             if (!m.workflow && !m.plan && !m.reasoning) { if (m.role === 'assistant') lastAnswerIndex = i; break; }
         }
 
-        miloConversation.forEach(function(msg, index) {
+        for (var index = 0; index < miloConversation.length; index++) {
+            var msg = miloConversation[index];
             var node;
-            if (msg.workflow) node = buildMiloWorkflowRow(msg);
-            else if (msg.plan) node = buildMiloPlanBlock(msg);
+            var from = index;
+            if (msg.workflow) {
+                var group = [];
+                while (index < miloConversation.length && miloConversation[index].workflow) {
+                    group.push(miloConversation[index]);
+                    index++;
+                }
+                index--;
+                node = buildMiloToolGroup(group, from);
+            } else if (msg.plan) node = buildMiloPlanBlock(msg);
             else node = buildMiloMessageBubble(msg, index === lastAnswerIndex && !miloBusy);
-            if (index >= animateFrom) node.classList.add('milo-in');
+            if (from >= animateFrom) node.classList.add('milo-in');
             container.appendChild(node);
-        });
+        }
 
         miloRenderedCount = miloConversation.length;
     }
@@ -3876,6 +4012,7 @@ function miloNewChat() {
     }
     miloConversation.length = 0;
     miloRenderedCount = 0;
+    miloOpenToolGroups = Object.create(null);
     miloTyping = false;
     renderMiloMessages();
     setMiloStatus('', false);
@@ -3897,6 +4034,7 @@ function miloRecoverLastChat() {
     }
     miloConversation = [...miloLastConversation];
     miloRenderedCount = miloConversation.length;
+    miloOpenToolGroups = Object.create(null);
     miloTyping = false;
     renderMiloMessages();
     setMiloStatus('Recovered previous chat', false);
@@ -3918,6 +4056,14 @@ function stopMilo() {
     if (miloPendingConfirm) { try { miloPendingConfirm(false); } catch (e) {} }
     setMiloStatus('Stopping…', false);
 }
+
+document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !miloBusy) return;
+    var view = document.getElementById('miloView');
+    if (!view || view.style.display === 'none') return;
+    e.preventDefault();
+    stopMilo();
+});
 
 function miloStoppedError() {
     var err = new Error('stopped');
