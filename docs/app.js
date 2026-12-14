@@ -2120,6 +2120,7 @@ function buildMiloWorkflowRow(msg) {
     row.className = 'milo-step'
         + (state === 'running' ? ' is-running' : (state === 'error' ? ' is-error' : ''))
         + (hasDetail ? ' has-detail' : '')
+        + (msg.think ? ' is-think' : '')
         + (msg.open && hasDetail ? ' is-open' : '');
 
     var head = document.createElement('div');
@@ -2143,7 +2144,10 @@ function buildMiloWorkflowRow(msg) {
 
     var note = document.createElement('span');
     note.className = 'milo-step-note';
-    note.textContent = state === 'running' ? 'running…' : (msg.note || '');
+    if (msg.think) note.id = 'miloThinkNote';
+    note.textContent = state === 'running'
+        ? (msg.think ? (msg.note || 'thinking…') : 'running…')
+        : (msg.note || '');
     head.appendChild(note);
 
     if (hasDetail) {
@@ -2434,8 +2438,7 @@ function renderMiloMessages() {
 
         miloConversation.forEach(function(msg, index) {
             var node;
-            if (msg.reasoning) node = buildMiloReasonBlock();
-            else if (msg.workflow) node = buildMiloWorkflowRow(msg);
+            if (msg.workflow) node = buildMiloWorkflowRow(msg);
             else if (msg.plan) node = buildMiloPlanBlock(msg);
             else node = buildMiloMessageBubble(msg, index === lastAnswerIndex && !miloBusy);
             if (index >= animateFrom) node.classList.add('milo-in');
@@ -2445,7 +2448,7 @@ function renderMiloMessages() {
         miloRenderedCount = miloConversation.length;
     }
 
-    if (miloTyping) container.appendChild(buildMiloTypingRow());
+    if (miloTyping && !miloReasonMsg) container.appendChild(buildMiloTypingRow());
     if (stick) container.scrollTop = container.scrollHeight;
     miloUpdateJump(container);
 }
@@ -2891,18 +2894,26 @@ function miloLastAssistantBubble() {
 var miloReasonMsg = null;
 var miloReasonTimer = null;
 var miloReasonLastPaint = 0;
+var miloReasonStartedAt = 0;
 
 function miloBeginStream() {
     miloStreamMsg = null;
     if (miloStreamFlushTimer) { clearTimeout(miloStreamFlushTimer); miloStreamFlushTimer = null; }
 }
 
+function miloReasonElapsed() {
+    if (!miloReasonStartedAt) return '0.0s';
+    return ((Date.now() - miloReasonStartedAt) / 1000).toFixed(1) + 's';
+}
+
 function miloReasonPaint() {
     if (!miloReasonMsg) return;
-    var el = document.getElementById('miloReasonText');
-    if (!el) return;
-    var text = miloReasonMsg.content;
-    el.textContent = text.length > 700 ? '…' + text.slice(-700) : text;
+    var label = miloReasonElapsed();
+    miloReasonMsg.note = label;
+    var note = document.getElementById('miloThinkNote');
+    if (note) note.textContent = label;
+    var pre = document.getElementById('miloThinkDetail');
+    if (pre) pre.textContent = String(miloReasonMsg.content || '').slice(-12000);
     var container = document.getElementById('miloMessages');
     if (container && miloNearBottom(container)) container.scrollTop = container.scrollHeight;
 }
@@ -2910,12 +2921,25 @@ function miloReasonPaint() {
 function miloReasonDelta(text) {
     if (!text) return;
     if (!miloReasonMsg) {
-        miloReasonMsg = { role: 'assistant', reasoning: true, content: '' };
+        miloReasonStartedAt = Date.now();
+        miloReasonMsg = {
+            role: 'assistant',
+            workflow: true,
+            think: true,
+            tool: 'thinking',
+            arg: '',
+            note: '0.0s',
+            state: 'running',
+            content: '',
+            detail: '',
+            open: false
+        };
         miloConversation.push(miloReasonMsg);
         miloRenderedCount = miloConversation.length;
         renderMiloMessages();
     }
     miloReasonMsg.content += text;
+    miloReasonMsg.detail = miloReasonMsg.content;
     var now = Date.now();
     if (now - miloReasonLastPaint > 90) {
         miloReasonLastPaint = now;
@@ -2933,9 +2957,9 @@ function miloReasonDelta(text) {
 function miloReasonDone() {
     if (miloReasonTimer) { clearTimeout(miloReasonTimer); miloReasonTimer = null; }
     if (!miloReasonMsg) return;
-    var idx = miloConversation.indexOf(miloReasonMsg);
-    if (idx >= 0) miloConversation.splice(idx, 1);
-    miloRenderedCount = miloConversation.length;
+    miloReasonMsg.note = miloReasonElapsed();
+    miloReasonMsg.state = 'done';
+    miloReasonMsg.detail = miloReasonMsg.content;
     miloReasonMsg = null;
     renderMiloMessages();
 }
@@ -3083,24 +3107,6 @@ function miloAskConfirm(title, detail) {
     });
 }
 
-function buildMiloReasonBlock() {
-    var box = document.createElement('div');
-    box.className = 'milo-think';
-
-    var label = document.createElement('div');
-    label.className = 'milo-think-label';
-    label.textContent = 'thinking';
-    box.appendChild(label);
-
-    var text = document.createElement('div');
-    text.id = 'miloReasonText';
-    text.className = 'milo-think-text';
-    if (miloReasonMsg) text.textContent = miloReasonMsg.content.slice(-700);
-    box.appendChild(text);
-
-    return box;
-}
-
 function miloStepDetailNode(msg) {
     var detail = document.createElement('div');
     detail.className = 'milo-step-detail';
@@ -3109,6 +3115,10 @@ function miloStepDetailNode(msg) {
     label.textContent = 'output';
     detail.appendChild(label);
     var pre = document.createElement('pre');
+    if (msg.think) {
+        pre.id = 'miloThinkDetail';
+        label.textContent = 'reasoning';
+    }
     pre.textContent = String(msg.detail || '');
     detail.appendChild(pre);
     return detail;
@@ -12044,7 +12054,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.322";
+const APP_VERSION = "LessFun Public Beta 27.2.323";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
