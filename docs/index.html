@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.2.353" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.2.353" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.353" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.2.354" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.2.354" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.354" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -214,10 +214,7 @@
                     store
                 </button>
                 <button class="nav-btn" onclick="showView('milo')" id="nav-milo">
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="margin-right:6px;">
-                        <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/>
-                        <path d="M5 8l2 2 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
+                    <img src="milo-logo.svg" width="16" height="16" alt="" style="margin-right:6px;">
                     milo
                 </button>
             </div>
@@ -467,12 +464,7 @@
     <div id="miloView" class="view" style="display: none;">
         <div class="container milo-wrap">
             <div class="milo-agent" id="miloAgent">
-                <div class="milo-bar">
-                    <div class="milo-orb" id="miloOrb" aria-hidden="true"></div>
-                    <div class="milo-bar-text">
-                        <strong>Milo</strong>
-                        <span id="miloState">ready</span>
-                    </div>
+                <div class="milo-top">
                     <button type="button" class="milo-new" onclick="miloNewChat()" title="New conversation">New</button>
                     <button type="button" class="milo-recover" onclick="miloRecoverLastChat()" title="Recover last chat" style="display:none;">Recover</button>
                 </div>
@@ -2059,7 +2051,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
          <script src="webgpu.js?v=20261206w1"></script>
          <script src="webrtc-multiplayer.js?v=20261214"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.2.353" data-lessfun-app></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.2.354" data-lessfun-app></script>
 
     <script src="easter.js?v=20261614" defer></script>
 </body>

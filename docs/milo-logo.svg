@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Milo">
+  <defs>
+    <linearGradient id="miloStar" x1="12%" y1="4%" x2="88%" y2="96%">
+      <stop offset="0%" stop-color="#ffd7a8"/>
+      <stop offset="30%" stop-color="#fb923c"/>
+      <stop offset="72%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#d24e05"/>
+    </linearGradient>
+    <linearGradient id="miloStar2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe9cc"/>
+      <stop offset="100%" stop-color="#fb923c"/>
+    </linearGradient>
+    <linearGradient id="miloRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity=".85"/>
+      <stop offset="55%" stop-color="#ffffff" stop-opacity=".10"/>
+      <stop offset="100%" stop-color="#ffb26b" stop-opacity=".55"/>
+    </linearGradient>
+    <radialGradient id="miloGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fb923c" stop-opacity=".26"/>
+      <stop offset="100%" stop-color="#fb923c" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="miloSoft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+
+    <path id="miloSpark" d="M240 66C262 178 334 250 446 272 334 294 262 366 240 478 218 366 146 294 34 272 146 250 218 178 240 66Z"/>
+  </defs>
+
+  <!-- soft glow -->
+  <circle cx="240" cy="272" r="248" fill="url(#miloGlow)"/>
+
+  <!-- faint orbit arc -->
+  <ellipse cx="248" cy="272" rx="228" ry="228" fill="none" stroke="#fb923c" stroke-opacity=".16" stroke-width="3"
+           stroke-dasharray="2 16" stroke-linecap="round" transform="rotate(-18 248 272)"/>
+
+  <!-- main star, with a thin rim light -->
+  <use href="#miloSpark" fill="url(#miloStar)"/>
+  <use href="#miloSpark" fill="none" stroke="url(#miloRim)" stroke-width="4"/>
+
+  <!-- gloss inside the upper-left point -->
+  <path d="M202 128C214 196 252 236 316 250 244 246 200 214 186 152Z" fill="#ffffff" opacity=".5" filter="url(#miloSoft)"/>
+
+  <!-- companion star -->
+  <path d="M404 108C412 148 436 172 476 180 436 188 412 212 404 252 396 212 372 188 332 180 372 172 396 148 404 108Z"
+        fill="url(#miloStar2)"/>
+
+  <!-- tiny details -->
+  <path d="M132 176l5 14 14 5-14 5-5 14-5-14-14-5 14-5Z" fill="#fdba74" opacity=".95"/>
+  <path d="M456 372l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z" fill="#fdba74" opacity=".85"/>
+  <path d="M118 384l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#fdba74" opacity=".7"/>
+  <circle cx="352" cy="318" r="4" fill="#fdba74" opacity=".75"/>
+  <circle cx="176" cy="300" r="3" fill="#ffffff" opacity=".55"/>
+</svg>

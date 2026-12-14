@@ -3513,14 +3513,21 @@ function buildMiloEmptyState() {
     var box = document.createElement('div');
     box.className = 'milo-empty';
 
-    var orb = document.createElement('div');
-    orb.className = 'milo-empty-orb';
-    box.appendChild(orb);
+    var head = document.createElement('div');
+    head.className = 'milo-empty-head';
+
+    var logo = document.createElement('img');
+    logo.className = 'milo-empty-logo';
+    logo.src = 'milo-logo.svg';
+    logo.alt = '';
+    head.appendChild(logo);
 
     var title = document.createElement('p');
     title.className = 'milo-empty-title';
     title.textContent = 'Hello! How can I help you today?';
-    box.appendChild(title);
+    head.appendChild(title);
+
+    box.appendChild(head);
 
     var sub = document.createElement('p');
     sub.className = 'milo-empty-sub';
@@ -13607,7 +13614,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.353";
+const APP_VERSION = "LessFun Public Beta 27.2.354";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
