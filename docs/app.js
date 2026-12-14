@@ -2921,7 +2921,15 @@ function miloLoadChat() {
 
 function miloSaveChat() {
     try {
-        localStorage.setItem(MILO_CHAT_KEY, JSON.stringify(miloConversation));
+        var safe = miloConversation.map(function(msg) {
+            if (!msg.images && !msg.apiContent) return msg;
+            var copy = Object.assign({}, msg);
+            copy.imageCount = msg.images ? msg.images.length : 0;
+            delete copy.images;
+            delete copy.apiContent;
+            return copy;
+        });
+        localStorage.setItem(MILO_CHAT_KEY, JSON.stringify(safe));
     } catch (e) {}
 }
 
@@ -3358,9 +3366,31 @@ function buildMiloMessageBubble(msg, isLastAnswer) {
 
     var bubble = document.createElement('div');
     bubble.className = 'milo-bubble';
-    if (msg.role === 'user') bubble.textContent = msg.content;
-    else bubble.innerHTML = renderMarkdown(msg.content);
+    if (msg.role === 'user') {
+        if (msg.content) bubble.textContent = msg.content;
+        else bubble.style.display = 'none';
+    } else bubble.innerHTML = renderMarkdown(msg.content);
     wrap.appendChild(bubble);
+
+    if (msg.role === 'user') {
+        if (msg.images && msg.images.length) {
+            var imageWrap = document.createElement('div');
+            imageWrap.className = 'milo-msg-images';
+            msg.images.forEach(function(src) {
+                var img = document.createElement('img');
+                img.src = src;
+                img.alt = 'Attached image';
+                img.loading = 'lazy';
+                imageWrap.appendChild(img);
+            });
+            wrap.appendChild(imageWrap);
+        } else if (msg.imageCount) {
+            var note = document.createElement('div');
+            note.className = 'milo-image-note';
+            note.textContent = msg.imageCount + (msg.imageCount === 1 ? ' image' : ' images') + ' · not kept after reload';
+            wrap.appendChild(note);
+        }
+    }
 
     if (msg.role === 'assistant') {
         var sources = buildMiloSources(msg);
@@ -3576,6 +3606,103 @@ function miloResizeInput(el) {
     el.style.overflowY = h > max ? 'auto' : 'hidden';
 }
 
+var miloPendingImages = [];
+var MILO_MAX_IMAGES = 4;
+var MILO_MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+
+function miloPickImage() {
+    var picker = document.getElementById('miloImageInput');
+    if (!picker) return;
+    picker.value = '';
+    picker.click();
+}
+
+function miloCompressImage(file) {
+    return new Promise(function(resolve, reject) {
+        if (!file || !/^image\//.test(file.type || '')) return reject(new Error('not an image'));
+        var reader = new FileReader();
+        reader.onerror = function() { reject(new Error('read failed')); };
+        reader.onload = function() {
+            var img = new Image();
+            img.onerror = function() { reject(new Error('decode failed')); };
+            img.onload = function() {
+                var w = img.naturalWidth || img.width;
+                var h = img.naturalHeight || img.height;
+                if (!w || !h) return reject(new Error('empty image'));
+                var scale = Math.min(1, 1280 / Math.max(w, h));
+                var cw = Math.max(1, Math.round(w * scale));
+                var ch = Math.max(1, Math.round(h * scale));
+                var canvas = document.createElement('canvas');
+                canvas.width = cw;
+                canvas.height = ch;
+                var ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(0, 0, cw, ch);
+                ctx.drawImage(img, 0, 0, cw, ch);
+                resolve({ url: canvas.toDataURL('image/jpeg', 0.82), name: file.name || 'image.jpg' });
+            };
+            img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+    });
+}
+
+function miloImageChosen(input) {
+    var files = Array.prototype.slice.call((input && input.files) || []);
+    if (input) input.value = '';
+    if (!files.length) return;
+    var room = MILO_MAX_IMAGES - miloPendingImages.length;
+    if (room <= 0) {
+        setMiloStatus('Up to ' + MILO_MAX_IMAGES + ' images per message.', true);
+        return;
+    }
+    files = files.slice(0, room);
+    Promise.all(files.map(function(file) {
+        if (file.size > MILO_MAX_IMAGE_BYTES) return Promise.resolve(null);
+        return miloCompressImage(file).catch(function() { return null; });
+    })).then(function(results) {
+        var failed = false;
+        results.forEach(function(item) {
+            if (item) miloPendingImages.push(item);
+            else failed = true;
+        });
+        renderMiloPreviews();
+        var inputEl = document.getElementById('miloInput');
+        if (inputEl) inputEl.focus();
+        if (failed) setMiloStatus('Some images could not be added (max 8 MB each).', true);
+    });
+}
+
+function renderMiloPreviews() {
+    var host = document.getElementById('miloPreviews');
+    if (!host) return;
+    host.innerHTML = '';
+    if (!miloPendingImages.length) {
+        host.style.display = 'none';
+        return;
+    }
+    host.style.display = 'flex';
+    miloPendingImages.forEach(function(item, index) {
+        var box = document.createElement('div');
+        box.className = 'milo-preview';
+        var img = document.createElement('img');
+        img.src = item.url;
+        img.alt = item.name || 'Attached image';
+        box.appendChild(img);
+        var remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = '×';
+        remove.title = 'Remove image';
+        remove.setAttribute('aria-label', 'Remove image');
+        remove.addEventListener('click', function() {
+            miloPendingImages.splice(index, 1);
+            renderMiloPreviews();
+        });
+        box.appendChild(remove);
+        host.appendChild(box);
+    });
+}
+
 function renderMiloMessages() {
     var container = document.getElementById('miloMessages');
     if (!container) return;
@@ -3781,8 +3908,14 @@ function renderMarkdown(text) {
     });
 }
 
-function appendMiloMessage(role, content, stats) {
-    miloConversation.push({ role: role, content: content, stats: stats });
+function appendMiloMessage(role, content, stats, images, apiContent) {
+    miloConversation.push({
+        role: role,
+        content: content,
+        stats: stats,
+        images: images && images.length ? images : undefined,
+        apiContent: apiContent || undefined
+    });
     renderMiloMessages();
     miloSaveChat();
 }
@@ -4012,6 +4145,8 @@ function miloNewChat() {
     }
     miloConversation.length = 0;
     miloRenderedCount = 0;
+    miloPendingImages = [];
+    renderMiloPreviews();
     miloOpenToolGroups = Object.create(null);
     miloTyping = false;
     renderMiloMessages();
@@ -4420,10 +4555,13 @@ async function miloMakePlan(message) {
 async function sendMiloMessage() {
     var input = document.getElementById('miloInput');
     var sendBtn = document.getElementById('miloSendBtn');
-    if (!input || !input.value.trim()) return;
+    if (!input || (!input.value.trim() && !miloPendingImages.length)) return;
     if (miloBusy) return;
 
     var message = input.value.trim();
+    var attachedImages = miloPendingImages.slice();
+    miloPendingImages = [];
+    renderMiloPreviews();
     var isTrumpMode = message === 'trump mode';
     input.value = '';
     miloResizeInput(input);
@@ -4433,7 +4571,14 @@ async function sendMiloMessage() {
     setMiloBusy(true);
     setMiloStatus('Thinking...', false);
 
-    appendMiloMessage('user', message);
+    var userApiContent = null;
+    if (attachedImages.length) {
+        userApiContent = [{ type: 'text', text: message || 'What do you see in this image?' }]
+            .concat(attachedImages.map(function(item) {
+                return { type: 'image_url', image_url: { url: item.url } };
+            }));
+    }
+    appendMiloMessage('user', message, null, attachedImages.map(function(item) { return item.url; }), userApiContent);
 
     // Show typing indicator
     showMiloTypingIndicator(true);
@@ -4445,7 +4590,7 @@ async function sendMiloMessage() {
 
     var messages = [
         { role: 'system', content: systemPrompt }
-    ].concat(miloConversation.filter(function(m) { return !m.workflow && !m.plan && !m.reasoning; }).slice(-5).map(function(m) { return { role: m.role, content: m.content }; }));
+    ].concat(miloConversation.filter(function(m) { return !m.workflow && !m.plan && !m.reasoning; }).slice(-5).map(function(m) { return { role: m.role, content: m.apiContent || m.content }; }));
 
     var planMsg = null;
     var planDone = false;
