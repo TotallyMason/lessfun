@@ -1,0 +1,72 @@
+{
+  "ranAt": "2026-12-14T12:17:37.356Z",
+  "seconds": 23,
+  "score": "6/6",
+  "fails": [],
+  "results": [
+    {
+      "id": "time-10",
+      "q": "What timezone am I in?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "You're in **Asia/Singapore** (SGT, UTC+8) — that's the timezone your session is set to."
+    },
+    {
+      "id": "st-3",
+      "q": "What is 2+2?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "**2 + 2 = 4**"
+    },
+    {
+      "id": "time-10",
+      "q": "What timezone am I in?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [
+        "time"
+      ],
+      "finish": "tool_calls",
+      "error": "",
+      "content": ""
+    },
+    {
+      "id": "st-3",
+      "q": "What is 2+2?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "**2 + 2 = 4**"
+    },
+    {
+      "id": "time-10",
+      "q": "What timezone am I in?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [
+        "time"
+      ],
+      "finish": "tool_calls",
+      "error": "",
+      "content": ""
+    },
+    {
+      "id": "st-3",
+      "q": "What is 2+2?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "**2 + 2 = 4**"
+    }
+  ]
+}
