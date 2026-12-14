@@ -82,6 +82,8 @@ token = re.sub(r'[^A-Za-z0-9._-]+', '-', version).strip('-')
 p = 'docs/index.html'
 s = open(p, encoding='utf-8').read()
 s = re.sub(r"app\.js\?v=[^\"']*", "app.js?v=" + token, s)
+s = re.sub(r"style\.css\?v=[^\"']*", "style.css?v=" + token, s)
+s = re.sub(r"minimal\.css\?v=[^\"']*", "minimal.css?v=" + token, s)
 open(p, 'w', encoding='utf-8').write(s)
 # Service-worker cache name
 p = 'docs/sw.js'

@@ -1901,8 +1901,8 @@ function startMiloPlaceholderRotation() {
 }
 
 function renderMiloChips() {
-    var chat = document.getElementById('miloChat');
-    if (!chat || document.getElementById('miloChips')) return;
+    var wrap = document.getElementById('miloChips');
+    if (!wrap || wrap.childElementCount) return;
     var chips = [
         { label: 'Search the web', prompt: 'What happened in the news today?' },
         { label: 'Read a link', prompt: 'Read https://en.wikipedia.org/wiki/Eiffel_Tower and summarise it' },
@@ -1910,27 +1910,11 @@ function renderMiloChips() {
         { label: 'Open a game', prompt: 'Open Snow Rush' },
         { label: 'Time in Tokyo', prompt: 'What time is it in Tokyo?' }
     ];
-    var wrap = document.createElement('div');
-    wrap.id = 'miloChips';
-    wrap.style.display = 'flex';
-    wrap.style.flexWrap = 'wrap';
-    wrap.style.gap = '6px';
-    wrap.style.padding = '0 16px 10px';
     chips.forEach(function(chip) {
         var btn = document.createElement('button');
         btn.type = 'button';
+        btn.className = 'milo-chip';
         btn.textContent = chip.label;
-        btn.style.padding = '5px 11px';
-        btn.style.borderRadius = '9999px';
-        btn.style.border = '1px solid var(--m-line)';
-        btn.style.background = 'rgba(255,255,255,0.04)';
-        btn.style.color = 'var(--m-ink-3, #aaa)';
-        btn.style.fontSize = '11px';
-        btn.style.lineHeight = '1.5';
-        btn.style.cursor = 'pointer';
-        btn.style.whiteSpace = 'nowrap';
-        btn.addEventListener('mouseenter', function() { btn.style.background = 'rgba(255,255,255,0.1)'; btn.style.color = 'var(--m-ink)'; });
-        btn.addEventListener('mouseleave', function() { btn.style.background = 'rgba(255,255,255,0.04)'; btn.style.color = 'var(--m-ink-3, #aaa)'; });
         btn.addEventListener('click', function() {
             var input = document.getElementById('miloInput');
             if (!input) return;
@@ -1939,16 +1923,21 @@ function renderMiloChips() {
         });
         wrap.appendChild(btn);
     });
-    chat.insertBefore(wrap, chat.firstChild);
 }
 
 function showMiloChat() {
-    document.getElementById('miloSetup').style.display = 'none';
-    document.getElementById('miloChat').style.display = 'flex';
+    var setup = document.getElementById('miloSetup');
+    if (setup) setup.style.display = 'none';
     var input = document.getElementById('miloInput');
-    if (input) { input.focus(); input.addEventListener('keydown', function(e) { if (e.key === 'Enter') sendMiloMessage(); }); }
+    if (input && !input.dataset.miloBound) {
+        input.dataset.miloBound = '1';
+        input.addEventListener('keydown', function(e) { if (e.key === 'Enter') sendMiloMessage(); });
+    }
+    if (input) input.focus();
     renderMiloChips();
     startMiloPlaceholderRotation();
+    renderMiloMessages();
+    miloSetState();
 
     // Show compacted memory loaded notification
     var compacted = getCompactedMemory();
@@ -1980,113 +1969,66 @@ function saveMiloHistory() {
     // Session-only: no persistence
 }
 
-function buildMiloWorkflowRow(msg) {
-    var mono = 'ui-monospace, SFMono-Regular, Menlo, monospace';
-    var row = document.createElement('div');
-    row.style.display = 'flex';
-    row.style.alignItems = 'center';
-    row.style.gap = '8px';
-    row.style.maxWidth = '100%';
-    row.style.padding = '5px 9px';
-    row.style.borderRadius = '8px';
-    row.style.background = 'rgba(255,255,255,0.035)';
-    row.style.border = '1px solid rgba(255,255,255,0.08)';
-    row.style.fontSize = '11px';
-    row.style.lineHeight = '1.4';
-    row.style.color = 'var(--m-ink-3, #aaa)';
-    row.style.whiteSpace = 'nowrap';
-    row.style.overflow = 'hidden';
+var miloRenderedCount = 0;
+var miloTyping = false;
 
+function buildMiloWorkflowRow(msg) {
     var state = msg.state || 'done';
+    var row = document.createElement('div');
+    row.className = 'milo-step' + (state === 'running' ? ' is-running' : (state === 'error' ? ' is-error' : ''));
+
     var dot = document.createElement('span');
-    dot.style.width = '6px';
-    dot.style.height = '6px';
-    dot.style.borderRadius = '50%';
-    dot.style.flex = '0 0 auto';
-    dot.style.background = state === 'error' ? '#ff6b6b' : (state === 'running' ? '#f0b429' : '#4ade80');
+    dot.className = 'milo-step-dot';
     row.appendChild(dot);
 
     var name = document.createElement('span');
+    name.className = 'milo-step-name';
     name.textContent = msg.tool || 'tool';
-    name.style.fontFamily = mono;
-    name.style.fontSize = '10px';
-    name.style.letterSpacing = '0.04em';
-    name.style.textTransform = 'uppercase';
-    name.style.flex = '0 0 auto';
-    name.style.color = 'var(--m-ink-2, #ccc)';
     row.appendChild(name);
 
     if (msg.arg) {
         var arg = document.createElement('span');
+        arg.className = 'milo-step-arg';
         arg.textContent = msg.arg;
-        arg.style.fontFamily = mono;
-        arg.style.fontSize = '10px';
-        arg.style.color = 'var(--m-ink-4, #888)';
-        arg.style.overflow = 'hidden';
-        arg.style.textOverflow = 'ellipsis';
-        arg.style.maxWidth = '52%';
         row.appendChild(arg);
     }
 
     var note = document.createElement('span');
+    note.className = 'milo-step-note';
     note.textContent = state === 'running' ? 'running…' : (msg.note || '');
-    note.style.marginLeft = 'auto';
-    note.style.fontSize = '10px';
-    note.style.flex = '0 0 auto';
-    note.style.color = state === 'error' ? '#ff6b6b' : (state === 'running' ? 'var(--m-ink-4, #888)' : '#4ade80');
     row.appendChild(note);
+
     return row;
 }
 
 function buildMiloPlanBlock(msg) {
-    var mono = 'ui-monospace, SFMono-Regular, Menlo, monospace';
     var steps = Array.isArray(msg.steps) ? msg.steps : [];
     var progress = Number(msg.progress) || 0;
     var state = msg.state || 'running';
 
     var box = document.createElement('div');
-    box.style.maxWidth = '100%';
-    box.style.padding = '8px 10px';
-    box.style.borderRadius = '10px';
-    box.style.background = 'rgba(255,255,255,0.03)';
-    box.style.border = '1px solid rgba(255,255,255,0.08)';
-    box.style.borderLeft = '2px solid ' + (state === 'failed' ? '#ff6b6b' : (state === 'stopped' ? '#f0b429' : '#7dcfff'));
-    box.style.fontSize = '11px';
-    box.style.lineHeight = '1.5';
+    box.className = 'milo-plan';
 
     var label = document.createElement('div');
+    label.className = 'milo-plan-label';
     label.textContent = state === 'done' ? 'plan · complete' : (state === 'stopped' ? 'plan · stopped' : (state === 'failed' ? 'plan · failed' : 'plan'));
-    label.style.fontFamily = mono;
-    label.style.fontSize = '9px';
-    label.style.letterSpacing = '0.1em';
-    label.style.textTransform = 'uppercase';
-    label.style.color = 'var(--m-ink-4, #888)';
-    label.style.marginBottom = '5px';
     box.appendChild(label);
 
     steps.forEach(function(step, index) {
         var done = state === 'done' || index < progress;
         var current = state === 'running' && index === progress;
+
         var row = document.createElement('div');
-        row.style.display = 'flex';
-        row.style.alignItems = 'baseline';
-        row.style.gap = '7px';
-        row.style.padding = '1px 0';
-        row.style.color = done ? 'var(--m-ink-2, #ccc)' : (current ? 'var(--m-ink, #eee)' : 'var(--m-ink-4, #888)');
-        row.style.opacity = done ? '0.72' : '1';
+        row.className = 'milo-plan-row' + (done ? ' is-done' : (current ? ' is-current' : ''));
 
         var glyph = document.createElement('span');
-        glyph.textContent = done ? '✓' : (current ? '◐' : (state === 'failed' || state === 'stopped' ? '×' : '○'));
-        glyph.style.fontSize = '10px';
-        glyph.style.flex = '0 0 auto';
-        glyph.style.color = done ? '#4ade80' : (current ? '#f0b429' : 'var(--m-ink-4, #888)');
+        glyph.className = 'milo-plan-glyph';
+        glyph.textContent = done ? '✓' : (current ? '◐' : ((state === 'failed' || state === 'stopped') ? '×' : '○'));
         row.appendChild(glyph);
 
         var text = document.createElement('span');
+        text.className = 'milo-plan-text';
         text.textContent = step;
-        text.style.overflow = 'hidden';
-        text.style.textOverflow = 'ellipsis';
-        text.style.whiteSpace = 'nowrap';
         row.appendChild(text);
 
         box.appendChild(row);
@@ -2094,67 +2036,111 @@ function buildMiloPlanBlock(msg) {
     return box;
 }
 
+function buildMiloMessageBubble(msg) {
+    var wrap = document.createElement('div');
+    wrap.className = 'milo-msg ' + (msg.role === 'user' ? 'is-user' : 'is-assistant');
+
+    var bubble = document.createElement('div');
+    bubble.className = 'milo-bubble';
+    if (msg.role === 'user') bubble.textContent = msg.content;
+    else bubble.innerHTML = renderMarkdown(msg.content);
+    wrap.appendChild(bubble);
+
+    if (msg.role === 'assistant' && msg.stats) {
+        var statsEl = document.createElement('div');
+        statsEl.className = 'milo-stats';
+        var timeStr = (msg.stats.elapsedMs / 1000).toFixed(1) + 's';
+        statsEl.textContent = 'Milo 2.1 Ultra 550B · ' + timeStr + ' · ' + msg.stats.tokensPerSec + ' tok/s';
+        wrap.appendChild(statsEl);
+    }
+    return wrap;
+}
+
+function buildMiloTypingRow() {
+    var row = document.createElement('div');
+    row.id = 'miloTypingIndicator';
+    row.className = 'milo-typing milo-in';
+
+    var dots = document.createElement('span');
+    dots.className = 'typing-indicator';
+    dots.innerHTML = '<span></span><span></span><span></span>';
+    row.appendChild(dots);
+
+    var label = document.createElement('span');
+    label.textContent = 'thinking';
+    row.appendChild(label);
+    return row;
+}
+
+function buildMiloEmptyState() {
+    var box = document.createElement('div');
+    box.className = 'milo-empty';
+
+    var orb = document.createElement('div');
+    orb.className = 'milo-empty-orb';
+    box.appendChild(orb);
+
+    var title = document.createElement('p');
+    title.className = 'milo-empty-title';
+    title.textContent = 'What should we look into?';
+    box.appendChild(title);
+
+    var sub = document.createElement('p');
+    sub.className = 'milo-empty-sub';
+    sub.textContent = 'I search the web, read pages, check your stats, look up cars and prices, and open games for you.';
+    box.appendChild(sub);
+
+    var hints = document.createElement('div');
+    hints.className = 'milo-empty-hints';
+    [
+        { label: 'Latest news', prompt: 'What happened in the news today?' },
+        { label: 'My stats', prompt: 'What are my coins and best scores?' },
+        { label: 'Open a game', prompt: 'Open Snow Rush' }
+    ].forEach(function(hint) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'milo-empty-hint';
+        btn.textContent = hint.label;
+        btn.addEventListener('click', function() {
+            var input = document.getElementById('miloInput');
+            if (!input) return;
+            input.value = hint.prompt;
+            sendMiloMessage();
+        });
+        hints.appendChild(btn);
+    });
+    box.appendChild(hints);
+
+    return box;
+}
+
 function renderMiloMessages() {
     var container = document.getElementById('miloMessages');
     if (!container) return;
     container.innerHTML = '';
-    miloConversation.forEach(function(msg) {
-        if (msg.workflow) {
-            container.appendChild(buildMiloWorkflowRow(msg));
-            return;
-        }
-        if (msg.plan) {
-            container.appendChild(buildMiloPlanBlock(msg));
-            return;
-        }
-        var div = document.createElement('div');
-        div.style.display = 'flex';
-        div.style.flexDirection = 'column';
-        div.style.gap = '2px';
-        div.style.maxWidth = '85%';
-        div.style.alignItems = msg.role === 'user' ? 'flex-end' : 'flex-start';
-        var bubble = document.createElement('div');
-        bubble.style.padding = '10px 14px';
-        bubble.style.borderRadius = '18px';
-        bubble.style.fontSize = '14px';
-        bubble.style.lineHeight = '1.5';
-        bubble.style.whiteSpace = 'pre-wrap';
-        if (msg.role === 'user') {
-            bubble.style.background = 'var(--m-blue)';
-            bubble.style.color = '#fff';
-            bubble.style.borderBottomRightRadius = '4px';
-        } else {
-            bubble.style.background = 'var(--m-fill)';
-            bubble.style.color = 'var(--m-ink)';
-            bubble.style.borderBottomLeftRadius = '4px';
-        }
-        if (msg.role === 'user') {
-            bubble.textContent = msg.content;
-        } else {
-            bubble.innerHTML = renderMarkdown(msg.content);
-        }
-        div.appendChild(bubble);
-        
-        // Add stats line for assistant messages (timing/tokens) - separate from bubble
-        if (msg.role === 'assistant' && msg.stats) {
-            var statsEl = document.createElement('div');
-            statsEl.style.fontSize = '10px';
-            statsEl.style.color = 'var(--m-ink-4, #999)';
-            statsEl.style.marginTop = '6px';
-            statsEl.style.marginLeft = '0';
-            statsEl.style.marginRight = '0';
-            statsEl.style.maxWidth = '85%';
-            statsEl.style.textAlign = 'left';
-            statsEl.style.fontWeight = '400';
-            statsEl.style.letterSpacing = '0.01em';
-            statsEl.style.opacity = '0.6';
-            // Format: Milo 2.1 Ultra 550B · 3.4s · 72.3 tok/s
-            var timeStr = (msg.stats.elapsedMs / 1000).toFixed(1) + 's';
-            statsEl.textContent = 'Milo 2.1 Ultra 550B · ' + timeStr + ' · ' + msg.stats.tokensPerSec + ' tok/s';
-            div.appendChild(statsEl);
-        }
-        container.appendChild(div);
+
+    if (!miloConversation.length) {
+        miloRenderedCount = 0;
+        container.appendChild(buildMiloEmptyState());
+        if (miloTyping) container.appendChild(buildMiloTypingRow());
+        container.scrollTop = container.scrollHeight;
+        return;
+    }
+
+    var animateFrom = miloRenderedCount;
+    if (miloConversation.length < animateFrom) animateFrom = 0;
+
+    miloConversation.forEach(function(msg, index) {
+        var node;
+        if (msg.workflow) node = buildMiloWorkflowRow(msg);
+        else if (msg.plan) node = buildMiloPlanBlock(msg);
+        else node = buildMiloMessageBubble(msg);
+        if (index >= animateFrom) node.classList.add('milo-in');
+        container.appendChild(node);
     });
+
+    miloRenderedCount = miloConversation.length;
+    if (miloTyping) container.appendChild(buildMiloTypingRow());
     container.scrollTop = container.scrollHeight;
 }
 
@@ -2300,43 +2286,40 @@ function appendMiloMessage(role, content, stats) {
     renderMiloMessages();
 }
 
+function miloSetState() {
+    var state = document.getElementById('miloState');
+    var orb = document.getElementById('miloOrb');
+    var statusEl = document.getElementById('miloStatus');
+    var text = statusEl ? (statusEl.textContent || '') : '';
+    var label = 'ready';
+    if (miloBusy) label = /rate limit/i.test(text) ? 'waiting' : 'working';
+    else if (/^error/i.test(text)) label = 'error';
+    else if (/^stopped/i.test(text)) label = 'stopped';
+    if (state) { state.textContent = label; state.className = label; }
+    if (orb) orb.classList.toggle('is-busy', !!miloBusy);
+}
+
 function setMiloStatus(text, isError) {
     var el = document.getElementById('miloStatus');
-    if (el) { el.textContent = text; el.style.color = isError ? 'var(--m-red, #ff4444)' : 'var(--m-ink-3)'; }
+    if (el) {
+        el.textContent = text;
+        el.style.color = isError ? '#ff453a' : '';
+    }
+    miloSetState();
 }
 
 function showMiloTypingIndicator(show) {
+    miloTyping = !!show;
     var container = document.getElementById('miloMessages');
     if (!container) return;
-    
     var existing = document.getElementById('miloTypingIndicator');
     if (show) {
         if (!existing) {
-            var div = document.createElement('div');
-            div.id = 'miloTypingIndicator';
-            div.style.display = 'flex';
-            div.style.flexDirection = 'column';
-            div.style.gap = '2px';
-            div.style.alignItems = 'flex-start';
-            var bubble = document.createElement('div');
-            bubble.style.padding = '8px 12px';
-            bubble.style.borderRadius = '16px';
-            bubble.style.borderBottomLeftRadius = '4px';
-            bubble.style.fontSize = '14px';
-            bubble.style.lineHeight = '1.5';
-            bubble.style.whiteSpace = 'pre-wrap';
-            bubble.style.background = 'var(--m-fill)';
-            bubble.style.color = 'var(--m-ink)';
-            bubble.style.border = '1px solid rgba(255,255,255,0.1)';
-            bubble.style.borderRadius = '16px';
-            bubble.style.borderBottomLeftRadius = '4px';
-            bubble.innerHTML = '<span class="typing-indicator"><span></span><span></span><span></span></span>';
-            div.appendChild(bubble);
-            document.getElementById('miloMessages').appendChild(div);
-            document.getElementById('miloMessages').scrollTop = document.getElementById('miloMessages').scrollHeight;
+            container.appendChild(buildMiloTypingRow());
+            container.scrollTop = container.scrollHeight;
         }
-    } else {
-        if (existing) existing.remove();
+    } else if (existing) {
+        existing.remove();
     }
 }
 
@@ -2493,21 +2476,24 @@ function miloScratchPrompt() {
 function setMiloBusy(busy) {
     miloBusy = busy;
     var send = document.getElementById('miloSendBtn');
-    if (!send) return;
-    if (busy) {
-        send.textContent = '■';
-        send.title = 'Stop Milo';
-        send.style.background = 'linear-gradient(145deg, #ff6b6b 0%, #d92c2c 100%)';
-        send.style.boxShadow = '0 12px 30px rgba(255,80,80,0.35), inset 0 1px 0 rgba(255,255,255,0.4)';
-        send.style.color = '#fff';
-    } else {
-        send.textContent = '↑';
-        send.title = 'Send';
-        send.style.background = '';
-        send.style.boxShadow = '';
-        send.style.color = '';
+    if (send) {
+        send.textContent = busy ? '■' : '↑';
+        send.title = busy ? 'Stop Milo' : 'Send';
+        send.classList.toggle('is-stop', busy);
+        send.disabled = false;
     }
-    send.disabled = false;
+    miloSetState();
+}
+
+function miloNewChat() {
+    if (miloBusy) return;
+    miloConversation.length = 0;
+    miloRenderedCount = 0;
+    miloTyping = false;
+    renderMiloMessages();
+    setMiloStatus('', false);
+    var input = document.getElementById('miloInput');
+    if (input) input.focus();
 }
 
 function miloSendOrStop() {
@@ -11425,7 +11411,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.314";
+const APP_VERSION = "LessFun Public Beta 27.2.315";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;

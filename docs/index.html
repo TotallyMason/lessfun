@@ -61,8 +61,11 @@
             if (s) s.src = 'app.js' + q;
             var p = document.querySelector('link[data-lessfun-app]');
             if (p) p.href = 'app.js' + q;
-            var c = document.querySelector('link[data-lessfun-css]');
-            if (c) c.href = 'style.css' + q;
+            var cs = document.querySelectorAll('link[data-lessfun-css]');
+            for (var i = 0; i < cs.length; i++) {
+                var href = cs[i].getAttribute('href') || 'style.css';
+                cs[i].href = href.split('?')[0] + q;
+            }
         }
         try {
             fetch('version.json', { cache: 'no-store' })
@@ -72,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261213ss20" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=20261213audit20" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.314" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.2.315" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.2.315" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.315" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -462,18 +465,25 @@
 
     <!-- Milo Assistant -->
     <div id="miloView" class="view" style="display: none;">
-        <div class="container">
-            <header>
-                <h1>milo</h1>
-                <p class="subtitle">Your LessFun assistant</p>
-            </header>
-            <div class="milo-chat" id="miloChat" style="display:flex;flex-direction:column;height:100%;">
-                <div class="milo-messages" id="miloMessages" style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;max-height:60vh;"></div>
-                <div class="milo-input-area" style="padding:16px;border-top:1px solid var(--m-line);display:flex;gap:8px;">
-                    <input type="text" id="miloInput" placeholder="Write a message..." style="flex:1;padding:12px 16px;border-radius:9999px;border:1px solid var(--m-line);background:var(--m-surface);color:var(--m-ink);font-size:14px;">
-                    <button type="button" class="game-btn-3d" id="miloSendBtn" onclick="miloSendOrStop()" title="Send" style="padding:12px 24px;">↑</button>
+        <div class="container milo-wrap">
+            <div class="milo-agent" id="miloAgent">
+                <div class="milo-bar">
+                    <div class="milo-orb" id="miloOrb" aria-hidden="true"></div>
+                    <div class="milo-bar-text">
+                        <strong>Milo</strong>
+                        <span id="miloState">ready</span>
+                    </div>
+                    <button type="button" class="milo-new" onclick="miloNewChat()" title="New conversation">New</button>
                 </div>
-                <div class="milo-status" id="miloStatus" style="padding:0 16px 16px;font-size:12px;color:var(--m-ink-3);min-height:18px;"></div>
+                <div class="milo-messages" id="miloMessages"></div>
+                <div class="milo-dock">
+                    <div class="milo-chips" id="miloChips"></div>
+                    <div class="milo-field">
+                        <input type="text" id="miloInput" placeholder="Ask Milo anything…" autocomplete="off" spellcheck="false">
+                        <button type="button" id="miloSendBtn" onclick="miloSendOrStop()" title="Send">↑</button>
+                    </div>
+                    <div class="milo-status" id="miloStatus"></div>
+                </div>
             </div>
         </div>
     </div>
@@ -2035,7 +2045,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
          <script src="webgpu.js?v=20261206w1"></script>
          <script src="webrtc-multiplayer.js?v=20261214"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.2.314" data-lessfun-app></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.2.315" data-lessfun-app></script>
 
     <script src="easter.js?v=20261614" defer></script>
 </body>
