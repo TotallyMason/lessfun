@@ -1597,6 +1597,75 @@ const MILO_TOOLS = [{
             required: []
         }
     }
+}, {
+    type: 'function',
+    function: {
+        name: 'weather',
+        description: 'Current weather and the day forecast for any city. Use this for any weather, temperature, rain or forecast question instead of guessing.',
+        parameters: {
+            type: 'object',
+            properties: {
+                city: { type: 'string', description: 'City name, e.g. Singapore, Tokyo, London' },
+                units: { type: 'string', description: 'metric (default) or imperial' }
+            },
+            required: ['city']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'convert',
+        description: 'Convert an amount between currencies (SGD to USD, EUR to JPY) or units (km to miles, kg to lb, C to F, GB to MB, hours to minutes). Use for any conversion or exchange-rate question.',
+        parameters: {
+            type: 'object',
+            properties: {
+                amount: { type: 'number', description: 'How much to convert, default 1' },
+                from: { type: 'string', description: 'Source currency code or unit, e.g. SGD, usd, km, kg, c' },
+                to: { type: 'string', description: 'Target currency code or unit, e.g. JPY, usd, mi, lb, f' }
+            },
+            required: ['from', 'to']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'crypto',
+        description: 'Live cryptocurrency prices in USD with 24 hour change. Use for bitcoin, ethereum, solana, doge or any coin price question.',
+        parameters: {
+            type: 'object',
+            properties: {
+                coins: { type: 'string', description: 'Comma separated coins, e.g. bitcoin, ethereum' }
+            },
+            required: ['coins']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'define',
+        description: 'Dictionary definition, part of speech, pronunciation and an example for an English word. Use when the player asks what a word means.',
+        parameters: {
+            type: 'object',
+            properties: {
+                word: { type: 'string', description: 'The word to look up' }
+            },
+            required: ['word']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'remind',
+        description: 'Set a reminder for the player. It fires in this chat after the delay with the text. Use when the player says things like remind me in 10 minutes, or asks to be nudged later.',
+        parameters: {
+            type: 'object',
+            properties: {
+                seconds: { type: 'number', description: 'Delay in seconds (5 to 86400)' },
+                text: { type: 'string', description: 'What to remind them about' }
+            },
+            required: ['seconds', 'text']
+        }
+    }
 }];
 
 async function executeWebSearch(query) {
@@ -1973,6 +2042,175 @@ async function executeFetchPage(rawUrl) {
     } catch (e) {
         return { ok: false, note: e.message || 'network error', text: 'Page fetch failed: ' + (e.message || 'network error') };
     }
+}
+
+async function executeWeather(args) {
+    var city = String(args && args.city || '').trim();
+    var units = String(args && args.units || 'metric').toLowerCase();
+    if (!city) return 'Error: city is required.';
+    try {
+        var geo = await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(city) + '&count=1&language=en&format=json');
+        var geoData = await geo.json();
+        if (!geoData.results || !geoData.results.length) return 'City not found: ' + city;
+        var loc = geoData.results[0];
+        var lat = loc.latitude;
+        var lon = loc.longitude;
+        var tz = loc.timezone || 'auto';
+        var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon +
+            '&current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m' +
+            '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
+            '&timezone=' + encodeURIComponent(tz) +
+            (units === 'imperial' ? '&temperature_unit=fahrenheit&wind_speed_unit=mph' : '');
+        var res = await fetch(url);
+        if (!res.ok) return 'Weather fetch failed: HTTP ' + res.status;
+        var data = await res.json();
+        var c = data.current || {};
+        var d = data.daily || {};
+        var codes = {
+            0: 'Clear sky', 1: 'Mainly clear', 2: 'Partly cloudy', 3: 'Overcast',
+            45: 'Fog', 48: 'Depositing rime fog', 51: 'Light drizzle', 53: 'Moderate drizzle',
+            55: 'Dense drizzle', 56: 'Light freezing drizzle', 57: 'Dense freezing drizzle',
+            61: 'Slight rain', 63: 'Moderate rain', 65: 'Heavy rain',
+            66: 'Light freezing rain', 67: 'Heavy freezing rain',
+            71: 'Slight snow fall', 73: 'Moderate snow fall', 75: 'Heavy snow fall',
+            77: 'Snow grains', 80: 'Slight rain showers', 81: 'Moderate rain showers',
+            82: 'Violent rain showers', 85: 'Slight snow showers', 86: 'Heavy snow showers',
+            95: 'Thunderstorm', 96: 'Thunderstorm with slight hail', 99: 'Thunderstorm with heavy hail'
+        };
+        var temp = c.temperature_2m !== undefined ? c.temperature_2m : '—';
+        var code = c.weather_code !== undefined ? c.weather_code : 0;
+        var wind = c.wind_speed_10m !== undefined ? c.wind_speed_10m : '—';
+        var hum = c.relative_humidity_2m !== undefined ? c.relative_humidity_2m : '—';
+        var unitTemp = units === 'imperial' ? '°F' : '°C';
+        var unitWind = units === 'imperial' ? 'mph' : 'km/h';
+        var todayHi = d.temperature_2m_max && d.temperature_2m_max[0] !== undefined ? d.temperature_2m_max[0] : '—';
+        var todayLo = d.temperature_2m_min && d.temperature_2m_min[0] !== undefined ? d.temperature_2m_min[0] : '—';
+        var todayCode = d.weather_code && d.weather_code[0] !== undefined ? d.weather_code[0] : 0;
+        var precip = d.precipitation_probability_max && d.precipitation_probability_max[0] !== undefined ? d.precipitation_probability_max[0] : '—';
+        var out = [];
+        out.push('Weather for ' + loc.name + (loc.country_code ? ', ' + loc.country_code : ''));
+        out.push('Now: ' + temp + unitTemp + ', ' + (codes[code] || 'code ' + code) +
+            (wind !== '—' ? ', wind ' + wind + ' ' + unitWind : '') +
+            (hum !== '—' ? ', humidity ' + hum + '%' : ''));
+        out.push('Today: ' + todayHi + '/' + todayLo + unitTemp + ', ' + (codes[todayCode] || 'code ' + todayCode) +
+            (precip !== '—' ? ', rain ' + precip + '%' : ''));
+        return out.join('\n');
+    } catch (e) {
+        return 'Weather error: ' + (e.message || 'network error');
+    }
+}
+
+async function executeConvert(args) {
+    var amount = args && args.amount !== undefined ? Number(args.amount) : 1;
+    var from = String(args && args.from || '').toUpperCase().trim();
+    var to = String(args && args.to || '').toUpperCase().trim();
+    if (!from || !to) return 'Error: both "from" and "to" are required.';
+    if (isNaN(amount)) return 'Error: amount must be a number.';
+    var units = {
+        'km': 0.621371, 'mi': 1.60934, 'km2mi': 0.621371, 'mi2km': 1.60934,
+        'kg': 2.20462, 'lb': 0.453592, 'kg2lb': 2.20462, 'lb2kg': 0.453592,
+        'm': 3.28084, 'ft': 0.3048, 'm2ft': 3.28084, 'ft2m': 0.3048,
+        'l': 0.264172, 'gal': 3.78541, 'l2gal': 0.264172, 'gal2l': 3.78541,
+        'gb': 1024, 'mb': 0.0009765625, 'gb2mb': 1024, 'mb2gb': 0.0009765625,
+        'tb': 1024, 'gb': 0.0009765625, 'tb2gb': 1024, 'gb2tb': 0.0009765625,
+        'min': 60, 'hr': 0.0166667, 'min2hr': 1/60, 'hr2min': 60,
+        'sec': 60, 'min': 1/60, 'sec2min': 1/60, 'min2sec': 60
+    };
+    var tempUnits = { 'c2f': 1, 'f2c': 1, 'c2k': 1, 'k2c': 1 };
+    var key = from.toLowerCase() + '2' + to.toLowerCase();
+    var reverseKey = to.toLowerCase() + '2' + from.toLowerCase();
+    if (from === 'C' && to === 'F') return 'Result: ' + (amount * 9/5 + 32).toFixed(2) + ' °F';
+    if (from === 'F' && to === 'C') return 'Result: ' + ((amount - 32) * 5/9).toFixed(2) + ' °C';
+    if (from === 'C' && to === 'K') return 'Result: ' + (amount + 273.15).toFixed(2) + ' K';
+    if (from === 'K' && to === 'C') return 'Result: ' + (amount - 273.15).toFixed(2) + ' °C';
+    if (from === 'F' && to === 'K') return 'Result: ' + ((amount - 32) * 5/9 + 273.15).toFixed(2) + ' K';
+    if (from === 'K' && to === 'F') return 'Result: ' + ((amount - 273.15) * 9/5 + 32).toFixed(2) + ' °F';
+    if (units[key] !== undefined) return 'Result: ' + (amount * units[key]).toFixed(4) + ' ' + to;
+    if (units[reverseKey] !== undefined) return 'Result: ' + (amount / units[reverseKey]).toFixed(4) + ' ' + to;
+    try {
+        var res = await fetch('https://api.frankfurter.dev/v1/latest?base=' + encodeURIComponent(from) + '&symbols=' + encodeURIComponent(to));
+        if (!res.ok) return 'Currency conversion failed: HTTP ' + res.status;
+        var data = await res.json();
+        var rate = data.rates && data.rates[to];
+        if (rate === undefined) return 'Currency pair not supported: ' + from + ' → ' + to;
+        return 'Result: ' + (amount * rate).toFixed(4) + ' ' + to + ' (rate: 1 ' + from + ' = ' + rate.toFixed(4) + ' ' + to + ', as of ' + data.date + ')';
+    } catch (e) {
+        return 'Currency conversion error: ' + (e.message || 'network error');
+    }
+}
+
+async function executeCrypto(args) {
+    var coins = String(args && args.coins || '').toLowerCase().trim();
+    if (!coins) return 'Error: coins parameter required (e.g. "bitcoin, ethereum").';
+    var list = coins.split(',').map(function(c) { return c.trim(); }).filter(Boolean);
+    try {
+        var ids = list.join(',');
+        var res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=' + encodeURIComponent(ids) + '&vs_currencies=usd&include_24hr_change=true');
+        if (!res.ok) return 'Crypto fetch failed: HTTP ' + res.status;
+        var data = await res.json();
+        var out = [];
+        for (var i = 0; i < list.length; i++) {
+            var id = list[i];
+            var d = data[id];
+            if (!d) { out.push(id + ': not found'); continue; }
+            var price = d.usd !== undefined ? '$' + d.usd.toLocaleString(undefined, {maximumFractionDigits: d.usd < 1 ? 6 : 2}) : '—';
+            var change = d.usd_24h_change !== undefined ? (d.usd_24h_change >= 0 ? '▲' : '▼') + ' ' + Math.abs(d.usd_24h_change).toFixed(2) + '%' : '—';
+            out.push(id.charAt(0).toUpperCase() + id.slice(1) + ': ' + price + ' (' + change + ' 24h)');
+        }
+        return out.join('\n');
+    } catch (e) {
+        return 'Crypto error: ' + (e.message || 'network error');
+    }
+}
+
+async function executeDefine(args) {
+    var word = String(args && args.word || '').trim();
+    if (!word) return 'Error: word is required.';
+    try {
+        var res = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(word));
+        if (!res.ok) return 'Definition not found: ' + word;
+        var data = await res.json();
+        if (!data || !data.length) return 'No definition for: ' + word;
+        var entry = data[0];
+        var phon = (entry.phonetics && entry.phonetics[0] && entry.phonetics[0].text) ? entry.phonetics[0].text : '';
+        var audio = (entry.phonetics && entry.phonetics[0] && entry.phonetics[0].audio) ? entry.phonetics[0].audio : '';
+        var meanings = entry.meanings || [];
+        var out = [];
+        out.push(word + (phon ? ' [' + phon + ']' : ''));
+        if (audio) out.push('Pronunciation: ' + audio);
+        for (var i = 0; i < Math.min(meanings.length, 3); i++) {
+            var m = meanings[i];
+            var pos = m.partOfSpeech ? ' (' + m.partOfSpeech + ')' : '';
+            var defs = m.definitions || [];
+            for (var j = 0; j < Math.min(defs.length, 2); j++) {
+                var d = defs[j];
+                var ex = d.example ? ' — e.g. "' + d.example + '"' : '';
+                out.push('  ' + (j + 1) + '. ' + d.definition + ex);
+            }
+            if (m.synonyms && m.synonyms.length) out.push('    Synonyms: ' + m.synonyms.slice(0, 5).join(', '));
+        }
+        return out.join('\n');
+    } catch (e) {
+        return 'Dictionary error: ' + (e.message || 'network error');
+    }
+}
+
+function executeRemind(args) {
+    var seconds = args && args.seconds !== undefined ? Number(args.seconds) : 0;
+    var text = String(args && args.text || '').trim();
+    if (!text) return 'Error: reminder text is required.';
+    if (!seconds || seconds < 5 || seconds > 86400) return 'Error: seconds must be between 5 and 86400 (24h).';
+    var ms = seconds * 1000;
+    var when = new Date(Date.now() + ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    setTimeout(function() {
+        var container = document.getElementById('miloMessages');
+        if (!container) return;
+        var msg = { role: 'assistant', content: '⏰ Reminder: ' + text };
+        miloConversation.push(msg);
+        miloRenderedCount = miloConversation.length;
+        renderMiloMessages();
+    }, ms);
+    return 'Reminder set for ' + seconds + ' seconds (' + when + '): ' + text;
 }
 
 let miloConversation = [];
@@ -3416,6 +3654,41 @@ async function sendMiloMessage() {
                         wf.state = String(toolOut).indexOf('Opened') === 0 ? 'done' : 'error';
                         wf.note = String(toolOut);
                     }
+                } else if (toolName === 'weather') {
+                    wfArg = String(toolArgs.city || '');
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = await executeWeather(toolArgs);
+                    wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
+                    wf.note = toolOut.split('\n')[0].replace(/^Weather for\s*/, '');
+                } else if (toolName === 'convert') {
+                    wfArg = String(toolArgs.from || '') + ' → ' + String(toolArgs.to || '') + (toolArgs.amount ? ' ×' + toolArgs.amount : '');
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = await executeConvert(toolArgs);
+                    wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
+                    wf.note = toolOut.split('\n')[0].replace(/^Result:\s*/, '');
+                } else if (toolName === 'crypto') {
+                    wfArg = String(toolArgs.coins || '');
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = await executeCrypto(toolArgs);
+                    wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
+                    wf.note = toolOut.split('\n')[0];
+                } else if (toolName === 'define') {
+                    wfArg = String(toolArgs.word || '');
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = await executeDefine(toolArgs);
+                    wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
+                    wf.note = toolOut.split('\n')[0];
+                } else if (toolName === 'remind') {
+                    wfArg = String(toolArgs.seconds || 0) + 's: ' + String(toolArgs.text || '');
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = executeRemind(toolArgs);
+                    wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
+                    wf.note = toolOut.split('\n')[0].replace(/^Reminder set for\s*/, '');
                 } else {
                     wf.state = 'error';
                     wf.note = 'unsupported tool';
@@ -12054,7 +12327,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.323";
+const APP_VERSION = "LessFun Public Beta 27.2.324";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
