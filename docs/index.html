@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.2.335" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.2.335" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.335" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.2.336" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.2.336" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.336" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -473,14 +473,7 @@
                         <strong>Milo</strong>
                         <span id="miloState">ready</span>
                     </div>
-                    <div class="milo-fs-bar">
-                        <button type="button" class="milo-fs-name" id="miloFSNameBtn" onclick="miloFSToggleConsole()" title="Open filesystem console">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-                            <span id="miloFSNameText">workspace</span>
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-                        </button>
-                        <button type="button" class="milo-new" onclick="miloNewChat()" title="New conversation">New</button>
-                    </div>
+                    <button type="button" class="milo-new" onclick="miloNewChat()" title="New conversation">New</button>
                 </div>
                 <div class="milo-messages" id="miloMessages"></div>
                 <div class="milo-dock">
@@ -493,53 +486,6 @@
                     <div class="milo-hint"><kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line</div>
                     <div class="milo-status" id="miloStatus"></div>
                 </div>
-                
-                <!-- Filesystem Console Panel -->
-                <aside class="milo-fs-console" id="miloFSConsole" aria-label="Filesystem console">
-                    <div class="milo-fs-console-header">
-                        <div class="milo-fs-console-title">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-                            <span id="miloFSConsoleTitle">workspace</span>
-                        </div>
-                        <div class="milo-fs-console-actions">
-                            <button type="button" class="milo-fs-console-btn" onclick="miloFSRenamePrompt()" title="Rename workspace">✎</button>
-                            <button type="button" class="milo-fs-console-btn" onclick="miloFSToggleConsole()" title="Close console">×</button>
-                        </div>
-                    </div>
-                    <div class="milo-fs-console-tabs">
-                        <button type="button" class="milo-fs-tab active" data-tab="files" onclick="miloFSSwitchTab('files')">📁 Files</button>
-                        <button type="button" class="milo-fs-tab" data-tab="terminal" onclick="miloFSSwitchTab('terminal')">💻 Terminal</button>
-                        <button type="button" class="milo-fs-tab" data-tab="display" onclick="miloFSSwitchTab('display')">🖥️ Display</button>
-                    </div>
-                    <div class="milo-fs-console-content">
-                        <!-- Files Tab -->
-                        <div class="milo-fs-tab-panel active" id="miloFSTabFiles">
-                            <div class="milo-fs-toolbar">
-                                <button type="button" class="milo-fs-btn" onclick="miloFSNewFile()">New File</button>
-                                <button type="button" class="milo-fs-btn" onclick="miloFSNewFolder()">New Folder</button>
-                                <button type="button" class="milo-fs-btn" onclick="miloFSRefresh()">Refresh</button>
-                                <input type="file" id="miloFSUpload" style="display:none" onchange="miloFSUploadFiles(this)" multiple>
-                                <label class="milo-fs-btn" for="miloFSUpload">Upload</label>
-                            </div>
-                            <div class="milo-fs-tree" id="miloFSTree"></div>
-                        </div>
-                        <!-- Terminal Tab -->
-                        <div class="milo-fs-tab-panel" id="miloFSTabTerminal">
-                            <div class="milo-fs-terminal" id="miloFSTerminal">
-                                <div class="milo-fs-terminal-output" id="miloFSTerminalOutput"></div>
-                                <div class="milo-fs-terminal-input-line">
-                                    <span class="milo-fs-prompt">$</span>
-                                    <input type="text" class="milo-fs-terminal-input" id="miloFSTerminalInput" placeholder="Type JavaScript, fs.read('/path'), fs.write('/path', 'content'), etc." autocomplete="off" spellcheck="false">
-                                </div>
-                            </div>
-                            <div class="milo-fs-terminal-hint">fs.read, fs.write, fs.list, fs.delete, fs.mkdir available. Tab completion. ↑/↓ for history.</div>
-                        </div>
-                        <!-- Display Tab -->
-                        <div class="milo-fs-tab-panel" id="miloFSTabDisplay">
-                            <div class="milo-fs-display" id="miloFSDisplay"></div>
-                        </div>
-                    </div>
-                </aside>
             </div>
         </div>
     </div>
@@ -2101,7 +2047,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
          <script src="webgpu.js?v=20261206w1"></script>
          <script src="webrtc-multiplayer.js?v=20261214"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.2.335" data-lessfun-app></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.2.336" data-lessfun-app></script>
 
     <script src="easter.js?v=20261614" defer></script>
 </body>
