@@ -3963,7 +3963,7 @@ function buildMiloMessageBubble(msg, isLastAnswer) {
         var reasonTok = msg.stats.reasoningTokens || 0;
         var outRate = msg.stats.elapsedMs > 0 ? (outTok / (msg.stats.elapsedMs / 1000)).toFixed(1) : '0';
         var reasonRate = msg.stats.elapsedMs > 0 ? (reasonTok / (msg.stats.elapsedMs / 1000)).toFixed(1) : '0';
-        statsEl.textContent = miloModel().label + ' · ' + timeStr + ' · ' + msg.stats.tokensPerSec + ' tok/s (out: ' + outRate + ' · think: ' + reasonRate + ')';
+        statsEl.textContent = (msg.model || miloModel().label) + ' · ' + timeStr + ' · ' + msg.stats.tokensPerSec + ' tok/s (out: ' + outRate + ' · think: ' + reasonRate + ')';
         footer.appendChild(statsEl);
     }
 
@@ -4519,11 +4519,12 @@ function renderMarkdown(text) {
     });
 }
 
-function appendMiloMessage(role, content, stats, images, apiContent) {
+function appendMiloMessage(role, content, stats, images, apiContent, model) {
     miloConversation.push({
         role: role,
         content: content,
         stats: stats,
+        model: model || (role === 'assistant' ? miloModel().label : undefined),
         images: images && images.length ? images : undefined,
         apiContent: apiContent || undefined
     });
@@ -4662,8 +4663,17 @@ function miloSetModel(id) {
 }
 function miloToggleModelMenu() {
     var m = document.getElementById('miloModelMenu');
+    var btn = document.getElementById('miloModelBtn');
     if (!m) return;
-    m.style.display = (m.style.display === 'block') ? 'none' : 'block';
+    var open = (m.style.display !== 'block');
+    m.style.display = open ? 'block' : 'none';
+    if (btn) {
+        var cur = miloModel();
+        var arrow = open
+            ? '<svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 4l2.5 2.5L7.5 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+            : '<svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 6l2.5-2.5L7.5 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        btn.innerHTML = cur.label + ' ' + arrow;
+    }
 }
 function miloRenderModelPicker() {
     var btn = document.getElementById('miloModelBtn');
@@ -4680,8 +4690,15 @@ function miloRenderModelPicker() {
 document.addEventListener('click', function (e) {
     var picker = document.getElementById('miloModelPicker');
     var menu = document.getElementById('miloModelMenu');
+    var btn = document.getElementById('miloModelBtn');
     if (!picker || !menu) return;
-    if (!picker.contains(e.target)) menu.style.display = 'none';
+    if (!picker.contains(e.target)) {
+        menu.style.display = 'none';
+        if (btn) {
+            var cur = miloModel();
+            btn.innerHTML = cur.label + ' <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 6l2.5-2.5L7.5 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        }
+    }
 });
 
 function buildSystemPrompt(ctx) {
@@ -5722,6 +5739,7 @@ async function sendMiloMessage() {
             streamedMsg.content = reply;
             streamedMsg.streaming = false;
             streamedMsg.stats = statsData;
+            streamedMsg.model = miloModel().label;
             miloStreamMsg = null;
             renderMiloMessages();
             miloSaveChat();
@@ -14287,7 +14305,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.363";
+const APP_VERSION = "LessFun Public Beta 27.2.364";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
