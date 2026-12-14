@@ -1502,18 +1502,19 @@ function renderMiloMessages() {
         // Add stats line for assistant messages (timing/tokens) - separate from bubble
         if (msg.role === 'assistant' && msg.stats) {
             var statsEl = document.createElement('div');
-            statsEl.style.fontSize = '11px';
-            statsEl.style.color = 'var(--m-ink-3, #888)';
-            statsEl.style.marginTop = '4px';
+            statsEl.style.fontSize = '10px';
+            statsEl.style.color = 'var(--m-ink-4, #999)';
+            statsEl.style.marginTop = '6px';
             statsEl.style.marginLeft = 'auto';
             statsEl.style.marginRight = '0';
             statsEl.style.maxWidth = '85%';
             statsEl.style.textAlign = 'right';
-            statsEl.style.fontStyle = 'italic';
-            statsEl.style.opacity = '0.7';
-            // Format: Milo 1.1 Ultra 550B 3.4s - 72.3 tok/s (always seconds, rounded down)
+            statsEl.style.fontWeight = '400';
+            statsEl.style.letterSpacing = '0.01em';
+            statsEl.style.opacity = '0.6';
+            // Format: Milo 1.1 Ultra 550B · 3.4s · 72.3 tok/s
             var timeStr = (msg.stats.elapsedMs / 1000).toFixed(1) + 's';
-            statsEl.textContent = 'Milo 1.1 Ultra 550B ' + timeStr + ' - ' + msg.stats.tokensPerSec + ' tok/s';
+            statsEl.textContent = 'Milo 1.1 Ultra 550B · ' + timeStr + ' · ' + msg.stats.tokensPerSec + ' tok/s';
             div.appendChild(statsEl);
         }
         div.appendChild(bubble);
