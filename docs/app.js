@@ -2115,30 +2115,52 @@ var miloTyping = false;
 
 function buildMiloWorkflowRow(msg) {
     var state = msg.state || 'done';
+    var hasDetail = !!msg.detail;
     var row = document.createElement('div');
-    row.className = 'milo-step' + (state === 'running' ? ' is-running' : (state === 'error' ? ' is-error' : ''));
+    row.className = 'milo-step'
+        + (state === 'running' ? ' is-running' : (state === 'error' ? ' is-error' : ''))
+        + (hasDetail ? ' has-detail' : '')
+        + (msg.open && hasDetail ? ' is-open' : '');
+
+    var head = document.createElement('div');
+    head.className = 'milo-step-head';
 
     var dot = document.createElement('span');
     dot.className = 'milo-step-dot';
-    row.appendChild(dot);
+    head.appendChild(dot);
 
     var name = document.createElement('span');
     name.className = 'milo-step-name';
     name.textContent = msg.tool || 'tool';
-    row.appendChild(name);
+    head.appendChild(name);
 
     if (msg.arg) {
         var arg = document.createElement('span');
         arg.className = 'milo-step-arg';
         arg.textContent = msg.arg;
-        row.appendChild(arg);
+        head.appendChild(arg);
     }
 
     var note = document.createElement('span');
     note.className = 'milo-step-note';
     note.textContent = state === 'running' ? 'running…' : (msg.note || '');
-    row.appendChild(note);
+    head.appendChild(note);
 
+    if (hasDetail) {
+        head.classList.add('is-clickable');
+        head.title = 'Show details';
+        var chev = document.createElement('span');
+        chev.className = 'milo-step-chev';
+        chev.textContent = '\u203A';
+        head.appendChild(chev);
+        head.addEventListener('click', function() {
+            msg.open = !msg.open;
+            renderMiloMessages();
+        });
+    }
+
+    row.appendChild(head);
+    if (hasDetail && msg.open) row.appendChild(miloStepDetailNode(msg));
     return row;
 }
 
@@ -2407,12 +2429,13 @@ function renderMiloMessages() {
         var lastAnswerIndex = -1;
         for (var i = miloConversation.length - 1; i >= 0; i--) {
             var m = miloConversation[i];
-            if (!m.workflow && !m.plan) { if (m.role === 'assistant') lastAnswerIndex = i; break; }
+            if (!m.workflow && !m.plan && !m.reasoning) { if (m.role === 'assistant') lastAnswerIndex = i; break; }
         }
 
         miloConversation.forEach(function(msg, index) {
             var node;
-            if (msg.workflow) node = buildMiloWorkflowRow(msg);
+            if (msg.reasoning) node = buildMiloReasonBlock();
+            else if (msg.workflow) node = buildMiloWorkflowRow(msg);
             else if (msg.plan) node = buildMiloPlanBlock(msg);
             else node = buildMiloMessageBubble(msg, index === lastAnswerIndex && !miloBusy);
             if (index >= animateFrom) node.classList.add('milo-in');
@@ -2804,6 +2827,7 @@ function stopMilo() {
     if (!miloBusy) return;
     miloStopRequested = true;
     if (miloAbortController) { try { miloAbortController.abort(); } catch (e) {} }
+    if (miloPendingConfirm) { try { miloPendingConfirm(false); } catch (e) {} }
     setMiloStatus('Stopping…', false);
 }
 
@@ -2845,6 +2869,249 @@ async function miloReadResponse(res) {
         throw new Error(payload.error?.message || 'Request failed');
     }
     return res.json();
+}
+
+var miloStreamMsg = null;
+var miloStreamFlushTimer = null;
+var miloStreamLastPaint = 0;
+var miloPendingConfirm = null;
+
+function miloLastAssistantBubble() {
+    var container = document.getElementById('miloMessages');
+    if (!container || !container.children) return null;
+    for (var i = container.children.length - 1; i >= 0; i--) {
+        var node = container.children[i];
+        if (node.className && String(node.className).indexOf('is-assistant') >= 0) {
+            return node.children && node.children[0] ? node.children[0] : null;
+        }
+    }
+    return null;
+}
+
+var miloReasonMsg = null;
+var miloReasonTimer = null;
+var miloReasonLastPaint = 0;
+
+function miloBeginStream() {
+    miloStreamMsg = null;
+    if (miloStreamFlushTimer) { clearTimeout(miloStreamFlushTimer); miloStreamFlushTimer = null; }
+}
+
+function miloReasonPaint() {
+    if (!miloReasonMsg) return;
+    var el = document.getElementById('miloReasonText');
+    if (!el) return;
+    var text = miloReasonMsg.content;
+    el.textContent = text.length > 700 ? '…' + text.slice(-700) : text;
+    var container = document.getElementById('miloMessages');
+    if (container && miloNearBottom(container)) container.scrollTop = container.scrollHeight;
+}
+
+function miloReasonDelta(text) {
+    if (!text) return;
+    if (!miloReasonMsg) {
+        miloReasonMsg = { role: 'assistant', reasoning: true, content: '' };
+        miloConversation.push(miloReasonMsg);
+        miloRenderedCount = miloConversation.length;
+        renderMiloMessages();
+    }
+    miloReasonMsg.content += text;
+    var now = Date.now();
+    if (now - miloReasonLastPaint > 90) {
+        miloReasonLastPaint = now;
+        miloReasonPaint();
+        return;
+    }
+    if (miloReasonTimer) return;
+    miloReasonTimer = setTimeout(function() {
+        miloReasonTimer = null;
+        miloReasonLastPaint = Date.now();
+        miloReasonPaint();
+    }, 90);
+}
+
+function miloReasonDone() {
+    if (miloReasonTimer) { clearTimeout(miloReasonTimer); miloReasonTimer = null; }
+    if (!miloReasonMsg) return;
+    var idx = miloConversation.indexOf(miloReasonMsg);
+    if (idx >= 0) miloConversation.splice(idx, 1);
+    miloRenderedCount = miloConversation.length;
+    miloReasonMsg = null;
+    renderMiloMessages();
+}
+
+function miloStreamPaint() {
+    if (!miloStreamMsg) return;
+    var bubble = miloLastAssistantBubble();
+    if (!bubble) return;
+    bubble.innerHTML = renderMarkdown(miloStreamMsg.content) + '<span class="milo-caret"></span>';
+    var container = document.getElementById('miloMessages');
+    if (container && miloNearBottom(container)) container.scrollTop = container.scrollHeight;
+}
+
+function miloScheduleStreamPaint() {
+    var now = Date.now();
+    if (now - miloStreamLastPaint > 60) {
+        miloStreamLastPaint = now;
+        miloStreamPaint();
+        return;
+    }
+    if (miloStreamFlushTimer) return;
+    miloStreamFlushTimer = setTimeout(function() {
+        miloStreamFlushTimer = null;
+        miloStreamLastPaint = Date.now();
+        miloStreamPaint();
+    }, 60);
+}
+
+function miloStreamDelta(text) {
+    if (!text) return;
+    if (miloReasonMsg) miloReasonDone();
+    if (!miloStreamMsg) {
+        miloStreamMsg = { role: 'assistant', content: '', streaming: true };
+        miloConversation.push(miloStreamMsg);
+        miloRenderedCount = miloConversation.length;
+        renderMiloMessages();
+    }
+    miloStreamMsg.content += text;
+    miloScheduleStreamPaint();
+}
+
+async function miloStreamCompletion(payload, onDelta, onReason) {
+    var res = await miloRequest(Object.assign({}, payload, { stream: true }));
+    if (!res.ok) return { data: await miloReadResponse(res) };
+
+    var contentType = '';
+    try { contentType = (res.headers && res.headers.get && res.headers.get('content-type')) || ''; } catch (e) { contentType = ''; }
+    var canStream = contentType.indexOf('text/event-stream') === 0 && res.body && typeof res.body.getReader === 'function';
+    if (!canStream) return { data: await res.json() };
+
+    var reader = res.body.getReader();
+    var decoder = new TextDecoder();
+    var buffer = '';
+    var content = '';
+    var calls = [];
+
+    while (true) {
+        var chunk = await reader.read();
+        if (chunk.done) break;
+        buffer += decoder.decode(chunk.value, { stream: true });
+        var lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (var i = 0; i < lines.length; i++) {
+            var line = lines[i].replace(/\r$/, '').trim();
+            if (!line || line.indexOf('data:') !== 0) continue;
+            var raw = line.slice(5).trim();
+            if (!raw || raw === '[DONE]') continue;
+            var json = null;
+            try { json = JSON.parse(raw); } catch (e) { continue; }
+            var choice = json.choices && json.choices[0];
+            if (!choice) continue;
+            var delta = choice.delta || {};
+            if (delta.reasoning_content && onReason) onReason(delta.reasoning_content);
+            if (delta.content) {
+                content += delta.content;
+                if (onDelta) onDelta(delta.content);
+            }
+            if (delta.tool_calls) {
+                for (var c = 0; c < delta.tool_calls.length; c++) {
+                    var part = delta.tool_calls[c];
+                    var idx = typeof part.index === 'number' ? part.index : calls.length;
+                    if (!calls[idx]) calls[idx] = { id: '', type: 'function', function: { name: '', arguments: '' } };
+                    var slot = calls[idx];
+                    if (part.id) slot.id = part.id;
+                    if (part.function) {
+                        if (part.function.name) slot.function.name += part.function.name;
+                        if (part.function.arguments) slot.function.arguments += part.function.arguments;
+                    }
+                }
+            }
+        }
+    }
+
+    var message = { role: 'assistant', content: content || null };
+    if (calls.length) message.tool_calls = calls;
+    return { data: { choices: [{ message: message }] } };
+}
+
+function miloAskConfirm(title, detail) {
+    return new Promise(function(resolve) {
+        var container = document.getElementById('miloMessages');
+        if (!container) { resolve(true); return; }
+
+        var card = document.createElement('div');
+        card.className = 'milo-confirm';
+
+        var head = document.createElement('div');
+        head.className = 'milo-confirm-title';
+        head.textContent = title;
+        card.appendChild(head);
+
+        var sub = document.createElement('div');
+        sub.className = 'milo-confirm-sub';
+        sub.textContent = detail || '';
+        card.appendChild(sub);
+
+        var row = document.createElement('div');
+        row.className = 'milo-confirm-row';
+
+        var settle = function(allow) {
+            miloPendingConfirm = null;
+            if (card.parentNode) card.parentNode.removeChild(card);
+            resolve(allow);
+        };
+
+        var yes = document.createElement('button');
+        yes.type = 'button';
+        yes.className = 'milo-confirm-btn is-primary';
+        yes.textContent = 'Allow';
+        yes.addEventListener('click', function() { settle(true); });
+        row.appendChild(yes);
+
+        var no = document.createElement('button');
+        no.type = 'button';
+        no.className = 'milo-confirm-btn';
+        no.textContent = 'Cancel';
+        no.addEventListener('click', function() { settle(false); });
+        row.appendChild(no);
+
+        card.appendChild(row);
+        container.appendChild(card);
+        container.scrollTop = container.scrollHeight;
+
+        miloPendingConfirm = settle;
+    });
+}
+
+function buildMiloReasonBlock() {
+    var box = document.createElement('div');
+    box.className = 'milo-think';
+
+    var label = document.createElement('div');
+    label.className = 'milo-think-label';
+    label.textContent = 'thinking';
+    box.appendChild(label);
+
+    var text = document.createElement('div');
+    text.id = 'miloReasonText';
+    text.className = 'milo-think-text';
+    if (miloReasonMsg) text.textContent = miloReasonMsg.content.slice(-700);
+    box.appendChild(text);
+
+    return box;
+}
+
+function miloStepDetailNode(msg) {
+    var detail = document.createElement('div');
+    detail.className = 'milo-step-detail';
+    var label = document.createElement('div');
+    label.className = 'milo-step-detail-label';
+    label.textContent = 'output';
+    detail.appendChild(label);
+    var pre = document.createElement('pre');
+    pre.textContent = String(msg.detail || '');
+    detail.appendChild(pre);
+    return detail;
 }
 
 function miloNeedsPlan(message) {
@@ -2942,7 +3209,7 @@ async function sendMiloMessage() {
 
     var messages = [
         { role: 'system', content: systemPrompt }
-    ].concat(miloConversation.filter(function(m) { return !m.workflow && !m.plan; }).slice(-5).map(function(m) { return { role: m.role, content: m.content }; }));
+    ].concat(miloConversation.filter(function(m) { return !m.workflow && !m.plan && !m.reasoning; }).slice(-5).map(function(m) { return { role: m.role, content: m.content }; }));
 
     var planMsg = null;
     var planDone = false;
@@ -2971,26 +3238,36 @@ async function sendMiloMessage() {
         for (var round = 0; round <= maxToolRounds; round++) {
             if (miloStopRequested) throw miloStoppedError();
             var allowTools = round < maxToolRounds;
-            var response = await miloRequest(allowTools ? {
+            var payload = allowTools ? {
                 model: MILO_MODEL,
                 messages: messages,
                 temperature: 0.2,
                 max_tokens: 2048,
-                stream: false,
                 tools: MILO_TOOLS,
                 tool_choice: 'auto'
             } : {
                 model: MILO_MODEL,
                 messages: messages,
                 temperature: 0.2,
-                max_tokens: 2048,
-                stream: false
-            });
+                max_tokens: 2048
+            };
+            miloBeginStream();
+            var streamed = await miloStreamCompletion(payload, miloStreamDelta, miloReasonDelta);
+            data = streamed.data;
             if (miloStopRequested) throw miloStoppedError();
-            data = await miloReadResponse(response);
 
             var toolCalls = data.choices?.[0]?.message?.tool_calls;
             if (!toolCalls || !toolCalls.length) break;
+            miloReasonDone();
+            if (miloStreamMsg) {
+                if (!String(miloStreamMsg.content || '').trim()) {
+                    var strayIdx = miloConversation.indexOf(miloStreamMsg);
+                    if (strayIdx >= 0) miloConversation.splice(strayIdx, 1);
+                    miloRenderedCount = miloConversation.length;
+                }
+                miloStreamMsg = null;
+                renderMiloMessages();
+            }
             messages.push(data.choices[0].message);
             miloStepCount = round + 1;
             for (var t = 0; t < toolCalls.length; t++) {
@@ -3058,9 +3335,17 @@ async function sendMiloMessage() {
                 } else if (toolName === 'open_game') {
                     miloConversation.push(wf);
                     renderMiloMessages();
-                    toolOut = executeOpenGame(toolArgs);
-                    wf.state = String(toolOut).indexOf('Opened') === 0 ? 'done' : 'error';
-                    wf.note = String(toolOut).replace(/\. Available:.*$/, '');
+                    var allowedOpen = await miloAskConfirm('Open a game?', 'Milo wants to open ' + String(toolArgs.game || 'a game') + '.');
+                    if (miloStopRequested) throw miloStoppedError();
+                    if (!allowedOpen) {
+                        toolOut = 'The player declined to open the game. Do not try again unless they ask.';
+                        wf.state = 'error';
+                        wf.note = 'declined';
+                    } else {
+                        toolOut = executeOpenGame(toolArgs);
+                        wf.state = String(toolOut).indexOf('Opened') === 0 ? 'done' : 'error';
+                        wf.note = String(toolOut).replace(/\. Available:.*$/, '');
+                    }
                 } else if (toolName === 'wiki_image') {
                     miloConversation.push(wf);
                     renderMiloMessages();
@@ -3110,9 +3395,17 @@ async function sendMiloMessage() {
                     wfArg = String(toolArgs.view || '');
                     miloConversation.push(wf);
                     renderMiloMessages();
-                    toolOut = executeNavigate(toolArgs);
-                    wf.state = String(toolOut).indexOf('Opened') === 0 ? 'done' : 'error';
-                    wf.note = String(toolOut);
+                    var allowedNav = await miloAskConfirm('Go to ' + String(toolArgs.view || 'another screen') + '?', 'Milo wants to move you to a different screen.');
+                    if (miloStopRequested) throw miloStoppedError();
+                    if (!allowedNav) {
+                        toolOut = 'The player declined to navigate. Stay where you are.';
+                        wf.state = 'error';
+                        wf.note = 'declined';
+                    } else {
+                        toolOut = executeNavigate(toolArgs);
+                        wf.state = String(toolOut).indexOf('Opened') === 0 ? 'done' : 'error';
+                        wf.note = String(toolOut);
+                    }
                 } else {
                     wf.state = 'error';
                     wf.note = 'unsupported tool';
@@ -3120,6 +3413,7 @@ async function sendMiloMessage() {
                     renderMiloMessages();
                 }
                 var outText = String(toolOut);
+                wf.detail = outText.length > 4000 ? outText.slice(0, 4000) + '\n… (truncated)' : outText;
                 if (cacheKey && !cacheHit) seenCalls[cacheKey] = outText;
                 if (!cacheHit) renderMiloMessages();
                 messages.push({ role: 'tool', tool_call_id: tc.id, content: outText });
@@ -3139,7 +3433,9 @@ async function sendMiloMessage() {
         // Hide typing indicator
         showMiloTypingIndicator(false);
 
-        var reply = (data && data.choices?.[0]?.message?.content) || 'No response';
+        miloReasonDone();
+        var streamedMsg = (miloStreamMsg && String(miloStreamMsg.content || '').trim()) ? miloStreamMsg : null;
+        var reply = streamedMsg ? streamedMsg.content : ((data && data.choices?.[0]?.message?.content) || 'No response');
 
         // --- Step 4: self-check against the tool evidence ---
         if (usedTools && !isTrumpMode && reply.length > 20) {
@@ -3182,9 +3478,29 @@ async function sendMiloMessage() {
             tokenCount: tokenCount
         };
 
-        appendMiloMessage('assistant', reply, statsData);
+        if (streamedMsg) {
+            streamedMsg.content = reply;
+            streamedMsg.streaming = false;
+            streamedMsg.stats = statsData;
+            miloStreamMsg = null;
+            renderMiloMessages();
+        } else {
+            appendMiloMessage('assistant', reply, statsData);
+        }
         setMiloStatus('', false);
     } catch (e) {
+        if (miloStreamFlushTimer) { clearTimeout(miloStreamFlushTimer); miloStreamFlushTimer = null; }
+        if (miloReasonMsg) miloReasonDone();
+        if (miloStreamMsg && miloStreamMsg.streaming) {
+            miloStreamMsg.streaming = false;
+            if (!String(miloStreamMsg.content || '').trim()) {
+                var deadIdx = miloConversation.indexOf(miloStreamMsg);
+                if (deadIdx >= 0) miloConversation.splice(deadIdx, 1);
+                miloRenderedCount = miloConversation.length;
+            }
+            miloStreamMsg = null;
+            renderMiloMessages();
+        }
         var wasStopped = miloStopRequested || (e && (e.name === 'AbortError' || e.name === 'miloStopped'));
 
         if (planMsg && !planDone) {
@@ -11728,7 +12044,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.321";
+const APP_VERSION = "LessFun Public Beta 27.2.322";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;

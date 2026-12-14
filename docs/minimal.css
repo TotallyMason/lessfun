@@ -1684,3 +1684,185 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
         padding-bottom: max(10px, env(safe-area-inset-bottom));
     }
 }
+
+/* ============================================================
+   Milo — streaming caret, expandable tool steps, confirmations
+   ============================================================ */
+
+#miloView .milo-step {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    white-space: normal;
+    overflow: visible;
+}
+
+#miloView .milo-step-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+#miloView .milo-step-head.is-clickable { cursor: pointer; }
+#miloView .milo-step-head.is-clickable:hover .milo-step-name { color: var(--m-ink); }
+
+#miloView .milo-step-chev {
+    flex: 0 0 auto;
+    margin-left: 2px;
+    font-size: 13px;
+    line-height: 1;
+    color: var(--m-ink-3);
+    transition: transform 200ms var(--m-ease), color 200ms var(--m-ease);
+}
+
+#miloView .milo-step-head:hover .milo-step-chev { color: var(--m-ink-2); }
+#miloView .milo-step.is-open .milo-step-chev { transform: rotate(90deg); }
+
+#miloView .milo-step-detail {
+    margin-top: 7px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1px solid var(--m-line);
+    background: color-mix(in srgb, var(--m-fill) 45%, transparent);
+}
+
+#miloView .milo-step-detail-label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 8.5px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--m-ink-3);
+    margin-bottom: 4px;
+}
+
+#miloView .milo-step-detail pre {
+    margin: 0;
+    max-height: 240px;
+    overflow: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    line-height: 1.55;
+    color: var(--m-ink-2);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    scrollbar-width: thin;
+}
+
+/* streaming caret */
+
+#miloView .milo-caret {
+    display: inline-block;
+    width: 7px;
+    height: 15px;
+    margin-left: 2px;
+    vertical-align: -2px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #a855f7 0%, #ec4899 100%);
+    animation: miloCaret 1.05s steps(2, end) infinite;
+}
+
+@keyframes miloCaret {
+    0%, 50%   { opacity: 1; }
+    51%, 100% { opacity: 0; }
+}
+
+/* confirmation card */
+
+#miloView .milo-confirm {
+    align-self: flex-start;
+    max-width: 430px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid color-mix(in srgb, var(--m-blue) 34%, var(--m-line));
+    background: color-mix(in srgb, var(--m-surface) 94%, transparent);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .14);
+    animation: miloIn 260ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+#miloView .milo-confirm-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    color: var(--m-ink);
+}
+
+#miloView .milo-confirm-sub {
+    margin-top: 2px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--m-ink-3);
+}
+
+#miloView .milo-confirm-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 11px;
+}
+
+#miloView .milo-confirm-btn {
+    padding: 5px 14px;
+    border-radius: var(--m-pill);
+    border: 1px solid var(--m-line);
+    background: transparent;
+    color: var(--m-ink-2);
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 180ms var(--m-ease), color 180ms var(--m-ease), transform 140ms var(--m-ease);
+}
+
+#miloView .milo-confirm-btn:hover { background: var(--m-fill); color: var(--m-ink); }
+#miloView .milo-confirm-btn:active { transform: scale(.97); }
+
+#miloView .milo-confirm-btn.is-primary {
+    background: var(--m-blue);
+    border-color: var(--m-blue);
+    color: #fff;
+}
+
+#miloView .milo-confirm-btn.is-primary:hover {
+    background: var(--m-blue-hi);
+    border-color: var(--m-blue-hi);
+    color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #miloView .milo-caret { animation: none; }
+    #miloView .milo-confirm { animation: none; }
+}
+
+/* live reasoning strip */
+
+#miloView .milo-think {
+    align-self: flex-start;
+    max-width: min(100%, 620px);
+    padding: 9px 12px 10px;
+    border-radius: 12px;
+    border: 1px dashed color-mix(in srgb, var(--m-line) 80%, transparent);
+    background: color-mix(in srgb, var(--m-fill) 28%, transparent);
+    animation: miloIn 200ms var(--m-ease) both;
+}
+
+#miloView .milo-think-label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 8.5px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--m-ink-3);
+    margin-bottom: 4px;
+}
+
+#miloView .milo-think-text {
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--m-ink-3);
+    max-height: 52px;
+    overflow: hidden;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 62%, transparent 100%);
+}
