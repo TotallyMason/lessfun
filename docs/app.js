@@ -2098,7 +2098,7 @@ function renderMiloMessages() {
     container.scrollTop = container.scrollHeight;
 }
 
-function escapeHtml(value) {
+function escapeMiloCode(value) {
     return String(value)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -2106,14 +2106,75 @@ function escapeHtml(value) {
         .replace(/"/g, '&quot;');
 }
 
+var CODE_KEYWORDS = {
+    js: 'const let var function return if else for while do switch case break continue new class extends import export from as async await try catch finally throw typeof instanceof this null undefined true false delete in of yield super static void',
+    ts: 'const let var function return if else for while do switch case break continue new class extends import export from as async await try catch finally throw typeof instanceof this null undefined true false delete in of yield super static void interface type enum implements public private readonly number string boolean any unknown never',
+    json: 'true false null',
+    py: 'def class return if elif else for while in import from as try except finally raise with lambda None True False and or not pass break continue global nonlocal yield async await self print',
+    css: 'important media supports keyframes from to root',
+    html: 'div span class id style script link meta head body section header footer main nav button input',
+    bash: 'cd ls echo export if then else fi for do done while function return local sudo git npm node python',
+    sh: 'cd ls echo export if then else fi for do done while function return local sudo git npm node python',
+    sql: 'select from where insert into values update set delete create table drop alter join left right inner outer on group by order having limit offset as and or not null true false',
+    java: 'public private protected class interface extends implements static final void int long double float boolean char String new return if else for while try catch finally throw throws import package this super null true false',
+    cpp: 'include define int float double char void bool class struct public private protected return if else for while do switch case break continue new delete const static virtual template typename namespace using this null nullptr true false',
+    c: 'include define int float double char void bool struct return if else for while do switch case break continue new delete const static sizeof null true false'
+};
+
+function codeSpan(color, text, weight) {
+    return '<span style="color:' + color + (weight ? ';font-weight:' + weight : '') + ';">' + text + '</span>';
+}
+
+function highlightCode(code, lang) {
+    var key = String(lang || '').toLowerCase();
+    if (key === 'javascript') key = 'js';
+    if (key === 'typescript') key = 'ts';
+    if (key === 'python') key = 'py';
+    if (key === 'shell' || key === 'zsh') key = 'sh';
+    if (key === 'c++') key = 'cpp';
+    var words = String(CODE_KEYWORDS[key] || CODE_KEYWORDS.js).split(' ');
+    var kw = Object.create(null);
+    for (var i = 0; i < words.length; i++) kw[words[i]] = true;
+    var hashComments = (key === 'py' || key === 'bash' || key === 'sh' || key === 'yaml' || key === 'rb');
+    var pattern = hashComments
+        ? /(#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][A-Za-z0-9_$]*)/g
+        : /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][A-Za-z0-9_$]*)/g;
+    if (key === 'sql') pattern = /(--[^\n]*|#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][A-Za-z0-9_$]*)/g;
+    var out = '';
+    var last = 0;
+    var m;
+    while ((m = pattern.exec(code)) !== null) {
+        out += escapeMiloCode(code.slice(last, m.index));
+        if (m[1]) {
+            out += '<span style="color:#6b7280;font-style:italic;">' + escapeMiloCode(m[1]) + '</span>';
+        } else if (m[2]) {
+            out += codeSpan('#9ece6a', escapeMiloCode(m[2]));
+        } else if (m[3]) {
+            out += codeSpan('#ffb86c', escapeMiloCode(m[3]));
+        } else if (m[4]) {
+            var word = m[4];
+            if (kw[word] || kw[word.toLowerCase()]) {
+                out += codeSpan('#bb9af7', escapeMiloCode(word), '600');
+            } else {
+                var rest = code.slice(pattern.lastIndex);
+                if (/^\s*\(/.test(rest)) out += codeSpan('#7dcfff', escapeMiloCode(word));
+                else out += escapeMiloCode(word);
+            }
+        }
+        last = pattern.lastIndex;
+    }
+    out += escapeMiloCode(code.slice(last));
+    return out;
+}
+
 function buildMiloCodeBlock(lang, code) {
     var label = (lang || 'code').toLowerCase();
     var html = '<div class="milo-code" style="margin:8px 0;border:1px solid rgba(255,255,255,0.12);border-radius:10px;overflow:hidden;background:rgba(0,0,0,0.35);max-width:100%;">';
     html += '<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;border-bottom:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.03);">';
-    html += '<span style="font-family:ui-monospace, SFMono-Regular, Menlo, monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--m-ink-3, #999);">' + escapeHtml(label) + '</span>';
+    html += '<span style="font-family:ui-monospace, SFMono-Regular, Menlo, monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--m-ink-3, #999);">' + escapeMiloCode(label) + '</span>';
     html += '<button type="button" onclick="copyMiloCode(this)" style="border:1px solid rgba(255,255,255,0.14);background:transparent;color:var(--m-ink-3, #999);font-size:10px;padding:2px 8px;border-radius:6px;cursor:pointer;">Copy</button>';
     html += '</div>';
-    html += '<pre style="margin:0;padding:10px 12px;overflow-x:auto;font-family:ui-monospace, SFMono-Regular, Menlo, monospace;font-size:12px;line-height:1.6;color:var(--m-ink, #eaeaea);white-space:pre;tab-size:2;"><code>' + escapeHtml(code) + '</code></pre>';
+    html += '<pre style="margin:0;padding:10px 12px;overflow-x:auto;font-family:ui-monospace, SFMono-Regular, Menlo, monospace;font-size:12px;line-height:1.6;color:var(--m-ink, #eaeaea);white-space:pre;tab-size:2;"><code>' + highlightCode(code, lang) + '</code></pre>';
     html += '</div>';
     return html;
 }
@@ -11074,7 +11135,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.306";
+const APP_VERSION = "LessFun Public Beta 27.2.308";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
