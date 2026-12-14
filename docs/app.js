@@ -1511,9 +1511,9 @@ function renderMiloMessages() {
             statsEl.style.textAlign = 'right';
             statsEl.style.fontStyle = 'italic';
             statsEl.style.opacity = '0.7';
-            // Format: 3.4s - 72.3 tok/s (always seconds, rounded down)
+            // Format: Milo 1.1 Ultra 550B 3.4s - 72.3 tok/s (always seconds, rounded down)
             var timeStr = (msg.stats.elapsedMs / 1000).toFixed(1) + 's';
-            statsEl.textContent = timeStr + ' - ' + msg.stats.tokensPerSec + ' tok/s';
+            statsEl.textContent = 'Milo 1.1 Ultra 550B ' + timeStr + ' - ' + msg.stats.tokensPerSec + ' tok/s';
             div.appendChild(statsEl);
         }
         div.appendChild(bubble);
