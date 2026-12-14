@@ -2162,7 +2162,8 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
     min-width: 0;
 }
 
-#miloView .milo-attach {
+#miloView .milo-attach,
+#miloView .milo-mic {
     flex: 0 0 auto;
     width: 36px;
     height: 36px;
@@ -2178,13 +2179,27 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
     transition: color 180ms var(--m-ease), border-color 180ms var(--m-ease), background 180ms var(--m-ease), transform 180ms var(--m-ease);
 }
 
-#miloView .milo-attach:hover {
+#miloView .milo-attach:hover,
+#miloView .milo-mic:hover {
     color: var(--m-ink);
     border-color: color-mix(in srgb, var(--m-blue) 35%, var(--m-line));
     background: color-mix(in srgb, var(--m-fill) 70%, transparent);
 }
 
 #miloView .milo-attach:active { transform: scale(.94); }
+#miloView .milo-mic:active { transform: scale(.94); }
+
+#miloView .milo-mic.is-listening {
+    color: #fff;
+    border-color: #ff453a;
+    background: #ff453a;
+    animation: miloMicPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes miloMicPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 69, 58, .45); }
+    50% { box-shadow: 0 0 0 6px rgba(255, 69, 58, 0); }
+}
 
 #miloView .milo-previews {
     display: flex;
@@ -2255,7 +2270,8 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
 
 @media (max-width: 640px) {
     #miloView .milo-previews { padding-left: 0; }
-    #miloView .milo-attach { width: 32px; height: 32px; }
+    #miloView .milo-attach,
+    #miloView .milo-mic { width: 32px; height: 32px; }
 }
 
 /* ============================================================
@@ -2496,7 +2512,8 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
 
 #miloView #miloInput::placeholder { color: #8b8a82; }
 
-#miloView .milo-attach {
+#miloView .milo-attach,
+#miloView .milo-mic {
     width: 30px;
     height: 30px;
     margin-bottom: 1px;
@@ -2505,7 +2522,11 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
     color: #b9b8b0;
 }
 
-#miloView .milo-attach:hover { background: #35352f; color: #ececeb; border-color: transparent; }
+#miloView .milo-attach:hover,
+#miloView .milo-mic:hover { background: #35352f; color: #ececeb; border-color: transparent; }
+
+#miloView .milo-mic.is-listening,
+#miloView .milo-mic.is-listening:hover { background: #ff453a; color: #fff; border-color: transparent; }
 
 #miloView #miloSendBtn {
     width: 32px;

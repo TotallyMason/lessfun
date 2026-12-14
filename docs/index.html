@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.2.349" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.2.349" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.349" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.2.350" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.2.350" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.350" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -486,6 +486,9 @@
                             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
                         </button>
                         <textarea id="miloInput" rows="1" placeholder="Write a message…" autocomplete="off" spellcheck="false"></textarea>
+                        <button type="button" class="milo-mic" id="miloMicBtn" onclick="miloVoiceToggle()" title="Speak to Milo" aria-label="Speak to Milo" aria-pressed="false">
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="6" y="2.5" width="4" height="7" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                        </button>
                         <button type="button" id="miloSendBtn" onclick="miloSendOrStop()" title="Send" aria-label="Send">↑</button>
                     </div>
                     <input type="file" id="miloImageInput" accept="image/*" multiple hidden onchange="miloImageChosen(this)">
@@ -2056,7 +2059,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
          <script src="webgpu.js?v=20261206w1"></script>
          <script src="webrtc-multiplayer.js?v=20261214"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.2.349" data-lessfun-app></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.2.350" data-lessfun-app></script>
 
     <script src="easter.js?v=20261614" defer></script>
 </body>

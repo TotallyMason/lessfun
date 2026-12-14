@@ -2948,6 +2948,7 @@ function miloNewChat() {
 function initMilo() {
     miloLoadChat();
     showMiloChat();
+    miloVoiceInit();
 }
 
 function showMiloSetup() {
@@ -3615,6 +3616,79 @@ function miloPickImage() {
     if (!picker) return;
     picker.value = '';
     picker.click();
+}
+
+var miloVoiceRec = null;
+var miloVoiceListening = false;
+var miloVoiceBase = '';
+
+function miloVoiceSupported() {
+    return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+}
+
+function miloVoiceInit() {
+    var btn = document.getElementById('miloMicBtn');
+    if (!btn) return;
+    if (!miloVoiceSupported()) btn.style.display = 'none';
+}
+
+function miloVoicePaint(on) {
+    miloVoiceListening = !!on;
+    var btn = document.getElementById('miloMicBtn');
+    if (!btn) return;
+    btn.classList.toggle('is-listening', !!on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.title = on ? 'Stop listening' : 'Speak to Milo';
+}
+
+function miloVoiceStop() {
+    var rec = miloVoiceRec;
+    miloVoiceRec = null;
+    if (rec) {
+        try { rec.onend = null; rec.stop(); } catch (e) {}
+    }
+    if (miloVoiceListening) miloVoicePaint(false);
+}
+
+function miloVoiceToggle() {
+    if (miloVoiceListening) { miloVoiceStop(); return; }
+    var Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Ctor) { setMiloStatus('Voice input is not available in this browser.', true); return; }
+    var input = document.getElementById('miloInput');
+    if (!input) return;
+    var rec = new Ctor();
+    rec.lang = navigator.language || 'en-US';
+    rec.continuous = true;
+    rec.interimResults = true;
+    miloVoiceBase = input.value.replace(/\s+$/, '');
+    if (miloVoiceBase) miloVoiceBase += ' ';
+    rec.onresult = function(e) {
+        var text = '';
+        for (var i = 0; i < e.results.length; i++) {
+            text += e.results[i][0].transcript;
+        }
+        input.value = (miloVoiceBase + text).replace(/\s+/g, ' ').trim();
+        miloResizeInput(input);
+    };
+    rec.onerror = function(e) {
+        var err = (e && e.error) || '';
+        if (err === 'not-allowed' || err === 'service-not-allowed') {
+            setMiloStatus('Microphone is blocked. Allow it in your browser.', true);
+        } else if (err === 'no-speech') {
+            setMiloStatus('I did not hear anything.', true);
+        } else if (err !== 'aborted') {
+            setMiloStatus('Voice input stopped.', true);
+        }
+    };
+    rec.onend = function() {
+        miloVoiceRec = null;
+        miloVoicePaint(false);
+        input.focus();
+    };
+    miloVoiceRec = rec;
+    miloVoicePaint(true);
+    setMiloStatus('Listening…', false);
+    try { rec.start(); } catch (e) { miloVoiceStop(); }
 }
 
 function miloCompressImage(file) {
@@ -4557,6 +4631,7 @@ async function sendMiloMessage() {
     var sendBtn = document.getElementById('miloSendBtn');
     if (!input || (!input.value.trim() && !miloPendingImages.length)) return;
     if (miloBusy) return;
+    miloVoiceStop();
 
     var message = input.value.trim();
     var attachedImages = miloPendingImages.slice();
@@ -13541,7 +13616,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.349";
+const APP_VERSION = "LessFun Public Beta 27.2.350";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
