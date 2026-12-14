@@ -1948,7 +1948,6 @@ function showMiloChat() {
     var input = document.getElementById('miloInput');
     if (input) { input.focus(); input.addEventListener('keydown', function(e) { if (e.key === 'Enter') sendMiloMessage(); }); }
     renderMiloChips();
-    ensureMiloStopButton();
     startMiloPlaceholderRotation();
 
     // Show compacted memory loaded notification
@@ -2491,39 +2490,29 @@ function miloScratchPrompt() {
     return '\n## Working Notes (your scratchpad — real results from earlier tool calls, survives reloads)\n' + lines.join('\n') + '\n';
 }
 
-function ensureMiloStopButton() {
-    if (document.getElementById('miloStopBtn')) return;
-    var sendBtn = document.getElementById('miloSendBtn');
-    if (!sendBtn || !sendBtn.parentNode) return;
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'miloStopBtn';
-    btn.textContent = '\u25A0';
-    btn.title = 'Stop Milo';
-    btn.style.display = 'none';
-    btn.style.width = '46px';
-    btn.style.height = '46px';
-    btn.style.padding = '0';
-    btn.style.flex = '0 0 46px';
-    btn.style.alignItems = 'center';
-    btn.style.justifyContent = 'center';
-    btn.style.borderRadius = '50%';
-    btn.style.border = '1px solid rgba(255,110,110,0.45)';
-    btn.style.background = 'rgba(255,80,80,0.14)';
-    btn.style.color = '#ff8080';
-    btn.style.fontSize = '11px';
-    btn.style.lineHeight = '1';
-    btn.style.cursor = 'pointer';
-    btn.addEventListener('click', function () { stopMilo(); });
-    sendBtn.parentNode.insertBefore(btn, sendBtn.nextSibling);
-}
-
 function setMiloBusy(busy) {
     miloBusy = busy;
     var send = document.getElementById('miloSendBtn');
-    var stop = document.getElementById('miloStopBtn');
-    if (send) send.disabled = busy;
-    if (stop) stop.style.display = busy ? 'inline-flex' : 'none';
+    if (!send) return;
+    if (busy) {
+        send.textContent = '■';
+        send.title = 'Stop Milo';
+        send.style.background = 'linear-gradient(145deg, #ff6b6b 0%, #d92c2c 100%)';
+        send.style.boxShadow = '0 12px 30px rgba(255,80,80,0.35), inset 0 1px 0 rgba(255,255,255,0.4)';
+        send.style.color = '#fff';
+    } else {
+        send.textContent = '↑';
+        send.title = 'Send';
+        send.style.background = '';
+        send.style.boxShadow = '';
+        send.style.color = '';
+    }
+    send.disabled = false;
+}
+
+function miloSendOrStop() {
+    if (miloBusy) stopMilo();
+    else sendMiloMessage();
 }
 
 function stopMilo() {
@@ -2645,7 +2634,6 @@ async function sendMiloMessage() {
     var message = input.value.trim();
     var isTrumpMode = message === 'trump mode';
     input.value = '';
-    ensureMiloStopButton();
     miloStopRequested = false;
     miloAbortController = window.AbortController ? new AbortController() : null;
     miloStepCount = 0;
@@ -11437,7 +11425,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.313";
+const APP_VERSION = "LessFun Public Beta 27.2.314";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
