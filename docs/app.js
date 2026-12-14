@@ -1517,7 +1517,6 @@ function renderMiloMessages() {
             statsEl.textContent = 'Milo 1.1 Ultra 550B · ' + timeStr + ' · ' + msg.stats.tokensPerSec + ' tok/s';
             div.appendChild(statsEl);
         }
-        div.appendChild(bubble);
         container.appendChild(div);
     });
     container.scrollTop = container.scrollHeight;
