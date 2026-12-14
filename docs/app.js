@@ -1666,6 +1666,20 @@ const MILO_TOOLS = [{
             required: ['seconds', 'text']
         }
     }
+}, {
+    type: 'function',
+    function: {
+        name: 'search_web',
+        description: 'Search the live web for current information, recent news, products, or anything not in Wikipedia. Use this instead of web_search when you need real-time results, shopping prices, recent events, or non-encyclopedic topics. Returns titles, snippets, and URLs.',
+        parameters: {
+            type: 'object',
+            properties: {
+                query: { type: 'string', description: 'Search query, e.g. "best mechanical keyboard 2026" or "Bitcoin price today"' },
+                limit: { type: 'number', description: 'Number of results (default 5, max 10)' }
+            },
+            required: ['query']
+        }
+    }
 }];
 
 async function executeWebSearch(query) {
@@ -2211,6 +2225,44 @@ function executeRemind(args) {
         renderMiloMessages();
     }, ms);
     return 'Reminder set for ' + seconds + ' seconds (' + when + '): ' + text;
+}
+
+async function executeSearchWeb(args) {
+    var q = String(args && args.query || '').trim();
+    var limit = Math.min(Math.max(Number(args && args.limit) || 5, 1), 10);
+    if (!q) return 'Error: empty search query.';
+    try {
+        var url = 'https://r.jina.ai/http://duckduckgo.com/html/?q=' + encodeURIComponent(q);
+        var res = await fetch(url);
+        if (!res.ok) return 'Search failed: HTTP ' + res.status;
+        var text = await res.text();
+        var lines = text.split('\n');
+        var results = [];
+        var current = null;
+        for (var i = 0; i < lines.length; i++) {
+            var line = lines[i].trim();
+            if (line.indexOf('## [') === 0 && line.indexOf('](') > 0) {
+                if (current && results.length < limit) results.push(current);
+                var titleMatch = line.match(/## \[([^\]]+)\]\(([^)]+)\)/);
+                if (titleMatch) {
+                    current = { title: titleMatch[1], url: titleMatch[2], snippet: '' };
+                }
+            } else if (current && line && line.indexOf('[') !== 0 && line.indexOf('![') !== 0 && line.indexOf('##') !== 0) {
+                if (current.snippet) current.snippet += ' ';
+                current.snippet += line.replace(/^\*\s*/, '').replace(/\s+/g, ' ').trim();
+            }
+        }
+        if (current && results.length < limit) results.push(current);
+        if (!results.length) return 'No results found for "' + q + '".';
+        var out = ['Web results for "' + q + '":'];
+        for (var i = 0; i < results.length; i++) {
+            var r = results[i];
+            out.push((i + 1) + '. **' + r.title + '** — ' + r.url + (r.snippet ? '\n   ' + r.snippet.slice(0, 300) : ''));
+        }
+        return out.join('\n\n');
+    } catch (e) {
+        return 'Search error: ' + (e.message || 'network error');
+    }
 }
 
 let miloConversation = [];
@@ -3653,6 +3705,15 @@ async function sendMiloMessage() {
                     toolOut = await executeDefine(toolArgs);
                     wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
                     wf.note = toolOut.split('\n')[0];
+                } else if (toolName === 'search_web') {
+                    wfArg = String(toolArgs.query || '');
+                    cacheKey = 'search_web:' + wfArg.toLowerCase().replace(/\s+/g, ' ').trim();
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = await executeSearchWeb(toolArgs);
+                    var hitCount = (toolOut.match(/^\d+\.\s/gm) || []).length;
+                    wf.state = hitCount ? 'done' : 'error';
+                    wf.note = hitCount ? hitCount + ' result' + (hitCount === 1 ? '' : 's') : 'no results';
                 } else if (toolName === 'remind') {
                     wfArg = String(toolArgs.seconds || 0) + 's: ' + String(toolArgs.text || '');
                     miloConversation.push(wf);
@@ -12279,7 +12340,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.326";
+const APP_VERSION = "LessFun Public Beta 27.2.327";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
