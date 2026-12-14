@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.2.348" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.2.348" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.348" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.2.349" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.2.349" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.349" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -481,17 +481,18 @@
                     <button type="button" class="milo-jump" id="miloJumpBtn" onclick="miloJumpToLatest()" title="Jump to latest" aria-label="Jump to latest">↓</button>
                     <div class="milo-chips" id="miloChips"></div>
                     <div class="milo-previews" id="miloPreviews" style="display:none;"></div>
-                    <div class="milo-compose">
+                    <div class="milo-field">
                         <button type="button" class="milo-attach" id="miloAttachBtn" onclick="miloPickImage()" title="Attach an image" aria-label="Attach an image">
                             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
                         </button>
-                        <div class="milo-field">
-                            <textarea id="miloInput" rows="1" placeholder="Ask Milo anything…" autocomplete="off" spellcheck="false"></textarea>
-                            <button type="button" id="miloSendBtn" onclick="miloSendOrStop()" title="Send" aria-label="Send">↑</button>
-                        </div>
+                        <textarea id="miloInput" rows="1" placeholder="Write a message…" autocomplete="off" spellcheck="false"></textarea>
+                        <button type="button" id="miloSendBtn" onclick="miloSendOrStop()" title="Send" aria-label="Send">↑</button>
                     </div>
                     <input type="file" id="miloImageInput" accept="image/*" multiple hidden onchange="miloImageChosen(this)">
-                    <div class="milo-hint"><kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line · <kbd>Esc</kbd> to stop</div>
+                    <div class="milo-disclaimer">
+                        <span>Milo is AI and can make mistakes. Please double-check responses.</span>
+                        <span class="milo-model-name">Milo 2.3 Ultra 600B</span>
+                    </div>
                     <div class="milo-status" id="miloStatus"></div>
                 </div>
             </div>
@@ -2055,7 +2056,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
          <script src="webgpu.js?v=20261206w1"></script>
          <script src="webrtc-multiplayer.js?v=20261214"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.2.348" data-lessfun-app></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.2.349" data-lessfun-app></script>
 
     <script src="easter.js?v=20261614" defer></script>
 </body>

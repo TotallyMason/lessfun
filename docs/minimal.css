@@ -2258,3 +2258,297 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
     #miloView .milo-attach { width: 32px; height: 32px; }
 }
 
+/* ============================================================
+   Milo — Claude-style surface
+   Thin header, centered transcript, plain assistant text,
+   grey user bubbles, one rounded composer with the + inside.
+   ============================================================ */
+
+#miloView,
+#miloView.milo-full { background: #1f1f1e; }
+
+#miloView .milo-agent,
+#miloView.milo-full .milo-agent {
+    height: 100%;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    background: #1f1f1e;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+#miloView .milo-bar,
+#miloView.milo-full .milo-bar {
+    height: 52px;
+    min-height: 52px;
+    gap: 8px;
+    padding: 0 max(16px, calc((100% - 768px) / 2));
+    border-bottom: 1px solid #2e2e2b;
+    background: #1f1f1e;
+}
+
+#miloView .milo-orb { display: none; }
+
+#miloView .milo-bar-text {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+}
+
+#miloView .milo-bar-text strong {
+    font-size: 13.5px;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: #ececeb;
+}
+
+#miloView #miloState {
+    font-size: 11px;
+    letter-spacing: 0;
+    text-transform: none;
+    color: #8b8a82;
+}
+
+#miloView .milo-new {
+    margin-left: auto;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #b9b8b0;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+#miloView .milo-new:hover { background: #2b2b28; color: #ececeb; }
+
+#miloView .milo-messages,
+#miloView.milo-full .milo-messages {
+    gap: 22px;
+    padding: 22px max(20px, calc((100% - 720px) / 2)) 28px;
+    background: #1f1f1e;
+    scrollbar-color: #3a3a36 transparent;
+}
+
+#miloView .milo-msg { width: 100%; gap: 6px; }
+
+#miloView .milo-msg.is-user .milo-bubble {
+    max-width: 78%;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: #2f2f2c;
+    color: #ececeb;
+    font-size: 14px;
+    line-height: 1.55;
+    box-shadow: none;
+}
+
+#miloView .milo-msg.is-assistant .milo-bubble {
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #e6e5e2;
+    font-size: 14.5px;
+    line-height: 1.68;
+    box-shadow: none;
+}
+
+#miloView .milo-msg-foot { gap: 2px; }
+#miloView .milo-actions { gap: 0; }
+
+#miloView .milo-action {
+    padding: 4px 7px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #8b8a82;
+    font-size: 11px;
+}
+
+#miloView .milo-action:hover { background: #2b2b28; color: #ececeb; border-color: transparent; }
+#miloView .milo-action.is-ok { color: #86b386; }
+#miloView .milo-stats { color: #75746d; opacity: .8; }
+
+#miloView .milo-step,
+#miloView .milo-tool-group-head {
+    padding: 4px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font-size: 11.5px;
+    color: #8b8a82;
+}
+
+#miloView .milo-step-name,
+#miloView .milo-tool-group-name { color: #9c9b93; }
+
+#miloView .milo-tool-group-list {
+    margin-left: 3px;
+    padding-left: 10px;
+    border-left: 1px solid #34342f;
+}
+
+#miloView .milo-tool-group-head:hover { background: transparent; color: #b9b8b0; }
+
+#miloView .milo-plan {
+    padding: 2px 0 2px 10px;
+    border: 0;
+    border-left: 2px solid #3f3f3a;
+    border-radius: 0;
+    background: transparent;
+    color: #9c9b93;
+}
+
+#miloView .milo-sources { gap: 5px; margin-top: 8px; }
+
+#miloView .milo-source {
+    padding: 3px 8px 3px 6px;
+    border: 0;
+    background: #282826;
+    color: #a8a79f;
+}
+
+#miloView .milo-source:hover { background: #303030; color: #ececeb; border-color: transparent; }
+
+#miloView .milo-empty {
+    max-width: 640px;
+    margin: auto;
+    padding: 0;
+    gap: 6px;
+}
+
+#miloView .milo-empty-orb { display: none; }
+
+#miloView .milo-empty-title {
+    margin: 0;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 24px;
+    font-weight: 400;
+    letter-spacing: -.01em;
+    color: #ececeb;
+}
+
+#miloView .milo-empty-sub { display: none; }
+
+#miloView .milo-empty-grid {
+    width: min(100%, 520px);
+    margin-top: 20px;
+    gap: 8px;
+}
+
+#miloView .milo-suggest {
+    justify-content: center;
+    padding: 8px 12px;
+    border: 1px solid #34342f;
+    border-radius: 10px;
+    background: transparent;
+    text-align: center;
+}
+
+#miloView .milo-suggest:hover {
+    transform: none;
+    border-color: #44443e;
+    background: #262624;
+    box-shadow: none;
+}
+
+#miloView .milo-suggest-icon { display: none; }
+#miloView .milo-suggest-body { align-items: center; }
+#miloView .milo-suggest-label { font-size: 12px; color: #c9c8c0; }
+#miloView .milo-suggest-desc { display: none; }
+
+#miloView .milo-dock,
+#miloView.milo-full .milo-dock {
+    padding: 8px max(16px, calc((100% - 720px) / 2)) 12px;
+    border-top: 0;
+    background: #1f1f1e;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+#miloView .milo-chips { display: none; }
+#miloView .milo-previews { padding: 0 0 8px 0; }
+
+#miloView .milo-field {
+    align-items: flex-end;
+    gap: 8px;
+    padding: 8px 8px 8px 10px;
+    border: 1px solid #3a3a36;
+    border-radius: 16px;
+    background: #262624;
+}
+
+#miloView .milo-field:focus-within {
+    border-color: #4d4d47;
+    box-shadow: none;
+}
+
+#miloView #miloInput {
+    max-height: 200px;
+    padding: 7px 0;
+    font-size: 14.5px;
+    color: #ececeb;
+}
+
+#miloView #miloInput::placeholder { color: #8b8a82; }
+
+#miloView .milo-attach {
+    width: 30px;
+    height: 30px;
+    margin-bottom: 1px;
+    border: 0;
+    background: transparent;
+    color: #b9b8b0;
+}
+
+#miloView .milo-attach:hover { background: #35352f; color: #ececeb; border-color: transparent; }
+
+#miloView #miloSendBtn {
+    width: 32px;
+    height: 32px;
+    margin-bottom: 1px;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: #ececeb;
+    color: #1f1f1e;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: opacity 160ms var(--m-ease), transform 160ms var(--m-ease);
+}
+
+#miloView #miloSendBtn:hover { opacity: .88; }
+#miloView #miloSendBtn:active { transform: scale(.95); }
+#miloView #miloSendBtn.is-stop { background: #ececeb; color: #1f1f1e; }
+
+#miloView .milo-disclaimer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 2px 0;
+    font-size: 11px;
+    color: #85847c;
+}
+
+#miloView .milo-model-name { color: #b9b8b0; white-space: nowrap; }
+#miloView .milo-status { padding: 4px 2px 0; font-size: 11px; text-align: center; }
+
+@media (max-width: 640px) {
+    #miloView .milo-bar { height: 48px; min-height: 48px; }
+    #miloView .milo-messages { gap: 18px; padding: 16px 14px 20px; }
+    #miloView .milo-dock { padding: 8px 10px 10px; }
+    #miloView .milo-empty-grid { grid-template-columns: 1fr; width: 100%; }
+    #miloView .milo-empty-title { font-size: 21px; }
+    #miloView .milo-disclaimer { flex-direction: column; align-items: flex-start; gap: 2px; }
+}
+
