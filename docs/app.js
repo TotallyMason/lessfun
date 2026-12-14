@@ -1741,11 +1741,73 @@ function saveMiloHistory() {
     // Session-only: no persistence
 }
 
+function buildMiloWorkflowRow(msg) {
+    var mono = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+    var row = document.createElement('div');
+    row.style.display = 'flex';
+    row.style.alignItems = 'center';
+    row.style.gap = '8px';
+    row.style.maxWidth = '100%';
+    row.style.padding = '5px 9px';
+    row.style.borderRadius = '8px';
+    row.style.background = 'rgba(255,255,255,0.035)';
+    row.style.border = '1px solid rgba(255,255,255,0.08)';
+    row.style.fontSize = '11px';
+    row.style.lineHeight = '1.4';
+    row.style.color = 'var(--m-ink-3, #aaa)';
+    row.style.whiteSpace = 'nowrap';
+    row.style.overflow = 'hidden';
+
+    var state = msg.state || 'done';
+    var dot = document.createElement('span');
+    dot.style.width = '6px';
+    dot.style.height = '6px';
+    dot.style.borderRadius = '50%';
+    dot.style.flex = '0 0 auto';
+    dot.style.background = state === 'error' ? '#ff6b6b' : (state === 'running' ? '#f0b429' : '#4ade80');
+    row.appendChild(dot);
+
+    var name = document.createElement('span');
+    name.textContent = msg.tool || 'tool';
+    name.style.fontFamily = mono;
+    name.style.fontSize = '10px';
+    name.style.letterSpacing = '0.04em';
+    name.style.textTransform = 'uppercase';
+    name.style.flex = '0 0 auto';
+    name.style.color = 'var(--m-ink-2, #ccc)';
+    row.appendChild(name);
+
+    if (msg.arg) {
+        var arg = document.createElement('span');
+        arg.textContent = msg.arg;
+        arg.style.fontFamily = mono;
+        arg.style.fontSize = '10px';
+        arg.style.color = 'var(--m-ink-4, #888)';
+        arg.style.overflow = 'hidden';
+        arg.style.textOverflow = 'ellipsis';
+        arg.style.maxWidth = '52%';
+        row.appendChild(arg);
+    }
+
+    var note = document.createElement('span');
+    note.textContent = state === 'running' ? 'running…' : (msg.note || '');
+    note.style.marginLeft = 'auto';
+    note.style.fontSize = '10px';
+    note.style.flex = '0 0 auto';
+    note.style.color = state === 'error' ? '#ff6b6b' : (state === 'running' ? 'var(--m-ink-4, #888)' : '#4ade80');
+    row.appendChild(note);
+    return row;
+}
+
 function renderMiloMessages() {
     var container = document.getElementById('miloMessages');
     if (!container) return;
     container.innerHTML = '';
     miloConversation.forEach(function(msg) {
+        if (msg.workflow) {
+            container.appendChild(buildMiloWorkflowRow(msg));
+            return;
+        }
         var div = document.createElement('div');
         div.style.display = 'flex';
         div.style.flexDirection = 'column';
@@ -2048,9 +2110,8 @@ async function sendMiloMessage() {
                 var toolName = tc.type === 'function' && tc.function ? (tc.function.name || 'unknown') : 'unknown';
                 var toolArgs = {};
                 try { toolArgs = JSON.parse(tc.function && tc.function.arguments || '{}'); } catch (e) {}
-                var wf = { role: 'assistant', workflow: true, content: '' };
+                var wf = { role: 'assistant', workflow: true, tool: toolName, arg: '', note: '', state: 'running' };
                 var wfArg = '';
-                var wfNote = '';
                 var cacheKey = '';
                 var cacheHit = false;
                 if (toolName === 'web_search') {
@@ -2059,68 +2120,71 @@ async function sendMiloMessage() {
                 } else if (toolName === 'fetch_page') {
                     wfArg = String(toolArgs.url || '');
                     cacheKey = 'page:' + wfArg.replace(/\/+$/, '').toLowerCase();
+                } else if (toolName === 'open_game') {
+                    wfArg = String(toolArgs.game || '');
+                } else if (toolName === 'wiki_image') {
+                    wfArg = String(toolArgs.query || '');
+                } else if (toolName === 'time') {
+                    wfArg = String(toolArgs.timezone || 'local time');
                 }
+                wf.arg = wfArg;
                 if (cacheKey && seenCalls[cacheKey]) {
                     cacheHit = true;
-                    wf.content = '**Tool: ' + toolName + '**\n`' + wfArg + '`\n↺ already done';
+                    wf.state = 'done';
+                    wf.note = 'already done';
                     miloConversation.push(wf);
                     renderMiloMessages();
                     toolOut = seenCalls[cacheKey] + '\n\n(You already ran this exact tool call. These are the same results — use them, or try a different query.)';
                 } else if (toolName === 'web_search') {
-                    wf.content = '**Tool: web_search**\n`' + wfArg + '`\nsearching…';
                     miloConversation.push(wf);
                     renderMiloMessages();
                     toolOut = await executeWebSearch(toolArgs.query);
                     var hits = (toolOut.match(/^\d+\.\s/gm) || []).length;
                     var src = (toolOut.match(/https?:\/\/[^\s)]+/) || [])[0] || '';
-                    wfNote = (hits ? '✓ ' + hits + ' results' : '✗ no results') + (src ? ' · ' + src : '');
+                    wf.state = hits ? 'done' : 'error';
+                    wf.note = (hits ? hits + ' results' : 'no results') + (src ? ' · ' + src.replace(/^https?:\/\//, '') : '');
                 } else if (toolName === 'fetch_page') {
-                    wf.content = '**Tool: fetch_page**\n`' + wfArg + '`\nreading…';
                     miloConversation.push(wf);
                     renderMiloMessages();
                     var page = await executeFetchPage(toolArgs.url);
                     toolOut = page.text;
-                    wfNote = (page.ok ? '✓ ' : '✗ ') + page.note;
+                    wf.state = page.ok ? 'done' : 'error';
+                    wf.note = page.note;
                 } else if (toolName === 'site_state') {
-                    wfArg = 'player snapshot';
-                    wf.content = '**Tool: site_state**\n`' + wfArg + '`\nreading…';
+                    wf.arg = 'player snapshot';
                     miloConversation.push(wf);
                     renderMiloMessages();
                     toolOut = executeSiteState();
-                    wfNote = '✓ snapshot';
+                    wf.state = 'done';
+                    wf.note = 'snapshot';
                 } else if (toolName === 'time') {
-                    wfArg = String(toolArgs.timezone || 'local time');
-                    wf.content = '**Tool: time**\n`' + wfArg + '`\nchecking…';
                     miloConversation.push(wf);
                     renderMiloMessages();
                     toolOut = executeTimeTool(toolArgs);
-                    wfNote = '✓ ' + String(toolOut).split('\n')[0].replace(/^[^:]+:\s*/, '');
+                    wf.state = 'done';
+                    wf.note = String(toolOut).split('\n')[0].replace(/^[^:]+:\s*/, '');
                 } else if (toolName === 'open_game') {
-                    wfArg = String(toolArgs.game || '');
-                    wf.content = '**Tool: open_game**\n`' + wfArg + '`\nopening…';
                     miloConversation.push(wf);
                     renderMiloMessages();
                     toolOut = executeOpenGame(toolArgs);
-                    wfNote = (String(toolOut).indexOf('Opened') === 0 ? '✓ ' : '✗ ') + String(toolOut);
+                    wf.state = String(toolOut).indexOf('Opened') === 0 ? 'done' : 'error';
+                    wf.note = String(toolOut).replace(/\. Available:.*$/, '');
                 } else if (toolName === 'wiki_image') {
-                    wfArg = String(toolArgs.query || '');
-                    wf.content = '**Tool: wiki_image**\n`' + wfArg + '`\nfinding…';
                     miloConversation.push(wf);
                     renderMiloMessages();
                     toolOut = await executeWikiImage(toolArgs.query);
-                    wfNote = (String(toolOut).indexOf('Image for') === 0 ? '✓ picture found' : '✗ ' + String(toolOut).slice(0, 80));
+                    var gotImage = String(toolOut).indexOf('Image for') === 0;
+                    wf.state = gotImage ? 'done' : 'error';
+                    wf.note = gotImage ? 'picture found' : 'not found';
                 } else {
-                    wf.content = '**Tool: ' + toolName + '**\nunsupported tool';
+                    wf.state = 'error';
+                    wf.note = 'unsupported tool';
                     miloConversation.push(wf);
                     renderMiloMessages();
-                    wfNote = '✗ unsupported tool';
                 }
                 var outText = String(toolOut);
                 if (cacheKey && !cacheHit) seenCalls[cacheKey] = outText;
-                if (!cacheHit) {
-                    wf.content = '**Tool: ' + toolName + '**\n`' + wfArg + '`\n' + wfNote;
-                    renderMiloMessages();
-                }
+                if (!cacheHit) renderMiloMessages();
                 messages.push({ role: 'tool', tool_call_id: tc.id, content: outText });
             }
             setMiloStatus('Working...', false);
@@ -10680,7 +10744,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.302";
+const APP_VERSION = "LessFun Public Beta 27.2.303";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
