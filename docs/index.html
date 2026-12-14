@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.2.357" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.2.357" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.357" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.2.358" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.2.358" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.358" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -486,7 +486,10 @@
                     <input type="file" id="miloImageInput" accept="image/*" multiple hidden onchange="miloImageChosen(this)">
                     <div class="milo-disclaimer">
                         <span>Milo is AI and can make mistakes. Please double-check responses.</span>
-                        <span class="milo-model-name">Milo 2.3 Ultra 600B</span>
+                        <span class="milo-model-picker" id="miloModelPicker">
+                        <button type="button" class="milo-model-name" id="miloModelBtn" onclick="miloToggleModelMenu()" aria-haspopup="true" aria-expanded="false">Milo 2.3 Pro 600B <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 4l2.5 2.5L7.5 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                        <div class="milo-model-menu" id="miloModelMenu" style="display:none;"></div>
+                    </span>
                     </div>
                     <div class="milo-status" id="miloStatus"></div>
                 </div>
@@ -2051,7 +2054,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
          <script src="webgpu.js?v=20261206w1"></script>
          <script src="webrtc-multiplayer.js?v=20261214"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.2.357" data-lessfun-app></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.2.358" data-lessfun-app></script>
 
     <script src="easter.js?v=20261614" defer></script>
 </body>

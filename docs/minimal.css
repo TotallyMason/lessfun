@@ -2581,7 +2581,12 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
     color: #85847c;
 }
 
-#miloView .milo-model-name { color: #b9b8b0; white-space: nowrap; }
+#miloView .milo-model-name { color: #b9b8b0; white-space: nowrap; background: none; border: none; padding: 0; font: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+#miloView .milo-model-picker { position: relative; display: inline-block; }
+#miloView .milo-model-menu { position: absolute; right: 0; bottom: 100%; margin-bottom: 6px; background: #1f1e1d; border: 1px solid #3a3935; border-radius: 8px; padding: 4px; min-width: 170px; z-index: 50; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+#miloView .milo-model-option { display: block; width: 100%; text-align: left; background: none; border: none; color: #d6d5cd; padding: 6px 10px; font-size: 11px; border-radius: 6px; cursor: pointer; }
+#miloView .milo-model-option:hover { background: #2a2926; }
+#miloView .milo-model-option.is-active { color: #fff; font-weight: 600; }
 #miloView .milo-status { padding: 4px 2px 0; font-size: 11px; text-align: center; }
 
 @media (max-width: 640px) {
