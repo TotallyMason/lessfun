@@ -1456,6 +1456,27 @@ function showMiloChat() {
     document.getElementById('miloChat').style.display = 'flex';
     var input = document.getElementById('miloInput');
     if (input) { input.focus(); input.addEventListener('keydown', function(e) { if (e.key === 'Enter') sendMiloMessage(); }); }
+
+    // Show compacted memory loaded notification
+    var compacted = getCompactedMemory();
+    if (compacted) {
+        showMemoryLoadedNotice();
+    }
+}
+
+function showMemoryLoadedNotice() {
+    var container = document.getElementById('miloMessages');
+    if (!container) return;
+    var notice = document.createElement('div');
+    notice.style.textAlign = 'center';
+    notice.style.fontSize = '11px';
+    notice.style.color = 'var(--m-ink-4, #999)';
+    notice.style.marginBottom = '12px';
+    notice.style.fontWeight = '400';
+    notice.style.letterSpacing = '0.01em';
+    notice.style.opacity = '0.6';
+    notice.textContent = 'Loaded compacted user memory';
+    container.appendChild(notice);
 }
 
 function loadMiloHistory() {
