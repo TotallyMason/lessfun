@@ -2501,12 +2501,18 @@ function ensureMiloStopButton() {
     btn.textContent = '\u25A0';
     btn.title = 'Stop Milo';
     btn.style.display = 'none';
-    btn.style.padding = '12px 18px';
-    btn.style.borderRadius = '9999px';
-    btn.style.border = '1px solid rgba(255,110,110,0.5)';
-    btn.style.background = 'rgba(255,80,80,0.12)';
+    btn.style.width = '46px';
+    btn.style.height = '46px';
+    btn.style.padding = '0';
+    btn.style.flex = '0 0 46px';
+    btn.style.alignItems = 'center';
+    btn.style.justifyContent = 'center';
+    btn.style.borderRadius = '50%';
+    btn.style.border = '1px solid rgba(255,110,110,0.45)';
+    btn.style.background = 'rgba(255,80,80,0.14)';
     btn.style.color = '#ff8080';
-    btn.style.fontSize = '12px';
+    btn.style.fontSize = '11px';
+    btn.style.lineHeight = '1';
     btn.style.cursor = 'pointer';
     btn.addEventListener('click', function () { stopMilo(); });
     sendBtn.parentNode.insertBefore(btn, sendBtn.nextSibling);
@@ -11431,7 +11437,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.312";
+const APP_VERSION = "LessFun Public Beta 27.2.313";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
