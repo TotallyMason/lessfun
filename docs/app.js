@@ -3195,7 +3195,7 @@ function miloReasonDelta(text) {
 function miloReasonDone() {
     if (miloReasonTimer) { clearTimeout(miloReasonTimer); miloReasonTimer = null; }
     if (!miloReasonMsg) return;
-    miloReasonMsg.note = miloReasonElapsed();
+    miloReasonMsg.note = 'thought';
     miloReasonMsg.state = 'done';
     miloReasonMsg.detail = miloReasonMsg.content;
     miloReasonMsg = null;
@@ -3394,37 +3394,6 @@ async function miloMakePlan(message) {
     } catch (e) {
         if (e && (e.name === 'AbortError' || e.name === 'miloStopped' || miloStopRequested)) throw e;
         return [];
-    }
-}
-
-async function miloSelfCheck(reply, evidence) {
-    if (!evidence || !evidence.length) return null;
-    var digest = evidence.slice(-6).map(function (item) {
-        return '[' + item.tool + ' ' + (item.arg || '') + ']\n' + String(item.out || '').slice(0, 500);
-    }).join('\n\n');
-    try {
-        var res = await miloRequest({
-            model: MILO_MODEL,
-            messages: [
-                { role: 'system', content: 'You are a fact-checker. You only compare a draft answer against tool evidence. Never invent facts. Reply "KEEP" if every factual claim in the draft is supported by the evidence. Otherwise reply "FIX: " followed by the corrected answer, same length and tone, using only supported facts.' },
-                { role: 'user', content: 'EVIDENCE:\n' + digest + '\n\nDRAFT ANSWER:\n' + reply + '\n\nVerdict:' }
-            ],
-            temperature: 0,
-            max_tokens: 900,
-            stream: false
-        });
-        var data = await miloReadResponse(res);
-        var verdict = String(data.choices?.[0]?.message?.content || '').trim();
-        if (!verdict) return null;
-        if (/^KEEP\b/i.test(verdict)) return { fixed: false, text: reply };
-        var fixMatch = verdict.match(/^FIX\s*:?\s*([\s\S]+)$/i);
-        if (!fixMatch) return null;
-        var fixed = fixMatch[1].trim();
-        if (fixed.length < 10) return null;
-        return { fixed: true, text: fixed };
-    } catch (e) {
-        if (e && (e.name === 'AbortError' || e.name === 'miloStopped' || miloStopRequested)) throw e;
-        return null;
     }
 }
 
@@ -3719,25 +3688,6 @@ async function sendMiloMessage() {
         miloReasonDone();
         var streamedMsg = (miloStreamMsg && String(miloStreamMsg.content || '').trim()) ? miloStreamMsg : null;
         var reply = streamedMsg ? streamedMsg.content : ((data && data.choices?.[0]?.message?.content) || 'No response');
-
-        // --- Step 4: self-check against the tool evidence ---
-        if (usedTools && !isTrumpMode && reply.length > 20) {
-            setMiloStatus('Checking the answer…', false);
-            var verdict = await miloSelfCheck(reply, evidence);
-            if (miloStopRequested) throw miloStoppedError();
-            if (verdict) {
-                if (verdict.fixed) reply = verdict.text;
-                miloConversation.push({
-                    role: 'assistant',
-                    workflow: true,
-                    tool: 'self_check',
-                    arg: verdict.fixed ? 'corrected' : 'answer',
-                    note: verdict.fixed ? 'fixed a claim' : 'verified',
-                    state: 'done'
-                });
-                renderMiloMessages();
-            }
-        }
 
         if (planMsg) {
             planMsg.state = 'done';
@@ -12327,7 +12277,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.324";
+const APP_VERSION = "LessFun Public Beta 27.2.325";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
