@@ -1680,6 +1680,19 @@ const MILO_TOOLS = [{
             required: ['query']
         }
     }
+}, {
+    type: 'function',
+    function: {
+        name: 'calculate',
+        description: 'Evaluate a mathematical expression. Supports + - * / ^ % ( ) decimals, constants (pi, e), and functions (sqrt, sin, cos, tan, log, ln, abs, floor, ceil, round, min, max, pow). Use for any math: "15% of 47000", "2^10", "sqrt(144)", "sin(pi/2)", "(50000 * 0.15) + 1000". Returns the numeric result.',
+        parameters: {
+            type: 'object',
+            properties: {
+                expression: { type: 'string', description: 'Math expression to evaluate, e.g. "47000 * 0.15" or "sqrt(144) + 2^3"' }
+            },
+            required: ['expression']
+        }
+    }
 }];
 
 async function executeWebSearch(query) {
@@ -2262,6 +2275,41 @@ async function executeSearchWeb(args) {
         return out.join('\n\n');
     } catch (e) {
         return 'Search error: ' + (e.message || 'network error');
+    }
+}
+
+function executeCalculate(args) {
+    var expr = String(args && args.expression || '').trim();
+    if (!expr) return 'Error: empty expression.';
+    try {
+        var sanitized = expr
+            .replace(/\s+/g, '')
+            .replace(/\^/g, '**')
+            .replace(/pi/gi, 'Math.PI')
+            .replace(/e(?![a-zA-Z])/g, 'Math.E')
+            .replace(/sqrt\(/g, 'Math.sqrt(')
+            .replace(/sin\(/g, 'Math.sin(')
+            .replace(/cos\(/g, 'Math.cos(')
+            .replace(/tan\(/g, 'Math.tan(')
+            .replace(/log\(/g, 'Math.log10(')
+            .replace(/ln\(/g, 'Math.log(')
+            .replace(/abs\(/g, 'Math.abs(')
+            .replace(/floor\(/g, 'Math.floor(')
+            .replace(/ceil\(/g, 'Math.ceil(')
+            .replace(/round\(/g, 'Math.round(')
+            .replace(/min\(/g, 'Math.min(')
+            .replace(/max\(/g, 'Math.max(')
+            .replace(/pow\(/g, 'Math.pow(');
+        // Allow digits, operators, parentheses, comma, decimal, and Math.* functions
+        if (!/^[0-9+\-*/().,%Math.EPIsqrtcosinlogabsfloorceilroundminmaxpow]+$/i.test(sanitized.replace(/Math\.(PI|E|sqrt|sin|cos|tan|log10|log|abs|floor|ceil|round|min|max|pow)/g, ''))) {
+            return 'Error: invalid characters in expression.';
+        }
+        var result = Function('"use strict"; return (' + sanitized + ')')();
+        if (!isFinite(result)) return 'Error: result is not a finite number.';
+        var display = Number.isInteger(result) ? String(result) : Number(result.toFixed(10)).toString();
+        return 'Result: ' + display;
+    } catch (e) {
+        return 'Error: invalid expression (' + (e.message || 'syntax error') + ')';
     }
 }
 
@@ -3737,6 +3785,13 @@ async function sendMiloMessage() {
                     var hitCount = (toolOut.match(/^\d+\.\s/gm) || []).length;
                     wf.state = hitCount ? 'done' : 'error';
                     wf.note = hitCount ? hitCount + ' result' + (hitCount === 1 ? '' : 's') : 'no results';
+                } else if (toolName === 'calculate') {
+                    wfArg = String(toolArgs.expression || '');
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = executeCalculate(toolArgs);
+                    wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
+                    wf.note = toolOut.replace(/^Result:\s*/, '');
                 } else if (toolName === 'remind') {
                     wfArg = String(toolArgs.seconds || 0) + 's: ' + String(toolArgs.text || '');
                     miloConversation.push(wf);
@@ -12363,7 +12418,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.329";
+const APP_VERSION = "LessFun Public Beta 27.2.330";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
