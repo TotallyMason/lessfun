@@ -4641,11 +4641,12 @@ function buildUserContext() {
 }
 
 var MILO_MODELS = [
+    { id: 'plus', label: 'Milo 2.3 Plus 320B', promptName: 'Milo 2.3 Plus 320B (GLM 5.3 Flash)', workerModel: 'glm-5-3-flash' },
     { id: 'pro', label: 'Milo 2.3 Pro 600B', promptName: 'Milo 2.3 Pro 600B (Step 5 Preview)', workerModel: 'step-5-preview' },
-    { id: 'ultra', label: 'Milo 1 Ultra 2.8T', promptName: 'Milo 1 Ultra 2.8T (Kimi K3.1 Pro)', workerModel: 'kimi-k3.1-pro' }
+    { id: 'ultra', label: 'Milo 2.3 Ultra 2.8T', promptName: 'Milo 2.3 Ultra 2.8T (Kimi K3.1 Pro)', workerModel: 'kimi-k3.1-pro' }
 ];
 function miloModelId() {
-    try { var v = localStorage.getItem('lessfun_milo_model'); if (v === 'pro' || v === 'ultra') return v; } catch (e) {}
+    try { var v = localStorage.getItem('lessfun_milo_model'); if (v === 'plus' || v === 'pro' || v === 'ultra') return v; } catch (e) {}
     return 'pro';
 }
 function miloModel() {
@@ -14284,7 +14285,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.359";
+const APP_VERSION = "LessFun Public Beta 27.2.360";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
