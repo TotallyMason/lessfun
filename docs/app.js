@@ -1431,13 +1431,9 @@ function openSkywardGame() {
 }
 
 // Milo Assistant
-const MILO_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b';
-// Use a proxy to avoid CORS issues. Set to your Cloudflare Worker URL after deployment.
-// Example: 'https://milo-proxy.your-subdomain.workers.dev'
-// For local testing, you can use a CORS proxy (not for production):
-// const MILO_API_URL = 'https://cors-anywhere.herokuapp.com/https://integrate.api.nvidia.com/v1/chat/completions';
+// The NVIDIA key and the model name live only on the Cloudflare Worker
+// (milo-proxy). The browser never sees or sends either one.
 const MILO_API_URL = 'https://milo-proxy.masonwongyijie-c99.workers.dev';
-const MILO_API_KEY = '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';
 
 const MILO_TOOLS = [{
     type: 'function',
@@ -2907,7 +2903,6 @@ async function executePatchNotes(args) {
 var MILO_CHAT_KEY = 'milo_chat_v1';
 
 let miloConversation = [];
-let miloApiKey = MILO_API_KEY;
 
 function miloLoadChat() {
     try {
@@ -3941,8 +3936,7 @@ async function miloRequest(payload) {
         var res = await fetch(MILO_API_URL, {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json',
-                'Authorization': 'Bearer ' + miloApiKey
+                'Content-Type': 'application/json'
             },
             body: body,
             signal: miloAbortController ? miloAbortController.signal : undefined
@@ -4254,7 +4248,6 @@ function miloNeedsPlan(message) {
 async function miloMakePlan(message) {
     try {
         var res = await miloRequest({
-            model: MILO_MODEL,
             messages: [
                 { role: 'system', content: 'You break a task into at most 4 short steps for a browser assistant with web search, page reading, a game catalogue, store and garage data, a clock and navigation.' },
                 { role: 'user', content: 'Task: ' + message + '\n\nReply with the steps, one short line each (max 6 words). No numbering, no bullets, no extra text. If this is a single-step question, reply exactly: NONE' }
@@ -4283,7 +4276,6 @@ async function sendMiloMessage() {
     var sendBtn = document.getElementById('miloSendBtn');
     if (!input || !input.value.trim()) return;
     if (miloBusy) return;
-    if (!miloApiKey) { setMiloStatus('No API key configured', true); return; }
 
     var message = input.value.trim();
     var isTrumpMode = message === 'trump mode';
@@ -4338,14 +4330,12 @@ async function sendMiloMessage() {
             if (miloStopRequested) throw miloStoppedError();
             var allowTools = round < maxToolRounds;
             var payload = allowTools ? {
-                model: MILO_MODEL,
                 messages: messages,
                 temperature: 0.2,
                 max_tokens: 16384,
                 tools: MILO_TOOLS,
                 tool_choice: 'auto'
             } : {
-                model: MILO_MODEL,
                 messages: messages,
                 temperature: 0.2,
                 max_tokens: 1700
