@@ -2861,6 +2861,28 @@ function renderMarkdown(text) {
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
+        // Tables (must be before other block processing)
+        .replace(/^\|(.+)\|\s*\n\|(?:\s*[-:]+\s*\|)+\s*\n((?:\|.+\|\s*\n?)+)/gm, function(match, header, rows) {
+            var heads = header.split('|').map(function(h) { return h.trim(); }).filter(Boolean);
+            var thead = '<thead><tr>' + heads.map(function(h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead>';
+            var tbody = '<tbody>';
+            rows.trim().split('\n').forEach(function(row) {
+                var cells = row.split('|').map(function(c) { return c.trim(); }).filter(Boolean);
+                if (cells.length) {
+                    tbody += '<tr>' + cells.map(function(c) {
+                        // Process markdown links inside table cells
+                        var cellHtml = c.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+                        // Process bold/italic/code inside table cells
+                        cellHtml = cellHtml.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+                        cellHtml = cellHtml.replace(/\*(.+?)\*/g, '<em>$1</em>');
+                        cellHtml = cellHtml.replace(/`([^`]+)`/g, '<code>$1</code>');
+                        return '<td>' + cellHtml + '</td>';
+                    }).join('') + '</tr>';
+                }
+            });
+            tbody += '</tbody>';
+            return '<div class="milo-table-wrap"><table class="milo-table">' + thead + tbody + '</table></div>';
+        })
         .replace(/^### (.*$)/gim, '<h3>$1</h3>')
         .replace(/^## (.*$)/gim, '<h2>$1</h2>')
         .replace(/^# (.*$)/gim, '<h1>$1</h1>')
@@ -12340,7 +12362,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.327";
+const APP_VERSION = "LessFun Public Beta 27.2.328";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
