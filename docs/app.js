@@ -75,7 +75,6 @@ const games = [
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs, a real jail and flyable choppers", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out (choppers too!) · J toggle FSD (desktop, keeps right) · F shoot · M city map · N clear route · Shift sprint" },
     { id: 20, name: "Dash", description: "Experimental self-driving car simulator with manual and autonomous modes", icon: "car", controls: "Desktop Chrome recommended · choose Manual or Autonomous · load an example scenario or create your own" },
     { id: 23, name: "Skyward", description: "Arcade flight simulator — take off, fly through rings, land on the runway", icon: "skyward", controls: "W/S pitch · A/D roll · Q/E rudder · ↑/↓ throttle · C camera · R respawn · B mission" },
-    { id: 24, name: "Backrooms", description: "Escape the infinite maze — Level 0, 5 & 37. Answer three phones before sanity runs out.", icon: "backrooms", controls: "WASD move · Mouse look · Shift sprint · F flashlight · E answer phone · ESC pause" },
 ];
 
 let currentUser = null;
@@ -569,7 +568,6 @@ function getIcon(name) {
         "laptop": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4" width="15" height="10.5" rx="1.5"/><path d="M2.5 18.5h19l-1.6-3H4.1l-1.6 3Z"/><path d="M10.5 20.5h3"/></svg>',
         "skyward": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2z"/><path d="M12 16.5c-2.5 0-4.5-2-4.5-4.5S9.5 7.5 12 7.5s4.5 2 4.5 4.5-2 4.5-4.5 4.5z"/><path d="M12 2v4M12 18v4M3 12h4M18 12h4"/></svg>',
         "endless": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.2"/><path d="M12 8v6M9 21l3-7 3 7M8.5 11.5 12 10l3.5 1.5"/></svg>',
-        "backrooms": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 2"/><path d="M7 12h10M12 7v10M9 9l6 6M15 9l-6 6"/></svg>',
     };
     return icons[name] || '';
 }
@@ -1846,11 +1844,6 @@ function openGame(id) {
             hideViewLoader();
             alert('Could not load ' + game.name + '. Check your connection and try again.');
         });
-        return;
-    }
-    if (id === 24) {
-        // Backrooms - open in iframe modal
-        openBackroomsIframe();
         return;
     }
     showViewLoader('Loading ' + game.name + '…', 'Downloading the 3D engine…');
