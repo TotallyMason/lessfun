@@ -1814,7 +1814,7 @@ async function sendMiloMessage() {
                 model: MILO_MODEL,
                 messages: messages,
                 temperature: 0.2,
-                max_tokens: 128,
+                max_tokens: 2048,
                 stream: false
             })
         });
