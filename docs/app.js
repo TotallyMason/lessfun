@@ -4641,7 +4641,7 @@ function buildUserContext() {
 }
 
 var MILO_MODELS = [
-    { id: 'base', label: 'Milo 2.3', promptName: 'Milo 2.3 (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b' },
+    { id: 'base', label: 'Milo 2.3 30B', promptName: 'Milo 2.3 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b' },
     { id: 'plus', label: 'Milo 2.3 Plus 320B', promptName: 'Milo 2.3 Plus 320B (GLM 5.3 Flash)', workerModel: 'glm-5-3-flash' },
     { id: 'pro', label: 'Milo 2.3 Pro 600B', promptName: 'Milo 2.3 Pro 600B (Step 5 Preview)', workerModel: 'step-5-preview' },
     { id: 'ultra', label: 'Milo 2.3 Ultra 2.8T', promptName: 'Milo 2.3 Ultra 2.8T (Kimi K3.1 Pro)', workerModel: 'kimi-k3.1-pro' }
@@ -4669,7 +4669,7 @@ function miloRenderModelPicker() {
     var menu = document.getElementById('miloModelMenu');
     if (!btn) return;
     var cur = miloModel();
-    btn.innerHTML = cur.label + ' <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 4l2.5 2.5L7.5 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    btn.innerHTML = cur.label + ' <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 6l2.5-2.5L7.5 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     if (menu) {
         menu.innerHTML = MILO_MODELS.map(function (m) {
             return '<button type="button" class="milo-model-option' + (m.id === cur.id ? ' is-active' : '') + '" onclick="miloSetModel(\'' + m.id + '\');miloToggleModelMenu();">' + m.label + '</button>';
@@ -14286,7 +14286,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.361";
+const APP_VERSION = "LessFun Public Beta 27.2.362";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
