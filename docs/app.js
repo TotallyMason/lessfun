@@ -2445,7 +2445,6 @@ function miloRateLimitWait(seconds) {
 var miloBusy = false;
 var miloStopRequested = false;
 var miloAbortController = null;
-var miloStepCount = 0;
 
 var MILO_SCRATCH_KEY = 'miloScratchpad';
 var MILO_SCRATCH_MAX = 12;
@@ -2642,7 +2641,6 @@ async function sendMiloMessage() {
     ensureMiloStopButton();
     miloStopRequested = false;
     miloAbortController = window.AbortController ? new AbortController() : null;
-    miloStepCount = 0;
     setMiloBusy(true);
     setMiloStatus('Thinking...', false);
 
@@ -2707,7 +2705,6 @@ async function sendMiloMessage() {
             var toolCalls = data.choices?.[0]?.message?.tool_calls;
             if (!toolCalls || !toolCalls.length) break;
             messages.push(data.choices[0].message);
-            miloStepCount = round + 1;
             for (var t = 0; t < toolCalls.length; t++) {
                 var tc = toolCalls[t];
                 var toolOut = 'Error: unknown tool.';
@@ -2896,7 +2893,7 @@ async function sendMiloMessage() {
         }
 
         if (wasStopped) {
-            setMiloStatus('Stopped after ' + miloStepCount + ' step' + (miloStepCount === 1 ? '' : 's') + '.', false);
+            setMiloStatus('Stopped.', false);
             return;
         }
 
@@ -11431,7 +11428,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.310";
+const APP_VERSION = "LessFun Public Beta 27.2.311";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
