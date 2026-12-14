@@ -1705,11 +1705,79 @@ function showMiloSetup() {
     showMiloChat();
 }
 
+var MILO_PLACEHOLDERS = [
+    'Try "open Snow Rush"',
+    'Try "what are my coins?"',
+    'Try "what time is it in Tokyo?"',
+    'Paste a link and I will read it',
+    'Try "show me a picture of a golden retriever"',
+    'Try "who won the 2026 Super Bowl?"'
+];
+var miloPlaceholderTimer = 0;
+var miloPlaceholderIndex = 0;
+
+function startMiloPlaceholderRotation() {
+    var input = document.getElementById('miloInput');
+    if (!input) return;
+    if (miloPlaceholderTimer) clearInterval(miloPlaceholderTimer);
+    miloPlaceholderIndex = 0;
+    input.placeholder = MILO_PLACEHOLDERS[0];
+    miloPlaceholderTimer = setInterval(function() {
+        if (document.activeElement === input && input.value) return;
+        miloPlaceholderIndex = (miloPlaceholderIndex + 1) % MILO_PLACEHOLDERS.length;
+        input.placeholder = MILO_PLACEHOLDERS[miloPlaceholderIndex];
+    }, 4500);
+}
+
+function renderMiloChips() {
+    var chat = document.getElementById('miloChat');
+    if (!chat || document.getElementById('miloChips')) return;
+    var chips = [
+        { label: 'Search the web', prompt: 'What happened in the news today?' },
+        { label: 'Read a link', prompt: 'Read https://en.wikipedia.org/wiki/Eiffel_Tower and summarise it' },
+        { label: 'My stats', prompt: 'What are my coins and best scores?' },
+        { label: 'Open a game', prompt: 'Open Snow Rush' },
+        { label: 'Time in Tokyo', prompt: 'What time is it in Tokyo?' }
+    ];
+    var wrap = document.createElement('div');
+    wrap.id = 'miloChips';
+    wrap.style.display = 'flex';
+    wrap.style.flexWrap = 'wrap';
+    wrap.style.gap = '6px';
+    wrap.style.padding = '0 16px 10px';
+    chips.forEach(function(chip) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = chip.label;
+        btn.style.padding = '5px 11px';
+        btn.style.borderRadius = '9999px';
+        btn.style.border = '1px solid var(--m-line)';
+        btn.style.background = 'rgba(255,255,255,0.04)';
+        btn.style.color = 'var(--m-ink-3, #aaa)';
+        btn.style.fontSize = '11px';
+        btn.style.lineHeight = '1.5';
+        btn.style.cursor = 'pointer';
+        btn.style.whiteSpace = 'nowrap';
+        btn.addEventListener('mouseenter', function() { btn.style.background = 'rgba(255,255,255,0.1)'; btn.style.color = 'var(--m-ink)'; });
+        btn.addEventListener('mouseleave', function() { btn.style.background = 'rgba(255,255,255,0.04)'; btn.style.color = 'var(--m-ink-3, #aaa)'; });
+        btn.addEventListener('click', function() {
+            var input = document.getElementById('miloInput');
+            if (!input) return;
+            input.value = chip.prompt;
+            sendMiloMessage();
+        });
+        wrap.appendChild(btn);
+    });
+    chat.insertBefore(wrap, chat.firstChild);
+}
+
 function showMiloChat() {
     document.getElementById('miloSetup').style.display = 'none';
     document.getElementById('miloChat').style.display = 'flex';
     var input = document.getElementById('miloInput');
     if (input) { input.focus(); input.addEventListener('keydown', function(e) { if (e.key === 'Enter') sendMiloMessage(); }); }
+    renderMiloChips();
+    startMiloPlaceholderRotation();
 
     // Show compacted memory loaded notification
     var compacted = getCompactedMemory();
@@ -10744,7 +10812,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.303";
+const APP_VERSION = "LessFun Public Beta 27.2.304";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
