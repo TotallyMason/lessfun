@@ -1001,6 +1001,29 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
 
 #miloView .milo-new:active { transform: scale(.96); }
 
+#miloView .milo-recover {
+    margin-left: 6px;
+    padding: 6px 10px;
+    border-radius: var(--m-pill);
+    border: 1px solid var(--m-line);
+    background: transparent;
+    color: var(--m-blue);
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 220ms var(--m-ease), color 220ms var(--m-ease), border-color 220ms var(--m-ease);
+    display: none;
+}
+
+#miloView .milo-recover:hover {
+    background: color-mix(in srgb, var(--m-blue) 15%, transparent);
+    color: var(--m-blue-hi);
+}
+
+#miloView .milo-recover:active { transform: scale(.96); }
+
+#miloView .milo-recover.visible { display: inline-flex; }
+
 /* ---- conversation ---- */
 
 #miloView .milo-messages {

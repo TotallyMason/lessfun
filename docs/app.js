@@ -2982,6 +2982,14 @@ function showMiloChat() {
     startMiloPlaceholderRotation();
     renderMiloMessages();
     miloSetState();
+    var recoverBtn = document.getElementById('miloRecoverBtn');
+    if (!recoverBtn) {
+        recoverBtn = document.querySelector('.milo-recover');
+        if (recoverBtn) recoverBtn.id = 'miloRecoverBtn';
+    }
+    if (recoverBtn) {
+        recoverBtn.classList.toggle('visible', !!(miloLastConversation && miloLastConversation.length > 0));
+    }
 
     // Show compacted memory loaded notification
     var compacted = getCompactedMemory();
@@ -3742,15 +3750,44 @@ function setMiloBusy(busy) {
     miloSetState();
 }
 
+var miloLastConversation = null;
+
 function miloNewChat() {
     if (miloBusy) return;
+    if (!confirm('Start a new chat? Your current conversation will be saved and can be recovered.')) return;
+    if (miloConversation.length > 0) {
+        miloLastConversation = [...miloConversation];
+    }
     miloConversation.length = 0;
     miloRenderedCount = 0;
     miloTyping = false;
     renderMiloMessages();
     setMiloStatus('', false);
+    miloSaveChat();
+    var recoverBtn = document.getElementById('miloRecoverBtn');
+    if (recoverBtn) recoverBtn.classList.add('visible');
     var input = document.getElementById('miloInput');
-    if (input) input.focus();
+    if (input) { input.focus(); miloResizeInput(input); }
+}
+
+function miloRecoverLastChat() {
+    if (miloBusy) return;
+    if (!miloLastConversation || miloLastConversation.length === 0) {
+        setMiloStatus('No previous chat to recover', true);
+        return;
+    }
+    if (miloConversation.length > 0) {
+        if (!confirm('Replace current chat with recovered one?')) return;
+    }
+    miloConversation = [...miloLastConversation];
+    miloRenderedCount = miloConversation.length;
+    miloTyping = false;
+    renderMiloMessages();
+    setMiloStatus('Recovered previous chat', false);
+    var recoverBtn = document.getElementById('miloRecoverBtn');
+    if (recoverBtn) recoverBtn.classList.remove('visible');
+    var input = document.getElementById('miloInput');
+    if (input) { input.focus(); miloResizeInput(input); }
 }
 
 function miloSendOrStop() {
@@ -3842,10 +3879,11 @@ function miloReasonElapsed() {
 
 function miloReasonPaint() {
     if (!miloReasonMsg) return;
-    var label = miloReasonElapsed();
-    miloReasonMsg.note = label;
+    var elapsed = miloReasonElapsed();
+    var preview = String(miloReasonMsg.content || '').slice(-200);
+    miloReasonMsg.note = preview ? preview + ' \u2026' : 'thinking\u2026';
     var note = document.getElementById('miloThinkNote');
-    if (note) note.textContent = label;
+    if (note) note.textContent = miloReasonMsg.note;
     var pre = document.getElementById('miloThinkDetail');
     if (pre) pre.textContent = String(miloReasonMsg.content || '').slice(-12000);
     var container = document.getElementById('miloMessages');
@@ -4371,9 +4409,9 @@ async function sendMiloMessage() {
                     wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
                     wf.note = toolOut.replace(/^Result:\s*/, '');
                 } else if (toolName === 'run_code') {
-                    var codeToRun = args && args.useSaved ? miloSavedCode : String(args && args.code || '').trim();
-                    wfArg = args && args.useSaved ? '(saved)' : String(codeToRun || '').slice(0, 60) + '…';
-                    if (codeToRun && !args.useSaved) miloSavedCode = codeToRun;
+                    var codeToRun = toolArgs && toolArgs.useSaved ? miloSavedCode : String(toolArgs && toolArgs.code || '').trim();
+                    wfArg = toolArgs && toolArgs.useSaved ? '(saved)' : String(codeToRun || '').slice(0, 60) + '…';
+                    if (codeToRun && !toolArgs.useSaved) miloSavedCode = codeToRun;
                     miloConversation.push(wf);
                     renderMiloMessages();
                     var runResult = await executeRunCode(toolArgs);
@@ -4386,10 +4424,10 @@ async function sendMiloMessage() {
                     wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
                     wf.note = wf.display ? 'display output' : (toolOut.slice(0, 80) + (toolOut.length > 80 ? '…' : ''));
                 } else if (toolName === 'save_file') {
-                    wfArg = String(args && args.name || 'main.js');
+                    wfArg = String(toolArgs && toolArgs.name || 'main.js');
                     miloConversation.push(wf);
                     renderMiloMessages();
-                    toolOut = executeSaveFile(args);
+                    toolOut = executeSaveFile(toolArgs);
                     wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
                     wf.note = toolOut;
                 } else if (toolName === 'remember') {
@@ -13061,7 +13099,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.341";
+const APP_VERSION = "LessFun Public Beta 27.2.342";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
