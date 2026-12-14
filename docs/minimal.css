@@ -1912,6 +1912,31 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
 #miloView .milo-step.is-think .milo-step-note {
     color: var(--m-ink-3);
     font-variant-numeric: tabular-nums;
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    scroll-behavior: smooth;
+    direction: rtl;
+}
+
+/* Auto-scroll thinking note to the right as content streams */
+#miloView .milo-step.is-think .milo-step-note::-webkit-scrollbar {
+    height: 4px;
+}
+#miloView .milo-step.is-think .milo-step-note::-webkit-scrollbar-track {
+    background: transparent;
+}
+#miloView .milo-step.is-think .milo-step-note::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--m-ink-3) 40%, transparent);
+    border-radius: 2px;
+}
+
+/* RTL direction makes new content appear on the right, auto-scrolling to show latest */
+#miloView .milo-step.is-think .milo-step-note[dir="rtl"] {
+    text-align: right;
 }
 
 #miloView .milo-step.is-think .milo-step-detail pre {

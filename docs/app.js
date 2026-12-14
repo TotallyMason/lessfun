@@ -2492,7 +2492,12 @@ function executeRunCode(args) {
                 c.style.maxWidth = '100%';
                 c.style.height = 'auto';
                 canvasRef = c;
+                // Append to body temporarily to ensure WebGL context works in all browsers
+                document.body.appendChild(c);
                 glRef = c.getContext('webgl2') || c.getContext('webgl') || c.getContext('2d');
+                if (!glRef) {
+                    console.warn('Failed to get WebGL/2D context');
+                }
                 displayOutput.push({ type: 'canvas', canvasId: canvasId, element: c });
                 return c;
             },
@@ -2515,6 +2520,9 @@ function executeRunCode(args) {
                 animationRunning = false;
                 if (animationFrameId) cancelAnimationFrame(animationFrameId);
                 animationFrameId = null;
+                if (canvasRef && canvasRef.parentNode) {
+                    canvasRef.parentNode.removeChild(canvasRef);
+                }
             },
             onKeyDown: function(handler) {
                 document.addEventListener('keydown', function(e) {
@@ -3076,6 +3084,65 @@ function buildMiloWorkflowRow(msg) {
 
     row.appendChild(head);
     if (hasDetail && msg.open) row.appendChild(miloStepDetailNode(msg));
+    if (msg.display && Array.isArray(msg.display) && msg.display.length) {
+        var displayWrap = document.createElement('div');
+        displayWrap.className = 'milo-step-display';
+        msg.display.forEach(function(d) {
+            var item = document.createElement('div');
+            item.className = 'milo-step-display-item';
+            if (d.type === 'canvas') {
+                if (d.element) {
+                    item.appendChild(d.element);
+                } else if (d.canvasId) {
+                    var existing = document.getElementById(d.canvasId);
+                    if (existing) item.appendChild(existing);
+                }
+            } else if (d.type === 'chart') {
+                var canvas = document.createElement('canvas');
+                item.appendChild(canvas);
+                setTimeout(function() {
+                    if (window.Chart) {
+                        new Chart(canvas.getContext('2d'), d.content);
+                    }
+                }, 50);
+            } else if (d.type === 'table') {
+                var table = document.createElement('table');
+                table.style.width = '100%';
+                table.style.borderCollapse = 'collapse';
+                table.style.fontSize = '10px';
+                var thead = document.createElement('thead');
+                var tr = document.createElement('tr');
+                (d.headers || []).forEach(function(h) { var th = document.createElement('th'); th.style.padding = '4px 8px'; th.style.border = '1px solid var(--m-line)'; th.style.textAlign = 'left'; th.textContent = h; tr.appendChild(th); });
+                thead.appendChild(tr);
+                table.appendChild(thead);
+                var tbody = document.createElement('tbody');
+                (d.rows || []).forEach(function(row) {
+                    var tr = document.createElement('tr');
+                    row.forEach(function(cell) { var td = document.createElement('td'); td.style.padding = '4px 8px'; td.style.border = '1px solid var(--m-line)'; td.textContent = cell; tr.appendChild(td); });
+                    tbody.appendChild(tr);
+                });
+                table.appendChild(tbody);
+                item.appendChild(table);
+            } else if (d.type === 'html') {
+                item.innerHTML = d.content;
+            } else if (d.type === 'text') {
+                item.style.padding = '8px';
+                item.style.fontFamily = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+                item.style.fontSize = '11px';
+                item.style.whiteSpace = 'pre-wrap';
+                item.textContent = d.content;
+            } else if (d.type === 'json') {
+                item.style.padding = '8px';
+                item.style.fontFamily = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+                item.style.fontSize = '10px';
+                item.style.maxHeight = '200px';
+                item.style.overflow = 'auto';
+                item.textContent = d.content;
+            }
+            displayWrap.appendChild(item);
+        });
+        row.appendChild(displayWrap);
+    }
     return row;
 }
 
@@ -3883,7 +3950,10 @@ function miloReasonPaint() {
     var preview = String(miloReasonMsg.content || '').slice(-200);
     miloReasonMsg.note = preview ? preview + ' \u2026' : 'thinking\u2026';
     var note = document.getElementById('miloThinkNote');
-    if (note) note.textContent = miloReasonMsg.note;
+    if (note) {
+        note.textContent = miloReasonMsg.note;
+        note.dir = 'rtl';
+    }
     var pre = document.getElementById('miloThinkDetail');
     if (pre) pre.textContent = String(miloReasonMsg.content || '').slice(-12000);
     var container = document.getElementById('miloMessages');
@@ -13099,7 +13169,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.342";
+const APP_VERSION = "LessFun Public Beta 27.2.343";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
