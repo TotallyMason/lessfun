@@ -3935,6 +3935,7 @@ var miloReasonTokens = 0;
 
 function miloBeginStream() {
     miloStreamMsg = null;
+    miloReasonMsg = null;
     miloReasonTokens = 0;
     if (miloStreamFlushTimer) { clearTimeout(miloStreamFlushTimer); miloStreamFlushTimer = null; }
 }
@@ -3977,7 +3978,23 @@ function miloReasonDelta(text) {
             detail: '',
             open: false
         };
-        miloConversation.push(miloReasonMsg);
+        // Insert thinking message right after the current turn's user message (and plan if any)
+        // The conversation currently ends with: [previous turns..., user message, (plan?)]
+        // We want thinking to appear right after the plan (if any) or user message
+        var insertIdx = miloConversation.length;
+        for (var i = miloConversation.length - 1; i >= 0; i--) {
+            var m = miloConversation[i];
+            if (m.role === 'user') {
+                // Found the current turn's user message - insert after it (and after any plan)
+                insertIdx = i + 1;
+                // Check if there's a plan right after this user message
+                if (i + 1 < miloConversation.length && miloConversation[i + 1].plan) {
+                    insertIdx = i + 2;
+                }
+                break;
+            }
+        }
+        miloConversation.splice(insertIdx, 0, miloReasonMsg);
         miloRenderedCount = miloConversation.length;
         renderMiloMessages();
         miloSaveChat();
@@ -13182,7 +13199,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.345";
+const APP_VERSION = "LessFun Public Beta 27.2.346";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
