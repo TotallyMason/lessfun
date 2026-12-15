@@ -15630,7 +15630,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.397";
+const APP_VERSION = "LessFun Public Beta 27.2.396";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -15984,60 +15984,11 @@ document.addEventListener('visibilitychange', function () {
     }
 });
 
-async function getFollowCounts(username) {
-    if (!supabaseClient || !username) return { followers: 0, following: 0 };
-    try {
-        const [fr, fg] = await Promise.all([
-            socialQuery(supabaseClient.from('follows').select('id', { count: 'exact', head: true }).eq('following', username)),
-            socialQuery(supabaseClient.from('follows').select('id', { count: 'exact', head: true }).eq('follower', username))
-        ]);
-        return { followers: (fr && typeof fr.count === 'number') ? fr.count : 0, following: (fg && typeof fg.count === 'number') ? fg.count : 0 };
-    } catch (e) { return { followers: 0, following: 0 }; }
-}
-async function isFollowingUser(target) {
-    if (!supabaseClient || !currentUser || currentUser.type !== 'user' || !target) return false;
-    try {
-        const res = await socialQuery(supabaseClient.from('follows').select('id').eq('follower', currentUser.username).eq('following', target).maybeSingle());
-        return !!(res && res.data);
-    } catch (e) { return false; }
-}
-async function toggleFollowUser(target) {
-    if (!currentUser || currentUser.type !== 'user') { alert('Sign in to follow people.'); return; }
-    if (!target || target === currentUser.username) return;
-    if (!supabaseClient) return;
-    try {
-        const following = await isFollowingUser(target);
-        if (following) {
-            await socialQuery(supabaseClient.from('follows').delete().eq('follower', currentUser.username).eq('following', target));
-        } else {
-            await socialQuery(supabaseClient.from('follows').insert({ follower: currentUser.username, following: target }));
-        }
-    } catch (e) {}
-    openProfile(target);
-}
 function openProfile(username) {
     if (!username) { openAuthModal(); return; }
     document.getElementById('profileModal').style.display = 'flex';
     document.getElementById('profileTitle').textContent = username + "'s Profile";
     document.getElementById('profileUsername').textContent = username;
-    const profileFollowBtn = document.getElementById('profileFollowBtn');
-    const profilePhotoBtn = document.getElementById('profilePhotoBtn');
-    const isSelfAccount = !!(currentUser && currentUser.type === 'user' && currentUser.username === username);
-    if (profilePhotoBtn) profilePhotoBtn.style.display = isSelfAccount ? 'inline-flex' : 'none';
-    if (profileFollowBtn) {
-        profileFollowBtn.style.display = isSelfAccount ? 'none' : 'inline-flex';
-        profileFollowBtn.textContent = 'Follow +';
-        profileFollowBtn.onclick = function () { toggleFollowUser(username); };
-        if (!isSelfAccount) {
-            isFollowingUser(username).then(function (f) {
-                if (profileFollowBtn) profileFollowBtn.textContent = f ? 'Following' : 'Follow +';
-            });
-        }
-    }
-    const profileChatBtn = document.getElementById('profileChatBtn');
-    if (profileChatBtn) {
-        profileChatBtn.onclick = function () { closeProfile(); };
-    }
     const safe = safeAvatarValue(avatarForUser(username));
     document.getElementById('profileAvatar').innerHTML = safe
         ? '<img src="' + escapeAttr(safe) + '" alt="' + escapeAttr(username) + '">'
@@ -16046,6 +15997,7 @@ function openProfile(username) {
     const statsEl = document.getElementById('profileStats');
     if (statsEl) statsEl.textContent = '';
     const photoActions = document.getElementById('profilePhotoActions');
+    const isSelfAccount = !!(currentUser && currentUser.type === 'user' && currentUser.username === username);
     if (photoActions) photoActions.style.display = isSelfAccount ? 'flex' : 'none';
     const photoInput = document.getElementById('profilePhotoInput');
     if (photoInput) photoInput.value = '';
@@ -16077,8 +16029,6 @@ function openProfile(username) {
     }
     profileBanTarget = { username: username, banned: false };
     profileGiftTarget = isSelfAccount ? '' : username;
-    const hiddenActions = document.getElementById('profileHiddenActions');
-    if (hiddenActions) hiddenActions.style.display = (currentUser && currentUser.type === 'user') ? 'flex' : 'none';
     const giftBtn = document.getElementById('profileGiftBtn');
     if (giftBtn) giftBtn.style.display = (!isSelfAccount && currentUser && currentUser.type === 'user') ? 'inline-flex' : 'none';
     const banBtn = document.getElementById('profileBanBtn');
@@ -16131,9 +16081,7 @@ async function loadProfileDetails(username) {
             socialQuery(supabaseClient.from('posts').select('id', { count: 'exact', head: true }).eq('username', username)),
             socialQuery(supabaseClient.from('post_replies').select('id', { count: 'exact', head: true }).eq('username', username)),
             socialQuery(supabaseClient.from('friendships').select('id', { count: 'exact', head: true }).eq('requester', username).eq('status', 'accepted')),
-            socialQuery(supabaseClient.from('friendships').select('id', { count: 'exact', head: true }).eq('recipient', username).eq('status', 'accepted')),
-            socialQuery(supabaseClient.from('follows').select('id', { count: 'exact', head: true }).eq('following', username)),
-            socialQuery(supabaseClient.from('follows').select('id', { count: 'exact', head: true }).eq('follower', username))
+            socialQuery(supabaseClient.from('friendships').select('id', { count: 'exact', head: true }).eq('recipient', username).eq('status', 'accepted'))
         ]);
         if (statsEl) {
             const chips = [];
@@ -16169,20 +16117,6 @@ async function loadProfileDetails(username) {
                 chips.push('<span class="profile-stat"><strong>ADMIN</strong></span>');
             }
             statsEl.innerHTML = '<span class="profile-stats-label">Player details</span>' + chips.join('');
-            const postsCountEl = document.getElementById('profilePostsCount');
-            if (postsCountEl) postsCountEl.textContent = String((extras[3] && typeof extras[3].count === 'number') ? extras[3].count : 0);
-            const followersCountEl = document.getElementById('profileFollowersCount');
-            if (followersCountEl) followersCountEl.textContent = String((extras[7] && typeof extras[7].count === 'number') ? extras[7].count : 0);
-            // likes: count reactions on this user's posts
-            try {
-                const up = await socialQuery(supabaseClient.from('posts').select('id').eq('username', username));
-                const ids = (up && up.data || []).map(function (p) { return p.id; });
-                if (ids.length) {
-                    const lr = await socialQuery(supabaseClient.from('post_reactions').select('id', { count: 'exact', head: true }).in('post_id', ids));
-                    const likesCountEl = document.getElementById('profileLikesCount');
-                    if (likesCountEl) likesCountEl.textContent = String((lr && typeof lr.count === 'number') ? lr.count : 0);
-                }
-            } catch (e) {}
         }
     } catch (e) {}
 }
