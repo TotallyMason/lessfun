@@ -3428,8 +3428,21 @@ function miloNewChat() {
     if (input) { input.focus(); miloResizeInput(input); }
 }
 
+function miloSetVerified(ok) {
+    var host = document.getElementById('miloTurnstile');
+    if (host) host.style.display = ok ? 'none' : 'flex';
+    var input = document.getElementById('miloInput');
+    if (input) {
+        input.disabled = !ok;
+        input.placeholder = ok ? 'Write a message…' : 'Verify you are human to chat…';
+    }
+    var send = document.getElementById('miloSendBtn');
+    if (send) send.disabled = !ok;
+}
+
 function miloTurnstileReset() {
     miloTurnstileToken = '';
+    miloSetVerified(false);
     if (window.turnstile && miloTurnstileWidgetId !== null) {
         try { window.turnstile.reset(miloTurnstileWidgetId); } catch (e) {}
     }
@@ -3450,10 +3463,10 @@ function miloInitTurnstile() {
     try {
         miloTurnstileWidgetId = window.turnstile.render(host, {
             sitekey: MILO_TURNSTILE_SITE_KEY,
-            theme: 'auto',
-            callback: function (token) { miloTurnstileToken = token || ''; },
-            'expired-callback': function () { miloTurnstileToken = ''; },
-            'error-callback': function () { miloTurnstileToken = ''; }
+            theme: 'dark',
+            callback: function (token) { miloTurnstileToken = token || ''; miloSetVerified(!!miloTurnstileToken); },
+            'expired-callback': function () { miloTurnstileToken = ''; miloSetVerified(false); },
+            'error-callback': function () { miloTurnstileToken = ''; miloSetVerified(false); }
         });
     } catch (e) {}
 }
@@ -3512,6 +3525,7 @@ function initMilo() {
     showMiloChat();
     miloVoiceInit();
     miloRenderModelPicker();
+    miloSetVerified(false);
     miloInitTurnstile();
 }
 
@@ -3538,6 +3552,7 @@ function startMiloPlaceholderRotation() {
     miloPlaceholderIndex = 0;
     input.placeholder = MILO_PLACEHOLDERS[0];
     miloPlaceholderTimer = setInterval(function() {
+        if (input.disabled) return;
         if (document.activeElement === input && input.value) return;
         miloPlaceholderIndex = (miloPlaceholderIndex + 1) % MILO_PLACEHOLDERS.length;
         input.placeholder = MILO_PLACEHOLDERS[miloPlaceholderIndex];
@@ -4907,7 +4922,7 @@ function setMiloBusy(busy) {
         send.textContent = busy ? '■' : '↑';
         send.title = busy ? 'Stop Milo' : 'Send';
         send.classList.toggle('is-stop', busy);
-        send.disabled = false;
+        send.disabled = !miloHaveTurnstile();
     }
     miloSetState();
 }
