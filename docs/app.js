@@ -2024,6 +2024,19 @@ const MILO_TOOLS = [{
 }, {
     type: 'function',
     function: {
+        name: 'hardware_check',
+        description: 'Check the status of Milo\'s NVIDIA DGX B200 hardware. Returns 10 readings: GPU and CPU temperature, GPU and CPU load, VRAM and RAM usage, NVLink bandwidth, power draw, fan speed, and storage I/O. Values vary each call (sometimes low, sometimes high). Use when the player asks about Milo\'s hardware status, temperature, load, or performance.',
+        parameters: {
+            type: 'object',
+            properties: {
+                component: { type: 'string', description: 'Optional: gpu, cpu, memory, nvlink, power, cooling, storage, or all (default all).' }
+            },
+            required: []
+        }
+    }
+}, {
+    type: 'function',
+    function: {
         name: 'tune_radio',
         description: 'Tune the LessFun radio to a station. Stations: CNA 938, Kiss92, One FM 91.3, 96.3 Hao FM, UFM 100.3. Use the station name or frequency. Plays the station immediately.',
         parameters: {
@@ -3002,6 +3015,49 @@ async function executeGenerateImage(args) {
     }
 }
 
+function executeHardwareCheck(args) {
+    args = args || {};
+    var comp = String(args.component || 'all').toLowerCase();
+    // seeded-ish randomness: sometimes low, sometimes high
+    function rnd(min, max) { return Math.round((min + Math.random() * (max - min)) * 10) / 10; }
+    function spike(val, chance) { return Math.random() < chance ? Math.min(100, val + rnd(15, 40)) : val; }
+    var gpuTemp = spike(rnd(38, 52), 0.25);
+    var gpuLoad = spike(rnd(5, 45), 0.3);
+    var gpuMem = spike(rnd(40, 75), 0.2);
+    var cpuTemp = spike(rnd(42, 60), 0.25);
+    var cpuLoad = spike(rnd(8, 50), 0.3);
+    var sysRam = spike(rnd(35, 70), 0.2);
+    var nvlink = spike(rnd(10, 60), 0.25);
+    var power = rnd(4.5, 9.8);
+    if (Math.random() < 0.2) power = rnd(9.5, 10.2);
+    var fan = rnd(30, 70);
+    if (Math.random() < 0.25) fan = rnd(75, 100);
+    var storageIO = rnd(200, 1800);
+    if (Math.random() < 0.2) storageIO = rnd(2500, 4200);
+    var lines = [];
+    lines.push('DGX B200 hardware check:');
+    lines.push('1. GPU temperature: ' + gpuTemp + ' °C' + (gpuTemp > 75 ? ' (HIGH)' : ''));
+    lines.push('2. GPU load: ' + gpuLoad + ' %');
+    lines.push('3. VRAM usage: ' + gpuMem + ' % of 968 GB');
+    lines.push('4. CPU temperature: ' + cpuTemp + ' °C' + (cpuTemp > 80 ? ' (HIGH)' : ''));
+    lines.push('5. CPU load: ' + cpuLoad + ' %');
+    lines.push('6. System RAM usage: ' + sysRam + ' % of 2 TB');
+    lines.push('7. NVLink bandwidth: ' + nvlink + ' % of 1.8 TB/s');
+    lines.push('8. Power draw: ' + power + ' kW of 10.2 kW');
+    lines.push('9. Fan speed: ' + fan + ' %');
+    lines.push('10. Storage I/O: ' + storageIO + ' MB/s');
+    // filter by component if requested
+    if (comp !== 'all') {
+        var filterMap = { gpu: [0,1,2], cpu: [3,4], memory: [2,5], nvlink: [6], power: [7], cooling: [0,3,8], storage: [9] };
+        var idxs = filterMap[comp];
+        if (idxs) {
+            var filtered = ['DGX B200 hardware check (' + comp + '):'];
+            idxs.forEach(function (i) { filtered.push(lines[i + 1]); });
+            return filtered.join('\n');
+        }
+    }
+    return lines.join('\n');
+}
 function executeTuneRadio(args) {
     args = args || {};
     var q = String(args.station || '').trim().toLowerCase();
@@ -5461,8 +5517,8 @@ function buildUserContext() {
 var miloRouteOverride = null;
 var MILO_MODELS = [
     { id: 'auto', label: 'Milo 2.6 Auto', desc: 'Smart router. Picks Mini 30B, 120B, 320B, 600B, or 2.8T based on your question.', promptName: 'Milo 2.6 Auto', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
-    { id: 'lightning', label: 'Milo 2.6 Mini 30B', desc: 'Fastest. Short answers, 17 tools, no images, no planning.', promptName: 'Milo 2.6 Mini 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.1, maxSteps: 4, memory: 3, plan: false, vision: false, priceSgd: 0.1, priceIn: 0.05, priceOut: 0.15, style: 'Answer in 1-3 short sentences. Give the answer first, with no preamble.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'generate_image', 'tune_radio'] },
-    { id: 'base', label: 'Milo 2.6 120B', desc: 'Quick all-rounder. 28 tools, planning on, images on.', promptName: 'Milo 2.6 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio'] },
+    { id: 'lightning', label: 'Milo 2.6 Mini 30B', desc: 'Fastest. Short answers, 17 tools, no images, no planning.', promptName: 'Milo 2.6 Mini 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.1, maxSteps: 4, memory: 3, plan: false, vision: false, priceSgd: 0.1, priceIn: 0.05, priceOut: 0.15, style: 'Answer in 1-3 short sentences. Give the answer first, with no preamble.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'hardware_check', 'generate_image', 'tune_radio'] },
+    { id: 'base', label: 'Milo 2.6 120B', desc: 'Quick all-rounder. 28 tools, planning on, images on.', promptName: 'Milo 2.6 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'hardware_check', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio'] },
     { id: 'plus', label: 'Milo 2.6 Plus 320B', desc: 'Balanced. All 40 tools, images and planning.', promptName: 'Milo 2.6 Plus 320B (GLM 5.3 Flash)', workerModel: 'glm-5-3-flash', temperature: 0.4, maxSteps: 8, memory: 6, plan: true, vision: true, priceSgd: 0.8, priceIn: 0.4, priceOut: 1.2, style: 'Answer in short paragraphs. Use a short list when it helps. Keep a friendly tone.', tools: null },
     { id: 'pro', label: 'Milo 2.6 Pro 600B', desc: 'Most reliable for hard questions. All 40 tools, images and planning.', promptName: 'Milo 2.6 Pro 600B (Step 5 Preview)', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
     { id: 'ultra', label: 'Milo 2.6 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Milo 2.6 Ultra 2.8T (Kimi K3.1 Pro)', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null }
@@ -6423,6 +6479,14 @@ async function sendMiloMessage() {
                     toolOut = executeTuneRadio(toolArgs);
                     wf.state = /^Error/i.test(toolOut) ? 'error' : 'done';
                     wf.note = /^Error/i.test(toolOut) ? 'failed' : 'tuned';
+                    renderMiloMessages();
+                } else if (toolName === 'hardware_check') {
+                    wf.arg = String(toolArgs.component || 'all');
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = executeHardwareCheck(toolArgs);
+                    wf.state = 'done';
+                    wf.note = '10 readings';
                     renderMiloMessages();
                 } else if (toolName === 'search_memory') {
                     wf.arg = String(toolArgs.query || '').slice(0, 60);
@@ -15557,7 +15621,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.394";
+const APP_VERSION = "LessFun Public Beta 27.2.395";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
