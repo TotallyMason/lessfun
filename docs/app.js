@@ -14173,6 +14173,161 @@ function communityUsername() {
     return friendUsername();
 }
 
+var communityMentionUsers = ['Milo'];
+var communityMentionDropdown = null;
+var communityMentionActiveInput = null;
+var communityMentionActiveIndex = 0;
+var communityMentionMatches = [];
+
+function communityCollectMentionUsers() {
+    var set = { 'Milo': true };
+    try {
+        if (typeof communityAllPosts !== 'undefined' && Array.isArray(communityAllPosts)) {
+            communityAllPosts.forEach(function (p) { if (p && p.username) set[p.username] = true; });
+        }
+    } catch (e) {}
+    try {
+        // collect from loaded replies
+        Object.keys(window.__communityRepliesByPost || {}).forEach(function (k) {
+            (window.__communityRepliesByPost[k] || []).forEach(function (r) { if (r && r.username) set[r.username] = true; });
+        });
+    } catch (e) {}
+    communityMentionUsers = Object.keys(set).sort();
+}
+
+async function communityLoadMentionUsers() {
+    try {
+        if (!supabaseClient) return;
+        var res = await socialQuery(supabaseClient.from('users').select('username').limit(300));
+        if (res && res.data) {
+            var set = { 'Milo': true };
+            communityMentionUsers.forEach(function (u) { set[u] = true; });
+            res.data.forEach(function (r) { if (r && r.username) set[r.username] = true; });
+            communityMentionUsers = Object.keys(set).sort();
+        }
+    } catch (e) {}
+}
+
+function communityLinkifyMentions(text) {
+    var safe = escapeHtml(String(text == null ? '' : text));
+    return safe.replace(/@([A-Za-z0-9_.-]+)/g, function (m, name) {
+        return '<button type="button" class="mention-link" onclick="openProfile(\'' + jsArg(name) + '\')">@' + name + '</button>';
+    });
+}
+
+function communityEnsureMentionDropdown() {
+    if (communityMentionDropdown) return communityMentionDropdown;
+    var d = document.createElement('div');
+    d.className = 'community-mention-dropdown';
+    document.body.appendChild(d);
+    communityMentionDropdown = d;
+    return d;
+}
+
+function communityMentionToken(input) {
+    var v = input.value;
+    var pos = input.selectionStart || v.length;
+    var before = v.slice(0, pos);
+    var m = before.match(/@(\w*)$/);
+    if (!m) return null;
+    return { start: pos - m[0].length, query: m[1].toLowerCase() };
+}
+
+function communityRenderMentionDropdown(input) {
+    var info = communityMentionToken(input);
+    var d = communityEnsureMentionDropdown();
+    if (!info) { d.classList.remove('is-open'); communityMentionActiveInput = null; return; }
+    communityMentionActiveInput = input;
+    var q = info.query;
+    communityMentionMatches = communityMentionUsers.filter(function (u) { return u.toLowerCase().indexOf(q) === 0; }).slice(0, 8);
+    if (!communityMentionMatches.length) { d.classList.remove('is-open'); return; }
+    communityMentionActiveIndex = 0;
+    d.innerHTML = communityMentionMatches.map(function (u, i) {
+        return '<div class="community-mention-item' + (i === 0 ? ' is-active' : '') + '" data-idx="' + i + '">@<span class="mention-at">' + escapeHtml(u) + '</span></div>';
+    }).join('');
+    // position
+    var rect = input.getBoundingClientRect();
+    d.style.left = (rect.left + window.scrollX) + 'px';
+    d.style.top = (rect.bottom + window.scrollY + 4) + 'px';
+    d.classList.add('is-open');
+    // click handlers
+    Array.prototype.forEach.call(d.querySelectorAll('.community-mention-item'), function (el) {
+        el.addEventListener('mousedown', function (e) {
+            e.preventDefault();
+            var idx = Number(el.getAttribute('data-idx'));
+            communityInsertMention(input, communityMentionMatches[idx]);
+        });
+    });
+}
+
+function communityInsertMention(input, username) {
+    var info = communityMentionToken(input);
+    if (!info || !username) return;
+    var v = input.value;
+    var pos = input.selectionStart || v.length;
+    var before = v.slice(0, info.start);
+    var after = v.slice(pos);
+    input.value = before + '@' + username + ' ' + after;
+    var newPos = before.length + username.length + 2;
+    input.setSelectionRange(newPos, newPos);
+    var d = communityEnsureMentionDropdown();
+    d.classList.remove('is-open');
+    communityMentionActiveInput = null;
+    input.focus();
+}
+
+function communityMentionKeydown(e) {
+    var input = e.target;
+    if (!input || (input.id !== 'postContent' && !/^replyInput-/.test(input.id))) return;
+    var d = communityMentionDropdown;
+    if (!d || !d.classList.contains('is-open') || communityMentionActiveInput !== input) return;
+    if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        communityMentionActiveIndex = Math.min(communityMentionMatches.length - 1, communityMentionActiveIndex + 1);
+        communityUpdateMentionActive();
+    } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        communityMentionActiveIndex = Math.max(0, communityMentionActiveIndex - 1);
+        communityUpdateMentionActive();
+    } else if (e.key === 'Enter' || e.key === 'Tab') {
+        if (communityMentionMatches.length) {
+            e.preventDefault();
+            communityInsertMention(input, communityMentionMatches[communityMentionActiveIndex]);
+        }
+    } else if (e.key === 'Escape') {
+        d.classList.remove('is-open');
+    }
+}
+
+function communityUpdateMentionActive() {
+    var d = communityMentionDropdown;
+    if (!d) return;
+    Array.prototype.forEach.call(d.querySelectorAll('.community-mention-item'), function (el, i) {
+        el.classList.toggle('is-active', i === communityMentionActiveIndex);
+    });
+}
+
+// event delegation
+if (!window.__communityMentionBound) {
+    window.__communityMentionBound = true;
+    document.addEventListener('input', function (e) {
+        var t = e.target;
+        if (!t) return;
+        if (t.id === 'postContent' || /^replyInput-/.test(t.id)) {
+            communityRenderMentionDropdown(t);
+        }
+    });
+    document.addEventListener('keydown', communityMentionKeydown);
+    document.addEventListener('click', function (e) {
+        if (communityMentionDropdown && !communityMentionDropdown.contains(e.target)) {
+            var t = e.target;
+            if (!t || (t.id !== 'postContent' && !/^replyInput-/.test(t.id))) {
+                communityMentionDropdown.classList.remove('is-open');
+            }
+        }
+    });
+}
+
 function communityPostsOpen() {
     return !!siteSettings.community_open || isOwner();
 }
@@ -14255,7 +14410,7 @@ function communityReplyHtml(reply, rows) {
             (reply.username === 'TotallyMason' ? '<span class="reply-owner-tag">OWNER</span>' : '') +
             '<span class="reply-time">' + new Date(reply.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</span>' +
         '</div>' +
-        '<div class="reply-content">' + escapeHtml(reply.content) + '</div>' +
+        '<div class="reply-content">' + communityLinkifyMentions(reply.content) + '</div>' +
         communityReactionBar('reply', reply.id, rows) +
         (canDelete ? '<div class="reply-actions"><button type="button" class="reply-delete" onclick="deleteReply(' + reply.id + ')">Delete</button></div>' : '') +
     '</div>';
@@ -14613,6 +14768,7 @@ async function renderCommunity() {
         return;
     }
     const allPosts = postRes.data || [];
+    window.communityAllPosts = allPosts;
     const hasMorePosts = allPosts.length > communityVisibleCount;
     const posts = allPosts.slice(0, communityVisibleCount);
     if (!posts.length) {
@@ -14641,6 +14797,9 @@ async function renderCommunity() {
         if (!repliesByPost[key]) repliesByPost[key] = [];
         repliesByPost[key].push(reply);
     });
+    window.__communityRepliesByPost = repliesByPost;
+    communityCollectMentionUsers();
+    communityLoadMentionUsers();
     postReactions.forEach(function (row) {
         const key = String(row.post_id);
         if (!postReactionsByPost[key]) postReactionsByPost[key] = [];
@@ -14713,7 +14872,7 @@ async function renderCommunity() {
                     '</div>' +
                     '<span class="post-time">' + date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '</span>' +
                 '</div>' +
-                '<div class="post-content">' + escapeHtml(stripPinMarker(post.content)) + '</div>' +
+                '<div class="post-content">' + communityLinkifyMentions(stripPinMarker(post.content)) + '</div>' +
                 communityMediaHtml(post) +
                 communityReactionBar('post', post.id, postReactionsByPost[String(post.id)] || []) +
                 '<div class="post-actions">' +
@@ -14781,7 +14940,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.371";
+const APP_VERSION = "LessFun Public Beta 27.2.372";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
