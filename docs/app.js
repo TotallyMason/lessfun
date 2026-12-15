@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.421').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.422').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -4143,53 +4143,123 @@ async function executePatchNotes(args) {
 }
 
 // ============================================================
-// Milo — Single Chat Persistence
+// Milo — Multi-Chat Persistence
 // ============================================================
 
-var MILO_CHAT_KEY = 'milo_chat_v1';
+var MILO_CHATS_KEY = 'milo_chats_v2';
+var MILO_CURRENT_CHAT_KEY = 'milo_current_chat_v2';
 
 let miloConversation = [];
+let miloChats = [];
+let miloCurrentChatId = null;
 
-function miloLoadChat() {
+function miloChatsLoad() {
     try {
-        var stored = localStorage.getItem(MILO_CHAT_KEY);
-        if (stored) {
-            var data = JSON.parse(stored);
-            if (Array.isArray(data)) {
-                miloConversation = data;
+        var stored = localStorage.getItem(MILO_CHATS_KEY);
+        var arr = stored ? JSON.parse(stored) : [];
+        if (Array.isArray(arr)) miloChats = arr;
+    } catch (e) { miloChats = []; }
+    if (!miloChats.length) {
+        // migrate legacy single chat
+        try {
+            var legacy = localStorage.getItem('milo_chat_v1');
+            if (legacy) {
+                var data = JSON.parse(legacy);
+                if (Array.isArray(data) && data.length) {
+                    miloChats = [{ id: 'chat_' + Date.now(), title: 'Chat', messages: data, ts: Date.now() }];
+                }
             }
-        }
-    } catch (e) {
-        miloConversation = [];
+        } catch (e) {}
     }
+    if (!miloChats.length) {
+        miloChats = [{ id: 'chat_' + Date.now(), title: 'New chat', messages: [], ts: Date.now() }];
+    }
+    try { miloCurrentChatId = localStorage.getItem(MILO_CURRENT_CHAT_KEY); } catch (e) { miloCurrentChatId = null; }
+    if (!miloCurrentChatId || !miloChats.find(function(c){return c.id===miloCurrentChatId;})) {
+        miloCurrentChatId = miloChats[0].id;
+    }
+    miloConversation = (miloChats.find(function(c){return c.id===miloCurrentChatId;}) || {}).messages || [];
     miloOpenToolGroups = Object.create(null);
 }
 
-function miloSaveChat() {
+function miloChatsSave() {
     try {
-        var safe = miloConversation.map(function(msg) {
-            if (!msg.images && !msg.apiContent) return msg;
-            var copy = Object.assign({}, msg);
-            copy.imageCount = msg.images ? msg.images.length : 0;
-            delete copy.images;
-            delete copy.apiContent;
-            return copy;
+        var safe = miloChats.map(function(chat) {
+            var msgs = (chat.messages || []).map(function(msg) {
+                if (!msg.images && !msg.apiContent) return msg;
+                var copy = Object.assign({}, msg);
+                copy.imageCount = msg.images ? msg.images.length : 0;
+                delete copy.images;
+                delete copy.apiContent;
+                return copy;
+            });
+            return { id: chat.id, title: chat.title, messages: msgs, ts: chat.ts };
         });
-        localStorage.setItem(MILO_CHAT_KEY, JSON.stringify(safe));
+        localStorage.setItem(MILO_CHATS_KEY, JSON.stringify(safe));
+        localStorage.setItem(MILO_CURRENT_CHAT_KEY, miloCurrentChatId);
     } catch (e) {}
+}
+
+function miloSaveChat() {
+    var chat = miloChats.find(function(c){return c.id===miloCurrentChatId;});
+    if (chat) chat.messages = miloConversation;
+    miloChatsSave();
+}
+
+function miloLoadChat() {
+    miloChatsLoad();
 }
 
 function miloNewChat() {
     if (miloBusy) return;
-    miloArchiveCurrentChat();
+    miloSaveChat();
+    var newChat = { id: 'chat_' + Date.now(), title: 'New chat', messages: [], ts: Date.now() };
+    miloChats.unshift(newChat);
+    miloCurrentChatId = newChat.id;
     miloConversation = [];
     miloRenderedCount = 0;
     miloTyping = false;
     renderMiloMessages();
     setMiloStatus('', false);
-    miloSaveChat();
+    miloChatsSave();
+    miloRenderSidebar();
     var input = document.getElementById('miloInput');
     if (input) { input.focus(); miloResizeInput(input); }
+}
+
+function miloSwitchChat(id) {
+    if (miloBusy) return;
+    miloSaveChat();
+    var chat = miloChats.find(function(c){return c.id===id;});
+    if (!chat) return;
+    miloCurrentChatId = id;
+    miloConversation = chat.messages || [];
+    miloRenderedCount = 0;
+    miloTyping = false;
+    renderMiloMessages();
+    setMiloStatus('', false);
+    miloChatsSave();
+    miloRenderSidebar();
+}
+
+function miloRenderSidebar() {
+    var el = document.getElementById('miloSidebar');
+    if (!el) return;
+    var html = '<button type="button" onclick="miloNewChat()" style="padding:6px 8px;border-radius:8px;border:none;background:#1f6feb;color:#fff;cursor:pointer;">+ New chat</button>';
+    miloChats.forEach(function(chat) {
+        var active = chat.id === miloCurrentChatId ? 'background:rgba(31,111,235,.3);' : '';
+        html += '<div onclick="miloSwitchChat(\'' + chat.id + '\')" style="padding:6px 8px;border-radius:8px;cursor:pointer;' + active + '">' + (chat.title || 'Chat') + '</div>';
+    });
+    el.innerHTML = html;
+}
+
+function miloAutoTitle(text) {
+    var chat = miloChats.find(function(c){return c.id===miloCurrentChatId;});
+    if (!chat) return;
+    if (chat.title && chat.title !== 'New chat') return;
+    chat.title = String(text || 'Chat').slice(0, 40);
+    miloChatsSave();
+    miloRenderSidebar();
 }
 
 function miloUserMsgKey() {
@@ -4239,6 +4309,7 @@ function miloPartialAnswer(evidence) {
 
 function initMilo() {
     miloLoadChat();
+    miloRenderSidebar();
     showMiloChat();
     miloVoiceInit();
     miloRenderModelPicker();
@@ -6288,6 +6359,7 @@ async function sendMiloMessage() {
 
     miloUserMsgRecord();
     var message = input.value.trim();
+    if (!miloConversation.length) miloAutoTitle(message);
     var attachedImages = miloPendingImages.slice();
     miloPendingImages = [];
     renderMiloPreviews();
@@ -15641,7 +15713,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.421";
+const APP_VERSION = "LessFun Public Beta 27.2.422";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
