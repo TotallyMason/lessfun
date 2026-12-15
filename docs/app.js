@@ -2021,6 +2021,19 @@ const MILO_TOOLS = [{
             required: ['task']
         }
     }
+}, {
+    type: 'function',
+    function: {
+        name: 'tune_radio',
+        description: 'Tune the LessFun radio to a station. Stations: CNA 938, Kiss92, One FM 91.3, 96.3 Hao FM, UFM 100.3. Use the station name or frequency. Plays the station immediately.',
+        parameters: {
+            type: 'object',
+            properties: {
+                station: { type: 'string', description: 'Station name or frequency, e.g. "Kiss92" or "92.0"' }
+            },
+            required: ['station']
+        }
+    }
 }];
 
 async function executeWebSearch(query) {
@@ -2946,6 +2959,21 @@ async function executeGenerateImage(args) {
     } catch (e) {
         return 'Error: image generation failed: ' + (e.message || 'network error');
     }
+}
+
+function executeTuneRadio(args) {
+    args = args || {};
+    var q = String(args.station || '').trim().toLowerCase();
+    if (!q) return 'Error: station is required.';
+    var idx = -1;
+    for (var i = 0; i < RADIO_STATIONS.length; i++) {
+        var st = RADIO_STATIONS[i];
+        if (String(st.name).toLowerCase().indexOf(q) >= 0 || String(st.freq).toLowerCase() === q || String(st.freq).toLowerCase().indexOf(q) >= 0) { idx = i; break; }
+    }
+    if (idx < 0) return 'Error: unknown station. Available: ' + RADIO_STATIONS.map(function (s) { return s.name + ' (' + s.freq + ')'; }).join(', ') + '.';
+    try { radioTune(idx, true); } catch (e) { return 'Error: could not tune: ' + (e.message || 'unknown'); }
+    var st2 = RADIO_STATIONS[idx];
+    return 'Tuned to ' + st2.name + ' ' + st2.freq + ' FM.';
 }
 
 async function executeWeather(args) {
@@ -4178,7 +4206,8 @@ function miloToolLabel(toolName, args) {
         qr_code: 'Making a QR code',
         countdown: 'Counting the time left',
         generate_subagent: short ? 'Spawning a research subagent for "' + short + '"' : 'Spawning a research subagent',
-        generate_image: short ? 'Generating an image of "' + short + '"' : 'Generating an image'
+        generate_image: short ? 'Generating an image of "' + short + '"' : 'Generating an image',
+        tune_radio: short ? 'Tuning the radio to ' + short : 'Tuning the radio'
     };
     return labels[toolName] || ('Working: ' + String(toolName || 'tool'));
 }
@@ -5267,8 +5296,8 @@ function buildUserContext() {
 var miloRouteOverride = null;
 var MILO_MODELS = [
     { id: 'auto', label: 'Milo 2.6 Auto', desc: 'Router. Mini 30B for simple questions, Pro 600B for hard ones.', promptName: 'Milo 2.6 Auto', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
-    { id: 'lightning', label: 'Milo 2.6 Mini 30B', desc: 'Fastest. Short answers, 17 tools, no images, no planning.', promptName: 'Milo 2.6 Mini 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.1, maxSteps: 4, memory: 3, plan: false, vision: false, priceSgd: 0.1, priceIn: 0.05, priceOut: 0.15, style: 'Answer in 1-3 short sentences. Give the answer first, with no preamble.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'generate_image'] },
-    { id: 'base', label: 'Milo 2.6 120B', desc: 'Quick all-rounder. 28 tools, planning on, images on.', promptName: 'Milo 2.6 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image'] },
+    { id: 'lightning', label: 'Milo 2.6 Mini 30B', desc: 'Fastest. Short answers, 17 tools, no images, no planning.', promptName: 'Milo 2.6 Mini 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.1, maxSteps: 4, memory: 3, plan: false, vision: false, priceSgd: 0.1, priceIn: 0.05, priceOut: 0.15, style: 'Answer in 1-3 short sentences. Give the answer first, with no preamble.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'generate_image', 'tune_radio'] },
+    { id: 'base', label: 'Milo 2.6 120B', desc: 'Quick all-rounder. 28 tools, planning on, images on.', promptName: 'Milo 2.6 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio'] },
     { id: 'plus', label: 'Milo 2.6 Plus 320B', desc: 'Balanced. All 40 tools, images and planning.', promptName: 'Milo 2.6 Plus 320B (GLM 5.3 Flash)', workerModel: 'glm-5-3-flash', temperature: 0.4, maxSteps: 8, memory: 6, plan: true, vision: true, priceSgd: 0.8, priceIn: 0.4, priceOut: 1.2, style: 'Answer in short paragraphs. Use a short list when it helps. Keep a friendly tone.', tools: null },
     { id: 'pro', label: 'Milo 2.6 Pro 600B', desc: 'Most reliable for hard questions. All 40 tools, images and planning.', promptName: 'Milo 2.6 Pro 600B (Step 5 Preview)', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
     { id: 'ultra', label: 'Milo 2.6 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Milo 2.6 Ultra 2.8T (Kimi K3.1 Pro)', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null }
@@ -6124,6 +6153,9 @@ async function sendMiloMessage() {
                 } else if (toolName === 'generate_image') {
                     wfArg = String(toolArgs.prompt || '').slice(0, 60);
                     cacheKey = 'nocache_image_' + Date.now() + '_' + Math.random();
+                } else if (toolName === 'tune_radio') {
+                    wfArg = String(toolArgs.station || '').slice(0, 60);
+                    cacheKey = 'nocache_radio_' + Date.now() + '_' + Math.random();
                 }
                 if (!cacheKey) cacheKey = toolName + ':' + JSON.stringify(toolArgs);
                 wf.arg = wfArg;
@@ -6174,6 +6206,14 @@ async function sendMiloMessage() {
                         wf.state = 'error';
                         wf.note = 'failed';
                     }
+                    renderMiloMessages();
+                } else if (toolName === 'tune_radio') {
+                    wfArg = String(toolArgs.station || '').slice(0, 60);
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = executeTuneRadio(toolArgs);
+                    wf.state = /^Error/i.test(toolOut) ? 'error' : 'done';
+                    wf.note = /^Error/i.test(toolOut) ? 'failed' : 'tuned';
                     renderMiloMessages();
                 } else if (toolName === 'site_state') {
                     wf.arg = 'player snapshot';
@@ -15284,7 +15324,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.386";
+const APP_VERSION = "LessFun Public Beta 27.2.387";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
