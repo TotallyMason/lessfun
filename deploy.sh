@@ -126,7 +126,13 @@ else
     -f "source[path]=/docs" >/dev/null
 fi
 
-printf '\nDone. GitHub Pages is building the site now:\n'
-printf '  https://%s.github.io/%s/\n\n' "$OWNER" "$REPO_NAME"
-printf 'First publish can take a minute or two. Check status with:\n'
-printf '  gh api repos/%s/pages --jq .status\n' "$FULL_NAME"
+step "Waiting for build"
+while true; do
+  status="$(gh api "repos/$FULL_NAME/pages" --jq .status 2>/dev/null || echo unknown)"
+  printf '  status: %s\n' "$status"
+  if [ "$status" = "built" ]; then break; fi
+  sleep 1
+done
+
+printf '\nDone. Site is live:\n'
+printf '  https://%s.github.io/%s/\n' "$OWNER" "$REPO_NAME"

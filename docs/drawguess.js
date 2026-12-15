@@ -378,7 +378,7 @@ async function dgMiloChat(userText, userName) {
         var res = await miloRequest({ model: 'nemotron-3.5-super-vl-120b-a12b', messages: messages, temperature: 0.8, max_tokens: 80 });
         var data = await miloReadResponse(res);
         var text = '';
-        if (data && data.choices && data.choices[0] && data.choices[0].message) text = data.choices[0].message.content || '';
+        if (data && data.choices && data.choices[0] && data.choices[0].message) text = data.choices[0].message.content || data.choices[0].message.reasoning_content || '';
         text = String(text).trim();
         if (text) {
             drawGame.miloHistory.push(userName + ': ' + userText);
@@ -401,6 +401,7 @@ async function dgMiloGuess() {
     var canvas = document.getElementById('dgCanvas');
     if (!canvas) return;
     drawGame.miloBusyGuess = true;
+    dgAppendChat('', 'Milo is looking at the drawing…', true);
     try {
         var tmp = document.createElement('canvas');
         tmp.width = 256; tmp.height = 144;
@@ -413,15 +414,17 @@ async function dgMiloGuess() {
             { type: 'text', text: prompt },
             { type: 'image_url', image_url: { url: 'data:image/png;base64,' + b64 } }
         ] }];
-        var res = await miloRequest({ model: 'nemotron-3.5-super-vl-120b-a12b', messages: messages, temperature: 0.7, max_tokens: 60 });
+        var res = await miloRequest({ model: 'nemotron-3.5-super-vl-120b-a12b', messages: messages, temperature: 0.7, max_tokens: 120 });
         var data = await miloReadResponse(res);
         var text = '';
-        if (data && data.choices && data.choices[0] && data.choices[0].message) text = data.choices[0].message.content || '';
+        if (data && data.choices && data.choices[0] && data.choices[0].message) text = data.choices[0].message.content || data.choices[0].message.reasoning_content || '';
         text = String(text).trim();
         if (text) {
             drawGame.miloHistory.push('Milo: ' + text);
             if (drawGame.miloHistory.length > 6) drawGame.miloHistory.shift();
             dgAppendChat('Milo', text, false);
+        } else {
+            dgAppendChat('', 'Milo had no guess.', true);
         }
     } catch (e) {
         dgAppendChat('', 'Milo error: ' + (e && e.message ? e.message : e), true);
