@@ -1,0 +1,80 @@
+{
+  "model": "pro",
+  "label": "Milo 2.4 Pro 600B",
+  "ranAt": "2026-12-15T02:45:38.944Z",
+  "seconds": 78,
+  "score": "6/6",
+  "fails": [],
+  "results": [
+    {
+      "id": "time-5",
+      "q": "How many days until Christmas?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [
+        "countdown"
+      ],
+      "finish": "tool_calls",
+      "error": "",
+      "content": ""
+    },
+    {
+      "id": "cv-4",
+      "q": "Convert 100 C to F",
+      "pass": true,
+      "why": "",
+      "toolCalls": [
+        "convert"
+      ],
+      "finish": "tool_calls",
+      "error": "",
+      "content": ""
+    },
+    {
+      "id": "site-2",
+      "q": "What is my best score in Snow Rush?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [
+        "best_run"
+      ],
+      "finish": "tool_calls",
+      "error": "",
+      "content": ""
+    },
+    {
+      "id": "mem-2",
+      "q": "What do you remember about me?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [
+        "recall"
+      ],
+      "finish": "tool_calls",
+      "error": "",
+      "content": ""
+    },
+    {
+      "id": "st-3",
+      "q": "What is 2+2?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "2 + 2 = 4"
+    },
+    {
+      "id": "ec-5",
+      "q": "Help me pick a game to play",
+      "pass": true,
+      "why": "",
+      "toolCalls": [
+        "random_game"
+      ],
+      "finish": "tool_calls",
+      "error": "",
+      "content": ""
+    }
+  ]
+}

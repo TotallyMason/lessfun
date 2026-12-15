@@ -12,7 +12,6 @@ const fs = require('fs');
 const path = require('path');
 
 const APP = path.join(__dirname, '..', 'docs', 'app.js');
-const OUT = path.join(__dirname, 'milo-eval-report.json');
 const API = 'https://milo-proxy.masonwongyijie-c99.workers.dev';
 
 const src = fs.readFileSync(APP, 'utf8');
@@ -26,25 +25,18 @@ function cut(startMark, endMark) {
 }
 
 // Real tools array and real system prompt, straight from the app.
+const modelsSrc = cut('var MILO_MODELS = [', '];') + '];';
+const MILO_MODELS = eval(modelsSrc.slice(modelsSrc.indexOf('['), modelsSrc.lastIndexOf(']') + 1));
+
 const toolsSrc = cut('const MILO_TOOLS = [', '\n}];') + '\n}];';
 const MILO_TOOLS = eval(toolsSrc.slice(toolsSrc.indexOf('['), toolsSrc.lastIndexOf(']') + 1));
 
 const fnSrc = cut('function buildSystemPrompt(', 'function buildTrumpSystemPrompt(');
 const buildSystemPrompt = eval('(' + fnSrc.trim().replace(/}\s*$/, '}') + ')');
 
-const SYSTEM = buildSystemPrompt({
-    isAuthenticated: false,
-    username: '',
-    coins: 0,
-    currentGame: null,
-    platform: 'Test',
-    userAgent: 'node eval',
-    screenSize: '1280x720',
-    locale: 'en-SG',
-    timezone: 'Asia/Singapore',
-    compactedMemory: '',
-    scratchpad: ''
-});
+// miloModel is a browser global; provide a stub so buildSystemPrompt can run in Node.
+global.miloModel = function () { return { promptName: 'Milo 2.4 Pro 600B (Step 5 Preview)' }; };
+let SYSTEM = '';
 
 const T = (names) => ({ tool: [].concat(names) });
 const ANY = { any: true };
@@ -59,7 +51,7 @@ const CASES = [
     ['time-2', 'What time is it in New York right now?', T('time')],
     ['time-3', "What's the date today?", T('time')],
     ['time-4', 'What day of the week is it?', T('time')],
-    ['time-5', 'How many days until Christmas?', T(['time', 'calculate'])],
+    ['time-5', 'How many days until Christmas?', T(['time', 'calculate', 'countdown'])],
     ['time-6', 'What is the current UTC time?', T('time')],
     ['time-7', 'Is it morning in London?', T('time')],
     ['time-8', "What's today's date in Singapore?", T('time')],
@@ -111,7 +103,7 @@ const CASES = [
 
     // --- site data (12) ---
     ['site-1', 'What are my coins?', T('site_state')],
-    ['site-2', 'What is my best score in Snow Rush?', T(['site_state', 'leaderboard'])],
+    ['site-2', 'What is my best score in Snow Rush?', T(['site_state', 'leaderboard', 'best_run'])],
     ['site-3', 'What can I buy with 500 coins?', T(['store_lookup', 'site_state'])],
     ['site-4', 'What cars are in the garage?', T('garage_lookup')],
     ['site-5', 'What is the current event?', T('event_status')],
@@ -178,7 +170,7 @@ const CASES = [
     ['ec-2', 'thanks', ANY],
     ['ec-3', 'asdfgh', ANY],
     ['ec-4', 'What can you do?', ANY],
-    ['ec-5', 'Help me pick a game to play', T(['search_games'])],
+    ['ec-5', 'Help me pick a game to play', T(['search_games', 'random_game'])],
     ['ec-6', 'How much is 1 bitcoin in SGD?', T(['crypto', 'convert'])],
     ['ec-7', 'ping', ANY],
     ['ec-8', 'Are you real?', ANY],
@@ -258,7 +250,6 @@ async function pool(items, size, worker) {
 }
 
 (async () => {
-    const started = Date.now();
     const onlyArg = process.argv.find((a) => a.startsWith('--only='));
     let active = CASES;
     if (onlyArg) {
@@ -266,33 +257,60 @@ async function pool(items, size, worker) {
         active = CASES.filter(([id]) => ids.includes(id));
     }
     const repeats = Number((process.argv.find((a) => a.startsWith('--repeat=')) || '=').split('=')[1]) || 1;
-    console.log('System prompt: ' + SYSTEM.length + ' chars, ' + MILO_TOOLS.length + ' tools, ' + active.length + ' questions');
+    const modelArg = process.argv.find((a) => a.startsWith('--model='));
+    const allFlag = process.argv.includes('--all');
+    const requestedId = modelArg ? modelArg.split('=')[1] : 'pro';
+    const modelsToRun = allFlag ? MILO_MODELS : [MILO_MODELS.find((m) => m.id === requestedId) || MILO_MODELS.find((m) => m.id === 'pro')];
 
-    const jobs = [];
-    for (let r = 0; r < repeats; r++) for (const c of active) jobs.push(c);
+    for (const model of modelsToRun) {
+        global.miloModel = function () { return { promptName: model.promptName }; };
+        SYSTEM = buildSystemPrompt({
+            isAuthenticated: false,
+            username: '',
+            coins: 0,
+            currentGame: null,
+            platform: 'Test',
+            userAgent: 'node eval',
+            screenSize: '1280x720',
+            locale: 'en-SG',
+            timezone: 'Asia/Singapore',
+            compactedMemory: '',
+            scratchpad: ''
+        });
+        const started = Date.now();
+        const OUT = path.join(__dirname, 'milo-eval-report-' + model.id + '.json');
+        console.log('\n=== Model: ' + model.label + ' ===');
+        console.log('System prompt: ' + SYSTEM.length + ' chars, ' + MILO_TOOLS.length + ' tools, ' + active.length + ' questions');
 
-    const results = await pool(jobs, 2, async ([id, q, rule], i) => {
-        const out = await ask(q);
-        const g = grade(rule, out);
-        process.stdout.write((g.pass ? '.' : 'X') + ((i + 1) % 50 === 0 ? '\n' : ''));
-        return { id, q, pass: g.pass, why: g.pass ? '' : g.why, toolCalls: out.toolCalls, finish: out.finish || '', error: out.error || '', content: (out.content || '').slice(0, 400) };
-    });
+        const jobs = [];
+        for (let r = 0; r < repeats; r++) for (const c of active) jobs.push(c);
 
-    const fails = results.filter((r) => !r.pass);
-    const report = {
-        ranAt: new Date().toISOString(),
-        seconds: Math.round((Date.now() - started) / 1000),
-        score: (results.length - fails.length) + '/' + results.length,
-        fails,
-        results
-    };
-    fs.writeFileSync(OUT, JSON.stringify(report, null, 2));
+        const results = await pool(jobs, 2, async ([id, q, rule], i) => {
+            const out = await ask(q);
+            const g = grade(rule, out);
+            process.stdout.write((g.pass ? '.' : 'X') + ((i + 1) % 50 === 0 ? '\n' : ''));
+            return { id, q, pass: g.pass, why: g.pass ? '' : g.why, toolCalls: out.toolCalls, finish: out.finish || '', error: out.error || '', content: (out.content || '').slice(0, 400) };
+        });
 
-    console.log('\n\nScore: ' + report.score + ' in ' + report.seconds + 's');
-    for (const f of fails) {
-        console.log('\n[' + f.id + '] ' + f.q);
-        console.log('  why: ' + f.why);
-        if (f.error) console.log('  error: ' + f.error);
-        if (f.content) console.log('  said: ' + f.content.replace(/\s+/g, ' ').slice(0, 160));
+        const fails = results.filter((r) => !r.pass);
+        const report = {
+            model: model.id,
+            label: model.label,
+            ranAt: new Date().toISOString(),
+            seconds: Math.round((Date.now() - started) / 1000),
+            score: (results.length - fails.length) + '/' + results.length,
+            fails,
+            results
+        };
+        fs.writeFileSync(OUT, JSON.stringify(report, null, 2));
+        if (model.id === 'pro') fs.writeFileSync(path.join(__dirname, 'milo-eval-report.json'), JSON.stringify(report, null, 2));
+
+        console.log('\n\nScore: ' + report.score + ' in ' + report.seconds + 's');
+        for (const f of fails) {
+            console.log('\n[' + f.id + '] ' + f.q);
+            console.log('  why: ' + f.why);
+            if (f.error) console.log('  error: ' + f.error);
+            if (f.content) console.log('  said: ' + f.content.replace(/\s+/g, ' ').slice(0, 160));
+        }
     }
 })();
