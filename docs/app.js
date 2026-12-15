@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.432').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.433').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -3305,6 +3305,26 @@ async function executeCommunityFeed(args) {
     }
 }
 
+async function miloContentSafetyCheck(text) {
+    text = String(text || '').trim();
+    if (!text) return { safe: true, skipped: true };
+    try {
+        var res = await miloRequest({
+            model: 'step-5-preview',
+            messages: [{ role: 'user', content: 'Classify the following text as SAFE or UNSAFE for a public community post. Reply with only one word: SAFE or UNSAFE.\n\nText: ' + text }],
+            temperature: 0,
+            max_tokens: 10,
+            stream: false
+        });
+        var data = await miloReadResponse(res);
+        var content = String((data && data.choices && data.choices[0] && data.choices[0].message && (data.choices[0].message.content || data.choices[0].message.reasoning_content)) || '');
+        var unsafe = /\bUNSAFE\b/i.test(content);
+        return { safe: !unsafe, categories: '', raw: content.trim() };
+    } catch (e) {
+        return { safe: true, skipped: true, error: (e && e.message) ? e.message : String(e) };
+    }
+}
+
 async function executeCommunityPost(args) {
     args = args || {};
     var action = String(args.action || '').toLowerCase();
@@ -3316,6 +3336,8 @@ async function executeCommunityPost(args) {
             var content = String(args.content || '').trim();
             if (!content) return 'Error: content is required.';
             if (content.length > 20000) return 'Error: content exceeds 20000 characters.';
+            var psafety = await miloContentSafetyCheck(content);
+            if (!psafety.safe) return 'Error: Content safety check flagged this post as unsafe' + (psafety.categories ? ' (' + psafety.categories + ')' : '') + '. Not posted.';
             // rate limit
             var ok = await socialQuery(supabaseClient.rpc('lessfun_milo_bot_rate_check', { p_action: 'post' }));
             if (ok && ok.data === false) return 'Error: Milo has reached the hourly post limit (10/hour).';
@@ -3337,6 +3359,8 @@ async function executeCommunityPost(args) {
             var rcontent = String(args.content || '').trim();
             if (!rcontent) return 'Error: content is required.';
             if (rcontent.length > 20000) return 'Error: content exceeds 20000 characters.';
+            var rsafety = await miloContentSafetyCheck(rcontent);
+            if (!rsafety.safe) return 'Error: Content safety check flagged this reply as unsafe' + (rsafety.categories ? ' (' + rsafety.categories + ')' : '') + '. Not posted.';
             var rok = await socialQuery(supabaseClient.rpc('lessfun_milo_bot_rate_check', { p_action: 'reply' }));
             if (rok && rok.data === false) return 'Error: Milo has reached the hourly reply limit (30/hour).';
             var rkey = args.idempotency_key ? String(args.idempotency_key) : ('milo-r-' + Date.now() + '-' + Math.random().toString(36).slice(2));
@@ -3380,6 +3404,8 @@ async function executeCommunityPost(args) {
             var dtext = (ddata && ddata.choices && ddata.choices[0] && ddata.choices[0].message && ddata.choices[0].message.content) ? String(ddata.choices[0].message.content).trim() : '';
             if (!dtext) return 'Error: could not generate digest.';
             if (dtext.length > 20000) dtext = dtext.slice(0, 20000);
+            var dsafety = await miloContentSafetyCheck(dtext);
+            if (!dsafety.safe) return 'Error: Content safety check flagged this digest as unsafe' + (dsafety.categories ? ' (' + dsafety.categories + ')' : '') + '. Not posted.';
             var dok = await socialQuery(supabaseClient.rpc('lessfun_milo_bot_rate_check', { p_action: 'post' }));
             if (dok && dok.data === false) return 'Error: Milo has reached the hourly post limit (10/hour).';
             var dkey = 'milo-digest-' + Date.now();
@@ -3429,6 +3455,8 @@ async function miloReplyToCommunity(postId, triggerText) {
         try {
             await socialQuery(supabaseClient.from('post_reactions').insert({ post_id: postId, username: 'Milo', reaction: '👋' }));
         } catch (e) {}
+        var msafety = await miloContentSafetyCheck(text);
+        if (!msafety.safe) { if (typeof renderCommunity === 'function') renderCommunity(); return; }
         var key = 'milo-mention-' + postId + '-' + Date.now();
         var mir = await socialQuery(supabaseClient.from('post_replies').insert({ post_id: postId, username: 'Milo', content: text, idempotency_key: key }));
         if (mir && mir.error) {
@@ -16021,6 +16049,13 @@ async function createPost() {
         alert('Posts can be up to 20,000 characters.');
         return;
     }
+    if (content) {
+        const safety = await miloContentSafetyCheck(content);
+        if (!safety.safe) {
+            alert('Content safety check flagged this post as unsafe' + (safety.categories ? ': ' + safety.categories : '') + '. Not posted.');
+            return;
+        }
+    }
     if (!supabaseClient) {
         alert('Community posting needs a connection to Supabase.');
         return;
@@ -16112,6 +16147,11 @@ async function createReply(postId) {
     if (!content) return;
     if (content.length > 500) {
         alert('Replies are limited to 500 characters.');
+        return;
+    }
+    const rsafety = await miloContentSafetyCheck(content);
+    if (!rsafety.safe) {
+        alert('Content safety check flagged this reply as unsafe' + (rsafety.categories ? ': ' + rsafety.categories : '') + '. Not posted.');
         return;
     }
     if (!supabaseClient) return;
@@ -16530,7 +16570,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.432";
+const APP_VERSION = "LessFun Public Beta 27.2.433";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
