@@ -351,7 +351,7 @@ function dgHandleGuess(payload) {
     var gtext = String(payload.text || '').trim();
     drawGame.miloHistory.push(payload.name + ': ' + gtext);
     if (drawGame.miloHistory.length > 10) drawGame.miloHistory.shift();
-    if (dgIsRoundCoordinator() && (gtext.toLowerCase().indexOf('milo') !== -1 || gtext.indexOf('?') !== -1)) {
+    if (dgIsRoundCoordinator()) {
         dgMiloChat(payload.text, payload.name);
     }
     // The drawer is the only client that validates the word. This avoids
@@ -413,7 +413,7 @@ async function dgMiloGuess() {
     if (drawGame.miloBusyGuess) return;
     if (Date.now() < drawGame.miloCooldownUntil) return;
     var inactive = !drawGame.lastDrawAt || (Date.now() - drawGame.lastDrawAt) >= 2000;
-    var forced = !drawGame.lastMiloLookAt || (Date.now() - drawGame.lastMiloLookAt) >= 8000;
+    var forced = !drawGame.lastMiloLookAt || (Date.now() - drawGame.lastMiloLookAt) >= 6000;
     if (!inactive && !forced) return;
     drawGame.lastMiloLookAt = Date.now();
     var canvas = document.getElementById('dgCanvas');
@@ -696,13 +696,13 @@ function dgConnect() {
         }
         drawGame.miloWaitingLogged = false;
         dgMiloGuess();
-    }, 3000);
+    }, 2000);
     clearInterval(drawGame.miloRandomTimer);
     drawGame.miloRandomTimer = setInterval(function () {
         if (!drawGame.roundActive) return;
-        if (Math.random() > 0.7) return;
+        if (Math.random() > 0.9) return;
         dgMiloRandomTalk();
-    }, 8000);
+    }, 5000);
 }
 
 function dgDestroy() {
