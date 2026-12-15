@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.428').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.429').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -2171,13 +2171,106 @@ const MILO_TOOLS = [{
     type: 'function',
     function: {
         name: 'run_command',
-        description: 'Run a command in the virtual filesystem terminal. Supported: ls, cat, rm, mkdir, touch, echo, pwd, help. Example: ls /notes or cat /notes/todo.txt.',
+        description: 'Run a command in the virtual filesystem terminal. Supported: ls, cat, rm, mkdir, touch, echo, pwd, help, tree, stat, search, rename, copy, run. Example: ls /notes or cat /notes/todo.txt.',
         parameters: {
             type: 'object',
             properties: {
                 command: { type: 'string', description: 'Command to run' }
             },
             required: ['command']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'vfs_rename',
+        description: 'Rename or move a file or folder in the virtual filesystem.',
+        parameters: {
+            type: 'object',
+            properties: {
+                oldPath: { type: 'string', description: 'Current path' },
+                newPath: { type: 'string', description: 'New path' }
+            },
+            required: ['oldPath', 'newPath']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'vfs_copy',
+        description: 'Copy a file or folder in the virtual filesystem.',
+        parameters: {
+            type: 'object',
+            properties: {
+                src: { type: 'string', description: 'Source path' },
+                dst: { type: 'string', description: 'Destination path' }
+            },
+            required: ['src', 'dst']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'vfs_search',
+        description: 'Search file names and contents in the virtual filesystem.',
+        parameters: {
+            type: 'object',
+            properties: {
+                query: { type: 'string', description: 'Text to search for' }
+            },
+            required: ['query']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'vfs_stat',
+        description: 'Show details about a file or folder in the virtual filesystem.',
+        parameters: {
+            type: 'object',
+            properties: {
+                path: { type: 'string', description: 'Path to inspect' }
+            },
+            required: ['path']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'vfs_tree',
+        description: 'Show the full file tree of the virtual filesystem.',
+        parameters: {
+            type: 'object',
+            properties: {
+                path: { type: 'string', description: 'Root path (default /)' }
+            },
+            required: []
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'run_script',
+        description: 'Run multiple commands in the virtual filesystem, one per line.',
+        parameters: {
+            type: 'object',
+            properties: {
+                commands: { type: 'string', description: 'Commands separated by newlines or semicolons' }
+            },
+            required: ['commands']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'run_js',
+        description: 'Run a small JavaScript snippet in a sandbox. Use only when the user asks. Access vfs via the vfs object.',
+        parameters: {
+            type: 'object',
+            properties: {
+                code: { type: 'string', description: 'JavaScript code to run' }
+            },
+            required: ['code']
         }
     }
 }];
@@ -2224,7 +2317,14 @@ function executeVfsRead(args) {
     var path = miloVfsNorm(args && args.path);
     var obj = miloVfsLoad();
     if (!obj[path] || obj[path].type !== 'file') return 'Error: not a file: ' + path;
-    return String(obj[path].content || '');
+    var content = String(obj[path].content || '');
+    if (/\.json$/i.test(path)) {
+        try { return JSON.stringify(JSON.parse(content), null, 2); } catch (e) { return content; }
+    }
+    if (/\.(png|jpg|jpeg|gif|webp)$/i.test(path) && content.indexOf('data:image') === 0) {
+        return content;
+    }
+    return content;
 }
 function executeVfsWrite(args) {
     var path = miloVfsNorm(args && args.path);
@@ -2262,6 +2362,133 @@ function executeVfsMkdir(args) {
     miloVfsSave(obj);
     return 'Created folder ' + path;
 }
+function executeVfsRename(args) {
+    var oldPath = miloVfsNorm(args && args.oldPath);
+    var newPath = miloVfsNorm(args && args.newPath);
+    if (oldPath === '/' || newPath === '/') return 'Error: cannot rename root.';
+    var obj = miloVfsLoad();
+    if (!obj[oldPath]) return 'Error: not found: ' + oldPath;
+    if (obj[newPath]) return 'Error: already exists: ' + newPath;
+    var parent = miloVfsParent(newPath);
+    if (!obj[parent] || obj[parent].type !== 'dir') return 'Error: parent folder does not exist: ' + parent;
+    // move children if folder
+    var keys = Object.keys(obj);
+    var moved = [];
+    for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        if (k === oldPath || k.indexOf(oldPath + '/') === 0) {
+            var nk = newPath + k.slice(oldPath.length);
+            obj[nk] = obj[k];
+            delete obj[k];
+            moved.push(k + ' -> ' + nk);
+        }
+    }
+    miloVfsSave(obj);
+    return 'Renamed ' + oldPath + ' to ' + newPath;
+}
+function executeVfsCopy(args) {
+    var src = miloVfsNorm(args && args.src);
+    var dst = miloVfsNorm(args && args.dst);
+    var obj = miloVfsLoad();
+    if (!obj[src]) return 'Error: not found: ' + src;
+    if (obj[src].type === 'dir') {
+        // copy recursively
+        var prefix = src === '/' ? '' : src;
+        var keys = Object.keys(obj);
+        for (var i = 0; i < keys.length; i++) {
+            var k = keys[i];
+            if (k === src || k.indexOf(src + '/') === 0) {
+                var rel = k.slice(src.length);
+                var nk = dst + rel;
+                if (k === src) {
+                    obj[nk] = { type: 'dir' };
+                } else {
+                    obj[nk] = { type: obj[k].type, content: obj[k].content };
+                }
+            }
+        }
+        if (!obj[dst]) obj[dst] = { type: 'dir' };
+    } else {
+        var parent = miloVfsParent(dst);
+        if (!obj[parent] || obj[parent].type !== 'dir') return 'Error: parent folder does not exist: ' + parent;
+        obj[dst] = { type: 'file', content: obj[src].content };
+    }
+    miloVfsSave(obj);
+    return 'Copied ' + src + ' to ' + dst;
+}
+function executeVfsSearch(args) {
+    var q = String(args && args.query || '').trim().toLowerCase();
+    if (!q) return 'Error: query required.';
+    var obj = miloVfsLoad();
+    var hits = [];
+    for (var k in obj) {
+        if (obj[k].type === 'file' && String(obj[k].content || '').toLowerCase().indexOf(q) >= 0) {
+            hits.push(k);
+        }
+        if (k.toLowerCase().indexOf(q) >= 0) {
+            if (hits.indexOf(k) < 0) hits.push(k);
+        }
+    }
+    return hits.length ? hits.join('\n') : 'No matches.';
+}
+function executeVfsStat(args) {
+    var path = miloVfsNorm(args && args.path);
+    var obj = miloVfsLoad();
+    if (!obj[path]) return 'Error: not found: ' + path;
+    var e = obj[path];
+    var size = e.type === 'file' ? String(e.content || '').length : '-';
+    var children = 0;
+    for (var k in obj) if (k !== path && k.indexOf(path + '/') === 0 && miloVfsParent(k) === path) children++;
+    return 'Path: ' + path + '\nType: ' + e.type + '\nSize: ' + size + ' chars\nChildren: ' + children;
+}
+function executeVfsTree(args) {
+    var root = miloVfsNorm(args && args.path);
+    var obj = miloVfsLoad();
+    if (!obj[root] || obj[root].type !== 'dir') return 'Error: not a folder: ' + root;
+    var lines = [];
+    function walk(p, depth) {
+        var indent = new Array(depth + 1).join('  ');
+        var name = p === '/' ? '/' : p.split('/').pop();
+        lines.push(indent + (depth === 0 ? p : name) + (obj[p].type === 'dir' ? '/' : ''));
+        var kids = [];
+        for (var k in obj) {
+            if (k !== p && miloVfsParent(k) === p) kids.push(k);
+        }
+        kids.sort();
+        for (var i = 0; i < kids.length; i++) walk(kids[i], depth + 1);
+    }
+    walk(root, 0);
+    return lines.join('\n');
+}
+function executeRunScript(args) {
+    var code = String(args && args.commands || args.command || '').trim();
+    if (!code) return 'Error: commands required.';
+    var lines = code.split(/\n|;/).map(function (s) { return s.trim(); }).filter(Boolean);
+    var out = [];
+    for (var i = 0; i < lines.length; i++) {
+        out.push('$ ' + lines[i]);
+        out.push(executeRunCommand({ command: lines[i] }));
+    }
+    return out.join('\n');
+}
+function executeRunJs(args) {
+    var code = String(args && args.code || '').trim();
+    if (!code) return 'Error: code required.';
+    var logs = [];
+    var sandbox = {
+        vfs: { list: executeVfsList, read: executeVfsRead, write: executeVfsWrite, mkdir: executeVfsMkdir },
+        console: { log: function () { logs.push(Array.prototype.slice.call(arguments).join(' ')); } }
+    };
+    try {
+        var fn = new Function('vfs', 'console', code);
+        var r = fn(sandbox.vfs, sandbox.console);
+        if (r !== undefined) logs.push('Result: ' + String(r));
+        return logs.length ? logs.join('\n') : '(no output)';
+    } catch (e) {
+        return 'Error: ' + (e && e.message ? e.message : String(e));
+    }
+}
+
 function executeRunCommand(args) {
     var cmd = String(args && args.command || '').trim();
     if (!cmd) return 'Error: empty command.';
@@ -2269,7 +2496,7 @@ function executeRunCommand(args) {
     var op = parts[0].toLowerCase();
     var rest = parts.slice(1).join(' ');
     if (op === 'help') {
-        return 'Commands: ls [path], cat <path>, rm <path>, mkdir <path>, touch <path>, echo <text>, pwd, help';
+        return 'Commands: ls, cat, rm, mkdir, touch, echo, pwd, tree, stat, search, rename, copy, run, help';
     }
     if (op === 'pwd') return '/';
     if (op === 'ls') {
@@ -2289,6 +2516,26 @@ function executeRunCommand(args) {
     }
     if (op === 'echo') {
         return rest;
+    }
+    if (op === 'tree') {
+        return executeVfsTree({ path: rest || '/' });
+    }
+    if (op === 'stat') {
+        return executeVfsStat({ path: rest });
+    }
+    if (op === 'search') {
+        return executeVfsSearch({ query: rest });
+    }
+    if (op === 'rename') {
+        var rparts = rest.split(/\s+/);
+        return executeVfsRename({ oldPath: rparts[0], newPath: rparts[1] });
+    }
+    if (op === 'copy') {
+        var cparts = rest.split(/\s+/);
+        return executeVfsCopy({ src: cparts[0], dst: cparts[1] });
+    }
+    if (op === 'run') {
+        return executeRunJs({ code: rest });
     }
     return 'Error: unknown command: ' + op + '. Type help.';
 }
@@ -4719,7 +4966,14 @@ function miloToolLabel(toolName, args) {
         vfs_write: 'Writing file',
         vfs_delete: 'Deleting file',
         vfs_mkdir: 'Creating folder',
-        run_command: 'Running command'
+        run_command: 'Running command',
+        vfs_rename: 'Renaming',
+        vfs_copy: 'Copying',
+        vfs_search: 'Searching files',
+        vfs_stat: 'Inspecting',
+        vfs_tree: 'Listing tree',
+        run_script: 'Running script',
+        run_js: 'Running code'
     };
     return labels[toolName] || ('Working: ' + String(toolName || 'tool'));
 }
@@ -5808,8 +6062,8 @@ function buildUserContext() {
 var miloRouteOverride = null;
 var MILO_MODELS = [
     { id: 'auto', label: 'Milo 2.6 Auto', desc: 'Smart router. Picks Mini 30B, 120B, 320B, 600B, or 2.8T based on your question.', promptName: 'Milo 2.6 Auto', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
-    { id: 'lightning', label: 'Milo 2.6 Mini 30B', desc: 'Fastest. Short answers, 17 tools, no images, no planning.', promptName: 'Milo 2.6 Mini 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.1, maxSteps: 4, memory: 3, plan: false, vision: false, priceSgd: 0.1, priceIn: 0.05, priceOut: 0.15, style: 'Answer in 1-3 short sentences. Give the answer first, with no preamble.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'hardware_check', 'generate_image', 'tune_radio', 'stop_radio', 'vfs_list', 'vfs_read', 'vfs_write', 'vfs_delete', 'vfs_mkdir', 'run_command'] },
-    { id: 'base', label: 'Milo 2.6 120B', desc: 'Quick all-rounder. 28 tools, planning on, images on.', promptName: 'Milo 2.6 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'hardware_check', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio', 'stop_radio', 'vfs_list', 'vfs_read', 'vfs_write', 'vfs_delete', 'vfs_mkdir', 'run_command'] },
+    { id: 'lightning', label: 'Milo 2.6 Mini 30B', desc: 'Fastest. Short answers, 17 tools, no images, no planning.', promptName: 'Milo 2.6 Mini 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.1, maxSteps: 4, memory: 3, plan: false, vision: false, priceSgd: 0.1, priceIn: 0.05, priceOut: 0.15, style: 'Answer in 1-3 short sentences. Give the answer first, with no preamble.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'hardware_check', 'generate_image', 'tune_radio', 'stop_radio', 'vfs_list', 'vfs_read', 'vfs_write', 'vfs_delete', 'vfs_mkdir', 'vfs_rename', 'vfs_copy', 'vfs_search', 'vfs_stat', 'vfs_tree', 'run_command', 'run_script', 'run_js'] },
+    { id: 'base', label: 'Milo 2.6 120B', desc: 'Quick all-rounder. 28 tools, planning on, images on.', promptName: 'Milo 2.6 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'hardware_check', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio', 'stop_radio', 'vfs_list', 'vfs_read', 'vfs_write', 'vfs_delete', 'vfs_mkdir', 'vfs_rename', 'vfs_copy', 'vfs_search', 'vfs_stat', 'vfs_tree', 'run_command', 'run_script', 'run_js'] },
     { id: 'plus', label: 'Milo 2.6 Plus 320B', desc: 'Balanced. All 40 tools, images and planning.', promptName: 'Milo 2.6 Plus 320B (GLM 5.3 Flash)', workerModel: 'glm-5-3-flash', temperature: 0.4, maxSteps: 8, memory: 6, plan: true, vision: true, priceSgd: 0.8, priceIn: 0.4, priceOut: 1.2, style: 'Answer in short paragraphs. Use a short list when it helps. Keep a friendly tone.', tools: null },
     { id: 'pro', label: 'Milo 2.6 Pro 600B', desc: 'Most reliable for hard questions. All 40 tools, images and planning.', promptName: 'Milo 2.6 Pro 600B (Step 5 Preview)', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
     { id: 'ultra', label: 'Milo 2.6 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Milo 2.6 Ultra 2.8T (Kimi K3.1 Pro)', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null }
@@ -6732,6 +6986,27 @@ async function sendMiloMessage() {
                 } else if (toolName === 'run_command') {
                     wfArg = String(toolArgs.command || '').slice(0, 60);
                     cacheKey = 'nocache_runcmd_' + Date.now() + '_' + Math.random();
+                } else if (toolName === 'vfs_rename') {
+                    wfArg = String(toolArgs.oldPath || '').slice(0, 60);
+                    cacheKey = 'nocache_vfsrename_' + Date.now() + '_' + Math.random();
+                } else if (toolName === 'vfs_copy') {
+                    wfArg = String(toolArgs.src || '').slice(0, 60);
+                    cacheKey = 'nocache_vfscopy_' + Date.now() + '_' + Math.random();
+                } else if (toolName === 'vfs_search') {
+                    wfArg = String(toolArgs.query || '').slice(0, 60);
+                    cacheKey = 'nocache_vfssearch_' + Date.now() + '_' + Math.random();
+                } else if (toolName === 'vfs_stat') {
+                    wfArg = String(toolArgs.path || '').slice(0, 60);
+                    cacheKey = 'nocache_vfsstat_' + Date.now() + '_' + Math.random();
+                } else if (toolName === 'vfs_tree') {
+                    wfArg = String(toolArgs.path || '/').slice(0, 60);
+                    cacheKey = 'nocache_vfstree_' + Date.now() + '_' + Math.random();
+                } else if (toolName === 'run_script') {
+                    wfArg = String(toolArgs.commands || '').slice(0, 60);
+                    cacheKey = 'nocache_runscript_' + Date.now() + '_' + Math.random();
+                } else if (toolName === 'run_js') {
+                    wfArg = String(toolArgs.code || '').slice(0, 60);
+                    cacheKey = 'nocache_runjs_' + Date.now() + '_' + Math.random();
                 }
                 if (!cacheKey) cacheKey = toolName + ':' + JSON.stringify(toolArgs);
                 wf.arg = wfArg;
@@ -6856,6 +7131,62 @@ async function sendMiloMessage() {
                     toolOut = executeRunCommand(toolArgs);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'ran';
+                    renderMiloMessages();
+                } else if (toolName === 'vfs_rename') {
+                    wfArg = String(toolArgs.oldPath || '').slice(0, 60);
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = executeVfsRename(toolArgs);
+                    wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
+                    wf.note = 'renamed';
+                    renderMiloMessages();
+                } else if (toolName === 'vfs_copy') {
+                    wfArg = String(toolArgs.src || '').slice(0, 60);
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = executeVfsCopy(toolArgs);
+                    wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
+                    wf.note = 'copied';
+                    renderMiloMessages();
+                } else if (toolName === 'vfs_search') {
+                    wfArg = String(toolArgs.query || '').slice(0, 60);
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = executeVfsSearch(toolArgs);
+                    wf.state = /^Error|No matches/i.test(String(toolOut)) ? 'error' : 'done';
+                    wf.note = 'searched';
+                    renderMiloMessages();
+                } else if (toolName === 'vfs_stat') {
+                    wfArg = String(toolArgs.path || '').slice(0, 60);
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = executeVfsStat(toolArgs);
+                    wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
+                    wf.note = 'stats';
+                    renderMiloMessages();
+                } else if (toolName === 'vfs_tree') {
+                    wfArg = String(toolArgs.path || '/').slice(0, 60);
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = executeVfsTree(toolArgs);
+                    wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
+                    wf.note = 'tree';
+                    renderMiloMessages();
+                } else if (toolName === 'run_script') {
+                    wfArg = String(toolArgs.commands || '').slice(0, 60);
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = executeRunScript(toolArgs);
+                    wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
+                    wf.note = 'script';
+                    renderMiloMessages();
+                } else if (toolName === 'run_js') {
+                    wfArg = String(toolArgs.code || '').slice(0, 60);
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = executeRunJs(toolArgs);
+                    wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
+                    wf.note = 'js';
                     renderMiloMessages();
                 } else if (toolName === 'hardware_check') {
                     wf.arg = String(toolArgs.component || 'all');
@@ -15999,7 +16330,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.428";
+const APP_VERSION = "LessFun Public Beta 27.2.429";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
