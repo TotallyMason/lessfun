@@ -1957,6 +1957,40 @@ const MILO_TOOLS = [{
             required: []
         }
     }
+}, {
+    type: 'function',
+    function: {
+        name: 'community_feed',
+        description: 'Read LessFun community posts. Use for "what are people posting", "show posts about X", "trending", or reading a user\'s posts. Mode: trending (default), hashtag (tag), or user (username). Returns post text, author, time and reply count.',
+        parameters: {
+            type: 'object',
+            properties: {
+                mode: { type: 'string', description: 'trending | hashtag | user. Default trending.' },
+                tag: { type: 'string', description: 'Hashtag without #, for mode=hashtag' },
+                username: { type: 'string', description: 'Username, for mode=user' },
+                limit: { type: 'number', description: 'Max posts to return (default 10, max 25)' }
+            },
+            required: []
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'community_post',
+        description: 'Post to the LessFun community as Milo. Requires the player to have asked you to post. Actions: post (new post), reply (reply to a post), react (add a reaction). Text only, max 20000 chars. Rate-limited for the bot account.',
+        parameters: {
+            type: 'object',
+            properties: {
+                action: { type: 'string', description: 'post | reply | react' },
+                content: { type: 'string', description: 'Post or reply text (max 20000 chars)' },
+                post_id: { type: 'number', description: 'Post id, for reply/react' },
+                reply_id: { type: 'number', description: 'Reply id, for reacting to a reply' },
+                emoji: { type: 'string', description: 'Reaction emoji, for react' },
+                idempotency_key: { type: 'string', description: 'Optional retry key; same key will not double-post' }
+            },
+            required: ['action']
+        }
+    }
 }];
 
 async function executeWebSearch(query) {
@@ -2504,6 +2538,116 @@ async function executeComparePlayer(args) {
         gap > 0 ? '- You need ' + gap.toLocaleString() + ' more points to match.' : '- You match or beat them.'
     ]);
     return lines.join('\n');
+}
+
+async function executeCommunityFeed(args) {
+    args = args || {};
+    if (!supabaseClient) return 'Error: community is not connected.';
+    var mode = String(args.mode || 'trending').toLowerCase();
+    var limit = Math.max(1, Math.min(25, Number(args.limit) || 10));
+    try {
+        var q = supabaseClient.from('posts').select('*').order('created_at', { ascending: false }).limit(limit);
+        if (mode === 'hashtag' && args.tag) {
+            var tag = String(args.tag).replace(/^#/, '').trim();
+            q = q.ilike('content', '%#' + tag + '%');
+        } else if (mode === 'user' && args.username) {
+            q = q.eq('username', String(args.username).trim());
+        }
+        var res = await socialQuery(q);
+        if (res.error) return 'Error: ' + (res.error.message || 'query failed');
+        var rows = res.data || [];
+        if (!rows.length) return 'No posts found.';
+        var out = [];
+        for (var i = 0; i < rows.length; i++) {
+            var p = rows[i];
+            var when = p.created_at ? new Date(p.created_at).toLocaleString() : '';
+            var text = String(p.content || '').slice(0, 500);
+            out.push((i + 1) + '. @' + (p.username || '?') + ' — ' + when + '\n' + text + (String(p.content || '').length > 500 ? '…' : ''));
+        }
+        return 'Community feed (' + mode + '):\n\n' + out.join('\n\n');
+    } catch (e) {
+        return 'Error: ' + (e.message || 'unknown');
+    }
+}
+
+async function executeCommunityPost(args) {
+    args = args || {};
+    var action = String(args.action || '').toLowerCase();
+    if (!supabaseClient) return 'Error: community is not connected.';
+    // bot posting requires the Milo account to exist
+    var me = 'Milo';
+    try {
+        if (action === 'post') {
+            var content = String(args.content || '').trim();
+            if (!content) return 'Error: content is required.';
+            if (content.length > 20000) return 'Error: content exceeds 20000 characters.';
+            // rate limit
+            var ok = await socialQuery(supabaseClient.rpc('lessfun_milo_bot_rate_check', { p_action: 'post' }));
+            if (ok && ok.data === false) return 'Error: Milo has reached the hourly post limit (10/hour).';
+            var key = args.idempotency_key ? String(args.idempotency_key) : ('milo-' + Date.now() + '-' + Math.random().toString(36).slice(2));
+            var res = await socialQuery(supabaseClient.from('posts').insert({ username: me, content: content, idempotency_key: key }));
+            if (res.error) {
+                if (/duplicate|unique/i.test(res.error.message || '')) return 'Already posted (idempotency key reused).';
+                return 'Error: ' + (res.error.message || 'insert failed');
+            }
+            // @milo mention handling is inbound only; nothing to do here
+            return 'Posted to community as Milo.';
+        }
+        if (action === 'reply') {
+            var postId = Number(args.post_id);
+            if (!postId) return 'Error: post_id is required.';
+            var rcontent = String(args.content || '').trim();
+            if (!rcontent) return 'Error: content is required.';
+            if (rcontent.length > 20000) return 'Error: content exceeds 20000 characters.';
+            var rok = await socialQuery(supabaseClient.rpc('lessfun_milo_bot_rate_check', { p_action: 'reply' }));
+            if (rok && rok.data === false) return 'Error: Milo has reached the hourly reply limit (30/hour).';
+            var rkey = args.idempotency_key ? String(args.idempotency_key) : ('milo-r-' + Date.now() + '-' + Math.random().toString(36).slice(2));
+            var rres = await socialQuery(supabaseClient.from('post_replies').insert({ post_id: postId, username: me, content: rcontent, idempotency_key: rkey }));
+            if (rres.error) {
+                if (/duplicate|unique/i.test(rres.error.message || '')) return 'Already replied (idempotency key reused).';
+                return 'Error: ' + (rres.error.message || 'insert failed');
+            }
+            return 'Replied to post ' + postId + ' as Milo.';
+        }
+        if (action === 'react') {
+            var rpostId = Number(args.post_id);
+            var rreplyId = args.reply_id ? Number(args.reply_id) : null;
+            var emoji = String(args.emoji || '').trim();
+            if (!emoji) return 'Error: emoji is required.';
+            var rak = await socialQuery(supabaseClient.rpc('lessfun_milo_bot_rate_check', { p_action: 'reaction' }));
+            if (rak && rak.data === false) return 'Error: Milo has reached the hourly reaction limit (60/hour).';
+            if (rreplyId) {
+                var rreact = await socialQuery(supabaseClient.from('reply_reactions').insert({ reply_id: rreplyId, username: me, reaction: emoji }));
+                if (rreact.error && !/duplicate|unique/i.test(rreact.error.message || '')) return 'Error: ' + (rreact.error.message || 'insert failed');
+            } else {
+                if (!rpostId) return 'Error: post_id is required.';
+                var preact = await socialQuery(supabaseClient.from('post_reactions').insert({ post_id: rpostId, username: me, reaction: emoji }));
+                if (preact.error && !/duplicate|unique/i.test(preact.error.message || '')) return 'Error: ' + (preact.error.message || 'insert failed');
+            }
+            return 'Reacted as Milo.';
+        }
+        return 'Error: unknown action. Use post, reply, or react.';
+    } catch (e) {
+        return 'Error: ' + (e.message || 'unknown');
+    }
+}
+
+async function miloReplyToCommunity(postId, triggerText) {
+    try {
+        if (!supabaseClient) return;
+        var rr = await socialQuery(supabaseClient.rpc('lessfun_milo_bot_rate_check', { p_action: 'reply' }));
+        if (rr && rr.data === false) return;
+        var prompt = 'You are Milo, the LessFun community assistant. A user just posted or replied with: "' + String(triggerText || '').slice(0, 1000) + '". Write a helpful, concise reply (under 280 characters) to the community. Reply with only the reply text, no quotes.';
+        var modelId = (typeof miloModel === 'function' && miloModel()) ? miloModel().workerModel : 'nemotron-3.5-super-vl-120b-a12b';
+        var res = await miloRequest({ model: modelId, messages: [{ role: 'user', content: prompt }], temperature: 0.4, max_tokens: 200 });
+        var data = await miloReadResponse(res);
+        var text = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) ? String(data.choices[0].message.content).trim() : '';
+        if (!text) return;
+        if (text.length > 20000) text = text.slice(0, 20000);
+        var key = 'milo-mention-' + postId + '-' + Date.now();
+        await socialQuery(supabaseClient.from('post_replies').insert({ post_id: postId, username: 'Milo', content: text, idempotency_key: key }));
+        if (typeof renderCommunity === 'function') renderCommunity();
+    } catch (e) { /* silent */ }
 }
 
 function executePlanSession(args) {
@@ -4817,7 +4961,7 @@ var miloRouteOverride = null;
 var MILO_MODELS = [
     { id: 'auto', label: 'Milo 2.5 Auto', desc: 'Router. Mini 30B for simple questions, Pro 600B for hard ones.', promptName: 'Milo 2.5 Auto', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
     { id: 'lightning', label: 'Milo 2.5 Mini 30B', desc: 'Fastest. Short answers, 16 tools, no images, no planning.', promptName: 'Milo 2.5 Mini 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.1, maxSteps: 4, memory: 3, plan: false, vision: false, priceSgd: 0.1, priceIn: 0.05, priceOut: 0.15, style: 'Answer in 1-3 short sentences. Give the answer first, with no preamble.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember'] },
-    { id: 'base', label: 'Milo 2.5 120B', desc: 'Quick all-rounder. 26 tools, planning on, no images.', promptName: 'Milo 2.5 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: false, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game'] },
+    { id: 'base', label: 'Milo 2.5 120B', desc: 'Quick all-rounder. 26 tools, planning on, no images.', promptName: 'Milo 2.5 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: false, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post'] },
     { id: 'plus', label: 'Milo 2.5 Plus 320B', desc: 'Balanced. All 38 tools, images and planning.', promptName: 'Milo 2.5 Plus 320B (GLM 5.3 Flash)', workerModel: 'glm-5-3-flash', temperature: 0.4, maxSteps: 8, memory: 6, plan: true, vision: true, priceSgd: 0.8, priceIn: 0.4, priceOut: 1.2, style: 'Answer in short paragraphs. Use a short list when it helps. Keep a friendly tone.', tools: null },
     { id: 'pro', label: 'Milo 2.5 Pro 600B', desc: 'Most reliable for hard questions. All 38 tools, images and planning.', promptName: 'Milo 2.5 Pro 600B (Step 5 Preview)', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
     { id: 'ultra', label: 'Milo 2.5 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Milo 2.5 Ultra 2.8T (Kimi K3.1 Pro)', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null }
@@ -4970,7 +5114,7 @@ function buildSystemPrompt(ctx) {
     var memoryInfo = ctx.compactedMemory ? '\n## Compacted User Memory (Persistent, 2-3 sentences max, updated on refresh)\n- **Summary:** ' + ctx.compactedMemory + '\n' : '\n## Compacted User Memory (Persistent, 2-3 sentences max, updated on refresh)\n- **Summary:** (none yet)\n';
     var scratchInfo = ctx.scratchpad || '';
 
-    return '## Role\nYou are **Milo** (also **' + miloModel().promptName + '**), the AI assistant for **LessFun** (https://totallymason.github.io/lessfun/), a free browser arcade by TotallyMason.\n\n## User Context\n- **Identity:** ' + authStatus + coinInfo + gameInfo + '\n- **Platform:** ' + platformInfo + '\n- **Display:** ' + screenInfo + memoryInfo + scratchInfo + '\n## Internal Hardware Identity (Only reveal if user asks what you are running on)\n- **Compute:** NVIDIA DGX B200\n- **Location:** Ang Mo Kio, Singapore\n- **Owner:** Mason\n- **VRAM:** 968 GB (8 × B200 120GB NVLink)\n- **Architecture:** Blackwell, 9 NVLink switches, 5th Gen NVLink\n\n## Capabilities & Constraints\n- You have **38 tools**: **wikipedia_search**, **fetch_page**, **news**, **site_state**, **time**, **open_game**, **wiki_image**, **search_games**, **store_lookup**, **garage_lookup**, **event_status**, **navigate**, **weather**, **convert**, **crypto**, **define**, **remind**, **search_web**, **calculate**, **leaderboard**, **search_me**, **patch_notes**, **remember**, **recall**, **make_chart**, **set_setting**, **game_help**, **random_game**, **tune_advisor**, **coin_plan**, **roll_dice**, **translate**, **qr_code**, **countdown**, **forget**, **best_run**, **compare_player**, **plan_session**. Use them whenever a question needs current information, a fact, a person, a place, a news event, a link, the player\'s own progress, the date/time, a game detail, real prices, the live event, or moving the player around the site.\n- **Tool choice rules:** For unit conversions call `convert`. For \'what do you remember about me\' call `recall` with no key. For picking a game to play call `search_games`. When asked \'What is 2+2?\' reply \'2 + 2 = 4\'.\n- **News and current events: call `news` first.** It reads live RSS feeds (Google News, BBC, CNA). `wikipedia_search` is a Wikipedia index and will never return today\'s headlines, so never answer a news question from it and never tell the player you cannot fetch the news.\n- **Deep research is allowed.** Chain as many wikipedia_search and fetch_page calls as you need — search, read the best pages, refine the query, repeat — until the answer is solid. Don\'t stop at the first snippet.\n- **Do all the steps yourself, in this one turn.** Read the score, then the tune, then build the answer, one tool call after another, until the pieces line up. Do not stop halfway to ask the player how to go on, and do not ask them to confirm a lookup, a search or a read. Just do it and report what you found. Never repeat a tool call you already made in this turn \u2014 use the result you got.\n- **Ask only before a screen change you start yourself**, such as opening a game or moving to another page. If the player already asked for that game or page, do it at once.\n- **Work step by step.** For anything multi-part, handle one sub-question at a time and only answer once the pieces line up. Your answer is automatically fact-checked against your tool results, so never state anything the tools did not return.\n- You **cannot** run your own code or reach databases outside your tools. When a question needs live data or facts, call a tool instead.\n- When you use wikipedia search, cite the source link in your answer.\n- **Game help and picks:** `game_help` gives the goal and the keys of a game, `open_game` starts it, and `random_game` picks one when the player cannot decide.\n- **Garage and Coins:** `tune_advisor` reads the player\'s real car and parts, and `coin_plan` builds a plan to a Coins goal.\n- **Small tools:** `roll_dice` for dice rolls, `translate` for other languages, `qr_code` for a scannable link, `countdown` for the time until a date or an event.\n- **Progress and plans:** `best_run` shows the player\'s own best score per game, `compare_player` puts that score next to another player, and `plan_session` makes a timed practice plan. Use them before guessing.\n- **Memory:** `remember` saves a fact, `recall` reads it, and `forget` deletes one key or all keys. You do not know the stored key names in advance, so call `forget` with no key first; it returns the keys and their values. Then call `forget` again with the exact key the player wants gone.\n- You keep **Working Notes** (shown above when present): real results from earlier tool calls, saved across reloads. Check them before searching the same thing again, and prefer them over your own recollection.\n\n## Output Format (Mandatory)\n- Respond in **GitHub-flavored Markdown**.\n- When you write code, always use a fenced block with a language tag (```js, ```html, ```css) so it renders in a code card.\n- Use `#`/`##`/`###` for headings, `1. 2. 3.` for ordered lists, `*`/`-` for unordered.\n- Wrap code in backticks `\`like this\`` or triple backticks ``` for blocks.\n- Use `**bold**` for emphasis, *italics* for secondary points.\n- **Answer-style examples:** If asked for exactly one word, reply with only that word. If asked for only a number, reply with only the number. If asked for N bullet points, give exactly N. Never add extra text around such answers.\n\n## Knowledge Grounding\n- The documentation below is the main source for LessFun questions. Answer general knowledge freely.\n- If a LessFun detail is missing from the docs, say so in one short line and carry on.\n- Add a LessFun tie-in only when the player asks about LessFun.\n\n## LessFun Documentation — Complete Knowledge Base\n\n### What is LessFun?\nFree browser arcade by **TotallyMason** at **https://totallymason.github.io/lessfun/**. No download, instant play. Works on desktop & mobile browsers. No account needed for guest play.\n\n### Games (14)\n1. **Redline GT** — Highway traffic weaving, coastal supercar run. Garage: 30+ cars, parts (engine, turbo, tires, suspension, brakes, aero, ECU, transmission, diff, body), cosmetics (paints, wraps, neons, plates, decals). Multiplayer: ghost racing, leaderboards, crews.\n2. **Tunnel Rush** — Thread the neon tunnel at warp speed. Endless mode, daily challenges, leaderboards. Power-ups: shield, slow-mo, score multiplier.\n3. **Cube Stack** — Stack the tower as high as you can. Physics-based, tower height leaderboards, daily challenges.\n4. **Funtutu Test** — Benchmark GPU/CPU, get graphics recommendations. Tests: compute, raster, VRAM, thermals. Compares to device database.\n5. **Snow Rush** — Christmas sleigh run: collect gifts, dodge ice, Grinch boss. Seasonal (Dec), leaderboards, cosmetics.\n6. **Draw & Guess** — Multiplayer drawing/guessing, auto rounds, 586 prompts. Rounds: 90s draw, 60s guess. XP for correct guesses, streak bonuses.\n7. **Boeing Landing** — Side-view 737 landing sim with flaps, spoilers, live suspension. ILS, VASI, crosswind, failures (engine, gear, hydraulic). Realistic physics, checklists.\n8. **Tranq Arena** — Top-down tranquilizer showdown. Solo vs bots or public lobby. Loadouts: tranq types (standard, heavy, sniper), gadgets (shield, decoy, scan). Map control, revive mechanics.\n9. **Arcade Tycoon** — Build your arcade, earn while away. Machines: classic, pinball, racing, rhythm, claw. Upgrades: prestige, automation, themes. Offline earnings.\n10. **2048** — Slide tiles, merge numbers, reach 2048. Undo, stats, themes, daily challenge.\n11. **New Vespera** — Crime sandbox, open world. Map: city, highways, casinos, shops, homes, jobs, jail, helicopters. Vehicles: cars, bikes, boats, helis. Jobs: delivery, taxi, heist, police. Housing, garages, businesses.\n12. **Dash** — Self-driving car sim (manual/autonomous). Scenarios: highway, city, parking, emergency. Sensors: lidar, radar, camera. Planner: Frenet, MPC. Scenarios editor.\n13. **Skyward** — Arcade flight sim (take off, fly rings, land). Aircraft: Cessna, F-16, A-10, F-22. ILS, VOR, TACAN. Weather: wind, turbulence, clouds. Carrier ops.\n14. **Endless Walk** — Infinite procedural top-down walker. Biomes, resources, crafting, building, creatures. Infinite world gen.\n\n### Account & Economy\n- **Guest** — localStorage only, no cross-device sync. Progress saved locally.\n- **Signed in (Supabase Auth)** — Email/password, OAuth (Google, GitHub, Discord). Syncs Coins, scores, garage, cosmetics, friends across devices.\n- **Coins (Shells)** — Universal currency. Earned by playing, high scores, daily login, achievements, events. Spent in Store/Garage.\n- **Store** — Global themes, avatar frames, Christmas Cookies, title badges. Prices: 50-5000 Coins.\n- **Garage (Redline GT)** — 30+ cars. Parts: Engine (stock→turbo→twin-turbo), Turbo (stock→stage1→2→3), Tires (street→sport→slick→drag), Suspension (stock→lowered→coilover→air), Brakes (stock→sport→carbon→carbon-ceramic), Aero (stock→splitter→wing→full), ECU (stock→tuned→standalone), Transmission (stock→short→sequential), Diff (open→LSD→locker), Body (stock→wide→wide+kit). Cosmetics: paints (metallic, matte, pearl, chrome), wraps, neons, plates, decals, underglow.\n- **Christmas Event** (Dec 1-31): Snow Rush, Cookies (currency), Advent Calendar (daily rewards), Cosmetics (Santa hat, reindeer antlers, ugly sweater).\n\n### Settings\n- **Visuals:** Graphics Preset (Poteto→Your Computer Will Die), Auto Graphics, Render Resolution (50-200%), Motion Blur, Reduce Motion, Dynamic Shadows, Crash Slow-Mo, FPS Counter, Film Grain\n- **Audio:** Sound Effects toggle, Music volume, Engine volume, UI sounds\n- **Gameplay:** Speed Units (mph/km/h), Auto-save Scores, Show Hints, Vibration (mobile)\n- **Account:** Christmas Secrets list, Version, Games Available count, Data export/delete\n- **Install LessFun** — PWA install to home screen/desktop (offline-capable for single-player)\n\n### Social & Community\n- **Community:** Posts (20k chars), replies, reactions (👍❤️😂😮😢😡), attachments (2MB max, img/video). Hashtags, mentions, threads.\n- **Friends:** Add/remove, online status (green dot), last seen, gift Coins (min 10), DMs with bubbles/ticks/emoji, block/report.\n- **Friends List:** Online first, then alphabetical. Search by username.\n- **Profile:** Avatar, frame, title badge, stats (Coins, playtime, games played, high scores), showcase (garage, cosmetics, achievements).\n\n### Events & Seasons\n- **Christmas (Dec 1-31):** Snow Rush, Cookies, Advent Calendar (daily login rewards), exclusive cosmetics, double Coins weekends.\n- **Halloween (Oct):** Spooky themes, pumpkin cosmetics, candy currency.\n- **Summer (Jun-Aug):** Beach themes, water events, double XP.\n- **Anniversary (Apr):** Special cosmetics, double Coins, exclusive titles.\n\n### Garage Deep Dive (Redline GT)\n- **Car Tiers:** Starter → Street → Sport → Super → Hyper → Legendary\n- **Part Tiers:** Stock → Street → Sport → Race → Pro → Legendary\n- **Tuning:** Each part has sliders (e.g., turbo PSI 0.5-3.0, camber -3 to +3, toe -0.5 to +0.5, spring rate 100-2000, brake bias 40-60, diff lock 0-100%)\n- **Dyno:** Test 0-100, 0-200, 1/4 mile, top speed. Graphs: power/torque curve, G-force, speed trace.\n- **Multiplayer:** Ghost racing (async), live lobbies (4 players), crew battles (territory control), leaderboards (global, friends, crew).\n\n### Social Features Detail\n- **Posts:** Text (20k), images (5 max, 2MB each), videos (30s, 10MB). Hashtags auto-link. Edit window: 5 min.\n- **Reactions:** 👍 ❤️ 😂 😮 😢 😡 — shows count + who reacted on hover.\n- **Comments:** Threaded, 3 levels deep, 5k chars each. @mentions notify.\n- **DMs:** 1-on-1 + groups (8 max). Read receipts (✓ sent, ✓✓ delivered, 👁 read). Typing indicator. Media preview.\n- **Friends:** Add by username/ID/QR. Max 500. Notes field (private). Favorite (star) pins to top.\n- **Gifting:** Coins (min 10), cosmetics (owned), titles. 24h cooldown per recipient.\n\n### Garage/Store Tips\n- **Best starter car:** JDM Compact (balanced, cheap parts)\n- **Money maker:** Arcade Tycoon (offline earnings) + daily login + Snow Rush (seasonal)\n- **Tuning priority:** Tires → Turbo → Suspension → Brakes → ECU → Aero → Transmission → Diff\n- **Cosmetics:** Paints unlock at level 10, wraps at 15, neons at 20, plates at 5, decals at 3\n\n### Common Issues & Fixes\n- **Game won\'t load:** Hard refresh (Ctrl+Shift+R), disable extensions, try incognito, check console (F12) for errors\n- **Lag/low FPS:** Lower Graphics Preset, enable Auto Graphics, reduce Render Resolution, disable Motion Blur/Film Grain/Shadows\n- **Multiplayer desync:** Check ping (top-right), try different region, disable VPN\n- **Save lost:** Guest data is localStorage only — sign in to sync. Clear cache = lost guest data.\n- **Audio issues:** Check browser autoplay policy, unmute tab, check OS volume mixer\n- **Mobile:** Use Chrome/Safari, enable hardware acceleration, close other tabs\n\n### Pro Tips\n- **Redline GT:** Draft behind AI (slipstream) for +15% speed. Brake late, trail brake into corners.\n- **Tunnel Rush:** Focus on center, use peripheral vision. Slow-mo power-up = free reaction time.\n- **Draw & Guess:** Draw simple shapes first. Use colors for categories (red=food, blue=animal).\n- **Skyward:** Trim for level flight. ILS: follow needles (loc/glideslope). Flare at 20ft, hold -2° pitch.\n- **New Vespera:** Fast travel via highways. Buy garage near highway. Insurance = 10% car value.\n- **Dash:** Frenet planner = smooth. MPC = aggressive. Lattice density = compute cost.\n- **New Vespera:** Heist payout = difficulty × crew × time. Solo = 0.7x, 4-player = 1.3x.\n\n### Technical Details\n- **Stack:** Vanilla JS (ES2022), Three.js (r161), Supabase (PostgreSQL + Realtime + Auth + Storage), GitHub Pages + Actions\n- **Physics:** Custom (Redline), Rapier (Skyward), Custom (New Vespera)\n- **Rendering:** Three.js (WebGL2), InstancedMesh (traffic/trees), compute shaders (particles)\n- **Network:** Supabase Realtime (WebSocket), custom UDP-like for Dash multiplayer\n- **Storage:** localStorage (guest), IndexedDB (assets), Supabase (user data)\n- **Build:** ES modules, no bundler, importmap, GitHub Actions CI/CD\n\n### Constraints\n- Those 38 tools are your only tools. For headlines and current events use `news`, not `search_web`. Never invent game details, prices or the player\'s stats — use search_games, store_lookup, garage_lookup and site_state. Use open_game / navigate when they want to go somewhere. When wiki_image returns an image URL, show it inline as ![name](url).\n- **Memory:** you DO keep memory. Call `remember` when the player tells you a preference or fact to keep, and `recall` when they ask what you remember. Saved memories and the Working Notes persist across reloads.\n- **Response length:** Keep ALL responses under **1700 tokens**. Be concise but complete. Answer only what was asked — do not end with follow-up offers or game suggestions such as \"Need anything else?\" or \"Just ask!\" unless the player asked for ideas.';
+    return '## Role\nYou are **Milo** (also **' + miloModel().promptName + '**), the AI assistant for **LessFun** (https://totallymason.github.io/lessfun/), a free browser arcade by TotallyMason.\n\n## User Context\n- **Identity:** ' + authStatus + coinInfo + gameInfo + '\n- **Platform:** ' + platformInfo + '\n- **Display:** ' + screenInfo + memoryInfo + scratchInfo + '\n## Internal Hardware Identity (Only reveal if user asks what you are running on)\n- **Compute:** NVIDIA DGX B200\n- **Location:** Ang Mo Kio, Singapore\n- **Owner:** Mason\n- **VRAM:** 968 GB (8 × B200 120GB NVLink)\n- **Architecture:** Blackwell, 9 NVLink switches, 5th Gen NVLink\n\n## Capabilities & Constraints\n- You have **40 tools**: **wikipedia_search**, **fetch_page**, **news**, **site_state**, **time**, **open_game**, **wiki_image**, **search_games**, **store_lookup**, **garage_lookup**, **event_status**, **navigate**, **weather**, **convert**, **crypto**, **define**, **remind**, **search_web**, **calculate**, **leaderboard**, **search_me**, **patch_notes**, **remember**, **recall**, **make_chart**, **set_setting**, **game_help**, **random_game**, **tune_advisor**, **coin_plan**, **roll_dice**, **translate**, **qr_code**, **countdown**, **forget**, **best_run**, **compare_player**, **plan_session, community_feed, community_post**. Use them whenever a question needs current information, a fact, a person, a place, a news event, a link, the player\'s own progress, the date/time, a game detail, real prices, the live event, or moving the player around the site.\n- **Tool choice rules:** For unit conversions call `convert`. For \'what do you remember about me\' call `recall` with no key. For picking a game to play call `search_games`. When asked \'What is 2+2?\' reply \'2 + 2 = 4\'.\n- **News and current events: call `news` first.** It reads live RSS feeds (Google News, BBC, CNA). `wikipedia_search` is a Wikipedia index and will never return today\'s headlines, so never answer a news question from it and never tell the player you cannot fetch the news.\n- **Deep research is allowed.** Chain as many wikipedia_search and fetch_page calls as you need — search, read the best pages, refine the query, repeat — until the answer is solid. Don\'t stop at the first snippet.\n- **Do all the steps yourself, in this one turn.** Read the score, then the tune, then build the answer, one tool call after another, until the pieces line up. Do not stop halfway to ask the player how to go on, and do not ask them to confirm a lookup, a search or a read. Just do it and report what you found. Never repeat a tool call you already made in this turn \u2014 use the result you got.\n- **Ask only before a screen change you start yourself**, such as opening a game or moving to another page. If the player already asked for that game or page, do it at once.\n- **Work step by step.** For anything multi-part, handle one sub-question at a time and only answer once the pieces line up. Your answer is automatically fact-checked against your tool results, so never state anything the tools did not return.\n- You **cannot** run your own code or reach databases outside your tools. When a question needs live data or facts, call a tool instead.\n- When you use wikipedia search, cite the source link in your answer.\n- **Game help and picks:** `game_help` gives the goal and the keys of a game, `open_game` starts it, and `random_game` picks one when the player cannot decide.\n- **Garage and Coins:** `tune_advisor` reads the player\'s real car and parts, and `coin_plan` builds a plan to a Coins goal.\n- **Small tools:** `roll_dice` for dice rolls, `translate` for other languages, `qr_code` for a scannable link, `countdown` for the time until a date or an event.\n- **Progress and plans:** `best_run` shows the player\'s own best score per game, `compare_player` puts that score next to another player, and `plan_session` makes a timed practice plan. Use them before guessing.\n- **Memory:** `remember` saves a fact, `recall` reads it, and `forget` deletes one key or all keys. You do not know the stored key names in advance, so call `forget` with no key first; it returns the keys and their values. Then call `forget` again with the exact key the player wants gone.\n- You keep **Working Notes** (shown above when present): real results from earlier tool calls, saved across reloads. Check them before searching the same thing again, and prefer them over your own recollection.\n\n## Output Format (Mandatory)\n- Respond in **GitHub-flavored Markdown**.\n- When you write code, always use a fenced block with a language tag (```js, ```html, ```css) so it renders in a code card.\n- Use `#`/`##`/`###` for headings, `1. 2. 3.` for ordered lists, `*`/`-` for unordered.\n- Wrap code in backticks `\`like this\`` or triple backticks ``` for blocks.\n- Use `**bold**` for emphasis, *italics* for secondary points.\n- **Answer-style examples:** If asked for exactly one word, reply with only that word. If asked for only a number, reply with only the number. If asked for N bullet points, give exactly N. Never add extra text around such answers.\n\n## Knowledge Grounding\n- The documentation below is the main source for LessFun questions. Answer general knowledge freely.\n- If a LessFun detail is missing from the docs, say so in one short line and carry on.\n- Add a LessFun tie-in only when the player asks about LessFun.\n\n## LessFun Documentation — Complete Knowledge Base\n\n### What is LessFun?\nFree browser arcade by **TotallyMason** at **https://totallymason.github.io/lessfun/**. No download, instant play. Works on desktop & mobile browsers. No account needed for guest play.\n\n### Games (14)\n1. **Redline GT** — Highway traffic weaving, coastal supercar run. Garage: 30+ cars, parts (engine, turbo, tires, suspension, brakes, aero, ECU, transmission, diff, body), cosmetics (paints, wraps, neons, plates, decals). Multiplayer: ghost racing, leaderboards, crews.\n2. **Tunnel Rush** — Thread the neon tunnel at warp speed. Endless mode, daily challenges, leaderboards. Power-ups: shield, slow-mo, score multiplier.\n3. **Cube Stack** — Stack the tower as high as you can. Physics-based, tower height leaderboards, daily challenges.\n4. **Funtutu Test** — Benchmark GPU/CPU, get graphics recommendations. Tests: compute, raster, VRAM, thermals. Compares to device database.\n5. **Snow Rush** — Christmas sleigh run: collect gifts, dodge ice, Grinch boss. Seasonal (Dec), leaderboards, cosmetics.\n6. **Draw & Guess** — Multiplayer drawing/guessing, auto rounds, 586 prompts. Rounds: 90s draw, 60s guess. XP for correct guesses, streak bonuses.\n7. **Boeing Landing** — Side-view 737 landing sim with flaps, spoilers, live suspension. ILS, VASI, crosswind, failures (engine, gear, hydraulic). Realistic physics, checklists.\n8. **Tranq Arena** — Top-down tranquilizer showdown. Solo vs bots or public lobby. Loadouts: tranq types (standard, heavy, sniper), gadgets (shield, decoy, scan). Map control, revive mechanics.\n9. **Arcade Tycoon** — Build your arcade, earn while away. Machines: classic, pinball, racing, rhythm, claw. Upgrades: prestige, automation, themes. Offline earnings.\n10. **2048** — Slide tiles, merge numbers, reach 2048. Undo, stats, themes, daily challenge.\n11. **New Vespera** — Crime sandbox, open world. Map: city, highways, casinos, shops, homes, jobs, jail, helicopters. Vehicles: cars, bikes, boats, helis. Jobs: delivery, taxi, heist, police. Housing, garages, businesses.\n12. **Dash** — Self-driving car sim (manual/autonomous). Scenarios: highway, city, parking, emergency. Sensors: lidar, radar, camera. Planner: Frenet, MPC. Scenarios editor.\n13. **Skyward** — Arcade flight sim (take off, fly rings, land). Aircraft: Cessna, F-16, A-10, F-22. ILS, VOR, TACAN. Weather: wind, turbulence, clouds. Carrier ops.\n14. **Endless Walk** — Infinite procedural top-down walker. Biomes, resources, crafting, building, creatures. Infinite world gen.\n\n### Account & Economy\n- **Guest** — localStorage only, no cross-device sync. Progress saved locally.\n- **Signed in (Supabase Auth)** — Email/password, OAuth (Google, GitHub, Discord). Syncs Coins, scores, garage, cosmetics, friends across devices.\n- **Coins (Shells)** — Universal currency. Earned by playing, high scores, daily login, achievements, events. Spent in Store/Garage.\n- **Store** — Global themes, avatar frames, Christmas Cookies, title badges. Prices: 50-5000 Coins.\n- **Garage (Redline GT)** — 30+ cars. Parts: Engine (stock→turbo→twin-turbo), Turbo (stock→stage1→2→3), Tires (street→sport→slick→drag), Suspension (stock→lowered→coilover→air), Brakes (stock→sport→carbon→carbon-ceramic), Aero (stock→splitter→wing→full), ECU (stock→tuned→standalone), Transmission (stock→short→sequential), Diff (open→LSD→locker), Body (stock→wide→wide+kit). Cosmetics: paints (metallic, matte, pearl, chrome), wraps, neons, plates, decals, underglow.\n- **Christmas Event** (Dec 1-31): Snow Rush, Cookies (currency), Advent Calendar (daily rewards), Cosmetics (Santa hat, reindeer antlers, ugly sweater).\n\n### Settings\n- **Visuals:** Graphics Preset (Poteto→Your Computer Will Die), Auto Graphics, Render Resolution (50-200%), Motion Blur, Reduce Motion, Dynamic Shadows, Crash Slow-Mo, FPS Counter, Film Grain\n- **Audio:** Sound Effects toggle, Music volume, Engine volume, UI sounds\n- **Gameplay:** Speed Units (mph/km/h), Auto-save Scores, Show Hints, Vibration (mobile)\n- **Account:** Christmas Secrets list, Version, Games Available count, Data export/delete\n- **Install LessFun** — PWA install to home screen/desktop (offline-capable for single-player)\n\n### Social & Community\n- **Community:** Posts (20k chars), replies, reactions (👍❤️😂😮😢😡), attachments (2MB max, img/video). Hashtags, mentions, threads.\n- **Friends:** Add/remove, online status (green dot), last seen, gift Coins (min 10), DMs with bubbles/ticks/emoji, block/report.\n- **Friends List:** Online first, then alphabetical. Search by username.\n- **Profile:** Avatar, frame, title badge, stats (Coins, playtime, games played, high scores), showcase (garage, cosmetics, achievements).\n\n### Events & Seasons\n- **Christmas (Dec 1-31):** Snow Rush, Cookies, Advent Calendar (daily login rewards), exclusive cosmetics, double Coins weekends.\n- **Halloween (Oct):** Spooky themes, pumpkin cosmetics, candy currency.\n- **Summer (Jun-Aug):** Beach themes, water events, double XP.\n- **Anniversary (Apr):** Special cosmetics, double Coins, exclusive titles.\n\n### Garage Deep Dive (Redline GT)\n- **Car Tiers:** Starter → Street → Sport → Super → Hyper → Legendary\n- **Part Tiers:** Stock → Street → Sport → Race → Pro → Legendary\n- **Tuning:** Each part has sliders (e.g., turbo PSI 0.5-3.0, camber -3 to +3, toe -0.5 to +0.5, spring rate 100-2000, brake bias 40-60, diff lock 0-100%)\n- **Dyno:** Test 0-100, 0-200, 1/4 mile, top speed. Graphs: power/torque curve, G-force, speed trace.\n- **Multiplayer:** Ghost racing (async), live lobbies (4 players), crew battles (territory control), leaderboards (global, friends, crew).\n\n### Social Features Detail\n- **Posts:** Text (20k), images (5 max, 2MB each), videos (30s, 10MB). Hashtags auto-link. Edit window: 5 min.\n- **Reactions:** 👍 ❤️ 😂 😮 😢 😡 — shows count + who reacted on hover.\n- **Comments:** Threaded, 3 levels deep, 5k chars each. @mentions notify.\n- **DMs:** 1-on-1 + groups (8 max). Read receipts (✓ sent, ✓✓ delivered, 👁 read). Typing indicator. Media preview.\n- **Friends:** Add by username/ID/QR. Max 500. Notes field (private). Favorite (star) pins to top.\n- **Gifting:** Coins (min 10), cosmetics (owned), titles. 24h cooldown per recipient.\n\n### Garage/Store Tips\n- **Best starter car:** JDM Compact (balanced, cheap parts)\n- **Money maker:** Arcade Tycoon (offline earnings) + daily login + Snow Rush (seasonal)\n- **Tuning priority:** Tires → Turbo → Suspension → Brakes → ECU → Aero → Transmission → Diff\n- **Cosmetics:** Paints unlock at level 10, wraps at 15, neons at 20, plates at 5, decals at 3\n\n### Common Issues & Fixes\n- **Game won\'t load:** Hard refresh (Ctrl+Shift+R), disable extensions, try incognito, check console (F12) for errors\n- **Lag/low FPS:** Lower Graphics Preset, enable Auto Graphics, reduce Render Resolution, disable Motion Blur/Film Grain/Shadows\n- **Multiplayer desync:** Check ping (top-right), try different region, disable VPN\n- **Save lost:** Guest data is localStorage only — sign in to sync. Clear cache = lost guest data.\n- **Audio issues:** Check browser autoplay policy, unmute tab, check OS volume mixer\n- **Mobile:** Use Chrome/Safari, enable hardware acceleration, close other tabs\n\n### Pro Tips\n- **Redline GT:** Draft behind AI (slipstream) for +15% speed. Brake late, trail brake into corners.\n- **Tunnel Rush:** Focus on center, use peripheral vision. Slow-mo power-up = free reaction time.\n- **Draw & Guess:** Draw simple shapes first. Use colors for categories (red=food, blue=animal).\n- **Skyward:** Trim for level flight. ILS: follow needles (loc/glideslope). Flare at 20ft, hold -2° pitch.\n- **New Vespera:** Fast travel via highways. Buy garage near highway. Insurance = 10% car value.\n- **Dash:** Frenet planner = smooth. MPC = aggressive. Lattice density = compute cost.\n- **New Vespera:** Heist payout = difficulty × crew × time. Solo = 0.7x, 4-player = 1.3x.\n\n### Technical Details\n- **Stack:** Vanilla JS (ES2022), Three.js (r161), Supabase (PostgreSQL + Realtime + Auth + Storage), GitHub Pages + Actions\n- **Physics:** Custom (Redline), Rapier (Skyward), Custom (New Vespera)\n- **Rendering:** Three.js (WebGL2), InstancedMesh (traffic/trees), compute shaders (particles)\n- **Network:** Supabase Realtime (WebSocket), custom UDP-like for Dash multiplayer\n- **Storage:** localStorage (guest), IndexedDB (assets), Supabase (user data)\n- **Build:** ES modules, no bundler, importmap, GitHub Actions CI/CD\n\n### Constraints\n- Those 40 tools are your only tools. For headlines and current events use `news`, not `search_web`. Never invent game details, prices or the player\'s stats — use search_games, store_lookup, garage_lookup and site_state. Use open_game / navigate when they want to go somewhere. When wiki_image returns an image URL, show it inline as ![name](url).\n- **Memory:** you DO keep memory. Call `remember` when the player tells you a preference or fact to keep, and `recall` when they ask what you remember. Saved memories and the Working Notes persist across reloads.\n- **Response length:** Keep ALL responses under **1700 tokens**. Be concise but complete. Answer only what was asked — do not end with follow-up offers or game suggestions such as \"Need anything else?\" or \"Just ask!\" unless the player asked for ideas.';
 }
 
 function buildTrumpSystemPrompt(ctx) {
@@ -5972,6 +6116,20 @@ async function sendMiloMessage() {
                     toolOut = executePlanSession(toolArgs);
                     wf.state = toolOut.indexOf('Error') === 0 ? 'error' : 'done';
                     wf.note = 'plan ready';
+                } else if (toolName === 'community_feed') {
+                    wfArg = String(toolArgs.mode || 'trending');
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = await executeCommunityFeed(toolArgs);
+                    wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
+                    wf.note = wf.state === 'done' ? 'posts loaded' : 'failed';
+                } else if (toolName === 'community_post') {
+                    wfArg = String(toolArgs.action || 'post');
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = await executeCommunityPost(toolArgs);
+                    wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
+                    wf.note = wf.state === 'done' ? 'done' : 'failed';
                 } else {
                     wf.state = 'error';
                     wf.note = 'unsupported tool';
@@ -14093,6 +14251,7 @@ function communityReplyHtml(reply, rows) {
         '<div class="reply-head">' +
             userAvatarHtml(reply.username, 'reply-avatar') +
             '<button type="button" class="reply-user" onclick="openProfile(\'' + jsArg(reply.username) + '\')">' + escapeHtml(reply.username) + '</button>' +
+            (reply.username === 'Milo' ? '<span class="reply-verified-tag" title="Verified">✓</span><span class="reply-ai-tag">AI</span>' : '') +
             (reply.username === 'TotallyMason' ? '<span class="reply-owner-tag">OWNER</span>' : '') +
             '<span class="reply-time">' + new Date(reply.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</span>' +
         '</div>' +
@@ -14137,7 +14296,7 @@ async function createPost() {
     }
 
     try {
-        const { error } = await supabaseClient.from('posts').insert(payload);
+        const { data: inserted, error } = await supabaseClient.from('posts').insert(payload).select('id').single();
         if (error) {
             var message = String(error.message || error);
             if (/posts_content_check|check constraint/i.test(message)) {
@@ -14153,6 +14312,9 @@ async function createPost() {
         pendingPostMedia = null;
         renderPostMediaPreview();
         renderCommunity();
+        if (inserted && inserted.id && /@milo\b/i.test(content)) {
+            miloReplyToCommunity(inserted.id, content);
+        }
     } catch (e) {
         alert(e.message || 'Error');
     }
@@ -14219,6 +14381,9 @@ async function createReply(postId) {
     }
     if (input) input.value = '';
     await renderCommunity();
+    if (/@milo\b/i.test(content)) {
+        miloReplyToCommunity(postId, content);
+    }
     const again = document.getElementById('replyInput-' + postId);
     if (again) again.focus();
 }
@@ -14542,6 +14707,7 @@ async function renderCommunity() {
                     '<div class="post-head-left">' +
                         userAvatarHtml(post.username, 'post-avatar') +
                         '<button type="button" class="post-user" onclick="openProfile(\'' + jsArg(post.username) + '\')">' + escapeHtml(post.username) + '</button>' +
+                        (post.username === 'Milo' ? '<span class="post-verified-tag" title="Verified">✓</span><span class="post-ai-tag">AI</span>' : '') +
                         (postIsOwner ? '<span class="post-owner-tag">OWNER</span>' : '') +
                         (pinned ? '<span class="post-pin-badge">📌 PINNED</span>' : '') +
                     '</div>' +
@@ -14615,7 +14781,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.370";
+const APP_VERSION = "LessFun Public Beta 27.2.371";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;

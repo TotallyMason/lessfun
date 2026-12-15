@@ -4568,6 +4568,26 @@ body::before {
     background: linear-gradient(90deg, #a855f7, #ec4899);
 }
 
+.post-verified-tag,
+.reply-verified-tag {
+    font-size: 11px;
+    color: #4ade80;
+    font-weight: 700;
+    margin-left: 4px;
+}
+
+.post-ai-tag,
+.reply-ai-tag {
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin-left: 4px;
+    background: linear-gradient(90deg, #38bdf8, #6366f1);
+    color: #fff;
+}
+
 .community-post .post-content {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
