@@ -522,23 +522,62 @@ async function dgMiloDrawerHint() {
     }
 }
 
+async function dgMiloPlanDrawing(word) {
+    try {
+        var prompt = 'Draw the word "' + word + '" as a simple picture. Output ONLY a JSON array of commands. Each command: {"type":"line","x1":0-1,"y1":0-1,"x2":0-1,"y2":0-1,"color":"#hex","size":number} or {"type":"circle","x":0-1,"y":0-1,"r":0-1,"color":"#hex","size":number} or {"type":"rect","x":0-1,"y":0-1,"w":0-1,"h":0-1,"color":"#hex","size":number}. 8 to 20 commands. No text, no explanation.';
+        var res = await miloRequest({ model: 'nemotron-3.5-lightning-30b-a3b', messages: [{ role: 'user', content: prompt }], temperature: 0.4, max_tokens: 900, reasoning_effort: 'low' });
+        var data = await miloReadResponse(res);
+        var text = '';
+        if (data && data.choices && data.choices[0] && data.choices[0].message) text = data.choices[0].message.content || '';
+        var m = String(text).match(/\[[\s\S]*\]/);
+        if (!m) return null;
+        var arr = JSON.parse(m[0]);
+        if (!Array.isArray(arr)) return null;
+        return arr;
+    } catch (e) { return null; }
+}
+
+function dgDrawShape(s) {
+    var canvas = document.getElementById('dgCanvas');
+    if (!canvas || !s) return;
+    var g = canvas.getContext('2d');
+    var w = canvas.width, h = canvas.height;
+    g.save();
+    g.strokeStyle = s.color || '#ffffff';
+    g.lineWidth = (Number(s.size) || 3) * (w / 900);
+    g.beginPath();
+    if (s.type === 'circle') g.arc((Number(s.x)||0)*w, (Number(s.y)||0)*h, (Number(s.r)||0.1)*Math.min(w,h), 0, Math.PI*2);
+    else if (s.type === 'rect') g.rect((Number(s.x)||0)*w, (Number(s.y)||0)*h, (Number(s.w)||0.1)*w, (Number(s.h)||0.1)*h);
+    g.stroke();
+    g.restore();
+    drawGame.lastDrawAt = Date.now();
+}
+
 function dgMiloStartDrawing() {
     drawGame.miloDrawing = true;
     dgClearCanvas();
     try { dgSend('dg-clear', { id: 'milo', name: 'Milo' }); } catch (e) {}
-    (async function loop() {
-        var colors = ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5', '#ff7b00', '#ffffff'];
-        var strokes = 0;
-        while (drawGame.miloDrawing && drawGame.roundActive && drawGame.drawerId === 'milo') {
-            var x1 = Math.random(), y1 = Math.random();
-            var x2 = Math.random(), y2 = Math.random();
-            var color = colors[Math.floor(Math.random() * colors.length)];
-            var size = 2 + Math.floor(Math.random() * 6);
-            dgDrawLine(x1, y1, x2, y2, color, size, false);
-            try { dgSend('dg-line', { x1: x1, y1: y1, x2: x2, y2: y2, color: color, size: size, erase: false }); } catch (e) {}
-            strokes++;
-            if (strokes % 10 === 0) dgMiloDrawerHint();
-            await new Promise(function (r) { setTimeout(r, 350); });
+    (async function run() {
+        var plan = await dgMiloPlanDrawing(drawGame.word);
+        if (!Array.isArray(plan)) {
+            plan = [];
+            for (var i = 0; i < 12; i++) plan.push({ type: 'line', x1: Math.random(), y1: Math.random(), x2: Math.random(), y2: Math.random(), color: '#ffffff', size: 3 });
+        }
+        var i = 0;
+        while (drawGame.miloDrawing && drawGame.roundActive && drawGame.drawerId === 'milo' && i < plan.length) {
+            var cmd = plan[i++];
+            if (!cmd) continue;
+            if (cmd.type === 'line') {
+                var x1=Number(cmd.x1)||0, y1=Number(cmd.y1)||0, x2=Number(cmd.x2)||0, y2=Number(cmd.y2)||0;
+                var color=cmd.color||'#ffffff', size=Number(cmd.size)||3;
+                dgDrawLine(x1,y1,x2,y2,color,size,false);
+                try { dgSend('dg-line', { x1:x1,y1:y1,x2:x2,y2:y2,color:color,size:size,erase:false }); } catch(e){}
+            } else {
+                dgDrawShape(cmd);
+                try { dgSend('dg-shape', { id:'milo', shape: cmd }); } catch(e){}
+            }
+            if (i % 6 === 0) dgMiloDrawerHint();
+            await new Promise(function (r) { setTimeout(r, 450); });
         }
     })();
 }
@@ -582,13 +621,15 @@ function dgConnect() {
     });
     drawGame.channel.on('broadcast', { event: 'dg-clear' }, function (msg) {
         var p = msg.payload || {};
-        // The sender appends its own message immediately. Supabase does not
-        // echo broadcasts by default, but the id check also prevents a
-        // duplicate if self-broadcast is enabled later.
         if (p.id !== drawGame.id) {
             dgAppendChat('', (p.name || 'Someone') + ' cleared the board!', true);
         }
         dgClearCanvas();
+    });
+    drawGame.channel.on('broadcast', { event: 'dg-shape' }, function (msg) {
+        var p = msg.payload || {};
+        if (p.id === drawGame.id) return;
+        dgDrawShape(p.shape || {});
     });
     drawGame.channel.on('broadcast', { event: 'dg-round' }, function (msg) {
         var p = msg.payload || {};
