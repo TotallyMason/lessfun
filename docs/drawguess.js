@@ -403,9 +403,9 @@ async function dgMiloGuess() {
     drawGame.miloBusyGuess = true;
     try {
         var tmp = document.createElement('canvas');
-        tmp.width = canvas.width; tmp.height = canvas.height;
+        tmp.width = 256; tmp.height = 144;
         var tg = tmp.getContext('2d');
-        tg.drawImage(canvas, 0, 0);
+        tg.drawImage(canvas, 0, 0, 256, 144);
         var dataUrl = tmp.toDataURL('image/png');
         var b64 = dataUrl.split(',')[1];
         var prompt = 'You are Milo playing Draw & Guess. Look at the drawing. Guess what it is in one word. You may also react in a human, playful way (caps, jokes). Keep it short. Conversation so far: ' + (drawGame.miloHistory.join(' | ') || 'none');
