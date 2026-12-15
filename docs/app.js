@@ -4703,11 +4703,11 @@ function buildUserContext() {
 // { id: 'myid', label: 'Milo 2.4 MyModel 7B', promptName: 'Milo 2.4 MyModel 7B', workerModel: 'my-model-id' },
 // Then make sure the worker accepts that model id.
 var MILO_MODELS = [
-    { id: 'lightning', label: 'Milo 2.4 Mini 30B', promptName: 'Milo 2.4 Mini 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.1, maxSteps: 4, memory: 3, plan: false, vision: false, style: 'Answer in 1-3 short sentences. Give the answer first, with no preamble.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember'] },
-    { id: 'base', label: 'Milo 2.4 120B', promptName: 'Milo 2.4 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: false, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game'] },
-    { id: 'plus', label: 'Milo 2.4 Plus 320B', promptName: 'Milo 2.4 Plus 320B (GLM 5.3 Flash)', workerModel: 'glm-5-3-flash', temperature: 0.4, maxSteps: 8, memory: 6, plan: true, vision: true, style: 'Answer in short paragraphs. Use a short list when it helps. Keep a friendly tone.', tools: null },
-    { id: 'pro', label: 'Milo 2.4 Pro 600B', promptName: 'Milo 2.4 Pro 600B (Step 5 Preview)', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
-    { id: 'ultra', label: 'Milo 2.4 Ultra 2.8T', promptName: 'Milo 2.4 Ultra 2.8T (Kimi K3.1 Pro)', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null }
+    { id: 'lightning', label: 'Milo 2.4 Mini 30B', desc: 'Fastest. Short answers, 16 tools, no images, no planning.', promptName: 'Milo 2.4 Mini 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.1, maxSteps: 4, memory: 3, plan: false, vision: false, style: 'Answer in 1-3 short sentences. Give the answer first, with no preamble.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember'] },
+    { id: 'base', label: 'Milo 2.4 120B', desc: 'Quick all-rounder. 26 tools, planning on, no images.', promptName: 'Milo 2.4 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: false, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game'] },
+    { id: 'plus', label: 'Milo 2.4 Plus 320B', desc: 'Balanced. All 38 tools, images and planning.', promptName: 'Milo 2.4 Plus 320B (GLM 5.3 Flash)', workerModel: 'glm-5-3-flash', temperature: 0.4, maxSteps: 8, memory: 6, plan: true, vision: true, style: 'Answer in short paragraphs. Use a short list when it helps. Keep a friendly tone.', tools: null },
+    { id: 'pro', label: 'Milo 2.4 Pro 600B', desc: 'Most reliable for hard questions. All 38 tools, images and planning.', promptName: 'Milo 2.4 Pro 600B (Step 5 Preview)', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
+    { id: 'ultra', label: 'Milo 2.4 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Milo 2.4 Ultra 2.8T (Kimi K3.1 Pro)', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null }
 ];
 function miloModelId() {
     try {
@@ -4762,10 +4762,38 @@ function miloSetModel(id) {
     if (!miloVision()) { miloPendingImages = []; renderMiloPreviews(); }
     miloRenderModelPicker();
 }
+var miloModelTipTimer = 0;
+function miloHideModelTip() {
+    if (miloModelTipTimer) { clearTimeout(miloModelTipTimer); miloModelTipTimer = 0; }
+    var tip = document.getElementById('miloModelTip');
+    if (tip) tip.style.display = 'none';
+}
+function miloBindModelTips(menu) {
+    if (menu.getAttribute('data-tips') === '1') return;
+    menu.setAttribute('data-tips', '1');
+    menu.addEventListener('mouseover', function (e) {
+        var el = e.target && e.target.closest ? e.target.closest('.milo-model-option') : null;
+        if (!el) return;
+        miloHideModelTip();
+        var text = el.getAttribute('data-desc') || '';
+        if (!text) return;
+        miloModelTipTimer = setTimeout(function () {
+            var tip = document.getElementById('miloModelTip');
+            if (!tip) return;
+            tip.textContent = text;
+            tip.style.display = 'block';
+        }, 500);
+    });
+    menu.addEventListener('mouseout', function (e) {
+        var el = e.target && e.target.closest ? e.target.closest('.milo-model-option') : null;
+        if (el) miloHideModelTip();
+    });
+}
 function miloToggleModelMenu() {
     var m = document.getElementById('miloModelMenu');
     var btn = document.getElementById('miloModelBtn');
     if (!m) return;
+    miloHideModelTip();
     var open = (m.style.display !== 'block');
     m.style.display = open ? 'block' : 'none';
     if (btn) {
@@ -4786,8 +4814,9 @@ function miloRenderModelPicker() {
     btn.innerHTML = cur.label + ' <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 6l2.5-2.5L7.5 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     if (menu) {
         menu.innerHTML = MILO_MODELS.map(function (m) {
-            return '<button type="button" class="milo-model-option' + (m.id === cur.id ? ' is-active' : '') + '" onclick="miloSetModel(\'' + m.id + '\');miloToggleModelMenu();">' + m.label + '</button>';
+            return '<button type="button" class="milo-model-option' + (m.id === cur.id ? ' is-active' : '') + '" data-desc="' + (m.desc || '') + '" onclick="miloSetModel(\'' + m.id + '\');miloToggleModelMenu();">' + m.label + '</button>';
         }).join('');
+        miloBindModelTips(menu);
     }
 }
 document.addEventListener('click', function (e) {
@@ -4797,6 +4826,7 @@ document.addEventListener('click', function (e) {
     if (!picker || !menu) return;
     if (!picker.contains(e.target)) {
         menu.style.display = 'none';
+        miloHideModelTip();
         if (btn) {
             var cur = miloModel();
             btn.innerHTML = cur.label + ' <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 6l2.5-2.5L7.5 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
