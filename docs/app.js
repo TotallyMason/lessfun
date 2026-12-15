@@ -1995,7 +1995,7 @@ const MILO_TOOLS = [{
     type: 'function',
     function: {
         name: 'generate_image',
-        description: 'Generate an image from a text prompt using NVIDIA NIM (FLUX.2-klein-4B). Requires the player to have set an NVIDIA API key in Milo settings. Returns an image shown inline. Use when the player asks to draw, create, or generate a picture.',
+        description: 'Generate an image from a text prompt using NVIDIA NIM (FLUX.3-image-klein). Requires the player to have set an NVIDIA API key in Milo settings. Returns an image shown inline. Use when the player asks to draw, create, or generate a picture.',
         parameters: {
             type: 'object',
             properties: {
@@ -2908,7 +2908,7 @@ async function executeGenerateImage(args) {
         if (allowed.indexOf(height) < 0) height = 1024;
         var steps = Number(args.steps) || 4;
         if (steps < 1) steps = 1; if (steps > 4) steps = 4;
-        var url = 'https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.2-klein-4b';
+        var url = 'https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux-3-image-klein';
         try {
             var res = await fetch(url, {
                 method: 'POST',
@@ -5262,16 +5262,16 @@ function buildUserContext() {
 }
 
 // To add your own model (for example one trained on your Mac), add one line here:
-// { id: 'myid', label: 'Milo 2.5 MyModel 7B', promptName: 'Milo 2.5 MyModel 7B', workerModel: 'my-model-id' },
+// { id: 'myid', label: 'Milo 2.6 MyModel 7B', promptName: 'Milo 2.6 MyModel 7B', workerModel: 'my-model-id' },
 // Then make sure the worker accepts that model id.
 var miloRouteOverride = null;
 var MILO_MODELS = [
-    { id: 'auto', label: 'Milo 2.5 Auto', desc: 'Router. Mini 30B for simple questions, Pro 600B for hard ones.', promptName: 'Milo 2.5 Auto', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
-    { id: 'lightning', label: 'Milo 2.5 Mini 30B', desc: 'Fastest. Short answers, 16 tools, no images, no planning.', promptName: 'Milo 2.5 Mini 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.1, maxSteps: 4, memory: 3, plan: false, vision: false, priceSgd: 0.1, priceIn: 0.05, priceOut: 0.15, style: 'Answer in 1-3 short sentences. Give the answer first, with no preamble.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'generate_image'] },
-    { id: 'base', label: 'Milo 2.5 120B', desc: 'Quick all-rounder. 26 tools, planning on, no images.', promptName: 'Milo 2.5 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: false, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image'] },
-    { id: 'plus', label: 'Milo 2.5 Plus 320B', desc: 'Balanced. All 38 tools, images and planning.', promptName: 'Milo 2.5 Plus 320B (GLM 5.3 Flash)', workerModel: 'glm-5-3-flash', temperature: 0.4, maxSteps: 8, memory: 6, plan: true, vision: true, priceSgd: 0.8, priceIn: 0.4, priceOut: 1.2, style: 'Answer in short paragraphs. Use a short list when it helps. Keep a friendly tone.', tools: null },
-    { id: 'pro', label: 'Milo 2.5 Pro 600B', desc: 'Most reliable for hard questions. All 38 tools, images and planning.', promptName: 'Milo 2.5 Pro 600B (Step 5 Preview)', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
-    { id: 'ultra', label: 'Milo 2.5 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Milo 2.5 Ultra 2.8T (Kimi K3.1 Pro)', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null }
+    { id: 'auto', label: 'Milo 2.6 Auto', desc: 'Router. Mini 30B for simple questions, Pro 600B for hard ones.', promptName: 'Milo 2.6 Auto', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
+    { id: 'lightning', label: 'Milo 2.6 Mini 30B', desc: 'Fastest. Short answers, 17 tools, no images, no planning.', promptName: 'Milo 2.6 Mini 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.1, maxSteps: 4, memory: 3, plan: false, vision: false, priceSgd: 0.1, priceIn: 0.05, priceOut: 0.15, style: 'Answer in 1-3 short sentences. Give the answer first, with no preamble.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'generate_image'] },
+    { id: 'base', label: 'Milo 2.6 120B', desc: 'Quick all-rounder. 28 tools, planning on, images on.', promptName: 'Milo 2.6 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image'] },
+    { id: 'plus', label: 'Milo 2.6 Plus 320B', desc: 'Balanced. All 40 tools, images and planning.', promptName: 'Milo 2.6 Plus 320B (GLM 5.3 Flash)', workerModel: 'glm-5-3-flash', temperature: 0.4, maxSteps: 8, memory: 6, plan: true, vision: true, priceSgd: 0.8, priceIn: 0.4, priceOut: 1.2, style: 'Answer in short paragraphs. Use a short list when it helps. Keep a friendly tone.', tools: null },
+    { id: 'pro', label: 'Milo 2.6 Pro 600B', desc: 'Most reliable for hard questions. All 40 tools, images and planning.', promptName: 'Milo 2.6 Pro 600B (Step 5 Preview)', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
+    { id: 'ultra', label: 'Milo 2.6 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Milo 2.6 Ultra 2.8T (Kimi K3.1 Pro)', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null }
 ];
 function miloModelId() {
     try {
@@ -5391,7 +5391,8 @@ function miloRenderModelPicker() {
     btn.innerHTML = cur.label + ' <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 6l2.5-2.5L7.5 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     if (menu) {
         menu.innerHTML = MILO_MODELS.map(function (m) {
-            return '<button type="button" class="milo-model-option' + (m.id === cur.id ? ' is-active' : '') + '" data-desc="' + (m.desc || '') + '" onclick="miloSetModel(\'' + m.id + '\');miloToggleModelMenu();">' + m.label + '</button>';
+            var detail = (m.desc || '') + ' · ' + (m.tools && m.tools.length ? m.tools.length : MILO_TOOLS.length) + ' tools' + (m.vision ? ' · images on' : '') + ' · memory ' + (m.memory || 0) + ' · ~$' + (m.priceSgd || 0) + ' SGD per 1M tokens';
+            return '<button type="button" class="milo-model-option' + (m.id === cur.id ? ' is-active' : '') + '" data-desc="' + detail.replace(/"/g, '&quot;') + '" onclick="miloSetModel(\'' + m.id + '\');miloToggleModelMenu();">' + m.label + '</button>';
         }).join('');
         miloBindModelTips(menu);
     }
@@ -15283,7 +15284,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.385";
+const APP_VERSION = "LessFun Public Beta 27.2.386";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
