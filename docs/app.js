@@ -4587,57 +4587,105 @@ function copyMiloCode(btn) {
     }
 }
 
-function renderMarkdown(text) {
+function miloEscapeHtml(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function miloSafeUrl(u) {
+    u = String(u || '').trim();
+    if (/^https?:\/\//i.test(u) || /^data:image\//i.test(u)) return u;
+    if (/^\/[^\s]*$/.test(u)) return u;
+    return '';
+}
+function miloMdInline(s) {
+    var codes = [];
+    var out = String(s);
+    out = out.replace(/`([^`]+)`/g, function (m, c) { codes.push(c); return '\u0000C' + (codes.length - 1) + '\u0000'; });
+    out = out.replace(/~~(.+?)~~/g, '<del>$1</del>');
+    out = out.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/__(.+?)__/g, '<strong>$1</strong>');
+    out = out.replace(/\*([^\*\n]+?)\*/g, '<em>$1</em>').replace(/_([^_\n]+?)_/g, '<em>$1</em>');
+    out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, url) { var u = miloSafeUrl(url); return u ? '<img src="' + u + '" alt="' + alt + '">' : m; });
+    out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, txt, url) { var u = miloSafeUrl(url); return u ? '<a href="' + u + '" target="_blank" rel="noopener">' + txt + '</a>' : m; });
+    out = out.replace(/(^|[^\w\"=])(https?:\/\/[^\s<]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+    return out.replace(/\u0000C(\d+)\u0000/g, function (m, i) { return '<code>' + codes[Number(i)] + '</code>'; });
+}
+function renderMarkdown(text, alreadyEscaped) {
     if (!text) return '';
+    var src = String(text).replace(/\r\n?/g, '\n');
     var blocks = [];
-    var source = String(text).replace(/```([A-Za-z0-9+#-]*)[ \t]*\n?([\s\S]*?)```/g, function(match, lang, code) {
-        blocks.push({ lang: lang || '', code: code.replace(/\n+$/, '') });
-        return '\u0000CODE' + (blocks.length - 1) + '\u0000';
-    });
-    var html = source
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        // Tables (must be before other block processing)
-        .replace(/^\|(.+)\|\s*\n\|(?:\s*[-:]+\s*\|)+\s*\n((?:\|.+\|\s*\n?)+)/gm, function(match, header, rows) {
-            var heads = header.split('|').map(function(h) { return h.trim(); }).filter(Boolean);
-            var thead = '<thead><tr>' + heads.map(function(h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead>';
-            var tbody = '<tbody>';
-            rows.trim().split('\n').forEach(function(row) {
-                var cells = row.split('|').map(function(c) { return c.trim(); }).filter(Boolean);
-                if (cells.length) {
-                    tbody += '<tr>' + cells.map(function(c) {
-                        // Process markdown links inside table cells
-                        var cellHtml = c.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-                        // Process bold/italic/code inside table cells
-                        cellHtml = cellHtml.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-                        cellHtml = cellHtml.replace(/\*(.+?)\*/g, '<em>$1</em>');
-                        cellHtml = cellHtml.replace(/`([^`]+)`/g, '<code>$1</code>');
-                        return '<td>' + cellHtml + '</td>';
-                    }).join('') + '</tr>';
+    if (!alreadyEscaped) {
+        src = src.replace(/```([A-Za-z0-9+#-]*)[^\n]*\n([\s\S]*?)```/g, function (m, lang, code) { blocks.push({ lang: lang || '', code: code.replace(/\n+$/, '') }); return '\u0000CODE' + (blocks.length - 1) + '\u0000'; });
+        renderMarkdown._blocks = blocks;
+    } else {
+        blocks = renderMarkdown._blocks || [];
+    }
+    var lines = alreadyEscaped ? src.split('\n') : miloEscapeHtml(src).split('\n');
+    var out = [];
+    var i = 0;
+    while (i < lines.length) {
+        var line = lines[i];
+        if (!line.trim()) { i++; continue; }
+        var ph = line.match(/^\s*\u0000CODE(\d+)\u0000\s*$/);
+        if (ph) { var blk = blocks[Number(ph[1])]; if (blk) out.push(buildMiloCodeBlock(blk.lang, blk.code)); i++; continue; }
+        var h = line.match(/^(#{1,6})[ \t]+(.+)$/);
+        if (h) { var lvl = h[1].length; out.push('<h' + lvl + '>' + miloMdInline(h[2].trim()) + '</h' + lvl + '>'); i++; continue; }
+        if (/^\s{0,3}(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { out.push('<hr>'); i++; continue; }
+        if (/^\s*(>|&gt;)\s?/.test(line)) {
+            var buf = [];
+            while (i < lines.length && /^\s*(>|&gt;)\s?/.test(lines[i])) buf.push(lines[i++].replace(/^\s*(>|&gt;)\s?/, ''));
+            out.push('<blockquote>' + renderMarkdown(buf.join('\n'), true) + '</blockquote>');
+            continue;
+        }
+        if (line.indexOf('|') !== -1 && /^\|?[\s:|-]*\|[\s:|-]*$/.test(lines[i + 1] || '') && /-/.test(lines[i + 1] || '')) {
+            var cells = function (r) { return r.replace(/^\||\|$/g, '').split('|').map(function (c) { return c.trim(); }); };
+            var head = cells(line);
+            i += 2;
+            var rows = [];
+            while (i < lines.length && lines[i].indexOf('|') !== -1 && lines[i].trim()) rows.push(cells(lines[i++]));
+            out.push('<div class="milo-table-wrap"><table class="milo-table"><thead><tr>' + head.map(function (c) { return '<th>' + miloMdInline(c) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + miloMdInline(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>');
+            continue;
+        }
+        var lm = line.match(/^(\s*)([-*+]|\d+[.)])[ \t]+(.*)$/);
+        if (lm) {
+            var baseIndent = lm[1].replace(/\t/g, '  ').length;
+            var ordered = /\d/.test(lm[2]);
+            var items = [];
+            while (i < lines.length) {
+                var m2 = lines[i].match(/^(\s*)([-*+]|\d+[.)])[ \t]+(.*)$/);
+                if (!m2) break;
+                var ind = m2[1].replace(/\t/g, '  ').length;
+                if (ind > baseIndent + 1) break;
+                var item = { t: m2[3], nested: [] };
+                i++;
+                while (i < lines.length) {
+                    var sub = lines[i].match(/^(\s*)([-*+]|\d+[.)])[ \t]+(.*)$/);
+                    if (!sub) break;
+                    var sind = sub[1].replace(/\t/g, '  ').length;
+                    if (sind <= baseIndent + 1) break;
+                    item.nested.push(sub[3]);
+                    i++;
                 }
-            });
-            tbody += '</tbody>';
-            return '<div class="milo-table-wrap"><table class="milo-table">' + thead + tbody + '</table></div>';
-        })
-        .replace(/^### (.*$)/gim, '<h3>$1</h3>')
-        .replace(/^## (.*$)/gim, '<h2>$1</h2>')
-        .replace(/^# (.*$)/gim, '<h1>$1</h1>')
-        .replace(/!\[([^\]]*)\]\((https?:[^)\s]+)\)/g, '<img src="$2" alt="$1" style="max-width:100%;border-radius:12px;margin:6px 0;display:block">')
-        .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
-        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-        .replace(/\*(.+?)\*/g, '<em>$1</em>')
-        .replace(/`([^`]+)`/g, '<code>$1</code>')
-        .replace(/^\* (.*$)/gim, '<li>$1</li>')
-        .replace(/^- (.*$)/gim, '<li>$1</li>')
-        .replace(/^\d+\. (.*$)/gim, '<li>$1</li>')
-        .replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>')
-        .replace(/\n/g, '<br>');
-    return html.replace(/\u0000CODE(\d+)\u0000/g, function(match, index) {
-        var block = blocks[Number(index)];
-        if (!block) return '';
-        return buildMiloCodeBlock(block.lang, block.code);
-    });
+                items.push(item);
+            }
+            var tag = ordered ? 'ol' : 'ul';
+            out.push('<' + tag + '>' + items.map(function (it) {
+                var html = miloMdInline(it.t);
+                if (it.nested.length) html += '<ul>' + it.nested.map(function (n) { return '<li>' + miloMdInline(n) + '</li>'; }).join('') + '</ul>';
+                return '<li>' + html + '</li>';
+            }).join('') + '</' + tag + '>');
+            continue;
+        }
+        var para = [];
+        while (i < lines.length && lines[i].trim()) {
+            var l2 = lines[i];
+            if (/^\s*\u0000CODE\d+\u0000\s*$/.test(l2) || /^(#{1,6})[ \t]+/.test(l2) || /^\s{0,3}(-{3,}|\*{3,}|_{3,})\s*$/.test(l2) || /^\s*>/.test(l2) || /^(\s*)([-*+]|\d+[.)])[ \t]+/.test(l2)) break;
+            if (l2.indexOf('|') !== -1 && /^\|?[\s:|-]*\|[\s:|-]*$/.test(lines[i + 1] || '') && /-/.test(lines[i + 1] || '')) break;
+            para.push(l2);
+            i++;
+        }
+        if (para.length) out.push('<p>' + miloMdInline(para.join('<br>')) + '</p>');
+    }
+    var html = out.join('\n');
+    return html.replace(/\u0000CODE(\d+)\u0000/g, function (m, idx) { var b = (renderMarkdown._blocks || blocks)[Number(idx)]; return b ? buildMiloCodeBlock(b.lang, b.code) : ''; });
 }
 
 function appendMiloMessage(role, content, stats, images, apiContent, model) {
@@ -14567,7 +14615,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.368";
+const APP_VERSION = "LessFun Public Beta 27.2.369";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
