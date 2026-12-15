@@ -3277,7 +3277,8 @@ function miloArchiveCurrentChat() {
         return { role: m.role, content: String(m.content || (m.apiContent && typeof m.apiContent === 'string' ? m.apiContent : '') || '').slice(0, 500) };
     }).slice(-40);
     if (!msgs.length) return;
-    var title = String(msgs.filter(function (m) { return m.role === 'user'; })[0]?.content || 'Chat').slice(0, 60);
+    var firstUser = msgs.filter(function (m) { return m.role === 'user'; })[0];
+    var title = String((firstUser && firstUser.content) || 'Chat').slice(0, 60);
     var sessions = miloArchiveLoad();
     // avoid archiving an identical last session
     var last = sessions[0];
@@ -3451,6 +3452,22 @@ function miloRenderSettings() {
             html += '<span>Cost $' + (b.costSgd || 0).toFixed(5) + ' · tools ' + fmtInt(b.toolCalls) + '</span>';
             html += '</div>';
         });
+    }
+    // Memories (read-only)
+    var mem = miloMemoryLoad();
+    var memKeys = Object.keys(mem);
+    var pinned = miloPinnedLoad();
+    var archiveCount = miloArchiveLoad().length;
+    html += '<div class="milo-settings-section">Memories (read-only)</div>';
+    html += '<div class="milo-settings-row"><span>Saved memories</span><strong>' + fmtInt(memKeys.length) + '</strong></div>';
+    html += '<div class="milo-settings-row"><span>Pinned</span><strong>' + fmtInt(pinned.length) + '</strong></div>';
+    html += '<div class="milo-settings-row"><span>Archived chats</span><strong>' + fmtInt(archiveCount) + '</strong></div>';
+    if (memKeys.length) {
+        html += '<div style="max-height:120px;overflow:auto;font-size:12px;padding:4px 0;">';
+        memKeys.forEach(function (k) {
+            html += '<div>' + (pinned.indexOf(k) !== -1 ? '📌 ' : '') + k + ': ' + String(mem[k]).slice(0, 80) + '</div>';
+        });
+        html += '</div>';
     }
     html += '<div class="milo-settings-actions"><button type="button" class="milo-settings-btn" onclick="miloResetTotalSpent()">Reset cost</button><button type="button" class="milo-settings-btn" onclick="miloResetStats()">Reset stats</button><button type="button" class="milo-settings-btn" onclick="miloOpenSettings()">Close</button></div>';
     panel.innerHTML = html;
@@ -15509,7 +15526,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.391";
+const APP_VERSION = "LessFun Public Beta 27.2.392";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
