@@ -2910,7 +2910,7 @@ async function executeGenerateImage(args) {
         var res = await fetch(url, {
             method: 'POST',
             headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({ prompt: prompt, width: width, height: height, steps: steps, seed: 0 })
+            body: JSON.stringify({ prompt: prompt, width: width, height: height, steps: steps })
         });
         if (!res.ok) {
             var errText = await res.text().catch(function () { return ''; });
@@ -15261,7 +15261,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.382";
+const APP_VERSION = "LessFun Public Beta 27.2.383";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
