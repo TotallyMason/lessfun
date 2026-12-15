@@ -350,6 +350,17 @@ function dgHandleGuess(payload) {
     dgEndRound('guessed');
 }
 
+function dgDownloadModel() {
+    var url = 'http://totallymason.wispbyte.app:12428/model';
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'quickdraw_model.tflite';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    dgAppendChat('', 'Downloading Milo model…', true);
+}
+
 function dgConnect() {
     if (!supabaseClient) { dgSetStatus('Draw & Guess needs a connection.'); return; }
     drawGame.id = dgId();
@@ -432,6 +443,7 @@ function dgConnect() {
         if (status === 'SUBSCRIBED') {
             drawGame.channel.track({ name: drawGame.name, joinedAt: Date.now() });
             dgSetStatus('Connected. Waiting for players…');
+            dgAppendChat('', 'Milo needs the model to play. Click "Download model" to get it.', true);
         }
     });
     clearInterval(drawGame.timer);
@@ -537,6 +549,7 @@ function openDrawGuessGame() {
                 '<div class="dg-sizes"><button type="button" onclick="dgSetSize(2)">S</button><button type="button" onclick="dgSetSize(4)">M</button><button type="button" onclick="dgSetSize(8)">L</button></div>' +
                 '<button type="button" class="dg-tool" onclick="dgToggleEraser()">Eraser</button>' +
                 '<button type="button" class="dg-tool" onclick="dgClear()">Clear</button>' +
+                '<button type="button" class="dg-tool" onclick="dgDownloadModel()">Download model</button>' +
                 '<button type="button" class="dg-tool" onclick="closeGame()">Leave</button>' +
             '</div>' +
         '</div>';
