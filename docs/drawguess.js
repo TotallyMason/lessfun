@@ -112,7 +112,11 @@ let drawGame = {
     guesses: {},
     roundActive: false,
     miloTimer: 0,
-    miloGuessedRound: ''
+    miloGuessedRound: '',
+    miloBusyGuess: false,
+    miloHistory: [],
+    miloCooldownUntil: 0,
+    miloGuessTimer: 0
 };
 
 function dgId() {
@@ -283,6 +287,7 @@ function dgStartRound() {
     drawGame.roundEnd = Date.now() + DG_ROUND_MS;
     drawGame.nextRoundAt = 0;
     drawGame.guesses = {};
+    drawGame.miloHistory = [];
     dgSend('dg-round', {
         roundId: drawGame.roundId,
         word: word,
@@ -361,6 +366,42 @@ function dgDownloadModel() {
     dgAppendChat('', 'Downloading Milo model…', true);
 }
 
+async function dgMiloGuess() {
+    if (!drawGame.roundActive) return;
+    if (drawGame.miloBusyGuess) return;
+    if (Date.now() < drawGame.miloCooldownUntil) return;
+    var canvas = document.getElementById('dgCanvas');
+    if (!canvas) return;
+    drawGame.miloBusyGuess = true;
+    try {
+        var tmp = document.createElement('canvas');
+        tmp.width = canvas.width; tmp.height = canvas.height;
+        var tg = tmp.getContext('2d');
+        tg.drawImage(canvas, 0, 0);
+        var dataUrl = tmp.toDataURL('image/png');
+        var b64 = dataUrl.split(',')[1];
+        var prompt = 'You are Milo playing Draw & Guess. Look at the drawing. Guess what it is in one word. You may also react in a human, playful way (caps, jokes). Keep it short. Conversation so far: ' + (drawGame.miloHistory.join(' | ') || 'none');
+        var messages = [{ role: 'user', content: [
+            { type: 'text', text: prompt },
+            { type: 'image_url', image_url: { url: 'data:image/png;base64,' + b64 } }
+        ] }];
+        var res = await miloRequest({ model: 'nemotron-3.5-super-vl-120b-a12b', messages: messages, temperature: 0.7, max_tokens: 60 });
+        var data = await miloReadResponse(res);
+        var text = '';
+        if (data && data.choices && data.choices[0] && data.choices[0].message) text = data.choices[0].message.content || '';
+        text = String(text).trim();
+        if (text) {
+            drawGame.miloHistory.push('Milo: ' + text);
+            if (drawGame.miloHistory.length > 6) drawGame.miloHistory.shift();
+            dgAppendChat('Milo', text, false);
+        }
+    } catch (e) {}
+    finally {
+        drawGame.miloBusyGuess = false;
+        drawGame.miloCooldownUntil = Date.now() + 5000;
+    }
+}
+
 function dgConnect() {
     if (!supabaseClient) { dgSetStatus('Draw & Guess needs a connection.'); return; }
     drawGame.id = dgId();
@@ -419,6 +460,7 @@ function dgConnect() {
         drawGame.scores = p.scores || drawGame.scores;
         drawGame.roundActive = true;
         drawGame.guesses = {};
+        drawGame.miloHistory = [];
         dgClearCanvas();
         dgRenderWord();
         dgRenderPlayers();
@@ -443,13 +485,6 @@ function dgConnect() {
         if (status === 'SUBSCRIBED') {
             drawGame.channel.track({ name: drawGame.name, joinedAt: Date.now() });
             dgSetStatus('Connected. Waiting for players…');
-            var chatEl = document.getElementById('dgChat');
-            if (chatEl) {
-                var prow = document.createElement('div');
-                prow.className = 'dg-chat-row is-system';
-                prow.innerHTML = 'Milo needs the model to play. <button type="button" onclick="dgDownloadModel()">Download model</button>';
-                chatEl.appendChild(prow);
-            }
         }
     });
     clearInterval(drawGame.timer);
@@ -465,11 +500,16 @@ function dgConnect() {
             dgMaybeStartRound();
         }
     }, 250);
+    clearInterval(drawGame.miloGuessTimer);
+    drawGame.miloGuessTimer = setInterval(function () {
+        if (drawGame.roundActive) dgMiloGuess();
+    }, 5000);
 }
 
 function dgDestroy() {
     if (drawGame.timer) { clearInterval(drawGame.timer); drawGame.timer = 0; }
     if (drawGame.miloTimer) { clearInterval(drawGame.miloTimer); drawGame.miloTimer = 0; }
+    if (drawGame.miloGuessTimer) { clearInterval(drawGame.miloGuessTimer); drawGame.miloGuessTimer = 0; }
     if (drawGame.channel && supabaseClient) {
         try { drawGame.channel.untrack(); } catch (e) {}
         try { supabaseClient.removeChannel(drawGame.channel); } catch (e) {}
