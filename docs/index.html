@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.2.396" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.2.396" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.396" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.2.397" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.2.397" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.397" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -1826,35 +1826,59 @@
     <!-- Profile Modal -->
     <div id="profileModal" class="modal" style="display: none;">
         <div class="modal-backdrop" onclick="closeProfile()"></div>
-        <div class="modal-content" style="max-width: 600px; max-height: 90vh; margin: auto;">
-            <div class="modal-header">
-                <h2 id="profileTitle">Profile</h2>
-                <button class="modal-close" onclick="closeProfile()">
-                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                        <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                    </svg>
-                </button>
-            </div>
-            <div class="modal-body" style="flex-direction: column; align-items: stretch; padding: 24px;">
-                <div style="text-align:center;margin-bottom:24px;">
+        <div class="modal-content profile-modal-card" style="max-width: 520px; max-height: 95vh; margin: auto; padding: 0; overflow: hidden;">
+            <div class="profile-banner">
+                <div class="profile-banner-actions">
+                    <button type="button" class="profile-circle-btn" onclick="closeProfile()" aria-label="Close">×</button>
+                    <button type="button" class="profile-circle-btn" aria-label="Settings">⚙</button>
+                </div>
+                <div class="profile-avatar-wrap">
                     <div class="profile-avatar" id="profileAvatar">?</div>
-                    <div class="profile-photo-actions" id="profilePhotoActions" style="display:none;">
-                        <button type="button" class="profile-photo-btn" onclick="chooseProfilePhoto()">Change photo</button>
-                        <button type="button" class="profile-photo-btn is-ghost" onclick="removeProfilePhoto()">Remove</button>
-                        <input id="profilePhotoInput" type="file" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="handleProfilePhoto(event)">
+                    <button type="button" class="profile-avatar-upload" id="profilePhotoBtn" onclick="chooseProfilePhoto()" style="display:none;" aria-label="Upload photo">↑</button>
+                </div>
+                <div class="profile-photo-actions" id="profilePhotoActions" style="display:none;">
+                    <input id="profilePhotoInput" type="file" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="handleProfilePhoto(event)">
+                </div>
+            </div>
+            <div class="profile-details">
+                <button type="button" class="profile-badge">★ sandow plus</button>
+                <p id="profileJoined" class="profile-joined">Member</p>
+                <h3 id="profileUsername" class="profile-name"></h3>
+                <div class="profile-stats-bar">
+                    <div class="profile-stat-col">
+                        <span class="profile-stat-icon">📄</span>
+                        <strong id="profilePostsCount">0</strong>
+                        <small>Total Posts</small>
                     </div>
-                    <h3 id="profileUsername" style="font-size:24px;margin-bottom:4px;"></h3>
-                    <p id="profileJoined" style="color:rgba(255,255,255,0.6);font-size:13px;"></p>
-                    <p id="profileStats" class="profile-stats"></p>
-                    <p id="profileCoins" class="profile-shells" style="display:none;"></p>
-                    <button id="profileLogoutBtn" class="game-btn-3d" style="display:none;margin:16px auto 0;padding:8px 24px;">Log Out</button>
-                    <button id="profileBanBtn" class="profile-ban-btn" style="display:none;" onclick="banProfileUser()">Ban user</button>
-                    <button id="profileGiftBtn" class="profile-gift-btn" style="display:none;" onclick="openGiftCoins()">Gift Coins</button>
+                    <div class="profile-stat-col">
+                        <span class="profile-stat-icon">👥</span>
+                        <strong id="profileFollowersCount">0</strong>
+                        <small>Followers</small>
+                    </div>
+                    <div class="profile-stat-col">
+                        <span class="profile-stat-icon">👍</span>
+                        <strong id="profileLikesCount">0</strong>
+                        <small>Likes</small>
+                    </div>
                 </div>
-                <div style="margin-bottom:20px;">
-                    <h4 style="margin-bottom:12px;">Posts</h4>
-                    <div id="profilePosts" style="display:flex;flex-direction:column;gap:10px;max-height:300px;overflow-y:auto;"></div>
+                <div class="profile-actions-row">
+                    <button type="button" id="profileFollowBtn" class="profile-follow-btn" onclick="">Follow +</button>
+                    <button type="button" id="profileChatBtn" class="profile-chat-btn" onclick="closeProfile()">Chat</button>
                 </div>
+                <p id="profileStats" class="profile-stats" style="display:none;"></p>
+                <p id="profileCoins" class="profile-shells" style="display:none;"></p>
+                <div class="profile-hidden-actions" id="profileHiddenActions" style="display:none;">
+                    <button id="profileLogoutBtn" onclick="logoutFromProfile()">Log Out</button>
+                    <button id="profileBanBtn" onclick="banProfileUser()">Ban user</button>
+                    <button id="profileGiftBtn" onclick="openGiftCoins()">Gift Coins</button>
+                </div>
+            </div>
+            <div class="profile-posts-section">
+                <div class="profile-posts-head">
+                    <strong>All Posts</strong>
+                    <span class="profile-sort">Newest ▾</span>
+                </div>
+                <div id="profilePosts" class="profile-posts-list"></div>
             </div>
         </div>
     </div>
@@ -2057,7 +2081,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
          <script src="webgpu.js?v=20261206w1"></script>
          <script src="webrtc-multiplayer.js?v=20261214"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.2.396" data-lessfun-app></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.2.397" data-lessfun-app></script>
 
     <script src="easter.js?v=20261614" defer></script>
 </body>
