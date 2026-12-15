@@ -505,6 +505,9 @@ function rememberAvatar(username, avatar) {
 
 function avatarForUser(username) {
     if (!username) return '';
+    if (String(username).toLowerCase() === 'milo') {
+        return 'https://ui-avatars.com/api/?name=Milo&background=ff7a18&color=fff&size=128';
+    }
     if (currentUser && currentUser.type === 'user' && String(currentUser.username).toLowerCase() === String(username).toLowerCase()) {
         return currentUser.avatar || '';
     }
@@ -15630,7 +15633,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.398";
+const APP_VERSION = "LessFun Public Beta 27.2.399";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -16101,7 +16104,10 @@ async function loadProfileDetails(username) {
                 chips.push('<span class="profile-stat"><strong>Earned</strong> ' + escapeHtml((Number(walletRes.data.total_earned) || 0).toLocaleString()) + '</span>');
                 if (Number(walletRes.data.streak) > 0) chips.push('<span class="profile-stat"><strong>Streak</strong> ' + escapeHtml(String(walletRes.data.streak)) + ' days</span>');
             }
-            const presenceRes = extras[2];
+            if (String(username).toLowerCase() === 'milo' && joinedEl && (!userRes || !userRes.data)) {
+            joinedEl.textContent = 'Member since Dec 2026';
+        }
+        const presenceRes = extras[2];
             if (presenceRes && !presenceRes.error && presenceRes.data && presenceRes.data.last_seen) {
                 chips.push('<span class="profile-stat"><strong>Last seen</strong> ' + escapeHtml(formatLastSeen(presenceRes.data.last_seen)) + '</span>');
             }
@@ -17836,7 +17842,15 @@ async function renderFriends() {
     // Milo is always online
     presence['Milo'] = new Date().toISOString();
     presence['milo'] = presence['Milo'];
-    activities['Milo'] = { activity: 'online', game: '', room: '' };
+    var miloActivity = 'online';
+    try {
+        if (typeof currentView === 'string') {
+            if (currentView === 'community') miloActivity = 'browsing community';
+            else if (currentView === 'users') miloActivity = 'checking friends';
+            else if (currentView === 'games') miloActivity = 'playing games';
+        }
+    } catch (e) {}
+    activities['Milo'] = { activity: miloActivity, game: '', room: '' };
     // auto-accept pending Milo requests older than 4 seconds
     (friendships || []).forEach(function (fr) {
         if (fr.status === 'pending' && (fr.requester === 'Milo' || fr.recipient === 'Milo')) {
@@ -17847,7 +17861,7 @@ async function renderFriends() {
         }
     });
     // keep Milo's presence row fresh
-    try { socialQuery(supabaseClient.from('user_presence').upsert({ username: 'Milo', last_seen: new Date().toISOString() })); } catch (e) {}
+    try { socialQuery(supabaseClient.from('user_presence').upsert({ username: 'Milo', last_seen: new Date().toISOString(), activity: miloActivity })); } catch (e) {}
     friendData = { friendships: friendships, presence: presence, users: users, activities: activities };
     renderNowPlaying();
     const rel = friendRelationMap(friendships, me);
