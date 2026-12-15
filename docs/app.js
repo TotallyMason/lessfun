@@ -1994,6 +1994,22 @@ const MILO_TOOLS = [{
 }, {
     type: 'function',
     function: {
+        name: 'generate_image',
+        description: 'Generate an image from a text prompt using NVIDIA NIM (FLUX.2-klein-4B). Requires the player to have set an NVIDIA API key in Milo settings. Returns an image shown inline. Use when the player asks to draw, create, or generate a picture.',
+        parameters: {
+            type: 'object',
+            properties: {
+                prompt: { type: 'string', description: 'Detailed description of the image to generate' },
+                width: { type: 'number', description: 'Image width in pixels. Allowed: 768,832,896,960,1024,1088,1152,1216,1280,1344. Default 1024.' },
+                height: { type: 'number', description: 'Image height in pixels. Allowed: 768,832,896,960,1024,1088,1152,1216,1280,1344. Default 1024.' },
+                steps: { type: 'number', description: 'Diffusion steps 1-4. Default 4.' }
+            },
+            required: ['prompt']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
         name: 'generate_subagent',
         description: 'Spawn a research subagent (a fast 30B model) to scour the web and find information on a topic. The subagent can search the web, read pages, and check news. It runs in parallel with other calls. Use when you need to research several things at once or dig deep into a topic. The subagent returns a concise summary with sources.',
         parameters: {
@@ -2875,6 +2891,41 @@ async function executeSubagent(task, focus) {
     return finalText;
 }
 
+async function executeGenerateImage(args) {
+    args = args || {};
+    var prompt = String(args.prompt || '').trim();
+    if (!prompt) return 'Error: prompt is required.';
+    var key = '';
+    try { key = (miloSettingsLoad().nvidiaApiKey || '').trim(); } catch (e) {}
+    if (!key) return 'Error: NVIDIA API key not set. Open Milo settings and paste your nvapi-... key in the Image generation section.';
+    var width = Number(args.width) || 1024;
+    var height = Number(args.height) || 1024;
+    var steps = Number(args.steps) || 4;
+    if (steps < 1) steps = 1; if (steps > 4) steps = 4;
+    var allowed = [768,832,896,960,1024,1088,1152,1216,1280,1344];
+    if (allowed.indexOf(width) < 0) width = 1024;
+    if (allowed.indexOf(height) < 0) height = 1024;
+    var url = 'https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.2-klein-4b';
+    try {
+        var res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ prompt: prompt, width: width, height: height, steps: steps, seed: 0 })
+        });
+        if (!res.ok) {
+            var errText = await res.text().catch(function () { return ''; });
+            return 'Error: image generation failed (HTTP ' + res.status + '). ' + (errText || '').slice(0, 300);
+        }
+        var data = await res.json();
+        var art = data && data.artifacts && data.artifacts[0];
+        if (!art || !art.base64) return 'Error: no image returned.';
+        var dataUrl = 'data:image/jpeg;base64,' + art.base64;
+        return 'Generated image: ' + dataUrl;
+    } catch (e) {
+        return 'Error: image generation failed: ' + (e.message || 'network error');
+    }
+}
+
 async function executeWeather(args) {
     var city = String(args && args.city || '').trim();
     var units = String(args && args.units || 'metric').toLowerCase();
@@ -3146,8 +3197,9 @@ function miloSettingsLoad() {
         if (typeof s.showCost !== 'boolean') s.showCost = true;
         if (typeof s.useMemory !== 'boolean') s.useMemory = true;
         if (typeof s.showToolSteps !== 'boolean') s.showToolSteps = true;
+        if (typeof s.nvidiaApiKey !== 'string') s.nvidiaApiKey = '';
         return s;
-    } catch (e) { return { showCost: true, useMemory: true, showToolSteps: true }; }
+    } catch (e) { return { showCost: true, useMemory: true, showToolSteps: true, nvidiaApiKey: '' }; }
 }
 function miloSettingsSave(s) {
     try { localStorage.setItem(MILO_SETTINGS_KEY, JSON.stringify(s)); } catch (e) {}
@@ -3263,6 +3315,8 @@ function miloRenderSettings() {
     html += '<label class="milo-settings-row"><span>Show cost in replies</span><input type="checkbox" ' + (s.showCost ? 'checked' : '') + ' onchange="miloSettingToggle(\'showCost\', this.checked)"></label>';
     html += '<label class="milo-settings-row"><span>Use saved memories in chats</span><input type="checkbox" ' + (s.useMemory ? 'checked' : '') + ' onchange="miloSettingToggle(\'useMemory\', this.checked)"></label>';
     html += '<label class="milo-settings-row"><span>Show tool steps</span><input type="checkbox" ' + (s.showToolSteps ? 'checked' : '') + ' onchange="miloSettingToggle(\'showToolSteps\', this.checked)"></label>';
+    html += '<div class="milo-settings-section">Image generation (NVIDIA)</div>';
+    html += '<div class="milo-settings-row" style="flex-direction:column;align-items:stretch;gap:4px;"><span>NVIDIA API key (nvapi-...)</span><input type="password" value="' + (s.nvidiaApiKey || '') + '" onchange="miloSettingNvidiaKey(this.value)" placeholder="nvapi-..." style="width:100%;padding:4px 6px;background:#141312;border:1px solid #3a3935;border-radius:6px;color:#d6d5cd;font-size:11px;"></div>';
     html += '<div class="milo-settings-section">Lifetime totals (all models)</div>';
     html += '<div class="milo-settings-row"><span>Total spent</span><strong>$' + spent.toFixed(5) + ' SGD</strong></div>';
     html += '<div class="milo-settings-row"><span>Questions asked</span><strong>' + fmtInt(g.userMessages) + '</strong></div>';
@@ -3311,6 +3365,11 @@ function miloResetStats() {
 function miloSettingToggle(key, value) {
     var s = miloSettingsLoad();
     s[key] = !!value;
+    miloSettingsSave(s);
+}
+function miloSettingNvidiaKey(value) {
+    var s = miloSettingsLoad();
+    s.nvidiaApiKey = String(value || '').trim();
     miloSettingsSave(s);
 }
 
@@ -4096,7 +4155,8 @@ function miloToolLabel(toolName, args) {
         translate: 'Translating',
         qr_code: 'Making a QR code',
         countdown: 'Counting the time left',
-        generate_subagent: short ? 'Spawning a research subagent for "' + short + '"' : 'Spawning a research subagent'
+        generate_subagent: short ? 'Spawning a research subagent for "' + short + '"' : 'Spawning a research subagent',
+        generate_image: short ? 'Generating an image of "' + short + '"' : 'Generating an image'
     };
     return labels[toolName] || ('Working: ' + String(toolName || 'tool'));
 }
@@ -5185,8 +5245,8 @@ function buildUserContext() {
 var miloRouteOverride = null;
 var MILO_MODELS = [
     { id: 'auto', label: 'Milo 2.5 Auto', desc: 'Router. Mini 30B for simple questions, Pro 600B for hard ones.', promptName: 'Milo 2.5 Auto', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
-    { id: 'lightning', label: 'Milo 2.5 Mini 30B', desc: 'Fastest. Short answers, 16 tools, no images, no planning.', promptName: 'Milo 2.5 Mini 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.1, maxSteps: 4, memory: 3, plan: false, vision: false, priceSgd: 0.1, priceIn: 0.05, priceOut: 0.15, style: 'Answer in 1-3 short sentences. Give the answer first, with no preamble.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember'] },
-    { id: 'base', label: 'Milo 2.5 120B', desc: 'Quick all-rounder. 26 tools, planning on, no images.', promptName: 'Milo 2.5 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: false, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent'] },
+    { id: 'lightning', label: 'Milo 2.5 Mini 30B', desc: 'Fastest. Short answers, 16 tools, no images, no planning.', promptName: 'Milo 2.5 Mini 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.1, maxSteps: 4, memory: 3, plan: false, vision: false, priceSgd: 0.1, priceIn: 0.05, priceOut: 0.15, style: 'Answer in 1-3 short sentences. Give the answer first, with no preamble.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'generate_image'] },
+    { id: 'base', label: 'Milo 2.5 120B', desc: 'Quick all-rounder. 26 tools, planning on, no images.', promptName: 'Milo 2.5 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: false, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image'] },
     { id: 'plus', label: 'Milo 2.5 Plus 320B', desc: 'Balanced. All 38 tools, images and planning.', promptName: 'Milo 2.5 Plus 320B (GLM 5.3 Flash)', workerModel: 'glm-5-3-flash', temperature: 0.4, maxSteps: 8, memory: 6, plan: true, vision: true, priceSgd: 0.8, priceIn: 0.4, priceOut: 1.2, style: 'Answer in short paragraphs. Use a short list when it helps. Keep a friendly tone.', tools: null },
     { id: 'pro', label: 'Milo 2.5 Pro 600B', desc: 'Most reliable for hard questions. All 38 tools, images and planning.', promptName: 'Milo 2.5 Pro 600B (Step 5 Preview)', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
     { id: 'ultra', label: 'Milo 2.5 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Milo 2.5 Ultra 2.8T (Kimi K3.1 Pro)', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null }
@@ -6038,6 +6098,9 @@ async function sendMiloMessage() {
                 } else if (toolName === 'generate_subagent') {
                     wfArg = String(toolArgs.task || '').slice(0, 60);
                     cacheKey = 'nocache_subagent_' + Date.now() + '_' + Math.random();
+                } else if (toolName === 'generate_image') {
+                    wfArg = String(toolArgs.prompt || '').slice(0, 60);
+                    cacheKey = 'nocache_image_' + Date.now() + '_' + Math.random();
                 }
                 if (!cacheKey) cacheKey = toolName + ':' + JSON.stringify(toolArgs);
                 wf.arg = wfArg;
@@ -6073,6 +6136,21 @@ async function sendMiloMessage() {
                     toolOut = await executeSubagent(toolArgs.task, toolArgs.focus);
                     wf.state = /^Subagent error/i.test(toolOut) ? 'error' : 'done';
                     wf.note = 'subagent done';
+                    renderMiloMessages();
+                } else if (toolName === 'generate_image') {
+                    wfArg = String(toolArgs.prompt || '').slice(0, 60);
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = await executeGenerateImage(toolArgs);
+                    var imgMatch = String(toolOut).match(/Generated image: (data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+)/);
+                    if (imgMatch) {
+                        wf.state = 'done';
+                        wf.note = 'image ready';
+                        wf.display = [{ type: 'html', content: '<img src="' + imgMatch[1] + '" style="max-width:100%;border-radius:8px;margin-top:6px;" alt="generated image">' }];
+                    } else {
+                        wf.state = 'error';
+                        wf.note = 'failed';
+                    }
                     renderMiloMessages();
                 } else if (toolName === 'site_state') {
                     wf.arg = 'player snapshot';
@@ -15183,7 +15261,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.381";
+const APP_VERSION = "LessFun Public Beta 27.2.382";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
