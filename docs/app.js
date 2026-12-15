@@ -2770,10 +2770,15 @@ async function miloReplyToCommunity(postId, triggerText) {
         var asksImage = /\b(draw|image|picture|photo|illustrat|generate)\b/i.test(String(triggerText || ''));
         var prompt = 'You are Milo, the LessFun community assistant. A user just posted or replied with: "' + String(triggerText || '').slice(0, 1000) + '". Write a helpful, concise reply (under 280 characters) to the community. Reply with only the reply text, no quotes.';
         var modelId = (typeof miloModel === 'function' && miloModel()) ? miloModel().workerModel : 'nemotron-3.5-super-vl-120b-a12b';
-        var res = await miloRequest({ model: modelId, messages: [{ role: 'user', content: prompt }], temperature: 0.4, max_tokens: 200 });
-        var data = await miloReadResponse(res);
-        var text = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) ? String(data.choices[0].message.content).trim() : '';
-        if (!text) return;
+        var text = '';
+        try {
+            var res = await miloRequest({ model: modelId, messages: [{ role: 'user', content: prompt }], temperature: 0.4, max_tokens: 200 });
+            var data = await miloReadResponse(res);
+            text = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) ? String(data.choices[0].message.content).trim() : '';
+        } catch (e) {
+            text = 'Hi! I am Milo. I saw your @milo mention. How can I help?';
+        }
+        if (!text) text = 'Hi! I am Milo. I saw your @milo mention. How can I help?';
         if (asksImage) {
             var imgPrompt = String(triggerText || '').slice(0, 500);
             var imgOut = await executeGenerateImage({ prompt: imgPrompt, width: 768, height: 768 });
@@ -2787,11 +2792,15 @@ async function miloReplyToCommunity(postId, triggerText) {
         } catch (e) {}
         var key = 'milo-mention-' + postId + '-' + Date.now();
         var mir = await socialQuery(supabaseClient.from('post_replies').insert({ post_id: postId, username: 'Milo', content: text, idempotency_key: key }));
-        if (mir && mir.error && /idempotency_key/i.test(mir.error.message || '')) {
-            await socialQuery(supabaseClient.from('post_replies').insert({ post_id: postId, username: 'Milo', content: text }));
+        if (mir && mir.error) {
+            if (/idempotency_key/i.test(mir.error.message || '')) {
+                await socialQuery(supabaseClient.from('post_replies').insert({ post_id: postId, username: 'Milo', content: text }));
+            } else {
+                try { alert('Milo reply failed: ' + (mir.error.message || 'unknown')); } catch (e) {}
+            }
         }
         if (typeof renderCommunity === 'function') renderCommunity();
-    } catch (e) {}
+    } catch (e) { try { alert('Milo reply error: ' + (e && e.message ? e.message : e)); } catch (err) {} }
 }
 
 function executePlanSession(args) {
@@ -15621,7 +15630,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.395";
+const APP_VERSION = "LessFun Public Beta 27.2.396";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
