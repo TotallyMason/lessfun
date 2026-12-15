@@ -75,6 +75,7 @@ const games = [
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs, a real jail and flyable choppers", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out (choppers too!) · J toggle FSD (desktop, keeps right) · F shoot · M city map · N clear route · Shift sprint" },
     { id: 20, name: "Dash", description: "Experimental self-driving car simulator with manual and autonomous modes", icon: "car", controls: "Desktop Chrome recommended · choose Manual or Autonomous · load an example scenario or create your own" },
     { id: 23, name: "Skyward", description: "Arcade flight simulator — take off, fly through rings, land on the runway", icon: "skyward", controls: "W/S pitch · A/D roll · Q/E rudder · ↑/↓ throttle · C camera · R respawn · B mission" },
+    { id: 24, name: "iPhone 18 Pro Simulator", description: "A small iPhone 18 Pro home screen with a few apps", icon: "phone", controls: "Tap apps · Home to go back" },
 ];
 
 let currentUser = null;
@@ -1329,7 +1330,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.414').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.415').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -6961,6 +6962,7 @@ async function sendMiloMessage() {
 }
 
 function openGame(id) {
+    if (id === 24) { openIOSIframe(); return; }
     const game = games.find(g => g.id === id);
     if (!game) return;
     if (typeof updateShutdownActive !== 'undefined' && updateShutdownActive) {
@@ -7068,6 +7070,14 @@ function openBackroomsIframe() {
     document.getElementById('modalGameTitle').textContent = 'Backrooms';
     const body = document.getElementById('modalGameBody');
     body.innerHTML = '<iframe src="/lessfun/backrooms/" style="width:100%;height:100%;border:none;background:#000" allowfullscreen></iframe>';
+    document.getElementById('gameModal').style.display = 'flex';
+}
+
+function openIOSIframe() {
+    document.body.classList.add('in-game');
+    document.getElementById('modalGameTitle').textContent = 'iPhone 18 Pro Simulator';
+    const body = document.getElementById('modalGameBody');
+    body.innerHTML = '<iframe src="ios.html" style="width:100%;height:100%;border:none;background:#000" allowfullscreen></iframe>';
     document.getElementById('gameModal').style.display = 'flex';
 }
 
@@ -15637,7 +15647,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.414";
+const APP_VERSION = "LessFun Public Beta 27.2.415";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
