@@ -4645,7 +4645,8 @@ function buildUserContext() {
 // { id: 'myid', label: 'Milo 2.3 MyModel 7B', promptName: 'Milo 2.3 MyModel 7B', workerModel: 'my-model-id' },
 // Then make sure the worker accepts that model id.
 var MILO_MODELS = [
-    { id: 'mini', label: 'Milo 2.3 Mini 4B', promptName: 'Milo 2.3 Mini 4B (Nemotron 3.5 Bolt E4B)', workerModel: 'nemotron-3.5-bolt-e4b' },
+    { id: 'nano', label: 'Milo 2.3 Nano 4B', promptName: 'Milo 2.3 Nano 4B (Nemotron 3.5 Bolt E4B)', workerModel: 'nemotron-3.5-bolt-e4b' },
+    { id: 'lightning', label: 'Milo 2.3 30B', promptName: 'Milo 2.3 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b' },
     { id: 'base', label: 'Milo 2.3 120B', promptName: 'Milo 2.3 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b' },
     { id: 'plus', label: 'Milo 2.3 Plus 320B', promptName: 'Milo 2.3 Plus 320B (GLM 5.3 Flash)', workerModel: 'glm-5-3-flash' },
     { id: 'pro', label: 'Milo 2.3 Pro 600B', promptName: 'Milo 2.3 Pro 600B (Step 5 Preview)', workerModel: 'step-5-preview' },
@@ -4654,6 +4655,7 @@ var MILO_MODELS = [
 function miloModelId() {
     try {
         var v = localStorage.getItem('lessfun_milo_model');
+        if (v === 'mini') { try { localStorage.setItem('lessfun_milo_model', 'nano'); } catch (e) {} v = 'nano'; }
         for (var i = 0; i < MILO_MODELS.length; i++) {
             if (MILO_MODELS[i].id === v) return v;
         }
@@ -14313,7 +14315,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.366";
+const APP_VERSION = "LessFun Public Beta 27.2.367";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
