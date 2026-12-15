@@ -119,6 +119,7 @@ let drawGame = {
     miloGuessTimer: 0,
     miloRandomTimer: 0,
     lastDrawAt: 0,
+    miloDrawing: false,
     miloWaitingLogged: false
 };
 
@@ -279,7 +280,7 @@ function dgStartRound() {
     if (drawGame.roundActive || !supabaseClient || !dgIsRoundCoordinator()) return;
     var list = dgPlayersSorted();
     if (list.length < 2) { dgSetStatus('Waiting for 2 players…'); return; }
-    var candidates = list.filter(function (p) { return p.id !== drawGame.drawerId && p.id !== 'milo'; });
+    var candidates = list.filter(function (p) { return p.id !== drawGame.drawerId; });
     if (!candidates.length) candidates = list;
     var drawer = candidates[Math.floor(Math.random() * candidates.length)];
     var word = DG_WORDS[Math.floor(Math.random() * DG_WORDS.length)];
@@ -303,8 +304,9 @@ function dgStartRound() {
     dgClearCanvas();
     dgRenderWord();
     dgRenderPlayers();
-    dgAppendChat('', 'New round! ' + drawer.name + ' is drawing. Milo will guess.', true);
+    dgAppendChat('', 'New round! ' + drawer.name + ' is drawing.', true);
     dgSetStatus('60 seconds. Drawer: ' + drawer.name);
+    if (drawer.id === 'milo') { dgMiloStartDrawing(); }
 }
 
 function dgShowRoundEnd(payload) {
@@ -315,6 +317,7 @@ function dgShowRoundEnd(payload) {
     if (roundId && drawGame.endedRoundId === roundId) return;
     drawGame.endedRoundId = roundId;
     drawGame.roundActive = false;
+    drawGame.miloDrawing = false;
     drawGame.nextRoundAt = Number(payload.nextRoundAt) || (Date.now() + DG_BETWEEN_ROUNDS_MS);
     drawGame.scores = payload.scores || drawGame.scores;
     dgRenderWord();
@@ -352,7 +355,8 @@ function dgHandleGuess(payload) {
     }
     // The drawer is the only client that validates the word. This avoids
     // several browsers awarding the same first correct guess.
-    if (!dgIsDrawer() || guess !== drawGame.word.toLowerCase()) return;
+    var isDrawerClient = dgIsDrawer() || (drawGame.drawerId === 'milo' && dgIsRoundCoordinator());
+    if (!isDrawerClient || guess !== drawGame.word.toLowerCase()) return;
     drawGame.guesses[payload.id] = true;
     drawGame.scores[payload.id] = (drawGame.scores[payload.id] || 0) + 1;
     drawGame.scores[drawGame.drawerId] = (drawGame.scores[drawGame.drawerId] || 0) + 1;
@@ -404,6 +408,7 @@ async function dgMiloChat(userText, userName) {
 
 async function dgMiloGuess() {
     if (!drawGame.roundActive) return;
+    if (drawGame.drawerId === 'milo') return;
     if (drawGame.miloBusyGuess) return;
     if (Date.now() < drawGame.miloCooldownUntil) return;
     if (drawGame.lastDrawAt && (Date.now() - drawGame.lastDrawAt) < 2000) return;
@@ -496,6 +501,48 @@ async function dgMiloRevealReaction(word) {
     }
 }
 
+async function dgMiloDrawerHint() {
+    if (!drawGame.roundActive || drawGame.drawerId !== 'milo') return;
+    if (drawGame.miloBusyGuess) return;
+    drawGame.miloBusyGuess = true;
+    try {
+        var prompt = 'You are Milo drawing the word "' + drawGame.word + '" in Draw & Guess. Give one short vague hint in chat. Do not reveal the word. Playful, maybe caps.';
+        var messages = [{ role: 'user', content: prompt }];
+        var res = await miloRequest({ model: 'nemotron-3.5-lightning-30b-a3b', messages: messages, temperature: 0.9, max_tokens: 50, reasoning_effort: 'low' });
+        var data = await miloReadResponse(res);
+        var text = '';
+        if (data && data.choices && data.choices[0] && data.choices[0].message) text = data.choices[0].message.content || '';
+        text = String(text).trim();
+        if (text) dgAppendChat('Milo', text, false);
+    } catch (e) {
+        dgAppendChat('', 'Milo error: ' + (e && e.message ? e.message : e), true);
+    } finally {
+        drawGame.miloBusyGuess = false;
+        drawGame.miloCooldownUntil = Date.now() + 2000;
+    }
+}
+
+function dgMiloStartDrawing() {
+    drawGame.miloDrawing = true;
+    dgClearCanvas();
+    try { dgSend('dg-clear', { id: 'milo', name: 'Milo' }); } catch (e) {}
+    (async function loop() {
+        var colors = ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5', '#ff7b00', '#ffffff'];
+        var strokes = 0;
+        while (drawGame.miloDrawing && drawGame.roundActive && drawGame.drawerId === 'milo') {
+            var x1 = Math.random(), y1 = Math.random();
+            var x2 = Math.random(), y2 = Math.random();
+            var color = colors[Math.floor(Math.random() * colors.length)];
+            var size = 2 + Math.floor(Math.random() * 6);
+            dgDrawLine(x1, y1, x2, y2, color, size, false);
+            try { dgSend('dg-line', { x1: x1, y1: y1, x2: x2, y2: y2, color: color, size: size, erase: false }); } catch (e) {}
+            strokes++;
+            if (strokes % 10 === 0) dgMiloDrawerHint();
+            await new Promise(function (r) { setTimeout(r, 350); });
+        }
+    })();
+}
+
 function dgConnect() {
     if (!supabaseClient) { dgSetStatus('Draw & Guess needs a connection.'); return; }
     drawGame.id = dgId();
@@ -560,6 +607,7 @@ function dgConnect() {
         dgRenderPlayers();
         dgAppendChat('', 'New round! The word has ' + drawGame.word.length + ' letters.', true);
         dgSetStatus('60 seconds. Drawing in progress.');
+        if (drawGame.drawerId === 'milo' && dgIsRoundCoordinator()) { dgMiloStartDrawing(); }
     });
     drawGame.channel.on('broadcast', { event: 'dg-end' }, function (msg) {
         dgShowRoundEnd(msg.payload || {});
@@ -624,6 +672,7 @@ function dgDestroy() {
     drawGame.channel = null;
     drawGame.players = {};
     drawGame.roundActive = false;
+    drawGame.miloDrawing = false;
     drawGame.nextRoundAt = 0;
     drawGame.roundId = '';
     drawGame.endedRoundId = '';
