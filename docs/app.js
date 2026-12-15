@@ -1434,10 +1434,6 @@ function openSkywardGame() {
 // The NVIDIA key and the model name live only on the Cloudflare Worker
 // (milo-proxy). The browser never sees or sends either one.
 const MILO_API_URL = 'https://milo-proxy.masonwongyijie-c99.workers.dev';
-// Cloudflare Turnstile site key (public). The secret key stays on milo-proxy.
-const MILO_TURNSTILE_SITE_KEY = '0x4AAAAAAGwPwDhvOqDD3SAR';
-var miloTurnstileToken = '';
-var miloTurnstileWidgetId = null;
 var MILO_REQUEST_INTERVAL_MS = 1600;
 var MILO_429_COOLDOWN_MS = 2000;
 var miloLastRequestAt = 0;
@@ -3428,53 +3424,6 @@ function miloNewChat() {
     if (input) { input.focus(); miloResizeInput(input); }
 }
 
-function miloSetVerified(ok) {
-    var host = document.getElementById('miloTurnstile');
-    if (host) host.style.display = ok ? 'none' : 'flex';
-    var input = document.getElementById('miloInput');
-    if (input) {
-        input.disabled = !ok;
-        input.placeholder = ok ? 'Write a message…' : 'Verify you are human to chat…';
-    }
-    var send = document.getElementById('miloSendBtn');
-    if (send) send.disabled = !ok;
-}
-
-function miloTurnstileReset() {
-    miloTurnstileToken = '';
-    miloSetVerified(false);
-    if (window.turnstile && miloTurnstileWidgetId !== null) {
-        try { window.turnstile.reset(miloTurnstileWidgetId); } catch (e) {}
-    }
-}
-
-function miloInitTurnstile() {
-    if (!window.turnstile) {
-        var tries = 0;
-        var timer = setInterval(function () {
-            tries++;
-            if (window.turnstile) { clearInterval(timer); miloInitTurnstile(); }
-            else if (tries > 40) clearInterval(timer);
-        }, 250);
-        return;
-    }
-    var host = document.getElementById('miloTurnstile');
-    if (!host || miloTurnstileWidgetId !== null) return;
-    try {
-        miloTurnstileWidgetId = window.turnstile.render(host, {
-            sitekey: MILO_TURNSTILE_SITE_KEY,
-            theme: 'dark',
-            callback: function (token) { miloTurnstileToken = token || ''; miloSetVerified(!!miloTurnstileToken); },
-            'expired-callback': function () { miloTurnstileToken = ''; miloSetVerified(false); },
-            'error-callback': function () { miloTurnstileToken = ''; miloSetVerified(false); }
-        });
-    } catch (e) {}
-}
-
-function miloHaveTurnstile() {
-    return !!miloTurnstileToken;
-}
-
 function miloUserMsgKey() {
     var who = (currentUser && currentUser.username) ? String(currentUser.username).toLowerCase() : 'guest';
     return 'lessfun_milo_msg_times_' + who;
@@ -3525,8 +3474,6 @@ function initMilo() {
     showMiloChat();
     miloVoiceInit();
     miloRenderModelPicker();
-    miloSetVerified(false);
-    miloInitTurnstile();
 }
 
 function showMiloSetup() {
@@ -3552,7 +3499,6 @@ function startMiloPlaceholderRotation() {
     miloPlaceholderIndex = 0;
     input.placeholder = MILO_PLACEHOLDERS[0];
     miloPlaceholderTimer = setInterval(function() {
-        if (input.disabled) return;
         if (document.activeElement === input && input.value) return;
         miloPlaceholderIndex = (miloPlaceholderIndex + 1) % MILO_PLACEHOLDERS.length;
         input.placeholder = MILO_PLACEHOLDERS[miloPlaceholderIndex];
@@ -4922,7 +4868,7 @@ function setMiloBusy(busy) {
         send.textContent = busy ? '■' : '↑';
         send.title = busy ? 'Stop Milo' : 'Send';
         send.classList.toggle('is-stop', busy);
-        send.disabled = !miloHaveTurnstile();
+        send.disabled = false;
     }
     miloSetState();
 }
@@ -5003,7 +4949,6 @@ var MILO_429_TRIES = 10;
 
 async function miloRequest(payload) {
     var merged = Object.assign({}, payload);
-    if (miloTurnstileToken) merged.turnstile_token = miloTurnstileToken;
     var body = JSON.stringify(merged);
     var attempt = 0;
     while (true) {
@@ -5375,14 +5320,6 @@ async function sendMiloMessage() {
             if (input) input.focus();
             return;
         }
-    }
-
-    // Cloudflare Turnstile bot check.
-    if (!miloHaveTurnstile()) {
-        setMiloStatus('Please complete the bot check first.', true);
-        appendMiloMessage('assistant', 'Please complete the Cloudflare Turnstile check at the top of the chat before sending a message.');
-        if (input) input.focus();
-        return;
     }
 
     miloUserMsgRecord();
