@@ -1991,6 +1991,20 @@ const MILO_TOOLS = [{
             required: ['action']
         }
     }
+}, {
+    type: 'function',
+    function: {
+        name: 'generate_subagent',
+        description: 'Spawn a research subagent (a fast 30B model) to scour the web and find information on a topic. The subagent can search the web, read pages, and check news. It runs in parallel with other calls. Use when you need to research several things at once or dig deep into a topic. The subagent returns a concise summary with sources.',
+        parameters: {
+            type: 'object',
+            properties: {
+                task: { type: 'string', description: 'What the subagent should research and report back' },
+                focus: { type: 'string', description: 'Optional focus, e.g. "recent news", "background facts", "prices"' }
+            },
+            required: ['task']
+        }
+    }
 }];
 
 async function executeWebSearch(query) {
@@ -2801,6 +2815,64 @@ async function executeFetchPage(rawUrl) {
     } catch (e) {
         return { ok: false, note: e.message || 'network error', text: 'Page fetch failed: ' + (e.message || 'network error') };
     }
+}
+
+async function executeSubagent(task, focus) {
+    var taskStr = String(task || '').trim();
+    if (!taskStr) return 'Error: empty subagent task.';
+    var subTools = ['wikipedia_search', 'search_web', 'fetch_page', 'news', 'time'];
+    var toolDefs = MILO_TOOLS.filter(function (t) { return subTools.indexOf(t.function && t.function.name) >= 0; });
+    var subMessages = [
+        { role: 'system', content: 'You are a research subagent for Milo. Your job: find accurate information using the tools, then return a concise summary with sources. Do not chat. Prefer facts with links. Max 4 tool steps.' },
+        { role: 'user', content: taskStr + (focus ? '\nFocus: ' + focus : '') }
+    ];
+    var finalText = '';
+    var step = 0;
+    var maxSteps = 4;
+    try {
+        while (step < maxSteps) {
+            if (miloStopRequested) return 'Subagent stopped.';
+            step++;
+            var res = await miloRequest({ model: 'nemotron-3.5-lightning-30b-a3b', messages: subMessages, tools: toolDefs, temperature: 0.2, max_tokens: 800 });
+            var data = await miloReadResponse(res);
+            var choice = data && data.choices && data.choices[0] && data.choices[0].message;
+            if (!choice) break;
+            var toolCalls = choice.tool_calls;
+            if (!toolCalls || !toolCalls.length) {
+                finalText = String(choice.content || '').trim();
+                break;
+            }
+            subMessages.push(choice);
+            for (var i = 0; i < toolCalls.length; i++) {
+                var tc = toolCalls[i];
+                var toolName = tc.type === 'function' && tc.function ? (tc.function.name || 'unknown') : 'unknown';
+                var toolArgs = {};
+                try { toolArgs = JSON.parse(tc.function && tc.function.arguments || '{}'); } catch (e) {}
+                var subWf = { role: 'assistant', workflow: true, tool: toolName, arg: '', note: '', state: 'running', label: (miloToolLabel(toolName, toolArgs) || toolName) + ' (subagent)' };
+                var argStr = '';
+                if (toolName === 'wikipedia_search' || toolName === 'search_web') argStr = String(toolArgs.query || '');
+                else if (toolName === 'fetch_page') argStr = String(toolArgs.url || '');
+                else if (toolName === 'news') argStr = String(toolArgs.query || '');
+                subWf.arg = argStr;
+                miloConversation.push(subWf);
+                renderMiloMessages();
+                var out = 'Error: unknown tool.';
+                if (toolName === 'wikipedia_search') out = await executeWebSearch(toolArgs.query);
+                else if (toolName === 'search_web') out = await executeWebSearch(toolArgs.query);
+                else if (toolName === 'fetch_page') { var p = await executeFetchPage(toolArgs.url); out = p.text; }
+                else if (toolName === 'news') out = await executeMiloNews(toolArgs);
+                else if (toolName === 'time') out = executeTimeTool(toolArgs);
+                subWf.state = /^Error/i.test(out) ? 'error' : 'done';
+                subWf.note = 'subagent';
+                renderMiloMessages();
+                subMessages.push({ role: 'tool', tool_call_id: tc.id, content: String(out).slice(0, 4000) });
+            }
+        }
+    } catch (e) {
+        finalText = 'Subagent error: ' + (e.message || 'unknown');
+    }
+    if (!finalText) finalText = 'Subagent finished without a summary.';
+    return finalText;
 }
 
 async function executeWeather(args) {
@@ -4021,7 +4093,8 @@ function miloToolLabel(toolName, args) {
         roll_dice: 'Rolling the dice',
         translate: 'Translating',
         qr_code: 'Making a QR code',
-        countdown: 'Counting the time left'
+        countdown: 'Counting the time left',
+        generate_subagent: short ? 'Spawning a research subagent for "' + short + '"' : 'Spawning a research subagent'
     };
     return labels[toolName] || ('Working: ' + String(toolName || 'tool'));
 }
@@ -5111,7 +5184,7 @@ var miloRouteOverride = null;
 var MILO_MODELS = [
     { id: 'auto', label: 'Milo 2.5 Auto', desc: 'Router. Mini 30B for simple questions, Pro 600B for hard ones.', promptName: 'Milo 2.5 Auto', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
     { id: 'lightning', label: 'Milo 2.5 Mini 30B', desc: 'Fastest. Short answers, 16 tools, no images, no planning.', promptName: 'Milo 2.5 Mini 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.1, maxSteps: 4, memory: 3, plan: false, vision: false, priceSgd: 0.1, priceIn: 0.05, priceOut: 0.15, style: 'Answer in 1-3 short sentences. Give the answer first, with no preamble.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember'] },
-    { id: 'base', label: 'Milo 2.5 120B', desc: 'Quick all-rounder. 26 tools, planning on, no images.', promptName: 'Milo 2.5 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: false, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post'] },
+    { id: 'base', label: 'Milo 2.5 120B', desc: 'Quick all-rounder. 26 tools, planning on, no images.', promptName: 'Milo 2.5 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: false, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent'] },
     { id: 'plus', label: 'Milo 2.5 Plus 320B', desc: 'Balanced. All 38 tools, images and planning.', promptName: 'Milo 2.5 Plus 320B (GLM 5.3 Flash)', workerModel: 'glm-5-3-flash', temperature: 0.4, maxSteps: 8, memory: 6, plan: true, vision: true, priceSgd: 0.8, priceIn: 0.4, priceOut: 1.2, style: 'Answer in short paragraphs. Use a short list when it helps. Keep a friendly tone.', tools: null },
     { id: 'pro', label: 'Milo 2.5 Pro 600B', desc: 'Most reliable for hard questions. All 38 tools, images and planning.', promptName: 'Milo 2.5 Pro 600B (Step 5 Preview)', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
     { id: 'ultra', label: 'Milo 2.5 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Milo 2.5 Ultra 2.8T (Kimi K3.1 Pro)', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null }
@@ -5960,6 +6033,9 @@ async function sendMiloMessage() {
                     wfArg = String(toolArgs.query || '');
                 } else if (toolName === 'time') {
                     wfArg = String(toolArgs.timezone || 'local time');
+                } else if (toolName === 'generate_subagent') {
+                    wfArg = String(toolArgs.task || '').slice(0, 60);
+                    cacheKey = 'nocache_subagent_' + Date.now() + '_' + Math.random();
                 }
                 if (!cacheKey) cacheKey = toolName + ':' + JSON.stringify(toolArgs);
                 wf.arg = wfArg;
@@ -5988,6 +6064,14 @@ async function sendMiloMessage() {
                     toolOut = page.text;
                     wf.state = page.ok ? 'done' : 'error';
                     wf.note = page.note;
+                } else if (toolName === 'generate_subagent') {
+                    wfArg = String(toolArgs.task || '').slice(0, 60);
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = await executeSubagent(toolArgs.task, toolArgs.focus);
+                    wf.state = /^Subagent error/i.test(toolOut) ? 'error' : 'done';
+                    wf.note = 'subagent done';
+                    renderMiloMessages();
                 } else if (toolName === 'site_state') {
                     wf.arg = 'player snapshot';
                     miloConversation.push(wf);
@@ -15097,7 +15181,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.379";
+const APP_VERSION = "LessFun Public Beta 27.2.380";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
