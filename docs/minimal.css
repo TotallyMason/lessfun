@@ -2618,7 +2618,8 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
 #miloView .milo-model-option { display: block; width: 100%; text-align: left; background: none; border: none; color: #d6d5cd; padding: 6px 10px; font-size: 11px; border-radius: 6px; cursor: pointer; }
 #miloView .milo-model-option:hover { background: #2a2926; }
 #miloView .milo-model-option.is-active { color: #fff; font-weight: 600; }
-#miloView .milo-settings { position: absolute; top: 42px; right: 14px; width: 240px; background: #1f1e1d; border: 1px solid #3a3935; border-radius: 10px; padding: 10px 12px; font-size: 11px; color: #d6d5cd; z-index: 60; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+#miloView .milo-settings { position: absolute; top: 42px; right: 14px; width: 280px; max-height: 70vh; overflow-y: auto; background: #1f1e1d; border: 1px solid #3a3935; border-radius: 10px; padding: 10px 12px; font-size: 11px; color: #d6d5cd; z-index: 60; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+#miloView .milo-settings-section { font-weight: 600; color: #fff; margin: 10px 0 4px; padding-top: 6px; border-top: 1px solid #3a3935; }
 #miloView .milo-settings-title { font-weight: 600; color: #fff; margin-bottom: 8px; }
 #miloView .milo-settings-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; }
 #miloView .milo-settings-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }

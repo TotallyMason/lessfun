@@ -3066,14 +3066,18 @@ function miloMemorySave(mem) {
 
 var MILO_SETTINGS_KEY = 'milo_settings_v1';
 var MILO_TOTAL_SPENT_KEY = 'milo_total_spent_v1';
+var MILO_STATS_KEY = 'milo_stats_v1';
 function miloSettingsLoad() {
     try {
         var s = JSON.parse(localStorage.getItem(MILO_SETTINGS_KEY) || '{}');
         if (!s || typeof s !== 'object') s = {};
         if (typeof s.showCost !== 'boolean') s.showCost = true;
         if (typeof s.useMemory !== 'boolean') s.useMemory = true;
+        if (typeof s.showToolSteps !== 'boolean') s.showToolSteps = true;
+        if (typeof s.showReasoning !== 'boolean') s.showReasoning = true;
+        if (typeof s.compactMode !== 'boolean') s.compactMode = false;
         return s;
-    } catch (e) { return { showCost: true, useMemory: true }; }
+    } catch (e) { return { showCost: true, useMemory: true, showToolSteps: true, showReasoning: true, compactMode: false }; }
 }
 function miloSettingsSave(s) {
     try { localStorage.setItem(MILO_SETTINGS_KEY, JSON.stringify(s)); } catch (e) {}
@@ -3084,6 +3088,19 @@ function miloTotalSpentLoad() {
 function miloTotalSpentAdd(v) {
     if (!(v > 0)) return;
     try { localStorage.setItem(MILO_TOTAL_SPENT_KEY, String(miloTotalSpentLoad() + v)); } catch (e) {}
+}
+function miloStatsLoad() {
+    try { return JSON.parse(localStorage.getItem(MILO_STATS_KEY) || '{}') || {}; } catch (e) { return {}; }
+}
+function miloStatsSave(s) {
+    try { localStorage.setItem(MILO_STATS_KEY, JSON.stringify(s || {})); } catch (e) {}
+}
+function miloStatsAdd(words, tokens) {
+    var s = miloStatsLoad();
+    s.words = (s.words || 0) + (words || 0);
+    s.tokens = (s.tokens || 0) + (tokens || 0);
+    s.replies = (s.replies || 0) + 1;
+    miloStatsSave(s);
 }
 function miloResetTotalSpent() {
     try { localStorage.setItem(MILO_TOTAL_SPENT_KEY, '0'); } catch (e) {}
@@ -3100,11 +3117,40 @@ function miloRenderSettings() {
     if (!panel) return;
     var s = miloSettingsLoad();
     var spent = miloTotalSpentLoad();
+    var st = miloStatsLoad();
+    var words = st.words || 0;
+    var tokens = st.tokens || 0;
+    var replies = st.replies || 0;
+    var readMin = (words / 238);
+    var energyWh = tokens * 0.0006; // ~0.3 Wh per 500 tokens
+    var energyKwh = energyWh / 1000;
+    var waterL = energyKwh * 3.0; // ~3 L per kWh (WUE)
+    var heatC = (energyWh * 3600) / 4184; // temp rise of 1 L water
+    var iphoneWh = 15; // iPhone 18 Pro ~15 Wh battery
+    var iphoneCharges = energyWh / iphoneWh;
+    var fmt = function (n, d) { d = (d == null ? 2 : d); return Number(n).toFixed(d); };
     panel.innerHTML = '<div class="milo-settings-title">Milo settings</div>'
-        + '<div class="milo-settings-row"><span>Total spent (all time)</span><strong>$' + spent.toFixed(5) + ' SGD</strong></div>'
+        + '<div class="milo-settings-section">Preferences</div>'
         + '<label class="milo-settings-row"><span>Show cost in replies</span><input type="checkbox" ' + (s.showCost ? 'checked' : '') + ' onchange="miloSettingToggle(\'showCost\', this.checked)"></label>'
         + '<label class="milo-settings-row"><span>Use saved memories in chats</span><input type="checkbox" ' + (s.useMemory ? 'checked' : '') + ' onchange="miloSettingToggle(\'useMemory\', this.checked)"></label>'
-        + '<div class="milo-settings-actions"><button type="button" class="milo-settings-btn" onclick="miloResetTotalSpent()">Reset total</button><button type="button" class="milo-settings-btn" onclick="miloOpenSettings()">Close</button></div>';
+        + '<label class="milo-settings-row"><span>Show tool steps</span><input type="checkbox" ' + (s.showToolSteps ? 'checked' : '') + ' onchange="miloSettingToggle(\'showToolSteps\', this.checked)"></label>'
+        + '<label class="milo-settings-row"><span>Show reasoning</span><input type="checkbox" ' + (s.showReasoning ? 'checked' : '') + ' onchange="miloSettingToggle(\'showReasoning\', this.checked)"></label>'
+        + '<label class="milo-settings-row"><span>Compact replies</span><input type="checkbox" ' + (s.compactMode ? 'checked' : '') + ' onchange="miloSettingToggle(\'compactMode\', this.checked)"></label>'
+        + '<div class="milo-settings-section">Lifetime totals</div>'
+        + '<div class="milo-settings-row"><span>Total spent (all time)</span><strong>$' + spent.toFixed(5) + ' SGD</strong></div>'
+        + '<div class="milo-settings-row"><span>Replies generated</span><strong>' + replies + '</strong></div>'
+        + '<div class="milo-settings-row"><span>Words generated</span><strong>' + words.toLocaleString() + '</strong></div>'
+        + '<div class="milo-settings-row"><span>Reading time generated</span><strong>' + fmt(readMin, 1) + ' min</strong></div>'
+        + '<div class="milo-settings-row"><span>Tokens generated</span><strong>' + tokens.toLocaleString() + '</strong></div>'
+        + '<div class="milo-settings-row"><span>Energy used (est.)</span><strong>' + fmt(energyWh, 2) + ' Wh</strong></div>'
+        + '<div class="milo-settings-row"><span>Heat generated (est.)</span><strong>' + fmt(heatC, 2) + ' °C / L water</strong></div>'
+        + '<div class="milo-settings-row"><span>Water used (est.)</span><strong>' + fmt(waterL, 3) + ' L</strong></div>'
+        + '<div class="milo-settings-row"><span>iPhone 18 Pro charges (est.)</span><strong>' + fmt(iphoneCharges, 2) + '</strong></div>'
+        + '<div class="milo-settings-actions"><button type="button" class="milo-settings-btn" onclick="miloResetTotalSpent()">Reset cost</button><button type="button" class="milo-settings-btn" onclick="miloResetStats()">Reset stats</button><button type="button" class="milo-settings-btn" onclick="miloOpenSettings()">Close</button></div>';
+}
+function miloResetStats() {
+    try { localStorage.setItem(MILO_STATS_KEY, JSON.stringify({})); } catch (e) {}
+    miloRenderSettings();
 }
 function miloSettingToggle(key, value) {
     var s = miloSettingsLoad();
@@ -6205,6 +6251,8 @@ async function sendMiloMessage() {
         var priceOut = typeof mCost.priceOut === 'number' ? mCost.priceOut : (mCost.priceSgd || 0);
         var costSgd = (promptTokens / 1000000) * priceIn + (totalTokens / 1000000) * priceOut;
         miloTotalSpentAdd(costSgd);
+        var replyWords = String(reply || '').trim().split(/\s+/).filter(Boolean).length;
+        miloStatsAdd(replyWords, totalTokens);
         var timeStr = (elapsedMs / 1000).toFixed(1) + 's'; // Always show seconds, round down
 
         // Store stats separately from message content
@@ -14959,7 +15007,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.376";
+const APP_VERSION = "LessFun Public Beta 27.2.377";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
