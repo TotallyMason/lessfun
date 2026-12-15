@@ -110,7 +110,9 @@ let drawGame = {
     eraser: false,
     scores: {},
     guesses: {},
-    roundActive: false
+    roundActive: false,
+    miloTimer: 0,
+    miloGuessedRound: ''
 };
 
 function dgId() {
@@ -124,6 +126,7 @@ function dgName() {
 
 const DG_ROUND_MS = 60000;
 const DG_BETWEEN_ROUNDS_MS = 4000;
+const MILO_DG_URL = 'http://totallymason.wispbyte.app:12428/predict';
 
 /* There is no visible host. One deterministic coordinator starts rounds
    so two browsers cannot start different rounds at the same time. The
@@ -268,7 +271,7 @@ function dgStartRound() {
     if (drawGame.roundActive || !supabaseClient || !dgIsRoundCoordinator()) return;
     var list = dgPlayersSorted();
     if (list.length < 2) { dgSetStatus('Waiting for 2 players…'); return; }
-    var candidates = list.filter(function (p) { return p.id !== drawGame.drawerId; });
+    var candidates = list.filter(function (p) { return p.id !== drawGame.drawerId && p.id !== 'milo'; });
     if (!candidates.length) candidates = list;
     var drawer = candidates[Math.floor(Math.random() * candidates.length)];
     var word = DG_WORDS[Math.floor(Math.random() * DG_WORDS.length)];
@@ -362,6 +365,8 @@ function dgConnect() {
                 drawGame.players[key] = { name: meta.name || key, joinedAt: meta.joinedAt || 0 };
             });
         });
+        drawGame.players['milo'] = { name: 'Milo', joinedAt: Number.MAX_SAFE_INTEGER };
+        if (drawGame.scores['Milo'] === undefined) drawGame.scores['Milo'] = 0;
         var sorted = dgPlayersSorted();
         // Recover automatically if the drawer leaves or the room drops
         // below two players. No one has to assume a host role.
@@ -442,10 +447,53 @@ function dgConnect() {
             dgMaybeStartRound();
         }
     }, 250);
+    clearInterval(drawGame.miloTimer);
+    drawGame.miloTimer = setInterval(function () {
+        if (!drawGame.roundActive) return;
+        if (drawGame.miloGuessedRound === drawGame.roundId) return;
+        if (drawGame.guesses['milo']) return;
+        var canvas = document.getElementById('dgCanvas');
+        if (!canvas) return;
+        // Convert canvas to 28x28 grayscale array.
+        var tmp = document.createElement('canvas');
+        tmp.width = 28; tmp.height = 28;
+        var tg = tmp.getContext('2d');
+        tg.fillStyle = '#ffffff';
+        tg.fillRect(0, 0, 28, 28);
+        tg.drawImage(canvas, 0, 0, 28, 28);
+        var data = tg.getImageData(0, 0, 28, 28).data;
+        var pixels = [];
+        for (var i = 0; i < data.length; i += 4) {
+            var g = (data[i] + data[i + 1] + data[i + 2]) / 3;
+            pixels.push(g);
+        }
+        fetch(MILO_DG_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ image: pixels })
+        }).then(function (r) { return r.json(); }).then(function (res) {
+            if (!drawGame.roundActive) return;
+            if (drawGame.miloGuessedRound === drawGame.roundId) return;
+            var label = String((res && res.label) || '').toLowerCase().trim();
+            if (!label) return;
+            if (label !== String(drawGame.word || '').toLowerCase().trim()) return;
+            drawGame.miloGuessedRound = drawGame.roundId;
+            drawGame.guesses['milo'] = true;
+            drawGame.scores['Milo'] = (drawGame.scores['Milo'] || 0) + 1;
+            if (drawGame.drawerId && drawGame.drawerId !== 'milo') {
+                drawGame.scores[drawGame.drawerId] = (drawGame.scores[drawGame.drawerId] || 0) + 1;
+            }
+            dgSend('dg-correct', { roundId: drawGame.roundId, id: 'milo', name: 'Milo', scores: drawGame.scores });
+            dgAppendChat('', 'Milo guessed it!', true);
+            dgRenderPlayers();
+            dgEndRound('guessed');
+        }).catch(function () {});
+    }, 3000);
 }
 
 function dgDestroy() {
     if (drawGame.timer) { clearInterval(drawGame.timer); drawGame.timer = 0; }
+    if (drawGame.miloTimer) { clearInterval(drawGame.miloTimer); drawGame.miloTimer = 0; }
     if (drawGame.channel && supabaseClient) {
         try { drawGame.channel.untrack(); } catch (e) {}
         try { supabaseClient.removeChannel(drawGame.channel); } catch (e) {}
