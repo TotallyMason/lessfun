@@ -351,7 +351,7 @@ function dgHandleGuess(payload) {
 }
 
 function dgDownloadModel() {
-    var url = 'http://totallymason.wispbyte.app:12428/model';
+    var url = 'model/quickdraw_model.tflite';
     var a = document.createElement('a');
     a.href = url;
     a.download = 'quickdraw_model.tflite';
@@ -443,7 +443,13 @@ function dgConnect() {
         if (status === 'SUBSCRIBED') {
             drawGame.channel.track({ name: drawGame.name, joinedAt: Date.now() });
             dgSetStatus('Connected. Waiting for players…');
-            dgAppendChat('', 'Milo needs the model to play. Click "Download model" to get it.', true);
+            var chatEl = document.getElementById('dgChat');
+            if (chatEl) {
+                var prow = document.createElement('div');
+                prow.className = 'dg-chat-row is-system';
+                prow.innerHTML = 'Milo needs the model to play. <button type="button" onclick="dgDownloadModel()">Download model</button>';
+                chatEl.appendChild(prow);
+            }
         }
     });
     clearInterval(drawGame.timer);
@@ -459,48 +465,6 @@ function dgConnect() {
             dgMaybeStartRound();
         }
     }, 250);
-    clearInterval(drawGame.miloTimer);
-    drawGame.miloTimer = setInterval(function () {
-        if (!drawGame.roundActive) return;
-        if (drawGame.miloGuessedRound === drawGame.roundId) return;
-        if (drawGame.guesses['milo']) return;
-        var canvas = document.getElementById('dgCanvas');
-        if (!canvas) return;
-        // Convert canvas to 28x28 grayscale array.
-        var tmp = document.createElement('canvas');
-        tmp.width = 28; tmp.height = 28;
-        var tg = tmp.getContext('2d');
-        tg.fillStyle = '#ffffff';
-        tg.fillRect(0, 0, 28, 28);
-        tg.drawImage(canvas, 0, 0, 28, 28);
-        var data = tg.getImageData(0, 0, 28, 28).data;
-        var pixels = [];
-        for (var i = 0; i < data.length; i += 4) {
-            var g = (data[i] + data[i + 1] + data[i + 2]) / 3;
-            pixels.push(g);
-        }
-        fetch(MILO_DG_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ image: pixels })
-        }).then(function (r) { return r.json(); }).then(function (res) {
-            if (!drawGame.roundActive) return;
-            if (drawGame.miloGuessedRound === drawGame.roundId) return;
-            var label = String((res && res.label) || '').toLowerCase().trim();
-            if (!label) return;
-            if (label !== String(drawGame.word || '').toLowerCase().trim()) return;
-            drawGame.miloGuessedRound = drawGame.roundId;
-            drawGame.guesses['milo'] = true;
-            drawGame.scores['Milo'] = (drawGame.scores['Milo'] || 0) + 1;
-            if (drawGame.drawerId && drawGame.drawerId !== 'milo') {
-                drawGame.scores[drawGame.drawerId] = (drawGame.scores[drawGame.drawerId] || 0) + 1;
-            }
-            dgSend('dg-correct', { roundId: drawGame.roundId, id: 'milo', name: 'Milo', scores: drawGame.scores });
-            dgAppendChat('', 'Milo guessed it!', true);
-            dgRenderPlayers();
-            dgEndRound('guessed');
-        }).catch(function () {});
-    }, 3000);
 }
 
 function dgDestroy() {
@@ -549,7 +513,6 @@ function openDrawGuessGame() {
                 '<div class="dg-sizes"><button type="button" onclick="dgSetSize(2)">S</button><button type="button" onclick="dgSetSize(4)">M</button><button type="button" onclick="dgSetSize(8)">L</button></div>' +
                 '<button type="button" class="dg-tool" onclick="dgToggleEraser()">Eraser</button>' +
                 '<button type="button" class="dg-tool" onclick="dgClear()">Clear</button>' +
-                '<button type="button" class="dg-tool" onclick="dgDownloadModel()">Download model</button>' +
                 '<button type="button" class="dg-tool" onclick="closeGame()">Leave</button>' +
             '</div>' +
         '</div>';
