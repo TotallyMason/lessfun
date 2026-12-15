@@ -2641,13 +2641,21 @@ async function executeCommunityPost(args) {
 async function miloReplyToCommunity(postId, triggerText) {
     try {
         if (!supabaseClient) return;
+        if (!postId) {
+            var lookup = await socialQuery(supabaseClient.from('posts').select('id').eq('content', String(triggerText || '').trim()).order('created_at', { ascending: false }).limit(1));
+            if (lookup && lookup.data && lookup.data.length) postId = lookup.data[0].id;
+        }
+        if (!postId) { console.error('miloReplyToCommunity: no postId'); return; }
         var rr = await socialQuery(supabaseClient.rpc('lessfun_milo_bot_rate_check', { p_action: 'reply' }));
+        console.log('milo rate check:', rr);
         if (rr && rr.data === false) return;
         var prompt = 'You are Milo, the LessFun community assistant. A user just posted or replied with: "' + String(triggerText || '').slice(0, 1000) + '". Write a helpful, concise reply (under 280 characters) to the community. Reply with only the reply text, no quotes.';
         var modelId = (typeof miloModel === 'function' && miloModel()) ? miloModel().workerModel : 'nemotron-3.5-super-vl-120b-a12b';
         var res = await miloRequest({ model: modelId, messages: [{ role: 'user', content: prompt }], temperature: 0.4, max_tokens: 200 });
+        console.log('milo request status:', res && res.status);
         var data = await miloReadResponse(res);
         var text = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) ? String(data.choices[0].message.content).trim() : '';
+        console.log('milo reply text:', text);
         if (!text) return;
         if (text.length > 20000) text = text.slice(0, 20000);
         var key = 'milo-mention-' + postId + '-' + Date.now();
@@ -2656,7 +2664,7 @@ async function miloReplyToCommunity(postId, triggerText) {
             await socialQuery(supabaseClient.from('post_replies').insert({ post_id: postId, username: 'Milo', content: text }));
         }
         if (typeof renderCommunity === 'function') renderCommunity();
-    } catch (e) { /* silent */ }
+    } catch (e) { console.error('miloReplyToCommunity error:', e && e.message); }
 }
 
 function executePlanSession(args) {
@@ -14476,8 +14484,10 @@ async function createPost() {
         pendingPostMedia = null;
         renderPostMediaPreview();
         renderCommunity();
-        if (inserted && inserted.id && /@milo\b/i.test(content)) {
-            miloReplyToCommunity(inserted.id, content);
+        if (/@milo\b/i.test(content)) {
+            console.log('milo mention detected, inserted=', inserted);
+            if (inserted && inserted.id) miloReplyToCommunity(inserted.id, content);
+            else miloReplyToCommunity(null, content);
         }
     } catch (e) {
         alert(e.message || 'Error');
@@ -14949,7 +14959,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.374";
+const APP_VERSION = "LessFun Public Beta 27.2.375";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
