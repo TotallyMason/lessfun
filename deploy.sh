@@ -84,6 +84,11 @@ s = open(p, encoding='utf-8').read()
 s = re.sub(r"app\.js\?v=[^\"']*", "app.js?v=" + token, s)
 s = re.sub(r"style\.css\?v=[^\"']*", "style.css?v=" + token, s)
 s = re.sub(r"minimal\.css\?v=[^\"']*", "minimal.css?v=" + token, s)
+# drawguess.js cache-buster inside app.js
+p2 = 'docs/app.js'
+s2 = open(p2, encoding='utf-8').read()
+s2 = re.sub(r'drawguess\.js\?v=[A-Za-z0-9._-]+', 'drawguess.js?v=' + token, s2)
+open(p2, 'w', encoding='utf-8').write(s2)
 open(p, 'w', encoding='utf-8').write(s)
 # Service-worker cache name
 p = 'docs/sw.js'
