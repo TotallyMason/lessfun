@@ -5262,7 +5262,7 @@ function buildUserContext() {
 // Then make sure the worker accepts that model id.
 var miloRouteOverride = null;
 var MILO_MODELS = [
-    { id: 'auto', label: 'Milo 2.6 Auto', desc: 'Router. Mini 30B for simple questions, Pro 600B for hard ones.', promptName: 'Milo 2.6 Auto', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
+    { id: 'auto', label: 'Milo 2.6 Auto', desc: 'Smart router. Picks Mini 30B, 120B, 320B, 600B, or 2.8T based on your question.', promptName: 'Milo 2.6 Auto', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
     { id: 'lightning', label: 'Milo 2.6 Mini 30B', desc: 'Fastest. Short answers, 17 tools, no images, no planning.', promptName: 'Milo 2.6 Mini 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.1, maxSteps: 4, memory: 3, plan: false, vision: false, priceSgd: 0.1, priceIn: 0.05, priceOut: 0.15, style: 'Answer in 1-3 short sentences. Give the answer first, with no preamble.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'generate_image', 'tune_radio'] },
     { id: 'base', label: 'Milo 2.6 120B', desc: 'Quick all-rounder. 28 tools, planning on, images on.', promptName: 'Milo 2.6 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio'] },
     { id: 'plus', label: 'Milo 2.6 Plus 320B', desc: 'Balanced. All 40 tools, images and planning.', promptName: 'Milo 2.6 Plus 320B (GLM 5.3 Flash)', workerModel: 'glm-5-3-flash', temperature: 0.4, maxSteps: 8, memory: 6, plan: true, vision: true, priceSgd: 0.8, priceIn: 0.4, priceOut: 1.2, style: 'Answer in short paragraphs. Use a short list when it helps. Keep a friendly tone.', tools: null },
@@ -5289,25 +5289,41 @@ function miloRouterPick(message, hasImages) {
     if (miloModelId() !== 'auto') return null;
     var m = String(message || '').toLowerCase();
     var score = 0;
+    // Length signals
     if (hasImages) score += 2;
-    if (m.length > 60) score += 1;
-    if (m.length > 180) score += 1;
-    if (m.length > 400) score += 1;
-    var lightCues = ['hi', 'hello', 'hey', 'thanks', 'thank you', 'ok', 'okay', 'yes', 'no', 'what time', 'what date', 'weather', 'flip a coin', 'roll dice'];
-    var baseCues = ['what is', 'who is', 'define', 'meaning', 'capital', 'population', 'how many', 'when did', 'where is', 'fact', 'convert', 'calculate', 'translate', 'weather', 'time', 'news', 'headline'];
-    var plusCues = ['compare', 'difference', 'explain', 'why ', 'how does', 'how do', 'summar', 'history', 'analyse', 'analyze', 'write', 'plan', 'essay', 'list', 'steps', 'guide'];
-    var proCues = ['research', 'code', 'debug', 'image', 'photo', 'draw', 'chart', 'graph', 'crypto', 'bitcoin', 'ethereum', 'price', 'remind', 'timer', 'countdown', 'alarm', 'dice', 'random game', 'setting', 'graphics', 'tune', 'store', 'buy', 'garage', 'event', 'patch', 'update', 'navigate', 'coin', 'profile', 'stats', 'sticker', 'coins', 'leaderboard', 'rank', 'best run', 'best score', 'high score', 'personal best', 'my record', 'qr code', 'translate', 'tune radio'];
-    var ultraCues = ['deep research', 'long essay', 'detailed analysis', 'step by step', 'in depth', 'comprehensive', 'thesis', 'dissertation', 'full report', 'extensive', 'complex', 'multi-step', 'investigate', 'explore thoroughly'];
+    if (m.length > 40) score += 1;
+    if (m.length > 120) score += 1;
+    if (m.length > 260) score += 1;
+    if (m.length > 600) score += 1;
+    // Punctuation / structure signals
+    var questions = (m.match(/\?/g) || []).length;
+    if (questions >= 2) score += 1;
+    if (questions >= 4) score += 1;
+    var sentences = m.split(/[.!?]+/).filter(function (s) { return s.trim().length > 0; }).length;
+    if (sentences >= 2) score += 1;
+    if (sentences >= 4) score += 1;
+    // List / multi-part signals
+    if (/\b(and also|as well as|plus|additionally|furthermore|moreover)\b/.test(m)) score += 1;
+    if (/\d+\.\s/.test(m) || /\n\s*[-*]/.test(m)) score += 1;
+    // Code / math signals
+    if (/```|`[^`]+`|function\s|const\s|var\s|=>|\{\s*\}/.test(m)) score += 2;
+    if (/[=+\-*/^]\s*\d|\d\s*[=+\-*/^]/.test(m)) score += 1;
+    // Cue groups (max of matched group)
+    var lightCues = ['hi', 'hello', 'hey', 'thanks', 'thank you', 'ok', 'okay', 'yes', 'no', 'what time', 'what date', 'weather', 'flip a coin', 'roll dice', 'good morning', 'good night'];
+    var baseCues = ['what is', 'who is', 'define', 'meaning', 'capital', 'population', 'how many', 'when did', 'where is', 'fact', 'convert', 'calculate', 'translate', 'weather', 'time', 'news', 'headline', 'define', 'spell', 'pronounce'];
+    var plusCues = ['compare', 'difference', 'explain', 'why ', 'how does', 'how do', 'summar', 'history', 'analyse', 'analyze', 'write', 'plan', 'essay', 'list', 'steps', 'guide', 'outline', 'summarize', 'overview', 'introduce'];
+    var proCues = ['research', 'code', 'debug', 'image', 'photo', 'draw', 'chart', 'graph', 'crypto', 'bitcoin', 'ethereum', 'price', 'remind', 'timer', 'countdown', 'alarm', 'dice', 'random game', 'setting', 'graphics', 'tune', 'store', 'buy', 'garage', 'event', 'patch', 'update', 'navigate', 'coin', 'profile', 'stats', 'sticker', 'coins', 'leaderboard', 'rank', 'best run', 'best score', 'high score', 'personal best', 'my record', 'qr code', 'tune radio', 'community', 'post', 'reply', 'react', 'memory', 'remember', 'recall'];
+    var ultraCues = ['deep research', 'long essay', 'detailed analysis', 'step by step', 'in depth', 'comprehensive', 'thesis', 'dissertation', 'full report', 'extensive', 'complex', 'multi-step', 'investigate', 'explore thoroughly', 'in detail', 'thoroughly', 'elaborate', 'deep dive', 'full analysis'];
     var groups = [lightCues, baseCues, plusCues, proCues, ultraCues];
     var weights = [0, 1, 2, 3, 4];
     for (var g = 0; g < groups.length; g++) {
         for (var i = 0; i < groups[g].length; i++) {
-            if (m.indexOf(groups[g][i]) !== -1) { score = Math.max(score, weights[g]); break; }
+            if (m.indexOf(groups[g][i]) !== -1) { score = Math.max(score, weights[g]); }
         }
     }
-    // bump for question marks / multiple sentences
-    var sentences = m.split(/[.!?]+/).filter(function (s) { return s.trim().length > 0; }).length;
-    if (sentences >= 3) score += 1;
+    // Tool-heavy: push up
+    var toolCues = ['generate image', 'generate subagent', 'community', 'post to', 'tune radio', 'open game', 'search games', 'leaderboard', 'best run', 'patch notes', 'game help', 'site state', 'recall', 'remember', 'forget', 'remind'];
+    for (var t = 0; t < toolCues.length; t++) if (m.indexOf(toolCues[t]) !== -1) score += 1;
     if (score < 0) score = 0;
     if (score > 4) score = 4;
     var ids = ['lightning', 'base', 'plus', 'pro', 'ultra'];
@@ -15309,7 +15325,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.389";
+const APP_VERSION = "LessFun Public Beta 27.2.390";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
