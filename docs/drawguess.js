@@ -338,6 +338,9 @@ function dgHandleGuess(payload) {
     var guess = String(payload.text || '').trim().toLowerCase();
     if (!guess) return;
     dgAppendChat(payload.name, payload.text, false);
+    if (dgIsDrawer() && String(payload.text || '').toLowerCase().indexOf('milo') !== -1) {
+        dgMiloChat(payload.text, payload.name);
+    }
     // The drawer is the only client that validates the word. This avoids
     // several browsers awarding the same first correct guess.
     if (!dgIsDrawer() || guess !== drawGame.word.toLowerCase()) return;
@@ -364,6 +367,31 @@ function dgDownloadModel() {
     a.click();
     document.body.removeChild(a);
     dgAppendChat('', 'Downloading Milo model…', true);
+}
+
+async function dgMiloChat(userText, userName) {
+    if (drawGame.miloBusyGuess) return;
+    drawGame.miloBusyGuess = true;
+    try {
+        var prompt = 'You are Milo playing Draw & Guess. The drawer is ' + (dgPlayersSorted().find(function(p){return p.id===drawGame.drawerId;})||{}).name + '. The word is hidden. ' + userName + ' said: "' + userText + '". Reply in character, short, playful, maybe caps. Conversation so far: ' + (drawGame.miloHistory.join(' | ') || 'none');
+        var messages = [{ role: 'user', content: prompt }];
+        var res = await miloRequest({ model: 'nemotron-3.5-super-vl-120b-a12b', messages: messages, temperature: 0.8, max_tokens: 80 });
+        var data = await miloReadResponse(res);
+        var text = '';
+        if (data && data.choices && data.choices[0] && data.choices[0].message) text = data.choices[0].message.content || '';
+        text = String(text).trim();
+        if (text) {
+            drawGame.miloHistory.push(userName + ': ' + userText);
+            drawGame.miloHistory.push('Milo: ' + text);
+            if (drawGame.miloHistory.length > 8) drawGame.miloHistory.shift();
+            dgAppendChat('Milo', text, false);
+        }
+    } catch (e) {
+        dgAppendChat('', 'Milo error: ' + (e && e.message ? e.message : e), true);
+    } finally {
+        drawGame.miloBusyGuess = false;
+        drawGame.miloCooldownUntil = Date.now() + 3000;
+    }
 }
 
 async function dgMiloGuess() {
@@ -395,7 +423,9 @@ async function dgMiloGuess() {
             if (drawGame.miloHistory.length > 6) drawGame.miloHistory.shift();
             dgAppendChat('Milo', text, false);
         }
-    } catch (e) {}
+    } catch (e) {
+        dgAppendChat('', 'Milo error: ' + (e && e.message ? e.message : e), true);
+    }
     finally {
         drawGame.miloBusyGuess = false;
         drawGame.miloCooldownUntil = Date.now() + 5000;
