@@ -3087,17 +3087,76 @@ function miloTotalSpentAdd(v) {
     if (!(v > 0)) return;
     try { localStorage.setItem(MILO_TOTAL_SPENT_KEY, String(miloTotalSpentLoad() + v)); } catch (e) {}
 }
+function miloStatsEmpty() {
+    return { words: 0, tokens: 0, replies: 0, elapsedMs: 0, costSgd: 0, toolCalls: 0, userMessages: 0, maxReplyWords: 0, minElapsedMs: 0, maxElapsedMs: 0, chars: 0, firstAt: 0, lastAt: 0 };
+}
+function miloStatsMigrate(s) {
+    if (!s || typeof s !== 'object') s = {};
+    if (!s.global || !s.models) {
+        var old = s;
+        var g = miloStatsEmpty();
+        ['words','tokens','replies','elapsedMs','costSgd','toolCalls','userMessages','maxReplyWords','minElapsedMs','maxElapsedMs','chars','firstAt','lastAt'].forEach(function (k) {
+            if (typeof old[k] !== 'undefined') g[k] = old[k];
+        });
+        s = { global: g, models: {} };
+    }
+    if (!s.global) s.global = miloStatsEmpty();
+    if (!s.models) s.models = {};
+    return s;
+}
 function miloStatsLoad() {
-    try { return JSON.parse(localStorage.getItem(MILO_STATS_KEY) || '{}') || {}; } catch (e) { return {}; }
+    try { return miloStatsMigrate(JSON.parse(localStorage.getItem(MILO_STATS_KEY) || '{}')); } catch (e) { return { global: miloStatsEmpty(), models: {} }; }
 }
 function miloStatsSave(s) {
-    try { localStorage.setItem(MILO_STATS_KEY, JSON.stringify(s || {})); } catch (e) {}
+    try { localStorage.setItem(MILO_STATS_KEY, JSON.stringify(s || { global: miloStatsEmpty(), models: {} })); } catch (e) {}
 }
-function miloStatsAdd(words, tokens) {
+function miloStatsBucket(s, modelId) {
+    if (!modelId) modelId = 'unknown';
+    if (!s.models[modelId]) s.models[modelId] = miloStatsEmpty();
+    return s.models[modelId];
+}
+function miloStatsAdd(words, tokens, extra, modelId) {
+    extra = extra || {};
     var s = miloStatsLoad();
-    s.words = (s.words || 0) + (words || 0);
-    s.tokens = (s.tokens || 0) + (tokens || 0);
-    s.replies = (s.replies || 0) + 1;
+    var buckets = [s.global, miloStatsBucket(s, modelId)];
+    buckets.forEach(function (b) {
+        b.words = (b.words || 0) + (words || 0);
+        b.tokens = (b.tokens || 0) + (tokens || 0);
+        b.replies = (b.replies || 0) + 1;
+        b.chars = (b.chars || 0) + (extra.chars || 0);
+        b.elapsedMs = (b.elapsedMs || 0) + (extra.elapsedMs || 0);
+        b.costSgd = (b.costSgd || 0) + (extra.costSgd || 0);
+        b.toolCalls = (b.toolCalls || 0) + (extra.toolCalls || 0);
+        if (typeof extra.maxReplyWords === 'number' && extra.maxReplyWords > (b.maxReplyWords || 0)) b.maxReplyWords = extra.maxReplyWords;
+        var ms = extra.elapsedMs || 0;
+        if (ms > 0) {
+            if (!b.minElapsedMs || ms < b.minElapsedMs) b.minElapsedMs = ms;
+            if (ms > (b.maxElapsedMs || 0)) b.maxElapsedMs = ms;
+        }
+        if (!b.firstAt) b.firstAt = Date.now();
+        b.lastAt = Date.now();
+    });
+    miloStatsSave(s);
+}
+function miloStatsUserMsg(modelId) {
+    var s = miloStatsLoad();
+    s.global.userMessages = (s.global.userMessages || 0) + 1;
+    if (modelId) {
+        var b = miloStatsBucket(s, modelId);
+        b.userMessages = (b.userMessages || 0) + 1;
+    }
+    if (!s.global.firstAt) s.global.firstAt = Date.now();
+    s.global.lastAt = Date.now();
+    miloStatsSave(s);
+}
+function miloStatsToolCall(n, modelId) {
+    n = n || 1;
+    var s = miloStatsLoad();
+    s.global.toolCalls = (s.global.toolCalls || 0) + n;
+    if (modelId) {
+        var b = miloStatsBucket(s, modelId);
+        b.toolCalls = (b.toolCalls || 0) + n;
+    }
     miloStatsSave(s);
 }
 function miloResetTotalSpent() {
@@ -3115,34 +3174,61 @@ function miloRenderSettings() {
     if (!panel) return;
     var s = miloSettingsLoad();
     var spent = miloTotalSpentLoad();
-    var st = miloStatsLoad();
-    var words = st.words || 0;
-    var tokens = st.tokens || 0;
-    var replies = st.replies || 0;
-    var readMin = (words / 238);
-    var energyWh = tokens * 0.0006; // ~0.3 Wh per 500 tokens
+    var data = miloStatsLoad();
+    var g = data.global || miloStatsEmpty();
+    var fmt = function (n, d) { d = (d == null ? 2 : d); return Number(n || 0).toFixed(d); };
+    var fmtInt = function (n) { return Number(n || 0).toLocaleString(); };
+    var avg = function (a, b) { return b ? a / b : 0; };
+    var energyWh = (g.tokens || 0) * 0.0006;
     var energyKwh = energyWh / 1000;
-    var waterL = energyKwh * 3.0; // ~3 L per kWh (WUE)
-    var heatC = (energyWh * 3600) / 4184; // temp rise of 1 L water
-    var iphoneWh = 15; // iPhone 18 Pro ~15 Wh battery
-    var iphoneCharges = energyWh / iphoneWh;
-    var fmt = function (n, d) { d = (d == null ? 2 : d); return Number(n).toFixed(d); };
-    panel.innerHTML = '<div class="milo-settings-title">Milo settings</div>'
-        + '<div class="milo-settings-section">Preferences</div>'
-        + '<label class="milo-settings-row"><span>Show cost in replies</span><input type="checkbox" ' + (s.showCost ? 'checked' : '') + ' onchange="miloSettingToggle(\'showCost\', this.checked)"></label>'
-        + '<label class="milo-settings-row"><span>Use saved memories in chats</span><input type="checkbox" ' + (s.useMemory ? 'checked' : '') + ' onchange="miloSettingToggle(\'useMemory\', this.checked)"></label>'
-        + '<label class="milo-settings-row"><span>Show tool steps</span><input type="checkbox" ' + (s.showToolSteps ? 'checked' : '') + ' onchange="miloSettingToggle(\'showToolSteps\', this.checked)"></label>'
-        + '<div class="milo-settings-section">Lifetime totals</div>'
-        + '<div class="milo-settings-row"><span>Total spent (all time)</span><strong>$' + spent.toFixed(5) + ' SGD</strong></div>'
-        + '<div class="milo-settings-row"><span>Replies generated</span><strong>' + replies + '</strong></div>'
-        + '<div class="milo-settings-row"><span>Words generated</span><strong>' + words.toLocaleString() + '</strong></div>'
-        + '<div class="milo-settings-row"><span>Reading time generated</span><strong>' + fmt(readMin, 1) + ' min</strong></div>'
-        + '<div class="milo-settings-row"><span>Tokens generated</span><strong>' + tokens.toLocaleString() + '</strong></div>'
-        + '<div class="milo-settings-row"><span>Energy used (est.)</span><strong>' + fmt(energyWh, 2) + ' Wh</strong></div>'
-        + '<div class="milo-settings-row"><span>Heat generated (est.)</span><strong>' + fmt(heatC, 2) + ' °C / L water</strong></div>'
-        + '<div class="milo-settings-row"><span>Water used (est.)</span><strong>' + fmt(waterL, 3) + ' L</strong></div>'
-        + '<div class="milo-settings-row"><span>iPhone 18 Pro charges (est.)</span><strong>' + fmt(iphoneCharges, 2) + '</strong></div>'
-        + '<div class="milo-settings-actions"><button type="button" class="milo-settings-btn" onclick="miloResetTotalSpent()">Reset cost</button><button type="button" class="milo-settings-btn" onclick="miloResetStats()">Reset stats</button><button type="button" class="milo-settings-btn" onclick="miloOpenSettings()">Close</button></div>';
+    var waterL = energyKwh * 3.0;
+    var heatC = (energyWh * 3600) / 4184;
+    var iphoneCharges = energyWh / 15;
+    var co2g = energyKwh * 400; // ~0.4 kg CO2 per kWh
+    var html = '';
+    html += '<div class="milo-settings-title">Milo settings</div>';
+    html += '<div class="milo-settings-section">Preferences</div>';
+    html += '<label class="milo-settings-row"><span>Show cost in replies</span><input type="checkbox" ' + (s.showCost ? 'checked' : '') + ' onchange="miloSettingToggle(\'showCost\', this.checked)"></label>';
+    html += '<label class="milo-settings-row"><span>Use saved memories in chats</span><input type="checkbox" ' + (s.useMemory ? 'checked' : '') + ' onchange="miloSettingToggle(\'useMemory\', this.checked)"></label>';
+    html += '<label class="milo-settings-row"><span>Show tool steps</span><input type="checkbox" ' + (s.showToolSteps ? 'checked' : '') + ' onchange="miloSettingToggle(\'showToolSteps\', this.checked)"></label>';
+    html += '<div class="milo-settings-section">Lifetime totals (all models)</div>';
+    html += '<div class="milo-settings-row"><span>Total spent</span><strong>$' + spent.toFixed(5) + ' SGD</strong></div>';
+    html += '<div class="milo-settings-row"><span>Questions asked</span><strong>' + fmtInt(g.userMessages) + '</strong></div>';
+    html += '<div class="milo-settings-row"><span>Replies generated</span><strong>' + fmtInt(g.replies) + '</strong></div>';
+    html += '<div class="milo-settings-row"><span>Words generated</span><strong>' + fmtInt(g.words) + '</strong></div>';
+    html += '<div class="milo-settings-row"><span>Characters generated</span><strong>' + fmtInt(g.chars) + '</strong></div>';
+    html += '<div class="milo-settings-row"><span>Tokens generated</span><strong>' + fmtInt(g.tokens) + '</strong></div>';
+    html += '<div class="milo-settings-row"><span>Tool calls</span><strong>' + fmtInt(g.toolCalls) + '</strong></div>';
+    html += '<div class="milo-settings-row"><span>Avg reply length</span><strong>' + fmt(avg(g.words, g.replies), 1) + ' words</strong></div>';
+    html += '<div class="milo-settings-row"><span>Avg tokens per reply</span><strong>' + fmt(avg(g.tokens, g.replies), 1) + '</strong></div>';
+    html += '<div class="milo-settings-row"><span>Longest reply</span><strong>' + fmtInt(g.maxReplyWords) + ' words</strong></div>';
+    html += '<div class="milo-settings-row"><span>Avg reply time</span><strong>' + fmt(avg(g.elapsedMs, g.replies) / 1000, 2) + ' s</strong></div>';
+    html += '<div class="milo-settings-row"><span>Fastest reply</span><strong>' + (g.minElapsedMs ? fmt(g.minElapsedMs / 1000, 2) + ' s' : '—') + '</strong></div>';
+    html += '<div class="milo-settings-row"><span>Slowest reply</span><strong>' + (g.maxElapsedMs ? fmt(g.maxElapsedMs / 1000, 2) + ' s' : '—') + '</strong></div>';
+    html += '<div class="milo-settings-row"><span>Reading time generated</span><strong>' + fmt(g.words / 238, 1) + ' min</strong></div>';
+    html += '<div class="milo-settings-row"><span>Energy used (est.)</span><strong>' + fmt(energyWh, 2) + ' Wh</strong></div>';
+    html += '<div class="milo-settings-row"><span>Heat generated (est.)</span><strong>' + fmt(heatC, 2) + ' °C / L water</strong></div>';
+    html += '<div class="milo-settings-row"><span>Water used (est.)</span><strong>' + fmt(waterL, 3) + ' L</strong></div>';
+    html += '<div class="milo-settings-row"><span>iPhone 18 Pro charges (est.)</span><strong>' + fmt(iphoneCharges, 2) + '</strong></div>';
+    html += '<div class="milo-settings-row"><span>Carbon (est.)</span><strong>' + fmt(co2g, 1) + ' g CO2</strong></div>';
+    // per-model breakdown
+    var modelIds = Object.keys(data.models || {});
+    if (modelIds.length) {
+        html += '<div class="milo-settings-section">By model</div>';
+        modelIds.forEach(function (mid) {
+            var b = data.models[mid] || miloStatsEmpty();
+            if (!b.replies) return;
+            html += '<div class="milo-settings-row" style="flex-direction:column;align-items:flex-start;gap:2px;padding:6px 0;border-bottom:1px solid #3a3935;">';
+            html += '<strong style="color:#fff;">' + mid + '</strong>';
+            html += '<span>' + fmtInt(b.replies) + ' replies · ' + fmtInt(b.words) + ' words · ' + fmtInt(b.tokens) + ' tokens</span>';
+            html += '<span>Avg ' + fmt(avg(b.words, b.replies), 1) + ' words · avg ' + fmt(avg(b.tokens, b.replies), 1) + ' tok · avg ' + fmt(avg(b.elapsedMs, b.replies) / 1000, 2) + ' s</span>';
+            html += '<span>Longest ' + fmtInt(b.maxReplyWords) + ' w · fastest ' + (b.minElapsedMs ? fmt(b.minElapsedMs / 1000, 2) + ' s' : '—') + ' · slowest ' + (b.maxElapsedMs ? fmt(b.maxElapsedMs / 1000, 2) + ' s' : '—') + '</span>';
+            html += '<span>Cost $' + (b.costSgd || 0).toFixed(5) + ' · tools ' + fmtInt(b.toolCalls) + '</span>';
+            html += '</div>';
+        });
+    }
+    html += '<div class="milo-settings-actions"><button type="button" class="milo-settings-btn" onclick="miloResetTotalSpent()">Reset cost</button><button type="button" class="milo-settings-btn" onclick="miloResetStats()">Reset stats</button><button type="button" class="milo-settings-btn" onclick="miloOpenSettings()">Close</button></div>';
+    panel.innerHTML = html;
 }
 function miloResetStats() {
     try { localStorage.setItem(MILO_STATS_KEY, JSON.stringify({})); } catch (e) {}
@@ -5768,6 +5854,7 @@ async function sendMiloMessage() {
             }));
     }
     appendMiloMessage('user', message, null, attachedImages.map(function(item) { return item.url; }), userApiContent);
+    miloStatsUserMsg((typeof miloModel === 'function' && miloModel()) ? miloModel().id : 'unknown');
 
     // Show typing indicator
     showMiloTypingIndicator(true);
@@ -6205,6 +6292,7 @@ async function sendMiloMessage() {
                 if (!cacheHit) roundAllCached = false;
                 if (cacheKey && !cacheHit) seenCalls[cacheKey] = outText;
                 if (!cacheHit) renderMiloMessages();
+                miloStatsToolCall(1, (typeof miloModel === 'function' && miloModel()) ? miloModel().id : 'unknown');
                 messages.push({ role: 'tool', tool_call_id: tc.id, content: outText });
                 evidence.push({ tool: toolName, arg: wfArg, out: outText });
                 miloScratchAdd(toolName, wfArg, outText);
@@ -6253,7 +6341,8 @@ async function sendMiloMessage() {
         var costSgd = (promptTokens / 1000000) * priceIn + (totalTokens / 1000000) * priceOut;
         miloTotalSpentAdd(costSgd);
         var replyWords = String(reply || '').trim().split(/\s+/).filter(Boolean).length;
-        miloStatsAdd(replyWords, totalTokens);
+        var replyChars = String(reply || '').length;
+        miloStatsAdd(replyWords, totalTokens, { elapsedMs: elapsedMs, costSgd: costSgd, toolCalls: 0, chars: replyChars, maxReplyWords: replyWords }, (typeof miloModel === 'function' && miloModel()) ? miloModel().id : 'unknown');
         var timeStr = (elapsedMs / 1000).toFixed(1) + 's'; // Always show seconds, round down
 
         // Store stats separately from message content
@@ -15008,7 +15097,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.378";
+const APP_VERSION = "LessFun Public Beta 27.2.379";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
