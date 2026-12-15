@@ -34,6 +34,28 @@ if [ ! -f docs/index.html ]; then
   exit 1
 fi
 
+step "Bumping version"
+python3 - <<'PY'
+import re
+p = 'docs/app.js'
+s = open(p, encoding='utf-8').read()
+m = re.search(r'const APP_VERSION = "(.*?)(\d+)";', s)
+if not m:
+    raise SystemExit('APP_VERSION not found')
+prefix = m.group(1)
+num = int(m.group(2))
+new_version = prefix + str(num + 1)
+s = re.sub(r'const APP_VERSION = "[^"]+";', 'const APP_VERSION = "' + new_version + '";', s)
+open(p, 'w', encoding='utf-8').write(s)
+print('  ' + new_version)
+PY
+
+step "Syntax checking JavaScript"
+for f in docs/*.js; do
+  node --check "$f" || { echo "Syntax error in $f" >&2; exit 1; }
+done
+echo "  all JS files passed"
+
 step "Preparing the local repository"
 if [ ! -d .git ]; then
   git init >/dev/null
