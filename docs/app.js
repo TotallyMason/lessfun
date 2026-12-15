@@ -1995,7 +1995,7 @@ const MILO_TOOLS = [{
     type: 'function',
     function: {
         name: 'generate_image',
-        description: 'Generate an image from a text prompt using NVIDIA NIM (FLUX.3-image-klein). Requires the player to have set an NVIDIA API key in Milo settings. Returns an image shown inline. Use when the player asks to draw, create, or generate a picture.',
+        description: 'Generate an image from a text prompt. Returns an image shown inline. Use when the player asks to draw, create, or generate a picture.',
         parameters: {
             type: 'object',
             properties: {
@@ -2908,40 +2908,10 @@ async function executeGenerateImage(args) {
     args = args || {};
     var prompt = String(args.prompt || '').trim();
     if (!prompt) return 'Error: prompt is required.';
-    var key = '';
-    try { key = (miloSettingsLoad().nvidiaApiKey || '').trim(); } catch (e) {}
     var width = Number(args.width) || 1024;
     var height = Number(args.height) || 1024;
     if (width < 256) width = 256; if (width > 2048) width = 2048;
     if (height < 256) height = 256; if (height > 2048) height = 2048;
-    // Use NVIDIA NIM if a key is set (higher quality), otherwise GrexLabs (keyless, everyone).
-    if (key) {
-        var allowed = [768,832,896,960,1024,1088,1152,1216,1280,1344];
-        if (allowed.indexOf(width) < 0) width = 1024;
-        if (allowed.indexOf(height) < 0) height = 1024;
-        var steps = Number(args.steps) || 4;
-        if (steps < 1) steps = 1; if (steps > 4) steps = 4;
-        var url = 'https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux-3-image-klein';
-        try {
-            var res = await fetch(url, {
-                method: 'POST',
-                headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({ prompt: prompt, width: width, height: height, steps: steps })
-            });
-            if (!res.ok) {
-                var errText = await res.text().catch(function () { return ''; });
-                return 'Error: image generation failed (HTTP ' + res.status + '). ' + (errText || '').slice(0, 300);
-            }
-            var data = await res.json();
-            var art = data && data.artifacts && data.artifacts[0];
-            if (!art || !art.base64) return 'Error: no image returned.';
-            var dataUrl = 'data:image/jpeg;base64,' + art.base64;
-            return 'Generated image: ' + dataUrl;
-        } catch (e) {
-            return 'Error: image generation failed: ' + (e.message || 'network error');
-        }
-    }
-    // GrexLabs keyless fallback for everyone.
     try {
         var gres = await fetch('https://grexlabs.in/api/v1/images/generations', {
             method: 'POST',
@@ -3247,9 +3217,8 @@ function miloSettingsLoad() {
         if (typeof s.showCost !== 'boolean') s.showCost = true;
         if (typeof s.useMemory !== 'boolean') s.useMemory = true;
         if (typeof s.showToolSteps !== 'boolean') s.showToolSteps = true;
-        if (typeof s.nvidiaApiKey !== 'string') s.nvidiaApiKey = '';
         return s;
-    } catch (e) { return { showCost: true, useMemory: true, showToolSteps: true, nvidiaApiKey: '' }; }
+    } catch (e) { return { showCost: true, useMemory: true, showToolSteps: true }; }
 }
 function miloSettingsSave(s) {
     try { localStorage.setItem(MILO_SETTINGS_KEY, JSON.stringify(s)); } catch (e) {}
@@ -3365,8 +3334,6 @@ function miloRenderSettings() {
     html += '<label class="milo-settings-row"><span>Show cost in replies</span><input type="checkbox" ' + (s.showCost ? 'checked' : '') + ' onchange="miloSettingToggle(\'showCost\', this.checked)"></label>';
     html += '<label class="milo-settings-row"><span>Use saved memories in chats</span><input type="checkbox" ' + (s.useMemory ? 'checked' : '') + ' onchange="miloSettingToggle(\'useMemory\', this.checked)"></label>';
     html += '<label class="milo-settings-row"><span>Show tool steps</span><input type="checkbox" ' + (s.showToolSteps ? 'checked' : '') + ' onchange="miloSettingToggle(\'showToolSteps\', this.checked)"></label>';
-    html += '<div class="milo-settings-section">Image generation (NVIDIA)</div>';
-    html += '<div class="milo-settings-row" style="flex-direction:column;align-items:stretch;gap:4px;"><span>NVIDIA API key (nvapi-...)</span><input type="password" value="' + (s.nvidiaApiKey || '') + '" onchange="miloSettingNvidiaKey(this.value)" placeholder="nvapi-..." style="width:100%;padding:4px 6px;background:#141312;border:1px solid #3a3935;border-radius:6px;color:#d6d5cd;font-size:11px;"></div>';
     html += '<div class="milo-settings-section">Lifetime totals (all models)</div>';
     html += '<div class="milo-settings-row"><span>Total spent</span><strong>$' + spent.toFixed(5) + ' SGD</strong></div>';
     html += '<div class="milo-settings-row"><span>Questions asked</span><strong>' + fmtInt(g.userMessages) + '</strong></div>';
@@ -15324,7 +15291,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.387";
+const APP_VERSION = "LessFun Public Beta 27.2.388";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
