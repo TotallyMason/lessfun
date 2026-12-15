@@ -35,7 +35,7 @@ const fnSrc = cut('function buildSystemPrompt(', 'function buildTrumpSystemPromp
 const buildSystemPrompt = eval('(' + fnSrc.trim().replace(/}\s*$/, '}') + ')');
 
 // miloModel is a browser global; provide a stub so buildSystemPrompt can run in Node.
-global.miloModel = function () { return { promptName: 'Milo 2.4 Pro 600B (Step 5 Preview)' }; };
+global.miloModel = function () { return { promptName: 'Milo 2.5 Pro 600B (Step 5 Preview)' }; };
 let SYSTEM = '';
 
 const T = (names) => ({ tool: [].concat(names) });
