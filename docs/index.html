@@ -466,8 +466,10 @@
             <div class="milo-agent" id="miloAgent">
                 <div class="milo-top">
                     <button type="button" class="milo-new" onclick="miloNewChat()" title="New conversation">New</button>
+                    <button type="button" class="milo-new" onclick="miloOpenSettings()" title="Milo settings">Settings</button>
                     <button type="button" class="milo-recover" onclick="miloRecoverLastChat()" title="Recover last chat" style="display:none;">Recover</button>
                 </div>
+                <div class="milo-settings" id="miloSettings" style="display:none;"></div>
                 <div class="milo-messages" id="miloMessages"></div>
                 <div class="milo-dock">
                     <button type="button" class="milo-jump" id="miloJumpBtn" onclick="miloJumpToLatest()" title="Jump to latest" aria-label="Jump to latest">↓</button>

@@ -2903,7 +2903,56 @@ function miloMemorySave(mem) {
     try { localStorage.setItem(miloMemoryKey(), JSON.stringify(mem)); } catch (e) {}
 }
 
+var MILO_SETTINGS_KEY = 'milo_settings_v1';
+var MILO_TOTAL_SPENT_KEY = 'milo_total_spent_v1';
+function miloSettingsLoad() {
+    try {
+        var s = JSON.parse(localStorage.getItem(MILO_SETTINGS_KEY) || '{}');
+        if (!s || typeof s !== 'object') s = {};
+        if (typeof s.showCost !== 'boolean') s.showCost = true;
+        if (typeof s.useMemory !== 'boolean') s.useMemory = true;
+        return s;
+    } catch (e) { return { showCost: true, useMemory: true }; }
+}
+function miloSettingsSave(s) {
+    try { localStorage.setItem(MILO_SETTINGS_KEY, JSON.stringify(s)); } catch (e) {}
+}
+function miloTotalSpentLoad() {
+    try { return Number(localStorage.getItem(MILO_TOTAL_SPENT_KEY) || 0) || 0; } catch (e) { return 0; }
+}
+function miloTotalSpentAdd(v) {
+    if (!(v > 0)) return;
+    try { localStorage.setItem(MILO_TOTAL_SPENT_KEY, String(miloTotalSpentLoad() + v)); } catch (e) {}
+}
+function miloResetTotalSpent() {
+    try { localStorage.setItem(MILO_TOTAL_SPENT_KEY, '0'); } catch (e) {}
+    miloRenderSettings();
+}
+function miloOpenSettings() {
+    var panel = document.getElementById('miloSettings');
+    if (!panel) return;
+    panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    if (panel.style.display === 'block') miloRenderSettings();
+}
+function miloRenderSettings() {
+    var panel = document.getElementById('miloSettings');
+    if (!panel) return;
+    var s = miloSettingsLoad();
+    var spent = miloTotalSpentLoad();
+    panel.innerHTML = '<div class="milo-settings-title">Milo settings</div>'
+        + '<div class="milo-settings-row"><span>Total spent (all time)</span><strong>$' + spent.toFixed(5) + ' SGD</strong></div>'
+        + '<label class="milo-settings-row"><span>Show cost in replies</span><input type="checkbox" ' + (s.showCost ? 'checked' : '') + ' onchange="miloSettingToggle(\'showCost\', this.checked)"></label>'
+        + '<label class="milo-settings-row"><span>Use saved memories in chats</span><input type="checkbox" ' + (s.useMemory ? 'checked' : '') + ' onchange="miloSettingToggle(\'useMemory\', this.checked)"></label>'
+        + '<div class="milo-settings-actions"><button type="button" class="milo-settings-btn" onclick="miloResetTotalSpent()">Reset total</button><button type="button" class="milo-settings-btn" onclick="miloOpenSettings()">Close</button></div>';
+}
+function miloSettingToggle(key, value) {
+    var s = miloSettingsLoad();
+    s[key] = !!value;
+    miloSettingsSave(s);
+}
+
 function miloSavedMemoryNote() {
+    if (miloSettingsLoad().useMemory === false) return '';
     var mem = miloMemoryLoad();
     var keys = Object.keys(mem);
     if (!keys.length) return '';
@@ -4033,7 +4082,7 @@ function buildMiloMessageBubble(msg, isLastAnswer) {
         var reasonTok = msg.stats.reasoningTokens || 0;
         var outRate = msg.stats.elapsedMs > 0 ? (outTok / (msg.stats.elapsedMs / 1000)).toFixed(1) : '0';
         var reasonRate = msg.stats.elapsedMs > 0 ? (reasonTok / (msg.stats.elapsedMs / 1000)).toFixed(1) : '0';
-        statsEl.textContent = (msg.model || miloModel().label) + ' · ' + timeStr + ' · ' + msg.stats.tokensPerSec + ' tok/s (out: ' + outRate + ' · think: ' + reasonRate + ')' + (typeof msg.stats.costSgd === 'number' ? ' · $' + msg.stats.costSgd.toFixed(5) + ' SGD' : '');
+        statsEl.textContent = (msg.model || miloModel().label) + ' · ' + timeStr + ' · ' + msg.stats.tokensPerSec + ' tok/s (out: ' + outRate + ' · think: ' + reasonRate + ')' + (miloSettingsLoad().showCost !== false && typeof msg.stats.costSgd === 'number' ? ' · $' + msg.stats.costSgd.toFixed(5) + ' SGD' : '');
         footer.appendChild(statsEl);
     }
 
@@ -4718,12 +4767,12 @@ function buildUserContext() {
 // Then make sure the worker accepts that model id.
 var miloRouteOverride = null;
 var MILO_MODELS = [
-    { id: 'auto', label: 'Milo 2.5 Auto', desc: 'Router. Mini 30B for simple questions, Pro 600B for hard ones.', promptName: 'Milo 2.5 Auto', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
-    { id: 'lightning', label: 'Milo 2.5 Mini 30B', desc: 'Fastest. Short answers, 16 tools, no images, no planning.', promptName: 'Milo 2.5 Mini 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.1, maxSteps: 4, memory: 3, plan: false, vision: false, priceSgd: 0.1, style: 'Answer in 1-3 short sentences. Give the answer first, with no preamble.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember'] },
-    { id: 'base', label: 'Milo 2.5 120B', desc: 'Quick all-rounder. 26 tools, planning on, no images.', promptName: 'Milo 2.5 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: false, priceSgd: 0.3, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game'] },
-    { id: 'plus', label: 'Milo 2.5 Plus 320B', desc: 'Balanced. All 38 tools, images and planning.', promptName: 'Milo 2.5 Plus 320B (GLM 5.3 Flash)', workerModel: 'glm-5-3-flash', temperature: 0.4, maxSteps: 8, memory: 6, plan: true, vision: true, priceSgd: 0.8, style: 'Answer in short paragraphs. Use a short list when it helps. Keep a friendly tone.', tools: null },
-    { id: 'pro', label: 'Milo 2.5 Pro 600B', desc: 'Most reliable for hard questions. All 38 tools, images and planning.', promptName: 'Milo 2.5 Pro 600B (Step 5 Preview)', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
-    { id: 'ultra', label: 'Milo 2.5 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Milo 2.5 Ultra 2.8T (Kimi K3.1 Pro)', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, priceSgd: 4, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null }
+    { id: 'auto', label: 'Milo 2.5 Auto', desc: 'Router. Mini 30B for simple questions, Pro 600B for hard ones.', promptName: 'Milo 2.5 Auto', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
+    { id: 'lightning', label: 'Milo 2.5 Mini 30B', desc: 'Fastest. Short answers, 16 tools, no images, no planning.', promptName: 'Milo 2.5 Mini 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.1, maxSteps: 4, memory: 3, plan: false, vision: false, priceSgd: 0.1, priceIn: 0.05, priceOut: 0.15, style: 'Answer in 1-3 short sentences. Give the answer first, with no preamble.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember'] },
+    { id: 'base', label: 'Milo 2.5 120B', desc: 'Quick all-rounder. 26 tools, planning on, no images.', promptName: 'Milo 2.5 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: false, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game'] },
+    { id: 'plus', label: 'Milo 2.5 Plus 320B', desc: 'Balanced. All 38 tools, images and planning.', promptName: 'Milo 2.5 Plus 320B (GLM 5.3 Flash)', workerModel: 'glm-5-3-flash', temperature: 0.4, maxSteps: 8, memory: 6, plan: true, vision: true, priceSgd: 0.8, priceIn: 0.4, priceOut: 1.2, style: 'Answer in short paragraphs. Use a short list when it helps. Keep a friendly tone.', tools: null },
+    { id: 'pro', label: 'Milo 2.5 Pro 600B', desc: 'Most reliable for hard questions. All 38 tools, images and planning.', promptName: 'Milo 2.5 Pro 600B (Step 5 Preview)', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
+    { id: 'ultra', label: 'Milo 2.5 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Milo 2.5 Ultra 2.8T (Kimi K3.1 Pro)', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null }
 ];
 function miloModelId() {
     try {
@@ -5102,10 +5151,25 @@ var miloReasonTimer = null;
 var miloReasonLastPaint = 0;
 var miloReasonStartedAt = 0;
 var miloReasonTokens = 0;
+var miloReasonTokensTotal = 0;
+var miloTurnPromptTokens = 0;
+var miloTurnCompletionTokens = 0;
+function miloAccountUsage(data, payload) {
+    var u = data && data.usage;
+    if (u) {
+        miloTurnPromptTokens += (u.prompt_tokens || u.input_tokens || 0);
+        miloTurnCompletionTokens += (u.completion_tokens || u.output_tokens || 0);
+        return;
+    }
+    if (payload && payload.messages) {
+        miloTurnPromptTokens += estimateTokens(JSON.stringify(payload.messages)) + (payload.tools ? estimateTokens(JSON.stringify(payload.tools)) : 0);
+    }
+}
 
 function miloBeginStream() {
     miloStreamMsg = null;
     miloReasonMsg = null;
+    miloReasonTokensTotal += miloReasonTokens;
     miloReasonTokens = 0;
     if (miloStreamFlushTimer) { clearTimeout(miloStreamFlushTimer); miloStreamFlushTimer = null; }
 }
@@ -5234,13 +5298,14 @@ async function miloStreamCompletion(payload, onDelta, onReason) {
     var contentType = '';
     try { contentType = (res.headers && res.headers.get && res.headers.get('content-type')) || ''; } catch (e) { contentType = ''; }
     var canStream = contentType.indexOf('text/event-stream') === 0 && res.body && typeof res.body.getReader === 'function';
-    if (!canStream) return { data: await res.json() };
+    if (!canStream) { var full = await res.json(); return { data: full, usage: full.usage || null }; }
 
     var reader = res.body.getReader();
     var decoder = new TextDecoder();
     var buffer = '';
     var content = '';
     var calls = [];
+    var usage = null;
 
     while (true) {
         var chunk = await reader.read();
@@ -5255,6 +5320,7 @@ async function miloStreamCompletion(payload, onDelta, onReason) {
             if (!raw || raw === '[DONE]') continue;
             var json = null;
             try { json = JSON.parse(raw); } catch (e) { continue; }
+            if (json.usage) usage = json.usage;
             var choice = json.choices && json.choices[0];
             if (!choice) continue;
             var delta = choice.delta || {};
@@ -5281,7 +5347,7 @@ async function miloStreamCompletion(payload, onDelta, onReason) {
 
     var message = { role: 'assistant', content: content || null };
     if (calls.length) message.tool_calls = calls;
-    return { data: { choices: [{ message: message }] } };
+    return { data: { choices: [{ message: message }], usage: usage } };
 }
 
 function miloAskConfirm(title, detail) {
@@ -5371,6 +5437,7 @@ async function miloMakePlan(message) {
             stream: false
         });
         var data = await miloReadResponse(res);
+        miloAccountUsage(data, null);
         var raw = String(data.choices?.[0]?.message?.content || '');
         if (/^\s*NONE\s*$/i.test(raw.trim())) return [];
         var steps = raw.split('\n').map(function (line) {
@@ -5430,6 +5497,10 @@ async function sendMiloMessage() {
     miloStopRequested = false;
     miloAbortController = window.AbortController ? new AbortController() : null;
     miloStepCount = 0;
+    miloReasonTokensTotal = 0;
+    miloReasonTokens = 0;
+    miloTurnPromptTokens = 0;
+    miloTurnCompletionTokens = 0;
     setMiloBusy(true);
     setMiloStatus('Thinking...', false);
 
@@ -5506,6 +5577,7 @@ async function sendMiloMessage() {
             miloBeginStream();
             var streamed = await miloStreamCompletion(payload, miloStreamDelta, miloReasonDelta);
             data = streamed.data;
+            miloAccountUsage(data, payload);
             if (miloStopRequested) throw miloStoppedError();
 
             var toolCalls = data.choices?.[0]?.message?.tool_calls;
@@ -5901,9 +5973,15 @@ async function sendMiloMessage() {
         var endTime = performance.now();
         var elapsedMs = Math.floor(endTime - startTime); // Round down
         var outputTokens = estimateTokens(reply);
-        var totalTokens = outputTokens + miloReasonTokens;
+        var reasonTotal = miloReasonTokensTotal + miloReasonTokens;
+        var totalTokens = miloTurnCompletionTokens || (outputTokens + reasonTotal);
+        var promptTokens = miloTurnPromptTokens || (estimateTokens(systemPrompt) + estimateTokens(JSON.stringify(messages.slice(1))));
         var tokensPerSec = (totalTokens / (elapsedMs / 1000)).toFixed(1);
-        var costSgd = (totalTokens / 1000000) * (miloModel().priceSgd || 0);
+        var mCost = miloModel();
+        var priceIn = typeof mCost.priceIn === 'number' ? mCost.priceIn : (mCost.priceSgd || 0);
+        var priceOut = typeof mCost.priceOut === 'number' ? mCost.priceOut : (mCost.priceSgd || 0);
+        var costSgd = (promptTokens / 1000000) * priceIn + (totalTokens / 1000000) * priceOut;
+        miloTotalSpentAdd(costSgd);
         var timeStr = (elapsedMs / 1000).toFixed(1) + 's'; // Always show seconds, round down
 
         // Store stats separately from message content
@@ -5913,7 +5991,8 @@ async function sendMiloMessage() {
             tokensPerSec: tokensPerSec,
             tokenCount: totalTokens,
             outputTokens: outputTokens,
-            reasoningTokens: miloReasonTokens,
+            reasoningTokens: reasonTotal,
+            promptTokens: promptTokens,
             costSgd: costSgd
         };
 
