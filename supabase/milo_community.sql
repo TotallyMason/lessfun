@@ -264,5 +264,4 @@ grant execute on function public.lessfun_can_edit_post(bigint, text) to anon, au
 notify pgrst, 'reload schema';
 
 commit;
-GO
 -- (end)
