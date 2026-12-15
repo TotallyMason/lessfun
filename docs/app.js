@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.424').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.425').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1437,8 +1437,8 @@ function openSkywardGame() {
 // The NVIDIA key and the model name live only on the Cloudflare Worker
 // (milo-proxy). The browser never sees or sends either one.
 const MILO_API_URL = 'https://milo-proxy.masonwongyijie-c99.workers.dev';
-var MILO_REQUEST_INTERVAL_MS = 1600;
-var MILO_429_COOLDOWN_MS = 2000;
+var MILO_REQUEST_INTERVAL_MS = 800;
+var MILO_429_COOLDOWN_MS = 1000;
 var miloLastRequestAt = 0;
 var MILO_USER_MSG_LIMIT = 5;
 var MILO_USER_MSG_WINDOW_MS = 60000;
@@ -15713,7 +15713,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.424";
+const APP_VERSION = "LessFun Public Beta 27.2.425";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
