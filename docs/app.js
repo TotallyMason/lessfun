@@ -4747,6 +4747,8 @@ function miloRouterPick(message, hasImages) {
     var hard = !!hasImages || m.length > 120;
     var cues = ['compare', 'research', 'step by step', 'difference', 'explain', 'why ', 'how does', 'how do', 'write', 'plan', 'summar', 'analyse', 'analyze', 'code', 'debug', 'news', 'latest', 'history', 'essay'];
     if (!hard) for (var i = 0; i < cues.length; i++) if (m.indexOf(cues[i]) !== -1) { hard = true; break; }
+    var proOnly = ['picture', 'image', 'photo', 'draw', 'chart', 'graph', 'qr ', 'qr code', 'translate', 'leaderboard', 'rank', 'compare', 'crypto', 'bitcoin', 'ethereum', 'price', 'remind', 'timer', 'countdown', 'alarm', 'dice', 'random game', 'setting', 'graphics', 'tune', 'store', 'buy', 'garage', 'event', 'patch', 'update', 'navigate', 'coin', 'profile', 'stats', 'sticker', 'coins', 'best run', 'best score', 'high score', 'personal best', 'my record'];
+    if (!hard) for (var k = 0; k < proOnly.length; k++) if (m.indexOf(proOnly[k]) !== -1) { hard = true; break; }
     var want = hard ? 'pro' : 'lightning';
     for (var j = 0; j < MILO_MODELS.length; j++) if (MILO_MODELS[j].id === want) return MILO_MODELS[j];
     return null;
