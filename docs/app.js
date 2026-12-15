@@ -2586,6 +2586,9 @@ async function executeCommunityPost(args) {
             if (ok && ok.data === false) return 'Error: Milo has reached the hourly post limit (10/hour).';
             var key = args.idempotency_key ? String(args.idempotency_key) : ('milo-' + Date.now() + '-' + Math.random().toString(36).slice(2));
             var res = await socialQuery(supabaseClient.from('posts').insert({ username: me, content: content, idempotency_key: key }));
+            if (res.error && /idempotency_key/i.test(res.error.message || '')) {
+                res = await socialQuery(supabaseClient.from('posts').insert({ username: me, content: content }));
+            }
             if (res.error) {
                 if (/duplicate|unique/i.test(res.error.message || '')) return 'Already posted (idempotency key reused).';
                 return 'Error: ' + (res.error.message || 'insert failed');
@@ -2603,6 +2606,9 @@ async function executeCommunityPost(args) {
             if (rok && rok.data === false) return 'Error: Milo has reached the hourly reply limit (30/hour).';
             var rkey = args.idempotency_key ? String(args.idempotency_key) : ('milo-r-' + Date.now() + '-' + Math.random().toString(36).slice(2));
             var rres = await socialQuery(supabaseClient.from('post_replies').insert({ post_id: postId, username: me, content: rcontent, idempotency_key: rkey }));
+            if (rres.error && /idempotency_key/i.test(rres.error.message || '')) {
+                rres = await socialQuery(supabaseClient.from('post_replies').insert({ post_id: postId, username: me, content: rcontent }));
+            }
             if (rres.error) {
                 if (/duplicate|unique/i.test(rres.error.message || '')) return 'Already replied (idempotency key reused).';
                 return 'Error: ' + (rres.error.message || 'insert failed');
@@ -2645,7 +2651,10 @@ async function miloReplyToCommunity(postId, triggerText) {
         if (!text) return;
         if (text.length > 20000) text = text.slice(0, 20000);
         var key = 'milo-mention-' + postId + '-' + Date.now();
-        await socialQuery(supabaseClient.from('post_replies').insert({ post_id: postId, username: 'Milo', content: text, idempotency_key: key }));
+        var mir = await socialQuery(supabaseClient.from('post_replies').insert({ post_id: postId, username: 'Milo', content: text, idempotency_key: key }));
+        if (mir && mir.error && /idempotency_key/i.test(mir.error.message || '')) {
+            await socialQuery(supabaseClient.from('post_replies').insert({ post_id: postId, username: 'Milo', content: text }));
+        }
         if (typeof renderCommunity === 'function') renderCommunity();
     } catch (e) { /* silent */ }
 }
@@ -14940,7 +14949,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.373";
+const APP_VERSION = "LessFun Public Beta 27.2.374";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
