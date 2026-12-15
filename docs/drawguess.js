@@ -118,6 +118,7 @@ let drawGame = {
     miloCooldownUntil: 0,
     miloGuessTimer: 0,
     miloRandomTimer: 0,
+    lastDrawAt: 0,
     miloWaitingLogged: false
 };
 
@@ -237,6 +238,7 @@ function dgCanvasPoint(e) {
 }
 
 function dgDrawLine(x1, y1, x2, y2, color, size, erase) {
+    drawGame.lastDrawAt = Date.now();
     var canvas = document.getElementById('dgCanvas');
     if (!canvas) return;
     var g = canvas.getContext('2d');
@@ -290,6 +292,7 @@ function dgStartRound() {
     drawGame.nextRoundAt = 0;
     drawGame.guesses = {};
     drawGame.miloHistory = [];
+    drawGame.lastDrawAt = Date.now();
     dgSend('dg-round', {
         roundId: drawGame.roundId,
         word: word,
@@ -341,7 +344,10 @@ function dgHandleGuess(payload) {
     var guess = String(payload.text || '').trim().toLowerCase();
     if (!guess) return;
     dgAppendChat(payload.name, payload.text, false);
-    if (dgIsDrawer() && String(payload.text || '').toLowerCase().indexOf('milo') !== -1) {
+    var gtext = String(payload.text || '').trim();
+    drawGame.miloHistory.push(payload.name + ': ' + gtext);
+    if (drawGame.miloHistory.length > 10) drawGame.miloHistory.shift();
+    if (dgIsRoundCoordinator() && (gtext.toLowerCase().indexOf('milo') !== -1 || gtext.indexOf('?') !== -1)) {
         dgMiloChat(payload.text, payload.name);
     }
     // The drawer is the only client that validates the word. This avoids
@@ -384,7 +390,6 @@ async function dgMiloChat(userText, userName) {
         if (data && data.choices && data.choices[0] && data.choices[0].message) text = data.choices[0].message.content || '';
         text = String(text).trim();
         if (text) {
-            drawGame.miloHistory.push(userName + ': ' + userText);
             drawGame.miloHistory.push('Milo: ' + text);
             if (drawGame.miloHistory.length > 8) drawGame.miloHistory.shift();
             dgAppendChat('Milo', text, false);
@@ -401,10 +406,11 @@ async function dgMiloGuess() {
     if (!drawGame.roundActive) return;
     if (drawGame.miloBusyGuess) return;
     if (Date.now() < drawGame.miloCooldownUntil) return;
+    if (drawGame.lastDrawAt && (Date.now() - drawGame.lastDrawAt) < 2000) return;
     var canvas = document.getElementById('dgCanvas');
     if (!canvas) return;
     drawGame.miloBusyGuess = true;
-    dgAppendChat('', 'Milo is looking at the drawing…', true);
+    dgAppendChat('Milo', 'hmm, let me look…', false);
     try {
         var tmp = document.createElement('canvas');
         tmp.width = 256; tmp.height = 144;
