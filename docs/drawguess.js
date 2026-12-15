@@ -117,6 +117,7 @@ let drawGame = {
     miloHistory: [],
     miloCooldownUntil: 0,
     miloGuessTimer: 0,
+    miloRandomTimer: 0,
     miloWaitingLogged: false
 };
 
@@ -374,12 +375,12 @@ async function dgMiloChat(userText, userName) {
     if (drawGame.miloBusyGuess) return;
     drawGame.miloBusyGuess = true;
     try {
-        var prompt = 'You are Milo playing Draw & Guess. The drawer is ' + (dgPlayersSorted().find(function(p){return p.id===drawGame.drawerId;})||{}).name + '. The word is hidden. ' + userName + ' said: "' + userText + '". Reply in character, short, playful, maybe caps. Conversation so far: ' + (drawGame.miloHistory.join(' | ') || 'none');
+        var prompt = 'You are Milo playing Draw & Guess. The drawer is ' + (dgPlayersSorted().find(function(p){return p.id===drawGame.drawerId;})||{}).name + '. The word is hidden. ' + userName + ' said: "' + userText + '". Reply in character, short, playful, maybe caps. Emojis allowed. Conversation so far: ' + (drawGame.miloHistory.join(' | ') || 'none');
         var messages = [{ role: 'user', content: prompt }];
-        var res = await miloRequest({ model: 'nemotron-3.5-super-vl-120b-a12b', messages: messages, temperature: 0.8, max_tokens: 80 });
+        var res = await miloRequest({ model: 'nemotron-3.5-lightning-30b-a3b', messages: messages, temperature: 0.8, max_tokens: 80, reasoning_effort: 'low' });
         var data = await miloReadResponse(res);
         var text = '';
-        if (data && data.choices && data.choices[0] && data.choices[0].message) text = data.choices[0].message.content || data.choices[0].message.reasoning_content || '';
+        if (data && data.choices && data.choices[0] && data.choices[0].message) text = data.choices[0].message.content || '';
         text = String(text).trim();
         if (text) {
             drawGame.miloHistory.push(userName + ': ' + userText);
@@ -410,16 +411,16 @@ async function dgMiloGuess() {
         tg.drawImage(canvas, 0, 0, 256, 144);
         var dataUrl = tmp.toDataURL('image/png');
         var b64 = dataUrl.split(',')[1];
-        var prompt = 'You are Milo playing Draw & Guess. Look at the drawing. Guess what it is in one word. You may also react in a human, playful way (caps, jokes). Keep it short. Conversation so far: ' + (drawGame.miloHistory.join(' | ') || 'none');
+        var prompt = 'You are Milo playing Draw & Guess. Look at the drawing. Guess what it is in exactly one word. No punctuation, no emojis, no extra text. Conversation so far: ' + (drawGame.miloHistory.join(' | ') || 'none');
         var messages = [{ role: 'user', content: [
             { type: 'text', text: prompt },
             { type: 'image_url', image_url: { url: 'data:image/png;base64,' + b64 } }
         ] }];
-        var res = await miloRequest({ model: 'nemotron-3.5-super-vl-120b-a12b', messages: messages, temperature: 0.7, max_tokens: 120 });
+        var res = await miloRequest({ model: 'nemotron-3.5-super-vl-120b-a12b', messages: messages, temperature: 0.7, max_tokens: 300, reasoning_effort: 'low' });
         var data = await miloReadResponse(res);
         var text = '';
-        if (data && data.choices && data.choices[0] && data.choices[0].message) text = data.choices[0].message.content || data.choices[0].message.reasoning_content || '';
-        text = String(text).trim();
+        if (data && data.choices && data.choices[0] && data.choices[0].message) text = data.choices[0].message.content || '';
+        text = String(text).trim().split(/\s+/)[0].replace(/[^a-zA-Z0-9-]/g, '');
         if (text) {
             drawGame.miloHistory.push('Milo: ' + text);
             if (drawGame.miloHistory.length > 6) drawGame.miloHistory.shift();
@@ -433,6 +434,32 @@ async function dgMiloGuess() {
     finally {
         drawGame.miloBusyGuess = false;
         drawGame.miloCooldownUntil = Date.now() + 5000;
+    }
+}
+
+async function dgMiloRandomTalk() {
+    if (!drawGame.roundActive) return;
+    if (drawGame.miloBusyGuess) return;
+    drawGame.miloBusyGuess = true;
+    try {
+        var drawerName = (dgPlayersSorted().find(function (p) { return p.id === drawGame.drawerId; }) || {}).name || 'someone';
+        var prompt = 'You are Milo playing Draw & Guess. The drawer is ' + drawerName + '. The word is hidden. Say one short playful line to the room (caps, tease, or hype). Do not reveal the word. Conversation so far: ' + (drawGame.miloHistory.join(' | ') || 'none');
+        var messages = [{ role: 'user', content: prompt }];
+        var res = await miloRequest({ model: 'nemotron-3.5-lightning-30b-a3b', messages: messages, temperature: 0.9, max_tokens: 60, reasoning_effort: 'low' });
+        var data = await miloReadResponse(res);
+        var text = '';
+        if (data && data.choices && data.choices[0] && data.choices[0].message) text = data.choices[0].message.content || '';
+        text = String(text).trim();
+        if (text) {
+            drawGame.miloHistory.push('Milo: ' + text);
+            if (drawGame.miloHistory.length > 8) drawGame.miloHistory.shift();
+            dgAppendChat('Milo', text, false);
+        }
+    } catch (e) {
+        dgAppendChat('', 'Milo error: ' + (e && e.message ? e.message : e), true);
+    } finally {
+        drawGame.miloBusyGuess = false;
+        drawGame.miloCooldownUntil = Date.now() + 4000;
     }
 }
 
@@ -544,12 +571,19 @@ function dgConnect() {
         drawGame.miloWaitingLogged = false;
         dgMiloGuess();
     }, 5000);
+    clearInterval(drawGame.miloRandomTimer);
+    drawGame.miloRandomTimer = setInterval(function () {
+        if (!drawGame.roundActive) return;
+        if (Math.random() > 0.6) return;
+        dgMiloRandomTalk();
+    }, 12000);
 }
 
 function dgDestroy() {
     if (drawGame.timer) { clearInterval(drawGame.timer); drawGame.timer = 0; }
     if (drawGame.miloTimer) { clearInterval(drawGame.miloTimer); drawGame.miloTimer = 0; }
     if (drawGame.miloGuessTimer) { clearInterval(drawGame.miloGuessTimer); drawGame.miloGuessTimer = 0; }
+    if (drawGame.miloRandomTimer) { clearInterval(drawGame.miloRandomTimer); drawGame.miloRandomTimer = 0; }
     if (drawGame.channel && supabaseClient) {
         try { drawGame.channel.untrack(); } catch (e) {}
         try { supabaseClient.removeChannel(drawGame.channel); } catch (e) {}
