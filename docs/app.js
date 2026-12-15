@@ -2034,6 +2034,46 @@ const MILO_TOOLS = [{
             required: ['station']
         }
     }
+}, {
+    type: 'function',
+    function: {
+        name: 'search_memory',
+        description: 'Search all saved memories and past chat messages for a keyword or phrase. Use when the player asks what you remember, wants to find something said earlier, or needs context from previous chats. Returns matching snippets.',
+        parameters: {
+            type: 'object',
+            properties: {
+                query: { type: 'string', description: 'Keyword or phrase to search for.' },
+                limit: { type: 'number', description: 'Max number of results (default 12, max 30).' }
+            },
+            required: ['query']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'pin_memory',
+        description: 'Pin a saved memory so it is always included in future chats. Use for important facts the player wants Milo to never forget. The key must already exist (use remember first).',
+        parameters: {
+            type: 'object',
+            properties: {
+                key: { type: 'string', description: 'Memory key to pin, e.g. "units", "main_car".' }
+            },
+            required: ['key']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'unpin_memory',
+        description: 'Unpin a previously pinned memory. The memory itself is kept.',
+        parameters: {
+            type: 'object',
+            properties: {
+                key: { type: 'string', description: 'Memory key to unpin.' }
+            },
+            required: ['key']
+        }
+    }
 }];
 
 async function executeWebSearch(query) {
@@ -3207,6 +3247,46 @@ function miloMemorySave(mem) {
     try { localStorage.setItem(miloMemoryKey(), JSON.stringify(mem)); } catch (e) {}
 }
 
+var MILO_PINNED_KEY = 'milo_pinned_v1';
+var MILO_CHAT_ARCHIVE_KEY = 'milo_chat_archive_v1';
+function miloPinnedKey() {
+    var who = (currentUser && currentUser.username) ? String(currentUser.username).toLowerCase() : 'guest';
+    return MILO_PINNED_KEY + '_' + who;
+}
+function miloPinnedLoad() {
+    try { var stored = localStorage.getItem(miloPinnedKey()); var arr = stored ? JSON.parse(stored) : []; return Array.isArray(arr) ? arr : []; } catch (e) { return []; }
+}
+function miloPinnedSave(arr) {
+    try { localStorage.setItem(miloPinnedKey(), JSON.stringify(Array.isArray(arr) ? arr : [])); } catch (e) {}
+}
+function miloArchiveKey() {
+    var who = (currentUser && currentUser.username) ? String(currentUser.username).toLowerCase() : 'guest';
+    return MILO_CHAT_ARCHIVE_KEY + '_' + who;
+}
+function miloArchiveLoad() {
+    try { var stored = localStorage.getItem(miloArchiveKey()); var arr = stored ? JSON.parse(stored) : []; return Array.isArray(arr) ? arr : []; } catch (e) { return []; }
+}
+function miloArchiveSave(list) {
+    try { localStorage.setItem(miloArchiveKey(), JSON.stringify(Array.isArray(list) ? list : [])); } catch (e) {}
+}
+function miloArchiveCurrentChat() {
+    if (!Array.isArray(miloConversation) || !miloConversation.length) return;
+    var msgs = miloConversation.filter(function (m) {
+        return (m.role === 'user' || m.role === 'assistant') && !m.workflow && !m.plan && !m.reasoning && (m.content || m.apiContent);
+    }).map(function (m) {
+        return { role: m.role, content: String(m.content || (m.apiContent && typeof m.apiContent === 'string' ? m.apiContent : '') || '').slice(0, 500) };
+    }).slice(-40);
+    if (!msgs.length) return;
+    var title = String(msgs.filter(function (m) { return m.role === 'user'; })[0]?.content || 'Chat').slice(0, 60);
+    var sessions = miloArchiveLoad();
+    // avoid archiving an identical last session
+    var last = sessions[0];
+    if (last && last.title === title && Math.abs((last.ts || 0) - Date.now()) < 5000) return;
+    sessions.unshift({ id: 'chat_' + Date.now(), title: title, ts: Date.now(), messages: msgs });
+    if (sessions.length > 30) sessions = sessions.slice(0, 30);
+    miloArchiveSave(sessions);
+}
+
 var MILO_SETTINGS_KEY = 'milo_settings_v1';
 var MILO_TOTAL_SPENT_KEY = 'milo_total_spent_v1';
 var MILO_STATS_KEY = 'milo_stats_v1';
@@ -3395,7 +3475,9 @@ function miloSavedMemoryNote() {
     var mem = miloMemoryLoad();
     var keys = Object.keys(mem);
     if (!keys.length) return '';
-    var lines = keys.slice(0, 30).map(function (k) { return '- ' + k + ': ' + mem[k]; });
+    var pinned = miloPinnedLoad();
+    var ordered = keys.slice().sort(function (a, b) { return (pinned.indexOf(b) !== -1 ? 1 : 0) - (pinned.indexOf(a) !== -1 ? 1 : 0); });
+    var lines = ordered.slice(0, 40).map(function (k) { return '- ' + k + ': ' + mem[k] + (pinned.indexOf(k) !== -1 ? ' (pinned)' : ''); });
     return '\n\n## Saved Memories (across all chats)\n' + lines.join('\n') + '\n';
 }
 
@@ -3422,6 +3504,73 @@ function executeRecall(args) {
     return mem[key];
 }
 
+function executePinMemory(args) {
+    var key = String(args && args.key || '').trim();
+    if (!key) return 'Error: key is required.';
+    var mem = miloMemoryLoad();
+    if (!(key in mem)) return 'No memory stored for: ' + key + '.';
+    var pinned = miloPinnedLoad();
+    if (pinned.indexOf(key) === -1) pinned.push(key);
+    miloPinnedSave(pinned);
+    return 'Pinned memory: ' + key + '.';
+}
+function executeUnpinMemory(args) {
+    var key = String(args && args.key || '').trim();
+    if (!key) return 'Error: key is required.';
+    var pinned = miloPinnedLoad();
+    var idx = pinned.indexOf(key);
+    if (idx === -1) return 'Memory not pinned: ' + key + '.';
+    pinned.splice(idx, 1);
+    miloPinnedSave(pinned);
+    return 'Unpinned memory: ' + key + '.';
+}
+function executeSearchMemory(args) {
+    var q = String(args && args.query || '').trim().toLowerCase();
+    if (!q) return 'Error: query is required.';
+    var limit = Math.max(1, Math.min(30, Number(args && args.limit) || 12));
+    var results = [];
+    // saved memories
+    var mem = miloMemoryLoad();
+    Object.keys(mem).forEach(function (k) {
+        var v = mem[k];
+        if (String(k + ' ' + v).toLowerCase().indexOf(q) !== -1) results.push('[memory] ' + k + ' = ' + v);
+    });
+    // current chat
+    if (Array.isArray(miloConversation)) {
+        miloConversation.forEach(function (m, i) {
+            if ((m.role === 'user' || m.role === 'assistant') && !m.workflow && !m.plan && !m.reasoning) {
+                var text = String(m.content || (typeof m.apiContent === 'string' ? m.apiContent : '') || '');
+                if (text.toLowerCase().indexOf(q) !== -1) {
+                    results.push('[this chat] ' + m.role + ': ' + text.slice(0, 220));
+                }
+            }
+        });
+    }
+    // archived chats
+    var sessions = miloArchiveLoad();
+    for (var s = 0; s < sessions.length; s++) {
+        var sess = sessions[s];
+        var msgs = Array.isArray(sess.messages) ? sess.messages : [];
+        for (var i = 0; i < msgs.length; i++) {
+            var mm = msgs[i];
+            var t = String(mm.content || '');
+            if (t.toLowerCase().indexOf(q) !== -1) {
+                results.push('[chat "' + String(sess.title || 'Chat').slice(0, 40) + '"] ' + mm.role + ': ' + t.slice(0, 220));
+            }
+        }
+    }
+    if (!results.length) return 'No matches found for "' + q + '".';
+    // de-dupe consecutive duplicates
+    var out = [];
+    var seen = {};
+    for (var r = 0; r < results.length; r++) {
+        if (seen[results[r]]) continue;
+        seen[results[r]] = true;
+        out.push(results[r]);
+        if (out.length >= limit) break;
+    }
+    return out.join('\n');
+}
 function executeSetSetting(args) {
     var setting = String(args && args.setting || '').trim().toLowerCase();
     var value = String(args && args.value || '').trim();
@@ -3916,6 +4065,7 @@ function miloSaveChat() {
 
 function miloNewChat() {
     if (miloBusy) return;
+    miloArchiveCurrentChat();
     miloConversation = [];
     miloRenderedCount = 0;
     miloTyping = false;
@@ -5263,8 +5413,8 @@ function buildUserContext() {
 var miloRouteOverride = null;
 var MILO_MODELS = [
     { id: 'auto', label: 'Milo 2.6 Auto', desc: 'Smart router. Picks Mini 30B, 120B, 320B, 600B, or 2.8T based on your question.', promptName: 'Milo 2.6 Auto', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
-    { id: 'lightning', label: 'Milo 2.6 Mini 30B', desc: 'Fastest. Short answers, 17 tools, no images, no planning.', promptName: 'Milo 2.6 Mini 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.1, maxSteps: 4, memory: 3, plan: false, vision: false, priceSgd: 0.1, priceIn: 0.05, priceOut: 0.15, style: 'Answer in 1-3 short sentences. Give the answer first, with no preamble.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'generate_image', 'tune_radio'] },
-    { id: 'base', label: 'Milo 2.6 120B', desc: 'Quick all-rounder. 28 tools, planning on, images on.', promptName: 'Milo 2.6 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio'] },
+    { id: 'lightning', label: 'Milo 2.6 Mini 30B', desc: 'Fastest. Short answers, 17 tools, no images, no planning.', promptName: 'Milo 2.6 Mini 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.1, maxSteps: 4, memory: 3, plan: false, vision: false, priceSgd: 0.1, priceIn: 0.05, priceOut: 0.15, style: 'Answer in 1-3 short sentences. Give the answer first, with no preamble.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'generate_image', 'tune_radio'] },
+    { id: 'base', label: 'Milo 2.6 120B', desc: 'Quick all-rounder. 28 tools, planning on, images on.', promptName: 'Milo 2.6 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio'] },
     { id: 'plus', label: 'Milo 2.6 Plus 320B', desc: 'Balanced. All 40 tools, images and planning.', promptName: 'Milo 2.6 Plus 320B (GLM 5.3 Flash)', workerModel: 'glm-5-3-flash', temperature: 0.4, maxSteps: 8, memory: 6, plan: true, vision: true, priceSgd: 0.8, priceIn: 0.4, priceOut: 1.2, style: 'Answer in short paragraphs. Use a short list when it helps. Keep a friendly tone.', tools: null },
     { id: 'pro', label: 'Milo 2.6 Pro 600B', desc: 'Most reliable for hard questions. All 40 tools, images and planning.', promptName: 'Milo 2.6 Pro 600B (Step 5 Preview)', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
     { id: 'ultra', label: 'Milo 2.6 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Milo 2.6 Ultra 2.8T (Kimi K3.1 Pro)', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null }
@@ -6171,6 +6321,11 @@ async function sendMiloMessage() {
                     miloConversation.push(wf);
                     renderMiloMessages();
                     toolOut = await executeWebSearch(toolArgs.query);
+                    if (/^(Search failed|Error)/i.test(String(toolOut))) {
+                        await new Promise(function (resolve) { setTimeout(resolve, 700); });
+                        var retryOut = await executeWebSearch(toolArgs.query);
+                        if (!/^(Search failed|Error)/i.test(String(retryOut))) { toolOut = retryOut; wf.note = (wf.note || '') + ' (retried)'; }
+                    }
                     var hits = (toolOut.match(/^\d+\.\s/gm) || []).length;
                     var src = (toolOut.match(/https?:\/\/[^\s)]+/) || [])[0] || '';
                     wf.state = hits ? 'done' : 'error';
@@ -6182,6 +6337,11 @@ async function sendMiloMessage() {
                     miloConversation.push(wf);
                     renderMiloMessages();
                     var page = await executeFetchPage(toolArgs.url);
+                    if (!page.ok) {
+                        await new Promise(function (resolve) { setTimeout(resolve, 700); });
+                        var pageRetry = await executeFetchPage(toolArgs.url);
+                        if (pageRetry.ok) { page = pageRetry; wf.note = (page.note || '') + ' (retried)'; }
+                    }
                     toolOut = page.text;
                     wf.state = page.ok ? 'done' : 'error';
                     wf.note = page.note;
@@ -6215,6 +6375,30 @@ async function sendMiloMessage() {
                     toolOut = executeTuneRadio(toolArgs);
                     wf.state = /^Error/i.test(toolOut) ? 'error' : 'done';
                     wf.note = /^Error/i.test(toolOut) ? 'failed' : 'tuned';
+                    renderMiloMessages();
+                } else if (toolName === 'search_memory') {
+                    wf.arg = String(toolArgs.query || '').slice(0, 60);
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = executeSearchMemory(toolArgs);
+                    wf.state = /^Error|No matches/i.test(String(toolOut)) ? 'error' : 'done';
+                    wf.note = wf.state === 'done' ? 'matches' : 'none';
+                    renderMiloMessages();
+                } else if (toolName === 'pin_memory') {
+                    wf.arg = String(toolArgs.key || '').slice(0, 60);
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = executePinMemory(toolArgs);
+                    wf.state = /^Error|No memory/i.test(String(toolOut)) ? 'error' : 'done';
+                    wf.note = wf.state === 'done' ? 'pinned' : 'failed';
+                    renderMiloMessages();
+                } else if (toolName === 'unpin_memory') {
+                    wf.arg = String(toolArgs.key || '').slice(0, 60);
+                    miloConversation.push(wf);
+                    renderMiloMessages();
+                    toolOut = executeUnpinMemory(toolArgs);
+                    wf.state = /^Error|not pinned/i.test(String(toolOut)) ? 'error' : 'done';
+                    wf.note = wf.state === 'done' ? 'unpinned' : 'failed';
                     renderMiloMessages();
                 } else if (toolName === 'site_state') {
                     wf.arg = 'player snapshot';
@@ -6524,13 +6708,13 @@ async function sendMiloMessage() {
                 messages.push({ role: 'tool', tool_call_id: tc.id, content: outText });
                 evidence.push({ tool: toolName, arg: wfArg, out: outText });
                 miloScratchAdd(toolName, wfArg, outText);
+                if (planMsg) {
+                    planMsg.progress = Math.min(planMsg.steps.length, planMsg.progress + 1);
+                    renderMiloMessages();
+                }
             }
             usedTools = true;
             if (roundAllCached) forceAnswer = true;
-            if (planMsg) {
-                planMsg.progress = Math.min(planMsg.steps.length, planMsg.progress + 1);
-                renderMiloMessages();
-            }
             setMiloStatus('Working — step ' + (round + 1) + '…', false);
             miloSaveChat();
         }
@@ -15325,7 +15509,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.390";
+const APP_VERSION = "LessFun Public Beta 27.2.391";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
