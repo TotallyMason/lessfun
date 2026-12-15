@@ -5288,12 +5288,30 @@ function miloModel() {
 function miloRouterPick(message, hasImages) {
     if (miloModelId() !== 'auto') return null;
     var m = String(message || '').toLowerCase();
-    var hard = !!hasImages || m.length > 120;
-    var cues = ['compare', 'research', 'step by step', 'difference', 'explain', 'why ', 'how does', 'how do', 'write', 'plan', 'summar', 'analyse', 'analyze', 'code', 'debug', 'news', 'latest', 'history', 'essay'];
-    if (!hard) for (var i = 0; i < cues.length; i++) if (m.indexOf(cues[i]) !== -1) { hard = true; break; }
-    var proOnly = ['picture', 'image', 'photo', 'draw', 'chart', 'graph', 'qr ', 'qr code', 'translate', 'leaderboard', 'rank', 'compare', 'crypto', 'bitcoin', 'ethereum', 'price', 'remind', 'timer', 'countdown', 'alarm', 'dice', 'random game', 'setting', 'graphics', 'tune', 'store', 'buy', 'garage', 'event', 'patch', 'update', 'navigate', 'coin', 'profile', 'stats', 'sticker', 'coins', 'best run', 'best score', 'high score', 'personal best', 'my record'];
-    if (!hard) for (var k = 0; k < proOnly.length; k++) if (m.indexOf(proOnly[k]) !== -1) { hard = true; break; }
-    var want = hard ? 'pro' : 'lightning';
+    var score = 0;
+    if (hasImages) score += 2;
+    if (m.length > 60) score += 1;
+    if (m.length > 180) score += 1;
+    if (m.length > 400) score += 1;
+    var lightCues = ['hi', 'hello', 'hey', 'thanks', 'thank you', 'ok', 'okay', 'yes', 'no', 'what time', 'what date', 'weather', 'flip a coin', 'roll dice'];
+    var baseCues = ['what is', 'who is', 'define', 'meaning', 'capital', 'population', 'how many', 'when did', 'where is', 'fact', 'convert', 'calculate', 'translate', 'weather', 'time', 'news', 'headline'];
+    var plusCues = ['compare', 'difference', 'explain', 'why ', 'how does', 'how do', 'summar', 'history', 'analyse', 'analyze', 'write', 'plan', 'essay', 'list', 'steps', 'guide'];
+    var proCues = ['research', 'code', 'debug', 'image', 'photo', 'draw', 'chart', 'graph', 'crypto', 'bitcoin', 'ethereum', 'price', 'remind', 'timer', 'countdown', 'alarm', 'dice', 'random game', 'setting', 'graphics', 'tune', 'store', 'buy', 'garage', 'event', 'patch', 'update', 'navigate', 'coin', 'profile', 'stats', 'sticker', 'coins', 'leaderboard', 'rank', 'best run', 'best score', 'high score', 'personal best', 'my record', 'qr code', 'translate', 'tune radio'];
+    var ultraCues = ['deep research', 'long essay', 'detailed analysis', 'step by step', 'in depth', 'comprehensive', 'thesis', 'dissertation', 'full report', 'extensive', 'complex', 'multi-step', 'investigate', 'explore thoroughly'];
+    var groups = [lightCues, baseCues, plusCues, proCues, ultraCues];
+    var weights = [0, 1, 2, 3, 4];
+    for (var g = 0; g < groups.length; g++) {
+        for (var i = 0; i < groups[g].length; i++) {
+            if (m.indexOf(groups[g][i]) !== -1) { score = Math.max(score, weights[g]); break; }
+        }
+    }
+    // bump for question marks / multiple sentences
+    var sentences = m.split(/[.!?]+/).filter(function (s) { return s.trim().length > 0; }).length;
+    if (sentences >= 3) score += 1;
+    if (score < 0) score = 0;
+    if (score > 4) score = 4;
+    var ids = ['lightning', 'base', 'plus', 'pro', 'ultra'];
+    var want = ids[score];
     for (var j = 0; j < MILO_MODELS.length; j++) if (MILO_MODELS[j].id === want) return MILO_MODELS[j];
     return null;
 }
@@ -15291,7 +15309,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.388";
+const APP_VERSION = "LessFun Public Beta 27.2.389";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
