@@ -4205,6 +4205,7 @@ var MILO_MAX_IMAGES = 4;
 var MILO_MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 function miloPickImage() {
+    if (!miloVision()) { setMiloStatus('This model cannot read images. Pick a bigger model.', true); return; }
     var picker = document.getElementById('miloImageInput');
     if (!picker) return;
     picker.value = '';
@@ -4318,6 +4319,7 @@ function miloImageChosen(input) {
     var files = Array.prototype.slice.call((input && input.files) || []);
     if (input) input.value = '';
     if (!files.length) return;
+    if (!miloVision()) { setMiloStatus('This model cannot read images. Pick a bigger model.', true); return; }
     var room = MILO_MAX_IMAGES - miloPendingImages.length;
     if (room <= 0) {
         setMiloStatus('Up to ' + MILO_MAX_IMAGES + ' images per message.', true);
@@ -4701,11 +4703,11 @@ function buildUserContext() {
 // { id: 'myid', label: 'Milo 2.4 MyModel 7B', promptName: 'Milo 2.4 MyModel 7B', workerModel: 'my-model-id' },
 // Then make sure the worker accepts that model id.
 var MILO_MODELS = [
-    { id: 'lightning', label: 'Milo 2.4 Mini 30B', promptName: 'Milo 2.4 Mini 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b' },
-    { id: 'base', label: 'Milo 2.4 120B', promptName: 'Milo 2.4 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b' },
-    { id: 'plus', label: 'Milo 2.4 Plus 320B', promptName: 'Milo 2.4 Plus 320B (GLM 5.3 Flash)', workerModel: 'glm-5-3-flash' },
-    { id: 'pro', label: 'Milo 2.4 Pro 600B', promptName: 'Milo 2.4 Pro 600B (Step 5 Preview)', workerModel: 'step-5-preview' },
-    { id: 'ultra', label: 'Milo 2.4 Ultra 2.8T', promptName: 'Milo 2.4 Ultra 2.8T (Kimi K3.1 Pro)', workerModel: 'kimi-k3.1-pro' }
+    { id: 'lightning', label: 'Milo 2.4 Mini 30B', promptName: 'Milo 2.4 Mini 30B (Nemotron 3.5 Lightning)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.1, maxSteps: 4, memory: 3, plan: false, vision: false, style: 'Answer in 1-3 short sentences. Give the answer first, with no preamble.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember'] },
+    { id: 'base', label: 'Milo 2.4 120B', promptName: 'Milo 2.4 120B (Nemotron 3.5 Super VL)', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: false, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game'] },
+    { id: 'plus', label: 'Milo 2.4 Plus 320B', promptName: 'Milo 2.4 Plus 320B (GLM 5.3 Flash)', workerModel: 'glm-5-3-flash', temperature: 0.4, maxSteps: 8, memory: 6, plan: true, vision: true, style: 'Answer in short paragraphs. Use a short list when it helps. Keep a friendly tone.', tools: null },
+    { id: 'pro', label: 'Milo 2.4 Pro 600B', promptName: 'Milo 2.4 Pro 600B (Step 5 Preview)', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
+    { id: 'ultra', label: 'Milo 2.4 Ultra 2.8T', promptName: 'Milo 2.4 Ultra 2.8T (Kimi K3.1 Pro)', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null }
 ];
 function miloModelId() {
     try {
@@ -4722,8 +4724,42 @@ function miloModel() {
     for (var i = 0; i < MILO_MODELS.length; i++) if (MILO_MODELS[i].id === id) return MILO_MODELS[i];
     return MILO_MODELS[0];
 }
+function miloTemperature() {
+    var t = miloModel().temperature;
+    return typeof t === 'number' ? t : 0.2;
+}
+function miloMaxSteps() {
+    var n = miloModel().maxSteps;
+    return typeof n === 'number' ? n : 8;
+}
+function miloMemoryWindow() {
+    var n = miloModel().memory;
+    return typeof n === 'number' && n > 0 ? n : 5;
+}
+function miloPlanOn() {
+    return miloModel().plan !== false;
+}
+function miloVision() {
+    return miloModel().vision !== false;
+}
+function miloTools() {
+    var names = miloModel().tools;
+    if (!names || !names.length) return MILO_TOOLS;
+    return MILO_TOOLS.filter(function (t) { return names.indexOf(t.function.name) !== -1; });
+}
+function miloStyleNote() {
+    var m = miloModel();
+    var lines = [];
+    if (m.style) lines.push('## Answer Style (this model)\n' + m.style);
+    var tools = miloTools();
+    if (tools.length < MILO_TOOLS.length) {
+        lines.push('## Tools in this model\nOnly these tools exist in this model: ' + tools.map(function (t) { return t.function.name; }).join(', ') + '. Never call any other tool.');
+    }
+    return lines.length ? '\n\n' + lines.join('\n\n') + '\n' : '';
+}
 function miloSetModel(id) {
     try { localStorage.setItem('lessfun_milo_model', id); } catch (e) {}
+    if (!miloVision()) { miloPendingImages = []; renderMiloPreviews(); }
     miloRenderModelPicker();
 }
 function miloToggleModelMenu() {
@@ -4743,6 +4779,8 @@ function miloToggleModelMenu() {
 function miloRenderModelPicker() {
     var btn = document.getElementById('miloModelBtn');
     var menu = document.getElementById('miloModelMenu');
+    var attach = document.getElementById('miloAttachBtn');
+    if (attach) attach.style.display = miloVision() ? '' : 'none';
     if (!btn) return;
     var cur = miloModel();
     btn.innerHTML = cur.label + ' <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 6l2.5-2.5L7.5 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -5351,10 +5389,11 @@ async function sendMiloMessage() {
     var userContext = buildUserContext();
 
     var systemPrompt = isTrumpMode ? buildTrumpSystemPrompt(userContext) : buildSystemPrompt(userContext);
+    systemPrompt += miloStyleNote();
 
     var messages = [
         { role: 'system', content: systemPrompt }
-    ].concat(miloConversation.filter(function(m) { return !m.workflow && !m.plan && !m.reasoning; }).slice(-5).map(function(m) { return { role: m.role, content: m.apiContent || m.content }; }));
+    ].concat(miloConversation.filter(function(m) { return !m.workflow && !m.plan && !m.reasoning; }).slice(-miloMemoryWindow()).map(function(m) { return { role: m.role, content: m.apiContent || m.content }; }));
 
     var planMsg = null;
     var planDone = false;
@@ -5365,13 +5404,13 @@ async function sendMiloMessage() {
     try {
         var startTime = performance.now();
         var data = null;
-        var maxToolRounds = 8;
+        var maxToolRounds = miloMaxSteps();
         var seenCalls = {};
         var forceAnswer = false;
         var nudged = false;
 
         // --- Step 1: plan (cheap, skipped for simple questions) ---
-        if (!isTrumpMode && miloNeedsPlan(message)) {
+        if (!isTrumpMode && miloPlanOn() && miloNeedsPlan(message)) {
             setMiloStatus('Planning…', false);
             var planSteps = await miloMakePlan(message);
             if (miloStopRequested) throw miloStoppedError();
@@ -5393,14 +5432,14 @@ async function sendMiloMessage() {
             var payload = allowTools ? {
                 messages: messages,
                 model: miloModel().workerModel || undefined,
-                temperature: 0.2,
+                temperature: miloTemperature(),
                 max_tokens: 16384,
-                tools: MILO_TOOLS,
+                tools: miloTools(),
                 tool_choice: 'auto'
             } : {
                 messages: messages,
                 model: miloModel().workerModel || undefined,
-                temperature: 0.2,
+                temperature: miloTemperature(),
                 max_tokens: 1700
             };
             miloBeginStream();
@@ -5785,7 +5824,7 @@ async function sendMiloMessage() {
         miloReasonDone();
         var streamedMsg = (miloStreamMsg && String(miloStreamMsg.content || '').trim()) ? miloStreamMsg : null;
         var reply = streamedMsg ? streamedMsg.content : ((data && data.choices?.[0]?.message?.content) || 'No response');
-        if (miloStepCount >= 8 && (!reply || !String(reply).trim() || reply === 'No response')) {
+        if (miloStepCount >= miloMaxSteps() && (!reply || !String(reply).trim() || reply === 'No response')) {
             reply = miloPartialAnswer(evidence);
         }
 
