@@ -174,6 +174,11 @@ insert into public.users (username, banned, verified, is_bot)
 values ('Milo', false, true, true)
 on conflict (username) do update set verified = true, is_bot = true;
 
+-- Milo is always online
+insert into public.user_presence (username, last_seen)
+values ('Milo', now())
+on conflict (username) do update set last_seen = now();
+
 -- ---------------------------------------------------------------------------
 -- 4. Idempotency keys on posts and replies
 -- ---------------------------------------------------------------------------

@@ -14959,7 +14959,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.375";
+const APP_VERSION = "LessFun Public Beta 27.2.376";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -17036,6 +17036,9 @@ async function renderFriends() {
     if (!friendUsername()) return;
 
     let users = results[0].data || [];
+    if (!users.some(function (u) { return u && u.username === 'Milo'; })) {
+        users = users.concat([{ username: 'Milo', created_at: new Date().toISOString(), avatar: '' }]);
+    }
     if (results[0].error) {
         const fallbackUsers = await socialQuery(supabaseClient.from('users').select('username, created_at'));
         users = fallbackUsers.data || [];
@@ -17159,6 +17162,21 @@ async function renderFriends() {
         }
     });
 
+    // Milo is always online
+    presence['Milo'] = new Date().toISOString();
+    presence['milo'] = presence['Milo'];
+    activities['Milo'] = { activity: 'online', game: '', room: '' };
+    // auto-accept pending Milo requests older than 4 seconds
+    (friendships || []).forEach(function (fr) {
+        if (fr.status === 'pending' && (fr.requester === 'Milo' || fr.recipient === 'Milo')) {
+            var age = Date.now() - new Date(fr.created_at).getTime();
+            if (age > 4000) {
+                socialQuery(supabaseClient.from('friendships').update({ status: 'accepted', updated_at: new Date().toISOString() }).eq('id', fr.id)).then(function () { renderFriends(); });
+            }
+        }
+    });
+    // keep Milo's presence row fresh
+    try { socialQuery(supabaseClient.from('user_presence').upsert({ username: 'Milo', last_seen: new Date().toISOString() })); } catch (e) {}
     friendData = { friendships: friendships, presence: presence, users: users, activities: activities };
     renderNowPlaying();
     const rel = friendRelationMap(friendships, me);
@@ -17288,6 +17306,19 @@ async function sendFriendRequest(username) {
     }
     showFriendsStatus('Friend request sent to ' + username + '.', false);
     await renderFriends();
+    if (username === 'Milo') {
+        setTimeout(async function () {
+            try {
+                const rows = await socialQuery(supabaseClient.from('friendships').select('id').eq('requester', me).eq('recipient', 'Milo').eq('status', 'pending'));
+                if (rows && rows.data) {
+                    for (var i = 0; i < rows.data.length; i++) {
+                        await socialQuery(supabaseClient.from('friendships').update({ status: 'accepted', updated_at: new Date().toISOString() }).eq('id', rows.data[i].id));
+                    }
+                }
+                await renderFriends();
+            } catch (e) {}
+        }, 3000 + Math.floor(Math.random() * 2000));
+    }
 }
 
 async function respondFriendRequest(id, accept) {
