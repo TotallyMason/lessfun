@@ -1107,6 +1107,37 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
     border-radius: 5px;
     background: color-mix(in srgb, var(--m-fill) 85%, transparent);
 }
+#miloView .milo-msg.is-assistant .milo-bubble blockquote {
+    border-left: 3px solid var(--m-link, #4f8cff);
+    margin: 6px 0 10px;
+    padding-left: 12px;
+    color: var(--m-ink-3, #94a3b8);
+}
+#miloView .milo-msg.is-assistant .milo-bubble hr {
+    border: 0;
+    border-top: 1px solid var(--m-line, #2a3550);
+    margin: 10px 0;
+}
+#miloView .milo-msg.is-assistant .milo-bubble table {
+    border-collapse: collapse;
+    margin: 6px 0 10px;
+    font-size: .9em;
+}
+#miloView .milo-msg.is-assistant .milo-bubble th,
+#miloView .milo-msg.is-assistant .milo-bubble td {
+    border: 1px solid var(--m-line, #2a3550);
+    padding: 4px 8px;
+}
+#miloView .milo-msg.is-assistant .milo-bubble img {
+    max-width: 100%;
+    border-radius: 6px;
+    margin: 6px 0;
+    display: block;
+}
+#miloView .milo-msg.is-assistant .milo-bubble del {
+    text-decoration: line-through;
+    opacity: .75;
+}
 
 #miloView .milo-stats {
     font-size: 10px;
