@@ -3291,7 +3291,9 @@ function miloRenderSettings() {
             var b = data.models[mid] || miloStatsEmpty();
             if (!b.replies) return;
             html += '<div class="milo-settings-row" style="flex-direction:column;align-items:flex-start;gap:2px;padding:6px 0;border-bottom:1px solid #3a3935;">';
-            html += '<strong style="color:#fff;">' + mid + '</strong>';
+            var modelLabel = mid;
+            try { var mm = MILO_MODELS.filter(function (m) { return m.id === mid; })[0]; if (mm && mm.label) modelLabel = mm.label; } catch (e) {}
+            html += '<strong style="color:#fff;">' + modelLabel + '</strong>';
             html += '<span>' + fmtInt(b.replies) + ' replies · ' + fmtInt(b.words) + ' words · ' + fmtInt(b.tokens) + ' tokens</span>';
             html += '<span>Avg ' + fmt(avg(b.words, b.replies), 1) + ' words · avg ' + fmt(avg(b.tokens, b.replies), 1) + ' tok · avg ' + fmt(avg(b.elapsedMs, b.replies) / 1000, 2) + ' s</span>';
             html += '<span>Longest ' + fmtInt(b.maxReplyWords) + ' w · fastest ' + (b.minElapsedMs ? fmt(b.minElapsedMs / 1000, 2) + ' s' : '—') + ' · slowest ' + (b.maxElapsedMs ? fmt(b.maxElapsedMs / 1000, 2) + ' s' : '—') + '</span>';
@@ -15181,7 +15183,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.380";
+const APP_VERSION = "LessFun Public Beta 27.2.381";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
