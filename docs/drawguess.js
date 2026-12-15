@@ -120,6 +120,7 @@ let drawGame = {
     miloRandomTimer: 0,
     lastDrawAt: 0,
     miloDrawing: false,
+    lastMiloLookAt: 0,
     miloWaitingLogged: false
 };
 
@@ -411,14 +412,17 @@ async function dgMiloGuess() {
     if (drawGame.drawerId === 'milo') return;
     if (drawGame.miloBusyGuess) return;
     if (Date.now() < drawGame.miloCooldownUntil) return;
-    if (drawGame.lastDrawAt && (Date.now() - drawGame.lastDrawAt) < 2000) return;
+    var inactive = !drawGame.lastDrawAt || (Date.now() - drawGame.lastDrawAt) >= 2000;
+    var forced = !drawGame.lastMiloLookAt || (Date.now() - drawGame.lastMiloLookAt) >= 8000;
+    if (!inactive && !forced) return;
+    drawGame.lastMiloLookAt = Date.now();
     var canvas = document.getElementById('dgCanvas');
     if (!canvas) return;
     drawGame.miloBusyGuess = true;
     dgAppendChat('Milo', 'hmm, let me look…', false);
     try {
         var tmp = document.createElement('canvas');
-        tmp.width = 256; tmp.height = 144;
+        tmp.width = 128; tmp.height = 72;
         var tg = tmp.getContext('2d');
         tg.drawImage(canvas, 0, 0, 256, 144);
         var dataUrl = tmp.toDataURL('image/png');
