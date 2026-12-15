@@ -116,7 +116,8 @@ let drawGame = {
     miloBusyGuess: false,
     miloHistory: [],
     miloCooldownUntil: 0,
-    miloGuessTimer: 0
+    miloGuessTimer: 0,
+    miloWaitingLogged: false
 };
 
 function dgId() {
@@ -298,7 +299,7 @@ function dgStartRound() {
     dgClearCanvas();
     dgRenderWord();
     dgRenderPlayers();
-    dgAppendChat('', 'New round! ' + drawer.name + ' is drawing.', true);
+    dgAppendChat('', 'New round! ' + drawer.name + ' is drawing. Milo will guess.', true);
     dgSetStatus('60 seconds. Drawer: ' + drawer.name);
 }
 
@@ -518,6 +519,7 @@ function dgConnect() {
         if (status === 'SUBSCRIBED') {
             drawGame.channel.track({ name: drawGame.name, joinedAt: Date.now() });
             dgSetStatus('Connected. Waiting for players…');
+            dgAppendChat('', 'Milo connected. Waiting for round…', true);
         }
     });
     clearInterval(drawGame.timer);
@@ -535,7 +537,12 @@ function dgConnect() {
     }, 250);
     clearInterval(drawGame.miloGuessTimer);
     drawGame.miloGuessTimer = setInterval(function () {
-        if (drawGame.roundActive) dgMiloGuess();
+        if (!drawGame.roundActive) {
+            if (!drawGame.miloWaitingLogged) { dgAppendChat('', 'Milo waiting for round…', true); drawGame.miloWaitingLogged = true; }
+            return;
+        }
+        drawGame.miloWaitingLogged = false;
+        dgMiloGuess();
     }, 5000);
 }
 
