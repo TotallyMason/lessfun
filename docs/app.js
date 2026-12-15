@@ -3074,10 +3074,8 @@ function miloSettingsLoad() {
         if (typeof s.showCost !== 'boolean') s.showCost = true;
         if (typeof s.useMemory !== 'boolean') s.useMemory = true;
         if (typeof s.showToolSteps !== 'boolean') s.showToolSteps = true;
-        if (typeof s.showReasoning !== 'boolean') s.showReasoning = true;
-        if (typeof s.compactMode !== 'boolean') s.compactMode = false;
         return s;
-    } catch (e) { return { showCost: true, useMemory: true, showToolSteps: true, showReasoning: true, compactMode: false }; }
+    } catch (e) { return { showCost: true, useMemory: true, showToolSteps: true }; }
 }
 function miloSettingsSave(s) {
     try { localStorage.setItem(MILO_SETTINGS_KEY, JSON.stringify(s)); } catch (e) {}
@@ -3134,8 +3132,6 @@ function miloRenderSettings() {
         + '<label class="milo-settings-row"><span>Show cost in replies</span><input type="checkbox" ' + (s.showCost ? 'checked' : '') + ' onchange="miloSettingToggle(\'showCost\', this.checked)"></label>'
         + '<label class="milo-settings-row"><span>Use saved memories in chats</span><input type="checkbox" ' + (s.useMemory ? 'checked' : '') + ' onchange="miloSettingToggle(\'useMemory\', this.checked)"></label>'
         + '<label class="milo-settings-row"><span>Show tool steps</span><input type="checkbox" ' + (s.showToolSteps ? 'checked' : '') + ' onchange="miloSettingToggle(\'showToolSteps\', this.checked)"></label>'
-        + '<label class="milo-settings-row"><span>Show reasoning</span><input type="checkbox" ' + (s.showReasoning ? 'checked' : '') + ' onchange="miloSettingToggle(\'showReasoning\', this.checked)"></label>'
-        + '<label class="milo-settings-row"><span>Compact replies</span><input type="checkbox" ' + (s.compactMode ? 'checked' : '') + ' onchange="miloSettingToggle(\'compactMode\', this.checked)"></label>'
         + '<div class="milo-settings-section">Lifetime totals</div>'
         + '<div class="milo-settings-row"><span>Total spent (all time)</span><strong>$' + spent.toFixed(5) + ' SGD</strong></div>'
         + '<div class="milo-settings-row"><span>Replies generated</span><strong>' + replies + '</strong></div>'
@@ -4666,6 +4662,11 @@ function renderMiloMessages() {
             var node;
             var from = index;
             if (msg.workflow) {
+                if (miloSettingsLoad().showToolSteps === false) {
+                    while (index < miloConversation.length && miloConversation[index].workflow) index++;
+                    index--;
+                    continue;
+                }
                 var group = [];
                 while (index < miloConversation.length && miloConversation[index].workflow) {
                     group.push(miloConversation[index]);
@@ -15007,7 +15008,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.377";
+const APP_VERSION = "LessFun Public Beta 27.2.378";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
