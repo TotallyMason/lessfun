@@ -317,6 +317,7 @@ function dgShowRoundEnd(payload) {
     dgRenderWord();
     dgRenderPlayers();
     dgAppendChat('', 'Round over. The word was "' + (payload.word || drawGame.word) + '".', true);
+    setTimeout(function () { dgMiloRevealReaction(payload.word || drawGame.word); }, 300);
     dgSetStatus(payload.reason === 'guessed' ? 'Guessed! Next round in 4 seconds.' :
         (payload.reason === 'timeout' ? 'Time up! Next round in 4 seconds.' : 'Drawer left. Next round in 4 seconds.'));
 }
@@ -392,7 +393,7 @@ async function dgMiloChat(userText, userName) {
         dgAppendChat('', 'Milo error: ' + (e && e.message ? e.message : e), true);
     } finally {
         drawGame.miloBusyGuess = false;
-        drawGame.miloCooldownUntil = Date.now() + 3000;
+        drawGame.miloCooldownUntil = Date.now() + 1500;
     }
 }
 
@@ -416,7 +417,7 @@ async function dgMiloGuess() {
             { type: 'text', text: prompt },
             { type: 'image_url', image_url: { url: 'data:image/png;base64,' + b64 } }
         ] }];
-        var res = await miloRequest({ model: 'nemotron-3.5-super-vl-120b-a12b', messages: messages, temperature: 0.7, max_tokens: 300, reasoning_effort: 'low' });
+        var res = await miloRequest({ model: 'nemotron-3.5-super-vl-120b-a12b', messages: messages, temperature: 0.7, max_tokens: 280, reasoning_effort: 'low' });
         var data = await miloReadResponse(res);
         var text = '';
         if (data && data.choices && data.choices[0] && data.choices[0].message) text = data.choices[0].message.content || '';
@@ -433,7 +434,7 @@ async function dgMiloGuess() {
     }
     finally {
         drawGame.miloBusyGuess = false;
-        drawGame.miloCooldownUntil = Date.now() + 5000;
+        drawGame.miloCooldownUntil = Date.now() + 2000;
     }
 }
 
@@ -459,7 +460,33 @@ async function dgMiloRandomTalk() {
         dgAppendChat('', 'Milo error: ' + (e && e.message ? e.message : e), true);
     } finally {
         drawGame.miloBusyGuess = false;
-        drawGame.miloCooldownUntil = Date.now() + 4000;
+        drawGame.miloCooldownUntil = Date.now() + 2000;
+    }
+}
+
+async function dgMiloRevealReaction(word) {
+    if (drawGame.miloBusyGuess) {
+        setTimeout(function () { dgMiloRevealReaction(word); }, 1000);
+        return;
+    }
+    drawGame.miloBusyGuess = true;
+    try {
+        var prompt = 'You are Milo playing Draw & Guess. The round just ended. The word was "' + word + '". React playfully in one or two short sentences, maybe caps or a roast. Conversation so far: ' + (drawGame.miloHistory.join(' | ') || 'none');
+        var messages = [{ role: 'user', content: prompt }];
+        var res = await miloRequest({ model: 'nemotron-3.5-lightning-30b-a3b', messages: messages, temperature: 0.9, max_tokens: 60, reasoning_effort: 'low' });
+        var data = await miloReadResponse(res);
+        var text = '';
+        if (data && data.choices && data.choices[0] && data.choices[0].message) text = data.choices[0].message.content || '';
+        text = String(text).trim();
+        if (text) {
+            dgAppendChat('Milo', text, false);
+            drawGame.miloHistory.push('Milo: ' + text);
+        }
+    } catch (e) {
+        dgAppendChat('', 'Milo error: ' + (e && e.message ? e.message : e), true);
+    } finally {
+        drawGame.miloBusyGuess = false;
+        drawGame.miloCooldownUntil = Date.now() + 2000;
     }
 }
 
@@ -570,13 +597,13 @@ function dgConnect() {
         }
         drawGame.miloWaitingLogged = false;
         dgMiloGuess();
-    }, 5000);
+    }, 3000);
     clearInterval(drawGame.miloRandomTimer);
     drawGame.miloRandomTimer = setInterval(function () {
         if (!drawGame.roundActive) return;
-        if (Math.random() > 0.6) return;
+        if (Math.random() > 0.7) return;
         dgMiloRandomTalk();
-    }, 12000);
+    }, 8000);
 }
 
 function dgDestroy() {
