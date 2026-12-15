@@ -1977,7 +1977,7 @@ const MILO_TOOLS = [{
     type: 'function',
     function: {
         name: 'community_post',
-        description: 'Post to the LessFun community as Milo. Requires the player to have asked you to post. Actions: post (new post), reply (reply to a post), react (add a reaction). Text only, max 20000 chars. Rate-limited for the bot account.',
+        description: 'Post to the LessFun community as Milo. Requires the player to have asked you to post. Actions: post (new post), reply (reply to a post), react (add a reaction), digest (post a short summary of recent posts). Text only, max 20000 chars. Milo can include image URLs in posts. Rate-limited for the bot account.',
         parameters: {
             type: 'object',
             properties: {
@@ -2715,7 +2715,30 @@ async function executeCommunityPost(args) {
             }
             return 'Reacted as Milo.';
         }
-        return 'Error: unknown action. Use post, reply, or react.';
+        if (action === 'digest') {
+            var dlimit = Math.max(5, Math.min(25, Number(args.limit) || 10));
+            var feedRes = await socialQuery(supabaseClient.from('posts').select('*').order('created_at', { ascending: false }).limit(dlimit));
+            var drows = (feedRes && feedRes.data) || [];
+            if (!drows.length) return 'Error: no posts to digest.';
+            var feedText = drows.map(function (p, i) { return (i + 1) + '. @' + (p.username || '?') + ': ' + String(p.content || '').slice(0, 300); }).join('\n');
+            var dprompt = 'You are Milo, the LessFun community assistant. Summarize these community posts into a short daily digest (under 500 characters) with a friendly tone. Posts:\n' + feedText;
+            var dmodel = (typeof miloModel === 'function' && miloModel()) ? miloModel().workerModel : 'nemotron-3.5-super-vl-120b-a12b';
+            var dres = await miloRequest({ model: dmodel, messages: [{ role: 'user', content: dprompt }], temperature: 0.4, max_tokens: 250 });
+            var ddata = await miloReadResponse(dres);
+            var dtext = (ddata && ddata.choices && ddata.choices[0] && ddata.choices[0].message && ddata.choices[0].message.content) ? String(ddata.choices[0].message.content).trim() : '';
+            if (!dtext) return 'Error: could not generate digest.';
+            if (dtext.length > 20000) dtext = dtext.slice(0, 20000);
+            var dok = await socialQuery(supabaseClient.rpc('lessfun_milo_bot_rate_check', { p_action: 'post' }));
+            if (dok && dok.data === false) return 'Error: Milo has reached the hourly post limit (10/hour).';
+            var dkey = 'milo-digest-' + Date.now();
+            var dins = await socialQuery(supabaseClient.from('posts').insert({ username: me, content: dtext, idempotency_key: dkey }));
+            if (dins && dins.error && /idempotency_key/i.test(dins.error.message || '')) {
+                await socialQuery(supabaseClient.from('posts').insert({ username: me, content: dtext }));
+            }
+            if (typeof renderCommunity === 'function') renderCommunity();
+            return 'Posted a community digest as Milo.';
+        }
+        return 'Error: unknown action. Use post, reply, react, or digest.';
     } catch (e) {
         return 'Error: ' + (e.message || 'unknown');
     }
@@ -2728,26 +2751,34 @@ async function miloReplyToCommunity(postId, triggerText) {
             var lookup = await socialQuery(supabaseClient.from('posts').select('id').eq('content', String(triggerText || '').trim()).order('created_at', { ascending: false }).limit(1));
             if (lookup && lookup.data && lookup.data.length) postId = lookup.data[0].id;
         }
-        if (!postId) { console.error('miloReplyToCommunity: no postId'); return; }
+        if (!postId) return;
         var rr = await socialQuery(supabaseClient.rpc('lessfun_milo_bot_rate_check', { p_action: 'reply' }));
-        console.log('milo rate check:', rr);
         if (rr && rr.data === false) return;
+        var asksImage = /\b(draw|image|picture|photo|illustrat|generate)\b/i.test(String(triggerText || ''));
         var prompt = 'You are Milo, the LessFun community assistant. A user just posted or replied with: "' + String(triggerText || '').slice(0, 1000) + '". Write a helpful, concise reply (under 280 characters) to the community. Reply with only the reply text, no quotes.';
         var modelId = (typeof miloModel === 'function' && miloModel()) ? miloModel().workerModel : 'nemotron-3.5-super-vl-120b-a12b';
         var res = await miloRequest({ model: modelId, messages: [{ role: 'user', content: prompt }], temperature: 0.4, max_tokens: 200 });
-        console.log('milo request status:', res && res.status);
         var data = await miloReadResponse(res);
         var text = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) ? String(data.choices[0].message.content).trim() : '';
-        console.log('milo reply text:', text);
         if (!text) return;
+        if (asksImage) {
+            var imgPrompt = String(triggerText || '').slice(0, 500);
+            var imgOut = await executeGenerateImage({ prompt: imgPrompt, width: 768, height: 768 });
+            var m = String(imgOut).match(/Generated image: (\S+)/);
+            if (m) text += '\n' + m[1];
+        }
         if (text.length > 20000) text = text.slice(0, 20000);
+        // react to the triggering post
+        try {
+            await socialQuery(supabaseClient.from('post_reactions').insert({ post_id: postId, username: 'Milo', reaction: '👋' }));
+        } catch (e) {}
         var key = 'milo-mention-' + postId + '-' + Date.now();
         var mir = await socialQuery(supabaseClient.from('post_replies').insert({ post_id: postId, username: 'Milo', content: text, idempotency_key: key }));
         if (mir && mir.error && /idempotency_key/i.test(mir.error.message || '')) {
             await socialQuery(supabaseClient.from('post_replies').insert({ post_id: postId, username: 'Milo', content: text }));
         }
         if (typeof renderCommunity === 'function') renderCommunity();
-    } catch (e) { console.error('miloReplyToCommunity error:', e && e.message); }
+    } catch (e) {}
 }
 
 function executePlanSession(args) {
@@ -15526,7 +15557,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.392";
+const APP_VERSION = "LessFun Public Beta 27.2.393";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
