@@ -29,6 +29,7 @@
     <meta name="theme-color" content="#0b0f14" media="(prefers-color-scheme: dark)">
     <meta name="theme-color" content="#eef4fb" media="(prefers-color-scheme: light)">
     <meta name="color-scheme" content="dark light">
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://yuuopbgzfrwcatmhuypr.supabase.co" crossorigin>
     <link rel="dns-prefetch" href="https://yuuopbgzfrwcatmhuypr.supabase.co">
@@ -464,6 +465,7 @@
     <div id="miloView" class="view" style="display: none;">
         <div class="container milo-wrap">
             <div class="milo-agent" id="miloAgent">
+                <div id="miloTurnstile" class="milo-turnstile" style="display:flex;justify-content:center;min-height:65px;"></div>
                 <div class="milo-top">
                     <button type="button" class="milo-new" onclick="miloNewChat()" title="New conversation">New</button>
                     <button type="button" class="milo-recover" onclick="miloRecoverLastChat()" title="Recover last chat" style="display:none;">Recover</button>
@@ -487,7 +489,7 @@
                     <div class="milo-disclaimer">
                         <span>Milo is AI and can make mistakes. Please double-check responses.</span>
                         <span class="milo-model-picker" id="miloModelPicker">
-                        <button type="button" class="milo-model-name" id="miloModelBtn" onclick="miloToggleModelMenu()" aria-haspopup="true" aria-expanded="false">Milo 2.3 Pro 600B <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 6l2.5-2.5L7.5 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                        <button type="button" class="milo-model-name" id="miloModelBtn" onclick="miloToggleModelMenu()" aria-haspopup="true" aria-expanded="false">Milo 2.4 Pro 600B <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 6l2.5-2.5L7.5 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                         <div class="milo-model-menu" id="miloModelMenu" style="display:none;"></div>
                     </span>
                     </div>

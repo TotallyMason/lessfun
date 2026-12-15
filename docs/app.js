@@ -1434,6 +1434,17 @@ function openSkywardGame() {
 // The NVIDIA key and the model name live only on the Cloudflare Worker
 // (milo-proxy). The browser never sees or sends either one.
 const MILO_API_URL = 'https://milo-proxy.masonwongyijie-c99.workers.dev';
+// Cloudflare Turnstile site key (public). The secret key stays on milo-proxy.
+const MILO_TURNSTILE_SITE_KEY = '0x4AAAAAAGwPwDhvOqDD3SAR';
+var miloTurnstileToken = '';
+var miloTurnstileWidgetId = null;
+var MILO_REQUEST_INTERVAL_MS = 1600;
+var MILO_429_COOLDOWN_MS = 2000;
+var miloLastRequestAt = 0;
+var MILO_USER_MSG_LIMIT = 5;
+var MILO_USER_MSG_WINDOW_MS = 60000;
+var MILO_LIMIT_RETRY_MS = 10000;
+var MILO_LIMIT_MAX_TRIES = 10;
 
 const MILO_TOOLS = [{
     type: 'function',
@@ -3417,11 +3428,91 @@ function miloNewChat() {
     if (input) { input.focus(); miloResizeInput(input); }
 }
 
+function miloTurnstileReset() {
+    miloTurnstileToken = '';
+    if (window.turnstile && miloTurnstileWidgetId !== null) {
+        try { window.turnstile.reset(miloTurnstileWidgetId); } catch (e) {}
+    }
+}
+
+function miloInitTurnstile() {
+    if (!window.turnstile) {
+        var tries = 0;
+        var timer = setInterval(function () {
+            tries++;
+            if (window.turnstile) { clearInterval(timer); miloInitTurnstile(); }
+            else if (tries > 40) clearInterval(timer);
+        }, 250);
+        return;
+    }
+    var host = document.getElementById('miloTurnstile');
+    if (!host || miloTurnstileWidgetId !== null) return;
+    try {
+        miloTurnstileWidgetId = window.turnstile.render(host, {
+            sitekey: MILO_TURNSTILE_SITE_KEY,
+            theme: 'auto',
+            callback: function (token) { miloTurnstileToken = token || ''; },
+            'expired-callback': function () { miloTurnstileToken = ''; },
+            'error-callback': function () { miloTurnstileToken = ''; }
+        });
+    } catch (e) {}
+}
+
+function miloHaveTurnstile() {
+    return !!miloTurnstileToken;
+}
+
+function miloUserMsgKey() {
+    var who = (currentUser && currentUser.username) ? String(currentUser.username).toLowerCase() : 'guest';
+    return 'lessfun_milo_msg_times_' + who;
+}
+
+function miloUserMsgTimes() {
+    try {
+        var raw = localStorage.getItem(miloUserMsgKey());
+        var list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? list.filter(function (t) { return typeof t === 'number'; }) : [];
+    } catch (e) { return []; }
+}
+
+function miloUserMsgSave(times) {
+    try { localStorage.setItem(miloUserMsgKey(), JSON.stringify(times.slice(-20))); } catch (e) {}
+}
+
+function miloUserMsgAllowed() {
+    var now = Date.now();
+    var times = miloUserMsgTimes().filter(function (t) { return now - t < MILO_USER_MSG_WINDOW_MS; });
+    miloUserMsgSave(times);
+    return times.length < MILO_USER_MSG_LIMIT;
+}
+
+function miloUserMsgRecord() {
+    var now = Date.now();
+    var times = miloUserMsgTimes().filter(function (t) { return now - t < MILO_USER_MSG_WINDOW_MS; });
+    times.push(now);
+    miloUserMsgSave(times);
+}
+
+function miloPartialAnswer(evidence) {
+    var lines = ['**Partial answer (8-step limit reached).** I ran out of steps before finishing. Here is what I found so far:'];
+    if (!evidence || !evidence.length) {
+        lines.push('- No tool results were collected yet.');
+    } else {
+        evidence.slice(-5).forEach(function (item) {
+            var text = String(item.out || '').replace(/\s+/g, ' ').trim();
+            if (text.length > 220) text = text.slice(0, 220) + '…';
+            lines.push('- `' + item.tool + '`' + (item.arg ? ' (' + item.arg + ')' : '') + ': ' + text);
+        });
+    }
+    return lines.join('\n');
+}
+
 function initMilo() {
     miloLoadChat();
     showMiloChat();
     miloVoiceInit();
     miloRenderModelPicker();
+    miloInitTurnstile();
 }
 
 function showMiloSetup() {
@@ -4892,14 +4983,22 @@ function miloStoppedError() {
     return err;
 }
 
-var MILO_429_WAITS = [5, 10, 15, 20, 25, 25];
-var MILO_429_TRIES = 6;
+var MILO_429_WAITS = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2];
+var MILO_429_TRIES = 10;
 
 async function miloRequest(payload) {
-    var body = JSON.stringify(payload);
+    var merged = Object.assign({}, payload);
+    if (miloTurnstileToken) merged.turnstile_token = miloTurnstileToken;
+    var body = JSON.stringify(merged);
     var attempt = 0;
     while (true) {
         attempt++;
+        if (miloLastRequestAt && Date.now() - miloLastRequestAt < MILO_REQUEST_INTERVAL_MS) {
+            setMiloStatus('HTTP 429: Client rate limit (1 request per 1.6s). Retrying in 2s…', true);
+            await miloRateLimitWait(Math.ceil(MILO_429_COOLDOWN_MS / 1000), false);
+            if (miloStopRequested) throw miloStoppedError();
+        }
+        miloLastRequestAt = Date.now();
         var res = await fetch(MILO_API_URL, {
             method: 'POST',
             headers: {
@@ -5237,6 +5336,41 @@ async function sendMiloMessage() {
     if (miloBusy) return;
     miloVoiceStop();
 
+    // Per-user message cap: 5 messages per minute.
+    if (!miloUserMsgAllowed()) {
+        miloStopRequested = false;
+        setMiloBusy(true);
+        var limitTries = 0;
+        var limitAllowed = false;
+        while (limitTries < MILO_LIMIT_MAX_TRIES && !miloStopRequested) {
+            limitTries++;
+            setMiloStatus('HTTP 429: Limit of 5 messages per minute. Retrying in 10s… (try ' + limitTries + '/' + MILO_LIMIT_MAX_TRIES + ')', true);
+            await new Promise(function (resolve) { setTimeout(resolve, MILO_LIMIT_RETRY_MS); });
+            if (miloUserMsgAllowed()) { limitAllowed = true; break; }
+        }
+        if (!limitAllowed) {
+            setMiloBusy(false);
+            showMiloTypingIndicator(false);
+            if (!miloStopRequested) {
+                setMiloStatus('HTTP 429: Message limit exceeded.', true);
+                appendMiloMessage('assistant', '**HTTP 429: Too many messages.** You can send ' + MILO_USER_MSG_LIMIT + ' messages per minute. Gave up after ' + MILO_LIMIT_MAX_TRIES + ' tries. Try again later.');
+            } else {
+                setMiloStatus('Stopped.', false);
+            }
+            if (input) input.focus();
+            return;
+        }
+    }
+
+    // Cloudflare Turnstile bot check.
+    if (!miloHaveTurnstile()) {
+        setMiloStatus('Please complete the bot check first.', true);
+        appendMiloMessage('assistant', 'Please complete the Cloudflare Turnstile check at the top of the chat before sending a message.');
+        if (input) input.focus();
+        return;
+    }
+
+    miloUserMsgRecord();
     var message = input.value.trim();
     var attachedImages = miloPendingImages.slice();
     miloPendingImages = [];
@@ -5700,6 +5834,9 @@ async function sendMiloMessage() {
         miloReasonDone();
         var streamedMsg = (miloStreamMsg && String(miloStreamMsg.content || '').trim()) ? miloStreamMsg : null;
         var reply = streamedMsg ? streamedMsg.content : ((data && data.choices?.[0]?.message?.content) || 'No response');
+        if (miloStepCount >= 8 && (!reply || !String(reply).trim() || reply === 'No response')) {
+            reply = miloPartialAnswer(evidence);
+        }
 
         if (planMsg) {
             planMsg.state = 'done';
