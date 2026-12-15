@@ -6164,7 +6164,7 @@ async function sendMiloMessage() {
                     miloConversation.push(wf);
                     renderMiloMessages();
                     toolOut = await executeGenerateImage(toolArgs);
-                    var imgMatch = String(toolOut).match(/Generated image: (data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+)/);
+                    var imgMatch = String(toolOut).match(/Generated image: (\S+)/);
                     if (imgMatch) {
                         wf.state = 'done';
                         wf.note = 'image ready';
@@ -15283,7 +15283,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.384";
+const APP_VERSION = "LessFun Public Beta 27.2.385";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
