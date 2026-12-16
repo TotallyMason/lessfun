@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.444').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.445').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1552,11 +1552,11 @@ function showSparkWheel(prize) {
     var stepDeg = 360 / rewards.length;
     var center = prizeIndex * stepDeg + stepDeg / 2;
     var finalRot = 360 * 5 - center;
-    var totalSteps = 60 + (rewards.length - prizeIndex);
+    var totalSteps = 36 + (rewards.length - prizeIndex);
     var durations = [];
     var total = 0;
     for (var s = 0; s < totalSteps; s++) {
-        var d = 70 + s * 6;
+        var d = 40 + s * 3;
         durations.push(d);
         total += d;
     }
@@ -16740,7 +16740,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.444";
+const APP_VERSION = "LessFun Public Beta 27.2.445";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
