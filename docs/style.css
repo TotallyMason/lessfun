@@ -84,6 +84,13 @@ body {
 .topbar-dropdown-link:hover {
     opacity: 0.75;
 }
+button.topbar-dropdown-link {
+    background: transparent;
+    border: none;
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
+}
 
 /* Empty Apple-style top bar */
 .apple-top-bar {

@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.022" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.022" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.022" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.023" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.023" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.023" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -191,6 +191,7 @@
                 <div class="topbar-dropdown-panel" role="menu" aria-label="Games">
                     <div class="topbar-dropdown-header">Games</div>
                     <div class="topbar-dropdown-grid">
+                        <a class="topbar-dropdown-link" href="#" onclick="showView('games'); return false;">All Games</a>
                         <a class="topbar-dropdown-link" href="#" onclick="openGame(1); return false;">Redline GT</a>
                         <a class="topbar-dropdown-link" href="#" onclick="openGame(2); return false;">Tunnel Rush</a>
                         <a class="topbar-dropdown-link" href="#" onclick="openGame(3); return false;">Cube Stack</a>
@@ -215,6 +216,7 @@
                     <div class="topbar-dropdown-grid">
                         <a class="topbar-dropdown-link" href="#" onclick="showView('social'); switchSocial('community'); return false;">Community</a>
                         <a class="topbar-dropdown-link" href="#" onclick="showView('social'); switchSocial('friends'); return false;">Friends</a>
+                        <button class="topbar-dropdown-link" type="button" onclick="showView('social'); switchSocial('community'); return false;">Open Social</button>
                     </div>
                 </div>
             </div>
@@ -225,6 +227,7 @@
                     <div class="topbar-dropdown-grid">
                         <a class="topbar-dropdown-link" href="#" onclick="showView('store'); return false;">Store</a>
                         <a class="topbar-dropdown-link" href="#" onclick="showView('garage'); return false;">Garage</a>
+                        <button class="topbar-dropdown-link" type="button" onclick="showView('store'); return false;">Open Store</button>
                     </div>
                 </div>
             </div>
@@ -234,6 +237,7 @@
                     <div class="topbar-dropdown-header">Support</div>
                     <div class="topbar-dropdown-grid">
                         <a class="topbar-dropdown-link" href="#" onclick="showView('milo'); return false;">Helios</a>
+                        <button class="topbar-dropdown-link" type="button" onclick="showView('milo'); return false;">Open Helios</button>
                     </div>
                 </div>
             </div>
@@ -243,6 +247,8 @@
                     <div class="topbar-dropdown-header">Settings</div>
                     <div class="topbar-dropdown-grid">
                         <a class="topbar-dropdown-link" href="#" onclick="showView('settings'); return false;">Settings</a>
+                        <button class="topbar-dropdown-link" type="button" onclick="setMuteAllSetting(!muteAllSetting); return false;">Toggle Mute All</button>
+                        <button class="topbar-dropdown-link" type="button" onclick="setSoundSetting(!soundSetting); return false;">Toggle Sound</button>
                     </div>
                 </div>
             </div>
@@ -2151,7 +2157,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
          <script src="webgpu.js?v=20261206w1"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.022" data-lessfun-app></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.023" data-lessfun-app></script>
 
     <script src="easter.js?v=20261614" defer></script>
 </body>
