@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.049" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.049" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.049" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.048" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.048" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.048" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -210,15 +210,6 @@
                 </div>
             </div>
             <div class="topbar-dropdown">
-                <button class="apple-top-bar-btn" onclick="showView('shorts')">Shorts</button>
-                <div class="topbar-dropdown-panel" role="menu" aria-label="Shorts">
-                    <div class="topbar-dropdown-header">Shorts</div>
-                    <div class="topbar-dropdown-grid">
-                        <a class="topbar-dropdown-link" href="#" onclick="showView('shorts'); return false;">All Shorts</a>
-                    </div>
-                </div>
-            </div>
-            <div class="topbar-dropdown">
                 <button class="apple-top-bar-btn" onclick="showView('social')">Social</button>
                 <div class="topbar-dropdown-panel" role="menu" aria-label="Social">
                     <div class="topbar-dropdown-header">Social</div>
@@ -275,7 +266,6 @@
                         <div class="topbar-dropdown-header">Quick Links</div>
                         <div class="topbar-dropdown-grid">
                             <a class="topbar-dropdown-link topbar-quick-link" href="#" onclick="showView('games'); return false;"><span class="topbar-quick-arrow">→</span> Games</a>
-                            <a class="topbar-dropdown-link topbar-quick-link" href="#" onclick="showView('shorts'); return false;"><span class="topbar-quick-arrow">→</span> Shorts</a>
                             <a class="topbar-dropdown-link topbar-quick-link" href="#" onclick="showView('social'); return false;"><span class="topbar-quick-arrow">→</span> Social</a>
                             <a class="topbar-dropdown-link topbar-quick-link" href="#" onclick="showView('store'); return false;"><span class="topbar-quick-arrow">→</span> Store</a>
                             <a class="topbar-dropdown-link topbar-quick-link" href="#" onclick="showView('milo'); return false;"><span class="topbar-quick-arrow">→</span> Helios</a>
@@ -338,36 +328,6 @@
             <div class="game-scroll-controls">
                 <button type="button" class="game-scroll-btn" onclick="scrollGames(-1)" aria-label="Scroll left">‹</button>
                 <button type="button" class="game-scroll-btn" onclick="scrollGames(1)" aria-label="Scroll right">›</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Shorts View -->
-    <div id="shortsView" class="view" style="display: none;">
-        <div class="container">
-            <header>
-                <h1>shorts</h1>
-                <p class="subtitle">quick clips from TotallyMason</p>
-            </header>
-            <div id="shortsOwnerBar" class="shorts-owner-bar" style="display:none;">
-                <label class="shorts-upload-label">
-                    <span>Upload a short (owner only)</span>
-                    <input type="file" id="shortsFileInput" accept="video/*" onchange="handleShortsFile(this)">
-                </label>
-                <div id="shortsUploadProgress" class="shorts-upload-progress" style="display:none;">
-                    <div class="shorts-progress-bar"><i></i></div>
-                    <span id="shortsUploadStatus">Uploading…</span>
-                </div>
-                <div id="shortsUploadMeta" class="shorts-upload-meta" style="display:none;">
-                    <input type="text" id="shortsTitleInput" placeholder="Title (optional)" maxlength="80">
-                    <input type="text" id="shortsTagsInput" placeholder="tags, comma separated" maxlength="120">
-                    <button type="button" class="game-btn-3d" onclick="submitShort()">Publish</button>
-                    <button type="button" onclick="cancelShortUpload()">Cancel</button>
-                </div>
-                <p id="shortsUploadError" class="shorts-upload-error" style="display:none;"></p>
-            </div>
-            <div id="shortsFeed" class="shorts-feed">
-                <p class="shorts-loading">Loading shorts…</p>
             </div>
         </div>
     </div>
@@ -2151,7 +2111,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
          <script src="webgpu.js?v=20261206w1"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.049" data-lessfun-app></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.048" data-lessfun-app></script>
 
     <script src="easter.js?v=20261614" defer></script>
     <script>
