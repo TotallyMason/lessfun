@@ -36,7 +36,6 @@ body {
 
 /* Top bar games dropdown */
 .topbar-dropdown {
-    position: relative;
     display: inline-flex;
 }
 .topbar-dropdown-panel {
