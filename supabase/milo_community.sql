@@ -68,6 +68,9 @@ begin
     if public.lessfun_is_reserved_username(v_user) then
         return jsonb_build_object('ok', false, 'error', 'That username is reserved.');
     end if;
+    if not coalesce((select registration_open from public.site_settings where id = 1), true) then
+        return jsonb_build_object('ok', false, 'error', 'Registration is closed.');
+    end if;
     if p_password is null or length(p_password) < 6 then
         return jsonb_build_object('ok', false, 'error', 'Password must be at least 6 characters.');
     end if;
