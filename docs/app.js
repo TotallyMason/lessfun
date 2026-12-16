@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.468').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.469').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -6538,7 +6538,7 @@ var MILO_MODELS = [
     { id: 'plus', label: 'Milo 2.6 Plus 320B', desc: 'Balanced. All 62 tools, images and planning.', promptName: 'Milo 2.6 Plus 320B', workerModel: 'glm-5-3-flash', temperature: 0.4, maxSteps: 8, memory: 6, plan: true, vision: true, priceSgd: 0.8, priceIn: 0.4, priceOut: 1.2, style: 'Answer in short paragraphs. Use a short list when it helps. Keep a friendly tone.', tools: null },
     { id: 'pro', label: 'Milo 2.6 Pro 600B', desc: 'Most reliable for hard questions. All 62 tools, images and planning.', promptName: 'Milo 2.6 Pro 600B', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
     { id: 'ultra', label: 'Milo 2.6 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Milo 2.6 Ultra 2.8T', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null },
-    { id: 'o1', label: 'Milo o1 550B', desc: 'Serious reasoning model. Uses at least 20 seconds of real model reasoning per turn. All tools, images on, stronger planning, self-check, source list, and longer memory.', promptName: 'Milo o1 550B', workerModel: 'nemotron-3-ultra-550b-a55b', temperature: 0.2, maxSteps: 16, memory: 24, plan: true, vision: true, serious: true, priceSgd: 6, priceIn: 3, priceOut: 9, style: 'Before every answer or tool call, think deeply for at least 20 seconds of real reasoning. Restate the goal, list the constraints, consider at least two approaches, check your facts, and look for mistakes. Be very serious and not friendly. Do not use emojis, jokes, small talk, exclamation marks, or friendly filler. Use a cold, direct, professional tone. Keep answers factual and concise. Then link your sources. Use tools when they help. Show a short plan before you act when the task needs more than one step. Call remember when the user shares a preference or personal fact to keep.', tools: null, reasoningEffort: 'high', chatTemplateKwargs: { enable_thinking: true, force_nonempty_content: true }, minReasonMs: 20000, selfCheck: true, sourceList: true }
+    { id: 'o1', label: 'Milo o1 550B', desc: 'Serious reasoning model. Uses at least 20 seconds of real model reasoning per turn. All tools, images on, stronger planning, self-check, source list, and longer memory.', promptName: 'Milo o1 550B', workerModel: 'nemotron-3-ultra-550b-a55b', temperature: 0.2, maxSteps: 24, memory: 32, plan: true, vision: true, serious: true, priceSgd: 6, priceIn: 3, priceOut: 9, style: 'Before every answer or tool call, think deeply for at least 20 seconds of real reasoning. Restate the goal, list the constraints, consider at least two approaches, check your facts, and look for mistakes. Be very serious and not friendly. Do not use emojis, jokes, small talk, exclamation marks, or friendly filler. Use a cold, direct, professional tone. Keep answers factual, complete, and concise. Then link your sources. Use tools when they help, and chain tools until the answer is solid. Show a short plan before you act when the task needs more than one step. For images, inspect them carefully before answering. For code, check edge cases and give working code. For math, show the key steps and verify the result. For research, use reliable sources and compare them. Call remember when the user shares a preference or personal fact to keep.', tools: null, reasoningEffort: 'high', chatTemplateKwargs: { enable_thinking: true, force_nonempty_content: true }, minReasonMs: 20000, selfCheck: true, sourceList: true }
 ];
 function miloModelId() {
     try {
@@ -7221,12 +7221,12 @@ async function miloSelfCheck(task, draft, evidence) {
     try {
         var res = await miloRequest({
             messages: [
-                { role: 'system', content: 'You are a strict verifier. Check the draft answer against the user task and the tool results. Fix factual errors and unsupported claims. Keep the same direct, serious style and keep all valid links. Return only the corrected final answer, with no notes about the review.' },
-                { role: 'user', content: 'User task:\n' + task + '\n\nTool results:\n' + (results || '(none)') + '\n\nDraft answer:\n' + draft + '\n\nReturn the corrected final answer only.' }
+                { role: 'system', content: 'You are a strict final reviewer. Check the draft against every part of the user task, the tool results, and common failure modes: factual errors, missing steps, unsupported claims, bad math, broken code, ignored constraints, wrong tone, and missing sources. Fix all problems. Keep the same cold, serious, direct style. Keep all valid links. Do not add fluff or notes about the review. Return only the improved final answer.' },
+                { role: 'user', content: 'User task:\n' + task + '\n\nTool results:\n' + (results || '(none)') + '\n\nDraft answer:\n' + draft + '\n\nCheck every requirement and edge case. Return the corrected final answer only.' }
             ],
             model: miloModel().workerModel || undefined,
             temperature: 0.1,
-            max_tokens: 4000,
+            max_tokens: 6000,
             reasoning_effort: miloModel().reasoningEffort || 'high',
             chat_template_kwargs: miloModel().chatTemplateKwargs || undefined,
             stream: false
@@ -7276,20 +7276,20 @@ async function miloDeepThink(task, minMs) {
     var totalMs = 0;
     var notes = [];
     var pass = 0;
-    var maxPasses = 8;
+    var maxPasses = 10;
     while (totalMs < target && pass < maxPasses && !miloStopRequested) {
         pass++;
         var remainingSec = Math.max(1, Math.ceil((target - totalMs) / 1000));
-        var prior = notes.length ? '\n\nYour earlier reasoning:\n' + notes.join('\n---\n').slice(-6000) : '';
-        var prompt = 'User task: ' + task + prior + '\n\nYou are in deep reasoning mode. Think out loud in detailed steps. Do not give the final answer yet. So far you have reasoned for ' + (totalMs / 1000).toFixed(1) + ' seconds. Continue reasoning for at least ' + remainingSec + ' more seconds. Analyze the task, list constraints, consider at least two approaches, check facts, and look for mistakes. Write your reasoning now.';
+        var prior = notes.length ? '\n\nYour earlier reasoning:\n' + notes.join('\n---\n').slice(-8000) : '';
+        var prompt = 'User task: ' + task + prior + '\n\nYou are in deep reasoning mode. Think out loud in detailed steps. Do not give the final answer yet. So far you have reasoned for ' + (totalMs / 1000).toFixed(1) + ' seconds. Continue reasoning for at least ' + remainingSec + ' more seconds. Break the task into parts, list all constraints, consider at least two approaches, check risks and edge cases, verify facts, plan tool calls, and look for mistakes. Be thorough, critical, and precise. Write your reasoning now.';
         var payload = {
             messages: [
-                { role: 'system', content: 'You are a careful reasoning engine. Output only detailed private reasoning and an analysis plan. Never give the final answer.' },
+                { role: 'system', content: 'You are a careful reasoning engine. Output only detailed private reasoning and an analysis plan. Be thorough, critical, and precise. Never give the final answer.' },
                 { role: 'user', content: prompt }
             ],
             model: miloModel().workerModel || undefined,
             temperature: 0.2,
-            max_tokens: 640,
+            max_tokens: 900,
             reasoning_effort: 'high',
             chat_template_kwargs: miloModel().chatTemplateKwargs || { enable_thinking: true, force_nonempty_content: true },
             stream: true
@@ -7305,7 +7305,7 @@ async function miloDeepThink(task, minMs) {
         }
     }
     if (miloReasonMsg) miloReasonDone(totalMs);
-    return notes.join('\n---\n').slice(-12000);
+    return notes.join('\n---\n').slice(-16000);
 }
 
 function miloAskConfirm(title, detail) {
@@ -7386,14 +7386,14 @@ async function miloMakePlan(message) {
     try {
         var res = await miloRequest({
             messages: [
-                { role: 'system', content: 'You break a task into at most 4 short steps for a browser assistant with web search, page reading, a game catalogue, store and garage data, a clock and navigation.' },
-                { role: 'user', content: 'Task: ' + message + '\n\nReply with the steps, one short line each (max 6 words). No numbering, no bullets, no extra text. If this is a single-step question, reply exactly: NONE' }
+                { role: 'system', content: 'You break a task into at most 5 short steps for a browser assistant with web search, page reading, a game catalogue, store and garage data, a clock and navigation. Make each step clear, specific, and useful.' },
+                { role: 'user', content: 'Task: ' + message + '\n\nReply with the steps, one short line each (max 7 words). No numbering, no bullets, no extra text. If this is a single-step question, reply exactly: NONE' }
             ],
             temperature: 0.2,
             model: miloModel().workerModel || undefined,
-            max_tokens: 200,
+            max_tokens: 300,
             stream: false,
-            reasoning_effort: 'low'
+            reasoning_effort: miloModel().reasoningEffort || 'low'
         });
         var data = await miloReadResponse(res);
         miloAccountUsage(data, null);
@@ -7404,7 +7404,7 @@ async function miloMakePlan(message) {
         }).filter(function (line) {
             return line.length > 2 && line.length < 60 && !/^none$/i.test(line);
         });
-        return steps.slice(0, 4);
+        return steps.slice(0, 5);
     } catch (e) {
         if (e && (e.name === 'AbortError' || e.name === 'miloStopped' || miloStopRequested)) throw e;
         return [];
@@ -17091,7 +17091,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.468";
+const APP_VERSION = "LessFun Public Beta 27.2.469";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
