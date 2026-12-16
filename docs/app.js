@@ -641,7 +641,7 @@ function showView(view) {
     if(document.getElementById('miloView')) document.getElementById('miloView').style.display = 'none';
     document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
     if (document.getElementById('profileModal')) document.getElementById('profileModal').style.display = 'none';
-    if (view === 'games') { document.getElementById('gamesView').style.display = 'block'; document.getElementById('nav-games').classList.add('active'); }
+    if (view === 'games') { document.getElementById('gamesView').style.display = 'block'; var ng = document.getElementById('nav-games'); if (ng) ng.classList.add('active'); }
     else if (view === 'community') {
         document.getElementById('communityView').style.display = 'block';
         var cnav = document.getElementById('nav-community'); if (cnav) cnav.classList.add('active');
@@ -663,7 +663,7 @@ function showView(view) {
     }
     else if (view === 'store') {
         document.getElementById('storeView').style.display = 'block';
-        document.getElementById('nav-store').classList.add('active');
+        var ns = document.getElementById('nav-store'); if (ns) ns.classList.add('active');
         renderWalletUI();
         renderStore();
     }
@@ -675,7 +675,7 @@ function showView(view) {
     }
     else if (view === 'settings') {
         document.getElementById('settingsView').style.display = 'block';
-        document.getElementById('nav-settings').classList.add('active');
+        var nset = document.getElementById('nav-settings'); if (nset) nset.classList.add('active');
         syncVersionLabels();
         renderSettingsAccount();
     }
@@ -687,12 +687,12 @@ function showView(view) {
     }
     else if (view === 'shorts') {
         // Shorts view - empty for now
-        document.getElementById('nav-shorts').classList.add('active');
+        var nsh = document.getElementById('nav-shorts'); if (nsh) nsh.classList.add('active');
         // TODO: Add shorts content
     }
     else if (view === 'milo') {
         document.getElementById('miloView').style.display = 'block';
-        document.getElementById('nav-milo').classList.add('active');
+        var nm = document.getElementById('nav-milo'); if (nm) nm.classList.add('active');
         initHelios();
     }
     else if (view === 'debug') {
@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.029').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.030').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -17279,7 +17279,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.029";
+const APP_VERSION = "LessFun Public Beta 27.3.030";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
