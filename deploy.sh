@@ -44,7 +44,7 @@ if not m:
     raise SystemExit('APP_VERSION not found')
 prefix = m.group(1)
 num = int(m.group(2))
-new_version = prefix + str(num + 1)
+new_version = prefix + str(num + 1).zfill(len(m.group(2)))
 s = re.sub(r'const APP_VERSION = "[^"]+";', 'const APP_VERSION = "' + new_version + '";', s)
 open(p, 'w', encoding='utf-8').write(s)
 print('  ' + new_version)
