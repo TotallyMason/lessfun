@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.018" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.018" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.018" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.019" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.019" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.019" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -186,7 +186,28 @@
             </svg>
         </div>
         <div class="apple-top-bar-buttons">
-            <button class="apple-top-bar-btn" onclick="showView('games')">Games</button>
+            <div class="topbar-dropdown">
+                <button class="apple-top-bar-btn" onclick="showView('games')">Games</button>
+                <div class="topbar-dropdown-panel" role="menu" aria-label="Games">
+                    <div class="topbar-dropdown-header">Games</div>
+                    <div class="topbar-dropdown-grid">
+                        <a class="topbar-dropdown-link" href="#" onclick="openGame(1); return false;">Redline GT</a>
+                        <a class="topbar-dropdown-link" href="#" onclick="openGame(2); return false;">Tunnel Rush</a>
+                        <a class="topbar-dropdown-link" href="#" onclick="openGame(3); return false;">Cube Stack</a>
+                        <a class="topbar-dropdown-link" href="#" onclick="openGame(6); return false;">Funtutu Test</a>
+                        <a class="topbar-dropdown-link" href="#" onclick="openGame(7); return false;">Snow Rush</a>
+                        <a class="topbar-dropdown-link" href="#" onclick="openGame(8); return false;">Draw &amp; Guess</a>
+                        <a class="topbar-dropdown-link" href="#" onclick="openGame(9); return false;">Lucky Spin</a>
+                        <a class="topbar-dropdown-link" href="#" onclick="openGame(13); return false;">Boeing Landing</a>
+                        <a class="topbar-dropdown-link" href="#" onclick="openGame(14); return false;">Tranq Arena</a>
+                        <a class="topbar-dropdown-link" href="#" onclick="openGame(15); return false;">Arcade Tycoon</a>
+                        <a class="topbar-dropdown-link" href="#" onclick="openGame(17); return false;">2048</a>
+                        <a class="topbar-dropdown-link" href="#" onclick="openGame(18); return false;">New Vespera</a>
+                        <a class="topbar-dropdown-link" href="#" onclick="openGame(20); return false;">Dash</a>
+                        <a class="topbar-dropdown-link" href="#" onclick="openGame(23); return false;">Skyward</a>
+                    </div>
+                </div>
+            </div>
             <button class="apple-top-bar-btn" onclick="showView('social')">Social</button>
             <button class="apple-top-bar-btn" onclick="showView('store')">Store</button>
             <button class="apple-top-bar-btn" onclick="showView('milo')">Support</button>
@@ -2096,7 +2117,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
          <script src="webgpu.js?v=20261206w1"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.018" data-lessfun-app></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.019" data-lessfun-app></script>
 
     <script src="easter.js?v=20261614" defer></script>
 </body>

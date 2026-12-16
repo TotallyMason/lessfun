@@ -34,6 +34,58 @@ body {
     min-height: 100vh;
 }
 
+/* Top bar games dropdown */
+.topbar-dropdown {
+    position: relative;
+    display: inline-flex;
+}
+.topbar-dropdown-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    background: #1C1C1E;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    padding: 16px;
+    min-width: 420px;
+    z-index: 1000;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+}
+.topbar-dropdown:hover .topbar-dropdown-panel,
+.topbar-dropdown:focus-within .topbar-dropdown-panel {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+}
+.topbar-dropdown-header {
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+.topbar-dropdown-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px 18px;
+}
+.topbar-dropdown-link {
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 13px;
+    padding: 4px 0;
+    display: block;
+    white-space: nowrap;
+}
+.topbar-dropdown-link:hover {
+    opacity: 0.75;
+}
+
 /* Empty Apple-style top bar */
 .apple-top-bar {
     height: 44px;
