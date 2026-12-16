@@ -428,6 +428,10 @@ h1 {
     margin: 0;
     flex: 0 0 auto;
 }
+.games-header-row .games-header h1 {
+    color: #881122;
+    margin-top: 12px;
+}
 .snow-event-compact {
     display: flex;
     flex: 0 0 auto;
