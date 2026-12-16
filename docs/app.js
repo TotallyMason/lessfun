@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.005').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.006').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -14191,6 +14191,12 @@ const COSMETICS = [
     { id: 'chat_candy', type: 'chat', name: 'Candy Chat', cost: 1200, bubble: '#ff70a6', bubble2: '#70d6ff', bg: '#1a1626', glow: '#ff70a6' },
     { id: 'chat_cyber', type: 'chat', name: 'Cyber Chat', cost: 1600, bubble: '#00f5d4', bubble2: '#f15bb5', bg: '#0d1a1e', glow: '#00f5d4' },
 
+    // Cursor trails
+    { id: 'cursor_none', type: 'cursor', name: 'No Trail', cost: 0, default: true, none: true, color: 'transparent' },
+    { id: 'cursor_spark', type: 'cursor', name: 'Spark Trail', cost: 300, color: '#ffd166' },
+    { id: 'cursor_neon', type: 'cursor', name: 'Neon Trail', cost: 600, color: '#00f5d4' },
+    { id: 'cursor_rose', type: 'cursor', name: 'Rose Trail', cost: 700, color: '#ff5d8f' },
+
     // Car paints
     { id: 'paint_rust', type: 'paint', name: 'Rust Bucket', cost: 0, default: true, color: '#8a6f5a', threeColor: 0x8a6f5a },
     { id: 'paint_coral', type: 'paint', name: 'Coral Cruiser', cost: 0, color: '#ef476f', threeColor: 0xef476f },
@@ -15033,6 +15039,7 @@ const ENGINE_PERF = {
 const COSMETIC_CATEGORIES = [
     { type: 'frame', label: 'Avatar Frames', blurb: 'Profile ring colours that appear everywhere your avatar is shown.' },
     { type: 'chat', label: 'Helios Chat Skins', blurb: 'Bubble colours, chat background, and Helios glow for your assistant.' },
+    { type: 'cursor', label: 'Cursor Trails', blurb: 'Trailing particles that follow your cursor.' },
     { type: 'paint', label: 'Car Paints', blurb: 'Body colours for your beach buggy.' },
     { type: 'body', label: 'Car Bodies', blurb: 'Real handling parts. Every body changes top speed, acceleration, and grip.' },
     { type: 'engine', label: 'Engines', blurb: 'Real power. Every engine changes top speed and acceleration.' },
@@ -15044,7 +15051,7 @@ const COSMETIC_CATEGORIES = [
 ];
 
 const COSMETIC_TYPES = COSMETIC_CATEGORIES.map(function (category) { return category.type; });
-const GLOBAL_COSMETIC_TYPES = ['chat'];
+const GLOBAL_COSMETIC_TYPES = ['chat', 'cursor'];
 const GARAGE_COSMETIC_TYPES = ['paint', 'body', 'engine', 'aero', 'kit', 'board', 'wheel', 'umbrella'];
 
 let wallet = null;
@@ -15486,11 +15493,30 @@ function walletBroadcast(username) {
     } catch (e) {}
 }
 
+var cursorTrailHandler = null;
+function applyCursorTrail(id) {
+    if (cursorTrailHandler) { document.removeEventListener('mousemove', cursorTrailHandler); cursorTrailHandler = null; }
+    var item = COSMETICS.find(function (c) { return c.id === id; });
+    if (!item || item.none || !item.color || item.color === 'transparent') return;
+    var color = item.color;
+    cursorTrailHandler = function (e) {
+        var dot = document.createElement('div');
+        dot.style.cssText = 'position:fixed;left:' + e.clientX + 'px;top:' + e.clientY + 'px;width:8px;height:8px;border-radius:50%;background:' + color + ';pointer-events:none;transform:translate(-50%,-50%);opacity:0.8;z-index:99999;transition:opacity .6s ease,transform .6s ease;';
+        document.body.appendChild(dot);
+        requestAnimationFrame(function () { dot.style.opacity = '0'; dot.style.transform = 'translate(-50%,-50%) scale(2)'; });
+        setTimeout(function () { if (dot.parentNode) dot.parentNode.removeChild(dot); }, 650);
+    };
+    document.addEventListener('mousemove', cursorTrailHandler);
+}
+
 function applyGlobalCosmetics() {
     const equipped = (wallet && wallet.equipped) ? wallet.equipped : {};
     var savedChat = null;
     try { savedChat = localStorage.getItem('lessfun_chat_skin'); } catch (e) {}
     if (!equipped.chat && savedChat) equipped.chat = savedChat;
+    var savedCursor = null;
+    try { savedCursor = localStorage.getItem('lessfun_cursor_trail'); } catch (e) {}
+    if (!equipped.cursor && savedCursor) equipped.cursor = savedCursor;
     const frame = COSMETICS.find(function (c) { return c.id === equipped.frame; });
     const root = document.documentElement;
     const frameOn = !!(frame && !frame.none);
@@ -15506,6 +15532,7 @@ function applyGlobalCosmetics() {
     root.style.setProperty('--chat-bg', (chat && chat.bg) || '#1f1f1e');
     root.style.setProperty('--chat-glow', (chat && chat.glow) || 'transparent');
     root.style.setProperty('--chat-accent', (chat && chat.glow) || '#b9b8b0');
+    applyCursorTrail(equipped.cursor);
 }
 
 function adventNow() {
@@ -15756,7 +15783,7 @@ function performanceBadges(item) {
 }
 
 function cosmeticCards(type, queryOverride) {
-    if (type !== 'chat') return '';
+    if (type !== 'chat' && type !== 'cursor') return '';
     var query = String(queryOverride != null ? queryOverride : storeSearch || '').trim().toLowerCase();
     return COSMETICS.filter(function (item) {
         return item.type === type && (!query || item.name.toLowerCase().indexOf(query) >= 0);
@@ -15983,6 +16010,7 @@ async function handleCosmetic(id) {
         if (wallet.inventory.indexOf(item.id) < 0) wallet.inventory.push(item.id);
         wallet.equipped[item.type] = item.id;
         if (item.type === 'chat') { try { localStorage.setItem('lessfun_chat_skin', item.id); } catch (e) {} }
+        if (item.type === 'cursor') { try { localStorage.setItem('lessfun_cursor_trail', item.id); } catch (e) {} }
         await saveWallet();
         applyGlobalCosmetics();
         renderStore();
@@ -15995,6 +16023,7 @@ async function handleCosmetic(id) {
 
     wallet.equipped[item.type] = item.id;
     if (item.type === 'chat') { try { localStorage.setItem('lessfun_chat_skin', item.id); } catch (e) {} }
+    if (item.type === 'cursor') { try { localStorage.setItem('lessfun_cursor_trail', item.id); } catch (e) {} }
     await saveWallet();
     applyGlobalCosmetics();
     renderStore();
@@ -16023,6 +16052,7 @@ async function sellCosmetic(id) {
         var fallback = COSMETICS.find(function (c) { return c.type === item.type && c.default; });
         if (fallback) wallet.equipped[item.type] = fallback.id;
         if (item.type === 'chat') { try { localStorage.setItem('lessfun_chat_skin', fallback ? fallback.id : 'chat_classic'); } catch (e) {} }
+        if (item.type === 'cursor') { try { localStorage.setItem('lessfun_cursor_trail', fallback ? fallback.id : 'cursor_none'); } catch (e) {} }
     }
     await saveWallet();
     applyGlobalCosmetics();
@@ -17198,7 +17228,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.005";
+const APP_VERSION = "LessFun Public Beta 27.3.006";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
