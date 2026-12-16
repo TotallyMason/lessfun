@@ -637,6 +637,7 @@ function showView(view) {
     document.getElementById('settingsView').style.display = 'none';
     document.getElementById('communityView').style.display = 'none';
     if(document.getElementById('usersView')) document.getElementById('usersView').style.display = 'none';
+    if(document.getElementById('shortsView')) document.getElementById('shortsView').style.display = 'none';
     if(document.getElementById('debugView')) document.getElementById('debugView').style.display = 'none';
     if(document.getElementById('miloView')) document.getElementById('miloView').style.display = 'none';
     document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
@@ -686,9 +687,11 @@ function showView(view) {
         switchSocial('community');
     }
     else if (view === 'shorts') {
-        // Shorts view - empty for now
-        var nsh = document.getElementById('nav-shorts'); if (nsh) nsh.classList.add('active');
-        // TODO: Add shorts content
+        if (document.getElementById('shortsView')) document.getElementById('shortsView').style.display = 'block';
+        var nsh2 = document.getElementById('nav-shorts'); if (nsh2) nsh2.classList.add('active');
+        var ownerBar = document.getElementById('shortsOwnerBar');
+        if (ownerBar) ownerBar.style.display = isOwner() ? 'flex' : 'none';
+        loadShorts();
     }
     else if (view === 'milo') {
         document.getElementById('miloView').style.display = 'block';
@@ -1374,7 +1377,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.048').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.049').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -13227,6 +13230,146 @@ function getVideoMetadata(file) {
     });
 }
 
+let shortsCache = [];
+
+function getSupabase() {
+    return supabaseClient;
+}
+
+function loadShorts(force) {
+    var feed = document.getElementById('shortsFeed');
+    if (!feed) return;
+    if (!force && shortsCache.length) { renderShorts(shortsCache); return; }
+    feed.innerHTML = '<p class="shorts-loading">Loading shorts…</p>';
+    var supabase = getSupabase();
+    if (!supabase) { feed.innerHTML = '<p class="shorts-empty">Supabase is unavailable.</p>'; return; }
+    supabase.from('shorts').select('*').order('created_at', { ascending: false }).limit(30).then(function (res) {
+        if (res.error) throw res.error;
+        shortsCache = Array.isArray(res.data) ? res.data : [];
+        renderShorts(shortsCache);
+    }).catch(function (e) {
+        console.error(e);
+        if (feed) feed.innerHTML = '<p class="shorts-empty">Could not load shorts.</p>';
+    });
+}
+
+function renderShorts(list) {
+    var feed = document.getElementById('shortsFeed');
+    if (!feed) return;
+    if (!list || !list.length) {
+        feed.innerHTML = '<p class="shorts-empty">No shorts yet.</p>';
+        return;
+    }
+    feed.innerHTML = list.map(function (s) {
+        var tags = Array.isArray(s.tags) ? s.tags : [];
+        var title = s.title ? escapeHtml(s.title) : 'Untitled short';
+        var date = s.created_at ? new Date(s.created_at).toLocaleDateString() : '';
+        var url = escapeAttr(s.video_url || '');
+        return '<article class="short-card">' +
+            '<div class="short-video-wrap">' +
+            '<video class="short-video" src="' + url + '" muted loop playsinline controls preload="metadata"></video>' +
+            '</div>' +
+            '<div class="short-meta">' +
+            '<h3 class="short-title">' + title + '</h3>' +
+            '<div class="short-tags">' + tags.map(function (t) { return '<span class="game-tag">' + escapeHtml(t) + '</span>'; }).join('') + '</div>' +
+            '<div class="short-info"><span>TotallyMason</span><span>' + escapeHtml(date) + '</span></div>' +
+            '</div>' +
+            '</article>';
+    }).join('');
+}
+
+async function handleShortsFile(input) {
+    if (!isOwner()) return;
+    if (!input || !input.files || !input.files.length) return;
+    var file = input.files[0];
+    if (!file.type.startsWith('video/')) { showShortsError('Please select a video file.'); return; }
+    if (file.size > 100 * 1024 * 1024) { showShortsError('File too large (max 100MB).'); return; }
+    var progress = document.getElementById('shortsUploadProgress');
+    var status = document.getElementById('shortsUploadStatus');
+    var meta = document.getElementById('shortsUploadMeta');
+    var err = document.getElementById('shortsUploadError');
+    if (err) err.style.display = 'none';
+    if (progress) progress.style.display = 'block';
+    if (status) status.textContent = 'Uploading…';
+    var bar = progress ? progress.querySelector('.shorts-progress-bar i') : null;
+    if (bar) bar.style.width = '0%';
+    if (meta) meta.style.display = 'none';
+    try {
+        var supabase = getSupabase();
+        if (!supabase) throw new Error('Not connected to Supabase');
+        var fileExt = (file.name.split('.').pop() || 'mp4').toLowerCase();
+        var fileName = currentUser.id + '/' + Date.now() + '.' + fileExt;
+        var uploadRes = await supabase.storage.from('shorts').upload(fileName, file, { cacheControl: '3600', upsert: false });
+        if (uploadRes.error) throw uploadRes.error;
+        var publicUrlRes = supabase.storage.from('shorts').getPublicUrl(uploadRes.data.path);
+        var publicUrl = publicUrlRes && publicUrlRes.data ? publicUrlRes.data.publicUrl : '';
+        var metadata = await getVideoMetadata(file);
+        window.__pendingShort = { videoUrl: publicUrl, path: uploadRes.data.path, duration: metadata.duration, width: metadata.width, height: metadata.height };
+        if (progress) progress.style.display = 'none';
+        if (meta) meta.style.display = 'flex';
+    } catch (e) {
+        console.error(e);
+        if (progress) progress.style.display = 'none';
+        showShortsError((e && e.message) || 'Upload failed');
+    }
+}
+
+async function submitShort() {
+    if (!isOwner()) return;
+    var pending = window.__pendingShort;
+    if (!pending) return;
+    var titleInput = document.getElementById('shortsTitleInput');
+    var tagsInput = document.getElementById('shortsTagsInput');
+    var title = titleInput ? titleInput.value.trim() : '';
+    var tags = tagsInput ? tagsInput.value.split(',').map(function (t) { return t.trim().toLowerCase(); }).filter(Boolean) : [];
+    var supabase = getSupabase();
+    if (!supabase) return;
+    try {
+        var insertRes = await supabase.from('shorts').insert({
+            user_id: currentUser.id,
+            title: title || null,
+            video_url: pending.videoUrl,
+            duration_seconds: pending.duration,
+            width: pending.width,
+            height: pending.height,
+            tags: tags,
+            game_id: 0
+        });
+        if (insertRes.error) throw insertRes.error;
+        window.__pendingShort = null;
+        if (titleInput) titleInput.value = '';
+        if (tagsInput) tagsInput.value = '';
+        var meta = document.getElementById('shortsUploadMeta');
+        if (meta) meta.style.display = 'none';
+        var fileInput = document.getElementById('shortsFileInput');
+        if (fileInput) fileInput.value = '';
+        shortsCache = [];
+        loadShorts(true);
+    } catch (e) {
+        console.error(e);
+        showShortsError((e && e.message) || 'Publish failed');
+    }
+}
+
+function cancelShortUpload() {
+    window.__pendingShort = null;
+    var meta = document.getElementById('shortsUploadMeta');
+    if (meta) meta.style.display = 'none';
+    var progress = document.getElementById('shortsUploadProgress');
+    if (progress) progress.style.display = 'none';
+    var fileInput = document.getElementById('shortsFileInput');
+    if (fileInput) fileInput.value = '';
+    var titleInput = document.getElementById('shortsTitleInput');
+    if (titleInput) titleInput.value = '';
+    var tagsInput = document.getElementById('shortsTagsInput');
+    if (tagsInput) tagsInput.value = '';
+}
+
+function showShortsError(msg) {
+    var err = document.getElementById('shortsUploadError');
+    if (err) { err.textContent = msg; err.style.display = 'block'; }
+}
+
 function showDebugStatus(message, isError) {
     const el = document.getElementById('debugStatus');
     if (el) {
@@ -17324,7 +17467,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.048";
+const APP_VERSION = "LessFun Public Beta 27.3.049";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
