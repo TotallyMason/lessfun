@@ -41,7 +41,9 @@ body {
     width: 100%;
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
+    gap: 16px;
+    padding: 0 16px;
 }
 
 .apple-top-bar-logo {
@@ -49,6 +51,25 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+}
+
+.apple-top-bar-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.apple-top-bar-btn {
+    background: transparent;
+    color: #ffffff;
+    border: none;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.apple-top-bar-btn:hover {
+    opacity: 0.8;
 }
 
 /* Top Navigation */
