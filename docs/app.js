@@ -841,6 +841,41 @@ function seasonXp() { var n = Number(localStorage.getItem(seasonKey() + '_xp'));
 function setSeasonXp(n) { try { localStorage.setItem(seasonKey() + '_xp', String(Math.max(0, Math.floor(n)))); } catch (e) {} }
 function seasonClaimed() { try { var a = JSON.parse(localStorage.getItem(seasonKey() + '_claimed') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function setSeasonClaimed(a) { try { localStorage.setItem(seasonKey() + '_claimed', JSON.stringify(a)); } catch (e) {} }
+function seasonPremiumUnlocked() { try { return localStorage.getItem(seasonKey() + '_premium') === '1'; } catch (e) { return false; } }
+function setSeasonPremiumUnlocked(v) { try { localStorage.setItem(seasonKey() + '_premium', v ? '1' : '0'); } catch (e) {} }
+function seasonPremiumClaimed() { try { var a = JSON.parse(localStorage.getItem(seasonKey() + '_premium_claimed') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function setSeasonPremiumClaimed(a) { try { localStorage.setItem(seasonKey() + '_premium_claimed', JSON.stringify(a)); } catch (e) {} }
+async function unlockPremiumPass() {
+    if (seasonPremiumUnlocked()) { renderSeasonPass(); return; }
+    if (!wallet) return;
+    var res = await serverSpendCoins(5000, 'season_premium');
+    if (!res || !res.ok) { alert('Not enough Coins or purchase failed.'); return; }
+    setSeasonPremiumUnlocked(true);
+    // grant all already-earned premium tiers
+    var tier = seasonTier();
+    var claimed = seasonPremiumClaimed();
+    for (var t = 1; t <= tier; t++) {
+        if (claimed.indexOf(t) < 0) {
+            claimed.push(t);
+            setSeasonPremiumClaimed(claimed);
+            await grantPremiumReward(t);
+        }
+    }
+    renderSeasonPass();
+}
+async function grantPremiumReward(tier) {
+    var r = SEASON_REWARDS[(tier - 1) * 2 + 1];
+    if (!r) return;
+    if (r.type === 'coins') { await serverAwardCoins(r.amount, 'season'); }
+    else if (r.type === 'sparks') { try { miloSetSparks(miloSparks() + r.amount); } catch (e) {} }
+    else if (r.type === 'cosmetic') {
+        if (wallet && wallet.inventory.indexOf(r.id) < 0) {
+            wallet.inventory.push(r.id);
+            try { await saveWallet(); } catch (e) {}
+            renderWalletUI();
+        }
+    }
+}
 function seasonTier() { return Math.min(SEASON_TIER_COUNT, Math.floor(seasonXp() / SEASON_XP_PER_TIER)); }
 function dayKey() { return new Date().toISOString().slice(0, 10); }
 function weekKey() { var d = new Date(); var onejan = new Date(d.getFullYear(), 0, 1); var week = Math.ceil((((d - onejan) / 86400000) + onejan.getDay() + 1) / 7); return d.getFullYear() + '-W' + week; }
@@ -906,6 +941,14 @@ async function addSeasonXp(amount, source) {
             setSeasonClaimed(claimed);
             await grantSeasonReward(t);
         }
+        if (seasonPremiumUnlocked()) {
+            var pclaimed = seasonPremiumClaimed();
+            if (pclaimed.indexOf(t) < 0) {
+                pclaimed.push(t);
+                setSeasonPremiumClaimed(pclaimed);
+                await grantPremiumReward(t);
+            }
+        }
     }
     renderSeasonPass();
 }
@@ -934,12 +977,19 @@ function renderSeasonPass() {
     }
     if (premiumHost) {
         var ph = '';
+        var unlocked = seasonPremiumUnlocked();
+        var pclaimed = seasonPremiumClaimed();
         for (var i = 1; i <= SEASON_TIER_COUNT; i++) {
             var r = SEASON_REWARDS[(i - 1) * 2 + 1];
-            ph += '<div class="season-tier season-premium-tier">Tier ' + i + '<br>' + escapeHtml(r.label) + ' 🔒</div>';
+            var done = i <= tier;
+            var claimed = pclaimed.indexOf(i) >= 0;
+            var lock = unlocked ? '' : ' 🔒';
+            ph += '<div class="season-tier season-premium-tier' + (done && unlocked ? ' is-done' : '') + (claimed ? ' is-claimed' : '') + '">Tier ' + i + '<br>' + escapeHtml(r.label) + lock + (claimed ? ' ✓' : '') + '</div>';
         }
         premiumHost.innerHTML = ph;
     }
+    var unlockBtn = document.getElementById('seasonUnlockPremium');
+    if (unlockBtn) unlockBtn.style.display = seasonPremiumUnlocked() ? 'none' : 'inline-block';
     if (challengesHost) {
         var daily = seasonDailyCount();
         var weekly = seasonWeeklyGames();
@@ -1527,7 +1577,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.063').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.064').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -17604,7 +17654,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.063";
+const APP_VERSION = "LessFun Public Beta 27.3.064";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
