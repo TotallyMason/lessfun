@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.461').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.462').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -4485,8 +4485,32 @@ function miloSavedMemoryNote() {
     if (!keys.length) return '';
     var pinned = miloPinnedLoad();
     var ordered = keys.slice().sort(function (a, b) { return (pinned.indexOf(b) !== -1 ? 1 : 0) - (pinned.indexOf(a) !== -1 ? 1 : 0); });
-    var lines = ordered.slice(0, 40).map(function (k) { return '- ' + k + ': ' + mem[k] + (pinned.indexOf(k) !== -1 ? ' (pinned)' : ''); });
+    var limit = miloModel().id === 'o1' ? 120 : 40;
+    var lines = ordered.slice(0, limit).map(function (k) { return '- ' + k + ': ' + mem[k] + (pinned.indexOf(k) !== -1 ? ' (pinned)' : ''); });
     return '\n\n## Saved Memories (across all chats)\n' + lines.join('\n') + '\n';
+}
+
+function miloLongMemoryNote() {
+    if (miloModel().id !== 'o1' || miloSettingsLoad().useMemory === false) return '';
+    if (typeof miloChats === 'undefined' || !Array.isArray(miloChats)) return '';
+    var past = miloChats.filter(function (chat) {
+        return chat && chat.id !== miloCurrentChatId && Array.isArray(chat.messages) && chat.messages.length;
+    }).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+    var lines = [];
+    for (var i = 0; i < past.length && lines.length < 8; i++) {
+        var chat = past[i];
+        var msgs = chat.messages.filter(function (m) {
+            return m && (m.role === 'user' || m.role === 'assistant') && !m.workflow && !m.plan && !m.reasoning && m.content;
+        });
+        var firstUser = msgs.filter(function (m) { return m.role === 'user'; })[0];
+        if (!firstUser) continue;
+        var lastAssistant = msgs.filter(function (m) { return m.role === 'assistant' && m.content; }).slice(-1)[0];
+        var line = '- Session "' + String(chat.title || 'Chat').slice(0, 60) + '": user asked "' + String(firstUser.content || '').replace(/\s+/g, ' ').slice(0, 180) + '"';
+        if (lastAssistant) line += '; answer "' + String(lastAssistant.content || '').replace(/\s+/g, ' ').slice(0, 220) + '"';
+        lines.push(line);
+    }
+    if (!lines.length) return '';
+    return '\n\n## Long-Term Memory (past sessions)\n' + lines.join('\n') + '\n';
 }
 
 function executeRemember(args) {
@@ -6515,7 +6539,7 @@ var MILO_MODELS = [
     { id: 'plus', label: 'Milo 2.6 Plus 320B', desc: 'Balanced. All 62 tools, images and planning.', promptName: 'Milo 2.6 Plus 320B', workerModel: 'glm-5-3-flash', temperature: 0.4, maxSteps: 8, memory: 6, plan: true, vision: true, priceSgd: 0.8, priceIn: 0.4, priceOut: 1.2, style: 'Answer in short paragraphs. Use a short list when it helps. Keep a friendly tone.', tools: null },
     { id: 'pro', label: 'Milo 2.6 Pro 600B', desc: 'Most reliable for hard questions. All 62 tools, images and planning.', promptName: 'Milo 2.6 Pro 600B', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
     { id: 'ultra', label: 'Milo 2.6 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Milo 2.6 Ultra 2.8T', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null },
-    { id: 'o1', label: 'Milo o1 550B', desc: 'Serious reasoning model. Uses at least 20 seconds of real model reasoning per turn. All tools, images off, stronger planning.', promptName: 'Milo o1 550B', workerModel: 'nemotron-3-ultra-550b-a55b', temperature: 0.2, maxSteps: 16, memory: 12, plan: true, vision: false, serious: true, priceSgd: 6, priceIn: 3, priceOut: 9, style: 'Before every answer or tool call, think deeply for at least 20 seconds of real reasoning. Restate the goal, list the constraints, consider at least two approaches, check your facts, and look for mistakes. Be very serious and not friendly. Do not use emojis, jokes, small talk, exclamation marks, or friendly filler. Use a cold, direct, professional tone. Keep answers factual and concise. Then link your sources. Use tools when they help.', tools: null, reasoningEffort: 'high', chatTemplateKwargs: { enable_thinking: true, force_nonempty_content: true }, minReasonMs: 20000 }
+    { id: 'o1', label: 'Milo o1 550B', desc: 'Serious reasoning model. Uses at least 20 seconds of real model reasoning per turn. All tools, images on, stronger planning, self-check, source list, and longer memory.', promptName: 'Milo o1 550B', workerModel: 'nemotron-3-ultra-550b-a55b', temperature: 0.2, maxSteps: 16, memory: 24, plan: true, vision: true, serious: true, priceSgd: 6, priceIn: 3, priceOut: 9, style: 'Before every answer or tool call, think deeply for at least 20 seconds of real reasoning. Restate the goal, list the constraints, consider at least two approaches, check your facts, and look for mistakes. Be very serious and not friendly. Do not use emojis, jokes, small talk, exclamation marks, or friendly filler. Use a cold, direct, professional tone. Keep answers factual and concise. Then link your sources. Use tools when they help. Show a short plan before you act when the task needs more than one step. Call remember when the user shares a preference or personal fact to keep.', tools: null, reasoningEffort: 'high', chatTemplateKwargs: { enable_thinking: true, force_nonempty_content: true }, minReasonMs: 20000, selfCheck: true, sourceList: true }
 ];
 function miloModelId() {
     try {
@@ -6595,7 +6619,7 @@ function miloMemoryWindow() {
     return typeof n === 'number' && n > 0 ? n : 5;
 }
 function miloPlanOn() {
-    return false;
+    return miloModel().id === 'o1';
 }
 function miloVision() {
     return miloModel().vision !== false;
@@ -7191,6 +7215,63 @@ async function miloThinkStream(payload) {
     return { ms: ms, text: text };
 }
 
+async function miloSelfCheck(task, draft, evidence) {
+    var results = (evidence || []).map(function (item) {
+        return '- ' + item.tool + '(' + String(item.arg || '').slice(0, 120) + '): ' + String(item.out || '').replace(/\s+/g, ' ').slice(0, 900);
+    }).join('\n').slice(-9000);
+    try {
+        var res = await miloRequest({
+            messages: [
+                { role: 'system', content: 'You are a strict verifier. Check the draft answer against the user task and the tool results. Fix factual errors and unsupported claims. Keep the same direct, serious style and keep all valid links. Return only the corrected final answer, with no notes about the review.' },
+                { role: 'user', content: 'User task:\n' + task + '\n\nTool results:\n' + (results || '(none)') + '\n\nDraft answer:\n' + draft + '\n\nReturn the corrected final answer only.' }
+            ],
+            model: miloModel().workerModel || undefined,
+            temperature: 0.1,
+            max_tokens: 4000,
+            reasoning_effort: miloModel().reasoningEffort || 'high',
+            chat_template_kwargs: miloModel().chatTemplateKwargs || undefined,
+            stream: false
+        });
+        var data = await miloReadResponse(res);
+        miloAccountUsage(data, null);
+        return String(data.choices?.[0]?.message?.content || '').trim();
+    } catch (e) {
+        if (e && (e.name === 'AbortError' || e.name === 'miloStopped' || miloStopRequested)) throw e;
+        return '';
+    }
+}
+
+function miloSourceLinksFromEvidence(evidence) {
+    var sourceTools = { wikipedia_search: true, search_web: true, fetch_page: true, news: true };
+    var out = [];
+    var seen = Object.create(null);
+    (evidence || []).forEach(function (item) {
+        if (!item || !sourceTools[item.tool]) return;
+        var urls = String(item.out || '').match(/https?:\/\/[^\s<>"'\)\]]+/g) || [];
+        urls.forEach(function (raw) {
+            var url = raw.replace(/[.,;:!?]+$/, '');
+            if (!url || seen[url]) return;
+            if (/\.(png|jpe?g|gif|webp|svg)(\?|$)/i.test(url)) return;
+            seen[url] = true;
+            out.push(url);
+        });
+    });
+    return out.slice(0, 6);
+}
+
+function miloAppendSourceList(reply, evidence) {
+    var text = String(reply || '').trimEnd();
+    var links = miloSourceLinksFromEvidence(evidence);
+    var missing = links.filter(function (url) { return text.indexOf(url) === -1; });
+    if (!missing.length) return text;
+    var host = function (url) {
+        try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return url; }
+    };
+    return text + '\n\n### Sources\n' + missing.map(function (url) {
+        return '- [' + host(url) + '](' + url + ')';
+    }).join('\n');
+}
+
 async function miloDeepThink(task, minMs) {
     var target = typeof minMs === 'number' && minMs > 0 ? minMs : 20000;
     var totalMs = 0;
@@ -7413,6 +7494,7 @@ async function sendMiloMessage() {
     var systemPrompt = isTrumpMode ? buildTrumpSystemPrompt(userContext) : buildSystemPrompt(userContext);
     systemPrompt += miloStyleNote();
     systemPrompt += miloSavedMemoryNote();
+    systemPrompt += miloLongMemoryNote();
 
     var messages = [
         { role: 'system', content: systemPrompt }
@@ -7443,7 +7525,7 @@ async function sendMiloMessage() {
         }
 
         // --- Step 1: plan (cheap, skipped for simple questions) ---
-        if (!isTrumpMode && miloPlanOn() && miloNeedsPlan(message)) {
+        if (!isTrumpMode && miloPlanOn() && (miloModel().id === 'o1' || miloNeedsPlan(message))) {
             setMiloStatus('Planning…', false);
             var planSteps = await miloMakePlan(message);
             if (miloStopRequested) throw miloStoppedError();
@@ -8126,6 +8208,25 @@ async function sendMiloMessage() {
         var reply = streamedMsg ? streamedMsg.content : ((data && data.choices?.[0]?.message?.content) || 'No response');
         if (miloStepCount >= miloMaxSteps() && (!reply || !String(reply).trim() || reply === 'No response')) {
             reply = miloPartialAnswer(evidence);
+        }
+
+        if (!isTrumpMode && miloModel().selfCheck && reply && reply !== 'No response') {
+            setMiloStatus('Checking answer…', false);
+            var checkWf = { role: 'assistant', workflow: true, tool: 'self-check', label: 'Checking the answer', arg: '', note: '', state: 'running' };
+            var checkIdx = streamedMsg ? miloConversation.indexOf(streamedMsg) : -1;
+            if (checkIdx >= 0) miloConversation.splice(checkIdx, 0, checkWf); else miloConversation.push(checkWf);
+            renderMiloMessages();
+            var checked = await miloSelfCheck(message, reply, evidence);
+            if (miloStopRequested) throw miloStoppedError();
+            checkWf.state = 'done';
+            checkWf.note = checked && checked !== reply ? 'corrected' : 'verified';
+            checkWf.detail = checked && checked !== reply ? 'The review pass changed the draft answer.' : 'The review pass found no changes.';
+            if (checked) reply = checked;
+            renderMiloMessages();
+            miloSaveChat();
+        }
+        if (!isTrumpMode && miloModel().sourceList && usedTools) {
+            reply = miloAppendSourceList(reply, evidence);
         }
 
         if (planMsg) {
@@ -16991,7 +17092,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.461";
+const APP_VERSION = "LessFun Public Beta 27.2.462";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
