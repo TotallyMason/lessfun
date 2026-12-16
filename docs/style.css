@@ -34,6 +34,13 @@ body {
     min-height: 100vh;
 }
 
+/* Empty Apple-style top bar */
+.apple-top-bar {
+    height: 44px;
+    background: #1C1C1E;
+    width: 100%;
+}
+
 /* Top Navigation */
 .top-nav {
     position: sticky;
