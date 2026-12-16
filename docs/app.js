@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.475').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.476').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -8777,6 +8777,7 @@ function openGameNow(id) {
         setTimeout(function () { hideViewLoader(); }, 9000);
         applyRenderScaleSetting();
         applySoundSetting();
+        applyMuteAllSetting();
         applyUnitSetting();
         if (isRacerGame(id)) giftModeSetting = false;
         if (id === 7) snowStormMode = false;
@@ -11273,9 +11274,57 @@ function handleProfileNavClick() {
 }
 
 function applySoundSetting() {
-    if (window.Games3D && window.Games3D.setSoundEnabled) window.Games3D.setSoundEnabled(soundSetting);
+    var effective = soundSetting && !muteAllSetting;
+    if (window.Games3D && window.Games3D.setSoundEnabled) window.Games3D.setSoundEnabled(effective);
     const toggle = document.getElementById('soundToggle');
     if (toggle) toggle.checked = soundSetting;
+}
+
+function applyMuteAllSetting() {
+    var audio = document.getElementById('lessfunRadioAudio');
+    if (muteAllSetting) {
+        if (audio) {
+            if (radioVolumeBeforeMute == null) radioVolumeBeforeMute = (isFinite(audio.volume) ? audio.volume : 0.7);
+            audio.volume = 0;
+        }
+        if (partyAudioCtx && partyAudioCtx.state === 'running') {
+            try { partyAudioCtx.suspend(); } catch (e) {}
+        }
+        if (typeof party !== 'undefined' && party && party.audios) {
+            Object.keys(party.audios).forEach(function (id) {
+                var a = party.audios[id];
+                if (a) a.volume = 0;
+            });
+        }
+    } else {
+        if (audio) {
+            var vol = radioVolumeBeforeMute;
+            if (!isFinite(vol)) {
+                try { vol = parseFloat(localStorage.getItem('lessfun_radio_volume')); } catch (e) {}
+            }
+            if (!isFinite(vol)) vol = 0.7;
+            audio.volume = Math.max(0, Math.min(1, vol));
+            radioVolumeBeforeMute = null;
+        }
+        if (partyAudioCtx && partyAudioCtx.state === 'suspended') {
+            try { partyAudioCtx.resume(); } catch (e) {}
+        }
+        if (typeof party !== 'undefined' && party && party.audios) {
+            Object.keys(party.audios).forEach(function (id) {
+                var a = party.audios[id];
+                if (a) a.volume = 1;
+            });
+        }
+    }
+    applySoundSetting();
+    var toggle = document.getElementById('muteAllToggle');
+    if (toggle) toggle.checked = muteAllSetting;
+}
+
+function setMuteAllSetting(on) {
+    muteAllSetting = !!on;
+    try { localStorage.setItem('lessfun_mute_all', muteAllSetting ? 'true' : 'false'); } catch (e) {}
+    applyMuteAllSetting();
 }
 
 function applyUnitSetting() {
@@ -14983,6 +15032,9 @@ let storeStatusTimer = 0;
 let lastRunCoins = 0;
 let lastRunAwardAt = 0;
 let soundSetting = true;
+let muteAllSetting = false;
+try { muteAllSetting = localStorage.getItem('lessfun_mute_all') === 'true'; } catch (e) {}
+let radioVolumeBeforeMute = null;
 let unitSetting = 'kmh';
 try {
     soundSetting = localStorage.getItem('lessfun_sound') !== 'false';
@@ -17136,7 +17188,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.475";
+const APP_VERSION = "LessFun Public Beta 27.2.476";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -17439,6 +17491,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
     setInterval(checkForServerUpdate, 30000);
     applyRenderScaleSetting();
     applySoundSetting();
+    applyMuteAllSetting();
     applyUnitSetting();
     radioInit();
     initSnowEvent();
@@ -17919,7 +17972,7 @@ let messageNotifSeen = {};
 let messageDingCtx = null;
 
 function playMessageDing() {
-    if (!soundSetting) return;
+    if (!soundSetting || muteAllSetting) return;
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try {
@@ -18495,7 +18548,7 @@ function partyAttachStream(peerId, stream) {
         document.body.appendChild(audio);
         party.audios[peerId] = audio;
     }
-    audio.volume = 1;
+    audio.volume = muteAllSetting ? 0 : 1;
     audio.srcObject = stream;
     const played = audio.play();
     if (played && played.catch) played.catch(function () {});

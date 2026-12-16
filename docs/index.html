@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.2.475" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.2.475" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.475" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.2.476" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.2.476" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.2.476" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -1145,6 +1145,16 @@
                     <h2>Audio</h2>
                     <div class="settings-item">
                         <div>
+                            <h3>Mute All Sound</h3>
+                            <p>Mute every sound from LessFun, including games, radio, and notifications</p>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="muteAllToggle" onchange="setMuteAllSetting(this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="settings-item">
+                        <div>
                             <h3>Sound Effects</h3>
                             <p>Engine, tires, nitrous, and coin sounds</p>
                         </div>
@@ -2057,7 +2067,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
          <script src="webgpu.js?v=20261206w1"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.2.475" data-lessfun-app></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.2.476" data-lessfun-app></script>
 
     <script src="easter.js?v=20261614" defer></script>
 </body>
