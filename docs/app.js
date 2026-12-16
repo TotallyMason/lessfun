@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.438').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.439').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1481,16 +1481,18 @@ function miloUpdateSparkUI() {
     var el = document.getElementById('miloSparkCount');
     if (el) el.textContent = '⚡ ' + miloSparks();
 }
-function buySpark() {
+function buySpark(qty, cost) {
+    qty = Number(qty) || 1;
+    cost = Number(cost) || 10;
     if (!wallet) { alert('Wallet not ready.'); return; }
-    if (!window.LessFunSpendCoins || !window.LessFunSpendCoins(10)) {
-        if (typeof flashShopStatus === 'function') flashShopStatus('Not enough Coins. You need 10 more.', true);
+    if (!window.LessFunSpendCoins || !window.LessFunSpendCoins(cost)) {
+        if (typeof flashShopStatus === 'function') flashShopStatus('Not enough Coins. You need ' + cost + ' more.', true);
         else alert('Not enough Coins.');
         return;
     }
     miloSparksRefill();
-    miloSetSparks(miloSparks() + 1);
-    if (typeof showGameToast === 'function') showGameToast('Bought 1 Spark.');
+    miloSetSparks(miloSparks() + qty);
+    if (typeof showGameToast === 'function') showGameToast('Bought ' + qty + ' Spark' + (qty === 1 ? '' : 's') + '.');
 }
 
 const MILO_TOOLS = [{
@@ -4282,7 +4284,8 @@ function miloRenderSettings() {
     }
     html += '<div class="milo-settings-section">Sparks</div>';
     html += '<div class="milo-settings-row"><span>Sparks left</span><strong>' + miloSparks() + '</strong></div>';
-    html += '<div class="milo-settings-row"><button type="button" class="milo-settings-btn" onclick="buySpark(); miloRenderSettings();">Buy 1 Spark · 10 Coins</button></div>';
+    html += '<div class="milo-settings-row"><button type="button" class="milo-settings-btn" onclick="buySpark(10,75); miloRenderSettings();">Buy 10 Sparks · 75 Coins</button></div>';
+    html += '<div class="milo-settings-row"><button type="button" class="milo-settings-btn" onclick="buySpark(100,500); miloRenderSettings();">Buy 100 Sparks · 500 Coins</button></div>';
     html += '<div class="milo-settings-actions"><button type="button" class="milo-settings-btn" onclick="miloResetTotalSpent()">Reset cost</button><button type="button" class="milo-settings-btn" onclick="miloResetStats()">Reset stats</button><button type="button" class="milo-settings-btn" onclick="miloOpenSettings()">Close</button></div>';
     panel.innerHTML = html;
 }
@@ -15292,7 +15295,7 @@ function renderStore(refocusSearch) {
             '<input type="search" id="storeSearch" class="store-search" placeholder="Search cosmetics…" value="' + escapeHtml(storeSearch) + '" oninput="updateStoreSearch(this.value)">' +
         '</div>' +
         (sections || '<p class="store-empty">No global items match that search.</p>') +
-        '<div class="store-section"><div class="store-section-head"><h2 class="store-heading">Sparks</h2><p class="store-blurb">1 Spark = 1 Milo message. Buy more when you run out.</p></div><div class="cosmetic-grid"><div class="cosmetic-card"><div class="cosmetic-preview">⚡</div><h3 class="cosmetic-name">Spark</h3><div class="cosmetic-price">10 Coins</div><button class="cosmetic-btn buy" onclick="buySpark()">Buy 1 Spark</button></div></div></div>' +
+        '<div class="store-section"><div class="store-section-head"><h2 class="store-heading">Sparks</h2><p class="store-blurb">1 Spark = 1 Milo message. Buy more when you run out.</p></div><div class="cosmetic-grid"><div class="cosmetic-card"><div class="cosmetic-preview">⚡</div><h3 class="cosmetic-name">Spark</h3><div class="cosmetic-price">10 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(10,75)">Buy 10 Sparks</button></div><div class="cosmetic-card"><div class="cosmetic-preview">⚡</div><h3 class="cosmetic-name">Spark Bundle</h3><div class="cosmetic-price">500 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(100,500)">Buy 100 Sparks</button></div></div></div>' +
         '<p class="store-note">Global items work across the whole app and every game. Themes recolour the interface and HUD, and avatar frames appear around profile pictures. Redline GT car parts are sold in the Garage tab.</p>';
 
     if (refocusSearch) {
@@ -16632,7 +16635,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.438";
+const APP_VERSION = "LessFun Public Beta 27.2.439";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
