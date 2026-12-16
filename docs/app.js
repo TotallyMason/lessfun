@@ -75,6 +75,7 @@ const games = [
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs, a real jail and flyable choppers", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out (choppers too!) · J toggle FSD (desktop, keeps right) · F shoot · M city map · N clear route · Shift sprint" },
     { id: 20, name: "Dash", description: "Experimental self-driving car simulator with manual and autonomous modes", icon: "car", controls: "Desktop Chrome recommended · choose Manual or Autonomous · load an example scenario or create your own" },
     { id: 23, name: "Skyward", description: "Arcade flight simulator — take off, fly through rings, land on the runway", icon: "skyward", controls: "W/S pitch · A/D roll · Q/E rudder · ↑/↓ throttle · C camera · R respawn · B mission" },
+    { id: 21, name: "Build a Data Center", description: "Top-down 2D data center builder — place racks, cooling and generators", icon: "blocks", controls: "Click to place · Right-click to remove · 1 Rack 2 Cooling 3 Generator" },
 ];
 
 let currentUser = null;
@@ -1329,7 +1330,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.476').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.477').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1373,6 +1374,15 @@ function ensureTycoon() {
         tycoonPromise = loadScriptOnce('tycoon.js?v=20261600').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
+}
+
+var dataCenterPromise = null;
+function ensureDataCenter() {
+    if (typeof openDataCenterGame === 'function') return Promise.resolve();
+    if (!dataCenterPromise) {
+        dataCenterPromise = loadScriptOnce('datacenter.js?v=20261216').catch(function (error) { dataCenterPromise = null; throw error; });
+    }
+    return dataCenterPromise;
 }
 
 let preloadGameTimer = 0;
@@ -8423,6 +8433,14 @@ function openGame(id) {
         });
         return;
     }
+    if (id === 21) {
+        showViewLoader('Loading ' + game.name + '…', 'Fetching game files…');
+        ensureDataCenter().then(function () { if (token === gameOpenToken) { setViewLoaderDetail('Building ' + game.name + '…'); openGameNow(id); hideViewLoader(); } }).catch(function () {
+            hideViewLoader();
+            alert('Could not load ' + game.name + '. Check your connection and try again.');
+        });
+        return;
+    }
     showViewLoader('Loading ' + game.name + '…', 'Downloading the 3D engine…');
     ensure3DEngine().then(function () {
         if (token === gameOpenToken) { setViewLoaderDetail('Building the game world…'); openGameNow(id); hideViewLoader(); }
@@ -8470,6 +8488,7 @@ function openGameNow(id) {
     if (id === 13) { openLandingSim(); return; }
     if (id === 14) { openTranqGame(); return; }
     if (id === 15) { openTycoonGame(); return; }
+    if (id === 21) { openDataCenterGame(); return; }
     currentGameId = id;
     trackRecentGame(id);
     document.getElementById('modalGameTitle').textContent = game.name;
@@ -8884,6 +8903,7 @@ function closeGame(fromHistory) {
     var shouldGoBack = gameHistoryPushed && !fromHistory;
     gameHistoryPushed = false;
     if (window.Game2048) window.Game2048.close();
+    if (typeof dataCenterCleanup === 'function') dataCenterCleanup();
     if (window.RhythmDance) window.RhythmDance.close();
     if (window.Tycoon) window.Tycoon.close();
     giftModeSetting = false;
@@ -17188,7 +17208,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.476";
+const APP_VERSION = "LessFun Public Beta 27.2.477";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
