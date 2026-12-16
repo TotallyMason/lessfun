@@ -14463,9 +14463,23 @@ input, textarea, button, select, option {
 
 /* Season pass premium track */
 .season-premium-tier {
-    background: linear-gradient(135deg, rgba(255,215,0,0.08), rgba(136,17,34,0.12));
-    border: 1px solid rgba(255,215,0,0.25);
-    opacity: 0.6;
-    filter: grayscale(0.3);
+    background: linear-gradient(135deg, rgba(255,215,0,0.12), rgba(136,17,34,0.18), rgba(124,58,237,0.12));
+    border: 1px solid rgba(255,215,0,0.4);
+    opacity: 0.7;
+    filter: grayscale(0.2);
+    position: relative;
+    overflow: hidden;
 }
-.season-premium-tier:hover { opacity: 0.8; }
+.season-premium-tier::before {
+    content: '';
+    position: absolute;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: linear-gradient(45deg, transparent 40%, rgba(255,215,0,0.15) 50%, transparent 60%);
+    animation: premiumShine 3s infinite;
+}
+@keyframes premiumShine {
+    0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+    100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+}
+.season-premium-tier:hover { opacity: 0.9; transform: translateY(-2px); }

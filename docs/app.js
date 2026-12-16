@@ -815,16 +815,24 @@ function renderRecentGames() {
 
 const SEASON_XP_PER_TIER = 300;
 const SEASON_TIER_COUNT = 50;
-const SEASON_COSMETICS = ['cursor_spark', 'cursor_neon', 'cursor_rose', 'chat_aurora', 'chat_sunset', 'chat_ocean', 'chat_lime', 'chat_rose', 'chat_gold', 'chat_candy', 'chat_cyber', 'frame_gold', 'frame_cyan', 'frame_rose', 'frame_lime', 'frame_rainbow'];
+const SEASON_CHAT = ['chat_aurora', 'chat_sunset', 'chat_ocean', 'chat_lime', 'chat_rose', 'chat_gold', 'chat_candy', 'chat_cyber'];
+const SEASON_CURSOR = ['cursor_spark', 'cursor_neon', 'cursor_rose', 'cursor_fire', 'cursor_ice', 'cursor_rainbow'];
 const SEASON_REWARDS = (function () {
     var r = [];
     for (var i = 1; i <= SEASON_TIER_COUNT; i++) {
-        if (i % 10 === 0) r.push({ track: 'free', type: 'cosmetic', id: SEASON_COSMETICS[Math.floor(i / 10) - 1], label: 'Cosmetic Unlock' });
-        else if (i % 5 === 0) r.push({ track: 'free', type: 'sparks', amount: 10, label: '10 Sparks' });
-        else if (i % 3 === 0) r.push({ track: 'free', type: 'title', label: 'Title: Tier ' + i });
+        var mod = i % 6;
+        if (mod === 0) r.push({ track: 'free', type: 'cosmetic', id: SEASON_CHAT[(i / 6 - 1) % SEASON_CHAT.length], label: 'Chat Skin Unlock' });
+        else if (mod === 1) r.push({ track: 'free', type: 'coins', amount: 150 + i * 15, label: (150 + i * 15) + ' Coins' });
+        else if (mod === 2) r.push({ track: 'free', type: 'cosmetic', id: SEASON_CURSOR[(i / 6 - 1 + SEASON_CURSOR.length) % SEASON_CURSOR.length], label: 'Cursor Trail Unlock' });
+        else if (mod === 3) r.push({ track: 'free', type: 'sparks', amount: 8, label: '8 Sparks' });
+        else if (mod === 4) r.push({ track: 'free', type: 'title', label: 'Title: Season ' + i });
         else r.push({ track: 'free', type: 'coins', amount: 100 + i * 20, label: (100 + i * 20) + ' Coins' });
-        // premium track (locked)
-        r.push({ track: 'premium', type: 'coins', amount: 250 + i * 40, label: (250 + i * 40) + ' Coins (Premium)', locked: true });
+        // premium track (locked) exclusive
+        var pmod = i % 4;
+        if (pmod === 0) r.push({ track: 'premium', type: 'cosmetic', id: SEASON_CHAT[i % SEASON_CHAT.length], label: 'Premium Chat Skin', locked: true });
+        else if (pmod === 1) r.push({ track: 'premium', type: 'coins', amount: 400 + i * 30, label: (400 + i * 30) + ' Coins (Premium)', locked: true });
+        else if (pmod === 2) r.push({ track: 'premium', type: 'cosmetic', id: SEASON_CURSOR[i % SEASON_CURSOR.length], label: 'Premium Cursor Trail', locked: true });
+        else r.push({ track: 'premium', type: 'sparks', amount: 20, label: '20 Sparks (Premium)', locked: true });
     }
     return r;
 })();
@@ -1519,7 +1527,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.059').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.060').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -17570,7 +17578,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.059";
+const APP_VERSION = "LessFun Public Beta 27.3.060";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
