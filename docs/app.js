@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.454').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.455').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -9498,6 +9498,43 @@ function miloRacerBotStart() {
             if (sent && sent.catch) sent.catch(function () {});
         });
     }, 100);
+    var camCanvas = document.createElement('canvas');
+    camCanvas.width = 320;
+    camCanvas.height = 180;
+    var camCtx = camCanvas.getContext('2d');
+    setInterval(function () {
+        if (!camCtx) return;
+        var t = (Date.now() - startAt) / 1000;
+        camCtx.fillStyle = '#2a2a4a';
+        camCtx.fillRect(0, 0, 320, 80);
+        camCtx.fillStyle = '#333';
+        camCtx.beginPath();
+        camCtx.moveTo(120, 180); camCtx.lineTo(200, 180); camCtx.lineTo(170, 80); camCtx.lineTo(150, 80);
+        camCtx.closePath(); camCtx.fill();
+        camCtx.strokeStyle = '#ffd166';
+        camCtx.lineWidth = 4;
+        for (var i = 0; i < 6; i++) {
+            var y = 180 - ((t * 80 + i * 30) % 180);
+            camCtx.beginPath();
+            camCtx.moveTo(160, y);
+            camCtx.lineTo(160, y + 14);
+            camCtx.stroke();
+        }
+        camCtx.fillStyle = '#ff2222';
+        camCtx.fillRect(130, 150, 60, 30);
+        camCtx.fillStyle = '#fff';
+        camCtx.font = 'bold 14px sans-serif';
+        camCtx.fillText('MILO · 120 km/h', 10, 22);
+        var image = camCanvas.toDataURL('image/jpeg', 0.5);
+        miloRacerBot.channels.forEach(function (entry) {
+            if (!entry.channel) return;
+            var sent = entry.channel.send({
+                type: 'broadcast', event: 'cam-frame',
+                payload: { id: id, name: name, image: image }
+            });
+            if (sent && sent.catch) sent.catch(function () {});
+        });
+    }, 200);
 }
 
 function racerMpHandleStart(payload) {
@@ -16830,7 +16867,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.454";
+const APP_VERSION = "LessFun Public Beta 27.2.455";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
