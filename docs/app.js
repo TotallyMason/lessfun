@@ -827,10 +827,21 @@ function renderGames() {
             list = [featured].concat(list.filter(function (game) { return game.id !== featured.id; }));
         }
     }
+    function heroColors(id) {
+        var palette = [
+            ['#f7c5d0', '#c94b6e'],
+            ['#c2d9f0', '#2172a9'],
+            ['#c7c1f2', '#816dbf'],
+            ['#b8e0c4', '#468560'],
+            ['#f5e6c8', '#b8860b']
+        ];
+        return palette[Number(id) % palette.length];
+    }
     gameList.innerHTML = list.map(game => {
         const locked = disabled[game.id] && !isOwner();
+        const colors = heroColors(game.id);
         return `
-        <button type="button" class="game-card${locked ? ' is-disabled' : ''}" onclick="cancelPreloadGame(); openGame(${game.id})" onpointerenter="schedulePreloadGame(${game.id})" onpointerleave="cancelPreloadGame()" onfocus="schedulePreloadGame(${game.id})" onblur="cancelPreloadGame()" aria-label="Play ${escapeHtml(game.name)}" ${locked ? 'aria-disabled="true"' : ''}>
+        <button type="button" class="game-card${locked ? ' is-disabled' : ''}" onclick="cancelPreloadGame(); openGame(${game.id})" onpointerenter="schedulePreloadGame(${game.id})" onpointerleave="cancelPreloadGame()" onfocus="schedulePreloadGame(${game.id})" onblur="cancelPreloadGame()" aria-label="Play ${escapeHtml(game.name)}" ${locked ? 'aria-disabled="true"' : ''} style="background: linear-gradient(180deg, ${colors[0]}, ${colors[1]}) !important;">
             <div class="game-cover gc-${game.id}" aria-hidden="true">
                 <img class="gc-photo" src="game-art/game-${game.id}.jpg?v=20261216" alt="" loading="lazy" onerror="this.style.display='none'">
                 <span class="gc-badge">${getIcon(game.icon).replace('width="24" height="24"', 'width="16" height="16"')}</span>
@@ -843,7 +854,7 @@ function renderGames() {
         </button>
     `;
     }).join('') + `
-        <button type="button" class="game-card" onclick="window.open('https://infinium.okiecheong888.chatgpt.site/', '_blank', 'noopener,noreferrer')" aria-label="Open Infinium">
+        <button type="button" class="game-card" onclick="window.open('https://infinium.okiecheong888.chatgpt.site/', '_blank', 'noopener,noreferrer')" aria-label="Open Infinium" style="background: linear-gradient(180deg, #f5e6c8, #b8860b) !important;">
             <div class="game-cover" aria-hidden="true" style="background: linear-gradient(135deg, #7c3aed, #ec4899); display: flex; align-items: center; justify-content: center;">
                 <span style="color: #ffffff; font-size: 24px; font-weight: 700;">∞</span>
             </div>
@@ -1345,7 +1356,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.045').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.046').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -17295,7 +17306,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.045";
+const APP_VERSION = "LessFun Public Beta 27.3.046";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
