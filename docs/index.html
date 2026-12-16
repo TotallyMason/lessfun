@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.033" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.033" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.033" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.034" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.034" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.034" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -293,23 +293,16 @@
             <div class="games-header-row">
                 <header class="games-header">
                     <h1>Games</h1>
-                    <p class="subtitle">All your favorite mini games</p>
                 </header>
                 <section class="snow-event snow-event-compact" id="snowEvent">
                     <div class="snow-event-copy">
                         <span>christmas event</span>
                         <h2>❄ snow rush</h2>
-                        <p>Fly Santa's sleigh, collect gifts, dodge ice, survive the Grinch and the snowstorms.</p>
-                        <p class="snow-countdown" id="snowCountdown">Christmas countdown loading…</p>
-                        <div class="snow-event-actions">
-                            <button type="button" class="game-btn-3d" onclick="openGame(7)">Play Snow Rush</button>
-                            <button type="button" class="game-btn-3d is-secondary" onclick="startSnowStorm()">Snowstorm Mode</button>
-                            <button type="button" class="game-btn-3d is-secondary" onclick="openAdvent()">Advent Calendar</button>
+                        <div class="snow-event-links">
+                            <a class="snow-event-link" href="#" onclick="openGame(7); return false;">Play Snow Rush ↗</a>
+                            <a class="snow-event-link" href="#" onclick="startSnowStorm(); return false;">Snowstorm Mode ↗</a>
+                            <a class="snow-event-link" href="#" onclick="openAdvent(); return false;">Advent Calendar ↗</a>
                         </div>
-                    </div>
-                    <div class="snow-leaderboard">
-                        <h3>Gift leaderboard</h3>
-                        <div id="snowLeaderboardList"><p>Loading…</p></div>
                     </div>
                 </section>
             </div>
@@ -2114,7 +2107,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
          <script src="webgpu.js?v=20261206w1"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.033" data-lessfun-app></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.034" data-lessfun-app></script>
 
     <script src="easter.js?v=20261614" defer></script>
     <script>

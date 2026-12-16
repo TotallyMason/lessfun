@@ -440,9 +440,19 @@ h1 {
     font-size: 10px;
     line-height: 1.2;
 }
-.snow-event-compact .snow-leaderboard {
-    width: 200px;
-    padding: 8px;
+.snow-event-compact .snow-event-links {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+}
+.snow-event-link {
+    color: #0066cc;
+    text-decoration: none;
+    font-size: 14px;
+}
+.snow-event-link:hover {
+    text-decoration: underline;
 }
 .snow-event-compact .snow-leaderboard h3 {
     font-size: 10px;
