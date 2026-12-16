@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.462').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.463').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -5109,7 +5109,7 @@ function miloChatsSave() {
                 delete copy.apiContent;
                 return copy;
             });
-            return { id: chat.id, title: chat.title, messages: msgs, ts: chat.ts };
+            return { id: chat.id, title: chat.title, messages: msgs, ts: chat.ts, group: chat.group || undefined };
         });
         localStorage.setItem(MILO_CHATS_KEY, JSON.stringify(safe));
         localStorage.setItem(MILO_CURRENT_CHAT_KEY, miloCurrentChatId);
@@ -5726,6 +5726,17 @@ function buildMiloPlanBlock(msg) {
 function buildMiloMessageBubble(msg, isLastAnswer) {
     var wrap = document.createElement('div');
     wrap.className = 'milo-msg ' + (msg.role === 'user' ? 'is-user' : 'is-assistant');
+
+    if (msg.role === 'assistant' && msg.sender) {
+        var senderEl = document.createElement('div');
+        senderEl.className = 'milo-msg-sender';
+        senderEl.textContent = msg.sender;
+        senderEl.style.fontSize = '11px';
+        senderEl.style.fontWeight = '600';
+        senderEl.style.color = 'var(--m-ink-3, #999)';
+        senderEl.style.margin = '0 0 4px 2px';
+        wrap.appendChild(senderEl);
+    }
 
     var bubble = document.createElement('div');
     bubble.className = 'milo-bubble';
@@ -6406,14 +6417,15 @@ function renderMarkdown(text, alreadyEscaped) {
     return html.replace(/\u0000CODE(\d+)\u0000/g, function (m, idx) { var b = (renderMarkdown._blocks || blocks)[Number(idx)]; return b ? buildMiloCodeBlock(b.lang, b.code) : ''; });
 }
 
-function appendMiloMessage(role, content, stats, images, apiContent, model) {
+function appendMiloMessage(role, content, stats, images, apiContent, model, sender) {
     miloConversation.push({
         role: role,
         content: content,
         stats: stats,
         model: model || (role === 'assistant' ? miloModel().label : undefined),
         images: images && images.length ? images : undefined,
-        apiContent: apiContent || undefined
+        apiContent: apiContent || undefined,
+        sender: sender || undefined
     });
     renderMiloMessages();
     miloSaveChat();
@@ -6868,6 +6880,101 @@ function miloRecoverLastChat() {
     if (recoverBtn) recoverBtn.classList.remove('visible');
     var input = document.getElementById('miloInput');
     if (input) { input.focus(); miloResizeInput(input); }
+}
+
+var MILO_GROUP_PEOPLE = [
+    { name: 'Alex', style: 'calm and logical' },
+    { name: 'Sam', style: 'funny and casual' },
+    { name: 'Mia', style: 'curious and asks questions' },
+    { name: 'Leo', style: 'direct and practical' },
+    { name: 'Zoe', style: 'creative and imaginative' },
+    { name: 'Kai', style: 'friendly and supportive' },
+    { name: 'Ivy', style: 'skeptical and careful' },
+    { name: 'Max', style: 'energetic and bold' },
+    { name: 'Nora', style: 'patient and detailed' },
+    { name: 'Ben', style: 'sarcastic and witty' }
+];
+
+function miloCurrentChat() {
+    if (typeof miloChats === 'undefined' || !Array.isArray(miloChats)) return null;
+    return miloChats.find(function (c) { return c.id === miloCurrentChatId; }) || null;
+}
+
+function miloGroupMembers() {
+    var chat = miloCurrentChat();
+    return chat && chat.group && Array.isArray(chat.group.members) ? chat.group.members : [];
+}
+
+function miloIsGroupChat() {
+    return miloGroupMembers().length > 0;
+}
+
+function miloNewGroupChat() {
+    if (miloBusy) return;
+    var raw = window.prompt('How many people in the group chat? Enter a number from 2 to 10:', '3');
+    if (raw === null) return;
+    var n = parseInt(raw, 10);
+    if (!isFinite(n) || n < 2 || n > 10) {
+        window.alert('Please enter a number from 2 to 10.');
+        return;
+    }
+    miloSaveChat();
+    if (miloConversation.length > 0) miloLastConversation = [...miloConversation];
+    var members = [];
+    for (var i = 0; i < n; i++) members.push(MILO_GROUP_PEOPLE[i]);
+    var newChat = { id: 'chat_' + Date.now(), title: 'Group chat (' + n + ')', messages: [], ts: Date.now(), group: { members: members } };
+    miloChats.unshift(newChat);
+    miloCurrentChatId = newChat.id;
+    miloConversation = newChat.messages;
+    miloRenderedCount = 0;
+    miloPendingImages = [];
+    renderMiloPreviews();
+    miloOpenToolGroups = Object.create(null);
+    miloTyping = false;
+    renderMiloMessages();
+    setMiloStatus('', false);
+    appendMiloMessage('assistant', 'Group chat started with ' + n + ' people: ' + members.map(function (m) { return m.name; }).join(', ') + '. Send a message and everyone can reply.', null, null, null, miloModel().label, 'Group');
+    miloChatsSave();
+    var input = document.getElementById('miloInput');
+    if (input) { input.focus(); miloResizeInput(input); }
+}
+
+async function miloGroupChatTurn() {
+    var members = miloGroupMembers();
+    if (!members.length) return;
+    var model = miloModel();
+    var allNames = members.map(function (m) { return m.name; }).join(', ');
+    for (var i = 0; i < members.length; i++) {
+        if (miloStopRequested) throw miloStoppedError();
+        var member = members[i];
+        setMiloStatus(member.name + ' is typing… (' + (i + 1) + '/' + members.length + ')', false);
+        var history = miloConversation.filter(function (m) {
+            return (m.role === 'user' || m.role === 'assistant') && !m.workflow && !m.plan && !m.reasoning && m.sender !== 'Group' && (m.content || m.apiContent);
+        }).slice(-40).map(function (m) {
+            if (m.role === 'user') return { role: 'user', content: String(m.content || (typeof m.apiContent === 'string' ? m.apiContent : '') || '[image]') };
+            return { role: 'assistant', content: '[' + (m.sender || 'Milo') + ']: ' + String(m.content || '') };
+        });
+        var system = 'You are ' + member.name + ', one of ' + members.length + ' people in a group chat. The people in this chat are: ' + allNames + '. Your style: ' + member.style + '. Reply as yourself only, in 1-3 short sentences. You can reply to the user or to another person in the group by name. Do not speak for anyone else, do not write labels like your name, and do not use emojis.';
+        var groupMessages = [{ role: 'system', content: system }].concat(history);
+        groupMessages.push({ role: 'user', content: 'Write ' + member.name + "'s next reply to the group now. Do not write labels like your name." });
+        var res = await miloRequest({
+            messages: groupMessages,
+            model: model.workerModel || undefined,
+            temperature: 0.9,
+            max_tokens: 500,
+            reasoning_effort: 'low',
+            chat_template_kwargs: model.chatTemplateKwargs || undefined,
+            stream: false
+        });
+        if (miloStopRequested) throw miloStoppedError();
+        var data = await miloReadResponse(res);
+        miloAccountUsage(data, null);
+        var text = String(data.choices?.[0]?.message?.content || '').trim();
+        if (!text) text = '…';
+        appendMiloMessage('assistant', text, null, null, null, model.label, member.name);
+        miloSaveChat();
+    }
+    setMiloStatus('', false);
 }
 
 function miloSendOrStop() {
@@ -7487,6 +7594,28 @@ async function sendMiloMessage() {
 
     // Show typing indicator
     showMiloTypingIndicator(true);
+
+    if (miloIsGroupChat()) {
+        try {
+            await miloGroupChatTurn();
+        } catch (e) {
+            var groupStopped = miloStopRequested || (e && (e.name === 'AbortError' || e.name === 'miloStopped'));
+            if (groupStopped) {
+                setMiloStatus('Stopped.', false);
+            } else {
+                var groupError = e && e.message ? e.message : 'Unknown error';
+                setMiloStatus('Error: ' + groupError, true);
+                appendMiloMessage('assistant', 'Sorry, the group chat hit an error: ' + groupError, null, null, null, miloModel().label, 'Group');
+            }
+        } finally {
+            miloRouteOverride = null;
+            showMiloTypingIndicator(false);
+            setMiloBusy(false);
+            var groupInput = document.getElementById('miloInput');
+            if (groupInput) groupInput.focus();
+        }
+        return;
+    }
 
     // Build user context for system prompt
     var userContext = buildUserContext();
@@ -17092,7 +17221,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.462";
+const APP_VERSION = "LessFun Public Beta 27.2.463";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
