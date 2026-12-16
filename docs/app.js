@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.436').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.437').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1444,6 +1444,54 @@ var MILO_USER_MSG_LIMIT = 5;
 var MILO_USER_MSG_WINDOW_MS = 60000;
 var MILO_LIMIT_RETRY_MS = 10000;
 var MILO_LIMIT_MAX_TRIES = 10;
+var MILO_SPARKS_KEY = 'milo_sparks_v1';
+var MILO_SPARKS_DAY_KEY = 'milo_sparks_day_v1';
+function miloSparkDay() {
+    var now = new Date();
+    var d = new Date(now);
+    if (now.getHours() < 12) d.setDate(d.getDate() - 1);
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+}
+function miloSparks() {
+    var n = Number(localStorage.getItem(MILO_SPARKS_KEY));
+    if (!isFinite(n) || n < 0) n = 0;
+    return Math.floor(n);
+}
+function miloSetSparks(n) {
+    localStorage.setItem(MILO_SPARKS_KEY, String(Math.max(0, Math.floor(n))));
+    miloUpdateSparkUI();
+}
+function miloSparksRefill() {
+    var day = miloSparkDay();
+    var last = localStorage.getItem(MILO_SPARKS_DAY_KEY);
+    if (last === day) return;
+    var cur = miloSparks();
+    if (cur < 15) cur = 15;
+    localStorage.setItem(MILO_SPARKS_KEY, String(cur));
+    localStorage.setItem(MILO_SPARKS_DAY_KEY, day);
+    miloUpdateSparkUI();
+}
+function miloSpendSpark() {
+    var cur = miloSparks();
+    if (cur <= 0) return false;
+    miloSetSparks(cur - 1);
+    return true;
+}
+function miloUpdateSparkUI() {
+    var el = document.getElementById('miloSparkCount');
+    if (el) el.textContent = '⚡ ' + miloSparks();
+}
+function buySpark() {
+    if (!wallet) { alert('Wallet not ready.'); return; }
+    if (!window.LessFunSpendCoins || !window.LessFunSpendCoins(10)) {
+        if (typeof flashShopStatus === 'function') flashShopStatus('Not enough Coins. You need 10 more.', true);
+        else alert('Not enough Coins.');
+        return;
+    }
+    miloSparksRefill();
+    miloSetSparks(miloSparks() + 1);
+    if (typeof showGameToast === 'function') showGameToast('Bought 1 Spark.');
+}
 
 const MILO_TOOLS = [{
     type: 'function',
@@ -4972,8 +5020,10 @@ function miloPartialAnswer(evidence) {
 }
 
 function initMilo() {
+    miloSparksRefill();
     miloLoadChat();
     miloRenderSidebar();
+    miloUpdateSparkUI();
     showMiloChat();
     miloVoiceInit();
     miloRenderModelPicker();
@@ -7038,6 +7088,16 @@ async function sendMiloMessage() {
     }
 
     miloUserMsgRecord();
+    miloSparksRefill();
+    if (miloSparks() <= 0) {
+        setMiloBusy(false);
+        showMiloTypingIndicator(false);
+        setMiloStatus('No Sparks left.', true);
+        appendMiloMessage('assistant', '**No Sparks left.** Buy more in the store (1 Spark = 10 Coins).');
+        if (input) input.focus();
+        return;
+    }
+    miloSpendSpark();
     var message = input.value.trim();
     if (!miloConversation.length) miloAutoTitle(message);
     var attachedImages = miloPendingImages.slice();
@@ -15228,6 +15288,7 @@ function renderStore(refocusSearch) {
             '<input type="search" id="storeSearch" class="store-search" placeholder="Search cosmetics…" value="' + escapeHtml(storeSearch) + '" oninput="updateStoreSearch(this.value)">' +
         '</div>' +
         (sections || '<p class="store-empty">No global items match that search.</p>') +
+        '<div class="store-section"><div class="store-section-head"><h2 class="store-heading">Sparks</h2><p class="store-blurb">1 Spark = 1 Milo message. Buy more when you run out.</p></div><div class="cosmetic-grid"><div class="cosmetic-card"><div class="cosmetic-preview">⚡</div><h3 class="cosmetic-name">Spark</h3><div class="cosmetic-price">10 Coins</div><button class="cosmetic-btn buy" onclick="buySpark()">Buy 1 Spark</button></div></div></div>' +
         '<p class="store-note">Global items work across the whole app and every game. Themes recolour the interface and HUD, and avatar frames appear around profile pictures. Redline GT car parts are sold in the Garage tab.</p>';
 
     if (refocusSearch) {
@@ -16567,7 +16628,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.436";
+const APP_VERSION = "LessFun Public Beta 27.2.437";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
