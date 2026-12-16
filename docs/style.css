@@ -14460,3 +14460,12 @@ input, textarea, button, select, option {
 .season-challenges { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
 .season-challenge { padding: 8px 12px; border-radius: 8px; background: rgba(255,255,255,0.06); font-size: 13px; }
 .season-challenge.is-done { background: rgba(136,17,34,0.35); border: 1px solid #881122; }
+
+/* Season pass premium track */
+.season-premium-tier {
+    background: linear-gradient(135deg, rgba(255,215,0,0.08), rgba(136,17,34,0.12));
+    border: 1px solid rgba(255,215,0,0.25);
+    opacity: 0.6;
+    filter: grayscale(0.3);
+}
+.season-premium-tier:hover { opacity: 0.8; }
