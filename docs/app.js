@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.469').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.470').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -14101,6 +14101,17 @@ const COSMETICS = [
     { id: 'frame_lime', type: 'frame', name: 'Lime Halo', cost: 900, color: '#7dff4d' },
     { id: 'frame_rainbow', type: 'frame', name: 'Prism Ring', cost: 1600, rainbow: true, color: '#ff70a6' },
 
+    // Milo chat skins (bubble colours, chat background, and Milo glow)
+    { id: 'chat_classic', type: 'chat', name: 'Classic Dark', cost: 0, default: true, bubble: '#2f2f2c', bubble2: '#2f2f2c', bg: '#1f1f1e', glow: '' },
+    { id: 'chat_aurora', type: 'chat', name: 'Aurora Chat', cost: 350, bubble: '#7c3aed', bubble2: '#db2777', bg: '#181523', glow: '#a855f7' },
+    { id: 'chat_sunset', type: 'chat', name: 'Sunset Chat', cost: 450, bubble: '#ff7b00', bubble2: '#ff3b6b', bg: '#211612', glow: '#ff7b00' },
+    { id: 'chat_ocean', type: 'chat', name: 'Ocean Chat', cost: 550, bubble: '#0ea5e9', bubble2: '#06b6d4', bg: '#0e1c24', glow: '#22e6ff' },
+    { id: 'chat_lime', type: 'chat', name: 'Lime Chat', cost: 650, bubble: '#65a30d', bubble2: '#10b981', bg: '#111f16', glow: '#7dff4d' },
+    { id: 'chat_rose', type: 'chat', name: 'Rose Chat', cost: 750, bubble: '#f43f5e', bubble2: '#ec4899', bg: '#24131b', glow: '#ff5d8f' },
+    { id: 'chat_gold', type: 'chat', name: 'Gold Chat', cost: 1000, bubble: '#f59e0b', bubble2: '#d97706', bg: '#201a0f', glow: '#ffd166' },
+    { id: 'chat_candy', type: 'chat', name: 'Candy Chat', cost: 1200, bubble: '#ff70a6', bubble2: '#70d6ff', bg: '#1a1626', glow: '#ff70a6' },
+    { id: 'chat_cyber', type: 'chat', name: 'Cyber Chat', cost: 1600, bubble: '#00f5d4', bubble2: '#f15bb5', bg: '#0d1a1e', glow: '#00f5d4' },
+
     // Car paints
     { id: 'paint_rust', type: 'paint', name: 'Rust Bucket', cost: 0, default: true, color: '#8a6f5a', threeColor: 0x8a6f5a },
     { id: 'paint_coral', type: 'paint', name: 'Coral Cruiser', cost: 0, color: '#ef476f', threeColor: 0xef476f },
@@ -14950,6 +14961,7 @@ const ENGINE_PERF = {
 const COSMETIC_CATEGORIES = [
     { type: 'theme', label: 'Global Themes', blurb: 'Accent colours for the whole app, HUD, and every game.' },
     { type: 'frame', label: 'Avatar Frames', blurb: 'Profile ring colours that appear everywhere your avatar is shown.' },
+    { type: 'chat', label: 'Milo Chat Skins', blurb: 'Bubble colours, chat background, and Milo glow for your assistant.' },
     { type: 'paint', label: 'Car Paints', blurb: 'Body colours for your beach buggy.' },
     { type: 'body', label: 'Car Bodies', blurb: 'Real handling parts. Every body changes top speed, acceleration, and grip.' },
     { type: 'engine', label: 'Engines', blurb: 'Real power. Every engine changes top speed and acceleration.' },
@@ -14961,7 +14973,7 @@ const COSMETIC_CATEGORIES = [
 ];
 
 const COSMETIC_TYPES = COSMETIC_CATEGORIES.map(function (category) { return category.type; });
-const GLOBAL_COSMETIC_TYPES = [];
+const GLOBAL_COSMETIC_TYPES = ['chat'];
 const GARAGE_COSMETIC_TYPES = ['paint', 'body', 'engine', 'aero', 'kit', 'board', 'wheel', 'umbrella'];
 
 let wallet = null;
@@ -15402,6 +15414,12 @@ function applyGlobalCosmetics() {
         document.body.classList.toggle('is-rainbow-frame', !!(frameOn && frame.rainbow));
     }
     root.style.setProperty('--frame-color', frameOn ? (frame.color || '#ffd166') : 'transparent');
+    const chat = COSMETICS.find(function (c) { return c.id === equipped.chat; }) ||
+        COSMETICS.find(function (c) { return c.type === 'chat' && c.default; });
+    root.style.setProperty('--chat-bubble', (chat && chat.bubble) || '#2f2f2c');
+    root.style.setProperty('--chat-bubble2', (chat && (chat.bubble2 || chat.bubble)) || '#2f2f2c');
+    root.style.setProperty('--chat-bg', (chat && chat.bg) || '#1f1f1e');
+    root.style.setProperty('--chat-glow', (chat && chat.glow) || 'transparent');
 }
 
 function adventNow() {
@@ -15629,6 +15647,9 @@ function cosmeticPreview(item) {
     if (item.type === 'frame') {
         return '<div class="cosmetic-frame' + (item.rainbow ? ' is-rainbow' : '') + (item.none ? ' is-none' : '') + '" style="--swatch:' + item.color + '"><span></span></div>';
     }
+    if (item.type === 'chat') {
+        return '<div class="cosmetic-chat" style="--swatch:' + item.bubble + ';--swatch2:' + (item.bubble2 || item.bubble) + ';--chat-bg:' + item.bg + ';--chat-glow:' + (item.glow || 'transparent') + '"><span class="cosmetic-chat-bubble"></span><span class="cosmetic-chat-bubble is-second"></span></div>';
+    }
     var cls = item.type === 'paint' ? 'cosmetic-car' : 'cosmetic-' + item.type;
     if (item.rainbow) cls += ' is-rainbow';
     if (item.none) cls += ' is-none';
@@ -15652,7 +15673,7 @@ function performanceBadges(item) {
 }
 
 function cosmeticCards(type, queryOverride) {
-    return '';
+    if (type !== 'chat') return '';
     var query = String(queryOverride != null ? queryOverride : storeSearch || '').trim().toLowerCase();
     return COSMETICS.filter(function (item) {
         return item.type === type && (!query || item.name.toLowerCase().indexOf(query) >= 0);
@@ -15704,7 +15725,10 @@ function storeOwnedCount(type) {
 }
 
 function cosmeticOwnedCountFor(types) {
-    return { owned: 0, total: 0 };
+    if (!types || types.indexOf('chat') < 0) return { owned: 0, total: 0 };
+    var items = COSMETICS.filter(function (item) { return types.indexOf(item.type) >= 0; });
+    var owned = items.filter(function (item) { return wallet && wallet.inventory.indexOf(item.id) >= 0; }).length;
+    return { owned: owned, total: items.length };
 }
 
 function renderStore(refocusSearch) {
@@ -17091,7 +17115,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.469";
+const APP_VERSION = "LessFun Public Beta 27.2.470";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
