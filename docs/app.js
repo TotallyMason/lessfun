@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.472').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.473').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -15156,6 +15156,13 @@ async function loadWallet() {
     walletMutated = false;
 
     var local = normalizeWallet(readLocalWallet(username), username);
+    var savedChatLocal = null;
+    try { savedChatLocal = localStorage.getItem('lessfun_chat_skin'); } catch (e) {}
+    if (savedChatLocal && COSMETICS.some(function (c) { return c.id === savedChatLocal && c.type === 'chat'; })) {
+        if (!local.equipped) local.equipped = {};
+        local.equipped.chat = savedChatLocal;
+        if ((local.inventory || []).indexOf(savedChatLocal) < 0) local.inventory.push(savedChatLocal);
+    }
     wallet = local;
     renderWalletUI();
 
@@ -15195,6 +15202,13 @@ async function loadWallet() {
                     return CAR_CATALOG.some(function (car) { return car.id === id; });
                 });
                 if (remote.equippedCar && remote.cars.indexOf(remote.equippedCar) < 0) remote.equippedCar = null;
+            }
+            var savedChatRemote = null;
+            try { savedChatRemote = localStorage.getItem('lessfun_chat_skin'); } catch (e) {}
+            if (savedChatRemote && COSMETICS.some(function (c) { return c.id === savedChatRemote && c.type === 'chat'; })) {
+                if (!remote.equipped) remote.equipped = {};
+                remote.equipped.chat = savedChatRemote;
+                if ((remote.inventory || []).indexOf(savedChatRemote) < 0) remote.inventory.push(savedChatRemote);
             }
             // The car collection may live only in localStorage if the wallets
             // table has no cars/equipped_car columns. Merge both sides so a
@@ -17122,7 +17136,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.472";
+const APP_VERSION = "LessFun Public Beta 27.2.473";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
