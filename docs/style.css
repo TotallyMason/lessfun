@@ -429,6 +429,7 @@ h1 {
     flex: 0 0 auto;
 }
 .snow-event-compact {
+    display: flex;
     flex: 0 0 auto;
     margin: 0 0 0 auto;
     padding: 0;
