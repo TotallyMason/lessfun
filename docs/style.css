@@ -71,7 +71,42 @@ body {
 .topbar-dropdown-grid {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 18px;
+    gap: 8px 24px;
+}
+.topbar-search-panel {
+    padding: 20px 24px;
+}
+.topbar-search-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    margin-bottom: 16px;
+}
+.topbar-search-bar svg {
+    color: rgba(255, 255, 255, 0.6);
+    flex-shrink: 0;
+}
+.topbar-search-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #ffffff;
+    font-size: 16px;
+}
+.topbar-search-input::placeholder {
+    color: rgba(255, 255, 255, 0.5);
+}
+.topbar-quick-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.topbar-quick-arrow {
+    color: rgba(255, 255, 255, 0.5);
 }
 .topbar-dropdown-link {
     color: #ffffff;
