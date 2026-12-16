@@ -75,7 +75,7 @@ const games = [
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs, a real jail and flyable choppers", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out (choppers too!) · J toggle FSD (desktop, keeps right) · F shoot · M city map · N clear route · Shift sprint" },
     { id: 20, name: "Dash", description: "Experimental self-driving car simulator with manual and autonomous modes", icon: "car", controls: "Desktop Chrome recommended · choose Manual or Autonomous · load an example scenario or create your own" },
     { id: 23, name: "Skyward", description: "Arcade flight simulator — take off, fly through rings, land on the runway", icon: "skyward", controls: "W/S pitch · A/D roll · Q/E rudder · ↑/↓ throttle · C camera · R respawn · B mission" },
-    { id: 24, name: "Top-Down Soccer", description: "Quick 5-a-side top-down soccer — score 5 to win", icon: "paw", controls: "WASD / arrows move · touch the ball to kick · score 5 to win" },
+    { id: 24, name: "Goal Rush", description: "Quick top-down soccer — score 5 to win against the AI", icon: "paw", controls: "WASD / arrows move · touch the ball to kick · score 5 to win" },
 ];
 
 let currentUser = null;
@@ -813,14 +813,18 @@ function renderRecentGames() {
     }).join('');
 }
 
-const SEASON_XP_PER_TIER = 200;
-const SEASON_TIER_COUNT = 20;
+const SEASON_XP_PER_TIER = 300;
+const SEASON_TIER_COUNT = 50;
+const SEASON_COSMETICS = ['cursor_spark', 'cursor_neon', 'cursor_rose', 'chat_aurora', 'chat_sunset', 'chat_ocean', 'chat_lime', 'chat_rose', 'chat_gold', 'chat_candy', 'chat_cyber', 'frame_gold', 'frame_cyan', 'frame_rose', 'frame_lime', 'frame_rainbow'];
 const SEASON_REWARDS = (function () {
     var r = [];
     for (var i = 1; i <= SEASON_TIER_COUNT; i++) {
-        if (i % 5 === 0) r.push({ type: 'cosmetic', id: i <= 10 ? 'cursor_neon' : 'chat_aurora', label: i <= 10 ? 'Neon Trail' : 'Aurora Chat' });
-        else if (i % 3 === 0) r.push({ type: 'sparks', amount: 5, label: '5 Sparks' });
-        else r.push({ type: 'coins', amount: 75 + i * 25, label: (75 + i * 25) + ' Coins' });
+        if (i % 10 === 0) r.push({ track: 'free', type: 'cosmetic', id: SEASON_COSMETICS[Math.floor(i / 10) - 1], label: 'Cosmetic Unlock' });
+        else if (i % 5 === 0) r.push({ track: 'free', type: 'sparks', amount: 10, label: '10 Sparks' });
+        else if (i % 3 === 0) r.push({ track: 'free', type: 'title', label: 'Title: Tier ' + i });
+        else r.push({ track: 'free', type: 'coins', amount: 100 + i * 20, label: (100 + i * 20) + ' Coins' });
+        // premium track (locked)
+        r.push({ track: 'premium', type: 'coins', amount: 250 + i * 40, label: (250 + i * 40) + ' Coins (Premium)', locked: true });
     }
     return r;
 })();
@@ -838,23 +842,51 @@ function seasonDailyCount() { return Number(localStorage.getItem(seasonDailyKey(
 function setSeasonDailyCount(n) { try { localStorage.setItem(seasonDailyKey(), String(n)); } catch (e) {} }
 function seasonWeeklyGames() { try { var a = JSON.parse(localStorage.getItem(seasonWeeklyKey()) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function setSeasonWeeklyGames(a) { try { localStorage.setItem(seasonWeeklyKey(), JSON.stringify(a)); } catch (e) {} }
+function seasonGamesPlayed() { return Number(localStorage.getItem(seasonKey() + '_games') || 0); }
+function setSeasonGamesPlayed(n) { try { localStorage.setItem(seasonKey() + '_games', String(n)); } catch (e) {} }
+function seasonStreak() { return Number(localStorage.getItem(seasonKey() + '_streak') || 0); }
+function setSeasonStreak(n) { try { localStorage.setItem(seasonKey() + '_streak', String(n)); } catch (e) {} }
+function seasonLastDay() { return localStorage.getItem(seasonKey() + '_lastday') || ''; }
+function setSeasonLastDay(d) { try { localStorage.setItem(seasonKey() + '_lastday', d); } catch (e) {} }
 async function grantSeasonReward(tier) {
-    var r = SEASON_REWARDS[tier - 1];
+    var r = SEASON_REWARDS[(tier - 1) * 2]; // free track entry
     if (!r) return;
     if (r.type === 'coins') { await serverAwardCoins(r.amount, 'season'); }
-    else if (r.type === 'sparks') {
-        try { miloSetSparks(miloSparks() + r.amount); } catch (e) {}
-    } else if (r.type === 'cosmetic') {
+    else if (r.type === 'sparks') { try { miloSetSparks(miloSparks() + r.amount); } catch (e) {} }
+    else if (r.type === 'cosmetic') {
         if (wallet && wallet.inventory.indexOf(r.id) < 0) {
             wallet.inventory.push(r.id);
             try { await saveWallet(); } catch (e) {}
             renderWalletUI();
         }
+    } else if (r.type === 'title') {
+        if (wallet) { wallet.title = r.label; try { await saveWallet(); } catch (e) {} renderWalletUI(); }
     }
+}
+async function claimAllSeason() {
+    var tier = seasonTier();
+    var claimed = seasonClaimed();
+    for (var t = 1; t <= tier; t++) {
+        if (claimed.indexOf(t) < 0) {
+            claimed.push(t);
+            setSeasonClaimed(claimed);
+            await grantSeasonReward(t);
+        }
+    }
+    renderSeasonPass();
 }
 async function addSeasonXp(amount, source) {
     amount = Math.max(0, Math.floor(Number(amount) || 0));
     if (!amount) return;
+    // streak
+    var today = dayKey();
+    if (seasonLastDay() !== today) {
+        var yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+        if (seasonLastDay() === yesterday) setSeasonStreak(seasonStreak() + 1);
+        else setSeasonStreak(1);
+        setSeasonLastDay(today);
+        amount += seasonStreak() * 5;
+    }
     var before = seasonTier();
     var xp = seasonXp() + amount;
     setSeasonXp(xp);
@@ -874,30 +906,49 @@ function renderSeasonPass() {
     var text = document.getElementById('seasonProgressText');
     var tiersHost = document.getElementById('seasonTiers');
     var challengesHost = document.getElementById('seasonChallenges');
+    var premiumHost = document.getElementById('seasonPremium');
+    var claimBtn = document.getElementById('seasonClaimAll');
     var xp = seasonXp();
     var tier = seasonTier();
     var into = xp % SEASON_XP_PER_TIER;
     var pct = Math.min(100, (into / SEASON_XP_PER_TIER) * 100);
     if (fill) fill.style.width = pct + '%';
-    if (text) text.textContent = xp + ' XP · Tier ' + tier + '/' + SEASON_TIER_COUNT;
+    if (text) text.textContent = xp + ' XP · Tier ' + tier + '/' + SEASON_TIER_COUNT + ' · Streak ' + seasonStreak() + 'd';
     if (tiersHost) {
         var html = '';
         for (var i = 1; i <= SEASON_TIER_COUNT; i++) {
-            var r = SEASON_REWARDS[i - 1];
+            var r = SEASON_REWARDS[(i - 1) * 2];
             var done = i <= tier;
-            html += '<div class="season-tier' + (done ? ' is-done' : '') + '">Tier ' + i + '<br>' + escapeHtml(r.label) + '</div>';
+            var claimed = seasonClaimed().indexOf(i) >= 0;
+            html += '<div class="season-tier' + (done ? ' is-done' : '') + (claimed ? ' is-claimed' : '') + '">Tier ' + i + '<br>' + escapeHtml(r.label) + (claimed ? ' ✓' : '') + '</div>';
         }
         tiersHost.innerHTML = html;
+    }
+    if (premiumHost) {
+        var ph = '';
+        for (var i = 1; i <= SEASON_TIER_COUNT; i++) {
+            var r = SEASON_REWARDS[(i - 1) * 2 + 1];
+            ph += '<div class="season-tier season-premium-tier">Tier ' + i + '<br>' + escapeHtml(r.label) + ' 🔒</div>';
+        }
+        premiumHost.innerHTML = ph;
     }
     if (challengesHost) {
         var daily = seasonDailyCount();
         var weekly = seasonWeeklyGames();
-        var dailyDone = daily >= 3;
-        var weeklyDone = weekly.length >= 5;
+        var played = seasonGamesPlayed();
+        var dailyDone = daily >= 5;
+        var weeklyDone = weekly.length >= 10;
+        var seasonalDone = played >= 100;
+        var tier25 = tier >= 25;
+        var tier50 = tier >= 50;
         challengesHost.innerHTML =
-            '<div class="season-challenge' + (dailyDone ? ' is-done' : '') + '">Daily: Play 3 games (' + Math.min(daily, 3) + '/3) — 100 XP' + (dailyDone ? ' ✓' : '') + '</div>' +
-            '<div class="season-challenge' + (weeklyDone ? ' is-done' : '') + '">Weekly: Play 5 different games (' + weekly.length + '/5) — 250 XP' + (weeklyDone ? ' ✓' : '') + '</div>';
+            '<div class="season-challenge' + (dailyDone ? ' is-done' : '') + '">Daily: Play 5 games (' + Math.min(daily, 5) + '/5) — 150 XP' + (dailyDone ? ' ✓' : '') + '</div>' +
+            '<div class="season-challenge' + (weeklyDone ? ' is-done' : '') + '">Weekly: Play 10 different games (' + weekly.length + '/10) — 500 XP' + (weeklyDone ? ' ✓' : '') + '</div>' +
+            '<div class="season-challenge' + (seasonalDone ? ' is-done' : '') + '">Seasonal: Play 100 games (' + played + '/100) — 1000 XP' + (seasonalDone ? ' ✓' : '') + '</div>' +
+            '<div class="season-challenge' + (tier25 ? ' is-done' : '') + '">Milestone: Reach Tier 25' + (tier25 ? ' ✓' : '') + '</div>' +
+            '<div class="season-challenge' + (tier50 ? ' is-done' : '') + '">Milestone: Reach Tier 50' + (tier50 ? ' ✓' : '') + '</div>';
     }
+    if (claimBtn) claimBtn.style.display = seasonClaimed().length < tier ? 'inline-block' : 'none';
 }
 
 function renderGames() {
@@ -1468,7 +1519,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.057').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.058').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -8512,10 +8563,13 @@ function openGame(id) {
         addSeasonXp(10, 'play');
         var dc = seasonDailyCount() + 1;
         setSeasonDailyCount(dc);
-        if (dc === 3) addSeasonXp(100, 'daily');
+        if (dc === 5) addSeasonXp(150, 'daily');
         var wg = seasonWeeklyGames();
         if (wg.indexOf(id) < 0) { wg.push(id); setSeasonWeeklyGames(wg); }
-        if (wg.length === 5) addSeasonXp(250, 'weekly');
+        if (wg.length === 10) addSeasonXp(500, 'weekly');
+        var played = seasonGamesPlayed() + 1;
+        setSeasonGamesPlayed(played);
+        if (played === 100) addSeasonXp(1000, 'seasonal');
     } catch (e) {}
     const game = games.find(g => g.id === id);
     if (!game) return;
@@ -9073,7 +9127,7 @@ let soccerRunning = false;
 function openSoccerGame() {
     currentGameId = 24;
     trackRecentGame(24);
-    document.getElementById('modalGameTitle').textContent = 'Top-Down Soccer';
+    document.getElementById('modalGameTitle').textContent = 'Goal Rush';
     const body = document.getElementById('modalGameBody');
     document.getElementById('gameModal').style.display = 'flex';
     body.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:8px;"><canvas id="soccerCanvas" width="640" height="400" style="background:#1a3a2a;border-radius:12px;max-width:100%;"></canvas><div id="soccerStatus" style="color:#fff;font-size:14px;">Score 5 to win · WASD to move</div></div>';
@@ -17516,7 +17570,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.057";
+const APP_VERSION = "LessFun Public Beta 27.3.058";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
