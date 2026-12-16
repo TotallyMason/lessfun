@@ -696,7 +696,7 @@ html.is-paper h3 { font-size: 18px !important; line-height: 1.25 !important; }
 html.is-paper .subtitle { font-size: 15px !important; letter-spacing: 0 !important; }
 html.is-paper .game-card h2,
 html.is-paper .game-card .game-card-title { font-size: 17px !important; }
-html.is-paper .game-card > p { font-size: 14px !important; color: var(--m-ink-2) !important; line-height: 1.5 !important; overflow: hidden !important; display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; }
+html.is-paper .game-card > p { font-size: 14px !important; color: #000000 !important; line-height: 1.5 !important; overflow: hidden !important; display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; }
 html.is-paper .game-card {
     appearance: none;
     -webkit-appearance: none;
