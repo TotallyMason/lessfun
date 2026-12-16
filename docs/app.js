@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.463').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.464').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -6687,6 +6687,11 @@ function miloToggleModelMenu() {
     var m = document.getElementById('miloModelMenu');
     var btn = document.getElementById('miloModelBtn');
     if (!m) return;
+    if (miloIsGroupChat()) {
+        m.style.display = 'none';
+        setMiloStatus('Group chats always use Milo 2.6 Mini 30B.', false);
+        return;
+    }
     miloHideModelTip();
     var open = (m.style.display !== 'block');
     m.style.display = open ? 'block' : 'none';
@@ -6702,8 +6707,13 @@ function miloRenderModelPicker() {
     var btn = document.getElementById('miloModelBtn');
     var menu = document.getElementById('miloModelMenu');
     var attach = document.getElementById('miloAttachBtn');
-    if (attach) attach.style.display = miloVision() ? '' : 'none';
+    if (attach) attach.style.display = (!miloIsGroupChat() && miloVision()) ? '' : 'none';
     if (!btn) return;
+    if (miloIsGroupChat()) {
+        btn.innerHTML = 'Group Chat · 30B (locked)';
+        if (menu) menu.innerHTML = '<div class="milo-model-option is-active" style="cursor:default;">Group chats always use Milo 2.6 Mini 30B</div>';
+        return;
+    }
     var cur = miloModel();
     btn.innerHTML = cur.label + ' <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 6l2.5-2.5L7.5 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     if (menu) {
@@ -6843,6 +6853,7 @@ var miloLastConversation = null;
 function miloNewChat() {
     if (miloBusy) return;
     if (!confirm('Start a new chat? Your current conversation will be saved and can be recovered.')) return;
+    miloRenderModelPicker();
     if (miloConversation.length > 0) {
         miloLastConversation = [...miloConversation];
     }
@@ -6909,6 +6920,11 @@ function miloIsGroupChat() {
     return miloGroupMembers().length > 0;
 }
 
+function miloGroupModel() {
+    for (var i = 0; i < MILO_MODELS.length; i++) if (MILO_MODELS[i].id === 'lightning') return MILO_MODELS[i];
+    return MILO_MODELS[0];
+}
+
 function miloNewGroupChat() {
     if (miloBusy) return;
     var raw = window.prompt('How many people in the group chat? Enter a number from 2 to 10:', '3');
@@ -6933,8 +6949,9 @@ function miloNewGroupChat() {
     miloTyping = false;
     renderMiloMessages();
     setMiloStatus('', false);
-    appendMiloMessage('assistant', 'Group chat started with ' + n + ' people: ' + members.map(function (m) { return m.name; }).join(', ') + '. Send a message and everyone can reply.', null, null, null, miloModel().label, 'Group');
+    appendMiloMessage('assistant', 'Group chat started with ' + n + ' people: ' + members.map(function (m) { return m.name; }).join(', ') + '. All members use Milo 2.6 Mini 30B. Send a message and everyone can reply.', null, null, null, miloGroupModel().label, 'Group');
     miloChatsSave();
+    miloRenderModelPicker();
     var input = document.getElementById('miloInput');
     if (input) { input.focus(); miloResizeInput(input); }
 }
@@ -6942,26 +6959,23 @@ function miloNewGroupChat() {
 async function miloGroupChatTurn() {
     var members = miloGroupMembers();
     if (!members.length) return;
-    var model = miloModel();
+    var model = miloGroupModel();
     var allNames = members.map(function (m) { return m.name; }).join(', ');
-    for (var i = 0; i < members.length; i++) {
-        if (miloStopRequested) throw miloStoppedError();
-        var member = members[i];
-        setMiloStatus(member.name + ' is typing… (' + (i + 1) + '/' + members.length + ')', false);
+    var askMember = async function (member, instruction, maxTokens) {
         var history = miloConversation.filter(function (m) {
             return (m.role === 'user' || m.role === 'assistant') && !m.workflow && !m.plan && !m.reasoning && m.sender !== 'Group' && (m.content || m.apiContent);
         }).slice(-40).map(function (m) {
             if (m.role === 'user') return { role: 'user', content: String(m.content || (typeof m.apiContent === 'string' ? m.apiContent : '') || '[image]') };
             return { role: 'assistant', content: '[' + (m.sender || 'Milo') + ']: ' + String(m.content || '') };
         });
-        var system = 'You are ' + member.name + ', one of ' + members.length + ' people in a group chat. The people in this chat are: ' + allNames + '. Your style: ' + member.style + '. Reply as yourself only, in 1-3 short sentences. You can reply to the user or to another person in the group by name. Do not speak for anyone else, do not write labels like your name, and do not use emojis.';
+        var system = 'You are ' + member.name + ', one of ' + members.length + ' people in a group chat. The people in this chat are: ' + allNames + '. Your style: ' + member.style + '. Reply as yourself only, in 1-3 short sentences. You can reply to the user or to another person in the group by name. You can also change the topic if the current topic is done. Do not speak for anyone else, do not write labels like your name, and do not use emojis.';
         var groupMessages = [{ role: 'system', content: system }].concat(history);
-        groupMessages.push({ role: 'user', content: 'Write ' + member.name + "'s next reply to the group now. Do not write labels like your name." });
+        groupMessages.push({ role: 'user', content: instruction });
         var res = await miloRequest({
             messages: groupMessages,
             model: model.workerModel || undefined,
             temperature: 0.9,
-            max_tokens: 500,
+            max_tokens: maxTokens || 500,
             reasoning_effort: 'low',
             chat_template_kwargs: model.chatTemplateKwargs || undefined,
             stream: false
@@ -6969,9 +6983,25 @@ async function miloGroupChatTurn() {
         if (miloStopRequested) throw miloStoppedError();
         var data = await miloReadResponse(res);
         miloAccountUsage(data, null);
-        var text = String(data.choices?.[0]?.message?.content || '').trim();
+        return String(data.choices?.[0]?.message?.content || '').trim();
+    };
+    for (var i = 0; i < members.length; i++) {
+        if (miloStopRequested) throw miloStoppedError();
+        var member = members[i];
+        setMiloStatus(member.name + ' is typing… (' + (i + 1) + '/' + members.length + ')', false);
+        var text = await askMember(member, 'Write ' + member.name + "'s next reply to the group now. You may answer the user, reply to another person, or change the topic. Do not write labels like your name.", 500);
         if (!text) text = '…';
         appendMiloMessage('assistant', text, null, null, null, model.label, member.name);
+        miloSaveChat();
+    }
+    var extraTurns = members.length > 1 ? 2 : 0;
+    for (var e = 0; e < extraTurns; e++) {
+        if (miloStopRequested) throw miloStoppedError();
+        var speaker = members[(e + 1) % members.length];
+        setMiloStatus(speaker.name + ' is replying to the group…', false);
+        var extra = await askMember(speaker, 'Continue the group chat as ' + speaker.name + ". Reply to another person's last message, ask them something, agree or disagree, or change the topic if the current topic is done. Keep it to 1-2 short sentences. If there is nothing useful to add, reply exactly: PASS", 300);
+        if (!extra || /^PASS\b/i.test(extra)) continue;
+        appendMiloMessage('assistant', extra, null, null, null, model.label, speaker.name);
         miloSaveChat();
     }
     setMiloStatus('', false);
@@ -7605,7 +7635,7 @@ async function sendMiloMessage() {
             } else {
                 var groupError = e && e.message ? e.message : 'Unknown error';
                 setMiloStatus('Error: ' + groupError, true);
-                appendMiloMessage('assistant', 'Sorry, the group chat hit an error: ' + groupError, null, null, null, miloModel().label, 'Group');
+                appendMiloMessage('assistant', 'Sorry, the group chat hit an error: ' + groupError, null, null, null, miloGroupModel().label, 'Group');
             }
         } finally {
             miloRouteOverride = null;
@@ -17221,7 +17251,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.463";
+const APP_VERSION = "LessFun Public Beta 27.2.464";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
