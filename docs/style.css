@@ -14483,3 +14483,25 @@ input, textarea, button, select, option {
     100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
 }
 .season-premium-tier:hover { opacity: 0.9; transform: translateY(-2px); }
+
+.post-title-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(136,17,34,0.25);
+    color: #ff9aa6;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+.cosmetic-title-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    font-weight: 700;
+    color: #f5f5f7;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+}

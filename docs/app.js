@@ -1527,7 +1527,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.061').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.062').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -11963,7 +11963,8 @@ function renderSettingsAccount() {
     const signedIn = !!(currentUser && currentUser.type === 'user' && currentUser.username && currentUser.username !== 'Guest' && currentUser.username !== 'Anonymous-Guest');
     if (signedIn) {
         title.textContent = currentUser.username;
-        sub.textContent = 'Signed in — scores, Coins, cars and saves sync across devices.';
+        var t = (wallet && wallet.title) ? wallet.title : 'Rookie';
+        sub.textContent = 'Title: ' + t + ' · Signed in — scores, Coins, cars and saves sync across devices.';
         btn.textContent = 'Log Out';
     } else {
         title.textContent = 'Guest mode';
@@ -14499,6 +14500,13 @@ const COSMETICS = [
     { id: 'cursor_ice', type: 'cursor', name: 'Ice Trail', cost: 800, color: '#7dd3fc' },
     { id: 'cursor_rainbow', type: 'cursor', name: 'Rainbow Trail', cost: 1500, color: '#ff70a6', rainbow: true },
 
+    // Profile titles
+    { id: 'title_rookie', type: 'title', name: 'Rookie', cost: 0, default: true },
+    { id: 'title_pro', type: 'title', name: 'Pro Player', cost: 500 },
+    { id: 'title_legend', type: 'title', name: 'Legend', cost: 1200 },
+    { id: 'title_grinder', type: 'title', name: 'Grinder', cost: 800 },
+    { id: 'title_champion', type: 'title', name: 'Champion', cost: 2000 },
+
     // Car paints
     { id: 'paint_rust', type: 'paint', name: 'Rust Bucket', cost: 0, default: true, color: '#8a6f5a', threeColor: 0x8a6f5a },
     { id: 'paint_coral', type: 'paint', name: 'Coral Cruiser', cost: 0, color: '#ef476f', threeColor: 0xef476f },
@@ -15342,6 +15350,7 @@ const COSMETIC_CATEGORIES = [
     { type: 'frame', label: 'Avatar Frames', blurb: 'Profile ring colours that appear everywhere your avatar is shown.' },
     { type: 'chat', label: 'Helios Chat Skins', blurb: 'Bubble colours, chat background, and Helios glow for your assistant.' },
     { type: 'cursor', label: 'Cursor Trails', blurb: 'Trailing particles that follow your cursor.' },
+    { type: 'title', label: 'Titles', blurb: 'Profile titles shown next to your name.' },
     { type: 'paint', label: 'Car Paints', blurb: 'Body colours for your beach buggy.' },
     { type: 'body', label: 'Car Bodies', blurb: 'Real handling parts. Every body changes top speed, acceleration, and grip.' },
     { type: 'engine', label: 'Engines', blurb: 'Real power. Every engine changes top speed and acceleration.' },
@@ -15353,7 +15362,7 @@ const COSMETIC_CATEGORIES = [
 ];
 
 const COSMETIC_TYPES = COSMETIC_CATEGORIES.map(function (category) { return category.type; });
-const GLOBAL_COSMETIC_TYPES = ['chat', 'cursor'];
+const GLOBAL_COSMETIC_TYPES = ['chat', 'cursor', 'title'];
 const GARAGE_COSMETIC_TYPES = ['paint', 'body', 'engine', 'aero', 'kit', 'board', 'wheel', 'umbrella'];
 
 let wallet = null;
@@ -16110,6 +16119,9 @@ function cosmeticPreview(item) {
         var c = item.rainbow ? '#ff70a6' : (item.color || '#ffd166');
         return '<div class="cosmetic-cursor" style="--swatch:' + c + '"><span></span><span></span><span></span></div>';
     }
+    if (item.type === 'title') {
+        return '<div class="cosmetic-title-preview">' + escapeHtml(item.name) + '</div>';
+    }
     var cls = item.type === 'paint' ? 'cosmetic-car' : 'cosmetic-' + item.type;
     if (item.rainbow) cls += ' is-rainbow';
     if (item.none) cls += ' is-none';
@@ -16133,7 +16145,7 @@ function performanceBadges(item) {
 }
 
 function cosmeticCards(type, queryOverride) {
-    if (type !== 'chat' && type !== 'cursor') return '';
+    if (type !== 'chat' && type !== 'cursor' && type !== 'title') return '';
     var query = String(queryOverride != null ? queryOverride : storeSearch || '').trim().toLowerCase();
     return COSMETICS.filter(function (item) {
         return item.type === type && (!query || item.name.toLowerCase().indexOf(query) >= 0);
@@ -16361,6 +16373,7 @@ async function handleCosmetic(id) {
         wallet.equipped[item.type] = item.id;
         if (item.type === 'chat') { try { localStorage.setItem('lessfun_chat_skin', item.id); } catch (e) {} }
         if (item.type === 'cursor') { try { localStorage.setItem('lessfun_cursor_trail', item.id); } catch (e) {} }
+        if (item.type === 'title') { wallet.title = item.name; try { localStorage.setItem('lessfun_title', item.id); } catch (e) {} }
         await saveWallet();
         applyGlobalCosmetics();
         renderStore();
@@ -16374,6 +16387,7 @@ async function handleCosmetic(id) {
     wallet.equipped[item.type] = item.id;
     if (item.type === 'chat') { try { localStorage.setItem('lessfun_chat_skin', item.id); } catch (e) {} }
     if (item.type === 'cursor') { try { localStorage.setItem('lessfun_cursor_trail', item.id); } catch (e) {} }
+    if (item.type === 'title') { wallet.title = item.name; try { localStorage.setItem('lessfun_title', item.id); } catch (e) {} }
     await saveWallet();
     applyGlobalCosmetics();
     renderStore();
@@ -17409,6 +17423,17 @@ async function renderCommunity() {
     window.communityAllPosts = allPosts;
     const hasMorePosts = allPosts.length > communityVisibleCount;
     const posts = allPosts.slice(0, communityVisibleCount);
+    var communityTitleMap = {};
+    try {
+        var names = posts.map(function (p) { return p.username; }).filter(Boolean);
+        if (names.length && supabaseClient) {
+            var wres = await socialQuery(supabaseClient.from('wallets').select('username,title').in('username', names));
+            if (wres && wres.data) {
+                wres.data.forEach(function (w) { if (w && w.username && w.title) communityTitleMap[w.username] = w.title; });
+            }
+        }
+    } catch (e) {}
+    window.__communityTitleMap = communityTitleMap;
     if (!posts.length) {
         container.innerHTML = '<p class="community-empty">No posts yet. Start the conversation.</p>';
         return;
@@ -17504,6 +17529,7 @@ async function renderCommunity() {
                     '<div class="post-head-left">' +
                         userAvatarHtml(post.username, 'post-avatar') +
                         '<button type="button" class="post-user" onclick="openProfile(\'' + jsArg(post.username) + '\')">' + escapeHtml(post.username) + '</button>' +
+                        (window.__communityTitleMap && window.__communityTitleMap[post.username] ? '<span class="post-title-tag">' + escapeHtml(window.__communityTitleMap[post.username]) + '</span>' : '') +
                         (post.username === 'Helios' ? '<span class="post-verified-tag" title="Verified">✓</span><span class="post-ai-tag">AI</span>' : '') +
                         (postIsOwner ? '<span class="post-owner-tag">OWNER</span>' : '') +
                         (pinned ? '<span class="post-pin-badge">📌 PINNED</span>' : '') +
@@ -17578,7 +17604,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.061";
+const APP_VERSION = "LessFun Public Beta 27.3.062";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
