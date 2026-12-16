@@ -108,6 +108,18 @@ body {
 .topbar-quick-arrow {
     color: rgba(255, 255, 255, 0.5);
 }
+.topbar-search-results {
+    display: none;
+    margin-bottom: 12px;
+}
+.topbar-search-result {
+    display: block;
+}
+.topbar-search-empty {
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 13px;
+    padding: 4px 0;
+}
 .topbar-dropdown-link {
     color: #ffffff;
     text-decoration: none;
