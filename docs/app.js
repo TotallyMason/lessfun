@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.485').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.486').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -5232,6 +5232,7 @@ function initMilo() {
     showMiloChat();
     miloVoiceInit();
     miloRenderModelPicker();
+    miloRenderEffortPicker();
 }
 
 function showMiloSetup() {
@@ -6700,6 +6701,60 @@ function miloRenderModelPicker() {
         miloBindModelTips(menu);
     }
 }
+function miloEffort() {
+    try {
+        var v = localStorage.getItem('lessfun_milo_effort');
+        if (v === 'low' || v === 'medium' || v === 'high' || v === 'max') return v;
+    } catch (e) {}
+    return 'medium';
+}
+function miloSetEffort(id) {
+    if (id !== 'low' && id !== 'medium' && id !== 'high' && id !== 'max') id = 'medium';
+    try { localStorage.setItem('lessfun_milo_effort', id); } catch (e) {}
+    miloRenderEffortPicker();
+}
+function miloToggleEffortMenu() {
+    var m = document.getElementById('miloEffortMenu');
+    var btn = document.getElementById('miloEffortBtn');
+    if (!m) return;
+    var open = (m.style.display !== 'block');
+    m.style.display = open ? 'block' : 'none';
+    if (btn) {
+        var cur = miloEffort();
+        var label = cur.charAt(0).toUpperCase() + cur.slice(1);
+        var arrow = open
+            ? '<svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 4l2.5 2.5L7.5 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+            : '<svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 6l2.5-2.5L7.5 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        btn.innerHTML = label + ' ' + arrow;
+    }
+}
+function miloRenderEffortPicker() {
+    var btn = document.getElementById('miloEffortBtn');
+    var menu = document.getElementById('miloEffortMenu');
+    if (!btn) return;
+    var cur = miloEffort();
+    var label = cur.charAt(0).toUpperCase() + cur.slice(1);
+    btn.innerHTML = label + ' <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 6l2.5-2.5L7.5 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    if (menu) {
+        menu.innerHTML = ['low', 'medium', 'high', 'max'].map(function (e) {
+            var L = e.charAt(0).toUpperCase() + e.slice(1);
+            return '<button type="button" class="milo-model-option' + (e === cur ? ' is-active' : '') + '" onclick="miloSetEffort(\'' + e + '\');miloToggleEffortMenu();">' + L + '</button>';
+        }).join('');
+    }
+}
+document.addEventListener('click', function (e) {
+    var effortPicker = document.getElementById('miloEffortPicker');
+    var effortMenu = document.getElementById('miloEffortMenu');
+    var effortBtn = document.getElementById('miloEffortBtn');
+    if (effortPicker && effortMenu && !effortPicker.contains(e.target)) {
+        effortMenu.style.display = 'none';
+        if (effortBtn) {
+            var curE = miloEffort();
+            var labelE = curE.charAt(0).toUpperCase() + curE.slice(1);
+            effortBtn.innerHTML = labelE + ' <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 6l2.5-2.5L7.5 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        }
+    }
+});
 document.addEventListener('click', function (e) {
     var picker = document.getElementById('miloModelPicker');
     var menu = document.getElementById('miloModelMenu');
@@ -7226,7 +7281,7 @@ async function miloSelfCheck(task, draft, evidence) {
             model: miloModel().workerModel || undefined,
             temperature: 0.1,
             max_tokens: 6000,
-            reasoning_effort: miloModel().reasoningEffort || 'high',
+            reasoning_effort: miloEffort(),
             chat_template_kwargs: miloModel().chatTemplateKwargs || undefined,
             stream: false
         });
@@ -7289,7 +7344,7 @@ async function miloDeepThink(task, minMs) {
             model: miloModel().workerModel || undefined,
             temperature: 0.2,
             max_tokens: 900,
-            reasoning_effort: 'high',
+            reasoning_effort: miloEffort(),
             chat_template_kwargs: miloModel().chatTemplateKwargs || { enable_thinking: true, force_nonempty_content: true },
             stream: true
         };
@@ -7392,7 +7447,7 @@ async function miloMakePlan(message) {
             model: miloModel().workerModel || undefined,
             max_tokens: 300,
             stream: false,
-            reasoning_effort: miloModel().reasoningEffort || 'low'
+            reasoning_effort: miloEffort()
         });
         var data = await miloReadResponse(res);
         miloAccountUsage(data, null);
@@ -7551,14 +7606,14 @@ async function sendMiloMessage() {
                 max_tokens: 16384,
                 tools: miloTools(),
                 tool_choice: 'auto',
-                reasoning_effort: miloModel().reasoningEffort || 'low',
+                reasoning_effort: miloEffort(),
                 chat_template_kwargs: miloModel().chatTemplateKwargs || undefined
             } : {
                 messages: messages,
                 model: miloModel().workerModel || undefined,
                 temperature: miloTemperature(),
                 max_tokens: 3000,
-                reasoning_effort: miloModel().reasoningEffort || 'low',
+                reasoning_effort: miloEffort(),
                 chat_template_kwargs: miloModel().chatTemplateKwargs || undefined
             };
             miloBeginStream();
@@ -17163,7 +17218,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.485";
+const APP_VERSION = "LessFun Public Beta 27.2.486";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
