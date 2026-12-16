@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.466').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.467').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -5109,7 +5109,7 @@ function miloChatsSave() {
                 delete copy.apiContent;
                 return copy;
             });
-            return { id: chat.id, title: chat.title, messages: msgs, ts: chat.ts, group: chat.group || undefined };
+            return { id: chat.id, title: chat.title, messages: msgs, ts: chat.ts };
         });
         localStorage.setItem(MILO_CHATS_KEY, JSON.stringify(safe));
         localStorage.setItem(MILO_CURRENT_CHAT_KEY, miloCurrentChatId);
@@ -5726,17 +5726,6 @@ function buildMiloPlanBlock(msg) {
 function buildMiloMessageBubble(msg, isLastAnswer) {
     var wrap = document.createElement('div');
     wrap.className = 'milo-msg ' + (msg.role === 'user' ? 'is-user' : 'is-assistant');
-
-    if (msg.role === 'assistant' && msg.sender) {
-        var senderEl = document.createElement('div');
-        senderEl.className = 'milo-msg-sender';
-        senderEl.textContent = msg.sender;
-        senderEl.style.fontSize = '11px';
-        senderEl.style.fontWeight = '600';
-        senderEl.style.color = 'var(--m-ink-3, #999)';
-        senderEl.style.margin = '0 0 4px 2px';
-        wrap.appendChild(senderEl);
-    }
 
     var bubble = document.createElement('div');
     bubble.className = 'milo-bubble';
@@ -6417,15 +6406,14 @@ function renderMarkdown(text, alreadyEscaped) {
     return html.replace(/\u0000CODE(\d+)\u0000/g, function (m, idx) { var b = (renderMarkdown._blocks || blocks)[Number(idx)]; return b ? buildMiloCodeBlock(b.lang, b.code) : ''; });
 }
 
-function appendMiloMessage(role, content, stats, images, apiContent, model, sender) {
+function appendMiloMessage(role, content, stats, images, apiContent, model) {
     miloConversation.push({
         role: role,
         content: content,
         stats: stats,
         model: model || (role === 'assistant' ? miloModel().label : undefined),
         images: images && images.length ? images : undefined,
-        apiContent: apiContent || undefined,
-        sender: sender || undefined
+        apiContent: apiContent || undefined
     });
     renderMiloMessages();
     miloSaveChat();
@@ -6687,11 +6675,6 @@ function miloToggleModelMenu() {
     var m = document.getElementById('miloModelMenu');
     var btn = document.getElementById('miloModelBtn');
     if (!m) return;
-    if (miloIsGroupChat()) {
-        m.style.display = 'none';
-        setMiloStatus('Group chats always use Milo 2.6 Mini 30B.', false);
-        return;
-    }
     miloHideModelTip();
     var open = (m.style.display !== 'block');
     m.style.display = open ? 'block' : 'none';
@@ -6707,13 +6690,8 @@ function miloRenderModelPicker() {
     var btn = document.getElementById('miloModelBtn');
     var menu = document.getElementById('miloModelMenu');
     var attach = document.getElementById('miloAttachBtn');
-    if (attach) attach.style.display = (!miloIsGroupChat() && miloVision()) ? '' : 'none';
+    if (attach) attach.style.display = miloVision() ? '' : 'none';
     if (!btn) return;
-    if (miloIsGroupChat()) {
-        btn.innerHTML = 'Group Chat · 30B (locked)';
-        if (menu) menu.innerHTML = '<div class="milo-model-option is-active" style="cursor:default;">Group chats always use Milo 2.6 Mini 30B</div>';
-        return;
-    }
     var cur = miloModel();
     btn.innerHTML = cur.label + ' <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 6l2.5-2.5L7.5 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     if (menu) {
@@ -6853,11 +6831,6 @@ var miloLastConversation = null;
 function miloNewChat() {
     if (miloBusy) return;
     if (!confirm('Start a new chat? Your current conversation will be saved and can be recovered.')) return;
-    var currentChat = miloCurrentChat();
-    if (currentChat && currentChat.group) {
-        delete currentChat.group;
-        currentChat.title = 'New chat';
-    }
     if (miloConversation.length > 0) {
         miloLastConversation = [...miloConversation];
     }
@@ -6870,7 +6843,6 @@ function miloNewChat() {
     renderMiloMessages();
     setMiloStatus('', false);
     miloSaveChat();
-    miloRenderModelPicker();
     var recoverBtn = document.getElementById('miloRecoverBtn');
     if (recoverBtn) recoverBtn.classList.add('visible');
     var input = document.getElementById('miloInput');
@@ -6896,120 +6868,6 @@ function miloRecoverLastChat() {
     if (recoverBtn) recoverBtn.classList.remove('visible');
     var input = document.getElementById('miloInput');
     if (input) { input.focus(); miloResizeInput(input); }
-}
-
-var MILO_GROUP_PEOPLE = [
-    { name: 'Alex', style: 'calm and logical' },
-    { name: 'Sam', style: 'funny and casual' },
-    { name: 'Mia', style: 'curious and asks questions' },
-    { name: 'Leo', style: 'direct and practical' },
-    { name: 'Zoe', style: 'creative and imaginative' },
-    { name: 'Kai', style: 'friendly and supportive' },
-    { name: 'Ivy', style: 'skeptical and careful' },
-    { name: 'Max', style: 'energetic and bold' },
-    { name: 'Nora', style: 'patient and detailed' },
-    { name: 'Ben', style: 'sarcastic and witty' }
-];
-
-function miloCurrentChat() {
-    if (typeof miloChats === 'undefined' || !Array.isArray(miloChats)) return null;
-    return miloChats.find(function (c) { return c.id === miloCurrentChatId; }) || null;
-}
-
-function miloGroupMembers() {
-    var chat = miloCurrentChat();
-    return chat && chat.group && Array.isArray(chat.group.members) ? chat.group.members : [];
-}
-
-function miloIsGroupChat() {
-    return miloGroupMembers().length > 0;
-}
-
-function miloGroupModel() {
-    for (var i = 0; i < MILO_MODELS.length; i++) if (MILO_MODELS[i].id === 'lightning') return MILO_MODELS[i];
-    return MILO_MODELS[0];
-}
-
-function miloNewGroupChat() {
-    if (miloBusy) return;
-    var raw = window.prompt('How many people in the group chat? Enter a number from 2 to 10:', '3');
-    if (raw === null) return;
-    var n = parseInt(raw, 10);
-    if (!isFinite(n) || n < 2 || n > 10) {
-        window.alert('Please enter a number from 2 to 10.');
-        return;
-    }
-    miloSaveChat();
-    if (miloConversation.length > 0) miloLastConversation = [...miloConversation];
-    var members = [];
-    for (var i = 0; i < n; i++) members.push(MILO_GROUP_PEOPLE[i]);
-    var newChat = { id: 'chat_' + Date.now(), title: 'Group chat (' + n + ')', messages: [], ts: Date.now(), group: { members: members } };
-    miloChats.unshift(newChat);
-    miloCurrentChatId = newChat.id;
-    miloConversation = newChat.messages;
-    miloRenderedCount = 0;
-    miloPendingImages = [];
-    renderMiloPreviews();
-    miloOpenToolGroups = Object.create(null);
-    miloTyping = false;
-    renderMiloMessages();
-    setMiloStatus('', false);
-    appendMiloMessage('assistant', 'Group chat started with ' + n + ' people: ' + members.map(function (m) { return m.name; }).join(', ') + '. All members use Milo 2.6 Mini 30B. Send a message and everyone can reply.', null, null, null, miloGroupModel().label, 'Group');
-    miloChatsSave();
-    miloRenderModelPicker();
-    var input = document.getElementById('miloInput');
-    if (input) { input.focus(); miloResizeInput(input); }
-}
-
-async function miloGroupChatTurn() {
-    var members = miloGroupMembers();
-    if (!members.length) return;
-    var model = miloGroupModel();
-    var allNames = members.map(function (m) { return m.name; }).join(', ');
-    var askMember = async function (member, instruction, maxTokens) {
-        var history = miloConversation.filter(function (m) {
-            return (m.role === 'user' || m.role === 'assistant') && !m.workflow && !m.plan && !m.reasoning && m.sender !== 'Group' && (m.content || m.apiContent);
-        }).slice(-40).map(function (m) {
-            if (m.role === 'user') return { role: 'user', content: String(m.content || (typeof m.apiContent === 'string' ? m.apiContent : '') || '[image]') };
-            return { role: 'assistant', content: '[' + (m.sender || 'Milo') + ']: ' + String(m.content || '') };
-        });
-        var system = 'You are ' + member.name + ', one of ' + members.length + ' people in a group chat. The people in this chat are: ' + allNames + '. Your style: ' + member.style + '. Reply as yourself only, in 1-3 short sentences. You can reply to the user or to another person in the group by name. You can also change the topic if the current topic is done. Do not speak for anyone else, do not write labels like your name, and do not use emojis.';
-        var groupMessages = [{ role: 'system', content: system }].concat(history);
-        groupMessages.push({ role: 'user', content: instruction });
-        var res = await miloRequest({
-            messages: groupMessages,
-            model: model.workerModel || undefined,
-            temperature: 0.9,
-            max_tokens: maxTokens || 500,
-            reasoning_effort: 'low',
-            chat_template_kwargs: { enable_thinking: false },
-            stream: false
-        });
-        if (miloStopRequested) throw miloStoppedError();
-        var data = await miloReadResponse(res);
-        miloAccountUsage(data, null);
-        return String(data.choices?.[0]?.message?.content || '').trim();
-    };
-    for (var i = 0; i < members.length; i++) {
-        if (miloStopRequested) throw miloStoppedError();
-        var member = members[i];
-        setMiloStatus(member.name + ' is typing… (' + (i + 1) + '/' + members.length + ')', false);
-        var text = await askMember(member, 'Write ' + member.name + "'s next reply to the group now. You may answer the user, reply to another person, or change the topic. Do not write labels like your name.", 500);
-        if (!text) text = '…';
-        appendMiloMessage('assistant', text, null, null, null, model.label, member.name);
-        miloSaveChat();
-    }
-    var extraTurns = members.length > 1 ? 2 : 0;
-    for (var e = 0; e < extraTurns; e++) {
-        if (miloStopRequested) throw miloStoppedError();
-        var speaker = members[(e + 1) % members.length];
-        setMiloStatus(speaker.name + ' is replying to the group…', false);
-        var extra = await askMember(speaker, 'Continue the group chat as ' + speaker.name + ". Reply to another person's last message, ask them something, agree or disagree, or change the topic if the current topic is done. Keep it to 1-2 short sentences. If there is nothing useful to add, reply exactly: PASS", 300);
-        if (!extra || /^PASS\b/i.test(extra)) continue;
-        appendMiloMessage('assistant', extra, null, null, null, model.label, speaker.name);
-        miloSaveChat();
-    }
-    setMiloStatus('', false);
 }
 
 function miloSendOrStop() {
@@ -7629,28 +7487,6 @@ async function sendMiloMessage() {
 
     // Show typing indicator
     showMiloTypingIndicator(true);
-
-    if (miloIsGroupChat()) {
-        try {
-            await miloGroupChatTurn();
-        } catch (e) {
-            var groupStopped = miloStopRequested || (e && (e.name === 'AbortError' || e.name === 'miloStopped'));
-            if (groupStopped) {
-                setMiloStatus('Stopped.', false);
-            } else {
-                var groupError = e && e.message ? e.message : 'Unknown error';
-                setMiloStatus('Error: ' + groupError, true);
-                appendMiloMessage('assistant', 'Sorry, the group chat hit an error: ' + groupError, null, null, null, miloGroupModel().label, 'Group');
-            }
-        } finally {
-            miloRouteOverride = null;
-            showMiloTypingIndicator(false);
-            setMiloBusy(false);
-            var groupInput = document.getElementById('miloInput');
-            if (groupInput) groupInput.focus();
-        }
-        return;
-    }
 
     // Build user context for system prompt
     var userContext = buildUserContext();
@@ -17256,7 +17092,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.466";
+const APP_VERSION = "LessFun Public Beta 27.2.467";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
