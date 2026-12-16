@@ -537,8 +537,14 @@ h1 {
     flex: 0 0 auto;
     overflow: hidden;
     display: flex;
-    flex-direction: column-reverse;
+    flex-direction: column;
     position: relative;
+}
+.game-card > p {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
 }
 .game-card .game-card-chevron {
     position: absolute;
