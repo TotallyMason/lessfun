@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.457').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.458').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -6500,7 +6500,8 @@ var MILO_MODELS = [
     { id: 'base', label: 'Milo 2.6 120B', desc: 'Quick all-rounder. 28 tools, planning on, images on.', promptName: 'Milo 2.6 120B', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'hardware_check', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio', 'stop_radio', 'vfs_list', 'vfs_read', 'vfs_write', 'vfs_delete', 'vfs_mkdir', 'vfs_rename', 'vfs_copy', 'vfs_search', 'vfs_stat', 'vfs_tree', 'vfs_download', 'run_command', 'run_script', 'run_js'] },
     { id: 'plus', label: 'Milo 2.6 Plus 320B', desc: 'Balanced. All 40 tools, images and planning.', promptName: 'Milo 2.6 Plus 320B', workerModel: 'glm-5-3-flash', temperature: 0.4, maxSteps: 8, memory: 6, plan: true, vision: true, priceSgd: 0.8, priceIn: 0.4, priceOut: 1.2, style: 'Answer in short paragraphs. Use a short list when it helps. Keep a friendly tone.', tools: null },
     { id: 'pro', label: 'Milo 2.6 Pro 600B', desc: 'Most reliable for hard questions. All 40 tools, images and planning.', promptName: 'Milo 2.6 Pro 600B', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
-    { id: 'ultra', label: 'Milo 2.6 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Milo 2.6 Ultra 2.8T', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null }
+    { id: 'ultra', label: 'Milo 2.6 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Milo 2.6 Ultra 2.8T', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null },
+    { id: 'o1', label: 'Milo o1 550B', desc: 'Reasoning model. Uses deep reasoning on every step. All tools, images off, stronger planning.', promptName: 'Milo o1 550B', workerModel: 'nemotron-3-ultra-550b-a55b', temperature: 0.2, maxSteps: 16, memory: 12, plan: true, vision: false, priceSgd: 6, priceIn: 3, priceOut: 9, style: 'Before every answer or tool call, think deeply for at least 20 seconds of real reasoning. Restate the goal, list the constraints, consider at least two approaches, check your facts, and look for mistakes. Then answer in clear short paragraphs and link your sources. Use tools when they help.', tools: null, reasoningEffort: 'high', chatTemplateKwargs: { enable_thinking: true, force_nonempty_content: true } }
 ];
 function miloModelId() {
     try {
@@ -7350,13 +7351,15 @@ async function sendMiloMessage() {
                 max_tokens: 16384,
                 tools: miloTools(),
                 tool_choice: 'auto',
-                reasoning_effort: 'low'
+                reasoning_effort: miloModel().reasoningEffort || 'low',
+                chat_template_kwargs: miloModel().chatTemplateKwargs || undefined
             } : {
                 messages: messages,
                 model: miloModel().workerModel || undefined,
                 temperature: miloTemperature(),
                 max_tokens: 3000,
-                reasoning_effort: 'low'
+                reasoning_effort: miloModel().reasoningEffort || 'low',
+                chat_template_kwargs: miloModel().chatTemplateKwargs || undefined
             };
             miloBeginStream();
             var streamed = await miloStreamCompletion(payload, miloStreamDelta, miloReasonDelta);
@@ -16867,7 +16870,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.457";
+const APP_VERSION = "LessFun Public Beta 27.2.458";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
