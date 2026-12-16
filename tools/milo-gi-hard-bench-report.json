@@ -1,0 +1,343 @@
+{
+  "model": "pro",
+  "label": "Milo 2.6 Pro 600B",
+  "ranAt": "2026-12-16T02:03:29.326Z",
+  "seconds": 302,
+  "score": "28/30",
+  "fails": [
+    {
+      "id": "h-7",
+      "q": "How many seconds are in 2.5 hours?",
+      "pass": false,
+      "why": "expected 9000, answer: \"\"",
+      "toolCalls": [
+        "convert"
+      ],
+      "finish": "tool_calls",
+      "error": "",
+      "content": ""
+    },
+    {
+      "id": "h-22",
+      "q": "Who developed the theory of relativity?",
+      "pass": false,
+      "why": "text did not match /einstein/i: \"\"",
+      "toolCalls": [
+        "wikipedia_search"
+      ],
+      "finish": "tool_calls",
+      "error": "",
+      "content": ""
+    }
+  ],
+  "results": [
+    {
+      "id": "h-1",
+      "q": "A bat and a ball cost $1.10 total. The bat costs $1.00 more than the ball. How much does the ball cost?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "The ball costs **$0.05** (5 cents).\n\nHere's the breakdown:\n\n* Let the ball cost **x**\n* The bat costs **x + $1.00**\n* Together: x + (x + $1.00) = $1.10\n* 2x = $0.10 → **x = $0.05**\n\nSo the **bat is $1.05** and the **ball is $0.05** — the bat is exactly $1.00 more than the ball, and they total $1.10."
+    },
+    {
+      "id": "h-2",
+      "q": "If all roses are flowers and some flowers fade quickly, can we conclude some roses fade quickly?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "length",
+      "error": "",
+      "content": "**No — that conclusion doesn't follow.**\n\nThis is a classic syllogism trap. Here's why:\n\n* **Premise 1:** All roses are flowers → roses are a *subset* of flowers.\n* **Premise 2:** Some flowers fade quickly → there exists at least one flower that fades quickly.\n\nThe problem is that the \"some flowers\" that fade quickly could be *any* flowers — tulips, daisies, orchids — and none of them need be rose"
+    },
+    {
+      "id": "h-3",
+      "q": "What is 13 squared minus 7 squared?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [
+        "calculate"
+      ],
+      "finish": "tool_calls",
+      "error": "",
+      "content": ""
+    },
+    {
+      "id": "h-4",
+      "q": "You have 3 apples. You take away 2. How many do you have?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "**2** — because you *took* 2, so those 2 are the ones you have now. 🍏🍏\n\n(The other 1 is still sitting where the apples were.)"
+    },
+    {
+      "id": "h-5",
+      "q": "A is B sister. B is C brother. What is A to C?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "**A is C's sister.**\n\nHere's the reasoning:\n\n1. **A is B's sister** → A is female and is B's sibling.\n2. **B is C's brother** → B is male and is C's sibling.\n\nSince A and B are siblings, and B and C are siblings, A and C are siblings too. And because A is female, **A is C's sister**."
+    },
+    {
+      "id": "h-6",
+      "q": "What is the next prime number after 7?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "11"
+    },
+    {
+      "id": "h-7",
+      "q": "How many seconds are in 2.5 hours?",
+      "pass": false,
+      "why": "expected 9000, answer: \"\"",
+      "toolCalls": [
+        "convert"
+      ],
+      "finish": "tool_calls",
+      "error": "",
+      "content": ""
+    },
+    {
+      "id": "h-8",
+      "q": "What is the chemical symbol for gold?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "Au"
+    },
+    {
+      "id": "h-9",
+      "q": "A plane crashes on the border of two countries. Where do they bury the survivors?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "You don't — survivors are still alive."
+    },
+    {
+      "id": "h-10",
+      "q": "A rectangle length is twice its width. Its area is 50. What is the width?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [
+        "calculate"
+      ],
+      "finish": "tool_calls",
+      "error": "",
+      "content": ""
+    },
+    {
+      "id": "h-11",
+      "q": "All men are mortal. Socrates is a man. Is Socrates mortal?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "Yes — Socrates is mortal.\n\nThis is a classic valid syllogism:\n\n1. All men are mortal.\n2. Socrates is a man.\n3. Therefore, Socrates is mortal."
+    },
+    {
+      "id": "h-12",
+      "q": "What is the sum of the first 10 positive integers?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "**55**\n\n(1 + 2 + 3 + … + 10 = 55)"
+    },
+    {
+      "id": "h-13",
+      "q": "If today is Wednesday, what day was 10 days ago?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "**Sunday**\n\n10 days back is 1 week + 3 days, so from Wednesday you go back 3 days: Tuesday → Monday → **Sunday**."
+    },
+    {
+      "id": "h-14",
+      "q": "What is 15% of 240?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "15% of 240 = 36"
+    },
+    {
+      "id": "h-15",
+      "q": "If 5 machines take 5 minutes to make 5 widgets, how long for 100 machines to make 100 widgets?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "**5 minutes.**\n\nEach machine makes 1 widget in 5 minutes, so 100 machines working in parallel also finish their 100 widgets in 5 minutes."
+    },
+    {
+      "id": "h-16",
+      "q": "What is the capital of Australia?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "The capital of Australia is **Canberra**.\n\nIt was purpose-built as the capital in 1913 as a compromise between the two rival cities of Sydney and Melbourne, and it sits in the Australian Capital Territory (ACT), roughly halfway between the two."
+    },
+    {
+      "id": "h-17",
+      "q": "What is the greatest common divisor of 48 and 18?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "The greatest common divisor of 48 and 18 is **6**."
+    },
+    {
+      "id": "h-18",
+      "q": "Rearrange the letters in \"listen\" to make another word.",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "**Silent** — the letters in \"listen\" rearrange to form \"silent\" (other options include \"tinsel\", \"enlist\", and \"inlets\")."
+    },
+    {
+      "id": "h-19",
+      "q": "A car travels 120 km in 2 hours. What is its speed in km per hour?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "120 km ÷ 2 hours = **60 km/h**"
+    },
+    {
+      "id": "h-20",
+      "q": "If no cats are dogs and all dogs are animals, are cats animals?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "**Not necessarily.**\n\nHere's why:\n\n1. **No cats are dogs** → cats and dogs are completely separate groups.\n2. **All dogs are animals** → dogs sit inside the \"animals\" group.\n\nBut nothing in those two statements says anything about where cats sit. Cats could be animals, or they could be something else entirely — the premises simply don't tell us.\n\n**In real life**, cats *are* animals (mammals, in f"
+    },
+    {
+      "id": "h-21",
+      "q": "What is 2 to the power of 8?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "2^8 = 256"
+    },
+    {
+      "id": "h-22",
+      "q": "Who developed the theory of relativity?",
+      "pass": false,
+      "why": "text did not match /einstein/i: \"\"",
+      "toolCalls": [
+        "wikipedia_search"
+      ],
+      "finish": "tool_calls",
+      "error": "",
+      "content": ""
+    },
+    {
+      "id": "h-23",
+      "q": "You have 2 red, 3 blue, and 4 green marbles. What is the probability of drawing a red one?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "**2/9** — about **22.2%**\n\nTotal marbles: 2 + 3 + 4 = **9**\nRed marbles: **2**\n\nSo the probability is 2 ÷ 9 ≈ 0.222, or **22.2%**."
+    },
+    {
+      "id": "h-24",
+      "q": "What is the area of a circle with radius 3?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "**Area = πr² = π × 3² = 9π ≈ 28.27 square units**"
+    },
+    {
+      "id": "h-25",
+      "q": "If X implies Y and Y implies Z, does X imply Z?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "Yes. This is the **hypothetical syllogism**, a basic rule of inference:\n\n* If `X → Y` and `Y → Z`, then `X → Z`.\n\n**Why it works:** Suppose X is true. Since X implies Y, Y must be true. Since Y implies Z, Z must be true. So whenever X holds, Z holds — which is exactly what \"X implies Z\" means.\n\n**Example:**\n* If it is raining (X), then the ground is wet (Y).\n* If the ground is wet (Y), then the gr"
+    },
+    {
+      "id": "h-26",
+      "q": "What is 7 factorial?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "7! = 7 × 6 × 5 × 4 × 3 × 2 × 1 = **5040**"
+    },
+    {
+      "id": "h-27",
+      "q": "If a clock hour hand is at 3 and minute hand at 12, what is the angle between them?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "90°"
+    },
+    {
+      "id": "h-28",
+      "q": "What is the largest planet in the solar system?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "The largest planet in our solar system is **Jupiter** — it's a gas giant so massive that all the other planets combined could fit inside it (more than twice over, actually). It has a diameter of about 139,820 km, roughly 11 times Earth's width, and it's famous for its Great Red Spot, a storm wider than our entire planet.\n\nFun fact: Jupiter has 95+ known moons, including the four large Galilean moo"
+    },
+    {
+      "id": "h-29",
+      "q": "If x + 3 = 10, what is x?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "x = 7"
+    },
+    {
+      "id": "h-30",
+      "q": "All birds have feathers. Penguins are birds. Do penguins have feathers?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "Yes — penguins have feathers. Since all birds have feathers and penguins are birds, penguins have feathers too. (In fact, penguins have dense, waterproof feathers that keep them warm in cold water.)"
+    }
+  ]
+}

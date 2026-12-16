@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.434').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.435').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -15130,6 +15130,7 @@ function performanceBadges(item) {
 }
 
 function cosmeticCards(type, queryOverride) {
+    return '';
     var query = String(queryOverride != null ? queryOverride : storeSearch || '').trim().toLowerCase();
     return COSMETICS.filter(function (item) {
         return item.type === type && (!query || item.name.toLowerCase().indexOf(query) >= 0);
@@ -15177,15 +15178,11 @@ function updateStoreSearch(value) {
 }
 
 function storeOwnedCount(type) {
-    var items = type === 'all' ? COSMETICS.slice() : COSMETICS.filter(function (item) { return item.type === type; });
-    var owned = items.filter(function (item) { return wallet.inventory.indexOf(item.id) >= 0; }).length;
-    return { owned: owned, total: items.length };
+    return { owned: 0, total: 0 };
 }
 
 function cosmeticOwnedCountFor(types) {
-    var items = COSMETICS.filter(function (item) { return types.indexOf(item.type) >= 0; });
-    var owned = items.filter(function (item) { return wallet && wallet.inventory.indexOf(item.id) >= 0; }).length;
-    return { owned: owned, total: items.length };
+    return { owned: 0, total: 0 };
 }
 
 function renderStore(refocusSearch) {
@@ -16570,7 +16567,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.434";
+const APP_VERSION = "LessFun Public Beta 27.2.435";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;

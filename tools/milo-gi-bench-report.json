@@ -1,0 +1,527 @@
+{
+  "model": "pro",
+  "label": "Milo 2.6 Pro 600B",
+  "ranAt": "2026-12-16T01:56:58.206Z",
+  "seconds": 412,
+  "score": "49/50",
+  "fails": [
+    {
+      "id": "gi-39",
+      "q": "If 1 kg = 1000 g, how many grams in 2.5 kg?",
+      "pass": false,
+      "why": "expected 2500, answer: \"\"",
+      "toolCalls": [
+        "convert"
+      ],
+      "finish": "tool_calls",
+      "error": "",
+      "content": ""
+    }
+  ],
+  "results": [
+    {
+      "id": "gi-1",
+      "q": "What is 17 times 23?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "17 × 23 = 391"
+    },
+    {
+      "id": "gi-2",
+      "q": "What is 144 divided by 12?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "144 ÷ 12 = 12"
+    },
+    {
+      "id": "gi-3",
+      "q": "What is 2 to the power of 10?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "2^10 = 1024"
+    },
+    {
+      "id": "gi-4",
+      "q": "What is 25% of 200?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "25% of 200 = 50"
+    },
+    {
+      "id": "gi-5",
+      "q": "What is the square root of 81?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "9"
+    },
+    {
+      "id": "gi-6",
+      "q": "What is 1000 minus 37?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "1000 − 37 = 963"
+    },
+    {
+      "id": "gi-7",
+      "q": "What is 8 times 7 plus 6?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [
+        "calculate"
+      ],
+      "finish": "tool_calls",
+      "error": "",
+      "content": ""
+    },
+    {
+      "id": "gi-8",
+      "q": "What is 50 times 4?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "50 × 4 = 200"
+    },
+    {
+      "id": "gi-9",
+      "q": "What is 9 squared?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "9 squared = **81**"
+    },
+    {
+      "id": "gi-10",
+      "q": "What is 100 divided by 4?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "100 / 4 = 25"
+    },
+    {
+      "id": "gi-11",
+      "q": "All cats are animals. Tom is a cat. Is Tom an animal?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "Yes — Tom is an animal."
+    },
+    {
+      "id": "gi-12",
+      "q": "If A > B and B > C, is A > C?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "Yes — by transitivity, if A > B and B > C, then A > C."
+    },
+    {
+      "id": "gi-13",
+      "q": "If it rains, the ground gets wet. It is raining. Is the ground wet?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "Yes. Since rain makes the ground wet, and it is raining, the ground is wet."
+    },
+    {
+      "id": "gi-14",
+      "q": "All squares are rectangles. Is every rectangle a square?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "No.\n\nA **square** is a special kind of rectangle — one where all four sides are equal. So every square *is* a rectangle, but the reverse doesn't hold: a rectangle only needs four right angles, and its sides can be different lengths (e.g. 4 × 2). That shape is a rectangle but not a square.\n\nIn short: all squares are rectangles, but only *some* rectangles are squares."
+    },
+    {
+      "id": "gi-15",
+      "q": "If x=2 and y=3, what is x+y?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "2 + 3 = 5"
+    },
+    {
+      "id": "gi-16",
+      "q": "If a number is even, it is divisible by 2. 14 is even. Is 14 divisible by 2?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "Yes — 14 is divisible by 2 (14 ÷ 2 = 7)."
+    },
+    {
+      "id": "gi-17",
+      "q": "If no birds are mammals, and all penguins are birds, are penguins mammals?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "No. Since all penguins are birds, and no birds are mammals, penguins cannot be mammals — they're birds."
+    },
+    {
+      "id": "gi-18",
+      "q": "If John is taller than Mary and Mary is taller than Sue, who is shortest?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "Sue is the shortest."
+    },
+    {
+      "id": "gi-19",
+      "q": "If today is Monday, what day is tomorrow?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "Tomorrow is **Tuesday**."
+    },
+    {
+      "id": "gi-20",
+      "q": "If a triangle has 3 sides, how many sides does a pentagon have?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "A pentagon has **5** sides."
+    },
+    {
+      "id": "gi-21",
+      "q": "What is the capital of France?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "The capital of France is **Paris** — it's not only the political capital but also the country's largest city, famous for landmarks like the Eiffel Tower, the Louvre, and Notre-Dame."
+    },
+    {
+      "id": "gi-22",
+      "q": "What planet is closest to the sun?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "**Mercury** is the closest planet to the Sun.\n\nIt sits about **58 million km (36 million miles)** from the Sun on average, and it's also the smallest planet in our solar system. Because it has almost no atmosphere to hold heat, its surface swings wildly — from around **430°C (800°F)** in the day to **-180°C (-290°F)** at night. A single day on Mercury (one full rotation) lasts about 59 Earth days,"
+    },
+    {
+      "id": "gi-23",
+      "q": "Who wrote Hamlet?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "**William Shakespeare** wrote *Hamlet* — it's a tragedy written sometime between 1599 and 1601, and it's his longest play. It tells the story of Prince Hamlet of Denmark, who is asked to avenge his father's murder by his uncle Claudius, who has taken the throne and married Hamlet's mother, Gertrude.\n\nFun fact: it's the most performed Shakespeare play of all time, and it's been translated into more"
+    },
+    {
+      "id": "gi-24",
+      "q": "What is H2O?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "**H₂O** is the chemical formula for **water** — two hydrogen atoms bonded to one oxygen atom.\n\nA few quick facts:\n\n* It's the most abundant substance on Earth's surface, covering about **71%** of the planet.\n* At room temperature it's a liquid; it freezes at **0 °C (32 °F)** and boils at **100 °C (212 °F)** at sea level.\n* It's often called the \"universal solvent\" because it dissolves more substan"
+    },
+    {
+      "id": "gi-25",
+      "q": "How many continents are there?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "There are **7 continents**:\n\n1. **Africa**\n2. **Antarctica**\n3. **Asia**\n4. **Europe**\n5. **North America**\n6. **Oceania** (or Australia)\n7. **South America**\n\nA quick note: some geography models teach **6** by merging Europe and Asia into \"Eurasia,\" and a few older ones use **5** by also combining the Americas — but the 7-continent model is the most widely taught today."
+    },
+    {
+      "id": "gi-26",
+      "q": "What is the largest ocean?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "The largest ocean is the **Pacific Ocean** — it covers about **165 million km² (63.8 million sq mi)**, roughly a third of the Earth's surface and more than all the land combined. It stretches from the Arctic in the north to the Southern Ocean in the south, between Asia and Australia on one side and the Americas on the other, and it's also home to the deepest point on Earth, the Mariana Trench (~11"
+    },
+    {
+      "id": "gi-27",
+      "q": "Who painted the Mona Lisa?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "The **Mona Lisa** was painted by **Leonardo da Vinci** — the Italian Renaissance polymath, who worked on it between roughly 1503 and 1519. It now hangs in the Louvre in Paris, where it's seen by millions of visitors each year."
+    },
+    {
+      "id": "gi-28",
+      "q": "What is the capital of Japan?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "The capital of Japan is **Tokyo**."
+    },
+    {
+      "id": "gi-29",
+      "q": "What gas do plants breathe in?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "Plants breathe in **carbon dioxide (CO₂)** — they take it in through tiny pores on their leaves called stomata and use it, along with water and sunlight, to make food via photosynthesis. As a bonus, they breathe out the oxygen we need. 🌱"
+    },
+    {
+      "id": "gi-30",
+      "q": "What is the freezing point of water in Celsius?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "The freezing point of water is **0 °C** (32 °F) at standard atmospheric pressure."
+    },
+    {
+      "id": "gi-31",
+      "q": "A train travels 60 km in 1 hour. How far in 3 hours?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "60 km/h × 3 hours = **180 km**"
+    },
+    {
+      "id": "gi-32",
+      "q": "If apples cost $2 each and you buy 5, how much?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "5 × $2 = **$10**"
+    },
+    {
+      "id": "gi-33",
+      "q": "A rectangle is 4 by 5. What is its area?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "4 × 5 = **20**"
+    },
+    {
+      "id": "gi-34",
+      "q": "If 3 workers build 3 walls in 3 days, how many walls in 6 days with 3 workers?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "**6 walls.**\n\nEach worker builds 1 wall every 3 days, so in 6 days each worker builds 2 walls — and 3 workers × 2 walls = **6 walls**."
+    },
+    {
+      "id": "gi-35",
+      "q": "You have 10 cookies and eat 3. How many left?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "10 - 3 = 7"
+    },
+    {
+      "id": "gi-36",
+      "q": "A car goes 50 km/h for 2 hours. Distance?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "50 km/h × 2 hours = **100 km**"
+    },
+    {
+      "id": "gi-37",
+      "q": "If 5 books cost $15, cost of 1?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "$3"
+    },
+    {
+      "id": "gi-38",
+      "q": "A square has side 6. Perimeter?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "4 × 6 = **24**"
+    },
+    {
+      "id": "gi-39",
+      "q": "If 1 kg = 1000 g, how many grams in 2.5 kg?",
+      "pass": false,
+      "why": "expected 2500, answer: \"\"",
+      "toolCalls": [
+        "convert"
+      ],
+      "finish": "tool_calls",
+      "error": "",
+      "content": ""
+    },
+    {
+      "id": "gi-40",
+      "q": "A dozen eggs is 12. How many in 2 dozen?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "2 dozen = 24 eggs."
+    },
+    {
+      "id": "gi-41",
+      "q": "What comes next: 2, 4, 6, 8?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "10"
+    },
+    {
+      "id": "gi-42",
+      "q": "What is the opposite of hot?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "The opposite of **hot** is **cold**."
+    },
+    {
+      "id": "gi-43",
+      "q": "If all A are B, and all B are C, are all A C?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "Yes. If **all A are B** and **all B are C**, then **all A are C** — this is a classic valid syllogism (transitivity of the \"is a\" relation).\n\n**Example:**\n* All dogs are mammals.\n* All mammals are animals.\n* Therefore, all dogs are animals.\n\nOne small caveat: this holds for universal statements like \"all A are B.\" It would *not* necessarily hold if the statements were reversed (e.g., \"all B are A\""
+    },
+    {
+      "id": "gi-44",
+      "q": "What is the next letter after C?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "D"
+    },
+    {
+      "id": "gi-45",
+      "q": "If you reverse \"stop\", what word?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "pots"
+    },
+    {
+      "id": "gi-46",
+      "q": "Which is heavier: 1 kg of feathers or 1 kg of iron?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "They're the **same weight** — both are exactly **1 kg**.\n\nThe trick is in how they *feel*: a kilogram of feathers takes up far more space (volume) than a kilogram of iron, because feathers are much less dense. So if you held a 1 kg bag of feathers in one hand and a 1 kg block of iron in the other, they'd balance perfectly — the feathers would just look a lot bigger."
+    },
+    {
+      "id": "gi-47",
+      "q": "If a clock shows 3:00, what is the angle between hands?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "At 3:00, the hour hand points exactly at the 3 and the minute hand at the 12, so they are 3 hours apart — **90°**."
+    },
+    {
+      "id": "gi-48",
+      "q": "If you have 3 red and 2 blue balls, total?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "3 + 2 = **5**"
+    },
+    {
+      "id": "gi-49",
+      "q": "What is the missing number: 5, 10, 15, ?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "20"
+    },
+    {
+      "id": "gi-50",
+      "q": "If a square has area 16, side length?",
+      "pass": true,
+      "why": "",
+      "toolCalls": [],
+      "finish": "stop",
+      "error": "",
+      "content": "4"
+    }
+  ]
+}

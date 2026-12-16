@@ -51,6 +51,7 @@ print('  ' + new_version)
 PY
 
 step "Syntax checking JavaScript"
+node --check docs/app.js && echo OK
 for f in docs/*.js; do
   node --check "$f" || { echo "Syntax error in $f" >&2; exit 1; }
 done
