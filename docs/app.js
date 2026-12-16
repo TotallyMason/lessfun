@@ -75,6 +75,7 @@ const games = [
     { id: 18, name: "New Vespera", description: "New Vespera crime sandbox — big map, ring highways, enterable casinos, shops and homes, jobs, a real jail and flyable choppers", icon: "city", controls: "WASD drive / walk · Space handbrake · E get in / out (choppers too!) · J toggle FSD (desktop, keeps right) · F shoot · M city map · N clear route · Shift sprint" },
     { id: 20, name: "Dash", description: "Experimental self-driving car simulator with manual and autonomous modes", icon: "car", controls: "Desktop Chrome recommended · choose Manual or Autonomous · load an example scenario or create your own" },
     { id: 23, name: "Skyward", description: "Arcade flight simulator — take off, fly through rings, land on the runway", icon: "skyward", controls: "W/S pitch · A/D roll · Q/E rudder · ↑/↓ throttle · C camera · R respawn · B mission" },
+    { id: 24, name: "Top-Down Soccer", description: "Quick 5-a-side top-down soccer — score 5 to win", icon: "paw", controls: "WASD / arrows move · touch the ball to kick · score 5 to win" },
 ];
 
 let currentUser = null;
@@ -938,7 +939,8 @@ function renderGames() {
             17: ['Puzzle'],
             18: ['Sandbox', 'Open World'],
             20: ['Simulation', 'AI'],
-            23: ['Flight', 'Arcade']
+            23: ['Flight', 'Arcade'],
+            24: ['Sports', 'Arcade']
         };
         gameList.innerHTML = list.map(game => {
         const locked = disabled[game.id] && !isOwner();
@@ -1466,7 +1468,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.056').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.057').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -8655,6 +8657,7 @@ function openGameNow(id) {
     if (id === 13) { openLandingSim(); return; }
     if (id === 14) { openTranqGame(); return; }
     if (id === 15) { openTycoonGame(); return; }
+    if (id === 24) { openSoccerGame(); return; }
     currentGameId = id;
     trackRecentGame(id);
     document.getElementById('modalGameTitle').textContent = game.name;
@@ -9065,6 +9068,93 @@ function toggleGameFullscreen() {
     }
 }
 
+let soccerToken = 0;
+let soccerRunning = false;
+function openSoccerGame() {
+    currentGameId = 24;
+    trackRecentGame(24);
+    document.getElementById('modalGameTitle').textContent = 'Top-Down Soccer';
+    const body = document.getElementById('modalGameBody');
+    document.getElementById('gameModal').style.display = 'flex';
+    body.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:8px;"><canvas id="soccerCanvas" width="640" height="400" style="background:#1a3a2a;border-radius:12px;max-width:100%;"></canvas><div id="soccerStatus" style="color:#fff;font-size:14px;">Score 5 to win · WASD to move</div></div>';
+    soccerToken++;
+    const token = soccerToken;
+    soccerRunning = true;
+    const canvas = document.getElementById('soccerCanvas');
+    const ctx = canvas.getContext('2d');
+    let player = { x: 100, y: 200, r: 14 };
+    let ai = { x: 540, y: 200, r: 14 };
+    let ball = { x: 320, y: 200, vx: 0, vy: 0, r: 8 };
+    let scoreP = 0, scoreAI = 0;
+    const keys = {};
+    function keydown(e) { keys[e.key.toLowerCase()] = true; }
+    function keyup(e) { keys[e.key.toLowerCase()] = false; }
+    window.addEventListener('keydown', keydown);
+    window.addEventListener('keyup', keyup);
+    function resetBall() { ball.x = 320; ball.y = 200; ball.vx = 0; ball.vy = 0; }
+    function kick(p) {
+        const dx = ball.x - p.x, dy = ball.y - p.y;
+        const d = Math.hypot(dx, dy);
+        if (d < p.r + ball.r + 6) {
+            const nx = dx / d, ny = dy / d;
+            ball.vx = nx * 6; ball.vy = ny * 6;
+        }
+    }
+    function update() {
+        let dx = 0, dy = 0;
+        if (keys['w'] || keys['arrowup']) dy = -1;
+        if (keys['s'] || keys['arrowdown']) dy = 1;
+        if (keys['a'] || keys['arrowleft']) dx = -1;
+        if (keys['d'] || keys['arrowright']) dx = 1;
+        const len = Math.hypot(dx, dy) || 1;
+        player.x += (dx / len) * 4; player.y += (dy / len) * 4;
+        player.x = Math.max(20, Math.min(620, player.x));
+        player.y = Math.max(20, Math.min(380, player.y));
+        if (ball.x > 320) { ai.x += (ball.x - ai.x) * 0.05; ai.y += (ball.y - ai.y) * 0.05; }
+        else { ai.x += (400 - ai.x) * 0.02; ai.y += (200 - ai.y) * 0.02; }
+        ai.x = Math.max(340, Math.min(620, ai.x));
+        ai.y = Math.max(20, Math.min(380, ai.y));
+        ball.x += ball.vx; ball.y += ball.vy;
+        ball.vx *= 0.985; ball.vy *= 0.985;
+        if (ball.y < 10 || ball.y > 390) ball.vy *= -0.8;
+        if (ball.x < 10 || ball.x > 630) ball.vx *= -0.8;
+        kick(player); kick(ai);
+        if (ball.x < 0 && ball.y > 150 && ball.y < 250) { scoreAI++; resetBall(); }
+        if (ball.x > 640 && ball.y > 150 && ball.y < 250) { scoreP++; resetBall(); }
+        if (scoreP >= 5 || scoreAI >= 5) {
+            soccerRunning = false;
+            const st = document.getElementById('soccerStatus');
+            if (st) st.textContent = (scoreP >= 5 ? 'You win!' : 'AI wins!') + ' ' + scoreP + '-' + scoreAI + ' · Close to play again';
+        }
+    }
+    function draw() {
+        ctx.fillStyle = '#1a3a2a'; ctx.fillRect(0, 0, 640, 400);
+        ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 2;
+        ctx.strokeRect(20, 20, 600, 360);
+        ctx.beginPath(); ctx.moveTo(320, 20); ctx.lineTo(320, 380); ctx.stroke();
+        ctx.beginPath(); ctx.arc(320, 200, 60, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.15)';
+        ctx.fillRect(0, 150, 20, 100); ctx.fillRect(620, 150, 20, 100);
+        ctx.fillStyle = '#2997ff'; ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ff6b6b'; ctx.beginPath(); ctx.arc(ai.x, ai.y, ai.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 24px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(scoreP + ' - ' + scoreAI, 320, 30);
+    }
+    function loop() {
+        if (!soccerRunning || token !== soccerToken) return;
+        update(); draw();
+        requestAnimationFrame(loop);
+    }
+    loop();
+    window._soccerCleanup = function() {
+        soccerRunning = false;
+        window.removeEventListener('keydown', keydown);
+        window.removeEventListener('keyup', keyup);
+    };
+}
+function soccerCleanup() { if (typeof window._soccerCleanup === 'function') window._soccerCleanup(); }
+
 function closeGame(fromHistory) {
     var shouldGoBack = gameHistoryPushed && !fromHistory;
     gameHistoryPushed = false;
@@ -9082,6 +9172,7 @@ function closeGame(fromHistory) {
     if (typeof luckyCleanup === 'function') luckyCleanup();
     if (typeof landingCleanup === 'function') landingCleanup();
     if (typeof tranqCleanup === 'function') tranqCleanup();
+    if (typeof soccerCleanup === 'function') soccerCleanup();
     if (typeof cityCleanup === 'function') cityCleanup();
     if (typeof laptopBuilderCleanup === 'function') laptopBuilderCleanup();
     funtutuToken++;
@@ -17425,7 +17516,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.056";
+const APP_VERSION = "LessFun Public Beta 27.3.057";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
