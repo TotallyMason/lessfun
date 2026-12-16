@@ -54,7 +54,7 @@ body {
     z-index: 1000;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
 }
-.topbar-dropdown:hover .topbar-dropdown-panel,
+.topbar-dropdown.is-open .topbar-dropdown-panel,
 .topbar-dropdown:focus-within .topbar-dropdown-panel {
     opacity: 1;
     transform: translateY(0);
@@ -90,6 +90,12 @@ button.topbar-dropdown-link {
     font: inherit;
     cursor: pointer;
     text-align: left;
+}
+
+/* Blur site when dropdown is open */
+body.topbar-dropdown-active > :not(.apple-top-bar) {
+    filter: blur(6px);
+    transition: filter 0.2s ease;
 }
 
 /* Empty Apple-style top bar */
