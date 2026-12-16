@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.482').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.483').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -15217,6 +15217,13 @@ async function loadWallet() {
         local.equipped.chat = savedChatLocal;
         if ((local.inventory || []).indexOf(savedChatLocal) < 0) local.inventory.push(savedChatLocal);
     }
+    var savedThemeLocal = null;
+    try { savedThemeLocal = localStorage.getItem('lessfun_theme_skin'); } catch (e) {}
+    if (savedThemeLocal && COSMETICS.some(function (c) { return c.id === savedThemeLocal && c.type === 'theme'; })) {
+        if (!local.equipped) local.equipped = {};
+        local.equipped.theme = savedThemeLocal;
+        if ((local.inventory || []).indexOf(savedThemeLocal) < 0) local.inventory.push(savedThemeLocal);
+    }
     wallet = local;
     renderWalletUI();
 
@@ -15263,6 +15270,13 @@ async function loadWallet() {
                 if (!remote.equipped) remote.equipped = {};
                 remote.equipped.chat = savedChatRemote;
                 if ((remote.inventory || []).indexOf(savedChatRemote) < 0) remote.inventory.push(savedChatRemote);
+            }
+            var savedThemeRemote = null;
+            try { savedThemeRemote = localStorage.getItem('lessfun_theme_skin'); } catch (e) {}
+            if (savedThemeRemote && COSMETICS.some(function (c) { return c.id === savedThemeRemote && c.type === 'theme'; })) {
+                if (!remote.equipped) remote.equipped = {};
+                remote.equipped.theme = savedThemeRemote;
+                if ((remote.inventory || []).indexOf(savedThemeRemote) < 0) remote.inventory.push(savedThemeRemote);
             }
             // The car collection may live only in localStorage if the wallets
             // table has no cars/equipped_car columns. Merge both sides so a
@@ -15472,7 +15486,7 @@ function applyGlobalCosmetics() {
     try { savedChat = localStorage.getItem('lessfun_chat_skin'); } catch (e) {}
     if (!equipped.chat && savedChat) equipped.chat = savedChat;
     var savedTheme = null;
-    try { savedTheme = localStorage.getItem('lessfun_theme'); } catch (e) {}
+    try { savedTheme = localStorage.getItem('lessfun_theme_skin'); } catch (e) {}
     if (!equipped.theme && savedTheme) equipped.theme = savedTheme;
     const theme = COSMETICS.find(function (c) { return c.id === equipped.theme; }) ||
         COSMETICS.find(function (c) { return c.type === 'theme' && c.default; });
@@ -15977,7 +15991,7 @@ async function handleCosmetic(id) {
         wallet.equipped[item.type] = item.id;
         if (item.type === 'chat') { try { localStorage.setItem('lessfun_chat_skin', item.id); } catch (e) {} }
     if (item.type === 'theme') { try { localStorage.setItem('lessfun_theme', item.id); } catch (e) {} }
-        if (item.type === 'theme') { try { localStorage.setItem('lessfun_theme', item.id); } catch (e) {} }
+        if (item.type === 'theme') { try { localStorage.setItem('lessfun_theme_skin', item.id); } catch (e) {} }
         await saveWallet();
         applyGlobalCosmetics();
         renderStore();
@@ -16019,7 +16033,7 @@ async function sellCosmetic(id) {
         var fallback = COSMETICS.find(function (c) { return c.type === item.type && c.default; });
         if (fallback) wallet.equipped[item.type] = fallback.id;
         if (item.type === 'chat') { try { localStorage.setItem('lessfun_chat_skin', fallback ? fallback.id : 'chat_classic'); } catch (e) {} }
-        if (item.type === 'theme') { try { localStorage.setItem('lessfun_theme', fallback ? fallback.id : ''); } catch (e) {} }
+        if (item.type === 'theme') { try { localStorage.setItem('lessfun_theme_skin', fallback ? fallback.id : ''); } catch (e) {} }
     }
     await saveWallet();
     applyGlobalCosmetics();
@@ -17197,7 +17211,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.482";
+const APP_VERSION = "LessFun Public Beta 27.2.483";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
