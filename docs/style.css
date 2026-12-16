@@ -435,6 +435,10 @@ h1 {
     background: transparent;
     border: none;
     box-shadow: none;
+    text-align: right;
+}
+.snow-event-compact .snow-event-copy {
+    align-items: flex-end;
 }
 .snow-event-compact .snow-event-copy h2 {
     font-size: 18px;
