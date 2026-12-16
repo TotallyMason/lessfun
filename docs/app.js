@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.447').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.448').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -15450,7 +15450,7 @@ function renderStore(refocusSearch) {
             '<input type="search" id="storeSearch" class="store-search" placeholder="Search cosmetics…" value="' + escapeHtml(storeSearch) + '" oninput="updateStoreSearch(this.value)">' +
         '</div>' +
         (sections || '<p class="store-empty">No global items match that search.</p>') +
-        '<div class="store-section"><div class="store-section-head"><h2 class="store-heading">Coin Mine</h2><p class="store-blurb">Grows 1.01x every 10 seconds you play. Buy for 250 Coins.</p></div><div class="cosmetic-grid"><div class="cosmetic-card"><div class="cosmetic-preview">⛏️</div><h3 class="cosmetic-name">Coin Mine</h3><div class="cosmetic-price">250 Coins</div><button class="cosmetic-btn buy" onclick="buyCoinMine()">Buy Coin Mine</button></div></div><div style="margin-top:8px;font-size:13px;">Owned: ' + coinMineOwned() + ' · Play time: ' + Math.floor(coinMinePlaySeconds()/60) + ' min · Value: ' + coinMineValue() + ' · Earned: ' + coinMineEarned() + '</div><button class="cosmetic-btn buy" onclick="claimCoinMine()" style="margin-top:8px;">Claim Earnings</button></div>' +
+        '<div class="store-section"><div class="store-section-head"><h2 class="store-heading">Coin Mine</h2><p class="store-blurb">Grows 1.01x every 10 seconds you play. Buy for 250 Coins.</p></div><div class="cosmetic-grid"><div class="cosmetic-card"><div class="cosmetic-preview">⛏️</div><h3 class="cosmetic-name">Coin Mine</h3><div class="cosmetic-price">250 Coins</div><button class="cosmetic-btn buy" onclick="buyCoinMine()">Buy Coin Mine</button></div></div><div style="margin-top:8px;font-size:13px;">Owned: ' + coinMineOwned() + ' · Play time: ' + coinMinePlaySeconds() + ' sec · Value: ' + coinMineValue() + ' · Earned: ' + coinMineEarned() + '</div><button class="cosmetic-btn buy" onclick="claimCoinMine()" style="margin-top:8px;">Claim Earnings</button></div>' +
         '<div class="store-section"><div class="store-section-head"><h2 class="store-heading">Sparks</h2><p class="store-blurb">1 Spark = 1 Milo message. Buy more when you run out.</p></div><div class="cosmetic-grid"><div class="cosmetic-card"><div class="cosmetic-preview">⚡</div><h3 class="cosmetic-name">Spark</h3><div class="cosmetic-price">10 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(1,10)">Buy 1 Spark</button></div><div class="cosmetic-card"><div class="cosmetic-preview">⚡</div><h3 class="cosmetic-name">Spark Pack</h3><div class="cosmetic-price">75 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(10,75)">Buy 10 Sparks</button></div><div class="cosmetic-card"><div class="cosmetic-preview">⚡</div><h3 class="cosmetic-name">Spark Bundle</h3><div class="cosmetic-price">500 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(100,500)">Buy 100 Sparks</button></div><div class="cosmetic-card"><div class="cosmetic-preview">🎡</div><h3 class="cosmetic-name">Spark Spin</h3><div class="cosmetic-price">500 Coins</div><button class="cosmetic-btn buy" onclick="spinForSparks()">Spin for Sparks</button></div></div></div>' +
         '<p class="store-note">Global items work across the whole app and every game. Themes recolour the interface and HUD, and avatar frames appear around profile pictures. Redline GT car parts are sold in the Garage tab.</p>';
 
@@ -16791,7 +16791,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.447";
+const APP_VERSION = "LessFun Public Beta 27.2.448";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
