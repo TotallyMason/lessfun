@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.441').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.442').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1493,15 +1493,71 @@ function spinForSparks() {
     var total = weights.reduce(function (a, b) { return a + b; }, 0);
     var roll = Math.random() * total;
     var acc = 0;
-    var prize = rewards[0];
+    var prizeIndex = 0;
     for (var i = 0; i < rewards.length; i++) {
         acc += weights[i];
-        if (roll < acc) { prize = rewards[i]; break; }
+        if (roll < acc) { prizeIndex = i; break; }
     }
-    miloSparksRefill();
-    miloSetSparks(miloSparks() + prize);
-    if (typeof showGameToast === 'function') showGameToast('Spin result: ' + prize + ' Sparks!');
-    else alert('You won ' + prize + ' Sparks!');
+    showSparkWheel(rewards[prizeIndex]);
+}
+
+function showSparkWheel(prize) {
+    var overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:9999;';
+    var box = document.createElement('div');
+    box.style.cssText = 'background:#1a1a1a;border-radius:16px;padding:24px;text-align:center;color:#fff;max-width:320px;';
+    var title = document.createElement('div');
+    title.textContent = 'Spinning...';
+    title.style.cssText = 'font-size:18px;font-weight:700;margin-bottom:16px;';
+    var wheel = document.createElement('div');
+    var rewards = [1, 10, 20, 25, 30, 50, 100, 150, 250, 500, 750, 1000];
+    var n = rewards.length;
+    var step = 360 / n;
+    var colors = rewards.map(function (_, i) { return i % 2 === 0 ? '#334155' : '#1e293b'; });
+    var gradient = rewards.map(function (r, i) {
+        return colors[i] + ' ' + (i * step) + 'deg ' + ((i + 1) * step) + 'deg';
+    }).join(', ');
+    wheel.style.cssText = 'width:220px;height:220px;border-radius:50%;margin:0 auto 16px;position:relative;overflow:hidden;transition:transform 3s cubic-bezier(.17,.67,.12,.99);background:conic-gradient(' + gradient + ');border:4px solid #ffd166;';
+    var pointer = document.createElement('div');
+    pointer.style.cssText = 'position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:16px solid #ffd166;z-index:2;';
+    wheel.appendChild(pointer);
+    var labels = rewards.map(function (r, i) {
+        var ang = i * step + step / 2;
+        var el = document.createElement('div');
+        el.textContent = r;
+        el.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(' + ang + 'deg) translateY(-78px) rotate(' + (-ang) + 'deg);font-size:12px;font-weight:700;color:#fff;';
+        wheel.appendChild(el);
+        return el;
+    });
+    var result = document.createElement('div');
+    result.textContent = '';
+    result.style.cssText = 'font-size:16px;font-weight:700;min-height:24px;';
+    var closeBtn = document.createElement('button');
+    closeBtn.textContent = 'Close';
+    closeBtn.style.cssText = 'margin-top:12px;padding:8px 16px;border-radius:8px;border:none;background:#1f6feb;color:#fff;cursor:pointer;';
+    closeBtn.onclick = function () { document.body.removeChild(overlay); };
+    box.appendChild(title);
+    box.appendChild(wheel);
+    box.appendChild(result);
+    box.appendChild(closeBtn);
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+
+    var prizeIndex = rewards.indexOf(prize);
+    var stepDeg = 360 / rewards.length;
+    var center = prizeIndex * stepDeg + stepDeg / 2;
+    var finalRot = 360 * 5 - center;
+    // trigger
+    requestAnimationFrame(function () {
+        wheel.style.transform = 'rotate(' + finalRot + 'deg)';
+    });
+    setTimeout(function () {
+        miloSparksRefill();
+        miloSetSparks(miloSparks() + prize);
+        title.textContent = 'You won ' + prize + ' Sparks!';
+        result.textContent = '+' + prize + ' Sparks';
+        if (typeof showGameToast === 'function') showGameToast('Spin result: ' + prize + ' Sparks!');
+    }, 3100);
 }
 
 function buySpark(qty, cost) {
@@ -16659,7 +16715,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.441";
+const APP_VERSION = "LessFun Public Beta 27.2.442";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
