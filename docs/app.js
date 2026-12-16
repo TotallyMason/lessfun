@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.001').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.002').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1585,78 +1585,6 @@ function showSparkWheel(prize) {
     }, total + 50);
 }
 
-var COIN_MINE_OWNED_KEY = 'coin_mine_owned_v1';
-var COIN_MINE_PLAY_KEY = 'coin_mine_play_v1';
-var COIN_MINE_BASE_KEY = 'coin_mine_base_v1';
-var COIN_MINE_LAST_KEY = 'coin_mine_last_v1';
-var coinMineClaiming = false;
-function coinMineOwned() { return Number(localStorage.getItem(COIN_MINE_OWNED_KEY)) || 0; }
-function coinMineSetOwned(n) { localStorage.setItem(COIN_MINE_OWNED_KEY, String(Math.max(0, Math.floor(n)))); }
-function coinMinePlaySeconds() { return Number(localStorage.getItem(COIN_MINE_PLAY_KEY)) || 0; }
-function coinMineSetPlay(s) { localStorage.setItem(COIN_MINE_PLAY_KEY, String(Math.max(0, Math.floor(s)))); }
-function coinMineBase() { var n = Number(localStorage.getItem(COIN_MINE_BASE_KEY)); if (!n) n = coinMineOwned() * 250; return n; }
-function coinMineSetBase(n) { localStorage.setItem(COIN_MINE_BASE_KEY, String(Math.max(0, Math.floor(n)))); }
-function coinMineValue() {
-    var owned = coinMineOwned();
-    if (!owned) return 0;
-    var base = coinMineBase();
-    var steps = Math.floor(coinMinePlaySeconds() / 10);
-    return Math.floor(base * Math.pow(1.01, steps));
-}
-function coinMineEarned() { return Math.max(0, coinMineValue() - coinMineBase()); }
-function updateCoinMineStatsUI() {
-    var el = document.getElementById('coinMineStats');
-    if (el) el.textContent = 'Owned: ' + coinMineOwned() + ' · Online: ' + coinMinePlaySeconds() + ' sec · Value: ' + coinMineValue() + ' · Earned: ' + coinMineEarned();
-}
-function coinMineTick() {
-    if (document.hidden) return;
-    if (!coinMineOwned()) return;
-    coinMineSetPlay(coinMinePlaySeconds() + 1);
-    updateCoinMineStatsUI();
-}
-function buyCoinMine() {
-    if (!wallet) { alert('Wallet not ready.'); return; }
-    if (!window.LessFunSpendCoins || !window.LessFunSpendCoins(250)) {
-        if (typeof flashShopStatus === 'function') flashShopStatus('Not enough Coins. You need 250 more.', true);
-        else alert('Not enough Coins.');
-        return;
-    }
-    coinMineSetOwned(coinMineOwned() + 1);
-    if (coinMineBase() === 0) coinMineSetBase(250);
-    else coinMineSetBase(coinMineBase() + 250);
-    updateCoinMineStatsUI();
-    if (typeof showGameToast === 'function') showGameToast('Bought 1 Coin Mine.');
-}
-async function claimCoinMine() {
-    if (coinMineClaiming) return;
-    var earned = coinMineEarned();
-    if (earned <= 0) { alert('Nothing to claim yet.'); return; }
-    coinMineClaiming = true;
-    var prevBase = coinMineBase();
-    var prevPlay = coinMinePlaySeconds();
-    var value = coinMineValue();
-    coinMineSetBase(value);
-    coinMineSetPlay(prevPlay % 10);
-    updateCoinMineStatsUI();
-    try {
-        var res = await serverAwardCoins(earned, 'arcade', null);
-        if (res && res.ok) {
-            if (typeof showGameToast === 'function') showGameToast('Claimed ' + earned + ' Coins.');
-        } else {
-            coinMineSetBase(prevBase);
-            coinMineSetPlay(prevPlay);
-            updateCoinMineStatsUI();
-            alert((res && res.error) || 'Claim failed.');
-        }
-    } catch (e) {
-        coinMineSetBase(prevBase);
-        coinMineSetPlay(prevPlay);
-        updateCoinMineStatsUI();
-        alert('Claim failed.');
-    } finally {
-        coinMineClaiming = false;
-    }
-}
 
 function buySpark(qty, cost) {
     qty = Number(qty) || 1;
@@ -5225,7 +5153,6 @@ function miloPartialAnswer(evidence) {
 
 function initMilo() {
     miloSparksRefill();
-    if (!window._coinMineTimer) window._coinMineTimer = setInterval(coinMineTick, 1000);
     miloLoadChat();
     miloRenderSidebar();
     miloUpdateSparkUI();
@@ -15874,8 +15801,7 @@ function renderStore(refocusSearch) {
             '<input type="search" id="storeSearch" class="store-search" placeholder="Search cosmetics…" value="' + escapeHtml(storeSearch) + '" oninput="updateStoreSearch(this.value)">' +
         '</div>' +
         (sections || '<p class="store-empty">No global items match that search.</p>') +
-        '<div class="store-section"><div class="store-section-head"><h2 class="store-heading">Coin Mine</h2><p class="store-blurb">Grows 1.01x every 10 seconds you play. Buy for 250 Coins.</p></div><div class="cosmetic-grid"><div class="cosmetic-card"><div class="cosmetic-preview">⛏️</div><h3 class="cosmetic-name">Coin Mine</h3><div class="cosmetic-price">250 Coins</div><button class="cosmetic-btn buy" onclick="buyCoinMine()">Buy Coin Mine</button></div></div><div id="coinMineStats" style="margin-top:8px;font-size:13px;">Owned: ' + coinMineOwned() + ' · Online: ' + coinMinePlaySeconds() + ' sec · Value: ' + coinMineValue() + ' · Earned: ' + coinMineEarned() + '</div><button class="cosmetic-btn buy" onclick="claimCoinMine()" style="margin-top:8px;">Claim Earnings</button></div>' +
-        '<div class="store-section"><div class="store-section-head"><h2 class="store-heading">Sparks</h2><p class="store-blurb">1 Spark = 1 Milo message. Buy more when you run out.</p></div><div class="cosmetic-grid"><div class="cosmetic-card"><div class="cosmetic-preview">⚡</div><h3 class="cosmetic-name">Spark</h3><div class="cosmetic-price">10 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(1,10)">Buy 1 Spark</button></div><div class="cosmetic-card"><div class="cosmetic-preview">⚡</div><h3 class="cosmetic-name">Spark Pack</h3><div class="cosmetic-price">75 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(10,75)">Buy 10 Sparks</button></div><div class="cosmetic-card"><div class="cosmetic-preview">⚡</div><h3 class="cosmetic-name">Spark Bundle</h3><div class="cosmetic-price">500 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(100,500)">Buy 100 Sparks</button></div><div class="cosmetic-card"><div class="cosmetic-preview">🎡</div><h3 class="cosmetic-name">Spark Spin</h3><div class="cosmetic-price">500 Coins</div><button class="cosmetic-btn buy" onclick="spinForSparks()">Spin for Sparks</button></div></div></div>' +
+                '<div class="store-section"><div class="store-section-head"><h2 class="store-heading">Sparks</h2><p class="store-blurb">1 Spark = 1 Milo message. Buy more when you run out.</p></div><div class="cosmetic-grid"><div class="cosmetic-card"><div class="cosmetic-preview">⚡</div><h3 class="cosmetic-name">Spark</h3><div class="cosmetic-price">10 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(1,10)">Buy 1 Spark</button></div><div class="cosmetic-card"><div class="cosmetic-preview">⚡</div><h3 class="cosmetic-name">Spark Pack</h3><div class="cosmetic-price">75 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(10,75)">Buy 10 Sparks</button></div><div class="cosmetic-card"><div class="cosmetic-preview">⚡</div><h3 class="cosmetic-name">Spark Bundle</h3><div class="cosmetic-price">500 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(100,500)">Buy 100 Sparks</button></div><div class="cosmetic-card"><div class="cosmetic-preview">🎡</div><h3 class="cosmetic-name">Spark Spin</h3><div class="cosmetic-price">500 Coins</div><button class="cosmetic-btn buy" onclick="spinForSparks()">Spin for Sparks</button></div></div></div>' +
         '<p class="store-note">Global items work across the whole app and every game. Themes recolour the interface and HUD, and avatar frames appear around profile pictures. Redline GT car parts are sold in the Garage tab.</p>';
 
     if (refocusSearch) {
@@ -17218,11 +17144,11 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.001";
+const APP_VERSION = "LessFun Public Beta 27.3.002";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
-const UPDATE_NOTES = "Added Milo effort selector (low, medium, high, max) next to the model selector. Adjusted selector spacing. Bumped version to 27.3.001.";
+const UPDATE_NOTES = "Removed Coin Mine. Added update notes popup.";
 
 let updateShutdownTimer = 0;
 let updateSnoozeUntil = 0;
@@ -17307,10 +17233,24 @@ async function checkForServerUpdate() {
     }
 }
 
+function showUpdateNotesPopup() {
+    var old = document.getElementById('updateNotesPopup');
+    if (old) old.parentNode.removeChild(old);
+    var overlay = document.createElement('div');
+    overlay.id = 'updateNotesPopup';
+    overlay.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);z-index:9999;';
+    var box = document.createElement('div');
+    box.style.cssText = 'background:#1f1e1d;color:#d6d5cd;padding:20px;border-radius:12px;max-width:420px;width:90%;box-shadow:0 8px 30px rgba(0,0,0,.5);font-family:inherit;';
+    box.innerHTML = '<h2 style="margin:0 0 8px;color:#fff;font-size:16px;">' + APP_VERSION + '</h2><p style="margin:0 0 16px;white-space:pre-wrap;font-size:13px;line-height:1.5;">' + UPDATE_NOTES + '</p><button id="updateNotesClose" style="background:#2a2926;border:1px solid #3a3935;color:#d6d5cd;border-radius:6px;padding:6px 12px;cursor:pointer;">OK</button>';
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+    var btn = document.getElementById('updateNotesClose');
+    if (btn) btn.onclick = function () { if (overlay.parentNode) overlay.parentNode.removeChild(overlay); };
+}
 function checkForUpdates() {
     var lastVersion = localStorage.getItem('lessfun_version');
     if (lastVersion !== APP_VERSION) {
-        try { alert(APP_VERSION + '\n\n' + UPDATE_NOTES); } catch (e) {}
+        try { showUpdateNotesPopup(); } catch (e) {}
         localStorage.setItem('lessfun_version', APP_VERSION);
     }
 }
