@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.481').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.482').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -15748,7 +15748,7 @@ function performanceBadges(item) {
 }
 
 function cosmeticCards(type, queryOverride) {
-    if (type !== 'chat') return '';
+    if (type !== 'chat' && type !== 'theme') return '';
     var query = String(queryOverride != null ? queryOverride : storeSearch || '').trim().toLowerCase();
     return COSMETICS.filter(function (item) {
         return item.type === type && (!query || item.name.toLowerCase().indexOf(query) >= 0);
@@ -15800,7 +15800,7 @@ function storeOwnedCount(type) {
 }
 
 function cosmeticOwnedCountFor(types) {
-    if (!types || types.indexOf('chat') < 0) return { owned: 0, total: 0 };
+    if (!types || !types.length) return { owned: 0, total: 0 };
     var items = COSMETICS.filter(function (item) { return types.indexOf(item.type) >= 0; });
     var owned = items.filter(function (item) { return wallet && wallet.inventory.indexOf(item.id) >= 0; }).length;
     return { owned: owned, total: items.length };
@@ -17197,7 +17197,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.481";
+const APP_VERSION = "LessFun Public Beta 27.2.482";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
