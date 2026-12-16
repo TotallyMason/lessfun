@@ -2337,7 +2337,7 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
     gap: 8px;
     padding: 0 max(16px, calc((100% - 768px) / 2));
     border-bottom: 1px solid #2e2e2b;
-    background: #1f1f1e;
+    background: var(--chat-bg, #1f1f1e);
 }
 
 #miloView .milo-orb { display: none; }
@@ -2536,7 +2536,7 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
 #miloView.milo-full .milo-dock {
     padding: 8px max(16px, calc((100% - 720px) / 2)) 12px;
     border-top: 0;
-    background: #1f1f1e;
+    background: var(--chat-bg, #1f1f1e);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
 }
@@ -2550,7 +2550,7 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
     padding: 8px 8px 8px 10px;
     border: 1px solid #3a3a36;
     border-radius: 16px;
-    background: #262624;
+    background: color-mix(in srgb, var(--chat-bg, #1f1f1e) 75%, #262624);
 }
 
 #miloView .milo-field:focus-within {

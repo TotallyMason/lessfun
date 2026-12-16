@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.471').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.472').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -15399,7 +15399,10 @@ function walletBroadcast(username) {
 }
 
 function applyGlobalCosmetics() {
-    const equipped = wallet ? wallet.equipped : {};
+    const equipped = (wallet && wallet.equipped) ? wallet.equipped : {};
+    var savedChat = null;
+    try { savedChat = localStorage.getItem('lessfun_chat_skin'); } catch (e) {}
+    if (!equipped.chat && savedChat) equipped.chat = savedChat;
     const theme = COSMETICS.find(function (c) { return c.id === equipped.theme; }) ||
         COSMETICS.find(function (c) { return c.type === 'theme' && c.default; });
     const frame = COSMETICS.find(function (c) { return c.id === equipped.frame; });
@@ -15901,6 +15904,7 @@ async function handleCosmetic(id) {
         }
         if (wallet.inventory.indexOf(item.id) < 0) wallet.inventory.push(item.id);
         wallet.equipped[item.type] = item.id;
+        if (item.type === 'chat') { try { localStorage.setItem('lessfun_chat_skin', item.id); } catch (e) {} }
         await saveWallet();
         applyGlobalCosmetics();
         renderStore();
@@ -15912,6 +15916,7 @@ async function handleCosmetic(id) {
     }
 
     wallet.equipped[item.type] = item.id;
+    if (item.type === 'chat') { try { localStorage.setItem('lessfun_chat_skin', item.id); } catch (e) {} }
     await saveWallet();
     applyGlobalCosmetics();
     renderStore();
@@ -15939,6 +15944,7 @@ async function sellCosmetic(id) {
     if (wallet.equipped[item.type] === item.id) {
         var fallback = COSMETICS.find(function (c) { return c.type === item.type && c.default; });
         if (fallback) wallet.equipped[item.type] = fallback.id;
+        if (item.type === 'chat') { try { localStorage.setItem('lessfun_chat_skin', fallback ? fallback.id : 'chat_classic'); } catch (e) {} }
     }
     await saveWallet();
     applyGlobalCosmetics();
@@ -17116,7 +17122,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.471";
+const APP_VERSION = "LessFun Public Beta 27.2.472";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
