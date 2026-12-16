@@ -641,7 +641,7 @@ function showView(view) {
     if(document.getElementById('miloView')) document.getElementById('miloView').style.display = 'none';
     document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
     if (document.getElementById('profileModal')) document.getElementById('profileModal').style.display = 'none';
-    if (view === 'games') { document.getElementById('gamesView').style.display = 'block'; var ng = document.getElementById('nav-games'); if (ng) ng.classList.add('active'); }
+    if (view === 'games') { document.getElementById('gamesView').style.display = 'block'; var ng = document.getElementById('nav-games'); if (ng) ng.classList.add('active'); renderSeasonPass(); }
     else if (view === 'community') {
         document.getElementById('communityView').style.display = 'block';
         var cnav = document.getElementById('nav-community'); if (cnav) cnav.classList.add('active');
@@ -812,6 +812,51 @@ function renderRecentGames() {
     }).join('');
 }
 
+const SEASON_XP_PER_TIER = 100;
+const SEASON_TIER_COUNT = 10;
+function seasonKey() { return 'lessfun_season_' + Math.floor(Date.now() / (1000 * 60 * 60 * 24 * 28)); }
+function seasonXp() { var n = Number(localStorage.getItem(seasonKey() + '_xp')); return isFinite(n) && n > 0 ? Math.floor(n) : 0; }
+function setSeasonXp(n) { try { localStorage.setItem(seasonKey() + '_xp', String(Math.max(0, Math.floor(n)))); } catch (e) {} }
+function seasonClaimed() { try { var a = JSON.parse(localStorage.getItem(seasonKey() + '_claimed') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function setSeasonClaimed(a) { try { localStorage.setItem(seasonKey() + '_claimed', JSON.stringify(a)); } catch (e) {} }
+function seasonTier() { return Math.min(SEASON_TIER_COUNT, Math.floor(seasonXp() / SEASON_XP_PER_TIER)); }
+async function addSeasonXp(amount) {
+    amount = Math.max(0, Math.floor(Number(amount) || 0));
+    if (!amount) return;
+    var before = seasonTier();
+    var xp = seasonXp() + amount;
+    setSeasonXp(xp);
+    var after = seasonTier();
+    var claimed = seasonClaimed();
+    for (var t = before + 1; t <= after; t++) {
+        if (claimed.indexOf(t) < 0) {
+            claimed.push(t);
+            setSeasonClaimed(claimed);
+            try { await serverAwardCoins(t * 50, 'season'); } catch (e) {}
+        }
+    }
+    renderSeasonPass();
+}
+function renderSeasonPass() {
+    var fill = document.getElementById('seasonProgressFill');
+    var text = document.getElementById('seasonProgressText');
+    var tiersHost = document.getElementById('seasonTiers');
+    var xp = seasonXp();
+    var tier = seasonTier();
+    var into = xp % SEASON_XP_PER_TIER;
+    var pct = Math.min(100, (into / SEASON_XP_PER_TIER) * 100);
+    if (fill) fill.style.width = pct + '%';
+    if (text) text.textContent = xp + ' XP · Tier ' + tier + '/' + SEASON_TIER_COUNT;
+    if (tiersHost) {
+        var html = '';
+        for (var i = 1; i <= SEASON_TIER_COUNT; i++) {
+            var done = i <= tier;
+            html += '<div class="season-tier' + (done ? ' is-done' : '') + '">Tier ' + i + '<br>' + (i * 50) + ' Coins</div>';
+        }
+        tiersHost.innerHTML = html;
+    }
+}
+
 function renderGames() {
     const gameList = document.getElementById('gameList');
     if (!gameList) return;
@@ -885,6 +930,8 @@ function renderGames() {
         </button>
     `;
 }
+
+renderSeasonPass();
 
 function scrollGames(direction) {
     var grid = document.getElementById('gameList');
@@ -1377,7 +1424,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.054').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.055').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -8417,6 +8464,7 @@ async function sendHeliosMessage() {
 }
 
 function openGame(id) {
+    try { addSeasonXp(10); } catch (e) {}
     const game = games.find(g => g.id === id);
     if (!game) return;
     if (typeof updateShutdownActive !== 'undefined' && updateShutdownActive) {
@@ -17327,7 +17375,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.054";
+const APP_VERSION = "LessFun Public Beta 27.3.055";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;

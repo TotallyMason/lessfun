@@ -14446,3 +14446,13 @@ input, textarea, button, select, option {
 }
 .game-card-chevron { display: none; }
 .game-card p { color: #1d1d1f; }
+
+/* Season pass */
+.season-pass { padding: 16px 0 32px; max-width: 900px; margin: 0 auto; }
+.season-progress { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.season-progress-bar { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.12); overflow: hidden; }
+.season-progress-bar i { display: block; height: 100%; width: 0%; background: #881122; transition: width 0.3s; }
+#seasonProgressText { font-size: 13px; opacity: 0.8; white-space: nowrap; }
+.season-tiers { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; }
+.season-tier { min-width: 90px; padding: 10px; border-radius: 10px; background: rgba(255,255,255,0.06); text-align: center; font-size: 12px; opacity: 0.7; }
+.season-tier.is-done { background: rgba(136,17,34,0.35); opacity: 1; border: 1px solid #881122; }
