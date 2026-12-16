@@ -506,7 +506,7 @@ function rememberAvatar(username, avatar) {
 
 function avatarForUser(username) {
     if (!username) return '';
-    if (String(username).toLowerCase() === 'milo') {
+    if (String(username).toLowerCase() === 'milo' || String(username).toLowerCase() === 'helios') {
         return 'https://ui-avatars.com/api/?name=Helios&background=ff7a18&color=fff&size=128';
     }
     if (currentUser && currentUser.type === 'user' && String(currentUser.username).toLowerCase() === String(username).toLowerCase()) {
@@ -1527,7 +1527,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.060').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.061').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -17578,7 +17578,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.060";
+const APP_VERSION = "LessFun Public Beta 27.3.061";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
