@@ -4599,3 +4599,5 @@ alter table if exists public.wallets
     add column if not exists achievements jsonb not null default '[]'::jsonb;
 alter table if exists public.wallets
     add column if not exists stats jsonb not null default '{}'::jsonb;
+
+alter table public.wallets add column if not exists title text;

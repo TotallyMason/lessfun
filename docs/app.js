@@ -1577,7 +1577,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.066').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.067').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -15806,6 +15806,7 @@ async function saveWallet() {
         await supabaseClient.from('wallets').upsert({
             username: wallet.username,
             equipped: walletEquippedForDb(wallet),
+            title: wallet.title || null,
             streak: wallet.streak,
             last_play_day: wallet.lastPlayDay,
             streak_rewards: wallet.streakRewards,
@@ -15815,6 +15816,7 @@ async function saveWallet() {
         // wallet_items (server-written); only the equipped car is cosmetic.
         await supabaseClient.from('wallets').update({
             equipped_car: wallet.equippedCar || null,
+            title: wallet.title || null,
             achievements: wallet.achievements || [],
             stats: wallet.stats || {}
         }).eq('username', wallet.username);
@@ -17669,7 +17671,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.066";
+const APP_VERSION = "LessFun Public Beta 27.3.067";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
