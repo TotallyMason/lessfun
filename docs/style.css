@@ -481,6 +481,22 @@ h1 {
     width: 100%;
 }
 
+/* Latest banner */
+.latest-banner {
+    margin: 8px 0 16px;
+    font-size: 18px;
+    line-height: 1.2;
+}
+.latest-banner-strong {
+    font-weight: 700;
+    color: #881122;
+    margin-right: 6px;
+}
+.latest-banner-text {
+    font-weight: 400;
+    color: #9aa0a6;
+}
+
 /* Game Grid */
 .game-grid {
     display: grid;
