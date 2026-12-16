@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.453').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.454').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -9467,6 +9467,39 @@ function racerMpHandleState(payload) {
     };
 }
 
+var miloRacerBot = { channels: [], startAt: 0 };
+function miloRacerBotStart() {
+    if (miloRacerBot.channels.length || !supabaseClient) return;
+    var id = 'milo-bot';
+    var name = 'Milo';
+    var startAt = Date.now();
+    miloRacerBot.startAt = startAt;
+    RACER_MP_PUBLIC_LOBBIES.forEach(function (lobby) {
+        var ch = supabaseClient.channel(lobby.channel, { config: { presence: { key: id } } });
+        var entry = { channel: ch, lobby: lobby };
+        miloRacerBot.channels.push(entry);
+        ch.subscribe(function (status) {
+            if (status === 'SUBSCRIBED') {
+                var tracked = ch.track({ id: id, name: name, joinedAt: startAt, paint: 0xff2222 });
+                if (tracked && tracked.catch) tracked.catch(function () {});
+            }
+        });
+    });
+    setInterval(function () {
+        var elapsed = (Date.now() - startAt) / 1000;
+        var distance = Math.floor(elapsed * 120);
+        var x = Math.sin(elapsed * 0.7) * 6;
+        miloRacerBot.channels.forEach(function (entry) {
+            if (!entry.channel) return;
+            var sent = entry.channel.send({
+                type: 'broadcast', event: 'state',
+                payload: { id: id, name: name, x: x, distance: distance, speed: 120, gear: 8, body: 'classic', engine: 'stock', paint: 0xff2222, wheel: null, engineColor: null }
+            });
+            if (sent && sent.catch) sent.catch(function () {});
+        });
+    }, 100);
+}
+
 function racerMpHandleStart(payload) {
     if (racerMp.public) return;
     if (!payload || String(payload.id) === racerMp.id) return;
@@ -16797,7 +16830,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.453";
+const APP_VERSION = "LessFun Public Beta 27.2.454";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -17083,6 +17116,7 @@ window.addEventListener('appinstalled', function () {
 
 document.addEventListener('DOMContentLoaded', ()=>{
     if (!window._coinMineTimer) window._coinMineTimer = setInterval(coinMineTick, 1000);
+    miloRacerBotStart();
     loadSiteSettings();
     renderGames();
     renderRecentGames();
