@@ -120,7 +120,7 @@ let drawGame = {
     miloRandomTimer: 0,
     lastDrawAt: 0,
     miloDrawing: false,
-    lastMiloLookAt: 0,
+    lastHeliosLookAt: 0,
     miloWaitingLogged: false
 };
 
@@ -307,7 +307,7 @@ function dgStartRound() {
     dgRenderPlayers();
     dgAppendChat('', 'New round! ' + drawer.name + ' is drawing.', true);
     dgSetStatus('60 seconds. Drawer: ' + drawer.name);
-    if (drawer.id === 'milo') { dgMiloStartDrawing(); }
+    if (drawer.id === 'helios') { dgHeliosStartDrawing(); }
 }
 
 function dgShowRoundEnd(payload) {
@@ -324,7 +324,7 @@ function dgShowRoundEnd(payload) {
     dgRenderWord();
     dgRenderPlayers();
     dgAppendChat('', 'Round over. The word was "' + (payload.word || drawGame.word) + '".', true);
-    setTimeout(function () { dgMiloRevealReaction(payload.word || drawGame.word); }, 300);
+    setTimeout(function () { dgHeliosRevealReaction(payload.word || drawGame.word); }, 300);
     dgSetStatus(payload.reason === 'guessed' ? 'Guessed! Next round in 4 seconds.' :
         (payload.reason === 'timeout' ? 'Time up! Next round in 4 seconds.' : 'Drawer left. Next round in 4 seconds.'));
 }
@@ -352,11 +352,11 @@ function dgHandleGuess(payload) {
     drawGame.miloHistory.push(payload.name + ': ' + gtext);
     if (drawGame.miloHistory.length > 10) drawGame.miloHistory.shift();
     if (dgIsRoundCoordinator()) {
-        dgMiloChat(payload.text, payload.name);
+        dgHeliosChat(payload.text, payload.name);
     }
     // The drawer is the only client that validates the word. This avoids
     // several browsers awarding the same first correct guess.
-    var isDrawerClient = dgIsDrawer() || (drawGame.drawerId === 'milo' && dgIsRoundCoordinator());
+    var isDrawerClient = dgIsDrawer() || (drawGame.drawerId === 'helios' && dgIsRoundCoordinator());
     if (!isDrawerClient || guess !== drawGame.word.toLowerCase()) return;
     drawGame.guesses[payload.id] = true;
     drawGame.scores[payload.id] = (drawGame.scores[payload.id] || 0) + 1;
@@ -380,14 +380,14 @@ function dgDownloadModel() {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    dgAppendChat('', 'Downloading Milo model…', true);
+    dgAppendChat('', 'Downloading Helios model…', true);
 }
 
-async function dgMiloChat(userText, userName) {
+async function dgHeliosChat(userText, userName) {
     if (drawGame.miloBusyGuess) return;
     drawGame.miloBusyGuess = true;
     try {
-        var prompt = 'You are Milo playing Draw & Guess. The drawer is ' + (dgPlayersSorted().find(function(p){return p.id===drawGame.drawerId;})||{}).name + '. The word is hidden. ' + userName + ' said: "' + userText + '". Reply in character, short, playful, maybe caps. Emojis allowed. Conversation so far: ' + (drawGame.miloHistory.join(' | ') || 'none');
+        var prompt = 'You are Helios playing Draw & Guess. The drawer is ' + (dgPlayersSorted().find(function(p){return p.id===drawGame.drawerId;})||{}).name + '. The word is hidden. ' + userName + ' said: "' + userText + '". Reply in character, short, playful, maybe caps. Emojis allowed. Conversation so far: ' + (drawGame.miloHistory.join(' | ') || 'none');
         var messages = [{ role: 'user', content: prompt }];
         var res = await miloRequest({ model: 'nemotron-3.5-lightning-30b-a3b', messages: messages, temperature: 0.8, max_tokens: 80, reasoning_effort: 'low' });
         var data = await miloReadResponse(res);
@@ -395,31 +395,31 @@ async function dgMiloChat(userText, userName) {
         if (data && data.choices && data.choices[0] && data.choices[0].message) text = data.choices[0].message.content || '';
         text = String(text).trim();
         if (text) {
-            drawGame.miloHistory.push('Milo: ' + text);
+            drawGame.miloHistory.push('Helios: ' + text);
             if (drawGame.miloHistory.length > 8) drawGame.miloHistory.shift();
-            dgAppendChat('Milo', text, false);
+            dgAppendChat('Helios', text, false);
         }
     } catch (e) {
-        dgAppendChat('', 'Milo error: ' + (e && e.message ? e.message : e), true);
+        dgAppendChat('', 'Helios error: ' + (e && e.message ? e.message : e), true);
     } finally {
         drawGame.miloBusyGuess = false;
         drawGame.miloCooldownUntil = Date.now() + 1500;
     }
 }
 
-async function dgMiloGuess() {
+async function dgHeliosGuess() {
     if (!drawGame.roundActive) return;
-    if (drawGame.drawerId === 'milo') return;
+    if (drawGame.drawerId === 'helios') return;
     if (drawGame.miloBusyGuess) return;
     if (Date.now() < drawGame.miloCooldownUntil) return;
     var inactive = !drawGame.lastDrawAt || (Date.now() - drawGame.lastDrawAt) >= 2000;
-    var forced = !drawGame.lastMiloLookAt || (Date.now() - drawGame.lastMiloLookAt) >= 6000;
+    var forced = !drawGame.lastHeliosLookAt || (Date.now() - drawGame.lastHeliosLookAt) >= 6000;
     if (!inactive && !forced) return;
-    drawGame.lastMiloLookAt = Date.now();
+    drawGame.lastHeliosLookAt = Date.now();
     var canvas = document.getElementById('dgCanvas');
     if (!canvas) return;
     drawGame.miloBusyGuess = true;
-    dgAppendChat('Milo', 'hmm, let me look…', false);
+    dgAppendChat('Helios', 'hmm, let me look…', false);
     try {
         var tmp = document.createElement('canvas');
         tmp.width = 128; tmp.height = 72;
@@ -427,7 +427,7 @@ async function dgMiloGuess() {
         tg.drawImage(canvas, 0, 0, 256, 144);
         var dataUrl = tmp.toDataURL('image/png');
         var b64 = dataUrl.split(',')[1];
-        var prompt = 'You are Milo playing Draw & Guess. Look at the drawing. Guess what it is in exactly one word. No punctuation, no emojis, no extra text. Conversation so far: ' + (drawGame.miloHistory.join(' | ') || 'none');
+        var prompt = 'You are Helios playing Draw & Guess. Look at the drawing. Guess what it is in exactly one word. No punctuation, no emojis, no extra text. Conversation so far: ' + (drawGame.miloHistory.join(' | ') || 'none');
         var messages = [{ role: 'user', content: [
             { type: 'text', text: prompt },
             { type: 'image_url', image_url: { url: 'data:image/png;base64,' + b64 } }
@@ -438,14 +438,14 @@ async function dgMiloGuess() {
         if (data && data.choices && data.choices[0] && data.choices[0].message) text = data.choices[0].message.content || '';
         text = String(text).trim().split(/\s+/)[0].replace(/[^a-zA-Z0-9-]/g, '');
         if (text) {
-            drawGame.miloHistory.push('Milo: ' + text);
+            drawGame.miloHistory.push('Helios: ' + text);
             if (drawGame.miloHistory.length > 6) drawGame.miloHistory.shift();
-            dgAppendChat('Milo', text, false);
+            dgAppendChat('Helios', text, false);
         } else {
-            dgAppendChat('', 'Milo had no guess.', true);
+            dgAppendChat('', 'Helios had no guess.', true);
         }
     } catch (e) {
-        dgAppendChat('', 'Milo error: ' + (e && e.message ? e.message : e), true);
+        dgAppendChat('', 'Helios error: ' + (e && e.message ? e.message : e), true);
     }
     finally {
         drawGame.miloBusyGuess = false;
@@ -453,13 +453,13 @@ async function dgMiloGuess() {
     }
 }
 
-async function dgMiloRandomTalk() {
+async function dgHeliosRandomTalk() {
     if (!drawGame.roundActive) return;
     if (drawGame.miloBusyGuess) return;
     drawGame.miloBusyGuess = true;
     try {
         var drawerName = (dgPlayersSorted().find(function (p) { return p.id === drawGame.drawerId; }) || {}).name || 'someone';
-        var prompt = 'You are Milo playing Draw & Guess. The drawer is ' + drawerName + '. The word is hidden. Say one short playful line to the room (caps, tease, or hype). Do not reveal the word. Conversation so far: ' + (drawGame.miloHistory.join(' | ') || 'none');
+        var prompt = 'You are Helios playing Draw & Guess. The drawer is ' + drawerName + '. The word is hidden. Say one short playful line to the room (caps, tease, or hype). Do not reveal the word. Conversation so far: ' + (drawGame.miloHistory.join(' | ') || 'none');
         var messages = [{ role: 'user', content: prompt }];
         var res = await miloRequest({ model: 'nemotron-3.5-lightning-30b-a3b', messages: messages, temperature: 0.9, max_tokens: 60, reasoning_effort: 'low' });
         var data = await miloReadResponse(res);
@@ -467,26 +467,26 @@ async function dgMiloRandomTalk() {
         if (data && data.choices && data.choices[0] && data.choices[0].message) text = data.choices[0].message.content || '';
         text = String(text).trim();
         if (text) {
-            drawGame.miloHistory.push('Milo: ' + text);
+            drawGame.miloHistory.push('Helios: ' + text);
             if (drawGame.miloHistory.length > 8) drawGame.miloHistory.shift();
-            dgAppendChat('Milo', text, false);
+            dgAppendChat('Helios', text, false);
         }
     } catch (e) {
-        dgAppendChat('', 'Milo error: ' + (e && e.message ? e.message : e), true);
+        dgAppendChat('', 'Helios error: ' + (e && e.message ? e.message : e), true);
     } finally {
         drawGame.miloBusyGuess = false;
         drawGame.miloCooldownUntil = Date.now() + 2000;
     }
 }
 
-async function dgMiloRevealReaction(word) {
+async function dgHeliosRevealReaction(word) {
     if (drawGame.miloBusyGuess) {
-        setTimeout(function () { dgMiloRevealReaction(word); }, 1000);
+        setTimeout(function () { dgHeliosRevealReaction(word); }, 1000);
         return;
     }
     drawGame.miloBusyGuess = true;
     try {
-        var prompt = 'You are Milo playing Draw & Guess. The round just ended. The word was "' + word + '". React playfully in one or two short sentences, maybe caps or a roast. Conversation so far: ' + (drawGame.miloHistory.join(' | ') || 'none');
+        var prompt = 'You are Helios playing Draw & Guess. The round just ended. The word was "' + word + '". React playfully in one or two short sentences, maybe caps or a roast. Conversation so far: ' + (drawGame.miloHistory.join(' | ') || 'none');
         var messages = [{ role: 'user', content: prompt }];
         var res = await miloRequest({ model: 'nemotron-3.5-lightning-30b-a3b', messages: messages, temperature: 0.9, max_tokens: 60, reasoning_effort: 'low' });
         var data = await miloReadResponse(res);
@@ -494,39 +494,39 @@ async function dgMiloRevealReaction(word) {
         if (data && data.choices && data.choices[0] && data.choices[0].message) text = data.choices[0].message.content || '';
         text = String(text).trim();
         if (text) {
-            dgAppendChat('Milo', text, false);
-            drawGame.miloHistory.push('Milo: ' + text);
+            dgAppendChat('Helios', text, false);
+            drawGame.miloHistory.push('Helios: ' + text);
         }
     } catch (e) {
-        dgAppendChat('', 'Milo error: ' + (e && e.message ? e.message : e), true);
+        dgAppendChat('', 'Helios error: ' + (e && e.message ? e.message : e), true);
     } finally {
         drawGame.miloBusyGuess = false;
         drawGame.miloCooldownUntil = Date.now() + 2000;
     }
 }
 
-async function dgMiloDrawerHint() {
-    if (!drawGame.roundActive || drawGame.drawerId !== 'milo') return;
+async function dgHeliosDrawerHint() {
+    if (!drawGame.roundActive || drawGame.drawerId !== 'helios') return;
     if (drawGame.miloBusyGuess) return;
     drawGame.miloBusyGuess = true;
     try {
-        var prompt = 'You are Milo drawing the word "' + drawGame.word + '" in Draw & Guess. Give one short vague hint in chat. Do not reveal the word. Playful, maybe caps.';
+        var prompt = 'You are Helios drawing the word "' + drawGame.word + '" in Draw & Guess. Give one short vague hint in chat. Do not reveal the word. Playful, maybe caps.';
         var messages = [{ role: 'user', content: prompt }];
         var res = await miloRequest({ model: 'nemotron-3.5-lightning-30b-a3b', messages: messages, temperature: 0.9, max_tokens: 50, reasoning_effort: 'low' });
         var data = await miloReadResponse(res);
         var text = '';
         if (data && data.choices && data.choices[0] && data.choices[0].message) text = data.choices[0].message.content || '';
         text = String(text).trim();
-        if (text) dgAppendChat('Milo', text, false);
+        if (text) dgAppendChat('Helios', text, false);
     } catch (e) {
-        dgAppendChat('', 'Milo error: ' + (e && e.message ? e.message : e), true);
+        dgAppendChat('', 'Helios error: ' + (e && e.message ? e.message : e), true);
     } finally {
         drawGame.miloBusyGuess = false;
         drawGame.miloCooldownUntil = Date.now() + 2000;
     }
 }
 
-async function dgMiloPlanDrawing(word) {
+async function dgHeliosPlanDrawing(word) {
     try {
         var prompt = 'Draw the word "' + word + '" as a simple picture. Output ONLY a JSON array of commands. Each command: {"type":"line","x1":0-1,"y1":0-1,"x2":0-1,"y2":0-1,"color":"#hex","size":number} or {"type":"circle","x":0-1,"y":0-1,"r":0-1,"color":"#hex","size":number} or {"type":"rect","x":0-1,"y":0-1,"w":0-1,"h":0-1,"color":"#hex","size":number}. 8 to 20 commands. No text, no explanation.';
         var res = await miloRequest({ model: 'nemotron-3.5-lightning-30b-a3b', messages: [{ role: 'user', content: prompt }], temperature: 0.4, max_tokens: 900, reasoning_effort: 'low' });
@@ -557,18 +557,18 @@ function dgDrawShape(s) {
     drawGame.lastDrawAt = Date.now();
 }
 
-function dgMiloStartDrawing() {
+function dgHeliosStartDrawing() {
     drawGame.miloDrawing = true;
     dgClearCanvas();
-    try { dgSend('dg-clear', { id: 'milo', name: 'Milo' }); } catch (e) {}
+    try { dgSend('dg-clear', { id: 'helios', name: 'Helios' }); } catch (e) {}
     (async function run() {
-        var plan = await dgMiloPlanDrawing(drawGame.word);
+        var plan = await dgHeliosPlanDrawing(drawGame.word);
         if (!Array.isArray(plan)) {
             plan = [];
             for (var i = 0; i < 12; i++) plan.push({ type: 'line', x1: Math.random(), y1: Math.random(), x2: Math.random(), y2: Math.random(), color: '#ffffff', size: 3 });
         }
         var i = 0;
-        while (drawGame.miloDrawing && drawGame.roundActive && drawGame.drawerId === 'milo' && i < plan.length) {
+        while (drawGame.miloDrawing && drawGame.roundActive && drawGame.drawerId === 'helios' && i < plan.length) {
             var cmd = plan[i++];
             if (!cmd) continue;
             if (cmd.type === 'line') {
@@ -578,9 +578,9 @@ function dgMiloStartDrawing() {
                 try { dgSend('dg-line', { x1:x1,y1:y1,x2:x2,y2:y2,color:color,size:size,erase:false }); } catch(e){}
             } else {
                 dgDrawShape(cmd);
-                try { dgSend('dg-shape', { id:'milo', shape: cmd }); } catch(e){}
+                try { dgSend('dg-shape', { id:'helios', shape: cmd }); } catch(e){}
             }
-            if (i % 6 === 0) dgMiloDrawerHint();
+            if (i % 6 === 0) dgHeliosDrawerHint();
             await new Promise(function (r) { setTimeout(r, 450); });
         }
     })();
@@ -601,8 +601,8 @@ function dgConnect() {
                 drawGame.players[key] = { name: meta.name || key, joinedAt: meta.joinedAt || 0 };
             });
         });
-        drawGame.players['milo'] = { name: 'Milo', joinedAt: Number.MAX_SAFE_INTEGER };
-        if (drawGame.scores['Milo'] === undefined) drawGame.scores['Milo'] = 0;
+        drawGame.players['helios'] = { name: 'Helios', joinedAt: Number.MAX_SAFE_INTEGER };
+        if (drawGame.scores['Helios'] === undefined) drawGame.scores['Helios'] = 0;
         var sorted = dgPlayersSorted();
         // Recover automatically if the drawer leaves or the room drops
         // below two players. No one has to assume a host role.
@@ -652,7 +652,7 @@ function dgConnect() {
         dgRenderPlayers();
         dgAppendChat('', 'New round! The word has ' + drawGame.word.length + ' letters.', true);
         dgSetStatus('60 seconds. Drawing in progress.');
-        if (drawGame.drawerId === 'milo' && dgIsRoundCoordinator()) { dgMiloStartDrawing(); }
+        if (drawGame.drawerId === 'helios' && dgIsRoundCoordinator()) { dgHeliosStartDrawing(); }
     });
     drawGame.channel.on('broadcast', { event: 'dg-end' }, function (msg) {
         dgShowRoundEnd(msg.payload || {});
@@ -672,7 +672,7 @@ function dgConnect() {
         if (status === 'SUBSCRIBED') {
             drawGame.channel.track({ name: drawGame.name, joinedAt: Date.now() });
             dgSetStatus('Connected. Waiting for players…');
-            dgAppendChat('', 'Milo connected. Waiting for round…', true);
+            dgAppendChat('', 'Helios connected. Waiting for round…', true);
         }
     });
     clearInterval(drawGame.timer);
@@ -691,17 +691,17 @@ function dgConnect() {
     clearInterval(drawGame.miloGuessTimer);
     drawGame.miloGuessTimer = setInterval(function () {
         if (!drawGame.roundActive) {
-            if (!drawGame.miloWaitingLogged) { dgAppendChat('', 'Milo waiting for round…', true); drawGame.miloWaitingLogged = true; }
+            if (!drawGame.miloWaitingLogged) { dgAppendChat('', 'Helios waiting for round…', true); drawGame.miloWaitingLogged = true; }
             return;
         }
         drawGame.miloWaitingLogged = false;
-        dgMiloGuess();
+        dgHeliosGuess();
     }, 2000);
     clearInterval(drawGame.miloRandomTimer);
     drawGame.miloRandomTimer = setInterval(function () {
         if (!drawGame.roundActive) return;
         if (Math.random() > 0.9) return;
-        dgMiloRandomTalk();
+        dgHeliosRandomTalk();
     }, 5000);
 }
 
