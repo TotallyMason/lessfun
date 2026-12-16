@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.025" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.025" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.025" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.026" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.026" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.026" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -2157,28 +2157,41 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
          <script src="webgpu.js?v=20261206w1"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.025" data-lessfun-app></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.026" data-lessfun-app></script>
 
     <script src="easter.js?v=20261614" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {
             document.querySelectorAll('.topbar-dropdown').forEach(function (dd) {
-                var timer = null;
-                dd.addEventListener('mouseenter', function () {
-                    clearTimeout(timer);
-                    timer = setTimeout(function () {
-                        dd.classList.add('is-open');
-                        document.body.classList.add('topbar-dropdown-active');
-                    }, 300);
-                });
-                dd.addEventListener('mouseleave', function () {
-                    clearTimeout(timer);
-                    dd.classList.remove('is-open');
-                    if (!document.querySelector('.topbar-dropdown.is-open')) {
-                        document.body.classList.remove('topbar-dropdown-active');
-                    }
-                });
+                var openTimer = null;
+                var closeTimer = null;
+                var panel = dd.querySelector('.topbar-dropdown-panel');
+                function openNow() {
+                    clearTimeout(closeTimer);
+                    dd.classList.add('is-open');
+                    document.body.classList.add('topbar-dropdown-active');
+                }
+                function scheduleOpen() {
+                    clearTimeout(openTimer);
+                    clearTimeout(closeTimer);
+                    openTimer = setTimeout(openNow, 300);
+                }
+                function scheduleClose() {
+                    clearTimeout(openTimer);
+                    closeTimer = setTimeout(function () {
+                        dd.classList.remove('is-open');
+                        if (!document.querySelector('.topbar-dropdown.is-open')) {
+                            document.body.classList.remove('topbar-dropdown-active');
+                        }
+                    }, 200);
+                }
+                dd.addEventListener('mouseenter', scheduleOpen);
+                dd.addEventListener('mouseleave', scheduleClose);
+                if (panel) {
+                    panel.addEventListener('mouseenter', function () { clearTimeout(closeTimer); openNow(); });
+                    panel.addEventListener('mouseleave', scheduleClose);
+                }
                 dd.addEventListener('focusin', function () {
                     dd.classList.add('is-open');
                     document.body.classList.add('topbar-dropdown-active');
