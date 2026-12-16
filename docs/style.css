@@ -41,24 +41,24 @@ body {
 }
 .topbar-dropdown-panel {
     position: absolute;
-    top: calc(100% + 8px);
-    left: 50%;
-    transform: translateX(-50%) translateY(-8px);
+    top: 100%;
+    left: 0;
+    width: 100%;
+    transform: translateY(-8px);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.2s ease, transform 0.2s ease;
     background: #1C1C1E;
     border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 12px;
-    padding: 16px;
-    min-width: 420px;
+    border-radius: 0 0 12px 12px;
+    padding: 16px 24px;
     z-index: 1000;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
 }
 .topbar-dropdown:hover .topbar-dropdown-panel,
 .topbar-dropdown:focus-within .topbar-dropdown-panel {
     opacity: 1;
-    transform: translateX(-50%) translateY(0);
+    transform: translateY(0);
     pointer-events: auto;
 }
 .topbar-dropdown-header {
@@ -96,6 +96,7 @@ body {
     justify-content: center;
     gap: 16px;
     padding: 0 16px;
+    position: relative;
 }
 
 .apple-top-bar-logo {
