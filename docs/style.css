@@ -305,6 +305,23 @@ h1 {
     color: #ffffff;
 }
 
+/* Compact Snow Rush card in game grid */
+.snow-event-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+}
+.snow-event-card .snow-event-copy h2 {
+    font-size: 18px;
+}
+.snow-event-card .snow-event-copy p {
+    font-size: 10px;
+}
+.snow-event-card .snow-leaderboard {
+    width: 100%;
+}
+
 /* Game Grid */
 .game-grid {
     display: grid;
