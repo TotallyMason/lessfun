@@ -1577,7 +1577,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.064').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.065').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -14556,6 +14556,15 @@ const COSMETICS = [
     { id: 'title_legend', type: 'title', name: 'Legend', cost: 1200 },
     { id: 'title_grinder', type: 'title', name: 'Grinder', cost: 800 },
     { id: 'title_champion', type: 'title', name: 'Champion', cost: 2000 },
+    { id: 'title_veteran', type: 'title', name: 'Veteran', cost: 1500 },
+    { id: 'title_elite', type: 'title', name: 'Elite', cost: 2500 },
+    { id: 'title_master', type: 'title', name: 'Master', cost: 3000 },
+    { id: 'title_grandmaster', type: 'title', name: 'Grandmaster', cost: 5000 },
+    { id: 'title_legend2', type: 'title', name: 'Living Legend', cost: 7500 },
+    { id: 'title_unstoppable', type: 'title', name: 'Unstoppable', cost: 4000 },
+    { id: 'title_speedster', type: 'title', name: 'Speedster', cost: 1800 },
+    { id: 'title_nightowl', type: 'title', name: 'Night Owl', cost: 1200 },
+    { id: 'title_collector', type: 'title', name: 'Collector', cost: 3500 },
 
     // Car paints
     { id: 'paint_rust', type: 'paint', name: 'Rust Bucket', cost: 0, default: true, color: '#8a6f5a', threeColor: 0x8a6f5a },
@@ -17654,7 +17663,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.064";
+const APP_VERSION = "LessFun Public Beta 27.3.065";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
