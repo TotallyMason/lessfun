@@ -2324,7 +2324,9 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
     min-height: 0;
     border: 0;
     border-radius: 0;
-    background: var(--chat-bg, #1f1f1e);
+    background:
+        radial-gradient(circle at 50% -5%, color-mix(in srgb, var(--chat-glow, transparent) 16%, transparent), transparent 52%),
+        var(--chat-bg, #1f1f1e);
     box-shadow: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -2395,7 +2397,9 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
 #miloView.milo-full .milo-messages {
     gap: 22px;
     padding: 46px max(20px, calc((100% - 720px) / 2)) 28px;
-    background: var(--chat-bg, #1f1f1e);
+    background:
+        radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--chat-glow, transparent) 12%, transparent), transparent 58%),
+        var(--chat-bg, #1f1f1e);
     scrollbar-color: #3a3a36 transparent;
 }
 
@@ -2409,7 +2413,10 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
     color: #ececeb;
     font-size: 14px;
     line-height: 1.55;
-    box-shadow: 0 8px 22px color-mix(in srgb, var(--chat-glow, transparent) 35%, transparent);
+    border: 1px solid color-mix(in srgb, var(--chat-glow, transparent) 30%, rgba(255, 255, 255, 0.08));
+    box-shadow:
+        0 0 24px color-mix(in srgb, var(--chat-glow, transparent) 22%, transparent),
+        0 8px 22px color-mix(in srgb, var(--chat-glow, transparent) 35%, transparent);
 }
 
 #miloView .milo-msg.is-assistant .milo-bubble {
@@ -2491,7 +2498,9 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
 #miloView .milo-empty-orb { display: none; }
 
 #miloView .milo-empty-logo {
-    filter: drop-shadow(0 0 18px color-mix(in srgb, var(--chat-glow, transparent) 65%, transparent));
+    filter:
+        drop-shadow(0 0 12px color-mix(in srgb, var(--chat-glow, transparent) 55%, transparent))
+        drop-shadow(0 0 28px color-mix(in srgb, var(--chat-glow, transparent) 25%, transparent));
 }
 
 #miloView .milo-empty-title {
@@ -2551,6 +2560,7 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
     border: 1px solid #3a3a36;
     border-radius: 16px;
     background: color-mix(in srgb, var(--chat-bg, #1f1f1e) 75%, #262624);
+    border-color: color-mix(in srgb, var(--chat-accent, #b9b8b0) 35%, #3a3a36);
 }
 
 #miloView .milo-field:focus-within {
