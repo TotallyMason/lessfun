@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.001" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.001" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.001" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.002" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.002" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.002" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -215,7 +215,7 @@
                 </button>
                 <button class="nav-btn" onclick="showView('milo')" id="nav-milo">
                     <img src="milo-logo.svg" width="16" height="16" alt="" style="margin-right:6px;">
-                    milo
+                    helios
                 </button>
             </div>
             <div class="nav-right" style="gap:12px;">
@@ -460,14 +460,14 @@
         </div>
     </div>
 
-    <!-- Milo Assistant -->
+    <!-- Helios Assistant -->
     <div id="miloView" class="view" style="display: none;">
         <div class="container milo-wrap">
             <div class="milo-agent" id="miloAgent">
                 <div class="milo-top">
                     <button type="button" class="milo-new" onclick="miloNewChat()" title="New conversation">New</button>
-                    <span id="miloSparkCount" class="milo-spark" title="Sparks for Milo messages">⚡ 15</span>
-                    <button type="button" class="milo-new" onclick="miloOpenSettings()" title="Milo settings">Settings</button>
+                    <span id="miloSparkCount" class="milo-spark" title="Sparks for Helios messages">⚡ 15</span>
+                    <button type="button" class="milo-new" onclick="miloOpenSettings()" title="Helios settings">Settings</button>
                     <button type="button" class="milo-recover" onclick="miloRecoverLastChat()" title="Recover last chat" style="display:none;">Recover</button>
                 </div>
                 <div class="milo-settings" id="miloSettings" style="display:none;"></div>
@@ -481,20 +481,20 @@
                             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
                         </button>
                         <textarea id="miloInput" rows="1" placeholder="Write a message…" autocomplete="off" spellcheck="false"></textarea>
-                        <button type="button" class="milo-mic" id="miloMicBtn" onclick="miloVoiceToggle()" title="Speak to Milo" aria-label="Speak to Milo" aria-pressed="false">
+                        <button type="button" class="milo-mic" id="miloMicBtn" onclick="miloVoiceToggle()" title="Speak to Helios" aria-label="Speak to Helios" aria-pressed="false">
                             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="6" y="2.5" width="4" height="7" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
                         </button>
                         <button type="button" id="miloSendBtn" onclick="miloSendOrStop()" title="Send" aria-label="Send">↑</button>
                     </div>
                     <input type="file" id="miloImageInput" accept="image/*" multiple hidden onchange="miloImageChosen(this)">
                     <div class="milo-disclaimer">
-                        <span>Milo is AI and can make mistakes. Please double-check responses.</span>
+                        <span>Helios is AI and can make mistakes. Please double-check responses.</span>
                         <span class="milo-model-picker" id="miloEffortPicker">
                         <button type="button" class="milo-model-name" id="miloEffortBtn" onclick="miloToggleEffortMenu()" aria-haspopup="true" aria-expanded="false">Medium <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 6l2.5-2.5L7.5 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                         <div class="milo-model-menu" id="miloEffortMenu" style="display:none;"></div>
                     </span>
                     <span class="milo-model-picker" id="miloModelPicker">
-                        <button type="button" class="milo-model-name" id="miloModelBtn" onclick="miloToggleModelMenu()" aria-haspopup="true" aria-expanded="false">Milo 2.5 Pro 600B <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 6l2.5-2.5L7.5 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                        <button type="button" class="milo-model-name" id="miloModelBtn" onclick="miloToggleModelMenu()" aria-haspopup="true" aria-expanded="false">Helios 2.5 Pro 600B <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 6l2.5-2.5L7.5 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                         <div class="milo-model-menu" id="miloModelMenu" style="display:none;"></div>
                         <div class="milo-model-tip" id="miloModelTip" style="display:none;"></div>
                     </span>
@@ -2071,7 +2071,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
          <script src="webgpu.js?v=20261206w1"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.001" data-lessfun-app></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.002" data-lessfun-app></script>
 
     <script src="easter.js?v=20261614" defer></script>
 </body>

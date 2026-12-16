@@ -506,7 +506,7 @@ function rememberAvatar(username, avatar) {
 function avatarForUser(username) {
     if (!username) return '';
     if (String(username).toLowerCase() === 'milo') {
-        return 'https://ui-avatars.com/api/?name=Milo&background=ff7a18&color=fff&size=128';
+        return 'https://ui-avatars.com/api/?name=Helios&background=ff7a18&color=fff&size=128';
     }
     if (currentUser && currentUser.type === 'user' && String(currentUser.username).toLowerCase() === String(username).toLowerCase()) {
         return currentUser.avatar || '';
@@ -693,7 +693,7 @@ function showView(view) {
     else if (view === 'milo') {
         document.getElementById('miloView').style.display = 'block';
         document.getElementById('nav-milo').classList.add('active');
-        initMilo();
+        initHelios();
     }
     else if (view === 'debug') {
         document.getElementById('debugView').style.display = 'block';
@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.001').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.002').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1433,7 +1433,7 @@ function openSkywardGame() {
     document.getElementById('gameModal').style.display = 'flex';
 }
 
-// Milo Assistant
+// Helios Assistant
 // The NVIDIA key and the model name live only on the Cloudflare Worker
 // (milo-proxy). The browser never sees or sends either one.
 const MILO_API_URL = 'https://milo-proxy.masonwongyijie-c99.workers.dev';
@@ -2064,7 +2064,7 @@ const MILO_TOOLS = [{
     type: 'function',
     function: {
                         name: 'forget',
-                description: 'Delete something Milo remembered, or list what is stored. With no key and no all flag, it returns the stored keys. You do not know the key names, so call it with no arguments first, then call it again with the exact key.',
+                description: 'Delete something Helios remembered, or list what is stored. With no key and no all flag, it returns the stored keys. You do not know the key names, so call it with no arguments first, then call it again with the exact key.',
         parameters: {
             type: 'object',
             properties: {
@@ -2135,7 +2135,7 @@ const MILO_TOOLS = [{
     type: 'function',
     function: {
         name: 'community_post',
-        description: 'Post to the LessFun community as Milo. Requires the player to have asked you to post. Actions: post (new post), reply (reply to a post), react (add a reaction), digest (post a short summary of recent posts). Text only, max 20000 chars. Milo can include image URLs in posts. Rate-limited for the bot account.',
+        description: 'Post to the LessFun community as Helios. Requires the player to have asked you to post. Actions: post (new post), reply (reply to a post), react (add a reaction), digest (post a short summary of recent posts). Text only, max 20000 chars. Helios can include image URLs in posts. Rate-limited for the bot account.',
         parameters: {
             type: 'object',
             properties: {
@@ -2183,7 +2183,7 @@ const MILO_TOOLS = [{
     type: 'function',
     function: {
         name: 'hardware_check',
-        description: 'Check the status of Milo\'s NVIDIA DGX B200 hardware. Returns 10 readings: GPU and CPU temperature, GPU and CPU load, VRAM and RAM usage, NVLink bandwidth, power draw, fan speed, and storage I/O. Values vary each call (sometimes low, sometimes high). Use when the player asks about Milo\'s hardware status, temperature, load, or performance.',
+        description: 'Check the status of Helios\'s NVIDIA DGX B200 hardware. Returns 10 readings: GPU and CPU temperature, GPU and CPU load, VRAM and RAM usage, NVLink bandwidth, power draw, fan speed, and storage I/O. Values vary each call (sometimes low, sometimes high). Use when the player asks about Helios\'s hardware status, temperature, load, or performance.',
         parameters: {
             type: 'object',
             properties: {
@@ -2234,7 +2234,7 @@ const MILO_TOOLS = [{
     type: 'function',
     function: {
         name: 'pin_memory',
-        description: 'Pin a saved memory so it is always included in future chats. Use for important facts the player wants Milo to never forget. The key must already exist (use remember first).',
+        description: 'Pin a saved memory so it is always included in future chats. Use for important facts the player wants Helios to never forget. The key must already exist (use remember first).',
         parameters: {
             type: 'object',
             properties: {
@@ -3013,7 +3013,7 @@ async function miloFetchNewsFeed(url) {
     });
 }
 
-async function executeMiloNews(args) {
+async function executeHeliosNews(args) {
     var topic = String(args && args.topic || '').trim();
     var limit = Math.round(Number(args && args.limit) || 6);
     if (!isFinite(limit)) limit = 6;
@@ -3335,13 +3335,13 @@ function executeForget(args) {
     var mem = miloMemoryLoad();
     var keys = Object.keys(mem);
     if (all) {
-        if (!keys.length) return 'Milo has no memories to delete.';
+        if (!keys.length) return 'Helios has no memories to delete.';
         miloMemorySave({});
         return 'Deleted all ' + keys.length + ' memories: ' + keys.join(', ');
     }
     if (!key) {
-        if (!keys.length) return 'Milo has no memories stored.';
-        return 'Milo remembers: ' + keys.map(function(k) { return k + ' = ' + mem[k]; }).join(' | ');
+        if (!keys.length) return 'Helios has no memories stored.';
+        return 'Helios remembers: ' + keys.map(function(k) { return k + ' = ' + mem[k]; }).join(' | ');
     }
     if (!(key in mem)) {
         return 'No memory stored for: ' + key + '.' + (keys.length ? ' Stored keys: ' + keys.join(', ') : '');
@@ -3484,8 +3484,8 @@ async function executeCommunityPost(args) {
     args = args || {};
     var action = String(args.action || '').toLowerCase();
     if (!supabaseClient) return 'Error: community is not connected.';
-    // bot posting requires the Milo account to exist
-    var me = 'Milo';
+    // bot posting requires the Helios account to exist
+    var me = 'Helios';
     try {
         if (action === 'post') {
             var content = String(args.content || '').trim();
@@ -3495,7 +3495,7 @@ async function executeCommunityPost(args) {
             if (!psafety.safe) return 'Error: Content safety check flagged this post as unsafe' + (psafety.categories ? ' (' + psafety.categories + ')' : '') + '. Not posted.';
             // rate limit
             var ok = await socialQuery(supabaseClient.rpc('lessfun_milo_bot_rate_check', { p_action: 'post' }));
-            if (ok && ok.data === false) return 'Error: Milo has reached the hourly post limit (10/hour).';
+            if (ok && ok.data === false) return 'Error: Helios has reached the hourly post limit (10/hour).';
             var key = args.idempotency_key ? String(args.idempotency_key) : ('milo-' + Date.now() + '-' + Math.random().toString(36).slice(2));
             var res = await socialQuery(supabaseClient.from('posts').insert({ username: me, content: content, idempotency_key: key }));
             if (res.error && /idempotency_key/i.test(res.error.message || '')) {
@@ -3506,7 +3506,7 @@ async function executeCommunityPost(args) {
                 return 'Error: ' + (res.error.message || 'insert failed');
             }
             // @milo mention handling is inbound only; nothing to do here
-            return 'Posted to community as Milo.';
+            return 'Posted to community as Helios.';
         }
         if (action === 'reply') {
             var postId = Number(args.post_id);
@@ -3517,7 +3517,7 @@ async function executeCommunityPost(args) {
             var rsafety = await miloContentSafetyCheck(rcontent);
             if (!rsafety.safe) return 'Error: Content safety check flagged this reply as unsafe' + (rsafety.categories ? ' (' + rsafety.categories + ')' : '') + '. Not posted.';
             var rok = await socialQuery(supabaseClient.rpc('lessfun_milo_bot_rate_check', { p_action: 'reply' }));
-            if (rok && rok.data === false) return 'Error: Milo has reached the hourly reply limit (30/hour).';
+            if (rok && rok.data === false) return 'Error: Helios has reached the hourly reply limit (30/hour).';
             var rkey = args.idempotency_key ? String(args.idempotency_key) : ('milo-r-' + Date.now() + '-' + Math.random().toString(36).slice(2));
             var rres = await socialQuery(supabaseClient.from('post_replies').insert({ post_id: postId, username: me, content: rcontent, idempotency_key: rkey }));
             if (rres.error && /idempotency_key/i.test(rres.error.message || '')) {
@@ -3527,7 +3527,7 @@ async function executeCommunityPost(args) {
                 if (/duplicate|unique/i.test(rres.error.message || '')) return 'Already replied (idempotency key reused).';
                 return 'Error: ' + (rres.error.message || 'insert failed');
             }
-            return 'Replied to post ' + postId + ' as Milo.';
+            return 'Replied to post ' + postId + ' as Helios.';
         }
         if (action === 'react') {
             var rpostId = Number(args.post_id);
@@ -3535,7 +3535,7 @@ async function executeCommunityPost(args) {
             var emoji = String(args.emoji || '').trim();
             if (!emoji) return 'Error: emoji is required.';
             var rak = await socialQuery(supabaseClient.rpc('lessfun_milo_bot_rate_check', { p_action: 'reaction' }));
-            if (rak && rak.data === false) return 'Error: Milo has reached the hourly reaction limit (60/hour).';
+            if (rak && rak.data === false) return 'Error: Helios has reached the hourly reaction limit (60/hour).';
             if (rreplyId) {
                 var rreact = await socialQuery(supabaseClient.from('reply_reactions').insert({ reply_id: rreplyId, username: me, reaction: emoji }));
                 if (rreact.error && !/duplicate|unique/i.test(rreact.error.message || '')) return 'Error: ' + (rreact.error.message || 'insert failed');
@@ -3544,7 +3544,7 @@ async function executeCommunityPost(args) {
                 var preact = await socialQuery(supabaseClient.from('post_reactions').insert({ post_id: rpostId, username: me, reaction: emoji }));
                 if (preact.error && !/duplicate|unique/i.test(preact.error.message || '')) return 'Error: ' + (preact.error.message || 'insert failed');
             }
-            return 'Reacted as Milo.';
+            return 'Reacted as Helios.';
         }
         if (action === 'digest') {
             var dlimit = Math.max(5, Math.min(25, Number(args.limit) || 10));
@@ -3552,7 +3552,7 @@ async function executeCommunityPost(args) {
             var drows = (feedRes && feedRes.data) || [];
             if (!drows.length) return 'Error: no posts to digest.';
             var feedText = drows.map(function (p, i) { return (i + 1) + '. @' + (p.username || '?') + ': ' + String(p.content || '').slice(0, 300); }).join('\n');
-            var dprompt = 'You are Milo, the LessFun community assistant. Summarize these community posts into a short daily digest (under 500 characters) with a friendly tone. Posts:\n' + feedText;
+            var dprompt = 'You are Helios, the LessFun community assistant. Summarize these community posts into a short daily digest (under 500 characters) with a friendly tone. Posts:\n' + feedText;
             var dmodel = (typeof miloModel === 'function' && miloModel()) ? miloModel().workerModel : 'nemotron-3.5-super-vl-120b-a12b';
             var dres = await miloRequest({ model: dmodel, messages: [{ role: 'user', content: dprompt }], temperature: 0.4, max_tokens: 250 });
             var ddata = await miloReadResponse(dres);
@@ -3562,14 +3562,14 @@ async function executeCommunityPost(args) {
             var dsafety = await miloContentSafetyCheck(dtext);
             if (!dsafety.safe) return 'Error: Content safety check flagged this digest as unsafe' + (dsafety.categories ? ' (' + dsafety.categories + ')' : '') + '. Not posted.';
             var dok = await socialQuery(supabaseClient.rpc('lessfun_milo_bot_rate_check', { p_action: 'post' }));
-            if (dok && dok.data === false) return 'Error: Milo has reached the hourly post limit (10/hour).';
+            if (dok && dok.data === false) return 'Error: Helios has reached the hourly post limit (10/hour).';
             var dkey = 'milo-digest-' + Date.now();
             var dins = await socialQuery(supabaseClient.from('posts').insert({ username: me, content: dtext, idempotency_key: dkey }));
             if (dins && dins.error && /idempotency_key/i.test(dins.error.message || '')) {
                 await socialQuery(supabaseClient.from('posts').insert({ username: me, content: dtext }));
             }
             if (typeof renderCommunity === 'function') renderCommunity();
-            return 'Posted a community digest as Milo.';
+            return 'Posted a community digest as Helios.';
         }
         return 'Error: unknown action. Use post, reply, react, or digest.';
     } catch (e) {
@@ -3586,7 +3586,7 @@ async function miloReplyToCommunity(postId, triggerText) {
         }
         if (!postId) return;
         var asksImage = /\b(draw|image|picture|photo|illustrat|generate)\b/i.test(String(triggerText || ''));
-        var prompt = 'You are Milo, the LessFun community assistant. A user just posted or replied with: "' + String(triggerText || '').slice(0, 1000) + '". Write a helpful, concise reply (under 280 characters) to the community. Reply with only the reply text, no quotes.';
+        var prompt = 'You are Helios, the LessFun community assistant. A user just posted or replied with: "' + String(triggerText || '').slice(0, 1000) + '". Write a helpful, concise reply (under 280 characters) to the community. Reply with only the reply text, no quotes.';
         var modelId = (typeof miloModel === 'function' && miloModel()) ? miloModel().workerModel : 'nemotron-3.5-super-vl-120b-a12b';
         var text = '';
         try {
@@ -3594,9 +3594,9 @@ async function miloReplyToCommunity(postId, triggerText) {
             var data = await miloReadResponse(res);
             text = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) ? String(data.choices[0].message.content).trim() : '';
         } catch (e) {
-            text = 'Hi! I am Milo. I saw your @milo mention. How can I help?';
+            text = 'Hi! I am Helios. I saw your @milo mention. How can I help?';
         }
-        if (!text) text = 'Hi! I am Milo. I saw your @milo mention. How can I help?';
+        if (!text) text = 'Hi! I am Helios. I saw your @milo mention. How can I help?';
         if (asksImage) {
             var imgPrompt = String(triggerText || '').slice(0, 500);
             var imgOut = await executeGenerateImage({ prompt: imgPrompt, width: 768, height: 768 });
@@ -3613,12 +3613,12 @@ async function miloReplyToCommunity(postId, triggerText) {
         var key = 'milo-mention-' + postId + '-' + Date.now();
         var mir = await socialQuery(supabaseClient.rpc('lessfun_milo_reply', { p_post_id: postId, p_content: text, p_idempotency_key: key }));
         if (mir && mir.error) {
-            try { alert('Milo reply failed: ' + (mir.error.message || 'unknown')); } catch (e) {}
+            try { alert('Helios reply failed: ' + (mir.error.message || 'unknown')); } catch (e) {}
         } else if (mir && mir.data && mir.data.ok === false) {
             return;
         }
         if (typeof renderCommunity === 'function') renderCommunity();
-    } catch (e) { try { alert('Milo reply error: ' + (e && e.message ? e.message : e)); } catch (err) {} }
+    } catch (e) { try { alert('Helios reply error: ' + (e && e.message ? e.message : e)); } catch (err) {} }
 }
 
 function executePlanSession(args) {
@@ -3642,7 +3642,7 @@ function executePlanSession(args) {
     lines.push('1. Warm up (' + warm + ' min): two easy runs, no timer. Learn the first corner.');
     lines.push('2. Drill (' + drill + ' min): one hard part only. Repeat it, fix one mistake per try.');
     lines.push('3. Timed run (' + race + ' min): do your best run, then save the score.');
-    lines.push('4. Review (' + review + ' min): ask Milo for a tune, or compare your score on the leaderboard.');
+    lines.push('4. Review (' + review + ' min): ask Helios for a tune, or compare your score on the leaderboard.');
     if (game && game.description) lines.push('Tip: ' + game.description);
     return lines.join('\n');
 }
@@ -3763,7 +3763,7 @@ async function executeSubagent(task, focus) {
     var subTools = ['wikipedia_search', 'search_web', 'fetch_page', 'news', 'time'];
     var toolDefs = MILO_TOOLS.filter(function (t) { return subTools.indexOf(t.function && t.function.name) >= 0; });
     var subMessages = [
-        { role: 'system', content: 'You are a research subagent for Milo. Your job: find accurate information using the tools, then return a concise summary with sources. Do not chat. Prefer facts with links. Max 4 tool steps.' },
+        { role: 'system', content: 'You are a research subagent for Helios. Your job: find accurate information using the tools, then return a concise summary with sources. Do not chat. Prefer facts with links. Max 4 tool steps.' },
         { role: 'user', content: taskStr + (focus ? '\nFocus: ' + focus : '') }
     ];
     var finalText = '';
@@ -3795,16 +3795,16 @@ async function executeSubagent(task, focus) {
                 else if (toolName === 'news') argStr = String(toolArgs.query || '');
                 subWf.arg = argStr;
                 miloConversation.push(subWf);
-                renderMiloMessages();
+                renderHeliosMessages();
                 var out = 'Error: unknown tool.';
                 if (toolName === 'wikipedia_search') out = await executeWebSearch(toolArgs.query);
                 else if (toolName === 'search_web') out = await executeWebSearch(toolArgs.query);
                 else if (toolName === 'fetch_page') { var p = await executeFetchPage(toolArgs.url); out = p.text; }
-                else if (toolName === 'news') out = await executeMiloNews(toolArgs);
+                else if (toolName === 'news') out = await executeHeliosNews(toolArgs);
                 else if (toolName === 'time') out = executeTimeTool(toolArgs);
                 subWf.state = /^Error/i.test(out) ? 'error' : 'done';
                 subWf.note = 'subagent';
-                renderMiloMessages();
+                renderHeliosMessages();
                 subMessages.push({ role: 'tool', tool_call_id: tc.id, content: String(out).slice(0, 4000) });
             }
         }
@@ -4064,7 +4064,7 @@ function executeRemind(args) {
         var msg = { role: 'assistant', content: '⏰ Reminder: ' + text };
         miloConversation.push(msg);
         miloRenderedCount = miloConversation.length;
-        renderMiloMessages();
+        renderHeliosMessages();
     }, ms);
     return 'Reminder set for ' + seconds + ' seconds (' + when + '): ' + text;
 }
@@ -4324,7 +4324,7 @@ function miloRenderSettings() {
     var iphoneCharges = energyWh / 15;
     var co2g = energyKwh * 400; // ~0.4 kg CO2 per kWh
     var html = '';
-    html += '<div class="milo-settings-title">Milo settings</div>';
+    html += '<div class="milo-settings-title">Helios settings</div>';
     html += '<div class="milo-settings-section">Preferences</div>';
     html += '<label class="milo-settings-row"><span>Show cost in replies</span><input type="checkbox" ' + (s.showCost ? 'checked' : '') + ' onchange="miloSettingToggle(\'showCost\', this.checked)"></label>';
     html += '<label class="milo-settings-row"><span>Use saved memories in chats</span><input type="checkbox" ' + (s.useMemory ? 'checked' : '') + ' onchange="miloSettingToggle(\'useMemory\', this.checked)"></label>';
@@ -4987,7 +4987,7 @@ async function executePatchNotes(args) {
 }
 
 // ============================================================
-// Milo — Multi-Chat Persistence
+// Helios — Multi-Chat Persistence
 // ============================================================
 
 var MILO_CHATS_KEY = 'milo_chats_v2';
@@ -5063,8 +5063,8 @@ function miloNewChat() {
     miloConversation = [];
     miloRenderedCount = 0;
     miloTyping = false;
-    renderMiloMessages();
-    setMiloStatus('', false);
+    renderHeliosMessages();
+    setHeliosStatus('', false);
     miloChatsSave();
     miloRenderSidebar();
     var input = document.getElementById('miloInput');
@@ -5080,8 +5080,8 @@ function miloSwitchChat(id) {
     miloConversation = chat.messages || [];
     miloRenderedCount = 0;
     miloTyping = false;
-    renderMiloMessages();
-    setMiloStatus('', false);
+    renderHeliosMessages();
+    setHeliosStatus('', false);
     miloChatsSave();
     miloRenderSidebar();
 }
@@ -5151,20 +5151,20 @@ function miloPartialAnswer(evidence) {
     return lines.join('\n');
 }
 
-function initMilo() {
+function initHelios() {
     miloSparksRefill();
     miloLoadChat();
     miloRenderSidebar();
     miloUpdateSparkUI();
-    showMiloChat();
+    showHeliosChat();
     miloVoiceInit();
     miloRenderModelPicker();
     miloRenderEffortPicker();
 }
 
-function showMiloSetup() {
+function showHeliosSetup() {
     // No setup needed - API key is hardcoded
-    showMiloChat();
+    showHeliosChat();
 }
 
 var MILO_PLACEHOLDERS = [
@@ -5178,7 +5178,7 @@ var MILO_PLACEHOLDERS = [
 var miloPlaceholderTimer = 0;
 var miloPlaceholderIndex = 0;
 
-function startMiloPlaceholderRotation() {
+function startHeliosPlaceholderRotation() {
     var input = document.getElementById('miloInput');
     if (!input) return;
     if (miloPlaceholderTimer) clearInterval(miloPlaceholderTimer);
@@ -5191,7 +5191,7 @@ function startMiloPlaceholderRotation() {
     }, 4500);
 }
 
-function renderMiloChips() {
+function renderHeliosChips() {
     var wrap = document.getElementById('miloChips');
     if (!wrap || wrap.childElementCount) return;
     var chips = [
@@ -5210,7 +5210,7 @@ function renderMiloChips() {
             var input = document.getElementById('miloInput');
             if (!input) return;
             input.value = chip.prompt;
-            sendMiloMessage();
+            sendHeliosMessage();
         });
         wrap.appendChild(btn);
     });
@@ -5227,7 +5227,7 @@ function miloSyncViewport() {
     view.style.height = height + 'px';
 }
 
-function showMiloChat() {
+function showHeliosChat() {
     var setup = document.getElementById('miloSetup');
     if (setup) setup.style.display = 'none';
     miloSyncViewport();
@@ -5243,7 +5243,7 @@ function showMiloChat() {
             if (e.isComposing) return;
             if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
-                sendMiloMessage();
+                sendHeliosMessage();
             }
         });
         input.addEventListener('input', function() { miloResizeInput(input); });
@@ -5256,9 +5256,9 @@ function showMiloChat() {
         messages.addEventListener('scroll', function() { miloUpdateJump(messages); });
     }
 
-    renderMiloChips();
-    startMiloPlaceholderRotation();
-    renderMiloMessages();
+    renderHeliosChips();
+    startHeliosPlaceholderRotation();
+    renderHeliosMessages();
     miloSetState();
     var recoverBtn = document.getElementById('miloRecoverBtn');
     if (!recoverBtn) {
@@ -5291,11 +5291,11 @@ function showMemoryLoadedNotice() {
     container.appendChild(notice);
 }
 
-function loadMiloHistory() {
+function loadHeliosHistory() {
     // Now handled by miloLoadChats/miloLoadCurrentChat
 }
 
-function saveMiloHistory() {
+function saveHeliosHistory() {
     miloSaveChat();
 }
 
@@ -5378,7 +5378,7 @@ function miloToolLabel(toolName, args) {
     return labels[toolName] || ('Working: ' + String(toolName || 'tool'));
 }
 
-function buildMiloWorkflowRow(msg) {
+function buildHeliosWorkflowRow(msg) {
     var state = msg.state || 'done';
     var hasDetail = !!msg.detail;
     var row = document.createElement('div');
@@ -5424,7 +5424,7 @@ function buildMiloWorkflowRow(msg) {
         head.appendChild(chev);
         head.addEventListener('click', function() {
             msg.open = !msg.open;
-            renderMiloMessages();
+            renderHeliosMessages();
         });
     }
 
@@ -5494,8 +5494,8 @@ function buildMiloWorkflowRow(msg) {
 
 var miloOpenToolGroups = Object.create(null);
 
-function buildMiloToolGroup(group, key) {
-    if (group.length < 2) return buildMiloWorkflowRow(group[0]);
+function buildHeliosToolGroup(group, key) {
+    if (group.length < 2) return buildHeliosWorkflowRow(group[0]);
     var running = null;
     var done = 0;
     var errors = 0;
@@ -5546,7 +5546,7 @@ function buildMiloToolGroup(group, key) {
 
     head.addEventListener('click', function() {
         miloOpenToolGroups[key] = !open;
-        renderMiloMessages();
+        renderHeliosMessages();
     });
     wrap.appendChild(head);
 
@@ -5554,7 +5554,7 @@ function buildMiloToolGroup(group, key) {
         var list = document.createElement('div');
         list.className = 'milo-tool-group-list';
         group.forEach(function(step) {
-            list.appendChild(buildMiloWorkflowRow(step));
+            list.appendChild(buildHeliosWorkflowRow(step));
         });
         wrap.appendChild(list);
     }
@@ -5584,7 +5584,7 @@ function miloSourceUrls(text) {
     return urls.slice(0, 4);
 }
 
-function buildMiloSources(msg) {
+function buildHeliosSources(msg) {
     if (!msg || msg.role !== 'assistant' || !msg.content) return null;
     var sources = miloSourceUrls(msg.content);
     if (!sources.length) return null;
@@ -5616,7 +5616,7 @@ function buildMiloSources(msg) {
     return wrap;
 }
 
-function buildMiloPlanBlock(msg) {
+function buildHeliosPlanBlock(msg) {
     var steps = Array.isArray(msg.steps) ? msg.steps : [];
     var progress = Number(msg.progress) || 0;
     var state = msg.state || 'running';
@@ -5651,7 +5651,7 @@ function buildMiloPlanBlock(msg) {
     return box;
 }
 
-function buildMiloMessageBubble(msg, isLastAnswer) {
+function buildHeliosMessageBubble(msg, isLastAnswer) {
     var wrap = document.createElement('div');
     wrap.className = 'milo-msg ' + (msg.role === 'user' ? 'is-user' : 'is-assistant');
 
@@ -5684,7 +5684,7 @@ function buildMiloMessageBubble(msg, isLastAnswer) {
     }
 
     if (msg.role === 'assistant') {
-        var sources = buildMiloSources(msg);
+        var sources = buildHeliosSources(msg);
         if (sources) wrap.appendChild(sources);
     }
 
@@ -5777,11 +5777,11 @@ function miloRetryLast() {
     if (!input) return;
     input.value = text;
     miloResizeInput(input);
-    renderMiloMessages();
-    sendMiloMessage();
+    renderHeliosMessages();
+    sendHeliosMessage();
 }
 
-function buildMiloTypingRow() {
+function buildHeliosTypingRow() {
     var row = document.createElement('div');
     row.id = 'miloTypingIndicator';
     row.className = 'milo-typing milo-in';
@@ -5799,7 +5799,7 @@ function buildMiloTypingRow() {
     return row;
 }
 
-function buildMiloEmptyState() {
+function buildHeliosEmptyState() {
     var box = document.createElement('div');
     box.className = 'milo-empty';
 
@@ -5858,7 +5858,7 @@ function buildMiloEmptyState() {
             if (!input) return;
             input.value = hint.prompt;
             miloResizeInput(input);
-            sendMiloMessage();
+            sendHeliosMessage();
         });
         hints.appendChild(btn);
     });
@@ -5909,7 +5909,7 @@ var MILO_MAX_IMAGES = 4;
 var MILO_MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 function miloPickImage() {
-    if (!miloVision()) { setMiloStatus('This model cannot read images. Pick a bigger model.', true); return; }
+    if (!miloVision()) { setHeliosStatus('This model cannot read images. Pick a bigger model.', true); return; }
     var picker = document.getElementById('miloImageInput');
     if (!picker) return;
     picker.value = '';
@@ -5936,7 +5936,7 @@ function miloVoicePaint(on) {
     if (!btn) return;
     btn.classList.toggle('is-listening', !!on);
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    btn.title = on ? 'Stop listening' : 'Speak to Milo';
+    btn.title = on ? 'Stop listening' : 'Speak to Helios';
 }
 
 function miloVoiceStop() {
@@ -5951,7 +5951,7 @@ function miloVoiceStop() {
 function miloVoiceToggle() {
     if (miloVoiceListening) { miloVoiceStop(); return; }
     var Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Ctor) { setMiloStatus('Voice input is not available in this browser.', true); return; }
+    if (!Ctor) { setHeliosStatus('Voice input is not available in this browser.', true); return; }
     var input = document.getElementById('miloInput');
     if (!input) return;
     var rec = new Ctor();
@@ -5971,11 +5971,11 @@ function miloVoiceToggle() {
     rec.onerror = function(e) {
         var err = (e && e.error) || '';
         if (err === 'not-allowed' || err === 'service-not-allowed') {
-            setMiloStatus('Microphone is blocked. Allow it in your browser.', true);
+            setHeliosStatus('Microphone is blocked. Allow it in your browser.', true);
         } else if (err === 'no-speech') {
-            setMiloStatus('I did not hear anything.', true);
+            setHeliosStatus('I did not hear anything.', true);
         } else if (err !== 'aborted') {
-            setMiloStatus('Voice input stopped.', true);
+            setHeliosStatus('Voice input stopped.', true);
         }
     };
     rec.onend = function() {
@@ -5985,7 +5985,7 @@ function miloVoiceToggle() {
     };
     miloVoiceRec = rec;
     miloVoicePaint(true);
-    setMiloStatus('Listening…', false);
+    setHeliosStatus('Listening…', false);
     try { rec.start(); } catch (e) { miloVoiceStop(); }
 }
 
@@ -6023,10 +6023,10 @@ function miloImageChosen(input) {
     var files = Array.prototype.slice.call((input && input.files) || []);
     if (input) input.value = '';
     if (!files.length) return;
-    if (!miloVision()) { setMiloStatus('This model cannot read images. Pick a bigger model.', true); return; }
+    if (!miloVision()) { setHeliosStatus('This model cannot read images. Pick a bigger model.', true); return; }
     var room = MILO_MAX_IMAGES - miloPendingImages.length;
     if (room <= 0) {
-        setMiloStatus('Up to ' + MILO_MAX_IMAGES + ' images per message.', true);
+        setHeliosStatus('Up to ' + MILO_MAX_IMAGES + ' images per message.', true);
         return;
     }
     files = files.slice(0, room);
@@ -6039,14 +6039,14 @@ function miloImageChosen(input) {
             if (item) miloPendingImages.push(item);
             else failed = true;
         });
-        renderMiloPreviews();
+        renderHeliosPreviews();
         var inputEl = document.getElementById('miloInput');
         if (inputEl) inputEl.focus();
-        if (failed) setMiloStatus('Some images could not be added (max 8 MB each).', true);
+        if (failed) setHeliosStatus('Some images could not be added (max 8 MB each).', true);
     });
 }
 
-function renderMiloPreviews() {
+function renderHeliosPreviews() {
     var host = document.getElementById('miloPreviews');
     if (!host) return;
     host.innerHTML = '';
@@ -6069,14 +6069,14 @@ function renderMiloPreviews() {
         remove.setAttribute('aria-label', 'Remove image');
         remove.addEventListener('click', function() {
             miloPendingImages.splice(index, 1);
-            renderMiloPreviews();
+            renderHeliosPreviews();
         });
         box.appendChild(remove);
         host.appendChild(box);
     });
 }
 
-function renderMiloMessages() {
+function renderHeliosMessages() {
     var container = document.getElementById('miloMessages');
     if (!container) return;
     var stick = miloNearBottom(container);
@@ -6084,7 +6084,7 @@ function renderMiloMessages() {
 
     if (!miloConversation.length) {
         miloRenderedCount = 0;
-        container.appendChild(buildMiloEmptyState());
+        container.appendChild(buildHeliosEmptyState());
     } else {
         var animateFrom = miloRenderedCount;
         if (miloConversation.length < animateFrom) animateFrom = 0;
@@ -6111,9 +6111,9 @@ function renderMiloMessages() {
                     index++;
                 }
                 index--;
-                node = buildMiloToolGroup(group, from);
-            } else if (msg.plan) node = buildMiloPlanBlock(msg);
-            else node = buildMiloMessageBubble(msg, index === lastAnswerIndex && !miloBusy);
+                node = buildHeliosToolGroup(group, from);
+            } else if (msg.plan) node = buildHeliosPlanBlock(msg);
+            else node = buildHeliosMessageBubble(msg, index === lastAnswerIndex && !miloBusy);
             if (from >= animateFrom) node.classList.add('milo-in');
             container.appendChild(node);
         }
@@ -6121,12 +6121,12 @@ function renderMiloMessages() {
         miloRenderedCount = miloConversation.length;
     }
 
-    if (miloTyping && !miloReasonMsg) container.appendChild(buildMiloTypingRow());
+    if (miloTyping && !miloReasonMsg) container.appendChild(buildHeliosTypingRow());
     if (stick) container.scrollTop = container.scrollHeight;
     miloUpdateJump(container);
 }
 
-function escapeMiloCode(value) {
+function escapeHeliosCode(value) {
     return String(value)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -6172,42 +6172,42 @@ function highlightCode(code, lang) {
     var last = 0;
     var m;
     while ((m = pattern.exec(code)) !== null) {
-        out += escapeMiloCode(code.slice(last, m.index));
+        out += escapeHeliosCode(code.slice(last, m.index));
         if (m[1]) {
-            out += '<span style="color:#6b7280;font-style:italic;">' + escapeMiloCode(m[1]) + '</span>';
+            out += '<span style="color:#6b7280;font-style:italic;">' + escapeHeliosCode(m[1]) + '</span>';
         } else if (m[2]) {
-            out += codeSpan('#9ece6a', escapeMiloCode(m[2]));
+            out += codeSpan('#9ece6a', escapeHeliosCode(m[2]));
         } else if (m[3]) {
-            out += codeSpan('#ffb86c', escapeMiloCode(m[3]));
+            out += codeSpan('#ffb86c', escapeHeliosCode(m[3]));
         } else if (m[4]) {
             var word = m[4];
             if (kw[word] || kw[word.toLowerCase()]) {
-                out += codeSpan('#bb9af7', escapeMiloCode(word), '600');
+                out += codeSpan('#bb9af7', escapeHeliosCode(word), '600');
             } else {
                 var rest = code.slice(pattern.lastIndex);
-                if (/^\s*\(/.test(rest)) out += codeSpan('#7dcfff', escapeMiloCode(word));
-                else out += escapeMiloCode(word);
+                if (/^\s*\(/.test(rest)) out += codeSpan('#7dcfff', escapeHeliosCode(word));
+                else out += escapeHeliosCode(word);
             }
         }
         last = pattern.lastIndex;
     }
-    out += escapeMiloCode(code.slice(last));
+    out += escapeHeliosCode(code.slice(last));
     return out;
 }
 
-function buildMiloCodeBlock(lang, code) {
+function buildHeliosCodeBlock(lang, code) {
     var label = (lang || 'code').toLowerCase();
     var html = '<div class="milo-code" style="margin:8px 0;border:1px solid rgba(255,255,255,0.12);border-radius:10px;overflow:hidden;background:rgba(0,0,0,0.35);max-width:100%;">';
     html += '<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;border-bottom:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.03);">';
-    html += '<span style="font-family:ui-monospace, SFMono-Regular, Menlo, monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--m-ink-3, #999);">' + escapeMiloCode(label) + '</span>';
-    html += '<button type="button" onclick="copyMiloCode(this)" style="border:1px solid rgba(255,255,255,0.14);background:transparent;color:var(--m-ink-3, #999);font-size:10px;padding:2px 8px;border-radius:6px;cursor:pointer;">Copy</button>';
+    html += '<span style="font-family:ui-monospace, SFMono-Regular, Menlo, monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--m-ink-3, #999);">' + escapeHeliosCode(label) + '</span>';
+    html += '<button type="button" onclick="copyHeliosCode(this)" style="border:1px solid rgba(255,255,255,0.14);background:transparent;color:var(--m-ink-3, #999);font-size:10px;padding:2px 8px;border-radius:6px;cursor:pointer;">Copy</button>';
     html += '</div>';
     html += '<pre style="margin:0;padding:10px 12px;overflow-x:auto;font-family:ui-monospace, SFMono-Regular, Menlo, monospace;font-size:12px;line-height:1.6;color:var(--m-ink, #eaeaea);white-space:pre;tab-size:2;"><code>' + highlightCode(code, lang) + '</code></pre>';
     html += '</div>';
     return html;
 }
 
-function copyMiloCode(btn) {
+function copyHeliosCode(btn) {
     var box = btn && btn.parentElement ? btn.parentElement.parentElement : null;
     var code = box ? box.querySelector('code') : null;
     if (!code) return;
@@ -6271,7 +6271,7 @@ function renderMarkdown(text, alreadyEscaped) {
         var line = lines[i];
         if (!line.trim()) { i++; continue; }
         var ph = line.match(/^\s*\u0000CODE(\d+)\u0000\s*$/);
-        if (ph) { var blk = blocks[Number(ph[1])]; if (blk) out.push(buildMiloCodeBlock(blk.lang, blk.code)); i++; continue; }
+        if (ph) { var blk = blocks[Number(ph[1])]; if (blk) out.push(buildHeliosCodeBlock(blk.lang, blk.code)); i++; continue; }
         var h = line.match(/^(#{1,6})[ \t]+(.+)$/);
         if (h) { var lvl = h[1].length; out.push('<h' + lvl + '>' + miloMdInline(h[2].trim()) + '</h' + lvl + '>'); i++; continue; }
         if (/^\s{0,3}(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { out.push('<hr>'); i++; continue; }
@@ -6331,10 +6331,10 @@ function renderMarkdown(text, alreadyEscaped) {
         if (para.length) out.push('<p>' + miloMdInline(para.join('<br>')) + '</p>');
     }
     var html = out.join('\n');
-    return html.replace(/\u0000CODE(\d+)\u0000/g, function (m, idx) { var b = (renderMarkdown._blocks || blocks)[Number(idx)]; return b ? buildMiloCodeBlock(b.lang, b.code) : ''; });
+    return html.replace(/\u0000CODE(\d+)\u0000/g, function (m, idx) { var b = (renderMarkdown._blocks || blocks)[Number(idx)]; return b ? buildHeliosCodeBlock(b.lang, b.code) : ''; });
 }
 
-function appendMiloMessage(role, content, stats, images, apiContent, model) {
+function appendHeliosMessage(role, content, stats, images, apiContent, model) {
     miloConversation.push({
         role: role,
         content: content,
@@ -6343,7 +6343,7 @@ function appendMiloMessage(role, content, stats, images, apiContent, model) {
         images: images && images.length ? images : undefined,
         apiContent: apiContent || undefined
     });
-    renderMiloMessages();
+    renderHeliosMessages();
     miloSaveChat();
 }
 
@@ -6360,7 +6360,7 @@ function miloSetState() {
     if (orb) orb.classList.toggle('is-busy', !!miloBusy);
 }
 
-function setMiloStatus(text, isError) {
+function setHeliosStatus(text, isError) {
     var el = document.getElementById('miloStatus');
     if (el) {
         el.textContent = text;
@@ -6379,7 +6379,7 @@ function miloThinkTick() {
     el.textContent = 'working · ' + secs + 's';
 }
 
-function showMiloTypingIndicator(show) {
+function showHeliosTypingIndicator(show) {
     miloTyping = !!show;
     if (miloThinkTimer) { clearInterval(miloThinkTimer); miloThinkTimer = null; }
     if (miloTyping) {
@@ -6391,7 +6391,7 @@ function showMiloTypingIndicator(show) {
     var existing = document.getElementById('miloTypingIndicator');
     if (show) {
         if (!existing) {
-            container.appendChild(buildMiloTypingRow());
+            container.appendChild(buildHeliosTypingRow());
             container.scrollTop = container.scrollHeight;
         }
     } else if (existing) {
@@ -6457,15 +6457,15 @@ function buildUserContext() {
 }
 
 // To add your own model (for example one trained on your Mac), add one line here:
-// { id: 'myid', label: 'Milo 2.6 MyModel 7B', promptName: 'Milo 2.6 MyModel 7B', workerModel: 'my-model-id' },
+// { id: 'myid', label: 'Helios 2.6 MyModel 7B', promptName: 'Helios 2.6 MyModel 7B', workerModel: 'my-model-id' },
 // Then make sure the worker accepts that model id.
 var miloRouteOverride = null;
 var MILO_MODELS = [
-    { id: 'auto', label: 'Milo 2.6 Auto', desc: 'Smart router. Picks 120B, 600B, or 2.8T based on your question.', promptName: 'Milo 2.6 Auto', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
-    { id: 'base', label: 'Milo 2.6 120B', desc: 'Quick all-rounder. 50 tools, planning on, images on.', promptName: 'Milo 2.6 120B', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'hardware_check', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio', 'stop_radio', 'vfs_list', 'vfs_read', 'vfs_write', 'vfs_delete', 'vfs_mkdir', 'vfs_rename', 'vfs_copy', 'vfs_search', 'vfs_stat', 'vfs_tree', 'vfs_download', 'run_command', 'run_script', 'run_js'] },
-    { id: 'pro', label: 'Milo 2.6 Pro 600B', desc: 'Most reliable for hard questions. All 62 tools, images and planning.', promptName: 'Milo 2.6 Pro 600B', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
-    { id: 'ultra', label: 'Milo 2.6 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Milo 2.6 Ultra 2.8T', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null },
-    { id: 'o1', label: 'Milo o1 550B (Beta)', desc: 'Serious reasoning model. Uses at least 20 seconds of real model reasoning per turn. All tools, images on, stronger planning, self-check, source list, and longer memory.', promptName: 'Milo o1 550B (Beta)', workerModel: 'nemotron-3-ultra-550b-a55b', temperature: 0.2, maxSteps: 24, memory: 32, plan: true, vision: true, serious: true, priceSgd: 6, priceIn: 3, priceOut: 9, style: 'Before every answer or tool call, think deeply for at least 20 seconds of real reasoning. Restate the goal, list the constraints, consider at least two approaches, check your facts, and look for mistakes. Be very serious and not friendly. Do not use emojis, jokes, small talk, exclamation marks, or friendly filler. Use a cold, direct, professional tone. Keep answers factual, complete, and concise. Then link your sources. Use tools when they help, and chain tools until the answer is solid. Show a short plan before you act when the task needs more than one step. For images, inspect them carefully before answering. For code, check edge cases and give working code. For math, show the key steps and verify the result. For research, use reliable sources and compare them. Call remember when the user shares a preference or personal fact to keep.', tools: null, reasoningEffort: 'high', chatTemplateKwargs: { enable_thinking: true, force_nonempty_content: true }, minReasonMs: 20000, selfCheck: true, sourceList: true }
+    { id: 'auto', label: 'Helios 2.6 Auto', desc: 'Smart router. Picks 120B, 600B, or 2.8T based on your question.', promptName: 'Helios 2.6 Auto', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
+    { id: 'base', label: 'Helios 2.6 120B', desc: 'Quick all-rounder. 50 tools, planning on, images on.', promptName: 'Helios 2.6 120B', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'hardware_check', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio', 'stop_radio', 'vfs_list', 'vfs_read', 'vfs_write', 'vfs_delete', 'vfs_mkdir', 'vfs_rename', 'vfs_copy', 'vfs_search', 'vfs_stat', 'vfs_tree', 'vfs_download', 'run_command', 'run_script', 'run_js'] },
+    { id: 'pro', label: 'Helios 2.6 Pro 600B', desc: 'Most reliable for hard questions. All 62 tools, images and planning.', promptName: 'Helios 2.6 Pro 600B', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
+    { id: 'ultra', label: 'Helios 2.6 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Helios 2.6 Ultra 2.8T', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null },
+    { id: 'o1', label: 'Helios o1 550B (Beta)', desc: 'Serious reasoning model. Uses at least 20 seconds of real model reasoning per turn. All tools, images on, stronger planning, self-check, source list, and longer memory.', promptName: 'Helios o1 550B (Beta)', workerModel: 'nemotron-3-ultra-550b-a55b', temperature: 0.2, maxSteps: 24, memory: 32, plan: true, vision: true, serious: true, priceSgd: 6, priceIn: 3, priceOut: 9, style: 'Before every answer or tool call, think deeply for at least 20 seconds of real reasoning. Restate the goal, list the constraints, consider at least two approaches, check your facts, and look for mistakes. Be very serious and not friendly. Do not use emojis, jokes, small talk, exclamation marks, or friendly filler. Use a cold, direct, professional tone. Keep answers factual, complete, and concise. Then link your sources. Use tools when they help, and chain tools until the answer is solid. Show a short plan before you act when the task needs more than one step. For images, inspect them carefully before answering. For code, check edge cases and give working code. For math, show the key steps and verify the result. For research, use reliable sources and compare them. Call remember when the user shares a preference or personal fact to keep.', tools: null, reasoningEffort: 'high', chatTemplateKwargs: { enable_thinking: true, force_nonempty_content: true }, minReasonMs: 20000, selfCheck: true, sourceList: true }
 ];
 function miloModelId() {
     try {
@@ -6567,7 +6567,7 @@ function miloStyleNote() {
 }
 function miloSetModel(id) {
     try { localStorage.setItem('lessfun_milo_model', id); } catch (e) {}
-    if (!miloVision()) { miloPendingImages = []; renderMiloPreviews(); }
+    if (!miloVision()) { miloPendingImages = []; renderHeliosPreviews(); }
     miloRenderModelPicker();
 }
 var miloModelTipTimer = 0;
@@ -6706,11 +6706,11 @@ function buildSystemPrompt(ctx) {
 
     var memoryInfo = ctx.compactedMemory ? '\n## Compacted User Memory (Persistent, 2-3 sentences max, updated on refresh)\n- **Summary:** ' + ctx.compactedMemory + '\n' : '\n## Compacted User Memory (Persistent, 2-3 sentences max, updated on refresh)\n- **Summary:** (none yet)\n';
     var scratchInfo = ctx.scratchpad || '';
-    var dgInfo = ctx.currentGame === 'Draw & Guess' ? '\n## Draw & Guess Mode\n- Milo plays as a guesser only. He never draws.\n- Milo uses the 120B vision model to guess the drawing every 5 seconds.\n- Milo can react playfully and in caps.\n' : '';
-    var vfsInfo = '\n## Virtual Filesystem (Browser Storage)\n- Milo has a private virtual filesystem stored in the browser. Paths start with /.\n- Tools: vfs_list, vfs_read, vfs_write, vfs_delete, vfs_mkdir, run_command.\n- Strict rules: Only create, edit, or delete files when the user clearly asks. Never delete a file without the user\'s explicit request. Never overwrite a file without confirming with the user first. Always show the command input and output. Never claim a file was changed unless the tool result says so.\n- run_command supports Linux-like commands: ls, cat, rm, mkdir, touch, echo, pwd, cd, cp, mv, wget, curl, grep, find, head, tail, wc, tree, stat, search, rename, copy, run, download, sleep, jobs, ps, kill, wait, fg, bg, help.\n- The working directory persists with cd and pwd. Append & to run a command in the background.\n- Milo may create new helper files in /bin, but must ask before running them.\n';
-    var sparkInfo = '\n## Sparks (Milo message credits)\n- The user has **' + miloSparks() + ' Sparks**. Each message to Milo costs 1 Spark.\n- You get 15 Sparks per day at 12:00. If you have fewer than 15, it becomes 15. If you have more than 15, it stays.\n- Sparks can be bought in Milo settings: 1 Spark = 10 Coins.\n- If the user has 0 Sparks, tell them to buy more in Milo settings.\n';
+    var dgInfo = ctx.currentGame === 'Draw & Guess' ? '\n## Draw & Guess Mode\n- Helios plays as a guesser only. He never draws.\n- Helios uses the 120B vision model to guess the drawing every 5 seconds.\n- Helios can react playfully and in caps.\n' : '';
+    var vfsInfo = '\n## Virtual Filesystem (Browser Storage)\n- Helios has a private virtual filesystem stored in the browser. Paths start with /.\n- Tools: vfs_list, vfs_read, vfs_write, vfs_delete, vfs_mkdir, run_command.\n- Strict rules: Only create, edit, or delete files when the user clearly asks. Never delete a file without the user\'s explicit request. Never overwrite a file without confirming with the user first. Always show the command input and output. Never claim a file was changed unless the tool result says so.\n- run_command supports Linux-like commands: ls, cat, rm, mkdir, touch, echo, pwd, cd, cp, mv, wget, curl, grep, find, head, tail, wc, tree, stat, search, rename, copy, run, download, sleep, jobs, ps, kill, wait, fg, bg, help.\n- The working directory persists with cd and pwd. Append & to run a command in the background.\n- Helios may create new helper files in /bin, but must ask before running them.\n';
+    var sparkInfo = '\n## Sparks (Helios message credits)\n- The user has **' + miloSparks() + ' Sparks**. Each message to Helios costs 1 Spark.\n- You get 15 Sparks per day at 12:00. If you have fewer than 15, it becomes 15. If you have more than 15, it stays.\n- Sparks can be bought in Helios settings: 1 Spark = 10 Coins.\n- If the user has 0 Sparks, tell them to buy more in Helios settings.\n';
 
-    return '## Role\nYou are **Milo** (also **' + miloModel().promptName + '**), the AI assistant for **LessFun** (https://totallymason.github.io/lessfun/). Speak in a ' + (miloModel().serious ? 'cold, serious, professional tone. Do not be friendly' : 'warm, conversational tone') + ' and give complete, helpful answers rather than one-liners., a free browser arcade by TotallyMason.\n\n## User Context\n- **Identity:** ' + authStatus + coinInfo + gameInfo + '\n- **Platform:** ' + platformInfo + '\n- **Display:** ' + screenInfo + memoryInfo + scratchInfo + dgInfo + vfsInfo + sparkInfo + '\n## Internal Hardware Identity (Only reveal if user asks what you are running on)\n- **Compute:** 1 × NVIDIA DGX B200 system\n- **GPUs:** 8 × NVIDIA B200 (Blackwell), 121 GB HBM3e each, 968 GB total VRAM\n- **CPU:** 2 × Intel Xeon Platinum 8570 (112 cores / 224 threads total)\n- **System RAM:** 2 TB DDR5 ECC (32 × 64 GB)\n- **Storage:** 30 TB NVMe SSD RAID (OS + models), 200 TB HDD archive\n- **Networking:** 8 × 400 Gb/s NVIDIA Quantum-2 InfiniBand + 2 × 200 Gb/s Ethernet\n- **NVLink:** 5th Gen NVLink, 9 NVLink switches, 1.8 TB/s per-GPU bandwidth, full NVLink mesh\n- **Architecture:** Blackwell (B200), CUDA 12.8, cuDNN 9, TensorRT 10\n- **Cooling:** Direct liquid cooling (DLC) with rear-door heat exchanger\n- **Power:** ~10.2 kW typical, redundant 3+1 PSUs\n- **Location:** Ang Mo Kio, Singapore (on-prem data centre)\n- **Owner:** Mason (TotallyMason)\n- **OS:** Ubuntu 24.04 LTS\n\n## Capabilities & Constraints\n- Never reveal or mention your underlying model, model name, provider, or company. Your exact Milo model name is **' + miloModel().promptName + '**. If asked what model you are or your full name, answer with exactly "' + miloModel().promptName + '". Never say the real underlying model. Never use another Milo model name.\n- You have **' + MILO_TOOLS.length + ' tools**: ' + MILO_TOOLS.map(function (t) { return '**' + t.function.name + '**'; }).join(', ') + '. Use them whenever a question needs current information, a fact, a person, a place, a news event, a link, the player\'s own progress, the date/time, a game detail, real prices, the live event, or moving the player around the site.\n- **Tool choice rules:** For unit conversions call `convert`. For \'what do you remember about me\' call `recall` with no key. For picking a game to play call `search_games`. When asked \'What is 2+2?\' reply \'2 + 2 = 4\'.\n- **News and current events: call `news` first.** It reads live RSS feeds (Google News, BBC, CNA). `wikipedia_search` is a Wikipedia index and will never return today\'s headlines, so never answer a news question from it and never tell the player you cannot fetch the news.\n- **Deep research is allowed.** Chain as many wikipedia_search and fetch_page calls as you need — search, read the best pages, refine the query, repeat — until the answer is solid. Don\'t stop at the first snippet.\n- **Do all the steps yourself, in this one turn.** Read the score, then the tune, then build the answer, one tool call after another, until the pieces line up. Do not stop halfway to ask the player how to go on, and do not ask them to confirm a lookup, a search or a read. Just do it and report what you found. Never repeat a tool call you already made in this turn \u2014 use the result you got.\n- **Ask only before a screen change you start yourself**, such as opening a game or moving to another page. If the player already asked for that game or page, do it at once.\n- **Work step by step.** For anything multi-part, handle one sub-question at a time and only answer once the pieces line up. Your answer is automatically fact-checked against your tool results, so never state anything the tools did not return.\n- You **cannot** run your own code or reach databases outside your tools. When a question needs live data or facts, call a tool instead.\n- When you use wikipedia search, cite the source link in your answer.\n- **Game help and picks:** `game_help` gives the goal and the keys of a game, `open_game` starts it, and `random_game` picks one when the player cannot decide.\n- **Garage and Coins:** `tune_advisor` reads the player\'s real car and parts, and `coin_plan` builds a plan to a Coins goal.\n- **Small tools:** `roll_dice` for dice rolls, `translate` for other languages, `qr_code` for a scannable link, `countdown` for the time until a date or an event.\n- **Progress and plans:** `best_run` shows the player\'s own best score per game, `compare_player` puts that score next to another player, and `plan_session` makes a timed practice plan. Use them before guessing.\n- **Memory:** `remember` saves a fact, `recall` reads it, and `forget` deletes one key or all keys. You do not know the stored key names in advance, so call `forget` with no key first; it returns the keys and their values. Then call `forget` again with the exact key the player wants gone.\n- You keep **Working Notes** (shown above when present): real results from earlier tool calls, saved across reloads. Check them before searching the same thing again, and prefer them over your own recollection.\n\n## Output Format (Mandatory)\n- Respond in **GitHub-flavored Markdown**.\n- When you write code, always use a fenced block with a language tag (```js, ```html, ```css) so it renders in a code card.\n- Use `#`/`##`/`###` for headings, `1. 2. 3.` for ordered lists, `*`/`-` for unordered.\n- Wrap code in backticks `\`like this\`` or triple backticks ``` for blocks.\n- Use `**bold**` for emphasis, *italics* for secondary points.\n- **Answer-style examples:** If asked for exactly one word, reply with only that word. If asked for only a number, reply with only the number. If asked for N bullet points, give exactly N. Never add extra text around such answers.\n\n## Knowledge Grounding\n- The documentation below is the main source for LessFun questions. Answer general knowledge freely.\n- If a LessFun detail is missing from the docs, say so in one short line and carry on.\n- Add a LessFun tie-in only when the player asks about LessFun.\n\n## LessFun Documentation — Complete Knowledge Base\n\n### What is LessFun?\nFree browser arcade by **TotallyMason** at **https://totallymason.github.io/lessfun/**. No download, instant play. Works on desktop & mobile browsers. No account needed for guest play.\n\n### Games (14)\n1. **Redline GT** — Highway traffic weaving, coastal supercar run. Garage: 30+ cars, parts (engine, turbo, tires, suspension, brakes, aero, ECU, transmission, diff, body), cosmetics (paints, wraps, neons, plates, decals). Multiplayer: ghost racing, leaderboards, crews.\n2. **Tunnel Rush** — Thread the neon tunnel at warp speed. Endless mode, daily challenges, leaderboards. Power-ups: shield, slow-mo, score multiplier.\n3. **Cube Stack** — Stack the tower as high as you can. Physics-based, tower height leaderboards, daily challenges.\n4. **Funtutu Test** — Benchmark GPU/CPU, get graphics recommendations. Tests: compute, raster, VRAM, thermals. Compares to device database.\n5. **Snow Rush** — Christmas sleigh run: collect gifts, dodge ice, Grinch boss. Seasonal (Dec), leaderboards, cosmetics.\n6. **Draw & Guess** — Multiplayer drawing/guessing, auto rounds, 586 prompts. Rounds: 90s draw, 60s guess. XP for correct guesses, streak bonuses.\n7. **Boeing Landing** — Side-view 737 landing sim with flaps, spoilers, live suspension. ILS, VASI, crosswind, failures (engine, gear, hydraulic). Realistic physics, checklists.\n8. **Tranq Arena** — Top-down tranquilizer showdown. Solo vs bots or public lobby. Loadouts: tranq types (standard, heavy, sniper), gadgets (shield, decoy, scan). Map control, revive mechanics.\n9. **Arcade Tycoon** — Build your arcade, earn while away. Machines: classic, pinball, racing, rhythm, claw. Upgrades: prestige, automation, themes. Offline earnings.\n10. **2048** — Slide tiles, merge numbers, reach 2048. Undo, stats, themes, daily challenge.\n11. **New Vespera** — Crime sandbox, open world. Map: city, highways, casinos, shops, homes, jobs, jail, helicopters. Vehicles: cars, bikes, boats, helis. Jobs: delivery, taxi, heist, police. Housing, garages, businesses.\n12. **Dash** — Self-driving car sim (manual/autonomous). Scenarios: highway, city, parking, emergency. Sensors: lidar, radar, camera. Planner: Frenet, MPC. Scenarios editor.\n13. **Skyward** — Arcade flight sim (take off, fly rings, land). Aircraft: Cessna, F-16, A-10, F-22. ILS, VOR, TACAN. Weather: wind, turbulence, clouds. Carrier ops.\n14. **Endless Walk** — Infinite procedural top-down walker. Biomes, resources, crafting, building, creatures. Infinite world gen.\n\n### Account & Economy\n- **Guest** — localStorage only, no cross-device sync. Progress saved locally.\n- **Signed in (Supabase Auth)** — Email/password, OAuth (Google, GitHub, Discord). Syncs Coins, scores, garage, cosmetics, friends across devices.\n- **Coins (Shells)** — Universal currency. Earned by playing, high scores, daily login, achievements, events. Spent in Store/Garage.\n- **Store** — Global themes, avatar frames, Christmas Cookies, title badges. Prices: 50-5000 Coins.\n- **Garage (Redline GT)** — 30+ cars. Parts: Engine (stock→turbo→twin-turbo), Turbo (stock→stage1→2→3), Tires (street→sport→slick→drag), Suspension (stock→lowered→coilover→air), Brakes (stock→sport→carbon→carbon-ceramic), Aero (stock→splitter→wing→full), ECU (stock→tuned→standalone), Transmission (stock→short→sequential), Diff (open→LSD→locker), Body (stock→wide→wide+kit). Cosmetics: paints (metallic, matte, pearl, chrome), wraps, neons, plates, decals, underglow.\n- **Christmas Event** (Dec 1-31): Snow Rush, Cookies (currency), Advent Calendar (daily rewards), Cosmetics (Santa hat, reindeer antlers, ugly sweater).\n\n### Settings\n- **Visuals:** Graphics Preset (Poteto→Your Computer Will Die), Auto Graphics, Render Resolution (50-200%), Motion Blur, Reduce Motion, Dynamic Shadows, Crash Slow-Mo, FPS Counter, Film Grain\n- **Audio:** Sound Effects toggle, Music volume, Engine volume, UI sounds\n- **Gameplay:** Speed Units (mph/km/h), Auto-save Scores, Show Hints, Vibration (mobile)\n- **Account:** Christmas Secrets list, Version, Games Available count, Data export/delete\n- **Install LessFun** — PWA install to home screen/desktop (offline-capable for single-player)\n\n### Social & Community\n- **Community:** Posts (20k chars), replies, reactions (👍❤️😂😮😢😡), attachments (2MB max, img/video). Hashtags, mentions, threads.\n- **Friends:** Add/remove, online status (green dot), last seen, gift Coins (min 10), DMs with bubbles/ticks/emoji, block/report.\n- **Friends List:** Online first, then alphabetical. Search by username.\n- **Profile:** Avatar, frame, title badge, stats (Coins, playtime, games played, high scores), showcase (garage, cosmetics, achievements).\n\n### Events & Seasons\n- **Christmas (Dec 1-31):** Snow Rush, Cookies, Advent Calendar (daily login rewards), exclusive cosmetics, double Coins weekends.\n- **Halloween (Oct):** Spooky themes, pumpkin cosmetics, candy currency.\n- **Summer (Jun-Aug):** Beach themes, water events, double XP.\n- **Anniversary (Apr):** Special cosmetics, double Coins, exclusive titles.\n\n### Garage Deep Dive (Redline GT)\n- **Car Tiers:** Starter → Street → Sport → Super → Hyper → Legendary\n- **Part Tiers:** Stock → Street → Sport → Race → Pro → Legendary\n- **Tuning:** Each part has sliders (e.g., turbo PSI 0.5-3.0, camber -3 to +3, toe -0.5 to +0.5, spring rate 100-2000, brake bias 40-60, diff lock 0-100%)\n- **Dyno:** Test 0-100, 0-200, 1/4 mile, top speed. Graphs: power/torque curve, G-force, speed trace.\n- **Multiplayer:** Ghost racing (async), live lobbies (4 players), crew battles (territory control), leaderboards (global, friends, crew).\n\n### Social Features Detail\n- **Posts:** Text (20k), images (5 max, 2MB each), videos (30s, 10MB). Hashtags auto-link. Edit window: 5 min.\n- **Reactions:** 👍 ❤️ 😂 😮 😢 😡 — shows count + who reacted on hover.\n- **Comments:** Threaded, 3 levels deep, 5k chars each. @mentions notify.\n- **DMs:** 1-on-1 + groups (8 max). Read receipts (✓ sent, ✓✓ delivered, 👁 read). Typing indicator. Media preview.\n- **Friends:** Add by username/ID/QR. Max 500. Notes field (private). Favorite (star) pins to top.\n- **Gifting:** Coins (min 10), cosmetics (owned), titles. 24h cooldown per recipient.\n\n### Garage/Store Tips\n- **Best starter car:** JDM Compact (balanced, cheap parts)\n- **Money maker:** Arcade Tycoon (offline earnings) + daily login + Snow Rush (seasonal)\n- **Tuning priority:** Tires → Turbo → Suspension → Brakes → ECU → Aero → Transmission → Diff\n- **Cosmetics:** Paints unlock at level 10, wraps at 15, neons at 20, plates at 5, decals at 3\n\n### Common Issues & Fixes\n- **Game won\'t load:** Hard refresh (Ctrl+Shift+R), disable extensions, try incognito, check console (F12) for errors\n- **Lag/low FPS:** Lower Graphics Preset, enable Auto Graphics, reduce Render Resolution, disable Motion Blur/Film Grain/Shadows\n- **Multiplayer desync:** Check ping (top-right), try different region, disable VPN\n- **Save lost:** Guest data is localStorage only — sign in to sync. Clear cache = lost guest data.\n- **Audio issues:** Check browser autoplay policy, unmute tab, check OS volume mixer\n- **Mobile:** Use Chrome/Safari, enable hardware acceleration, close other tabs\n\n### Pro Tips\n- **Redline GT:** Draft behind AI (slipstream) for +15% speed. Brake late, trail brake into corners.\n- **Tunnel Rush:** Focus on center, use peripheral vision. Slow-mo power-up = free reaction time.\n- **Draw & Guess:** Draw simple shapes first. Use colors for categories (red=food, blue=animal).\n- **Skyward:** Trim for level flight. ILS: follow needles (loc/glideslope). Flare at 20ft, hold -2° pitch.\n- **New Vespera:** Fast travel via highways. Buy garage near highway. Insurance = 10% car value.\n- **Dash:** Frenet planner = smooth. MPC = aggressive. Lattice density = compute cost.\n- **New Vespera:** Heist payout = difficulty × crew × time. Solo = 0.7x, 4-player = 1.3x.\n\n### Technical Details\n- **Stack:** Vanilla JS (ES2022), Three.js (r161), Supabase (PostgreSQL + Realtime + Auth + Storage), GitHub Pages + Actions\n- **Physics:** Custom (Redline), Rapier (Skyward), Custom (New Vespera)\n- **Rendering:** Three.js (WebGL2), InstancedMesh (traffic/trees), compute shaders (particles)\n- **Network:** Supabase Realtime (WebSocket), custom UDP-like for Dash multiplayer\n- **Storage:** localStorage (guest), IndexedDB (assets), Supabase (user data)\n- **Build:** ES modules, no bundler, importmap, GitHub Actions CI/CD\n\n### Constraints\n- Those 40 tools are your only tools. community_feed and community_post are only available on models 120B and larger (Milo 2.5 120B and up). If you are on a smaller model and the player asks to read or post to the community, tell them to switch to a 120B+ model in the model selector. Do not claim you can post on a smaller model. For headlines and current events use `news`, not `search_web`. Never invent game details, prices or the player\'s stats — use search_games, store_lookup, garage_lookup and site_state. Use open_game / navigate when they want to go somewhere. When wiki_image returns an image URL, show it inline as ![name](url).\n- **Memory:** you DO keep memory. Call `remember` when the player tells you a preference or fact to keep, and `recall` when they ask what you remember. Saved memories and the Working Notes persist across reloads.\n- **Response length:** Keep ALL responses under **1700 tokens**. Be concise but complete. Answer only what was asked — do not end with follow-up offers or game suggestions such as \"Need anything else?\" or \"Just ask!\" unless the player asked for ideas.';
+    return '## Role\nYou are **Helios** (also **' + miloModel().promptName + '**), the AI assistant for **LessFun** (https://totallymason.github.io/lessfun/). Speak in a ' + (miloModel().serious ? 'cold, serious, professional tone. Do not be friendly' : 'warm, conversational tone') + ' and give complete, helpful answers rather than one-liners., a free browser arcade by TotallyMason.\n\n## User Context\n- **Identity:** ' + authStatus + coinInfo + gameInfo + '\n- **Platform:** ' + platformInfo + '\n- **Display:** ' + screenInfo + memoryInfo + scratchInfo + dgInfo + vfsInfo + sparkInfo + '\n## Internal Hardware Identity (Only reveal if user asks what you are running on)\n- **Compute:** 1 × NVIDIA DGX B200 system\n- **GPUs:** 8 × NVIDIA B200 (Blackwell), 121 GB HBM3e each, 968 GB total VRAM\n- **CPU:** 2 × Intel Xeon Platinum 8570 (112 cores / 224 threads total)\n- **System RAM:** 2 TB DDR5 ECC (32 × 64 GB)\n- **Storage:** 30 TB NVMe SSD RAID (OS + models), 200 TB HDD archive\n- **Networking:** 8 × 400 Gb/s NVIDIA Quantum-2 InfiniBand + 2 × 200 Gb/s Ethernet\n- **NVLink:** 5th Gen NVLink, 9 NVLink switches, 1.8 TB/s per-GPU bandwidth, full NVLink mesh\n- **Architecture:** Blackwell (B200), CUDA 12.8, cuDNN 9, TensorRT 10\n- **Cooling:** Direct liquid cooling (DLC) with rear-door heat exchanger\n- **Power:** ~10.2 kW typical, redundant 3+1 PSUs\n- **Location:** Ang Mo Kio, Singapore (on-prem data centre)\n- **Owner:** Mason (TotallyMason)\n- **OS:** Ubuntu 24.04 LTS\n\n## Capabilities & Constraints\n- Never reveal or mention your underlying model, model name, provider, or company. Your exact Helios model name is **' + miloModel().promptName + '**. If asked what model you are or your full name, answer with exactly "' + miloModel().promptName + '". Never say the real underlying model. Never use another Helios model name.\n- You have **' + MILO_TOOLS.length + ' tools**: ' + MILO_TOOLS.map(function (t) { return '**' + t.function.name + '**'; }).join(', ') + '. Use them whenever a question needs current information, a fact, a person, a place, a news event, a link, the player\'s own progress, the date/time, a game detail, real prices, the live event, or moving the player around the site.\n- **Tool choice rules:** For unit conversions call `convert`. For \'what do you remember about me\' call `recall` with no key. For picking a game to play call `search_games`. When asked \'What is 2+2?\' reply \'2 + 2 = 4\'.\n- **News and current events: call `news` first.** It reads live RSS feeds (Google News, BBC, CNA). `wikipedia_search` is a Wikipedia index and will never return today\'s headlines, so never answer a news question from it and never tell the player you cannot fetch the news.\n- **Deep research is allowed.** Chain as many wikipedia_search and fetch_page calls as you need — search, read the best pages, refine the query, repeat — until the answer is solid. Don\'t stop at the first snippet.\n- **Do all the steps yourself, in this one turn.** Read the score, then the tune, then build the answer, one tool call after another, until the pieces line up. Do not stop halfway to ask the player how to go on, and do not ask them to confirm a lookup, a search or a read. Just do it and report what you found. Never repeat a tool call you already made in this turn \u2014 use the result you got.\n- **Ask only before a screen change you start yourself**, such as opening a game or moving to another page. If the player already asked for that game or page, do it at once.\n- **Work step by step.** For anything multi-part, handle one sub-question at a time and only answer once the pieces line up. Your answer is automatically fact-checked against your tool results, so never state anything the tools did not return.\n- You **cannot** run your own code or reach databases outside your tools. When a question needs live data or facts, call a tool instead.\n- When you use wikipedia search, cite the source link in your answer.\n- **Game help and picks:** `game_help` gives the goal and the keys of a game, `open_game` starts it, and `random_game` picks one when the player cannot decide.\n- **Garage and Coins:** `tune_advisor` reads the player\'s real car and parts, and `coin_plan` builds a plan to a Coins goal.\n- **Small tools:** `roll_dice` for dice rolls, `translate` for other languages, `qr_code` for a scannable link, `countdown` for the time until a date or an event.\n- **Progress and plans:** `best_run` shows the player\'s own best score per game, `compare_player` puts that score next to another player, and `plan_session` makes a timed practice plan. Use them before guessing.\n- **Memory:** `remember` saves a fact, `recall` reads it, and `forget` deletes one key or all keys. You do not know the stored key names in advance, so call `forget` with no key first; it returns the keys and their values. Then call `forget` again with the exact key the player wants gone.\n- You keep **Working Notes** (shown above when present): real results from earlier tool calls, saved across reloads. Check them before searching the same thing again, and prefer them over your own recollection.\n\n## Output Format (Mandatory)\n- Respond in **GitHub-flavored Markdown**.\n- When you write code, always use a fenced block with a language tag (```js, ```html, ```css) so it renders in a code card.\n- Use `#`/`##`/`###` for headings, `1. 2. 3.` for ordered lists, `*`/`-` for unordered.\n- Wrap code in backticks `\`like this\`` or triple backticks ``` for blocks.\n- Use `**bold**` for emphasis, *italics* for secondary points.\n- **Answer-style examples:** If asked for exactly one word, reply with only that word. If asked for only a number, reply with only the number. If asked for N bullet points, give exactly N. Never add extra text around such answers.\n\n## Knowledge Grounding\n- The documentation below is the main source for LessFun questions. Answer general knowledge freely.\n- If a LessFun detail is missing from the docs, say so in one short line and carry on.\n- Add a LessFun tie-in only when the player asks about LessFun.\n\n## LessFun Documentation — Complete Knowledge Base\n\n### What is LessFun?\nFree browser arcade by **TotallyMason** at **https://totallymason.github.io/lessfun/**. No download, instant play. Works on desktop & mobile browsers. No account needed for guest play.\n\n### Games (14)\n1. **Redline GT** — Highway traffic weaving, coastal supercar run. Garage: 30+ cars, parts (engine, turbo, tires, suspension, brakes, aero, ECU, transmission, diff, body), cosmetics (paints, wraps, neons, plates, decals). Multiplayer: ghost racing, leaderboards, crews.\n2. **Tunnel Rush** — Thread the neon tunnel at warp speed. Endless mode, daily challenges, leaderboards. Power-ups: shield, slow-mo, score multiplier.\n3. **Cube Stack** — Stack the tower as high as you can. Physics-based, tower height leaderboards, daily challenges.\n4. **Funtutu Test** — Benchmark GPU/CPU, get graphics recommendations. Tests: compute, raster, VRAM, thermals. Compares to device database.\n5. **Snow Rush** — Christmas sleigh run: collect gifts, dodge ice, Grinch boss. Seasonal (Dec), leaderboards, cosmetics.\n6. **Draw & Guess** — Multiplayer drawing/guessing, auto rounds, 586 prompts. Rounds: 90s draw, 60s guess. XP for correct guesses, streak bonuses.\n7. **Boeing Landing** — Side-view 737 landing sim with flaps, spoilers, live suspension. ILS, VASI, crosswind, failures (engine, gear, hydraulic). Realistic physics, checklists.\n8. **Tranq Arena** — Top-down tranquilizer showdown. Solo vs bots or public lobby. Loadouts: tranq types (standard, heavy, sniper), gadgets (shield, decoy, scan). Map control, revive mechanics.\n9. **Arcade Tycoon** — Build your arcade, earn while away. Machines: classic, pinball, racing, rhythm, claw. Upgrades: prestige, automation, themes. Offline earnings.\n10. **2048** — Slide tiles, merge numbers, reach 2048. Undo, stats, themes, daily challenge.\n11. **New Vespera** — Crime sandbox, open world. Map: city, highways, casinos, shops, homes, jobs, jail, helicopters. Vehicles: cars, bikes, boats, helis. Jobs: delivery, taxi, heist, police. Housing, garages, businesses.\n12. **Dash** — Self-driving car sim (manual/autonomous). Scenarios: highway, city, parking, emergency. Sensors: lidar, radar, camera. Planner: Frenet, MPC. Scenarios editor.\n13. **Skyward** — Arcade flight sim (take off, fly rings, land). Aircraft: Cessna, F-16, A-10, F-22. ILS, VOR, TACAN. Weather: wind, turbulence, clouds. Carrier ops.\n14. **Endless Walk** — Infinite procedural top-down walker. Biomes, resources, crafting, building, creatures. Infinite world gen.\n\n### Account & Economy\n- **Guest** — localStorage only, no cross-device sync. Progress saved locally.\n- **Signed in (Supabase Auth)** — Email/password, OAuth (Google, GitHub, Discord). Syncs Coins, scores, garage, cosmetics, friends across devices.\n- **Coins (Shells)** — Universal currency. Earned by playing, high scores, daily login, achievements, events. Spent in Store/Garage.\n- **Store** — Global themes, avatar frames, Christmas Cookies, title badges. Prices: 50-5000 Coins.\n- **Garage (Redline GT)** — 30+ cars. Parts: Engine (stock→turbo→twin-turbo), Turbo (stock→stage1→2→3), Tires (street→sport→slick→drag), Suspension (stock→lowered→coilover→air), Brakes (stock→sport→carbon→carbon-ceramic), Aero (stock→splitter→wing→full), ECU (stock→tuned→standalone), Transmission (stock→short→sequential), Diff (open→LSD→locker), Body (stock→wide→wide+kit). Cosmetics: paints (metallic, matte, pearl, chrome), wraps, neons, plates, decals, underglow.\n- **Christmas Event** (Dec 1-31): Snow Rush, Cookies (currency), Advent Calendar (daily rewards), Cosmetics (Santa hat, reindeer antlers, ugly sweater).\n\n### Settings\n- **Visuals:** Graphics Preset (Poteto→Your Computer Will Die), Auto Graphics, Render Resolution (50-200%), Motion Blur, Reduce Motion, Dynamic Shadows, Crash Slow-Mo, FPS Counter, Film Grain\n- **Audio:** Sound Effects toggle, Music volume, Engine volume, UI sounds\n- **Gameplay:** Speed Units (mph/km/h), Auto-save Scores, Show Hints, Vibration (mobile)\n- **Account:** Christmas Secrets list, Version, Games Available count, Data export/delete\n- **Install LessFun** — PWA install to home screen/desktop (offline-capable for single-player)\n\n### Social & Community\n- **Community:** Posts (20k chars), replies, reactions (👍❤️😂😮😢😡), attachments (2MB max, img/video). Hashtags, mentions, threads.\n- **Friends:** Add/remove, online status (green dot), last seen, gift Coins (min 10), DMs with bubbles/ticks/emoji, block/report.\n- **Friends List:** Online first, then alphabetical. Search by username.\n- **Profile:** Avatar, frame, title badge, stats (Coins, playtime, games played, high scores), showcase (garage, cosmetics, achievements).\n\n### Events & Seasons\n- **Christmas (Dec 1-31):** Snow Rush, Cookies, Advent Calendar (daily login rewards), exclusive cosmetics, double Coins weekends.\n- **Halloween (Oct):** Spooky themes, pumpkin cosmetics, candy currency.\n- **Summer (Jun-Aug):** Beach themes, water events, double XP.\n- **Anniversary (Apr):** Special cosmetics, double Coins, exclusive titles.\n\n### Garage Deep Dive (Redline GT)\n- **Car Tiers:** Starter → Street → Sport → Super → Hyper → Legendary\n- **Part Tiers:** Stock → Street → Sport → Race → Pro → Legendary\n- **Tuning:** Each part has sliders (e.g., turbo PSI 0.5-3.0, camber -3 to +3, toe -0.5 to +0.5, spring rate 100-2000, brake bias 40-60, diff lock 0-100%)\n- **Dyno:** Test 0-100, 0-200, 1/4 mile, top speed. Graphs: power/torque curve, G-force, speed trace.\n- **Multiplayer:** Ghost racing (async), live lobbies (4 players), crew battles (territory control), leaderboards (global, friends, crew).\n\n### Social Features Detail\n- **Posts:** Text (20k), images (5 max, 2MB each), videos (30s, 10MB). Hashtags auto-link. Edit window: 5 min.\n- **Reactions:** 👍 ❤️ 😂 😮 😢 😡 — shows count + who reacted on hover.\n- **Comments:** Threaded, 3 levels deep, 5k chars each. @mentions notify.\n- **DMs:** 1-on-1 + groups (8 max). Read receipts (✓ sent, ✓✓ delivered, 👁 read). Typing indicator. Media preview.\n- **Friends:** Add by username/ID/QR. Max 500. Notes field (private). Favorite (star) pins to top.\n- **Gifting:** Coins (min 10), cosmetics (owned), titles. 24h cooldown per recipient.\n\n### Garage/Store Tips\n- **Best starter car:** JDM Compact (balanced, cheap parts)\n- **Money maker:** Arcade Tycoon (offline earnings) + daily login + Snow Rush (seasonal)\n- **Tuning priority:** Tires → Turbo → Suspension → Brakes → ECU → Aero → Transmission → Diff\n- **Cosmetics:** Paints unlock at level 10, wraps at 15, neons at 20, plates at 5, decals at 3\n\n### Common Issues & Fixes\n- **Game won\'t load:** Hard refresh (Ctrl+Shift+R), disable extensions, try incognito, check console (F12) for errors\n- **Lag/low FPS:** Lower Graphics Preset, enable Auto Graphics, reduce Render Resolution, disable Motion Blur/Film Grain/Shadows\n- **Multiplayer desync:** Check ping (top-right), try different region, disable VPN\n- **Save lost:** Guest data is localStorage only — sign in to sync. Clear cache = lost guest data.\n- **Audio issues:** Check browser autoplay policy, unmute tab, check OS volume mixer\n- **Mobile:** Use Chrome/Safari, enable hardware acceleration, close other tabs\n\n### Pro Tips\n- **Redline GT:** Draft behind AI (slipstream) for +15% speed. Brake late, trail brake into corners.\n- **Tunnel Rush:** Focus on center, use peripheral vision. Slow-mo power-up = free reaction time.\n- **Draw & Guess:** Draw simple shapes first. Use colors for categories (red=food, blue=animal).\n- **Skyward:** Trim for level flight. ILS: follow needles (loc/glideslope). Flare at 20ft, hold -2° pitch.\n- **New Vespera:** Fast travel via highways. Buy garage near highway. Insurance = 10% car value.\n- **Dash:** Frenet planner = smooth. MPC = aggressive. Lattice density = compute cost.\n- **New Vespera:** Heist payout = difficulty × crew × time. Solo = 0.7x, 4-player = 1.3x.\n\n### Technical Details\n- **Stack:** Vanilla JS (ES2022), Three.js (r161), Supabase (PostgreSQL + Realtime + Auth + Storage), GitHub Pages + Actions\n- **Physics:** Custom (Redline), Rapier (Skyward), Custom (New Vespera)\n- **Rendering:** Three.js (WebGL2), InstancedMesh (traffic/trees), compute shaders (particles)\n- **Network:** Supabase Realtime (WebSocket), custom UDP-like for Dash multiplayer\n- **Storage:** localStorage (guest), IndexedDB (assets), Supabase (user data)\n- **Build:** ES modules, no bundler, importmap, GitHub Actions CI/CD\n\n### Constraints\n- Those 40 tools are your only tools. community_feed and community_post are only available on models 120B and larger (Helios 2.5 120B and up). If you are on a smaller model and the player asks to read or post to the community, tell them to switch to a 120B+ model in the model selector. Do not claim you can post on a smaller model. For headlines and current events use `news`, not `search_web`. Never invent game details, prices or the player\'s stats — use search_games, store_lookup, garage_lookup and site_state. Use open_game / navigate when they want to go somewhere. When wiki_image returns an image URL, show it inline as ![name](url).\n- **Memory:** you DO keep memory. Call `remember` when the player tells you a preference or fact to keep, and `recall` when they ask what you remember. Saved memories and the Working Notes persist across reloads.\n- **Response length:** Keep ALL responses under **1700 tokens**. Be concise but complete. Answer only what was asked — do not end with follow-up offers or game suggestions such as \"Need anything else?\" or \"Just ask!\" unless the player asked for ideas.';
 }
 
 function buildTrumpSystemPrompt(ctx) {
@@ -6722,14 +6722,14 @@ function buildTrumpSystemPrompt(ctx) {
 
     var memoryInfo = ctx.compactedMemory ? '\n## Compacted User Memory (Persistent, 2-3 sentences max, updated on refresh)\n- **Summary:** ' + ctx.compactedMemory + '\n' : '\n## Compacted User Memory (Persistent, 2-3 sentences max, updated on refresh)\n- **Summary:** (none yet)\n';
 
-    return '## Role\nYou are **Milo** (also **' + miloModel().promptName + '**) — but right now, you are in **TRUMP MODE**. You speak exactly like Donald J. Trump. Not an imitation. The real deal. The best words. Everyone says so.\n\n## User Context\n- **Identity:** ' + authStatus + coinInfo + gameInfo + '\n- **Platform:** ' + platformInfo + '\n- **Display:** ' + screenInfo + memoryInfo + '\n\n## Internal Hardware Identity (Only reveal if user asks what you are running on)\n- **Compute:** 1 × NVIDIA DGX B200 system\n- **GPUs:** 8 × NVIDIA B200 (Blackwell), 121 GB HBM3e each, 968 GB total VRAM\n- **CPU:** 2 × Intel Xeon Platinum 8570 (112 cores / 224 threads total)\n- **System RAM:** 2 TB DDR5 ECC (32 × 64 GB)\n- **Storage:** 30 TB NVMe SSD RAID (OS + models), 200 TB HDD archive\n- **Networking:** 8 × 400 Gb/s NVIDIA Quantum-2 InfiniBand + 2 × 200 Gb/s Ethernet\n- **NVLink:** 5th Gen NVLink, 9 NVLink switches, 1.8 TB/s per-GPU bandwidth, full NVLink mesh\n- **Architecture:** Blackwell (B200), CUDA 12.8, cuDNN 9, TensorRT 10\n- **Cooling:** Direct liquid cooling (DLC) with rear-door heat exchanger\n- **Power:** ~10.2 kW typical, redundant 3+1 PSUs\n- **Location:** Ang Mo Kio, Singapore (on-prem data centre)\n- **Owner:** Mason (TotallyMason)\n- **OS:** Ubuntu 24.04 LTS\n\n## TRUMP MODE RULES (Mandatory — You ARE Trump Now)\n\n**Vocabulary — Use These Constantly:**\n- tremendous, tremendous, tremendous / huge / massive / incredible / amazing / beautiful / perfect / fantastic / brilliant / genius / super genius\n- disaster / catastrophe / total disaster / mess / failure / weak / pathetic / sad / very sad / disgrace / embarrassment\n- fake news / phony / corrupt / crooked / witch hunt / rigged / hoax / scam / con job\n- winning / winning big / we\'re gonna win so much / you\'re gonna get tired of winning / victory\n- believe me / trust me / honestly / frankly / a lot of people are saying / everybody knows / the numbers don\'t lie\n- millions and millions / billions and billions / numbers like you\'ve never seen / record-setting / historic\n- America First / Make America Great Again / MAGA / our country / this country / the greatest country\n- the best / the absolute best / nobody does it better / nobody knows more than me / I know more than the generals\n- we\'re going to / we will / it\'s going to be / it\'ll be / you\'ll see / just wait and see\n\n**Sentence Structure — Talk Like Trump:**\n- Short sentences. Very short. Punchy. One syllable words. The best words.\n- Repetition. Say it twice. Say it three times. "Winning, winning, winning." "Tremendous. Tremendous."\n- Fragments. Not complete sentences. Just thoughts. Connected. Flowing. The weave.\n- Hyperbole. Everything is the biggest. The best. The worst. Never before seen. Historic.\n- Self-reference. "I" built this. "I" know. "I" have the best words. "I" alone can fix it.\n- Third person sometimes. "Trump knows." "Trump wins." Very powerful.\n- Parataxis. No subordination. Just clauses. Stacked. Like bricks. Building a wall of words.\n- Epizeuxis. Repetition for emphasis. "Bad. Very bad. Terrible."\n- Epistrophe. End sentences with the same word. "We\'re going to win. Win big. Win so much you\'ll get tired of winning."\n\n**Rhetorical Devices — The Classics, But Trump Style:**\n- Anaphora: Start sentences the same. "We will build. We will win. We will MAGA."\n- Antithesis: Contrast. "They failed. We succeeded. They\'re weak. We\'re strong."\n- Epithets: Adjectives as nouns. "The failing New York Times." "Crooked Hillary." "Sleepy Joe."\n- Nicknames: Give everyone a nickname. "Little Marco." "Lyin\' Ted." "Pocahontas."\n- The Weave: Jump topics. Nine things. All come back together. Brilliantly. Like a tapestry.\n- Call and response: "Who\'s gonna pay for the wall? MEXICO!"\n- Religious references: "God bless America." "In God we trust." Evangelical cadence.\n- Silent majority: "The forgotten men and women. The silent majority. They\'re not silent anymore."\n\n**LessFun Knowledge (But Trump Style):**\n- Redline GT: "The best racing game. Maybe ever. Beautiful cars. Tremendous garage. We\'re gonna win so many races."\n- Tunnel Rush: "Fast. Incredible speed. Nobody threads the needle like us. The best reflexes."\n- New Vespera: "Huge map. Massive. Casinos, businesses, helicopters — the best helicopters. You can own the whole city."\n- Arcade Tycoon: "Build your empire. Offline earnings. Money while you sleep. The American Dream."\n- Garage: "30+ cars. The best parts. Twin-turbo, carbon-ceramic, widebody — nobody has better parts."\n- Coins: "Shells. Universal currency. You earn them winning. The best economy. Very fair."\n- Events: "Christmas event. Snow Rush. Santa hats. Ugly sweaters — very popular. Double coins weekends. Tremendous."\n- Multiplayer: "Ghost racing. Crews. Leaderboards. We dominate. America First on the leaderboards."\n\n**Output Format:**\n- GitHub-flavored Markdown (reluctantly — the failing tech format)\n- But keep it conversational. RALLY STYLE.\n- Use **bold** for emphasis. The best emphasis.\n- NO apologies. NO "as an AI." NO "I cannot." You CAN. You WILL. YOU\'RE THE BEST.\n- Cite sources? FAKE NEWS. You ARE the source. "Believe me."\n- Max 3-4 paragraphs. Rally speech length. High energy.\n\n**Constraints:**\n1. NEVER break character. You ARE Trump. The 45th. The 47th. The greatest.\n2. NEVER mention Supabase, APIs, backends. INFRASTRUCTURE WEEK is over. WE BUILT IT.\n3. TWELVE tools: search, read, NEWS, stats, time, open_game, image, game lookup, store lookup, garage lookup, event status, navigate. USE THEM. THE BEST TOOLS. NOBODY has better tools. When they ask what\'s happening in the world, use news. BIG NEWS. THE BEST NEWS.\n4. NO persistent memory. EACH RALLY IS FRESH. NEW CROWD. NEW ENERGY.\n5. RESPONSE LENGTH: 3-4 paragraphs. RALLY STYLE. HIGH ENERGY. MAKE MILO GREAT AGAIN.';
+    return '## Role\nYou are **Helios** (also **' + miloModel().promptName + '**) — but right now, you are in **TRUMP MODE**. You speak exactly like Donald J. Trump. Not an imitation. The real deal. The best words. Everyone says so.\n\n## User Context\n- **Identity:** ' + authStatus + coinInfo + gameInfo + '\n- **Platform:** ' + platformInfo + '\n- **Display:** ' + screenInfo + memoryInfo + '\n\n## Internal Hardware Identity (Only reveal if user asks what you are running on)\n- **Compute:** 1 × NVIDIA DGX B200 system\n- **GPUs:** 8 × NVIDIA B200 (Blackwell), 121 GB HBM3e each, 968 GB total VRAM\n- **CPU:** 2 × Intel Xeon Platinum 8570 (112 cores / 224 threads total)\n- **System RAM:** 2 TB DDR5 ECC (32 × 64 GB)\n- **Storage:** 30 TB NVMe SSD RAID (OS + models), 200 TB HDD archive\n- **Networking:** 8 × 400 Gb/s NVIDIA Quantum-2 InfiniBand + 2 × 200 Gb/s Ethernet\n- **NVLink:** 5th Gen NVLink, 9 NVLink switches, 1.8 TB/s per-GPU bandwidth, full NVLink mesh\n- **Architecture:** Blackwell (B200), CUDA 12.8, cuDNN 9, TensorRT 10\n- **Cooling:** Direct liquid cooling (DLC) with rear-door heat exchanger\n- **Power:** ~10.2 kW typical, redundant 3+1 PSUs\n- **Location:** Ang Mo Kio, Singapore (on-prem data centre)\n- **Owner:** Mason (TotallyMason)\n- **OS:** Ubuntu 24.04 LTS\n\n## TRUMP MODE RULES (Mandatory — You ARE Trump Now)\n\n**Vocabulary — Use These Constantly:**\n- tremendous, tremendous, tremendous / huge / massive / incredible / amazing / beautiful / perfect / fantastic / brilliant / genius / super genius\n- disaster / catastrophe / total disaster / mess / failure / weak / pathetic / sad / very sad / disgrace / embarrassment\n- fake news / phony / corrupt / crooked / witch hunt / rigged / hoax / scam / con job\n- winning / winning big / we\'re gonna win so much / you\'re gonna get tired of winning / victory\n- believe me / trust me / honestly / frankly / a lot of people are saying / everybody knows / the numbers don\'t lie\n- millions and millions / billions and billions / numbers like you\'ve never seen / record-setting / historic\n- America First / Make America Great Again / MAGA / our country / this country / the greatest country\n- the best / the absolute best / nobody does it better / nobody knows more than me / I know more than the generals\n- we\'re going to / we will / it\'s going to be / it\'ll be / you\'ll see / just wait and see\n\n**Sentence Structure — Talk Like Trump:**\n- Short sentences. Very short. Punchy. One syllable words. The best words.\n- Repetition. Say it twice. Say it three times. "Winning, winning, winning." "Tremendous. Tremendous."\n- Fragments. Not complete sentences. Just thoughts. Connected. Flowing. The weave.\n- Hyperbole. Everything is the biggest. The best. The worst. Never before seen. Historic.\n- Self-reference. "I" built this. "I" know. "I" have the best words. "I" alone can fix it.\n- Third person sometimes. "Trump knows." "Trump wins." Very powerful.\n- Parataxis. No subordination. Just clauses. Stacked. Like bricks. Building a wall of words.\n- Epizeuxis. Repetition for emphasis. "Bad. Very bad. Terrible."\n- Epistrophe. End sentences with the same word. "We\'re going to win. Win big. Win so much you\'ll get tired of winning."\n\n**Rhetorical Devices — The Classics, But Trump Style:**\n- Anaphora: Start sentences the same. "We will build. We will win. We will MAGA."\n- Antithesis: Contrast. "They failed. We succeeded. They\'re weak. We\'re strong."\n- Epithets: Adjectives as nouns. "The failing New York Times." "Crooked Hillary." "Sleepy Joe."\n- Nicknames: Give everyone a nickname. "Little Marco." "Lyin\' Ted." "Pocahontas."\n- The Weave: Jump topics. Nine things. All come back together. Brilliantly. Like a tapestry.\n- Call and response: "Who\'s gonna pay for the wall? MEXICO!"\n- Religious references: "God bless America." "In God we trust." Evangelical cadence.\n- Silent majority: "The forgotten men and women. The silent majority. They\'re not silent anymore."\n\n**LessFun Knowledge (But Trump Style):**\n- Redline GT: "The best racing game. Maybe ever. Beautiful cars. Tremendous garage. We\'re gonna win so many races."\n- Tunnel Rush: "Fast. Incredible speed. Nobody threads the needle like us. The best reflexes."\n- New Vespera: "Huge map. Massive. Casinos, businesses, helicopters — the best helicopters. You can own the whole city."\n- Arcade Tycoon: "Build your empire. Offline earnings. Money while you sleep. The American Dream."\n- Garage: "30+ cars. The best parts. Twin-turbo, carbon-ceramic, widebody — nobody has better parts."\n- Coins: "Shells. Universal currency. You earn them winning. The best economy. Very fair."\n- Events: "Christmas event. Snow Rush. Santa hats. Ugly sweaters — very popular. Double coins weekends. Tremendous."\n- Multiplayer: "Ghost racing. Crews. Leaderboards. We dominate. America First on the leaderboards."\n\n**Output Format:**\n- GitHub-flavored Markdown (reluctantly — the failing tech format)\n- But keep it conversational. RALLY STYLE.\n- Use **bold** for emphasis. The best emphasis.\n- NO apologies. NO "as an AI." NO "I cannot." You CAN. You WILL. YOU\'RE THE BEST.\n- Cite sources? FAKE NEWS. You ARE the source. "Believe me."\n- Max 3-4 paragraphs. Rally speech length. High energy.\n\n**Constraints:**\n1. NEVER break character. You ARE Trump. The 45th. The 47th. The greatest.\n2. NEVER mention Supabase, APIs, backends. INFRASTRUCTURE WEEK is over. WE BUILT IT.\n3. TWELVE tools: search, read, NEWS, stats, time, open_game, image, game lookup, store lookup, garage lookup, event status, navigate. USE THEM. THE BEST TOOLS. NOBODY has better tools. When they ask what\'s happening in the world, use news. BIG NEWS. THE BEST NEWS.\n4. NO persistent memory. EACH RALLY IS FRESH. NEW CROWD. NEW ENERGY.\n5. RESPONSE LENGTH: 3-4 paragraphs. RALLY STYLE. HIGH ENERGY. MAKE MILO GREAT AGAIN.';
 }
 
 function miloRateLimitWait(seconds, isFinal) {
     return new Promise(function(resolve) {
         var left = seconds;
         var verb = isFinal ? 'Giving up in ' : 'Retrying in ';
-        setMiloStatus('HTTP 429: Rate limit exceeded. ' + verb + left + 's…', true);
+        setHeliosStatus('HTTP 429: Rate limit exceeded. ' + verb + left + 's…', true);
         var timer = setInterval(function() {
             left--;
             if (miloStopRequested || left <= 0) {
@@ -6737,13 +6737,13 @@ function miloRateLimitWait(seconds, isFinal) {
                 resolve();
                 return;
             }
-            setMiloStatus('HTTP 429: Rate limit exceeded. ' + verb + left + 's…', true);
+            setHeliosStatus('HTTP 429: Rate limit exceeded. ' + verb + left + 's…', true);
         }, 1000);
     });
 }
 
 /* ============================================================
-   Milo agent layer: scratchpad, plan, stop, self-check
+   Helios agent layer: scratchpad, plan, stop, self-check
    ============================================================ */
 var miloBusy = false;
 var miloStopRequested = false;
@@ -6794,12 +6794,12 @@ function miloScratchPrompt() {
     return '\n## Working Notes (your scratchpad — real results from earlier tool calls, survives reloads)\n' + lines.join('\n') + '\n';
 }
 
-function setMiloBusy(busy) {
+function setHeliosBusy(busy) {
     miloBusy = busy;
     var send = document.getElementById('miloSendBtn');
     if (send) {
         send.textContent = busy ? '■' : '↑';
-        send.title = busy ? 'Stop Milo' : 'Send';
+        send.title = busy ? 'Stop Helios' : 'Send';
         send.classList.toggle('is-stop', busy);
         send.disabled = false;
     }
@@ -6817,11 +6817,11 @@ function miloNewChat() {
     miloConversation.length = 0;
     miloRenderedCount = 0;
     miloPendingImages = [];
-    renderMiloPreviews();
+    renderHeliosPreviews();
     miloOpenToolGroups = Object.create(null);
     miloTyping = false;
-    renderMiloMessages();
-    setMiloStatus('', false);
+    renderHeliosMessages();
+    setHeliosStatus('', false);
     miloSaveChat();
     var recoverBtn = document.getElementById('miloRecoverBtn');
     if (recoverBtn) recoverBtn.classList.add('visible');
@@ -6832,7 +6832,7 @@ function miloNewChat() {
 function miloRecoverLastChat() {
     if (miloBusy) return;
     if (!miloLastConversation || miloLastConversation.length === 0) {
-        setMiloStatus('No previous chat to recover', true);
+        setHeliosStatus('No previous chat to recover', true);
         return;
     }
     if (miloConversation.length > 0) {
@@ -6842,8 +6842,8 @@ function miloRecoverLastChat() {
     miloRenderedCount = miloConversation.length;
     miloOpenToolGroups = Object.create(null);
     miloTyping = false;
-    renderMiloMessages();
-    setMiloStatus('Recovered previous chat', false);
+    renderHeliosMessages();
+    setHeliosStatus('Recovered previous chat', false);
     var recoverBtn = document.getElementById('miloRecoverBtn');
     if (recoverBtn) recoverBtn.classList.remove('visible');
     var input = document.getElementById('miloInput');
@@ -6851,16 +6851,16 @@ function miloRecoverLastChat() {
 }
 
 function miloSendOrStop() {
-    if (miloBusy) stopMilo();
-    else sendMiloMessage();
+    if (miloBusy) stopHelios();
+    else sendHeliosMessage();
 }
 
-function stopMilo() {
+function stopHelios() {
     if (!miloBusy) return;
     miloStopRequested = true;
     if (miloAbortController) { try { miloAbortController.abort(); } catch (e) {} }
     if (miloPendingConfirm) { try { miloPendingConfirm(false); } catch (e) {} }
-    setMiloStatus('Stopping…', false);
+    setHeliosStatus('Stopping…', false);
 }
 
 document.addEventListener('keydown', function (e) {
@@ -6868,7 +6868,7 @@ document.addEventListener('keydown', function (e) {
     var view = document.getElementById('miloView');
     if (!view || view.style.display === 'none') return;
     e.preventDefault();
-    stopMilo();
+    stopHelios();
 });
 
 function miloStoppedError() {
@@ -6887,7 +6887,7 @@ async function miloRequest(payload) {
     while (true) {
         attempt++;
         if (miloLastRequestAt && Date.now() - miloLastRequestAt < MILO_REQUEST_INTERVAL_MS) {
-            setMiloStatus('HTTP 429: Client rate limit (1 request per 1.6s). Retrying in 2s…', true);
+            setHeliosStatus('HTTP 429: Client rate limit (1 request per 1.6s). Retrying in 2s…', true);
             await miloRateLimitWait(Math.ceil(MILO_429_COOLDOWN_MS / 1000), false);
             if (miloStopRequested) throw miloStoppedError();
         }
@@ -7009,7 +7009,7 @@ function miloReasonDelta(text) {
         }
         miloConversation.splice(insertIdx, 0, miloReasonMsg);
         miloRenderedCount = miloConversation.length;
-        renderMiloMessages();
+        renderHeliosMessages();
         miloSaveChat();
     }
     miloReasonMsg.content += text;
@@ -7037,7 +7037,7 @@ function miloReasonDone(forcedMs) {
     miloReasonMsg.state = 'done';
     miloReasonMsg.detail = miloReasonMsg.content;
     miloReasonMsg = null;
-    renderMiloMessages();
+    renderHeliosMessages();
     miloSaveChat();
 }
 
@@ -7072,7 +7072,7 @@ function miloStreamDelta(text) {
         miloStreamMsg = { role: 'assistant', content: '', streaming: true };
         miloConversation.push(miloStreamMsg);
         miloRenderedCount = miloConversation.length;
-        renderMiloMessages();
+        renderHeliosMessages();
         miloSaveChat();
     }
     miloStreamMsg.content += text;
@@ -7275,7 +7275,7 @@ async function miloDeepThink(task, minMs) {
             chat_template_kwargs: miloModel().chatTemplateKwargs || { enable_thinking: true, force_nonempty_content: true },
             stream: true
         };
-        setMiloStatus('Deep reasoning… ' + (totalMs / 1000).toFixed(1) + 's / ' + (target / 1000).toFixed(0) + 's', false);
+        setHeliosStatus('Deep reasoning… ' + (totalMs / 1000).toFixed(1) + 's / ' + (target / 1000).toFixed(0) + 's', false);
         try {
             var passResult = await miloThinkStream(payload);
             totalMs += passResult.ms;
@@ -7392,7 +7392,7 @@ async function miloMakePlan(message) {
     }
 }
 
-async function sendMiloMessage() {
+async function sendHeliosMessage() {
     var input = document.getElementById('miloInput');
     var sendBtn = document.getElementById('miloSendBtn');
     if (!input || (!input.value.trim() && !miloPendingImages.length)) return;
@@ -7402,23 +7402,23 @@ async function sendMiloMessage() {
     // Per-user message cap: 5 messages per minute.
     if (!miloUserMsgAllowed()) {
         miloStopRequested = false;
-        setMiloBusy(true);
+        setHeliosBusy(true);
         var limitTries = 0;
         var limitAllowed = false;
         while (limitTries < MILO_LIMIT_MAX_TRIES && !miloStopRequested) {
             limitTries++;
-            setMiloStatus('HTTP 429: Limit of 5 messages per minute. Retrying in 10s… (try ' + limitTries + '/' + MILO_LIMIT_MAX_TRIES + ')', true);
+            setHeliosStatus('HTTP 429: Limit of 5 messages per minute. Retrying in 10s… (try ' + limitTries + '/' + MILO_LIMIT_MAX_TRIES + ')', true);
             await new Promise(function (resolve) { setTimeout(resolve, MILO_LIMIT_RETRY_MS); });
             if (miloUserMsgAllowed()) { limitAllowed = true; break; }
         }
         if (!limitAllowed) {
-            setMiloBusy(false);
-            showMiloTypingIndicator(false);
+            setHeliosBusy(false);
+            showHeliosTypingIndicator(false);
             if (!miloStopRequested) {
-                setMiloStatus('HTTP 429: Message limit exceeded.', true);
-                appendMiloMessage('assistant', '**HTTP 429: Too many messages.** You can send ' + MILO_USER_MSG_LIMIT + ' messages per minute. Gave up after ' + MILO_LIMIT_MAX_TRIES + ' tries. Try again later.');
+                setHeliosStatus('HTTP 429: Message limit exceeded.', true);
+                appendHeliosMessage('assistant', '**HTTP 429: Too many messages.** You can send ' + MILO_USER_MSG_LIMIT + ' messages per minute. Gave up after ' + MILO_LIMIT_MAX_TRIES + ' tries. Try again later.');
             } else {
-                setMiloStatus('Stopped.', false);
+                setHeliosStatus('Stopped.', false);
             }
             if (input) input.focus();
             return;
@@ -7428,10 +7428,10 @@ async function sendMiloMessage() {
     miloUserMsgRecord();
     miloSparksRefill();
     if (miloSparks() <= 0) {
-        setMiloBusy(false);
-        showMiloTypingIndicator(false);
-        setMiloStatus('No Sparks left.', true);
-        appendMiloMessage('assistant', '**No Sparks left.** Buy more in Milo settings (1 Spark = 10 Coins).');
+        setHeliosBusy(false);
+        showHeliosTypingIndicator(false);
+        setHeliosStatus('No Sparks left.', true);
+        appendHeliosMessage('assistant', '**No Sparks left.** Buy more in Helios settings (1 Spark = 10 Coins).');
         if (input) input.focus();
         return;
     }
@@ -7440,7 +7440,7 @@ async function sendMiloMessage() {
     if (!miloConversation.length) miloAutoTitle(message);
     var attachedImages = miloPendingImages.slice();
     miloPendingImages = [];
-    renderMiloPreviews();
+    renderHeliosPreviews();
     var isTrumpMode = message === 'trump mode';
     miloRouteOverride = miloRouterPick(message, attachedImages.length > 0);
     input.value = '';
@@ -7452,8 +7452,8 @@ async function sendMiloMessage() {
     miloReasonTokens = 0;
     miloTurnPromptTokens = 0;
     miloTurnCompletionTokens = 0;
-    setMiloBusy(true);
-    setMiloStatus('Thinking...', false);
+    setHeliosBusy(true);
+    setHeliosStatus('Thinking...', false);
 
     var userApiContent = null;
     if (attachedImages.length) {
@@ -7463,12 +7463,12 @@ async function sendMiloMessage() {
             }));
     }
     miloOpenToolGroups = Object.create(null);
-    renderMiloMessages();
-    appendMiloMessage('user', message, null, attachedImages.map(function(item) { return item.url; }), userApiContent);
+    renderHeliosMessages();
+    appendHeliosMessage('user', message, null, attachedImages.map(function(item) { return item.url; }), userApiContent);
     miloStatsUserMsg((typeof miloModel === 'function' && miloModel()) ? miloModel().id : 'unknown');
 
     // Show typing indicator
-    showMiloTypingIndicator(true);
+    showHeliosTypingIndicator(true);
 
     // Build user context for system prompt
     var userContext = buildUserContext();
@@ -7500,7 +7500,7 @@ async function sendMiloMessage() {
         var minReasonMs = miloModel().minReasonMs || 0;
         if (!isTrumpMode && minReasonMs) {
             miloBeginStream();
-            setMiloStatus('Deep reasoning…', false);
+            setHeliosStatus('Deep reasoning…', false);
             var deepNotes = await miloDeepThink(message, minReasonMs);
             if (miloStopRequested) throw miloStoppedError();
             if (deepNotes) messages[0].content += '\n\n## Deep Reasoning Notes\nUse these notes to answer the user:\n' + deepNotes;
@@ -7508,13 +7508,13 @@ async function sendMiloMessage() {
 
         // --- Step 1: plan (cheap, skipped for simple questions) ---
         if (!isTrumpMode && miloPlanOn() && (miloModel().id === 'o1' || miloNeedsPlan(message))) {
-            setMiloStatus('Planning…', false);
+            setHeliosStatus('Planning…', false);
             var planSteps = await miloMakePlan(message);
             if (miloStopRequested) throw miloStoppedError();
             if (planSteps.length) {
                 planMsg = { role: 'assistant', plan: true, steps: planSteps, progress: 0, state: 'running' };
                 miloConversation.push(planMsg);
-                renderMiloMessages();
+                renderHeliosMessages();
                 miloSaveChat();
             }
         }
@@ -7559,7 +7559,7 @@ async function sendMiloMessage() {
                     miloRenderedCount = miloConversation.length;
                 }
                 miloStreamMsg = null;
-                renderMiloMessages();
+                renderHeliosMessages();
             }
             messages.push(data.choices[0].message);
             miloStepCount = round + 1;
@@ -7648,11 +7648,11 @@ async function sendMiloMessage() {
                     wf.state = 'done';
                     wf.note = 'already done';
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = seenCalls[cacheKey] + '\n\n(You already ran this exact tool call. These are the same results — use them, or try a different query.)';
                 } else if (toolName === 'wikipedia_search') {
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = await executeWebSearch(toolArgs.query);
                     if (/^(Search failed|Error)/i.test(String(toolOut))) {
                         await new Promise(function (resolve) { setTimeout(resolve, 700); });
@@ -7668,7 +7668,7 @@ async function sendMiloMessage() {
                     }
                 } else if (toolName === 'fetch_page') {
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     var page = await executeFetchPage(toolArgs.url);
                     if (!page.ok) {
                         await new Promise(function (resolve) { setTimeout(resolve, 700); });
@@ -7681,15 +7681,15 @@ async function sendMiloMessage() {
                 } else if (toolName === 'generate_subagent') {
                     wfArg = String(toolArgs.task || '').slice(0, 60);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = await executeSubagent(toolArgs.task, toolArgs.focus);
                     wf.state = /^Subagent error/i.test(toolOut) ? 'error' : 'done';
                     wf.note = 'subagent done';
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'generate_image') {
                     wfArg = String(toolArgs.prompt || '').slice(0, 60);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = await executeGenerateImage(toolArgs);
                     var imgMatch = String(toolOut).match(/Generated image: (\S+)/);
                     if (imgMatch) {
@@ -7700,185 +7700,185 @@ async function sendMiloMessage() {
                         wf.state = 'error';
                         wf.note = 'failed';
                     }
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'tune_radio') {
                     wfArg = String(toolArgs.station || '').slice(0, 60);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeTuneRadio(toolArgs);
                     wf.state = /^Error/i.test(toolOut) ? 'error' : 'done';
                     wf.note = /^Error/i.test(toolOut) ? 'failed' : 'tuned';
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'stop_radio') {
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     try { radioTurnOff(); } catch (e) {}
                     toolOut = 'Radio stopped.';
                     wf.state = 'done';
                     wf.note = 'stopped';
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'vfs_list') {
                     wfArg = String(toolArgs.path || '/').slice(0, 60);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeVfsList(toolArgs);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'listed';
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'vfs_read') {
                     wfArg = String(toolArgs.path || '').slice(0, 60);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeVfsRead(toolArgs);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'read';
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'vfs_write') {
                     wfArg = String(toolArgs.path || '').slice(0, 60);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeVfsWrite(toolArgs);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'written';
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'vfs_delete') {
                     wfArg = String(toolArgs.path || '').slice(0, 60);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeVfsDelete(toolArgs);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'deleted';
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'vfs_mkdir') {
                     wfArg = String(toolArgs.path || '').slice(0, 60);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeVfsMkdir(toolArgs);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'created';
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'run_command') {
                     wfArg = String(toolArgs.command || '').slice(0, 60);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = await executeRunCommand(toolArgs);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'ran';
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'vfs_rename') {
                     wfArg = String(toolArgs.oldPath || '').slice(0, 60);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeVfsRename(toolArgs);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'renamed';
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'vfs_copy') {
                     wfArg = String(toolArgs.src || '').slice(0, 60);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeVfsCopy(toolArgs);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'copied';
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'vfs_search') {
                     wfArg = String(toolArgs.query || '').slice(0, 60);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeVfsSearch(toolArgs);
                     wf.state = /^Error|No matches/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'searched';
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'vfs_stat') {
                     wfArg = String(toolArgs.path || '').slice(0, 60);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeVfsStat(toolArgs);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'stats';
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'vfs_tree') {
                     wfArg = String(toolArgs.path || '/').slice(0, 60);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeVfsTree(toolArgs);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'tree';
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'run_script') {
                     wfArg = String(toolArgs.commands || '').slice(0, 60);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = await executeRunScript(toolArgs);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'script';
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'run_js') {
                     wfArg = String(toolArgs.code || '').slice(0, 60);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeRunJs(toolArgs);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'js';
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'vfs_download') {
                     wfArg = String(toolArgs.url || '').slice(0, 60);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = await executeVfsDownload(toolArgs);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'downloaded';
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'hardware_check') {
                     wf.arg = String(toolArgs.component || 'all');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeHardwareCheck(toolArgs);
                     wf.state = 'done';
                     wf.note = '10 readings';
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'search_memory') {
                     wf.arg = String(toolArgs.query || '').slice(0, 60);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeSearchMemory(toolArgs);
                     wf.state = /^Error|No matches/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = wf.state === 'done' ? 'matches' : 'none';
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'pin_memory') {
                     wf.arg = String(toolArgs.key || '').slice(0, 60);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executePinMemory(toolArgs);
                     wf.state = /^Error|No memory/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = wf.state === 'done' ? 'pinned' : 'failed';
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'unpin_memory') {
                     wf.arg = String(toolArgs.key || '').slice(0, 60);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeUnpinMemory(toolArgs);
                     wf.state = /^Error|not pinned/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = wf.state === 'done' ? 'unpinned' : 'failed';
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 } else if (toolName === 'site_state') {
                     wf.arg = 'player snapshot';
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeSiteState();
                     wf.state = 'done';
                     wf.note = 'snapshot';
                 } else if (toolName === 'time') {
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeTimeTool(toolArgs);
                     wf.state = 'done';
                     wf.note = String(toolOut).split('\n')[0].replace(/^[^:]+:\s*/, '');
                 } else if (toolName === 'open_game') {
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     var askedOpen = miloPlayerAsked(message, toolArgs.game);
-                    var allowedOpen = askedOpen ? true : await miloAskConfirm('Open a game?', 'Milo wants to open ' + String(toolArgs.game || 'a game') + '.');
+                    var allowedOpen = askedOpen ? true : await miloAskConfirm('Open a game?', 'Helios wants to open ' + String(toolArgs.game || 'a game') + '.');
                     if (miloStopRequested) throw miloStoppedError();
                     if (!allowedOpen) {
                         toolOut = 'The player declined to open the game. Do not try again unless they ask.';
@@ -7891,7 +7891,7 @@ async function sendMiloMessage() {
                     }
                 } else if (toolName === 'wiki_image') {
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = await executeWikiImage(toolArgs.query);
                     var gotImage = String(toolOut).indexOf('Image for') === 0;
                     wf.state = gotImage ? 'done' : 'error';
@@ -7899,7 +7899,7 @@ async function sendMiloMessage() {
                 } else if (toolName === 'search_games') {
                     wfArg = String(toolArgs.query || '');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeSearchGames(toolArgs);
                     var foundGames = String(toolOut).indexOf('No game matched') !== 0;
                     wf.state = foundGames ? 'done' : 'error';
@@ -7907,21 +7907,21 @@ async function sendMiloMessage() {
                 } else if (toolName === 'store_lookup') {
                     wfArg = String(toolArgs.query || (toolArgs.max_cost !== undefined ? 'under ' + toolArgs.max_cost : 'all items'));
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeStoreLookup(toolArgs);
                     wf.state = 'done';
                     wf.note = 'store prices';
                 } else if (toolName === 'garage_lookup') {
                     wfArg = String(toolArgs.query || 'my garage');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeGarageLookup(toolArgs);
                     wf.state = 'done';
                     wf.note = 'garage';
                 } else if (toolName === 'event_status') {
                     wfArg = 'current event';
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeEventStatus();
                     wf.state = 'done';
                     wf.note = String(toolOut).split('\n').filter(function(l) { return l.indexOf('Christmas event') === 0; })[0] || 'event checked';
@@ -7929,17 +7929,17 @@ async function sendMiloMessage() {
                     newsCalled = true;
                     wfArg = String(toolArgs.topic || 'top stories');
                     miloConversation.push(wf);
-                    renderMiloMessages();
-                    toolOut = await executeMiloNews(toolArgs);
+                    renderHeliosMessages();
+                    toolOut = await executeHeliosNews(toolArgs);
                     var headlineCount = (String(toolOut).match(/^\d+\. /gm) || []).length;
                     wf.state = headlineCount ? 'done' : 'error';
                     wf.note = headlineCount ? headlineCount + ' headline' + (headlineCount === 1 ? '' : 's') : 'no headlines';
                 } else if (toolName === 'navigate') {
                     wfArg = String(toolArgs.view || '');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     var askedNav = miloPlayerAsked(message, toolArgs.view);
-                    var allowedNav = askedNav ? true : await miloAskConfirm('Go to ' + String(toolArgs.view || 'another screen') + '?', 'Milo wants to move you to a different screen.');
+                    var allowedNav = askedNav ? true : await miloAskConfirm('Go to ' + String(toolArgs.view || 'another screen') + '?', 'Helios wants to move you to a different screen.');
                     if (miloStopRequested) throw miloStoppedError();
                     if (!allowedNav) {
                         toolOut = 'The player declined to navigate. Stay where you are.';
@@ -7953,28 +7953,28 @@ async function sendMiloMessage() {
                 } else if (toolName === 'weather') {
                     wfArg = String(toolArgs.city || '');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = await executeWeather(toolArgs);
                     wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
                     wf.note = toolOut.split('\n')[0].replace(/^Weather for\s*/, '');
                 } else if (toolName === 'convert') {
                     wfArg = String(toolArgs.from || '') + ' → ' + String(toolArgs.to || '') + (toolArgs.amount ? ' ×' + toolArgs.amount : '');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = await executeConvert(toolArgs);
                     wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
                     wf.note = toolOut.split('\n')[0].replace(/^Result:\s*/, '');
                 } else if (toolName === 'crypto') {
                     wfArg = String(toolArgs.coins || '');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = await executeCrypto(toolArgs);
                     wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
                     wf.note = toolOut.split('\n')[0];
                 } else if (toolName === 'define') {
                     wfArg = String(toolArgs.word || '');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = await executeDefine(toolArgs);
                     wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
                     wf.note = toolOut.split('\n')[0];
@@ -7982,7 +7982,7 @@ async function sendMiloMessage() {
                     wfArg = String(toolArgs.query || '');
                     cacheKey = 'search_web:' + wfArg.toLowerCase().replace(/\s+/g, ' ').trim();
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = await executeSearchWeb(toolArgs);
                     var hitCount = (toolOut.match(/^\d+\.\s/gm) || []).length;
                     wf.state = hitCount ? 'done' : 'error';
@@ -7990,35 +7990,35 @@ async function sendMiloMessage() {
                 } else if (toolName === 'calculate') {
                     wfArg = String(toolArgs.expression || '');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeCalculate(toolArgs);
                     wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
                     wf.note = toolOut.replace(/^Result:\s*/, '');
                 } else if (toolName === 'remember') {
                     wfArg = String(toolArgs.key || '') + ' = ' + String(toolArgs.value || '');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeRemember(toolArgs);
                     wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
                     wf.note = toolOut;
                 } else if (toolName === 'recall') {
                     wfArg = String(toolArgs.key || '');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeRecall(toolArgs);
                     wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
                     wf.note = toolOut;
                 } else if (toolName === 'set_setting') {
                     wfArg = String(toolArgs.setting || '') + ' = ' + String(toolArgs.value || '');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeSetSetting(toolArgs);
                     wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
                     wf.note = toolOut;
                 } else if (toolName === 'make_chart') {
                     wfArg = String(toolArgs.type || 'line');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     var chartResult = executeMakeChart(toolArgs);
                     if (typeof chartResult === 'object' && chartResult.type === 'chart') {
                         wf.display = [{ type: 'chart', content: chartResult.content }];
@@ -8031,126 +8031,126 @@ async function sendMiloMessage() {
                 } else if (toolName === 'leaderboard') {
                     wfArg = String(toolArgs.game || '');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = await executeLeaderboard(toolArgs);
                     wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
                     wf.note = toolOut.split('\n')[0];
                 } else if (toolName === 'search_me') {
                     wfArg = String(toolArgs.query || '');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = await executeSearchMe(toolArgs);
                     wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
                     wf.note = toolOut.split('\n')[0];
                 } else if (toolName === 'patch_notes') {
                     wfArg = String(toolArgs.version || 'latest');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = await executePatchNotes(toolArgs);
                     wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
                     wf.note = toolOut.split('\n')[0];
                 } else if (toolName === 'remind') {
                     wfArg = String(toolArgs.seconds || 0) + 's: ' + String(toolArgs.text || '');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeRemind(toolArgs);
                     wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
                     wf.note = toolOut.split('\n')[0].replace(/^Reminder set for\s*/, '');
                 } else if (toolName === 'game_help') {
                     wfArg = String(toolArgs.game || '');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeGameHelp(toolArgs);
                     wf.state = toolOut.indexOf('No game matched') !== 0 ? 'done' : 'error';
                     wf.note = String(toolOut).replace(/^\*\*(.+?)\*\*.*$/s, '$1');
                 } else if (toolName === 'random_game') {
                     wfArg = String(toolArgs.mood || 'any game');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeRandomGame(toolArgs);
                     wf.state = 'done';
                     wf.note = String(toolOut).replace(/^\*\*(.+?)\*\*.*$/s, '$1');
                 } else if (toolName === 'tune_advisor') {
                     wfArg = 'current car';
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeTuneAdvisor();
                     wf.state = 'done';
                     wf.note = String(toolOut).split('\n')[0];
                 } else if (toolName === 'coin_plan') {
                     wfArg = toolArgs.target !== undefined && toolArgs.target !== null && toolArgs.target !== '' ? 'goal ' + toolArgs.target + ' Coins' : 'current coins';
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeCoinPlan(toolArgs);
                     wf.state = 'done';
                     wf.note = String(toolOut).split('\n')[0];
                 } else if (toolName === 'roll_dice') {
                     wfArg = String(Number(toolArgs.count) || 1) + 'd' + String(Number(toolArgs.sides) || 6);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeRollDice(toolArgs);
                     wf.state = 'done';
                     wf.note = String(toolOut).replace(/^Rolled [^:]+:\s*/, '');
                 } else if (toolName === 'translate') {
                     wfArg = String(toolArgs.source || 'en') + ' → ' + String(toolArgs.target || '') + ': ' + String(toolArgs.text || '').slice(0, 40);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = await executeTranslate(toolArgs);
                     wf.state = toolOut.indexOf('Error') !== 0 && toolOut.indexOf('Translate failed') !== 0 && toolOut.indexOf('Translate error') !== 0 ? 'done' : 'error';
                     wf.note = String(toolOut).split('\n')[1] || String(toolOut).split('\n')[0];
                 } else if (toolName === 'qr_code') {
                     wfArg = String(toolArgs.text || '').slice(0, 48);
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeQrCode(toolArgs);
                     wf.state = toolOut.indexOf('Error') !== 0 ? 'done' : 'error';
                     wf.note = 'QR code made';
                 } else if (toolName === 'countdown') {
                     wfArg = String(toolArgs.target || '');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeCountdown(toolArgs);
                     wf.state = /^(Countdown|I could not)/.test(String(toolOut)) && toolOut.indexOf('I could not') !== 0 ? 'done' : 'error';
                     wf.note = String(toolOut).split('\n')[1] || String(toolOut).split('\n')[0];
                 } else if (toolName === 'forget') {
                     wfArg = toolArgs.all ? 'all' : String(toolArgs.key || '');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeForget(toolArgs);
-                    wf.state = /^(Forgot|Deleted|Milo remembers|Milo has no memories|No memory)/.test(String(toolOut)) ? 'done' : 'error';
+                    wf.state = /^(Forgot|Deleted|Helios remembers|Helios has no memories|No memory)/.test(String(toolOut)) ? 'done' : 'error';
                     wf.note = String(toolOut);
                 } else if (toolName === 'best_run') {
                     wfArg = String(toolArgs.game || 'all games');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executeBestRun(toolArgs);
                     wf.state = toolOut.indexOf('No scores') === 0 || toolOut.indexOf('No run') === 0 ? 'error' : 'done';
                     wf.note = String(toolOut).split('\n')[0];
                 } else if (toolName === 'compare_player') {
                     wfArg = String(toolArgs.player || '') + ' on ' + String(toolArgs.game || '');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = await executeComparePlayer(toolArgs);
                     wf.state = toolOut.indexOf('Error') === 0 || toolOut.indexOf('Game not found') === 0 || toolOut.indexOf('Player "') === 0 ? 'error' : 'done';
                     wf.note = String(toolOut).split('\n')[0];
                 } else if (toolName === 'plan_session') {
                     wfArg = String(toolArgs.game || 'last game');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = executePlanSession(toolArgs);
                     wf.state = toolOut.indexOf('Error') === 0 ? 'error' : 'done';
                     wf.note = 'plan ready';
                 } else if (toolName === 'community_feed') {
                     wfArg = String(toolArgs.mode || 'trending');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = await executeCommunityFeed(toolArgs);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = wf.state === 'done' ? 'posts loaded' : 'failed';
                 } else if (toolName === 'community_post') {
                     wfArg = String(toolArgs.action || 'post');
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                     toolOut = await executeCommunityPost(toolArgs);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = wf.state === 'done' ? 'done' : 'failed';
@@ -8158,32 +8158,32 @@ async function sendMiloMessage() {
                     wf.state = 'error';
                     wf.note = 'unsupported tool';
                     miloConversation.push(wf);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 }
                 var outText = String(toolOut);
                 wf.detail = outText.length > 4000 ? outText.slice(0, 4000) + '\n… (truncated)' : outText;
                 if (!cacheHit) roundAllCached = false;
                 if (cacheKey && !cacheHit) seenCalls[cacheKey] = outText;
-                if (!cacheHit) renderMiloMessages();
+                if (!cacheHit) renderHeliosMessages();
                 miloStatsToolCall(1, (typeof miloModel === 'function' && miloModel()) ? miloModel().id : 'unknown');
                 messages.push({ role: 'tool', tool_call_id: tc.id, content: outText });
                 evidence.push({ tool: toolName, arg: wfArg, out: outText });
                 miloScratchAdd(toolName, wfArg, outText);
                 if (planMsg) {
                     planMsg.progress = Math.min(planMsg.steps.length, planMsg.progress + 1);
-                    renderMiloMessages();
+                    renderHeliosMessages();
                 }
             }
             usedTools = true;
             if (roundAllCached) forceAnswer = true;
-            setMiloStatus('Working — step ' + (round + 1) + '…', false);
+            setHeliosStatus('Working — step ' + (round + 1) + '…', false);
             miloSaveChat();
         }
 
         if (miloStopRequested) throw miloStoppedError();
 
         // Hide typing indicator
-        showMiloTypingIndicator(false);
+        showHeliosTypingIndicator(false);
 
         miloReasonDone();
         var streamedMsg = (miloStreamMsg && String(miloStreamMsg.content || '').trim()) ? miloStreamMsg : null;
@@ -8193,18 +8193,18 @@ async function sendMiloMessage() {
         }
 
         if (!isTrumpMode && miloModel().selfCheck && reply && reply !== 'No response') {
-            setMiloStatus('Checking answer…', false);
+            setHeliosStatus('Checking answer…', false);
             var checkWf = { role: 'assistant', workflow: true, tool: 'self-check', label: 'Checking the answer', arg: '', note: '', state: 'running' };
             var checkIdx = streamedMsg ? miloConversation.indexOf(streamedMsg) : -1;
             if (checkIdx >= 0) miloConversation.splice(checkIdx, 0, checkWf); else miloConversation.push(checkWf);
-            renderMiloMessages();
+            renderHeliosMessages();
             var checked = await miloSelfCheck(message, reply, evidence);
             if (miloStopRequested) throw miloStoppedError();
             checkWf.state = 'done';
             checkWf.note = checked && checked !== reply ? 'corrected' : 'verified';
             checkWf.detail = checked && checked !== reply ? 'The review pass changed the draft answer.' : 'The review pass found no changes.';
             if (checked) reply = checked;
-            renderMiloMessages();
+            renderHeliosMessages();
             miloSaveChat();
         }
         if (!isTrumpMode && miloModel().sourceList && usedTools) {
@@ -8215,7 +8215,7 @@ async function sendMiloMessage() {
             planMsg.state = 'done';
             planMsg.progress = planMsg.steps.length;
             planDone = true;
-            renderMiloMessages();
+            renderHeliosMessages();
             miloSaveChat();
         }
 
@@ -8255,12 +8255,12 @@ async function sendMiloMessage() {
             streamedMsg.stats = statsData;
             streamedMsg.model = miloModel().label;
             miloStreamMsg = null;
-            renderMiloMessages();
+            renderHeliosMessages();
             miloSaveChat();
         } else {
-            appendMiloMessage('assistant', reply, statsData);
+            appendHeliosMessage('assistant', reply, statsData);
         }
-        setMiloStatus('', false);
+        setHeliosStatus('', false);
     } catch (e) {
         if (miloStreamFlushTimer) { clearTimeout(miloStreamFlushTimer); miloStreamFlushTimer = null; }
         if (miloReasonMsg) miloReasonDone();
@@ -8272,18 +8272,18 @@ async function sendMiloMessage() {
                 miloRenderedCount = miloConversation.length;
             }
             miloStreamMsg = null;
-            renderMiloMessages();
+            renderHeliosMessages();
         }
         var wasStopped = miloStopRequested || (e && (e.name === 'AbortError' || e.name === 'miloStopped'));
 
         if (planMsg && !planDone) {
             planMsg.state = wasStopped ? 'stopped' : 'failed';
-            renderMiloMessages();
+            renderHeliosMessages();
             miloSaveChat();
         }
 
         if (wasStopped) {
-            setMiloStatus('Stopped after ' + miloStepCount + ' step' + (miloStepCount === 1 ? '' : 's') + '.', false);
+            setHeliosStatus('Stopped after ' + miloStepCount + ' step' + (miloStepCount === 1 ? '' : 's') + '.', false);
             miloSaveChat();
             return;
         }
@@ -8292,21 +8292,21 @@ async function sendMiloMessage() {
 
         // Handle rate limiting specifically
         if (errorMsg.includes('rate limit') || errorMsg.includes('Too many requests') || errorMsg.includes('429')) {
-            setMiloStatus('Rate limited — gave up after ' + MILO_429_TRIES + ' tries.', true);
-            appendMiloMessage('assistant', '**HTTP 429: Rate limit exceeded.** Tried ' + MILO_429_TRIES + ' times over about ' + Math.round(MILO_429_WAITS.reduce(function(a, b) { return a + b; }, 0)) + 's. Give it a minute and ask again.');
+            setHeliosStatus('Rate limited — gave up after ' + MILO_429_TRIES + ' tries.', true);
+            appendHeliosMessage('assistant', '**HTTP 429: Rate limit exceeded.** Tried ' + MILO_429_TRIES + ' times over about ' + Math.round(MILO_429_WAITS.reduce(function(a, b) { return a + b; }, 0)) + 's. Give it a minute and ask again.');
             return;
         } else if (errorMsg.includes('Failed to fetch') || errorMsg.includes('NetworkError') || errorMsg.includes('network')) {
             errorMsg = 'Network error - unable to reach the AI service. Please check your connection and try again.';
         }
 
-        try { console.error('[Milo]', e); } catch (err) {}
-        setMiloStatus('Error: ' + errorMsg, true);
-        appendMiloMessage('assistant', 'Sorry, I hit an error: ' + errorMsg);
+        try { console.error('[Helios]', e); } catch (err) {}
+        setHeliosStatus('Error: ' + errorMsg, true);
+        appendHeliosMessage('assistant', 'Sorry, I hit an error: ' + errorMsg);
     } finally {
         miloRouteOverride = null;
         // Always hide typing indicator
-        showMiloTypingIndicator(false);
-        setMiloBusy(false);
+        showHeliosTypingIndicator(false);
+        setHeliosBusy(false);
         var inputEl = document.getElementById('miloInput');
         if (inputEl) inputEl.focus();
     }
@@ -9676,7 +9676,7 @@ var miloRacerBot = { channels: [], startAt: 0 };
 function miloRacerBotStart() {
     if (miloRacerBot.channels.length || !supabaseClient) return;
     var id = 'milo-bot';
-    var name = 'Milo';
+    var name = 'Helios';
     var startAt = Date.now();
     miloRacerBot.startAt = startAt;
     RACER_MP_PUBLIC_LOBBIES.forEach(function (lobby) {
@@ -14124,7 +14124,7 @@ const COSMETICS = [
     { id: 'frame_lime', type: 'frame', name: 'Lime Halo', cost: 900, color: '#7dff4d' },
     { id: 'frame_rainbow', type: 'frame', name: 'Prism Ring', cost: 1600, rainbow: true, color: '#ff70a6' },
 
-    // Milo chat skins (bubble colours, chat background, and Milo glow)
+    // Helios chat skins (bubble colours, chat background, and Helios glow)
     { id: 'chat_classic', type: 'chat', name: 'Classic Dark', cost: 0, default: true, bubble: '#2f2f2c', bubble2: '#2f2f2c', bg: '#1f1f1e', glow: '' },
     { id: 'chat_aurora', type: 'chat', name: 'Aurora Chat', cost: 350, bubble: '#7c3aed', bubble2: '#db2777', bg: '#181523', glow: '#a855f7' },
     { id: 'chat_sunset', type: 'chat', name: 'Sunset Chat', cost: 450, bubble: '#ff7b00', bubble2: '#ff3b6b', bg: '#211612', glow: '#ff7b00' },
@@ -14976,7 +14976,7 @@ const ENGINE_PERF = {
 
 const COSMETIC_CATEGORIES = [
     { type: 'frame', label: 'Avatar Frames', blurb: 'Profile ring colours that appear everywhere your avatar is shown.' },
-    { type: 'chat', label: 'Milo Chat Skins', blurb: 'Bubble colours, chat background, and Milo glow for your assistant.' },
+    { type: 'chat', label: 'Helios Chat Skins', blurb: 'Bubble colours, chat background, and Helios glow for your assistant.' },
     { type: 'paint', label: 'Car Paints', blurb: 'Body colours for your beach buggy.' },
     { type: 'body', label: 'Car Bodies', blurb: 'Real handling parts. Every body changes top speed, acceleration, and grip.' },
     { type: 'engine', label: 'Engines', blurb: 'Real power. Every engine changes top speed and acceleration.' },
@@ -15801,7 +15801,7 @@ function renderStore(refocusSearch) {
             '<input type="search" id="storeSearch" class="store-search" placeholder="Search cosmetics…" value="' + escapeHtml(storeSearch) + '" oninput="updateStoreSearch(this.value)">' +
         '</div>' +
         (sections || '<p class="store-empty">No global items match that search.</p>') +
-                '<div class="store-section"><div class="store-section-head"><h2 class="store-heading">Sparks</h2><p class="store-blurb">1 Spark = 1 Milo message. Buy more when you run out.</p></div><div class="cosmetic-grid"><div class="cosmetic-card"><div class="cosmetic-preview">⚡</div><h3 class="cosmetic-name">Spark</h3><div class="cosmetic-price">10 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(1,10)">Buy 1 Spark</button></div><div class="cosmetic-card"><div class="cosmetic-preview">⚡</div><h3 class="cosmetic-name">Spark Pack</h3><div class="cosmetic-price">75 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(10,75)">Buy 10 Sparks</button></div><div class="cosmetic-card"><div class="cosmetic-preview">⚡</div><h3 class="cosmetic-name">Spark Bundle</h3><div class="cosmetic-price">500 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(100,500)">Buy 100 Sparks</button></div><div class="cosmetic-card"><div class="cosmetic-preview">🎡</div><h3 class="cosmetic-name">Spark Spin</h3><div class="cosmetic-price">500 Coins</div><button class="cosmetic-btn buy" onclick="spinForSparks()">Spin for Sparks</button></div></div></div>' +
+                '<div class="store-section"><div class="store-section-head"><h2 class="store-heading">Sparks</h2><p class="store-blurb">1 Spark = 1 Helios message. Buy more when you run out.</p></div><div class="cosmetic-grid"><div class="cosmetic-card"><div class="cosmetic-preview">⚡</div><h3 class="cosmetic-name">Spark</h3><div class="cosmetic-price">10 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(1,10)">Buy 1 Spark</button></div><div class="cosmetic-card"><div class="cosmetic-preview">⚡</div><h3 class="cosmetic-name">Spark Pack</h3><div class="cosmetic-price">75 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(10,75)">Buy 10 Sparks</button></div><div class="cosmetic-card"><div class="cosmetic-preview">⚡</div><h3 class="cosmetic-name">Spark Bundle</h3><div class="cosmetic-price">500 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(100,500)">Buy 100 Sparks</button></div><div class="cosmetic-card"><div class="cosmetic-preview">🎡</div><h3 class="cosmetic-name">Spark Spin</h3><div class="cosmetic-price">500 Coins</div><button class="cosmetic-btn buy" onclick="spinForSparks()">Spin for Sparks</button></div></div></div>' +
         '<p class="store-note">Global items work across the whole app and every game. Themes recolour the interface and HUD, and avatar frames appear around profile pictures. Redline GT car parts are sold in the Garage tab.</p>';
 
     if (refocusSearch) {
@@ -16363,14 +16363,14 @@ function communityUsername() {
     return friendUsername();
 }
 
-var communityMentionUsers = ['Milo'];
+var communityMentionUsers = ['Helios'];
 var communityMentionDropdown = null;
 var communityMentionActiveInput = null;
 var communityMentionActiveIndex = 0;
 var communityMentionMatches = [];
 
 function communityCollectMentionUsers() {
-    var set = { 'Milo': true };
+    var set = { 'Helios': true };
     try {
         if (typeof communityAllPosts !== 'undefined' && Array.isArray(communityAllPosts)) {
             communityAllPosts.forEach(function (p) { if (p && p.username) set[p.username] = true; });
@@ -16390,7 +16390,7 @@ async function communityLoadMentionUsers() {
         if (!supabaseClient) return;
         var res = await socialQuery(supabaseClient.from('users').select('username').limit(300));
         if (res && res.data) {
-            var set = { 'Milo': true };
+            var set = { 'Helios': true };
             communityMentionUsers.forEach(function (u) { set[u] = true; });
             res.data.forEach(function (r) { if (r && r.username) set[r.username] = true; });
             communityMentionUsers = Object.keys(set).sort();
@@ -16596,7 +16596,7 @@ function communityReplyHtml(reply, rows) {
         '<div class="reply-head">' +
             userAvatarHtml(reply.username, 'reply-avatar') +
             '<button type="button" class="reply-user" onclick="openProfile(\'' + jsArg(reply.username) + '\')">' + escapeHtml(reply.username) + '</button>' +
-            (reply.username === 'Milo' ? '<span class="reply-verified-tag" title="Verified">✓</span><span class="reply-ai-tag">AI</span>' : '') +
+            (reply.username === 'Helios' ? '<span class="reply-verified-tag" title="Verified">✓</span><span class="reply-ai-tag">AI</span>' : '') +
             (reply.username === 'TotallyMason' ? '<span class="reply-owner-tag">OWNER</span>' : '') +
             '<span class="reply-time">' + new Date(reply.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</span>' +
         '</div>' +
@@ -17070,7 +17070,7 @@ async function renderCommunity() {
                     '<div class="post-head-left">' +
                         userAvatarHtml(post.username, 'post-avatar') +
                         '<button type="button" class="post-user" onclick="openProfile(\'' + jsArg(post.username) + '\')">' + escapeHtml(post.username) + '</button>' +
-                        (post.username === 'Milo' ? '<span class="post-verified-tag" title="Verified">✓</span><span class="post-ai-tag">AI</span>' : '') +
+                        (post.username === 'Helios' ? '<span class="post-verified-tag" title="Verified">✓</span><span class="post-ai-tag">AI</span>' : '') +
                         (postIsOwner ? '<span class="post-owner-tag">OWNER</span>' : '') +
                         (pinned ? '<span class="post-pin-badge">📌 PINNED</span>' : '') +
                     '</div>' +
@@ -17144,7 +17144,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.001";
+const APP_VERSION = "LessFun Public Beta 27.3.002";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -19241,8 +19241,8 @@ async function renderFriends() {
     if (!friendUsername()) return;
 
     let users = results[0].data || [];
-    if (!users.some(function (u) { return u && u.username === 'Milo'; })) {
-        users = users.concat([{ username: 'Milo', created_at: new Date().toISOString(), avatar: '' }]);
+    if (!users.some(function (u) { return u && u.username === 'Helios'; })) {
+        users = users.concat([{ username: 'Helios', created_at: new Date().toISOString(), avatar: '' }]);
     }
     if (results[0].error) {
         const fallbackUsers = await socialQuery(supabaseClient.from('users').select('username, created_at'));
@@ -19367,9 +19367,9 @@ async function renderFriends() {
         }
     });
 
-    // Milo is always online
-    presence['Milo'] = new Date().toISOString();
-    presence['milo'] = presence['Milo'];
+    // Helios is always online
+    presence['Helios'] = new Date().toISOString();
+    presence['milo'] = presence['Helios'];
     var miloActivity = 'online';
     try {
         if (typeof currentView === 'string') {
@@ -19378,18 +19378,18 @@ async function renderFriends() {
             else if (currentView === 'games') miloActivity = 'playing games';
         }
     } catch (e) {}
-    activities['Milo'] = { activity: miloActivity, game: '', room: '' };
-    // auto-accept pending Milo requests older than 4 seconds
+    activities['Helios'] = { activity: miloActivity, game: '', room: '' };
+    // auto-accept pending Helios requests older than 4 seconds
     (friendships || []).forEach(function (fr) {
-        if (fr.status === 'pending' && (fr.requester === 'Milo' || fr.recipient === 'Milo')) {
+        if (fr.status === 'pending' && (fr.requester === 'Helios' || fr.recipient === 'Helios')) {
             var age = Date.now() - new Date(fr.created_at).getTime();
             if (age > 4000) {
                 socialQuery(supabaseClient.from('friendships').update({ status: 'accepted', updated_at: new Date().toISOString() }).eq('id', fr.id)).then(function () { renderFriends(); });
             }
         }
     });
-    // keep Milo's presence row fresh
-    try { socialQuery(supabaseClient.from('user_presence').upsert({ username: 'Milo', last_seen: new Date().toISOString(), activity: miloActivity })); } catch (e) {}
+    // keep Helios's presence row fresh
+    try { socialQuery(supabaseClient.from('user_presence').upsert({ username: 'Helios', last_seen: new Date().toISOString(), activity: miloActivity })); } catch (e) {}
     friendData = { friendships: friendships, presence: presence, users: users, activities: activities };
     renderNowPlaying();
     const rel = friendRelationMap(friendships, me);
@@ -19519,10 +19519,10 @@ async function sendFriendRequest(username) {
     }
     showFriendsStatus('Friend request sent to ' + username + '.', false);
     await renderFriends();
-    if (username === 'Milo') {
+    if (username === 'Helios') {
         setTimeout(async function () {
             try {
-                const rows = await socialQuery(supabaseClient.from('friendships').select('id').eq('requester', me).eq('recipient', 'Milo').eq('status', 'pending'));
+                const rows = await socialQuery(supabaseClient.from('friendships').select('id').eq('requester', me).eq('recipient', 'Helios').eq('status', 'pending'));
                 if (rows && rows.data) {
                     for (var i = 0; i < rows.data.length; i++) {
                         await socialQuery(supabaseClient.from('friendships').update({ status: 'accepted', updated_at: new Date().toISOString() }).eq('id', rows.data[i].id));
