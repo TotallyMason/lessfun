@@ -305,6 +305,35 @@ h1 {
     color: #ffffff;
 }
 
+/* Games header row with compact Snow Rush event */
+.games-header-row {
+    display: flex;
+    align-items: stretch;
+    gap: 16px;
+    margin: 18px 0 8px;
+}
+.games-header-row .games-header {
+    margin: 0;
+    flex: 0 0 auto;
+}
+.snow-event-compact {
+    flex: 1;
+    margin: 0;
+    padding: 14px;
+}
+.snow-event-compact .snow-event-copy h2 {
+    font-size: 18px;
+}
+.snow-event-compact .snow-event-copy p {
+    font-size: 10px;
+}
+.snow-event-compact .snow-leaderboard {
+    width: 100%;
+}
+@media (max-width: 760px) {
+    .games-header-row { flex-direction: column; }
+}
+
 /* Compact Snow Rush card in game grid */
 .snow-event-card {
     display: flex;

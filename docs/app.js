@@ -827,26 +827,7 @@ function renderGames() {
             list = [featured].concat(list.filter(function (game) { return game.id !== featured.id; }));
         }
     }
-    const snowCard = `
-        <div class="game-card snow-event-card" id="snowEvent">
-            <div class="snow-event-copy">
-                <span>christmas event</span>
-                <h2>❄ snow rush</h2>
-                <p>Fly Santa's sleigh, collect gifts, dodge ice, survive the Grinch and the snowstorms.</p>
-                <p class="snow-countdown" id="snowCountdown">Christmas countdown loading…</p>
-                <div class="snow-event-actions">
-                    <button type="button" class="game-btn-3d" onclick="openGame(7)">Play Snow Rush</button>
-                    <button type="button" class="game-btn-3d is-secondary" onclick="startSnowStorm()">Snowstorm Mode</button>
-                    <button type="button" class="game-btn-3d is-secondary" onclick="openAdvent()">Advent Calendar</button>
-                </div>
-            </div>
-            <div class="snow-leaderboard">
-                <h3>Gift leaderboard</h3>
-                <div id="snowLeaderboardList"><p>Loading…</p></div>
-            </div>
-        </div>
-    `;
-    gameList.innerHTML = snowCard + list.map(game => {
+    gameList.innerHTML = list.map(game => {
         const locked = disabled[game.id] && !isOwner();
         return `
         <button type="button" class="game-card${locked ? ' is-disabled' : ''}" onclick="cancelPreloadGame(); openGame(${game.id})" onpointerenter="schedulePreloadGame(${game.id})" onpointerleave="cancelPreloadGame()" onfocus="schedulePreloadGame(${game.id})" onblur="cancelPreloadGame()" aria-label="Play ${escapeHtml(game.name)}" ${locked ? 'aria-disabled="true"' : ''}>
@@ -1348,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.014').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.015').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -17298,7 +17279,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.014";
+const APP_VERSION = "LessFun Public Beta 27.3.015";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
