@@ -39,6 +39,16 @@ body {
     height: 44px;
     background: #1C1C1E;
     width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.apple-top-bar-logo {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 /* Top Navigation */
