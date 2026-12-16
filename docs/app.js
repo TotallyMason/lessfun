@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.443').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.444').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1518,9 +1518,9 @@ function showSparkWheel(prize) {
     var gradient = rewards.map(function (r, i) {
         return colors[i] + ' ' + (i * step) + 'deg ' + ((i + 1) * step) + 'deg';
     }).join(', ');
-    wheel.style.cssText = 'width:220px;height:220px;border-radius:50%;margin:0 auto 16px;position:relative;overflow:hidden;transition:transform 5s cubic-bezier(.12,.8,.18,1);background:conic-gradient(' + gradient + ');border:4px solid #ffd166;';
+    wheel.style.cssText = 'width:220px;height:220px;border-radius:50%;margin:0 auto 16px;position:relative;overflow:hidden;transition:none;background:conic-gradient(' + gradient + ');border:4px solid #ffd166;';
     var pointer = document.createElement('div');
-    pointer.style.cssText = 'position:absolute;top:0px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-bottom:20px solid #ffd166;z-index:3;';
+    pointer.style.cssText = 'position:absolute;top:-14px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:20px solid #ffd166;z-index:3;';
     var labels = rewards.map(function (r, i) {
         var ang = i * step + step / 2;
         var el = document.createElement('div');
@@ -1552,17 +1552,37 @@ function showSparkWheel(prize) {
     var stepDeg = 360 / rewards.length;
     var center = prizeIndex * stepDeg + stepDeg / 2;
     var finalRot = 360 * 5 - center;
-    // trigger
-    requestAnimationFrame(function () {
-        wheel.style.transform = 'rotate(' + finalRot + 'deg)';
-    });
+    var totalSteps = 60 + (rewards.length - prizeIndex);
+    var durations = [];
+    var total = 0;
+    for (var s = 0; s < totalSteps; s++) {
+        var d = 70 + s * 6;
+        durations.push(d);
+        total += d;
+    }
+    durations.push(250);
+    total += 250;
+    var keyframes = [{ transform: 'rotate(0deg)' }];
+    var cum = 0;
+    for (var s = 1; s <= totalSteps; s++) {
+        cum += durations[s - 1];
+        keyframes.push({ transform: 'rotate(' + (s * stepDeg) + 'deg)', offset: cum / total });
+    }
+    cum += durations[totalSteps];
+    keyframes.push({ transform: 'rotate(' + finalRot + 'deg)', offset: 1 });
+    if (wheel.animate) {
+        wheel.animate(keyframes, { duration: total, fill: 'forwards', easing: 'linear' });
+    } else {
+        wheel.style.transition = 'transform ' + (total / 1000) + 's linear';
+        requestAnimationFrame(function () { wheel.style.transform = 'rotate(' + finalRot + 'deg)'; });
+    }
     setTimeout(function () {
         miloSparksRefill();
         miloSetSparks(miloSparks() + prize);
         title.textContent = 'You won ' + prize + ' Sparks!';
         result.textContent = '+' + prize + ' Sparks';
         if (typeof showGameToast === 'function') showGameToast('Spin result: ' + prize + ' Sparks!');
-    }, 5100);
+    }, total + 50);
 }
 
 function buySpark(qty, cost) {
@@ -16720,7 +16740,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.443";
+const APP_VERSION = "LessFun Public Beta 27.2.444";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
