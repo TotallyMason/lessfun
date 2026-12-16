@@ -812,15 +812,46 @@ function renderRecentGames() {
     }).join('');
 }
 
-const SEASON_XP_PER_TIER = 100;
-const SEASON_TIER_COUNT = 10;
+const SEASON_XP_PER_TIER = 200;
+const SEASON_TIER_COUNT = 20;
+const SEASON_REWARDS = (function () {
+    var r = [];
+    for (var i = 1; i <= SEASON_TIER_COUNT; i++) {
+        if (i % 5 === 0) r.push({ type: 'cosmetic', id: i <= 10 ? 'cursor_neon' : 'chat_aurora', label: i <= 10 ? 'Neon Trail' : 'Aurora Chat' });
+        else if (i % 3 === 0) r.push({ type: 'sparks', amount: 5, label: '5 Sparks' });
+        else r.push({ type: 'coins', amount: 75 + i * 25, label: (75 + i * 25) + ' Coins' });
+    }
+    return r;
+})();
 function seasonKey() { return 'lessfun_season_' + Math.floor(Date.now() / (1000 * 60 * 60 * 24 * 28)); }
 function seasonXp() { var n = Number(localStorage.getItem(seasonKey() + '_xp')); return isFinite(n) && n > 0 ? Math.floor(n) : 0; }
 function setSeasonXp(n) { try { localStorage.setItem(seasonKey() + '_xp', String(Math.max(0, Math.floor(n)))); } catch (e) {} }
 function seasonClaimed() { try { var a = JSON.parse(localStorage.getItem(seasonKey() + '_claimed') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function setSeasonClaimed(a) { try { localStorage.setItem(seasonKey() + '_claimed', JSON.stringify(a)); } catch (e) {} }
 function seasonTier() { return Math.min(SEASON_TIER_COUNT, Math.floor(seasonXp() / SEASON_XP_PER_TIER)); }
-async function addSeasonXp(amount) {
+function dayKey() { return new Date().toISOString().slice(0, 10); }
+function weekKey() { var d = new Date(); var onejan = new Date(d.getFullYear(), 0, 1); var week = Math.ceil((((d - onejan) / 86400000) + onejan.getDay() + 1) / 7); return d.getFullYear() + '-W' + week; }
+function seasonDailyKey() { return seasonKey() + '_daily_' + dayKey(); }
+function seasonWeeklyKey() { return seasonKey() + '_weekly_' + weekKey(); }
+function seasonDailyCount() { return Number(localStorage.getItem(seasonDailyKey()) || 0); }
+function setSeasonDailyCount(n) { try { localStorage.setItem(seasonDailyKey(), String(n)); } catch (e) {} }
+function seasonWeeklyGames() { try { var a = JSON.parse(localStorage.getItem(seasonWeeklyKey()) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function setSeasonWeeklyGames(a) { try { localStorage.setItem(seasonWeeklyKey(), JSON.stringify(a)); } catch (e) {} }
+async function grantSeasonReward(tier) {
+    var r = SEASON_REWARDS[tier - 1];
+    if (!r) return;
+    if (r.type === 'coins') { await serverAwardCoins(r.amount, 'season'); }
+    else if (r.type === 'sparks') {
+        try { miloSetSparks(miloSparks() + r.amount); } catch (e) {}
+    } else if (r.type === 'cosmetic') {
+        if (wallet && wallet.inventory.indexOf(r.id) < 0) {
+            wallet.inventory.push(r.id);
+            try { await saveWallet(); } catch (e) {}
+            renderWalletUI();
+        }
+    }
+}
+async function addSeasonXp(amount, source) {
     amount = Math.max(0, Math.floor(Number(amount) || 0));
     if (!amount) return;
     var before = seasonTier();
@@ -832,7 +863,7 @@ async function addSeasonXp(amount) {
         if (claimed.indexOf(t) < 0) {
             claimed.push(t);
             setSeasonClaimed(claimed);
-            try { await serverAwardCoins(t * 50, 'season'); } catch (e) {}
+            await grantSeasonReward(t);
         }
     }
     renderSeasonPass();
@@ -841,6 +872,7 @@ function renderSeasonPass() {
     var fill = document.getElementById('seasonProgressFill');
     var text = document.getElementById('seasonProgressText');
     var tiersHost = document.getElementById('seasonTiers');
+    var challengesHost = document.getElementById('seasonChallenges');
     var xp = seasonXp();
     var tier = seasonTier();
     var into = xp % SEASON_XP_PER_TIER;
@@ -850,10 +882,20 @@ function renderSeasonPass() {
     if (tiersHost) {
         var html = '';
         for (var i = 1; i <= SEASON_TIER_COUNT; i++) {
+            var r = SEASON_REWARDS[i - 1];
             var done = i <= tier;
-            html += '<div class="season-tier' + (done ? ' is-done' : '') + '">Tier ' + i + '<br>' + (i * 50) + ' Coins</div>';
+            html += '<div class="season-tier' + (done ? ' is-done' : '') + '">Tier ' + i + '<br>' + escapeHtml(r.label) + '</div>';
         }
         tiersHost.innerHTML = html;
+    }
+    if (challengesHost) {
+        var daily = seasonDailyCount();
+        var weekly = seasonWeeklyGames();
+        var dailyDone = daily >= 3;
+        var weeklyDone = weekly.length >= 5;
+        challengesHost.innerHTML =
+            '<div class="season-challenge' + (dailyDone ? ' is-done' : '') + '">Daily: Play 3 games (' + Math.min(daily, 3) + '/3) — 100 XP' + (dailyDone ? ' ✓' : '') + '</div>' +
+            '<div class="season-challenge' + (weeklyDone ? ' is-done' : '') + '">Weekly: Play 5 different games (' + weekly.length + '/5) — 250 XP' + (weeklyDone ? ' ✓' : '') + '</div>';
     }
 }
 
@@ -1424,7 +1466,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.055').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.056').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -8464,7 +8506,15 @@ async function sendHeliosMessage() {
 }
 
 function openGame(id) {
-    try { addSeasonXp(10); } catch (e) {}
+    try {
+        addSeasonXp(10, 'play');
+        var dc = seasonDailyCount() + 1;
+        setSeasonDailyCount(dc);
+        if (dc === 3) addSeasonXp(100, 'daily');
+        var wg = seasonWeeklyGames();
+        if (wg.indexOf(id) < 0) { wg.push(id); setSeasonWeeklyGames(wg); }
+        if (wg.length === 5) addSeasonXp(250, 'weekly');
+    } catch (e) {}
     const game = games.find(g => g.id === id);
     if (!game) return;
     if (typeof updateShutdownActive !== 'undefined' && updateShutdownActive) {
@@ -17375,7 +17425,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.055";
+const APP_VERSION = "LessFun Public Beta 27.3.056";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;

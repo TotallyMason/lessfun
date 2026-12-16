@@ -14456,3 +14456,7 @@ input, textarea, button, select, option {
 .season-tiers { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; }
 .season-tier { min-width: 90px; padding: 10px; border-radius: 10px; background: rgba(255,255,255,0.06); text-align: center; font-size: 12px; opacity: 0.7; }
 .season-tier.is-done { background: rgba(136,17,34,0.35); opacity: 1; border: 1px solid #881122; }
+
+.season-challenges { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.season-challenge { padding: 8px 12px; border-radius: 8px; background: rgba(255,255,255,0.06); font-size: 13px; }
+.season-challenge.is-done { background: rgba(136,17,34,0.35); border: 1px solid #881122; }
