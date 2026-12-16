@@ -14341,3 +14341,108 @@ input, textarea, button, select, option {
         opacity: 1;
     }
 }
+
+/* Apple-style dark redesign */
+.apple-top-bar {
+    background: #1d1d1f !important;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.apple-top-bar-btn {
+    letter-spacing: -0.01em;
+    font-weight: 400;
+    opacity: 0.9;
+}
+.apple-top-bar-btn:hover { opacity: 1; }
+
+.apple-hero {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 24px;
+    padding: 40px 0 24px;
+    background: linear-gradient(180deg, #1c1c1e 0%, #0a0a0c 100%);
+    border-radius: 18px;
+    margin: 16px 0 24px;
+    padding: 40px 28px;
+}
+.apple-hero-title {
+    font-size: 56px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0;
+    color: #f5f5f7;
+}
+.apple-hero-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.apple-hero-logo {
+    font-size: 40px;
+    font-weight: 700;
+    color: #f5f5f7;
+    letter-spacing: -0.02em;
+}
+.apple-hero-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    text-align: right;
+}
+.apple-hero-text {
+    font-size: 20px;
+    color: #a1a1a6;
+    margin: 0 0 4px;
+}
+.apple-hero-link {
+    color: #2997ff;
+    font-size: 17px;
+    text-decoration: none;
+}
+.apple-hero-link:hover { text-decoration: underline; }
+
+.apple-category-strip {
+    display: flex;
+    gap: 28px;
+    overflow-x: auto;
+    padding: 12px 4px 20px;
+    margin-bottom: 8px;
+    scrollbar-width: none;
+}
+.apple-category-strip::-webkit-scrollbar { display: none; }
+.apple-category {
+    color: #f5f5f7;
+    text-decoration: none;
+    font-size: 14px;
+    white-space: nowrap;
+    opacity: 0.85;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.06);
+}
+.apple-category:hover { opacity: 1; background: rgba(255,255,255,0.12); }
+
+.game-new-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 3;
+    background: #f5f5f7;
+    color: #1d1d1f;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    letter-spacing: 0.04em;
+}
+.game-card { position: relative; border-radius: 18px; }
+.game-card-link {
+    display: inline-block;
+    margin-top: 8px;
+    color: #2997ff;
+    font-size: 14px;
+    font-weight: 600;
+}
+.game-card-chevron { display: none; }
+.game-card p { color: #1d1d1f; }

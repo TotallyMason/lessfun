@@ -856,17 +856,20 @@ function renderGames() {
         gameList.innerHTML = list.map(game => {
         const locked = disabled[game.id] && !isOwner();
         const colors = heroColors(game.id);
+        const isNew = siteSettings.featured_game && gameBySlug(siteSettings.featured_game) && gameBySlug(siteSettings.featured_game).id === game.id;
         return `
         <button type="button" class="game-card${locked ? ' is-disabled' : ''}" onclick="cancelPreloadGame(); openGame(${game.id})" onpointerenter="schedulePreloadGame(${game.id})" onpointerleave="cancelPreloadGame()" onfocus="schedulePreloadGame(${game.id})" onblur="cancelPreloadGame()" aria-label="Play ${escapeHtml(game.name)}" ${locked ? 'aria-disabled="true"' : ''} style="background: linear-gradient(180deg, ${colors[0]}, ${colors[1]}) !important;">
+            ${isNew ? '<span class="game-new-badge">NEW</span>' : ''}
             <div class="game-cover gc-${game.id}" aria-hidden="true">
                 <img class="gc-photo" src="game-art/game-${game.id}.jpg?v=20261216" alt="" loading="lazy" onerror="this.style.display='none'">
                 <span class="gc-badge">${getIcon(game.icon).replace('width="24" height="24"', 'width="16" height="16"')}</span>
                 <span class="gc-art"></span>
             </div>
-            <h2 class="game-card-title">${game.name}${siteSettings.featured_game && gameBySlug(siteSettings.featured_game) && gameBySlug(siteSettings.featured_game).id === game.id ? ' <span class="game-featured-tag">FEATURED</span>' : ''}</h2>
+            <h2 class="game-card-title">${game.name}</h2>
             <p>${game.description}</p>
             <div class="game-card-tags">${(gameTags[game.id] || []).map(tag => `<span class="game-tag">${escapeHtml(tag)}</span>`).join('')}</div>
             ${locked ? '<span class="game-locked-tag">Temporarily unavailable</span>' : ''}
+            <span class="game-card-link">Play →</span>
             <span class="game-card-chevron" aria-hidden="true">›</span>
         </button>
     `;
@@ -1374,7 +1377,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.049').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.050').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -17324,7 +17327,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.049";
+const APP_VERSION = "LessFun Public Beta 27.3.050";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
