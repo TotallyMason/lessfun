@@ -326,9 +326,27 @@ h1 {
 }
 .snow-event-compact .snow-event-copy p {
     font-size: 10px;
+    line-height: 1.2;
 }
 .snow-event-compact .snow-leaderboard {
-    width: 100%;
+    width: 150px;
+    padding: 8px;
+}
+.snow-event-compact .snow-leaderboard h3 {
+    font-size: 10px;
+    margin: 0 0 4px;
+}
+.snow-event-compact .snow-score-row {
+    padding: 2px 0;
+    gap: 4px;
+}
+.snow-event-compact .snow-score-row span,
+.snow-event-compact .snow-score-row b,
+.snow-event-compact .snow-score-row strong {
+    font-size: 9px;
+}
+.snow-event-compact .snow-empty {
+    font-size: 9px;
 }
 @media (max-width: 760px) {
     .games-header-row { flex-direction: column; }
