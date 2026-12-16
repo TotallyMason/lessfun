@@ -841,7 +841,15 @@ function renderGames() {
             ${locked ? '<span class="game-locked-tag">Temporarily unavailable</span>' : ''}
         </button>
     `;
-    }).join('');
+    }).join('') + `
+        <button type="button" class="game-card" onclick="window.open('https://infinium.okiecheong888.chatgpt.site/', '_blank', 'noopener,noreferrer')" aria-label="Open Infinium">
+            <div class="game-cover" aria-hidden="true" style="background: linear-gradient(135deg, #7c3aed, #ec4899); display: flex; align-items: center; justify-content: center;">
+                <span style="color: #ffffff; font-size: 24px; font-weight: 700;">∞</span>
+            </div>
+            <h2 class="game-card-title">Infinium</h2>
+            <p>Open the Infinium portal</p>
+        </button>
+    `;
 }
 
 function isGameDisabled(id) {
@@ -1329,7 +1337,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.031').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.032').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -17279,7 +17287,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.031";
+const APP_VERSION = "LessFun Public Beta 27.3.032";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
