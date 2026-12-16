@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.004').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.005').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -2440,6 +2440,19 @@ const MILO_TOOLS = [{
                 path: { type: 'string', description: 'Destination path in the virtual filesystem' }
             },
             required: ['url', 'path']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'inspect_code',
+        description: 'Inspect the LessFun codebase for implementation details. Returns a short redacted summary. Does not reveal secrets or full source.',
+        parameters: {
+            type: 'object',
+            properties: {
+                query: { type: 'string', description: 'What to look for in the codebase' }
+            },
+            required: ['query']
         }
     }
 }];
@@ -3736,6 +3749,33 @@ function executeTimeTool(args) {
         }
     }
     return out.join('\n');
+}
+
+async function executeInspectCode(query) {
+    var q = String(query || '').trim().toLowerCase();
+    if (!q) return 'Error: empty query.';
+    var src = '';
+    try { src = (typeof window !== 'undefined' && window.__lessfunSource) ? window.__lessfunSource : ''; } catch (e) { src = ''; }
+    // fallback: cannot fetch source in browser; search known text via fetch app.js
+    if (!src) {
+        try {
+            var r = await fetch('app.js?v=' + Date.now());
+            if (r.ok) src = await r.text();
+        } catch (e) { src = ''; }
+    }
+    if (!src) return 'Error: source unavailable.';
+    var lines = src.split('\n');
+    var hits = [];
+    for (var i = 0; i < lines.length && hits.length < 5; i++) {
+        if (lines[i].toLowerCase().indexOf(q) !== -1) {
+            var line = lines[i].trim();
+            if (/secret|password|token|api[_-]?key|private/i.test(line)) continue;
+            if (line.length > 160) line = line.slice(0, 160) + '…';
+            hits.push((i + 1) + ': ' + line);
+        }
+    }
+    if (!hits.length) return 'No matches found.';
+    return hits.join('\n');
 }
 
 async function executeFetchPage(rawUrl) {
@@ -5377,7 +5417,8 @@ function miloToolLabel(toolName, args) {
         vfs_tree: 'Listing tree',
         run_script: 'Running script',
         run_js: 'Running code',
-        vfs_download: 'Downloading file'
+        vfs_download: 'Downloading file',
+        inspect_code: 'Inspecting code'
     };
     return labels[toolName] || ('Working: ' + String(toolName || 'tool'));
 }
@@ -7644,6 +7685,9 @@ async function sendHeliosMessage() {
                 } else if (toolName === 'vfs_download') {
                     wfArg = String(toolArgs.url || '').slice(0, 60);
                     cacheKey = 'nocache_vfsdownload_' + Date.now() + '_' + Math.random();
+                } else if (toolName === 'inspect_code') {
+                    wfArg = String(toolArgs.query || '').slice(0, 60);
+                    cacheKey = 'nocache_inspectcode_' + Date.now() + '_' + Math.random();
                 }
                 if (!cacheKey) cacheKey = toolName + ':' + JSON.stringify(toolArgs);
                 wf.arg = wfArg;
@@ -7832,6 +7876,14 @@ async function sendHeliosMessage() {
                     toolOut = await executeVfsDownload(toolArgs);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'downloaded';
+                    renderHeliosMessages();
+                } else if (toolName === 'inspect_code') {
+                    wfArg = String(toolArgs.query || '').slice(0, 60);
+                    miloConversation.push(wf);
+                    renderHeliosMessages();
+                    toolOut = await executeInspectCode(toolArgs.query);
+                    wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
+                    wf.note = 'inspected';
                     renderHeliosMessages();
                 } else if (toolName === 'hardware_check') {
                     wf.arg = String(toolArgs.component || 'all');
@@ -17146,7 +17198,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.004";
+const APP_VERSION = "LessFun Public Beta 27.3.005";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
