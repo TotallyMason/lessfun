@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.006').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.007').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -14196,6 +14196,9 @@ const COSMETICS = [
     { id: 'cursor_spark', type: 'cursor', name: 'Spark Trail', cost: 300, color: '#ffd166' },
     { id: 'cursor_neon', type: 'cursor', name: 'Neon Trail', cost: 600, color: '#00f5d4' },
     { id: 'cursor_rose', type: 'cursor', name: 'Rose Trail', cost: 700, color: '#ff5d8f' },
+    { id: 'cursor_fire', type: 'cursor', name: 'Fire Trail', cost: 800, color: '#ff6b35' },
+    { id: 'cursor_ice', type: 'cursor', name: 'Ice Trail', cost: 800, color: '#7dd3fc' },
+    { id: 'cursor_rainbow', type: 'cursor', name: 'Rainbow Trail', cost: 1500, color: '#ff70a6', rainbow: true },
 
     // Car paints
     { id: 'paint_rust', type: 'paint', name: 'Rust Bucket', cost: 0, default: true, color: '#8a6f5a', threeColor: 0x8a6f5a },
@@ -15493,20 +15496,49 @@ function walletBroadcast(username) {
     } catch (e) {}
 }
 
-var cursorTrailHandler = null;
+var cursorTrailCleanup = null;
 function applyCursorTrail(id) {
-    if (cursorTrailHandler) { document.removeEventListener('mousemove', cursorTrailHandler); cursorTrailHandler = null; }
+    if (cursorTrailCleanup) { cursorTrailCleanup(); cursorTrailCleanup = null; }
     var item = COSMETICS.find(function (c) { return c.id === id; });
     if (!item || item.none || !item.color || item.color === 'transparent') return;
     var color = item.color;
-    cursorTrailHandler = function (e) {
-        var dot = document.createElement('div');
-        dot.style.cssText = 'position:fixed;left:' + e.clientX + 'px;top:' + e.clientY + 'px;width:8px;height:8px;border-radius:50%;background:' + color + ';pointer-events:none;transform:translate(-50%,-50%);opacity:0.8;z-index:99999;transition:opacity .6s ease,transform .6s ease;';
-        document.body.appendChild(dot);
-        requestAnimationFrame(function () { dot.style.opacity = '0'; dot.style.transform = 'translate(-50%,-50%) scale(2)'; });
-        setTimeout(function () { if (dot.parentNode) dot.parentNode.removeChild(dot); }, 650);
+    var rainbow = !!item.rainbow;
+    var canvas = document.createElement('canvas');
+    canvas.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:99998;';
+    document.body.appendChild(canvas);
+    var ctx = canvas.getContext('2d');
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    resize();
+    var resizeHandler = resize;
+    window.addEventListener('resize', resizeHandler);
+    var points = [];
+    var moveHandler = function (e) { points.push({ x: e.clientX, y: e.clientY, age: 0 }); if (points.length > 50) points.shift(); };
+    document.addEventListener('mousemove', moveHandler);
+    var raf = null;
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (var i = 0; i < points.length; i++) {
+            var p = points[i];
+            p.age++;
+            var alpha = 1 - p.age / 50;
+            if (alpha <= 0) { points.splice(i, 1); i--; continue; }
+            ctx.globalAlpha = alpha;
+            if (rainbow) ctx.fillStyle = 'hsl(' + ((i * 12 + p.age * 4) % 360) + ',100%,60%)';
+            else ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 3 + (1 - alpha) * 5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        raf = requestAnimationFrame(draw);
+    }
+    draw();
+    cursorTrailCleanup = function () {
+        if (raf) cancelAnimationFrame(raf);
+        document.removeEventListener('mousemove', moveHandler);
+        window.removeEventListener('resize', resizeHandler);
+        if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
     };
-    document.addEventListener('mousemove', cursorTrailHandler);
 }
 
 function applyGlobalCosmetics() {
@@ -15759,6 +15791,10 @@ function cosmeticPreview(item) {
     }
     if (item.type === 'chat') {
         return '<div class="cosmetic-chat" style="--swatch:' + item.bubble + ';--swatch2:' + (item.bubble2 || item.bubble) + ';--chat-bg:' + item.bg + ';--chat-glow:' + (item.glow || 'transparent') + '"><span class="cosmetic-chat-bubble"></span><span class="cosmetic-chat-bubble is-second"></span></div>';
+    }
+    if (item.type === 'cursor') {
+        var c = item.rainbow ? '#ff70a6' : (item.color || '#ffd166');
+        return '<div class="cosmetic-cursor" style="--swatch:' + c + '"><span></span><span></span><span></span></div>';
     }
     var cls = item.type === 'paint' ? 'cosmetic-car' : 'cosmetic-' + item.type;
     if (item.rainbow) cls += ' is-rainbow';
@@ -17228,7 +17264,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.006";
+const APP_VERSION = "LessFun Public Beta 27.3.007";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
