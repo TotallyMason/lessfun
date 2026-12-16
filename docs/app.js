@@ -839,6 +839,7 @@ function renderGames() {
             <h2 class="game-card-title">${game.name}${siteSettings.featured_game && gameBySlug(siteSettings.featured_game) && gameBySlug(siteSettings.featured_game).id === game.id ? ' <span class="game-featured-tag">FEATURED</span>' : ''}</h2>
             <p>${game.description}</p>
             ${locked ? '<span class="game-locked-tag">Temporarily unavailable</span>' : ''}
+            <span class="game-card-chevron" aria-hidden="true">›</span>
         </button>
     `;
     }).join('') + `
@@ -848,6 +849,7 @@ function renderGames() {
             </div>
             <h2 class="game-card-title">Infinium</h2>
             <p>Open the Infinium portal</p>
+            <span class="game-card-chevron" aria-hidden="true">›</span>
         </button>
     `;
 }
@@ -1337,7 +1339,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.040').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.041').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -17287,7 +17289,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.040";
+const APP_VERSION = "LessFun Public Beta 27.3.041";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
