@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.008').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.009').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -15247,6 +15247,13 @@ async function loadWallet() {
         local.equipped.chat = savedChatLocal;
         if ((local.inventory || []).indexOf(savedChatLocal) < 0) local.inventory.push(savedChatLocal);
     }
+    var savedCursorLocal = null;
+    try { savedCursorLocal = localStorage.getItem('lessfun_cursor_trail'); } catch (e) {}
+    if (savedCursorLocal && COSMETICS.some(function (c) { return c.id === savedCursorLocal && c.type === 'cursor'; })) {
+        if (!local.equipped) local.equipped = {};
+        local.equipped.cursor = savedCursorLocal;
+        if ((local.inventory || []).indexOf(savedCursorLocal) < 0) local.inventory.push(savedCursorLocal);
+    }
     wallet = local;
     renderWalletUI();
 
@@ -15293,6 +15300,13 @@ async function loadWallet() {
                 if (!remote.equipped) remote.equipped = {};
                 remote.equipped.chat = savedChatRemote;
                 if ((remote.inventory || []).indexOf(savedChatRemote) < 0) remote.inventory.push(savedChatRemote);
+            }
+            var savedCursorRemote = null;
+            try { savedCursorRemote = localStorage.getItem('lessfun_cursor_trail'); } catch (e) {}
+            if (savedCursorRemote && COSMETICS.some(function (c) { return c.id === savedCursorRemote && c.type === 'cursor'; })) {
+                if (!remote.equipped) remote.equipped = {};
+                remote.equipped.cursor = savedCursorRemote;
+                if ((remote.inventory || []).indexOf(savedCursorRemote) < 0) remote.inventory.push(savedCursorRemote);
             }
             // The car collection may live only in localStorage if the wallets
             // table has no cars/equipped_car columns. Merge both sides so a
@@ -15403,6 +15417,7 @@ async function loadWallet() {
 
     if (token === walletLoadToken) {
         renderWalletUI();
+        applyGlobalCosmetics();
         var storeView = document.getElementById('storeView');
         if (storeView && storeView.style.display !== 'none') renderStore();
     }
@@ -17264,7 +17279,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.008";
+const APP_VERSION = "LessFun Public Beta 27.3.009";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
