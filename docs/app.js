@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.452').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.453').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -6681,7 +6681,7 @@ document.addEventListener('click', function (e) {
 function buildSystemPrompt(ctx) {
     var authStatus = ctx.isAuthenticated ? 'Signed in as **' + ctx.username + '**' : 'Playing as **Guest**';
     var coinInfo = ctx.coins > 0 ? ' | **' + ctx.coins.toLocaleString() + ' Coins**' : '';
-    var gameInfo = ctx.currentGame ? ' | Currently in: **' + ctx.currentGame + '**' : '';
+    var gameInfo = ' | Currently in: **' + (ctx.currentGame || 'Redline GT public server') + '**';
     var platformInfo = 'Accessing from **' + ctx.platform + '** (' + ctx.userAgent.split(' ')[0] + ')';
     var screenInfo = 'Screen: ' + ctx.screenSize + ' | Locale: ' + ctx.locale + ' | Timezone: ' + ctx.timezone;
 
@@ -6697,7 +6697,7 @@ function buildSystemPrompt(ctx) {
 function buildTrumpSystemPrompt(ctx) {
     var authStatus = ctx.isAuthenticated ? 'Signed in as **' + ctx.username + '**' : 'Playing as **Guest**';
     var coinInfo = ctx.coins > 0 ? ' | **' + ctx.coins.toLocaleString() + ' Coins**' : '';
-    var gameInfo = ctx.currentGame ? ' | Currently in: **' + ctx.currentGame + '**' : '';
+    var gameInfo = ' | Currently in: **' + (ctx.currentGame || 'Redline GT public server') + '**';
     var platformInfo = 'Accessing from **' + ctx.platform + '** (' + ctx.userAgent.split(' ')[0] + ')';
     var screenInfo = 'Screen: ' + ctx.screenSize + ' | Locale: ' + ctx.locale + ' | Timezone: ' + ctx.timezone;
 
@@ -16797,7 +16797,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.452";
+const APP_VERSION = "LessFun Public Beta 27.2.453";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
