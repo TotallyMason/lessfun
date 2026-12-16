@@ -837,7 +837,23 @@ function renderGames() {
         ];
         return palette[Number(id) % palette.length];
     }
-    gameList.innerHTML = list.map(game => {
+            const gameTags = {
+            1: ['Racing', 'Arcade'],
+            2: ['Arcade', 'Reflex'],
+            3: ['Puzzle'],
+            6: ['Utility'],
+            7: ['Seasonal', 'Arcade'],
+            8: ['Multiplayer', 'Party'],
+            9: ['Casino'],
+            13: ['Simulation'],
+            14: ['Action', 'Multiplayer'],
+            15: ['Strategy', 'Idle'],
+            17: ['Puzzle'],
+            18: ['Sandbox', 'Open World'],
+            20: ['Simulation', 'AI'],
+            23: ['Flight', 'Arcade']
+        };
+        gameList.innerHTML = list.map(game => {
         const locked = disabled[game.id] && !isOwner();
         const colors = heroColors(game.id);
         return `
@@ -849,6 +865,7 @@ function renderGames() {
             </div>
             <h2 class="game-card-title">${game.name}${siteSettings.featured_game && gameBySlug(siteSettings.featured_game) && gameBySlug(siteSettings.featured_game).id === game.id ? ' <span class="game-featured-tag">FEATURED</span>' : ''}</h2>
             <p>${game.description}</p>
+            <div class="game-card-tags">${(gameTags[game.id] || []).map(tag => `<span class="game-tag">${escapeHtml(tag)}</span>`).join('')}</div>
             ${locked ? '<span class="game-locked-tag">Temporarily unavailable</span>' : ''}
             <span class="game-card-chevron" aria-hidden="true">›</span>
         </button>
@@ -860,6 +877,7 @@ function renderGames() {
             </div>
             <h2 class="game-card-title">Infinium</h2>
             <p>Open the Infinium portal</p>
+            <div class="game-card-tags"><span class="game-tag">Portal</span></div>
             <span class="game-card-chevron" aria-hidden="true">›</span>
         </button>
     `;
@@ -1356,7 +1374,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.047').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.048').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -17306,7 +17324,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.047";
+const APP_VERSION = "LessFun Public Beta 27.3.048";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
