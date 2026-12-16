@@ -1329,7 +1329,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.442').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.2.443').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1513,14 +1513,14 @@ function showSparkWheel(prize) {
     var rewards = [1, 10, 20, 25, 30, 50, 100, 150, 250, 500, 750, 1000];
     var n = rewards.length;
     var step = 360 / n;
-    var colors = rewards.map(function (_, i) { return i % 2 === 0 ? '#334155' : '#1e293b'; });
+    var palette = ['#ef4444','#f97316','#eab308','#22c55e','#06b6d4','#3b82f6','#8b5cf6','#ec4899','#14b8a6','#f43f5e','#a855f7','#0ea5e9'];
+    var colors = rewards.map(function (_, i) { return palette[i % palette.length]; });
     var gradient = rewards.map(function (r, i) {
         return colors[i] + ' ' + (i * step) + 'deg ' + ((i + 1) * step) + 'deg';
     }).join(', ');
-    wheel.style.cssText = 'width:220px;height:220px;border-radius:50%;margin:0 auto 16px;position:relative;overflow:hidden;transition:transform 3s cubic-bezier(.17,.67,.12,.99);background:conic-gradient(' + gradient + ');border:4px solid #ffd166;';
+    wheel.style.cssText = 'width:220px;height:220px;border-radius:50%;margin:0 auto 16px;position:relative;overflow:hidden;transition:transform 5s cubic-bezier(.12,.8,.18,1);background:conic-gradient(' + gradient + ');border:4px solid #ffd166;';
     var pointer = document.createElement('div');
-    pointer.style.cssText = 'position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:16px solid #ffd166;z-index:2;';
-    wheel.appendChild(pointer);
+    pointer.style.cssText = 'position:absolute;top:0px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-bottom:20px solid #ffd166;z-index:3;';
     var labels = rewards.map(function (r, i) {
         var ang = i * step + step / 2;
         var el = document.createElement('div');
@@ -1536,8 +1536,13 @@ function showSparkWheel(prize) {
     closeBtn.textContent = 'Close';
     closeBtn.style.cssText = 'margin-top:12px;padding:8px 16px;border-radius:8px;border:none;background:#1f6feb;color:#fff;cursor:pointer;';
     closeBtn.onclick = function () { document.body.removeChild(overlay); };
+    var wheelWrap = document.createElement('div');
+    wheelWrap.style.cssText = 'position:relative;width:220px;height:220px;margin:0 auto 16px;';
+    wheel.style.margin = '0';
+    wheelWrap.appendChild(wheel);
+    wheelWrap.appendChild(pointer);
     box.appendChild(title);
-    box.appendChild(wheel);
+    box.appendChild(wheelWrap);
     box.appendChild(result);
     box.appendChild(closeBtn);
     overlay.appendChild(box);
@@ -1557,7 +1562,7 @@ function showSparkWheel(prize) {
         title.textContent = 'You won ' + prize + ' Sparks!';
         result.textContent = '+' + prize + ' Sparks';
         if (typeof showGameToast === 'function') showGameToast('Spin result: ' + prize + ' Sparks!');
-    }, 3100);
+    }, 5100);
 }
 
 function buySpark(qty, cost) {
@@ -16715,7 +16720,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.2.442";
+const APP_VERSION = "LessFun Public Beta 27.2.443";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
