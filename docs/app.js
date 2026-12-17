@@ -1580,7 +1580,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.117').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.118').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -7223,7 +7223,7 @@ async function miloRequest(payload) {
             signal: miloAbortController ? miloAbortController.signal : undefined
         });
         if (res.status === 429) {
-            setHeliosStatus('Switching to 4B Model due to using too much', true);
+            setHeliosStatus('Switching to 3B model due to high usage', true);
             var fallbackPayload = Object.assign({}, merged, { model: 'qwen2.5:3b' });
             var fallbackBody = JSON.stringify(fallbackPayload);
             var fallbackRes = await fetch('https://products-diameter-shirt-titled.trycloudflare.com/v1/chat/completions', {
@@ -18227,7 +18227,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.117";
+const APP_VERSION = "LessFun Public Beta 27.3.118";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
