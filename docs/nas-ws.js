@@ -9,6 +9,15 @@
         return;
     }
 
+    // Keep Render free instances awake by pinging health every 10 minutes.
+    try {
+        var httpUrl = url.replace(/^wss:/i, 'https:').replace(/^ws:/i, 'http:');
+        setInterval(function () {
+            try { fetch(httpUrl + '/health', { mode: 'no-cors' }).catch(function () {}); } catch (e) {}
+        }, 10 * 60 * 1000);
+        try { fetch(httpUrl + '/health', { mode: 'no-cors' }).catch(function () {}); } catch (e) {}
+    } catch (e) {}
+
     var socket = null;
     var connecting = null;
     var retry = 0;

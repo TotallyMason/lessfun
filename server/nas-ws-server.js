@@ -15,11 +15,24 @@
      { t: 'broadcast', room, event, payload }
 */
 'use strict';
+const http = require('http');
 const { WebSocketServer } = require('ws');
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
-const wss = new WebSocketServer({ port: PORT, host: HOST });
+const httpServer = http.createServer(function (req, res) {
+    if (req.url === '/health' || req.url === '/') {
+        res.writeHead(200, { 'Content-Type': 'text/plain', 'Access-Control-Allow-Origin': '*' });
+        res.end('ok');
+        return;
+    }
+    res.writeHead(404);
+    res.end();
+});
+const wss = new WebSocketServer({ server: httpServer });
+httpServer.listen(PORT, HOST, function () {
+    console.log('LessFun NAS WebSocket relay listening on ' + HOST + ':' + PORT);
+});
 
 // room -> Map(key -> { ws, meta })
 const rooms = new Map();
@@ -127,5 +140,3 @@ wss.on('connection', function (ws) {
 
     ws.on('error', function () {});
 });
-
-console.log('LessFun NAS WebSocket relay listening on ' + HOST + ':' + PORT);
