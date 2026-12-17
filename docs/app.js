@@ -744,10 +744,12 @@ async function renderSnowLeaderboard() {
     var best = 0;
     try { best = Number(localStorage.getItem('lessfun_snowrush_best')) || 0; } catch (e) {}
     var rows = [];
-    try {
-        var res = await lfApi('/scores?game=' + encodeURIComponent('Snow Rush') + '&limit=5', { method: 'GET' });
-        if (res && res.ok && Array.isArray(res.data)) rows = res.data;
-    } catch (e) {}
+    if (supabaseClient) {
+        try {
+            var res = await supabaseClient.from('scores').select('username,score').eq('game', 'Snow Rush').order('score', { ascending: false }).limit(5);
+            if (!res.error && Array.isArray(res.data)) rows = res.data;
+        } catch (e) {}
+    }
     if (!rows.length) {
         host.innerHTML = '<p class="snow-empty">No scores yet. Your best: <b>' + best.toLocaleString() + '</b></p>';
         return;
@@ -12186,10 +12188,12 @@ async function saveScore(gameName, score) {
         created_at: new Date().toISOString()
     };
     var saved = false;
-    try {
-        var res = await lfApi('/scores', { method: 'POST', body: JSON.stringify({ username: entry.username, game: entry.game, score: entry.score }) });
-        saved = !!(res && res.ok);
-    } catch (e) { /* table may not exist yet */ }
+    if (supabaseClient) {
+        try {
+            var res = await supabaseClient.from('scores').insert(entry);
+            saved = !res || !res.error;
+        } catch (e) { /* table may not exist yet */ }
+    }
     if (!saved) {
         // Scores are the one thing allowed to cache locally.
         try {
@@ -16171,18 +16175,18 @@ async function loadWallet() {
     wallet = local;
     renderWalletUI();
 
-    if (!(currentUser && currentUser.type === 'user')) {
+    if (!(currentUser && currentUser.type === 'user' && supabaseClient)) {
         walletRealtimeStop();
         return;
     }
     walletRealtimeStart(username);
 
     try {
-        var res = { error: null, data: null };
-        try {
-            var wRes = await lfApi('/wallet?username=' + encodeURIComponent(username), { method: 'GET' });
-            if (wRes && wRes.ok && wRes.data) res.data = wRes.data;
-        } catch (e) {}
+        var res = await supabaseClient
+            .from('wallets')
+            .select('*')
+            .eq('username', username)
+            .maybeSingle();
 
         if (token !== walletLoadToken) return;
 
@@ -16192,7 +16196,15 @@ async function loadWallet() {
             // (do not union) the local inventory/garage so a forged local copy
             // cannot resurrect an item that was never bought or was sold.
             var serverOwned = null;
-            serverOwned = null;
+            try {
+                var itemsRes = await supabaseClient
+                    .from('wallet_items')
+                    .select('item_id')
+                    .eq('username', username);
+                if (!itemsRes.error && Array.isArray(itemsRes.data)) {
+                    serverOwned = itemsRes.data.map(function (row) { return row.item_id; });
+                }
+            } catch (e) {}
             if (serverOwned) {
                 remote.inventory = inventoryFromOwned(serverOwned);
                 remote.cars = serverOwned.filter(function (id) {
@@ -16307,8 +16319,15 @@ async function loadWallet() {
                 writeLocalWallet(wallet);
             }
         } else if (!res.error && !res.data && !walletMutated) {
-            // Save the full wallet as a JSON blob.
-            await lfApi('/wallet', { method: 'POST', body: JSON.stringify({ username: username, data: wallet }) });
+            // Let the database defaults create the starting balance (100).
+            await supabaseClient.from('wallets').insert({
+                username: username,
+                inventory: wallet.inventory,
+                equipped: walletEquippedForDb(wallet),
+                streak: wallet.streak,
+                last_play_day: wallet.lastPlayDay,
+                streak_rewards: wallet.streakRewards
+            });
         }
     } catch (e) {
         // The wallets table may not exist yet. The local wallet keeps working.
@@ -16329,10 +16348,29 @@ async function saveWallet() {
     writeLocalWallet(wallet);
     renderWalletUI();
 
-    if (!(currentUser && currentUser.type === 'user')) return;
+    if (!(currentUser && currentUser.type === 'user' && supabaseClient)) return;
 
     try {
-        await lfApi('/wallet', { method: 'POST', body: JSON.stringify({ username: wallet.username, data: wallet }) });
+        // Coins, lifetime earnings and XP are intentionally NOT written here.
+        // The server awards/spends them through lessfun_award / lessfun_spend;
+        // a plain table write that increases them is rejected by a trigger.
+        await supabaseClient.from('wallets').upsert({
+            username: wallet.username,
+            equipped: walletEquippedForDb(wallet),
+            title: wallet.title || null,
+            streak: wallet.streak,
+            last_play_day: wallet.lastPlayDay,
+            streak_rewards: wallet.streakRewards,
+            updated_at: new Date(wallet.updatedAt).toISOString()
+        }, { onConflict: 'username' });
+        // Car collection columns are optional. Ownership itself lives in
+        // wallet_items (server-written); only the equipped car is cosmetic.
+        await supabaseClient.from('wallets').update({
+            equipped_car: wallet.equippedCar || null,
+            title: wallet.title || null,
+            achievements: wallet.achievements || [],
+            stats: wallet.stats || {}
+        }).eq('username', wallet.username);
     } catch (e) {
         // Offline or table missing: localStorage remains the source of truth.
     }
