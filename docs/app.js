@@ -79,6 +79,7 @@ const games = [
     { id: 25, name: "Ray Tracer", description: "Software ray-traced 3D scene. Move mouse to look, click to shoot targets.", icon: "star", controls: "Mouse look · click to shoot · score by hitting glowing targets" },
     { id: 26, name: "Water Sim", description: "2D side-view water simulation — splash and pour", icon: "water", controls: "Click to splash · drag to pour" },
     { id: 27, name: "Snake", description: "Classic snake — eat apples and grow without hitting yourself", icon: "snake", controls: "Arrows / WASD or swipe to play" },
+    { id: 28, name: "OpenGuessr", description: "Free GeoGuessr alternative — guess the location from Street View", icon: "star", controls: "Look around · click on the map to guess" },
 ];
 
 let currentUser = null;
@@ -1580,7 +1581,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.120').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.121').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -8752,6 +8753,10 @@ function openGame(id) {
         });
         return;
     }
+    if (id === 28) {
+        openOpenGuessrIframe();
+        return;
+    }
     showViewLoader('Loading ' + game.name + '…', 'Downloading the 3D engine…');
     ensure3DEngine().then(function () {
         if (token === gameOpenToken) { setViewLoaderDetail('Building the game world…'); openGameNow(id); hideViewLoader(); }
@@ -8766,6 +8771,14 @@ function openBackroomsIframe() {
     document.getElementById('modalGameTitle').textContent = 'Backrooms';
     const body = document.getElementById('modalGameBody');
     body.innerHTML = '<iframe src="/lessfun/backrooms/" style="width:100%;height:100%;border:none;background:#000" allowfullscreen></iframe>';
+    document.getElementById('gameModal').style.display = 'flex';
+}
+
+function openOpenGuessrIframe() {
+    document.body.classList.add('in-game');
+    document.getElementById('modalGameTitle').textContent = 'OpenGuessr';
+    const body = document.getElementById('modalGameBody');
+    body.innerHTML = '<iframe src="https://openguessr.com/" style="width:100%;height:100%;border:none;background:#000" allowfullscreen></iframe>';
     document.getElementById('gameModal').style.display = 'flex';
 }
 
@@ -18236,7 +18249,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.120";
+const APP_VERSION = "LessFun Public Beta 27.3.121";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
