@@ -77,6 +77,7 @@ const games = [
     { id: 23, name: "Skyward", description: "Arcade flight simulator — take off, fly through rings, land on the runway", icon: "skyward", controls: "W/S pitch · A/D roll · Q/E rudder · ↑/↓ throttle · C camera · R respawn · B mission" },
     { id: 24, name: "Goal Rush", description: "Quick top-down soccer — score 5 to win against the AI", icon: "paw", controls: "WASD / arrows move · touch the ball to kick · score 5 to win" },
     { id: 25, name: "Ray Tracer", description: "Software ray-traced 3D scene. Move mouse to look, click to shoot targets.", icon: "star", controls: "Mouse look · click to shoot · score by hitting glowing targets" },
+    { id: 26, name: "Water Sim", description: "2D side-view water simulation — splash and pour", icon: "water", controls: "Click to splash · drag to pour" },
 ];
 
 let currentUser = null;
@@ -1579,7 +1580,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.099').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.100').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1668,6 +1669,17 @@ function openDashGame() {
     document.getElementById('modalGameBody').innerHTML =
         '<div class="dash-game-shell">' +
             '<iframe class="dash-game-frame" src="dash/index.html?v=20261210kmh2" title="Dash Self-Driving Car Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
+        '</div>';
+    document.getElementById('gameModal').style.display = 'flex';
+}
+
+function openWaterGame() {
+    currentGameId = 26;
+    trackRecentGame(26);
+    document.getElementById('modalGameTitle').textContent = 'Water Sim';
+    document.getElementById('modalGameBody').innerHTML =
+        '<div class="skyward-game-shell">' +
+            '<iframe class="skyward-game-frame" src="water/index.html" title="Water Sim" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
         '</div>';
     document.getElementById('gameModal').style.display = 'flex';
 }
@@ -8760,6 +8772,7 @@ function openGameNow(id) {
     }
     if (id === 20) { openDashGame(); return; }
     if (id === 23) { openSkywardGame(); return; }
+    if (id === 26) { openWaterGame(); return; }
     if (id === 18) { openCityGame(); return; }
     if (id === 17) {
         currentGameId = 17;
@@ -18183,7 +18196,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.099";
+const APP_VERSION = "LessFun Public Beta 27.3.100";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;

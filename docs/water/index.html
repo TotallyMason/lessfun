@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Water Sim</title>
+<style>
+  body { margin: 0; background: #0a1a2a; overflow: hidden; font-family: monospace; color: #cdf6ff; }
+  canvas { display: block; }
+  #hud { position: absolute; top: 10px; left: 10px; font-size: 14px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">WATER SIM - click to splash, drag to pour</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize(){ W=canvas.width=innerWidth; H=canvas.height=innerHeight; }
+resize(); addEventListener('resize', resize);
+
+// Simple 2D water: heightfield columns
+const COLS = 200;
+let h = new Array(COLS).fill(0);
+let v = new Array(COLS).fill(0);
+const REST = 0.4;
+const DAMP = 0.995;
+const SPRING = 0.02;
+const SPREAD = 0.25;
+
+function splash(i, amt){ if(i>=0 && i<COLS) h[i]+=amt; }
+
+let mouseDown=false, mx=0;
+canvas.addEventListener('mousedown', e=>{ mouseDown=true; mx=e.clientX; splash(Math.floor(mx/W*COLS), 40); });
+canvas.addEventListener('mousemove', e=>{ mx=e.clientX; if(mouseDown) splash(Math.floor(mx/W*COLS), 10); });
+canvas.addEventListener('mouseup', ()=>mouseDown=false);
+
+function step(){
+  for(let i=0;i<COLS;i++){
+    v[i] += (REST - h[i]) * SPRING;
+    v[i] *= DAMP;
+    h[i] += v[i];
+  }
+  // spread
+  const left = h.slice();
+  for(let i=1;i<COLS-1;i++){
+    h[i] += (left[i-1]+left[i+1]-2*left[i])*SPREAD;
+  }
+}
+
+function draw(){
+  ctx.fillStyle='#0a1a2a'; ctx.fillRect(0,0,W,H);
+  // sky
+  const g=ctx.createLinearGradient(0,0,0,H*0.6);
+  g.addColorStop(0,'#1a3a5a'); g.addColorStop(1,'#0a1a2a');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H*0.6);
+  // water surface
+  const colW=W/COLS;
+  ctx.fillStyle='#2b6f9c';
+  ctx.beginPath();
+  ctx.moveTo(0,H);
+  for(let i=0;i<COLS;i++){
+    const x=i*colW; const y=H*0.5 - h[i];
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.lineTo(W,H); ctx.closePath(); ctx.fill();
+  // surface line
+  ctx.strokeStyle='#8affc1'; ctx.lineWidth=2;
+  ctx.beginPath();
+  for(let i=0;i<COLS;i++){
+    const x=i*colW; const y=H*0.5 - h[i];
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+}
+
+function loop(){ step(); draw(); requestAnimationFrame(loop); }
+loop();
+</script>
+</body>
+</html>
