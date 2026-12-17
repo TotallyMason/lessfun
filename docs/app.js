@@ -10447,15 +10447,8 @@ function racerMpRenderPublicLobbies() {
     }).join('');
 }
 
-function realtimeMpClient() {
-    try {
-        if (typeof nasWs !== 'undefined' && nasWs && nasWs.enabled) return nasWs;
-    } catch (e) {}
-    return supabaseClient;
-}
-
 function racerMpConnect(code, name, publicInfo) {
-    if (!realtimeMpClient()) {
+    if (!supabaseClient) {
         racerMpSetStatus('Multiplayer is unavailable — the online service did not load.');
         return;
     }
@@ -10477,7 +10470,7 @@ function racerMpConnect(code, name, publicInfo) {
         : 'Connecting to room ' + code + '…';
 
     var channelName = publicInfo ? publicInfo.channel : ('lessfun-racer-' + code);
-    var channel = realtimeMpClient().channel(channelName, {
+    var channel = supabaseClient.channel(channelName, {
         config: { presence: { key: racerMp.id } }
     });
     racerMp.channel = channel;
@@ -10622,13 +10615,13 @@ function racerMpHandleState(payload) {
 
 var miloRacerBot = { channels: [], startAt: 0 };
 function miloRacerBotStart() {
-    if (miloRacerBot.channels.length || !realtimeMpClient()) return;
+    if (miloRacerBot.channels.length || !supabaseClient) return;
     var id = 'milo-bot';
     var name = 'Helios';
     var startAt = Date.now();
     miloRacerBot.startAt = startAt;
     RACER_MP_PUBLIC_LOBBIES.forEach(function (lobby) {
-        var ch = realtimeMpClient().channel(lobby.channel, { config: { presence: { key: id } } });
+        var ch = supabaseClient.channel(lobby.channel, { config: { presence: { key: id } } });
         var entry = { channel: ch, lobby: lobby };
         miloRacerBot.channels.push(entry);
         ch.subscribe(function (status) {
@@ -10864,10 +10857,9 @@ function racerMpLeave(quiet) {
             var left = channel.untrack();
             if (left && left.catch) left.catch(function () {});
         } catch (e) {}
-        var mpClient = realtimeMpClient();
-        if (mpClient && mpClient.removeChannel) {
+        if (supabaseClient && supabaseClient.removeChannel) {
             try {
-                var removed = mpClient.removeChannel(channel);
+                var removed = supabaseClient.removeChannel(channel);
                 if (removed && removed.catch) removed.catch(function () {});
             } catch (e) {}
         }

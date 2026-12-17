@@ -1748,7 +1748,6 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     function cityMpClient() {
         try {
-            if (typeof nasWs !== 'undefined' && nasWs && nasWs.enabled) return nasWs;
             return (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : null;
         } catch (e) {
             return null;
