@@ -1580,7 +1580,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.119').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.120').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1717,7 +1717,6 @@ const MILO_API_URL = 'https://milo-proxy.masonwongyijie-c99.workers.dev';
 var MILO_REQUEST_INTERVAL_MS = 800;
 var MILO_429_COOLDOWN_MS = 1000;
 var miloLastRequestAt = 0;
-var miloFallbackUsed = false;
 var MILO_USER_MSG_LIMIT = 5;
 var MILO_USER_MSG_WINDOW_MS = 60000;
 var MILO_LIMIT_RETRY_MS = 10000;
@@ -4652,7 +4651,6 @@ function miloRenderSettings() {
     html += '<label class="milo-settings-row"><span>Show cost in replies</span><input type="checkbox" ' + (s.showCost ? 'checked' : '') + ' onchange="miloSettingToggle(\'showCost\', this.checked)"></label>';
     html += '<label class="milo-settings-row"><span>Use saved memories in chats</span><input type="checkbox" ' + (s.useMemory ? 'checked' : '') + ' onchange="miloSettingToggle(\'useMemory\', this.checked)"></label>';
     html += '<label class="milo-settings-row"><span>Show tool steps</span><input type="checkbox" ' + (s.showToolSteps ? 'checked' : '') + ' onchange="miloSettingToggle(\'showToolSteps\', this.checked)"></label>';
-    html += '<label class="milo-settings-row"><span>Use 3B fallback on rate limit</span><input type="checkbox" ' + (s.useFallback3b ? 'checked' : '') + ' onchange="miloSettingToggle(\'useFallback3b\', this.checked)"></label>';
     html += '<div class="milo-settings-section">Lifetime totals (all models)</div>';
     html += '<div class="milo-settings-row"><span>Total spent</span><strong>$' + spent.toFixed(5) + ' SGD</strong></div>';
     html += '<div class="milo-settings-row"><span>Questions asked</span><strong>' + fmtInt(g.userMessages) + '</strong></div>';
@@ -7206,30 +7204,15 @@ var MILO_429_WAITS = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2];
 var MILO_429_TRIES = 10;
 
 async function miloRequest(payload) {
-    miloFallbackUsed = false;
     var merged = Object.assign({}, payload);
     var body = JSON.stringify(merged);
     var attempt = 0;
     while (true) {
         attempt++;
         if (miloLastRequestAt && Date.now() - miloLastRequestAt < MILO_REQUEST_INTERVAL_MS) {
-            if (miloSettingsLoad().useFallback3b) {
-                setHeliosStatus('Switching to 3B model due to high usage', true);
-                var fallbackPayload = Object.assign({}, merged, { model: 'qwen2.5:3b' });
-                var fallbackBody = JSON.stringify(fallbackPayload);
-                var fallbackRes = await fetch('https://products-diameter-shirt-titled.trycloudflare.com/v1/chat/completions', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: fallbackBody,
-                    signal: miloAbortController ? miloAbortController.signal : undefined
-                });
-                miloFallbackUsed = true;
-                return fallbackRes;
-            } else {
-                setHeliosStatus('HTTP 429: Client rate limit (1 request per 1.6s). Retrying in 2s…', true);
-                await miloRateLimitWait(Math.ceil(MILO_429_COOLDOWN_MS / 1000), false);
-                if (miloStopRequested) throw miloStoppedError();
-            }
+            setHeliosStatus('HTTP 429: Client rate limit (1 request per 1.6s). Retrying in 2s…', true);
+            await miloRateLimitWait(Math.ceil(MILO_429_COOLDOWN_MS / 1000), false);
+            if (miloStopRequested) throw miloStoppedError();
         }
         miloLastRequestAt = Date.now();
         var res = await fetch(MILO_API_URL, {
@@ -7240,20 +7223,6 @@ async function miloRequest(payload) {
             body: body,
             signal: miloAbortController ? miloAbortController.signal : undefined
         });
-        if (res.status === 429 && miloSettingsLoad().useFallback3b) {
-            setHeliosStatus('Switching to 3B model due to high usage', true);
-            miloFallbackUsed = true;
-            var fallbackPayload = Object.assign({}, merged, { model: 'qwen2.5:3b' });
-            var fallbackBody = JSON.stringify(fallbackPayload);
-            var fallbackRes = await fetch('https://products-diameter-shirt-titled.trycloudflare.com/v1/chat/completions', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: fallbackBody,
-                signal: miloAbortController ? miloAbortController.signal : undefined
-            });
-            return fallbackRes;
-        }
-
         if (res.status !== 429) return res;
 
         var isFinal = attempt >= MILO_429_TRIES;
@@ -8618,7 +8587,7 @@ async function sendHeliosMessage() {
             streamedMsg.content = reply;
             streamedMsg.streaming = false;
             streamedMsg.stats = statsData;
-            streamedMsg.model = miloFallbackUsed ? 'Helios 2.6 4B' : miloModel().label;
+            streamedMsg.model = miloModel().label;
             miloStreamMsg = null;
             renderHeliosMessages();
             miloSaveChat();
@@ -16150,6 +16119,7 @@ function normalizeWallet(raw, username) {
         equipped: equipped,
         cars: ownedCars,
         equippedCar: equippedCar,
+        title: typeof w.title === 'string' ? w.title : (equipped.title ? ((COSMETICS.find(function (c) { return c.id === equipped.title; }) || {}).name || null) : null),
         xp: Number.isFinite(xpSource) ? Math.max(0, Math.floor(xpSource)) : 0,
         achievements: achSource.filter(function (id) { return typeof id === 'string'; }),
         stats: statsSource,
@@ -16195,6 +16165,15 @@ async function loadWallet() {
         if (!local.equipped) local.equipped = {};
         local.equipped.cursor = savedCursorLocal;
         if ((local.inventory || []).indexOf(savedCursorLocal) < 0) local.inventory.push(savedCursorLocal);
+    }
+    var savedTitleLocal = null;
+    try { savedTitleLocal = localStorage.getItem('lessfun_title'); } catch (e) {}
+    if (savedTitleLocal && COSMETICS.some(function (c) { return c.id === savedTitleLocal && c.type === 'title'; })) {
+        if (!local.equipped) local.equipped = {};
+        local.equipped.title = savedTitleLocal;
+        if ((local.inventory || []).indexOf(savedTitleLocal) < 0) local.inventory.push(savedTitleLocal);
+        var savedTitleItem = COSMETICS.find(function (c) { return c.id === savedTitleLocal; });
+        if (savedTitleItem) local.title = savedTitleItem.name;
     }
     wallet = local;
     renderWalletUI();
@@ -16249,6 +16228,15 @@ async function loadWallet() {
                 if (!remote.equipped) remote.equipped = {};
                 remote.equipped.cursor = savedCursorRemote;
                 if ((remote.inventory || []).indexOf(savedCursorRemote) < 0) remote.inventory.push(savedCursorRemote);
+            }
+            var savedTitleRemote = null;
+            try { savedTitleRemote = localStorage.getItem('lessfun_title'); } catch (e) {}
+            if (savedTitleRemote && COSMETICS.some(function (c) { return c.id === savedTitleRemote && c.type === 'title'; })) {
+                if (!remote.equipped) remote.equipped = {};
+                remote.equipped.title = savedTitleRemote;
+                if ((remote.inventory || []).indexOf(savedTitleRemote) < 0) remote.inventory.push(savedTitleRemote);
+                var savedTitleItemR = COSMETICS.find(function (c) { return c.id === savedTitleRemote; });
+                if (savedTitleItemR) remote.title = savedTitleItemR.name;
             }
             // The car collection may live only in localStorage if the wallets
             // table has no cars/equipped_car columns. Merge both sides so a
@@ -18248,7 +18236,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.119";
+const APP_VERSION = "LessFun Public Beta 27.3.120";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
