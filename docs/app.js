@@ -1055,11 +1055,14 @@ function renderGames() {
             23: ['Flight', 'Arcade'],
             24: ['Sports', 'Arcade']
         };
-        gameList.innerHTML = list.map(game => {
-        const locked = disabled[game.id] && !isOwner();
-        const colors = heroColors(game.id);
-        const isNew = siteSettings.featured_game && gameBySlug(siteSettings.featured_game) && gameBySlug(siteSettings.featured_game).id === game.id;
-        return `
+        const standoutIds = [1, 18, 20, 23, 28];
+        const standoutGames = list.filter(function (g) { return standoutIds.indexOf(g.id) >= 0; });
+        const restGames = list.filter(function (g) { return standoutIds.indexOf(g.id) < 0; });
+        function renderCard(game) {
+            const locked = disabled[game.id] && !isOwner();
+            const colors = heroColors(game.id);
+            const isNew = siteSettings.featured_game && gameBySlug(siteSettings.featured_game) && gameBySlug(siteSettings.featured_game).id === game.id;
+            return `
         <button type="button" class="game-card${locked ? ' is-disabled' : ''}" onclick="cancelPreloadGame(); openGame(${game.id})" onpointerenter="schedulePreloadGame(${game.id})" onpointerleave="cancelPreloadGame()" onfocus="schedulePreloadGame(${game.id})" onblur="cancelPreloadGame()" aria-label="Play ${escapeHtml(game.name)}" ${locked ? 'aria-disabled="true"' : ''} style="background: linear-gradient(180deg, ${colors[0]}, ${colors[1]}) !important;">
             ${isNew ? '<span class="game-new-badge">NEW</span>' : ''}
             <div class="game-cover gc-${game.id}" aria-hidden="true">
@@ -1072,20 +1075,18 @@ function renderGames() {
             <div class="game-card-tags">${(gameTags[game.id] || []).map(tag => `<span class="game-tag">${escapeHtml(tag)}</span>`).join('')}</div>
             ${locked ? '<span class="game-locked-tag">Temporarily unavailable</span>' : ''}
             <span class="game-card-link">Play →</span>
-            <span class="game-card-chevron" aria-hidden="true">›</span>
-        </button>
-    `;
-    }).join('') + `
-        <button type="button" class="game-card" onclick="window.open('https://infinium.okiecheong888.chatgpt.site/', '_blank', 'noopener,noreferrer')" aria-label="Open Infinium" style="background: linear-gradient(180deg, #f5e6c8, #b8860b) !important;">
-            <div class="game-cover" aria-hidden="true" style="background: linear-gradient(135deg, #7c3aed, #ec4899); display: flex; align-items: center; justify-content: center;">
-                <span style="color: #ffffff; font-size: 24px; font-weight: 700;">∞</span>
-            </div>
-            <h2 class="game-card-title">Infinium</h2>
-            <p>Open the Infinium portal</p>
-            <div class="game-card-tags"><span class="game-tag">Portal</span></div>
-            <span class="game-card-chevron" aria-hidden="true">›</span>
-        </button>
-    `;
+        </button>`;
+        }
+        gameList.innerHTML =
+            '<div class="latest-banner"><span class="latest-banner-strong">The Latest.</span><span class="latest-banner-text">Standout Gems.</span></div>' +
+            '<div class="game-grid">' + standoutGames.map(renderCard).join('') + '</div>' +
+            '<div class="latest-banner"><span class="latest-banner-strong">The Full Collection.</span><span class="latest-banner-text">Play All.</span></div>' +
+            '<div class="game-grid">' + restGames.map(renderCard).join('') +
+            '<button type="button" class="game-card" onclick="window.open(\'https://infinium.okiecheong888.chatgpt.site/\', \'_blank\', \'noopener,noreferrer\')" aria-label="Open Infinium" style="background: linear-gradient(180deg, #f5e6c8, #b8860b) !important;">' +
+            '<div class="game-cover" aria-hidden="true" style="background: linear-gradient(135deg, #7c3aed, #ec4899); display: flex; align-items: center; justify-content: center;"><span style="color: #ffffff; font-size: 24px; font-weight: 700;">∞</span></div>' +
+            '<h2 class="game-card-title">Infinium</h2><p>Open the Infinium portal</p>' +
+            '<div class="game-card-tags"><span class="game-tag">Portal</span></div>' +
+            '<span class="game-card-chevron" aria-hidden="true">›</span></button></div>';
 }
 
 renderSeasonPass();
@@ -1581,7 +1582,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.123').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.124').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -18249,7 +18250,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.123";
+const APP_VERSION = "LessFun Public Beta 27.3.124";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
