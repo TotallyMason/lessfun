@@ -1579,7 +1579,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.082').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.083').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -9383,7 +9383,7 @@ function openRaytraceGame(){
     document.getElementById('modalGameTitle').textContent='Ray Tracer';
     const body=document.getElementById('modalGameBody');
     document.getElementById('gameModal').style.display='flex';
-    body.innerHTML='<div style="display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;height:100%;"><canvas id="rtCanvas" width="480" height="300" style="background:#000;border-radius:12px;width:100%;height:auto;image-rendering:pixelated;"></canvas><div id="rtStatus" style="color:#fff;font-size:14px;">Score: 0 · Move mouse to look, click to shoot</div></div>';
+    body.innerHTML='<div style="display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;height:100%;"><canvas id="rtCanvas" width="480" height="300" style="background:#000;border-radius:12px;width:100%;height:auto;image-rendering:pixelated;"></canvas><div id="rtStatus" style="color:#fff;font-size:14px;">Score: 0 · WASD move · mouse look · click shoot</div></div>';
     raytraceToken++;
     const token=raytraceToken;
     raytraceRunning=true;
@@ -9393,27 +9393,27 @@ function openRaytraceGame(){
     try { canvas.requestFullscreen(); } catch (e) {}
     let yaw=0,pitch=0;
     let score=0;
-    // scene spheres: {c:[x,y,z], r, color:[r,g,b], target:bool}
+    const keys={};
+    function keydown(e){keys[e.key.toLowerCase()]=true;}
+    function keyup(e){keys[e.key.toLowerCase()]=false;}
+    window.addEventListener('keydown',keydown);
+    window.addEventListener('keyup',keyup);
+    // camera
+    let cam=[0,2,-8];
+    // scene
     let spheres=[
-        {c:[0,0,0],r:1.0,color:[0.9,0.3,0.3],target:true},
-        {c:[2.5,0.5,-1],r:0.7,color:[0.3,0.8,0.4],target:true},
-        {c:[-2,1,1],r:0.8,color:[0.3,0.4,0.9],target:true},
-        {c:[0,-1.2,2],r:1.2,color:[0.8,0.8,0.2],target:false},
-        {c:[-1.5,-0.5,-2],r:0.6,color:[0.7,0.3,0.9],target:true},
+        {c:[0,1,0],r:1.0,color:[0.9,0.2,0.2],target:true},
+        {c:[3,0.7,2],r:0.8,color:[0.2,0.8,0.3],target:true},
+        {c:[-3,1,1],r:0.9,color:[0.2,0.3,0.9],target:true},
+        {c:[1,0.5,4],r:0.7,color:[0.9,0.8,0.2],target:true},
+        {c:[-1,0.6,-2],r:0.6,color:[0.8,0.3,0.9],target:true},
     ];
-    const cam=[0,0,-6];
     function rotate(v,yaw,pitch){
-        // yaw around Y, pitch around X
         let x=v[0],y=v[1],z=v[2];
-        // pitch
         let cp=Math.cos(pitch),sp=Math.sin(pitch);
-        let y2=y*cp - z*sp;
-        let z2=y*sp + z*cp;
-        y=y2;z=z2;
-        // yaw
+        let y2=y*cp - z*sp, z2=y*sp + z*cp; y=y2;z=z2;
         let cy=Math.cos(yaw),sy=Math.sin(yaw);
-        let x2=x*cy + z*sy;
-        let z3=-x*sy + z*cy;
+        let x2=x*cy + z*sy, z3=-x*sy + z*cy;
         return [x2,y,z3];
     }
     function sub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
@@ -9431,57 +9431,77 @@ function openRaytraceGame(){
         if(t<0.001) return null;
         return t;
     }
+    function intersectPlane(ro,rd,y){
+        // horizontal plane at y
+        if(Math.abs(rd[1])<1e-6) return null;
+        const t=(y-ro[1])/rd[1];
+        if(t<0.001) return null;
+        return t;
+    }
     function shade(hit,s,rd,light){
         const n=norm(sub(hit,s.c));
         const L=norm(sub(light,hit));
         const diff=Math.max(0,dot(n,L));
-        // shadow
         let inShadow=false;
-        const so=hit.map((v,i)=>v+n[i]*0.01);
+        const so=[hit[0]+n[0]*0.01,hit[1]+n[1]*0.01,hit[2]+n[2]*0.01];
         for(const s2 of spheres){
             if(s2===s) continue;
             const t=intersectSphere(so,norm(sub(light,hit)),s2);
-            if(t!==null && t<Math.hypot(light[0]-hit[0],light[1]-hit[1],light[2]-hit[2])){ inShadow=true; break;}
+            if(t!==null){ inShadow=true; break;}
         }
-        const shadow=inShadow?0.3:1.0;
-        // specular
+        const shadow=inShadow?0.35:1.0;
         const view=norm(sub(cam,hit));
-        const refl=norm(sub(L,n.map(v=>2*dot(L,n)*v))); // wrong but approximate
-        const spec=Math.pow(Math.max(0,dot(refl,view)),32)*0.4;
+        const spec=Math.pow(Math.max(0,dot(norm(sub(L,n.map(v=>2*dot(L,n)*v))),view)),24)*0.3;
         const col=s.color;
-        const amb=0.15;
-        let r=col[0]*(amb+diff*0.7*shadow)+spec;
-        let g=col[1]*(amb+diff*0.7*shadow)+spec;
-        let b=col[2]*(amb+diff*0.7*shadow)+spec;
-        // reflection
-        if(s.reflect){
-            // skip for perf
-        }
+        const amb=0.12;
+        let r=col[0]*(amb+diff*0.75*shadow)+spec;
+        let g=col[1]*(amb+diff*0.75*shadow)+spec;
+        let b=col[2]*(amb+diff*0.75*shadow)+spec;
         return [Math.min(1,r),Math.min(1,g),Math.min(1,b)];
     }
     function render(){
         const img=ctx.createImageData(W,H);
         const data=img.data;
-        const light=[5,5,-3];
+        const light=[4,6,-2];
         const aspect=W/H;
-        const fov=1.2;
+        const fov=1.0;
+        // camera forward
+        const fwd=norm(rotate([0,0,1],yaw,pitch));
+        const right=norm(rotate([1,0,0],yaw,pitch));
+        const up=norm(rotate([0,1,0],yaw,pitch));
         for(let y=0;y<H;y++){
             for(let x=0;x<W;x++){
                 const ndcX=(x/W*2-1)*aspect*fov;
                 const ndcY=(1-y/H*2)*fov;
-                const rayDir=norm(rotate([ndcX,ndcY,1],yaw,pitch));
-                const ro=[cam[0],cam[1],cam[2]];
-                // find nearest
-                let best=null,bestT=1e9;
+                const rd=norm([fwd[0]*1 + right[0]*ndcX + up[0]*ndcY,
+                               fwd[1]*1 + right[1]*ndcX + up[1]*ndcY,
+                               fwd[2]*1 + right[2]*ndcX + up[2]*ndcY]);
+                const ro=cam;
+                let bestT=1e9,best=null,bestType=0; // 0 sphere 1 plane
                 for(const s of spheres){
-                    const t=intersectSphere(ro,rayDir,s);
-                    if(t!==null && t<bestT){bestT=t;best=s;}
+                    const t=intersectSphere(ro,rd,s);
+                    if(t!==null && t<bestT){bestT=t;best=s;bestType=0;}
                 }
-                let r=0.05,g=0.05,b=0.1;
-                if(best){
-                    const hit=[ro[0]+rayDir[0]*bestT, ro[1]+rayDir[1]*bestT, ro[2]+rayDir[2]*bestT];
-                    const c=shade(hit,best,rayDir,light);
+                const tp=intersectPlane(ro,rd,0); // floor at y=0
+                if(tp!==null && tp<bestT){bestT=tp;best=null;bestType=1;}
+                let r=0.05,g=0.06,b=0.12;
+                if(bestType===0 && best){
+                    const hit=[ro[0]+rd[0]*bestT, ro[1]+rd[1]*bestT, ro[2]+rd[2]*bestT];
+                    const c=shade(hit,best,rd,light);
                     r=c[0];g=c[1];b=c[2];
+                } else if(bestType===1){
+                    const hit=[ro[0]+rd[0]*bestT, 0, ro[2]+rd[2]*bestT];
+                    // checkerboard floor
+                    const cx=Math.floor(hit[0]),cz=Math.floor(hit[2]);
+                    const checker=(cx+cz)%2===0;
+                    let base=checker?[0.5,0.5,0.55]:[0.3,0.3,0.35];
+                    // lighting
+                    const L=norm(sub(light,hit));
+                    const n=[0,1,0];
+                    const diff=Math.max(0,dot(n,L));
+                    r=base[0]*(0.2+diff*0.6);
+                    g=base[1]*(0.2+diff*0.6);
+                    b=base[2]*(0.2+diff*0.6);
                 }
                 const idx=(y*W+x)*4;
                 data[idx]=r*255; data[idx+1]=g*255; data[idx+2]=b*255; data[idx+3]=255;
@@ -9490,8 +9510,9 @@ function openRaytraceGame(){
         ctx.putImageData(img,0,0);
     }
     function shoot(){
-        const rd=norm(rotate([0,0,1],yaw,pitch));
-        const ro=[cam[0],cam[1],cam[2]];
+        const fwd=norm(rotate([0,0,1],yaw,pitch));
+        const rd=fwd;
+        const ro=cam;
         let best=null,bestT=1e9;
         for(const s of spheres){
             const t=intersectSphere(ro,rd,s);
@@ -9499,35 +9520,49 @@ function openRaytraceGame(){
         }
         if(best && best.target){
             score++;
-            // move target
-            best.c=[(Math.random()-0.5)*4, (Math.random()-0.5)*2, (Math.random()-0.5)*4];
+            best.c=[(Math.random()-0.5)*6, 0.5+Math.random()*2, (Math.random()-0.5)*6];
             const st=document.getElementById('rtStatus');
-            if(st) st.textContent='Score: '+score+' · Move mouse to look, click to shoot';
+            if(st) st.textContent='Score: '+score+' · WASD move · mouse look · click shoot';
         }
     }
     function onMouseMove(e){
         const rect=canvas.getBoundingClientRect();
         const mx=(e.clientX-rect.left)/rect.width;
         const my=(e.clientY-rect.top)/rect.height;
-        yaw=(mx-0.5)*2;
-        pitch=(my-0.5)*1.2;
+        yaw=(mx-0.5)*2.5;
+        pitch=(my-0.5)*1.5;
     }
     function onClick(){ shoot(); }
     canvas.addEventListener('mousemove',onMouseMove);
     canvas.addEventListener('click',onClick);
-    let last=0;
-    function loop(ts){
+    function updateCam(){
+        const fwd=norm(rotate([0,0,1],yaw,pitch));
+        const right=norm(rotate([1,0,0],yaw,0));
+        const speed=0.15;
+        if(keys['w']){ cam[0]+=fwd[0]*speed; cam[1]+=fwd[1]*speed; cam[2]+=fwd[2]*speed; }
+        if(keys['s']){ cam[0]-=fwd[0]*speed; cam[1]-=fwd[1]*speed; cam[2]-=fwd[2]*speed; }
+        if(keys['a']){ cam[0]-=right[0]*speed; cam[2]-=right[2]*speed; }
+        if(keys['d']){ cam[0]+=right[0]*speed; cam[2]+=right[2]*speed; }
+        if(keys[' ']){ cam[1]+=speed; }
+        if(keys['shift']){ cam[1]-=speed; }
+    }
+    function loop(){
         if(!raytraceRunning||token!==raytraceToken) return;
+        updateCam();
         render();
         requestAnimationFrame(loop);
     }
-    loop(0);
+    loop();
     window._raytraceCleanup=function(){
         raytraceRunning=false;
+        window.removeEventListener('keydown',keydown);
+        window.removeEventListener('keyup',keyup);
         canvas.removeEventListener('mousemove',onMouseMove);
         canvas.removeEventListener('click',onClick);
+        try { if(document.fullscreenElement) document.exitFullscreen(); } catch(e){}
     };
 }
+function raytraceCleanup(){ if(typeof window._raytraceCleanup==='function') window._raytraceCleanup(); }
 function raytraceCleanup(){ if(typeof window._raytraceCleanup==='function') window._raytraceCleanup(); }
 
 function closeGame(fromHistory) {
@@ -17937,7 +17972,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.082";
+const APP_VERSION = "LessFun Public Beta 27.3.083";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
