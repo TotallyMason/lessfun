@@ -1578,7 +1578,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.075').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.076').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -9299,6 +9299,15 @@ function openSoccerGame(mode) {
         }
         // kicks
         teamA.concat(teamB).forEach(kick);
+        // prevent ball stuck in players
+        teamA.concat(teamB).forEach(function(p){
+            var dx=ball.x-p.x,dy=ball.y-p.y,d=Math.hypot(dx,dy),min=p.r+ball.r+2;
+            if(d>0 && d<min){
+                var nx=dx/d,ny=dy/d;
+                ball.x=p.x+nx*min; ball.y=p.y+ny*min;
+                ball.vx+=nx*2; ball.vy+=ny*2;
+            }
+        });
         if(scoreA>=5||scoreB>=5){
             soccerRunning=false;
             const st=document.getElementById('soccerStatus');
@@ -17748,7 +17757,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.075";
+const APP_VERSION = "LessFun Public Beta 27.3.076";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
