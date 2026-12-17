@@ -6129,15 +6129,30 @@ function buildHeliosEmptyState() {
     var head = document.createElement('div');
     head.className = 'milo-empty-head';
 
-    var logo = document.createElement('img');
-    logo.className = 'milo-empty-logo';
-    logo.src = 'milo-logo.svg';
-    logo.alt = '';
+    var isAi = document.body && document.body.classList.contains('ai-standalone');
+    var logo;
+    if (isAi) {
+        logo = document.createElement('span');
+        logo.className = 'milo-empty-logo milo-empty-asterisk';
+        logo.textContent = '\u2733';
+    } else {
+        logo = document.createElement('img');
+        logo.className = 'milo-empty-logo';
+        logo.src = 'milo-logo.svg';
+        logo.alt = '';
+    }
     head.appendChild(logo);
 
     var title = document.createElement('p');
     title.className = 'milo-empty-title';
-    title.textContent = 'Hello! How can I help you today?';
+    if (isAi) {
+        var h = new Date().getHours();
+        var greet = h < 12 ? 'Good morning' : (h < 18 ? 'Good afternoon' : 'Good evening');
+        var name = (typeof currentUser !== 'undefined' && currentUser && (currentUser.display_name || currentUser.username)) ? (currentUser.display_name || currentUser.username) : 'Mason';
+        title.textContent = greet + ', ' + name;
+    } else {
+        title.textContent = 'Hello! How can I help you today?';
+    }
     head.appendChild(title);
 
     box.appendChild(head);
@@ -18540,11 +18555,80 @@ document.addEventListener('DOMContentLoaded', ()=>{
     initSnowEvent();
     initSiteSnow();
 
-    // Standalone Helios mode: hide the top bar and open only the chat.
+    // Standalone Helios mode: restyle as a Claude-like chat and open only the chat.
     if (new URLSearchParams(location.search).get('ai') === '1') {
+        document.body.classList.add('ai-standalone');
         var aiTopBar = document.querySelector('.apple-top-bar');
         if (aiTopBar) aiTopBar.style.display = 'none';
+
+        // Inject a Claude-like top bar.
+        var aiBar = document.createElement('div');
+        aiBar.className = 'ai-top-bar';
+        aiBar.innerHTML =
+            '<div class="ai-top-left">' +
+            '<button class="ai-top-icon" aria-label="Sidebar">&#91;</button>' +
+            '<button class="ai-top-icon" aria-label="Back">&lt;</button>' +
+            '<button class="ai-top-icon" aria-label="Forward">&gt;</button>' +
+            '</div>' +
+            '<div class="ai-top-center"><span class="ai-plan">Free plan</span><a class="ai-upgrade" href="#">Upgrade</a></div>' +
+            '<div class="ai-top-right"><span class="ai-ghost">&#128123;</span></div>';
+        document.body.insertBefore(aiBar, document.body.firstChild);
+
         try { showView('milo'); } catch (e) {}
+
+        // Restyle the input + suggestions to match the screenshot.
+        setTimeout(function () {
+            var input = document.getElementById('miloInput');
+            if (input) input.placeholder = 'Type / for skills';
+
+            var modelBtn = document.getElementById('miloModelBtn');
+            if (modelBtn) {
+                // Keep the caret; only change the visible label text node.
+                var txt = modelBtn.firstChild;
+                if (txt && txt.nodeType === 3) txt.nodeValue = 'Sonnet 5.5 ';
+            }
+
+            var field = document.querySelector('#miloView .milo-field');
+            if (field && !field.querySelector('.ai-mode-pills')) {
+                var left = document.createElement('div');
+                left.className = 'ai-mode-pills';
+                left.innerHTML =
+                    '<button class="ai-plus" aria-label="Add">+</button>' +
+                    '<span class="ai-pill active">Chat</span>' +
+                    '<span class="ai-pill">Cowork</span>';
+                var ta = document.getElementById('miloInput');
+                if (ta) field.insertBefore(left, ta);
+            }
+
+            var dock = document.querySelector('#miloView .milo-dock');
+            if (dock && !document.getElementById('miloAiSuggestRow')) {
+                var row = document.createElement('div');
+                row.id = 'miloAiSuggestRow';
+                row.className = 'milo-ai-suggest-row';
+                var pills = [
+                    { label: 'Write', icon: '\u270E' },
+                    { label: 'Learn', icon: '\u25C6' },
+                    { label: 'Code', icon: '</>' },
+                    { label: 'Life stuff', icon: '\u2615' },
+                    { label: "Claude's choice", icon: '\u25C8' }
+                ];
+                pills.forEach(function (p) {
+                    var b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'milo-ai-pill';
+                    b.innerHTML = '<span class="milo-ai-pill-icon">' + p.icon + '</span>' + p.label;
+                    b.addEventListener('click', function () {
+                        var inp = document.getElementById('miloInput');
+                        if (!inp) return;
+                        inp.value = p.label;
+                        try { miloResizeInput(inp); } catch (e) {}
+                        inp.focus();
+                    });
+                    row.appendChild(b);
+                });
+                dock.appendChild(row);
+            }
+        }, 200);
     }
 
     // compact top nav on scroll down (morph smaller, hide nav items)

@@ -2661,3 +2661,58 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
     #miloView .milo-disclaimer { flex-direction: column; align-items: flex-start; gap: 2px; }
 }
 
+
+/* ---- AI standalone (Claude-like) ---- */
+body.ai-standalone { background: #1e1e1e; color: #e8e8e8; }
+body.ai-standalone .ai-top-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 44px; padding: 0 16px; background: #1e1e1e; border-bottom: 1px solid #2a2a2a;
+    position: sticky; top: 0; z-index: 50;
+}
+body.ai-standalone .ai-top-left { display: flex; gap: 6px; }
+body.ai-standalone .ai-top-icon {
+    width: 28px; height: 28px; border: none; background: transparent; color: #c8c8c8;
+    border-radius: 6px; cursor: pointer; font-size: 14px; line-height: 1;
+}
+body.ai-standalone .ai-top-icon:hover { background: #2a2a2a; }
+body.ai-standalone .ai-top-center { display: flex; align-items: center; gap: 8px; }
+body.ai-standalone .ai-plan { font-size: 13px; color: #e8e8e8; }
+body.ai-standalone .ai-upgrade { font-size: 13px; color: #5b8def; text-decoration: none; }
+body.ai-standalone .ai-top-right .ai-ghost { font-size: 18px; }
+body.ai-standalone #miloView { background: #1e1e1e; }
+body.ai-standalone #miloView .milo-wrap { background: #1e1e1e; }
+body.ai-standalone #miloView .milo-empty { gap: 12px; }
+body.ai-standalone #miloView .milo-empty-logo.milo-empty-asterisk {
+    font-size: 28px; color: #d97757; line-height: 1;
+}
+body.ai-standalone #miloView .milo-empty-title {
+    font-size: 32px; font-weight: 500; letter-spacing: -0.02em;
+    font-family: Georgia, 'Times New Roman', serif;
+}
+body.ai-standalone #miloView .milo-empty-sub { display: none; }
+body.ai-standalone #miloView .milo-empty-grid { display: none; }
+body.ai-standalone #miloView .milo-field {
+    background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 18px;
+    padding: 10px 12px; align-items: flex-end;
+}
+body.ai-standalone #miloView .milo-field:focus-within { border-color: #5b8def; box-shadow: none; }
+body.ai-standalone #miloView .milo-ai-suggest-row {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; justify-content: center;
+}
+body.ai-standalone #miloView .milo-ai-pill {
+    padding: 8px 14px; border-radius: 999px; border: 1px solid #3a3a3a;
+    background: #232323; color: #e8e8e8; font-size: 13px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+}
+body.ai-standalone #miloView .milo-ai-pill:hover { background: #2f2f2f; }
+body.ai-standalone #miloView .milo-ai-pill-icon { font-size: 12px; opacity: .8; }
+body.ai-standalone #miloView .ai-mode-pills { display: flex; align-items: center; gap: 6px; margin-right: 8px; }
+body.ai-standalone #miloView .ai-plus {
+    width: 26px; height: 26px; border-radius: 8px; border: 1px solid #3a3a3a;
+    background: #232323; color: #e8e8e8; cursor: pointer; font-size: 16px; line-height: 1;
+}
+body.ai-standalone #miloView .ai-pill {
+    padding: 4px 10px; border-radius: 999px; background: #232323; color: #c8c8c8;
+    font-size: 12px; border: 1px solid #3a3a3a;
+}
+body.ai-standalone #miloView .ai-pill.active { background: #2f2f2f; color: #fff; }
