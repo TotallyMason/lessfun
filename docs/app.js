@@ -18543,9 +18543,9 @@ document.addEventListener('DOMContentLoaded', ()=>{
         try {
             var el = document.getElementById('globalToast');
             if (el) {
-                el.textContent = 'Sorry, all data has been wiped. Starting fresh.';
+                el.textContent = 'Sorry, all data was wiped after a bot attack on our database. We are starting fresh, so accounts, coins, and scores may be gone. Thanks for your patience and support.';
                 el.classList.add('is-visible');
-                setTimeout(function () { el.classList.remove('is-visible'); }, 8000);
+                setTimeout(function () { el.classList.remove('is-visible'); }, 10000);
             }
         } catch (e) {}
     }, 1200);
