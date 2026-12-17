@@ -386,6 +386,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { LensFlare, LensFlareElement } from 'three/addons/objects/LensFlare.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -421,7 +422,7 @@ document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const HORIZON = new THREE.Color(0xbcdff5);
-scene.fog = new THREE.Fog(HORIZON, 2200, 11000);
+scene.fog = new THREE.FogExp2(HORIZON, 0.00008);
 
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.5, 26000);
 
@@ -501,6 +502,21 @@ const SUN_DIR = new THREE.Vector3(0.45, 0.55, 0.7).normalize();
 const sun = new THREE.DirectionalLight(0xfff4e2, 2.6);
 sun.position.copy(SUN_DIR).multiplyScalar(3000);
 scene.add(sun);
+
+// Lens flare on the sun.
+const flareCanvas = document.createElement('canvas');
+flareCanvas.width = flareCanvas.height = 64;
+const fctx = flareCanvas.getContext('2d');
+const grad = fctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+grad.addColorStop(0, 'rgba(255,250,220,1)');
+grad.addColorStop(0.3, 'rgba(255,220,140,0.6)');
+grad.addColorStop(1, 'rgba(255,200,100,0)');
+fctx.fillStyle = grad;
+fctx.fillRect(0, 0, 64, 64);
+const flareTex = new THREE.CanvasTexture(flareCanvas);
+const lensFlare = new LensFlare(flareTex, 400, 0.0, THREE.AdditiveBlending);
+lensFlare.position.copy(sun.position);
+scene.add(lensFlare);
 
 // Shadows. The world is 14 km across, so a single fixed shadow camera would be
 // useless; instead a small high-resolution box follows the aircraft, sized to
