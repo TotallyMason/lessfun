@@ -1577,7 +1577,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.070').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.071').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -9275,6 +9275,21 @@ function openSoccerGame() {
         ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(ball.x, ball.y + ball.r + 3, ball.r + 1, 4, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = '#333'; ctx.lineWidth = 1; ctx.stroke();
+        // kick arrow when close
+        var kd = Math.hypot(ball.x - player.x, ball.y - player.y);
+        if (kd < player.r + ball.r + 28) {
+            var nx = (ball.x - player.x) / (kd || 1), ny = (ball.y - player.y) / (kd || 1);
+            var ax = player.x + nx * (player.r + 6), ay = player.y + ny * (player.r + 6);
+            var bx = ball.x - nx * (ball.r + 4), by = ball.y - ny * (ball.r + 4);
+            ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+            // arrowhead
+            var ah = 8;
+            ctx.fillStyle = '#ffd166'; ctx.beginPath();
+            ctx.moveTo(bx, by);
+            ctx.lineTo(bx - nx * ah - ny * (ah * 0.5), by - ny * ah + nx * (ah * 0.5));
+            ctx.lineTo(bx - nx * ah + ny * (ah * 0.5), by - ny * ah - nx * (ah * 0.5));
+            ctx.closePath(); ctx.fill();
+        }
         // score
         ctx.fillStyle = '#fff'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center'; ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 4;
         ctx.fillText(scoreP + '  -  ' + scoreAI, 320, 32);
@@ -17700,7 +17715,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.070";
+const APP_VERSION = "LessFun Public Beta 27.3.071";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
