@@ -103,6 +103,45 @@ export default {
       });
     }
 
+    // POST /scores
+    if (url.pathname === '/scores' && request.method === 'POST') {
+      const { username, game, score } = await readBody(request);
+      if (!username || !game || score === undefined) return json({ ok: false, error: 'Missing fields' }, 400);
+      await db.prepare('INSERT INTO scores (username, game, score) VALUES (?, ?, ?)').bind(username, game, score).run();
+      return json({ ok: true });
+    }
+
+    // GET /scores?game=...&limit=...
+    if (url.pathname === '/scores' && request.method === 'GET') {
+      const game = url.searchParams.get('game');
+      const limit = Math.min(parseInt(url.searchParams.get('limit') || '10', 10) || 10, 100);
+      let q = 'SELECT username, score FROM scores';
+      const params = [];
+      if (game) { q += ' WHERE game = ?'; params.push(game); }
+      q += ' ORDER BY score DESC LIMIT ?';
+      params.push(limit);
+      const stmt = db.prepare(q);
+      const res = params.length ? await stmt.bind(...params).all() : await stmt.all();
+      return json({ ok: true, data: res.results || [] });
+    }
+
+    // GET /wallet?username=...
+    if (url.pathname === '/wallet' && request.method === 'GET') {
+      const username = url.searchParams.get('username');
+      if (!username) return json({ ok: false, error: 'Missing username' }, 400);
+      const row = await db.prepare('SELECT data FROM wallets WHERE username = ?').bind(username).first();
+      if (!row) return json({ ok: true, data: null });
+      try { return json({ ok: true, data: JSON.parse(row.data) }); } catch (e) { return json({ ok: true, data: null }); }
+    }
+
+    // POST /wallet { username, data }
+    if (url.pathname === '/wallet' && request.method === 'POST') {
+      const { username, data } = await readBody(request);
+      if (!username || data === undefined) return json({ ok: false, error: 'Missing fields' }, 400);
+      await db.prepare('INSERT INTO wallets (username, data, updated_at) VALUES (?, ?, datetime("now")) ON CONFLICT(username) DO UPDATE SET data=excluded.data, updated_at=datetime("now")').bind(username, JSON.stringify(data)).run();
+      return json({ ok: true });
+    }
+
     // POST /auth/logout
     if (url.pathname === '/auth/logout' && request.method === 'POST') {
       const token = getToken(request);
