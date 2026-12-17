@@ -1,0 +1,8 @@
+name = "lessfun-api"
+main = "src/index.js"
+compatibility_date = "2026-12-17"
+
+[[d1_databases]]
+binding = "lessfun_db"
+database_name = "lessfun-db"
+database_id = "f51fcdc8-1380-427b-aa88-ba2f6bd047bf"

@@ -57,6 +57,17 @@ function setAuthToken(token) {
     try { if (supabaseClient && supabaseClient.removeAllChannels) supabaseClient.removeAllChannels(); } catch (e) {}
     supabaseClient = createSupabaseClient();
 }
+function lfApiUrl(path) {
+    var base = (typeof window !== 'undefined' && window.LESSFUN_API_URL) ? String(window.LESSFUN_API_URL).replace(/\/$/, '') : '';
+    return base + path;
+}
+async function lfApi(path, options) {
+    options = options || {};
+    var headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
+    if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
+    var res = await fetch(lfApiUrl(path), Object.assign({}, options, { headers: headers }));
+    try { return await res.json(); } catch (e) { return { ok: false, error: 'Network error' }; }
+}
 
 const IS_HOLIDAY_UI = document.documentElement.classList.contains('is-holiday');
 
@@ -14965,12 +14976,10 @@ async function signUp(){
         alert('Registration is temporarily closed. Please try again later.');
         return;
     }
-    if(!supabaseClient){ alert('Error'); return; }
     try {
-        const res = await supabaseClient.rpc('lessfun_signup', { p_username: username, p_password: password });
-        const data = res.data;
-        if (res.error) { alert(res.error.message || 'Could not create account'); return; }
+        const data = await lfApi('/auth/signup', { method: 'POST', body: JSON.stringify({ username: username, password: password }) });
         if (!data || !data.ok) { alert((data && data.error) || 'Could not create account'); return; }
+        if (data.token) setAuthToken(data.token);
         applyAuthResult(data);
     } catch(e) {
         alert(e.message || 'Error');
@@ -14981,12 +14990,10 @@ async function signIn(){
     const username=document.getElementById("signinUsername").value.trim(); 
     const password=document.getElementById("signinPassword").value; 
     if(!username||!password){alert("Please fill in all fields");return;} 
-    if(!supabaseClient){ alert('Error'); return; }
     try {
-        const res = await supabaseClient.rpc('lessfun_signin', { p_username: username, p_password: password });
-        const data = res.data;
-        if (res.error) { alert(res.error.message || 'Invalid username or password'); return; }
+        const data = await lfApi('/auth/signin', { method: 'POST', body: JSON.stringify({ username: username, password: password }) });
         if (!data || !data.ok) { alert((data && data.error) || 'Invalid username or password'); return; }
+        if (data.token) setAuthToken(data.token);
         applyAuthResult(data);
     } catch(e) {
         alert('Invalid username or password');
@@ -15010,7 +15017,7 @@ async function logout(){
             await touchPresence();
         } catch(e) {}
         try {
-            if (authToken) await supabaseClient.rpc('lessfun_logout', { p_token: authToken });
+            if (authToken) await lfApi('/auth/logout', { method: 'POST' });
         } catch(e) {}
     } 
     stopPresence();
@@ -18186,17 +18193,16 @@ function loadUser(){
 }
 
 async function verifyAccountState() {
-    if (!supabaseClient || !currentUser || currentUser.type !== 'user') return;
+    if (!currentUser || currentUser.type !== 'user') return;
     if (!authToken) {
         // A legacy cached session with no server token is not valid any more.
         await logout();
         return;
     }
     try {
-        const res = await supabaseClient.rpc('lessfun_session', { p_token: authToken });
-        if (res.error) return; // keep the local session on a network hiccup
-        const data = res.data;
-        if (!data || !data.ok) {
+        const data = await lfApi('/auth/session', { method: 'GET' });
+        if (!data) return; // keep the local session on a network hiccup
+        if (!data.ok) {
             await logout();
             return;
         }
