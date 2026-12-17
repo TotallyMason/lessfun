@@ -1,0 +1,13 @@
+{
+  "name": "lessfun-nas-ws",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WebSocket relay for LessFun multiplayer on a NAS",
+  "main": "nas-ws-server.js",
+  "scripts": {
+    "start": "node nas-ws-server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
