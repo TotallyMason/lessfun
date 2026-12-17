@@ -397,7 +397,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 // Tunables
 // ---------------------------------------------------------------------------
 const WORLD      = 14000;   // terrain extent, world units
-const SEGMENTS   = 400;     // terrain resolution
+const SEGMENTS   = 500;     // terrain resolution
 const SEA_LEVEL  = 0;
 
 const MAX_SPEED   = 340;    // units/s at full throttle, level flight
@@ -592,6 +592,7 @@ function baseTerrain(x, z) {
 
   // Surface detail.
   h += (fbm(x * 0.0052 - 33.0, z * 0.0052 + 88.0, 3) - 0.5) * 40 * (0.35 + landMask);
+  h += (fbm(x * 0.021 + 7.0, z * 0.021 - 12.0, 2) - 0.5) * 9 * landMask;
 
   return Math.max(h, -160);
 }
