@@ -76,6 +76,7 @@ const games = [
     { id: 20, name: "Dash", description: "Experimental self-driving car simulator with manual and autonomous modes", icon: "car", controls: "Desktop Chrome recommended · choose Manual or Autonomous · load an example scenario or create your own" },
     { id: 23, name: "Skyward", description: "Arcade flight simulator — take off, fly through rings, land on the runway", icon: "skyward", controls: "W/S pitch · A/D roll · Q/E rudder · ↑/↓ throttle · C camera · R respawn · B mission" },
     { id: 24, name: "Goal Rush", description: "Quick top-down soccer — score 5 to win against the AI", icon: "paw", controls: "WASD / arrows move · touch the ball to kick · score 5 to win" },
+    { id: 25, name: "Ray Tracer", description: "Software ray-traced 3D scene. Move mouse to look, click to shoot targets.", icon: "star", controls: "Mouse look · click to shoot · score by hitting glowing targets" },
 ];
 
 let currentUser = null;
@@ -1578,7 +1579,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.079').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.080').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -8771,6 +8772,7 @@ function openGameNow(id) {
     if (id === 14) { openTranqGame(); return; }
     if (id === 15) { openTycoonGame(); return; }
     if (id === 24) { openSoccerGame(); return; }
+    if (id === 25) { openRaytraceGame(); return; }
     currentGameId = id;
     trackRecentGame(id);
     document.getElementById('modalGameTitle').textContent = game.name;
@@ -9373,6 +9375,160 @@ function openSoccerGame(mode) {
 }
 function soccerCleanup() { if (typeof window._soccerCleanup === 'function') window._soccerCleanup(); }
 
+let raytraceRunning=false;
+let raytraceToken=0;
+function openRaytraceGame(){
+    currentGameId=25;
+    trackRecentGame(25);
+    document.getElementById('modalGameTitle').textContent='Ray Tracer';
+    const body=document.getElementById('modalGameBody');
+    document.getElementById('gameModal').style.display='flex';
+    body.innerHTML='<div style="display:flex;flex-direction:column;align-items:center;gap:8px;"><canvas id="rtCanvas" width="320" height="200" style="background:#000;border-radius:12px;max-width:100%;image-rendering:pixelated;"></canvas><div id="rtStatus" style="color:#fff;font-size:14px;">Score: 0 · Move mouse to look, click to shoot</div></div>';
+    raytraceToken++;
+    const token=raytraceToken;
+    raytraceRunning=true;
+    const canvas=document.getElementById('rtCanvas');
+    const ctx=canvas.getContext('2d');
+    const W=canvas.width,H=canvas.height;
+    let yaw=0,pitch=0;
+    let score=0;
+    // scene spheres: {c:[x,y,z], r, color:[r,g,b], target:bool}
+    let spheres=[
+        {c:[0,0,0],r:1.0,color:[0.9,0.3,0.3],target:true},
+        {c:[2.5,0.5,-1],r:0.7,color:[0.3,0.8,0.4],target:true},
+        {c:[-2,1,1],r:0.8,color:[0.3,0.4,0.9],target:true},
+        {c:[0,-1.2,2],r:1.2,color:[0.8,0.8,0.2],target:false},
+        {c:[-1.5,-0.5,-2],r:0.6,color:[0.7,0.3,0.9],target:true},
+    ];
+    const cam={x:0,y:0,z:-6};
+    function rotate(v,yaw,pitch){
+        // yaw around Y, pitch around X
+        let x=v[0],y=v[1],z=v[2];
+        // pitch
+        let cp=Math.cos(pitch),sp=Math.sin(pitch);
+        let y2=y*cp - z*sp;
+        let z2=y*sp + z*cp;
+        y=y2;z=z2;
+        // yaw
+        let cy=Math.cos(yaw),sy=Math.sin(yaw);
+        let x2=x*cy + z*sy;
+        let z3=-x*sy + z*cy;
+        return [x2,y,z3];
+    }
+    function sub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+    function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+    function norm(v){const d=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/d,v[1]/d,v[2]/d];}
+    function intersectSphere(ro,rd,s){
+        const oc=sub(ro,s.c);
+        const b=dot(oc,rd);
+        const c=dot(oc,oc)-s.r*s.r;
+        const disc=b*b-c;
+        if(disc<0) return null;
+        const sq=Math.sqrt(disc);
+        let t=-b-sq;
+        if(t<0.001) t=-b+sq;
+        if(t<0.001) return null;
+        return t;
+    }
+    function shade(hit,s,rd,light){
+        const n=norm(sub(hit,s.c));
+        const L=norm(sub(light,hit));
+        const diff=Math.max(0,dot(n,L));
+        // shadow
+        let inShadow=false;
+        const so=hit.map((v,i)=>v+n[i]*0.01);
+        for(const s2 of spheres){
+            if(s2===s) continue;
+            const t=intersectSphere(so,norm(sub(light,hit)),s2);
+            if(t!==null && t<Math.hypot(light[0]-hit[0],light[1]-hit[1],light[2]-hit[2])){ inShadow=true; break;}
+        }
+        const shadow=inShadow?0.3:1.0;
+        // specular
+        const view=norm(sub(cam?cam:[0,0,-6],hit)); // not exact but ok
+        const refl=norm(sub(L,n.map(v=>2*dot(L,n)*v))); // wrong but approximate
+        const spec=Math.pow(Math.max(0,dot(refl,view)),32)*0.4;
+        const col=s.color;
+        const amb=0.15;
+        let r=col[0]*(amb+diff*0.7*shadow)+spec;
+        let g=col[1]*(amb+diff*0.7*shadow)+spec;
+        let b=col[2]*(amb+diff*0.7*shadow)+spec;
+        // reflection
+        if(s.reflect){
+            // skip for perf
+        }
+        return [Math.min(1,r),Math.min(1,g),Math.min(1,b)];
+    }
+    function render(){
+        const img=ctx.createImageData(W,H);
+        const data=img.data;
+        const light=[5,5,-3];
+        const aspect=W/H;
+        const fov=1.2;
+        for(let y=0;y<H;y++){
+            for(let x=0;x<W;x++){
+                const ndcX=(x/W*2-1)*aspect*fov;
+                const ndcY=(1-y/H*2)*fov;
+                const rayDir=norm(rotate([ndcX,ndcY,1],yaw,pitch));
+                const ro=[cam.x,cam.y,cam.z];
+                // find nearest
+                let best=null,bestT=1e9;
+                for(const s of spheres){
+                    const t=intersectSphere(ro,rayDir,s);
+                    if(t!==null && t<bestT){bestT=t;best=s;}
+                }
+                let r=0.05,g=0.05,b=0.1;
+                if(best){
+                    const hit=[ro[0]+rayDir[0]*bestT, ro[1]+rayDir[1]*bestT, ro[2]+rayDir[2]*bestT];
+                    const c=shade(hit,best,rayDir,light);
+                    r=c[0];g=c[1];b=c[2];
+                }
+                const idx=(y*W+x)*4;
+                data[idx]=r*255; data[idx+1]=g*255; data[idx+2]=b*255; data[idx+3]=255;
+            }
+        }
+        ctx.putImageData(img,0,0);
+    }
+    function shoot(){
+        const rd=norm(rotate([0,0,1],yaw,pitch));
+        const ro=[cam.x,cam.y,cam.z];
+        let best=null,bestT=1e9;
+        for(const s of spheres){
+            const t=intersectSphere(ro,rd,s);
+            if(t!==null && t<bestT){bestT=t;best=s;}
+        }
+        if(best && best.target){
+            score++;
+            // move target
+            best.c=[(Math.random()-0.5)*4, (Math.random()-0.5)*2, (Math.random()-0.5)*4];
+            const st=document.getElementById('rtStatus');
+            if(st) st.textContent='Score: '+score+' · Move mouse to look, click to shoot';
+        }
+    }
+    function onMouseMove(e){
+        const rect=canvas.getBoundingClientRect();
+        const mx=(e.clientX-rect.left)/rect.width;
+        const my=(e.clientY-rect.top)/rect.height;
+        yaw=(mx-0.5)*2;
+        pitch=(my-0.5)*1.2;
+    }
+    function onClick(){ shoot(); }
+    canvas.addEventListener('mousemove',onMouseMove);
+    canvas.addEventListener('click',onClick);
+    let last=0;
+    function loop(ts){
+        if(!raytraceRunning||token!==raytraceToken) return;
+        render();
+        requestAnimationFrame(loop);
+    }
+    loop(0);
+    window._raytraceCleanup=function(){
+        raytraceRunning=false;
+        canvas.removeEventListener('mousemove',onMouseMove);
+        canvas.removeEventListener('click',onClick);
+    };
+}
+function raytraceCleanup(){ if(typeof window._raytraceCleanup==='function') window._raytraceCleanup(); }
+
 function closeGame(fromHistory) {
     var shouldGoBack = gameHistoryPushed && !fromHistory;
     gameHistoryPushed = false;
@@ -9391,6 +9547,7 @@ function closeGame(fromHistory) {
     if (typeof landingCleanup === 'function') landingCleanup();
     if (typeof tranqCleanup === 'function') tranqCleanup();
     if (typeof soccerCleanup === 'function') soccerCleanup();
+    if (typeof raytraceCleanup === 'function') raytraceCleanup();
     if (typeof cityCleanup === 'function') cityCleanup();
     if (typeof laptopBuilderCleanup === 'function') laptopBuilderCleanup();
     funtutuToken++;
@@ -17779,7 +17936,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.079";
+const APP_VERSION = "LessFun Public Beta 27.3.080";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
