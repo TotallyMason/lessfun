@@ -427,10 +427,10 @@ const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.5, 26
 const composer = new EffectComposer(renderer);
 const renderPass = new RenderPass(scene, camera);
 composer.addPass(renderPass);
-const ssrPass = new SSRPass({ renderer, scene, camera, width: innerWidth, height: innerHeight });
+const ssrPass = new SSRPass({ renderer, scene, camera, width: Math.floor(innerWidth/2), height: Math.floor(innerHeight/2) });
 ssrPass.infiniteThick = false;
-ssrPass.maxDistance = 2000;
-ssrPass.opacity = 0.5;
+ssrPass.maxDistance = 800;
+ssrPass.opacity = 0.4;
 composer.addPass(ssrPass);
 const outputPass = new OutputPass();
 composer.addPass(outputPass);
@@ -4176,6 +4176,7 @@ function tick() {
   drawInstruments(dt);
   drawMap(t);
 
+  if (ssrPass) ssrPass.enabled = (dt < 0.04);
   composer.render();
 }
 tick();
