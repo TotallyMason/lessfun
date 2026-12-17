@@ -4141,8 +4141,12 @@ window.SKYWARD = {
   get courseDone() { return courseDone; }
 };
 
+let lastFrame = 0;
 function tick() {
   requestAnimationFrame(tick);
+  const now = performance.now();
+  if (now - lastFrame < 33.33) return;
+  lastFrame = now;
   const dt = Math.min(clock.getDelta(), 0.05);
 
   const t = clock.elapsedTime;
