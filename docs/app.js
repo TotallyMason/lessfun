@@ -1579,7 +1579,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.081').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.082').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -9401,7 +9401,7 @@ function openRaytraceGame(){
         {c:[0,-1.2,2],r:1.2,color:[0.8,0.8,0.2],target:false},
         {c:[-1.5,-0.5,-2],r:0.6,color:[0.7,0.3,0.9],target:true},
     ];
-    const cam={x:0,y:0,z:-6};
+    const cam=[0,0,-6];
     function rotate(v,yaw,pitch){
         // yaw around Y, pitch around X
         let x=v[0],y=v[1],z=v[2];
@@ -9445,7 +9445,7 @@ function openRaytraceGame(){
         }
         const shadow=inShadow?0.3:1.0;
         // specular
-        const view=norm(sub(cam?cam:[0,0,-6],hit)); // not exact but ok
+        const view=norm(sub(cam,hit));
         const refl=norm(sub(L,n.map(v=>2*dot(L,n)*v))); // wrong but approximate
         const spec=Math.pow(Math.max(0,dot(refl,view)),32)*0.4;
         const col=s.color;
@@ -9470,7 +9470,7 @@ function openRaytraceGame(){
                 const ndcX=(x/W*2-1)*aspect*fov;
                 const ndcY=(1-y/H*2)*fov;
                 const rayDir=norm(rotate([ndcX,ndcY,1],yaw,pitch));
-                const ro=[cam.x,cam.y,cam.z];
+                const ro=[cam[0],cam[1],cam[2]];
                 // find nearest
                 let best=null,bestT=1e9;
                 for(const s of spheres){
@@ -9491,7 +9491,7 @@ function openRaytraceGame(){
     }
     function shoot(){
         const rd=norm(rotate([0,0,1],yaw,pitch));
-        const ro=[cam.x,cam.y,cam.z];
+        const ro=[cam[0],cam[1],cam[2]];
         let best=null,bestT=1e9;
         for(const s of spheres){
             const t=intersectSphere(ro,rd,s);
@@ -17937,7 +17937,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.081";
+const APP_VERSION = "LessFun Public Beta 27.3.082";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
