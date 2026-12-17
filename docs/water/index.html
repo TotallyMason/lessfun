@@ -62,7 +62,7 @@ function draw(){
   ctx.moveTo(0,H);
   for(let i=0;i<COLS;i++){
     const x=i*colW; const y=H*0.5 - h[i];
-    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    ctx.lineTo(x,y);
   }
   ctx.lineTo(W,H); ctx.closePath(); ctx.fill();
   // surface line
