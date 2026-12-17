@@ -1579,7 +1579,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.084').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.085').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -9497,7 +9497,31 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (hitType == 1) {
         let L = norm(vec3<f32>(4.0,6.0,-2.0) - hitPos);
         let diff = max(dot(hitN, L), 0.0);
-        bestColor = hitColor * (0.15 + diff*0.75);
+        // shadow ray
+        var inShadow = false;
+        let so = hitPos + hitN*0.01;
+        let lightDir = norm(vec3<f32>(4.0,6.0,-2.0) - hitPos);
+        let lightDist = length(vec3<f32>(4.0,6.0,-2.0) - hitPos);
+        // test sphere 0
+        {
+            let center = vec3<f32>(0.0,1.0,0.0); let r=1.0;
+            let oc = so - center;
+            let b = dot(oc, lightDir);
+            let c = dot(oc,oc) - r*r;
+            let disc = b*b - c;
+            if (disc >= 0.0) {
+                let sq = sqrt(disc);
+                var t = -b - sq;
+                if (t < 0.001) { t = -b + sq; }
+                if (t > 0.001 && t < lightDist) { inShadow = true; }
+            }
+        }
+        let shadow = inShadow ? 0.35 : 1.0;
+        // specular
+        let view = norm(vec3<f32>(u.camx,u.camy,u.camz) - hitPos);
+        let refl = norm(lightDir - hitN*dot(lightDir,hitN)*2.0);
+        let spec = pow(max(dot(refl, view), 0.0), 32.0) * 0.4;
+        bestColor = hitColor * (0.12 + diff*0.7*shadow) + vec3<f32>(spec,spec,spec);
     } else if (hitType == 2) {
         let cx = floor(hitPos.x); let cz = floor(hitPos.z);
         var base = vec3<f32>(0.3,0.3,0.35);
@@ -18155,7 +18179,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.084";
+const APP_VERSION = "LessFun Public Beta 27.3.085";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
