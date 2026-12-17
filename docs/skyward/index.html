@@ -386,6 +386,10 @@
 <script type="module">
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { SSRPass } from 'three/addons/postprocessing/SSRPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // ---------------------------------------------------------------------------
 // Tunables
@@ -418,6 +422,22 @@ const HORIZON = new THREE.Color(0xbcdff5);
 scene.fog = new THREE.Fog(HORIZON, 2200, 11000);
 
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.5, 26000);
+
+// Screen-space reflections via postprocessing.
+const composer = new EffectComposer(renderer);
+const renderPass = new RenderPass(scene, camera);
+composer.addPass(renderPass);
+const ssrPass = new SSRPass({ renderer, scene, camera, width: innerWidth, height: innerHeight });
+ssrPass.infiniteThick = false;
+ssrPass.maxDistance = 2000;
+ssrPass.opacity = 0.5;
+composer.addPass(ssrPass);
+const outputPass = new OutputPass();
+composer.addPass(outputPass);
+
+addEventListener('resize', () => {
+  composer.setSize(innerWidth, innerHeight);
+});
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
@@ -4156,7 +4176,7 @@ function tick() {
   drawInstruments(dt);
   drawMap(t);
 
-  renderer.render(scene, camera);
+  composer.render();
 }
 tick();
 </script>
