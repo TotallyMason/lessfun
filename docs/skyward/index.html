@@ -386,6 +386,11 @@
 <script type="module">
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // ---------------------------------------------------------------------------
 // Tunables
@@ -418,6 +423,26 @@ const HORIZON = new THREE.Color(0xbcdff5);
 scene.fog = new THREE.Fog(HORIZON, 2200, 11000);
 
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.5, 26000);
+
+// Post-processing: bloom + color grading.
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.35, 0.4, 0.85);
+composer.addPass(bloomPass);
+const colorGradeShader = {
+  uniforms: { tDiffuse: { value: null }, brightness: { value: 1.05 }, contrast: { value: 1.1 }, saturation: { value: 1.05 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float brightness,contrast,saturation; varying vec2 vUv;
+  void main(){ vec4 c=texture2D(tDiffuse,vUv);
+    c.rgb=(c.rgb-0.5)*contrast+0.5;
+    c.rgb*=brightness;
+    float g=dot(c.rgb,vec3(0.299,0.587,0.114));
+    c.rgb=mix(vec3(g),c.rgb,saturation);
+    gl_FragColor=c; }`
+};
+const colorPass = new ShaderPass(colorGradeShader);
+composer.addPass(colorPass);
+composer.addPass(new OutputPass());
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
@@ -1146,7 +1171,7 @@ function visibilityText() {
 // ---------------------------------------------------------------------------
 function buildPlane() {
   const g = new THREE.Group();
-  const body = new THREE.MeshStandardMaterial({ color: 0xe8352e, roughness: 0.45, metalness: 0.25 });
+  const body = new THREE.MeshStandardMaterial({ color: 0xe8352e, roughness: 0.35, metalness: 0.4 });
   const trim = new THREE.MeshStandardMaterial({ color: 0xf2f4f7, roughness: 0.5, metalness: 0.15 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x2a2f38, roughness: 0.6, metalness: 0.35 });
   const glass = new THREE.MeshStandardMaterial({
@@ -4156,7 +4181,7 @@ function tick() {
   drawInstruments(dt);
   drawMap(t);
 
-  renderer.render(scene, camera);
+  composer.render();
 }
 tick();
 </script>
