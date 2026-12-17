@@ -586,11 +586,18 @@ function dgHeliosStartDrawing() {
     })();
 }
 
+function dgMpClient() {
+    try {
+        if (typeof nasWs !== 'undefined' && nasWs && nasWs.enabled) return nasWs;
+    } catch (e) {}
+    return supabaseClient;
+}
+
 function dgConnect() {
-    if (!supabaseClient) { dgSetStatus('Draw & Guess needs a connection.'); return; }
+    if (!dgMpClient()) { dgSetStatus('Draw & Guess needs a connection.'); return; }
     drawGame.id = dgId();
     drawGame.name = dgName();
-    drawGame.channel = supabaseClient.channel('lessfun-drawguess-public', {
+    drawGame.channel = dgMpClient().channel('lessfun-drawguess-public', {
         config: { presence: { key: drawGame.id } }
     });
     drawGame.channel.on('presence', { event: 'sync' }, function () {
@@ -710,9 +717,10 @@ function dgDestroy() {
     if (drawGame.miloTimer) { clearInterval(drawGame.miloTimer); drawGame.miloTimer = 0; }
     if (drawGame.miloGuessTimer) { clearInterval(drawGame.miloGuessTimer); drawGame.miloGuessTimer = 0; }
     if (drawGame.miloRandomTimer) { clearInterval(drawGame.miloRandomTimer); drawGame.miloRandomTimer = 0; }
-    if (drawGame.channel && supabaseClient) {
+    var dgClient = dgMpClient();
+    if (drawGame.channel && dgClient) {
         try { drawGame.channel.untrack(); } catch (e) {}
-        try { supabaseClient.removeChannel(drawGame.channel); } catch (e) {}
+        try { dgClient.removeChannel(drawGame.channel); } catch (e) {}
     }
     drawGame.channel = null;
     drawGame.players = {};

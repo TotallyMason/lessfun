@@ -10,3 +10,6 @@ screenshot-*.png
 
 # Cached Rapier build used by the aircraft speed test
 tools/rapier.js
+
+# Node dependencies
+server/node_modules/
