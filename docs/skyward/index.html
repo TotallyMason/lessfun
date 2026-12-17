@@ -490,6 +490,34 @@ const sky = new THREE.Mesh(
 sky.frustumCulled = false;
 scene.add(sky);
 
+// Volumetric-style cloud layer: soft billboard sprites.
+function makeCloudTexture(){
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  for(let i=0;i<40;i++){
+    const x = 60 + Math.random()*136, y = 90 + Math.random()*90;
+    const r = 24 + Math.random()*46;
+    const rad = g.createRadialGradient(x,y,0,x,y,r);
+    rad.addColorStop(0,'rgba(255,255,255,0.55)');
+    rad.addColorStop(0.6,'rgba(240,248,255,0.25)');
+    rad.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle = rad; g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fill();
+  }
+  return new THREE.CanvasTexture(c);
+}
+const cloudTex = makeCloudTexture();
+const cloudGroup = new THREE.Group();
+const cloudMat = new THREE.SpriteMaterial({ map: cloudTex, transparent: true, opacity: 0.85, depthWrite: false, fog: true });
+for(let i=0;i<70;i++){
+  const s = new THREE.Sprite(cloudMat.clone());
+  const a = Math.random()*Math.PI*2, dist = 1500 + Math.random()*9000;
+  s.position.set(Math.cos(a)*dist, 700 + Math.random()*1200, Math.sin(a)*dist);
+  const w = 900 + Math.random()*1600;
+  s.scale.set(w, w*0.5, 1);
+  cloudGroup.add(s);
+}
+scene.add(cloudGroup);
+
 // ---------------------------------------------------------------------------
 // Lighting
 // ---------------------------------------------------------------------------
