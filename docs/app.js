@@ -18539,6 +18539,16 @@ document.addEventListener('DOMContentLoaded', ()=>{
     radioInit();
     initSnowEvent();
     initSiteSnow();
+    setTimeout(function () {
+        try {
+            var el = document.getElementById('globalToast');
+            if (el) {
+                el.textContent = 'Sorry, all data has been wiped. Starting fresh.';
+                el.classList.add('is-visible');
+                setTimeout(function () { el.classList.remove('is-visible'); }, 8000);
+            }
+        } catch (e) {}
+    }, 1200);
 
     // Standalone Helios mode: hide the top bar and open only the chat.
     if (new URLSearchParams(location.search).get('ai') === '1') {
