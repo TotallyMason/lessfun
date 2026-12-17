@@ -12,7 +12,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hud">WATER SIM - click to splash, drag to pour</div>
+<div id="hud">WATER SIM - A/D move boat, click to splash</div>
 <script>
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
@@ -20,61 +20,106 @@ let W, H;
 function resize(){ W=canvas.width=innerWidth; H=canvas.height=innerHeight; }
 resize(); addEventListener('resize', resize);
 
-// Simple 2D water: heightfield columns
-const COLS = 200;
+// Infinite terrain height function
+function terrainH(x){ return Math.sin(x*0.003)*40 + Math.sin(x*0.01)*15 + 20; }
+
+// Water columns
+const COLS = 240;
 let h = new Array(COLS).fill(0);
 let v = new Array(COLS).fill(0);
-const REST = 0.4;
-const DAMP = 0.995;
-const SPRING = 0.02;
-const SPREAD = 0.25;
+const REST = 0; const DAMP = 0.99; const SPRING = 0.015; const SPREAD = 0.25;
 
 function splash(i, amt){ if(i>=0 && i<COLS) h[i]+=amt; }
 
-let mouseDown=false, mx=0;
-canvas.addEventListener('mousedown', e=>{ mouseDown=true; mx=e.clientX; splash(Math.floor(mx/W*COLS), 40); });
-canvas.addEventListener('mousemove', e=>{ mx=e.clientX; if(mouseDown) splash(Math.floor(mx/W*COLS), 10); });
-canvas.addEventListener('mouseup', ()=>mouseDown=false);
+// Boat
+let boatX = 0; // world x
+let boatV = 0;
+const keys = new Set();
+addEventListener('keydown', e=>{ keys.add(e.code); if(e.code==='KeyA'||e.code==='KeyD') e.preventDefault(); });
+addEventListener('keyup', e=>keys.delete(e.code));
+
+let camX = 0;
 
 function step(){
+  // input
+  if(keys.has('KeyA')) boatV -= 0.6;
+  if(keys.has('KeyD')) boatV += 0.6;
+  boatV *= 0.92;
+  boatX += boatV;
+  camX += (boatX - camX)*0.08;
+
+  // water physics
   for(let i=0;i<COLS;i++){
     v[i] += (REST - h[i]) * SPRING;
     v[i] *= DAMP;
     h[i] += v[i];
   }
-  // spread
   const left = h.slice();
   for(let i=1;i<COLS-1;i++){
     h[i] += (left[i-1]+left[i+1]-2*left[i])*SPREAD;
   }
+  // random small waves
+  h[Math.floor(Math.random()*COLS)] += (Math.random()-0.5)*2;
 }
+
+function terrainAt(wx){ return terrainH(wx); }
 
 function draw(){
   ctx.fillStyle='#0a1a2a'; ctx.fillRect(0,0,W,H);
-  // sky gradient
   const g=ctx.createLinearGradient(0,0,0,H);
   g.addColorStop(0,'#0b1a3a'); g.addColorStop(0.4,'#0a1a2a'); g.addColorStop(1,'#061018');
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
   // stars
   ctx.fillStyle='rgba(255,255,255,0.6)';
-  for(let i=0;i<60;i++){ ctx.fillRect((i*97)%W, (i*53)% (H*0.4), 1.5,1.5); }
-  // water body with gradient
-  const colW=W/COLS;
-  const wg=ctx.createLinearGradient(0,H*0.4,0,H);
+  for(let i=0;i<60;i++){ ctx.fillRect((i*97+camX*0.1)%W, (i*53)%(H*0.4), 1.5,1.5); }
+
+  const colW = W/COLS;
+  const baseY = H*0.55;
+  // draw terrain (land) as filled path below water
+  ctx.fillStyle='#1f3a2a';
+  ctx.beginPath();
+  ctx.moveTo(0,H);
+  for(let i=0;i<COLS;i++){
+    const wx = camX + (i-COLS/2)*colW;
+    const th = terrainAt(wx);
+    const y = baseY - th + h[i]*0.3;
+    if(i===0) ctx.moveTo(i*colW, y); else ctx.lineTo(i*colW, y);
+  }
+  ctx.lineTo(W,H); ctx.closePath(); ctx.fill();
+
+  // water surface
+  const wg=ctx.createLinearGradient(0,baseY-60,0,H);
   wg.addColorStop(0,'#3a8fc2'); wg.addColorStop(1,'#0d3a5a');
   ctx.fillStyle=wg;
   ctx.beginPath();
   ctx.moveTo(0,H);
-  for(let i=0;i<COLS;i++){ ctx.lineTo(i*colW, H*0.5 - h[i]); }
+  for(let i=0;i<COLS;i++){ ctx.lineTo(i*colW, baseY - h[i]*0.5); }
   ctx.lineTo(W,H); ctx.closePath(); ctx.fill();
-  // surface glow
+
+  // surface line
   ctx.strokeStyle='#b8f0ff'; ctx.lineWidth=3;
   ctx.shadowColor='#8affc1'; ctx.shadowBlur=12;
   ctx.beginPath();
-  for(let i=0;i<COLS;i++){ const x=i*colW; const y=H*0.5-h[i]; if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
-  ctx.stroke();
-  ctx.shadowBlur=0;
+  for(let i=0;i<COLS;i++){ const x=i*colW; const y=baseY-h[i]*0.5; if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+  ctx.stroke(); ctx.shadowBlur=0;
+
+  // boat
+  const bx = W/2;
+  const by = baseY - h[Math.floor(COLS/2)]*0.5 - 12;
+  ctx.fillStyle='#e8352e';
+  ctx.beginPath();
+  ctx.moveTo(bx-24, by); ctx.lineTo(bx+24, by); ctx.lineTo(bx+14, by-14); ctx.lineTo(bx-14, by-14); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#f2f4f7';
+  ctx.fillRect(bx-2, by-28, 4, 14);
 }
+
+canvas.addEventListener('mousedown', e=>{
+  const idx = Math.floor((e.clientX/W)*COLS);
+  splash(idx, 40);
+});
+canvas.addEventListener('mousemove', e=>{
+  if(e.buttons) splash(Math.floor((e.clientX/W)*COLS), 8);
+});
 
 function loop(){ step(); draw(); requestAnimationFrame(loop); }
 loop();
