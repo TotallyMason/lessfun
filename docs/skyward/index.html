@@ -2025,9 +2025,8 @@ function startGame() {
   state.started = true;
   state.time = 0;
   startEl.classList.add('hidden');
-  initAudio();
-  if (audio && audio.state === 'suspended') audio.resume();
-  buildCourse();
+  try { initAudio(); if (audio && audio.state === 'suspended') audio.resume(); } catch (e) { console.warn(e); }
+  try { buildCourse(); } catch (e) { console.warn(e); }
 
   // Opening clearance, once the first gate exists to name.
   const near = rings.length ? nearestPoint(rings[0].mesh.position.x, rings[0].mesh.position.z) : null;
