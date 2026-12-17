@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.113" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.113" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.113" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.114" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.114" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.114" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -209,17 +209,8 @@
                     </div>
                 </div>
             </div>
-            <div class="topbar-dropdown">
-                <button class="apple-top-bar-btn" onclick="showView('social')">Social</button>
-                <div class="topbar-dropdown-panel" role="menu" aria-label="Social">
-                    <div class="topbar-dropdown-header">Social</div>
-                    <div class="topbar-dropdown-grid">
-                        <a class="topbar-dropdown-link" href="#" onclick="showView('social'); switchSocial('community'); return false;">Community</a>
-
-                        <button class="topbar-dropdown-link" type="button" onclick="showView('social'); switchSocial('community'); return false;">Open Social</button>
-                    </div>
-                </div>
-            </div>
+            <button class="apple-top-bar-btn" onclick="showView('community')">Community</button>
+            <button class="apple-top-bar-btn" onclick="showView('users')">Friends</button>
             <div class="topbar-dropdown">
                 <button class="apple-top-bar-btn" onclick="showView('store')">Store</button>
                 <div class="topbar-dropdown-panel" role="menu" aria-label="Store">
@@ -425,12 +416,6 @@
         </div>
     </div>
 
-    <!-- Social tabs -->
-    <div id="socialTabs" class="social-tabs" style="display:none;">
-        <button id="socialTabCommunity" class="social-tab active" onclick="switchSocial('community')">Community</button>
-        <button id="socialTabFriends" class="social-tab" onclick="switchSocial('friends')">Friends</button>
-
-    </div>
 
     <!-- Community View -->
     <div id="communityView" class="view" style="display: none;">
@@ -2138,7 +2123,7 @@
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
          <script src="webgpu.js?v=20261206w1"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.113" data-lessfun-app></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.114" data-lessfun-app></script>
 
     <script src="easter.js?v=20261614" defer></script>
     <script>
