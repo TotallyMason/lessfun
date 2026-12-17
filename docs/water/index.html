@@ -36,6 +36,7 @@ addEventListener('keydown', e=>{ keys.add(e.code); if(e.code==='KeyA'||e.code===
 addEventListener('keyup', e=>keys.delete(e.code));
 
 let camX = 0;
+let prevCamX = 0;
 const wake = [];
 
 const baseYfrac = 0.55;
@@ -52,6 +53,15 @@ function step(){
   boatV *= 0.94;
   boatX += boatV;
   camX += (boatX - camX)*0.09;
+
+  // Scroll the water columns with the camera so waves stay in world space.
+  const colW = W/COLS;
+  const shift = Math.round((camX - prevCamX) / colW);
+  if(shift !== 0){
+    if(shift > 0){ for(let i=0;i<COLS-shift;i++){ h[i]=h[i+shift]; v[i]=v[i+shift]; } for(let i=COLS-shift;i<COLS;i++){ h[i]=0; v[i]=0; } }
+    else { const s=-shift; for(let i=COLS-1;i>=s;i--){ h[i]=h[i-s]; v[i]=v[i-s]; } for(let i=0;i<s;i++){ h[i]=0; v[i]=0; } }
+  }
+  prevCamX = camX;
 
   // water physics
   for(let i=0;i<COLS;i++){
