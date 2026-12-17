@@ -1578,7 +1578,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.076').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.077').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -9201,7 +9201,7 @@ function openSoccerGame(mode) {
     document.getElementById('modalGameTitle').textContent = 'Goal Rush';
     const body = document.getElementById('modalGameBody');
     document.getElementById('gameModal').style.display = 'flex';
-    body.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:8px;"><canvas id="soccerCanvas" width="640" height="400" style="background:#1a3a2a;border-radius:12px;max-width:100%;"></canvas><div id="soccerStatus" style="color:#fff;font-size:14px;">Score 5 to win · WASD to move</div></div>';
+    body.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:8px;"><canvas id="soccerCanvas" width="960" height="600" style="background:#1a3a2a;border-radius:12px;max-width:100%;"></canvas><div id="soccerStatus" style="color:#fff;font-size:14px;">Score 5 to win · WASD to move</div></div>';
     soccerToken++;
     const token = soccerToken;
     soccerRunning = true;
@@ -9243,31 +9243,41 @@ function openSoccerGame(mode) {
             }
         }
     }
-    function aiMove(p, idx){
-        // target: chase ball if on attack side, else defend
+    function aiMove(p, idx, team){
+        const mates = team==='A'?teamA:teamB;
+        const oppGoal = team==='A'?640:0;
+        const ownGoal = team==='A'?0:640;
+        const ballOnMySide = team==='A'? ball.x<360 : ball.x>280;
+        // find closest mate to ball
+        let closest=0,cd=1e9;
+        mates.forEach((m,i)=>{const d=Math.hypot(m.x-ball.x,m.y-ball.y); if(d<cd){cd=d;closest=i;}});
         let tx,ty;
-        const ownGoalX = p.team==='A'?0:640;
-        const enemyGoalX = p.team==='A'?640:0;
-        const ballOnMySide = p.team==='A'? ball.x<320 : ball.x>320;
-        if(ballOnMySide){
-            // defend: stay between ball and own goal
-            tx = clamp(ball.x + (ownGoalX-ball.x)*0.35, p.team==='A'?40:340, p.team==='A'?300:600);
-            ty = clamp(ball.y, 40, 360);
+        if(idx===nPer-1){
+            // goalkeeper
+            tx = ownGoal===0?50:590;
+            ty = clamp(ball.y, 120, 280);
+        } else if(idx===closest){
+            // chase ball
+            tx=ball.x; ty=ball.y;
         } else {
-            // attack: chase ball
-            tx = ball.x; ty = ball.y;
+            // support: stay in formation
+            const slot = idx;
+            const baseX = team==='A'? 200 : 440;
+            const baseY = 100 + slot*70;
+            tx = baseX + (ball.x-320)*0.15;
+            ty = baseY + (ball.y-200)*0.15;
+            if(ballOnMySide && team==='A'){ tx-=60; }
+            if(ballOnMySide && team==='B'){ tx+=60; }
         }
-        // goalkeeper: last defender stays near goal
-        if(idx===nPer-1 && !ballOnMySide===false){
-            // keep near own goal
-            tx = p.team==='A'?60:580; ty=200;
-        }
+        tx=clamp(tx, p.r, 640-p.r); ty=clamp(ty, p.r, 400-p.r);
         const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy)||1;
-        const speed = p.team==='A'? (p.isHuman?0:3.2) : 3.2;
+        const speed = 3.4;
         p.x += (dx/d)*speed; p.y += (dy/d)*speed;
         p.x=clamp(p.x, p.r, 640-p.r);
         p.y=clamp(p.y, p.r, 400-p.r);
-        // avoid corner stuck: if near corner and not moving, nudge
+        // avoid corner stuck
+        if(p.x<30) p.x+=1; if(p.x>610) p.x-=1;
+        if(p.y<30) p.y+=1; if(p.y>370) p.y-=1;
     }
     function update(){
         // human movement
@@ -9281,8 +9291,8 @@ function openSoccerGame(mode) {
         h.x += (dx/len)*4; h.y += (dy/len)*4;
         h.x=clamp(h.x,h.r,640-h.r); h.y=clamp(h.y,h.r,400-h.r);
         // AI movement
-        teamA.forEach((p,i)=>{ if(!p.isHuman) aiMove(p,i); });
-        teamB.forEach((p,i)=>{ aiMove(p,i); });
+        teamA.forEach((p,i)=>{ if(!p.isHuman) aiMove(p,i,'A'); });
+        teamB.forEach((p,i)=>{ aiMove(p,i,'B'); });
         separatePlayers();
         // ball
         ball.x+=ball.vx; ball.y+=ball.vy;
@@ -9325,6 +9335,7 @@ function openSoccerGame(mode) {
         ctx.fillText(num,p.x,p.y);
     }
     function draw(){
+        ctx.save(); ctx.scale(1.5,1.5);
         var grass=ctx.createLinearGradient(0,0,0,400); grass.addColorStop(0,'#1f5a35'); grass.addColorStop(1,'#143a22');
         ctx.fillStyle=grass; ctx.fillRect(0,0,640,400);
         for(var s=0;s<8;s++){ctx.fillStyle=s%2===0?'rgba(255,255,255,0.04)':'rgba(0,0,0,0.06)';ctx.fillRect(s*80,0,80,400);}
@@ -9342,13 +9353,12 @@ function openSoccerGame(mode) {
         ctx.strokeStyle='#333'; ctx.lineWidth=1; ctx.stroke();
         ctx.fillStyle='#fff'; ctx.font='bold 28px sans-serif'; ctx.textAlign='center'; ctx.shadowColor='rgba(0,0,0,0.5)'; ctx.shadowBlur=4;
         ctx.fillText(scoreA+'  -  '+scoreB,320,32); ctx.shadowBlur=0;
+        ctx.restore();
     }
     function loop(){ if(!soccerRunning||token!==soccerToken) return; update(); draw(); requestAnimationFrame(loop); }
     loop();
     window._soccerCleanup=function(){soccerRunning=false;window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);};
 }
-function soccerCleanup() { if (typeof window._soccerCleanup === 'function') window._soccerCleanup(); }
-
 function soccerCleanup() { if (typeof window._soccerCleanup === 'function') window._soccerCleanup(); }
 
 function closeGame(fromHistory) {
@@ -17757,7 +17767,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.076";
+const APP_VERSION = "LessFun Public Beta 27.3.077";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
