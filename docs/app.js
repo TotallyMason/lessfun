@@ -36,8 +36,8 @@
     };
     window.cancelAnimationFrame = function (id) { delete pending[id]; };
 })();
-const SUPABASE_URL = "https://yuuopbgzfrwcatmhuypr.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_Ev9umZevWcT-AwVHTPQLnw_DHdpDHWR";
+const SUPABASE_URL = "https://loose-mega-owns-terminology.trycloudflare.com";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlLWRlbW8iLCJpYXQiOjE2NDE3NjkyMDAsImV4cCI6MTc5OTUzNTYwMH0.03ntA0bQKnxdE6uxOE1NBhwkA7Oajdnw1N2F5Z4P2Do";
 const SESSION_TOKEN_KEY = 'lessfun_session_token';
 let authToken = (function () {
     try { return localStorage.getItem(SESSION_TOKEN_KEY) || ''; } catch (e) { return ''; }
@@ -1581,7 +1581,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.109').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.110').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -18217,7 +18217,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.109";
+const APP_VERSION = "LessFun Public Beta 27.3.110";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
