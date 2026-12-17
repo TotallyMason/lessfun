@@ -1577,7 +1577,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.067').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.068').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -9240,18 +9240,45 @@ function openSoccerGame() {
         }
     }
     function draw() {
-        ctx.fillStyle = '#1a3a2a'; ctx.fillRect(0, 0, 640, 400);
-        ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 2;
+        // grass gradient
+        var grass = ctx.createLinearGradient(0, 0, 0, 400);
+        grass.addColorStop(0, '#1f5a35'); grass.addColorStop(1, '#143a22');
+        ctx.fillStyle = grass; ctx.fillRect(0, 0, 640, 400);
+        // grass stripes
+        for (var s = 0; s < 8; s++) {
+            ctx.fillStyle = s % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.06)';
+            ctx.fillRect(s * 80, 0, 80, 400);
+        }
+        // pitch lines
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2;
         ctx.strokeRect(20, 20, 600, 360);
         ctx.beginPath(); ctx.moveTo(320, 20); ctx.lineTo(320, 380); ctx.stroke();
         ctx.beginPath(); ctx.arc(320, 200, 60, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = 'rgba(255,255,255,0.15)';
         ctx.fillRect(0, 150, 20, 100); ctx.fillRect(620, 150, 20, 100);
-        ctx.fillStyle = '#2997ff'; ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ff6b6b'; ctx.beginPath(); ctx.arc(ai.x, ai.y, ai.r, 0, Math.PI * 2); ctx.fill();
+        // goals
+        ctx.fillStyle = 'rgba(255,255,255,0.25)';
+        ctx.fillRect(-2, 140, 22, 120); ctx.fillRect(620, 140, 22, 120);
+        // player shadow + body
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(player.x, player.y + player.r + 2, player.r, 5, 0, 0, Math.PI * 2); ctx.fill();
+        var pgrad = ctx.createRadialGradient(player.x - 4, player.y - 4, 2, player.x, player.y, player.r);
+        pgrad.addColorStop(0, '#5ab0ff'); pgrad.addColorStop(1, '#1a6fcc');
+        ctx.fillStyle = pgrad; ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+        // ai
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(ai.x, ai.y + ai.r + 2, ai.r, 5, 0, 0, Math.PI * 2); ctx.fill();
+        var agrad = ctx.createRadialGradient(ai.x - 4, ai.y - 4, 2, ai.x, ai.y, ai.r);
+        agrad.addColorStop(0, '#ff8a8a'); agrad.addColorStop(1, '#c93030');
+        ctx.fillStyle = agrad; ctx.beginPath(); ctx.arc(ai.x, ai.y, ai.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+        // ball shadow + body
+        ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(ball.x, ball.y + ball.r + 3, ball.r + 1, 4, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 24px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(scoreP + ' - ' + scoreAI, 320, 30);
+        ctx.strokeStyle = '#333'; ctx.lineWidth = 1; ctx.stroke();
+        // score
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center'; ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 4;
+        ctx.fillText(scoreP + '  -  ' + scoreAI, 320, 32);
+        ctx.shadowBlur = 0;
     }
     function loop() {
         if (!soccerRunning || token !== soccerToken) return;
@@ -17671,7 +17698,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.067";
+const APP_VERSION = "LessFun Public Beta 27.3.068";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
