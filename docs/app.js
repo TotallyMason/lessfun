@@ -1578,7 +1578,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.077').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.078').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -9245,39 +9245,41 @@ function openSoccerGame(mode) {
     }
     function aiMove(p, idx, team){
         const mates = team==='A'?teamA:teamB;
-        const oppGoal = team==='A'?640:0;
         const ownGoal = team==='A'?0:640;
-        const ballOnMySide = team==='A'? ball.x<360 : ball.x>280;
+        const oppGoal = team==='A'?640:0;
+        const dir = team==='A'?1:-1;
         // find closest mate to ball
         let closest=0,cd=1e9;
         mates.forEach((m,i)=>{const d=Math.hypot(m.x-ball.x,m.y-ball.y); if(d<cd){cd=d;closest=i;}});
         let tx,ty;
         if(idx===nPer-1){
-            // goalkeeper
-            tx = ownGoal===0?50:590;
-            ty = clamp(ball.y, 120, 280);
+            // goalkeeper: stay on goal line, track ball y
+            tx = ownGoal===0 ? 40 : 600;
+            ty = clamp(ball.y, 130, 270);
         } else if(idx===closest){
-            // chase ball
-            tx=ball.x; ty=ball.y;
+            // chase ball with prediction
+            tx = ball.x + ball.vx*6;
+            ty = ball.y + ball.vy*6;
         } else {
-            // support: stay in formation
-            const slot = idx;
-            const baseX = team==='A'? 200 : 440;
-            const baseY = 100 + slot*70;
-            tx = baseX + (ball.x-320)*0.15;
-            ty = baseY + (ball.y-200)*0.15;
-            if(ballOnMySide && team==='A'){ tx-=60; }
-            if(ballOnMySide && team==='B'){ tx+=60; }
+            // support positions: spread across field
+            const slotY = 120 + idx*60;
+            const baseX = team==='A' ? 260 : 380;
+            tx = baseX + (ball.x-320)*0.2*dir;
+            ty = slotY + (ball.y-200)*0.2;
+            // if ball on our side, drop back
+            const ballOnMySide = team==='A'? ball.x<320 : ball.x>320;
+            if(ballOnMySide){ tx += (team==='A'?-80:80); }
+            else { tx += (team==='A'?40:-40); }
         }
-        tx=clamp(tx, p.r, 640-p.r); ty=clamp(ty, p.r, 400-p.r);
+        tx=clamp(tx, p.r+10, 640-p.r-10); ty=clamp(ty, p.r+10, 400-p.r-10);
         const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy)||1;
-        const speed = 3.4;
+        const speed = (idx===closest)?4.0:3.2;
         p.x += (dx/d)*speed; p.y += (dy/d)*speed;
         p.x=clamp(p.x, p.r, 640-p.r);
         p.y=clamp(p.y, p.r, 400-p.r);
         // avoid corner stuck
-        if(p.x<30) p.x+=1; if(p.x>610) p.x-=1;
-        if(p.y<30) p.y+=1; if(p.y>370) p.y-=1;
+        if(p.x<25) p.x+=2; if(p.x>615) p.x-=2;
+        if(p.y<25) p.y+=2; if(p.y>375) p.y-=2;
     }
     function update(){
         // human movement
@@ -17767,7 +17769,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.077";
+const APP_VERSION = "LessFun Public Beta 27.3.078";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
