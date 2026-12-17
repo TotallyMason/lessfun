@@ -471,9 +471,6 @@ const sun = new THREE.DirectionalLight(0xfff4e2, 2.6);
 sun.position.copy(SUN_DIR).multiplyScalar(3000);
 scene.add(sun);
 
-const hemi = new THREE.HemisphereLight(0xbcdff5, 0x3a5a3a, 0.6);
-scene.add(hemi);
-
 // Shadows. The world is 14 km across, so a single fixed shadow camera would be
 // useless; instead a small high-resolution box follows the aircraft, sized to
 // its height so the shadow stays sharp exactly when it matters — in the flare,
