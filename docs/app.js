@@ -1579,7 +1579,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.080').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.081').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -9383,13 +9383,14 @@ function openRaytraceGame(){
     document.getElementById('modalGameTitle').textContent='Ray Tracer';
     const body=document.getElementById('modalGameBody');
     document.getElementById('gameModal').style.display='flex';
-    body.innerHTML='<div style="display:flex;flex-direction:column;align-items:center;gap:8px;"><canvas id="rtCanvas" width="320" height="200" style="background:#000;border-radius:12px;max-width:100%;image-rendering:pixelated;"></canvas><div id="rtStatus" style="color:#fff;font-size:14px;">Score: 0 · Move mouse to look, click to shoot</div></div>';
+    body.innerHTML='<div style="display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;height:100%;"><canvas id="rtCanvas" width="480" height="300" style="background:#000;border-radius:12px;width:100%;height:auto;image-rendering:pixelated;"></canvas><div id="rtStatus" style="color:#fff;font-size:14px;">Score: 0 · Move mouse to look, click to shoot</div></div>';
     raytraceToken++;
     const token=raytraceToken;
     raytraceRunning=true;
     const canvas=document.getElementById('rtCanvas');
     const ctx=canvas.getContext('2d');
     const W=canvas.width,H=canvas.height;
+    try { canvas.requestFullscreen(); } catch (e) {}
     let yaw=0,pitch=0;
     let score=0;
     // scene spheres: {c:[x,y,z], r, color:[r,g,b], target:bool}
@@ -17936,7 +17937,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.080";
+const APP_VERSION = "LessFun Public Beta 27.3.081";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
