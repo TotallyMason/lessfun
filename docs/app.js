@@ -370,7 +370,7 @@ function normalizeSiteSettings(row) {
     next.maintenance = !!row.maintenance;
     const mult = Number(row.shells_multiplier);
     next.shells_multiplier = isFinite(mult) && mult >= 0 && mult <= 20 ? mult : 1;
-    if (typeof row.featured_game === 'string') next.featured_game = row.featured_game;
+    if (row.featured_game != null) next.featured_game = String(row.featured_game);
     if (Array.isArray(row.disabled_games)) next.disabled_games = row.disabled_games.map(String);
 
     ['allow_uploads', 'allow_replies', 'allow_reactions', 'registration_open', 'community_open'].forEach(function (key) {
@@ -1580,7 +1580,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.114').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.115').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -18216,7 +18216,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.114";
+const APP_VERSION = "LessFun Public Beta 27.3.115";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
