@@ -1577,7 +1577,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.071').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.072').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -9228,11 +9228,18 @@ function openSoccerGame() {
         ai.y = Math.max(20, Math.min(380, ai.y));
         ball.x += ball.vx; ball.y += ball.vy;
         ball.vx *= 0.985; ball.vy *= 0.985;
-        if (ball.y < 10 || ball.y > 390) ball.vy *= -0.8;
-        if (ball.x < 10 || ball.x > 630) ball.vx *= -0.8;
+        if (ball.y < ball.r) { ball.y = ball.r; ball.vy = Math.abs(ball.vy) * 0.8; }
+        if (ball.y > 400 - ball.r) { ball.y = 400 - ball.r; ball.vy = -Math.abs(ball.vy) * 0.8; }
+        // goals
+        if (ball.x < 0) {
+            if (ball.y > 150 && ball.y < 250) { scoreAI++; resetBall(); return; }
+            else { ball.x = ball.r; ball.vx = Math.abs(ball.vx) * 0.8; }
+        }
+        if (ball.x > 640) {
+            if (ball.y > 150 && ball.y < 250) { scoreP++; resetBall(); return; }
+            else { ball.x = 640 - ball.r; ball.vx = -Math.abs(ball.vx) * 0.8; }
+        }
         kick(player); kick(ai);
-        if (ball.x < 0 && ball.y > 150 && ball.y < 250) { scoreAI++; resetBall(); }
-        if (ball.x > 640 && ball.y > 150 && ball.y < 250) { scoreP++; resetBall(); }
         if (scoreP >= 5 || scoreAI >= 5) {
             soccerRunning = false;
             const st = document.getElementById('soccerStatus');
@@ -17715,7 +17722,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.071";
+const APP_VERSION = "LessFun Public Beta 27.3.072";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
