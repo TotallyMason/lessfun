@@ -522,14 +522,16 @@ h1 {
 /* Game Grid */
 .game-grid {
     display: flex;
-    flex-direction: column;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
     gap: 24px;
     padding-bottom: 8px;
 }
 .game-card {
-    width: 100%;
+    min-width: 320px;
     min-height: 420px;
-    max-width: 100%;
+    max-width: 320px;
     border-radius: 24px;
     scroll-snap-align: start;
     flex: 0 0 auto;
