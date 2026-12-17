@@ -1579,7 +1579,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.093').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.094').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1678,7 +1678,7 @@ function openSkywardGame() {
     document.getElementById('modalGameTitle').textContent = 'Skyward';
     document.getElementById('modalGameBody').innerHTML =
         '<div class="skyward-game-shell">' +
-            '<iframe class="skyward-game-frame" src="skyward/index.html?v=20261217g" title="Skyward Flight Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
+            '<iframe class="skyward-game-frame" src="skyward/index.html?v=20261217h" title="Skyward Flight Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
         '</div>';
     document.getElementById('gameModal').style.display = 'flex';
     setTimeout(function () {
@@ -18183,7 +18183,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.093";
+const APP_VERSION = "LessFun Public Beta 27.3.094";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
