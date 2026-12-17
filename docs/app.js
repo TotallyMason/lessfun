@@ -1577,7 +1577,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.072').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.073').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -9263,25 +9263,39 @@ function openSoccerGame() {
         ctx.beginPath(); ctx.arc(320, 200, 60, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = 'rgba(255,255,255,0.15)';
         ctx.fillRect(0, 150, 20, 100); ctx.fillRect(620, 150, 20, 100);
-        // goals
+        // goals + nets
         ctx.fillStyle = 'rgba(255,255,255,0.25)';
         ctx.fillRect(-2, 140, 22, 120); ctx.fillRect(620, 140, 22, 120);
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1;
+        for (var n = 140; n <= 260; n += 8) { ctx.beginPath(); ctx.moveTo(-2, n); ctx.lineTo(20, n); ctx.stroke(); ctx.beginPath(); ctx.moveTo(620, n); ctx.lineTo(642, n); ctx.stroke(); }
+        for (var m = -2; m <= 20; m += 8) { ctx.beginPath(); ctx.moveTo(m, 140); ctx.lineTo(m, 260); ctx.stroke(); ctx.beginPath(); ctx.moveTo(620 + m, 140); ctx.lineTo(620 + m, 260); ctx.stroke(); }
         // player shadow + body
         ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(player.x, player.y + player.r + 2, player.r, 5, 0, 0, Math.PI * 2); ctx.fill();
         var pgrad = ctx.createRadialGradient(player.x - 4, player.y - 4, 2, player.x, player.y, player.r);
         pgrad.addColorStop(0, '#5ab0ff'); pgrad.addColorStop(1, '#1a6fcc');
         ctx.fillStyle = pgrad; ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+        // player number
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('1', player.x, player.y);
         // ai
         ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(ai.x, ai.y + ai.r + 2, ai.r, 5, 0, 0, Math.PI * 2); ctx.fill();
         var agrad = ctx.createRadialGradient(ai.x - 4, ai.y - 4, 2, ai.x, ai.y, ai.r);
         agrad.addColorStop(0, '#ff8a8a'); agrad.addColorStop(1, '#c93030');
         ctx.fillStyle = agrad; ctx.beginPath(); ctx.arc(ai.x, ai.y, ai.r, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('2', ai.x, ai.y);
         // ball shadow + body
         ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(ball.x, ball.y + ball.r + 3, ball.r + 1, 4, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = '#333'; ctx.lineWidth = 1; ctx.stroke();
+        // ball pattern
+        ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1;
+        for (var b = 0; b < 5; b++) {
+            var ang = (b / 5) * Math.PI * 2;
+            ctx.beginPath(); ctx.moveTo(ball.x, ball.y); ctx.lineTo(ball.x + Math.cos(ang) * ball.r, ball.y + Math.sin(ang) * ball.r); ctx.stroke();
+        }
         // kick arrow when close
         var kd = Math.hypot(ball.x - player.x, ball.y - player.y);
         if (kd < player.r + ball.r + 28) {
@@ -9301,6 +9315,10 @@ function openSoccerGame() {
         ctx.fillStyle = '#fff'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center'; ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 4;
         ctx.fillText(scoreP + '  -  ' + scoreAI, 320, 32);
         ctx.shadowBlur = 0;
+        // vignette
+        var vig = ctx.createRadialGradient(320, 200, 120, 320, 200, 360);
+        vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.35)');
+        ctx.fillStyle = vig; ctx.fillRect(0, 0, 640, 400);
     }
     function loop() {
         if (!soccerRunning || token !== soccerToken) return;
@@ -17722,7 +17740,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.072";
+const APP_VERSION = "LessFun Public Beta 27.3.073";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
