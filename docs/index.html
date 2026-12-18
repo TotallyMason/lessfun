@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.148" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.148" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.148" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.149" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.149" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.149" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -1885,6 +1885,7 @@
                         <input type="password" id="signinPassword" class="auth-input" placeholder="Password" style="margin-bottom:16px;">
                         <button class="game-btn-3d" onclick="signIn()" style="width:100%;">Sign In</button>
                         <button class="game-btn-3d" onclick="signInWithGoogle()" style="width:100%;margin-top:8px;background:#fff;color:#111;">Sign in with Google</button>
+                        <button class="game-btn-3d" onclick="signInWithGithub()" style="width:100%;margin-top:8px;background:#24292e;color:#fff;">Sign in with GitHub</button>
                         <button class="auth-link" onclick="showAuthSignup()">Create Account</button>
                     </div>
                     <div id="authSignUp" style="display:none;">
@@ -1893,6 +1894,7 @@
                         <input type="password" id="signupPasswordConfirm" class="auth-input" placeholder="Confirm Password" style="margin-bottom:16px;">
                         <button class="game-btn-3d" onclick="signUp()" style="width:100%;">Create Account</button>
                         <button class="game-btn-3d" onclick="signInWithGoogle()" style="width:100%;margin-top:8px;background:#fff;color:#111;">Sign in with Google</button>
+                        <button class="game-btn-3d" onclick="signInWithGithub()" style="width:100%;margin-top:8px;background:#24292e;color:#fff;">Sign in with GitHub</button>
                         <button class="auth-link" onclick="showAuthSignin()">Back to Sign In</button>
                     </div>
                     <p style="font-size:11px;color:rgba(255,255,255,0.5);margin-top:10px;text-align:center;">Account mode: Scores and posts are saved to your account</p>
@@ -2134,10 +2136,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.148"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.148" data-lessfun-app></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.149"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.149" data-lessfun-app></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.148" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.149" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {
