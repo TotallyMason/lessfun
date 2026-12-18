@@ -150,6 +150,7 @@
         best: 0, phone: { x: 0, y: 0 }, enteredCar: false,
         mapOpen: false, waypoint: null, pois: [], mapHits: [], mapCanvas: null, mapKey: '',
         home: null, shift: null, totalEarned: 0, saveT: 0,
+        atmHoldStart: 0, atmRobbed: false,
         taxi: null, taxiFleet: null,
         heist: null, heistCool: 0,
         fsd: { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0, lane: 1 }
@@ -1800,6 +1801,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         channel.on('broadcast', { event: 'city-world' }, function (message) {
             cityMpReceiveWorld(message && message.payload);
         });
+        channel.on('broadcast', { event: 'city-atm-gift' }, function (message) {
+            cityMpReceiveAtmGift(message && message.payload);
+        });
         channel.on('presence', { event: 'sync' }, function () { cityMpSync(); });
         channel.on('presence', { event: 'join' }, function () { cityMpSync(); });
         channel.on('presence', { event: 'leave' }, function () { cityMpSync(); });
@@ -2144,6 +2148,16 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 }
             }
         }
+    }
+
+    function cityMpReceiveAtmGift(payload) {
+        if (!cityMp.active || !payload) return;
+        if (String(payload.to) !== cityMp.id) return;
+        var amt = Number(payload.amount) || 0;
+        if (amt <= 0) return;
+        var p = S.player;
+        if (p) { p.cash += amt; S.saveT = 0.1; }
+        toast('ATM transfer received \u00b7 +\u00a5' + amt.toLocaleString() + ' from ' + (payload.fromName || 'someone'), '#7dffb0');
     }
 
     function cityMpUpdate(dt) {
@@ -2559,7 +2573,10 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         }
         if (k === 'p') { cityTogglePhone(); return; }
         if (S.mapOpen) return;
-        if (k === 'e') interact();
+        if (k === 'e') {
+            if (nearAtm()) { S.atmHoldStart = (typeof performance !== 'undefined' ? performance.now() : Date.now()); S.atmRobbed = false; setTimeout(function () { if (S.atmHoldStart && nearAtm() && keys['e'] && !S.atmRobbed) { S.atmRobbed = true; cityAtmRob(); } }, 1200); return; }
+            interact();
+        }
         else if (k === 'r') startReload();
         else if (k === 'j') fsdToggle();            // J toggles FSD
         else if (k === 'f' || k === ' ') {
@@ -2570,7 +2587,21 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     function keyUp(e) {
         if (!isGame()) return;
-        keys[String(e.key || '').toLowerCase()] = false;
+        var k = String(e.key || '').toLowerCase();
+        keys[k] = false;
+        if (k === 'e' && S.atmHoldStart) {
+            var held = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - S.atmHoldStart;
+            S.atmHoldStart = 0;
+            if (nearAtm()) {
+                if (held >= 1200 && !S.atmRobbed) {
+                    S.atmRobbed = true;
+                    cityAtmRob();
+                } else if (!S.atmRobbed && held < 1200) {
+                    interact();
+                }
+            }
+            S.atmRobbed = false;
+        }
     }
 
     function canvasPoint(e) {
@@ -6057,6 +6088,11 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         }
         wh.vault = { x: 0, y: -150 };
         wh.stations = [{ x: 0, y: -150, type: 'vault', label: 'DRILL THE VAULT' }];
+        // ATMs along the back wall
+        wh.stations.push({ x: -320, y: 260, type: 'atm', label: 'ATM \u00b7 ROB / USE' });
+        wh.stations.push({ x: 320, y: 260, type: 'atm', label: 'ATM \u00b7 ROB / USE' });
+        wh.furn.push({ x: -320, y: 260, w: 60, h: 40, type: 'atm' });
+        wh.furn.push({ x: 320, y: 260, w: 60, h: 40, type: 'atm' });
         return wh;
     }
 
@@ -6189,6 +6225,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var p = S.player, wh = S.wh;
         var clerk = wh.npcs && wh.npcs[0] ? wh.npcs[0].name : 'Staff';
         if (st.type === 'vault') { heistVaultInteract(); return; }
+        if (st.type === 'atm') { cityAtmOpen(); return; }
         if (st.type === 'job') {
             if (!S.shift) startShift(wh.managerRole === 'landlord' ? 'realtor' : wh.managerRole);
             else workShift();
@@ -6255,6 +6292,127 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             playSfx('door', 0.3, 0.75, 0.6);
             return;
         }
+    }
+
+    function nearAtm() {
+        if (S.scene !== 'wh' || !S.wh) return false;
+        var st = nearestStation();
+        return !!(st && st.type === 'atm');
+    }
+
+    function cityAtmOpen() {
+        var panel = document.getElementById('chAtm');
+        if (!panel) {
+            panel = document.createElement('div');
+            panel.id = 'chAtm';
+            panel.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9999;background:#0b1220;color:#e9eef2;border:1px solid #2a3a55;border-radius:12px;padding:18px;min-width:300px;box-shadow:0 10px 40px rgba(0,0,0,.6);font-family:inherit;';
+            panel.innerHTML =
+                '<div style="font-weight:700;margin-bottom:8px;">ATM</div>' +
+                '<div style="margin-bottom:10px;">Cash: <b id="chAtmCash">\u00a50</b></div>' +
+                '<div style="margin-bottom:10px;"><button type="button" id="chAtmRob" style="padding:8px 12px;margin-right:8px;">Rob ATM (hold E) +\u00a550,000</button>' +
+                '<button type="button" id="chAtmClose" style="padding:8px 12px;">Close</button></div>' +
+                '<div style="border-top:1px solid #2a3a55;padding-top:10px;margin-top:6px;">' +
+                '<div style="font-weight:600;margin-bottom:6px;">Transfer to player (15% fee)</div>' +
+                '<select id="chAtmTo" style="width:100%;padding:6px;margin-bottom:6px;"></select>' +
+                '<input id="chAtmAmt" type="number" placeholder="Amount" style="width:100%;padding:6px;margin-bottom:6px;" min="1"/>' +
+                '<button type="button" id="chAtmSend" style="padding:8px 12px;">Send</button>' +
+                '<div id="chAtmFee" style="margin-top:6px;font-size:12px;opacity:.8;"></div>' +
+                '</div>';
+            document.body.appendChild(panel);
+        }
+        cityAtmRefresh();
+        panel.style.display = 'block';
+        var closeBtn = document.getElementById('chAtmClose');
+        if (closeBtn) closeBtn.onclick = function () { cityAtmClose(); };
+        var robBtn = document.getElementById('chAtmRob');
+        if (robBtn) robBtn.onclick = function () { cityAtmRob(); };
+        var sendBtn = document.getElementById('chAtmSend');
+        if (sendBtn) sendBtn.onclick = function () { cityAtmTransfer(); };
+        var amtInput = document.getElementById('chAtmAmt');
+        if (amtInput) amtInput.oninput = function () { cityAtmUpdateFee(); };
+    }
+
+    function cityAtmClose() {
+        var panel = document.getElementById('chAtm');
+        if (panel) panel.style.display = 'none';
+    }
+
+    function cityAtmRefresh() {
+        var p = S.player;
+        var cashEl = document.getElementById('chAtmCash');
+        if (cashEl && p) cashEl.textContent = '\u00a5' + (p.cash || 0).toLocaleString();
+        // populate recipients
+        var sel = document.getElementById('chAtmTo');
+        if (sel) {
+            var prev = sel.value;
+            sel.innerHTML = '';
+            var players = (cityMp && cityMp.players) ? cityMp.players : [];
+            var me = cityMp ? cityMp.id : null;
+            var opts = 0;
+            for (var i = 0; i < players.length; i++) {
+                var pl = players[i];
+                if (!pl || String(pl.id) === String(me)) continue;
+                var o = document.createElement('option');
+                o.value = pl.id;
+                o.textContent = pl.name || pl.id;
+                sel.appendChild(o);
+                opts++;
+            }
+            if (opts === 0) {
+                var o2 = document.createElement('option');
+                o2.value = '';
+                o2.textContent = 'No other players online';
+                sel.appendChild(o2);
+            }
+            if (prev) sel.value = prev;
+        }
+        cityAtmUpdateFee();
+    }
+
+    function cityAtmUpdateFee() {
+        var amtEl = document.getElementById('chAtmAmt');
+        var feeEl = document.getElementById('chAtmFee');
+        if (!amtEl || !feeEl) return;
+        var amt = parseFloat(amtEl.value) || 0;
+        var fee = Math.round(amt * 0.15);
+        var recv = amt - fee;
+        feeEl.textContent = 'Fee 15%: \u00a5' + fee.toLocaleString() + ' · recipient gets \u00a5' + recv.toLocaleString();
+    }
+
+    function cityAtmRob() {
+        var p = S.player;
+        if (!p) return;
+        p.cash = (p.cash || 0) + 50000;
+        S.wanted = Math.min(6, (S.wanted || 0) + 0.6);
+        S.wantedReason = 'robbing an ATM';
+        S.saveT = 0.1;
+        toast('Robbed ATM \u00b7 +\u00a550,000', '#7dffb0');
+        playSfx('crash', 0.4, 1.1, 0.4);
+        cityAtmRefresh();
+    }
+
+    function cityAtmTransfer() {
+        var p = S.player;
+        if (!p) return;
+        var sel = document.getElementById('chAtmTo');
+        var amtEl = document.getElementById('chAtmAmt');
+        var toId = sel ? sel.value : '';
+        var amt = Math.floor(parseFloat(amtEl ? amtEl.value : '0') || 0);
+        if (!toId) { toast('No recipient selected', '#ff9aa8'); return; }
+        if (amt <= 0) { toast('Enter an amount', '#ff9aa8'); return; }
+        if (p.cash < amt) { toast('Not enough cash', '#ff9aa8'); return; }
+        var fee = Math.round(amt * 0.15);
+        var recv = amt - fee;
+        p.cash -= amt;
+        S.saveT = 0.1;
+        // broadcast to recipient
+        if (cityMp && cityMp.active && cityMp.channel && cityMp.channel.send) {
+            try {
+                cityMp.channel.send({ type: 'broadcast', event: 'city-atm-gift', payload: { from: cityMp.id, fromName: cityMp.name, to: toId, amount: recv } });
+            } catch (e) {}
+        }
+        toast('Sent \u00a5' + recv.toLocaleString() + ' to recipient (fee \u00a5' + fee.toLocaleString() + ')', '#7dffb0');
+        cityAtmRefresh();
     }
 
     function buyHome(wh, b) {
@@ -11921,4 +12079,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
     window.cityTaxiConfirmBack = cityTaxiConfirmBack;
     window.cityTaxiBegin = cityTaxiBegin;
     window.cityTaxiGoNow = cityTaxiGoNow;
+    window.cityAtmOpen = cityAtmOpen;
+    window.cityAtmClose = cityAtmClose;
+    window.cityAtmRob = cityAtmRob;
+    window.cityAtmTransfer = cityAtmTransfer;
 })();

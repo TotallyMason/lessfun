@@ -76,9 +76,6 @@ const games = [
     { id: 20, name: "Dash", description: "Experimental self-driving car simulator with manual and autonomous modes", icon: "car", controls: "Desktop Chrome recommended · choose Manual or Autonomous · load an example scenario or create your own" },
     { id: 23, name: "Skyward", description: "Arcade flight simulator — take off, fly through rings, land on the runway", icon: "skyward", controls: "W/S pitch · A/D roll · Q/E rudder · ↑/↓ throttle · C camera · R respawn · B mission" },
     { id: 24, name: "Goal Rush", description: "Quick top-down soccer — score 5 to win against the AI", icon: "paw", controls: "WASD / arrows move · touch the ball to kick · score 5 to win" },
-    { id: 25, name: "Ray Tracer", description: "Software ray-traced 3D scene. Move mouse to look, click to shoot targets.", icon: "star", controls: "Mouse look · click to shoot · score by hitting glowing targets" },
-    { id: 26, name: "Water Sim", description: "2D side-view water simulation — splash and pour", icon: "water", controls: "Click to splash · drag to pour" },
-    { id: 27, name: "Snake", description: "Classic snake — eat apples and grow without hitting yourself", icon: "snake", controls: "Arrows / WASD or swipe to play" },
     { id: 28, name: "OpenGuessr", description: "Free GeoGuessr alternative — guess the location from Street View", icon: "star", controls: "Look around · click on the map to guess" },
 ];
 
@@ -1440,7 +1437,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.137'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.138'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1454,7 +1451,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.137'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.138'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1474,7 +1471,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.137'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.138'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1576,7 +1573,7 @@ window.LessFunTestFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing3d.js?v=LessFun-Public-Beta-27.3.137').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing3d.js?v=LessFun-Public-Beta-27.3.138').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1584,7 +1581,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.137').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.138').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1594,7 +1591,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.137').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.138').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1602,7 +1599,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.137').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.138').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1610,7 +1607,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.137').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.138').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1619,7 +1616,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.137').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.138').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1627,7 +1624,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.137').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.138').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1635,7 +1632,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.137').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.138').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -1683,28 +1680,6 @@ function openDashGame() {
     document.getElementById('modalGameBody').innerHTML =
         '<div class="dash-game-shell">' +
             '<iframe class="dash-game-frame" src="dash/index.html?v=20261210kmh2" title="Dash Self-Driving Car Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
-        '</div>';
-    document.getElementById('gameModal').style.display = 'flex';
-}
-
-function openSnakeGame() {
-    currentGameId = 27;
-    trackRecentGame(27);
-    document.getElementById('modalGameTitle').textContent = 'Snake';
-    document.getElementById('modalGameBody').innerHTML =
-        '<div class="skyward-game-shell">' +
-            '<iframe class="skyward-game-frame" src="snake/index.html" title="Snake" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
-        '</div>';
-    document.getElementById('gameModal').style.display = 'flex';
-}
-
-function openWaterGame() {
-    currentGameId = 26;
-    trackRecentGame(26);
-    document.getElementById('modalGameTitle').textContent = 'Water Sim';
-    document.getElementById('modalGameBody').innerHTML =
-        '<div class="skyward-game-shell">' +
-            '<iframe class="skyward-game-frame" src="water/index.html?v=7" title="Water Sim" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
         '</div>';
     document.getElementById('gameModal').style.display = 'flex';
 }
@@ -8810,8 +8785,6 @@ function openGameNow(id) {
     }
     if (id === 20) { openDashGame(); return; }
     if (id === 23) { openSkywardGame(); return; }
-    if (id === 26) { openWaterGame(); return; }
-    if (id === 27) { openSnakeGame(); return; }
     if (id === 18) { openCityGame(); return; }
     if (id === 17) {
         currentGameId = 17;
@@ -8828,7 +8801,6 @@ function openGameNow(id) {
     if (id === 14) { openTranqGame(); return; }
     if (id === 15) { openTycoonGame(); return; }
     if (id === 24) { openSoccerGame(); return; }
-    if (id === 25) { openRaytraceGame(); return; }
     currentGameId = id;
     trackRecentGame(id);
     document.getElementById('modalGameTitle').textContent = game.name;
@@ -9433,401 +9405,6 @@ function soccerCleanup() { if (typeof window._soccerCleanup === 'function') wind
 
 let raytraceRunning=false;
 let raytraceToken=0;
-function openRaytraceGame(forceSoftware){
-    // WebGPU path
-    if (!forceSoftware && navigator.gpu) {
-        (async () => {
-            try {
-                const adapter = await navigator.gpu.requestAdapter();
-                if (!adapter) throw new Error('no adapter');
-                const device = await adapter.requestDevice();
-                const canvas = document.createElement('canvas');
-                canvas.width = 640; canvas.height = 400;
-                const body = document.getElementById('modalGameBody');
-                document.getElementById('gameModal').style.display = 'flex';
-                body.innerHTML = '';
-                body.appendChild(canvas);
-                const ctx = canvas.getContext('webgpu');
-                const format = navigator.gpu.getPreferredCanvasFormat();
-                ctx.configure({ device, format, alphaMode: 'opaque', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.STORAGE_BINDING });
-                const shaderCode = `
-struct Uniforms { yaw: f32, pitch: f32, camx: f32, camy: f32, camz: f32 };
-@group(0) @binding(0) var<uniform> u: Uniforms;
-@group(0) @binding(1) var outTex: texture_storage_2d<rgba8unorm, write>;
-
-fn rot(v: vec3<f32>, yaw: f32, pitch: f32) -> vec3<f32> {
-    var x=v.x; var y=v.y; var z=v.z;
-    let cp=cos(pitch); let sp=sin(pitch);
-    let y2=y*cp - z*sp; let z2=y*sp + z*cp; y=y2; z=z2;
-    let cy=cos(yaw); let sy=sin(yaw);
-    let x2=x*cy + z*sy; let z3=-x*sy + z*cy;
-    return vec3<f32>(x2,y,z3);
-}
-fn norm(v: vec3<f32>) -> vec3<f32> { return v / max(length(v), 1e-6); }
-
-@compute @workgroup_size(8,8)
-fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let dims = textureDimensions(outTex);
-    if (gid.x >= dims.x || gid.y >= dims.y) { return; }
-    let W = f32(dims.x); let H = f32(dims.y);
-    let x = f32(gid.x); let y = f32(gid.y);
-    let ndcX = (x/W*2.0 - 1.0) * (W/H) * 1.0;
-    let ndcY = (1.0 - y/H*2.0) * 1.0;
-    let fwd = norm(rot(vec3<f32>(0.0,0.0,1.0), u.yaw, u.pitch));
-    let right = norm(rot(vec3<f32>(1.0,0.0,0.0), u.yaw, u.pitch));
-    let up = norm(rot(vec3<f32>(0.0,1.0,0.0), u.yaw, u.pitch));
-    let rd = norm(fwd + right*ndcX + up*ndcY);
-    let ro = vec3<f32>(u.camx, u.camy, u.camz);
-    var bestT = 1e9;
-    var hitType = 0;
-    var hitPos = vec3<f32>(0.0,0.0,0.0);
-    var hitN = vec3<f32>(0.0,1.0,0.0);
-    var hitColor = vec3<f32>(0.0,0.0,0.0);
-    // sphere 0
-    {
-        let center = vec3<f32>(0.0,1.0,0.0); let r=1.0;
-        let oc = ro - center;
-        let b = dot(oc, rd);
-        let c = dot(oc,oc) - r*r;
-        let disc = b*b - c;
-        if (disc >= 0.0) {
-            let sq = sqrt(disc);
-            var t = -b - sq;
-            if (t < 0.001) { t = -b + sq; }
-            if (t > 0.001 && t < bestT) {
-                bestT = t; hitType = 1;
-                hitPos = ro + rd*t;
-                hitN = norm(hitPos - center);
-                hitColor = vec3<f32>(0.9,0.2,0.2);
-            }
-        }
-    }
-    // sphere 1
-    {
-        let center = vec3<f32>(3.0,0.7,2.0); let r=0.8;
-        let oc = ro - center;
-        let b = dot(oc, rd);
-        let c = dot(oc,oc) - r*r;
-        let disc = b*b - c;
-        if (disc >= 0.0) {
-            let sq = sqrt(disc);
-            var t = -b - sq;
-            if (t < 0.001) { t = -b + sq; }
-            if (t > 0.001 && t < bestT) {
-                bestT = t; hitType = 1;
-                hitPos = ro + rd*t;
-                hitN = norm(hitPos - center);
-                hitColor = vec3<f32>(0.2,0.8,0.3);
-            }
-        }
-    }
-    // sphere 2
-    {
-        let center = vec3<f32>(-3.0,1.0,1.0); let r=0.9;
-        let oc = ro - center;
-        let b = dot(oc, rd);
-        let c = dot(oc,oc) - r*r;
-        let disc = b*b - c;
-        if (disc >= 0.0) {
-            let sq = sqrt(disc);
-            var t = -b - sq;
-            if (t < 0.001) { t = -b + sq; }
-            if (t > 0.001 && t < bestT) {
-                bestT = t; hitType = 1;
-                hitPos = ro + rd*t;
-                hitN = norm(hitPos - center);
-                hitColor = vec3<f32>(0.2,0.3,0.9);
-            }
-        }
-    }
-    // floor plane y=0
-    if (abs(rd.y) > 1e-6) {
-        let t = (0.0 - ro.y) / rd.y;
-        if (t > 0.001 && t < bestT) {
-            bestT = t; hitType = 2;
-            hitPos = ro + rd*t;
-            hitN = vec3<f32>(0.0,1.0,0.0);
-        }
-    }
-    var bestColor = vec3<f32>(0.05,0.06,0.12);
-    if (hitType == 1) {
-        let L = norm(vec3<f32>(4.0,6.0,-2.0) - hitPos);
-        let diff = max(dot(hitN, L), 0.0);
-        // shadow ray
-        var inShadow = false;
-        let so = hitPos + hitN*0.01;
-        let lightDir = norm(vec3<f32>(4.0,6.0,-2.0) - hitPos);
-        let lightDist = length(vec3<f32>(4.0,6.0,-2.0) - hitPos);
-        // test sphere 0
-        {
-            let center = vec3<f32>(0.0,1.0,0.0); let r=1.0;
-            let oc = so - center;
-            let b = dot(oc, lightDir);
-            let c = dot(oc,oc) - r*r;
-            let disc = b*b - c;
-            if (disc >= 0.0) {
-                let sq = sqrt(disc);
-                var t = -b - sq;
-                if (t < 0.001) { t = -b + sq; }
-                if (t > 0.001 && t < lightDist) { inShadow = true; }
-            }
-        }
-        let shadow = inShadow ? 0.35 : 1.0;
-        // specular
-        let view = norm(vec3<f32>(u.camx,u.camy,u.camz) - hitPos);
-        let refl = norm(lightDir - hitN*dot(lightDir,hitN)*2.0);
-        let spec = pow(max(dot(refl, view), 0.0), 32.0) * 0.4;
-        bestColor = hitColor * (0.12 + diff*0.7*shadow) + vec3<f32>(spec,spec,spec);
-    } else if (hitType == 2) {
-        let cx = floor(hitPos.x); let cz = floor(hitPos.z);
-        var base = vec3<f32>(0.3,0.3,0.35);
-        if ((i32(cx)+i32(cz)) % 2 == 0) { base = vec3<f32>(0.5,0.5,0.55); }
-        let L = norm(vec3<f32>(4.0,6.0,-2.0) - hitPos);
-        let diff = max(dot(vec3<f32>(0.0,1.0,0.0), L), 0.0);
-        bestColor = base * (0.2 + diff*0.6);
-    }
-    textureStore(outTex, vec2<i32>(gid.xy), vec4<f32>(bestColor, 1.0));
-}
-`;
-                const module = device.createShaderModule({ code: shaderCode });
-                const pipeline = device.createComputePipeline({ layout: 'auto', compute: { module, entryPoint: 'main' } });
-                const uniformBuffer = device.createBuffer({ size: 20, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-                // bindGroup created per frame
-                let yaw=0, pitch=0, cam=[0,2,-8];
-                const keys={};
-                function kd(e){keys[e.key.toLowerCase()]=true;}
-                function ku(e){keys[e.key.toLowerCase()]=false;}
-                window.addEventListener('keydown',kd);
-                window.addEventListener('keyup',ku);
-                canvas.addEventListener('mousemove', e=>{
-                    const r=canvas.getBoundingClientRect();
-                    yaw=((e.clientX-r.left)/r.width - 0.5)*2.5;
-                    pitch=((e.clientY-r.top)/r.height - 0.5)*1.5;
-                });
-                canvas.requestFullscreen().catch(()=>{});
-                const uniformData = new Float32Array(5);
-                function frame(){
-                    const forward=[Math.sin(yaw)*Math.cos(pitch), Math.sin(pitch), Math.cos(yaw)*Math.cos(pitch)];
-                    const right=[Math.cos(yaw),0,-Math.sin(yaw)];
-                    const speed=0.1;
-                    if(keys['w']){ cam[0]+=forward[0]*speed; cam[1]+=forward[1]*speed; cam[2]+=forward[2]*speed; }
-                    if(keys['s']){ cam[0]-=forward[0]*speed; cam[1]-=forward[1]*speed; cam[2]-=forward[2]*speed; }
-                    if(keys['a']){ cam[0]-=right[0]*speed; cam[2]-=right[2]*speed; }
-                    if(keys['d']){ cam[0]+=right[0]*speed; cam[2]+=right[2]*speed; }
-                    uniformData[0]=yaw; uniformData[1]=pitch; uniformData[2]=cam[0]; uniformData[3]=cam[1]; uniformData[4]=cam[2];
-                    device.queue.writeBuffer(uniformBuffer,0,uniformData);
-                    const ce=device.createCommandEncoder();
-                    const bindGroup = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [
-                        { binding: 0, resource: { buffer: uniformBuffer } },
-                        { binding: 1, resource: ctx.getCurrentTexture().createView() },
-                    ] });
-                    const cp=ce.beginComputePass();
-                    cp.setPipeline(pipeline);
-                    cp.setBindGroup(0,bindGroup);
-                    cp.dispatchWorkgroups(Math.ceil(640/8),Math.ceil(400/8));
-                    cp.end();
-                    device.queue.submit([ce.finish()]);
-                    requestAnimationFrame(frame);
-                }
-                frame();
-                window._raytraceCleanup=function(){
-                    window.removeEventListener('keydown',kd);
-                    window.removeEventListener('keyup',ku);
-                    try { if(document.fullscreenElement) document.exitFullscreen(); } catch(e){}
-                };
-                return;
-            } catch (e) {
-                console.warn('WebGPU failed, falling back', e);
-                openRaytraceGame(true);
-            }
-        })();
-        return;
-    }
-
-    document.getElementById('modalGameTitle').textContent='Ray Tracer';
-    const body=document.getElementById('modalGameBody');
-    document.getElementById('gameModal').style.display='flex';
-    body.innerHTML='<div style="display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;height:100%;"><canvas id="rtCanvas" width="480" height="300" style="background:#000;border-radius:12px;width:100%;height:auto;image-rendering:pixelated;"></canvas><div id="rtStatus" style="color:#fff;font-size:14px;">Score: 0 · WASD move · mouse look · click shoot</div></div>';
-    raytraceToken++;
-    const token=raytraceToken;
-    raytraceRunning=true;
-    const canvas=document.getElementById('rtCanvas');
-    const ctx=canvas.getContext('2d');
-    const W=canvas.width,H=canvas.height;
-    try { canvas.requestFullscreen(); } catch (e) {}
-    let yaw=0,pitch=0;
-    let score=0;
-    const keys={};
-    function keydown(e){keys[e.key.toLowerCase()]=true;}
-    function keyup(e){keys[e.key.toLowerCase()]=false;}
-    window.addEventListener('keydown',keydown);
-    window.addEventListener('keyup',keyup);
-    // camera
-    let cam=[0,2,-8];
-    // scene
-    let spheres=[
-        {c:[0,1,0],r:1.0,color:[0.9,0.2,0.2],target:true},
-        {c:[3,0.7,2],r:0.8,color:[0.2,0.8,0.3],target:true},
-        {c:[-3,1,1],r:0.9,color:[0.2,0.3,0.9],target:true},
-        {c:[1,0.5,4],r:0.7,color:[0.9,0.8,0.2],target:true},
-        {c:[-1,0.6,-2],r:0.6,color:[0.8,0.3,0.9],target:true},
-    ];
-    function rotate(v,yaw,pitch){
-        let x=v[0],y=v[1],z=v[2];
-        let cp=Math.cos(pitch),sp=Math.sin(pitch);
-        let y2=y*cp - z*sp, z2=y*sp + z*cp; y=y2;z=z2;
-        let cy=Math.cos(yaw),sy=Math.sin(yaw);
-        let x2=x*cy + z*sy, z3=-x*sy + z*cy;
-        return [x2,y,z3];
-    }
-    function sub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
-    function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
-    function norm(v){const d=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/d,v[1]/d,v[2]/d];}
-    function intersectSphere(ro,rd,s){
-        const oc=sub(ro,s.c);
-        const b=dot(oc,rd);
-        const c=dot(oc,oc)-s.r*s.r;
-        const disc=b*b-c;
-        if(disc<0) return null;
-        const sq=Math.sqrt(disc);
-        let t=-b-sq;
-        if(t<0.001) t=-b+sq;
-        if(t<0.001) return null;
-        return t;
-    }
-    function intersectPlane(ro,rd,y){
-        // horizontal plane at y
-        if(Math.abs(rd[1])<1e-6) return null;
-        const t=(y-ro[1])/rd[1];
-        if(t<0.001) return null;
-        return t;
-    }
-    function shade(hit,s,rd,light){
-        const n=norm(sub(hit,s.c));
-        const L=norm(sub(light,hit));
-        const diff=Math.max(0,dot(n,L));
-        let inShadow=false;
-        const so=[hit[0]+n[0]*0.01,hit[1]+n[1]*0.01,hit[2]+n[2]*0.01];
-        for(const s2 of spheres){
-            if(s2===s) continue;
-            const t=intersectSphere(so,norm(sub(light,hit)),s2);
-            if(t!==null){ inShadow=true; break;}
-        }
-        const shadow=inShadow?0.35:1.0;
-        const view=norm(sub(cam,hit));
-        const spec=Math.pow(Math.max(0,dot(norm(sub(L,n.map(v=>2*dot(L,n)*v))),view)),24)*0.3;
-        const col=s.color;
-        const amb=0.12;
-        let r=col[0]*(amb+diff*0.75*shadow)+spec;
-        let g=col[1]*(amb+diff*0.75*shadow)+spec;
-        let b=col[2]*(amb+diff*0.75*shadow)+spec;
-        return [Math.min(1,r),Math.min(1,g),Math.min(1,b)];
-    }
-    function render(){
-        const img=ctx.createImageData(W,H);
-        const data=img.data;
-        const light=[4,6,-2];
-        const aspect=W/H;
-        const fov=1.0;
-        // camera forward
-        const fwd=norm(rotate([0,0,1],yaw,pitch));
-        const right=norm(rotate([1,0,0],yaw,pitch));
-        const up=norm(rotate([0,1,0],yaw,pitch));
-        for(let y=0;y<H;y++){
-            for(let x=0;x<W;x++){
-                const ndcX=(x/W*2-1)*aspect*fov;
-                const ndcY=(1-y/H*2)*fov;
-                const rd=norm([fwd[0]*1 + right[0]*ndcX + up[0]*ndcY,
-                               fwd[1]*1 + right[1]*ndcX + up[1]*ndcY,
-                               fwd[2]*1 + right[2]*ndcX + up[2]*ndcY]);
-                const ro=cam;
-                let bestT=1e9,best=null,bestType=0; // 0 sphere 1 plane
-                for(const s of spheres){
-                    const t=intersectSphere(ro,rd,s);
-                    if(t!==null && t<bestT){bestT=t;best=s;bestType=0;}
-                }
-                const tp=intersectPlane(ro,rd,0); // floor at y=0
-                if(tp!==null && tp<bestT){bestT=tp;best=null;bestType=1;}
-                let r=0.05,g=0.06,b=0.12;
-                if(bestType===0 && best){
-                    const hit=[ro[0]+rd[0]*bestT, ro[1]+rd[1]*bestT, ro[2]+rd[2]*bestT];
-                    const c=shade(hit,best,rd,light);
-                    r=c[0];g=c[1];b=c[2];
-                } else if(bestType===1){
-                    const hit=[ro[0]+rd[0]*bestT, 0, ro[2]+rd[2]*bestT];
-                    // checkerboard floor
-                    const cx=Math.floor(hit[0]),cz=Math.floor(hit[2]);
-                    const checker=(cx+cz)%2===0;
-                    let base=checker?[0.5,0.5,0.55]:[0.3,0.3,0.35];
-                    // lighting
-                    const L=norm(sub(light,hit));
-                    const n=[0,1,0];
-                    const diff=Math.max(0,dot(n,L));
-                    r=base[0]*(0.2+diff*0.6);
-                    g=base[1]*(0.2+diff*0.6);
-                    b=base[2]*(0.2+diff*0.6);
-                }
-                const idx=(y*W+x)*4;
-                data[idx]=r*255; data[idx+1]=g*255; data[idx+2]=b*255; data[idx+3]=255;
-            }
-        }
-        ctx.putImageData(img,0,0);
-    }
-    function shoot(){
-        const fwd=norm(rotate([0,0,1],yaw,pitch));
-        const rd=fwd;
-        const ro=cam;
-        let best=null,bestT=1e9;
-        for(const s of spheres){
-            const t=intersectSphere(ro,rd,s);
-            if(t!==null && t<bestT){bestT=t;best=s;}
-        }
-        if(best && best.target){
-            score++;
-            best.c=[(Math.random()-0.5)*6, 0.5+Math.random()*2, (Math.random()-0.5)*6];
-            const st=document.getElementById('rtStatus');
-            if(st) st.textContent='Score: '+score+' · WASD move · mouse look · click shoot';
-        }
-    }
-    function onMouseMove(e){
-        const rect=canvas.getBoundingClientRect();
-        const mx=(e.clientX-rect.left)/rect.width;
-        const my=(e.clientY-rect.top)/rect.height;
-        yaw=(mx-0.5)*2.5;
-        pitch=(my-0.5)*1.5;
-    }
-    function onClick(){ shoot(); }
-    canvas.addEventListener('mousemove',onMouseMove);
-    canvas.addEventListener('click',onClick);
-    function updateCam(){
-        const fwd=norm(rotate([0,0,1],yaw,pitch));
-        const right=norm(rotate([1,0,0],yaw,0));
-        const speed=0.15;
-        if(keys['w']){ cam[0]+=fwd[0]*speed; cam[1]+=fwd[1]*speed; cam[2]+=fwd[2]*speed; }
-        if(keys['s']){ cam[0]-=fwd[0]*speed; cam[1]-=fwd[1]*speed; cam[2]-=fwd[2]*speed; }
-        if(keys['a']){ cam[0]-=right[0]*speed; cam[2]-=right[2]*speed; }
-        if(keys['d']){ cam[0]+=right[0]*speed; cam[2]+=right[2]*speed; }
-        if(keys[' ']){ cam[1]+=speed; }
-        if(keys['shift']){ cam[1]-=speed; }
-    }
-    function loop(){
-        if(!raytraceRunning||token!==raytraceToken) return;
-        updateCam();
-        render();
-        requestAnimationFrame(loop);
-    }
-    loop();
-    window._raytraceCleanup=function(){
-        raytraceRunning=false;
-        window.removeEventListener('keydown',keydown);
-        window.removeEventListener('keyup',keyup);
-        canvas.removeEventListener('mousemove',onMouseMove);
-        canvas.removeEventListener('click',onClick);
-        try { if(document.fullscreenElement) document.exitFullscreen(); } catch(e){}
-    };
-}
-function raytraceCleanup(){ if(typeof window._raytraceCleanup==='function') window._raytraceCleanup(); }
-
 function closeGame(fromHistory) {
     var shouldGoBack = gameHistoryPushed && !fromHistory;
     gameHistoryPushed = false;
@@ -9846,7 +9423,6 @@ function closeGame(fromHistory) {
     if (typeof landingCleanup === 'function') landingCleanup();
     if (typeof tranqCleanup === 'function') tranqCleanup();
     if (typeof soccerCleanup === 'function') soccerCleanup();
-    if (typeof raytraceCleanup === 'function') raytraceCleanup();
     if (typeof cityCleanup === 'function') cityCleanup();
     if (typeof laptopBuilderCleanup === 'function') laptopBuilderCleanup();
     funtutuToken++;
@@ -18262,7 +17838,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.137";
+const APP_VERSION = "LessFun Public Beta 27.3.138";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
