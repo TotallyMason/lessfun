@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.168" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.168" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.168" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.169" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.169" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.169" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -1084,6 +1084,19 @@
             <div style="text-align:center;margin-bottom:30px;padding:16px;background:linear-gradient(145deg,rgba(40,40,45,0.8),rgba(25,25,30,0.8));border-radius:12px;border:1px solid rgba(255,255,255,0.08);">
                 <div style="font-size:28px;font-weight:600;color:#a855f7;" id="viewCounterDisplay">-</div>
                 <div style="color:rgba(255,255,255,0.6);font-size:13px;margin-top:4px;">Total Views</div>
+            </div>
+            <div class="settings-group" style="margin-bottom:18px;">
+                <h2>Audio</h2>
+                <div class="settings-item">
+                    <div>
+                        <h3>LessFun Radio</h3>
+                        <p>Show the radio tuner and keep it available.</p>
+                    </div>
+                    <label class="toggle">
+                        <input type="checkbox" id="radioEnabledToggle" checked onchange="setRadioEnabledSetting(this.checked)">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
             </div>
             <div class="settings-section">
                 <div class="settings-group">
@@ -2199,10 +2212,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.168"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.168" data-lessfun-app></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.169"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.169" data-lessfun-app></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.168" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.169" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {

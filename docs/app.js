@@ -137,6 +137,7 @@ let reduceMotionSetting = false;
 let shadowSetting = true;
 let grainSetting = false;
 let crashSlowmoSetting = true;
+let radioEnabledSetting = true;
 try {
     const savedScale = parseFloat(localStorage.getItem('lessfun_render_scale') || '0');
     if (isFinite(savedScale) && savedScale >= 0 && savedScale <= 1) renderScaleSetting = savedScale;
@@ -157,6 +158,8 @@ try {
     if (savedGrain != null) grainSetting = savedGrain !== '0';
     const savedSlow = localStorage.getItem('lessfun_crash_slowmo');
     if (savedSlow != null) crashSlowmoSetting = savedSlow !== '0';
+    const savedRadio = localStorage.getItem('lessfun_radio_enabled');
+    if (savedRadio != null) radioEnabledSetting = savedRadio !== '0';
 
     // First launch (or one-time migration): low-power devices start on Medium
     // with adaptive resolution and effects off. Stronger devices keep maximum.
@@ -295,6 +298,14 @@ function setCrashSlowmoSetting(on) {
     crashSlowmoSetting = !!on;
     try { localStorage.setItem('lessfun_crash_slowmo', crashSlowmoSetting ? '1' : '0'); } catch (e) {}
     if (window.Games3D && window.Games3D.setCrashSlowmo) window.Games3D.setCrashSlowmo(crashSlowmoSetting);
+}
+
+function setRadioEnabledSetting(on) {
+    radioEnabledSetting = !!on;
+    try { localStorage.setItem('lessfun_radio_enabled', radioEnabledSetting ? '1' : '0'); } catch (e) {}
+    var dock = document.getElementById('radioDock');
+    if (dock) dock.style.display = radioEnabledSetting ? '' : 'none';
+    if (!radioEnabledSetting) { try { radioTurnOff(); } catch (e) {} }
 }
 
 function setRenderScaleSetting(value) {
@@ -680,6 +691,7 @@ function showView(view) {
         var nset = document.getElementById('nav-settings'); if (nset) nset.classList.add('active');
         syncVersionLabels();
         renderSettingsAccount();
+        var rt = document.getElementById('radioEnabledToggle'); if (rt) rt.checked = radioEnabledSetting;
     }
     else if (view === 'social') {
         if (document.getElementById('socialTabs')) document.getElementById('socialTabs').style.display = 'flex';
@@ -1437,7 +1449,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.168'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.169'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1451,7 +1463,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.168'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.169'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1471,7 +1483,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.168'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.169'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1573,7 +1585,7 @@ window.LessFunTestFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing3d.js?v=LessFun-Public-Beta-27.3.168').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing3d.js?v=LessFun-Public-Beta-27.3.169').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1581,7 +1593,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.168').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.169').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1591,7 +1603,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.168').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.169').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1599,7 +1611,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.168').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.169').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1607,7 +1619,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.168').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.169').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1616,7 +1628,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.168').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.169').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1624,7 +1636,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.168').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.169').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1632,7 +1644,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.168').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.169').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -17950,7 +17962,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.168";
+const APP_VERSION = "LessFun Public Beta 27.3.169";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -21546,3 +21558,4 @@ const styleSheet = document.createElement('style');
 styleSheet.textContent = frontierCSS;
 document.head.appendChild(styleSheet);
 
+try { setRadioEnabledSetting(radioEnabledSetting); } catch (e) {}
