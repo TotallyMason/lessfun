@@ -1449,7 +1449,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.189'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.190'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1463,7 +1463,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.189'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.190'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1483,7 +1483,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.189'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.190'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1585,7 +1585,7 @@ window.LessFunTestFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing3d.js?v=LessFun-Public-Beta-27.3.189').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing3d.js?v=LessFun-Public-Beta-27.3.190').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1593,7 +1593,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.189').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.190').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1603,7 +1603,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.189').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.190').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1611,7 +1611,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.189').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.190').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1619,7 +1619,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.189').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.190').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1628,7 +1628,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.189').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.190').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1636,7 +1636,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.189').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.190').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1644,7 +1644,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.189').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.190').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -1939,6 +1939,19 @@ const MILO_TOOLS = [{
             type: 'object',
             properties: {
                 game: { type: 'string', description: 'Game name or a close approximation, e.g. snow rush' }
+            },
+            required: ['game']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'play_game',
+        description: 'Open a LessFun game and let Helios play it automatically. Every 5 seconds Helios takes a screenshot, reasons about it, and sends keyboard inputs. A panel in the top right shows the image, reasoning and output. Use when the player asks Helios to play a game.',
+        parameters: {
+            type: 'object',
+            properties: {
+                game: { type: 'string', description: 'Game name or a close approximation, e.g. Snow Rush' }
             },
             required: ['game']
         }
@@ -3978,6 +3991,174 @@ function executeOpenGame(args) {
     } catch (e) {
         return 'Could not open ' + match.name + ': ' + (e.message || 'unknown error');
     }
+}
+
+/* ---------------- Helios auto-play ---------------- */
+var playGameLoop = { timer: null, running: false, busy: false, game: null, step: 0 };
+
+function stopPlayGame() {
+    if (playGameLoop.timer) { clearInterval(playGameLoop.timer); playGameLoop.timer = null; }
+    playGameLoop.running = false;
+    playGameLoop.busy = false;
+    var panel = document.getElementById('playGamePanel');
+    if (panel) panel.remove();
+}
+
+function playGameEnsurePanel() {
+    var panel = document.getElementById('playGamePanel');
+    if (panel) return panel;
+    panel = document.createElement('div');
+    panel.id = 'playGamePanel';
+    panel.innerHTML = '<div class="pgp-head"><span id="pgpTitle">Helios is playing</span><button id="pgpStop" type="button">Stop</button></div>' +
+        '<img id="pgpImage" alt="Game screenshot">' +
+        '<div class="pgp-label">Reasoning</div><div id="pgpReasoning">Waiting for the first frame…</div>' +
+        '<div class="pgp-label">Output</div><div id="pgpOutput">—</div>';
+    document.body.appendChild(panel);
+    var stop = panel.querySelector('#pgpStop');
+    if (stop) stop.addEventListener('click', stopPlayGame);
+    return panel;
+}
+
+function playGameCapture() {
+    var body = document.getElementById('modalGameBody');
+    if (!body) return null;
+    var canvas = body.querySelector('canvas');
+    if (!canvas) {
+        var iframe = body.querySelector('iframe');
+        if (iframe) {
+            try { canvas = iframe.contentDocument && iframe.contentDocument.querySelector('canvas'); } catch (e) {}
+        }
+    }
+    if (canvas && canvas.width && canvas.height) {
+        try { return canvas.toDataURL('image/jpeg', 0.5); } catch (e) {}
+    }
+    var fallback = document.createElement('canvas');
+    fallback.width = 320; fallback.height = 180;
+    var ctx = fallback.getContext('2d');
+    if (ctx) {
+        ctx.fillStyle = '#0b1018'; ctx.fillRect(0, 0, 320, 180);
+        ctx.fillStyle = '#cdf6ff'; ctx.font = '14px sans-serif';
+        ctx.fillText('No canvas capture for this game', 18, 96);
+    }
+    try { return fallback.toDataURL('image/jpeg', 0.5); } catch (e) { return null; }
+}
+
+function playGameSendKeys(keys, duration) {
+    var iframe = document.querySelector('#modalGameBody iframe');
+    var targets = [window, document];
+    if (iframe) {
+        try {
+            if (iframe.contentWindow) targets.push(iframe.contentWindow);
+            if (iframe.contentDocument) targets.push(iframe.contentDocument);
+        } catch (e) {}
+    }
+    var held = [];
+    keys.forEach(function (raw) {
+        var k = String(raw || '').trim();
+        if (!k) return;
+        var key = k === 'Space' ? ' ' : k;
+        var code = k === 'Space' ? 'Space' : (k.length === 1 ? 'Key' + k.toUpperCase() : k);
+        var ev = new KeyboardEvent('keydown', { key: key, code: code, bubbles: true, cancelable: true });
+        targets.forEach(function (t) { try { t.dispatchEvent(ev); } catch (e) {} });
+        held.push({ key: key, code: code });
+    });
+    if (!held.length) return;
+    setTimeout(function () {
+        held.forEach(function (d) {
+            var ev = new KeyboardEvent('keyup', { key: d.key, code: d.code, bubbles: true, cancelable: true });
+            targets.forEach(function (t) { try { t.dispatchEvent(ev); } catch (e) {} });
+        });
+    }, Math.max(200, Number(duration) || 1000));
+}
+
+async function playGameStep() {
+    if (!playGameLoop.running || playGameLoop.busy) return;
+    var modal = document.getElementById('gameModal');
+    if (!modal || modal.style.display === 'none') { stopPlayGame(); return; }
+    playGameLoop.busy = true;
+    playGameLoop.step++;
+    var reasonEl = document.getElementById('pgpReasoning');
+    var outEl = document.getElementById('pgpOutput');
+    var img = document.getElementById('pgpImage');
+    try {
+        var image = playGameCapture();
+        if (img && image) img.src = image;
+        var gameName = playGameLoop.game ? playGameLoop.game.name : 'a game';
+        var res = await fetch(MILO_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                model: 'nemotron-3.5-super-vl-120b-a12b',
+                messages: [
+                    { role: 'system', content: 'You are Helios playing the browser game ' + gameName + '. Look at the screenshot and decide the next input. Reply with JSON only: {"reasoning":"short reason under 80 characters","keys":["ArrowUp"],"duration":1000}. Use keys like ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Space, Enter, or single letters. Keep it simple.' },
+                    { role: 'user', content: [
+                        { type: 'text', text: 'Screenshot of the current game. What should we do next?' },
+                        { type: 'image_url', image_url: { url: image } }
+                    ] }
+                ],
+                temperature: 0.4,
+                max_tokens: 300,
+                stream: false,
+                chat_template_kwargs: { enable_thinking: false }
+            })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        var data = await res.json();
+        var m = data && data.choices && data.choices[0] && data.choices[0].message;
+        var content = String((m && (m.content || m.reasoning_content)) || '').trim();
+        content = content.replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
+        var parsed = null;
+        try {
+            var start = content.indexOf('{');
+            var end = content.lastIndexOf('}');
+            if (start !== -1 && end > start) parsed = JSON.parse(content.slice(start, end + 1));
+        } catch (e) {}
+        var reasoning = (parsed && parsed.reasoning) ? String(parsed.reasoning) : content.slice(0, 200);
+        var keys = (parsed && Array.isArray(parsed.keys)) ? parsed.keys : [];
+        var duration = (parsed && parsed.duration) ? Number(parsed.duration) : 1000;
+        if (reasonEl) reasonEl.textContent = reasoning || 'No reasoning returned.';
+        if (outEl) outEl.textContent = keys.length ? keys.join(' + ') + ' · ' + duration + 'ms' : 'No input';
+        if (keys.length) playGameSendKeys(keys, duration);
+    } catch (e) {
+        if (reasonEl) reasonEl.textContent = 'Error: ' + (e.message || 'request failed');
+        if (outEl) outEl.textContent = 'No input';
+    } finally {
+        playGameLoop.busy = false;
+    }
+}
+
+function executePlayGame(args) {
+    var wanted = String(args && args.game || '').trim().toLowerCase();
+    if (!wanted) return 'Error: no game name given. Available: ' + games.map(function (g) { return g.name; }).join(', ');
+    var match = games.find(function (g) { return g.name.toLowerCase() === wanted; });
+    if (!match) match = games.find(function (g) { return g.name.toLowerCase().indexOf(wanted) !== -1 || wanted.indexOf(g.name.toLowerCase()) !== -1; });
+    if (!match) {
+        var words = wanted.split(/\s+/).filter(function (w) { return w.length > 2; });
+        match = games.find(function (g) {
+            var name = g.name.toLowerCase();
+            return words.some(function (w) { return name.indexOf(w) !== -1; });
+        });
+    }
+    if (!match) return 'No game matched "' + wanted + '". Available: ' + games.map(function (g) { return g.name; }).join(', ');
+    stopPlayGame();
+    try {
+        showView('games');
+        openGame(match.id);
+    } catch (e) {
+        return 'Could not open ' + match.name + ': ' + (e.message || 'unknown error');
+    }
+    playGameLoop.game = match;
+    playGameLoop.running = true;
+    playGameLoop.step = 0;
+    playGameEnsurePanel();
+    var title = document.getElementById('pgpTitle');
+    if (title) title.textContent = 'Helios is playing ' + match.name;
+    setTimeout(function () {
+        if (!playGameLoop.running) return;
+        playGameStep();
+        playGameLoop.timer = setInterval(playGameStep, 5000);
+    }, 1500);
+    return 'Started playing ' + match.name + '.';
 }
 
 async function executeWikiImage(query) {
@@ -6786,7 +6967,7 @@ function buildUserContext() {
 var miloRouteOverride = null;
 var MILO_MODELS = [
     { id: 'auto', label: 'Helios 2.6 Auto', desc: 'Smart router. Picks 120B, 600B, or 2.8T based on your question.', promptName: 'Helios 2.6 Auto', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
-    { id: 'base', label: 'Helios 2.6 120B', desc: 'Quick all-rounder. 50 tools, planning on, images on.', promptName: 'Helios 2.6 120B', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'hardware_check', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio', 'stop_radio', 'vfs_list', 'vfs_read', 'vfs_write', 'vfs_delete', 'vfs_mkdir', 'vfs_rename', 'vfs_copy', 'vfs_search', 'vfs_stat', 'vfs_tree', 'vfs_download', 'run_command', 'run_script', 'run_js'] },
+    { id: 'base', label: 'Helios 2.6 120B', desc: 'Quick all-rounder. 50 tools, planning on, images on.', promptName: 'Helios 2.6 120B', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'play_game', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'hardware_check', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio', 'stop_radio', 'vfs_list', 'vfs_read', 'vfs_write', 'vfs_delete', 'vfs_mkdir', 'vfs_rename', 'vfs_copy', 'vfs_search', 'vfs_stat', 'vfs_tree', 'vfs_download', 'run_command', 'run_script', 'run_js'] },
     { id: 'pro', label: 'Helios 2.6 Pro 600B', desc: 'Most reliable for hard questions. All 62 tools, images and planning.', promptName: 'Helios 2.6 Pro 600B', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
     { id: 'ultra', label: 'Helios 2.6 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Helios 2.6 Ultra 2.8T', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null },
     { id: 'o1', label: 'Helios o1 550B (Beta)', desc: 'Serious reasoning model. Uses at least 20 seconds of real model reasoning per turn. All tools, images on, stronger planning, self-check, source list, and longer memory.', promptName: 'Helios o1 550B (Beta)', workerModel: 'nemotron-3-ultra-550b-a55b', temperature: 0.2, maxSteps: 24, memory: 32, plan: true, vision: true, serious: true, priceSgd: 6, priceIn: 3, priceOut: 9, style: 'Before every answer or tool call, think deeply for at least 20 seconds of real reasoning. Restate the goal, list the constraints, consider at least two approaches, check your facts, and look for mistakes. Be very serious and not friendly. Do not use emojis, jokes, small talk, exclamation marks, or friendly filler. Use a cold, direct, professional tone. Keep answers factual, complete, and concise. Then link your sources. Use tools when they help, and chain tools until the answer is solid. Show a short plan before you act when the task needs more than one step. For images, inspect them carefully before answering. For code, check edge cases and give working code. For math, show the key steps and verify the result. For research, use reliable sources and compare them. Call remember when the user shares a preference or personal fact to keep.', tools: null, reasoningEffort: 'high', chatTemplateKwargs: { enable_thinking: true, force_nonempty_content: true }, minReasonMs: 20000, selfCheck: true, sourceList: true }
@@ -8224,6 +8405,12 @@ async function sendHeliosMessage() {
                         wf.state = String(toolOut).indexOf('Opened') === 0 ? 'done' : 'error';
                         wf.note = String(toolOut).replace(/\. Available:.*$/, '');
                     }
+                } else if (toolName === 'play_game') {
+                    miloConversation.push(wf);
+                    renderHeliosMessages();
+                    toolOut = executePlayGame(toolArgs);
+                    wf.state = String(toolOut).indexOf('Started') === 0 ? 'done' : 'error';
+                    wf.note = 'auto-playing';
                 } else if (toolName === 'wiki_image') {
                     miloConversation.push(wf);
                     renderHeliosMessages();
@@ -17964,7 +18151,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.189";
+const APP_VERSION = "LessFun Public Beta 27.3.190";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
