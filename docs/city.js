@@ -213,33 +213,39 @@
         return Promise.resolve(false);
     }
     
-    // Generate NPC dialogue - uses LLM when ready, falls back to pre-made dialogue
+    // Generate NPC dialogue through the Cloudflare Worker, with a local fallback.
     async function generateNpdialogue(npc, context) {
-        // Try to use LLM if ready
-        if (llmService && llmService.ready) {
-            try {
-                const systemPrompt = `You are an NPC in a cyberpunk city game called Vespera. 
-You are ${npc.name}, a ${npc.role || 'local'} resident. 
-The player has just approached you in the city. 
-Respond with a short, natural dialogue line that fits the character and situation.
-Keep responses under 150 characters.`;
-                
-                const userPrompt = `NPC name: ${npc.name}
-Role: ${npc.role || 'local'}
-Current situation: ${context.situation || 'general'}\nThe player says hello and wants to talk.</p>`;
-                
-                const response = await llmService.generate(systemPrompt, userPrompt, {
-                    maxTokens: 80,
-                    temperature: 0.8
-                });
-                
-                return response;
-            } catch (e) {
-                console.log('LLM generation failed, using fallback:', e.message);
-            }
+        var role = (npc && npc.role) || 'local';
+        var name = (npc && npc.name) || role;
+        var activity = (context && context.activity) || 'walking around the city';
+        var situation = (context && context.situation) || 'general';
+        var systemPrompt = 'You are ' + name + ', a ' + role + ' in the cyberpunk city of Vespera. ' +
+            'You are currently ' + activity + '. The player just pressed E to talk to you. ' +
+            'Reply with one short, natural line in character. Stay under 120 characters. ' +
+            'Do not mention being an AI or a language model.';
+        var userPrompt = 'Player: Hello. What are you up to?';
+        try {
+            var res = await fetch('https://milo-proxy.masonwongyijie-c99.workers.dev', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    model: 'step-5-preview',
+                    messages: [
+                        { role: 'system', content: systemPrompt },
+                        { role: 'user', content: userPrompt }
+                    ],
+                    temperature: 0.9,
+                    max_tokens: 80,
+                    stream: false
+                })
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            var data = await res.json();
+            var content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+            if (content) return String(content).trim().replace(/^["']|["']$/g, '').slice(0, 160);
+        } catch (e) {
+            console.log('NPC dialogue failed, using fallback:', e.message);
         }
-        
-        // Fallback to pre-made dialogue
         return generateFallbackDialogue(npc, context);
     }
 
@@ -3990,9 +3996,16 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (place) { enterPlace(place); return; }
         var ped = nearestCityPed();
         if (ped) {
-            var line = PED_LINES[Math.floor(Math.random() * PED_LINES.length) % PED_LINES.length];
-            speak('Local', line);
+            var role = ped.role || 'local';
+            var activity = ped.scooter ? 'riding a scooter' : (ped.state === 'walk' ? 'walking along the street' : (ped.state || 'standing around'));
+            if (ped.bagType === 'courier') activity += ' with a courier bag';
+            else if (ped.bagType === 'school') activity += ' with a school bag';
+            else if (ped.bagType === 'briefcase') activity += ' with a briefcase';
+            speak('Local', '...');
             playSfx('door', 0.25, 1.5, 0.2);
+            generateNpdialogue(ped, { situation: 'general', activity: activity }).then(function (line) {
+                speak('Local', line);
+            });
             return;
         }
         toggleCar();
