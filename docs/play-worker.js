@@ -1,0 +1,114 @@
+var MILO_API_URL = 'https://milo-proxy.masonwongyijie-c99.workers.dev';
+
+var running = false;
+var busy = false;
+var game = null;
+var games = [];
+var timer = null;
+var pendingCapture = null;
+
+function delay(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+self.onmessage = function (e) {
+    var msg = e.data || {};
+    if (msg.type === 'start') {
+        game = msg.game || null;
+        games = Array.isArray(msg.games) ? msg.games : [];
+        running = true;
+        busy = false;
+        setTimeout(function () {
+            if (!running) return;
+            step();
+            timer = setInterval(step, 3000);
+        }, 1500);
+    } else if (msg.type === 'stop') {
+        running = false;
+        if (timer) { clearInterval(timer); timer = null; }
+        busy = false;
+    } else if (msg.type === 'screenshots') {
+        if (pendingCapture) {
+            var resolve = pendingCapture;
+            pendingCapture = null;
+            resolve(msg);
+        }
+    } else if (msg.type === 'actionsDone') {
+        busy = false;
+    }
+};
+
+async function step() {
+    if (!running || busy) return;
+    busy = true;
+    var shotPromise = new Promise(function (resolve) { pendingCapture = resolve; });
+    self.postMessage({ type: 'capture' });
+    var shot = await shotPromise;
+    var before = shot && shot.before ? shot.before : null;
+    var actual = shot && shot.actual ? shot.actual : null;
+    if (!before && actual) before = actual;
+    if (!actual && before) actual = before;
+
+    var current = game || {};
+    var gameName = current.name || 'a game';
+    var currentDesc = current.description || '';
+    var currentControls = current.controls || 'Use the controls shown in the game.';
+    var allControls = games.map(function (g) { return g.name + ': ' + (g.controls || 'see game'); }).join('\n');
+    var sys = 'You are Helios playing the browser game ' + gameName + '.\n' +
+        'How this game works: ' + currentDesc + '\n' +
+        'Controls for this game: ' + currentControls + '\n' +
+        'Controls for every game:\n' + allControls + '\n' +
+        'You receive two screenshots every 3 seconds: the first is 1 second before, the second is the actual current frame. Use both to understand motion.\n' +
+        'Do not only use arrow keys. Use the exact keys or clicks the game needs.\n' +
+        'Reply with JSON only: {"reasoning":"short reason under 80 characters","actions":[{"keys":[{"key":"ArrowUp","duration":500},{"key":"ArrowRight","duration":300}]},{"keys":["Space"],"duration":250},{"click":{"x":120,"y":80}}]}.\n' +
+        'Each key can have its own duration in ms from 30 to 5000, including under 1000ms. Put multiple keys in one keys array to press them together, each with its own duration. Use multiple objects in actions to press keys in order. Use click with x and y in canvas pixels, or a CSS selector, to press a button. Output only the JSON.';
+
+    var userContent = [
+        { type: 'text', text: 'Two screenshots of the game. The first is 1 second before. The second is the actual current frame. What should we do next?' }
+    ];
+    if (before) {
+        userContent.push({ type: 'text', text: '1 second before:' });
+        userContent.push({ type: 'image_url', image_url: { url: before } });
+    }
+    if (actual) {
+        userContent.push({ type: 'text', text: 'Actual now:' });
+        userContent.push({ type: 'image_url', image_url: { url: actual } });
+    }
+
+    try {
+        var res = await fetch(MILO_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                model: 'nemotron-3.5-super-vl-120b-a12b',
+                messages: [
+                    { role: 'system', content: sys },
+                    { role: 'user', content: userContent }
+                ],
+                temperature: 0.4,
+                max_tokens: 800,
+                stream: false,
+                chat_template_kwargs: { enable_thinking: false }
+            })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        var data = await res.json();
+        var m = data && data.choices && data.choices[0] && data.choices[0].message;
+        var content = String((m && m.content) || '').trim();
+        if (!content) throw new Error('No content returned');
+        content = content.replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
+        var parsed = null;
+        try {
+            var start = content.indexOf('{');
+            var end = content.lastIndexOf('}');
+            if (start !== -1 && end > start) parsed = JSON.parse(content.slice(start, end + 1));
+        } catch (e) {}
+        var reasoning = (parsed && parsed.reasoning) ? String(parsed.reasoning) : 'No reasoning returned.';
+        var actions = (parsed && Array.isArray(parsed.actions)) ? parsed.actions : [];
+        if (!actions.length && parsed && Array.isArray(parsed.sequence)) actions = parsed.sequence;
+        if (!actions.length && parsed && Array.isArray(parsed.keys) && parsed.keys.length) {
+            actions = [{ keys: parsed.keys, duration: (parsed.duration ? Number(parsed.duration) : 300) }];
+        }
+        self.postMessage({ type: 'result', reasoning: reasoning, actions: actions, before: before, actual: actual, error: null });
+    } catch (e) {
+        self.postMessage({ type: 'result', reasoning: 'Error: ' + (e.message || 'request failed') + ' — retrying in 3s', actions: [], before: before, actual: actual, error: e.message || 'request failed' });
+    }
+}

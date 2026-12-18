@@ -1449,7 +1449,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.193'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.194'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1463,7 +1463,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.193'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.194'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1483,7 +1483,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.193'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.194'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1585,7 +1585,7 @@ window.LessFunTestFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing3d.js?v=LessFun-Public-Beta-27.3.193').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing3d.js?v=LessFun-Public-Beta-27.3.194').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1593,7 +1593,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.193').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.194').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1603,7 +1603,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.193').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.194').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1611,7 +1611,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.193').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.194').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1619,7 +1619,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.193').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.194').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1628,7 +1628,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.193').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.194').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1636,7 +1636,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.193').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.194').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1644,7 +1644,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.193').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.194').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -3994,12 +3994,15 @@ function executeOpenGame(args) {
 }
 
 /* ---------------- Helios auto-play ---------------- */
-var playGameLoop = { timer: null, running: false, busy: false, game: null, step: 0 };
+var playGameLoop = { running: false, game: null, worker: null };
 
 function stopPlayGame() {
-    if (playGameLoop.timer) { clearInterval(playGameLoop.timer); playGameLoop.timer = null; }
+    if (playGameLoop.worker) {
+        try { playGameLoop.worker.postMessage({ type: 'stop' }); } catch (e) {}
+        try { playGameLoop.worker.terminate(); } catch (e) {}
+        playGameLoop.worker = null;
+    }
     playGameLoop.running = false;
-    playGameLoop.busy = false;
     var panel = document.getElementById('playGamePanel');
     if (panel) panel.remove();
 }
@@ -4161,104 +4164,58 @@ async function playGameRunActions(actions) {
     }
 }
 
-async function playGameStep() {
-    if (!playGameLoop.running || playGameLoop.busy) return;
-    var modal = document.getElementById('gameModal');
-    if (!modal || modal.style.display === 'none') { stopPlayGame(); return; }
-    playGameLoop.busy = true;
-    playGameLoop.step++;
+
+
+function playGameHandleWorkerMessage(e) {
+    var msg = e && e.data ? e.data : {};
     var reasonEl = document.getElementById('pgpReasoning');
     var outEl = document.getElementById('pgpOutput');
     var img1 = document.getElementById('pgpImage1');
     var img2 = document.getElementById('pgpImage2');
-    try {
-        var before = await playGameCapture();
-        if (img1 && before) img1.src = before;
-        await new Promise(function (resolve) { setTimeout(resolve, 1000); });
-        var actual = await playGameCapture();
-        if (img2 && actual) img2.src = actual;
-        if (!before && actual) { before = actual; if (img1) img1.src = before; }
-        if (!actual && before) { actual = before; if (img2) img2.src = actual; }
-        var current = playGameLoop.game || {};
-        var gameName = current.name || 'a game';
-        var currentDesc = current.description || '';
-        var currentControls = current.controls || 'Use the controls shown in the game.';
-        var allControls = games.map(function (g) { return g.name + ': ' + (g.controls || 'see game'); }).join('\n');
-        var sys = 'You are Helios playing the browser game ' + gameName + '.\n' +
-            'How this game works: ' + currentDesc + '\n' +
-            'Controls for this game: ' + currentControls + '\n' +
-            'Controls for every game:\n' + allControls + '\n' +
-            'You receive two screenshots every 3 seconds: the first is 1 second before, the second is the actual current frame. Use both to understand motion.\n' +
-            'Do not only use arrow keys. Use the exact keys or clicks the game needs.\n' +
-            'Reply with JSON only: {"reasoning":"short reason under 80 characters","actions":[{"keys":[{"key":"ArrowUp","duration":500},{"key":"ArrowRight","duration":300}]},{"keys":["Space"],"duration":250},{"click":{"x":120,"y":80}}]}.\n' +
-            'Each key can have its own duration in ms from 30 to 5000, including under 1000ms. Put multiple keys in one keys array to press them together, each with its own duration. Use multiple objects in actions to press keys in order. Use click with x and y in canvas pixels, or a CSS selector, to press a button. Output only the JSON.';
-        var userContent = [
-            { type: 'text', text: 'Two screenshots of the game. The first is 1 second before. The second is the actual current frame. What should we do next?' }
-        ];
-        if (before) {
-            userContent.push({ type: 'text', text: '1 second before:' });
-            userContent.push({ type: 'image_url', image_url: { url: before } });
+    if (msg.type === 'capture') {
+        (async function () {
+            var before = await playGameCapture();
+            if (img1 && before) img1.src = before;
+            await new Promise(function (resolve) { setTimeout(resolve, 1000); });
+            var actual = await playGameCapture();
+            if (img2 && actual) img2.src = actual;
+            if (!before && actual) { before = actual; if (img1) img1.src = before; }
+            if (!actual && before) { actual = before; if (img2) img2.src = actual; }
+            if (playGameLoop.worker) playGameLoop.worker.postMessage({ type: 'screenshots', before: before, actual: actual });
+        })();
+        return;
+    }
+    if (msg.type !== 'result') return;
+    if (img1 && msg.before) img1.src = msg.before;
+    if (img2 && msg.actual) img2.src = msg.actual;
+    if (reasonEl) reasonEl.textContent = msg.reasoning || '';
+    var actions = Array.isArray(msg.actions) ? msg.actions : [];
+    if (outEl) {
+        if (actions.length) {
+            outEl.textContent = actions.map(function (a) {
+                if (a.click !== undefined) return 'click ' + (typeof a.click === 'string' ? a.click : (a.click.x + ',' + a.click.y));
+                var ks = Array.isArray(a.keys) ? a.keys : (Array.isArray(a.presses) ? a.presses : (a.key ? [a] : []));
+                return ks.map(function (k) {
+                    if (k && typeof k === 'object') return (k.key || k.name || '?') + ' ' + (Number(k.duration || k.ms) || 300) + 'ms';
+                    return k + ' ' + (Number(a.duration) || 300) + 'ms';
+                }).join(' + ');
+            }).join(' \u2192 ');
+        } else {
+            outEl.textContent = msg.error ? 'Retry' : 'No input';
         }
-        if (actual) {
-            userContent.push({ type: 'text', text: 'Actual now:' });
-            userContent.push({ type: 'image_url', image_url: { url: actual } });
-        }
-        var res = await fetch(MILO_API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                model: 'nemotron-3.5-super-vl-120b-a12b',
-                messages: [
-                    { role: 'system', content: sys },
-                    { role: 'user', content: userContent }
-                ],
-                temperature: 0.4,
-                max_tokens: 800,
-                stream: false,
-                chat_template_kwargs: { enable_thinking: false }
-            })
+    }
+    var modal = document.getElementById('gameModal');
+    if (!modal || modal.style.display === 'none') { stopPlayGame(); return; }
+    if (actions.length) {
+        playGameRunActions(actions).then(function () {
+            if (playGameLoop.worker) playGameLoop.worker.postMessage({ type: 'actionsDone' });
         });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        var data = await res.json();
-        var m = data && data.choices && data.choices[0] && data.choices[0].message;
-        var content = String((m && m.content) || '').trim();
-        if (!content) throw new Error('No content returned');
-        content = content.replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
-        var parsed = null;
-        try {
-            var start = content.indexOf('{');
-            var end = content.lastIndexOf('}');
-            if (start !== -1 && end > start) parsed = JSON.parse(content.slice(start, end + 1));
-        } catch (e) {}
-        var reasoning = (parsed && parsed.reasoning) ? String(parsed.reasoning) : 'No reasoning returned.';
-        var actions = (parsed && Array.isArray(parsed.actions)) ? parsed.actions : [];
-        if (!actions.length && parsed && Array.isArray(parsed.sequence)) actions = parsed.sequence;
-        if (!actions.length && parsed && Array.isArray(parsed.keys) && parsed.keys.length) {
-            actions = [{ keys: parsed.keys, duration: (parsed.duration ? Number(parsed.duration) : 300) }];
-        }
-        if (reasonEl) reasonEl.textContent = reasoning;
-        if (outEl) {
-            if (actions.length) {
-                outEl.textContent = actions.map(function (a) {
-                    if (a.click !== undefined) return 'click ' + (typeof a.click === 'string' ? a.click : (a.click.x + ',' + a.click.y));
-                    var ks = Array.isArray(a.keys) ? a.keys : (Array.isArray(a.presses) ? a.presses : (a.key ? [a] : []));
-                    return ks.map(function (k) {
-                        if (k && typeof k === 'object') return (k.key || k.name || '?') + ' ' + (Number(k.duration || k.ms) || 300) + 'ms';
-                        return k + ' ' + (Number(a.duration) || 300) + 'ms';
-                    }).join(' + ');
-                }).join(' → ');
-            } else {
-                outEl.textContent = 'No input';
-            }
-        }
-        if (actions.length) await playGameRunActions(actions);
-    } catch (e) {
-        if (reasonEl) reasonEl.textContent = 'Error: ' + (e.message || 'request failed') + ' — retrying in 3s';
-        if (outEl) outEl.textContent = 'Retry';
-    } finally {
-        playGameLoop.busy = false;
+    } else {
+        if (playGameLoop.worker) playGameLoop.worker.postMessage({ type: 'actionsDone' });
     }
 }
+
+function playGameStep() { return; }
 
 function executePlayGame(args) {
     var wanted = String(args && args.game || '').trim().toLowerCase();
@@ -4282,15 +4239,17 @@ function executePlayGame(args) {
     }
     playGameLoop.game = match;
     playGameLoop.running = true;
-    playGameLoop.step = 0;
     playGameEnsurePanel();
     var title = document.getElementById('pgpTitle');
     if (title) title.textContent = 'Helios is playing ' + match.name;
-    setTimeout(function () {
-        if (!playGameLoop.running) return;
-        playGameStep();
-        playGameLoop.timer = setInterval(playGameStep, 3000);
-    }, 1500);
+    try {
+        playGameLoop.worker = new Worker('play-worker.js');
+        playGameLoop.worker.onmessage = playGameHandleWorkerMessage;
+        playGameLoop.worker.postMessage({ type: 'start', game: match, games: games });
+    } catch (e) {
+        stopPlayGame();
+        return 'Could not start background worker: ' + (e.message || 'unknown error');
+    }
     return 'Started playing ' + match.name + '.';
 }
 
@@ -18284,7 +18243,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.193";
+const APP_VERSION = "LessFun Public Beta 27.3.194";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
