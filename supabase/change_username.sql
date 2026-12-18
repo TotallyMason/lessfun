@@ -39,7 +39,13 @@ begin
         return jsonb_build_object('ok', true, 'user', public.lessfun_public_user(v_row));
     end if;
 
-    -- Update all tables that store a username column (except users itself).
+    -- Allow this change through the user update guard.
+    perform set_config('lessfun.allow_username_change', '1', true);
+
+    -- Update the users row first so foreign keys can cascade.
+    update public.users set username = v_new where username = v_user;
+
+    -- Update any remaining tables that store a username column.
     for v_rec in
         select c.table_name
         from information_schema.columns c
@@ -53,8 +59,6 @@ begin
         execute format('update public.%I set username = $1 where username = $2', v_rec.table_name)
             using v_new, v_user;
     end loop;
-
-    update public.users set username = v_new where username = v_user;
 
     select * into v_row from public.users where username = v_new;
     return jsonb_build_object('ok', true, 'user', public.lessfun_public_user(v_row));
