@@ -786,7 +786,7 @@
         }
 
         function cylinderMesh(top, bottom, height, segments, material) {
-            return new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, height, segments || 12), material);
+            return new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, height, segments || 24), material);
         }
 
         function makeCanvasTexture(width, height, draw, repeatX, repeatY) {
