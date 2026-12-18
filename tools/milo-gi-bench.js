@@ -26,6 +26,7 @@ const fnSrc = cut('function buildSystemPrompt(', 'function buildTrumpSystemPromp
 const buildSystemPrompt = eval('(' + fnSrc.trim().replace(/}\\s*$/, '}') + ')');
 
 global.miloModel = function () { return { promptName: 'Milo 2.6 Pro 600B (Step 5 Preview)' }; };
+global.miloSparks = function () { return 0; };
 let SYSTEM = '';
 
 const T = (names) => ({ tool: [].concat(names) });
@@ -161,6 +162,7 @@ async function pool(items, size, worker) {
 
 (async () => {
     global.miloModel = function () { return { promptName: 'Milo 2.6 Pro 600B (Step 5 Preview)' }; };
+    global.miloSparks = function () { return 0; };
     SYSTEM = buildSystemPrompt({
         isAuthenticated: false,
         username: '',

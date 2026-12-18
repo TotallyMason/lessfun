@@ -18,6 +18,7 @@ const MILO_TOOLS = eval(toolsSrc.slice(toolsSrc.indexOf('['), toolsSrc.lastIndex
 const fnSrc = cut('function buildSystemPrompt(', 'function buildTrumpSystemPrompt(');
 const buildSystemPrompt = eval('(' + fnSrc.trim().replace(/}\s*$/, '}') + ')');
 global.miloModel = function () { return { promptName: 'Milo 2.6 Pro 600B (Step 5 Preview)' }; };
+global.miloSparks = function () { return 0; };
 let SYSTEM = '';
 const T = (names) => ({ tool: [].concat(names) });
 const ANY = { any: true };
@@ -121,6 +122,7 @@ async function pool(items, size, worker) {
 }
 (async () => {
     global.miloModel = function () { return { promptName: 'Milo 2.6 Pro 600B (Step 5 Preview)' }; };
+    global.miloSparks = function () { return 0; };
     SYSTEM = buildSystemPrompt({
         isAuthenticated: false, username: '', coins: 0, currentGame: null, platform: 'Test',
         userAgent: 'node eval', screenSize: '1280x720', locale: 'en-SG', timezone: 'Asia/Singapore',

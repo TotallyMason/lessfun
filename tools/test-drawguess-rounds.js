@@ -36,7 +36,8 @@ function makeClient(id, name, joinedAt) {
             getElementById: () => null
         },
         supabaseClient: { channel: () => channel },
-        setInterval(callback) { client.tick = callback; return 1; },
+        setInterval(callback) { if (!client.tick) client.tick = callback; return 1; },
+        setTimeout(callback, ms) { return 1; },
         clearInterval() {},
         Math: math,
         console

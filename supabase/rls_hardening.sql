@@ -5,7 +5,7 @@
 do $$
 declare t text;
 begin
-  for t in select unnest(array['posts','post_replies','post_reactions','reply_reactions','scores','wallets','wallet_items','friendships','direct_messages','coin_gifts','user_presence','site_settings','shorts','users']) loop
+  for t in select unnest(array['posts','post_replies','post_reactions','reply_reactions','scores','wallets','wallet_items','friendships','direct_messages','coin_gifts','user_presence','site_settings','users']) loop
     execute format('drop policy if exists %I on public.%I', t || '_insert', t);
     execute format('drop policy if exists %I on public.%I', t || '_update', t);
     execute format('drop policy if exists %I on public.%I', t || '_delete', t);
@@ -36,6 +36,3 @@ create policy site_settings_write_owner on public.site_settings for all using ((
 -- User presence: self only
 create policy user_presence_write_self on public.user_presence for all using (username = (select lessfun_current_user())) with check (username = (select lessfun_current_user()));
 
--- Shorts: owner only insert
-create policy shorts_insert_owner on public.shorts for insert with check ((select lessfun_current_user()) = 'TotallyMason');
-create policy shorts_delete_owner on public.shorts for delete using ((select lessfun_current_user()) = 'TotallyMason');
