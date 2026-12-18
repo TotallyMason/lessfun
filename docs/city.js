@@ -10287,7 +10287,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         ctx.textAlign = 'left';
         for (var i = 0; i < 6; i++) {
             var a = clamp(S.wanted - i, 0, 1);
-            var starX = boxX + 26 + i * 31;
+            var starX = boxX + 15 + i * 31;
             var starY = boxY + 39;
             ctx.globalAlpha = 0.15;
             ctx.fillStyle = '#ffffff';
@@ -10363,9 +10363,11 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         ctx.fillStyle = heatState === 'CLEAN' ? 'rgba(140,190,220,.55)' : '#ff9aa8';
         ctx.fillText(heatState, heatX + (compactHud ? 100 : 126), hudY + 18);
         ctx.textAlign = 'left';
+        var starRowW = 5 * heatGap + 2 * heatR;
+        var starStart = heatX + ((compactHud ? 100 : 126) - starRowW) / 2;
         for (var hi = 0; hi < 6; hi++) {
             var ha = clamp(S.wanted - hi, 0, 1);
-            var hsx = heatX + 10 + hi * heatGap;
+            var hsx = starStart + hi * heatGap;
             var hsy = hudY + 43;
             ctx.globalAlpha = 0.15;
             ctx.fillStyle = '#ffffff';
