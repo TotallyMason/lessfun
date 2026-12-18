@@ -955,7 +955,10 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     // Every named place sits on a road intersection so the GPS can actually reach it.
     var POI_DEFS = [
-        ['Neon Sky Tower', 'downtown', 0, 0], ['Mizuho Bank', 'downtown', -8, 6],
+        ['Neon Sky Tower', 'downtown', 0, 0],         ['Mizuho Bank', 'downtown', -8, 6],
+        ['Ginza Jewelry', 'commercial', 12, -4],
+        ['Kabukicho Casino Vault', 'casino', -2, -9],
+        ['Port Armored Truck', 'docks', 30, 12],
         ['Hotel Sakura', 'downtown', 7, -7], ['Shibuya Crossing', 'downtown', 12, 4],
         ['Golden Gai Tenements', 'apartments', 34, 10], ['Sentaku Rooftop', 'apartments', 40, -22],
         ['Konbini Corner', 'apartments', 46, 30],
