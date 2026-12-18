@@ -1449,7 +1449,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.191'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.192'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1463,7 +1463,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.191'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.192'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1483,7 +1483,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.191'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.192'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1585,7 +1585,7 @@ window.LessFunTestFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing3d.js?v=LessFun-Public-Beta-27.3.191').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing3d.js?v=LessFun-Public-Beta-27.3.192').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1593,7 +1593,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.191').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.192').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1603,7 +1603,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.191').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.192').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1611,7 +1611,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.191').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.192').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1619,7 +1619,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.191').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.192').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1628,7 +1628,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.191').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.192').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1636,7 +1636,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.191').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.192').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1644,7 +1644,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.191').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.192').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -1947,7 +1947,7 @@ const MILO_TOOLS = [{
     type: 'function',
     function: {
         name: 'helios_play',
-        description: 'Open a LessFun game and let Helios play it automatically. Every 3 seconds Helios takes a screenshot, reasons about it, and sends keyboard or click inputs. Supports held keys longer than 1 second, multiple keys at once, ordered key sequences, and button clicks. A panel in the top right shows the image, reasoning and output. Use when the player asks Helios to play a game.',
+        description: 'Open a LessFun game and let Helios play it automatically. Every 3 seconds Helios takes two screenshots (1 second before and the actual frame), reasons about them, and sends keyboard or click inputs. Supports per-key hold times from 30ms to 5000ms, multiple keys at once, ordered key sequences, and button clicks. Helios knows the controls for every game. A panel in the top right shows both images, reasoning and output. Use when the player asks Helios to play a game.',
         parameters: {
             type: 'object',
             properties: {
@@ -4010,8 +4010,9 @@ function playGameEnsurePanel() {
     panel = document.createElement('div');
     panel.id = 'playGamePanel';
     panel.innerHTML = '<div class="pgp-head"><span id="pgpTitle">Helios is playing</span><button id="pgpStop" type="button">Stop</button></div>' +
-        '<img id="pgpImage" alt="Game screenshot">' +
-        '<div class="pgp-label">Reasoning</div><div id="pgpReasoning">Waiting for the first frame…</div>' +
+        '<div class="pgp-label">1 second before</div><img id="pgpImage1" alt="Game 1 second before">' +
+        '<div class="pgp-label">Actual now</div><img id="pgpImage2" alt="Game now">' +
+        '<div class="pgp-label">Reasoning</div><div id="pgpReasoning">Waiting for the first pair…</div>' +
         '<div class="pgp-label">Output</div><div id="pgpOutput">—</div>';
     document.body.appendChild(panel);
     var stop = panel.querySelector('#pgpStop');
@@ -4019,28 +4020,37 @@ function playGameEnsurePanel() {
     return panel;
 }
 
-function playGameCapture() {
+var playGameH2CPromise = null;
+function playGameLoadHtml2Canvas() {
+    if (window.html2canvas) return Promise.resolve(window.html2canvas);
+    if (playGameH2CPromise) return playGameH2CPromise;
+    playGameH2CPromise = new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+        s.onload = function () { resolve(window.html2canvas); };
+        s.onerror = function () { reject(new Error('html2canvas load failed')); };
+        document.head.appendChild(s);
+    });
+    return playGameH2CPromise;
+}
+async function playGameCapture() {
     var body = document.getElementById('modalGameBody');
     if (!body) return null;
+    try {
+        var h2c = await playGameLoadHtml2Canvas();
+        var target = document.getElementById('gameModal') || body;
+        var shot = await h2c(target, { useCORS: true, allowTaint: true, logging: false, backgroundColor: '#000' });
+        if (shot && shot.width && shot.height) return shot.toDataURL('image/jpeg', 0.65);
+    } catch (e) {}
     var canvas = body.querySelector('canvas');
-    if (!canvas) {
-        var iframe = body.querySelector('iframe');
-        if (iframe) {
-            try { canvas = iframe.contentDocument && iframe.contentDocument.querySelector('canvas'); } catch (e) {}
-        }
+    var iframe = body.querySelector('iframe');
+    if (!canvas && iframe) {
+        try { canvas = iframe.contentDocument && iframe.contentDocument.querySelector('canvas'); } catch (e) {}
     }
     if (canvas && canvas.width && canvas.height) {
-        try { return canvas.toDataURL('image/jpeg', 0.5); } catch (e) {}
+        try { return canvas.toDataURL('image/jpeg', 0.65); } catch (e) {}
     }
-    var fallback = document.createElement('canvas');
-    fallback.width = 320; fallback.height = 180;
-    var ctx = fallback.getContext('2d');
-    if (ctx) {
-        ctx.fillStyle = '#0b1018'; ctx.fillRect(0, 0, 320, 180);
-        ctx.fillStyle = '#cdf6ff'; ctx.font = '14px sans-serif';
-        ctx.fillText('No canvas capture for this game', 18, 96);
-    }
-    try { return fallback.toDataURL('image/jpeg', 0.5); } catch (e) { return null; }
+    return null;
 }
 
 function playGameTargets() {
@@ -4055,27 +4065,46 @@ function playGameTargets() {
     return targets;
 }
 
-function playGameSendKeys(keys, duration) {
+function playGameKeyInfo(raw) {
+    var k = String(raw || '').trim();
+    if (!k) return { key: '', code: '' };
+    if (k === 'Space' || k === ' ') return { key: ' ', code: 'Space' };
+    if (k.length === 1) {
+        if (/[0-9]/.test(k)) return { key: k, code: 'Digit' + k };
+        return { key: k.toLowerCase(), code: 'Key' + k.toUpperCase() };
+    }
+    return { key: k, code: k };
+}
+
+function playGameSendKeys(keys, defaultDuration) {
     var targets = playGameTargets();
     var held = [];
     keys.forEach(function (raw) {
-        var k = String(raw || '').trim();
-        if (!k) return;
-        var key = k === 'Space' ? ' ' : k;
-        var code = k === 'Space' ? 'Space' : (k.length === 1 ? 'Key' + k.toUpperCase() : k);
-        var ev = new KeyboardEvent('keydown', { key: key, code: code, bubbles: true, cancelable: true });
+        var keyName = '';
+        var ms = Number(defaultDuration) || 300;
+        if (raw && typeof raw === 'object') {
+            keyName = String(raw.key || raw.name || raw.keys || '').trim();
+            ms = Number(raw.duration) || Number(raw.ms) || ms;
+        } else {
+            keyName = String(raw || '').trim();
+        }
+        if (!keyName) return;
+        var info = playGameKeyInfo(keyName);
+        var ev = new KeyboardEvent('keydown', { key: info.key, code: info.code, bubbles: true, cancelable: true });
         targets.forEach(function (t) { try { t.dispatchEvent(ev); } catch (e) {} });
-        held.push({ key: key, code: code });
+        held.push({ key: info.key, code: info.code, duration: Math.max(30, ms) });
     });
     if (!held.length) return Promise.resolve();
+    var maxDur = 0;
+    held.forEach(function (d) { if (d.duration > maxDur) maxDur = d.duration; });
     return new Promise(function (resolve) {
-        setTimeout(function () {
-            held.forEach(function (d) {
+        held.forEach(function (d) {
+            setTimeout(function () {
                 var ev = new KeyboardEvent('keyup', { key: d.key, code: d.code, bubbles: true, cancelable: true });
                 targets.forEach(function (t) { try { t.dispatchEvent(ev); } catch (e) {} });
-            });
-            resolve();
-        }, Math.max(50, Number(duration) || 800));
+            }, d.duration);
+        });
+        setTimeout(resolve, maxDur + 30);
     });
 }
 
@@ -4121,11 +4150,14 @@ async function playGameRunActions(actions) {
         if (!a) continue;
         if (a.click !== undefined) {
             playGameClick(a.click);
-            await new Promise(function (resolve) { setTimeout(resolve, 150); });
+            await new Promise(function (resolve) { setTimeout(resolve, 100); });
         }
-        var keys = Array.isArray(a.keys) ? a.keys : (a.key ? [a.key] : []);
+        var keys = [];
+        if (Array.isArray(a.keys)) keys = a.keys;
+        else if (Array.isArray(a.presses)) keys = a.presses;
+        else if (a.key) keys = [a];
         if (keys.length) await playGameSendKeys(keys, a.duration);
-        else await new Promise(function (resolve) { setTimeout(resolve, 50); });
+        else await new Promise(function (resolve) { setTimeout(resolve, 30); });
     }
 }
 
@@ -4137,33 +4169,60 @@ async function playGameStep() {
     playGameLoop.step++;
     var reasonEl = document.getElementById('pgpReasoning');
     var outEl = document.getElementById('pgpOutput');
-    var img = document.getElementById('pgpImage');
+    var img1 = document.getElementById('pgpImage1');
+    var img2 = document.getElementById('pgpImage2');
     try {
-        var image = playGameCapture();
-        if (img && image) img.src = image;
-        var gameName = playGameLoop.game ? playGameLoop.game.name : 'a game';
+        var before = await playGameCapture();
+        if (img1 && before) img1.src = before;
+        await new Promise(function (resolve) { setTimeout(resolve, 1000); });
+        var actual = await playGameCapture();
+        if (img2 && actual) img2.src = actual;
+        if (!before && actual) { before = actual; if (img1) img1.src = before; }
+        if (!actual && before) { actual = before; if (img2) img2.src = actual; }
+        var current = playGameLoop.game || {};
+        var gameName = current.name || 'a game';
+        var currentDesc = current.description || '';
+        var currentControls = current.controls || 'Use the controls shown in the game.';
+        var allControls = games.map(function (g) { return g.name + ': ' + (g.controls || 'see game'); }).join('\n');
+        var sys = 'You are Helios playing the browser game ' + gameName + '.\n' +
+            'How this game works: ' + currentDesc + '\n' +
+            'Controls for this game: ' + currentControls + '\n' +
+            'Controls for every game:\n' + allControls + '\n' +
+            'You receive two screenshots every 3 seconds: the first is 1 second before, the second is the actual current frame. Use both to understand motion.\n' +
+            'Do not only use arrow keys. Use the exact keys or clicks the game needs.\n' +
+            'Reply with JSON only: {"reasoning":"short reason under 80 characters","actions":[{"keys":[{"key":"ArrowUp","duration":500},{"key":"ArrowRight","duration":300}]},{"keys":["Space"],"duration":250},{"click":{"x":120,"y":80}}]}.\n' +
+            'Each key can have its own duration in ms from 30 to 5000, including under 1000ms. Put multiple keys in one keys array to press them together, each with its own duration. Use multiple objects in actions to press keys in order. Use click with x and y in canvas pixels, or a CSS selector, to press a button. Think internally if needed, but output only the JSON and never include your thinking.';
+        var userContent = [
+            { type: 'text', text: 'Two screenshots of the game. The first is 1 second before. The second is the actual current frame. What should we do next?' }
+        ];
+        if (before) {
+            userContent.push({ type: 'text', text: '1 second before:' });
+            userContent.push({ type: 'image_url', image_url: { url: before } });
+        }
+        if (actual) {
+            userContent.push({ type: 'text', text: 'Actual now:' });
+            userContent.push({ type: 'image_url', image_url: { url: actual } });
+        }
         var res = await fetch(MILO_API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 model: 'nemotron-3.5-super-vl-120b-a12b',
                 messages: [
-                    { role: 'system', content: 'You are Helios playing the browser game ' + gameName + '. Look at the screenshot and decide the next inputs. Reply with JSON only: {"reasoning":"short reason under 80 characters","actions":[{"keys":["ArrowUp","ArrowRight"],"duration":1500},{"keys":["Space"],"duration":800},{"click":{"x":120,"y":80}}]}. You can hold keys longer than 1000ms. Put multiple keys in one keys array to press them at the same time. Use multiple objects in actions to press keys in order. Use click with x and y in canvas pixels, or click with a CSS selector, to press a game button. Keys: ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Space, Enter, or single letters.' },
-                    { role: 'user', content: [
-                        { type: 'text', text: 'Screenshot of the current game. What should we do next?' },
-                        { type: 'image_url', image_url: { url: image } }
-                    ] }
+                    { role: 'system', content: sys },
+                    { role: 'user', content: userContent }
                 ],
                 temperature: 0.4,
-                max_tokens: 400,
+                max_tokens: 800,
                 stream: false,
-                chat_template_kwargs: { enable_thinking: false }
+                chat_template_kwargs: { enable_thinking: true, force_nonempty_content: true }
             })
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         var data = await res.json();
         var m = data && data.choices && data.choices[0] && data.choices[0].message;
-        var content = String((m && (m.content || m.reasoning_content)) || '').trim();
+        var content = String((m && m.content) || '').trim();
+        if (!content) throw new Error('No content returned');
         content = content.replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
         var parsed = null;
         try {
@@ -4171,19 +4230,22 @@ async function playGameStep() {
             var end = content.lastIndexOf('}');
             if (start !== -1 && end > start) parsed = JSON.parse(content.slice(start, end + 1));
         } catch (e) {}
-        var reasoning = (parsed && parsed.reasoning) ? String(parsed.reasoning) : content.slice(0, 200);
+        var reasoning = (parsed && parsed.reasoning) ? String(parsed.reasoning) : 'No reasoning returned.';
         var actions = (parsed && Array.isArray(parsed.actions)) ? parsed.actions : [];
         if (!actions.length && parsed && Array.isArray(parsed.sequence)) actions = parsed.sequence;
         if (!actions.length && parsed && Array.isArray(parsed.keys) && parsed.keys.length) {
-            actions = [{ keys: parsed.keys, duration: (parsed.duration ? Number(parsed.duration) : 800) }];
+            actions = [{ keys: parsed.keys, duration: (parsed.duration ? Number(parsed.duration) : 300) }];
         }
-        if (reasonEl) reasonEl.textContent = reasoning || 'No reasoning returned.';
+        if (reasonEl) reasonEl.textContent = reasoning;
         if (outEl) {
             if (actions.length) {
                 outEl.textContent = actions.map(function (a) {
                     if (a.click !== undefined) return 'click ' + (typeof a.click === 'string' ? a.click : (a.click.x + ',' + a.click.y));
-                    var ks = Array.isArray(a.keys) ? a.keys : (a.key ? [a.key] : []);
-                    return ks.join(' + ') + ' · ' + (Number(a.duration) || 800) + 'ms';
+                    var ks = Array.isArray(a.keys) ? a.keys : (Array.isArray(a.presses) ? a.presses : (a.key ? [a] : []));
+                    return ks.map(function (k) {
+                        if (k && typeof k === 'object') return (k.key || k.name || '?') + ' ' + (Number(k.duration || k.ms) || 300) + 'ms';
+                        return k + ' ' + (Number(a.duration) || 300) + 'ms';
+                    }).join(' + ');
                 }).join(' → ');
             } else {
                 outEl.textContent = 'No input';
@@ -4191,8 +4253,8 @@ async function playGameStep() {
         }
         if (actions.length) await playGameRunActions(actions);
     } catch (e) {
-        if (reasonEl) reasonEl.textContent = 'Error: ' + (e.message || 'request failed');
-        if (outEl) outEl.textContent = 'No input';
+        if (reasonEl) reasonEl.textContent = 'Error: ' + (e.message || 'request failed') + ' — retrying in 3s';
+        if (outEl) outEl.textContent = 'Retry';
     } finally {
         playGameLoop.busy = false;
     }
@@ -18222,7 +18284,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.191";
+const APP_VERSION = "LessFun Public Beta 27.3.192";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
