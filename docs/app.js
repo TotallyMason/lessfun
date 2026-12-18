@@ -1055,7 +1055,8 @@ function renderGames() {
             23: ['Flight', 'Arcade'],
             24: ['Sports', 'Arcade']
         };
-        var gameHtml = list.map(game => {
+        function renderCards(gamesToRender) {
+            return gamesToRender.map(game => {
         const locked = disabled[game.id] && !isOwner();
         const colors = heroColors(game.id);
         const isNew = siteSettings.featured_game && gameBySlug(siteSettings.featured_game) && gameBySlug(siteSettings.featured_game).id === game.id;
@@ -1086,9 +1087,12 @@ function renderGames() {
             <span class="game-card-chevron" aria-hidden="true">›</span>
         </button>
     `;
-    gameList.innerHTML = gameHtml;
-    var gameListAll = document.getElementById('gameListAll');
-    if (gameListAll) gameListAll.innerHTML = gameHtml;
+        }
+        var latestIds = [1, 18, 20, 23, 28];
+        var latestList = list.filter(function (g) { return latestIds.indexOf(g.id) >= 0; });
+        gameList.innerHTML = renderCards(latestList);
+        var gameListAll = document.getElementById('gameListAll');
+        if (gameListAll) gameListAll.innerHTML = renderCards(list);
 }
 
 renderSeasonPass();
@@ -1590,7 +1594,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.131').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.132').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -18258,7 +18262,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.131";
+const APP_VERSION = "LessFun Public Beta 27.3.132";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
