@@ -4333,6 +4333,11 @@ const skyMpEl = {
   status: document.getElementById('mpStatus')
 };
 
+function skyMpEscape(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
 function skyMpMakeId() { return 'sky-' + Math.random().toString(36).slice(2, 10); }
 function skyMpMakeCode() {
   var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -4367,7 +4372,7 @@ function skyMpRenderPublic() {
 function skyMpRenderPlayers() {
   if (!skyMpEl.players) return;
   skyMpEl.players.innerHTML = skyMp.players.map(function (p) {
-    return '<div class="mp-player"><span>' + (p.name || 'Pilot') + '</span><span>' + (p.id === skyMp.id ? 'You' : '') + '</span></div>';
+    return '<div class="mp-player"><span>' + skyMpEscape(p.name || 'Pilot') + '</span><span>' + (p.id === skyMp.id ? 'You' : '') + '</span></div>';
   }).join('');
 }
 function skyMpUpdateUi() {
