@@ -10623,6 +10623,7 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
    ============================================================ */
 :root { color-scheme: dark; }
 html { scroll-behavior: smooth; }
+button, a, .game-card, .settings-item, .quick-link-pill { transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, opacity 0.2s ease; }
 body {
     background:
         radial-gradient(circle at 12% 0%, rgba(168, 85, 247, 0.13), transparent 34%),
