@@ -4441,7 +4441,7 @@
             }
         }
         if (S.mapOpen) return;
-        // ambient sakura petals drifting down over the city
+        // ambient snowflakes drifting down over the city
         S.petalT = (S.petalT || 0) - dt;
         if (S.petalT <= 0 && S.scene === 'city' && !S.over) {
             S.petalT = 0.09;
@@ -4449,7 +4449,7 @@
             part(S.cam.x + (Math.random() - 0.5) * vw2, S.cam.y - vh2 / 2 - 12,
                 (Math.random() - 0.5) * 18 - 8, 26 + Math.random() * 26,
                 6 + Math.random() * 5, 2.2 + Math.random() * 2.4,
-                ['#ffb7c9', '#ffd6e2', '#ff9fb8'][(Math.random() * 3) | 0], 'petal');
+                ['#ffffff', '#e6f4ff', '#cfe8ff'][(Math.random() * 3) | 0], 'snow');
         }
         if (S.toastT > 0) S.toastT -= dt;
         if (S.talk) { S.talk.t -= dt; if (S.talk.t <= 0) S.talk = null; }
@@ -7596,7 +7596,7 @@
                 p.vx *= Math.max(0, 1 - 2 * dt);
                 p.vy *= Math.max(0, 1 - 2 * dt);
                 p.size += 9 * dt;
-            } else if (p.kind === 'petal') {
+            } else if (p.kind === 'snow') {
                 p.vy = Math.min(p.vy + 16 * dt, 36);                     // gentle terminal fall
                 p.vx += Math.sin(S.time * 1.6 + p.x * 0.02) * 24 * dt;    // sway in the breeze
                 p.vx *= Math.max(0, 1 - 0.5 * dt);
@@ -8835,15 +8835,21 @@
                 ctx.beginPath();
                 ctx.arc(pa.x, pa.y, pa.size, 0, TAU);
                 ctx.fill();
-            } else if (pa.kind === 'petal') {
-                // tumbling sakura petal
+            } else if (pa.kind === 'snow') {
+                // tumbling snowflake
                 ctx.save();
                 ctx.translate(pa.x, pa.y);
                 ctx.rotate(Math.sin(S.time * 1.4 + pa.x * 0.05) * 0.8);
-                ctx.fillStyle = hexRgba(pa.color, a * 0.8);
-                ctx.beginPath();
-                ctx.ellipse(0, 0, pa.size, pa.size * 0.55, 0, 0, TAU);
-                ctx.fill();
+                ctx.strokeStyle = hexRgba(pa.color, a * 0.85);
+                ctx.lineWidth = Math.max(1, pa.size * 0.3);
+                ctx.lineCap = 'round';
+                for (var sk = 0; sk < 3; sk++) {
+                    var sang = (Math.PI / 3) * sk;
+                    ctx.beginPath();
+                    ctx.moveTo(-Math.cos(sang) * pa.size, -Math.sin(sang) * pa.size);
+                    ctx.lineTo(Math.cos(sang) * pa.size, Math.sin(sang) * pa.size);
+                    ctx.stroke();
+                }
                 ctx.restore();
             } else {
                 ctx.strokeStyle = hexRgba('#ffe6a8', a * 0.9);
