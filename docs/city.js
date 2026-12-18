@@ -229,14 +229,15 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    model: 'step-5-preview',
+                    model: 'nemotron-3.5-super-vl-120b-a12b',
                     messages: [
                         { role: 'system', content: systemPrompt },
                         { role: 'user', content: userPrompt }
                     ],
                     temperature: 0.9,
-                    max_tokens: 80,
-                    stream: false
+                    max_tokens: 100,
+                    stream: false,
+                    chat_template_kwargs: { enable_thinking: false }
                 })
             });
             if (!res.ok) throw new Error('HTTP ' + res.status);
