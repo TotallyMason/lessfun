@@ -39,6 +39,7 @@ self.onmessage = function (e) {
 async function step() {
     if (!running || busy) return;
     busy = true;
+    await delay(2000);
     var shotPromise = new Promise(function (resolve) { pendingCapture = resolve; });
     self.postMessage({ type: 'capture' });
     var shot = await shotPromise;
