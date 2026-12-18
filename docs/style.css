@@ -14475,6 +14475,8 @@ input, textarea, button, select, option {
 
 /* Season pass */
 .season-pass { padding: 16px 0 32px; max-width: 900px; margin: 0 auto; }
+.community-loading { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 40px 0; color: rgba(255,255,255,0.7); font-size: 14px; }
+.community-spinner { width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.15); border-top-color: #5fe7ff; animation: viewLoaderSpin 0.8s linear infinite; }
 .quick-links { max-width: 900px; margin: 0 auto 32px; }
 .quick-links h3 { margin: 0 0 10px; font-size: 16px; font-weight: 600; color: rgba(255,255,255,0.9); }
 .quick-links-row { display: flex; flex-wrap: wrap; gap: 10px; }
