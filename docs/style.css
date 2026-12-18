@@ -14470,6 +14470,11 @@ input, textarea, button, select, option {
 
 /* Season pass */
 .season-pass { padding: 16px 0 32px; max-width: 900px; margin: 0 auto; }
+.quick-links { max-width: 900px; margin: 0 auto 32px; }
+.quick-links h3 { margin: 0 0 10px; font-size: 16px; font-weight: 600; color: rgba(255,255,255,0.9); }
+.quick-links-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.quick-link-pill { padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.9); font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+.quick-link-pill:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.32); }
 .season-progress { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .season-progress-bar { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.12); overflow: hidden; }
 .season-progress-bar i { display: block; height: 100%; width: 0%; background: #881122; transition: width 0.3s; }
