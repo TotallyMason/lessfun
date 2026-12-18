@@ -5396,7 +5396,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         tank.shootCd = 2.4;
         tank.ai = { chase: true };
         tank.speed = 0;
-        toast('TANK INBOUND · FOUR STARS', '#ff6f91');
+        toast(S.wanted >= 5.95 ? 'TANK INBOUND · SIX STARS' : 'TANK INBOUND · FOUR STARS', '#ff6f91');
         playSfx('tank', 0.55, 0.9, 2.6);
     }
 
@@ -5409,7 +5409,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             angle: 0, rotor: Math.random() * 6, orbit: Math.random() * TAU,
             shootCd: 2.2, burst: 0, burstCd: 0
         });
-        toast('POLICE CHOPPER INBOUND · FIVE STARS', '#ff6f91');
+        toast(S.wanted >= 5.95 ? 'POLICE CHOPPER INBOUND · SIX STARS' : 'POLICE CHOPPER INBOUND · FIVE STARS', '#ff6f91');
     }
 
     function spawnRoadblock() {
