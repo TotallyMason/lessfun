@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.177" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.177" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.177" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.178" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.178" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.178" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -171,9 +171,9 @@
             </div>
         </div>
     </div>
-    <!-- Empty Apple-style top bar -->
-    <div class="apple-top-bar">
-        <div class="apple-top-bar-logo" onclick="showView('games')" role="button" tabindex="0" title="LessFun home" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('games');}">
+    <!-- Empty LessFun top bar -->
+    <div class="lessfun-top-bar">
+        <div class="lessfun-top-bar-logo" onclick="showView('games')" role="button" tabindex="0" title="LessFun home" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('games');}">
             <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
                 <rect width="28" height="28" rx="6" fill="url(#topBarGradient)"/>
                 <path d="M9 10L12 13L9 16M15 16H19" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -185,9 +185,9 @@
                 </defs>
             </svg>
         </div>
-        <div class="apple-top-bar-buttons">
+        <div class="lessfun-top-bar-buttons">
             <div class="topbar-dropdown">
-                <button class="apple-top-bar-btn" onclick="showView('games')">Games</button>
+                <button class="lessfun-top-bar-btn" onclick="showView('games')">Games</button>
                 <div class="topbar-dropdown-panel" role="menu" aria-label="Games">
                     <div class="topbar-dropdown-header">Games</div>
                     <div class="topbar-dropdown-grid">
@@ -210,7 +210,7 @@
                 </div>
             </div>
             <div class="topbar-dropdown">
-                <button class="apple-top-bar-btn" onclick="showView('community')">Community</button>
+                <button class="lessfun-top-bar-btn" onclick="showView('community')">Community</button>
                 <div class="topbar-dropdown-panel" role="menu" aria-label="Community">
                     <div class="topbar-dropdown-header">Community</div>
                     <div class="topbar-dropdown-grid">
@@ -219,7 +219,7 @@
                 </div>
             </div>
             <div class="topbar-dropdown">
-                <button class="apple-top-bar-btn" onclick="showView('users')">Friends</button>
+                <button class="lessfun-top-bar-btn" onclick="showView('users')">Friends</button>
                 <div class="topbar-dropdown-panel" role="menu" aria-label="Friends">
                     <div class="topbar-dropdown-header">Friends</div>
                     <div class="topbar-dropdown-grid">
@@ -230,7 +230,7 @@
                 </div>
             </div>
             <div class="topbar-dropdown">
-                <button class="apple-top-bar-btn" onclick="showView('store')">Store</button>
+                <button class="lessfun-top-bar-btn" onclick="showView('store')">Store</button>
                 <div class="topbar-dropdown-panel" role="menu" aria-label="Store">
                     <div class="topbar-dropdown-header">Store</div>
                     <div class="topbar-dropdown-grid">
@@ -241,7 +241,7 @@
                 </div>
             </div>
             <div class="topbar-dropdown">
-                <button class="apple-top-bar-btn" onclick="showView('milo')">Support</button>
+                <button class="lessfun-top-bar-btn" onclick="showView('milo')">Support</button>
                 <div class="topbar-dropdown-panel" role="menu" aria-label="Support">
                     <div class="topbar-dropdown-header">Support</div>
                     <div class="topbar-dropdown-grid">
@@ -251,7 +251,7 @@
                 </div>
             </div>
             <div class="topbar-dropdown">
-                <button class="apple-top-bar-btn" onclick="showView('settings')">Settings</button>
+                <button class="lessfun-top-bar-btn" onclick="showView('settings')">Settings</button>
                 <div class="topbar-dropdown-panel" role="menu" aria-label="Settings">
                     <div class="topbar-dropdown-header">Settings</div>
                     <div class="topbar-dropdown-grid">
@@ -262,7 +262,7 @@
                 </div>
             </div>
             <div class="topbar-dropdown">
-                <button class="apple-top-bar-btn" aria-label="Search">
+                <button class="lessfun-top-bar-btn" aria-label="Search">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
                 </button>
                 <div class="topbar-dropdown-panel topbar-search-panel" role="search" aria-label="Search LessFun">
@@ -341,12 +341,12 @@
                     </ul>
                 </div>
             </div>
-            <nav class="apple-category-strip" aria-label="Categories">
-                <a class="apple-category" href="#" onclick="showView('games'); return false;">Games</a>
-                <a class="apple-category" href="#" onclick="showView('social'); return false;">Social</a>
-                <a class="apple-category" href="#" onclick="showView('store'); return false;">Store</a>
-                <a class="apple-category" href="#" onclick="showView('support'); return false;">Support</a>
-                <a class="apple-category" href="#" onclick="showView('settings'); return false;">Settings</a>
+            <nav class="lessfun-category-strip" aria-label="Categories">
+                <a class="lessfun-category" href="#" onclick="showView('games'); return false;">Games</a>
+                <a class="lessfun-category" href="#" onclick="showView('social'); return false;">Social</a>
+                <a class="lessfun-category" href="#" onclick="showView('store'); return false;">Store</a>
+                <a class="lessfun-category" href="#" onclick="showView('support'); return false;">Support</a>
+                <a class="lessfun-category" href="#" onclick="showView('settings'); return false;">Settings</a>
             </nav>
             <div class="latest-banner">
                 <span class="latest-banner-strong">The Latest.</span>
@@ -2250,10 +2250,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.177"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.177" data-lessfun-app></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.178"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.178" data-lessfun-app></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.177" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.178" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {
