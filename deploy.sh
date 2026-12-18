@@ -107,17 +107,20 @@ s = open(p, encoding='utf-8').read()
 s = re.sub(r"app\.js\?v=[^\"']*", "app.js?v=" + token, s)
 s = re.sub(r"style\.css\?v=[^\"']*", "style.css?v=" + token, s)
 s = re.sub(r"minimal\.css\?v=[^\"']*", "minimal.css?v=" + token, s)
-# drawguess.js cache-buster inside app.js
+# Bust every .js?v=... in script src tags (except changelog <code> text)
+import re as _re
+s = _re.sub(r'(<script[^>]*src=")([^"]+\.js)\?v=[^"]+("[^>]*>)', lambda m: m.group(1) + m.group(2) + '?v=' + token + m.group(3), s)
+open(p, 'w', encoding='utf-8').write(s)
+# Bust every loadScriptOnce('...js?v=...') and drawguess.js inside app.js
 p2 = 'docs/app.js'
 s2 = open(p2, encoding='utf-8').read()
-s2 = re.sub(r'drawguess\.js\?v=[A-Za-z0-9._-]+', 'drawguess.js?v=' + token, s2)
+s2 = _re.sub(r"(loadScriptOnce\(')([^']+\.js)\?v=[^']+(')", lambda m: m.group(1) + m.group(2) + '?v=' + token + m.group(3), s2)
 open(p2, 'w', encoding='utf-8').write(s2)
-open(p, 'w', encoding='utf-8').write(s)
 # Service-worker cache name
-p = 'docs/sw.js'
-s = open(p, encoding='utf-8').read()
-s = re.sub(r"var CACHE_NAME = '[^']*';", "var CACHE_NAME = 'lessfun-static-" + token + "';", s)
-open(p, 'w', encoding='utf-8').write(s)
+p3 = 'docs/sw.js'
+s3 = open(p3, encoding='utf-8').read()
+s3 = re.sub(r"var CACHE_NAME = '[^']*';", "var CACHE_NAME = 'lessfun-static-" + token + "';", s3)
+open(p3, 'w', encoding='utf-8').write(s3)
 print('  token: ' + token)
 PY
 
