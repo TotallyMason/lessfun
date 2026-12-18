@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.175" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.175" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.175" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.176" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.176" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.176" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -209,8 +209,26 @@
                     </div>
                 </div>
             </div>
-            <button class="apple-top-bar-btn" onclick="showView('community')">Community</button>
-            <button class="apple-top-bar-btn" onclick="showView('users')">Friends</button>
+            <div class="topbar-dropdown">
+                <button class="apple-top-bar-btn" onclick="showView('community')">Community</button>
+                <div class="topbar-dropdown-panel" role="menu" aria-label="Community">
+                    <div class="topbar-dropdown-header">Community</div>
+                    <div class="topbar-dropdown-grid">
+                        <a class="topbar-dropdown-link" href="#" onclick="showView('community'); return false;">Community</a>
+                    </div>
+                </div>
+            </div>
+            <div class="topbar-dropdown">
+                <button class="apple-top-bar-btn" onclick="showView('users')">Friends</button>
+                <div class="topbar-dropdown-panel" role="menu" aria-label="Friends">
+                    <div class="topbar-dropdown-header">Friends</div>
+                    <div class="topbar-dropdown-grid">
+                        <a class="topbar-dropdown-link" href="#" onclick="showView('users'); return false;">Friends</a>
+                        <button class="topbar-dropdown-link" type="button" onclick="toggleDmSidebar(true); return false;">Messages</button>
+                        <button class="topbar-dropdown-link" type="button" onclick="openGiftModal(); return false;">Gift Coins</button>
+                    </div>
+                </div>
+            </div>
             <div class="topbar-dropdown">
                 <button class="apple-top-bar-btn" onclick="showView('store')">Store</button>
                 <div class="topbar-dropdown-panel" role="menu" aria-label="Store">
@@ -2221,10 +2239,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.175"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.175" data-lessfun-app></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.176"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.176" data-lessfun-app></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.175" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.176" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {
