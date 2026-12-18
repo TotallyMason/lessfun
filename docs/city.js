@@ -157,7 +157,12 @@
     };
 
     /* ------------------------- bank heists ------------------------- */
-    var HEIST_BANK = { name: 'Mizuho Bank', x: (-8 + 0.5) * CELL, y: (6 + 0.5) * CELL };
+    var HEIST_TARGETS = [
+        { name: 'Mizuho Bank', interior: 'KESSLER BANK', x: (-8 + 0.5) * CELL, y: (6 + 0.5) * CELL, payout: y(3400), drill: 14, wanted: 'the Mizuho Bank robbery', label: 'DRILL THE VAULT' },
+        { name: 'Ginza Jewelry', interior: 'GINZA JEWELRY', x: (12 + 0.5) * CELL, y: (-4 + 0.5) * CELL, payout: y(2800), drill: 11, wanted: 'the Ginza jewelry heist', label: 'CRACK THE SAFE' },
+        { name: 'Kabukicho Casino Vault', interior: 'CASINO VAULT', x: (-2 + 0.5) * CELL, y: (-9 + 0.5) * CELL, payout: y(4200), drill: 17, wanted: 'the casino vault job', label: 'BREACH THE VAULT' },
+        { name: 'Port Armored Truck', interior: 'ARMORED TRUCK', x: (30 + 0.5) * CELL, y: (12 + 0.5) * CELL, payout: y(2600), drill: 9, wanted: 'the armored truck robbery', label: 'OPEN THE TRUCK' }
+    ];
     var HEIST_DROPS = [
         { name: 'Wharf 9 Freight', x: (-96 + 0.5) * CELL, y: (10 + 0.5) * CELL },
         { name: 'Chiba Salvage', x: (27 + 0.5) * CELL, y: (8 + 0.5) * CELL },
@@ -6031,11 +6036,12 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
     }
 
     function heistOffer() {
+        var target = HEIST_TARGETS[Math.floor(Math.random() * HEIST_TARGETS.length) % HEIST_TARGETS.length];
         var drop = HEIST_DROPS[Math.floor(Math.random() * HEIST_DROPS.length) % HEIST_DROPS.length];
         return {
-            stage: 'scout', name: HEIST_BANK.name,
-            x: HEIST_BANK.x, y: HEIST_BANK.y,
-            payout: HEIST_BASE_PAY, drillT: 0, timer: 0,
+            stage: 'scout', name: target.name, target: target,
+            x: target.x, y: target.y,
+            payout: target.payout, drill: target.drill, drillT: 0, timer: 0,
             dropName: drop.name, dropX: drop.x, dropY: drop.y
         };
     }
@@ -6054,11 +6060,12 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         return { x: h.x, y: h.y, name: h.name, kind: 'bank' };
     }
 
-    function buildBankInterior(b) {
+    function buildBankInterior(b, target) {
+        target = target || HEIST_TARGETS[0];
         var wh = buildWarehouseInterior(b, 611);
         wh.kind = 'bank';
-        wh.name = 'KESSLER BANK';
-        wh.subtitle = 'VAULT \u00b7 ALARM \u00b7 GETAWAY';
+        wh.name = target.interior;
+        wh.subtitle = target.label + ' \u00b7 ALARM \u00b7 GETAWAY';
         wh.crates = [];
         wh.furn = [
             { x: 0, y: -330, w: 460, h: 54, type: 'counter' },
@@ -6087,7 +6094,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             n.role = 'teller';
         }
         wh.vault = { x: 0, y: -150 };
-        wh.stations = [{ x: 0, y: -150, type: 'vault', label: 'DRILL THE VAULT' }];
+        wh.stations = [{ x: 0, y: -150, type: 'vault', label: target.label }];
         // ATMs along the back wall
         wh.stations.push({ x: -320, y: 260, type: 'atm', label: 'ATM \u00b7 ROB / USE' });
         wh.stations.push({ x: 320, y: 260, type: 'atm', label: 'ATM \u00b7 ROB / USE' });
@@ -6096,16 +6103,17 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         return wh;
     }
 
-    function startBankHeist() {
+    function startHeist() {
         var p = S.player, h = S.heist;
         if (!p || !h || h.stage !== 'scout' || p.car) return;
+        var t = h.target || HEIST_TARGETS[0];
         var b = {
-            x: HEIST_BANK.x - CELL / 2, y: HEIST_BANK.y - CELL / 2,
+            x: h.x - CELL / 2, y: h.y - CELL / 2,
             w: CELL, h: CELL, kind: 'bank', seed: 91, bay: null
         };
         S.whSave = { x: p.x, y: p.y };
         S.scene = 'wh';
-        S.wh = buildBankInterior(b);
+        S.wh = buildBankInterior(b, t);
         p.x = 0;
         p.y = S.wh.h / 2 - 130;
         p.angle = -Math.PI / 2;
@@ -6117,7 +6125,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         h.stage = 'vault';
         h.drillT = 0;
         playSfx('door', 0.6, 0.92, 1.2);
-        toast('Inside Mizuho Bank \u00b7 drill the vault, then run', '#ffd166');
+        toast('Inside ' + t.name + ' \u00b7 ' + t.label.toLowerCase() + ', then run', '#ffd166');
     }
 
     function heistVaultInteract() {
@@ -6127,19 +6135,20 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             h.stage = 'drill';
             h.drillT = 0;
             S.wh.stations[0].label = 'DRILLING 0%';
+            h.drillTime = h.drill || HEIST_DRILL_TIME;
             playSfx('door', 0.4, 0.55, 1.3);
             toast('Drill running \u00b7 stay by the vault', '#ffd166');
             return;
         }
         if (h.stage === 'drill') {
-            toast('Drilling \u00b7 ' + Math.floor(100 * h.drillT / HEIST_DRILL_TIME) + '% \u00b7 stay close', '#ffd166');
+            toast('Drilling \u00b7 ' + Math.floor(100 * h.drillT / (h.drill || HEIST_DRILL_TIME)) + '% \u00b7 stay close', '#ffd166');
             return;
         }
         if (h.stage === 'grab') {
             h.stage = 'escape';
             h.timer = heistEscapeTime();
             S.wanted = Math.max(S.wanted, 3.2);
-            S.wantedReason = 'the Mizuho Bank robbery';
+            S.wantedReason = (h.target && h.target.wanted) ? h.target.wanted : 'the heist';
             S.wh.stations[0].label = 'LOOT SECURED';
             playSfx('door', 0.6, 1.15, 1.1);
             toast('Loot secured \u00b7 get out and reach ' + h.dropName, '#7dffb0');
@@ -6152,7 +6161,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var h = S.heist, p = S.player;
         if (!h || !p || p.car || S.scene !== 'city') return false;
         if (h.stage === 'scout' && len(p.x - h.x, p.y - h.y) < 130) {
-            startBankHeist();
+            startHeist();
             return true;
         }
         if (h.stage === 'escape' && len(p.x - h.dropX, p.y - h.dropY) < 150) {
@@ -6553,14 +6562,15 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (S.heist && wh.kind === 'bank' && wh.vault) {
             var h = S.heist, v = wh.vault;
             if (h.stage === 'drill') {
+                var dtl = h.drill || HEIST_DRILL_TIME;
                 if (len(p.x - v.x, p.y - v.y) < 150) h.drillT += dt;
-                if (h.drillT >= HEIST_DRILL_TIME) {
+                if (h.drillT >= dtl) {
                     h.stage = 'grab';
                     wh.stations[0].label = 'GRAB THE YEN';
                     toast('Vault open \u00b7 grab the yen', '#7dffb0');
                     playSfx('door', 0.5, 1.3, 0.9);
                 } else if (wh.stations[0]) {
-                    wh.stations[0].label = 'DRILLING ' + Math.min(99, Math.floor(100 * h.drillT / HEIST_DRILL_TIME)) + '%';
+                    wh.stations[0].label = 'DRILLING ' + Math.min(99, Math.floor(100 * h.drillT / dtl)) + '%';
                 }
             }
         }
@@ -6991,14 +7001,14 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             glass(bhx, bhy, bhw, 72, 16);
             ctx.fillStyle = 'rgba(160,200,225,.6)';
             ctx.font = '800 8px ' + FONT;
-            ctx.fillText('HEIST \u00b7 KESSLER BANK', bhx + 16, bhy + 20);
+            ctx.fillText('HEIST \u00b7 ' + (bh.target ? bh.target.interior : 'KESSLER BANK'), bhx + 16, bhy + 20);
             ctx.fillStyle = bh.stage === 'grab' ? '#7dffb0' : (bh.stage === 'escape' ? '#a8ffcb' : '#ff9d5c');
             ctx.font = '800 13px ' + FONT;
             if (bh.stage === 'vault') ctx.fillText('Drill the vault', bhx + 16, bhy + 42);
-            else if (bh.stage === 'drill') ctx.fillText('Drilling \u00b7 ' + Math.floor(100 * bh.drillT / HEIST_DRILL_TIME) + '%', bhx + 16, bhy + 42);
+            else if (bh.stage === 'drill') ctx.fillText('Drilling \u00b7 ' + Math.floor(100 * bh.drillT / (bh.drill || HEIST_DRILL_TIME)) + '%', bhx + 16, bhy + 42);
             else if (bh.stage === 'grab') ctx.fillText('Grab the yen', bhx + 16, bhy + 42);
             else ctx.fillText('Loot secured \u00b7 leave', bhx + 16, bhy + 42);
-            var bp = bh.stage === 'drill' ? clamp(bh.drillT / HEIST_DRILL_TIME, 0, 1) : (bh.stage === 'vault' ? 0 : 1);
+            var bp = bh.stage === 'drill' ? clamp(bh.drillT / (bh.drill || HEIST_DRILL_TIME), 0, 1) : (bh.stage === 'vault' ? 0 : 1);
             ctx.fillStyle = 'rgba(255,255,255,.1)';
             roundPath(ctx, bhx + 16, bhy + 54, bhw - 32, 6, 3);
             ctx.fill();
