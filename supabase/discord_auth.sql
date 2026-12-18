@@ -83,4 +83,3 @@ end;
 $$;
 
 grant execute on function public.lessfun_discord_signin() to authenticated;
-EOF
