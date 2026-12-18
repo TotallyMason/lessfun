@@ -17,7 +17,7 @@
     var adaptiveScale = isMobileDevice ? 0.85 : 1;
     var adaptiveTransition = null;
     var adaptiveCooldown = 0;
-    var graphicsPreset = 'high';
+    var graphicsPreset = 'medium';
     var qualityLevel = 2;
     var autoGraphics = true;
     var motionBlurEnabled = true;
@@ -7764,7 +7764,7 @@
             ultra: { scale: 1.0, level: 3, shadows: true },
             extreme: { scale: 1.0, level: 4, shadows: true }
         };
-        var preset = presets[name] || presets.high;
+        var preset = presets[name] || presets.medium;
         graphicsPreset = name;
         qualityLevel = preset.level;
         autoGraphics = auto !== false;

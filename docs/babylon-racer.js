@@ -24,7 +24,7 @@
     var headlights = [], headlightsOn = false, highBeamOn = false;
     var motionBlurPost = null, motionBlurStrength = 0.055;
     var postPipeline = null;
-    var qualityPreset = 'high';
+    var qualityPreset = 'medium';
     var qualityShadows = true;
     var qualityMotionBlur = true;
     var qualityRenderScale = 1.0;
@@ -5824,7 +5824,7 @@
     }
     function setCrashSlowmo() {}
     function setGraphicsPreset(name) {
-        qualityPreset = String(name || 'high');
+        qualityPreset = String(name || 'medium');
         qualityPerformanceMode = false;
         qualityCurrentScale = qualityRenderScale;
         qualityLowStreak = 0;
