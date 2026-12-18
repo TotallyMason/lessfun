@@ -1895,7 +1895,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         remote.style = style;
         remote.police = !!payload.police;
         remote.tank = !!payload.tank;
-        remote.wanted = clamp(Number(payload.wanted) || 0, 0, 5);
+        remote.wanted = clamp(Number(payload.wanted) || 0, 0, 6);
         remote.taxi = null;
         if (payload.taxi && typeof payload.taxi === 'object') {
             var tx = Number(payload.taxi.x), ty = Number(payload.taxi.y);
@@ -2373,7 +2373,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             ctx.textAlign = 'center';
             ctx.fillText(r.name || 'Driver', sx, by + 11);
             // wanted stars above the head
-            var want = Math.floor(clamp(r.wanted || 0, 0, 5));
+            var want = Math.floor(clamp(r.wanted || 0, 0, 6));
             if (want > 0) {
                 var sr = 5.5;
                 var gap = sr * 2.4;
@@ -4376,7 +4376,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     function crime(amount, reason) {
         var before = Math.floor(S.wanted);
-        S.wanted = clamp(S.wanted + amount, 0, 5);
+        S.wanted = clamp(S.wanted + amount, 0, 6);
         S.wantedCool = 7;
         S.crimes += amount;
         if (reason) S.wantedReason = reason;
@@ -4558,18 +4558,22 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             return;
         }
         if (S.wanted >= 3.95 && S.tankTimer <= 0) {
-            var tankLive = false;
+            var tankCount = 0;
             for (var t = 0; t < S.cars.length; t++) {
-                if (S.cars[t].tank && S.cars[t].police && !S.cars[t].dead && S.cars[t] !== S.player.car) { tankLive = true; break; }
+                if (S.cars[t].tank && S.cars[t].police && !S.cars[t].dead && S.cars[t] !== S.player.car) tankCount++;
             }
-            if (!tankLive) {
+            var tankCap = S.wanted >= 5.95 ? 3 : 1;
+            if (tankCount < tankCap) {
                 spawnTank();
-                S.tankTimer = 34;
+                S.tankTimer = S.wanted >= 5.95 ? 12 : 34;
             }
         }
-        if (S.wanted >= 4.95 && S.heliTimer <= 0 && S.helis.length < 1) {
-            spawnHeli();
-            S.heliTimer = 55;
+        if (S.wanted >= 4.95 && S.heliTimer <= 0) {
+            var heliCap = S.wanted >= 5.95 ? 3 : 1;
+            if (S.helis.length < heliCap) {
+                spawnHeli();
+                S.heliTimer = S.wanted >= 5.95 ? 18 : 55;
+            }
         }
         if (S.wanted < 3.4 && S.helis.length) S.helis = [];
         // roadblocks at every wanted level
@@ -4583,8 +4587,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
                 if (S.cars[rb].kind === 'roadblock') S.cars[rb].remove = true;
             }
         }
-        var level = Math.min(5, Math.ceil(S.wanted));
-        S.copCap = level <= 1 ? 5 : 10;
+        var level = Math.min(6, Math.ceil(S.wanted));
+        S.copCap = level <= 1 ? 5 : (level >= 6 ? 15 : 10);
         var live = 0;
         for (var i = 0; i < S.cars.length; i++) {
             if (S.cars[i].kind === 'police' && !S.cars[i].dead && !S.cars[i].tank) live++;
@@ -4592,7 +4596,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         S.copTimer -= dt;
         if (live < S.copCap && S.copTimer <= 0) {
             spawnCop();
-            S.copTimer = level <= 1 ? 1.7 : 1.1;
+            S.copTimer = level <= 1 ? 1.7 : (level >= 6 ? 0.7 : 1.1);
         }
         updateFootCops(dt, level);
     }
@@ -4643,9 +4647,11 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             return;
         }
         S.footTimer -= dt;
-        if (S.footCops.length < 25 && S.footTimer <= 0) {
-            spawnFootCop(level >= 4 && Math.random() < 0.45);
-            S.footTimer = level >= 4 ? 0.12 : 0.16;
+        var footCap = level >= 6 ? 40 : 25;
+        var swatChance = level >= 6 ? 1 : (level >= 4 ? 0.45 : 0);
+        if (S.footCops.length < footCap && S.footTimer <= 0) {
+            spawnFootCop(level >= 2 && (level >= 6 || Math.random() < swatChance));
+            S.footTimer = level >= 6 ? 0.06 : (level >= 4 ? 0.12 : 0.16);
         }
         var tx = S.hidden ? S.lastSeen.x : playerX();
         var ty = S.hidden ? S.lastSeen.y : playerY();
@@ -10254,9 +10260,11 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
 
     function drawHeatBox(boxX, boxY, boxW, boxH) {
         var airMax = S.wanted >= 4.95;
+        var swatHeat = S.wanted >= 5.95;
         var tankHeat = S.wanted >= 3.95;
         var pulse = 0.5 + 0.5 * Math.sin(S.time * (airMax ? 28 : 12));
         if (airMax) drawGlow(boxX + boxW / 2, boxY + boxH / 2, 165, '#ff4d6d', 0.12 + pulse * 0.09);
+        if (swatHeat) drawGlow(boxX + boxW / 2, boxY + boxH / 2, 180, '#a855f7', 0.14 + pulse * 0.1);
         glass(boxX, boxY, boxW, boxH, 15);
         ctx.fillStyle = 'rgba(160,200,225,.55)';
         ctx.font = '800 8px ' + FONT;
@@ -10277,9 +10285,9 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             ctx.fillText('CLEAN', boxX + boxW - 14, boxY + 16);
         }
         ctx.textAlign = 'left';
-        for (var i = 0; i < 5; i++) {
+        for (var i = 0; i < 6; i++) {
             var a = clamp(S.wanted - i, 0, 1);
-            var starX = boxX + 26 + i * 37;
+            var starX = boxX + 26 + i * 31;
             var starY = boxY + 39;
             ctx.globalAlpha = 0.15;
             ctx.fillStyle = '#ffffff';
@@ -10288,7 +10296,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             if (a > 0) {
                 var pop = a >= 1 ? 1 + Math.sin(S.time * (airMax ? 32 : 15) + i * 0.9) * 0.08 : 1;
                 ctx.globalAlpha = 0.55 + a * 0.45;
-                ctx.fillStyle = i < 3 ? '#ffd166' : '#ff4d6d';
+                ctx.fillStyle = i < 3 ? '#ffd166' : (i < 5 ? '#ff4d6d' : '#a855f7');
                 ctx.save();
                 ctx.translate(starX, starY);
                 ctx.scale(pop, pop);
@@ -10350,12 +10358,12 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         ctx.fillStyle = 'rgba(160,200,225,.62)';
         ctx.font = '800 8px ' + FONT;
         ctx.fillText('HEAT', heatX, hudY + 18);
-        var heatState = S.wanted <= 0.05 ? 'CLEAN' : (S.wanted >= 4.95 ? 'CHOPPER' : (S.wanted >= 3.95 ? 'TANK' : 'WANTED'));
+        var heatState = S.wanted <= 0.05 ? 'CLEAN' : (S.wanted >= 5.95 ? 'SWAT' : (S.wanted >= 4.95 ? 'CHOPPER' : (S.wanted >= 3.95 ? 'TANK' : 'WANTED')));
         ctx.textAlign = 'right';
         ctx.fillStyle = heatState === 'CLEAN' ? 'rgba(140,190,220,.55)' : '#ff9aa8';
         ctx.fillText(heatState, heatX + (compactHud ? 100 : 126), hudY + 18);
         ctx.textAlign = 'left';
-        for (var hi = 0; hi < 5; hi++) {
+        for (var hi = 0; hi < 6; hi++) {
             var ha = clamp(S.wanted - hi, 0, 1);
             var hsx = heatX + 10 + hi * heatGap;
             var hsy = hudY + 43;
@@ -10366,7 +10374,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             if (ha > 0) {
                 var hpop = ha >= 1 ? 1 + Math.sin(S.time * 15 + hi * 0.9) * 0.08 : 1;
                 ctx.globalAlpha = 0.55 + ha * 0.45;
-                ctx.fillStyle = hi < 3 ? '#ffd166' : '#ff4d6d';
+                ctx.fillStyle = hi < 3 ? '#ffd166' : (hi < 5 ? '#ff4d6d' : '#a855f7');
                 ctx.save();
                 ctx.translate(hsx, hsy);
                 ctx.scale(hpop, hpop);
