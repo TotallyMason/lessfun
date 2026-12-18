@@ -1055,8 +1055,7 @@ function renderGames() {
             23: ['Flight', 'Arcade'],
             24: ['Sports', 'Arcade']
         };
-        gameList.innerHTML = '<div class="latest-banner"><span class="latest-banner-strong">The Latest.</span><span class="latest-banner-text">Standout Gems.</span></div>' +
-            '<div class="game-grid">' + list.map(game => {
+        gameList.innerHTML = list.map(game => {
         const locked = disabled[game.id] && !isOwner();
         const colors = heroColors(game.id);
         const isNew = siteSettings.featured_game && gameBySlug(siteSettings.featured_game) && gameBySlug(siteSettings.featured_game).id === game.id;
@@ -1582,7 +1581,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.128').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.129').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -18250,7 +18249,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.128";
+const APP_VERSION = "LessFun Public Beta 27.3.129";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
