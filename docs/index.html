@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.153" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.153" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.153" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.154" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.154" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.154" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -1881,10 +1881,19 @@
                 
                 <div id="authAccountSection" style="display:none;">
                     <div id="authSignIn">
-                        <p style="margin:0 0 12px 0;font-size:13px;color:rgba(255,255,255,0.6);">Sign in to save your scores and posts.</p>
-                        <input type="text" id="signinUsername" class="auth-input" placeholder="Username" style="margin-bottom:12px;">
-                        <input type="password" id="signinPassword" class="auth-input" placeholder="Password" style="margin-bottom:16px;">
-                        <button class="game-btn-3d" onclick="signIn()" style="width:100%;">Sign In</button>
+                        <p style="margin:0 0 14px 0;font-size:13px;color:rgba(255,255,255,0.6);">Sign in to save your scores and posts.</p>
+                        <div style="margin-bottom:14px;">
+                            <label style="display:block;font-size:12px;color:rgba(255,255,255,0.65);margin-bottom:6px;">Username</label>
+                            <input type="text" id="signinUsername" class="auth-input" placeholder="Enter username">
+                        </div>
+                        <div style="margin-bottom:16px;">
+                            <label style="display:block;font-size:12px;color:rgba(255,255,255,0.65);margin-bottom:6px;">Password</label>
+                            <div style="position:relative;">
+                                <input type="password" id="signinPassword" class="auth-input" placeholder="Enter password" style="padding-right:64px;">
+                                <button type="button" onclick="togglePasswordVisibility('signinPassword', this)" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:rgba(255,255,255,0.6);cursor:pointer;font-size:13px;">Show</button>
+                            </div>
+                        </div>
+                        <button class="game-btn-3d" onclick="signIn()" style="width:100%;">Login</button>
                         <div style="display:flex;align-items:center;gap:12px;margin:16px 0 12px;">
                             <div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div>
                             <span style="font-size:12px;color:rgba(255,255,255,0.5);">or</span>
@@ -1897,11 +1906,30 @@
                         <button class="auth-link" onclick="showAuthSignup()">Create Account</button>
                     </div>
                     <div id="authSignUp" style="display:none;">
-                        <p style="margin:0 0 12px 0;font-size:13px;color:rgba(255,255,255,0.6);">Create an account to save your progress.</p>
-                        <input type="text" id="signupUsername" class="auth-input" placeholder="Username" style="margin-bottom:12px;">
-                        <input type="password" id="signupPassword" class="auth-input" placeholder="Password" style="margin-bottom:12px;">
-                        <input type="password" id="signupPasswordConfirm" class="auth-input" placeholder="Confirm Password" style="margin-bottom:16px;">
-                        <button class="game-btn-3d" onclick="signUp()" style="width:100%;">Create Account</button>
+                        <p style="margin:0 0 14px 0;font-size:13px;color:rgba(255,255,255,0.6);">Create an account to save your progress.</p>
+                        <div style="margin-bottom:14px;">
+                            <label style="display:block;font-size:12px;color:rgba(255,255,255,0.65);margin-bottom:6px;">Username</label>
+                            <input type="text" id="signupUsername" class="auth-input" placeholder="Enter username">
+                        </div>
+                        <div style="margin-bottom:14px;">
+                            <label style="display:block;font-size:12px;color:rgba(255,255,255,0.65);margin-bottom:6px;">Password</label>
+                            <div style="position:relative;">
+                                <input type="password" id="signupPassword" class="auth-input" placeholder="Create password" style="padding-right:64px;">
+                                <button type="button" onclick="togglePasswordVisibility('signupPassword', this)" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:rgba(255,255,255,0.6);cursor:pointer;font-size:13px;">Show</button>
+                            </div>
+                        </div>
+                        <div style="margin-bottom:16px;">
+                            <label style="display:block;font-size:12px;color:rgba(255,255,255,0.65);margin-bottom:6px;">Confirm Password</label>
+                            <div style="position:relative;">
+                                <input type="password" id="signupPasswordConfirm" class="auth-input" placeholder="Confirm password" style="padding-right:64px;">
+                                <button type="button" onclick="togglePasswordVisibility('signupPasswordConfirm', this)" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:rgba(255,255,255,0.6);cursor:pointer;font-size:13px;">Show</button>
+                            </div>
+                        </div>
+                        <label style="display:flex;align-items:center;gap:8px;margin-bottom:16px;font-size:13px;color:rgba(255,255,255,0.7);cursor:pointer;">
+                            <input type="checkbox" id="signupTerms" style="width:16px;height:16px;">
+                            <span>I agree to the <a href="#" onclick="alert('LessFun Terms of Service: Use the app responsibly. Do not abuse, spam, or attempt to break the service. Scores and posts may be removed at any time.');return false;" style="color:#2997ff;text-decoration:none;">Terms of Service</a></span>
+                        </label>
+                        <button class="game-btn-3d" onclick="signUp()" style="width:100%;">Create account</button>
                         <div style="display:flex;align-items:center;gap:12px;margin:16px 0 12px;">
                             <div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div>
                             <span style="font-size:12px;color:rgba(255,255,255,0.5);">or</span>
@@ -2152,10 +2180,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.153"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.153" data-lessfun-app></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.154"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.154" data-lessfun-app></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.153" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.154" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {
