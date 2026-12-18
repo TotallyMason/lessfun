@@ -250,6 +250,56 @@
   #start td:last-child { text-align: left; opacity: .8; }
   #start .go { letter-spacing: 4px; animation: pulse 1.6s ease-in-out infinite; }
   @keyframes pulse { 0%,100% { opacity: .45 } 50% { opacity: 1 } }
+
+  #mpBtn {
+    position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 20;
+    padding: 8px 18px; border-radius: 999px; border: 1px solid rgba(140,230,255,.35);
+    background: rgba(6,18,28,.72); color: #cdf6ff; font: 600 12px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    letter-spacing: 1px; cursor: pointer; pointer-events: auto; backdrop-filter: blur(4px);
+  }
+  #mpBtn:hover { background: rgba(20,50,70,.85); }
+  #mpPanel {
+    position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center;
+    background: rgba(3,8,14,.72); pointer-events: auto;
+  }
+  #mpPanel.on { display: flex; }
+  .mp-card {
+    width: min(420px, 92vw); padding: 20px; border-radius: 16px;
+    border: 1px solid rgba(140,230,255,.28); background: linear-gradient(160deg, rgba(18,34,48,.98), rgba(6,12,20,.99));
+    box-shadow: 0 24px 70px rgba(0,0,0,.6); color: #cdf6ff;
+    font: 13px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  .mp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .mp-head h3 { margin: 0; font-size: 16px; letter-spacing: 1px; }
+  .mp-x { background: none; border: none; color: #cdf6ff; font-size: 20px; cursor: pointer; }
+  .mp-sub { margin: 0 0 14px; opacity: .65; font-size: 11px; }
+  .mp-label { display: block; margin: 10px 0 4px; font-size: 10px; letter-spacing: 1px; opacity: .7; }
+  .mp-input {
+    width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid rgba(140,230,255,.25);
+    background: rgba(255,255,255,.06); color: #eafcff; font: inherit; outline: none;
+  }
+  .mp-input:focus { border-color: rgba(140,230,255,.6); }
+  .mp-primary, .mp-secondary, .mp-leave, .mp-copy {
+    border-radius: 8px; cursor: pointer; font: 600 12px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    letter-spacing: .5px; padding: 9px 14px;
+  }
+  .mp-primary { width: 100%; margin-top: 10px; border: none; background: linear-gradient(90deg,#3fd0ff,#8affc1); color: #041018; }
+  .mp-secondary { border: 1px solid rgba(140,230,255,.35); background: rgba(255,255,255,.06); color: #cdf6ff; }
+  .mp-leave { width: 100%; margin-top: 10px; border: 1px solid rgba(255,120,120,.4); background: rgba(255,80,80,.12); color: #ffb3b3; }
+  .mp-copy { padding: 5px 10px; border: 1px solid rgba(140,230,255,.3); background: rgba(255,255,255,.06); color: #cdf6ff; }
+  .mp-or { margin: 12px 0 6px; text-align: center; font-size: 10px; letter-spacing: 1px; opacity: .5; }
+  .mp-join { display: flex; gap: 8px; }
+  .mp-join .mp-input { flex: 1; text-transform: uppercase; }
+  .mp-public-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid rgba(140,230,255,.12); }
+  .mp-public-name { flex: 1; }
+  .mp-public-count { opacity: .55; font-size: 11px; }
+  .mp-public-join { padding: 5px 10px; border-radius: 6px; border: 1px solid rgba(140,230,255,.35); background: rgba(255,255,255,.06); color: #cdf6ff; cursor: pointer; font: inherit; }
+  .mp-public-join:disabled { opacity: .4; cursor: default; }
+  .mp-code-row { display: flex; align-items: center; gap: 10px; margin: 8px 0 12px; }
+  .mp-code-row strong { font-size: 22px; letter-spacing: 4px; color: #8affc1; }
+  .mp-players { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+  .mp-player { display: flex; justify-content: space-between; padding: 5px 8px; border-radius: 6px; background: rgba(255,255,255,.05); }
+  .mp-status { margin: 10px 0 0; min-height: 18px; font-size: 11px; opacity: .7; }
 </style>
 </head>
 <body>
@@ -351,6 +401,32 @@
 
 <div id="flash"></div>
 
+<button id="mpBtn" type="button">Multiplayer</button>
+<div id="mpPanel">
+  <div class="mp-card">
+    <div class="mp-head"><h3>Skyward Multiplayer</h3><button class="mp-x" id="mpClose" type="button">×</button></div>
+    <p class="mp-sub">Fly together · share a room code · 3 public lobbies</p>
+    <div id="mpLobby">
+      <label class="mp-label" for="mpName">Your name</label>
+      <input class="mp-input" id="mpName" type="text" maxlength="16" placeholder="Pilot name" autocomplete="nickname">
+      <button class="mp-primary" id="mpCreate" type="button">Create room</button>
+      <div class="mp-or">or join with a code</div>
+      <div class="mp-join">
+        <input class="mp-input" id="mpCode" type="text" maxlength="5" placeholder="CODE" autocapitalize="characters" spellcheck="false">
+        <button class="mp-secondary" id="mpJoinCode" type="button">Join</button>
+      </div>
+      <div class="mp-or">or join a public lobby</div>
+      <div id="mpPublic"></div>
+    </div>
+    <div id="mpRoom" style="display:none">
+      <div class="mp-code-row"><span id="mpRoomLabel">Room</span><strong id="mpRoomCode">-----</strong><button class="mp-copy" id="mpCopy" type="button">Copy</button></div>
+      <div class="mp-players" id="mpPlayers"></div>
+      <button class="mp-leave" id="mpLeave" type="button">Leave room</button>
+    </div>
+    <p class="mp-status" id="mpStatus"></p>
+  </div>
+</div>
+
 <div id="start">
   <div>
     <h1>SKYWARD</h1>
@@ -374,6 +450,8 @@
   </div>
 </div>
 
+<script src="../nas-config.js"></script>
+<script src="../nas-ws.js"></script>
 <script type="importmap">
 {
   "imports": {
@@ -4225,6 +4303,230 @@ function tick() {
   composer.render();
 }
 tick();
+
+/* ---------------- Skyward multiplayer ---------------- */
+const SKY_MP_PUBLIC = [
+  { id: 'public-1', name: 'Sunrise Valley', channel: 'lessfun-skyward-public-1' },
+  { id: 'public-2', name: 'Cloud Nine', channel: 'lessfun-skyward-public-2' },
+  { id: 'public-3', name: 'Night Run', channel: 'lessfun-skyward-public-3' }
+];
+const skyMp = {
+  id: '', name: '', channel: null, code: '', public: false, publicName: '', publicChannel: '',
+  connected: false, remotes: {}, players: []
+};
+const skyMpEl = {
+  btn: document.getElementById('mpBtn'),
+  panel: document.getElementById('mpPanel'),
+  close: document.getElementById('mpClose'),
+  lobby: document.getElementById('mpLobby'),
+  room: document.getElementById('mpRoom'),
+  name: document.getElementById('mpName'),
+  create: document.getElementById('mpCreate'),
+  code: document.getElementById('mpCode'),
+  joinCode: document.getElementById('mpJoinCode'),
+  publicList: document.getElementById('mpPublic'),
+  roomLabel: document.getElementById('mpRoomLabel'),
+  roomCode: document.getElementById('mpRoomCode'),
+  copy: document.getElementById('mpCopy'),
+  players: document.getElementById('mpPlayers'),
+  leave: document.getElementById('mpLeave'),
+  status: document.getElementById('mpStatus')
+};
+
+function skyMpMakeId() { return 'sky-' + Math.random().toString(36).slice(2, 10); }
+function skyMpMakeCode() {
+  var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var out = '';
+  for (var i = 0; i < 5; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+function skyMpReadName() {
+  var name = String(skyMpEl.name ? skyMpEl.name.value : '').trim().slice(0, 16);
+  if (!name) {
+    skyMpSetStatus('Enter your pilot name first.');
+    if (skyMpEl.name) skyMpEl.name.focus();
+    return '';
+  }
+  try { localStorage.setItem('skyward.mpName', name); } catch (e) {}
+  return name;
+}
+function skyMpSetStatus(msg) {
+  if (skyMpEl.status) skyMpEl.status.textContent = msg || '';
+}
+function skyMpRenderPublic() {
+  if (!skyMpEl.publicList) return;
+  skyMpEl.publicList.innerHTML = SKY_MP_PUBLIC.map(function (lobby, index) {
+    var joined = skyMp.public && skyMp.publicChannel === lobby.channel;
+    return '<div class="mp-public-row">' +
+      '<span class="mp-public-name">' + lobby.name + '</span>' +
+      '<span class="mp-public-count">' + (joined ? skyMp.players.length : '—') + '</span>' +
+      '<button class="mp-public-join" type="button" data-index="' + index + '"' + (joined ? ' disabled' : '') + '>' + (joined ? 'Joined' : 'Join') + '</button>' +
+    '</div>';
+  }).join('');
+}
+function skyMpRenderPlayers() {
+  if (!skyMpEl.players) return;
+  skyMpEl.players.innerHTML = skyMp.players.map(function (p) {
+    return '<div class="mp-player"><span>' + (p.name || 'Pilot') + '</span><span>' + (p.id === skyMp.id ? 'You' : '') + '</span></div>';
+  }).join('');
+}
+function skyMpUpdateUi() {
+  var inRoom = !!skyMp.channel;
+  if (skyMpEl.lobby) skyMpEl.lobby.style.display = inRoom ? 'none' : 'block';
+  if (skyMpEl.room) skyMpEl.room.style.display = inRoom ? 'block' : 'none';
+  if (skyMpEl.roomLabel) skyMpEl.roomLabel.textContent = skyMp.public ? skyMp.publicName : 'Room';
+  if (skyMpEl.roomCode) skyMpEl.roomCode.textContent = skyMp.public ? 'PUBLIC' : skyMp.code;
+  skyMpRenderPublic();
+  skyMpRenderPlayers();
+}
+function skyMpLeave(silent) {
+  if (skyMp.channel) {
+    try { window.nasWs.removeChannel(skyMp.channel); } catch (e) {}
+  }
+  Object.keys(skyMp.remotes).forEach(function (id) {
+    var entry = skyMp.remotes[id];
+    if (entry && entry.obj) scene.remove(entry.obj);
+  });
+  skyMp.channel = null;
+  skyMp.connected = false;
+  skyMp.remotes = {};
+  skyMp.players = [];
+  skyMp.code = '';
+  skyMp.public = false;
+  skyMp.publicName = '';
+  skyMp.publicChannel = '';
+  if (!silent) skyMpSetStatus('');
+  skyMpUpdateUi();
+}
+function skyMpConnect(code, name, publicInfo) {
+  var client = window.nasWs;
+  if (!client || !client.enabled) {
+    skyMpSetStatus('Multiplayer is unavailable — the online service did not load.');
+    return;
+  }
+  skyMpLeave(true);
+  skyMp.id = skyMpMakeId();
+  skyMp.name = name;
+  skyMp.code = publicInfo ? publicInfo.id : code;
+  skyMp.public = !!publicInfo;
+  skyMp.publicName = publicInfo ? publicInfo.name : '';
+  skyMp.publicChannel = publicInfo ? publicInfo.channel : '';
+  skyMp.connected = false;
+  var channelName = publicInfo ? publicInfo.channel : ('lessfun-skyward-' + code);
+  var channel = client.channel(channelName, { config: { presence: { key: skyMp.id } } });
+  skyMp.channel = channel;
+  channel.on('broadcast', { event: 'state' }, function (msg) { skyMpHandleState(msg && msg.payload); });
+  channel.on('presence', { event: 'sync' }, function () { skyMpSyncPresence(); });
+  channel.on('presence', { event: 'join' }, function () { skyMpSyncPresence(); });
+  channel.on('presence', { event: 'leave' }, function () { skyMpSyncPresence(); });
+  channel.subscribe(function (status) {
+    if (skyMp.channel !== channel) return;
+    if (status === 'SUBSCRIBED') {
+      skyMp.connected = true;
+      var tracked = channel.track({ id: skyMp.id, name: skyMp.name, joinedAt: Date.now() });
+      if (tracked && tracked.catch) tracked.catch(function () {});
+      skyMpSetStatus(publicInfo ? ('Joined ' + publicInfo.name + '.') : ('Room ' + code + ' · share this code.'));
+      skyMpUpdateUi();
+    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+      skyMpSetStatus('Could not connect. Try again.');
+    }
+  });
+  skyMpSetStatus(publicInfo ? ('Joining ' + publicInfo.name + '…') : ('Connecting to room ' + code + '…'));
+  skyMpUpdateUi();
+}
+function skyMpHandleState(payload) {
+  if (!payload || !payload.id || payload.id === skyMp.id) return;
+  var id = String(payload.id);
+  var entry = skyMp.remotes[id];
+  if (!entry) {
+    var obj = plane.clone(true);
+    obj.visible = false;
+    scene.add(obj);
+    entry = skyMp.remotes[id] = { obj: obj, lastSeen: 0, name: payload.name || 'Pilot' };
+  }
+  entry.lastSeen = Date.now();
+  entry.name = payload.name || entry.name;
+  entry.obj.position.set(Number(payload.x) || 0, Number(payload.y) || 0, Number(payload.z) || 0);
+  entry.obj.quaternion.set(Number(payload.qx) || 0, Number(payload.qy) || 0, Number(payload.qz) || 0, Number(payload.qw) || 1);
+  entry.obj.visible = true;
+}
+function skyMpSyncPresence() {
+  if (!skyMp.channel) return;
+  var state = skyMp.channel.presenceState() || {};
+  var players = [];
+  Object.keys(state).forEach(function (key) {
+    var arr = state[key];
+    var meta = Array.isArray(arr) && arr[0] ? arr[0] : {};
+    players.push({ id: key, name: meta.name || 'Pilot' });
+  });
+  skyMp.players = players;
+  Object.keys(skyMp.remotes).forEach(function (id) {
+    if (!state[id]) {
+      var entry = skyMp.remotes[id];
+      if (entry && entry.obj) scene.remove(entry.obj);
+      delete skyMp.remotes[id];
+    }
+  });
+  skyMpRenderPlayers();
+}
+
+if (skyMpEl.btn) skyMpEl.btn.addEventListener('click', function () {
+  if (skyMpEl.panel) skyMpEl.panel.classList.toggle('on');
+});
+if (skyMpEl.close) skyMpEl.close.addEventListener('click', function () {
+  if (skyMpEl.panel) skyMpEl.panel.classList.remove('on');
+});
+if (skyMpEl.create) skyMpEl.create.addEventListener('click', function () {
+  var name = skyMpReadName();
+  if (name) skyMpConnect(skyMpMakeCode(), name);
+});
+if (skyMpEl.joinCode) skyMpEl.joinCode.addEventListener('click', function () {
+  var name = skyMpReadName();
+  if (!name) return;
+  var code = String(skyMpEl.code ? skyMpEl.code.value : '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+  if (code.length < 4) { skyMpSetStatus('Enter the room code your friend shared.'); return; }
+  skyMpConnect(code, name);
+});
+if (skyMpEl.code) skyMpEl.code.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter' && skyMpEl.joinCode) skyMpEl.joinCode.click();
+});
+if (skyMpEl.publicList) skyMpEl.publicList.addEventListener('click', function (e) {
+  var btn = e.target && e.target.closest ? e.target.closest('.mp-public-join') : null;
+  if (!btn || btn.disabled) return;
+  var lobby = SKY_MP_PUBLIC[Number(btn.getAttribute('data-index'))];
+  if (!lobby) return;
+  var name = skyMpReadName();
+  if (name) skyMpConnect(lobby.id, name, lobby);
+});
+if (skyMpEl.leave) skyMpEl.leave.addEventListener('click', function () { skyMpLeave(); });
+if (skyMpEl.copy) skyMpEl.copy.addEventListener('click', function () {
+  var text = skyMp.public ? 'PUBLIC' : skyMp.code;
+  if (navigator.clipboard && text) navigator.clipboard.writeText(text).catch(function () {});
+});
+if (skyMpEl.name) {
+  try { skyMpEl.name.value = localStorage.getItem('skyward.mpName') || ''; } catch (e) {}
+}
+
+setInterval(function () {
+  if (!skyMp.connected || !skyMp.channel) return;
+  var p = plane.position;
+  var q = plane.quaternion;
+  skyMp.channel.send({
+    type: 'broadcast', event: 'state',
+    payload: { id: skyMp.id, name: skyMp.name, x: p.x, y: p.y, z: p.z, qx: q.x, qy: q.y, qz: q.z, qw: q.w }
+  });
+}, 100);
+setInterval(function () {
+  var now = Date.now();
+  Object.keys(skyMp.remotes).forEach(function (id) {
+    var entry = skyMp.remotes[id];
+    if (now - entry.lastSeen > 6000) {
+      if (entry.obj) scene.remove(entry.obj);
+      delete skyMp.remotes[id];
+    }
+  });
+}, 2000);
+skyMpUpdateUi();
 </script>
 </body>
 </html>
