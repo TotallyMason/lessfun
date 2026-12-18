@@ -2582,7 +2582,6 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (k === 'p') { cityTogglePhone(); return; }
         if (S.mapOpen) return;
         if (k === 'e') {
-            if (nearAtm()) { S.atmHoldStart = (typeof performance !== 'undefined' ? performance.now() : Date.now()); S.atmRobbed = false; setTimeout(function () { if (S.atmHoldStart && nearAtm() && keys['e'] && !S.atmRobbed) { S.atmRobbed = true; cityAtmRob(); } }, 1200); return; }
             interact();
         }
         else if (k === 'r') startReload();
@@ -2597,19 +2596,6 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         if (!isGame()) return;
         var k = String(e.key || '').toLowerCase();
         keys[k] = false;
-        if (k === 'e' && S.atmHoldStart) {
-            var held = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - S.atmHoldStart;
-            S.atmHoldStart = 0;
-            if (nearAtm()) {
-                if (held >= 1200 && !S.atmRobbed) {
-                    S.atmRobbed = true;
-                    cityAtmRob();
-                } else if (!S.atmRobbed && held < 1200) {
-                    interact();
-                }
-            }
-            S.atmRobbed = false;
-        }
     }
 
     function canvasPoint(e) {
@@ -6099,8 +6085,8 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         wh.vault = { x: 0, y: -150 };
         wh.stations = [{ x: 0, y: -150, type: 'vault', label: target.label }];
         // ATMs along the back wall
-        wh.stations.push({ x: -320, y: 260, type: 'atm', label: 'ATM \u00b7 ROB / USE' });
-        wh.stations.push({ x: 320, y: 260, type: 'atm', label: 'ATM \u00b7 ROB / USE' });
+        wh.stations.push({ x: -320, y: 260, type: 'atm', label: 'ATM \u00b7 USE' });
+        wh.stations.push({ x: 320, y: 260, type: 'atm', label: 'ATM \u00b7 USE' });
         wh.furn.push({ x: -320, y: 260, w: 60, h: 40, type: 'atm' });
         wh.furn.push({ x: 320, y: 260, w: 60, h: 40, type: 'atm' });
         return wh;
@@ -6321,8 +6307,7 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
             panel.innerHTML =
                 '<div style="font-weight:700;margin-bottom:8px;">ATM</div>' +
                 '<div style="margin-bottom:10px;">Cash: <b id="chAtmCash">\u00a50</b></div>' +
-                '<div style="margin-bottom:10px;"><button type="button" id="chAtmRob" style="padding:8px 12px;margin-right:8px;">Rob ATM (hold E) +\u00a550,000</button>' +
-                '<button type="button" id="chAtmClose" style="padding:8px 12px;">Close</button></div>' +
+                '<div style="margin-bottom:10px;"><button type="button" id="chAtmClose" style="padding:8px 12px;">Close</button></div>' +
                 '<div style="border-top:1px solid #2a3a55;padding-top:10px;margin-top:6px;">' +
                 '<div style="font-weight:600;margin-bottom:6px;">Transfer to player (15% fee)</div>' +
                 '<select id="chAtmTo" style="width:100%;padding:6px;margin-bottom:6px;"></select>' +
@@ -6336,8 +6321,6 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         panel.style.display = 'block';
         var closeBtn = document.getElementById('chAtmClose');
         if (closeBtn) closeBtn.onclick = function () { cityAtmClose(); };
-        var robBtn = document.getElementById('chAtmRob');
-        if (robBtn) robBtn.onclick = function () { cityAtmRob(); };
         var sendBtn = document.getElementById('chAtmSend');
         if (sendBtn) sendBtn.onclick = function () { cityAtmTransfer(); };
         var amtInput = document.getElementById('chAtmAmt');
@@ -6389,18 +6372,6 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
         var fee = Math.round(amt * 0.15);
         var recv = amt - fee;
         feeEl.textContent = 'Fee 15%: \u00a5' + fee.toLocaleString() + ' · recipient gets \u00a5' + recv.toLocaleString();
-    }
-
-    function cityAtmRob() {
-        var p = S.player;
-        if (!p) return;
-        p.cash = (p.cash || 0) + 50000;
-        S.wanted = Math.min(6, (S.wanted || 0) + 0.6);
-        S.wantedReason = 'robbing an ATM';
-        S.saveT = 0.1;
-        toast('Robbed ATM \u00b7 +\u00a550,000', '#7dffb0');
-        playSfx('crash', 0.4, 1.1, 0.4);
-        cityAtmRefresh();
     }
 
     function cityAtmTransfer() {
@@ -12094,6 +12065,5 @@ Current situation: ${context.situation || 'general'}\nThe player says hello and 
     window.cityTaxiGoNow = cityTaxiGoNow;
     window.cityAtmOpen = cityAtmOpen;
     window.cityAtmClose = cityAtmClose;
-    window.cityAtmRob = cityAtmRob;
     window.cityAtmTransfer = cityAtmTransfer;
 })();
