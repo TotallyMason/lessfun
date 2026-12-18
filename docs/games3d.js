@@ -4523,8 +4523,8 @@
         var fsdSignalSide = 0;
         var fsdSignalT = 0;
         var playerBlinkT = 0;
-        // FSD max speed: 300 km/h.
-        var FSD_MAX_KMH = 300;
+        // FSD max speed: 175 km/h.
+        var FSD_MAX_KMH = 175;
         function fsdMaxSpeed() {
             return FSD_MAX_KMH / 3.6;
         }

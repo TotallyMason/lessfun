@@ -38,7 +38,7 @@
     var canvas = null, ctx = null, stage = null, resizeObs = null;
     var raf = 0, running = false, lastFrame = 0;
     var W = 1200, H = 720, DPR = 1;
-    var RES_SCALE = 0.22; // render at 22% of the screen's real resolution, upscaled pixelated (retro)
+    var RES_SCALE = 1.0; // render at 100% of the screen's real resolution
     var keys = {};
     var cheatBuf = '';
     var pointer = { x: 0, y: 0, wx: 0, wy: 0, active: false };
