@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.157" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.157" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.157" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.158" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.158" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.158" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -1062,6 +1062,16 @@
                         <p id="settingsAccountSub">Sign in to sync scores, Coins, cars and saves.</p>
                     </div>
                     <button type="button" class="ios-pill-btn" id="settingsAccountBtn" onclick="settingsAccountAction()">Sign In</button>
+                </div>
+                <div class="settings-item" id="settingsUsernameRow" style="display:none;">
+                    <div>
+                        <h3>Change Username</h3>
+                        <p id="settingsUsernameSub">Pick a new username if it is available.</p>
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <input type="text" id="settingsNewUsername" class="auth-input" placeholder="New username" style="width:180px;">
+                        <button type="button" class="ios-pill-btn" onclick="changeUsername()">Change</button>
+                    </div>
                 </div>
                 <div class="settings-item" id="settingsInstallRow">
                     <div>
@@ -2189,10 +2199,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.157"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.157" data-lessfun-app></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.158"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.158" data-lessfun-app></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.157" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.158" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {
