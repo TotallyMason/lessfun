@@ -960,6 +960,14 @@ async function addSeasonXp(amount, source) {
     }
     renderSeasonPass();
 }
+function seasonRewardIcon(r) {
+    if (!r) return '🎁';
+    if (r.type === 'coins') return '🪙';
+    if (r.type === 'sparks') return '⚡';
+    if (r.type === 'cosmetic') return '🎨';
+    if (r.type === 'title') return '🏷️';
+    return '🎁';
+}
 function renderSeasonPass() {
     var fill = document.getElementById('seasonProgressFill');
     var text = document.getElementById('seasonProgressText');
@@ -975,11 +983,18 @@ function renderSeasonPass() {
     if (text) text.textContent = xp + ' XP · Tier ' + tier + '/' + SEASON_TIER_COUNT + ' · Streak ' + seasonStreak() + 'd';
     if (tiersHost) {
         var html = '';
+        var claimed = seasonClaimed();
         for (var i = 1; i <= SEASON_TIER_COUNT; i++) {
             var r = SEASON_REWARDS[(i - 1) * 2];
             var done = i <= tier;
-            var claimed = seasonClaimed().indexOf(i) >= 0;
-            html += '<div class="season-tier' + (done ? ' is-done' : '') + (claimed ? ' is-claimed' : '') + '">Tier ' + i + '<br>' + escapeHtml(r.label) + (claimed ? ' ✓' : '') + '</div>';
+            var isClaimed = claimed.indexOf(i) >= 0;
+            var isCurrent = i === tier + 1;
+            html += '<div class="season-tier' + (done ? ' is-done' : '') + (isClaimed ? ' is-claimed' : '') + (isCurrent ? ' is-current' : '') + '">' +
+                '<div class="season-tier-num">Tier ' + i + '</div>' +
+                '<div class="season-tier-icon">' + seasonRewardIcon(r) + '</div>' +
+                '<div class="season-tier-label">' + escapeHtml(r.label) + '</div>' +
+                '<div class="season-tier-state">' + (isClaimed ? '✓ Claimed' : (done ? 'Claim' : (isCurrent ? 'In progress' : 'Locked'))) + '</div>' +
+                '</div>';
         }
         tiersHost.innerHTML = html;
     }
@@ -990,14 +1005,22 @@ function renderSeasonPass() {
         for (var i = 1; i <= SEASON_TIER_COUNT; i++) {
             var r = SEASON_REWARDS[(i - 1) * 2 + 1];
             var done = i <= tier;
-            var claimed = pclaimed.indexOf(i) >= 0;
+            var isClaimed = pclaimed.indexOf(i) >= 0;
+            var isCurrent = i === tier + 1;
             var lock = unlocked ? '' : ' 🔒';
-            ph += '<div class="season-tier season-premium-tier' + (done && unlocked ? ' is-done' : '') + (claimed ? ' is-claimed' : '') + '">Tier ' + i + '<br>' + escapeHtml(r.label) + lock + (claimed ? ' ✓' : '') + '</div>';
+            ph += '<div class="season-tier season-premium-tier' + (done && unlocked ? ' is-done' : '') + (isClaimed ? ' is-claimed' : '') + (isCurrent && unlocked ? ' is-current' : '') + (!unlocked ? ' is-locked' : '') + '">' +
+                '<div class="season-tier-num">Tier ' + i + '</div>' +
+                '<div class="season-tier-icon">' + seasonRewardIcon(r) + '</div>' +
+                '<div class="season-tier-label">' + escapeHtml(r.label) + lock + '</div>' +
+                '<div class="season-tier-state">' + (isClaimed ? '✓ Claimed' : (unlocked ? (done ? 'Claim' : (isCurrent ? 'In progress' : 'Locked')) : 'Locked')) + '</div>' +
+                '</div>';
         }
         premiumHost.innerHTML = ph;
     }
     var unlockBtn = document.getElementById('seasonUnlockPremium');
     if (unlockBtn) unlockBtn.style.display = seasonPremiumUnlocked() ? 'none' : 'inline-block';
+    var premiumTitle = document.getElementById('seasonPremiumTitle');
+    if (premiumTitle) premiumTitle.textContent = seasonPremiumUnlocked() ? 'Premium track (unlocked)' : 'Premium track (locked)';
     if (challengesHost) {
         var daily = seasonDailyCount();
         var weekly = seasonWeeklyGames();
@@ -1007,12 +1030,25 @@ function renderSeasonPass() {
         var seasonalDone = played >= 100;
         var tier25 = tier >= 25;
         var tier50 = tier >= 50;
+        function challengeCard(done, label, progress, target, xpReward) {
+            var pct = Math.min(100, (progress / target) * 100);
+            var xpBadge = xpReward > 0 ? '<span class="season-challenge-xp">+' + xpReward + ' XP</span>' : '<span class="season-challenge-xp season-challenge-milestone">Milestone</span>';
+            return '<div class="season-challenge' + (done ? ' is-done' : '') + '">' +
+                '<div class="season-challenge-row">' +
+                '<span class="season-challenge-icon">' + (done ? '✓' : '○') + '</span>' +
+                '<span class="season-challenge-text">' + escapeHtml(label) + '</span>' +
+                xpBadge +
+                '</div>' +
+                '<div class="season-challenge-bar"><i style="width:' + pct + '%"></i></div>' +
+                '<div class="season-challenge-progress">' + Math.min(progress, target) + '/' + target + '</div>' +
+                '</div>';
+        }
         challengesHost.innerHTML =
-            '<div class="season-challenge' + (dailyDone ? ' is-done' : '') + '">Daily: Play 5 games (' + Math.min(daily, 5) + '/5) — 150 XP' + (dailyDone ? ' ✓' : '') + '</div>' +
-            '<div class="season-challenge' + (weeklyDone ? ' is-done' : '') + '">Weekly: Play 10 different games (' + weekly.length + '/10) — 500 XP' + (weeklyDone ? ' ✓' : '') + '</div>' +
-            '<div class="season-challenge' + (seasonalDone ? ' is-done' : '') + '">Seasonal: Play 100 games (' + played + '/100) — 1000 XP' + (seasonalDone ? ' ✓' : '') + '</div>' +
-            '<div class="season-challenge' + (tier25 ? ' is-done' : '') + '">Milestone: Reach Tier 25' + (tier25 ? ' ✓' : '') + '</div>' +
-            '<div class="season-challenge' + (tier50 ? ' is-done' : '') + '">Milestone: Reach Tier 50' + (tier50 ? ' ✓' : '') + '</div>';
+            challengeCard(dailyDone, 'Daily: Play 5 games', daily, 5, 150) +
+            challengeCard(weeklyDone, 'Weekly: Play 10 different games', weekly.length, 10, 500) +
+            challengeCard(seasonalDone, 'Seasonal: Play 100 games', played, 100, 1000) +
+            challengeCard(tier25, 'Milestone: Reach Tier 25', tier, 25, 0) +
+            challengeCard(tier50, 'Milestone: Reach Tier 50', tier, 50, 0);
     }
     if (claimBtn) claimBtn.style.display = seasonClaimed().length < tier ? 'inline-block' : 'none';
 }
@@ -1452,7 +1488,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.204'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.205'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1466,7 +1502,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.204'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.205'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1486,7 +1522,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.204'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.205'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1588,7 +1624,7 @@ window.LessFunTestFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing3d.js?v=LessFun-Public-Beta-27.3.204').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing3d.js?v=LessFun-Public-Beta-27.3.205').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1596,7 +1632,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.204').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.205').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1606,7 +1642,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.204').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.205').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1614,7 +1650,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.204').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.205').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1622,7 +1658,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.204').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.205').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1631,7 +1667,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.204').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.205').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1639,7 +1675,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.204').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.205').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1647,7 +1683,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.204').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.205').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -18133,7 +18169,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.204";
+const APP_VERSION = "LessFun Public Beta 27.3.205";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;

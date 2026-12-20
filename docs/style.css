@@ -14544,32 +14544,52 @@ input, textarea, button, select, option {
 .game-card p { color: #1d1d1f; }
 
 /* Season pass */
-.season-pass { padding: 16px 0 32px; max-width: 900px; margin: 0 auto; }
+.season-pass { padding: 16px 0 32px; max-width: 960px; margin: 0 auto; }
 .community-loading { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 40px 0; color: rgba(255,255,255,0.7); font-size: 14px; }
 .community-spinner { width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.15); border-top-color: #5fe7ff; animation: viewLoaderSpin 0.8s linear infinite; }
-.quick-links { max-width: 900px; margin: 0 auto 32px; }
+.quick-links { max-width: 960px; margin: 0 auto 32px; }
 .quick-links h3 { margin: 0 0 10px; font-size: 16px; font-weight: 600; color: rgba(255,255,255,0.9); }
 .quick-links-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .quick-link-pill { padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.9); font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
 .quick-link-pill:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.32); }
-.season-progress { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.season-progress-bar { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.12); overflow: hidden; }
-.season-progress-bar i { display: block; height: 100%; width: 0%; background: #881122; transition: width 0.3s; }
-#seasonProgressText { font-size: 13px; opacity: 0.8; white-space: nowrap; }
-.season-tiers { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; }
-.season-tier { min-width: 90px; padding: 10px; border-radius: 10px; background: rgba(255,255,255,0.06); text-align: center; font-size: 12px; opacity: 0.7; }
-.season-tier.is-done { background: rgba(136,17,34,0.35); opacity: 1; border: 1px solid #881122; }
+.season-progress { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.season-progress-bar { flex: 1 1 240px; height: 14px; border-radius: 999px; background: rgba(255,255,255,0.10); overflow: hidden; position: relative; box-shadow: inset 0 1px 3px rgba(0,0,0,0.35); }
+.season-progress-bar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #a855f7, #ec4899); transition: width 0.4s ease; border-radius: 999px; position: relative; overflow: hidden; }
+.season-progress-bar i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent); animation: seasonShine 2.4s linear infinite; }
+@keyframes seasonShine { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+#seasonProgressText { font-size: 13px; opacity: 0.9; white-space: nowrap; font-weight: 600; color: rgba(255,255,255,0.9); }
+.season-tiers { display: flex; gap: 10px; overflow-x: auto; padding: 6px 2px 12px; scroll-snap-type: x mandatory; }
+.season-tier { min-width: 120px; padding: 12px 10px; border-radius: 14px; background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03)); text-align: center; font-size: 12px; opacity: 0.55; border: 1px solid rgba(255,255,255,0.08); transition: transform 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease; scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.season-tier:hover { transform: translateY(-3px); opacity: 0.85; }
+.season-tier.is-current { border-color: #ec4899; box-shadow: 0 0 0 2px rgba(236,72,153,0.35); opacity: 0.9; }
+.season-tier.is-done { opacity: 0.85; }
+.season-tier.is-claimed { background: linear-gradient(180deg, rgba(168,85,247,0.25), rgba(236,72,153,0.15)); border-color: rgba(168,85,247,0.6); opacity: 1; box-shadow: 0 0 14px rgba(168,85,247,0.25); }
+.season-tier-num { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255,255,255,0.6); }
+.season-tier-icon { font-size: 22px; line-height: 1; }
+.season-tier-label { font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.92); line-height: 1.25; min-height: 26px; display: flex; align-items: center; }
+.season-tier-state { font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.55); margin-top: 2px; }
+.season-tier.is-claimed .season-tier-state { color: #86efac; }
+.season-tier.is-current .season-tier-state { color: #f9a8d4; }
 
-.season-challenges { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
-.season-challenge { padding: 8px 12px; border-radius: 8px; background: rgba(255,255,255,0.06); font-size: 13px; }
-.season-challenge.is-done { background: rgba(136,17,34,0.35); border: 1px solid #881122; }
+.season-challenges { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.season-challenge { padding: 12px 14px; border-radius: 12px; background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.03)); font-size: 13px; border: 1px solid rgba(255,255,255,0.08); }
+.season-challenge.is-done { background: linear-gradient(180deg, rgba(168,85,247,0.22), rgba(236,72,153,0.12)); border-color: rgba(168,85,247,0.5); }
+.season-challenge-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.season-challenge-icon { font-size: 14px; font-weight: 800; color: rgba(255,255,255,0.4); }
+.season-challenge.is-done .season-challenge-icon { color: #86efac; }
+.season-challenge-text { flex: 1; font-weight: 600; color: rgba(255,255,255,0.92); }
+.season-challenge-xp { font-size: 11px; font-weight: 700; color: #f9a8d4; background: rgba(236,72,153,0.15); padding: 2px 8px; border-radius: 999px; }
+.season-challenge-milestone { color: #fbbf24; background: rgba(251,191,36,0.15); }
+.season-challenge-bar { height: 6px; border-radius: 999px; background: rgba(255,255,255,0.10); overflow: hidden; margin-bottom: 4px; }
+.season-challenge-bar i { display: block; height: 100%; background: linear-gradient(90deg, #a855f7, #ec4899); border-radius: 999px; transition: width 0.4s ease; }
+.season-challenge-progress { font-size: 11px; color: rgba(255,255,255,0.55); text-align: right; }
 
 /* Season pass premium track */
 .season-premium-tier {
-    background: linear-gradient(135deg, rgba(255,215,0,0.12), rgba(136,17,34,0.18), rgba(124,58,237,0.12));
-    border: 1px solid rgba(255,215,0,0.4);
-    opacity: 0.7;
-    filter: grayscale(0.2);
+    background: linear-gradient(135deg, rgba(255,215,0,0.10), rgba(168,85,247,0.12), rgba(236,72,153,0.10));
+    border: 1px solid rgba(255,215,0,0.35);
+    opacity: 0.55;
+    filter: grayscale(0.25);
     position: relative;
     overflow: hidden;
 }
@@ -14578,14 +14598,17 @@ input, textarea, button, select, option {
     position: absolute;
     top: -50%; left: -50%;
     width: 200%; height: 200%;
-    background: linear-gradient(45deg, transparent 40%, rgba(255,215,0,0.15) 50%, transparent 60%);
+    background: linear-gradient(45deg, transparent 40%, rgba(255,215,0,0.18) 50%, transparent 60%);
     animation: premiumShine 3s infinite;
 }
 @keyframes premiumShine {
     0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
     100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
 }
-.season-premium-tier:hover { opacity: 0.9; transform: translateY(-2px); }
+.season-premium-tier:hover { opacity: 0.8; transform: translateY(-3px); }
+.season-premium-tier.is-locked { cursor: not-allowed; }
+.season-premium-tier.is-claimed { filter: none; opacity: 1; border-color: rgba(255,215,0,0.7); box-shadow: 0 0 16px rgba(255,215,0,0.25); }
+.season-premium-tier.is-current { border-color: #fbbf24; box-shadow: 0 0 0 2px rgba(251,191,36,0.35); opacity: 0.85; filter: none; }
 
 .post-title-tag {
     display: inline-block;
