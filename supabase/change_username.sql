@@ -39,6 +39,21 @@ begin
         return jsonb_build_object('ok', true, 'user', public.lessfun_public_user(v_row));
     end if;
 
+    -- Changing a username costs 10,000 Coins.
+    if not exists (select 1 from public.wallets where username = v_user and shells >= 10000) then
+        return jsonb_build_object('ok', false, 'error', 'You need 10,000 Coins to change your username.');
+    end if;
+
+    perform set_config('lessfun.internal_wallet_write', '1', true);
+    update public.wallets
+    set shells = shells - 10000,
+        updated_at = now()
+    where username = v_user
+      and shells >= 10000;
+    if not found then
+        return jsonb_build_object('ok', false, 'error', 'You need 10,000 Coins to change your username.');
+    end if;
+
     -- Allow this change through the user update guard.
     perform set_config('lessfun.allow_username_change', '1', true);
 
