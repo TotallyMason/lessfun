@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.218" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.218" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.218" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.219" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.219" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.219" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -1914,32 +1914,11 @@
             </div>
             <div class="modal-body" style="flex-direction: column; align-items: stretch; padding: 24px 28px;">
                 <div style="margin-bottom:20px;">
-                    <h3 style="margin:0 0 12px 0;font-size:18px;font-weight:600;">Authentication Mode</h3>
-                    <div style="display:flex;gap:12px;margin-bottom:16px;">
-                        <label style="flex:1;display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(255,255,255,0.05);border-radius:8px;cursor:pointer;border:2px solid transparent;" id="guestModeLabel">
-                            <input type="radio" name="authMode" id="authModeGuest" value="guest" checked onchange="switchAuthMode('guest')" style="cursor:pointer;">
-                            <div>
-                                <div style="font-weight:500;">Guest</div>
-                                <div style="font-size:11px;color:rgba(255,255,255,0.6);">No account needed</div>
-                            </div>
-                        </label>
-                        <label style="flex:1;display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(255,255,255,0.05);border-radius:8px;cursor:pointer;border:2px solid transparent;" id="accountModeLabel">
-                            <input type="radio" name="authMode" id="authModeAccount" value="account" onchange="switchAuthMode('account')" style="cursor:pointer;">
-                            <div>
-                                <div style="font-weight:500;">Account</div>
-                                <div style="font-size:11px;color:rgba(255,255,255,0.6);">Save progress</div>
-                            </div>
-                        </label>
-                    </div>
+                    <h3 style="margin:0 0 12px 0;font-size:18px;font-weight:600;">Account Sign In</h3>
+                    <p style="margin:0 0 14px 0;font-size:13px;color:rgba(255,255,255,0.6);">Sign in or create an account to save progress and use friends.</p>
                 </div>
                 
-                <div id="authGuestSection">
-                    <p style="margin:0 0 14px 0;font-size:13px;color:rgba(255,255,255,0.6);">Play without an account. Progress won't be saved.</p>
-                    <button class="game-btn-3d" onclick="continueAsGuest()" style="width:100%;">Continue as Guest</button>
-                    <p style="font-size:11px;color:rgba(255,255,255,0.5);margin-top:10px;text-align:center;">Guest mode: Scores and posts won't be saved across sessions</p>
-                </div>
-                
-                <div id="authAccountSection" style="display:none;">
+                <div id="authAccountSection" style="display:block;">
                     <div id="authSignIn">
                         <p style="margin:0 0 14px 0;font-size:13px;color:rgba(255,255,255,0.6);">Sign in to save your scores and posts.</p>
                         <div style="margin-bottom:14px;">
@@ -2248,10 +2227,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.218"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.218" data-lessfun-app></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.219"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.219" data-lessfun-app></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.218" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.219" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {
