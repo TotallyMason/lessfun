@@ -36,7 +36,7 @@
     };
     window.cancelAnimationFrame = function (id) { delete pending[id]; };
 })();
-const SUPABASE_URL = "https://municipality-psychiatry-processors-advantages.trycloudflare.com";
+const SUPABASE_URL = "http://192.168.50.200:8000";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlLWRlbW8iLCJpYXQiOjE2NDE3NjkyMDAsImV4cCI6MTc5OTUzNTYwMH0.03ntA0bQKnxdE6uxOE1NBhwkA7Oajdnw1N2F5Z4P2Do";
 const SESSION_TOKEN_KEY = 'lessfun_session_token';
 let authToken = (function () {
@@ -15807,6 +15807,23 @@ CAR_CATALOG.unshift({
     price: 0,
     tier: 'Holiday',
     free: true
+});
+
+// DevC — a very fast rectangle car.
+CAR_CATALOG.unshift({
+    id: 'car_dev',
+    brand: 'Dev',
+    model: 'C',
+    year: 2026,
+    topSpeed: 100000,
+    zeroTo60: 0.1,
+    hp: 999999,
+    style: 'bus',
+    color: '#00ff00',
+    threeColor: 0x00ff00,
+    drivetrain: 'AWD',
+    price: 999999999,
+    tier: 'Hypercar'
 });
 
 // Bodies and engines are real performance parts. Values are multipliers applied

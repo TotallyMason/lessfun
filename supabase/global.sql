@@ -4281,7 +4281,8 @@ insert into public.store_items (item_id, kind, name, price) values
     ('car_gen_496', 'car', 'De Tomaso P72 Plus', 29400),
     ('car_gen_497', 'car', 'De Tomaso Pantera Edition', 14900),
     ('car_gen_498', 'car', 'De Tomaso Mangusta Club', 12100),
-    ('car_gen_499', 'car', 'De Tomaso Guara Performance', 15300)
+    ('car_gen_499', 'car', 'De Tomaso Guara Performance', 15300),
+    ('car_dev', 'car', 'DevC', 999999999)
 on conflict (item_id) do update
     set kind = excluded.kind,
         name = excluded.name,
