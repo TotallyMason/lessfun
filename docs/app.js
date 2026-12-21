@@ -1706,7 +1706,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.222'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.223'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1720,7 +1720,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.222'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.223'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1740,7 +1740,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.222'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.223'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1842,7 +1842,7 @@ window.LessFunTestFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.222').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.223').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1850,7 +1850,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.222').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.223').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1860,7 +1860,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.222').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.223').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1868,7 +1868,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.222').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.223').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1876,7 +1876,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.222').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.223').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1885,7 +1885,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.222').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.223').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1893,7 +1893,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.222').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.223').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1901,7 +1901,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.222').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.223').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -1970,6 +1970,28 @@ function openSkywardGame() {
 
 window.skywardMultiplayerActive = false;
 window.skywardMultiplayerRoom = '';
+
+function markOfflinePresence() {
+    const me = (typeof friendUsername === 'function') ? friendUsername() : null;
+    if (!me) return;
+    try {
+        const url = SUPABASE_URL + '/rest/v1/user_presence?username=eq.' + encodeURIComponent(me);
+        fetch(url, {
+            method: 'PATCH',
+            headers: {
+                'apikey': SUPABASE_ANON_KEY,
+                'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ last_seen: new Date(Date.now() - 10 * 60 * 1000).toISOString() }),
+            keepalive: true
+        }).catch(function () {});
+    } catch (e) {}
+}
+window.addEventListener('pagehide', markOfflinePresence);
+document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') markOfflinePresence();
+});
 window.cityMultiplayerActive = false;
 window.cityMultiplayerRoom = 'city';
 window.addEventListener('message', function (event) {
@@ -18424,7 +18446,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.222";
+const APP_VERSION = "LessFun Public Beta 27.3.223";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -20586,7 +20608,7 @@ async function renderFriends() {
         socialQuery(supabaseClient.from('friendships').select('*').eq('requester', me)),
         socialQuery(supabaseClient.from('friendships').select('*').eq('recipient', me)),
         socialQuery(supabaseClient.from('user_presence').select('*')),
-        socialQuery(supabaseClient.from('wallets').select('username, shells, total_earned, streak')),
+        socialQuery(supabaseClient.from('wallets').select('username, shells, total_earned, streak, equipped')),
         socialQuery(supabaseClient.from('scores').select('username, game, score').order('score', { ascending: false }).limit(2000))
     ]);
 
@@ -20621,10 +20643,13 @@ async function renderFriends() {
     const wallets = {};
     (results[4].data || []).forEach(function (row) {
         if (row.username) {
+            var equipped = (row.equipped && typeof row.equipped === 'object') ? row.equipped : {};
+            var titleItem = equipped.title ? COSMETICS.find(function (c) { return c.id === equipped.title && c.type === 'title'; }) : null;
             wallets[String(row.username).toLowerCase()] = {
                 shells: Number(row.shells) || 0,
                 earned: Number(row.total_earned) || 0,
-                streak: Number(row.streak) || 0
+                streak: Number(row.streak) || 0,
+                title: titleItem ? titleItem.name : (typeof row.title === 'string' ? row.title : null)
             };
         }
     });
@@ -20663,13 +20688,6 @@ async function renderFriends() {
             ? 'Joined ' + joined.toLocaleDateString([], { month: 'short', year: 'numeric' })
             : 'Joined recently';
         const walletInfo = wallets[key];
-        const best = bestRuns[key];
-        const runs = runsByUser[key] || {};
-        const bestGames = Object.keys(runs)
-            .sort(function (a, b) { return runs[b] - runs[a]; })
-            .slice(0, 2)
-            .map(function (game) { return game + ' ' + runs[game].toLocaleString(); })
-            .join(' · ');
         const counts = gameCounts[key] || {};
         const favorite = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; })[0];
         const seenText = isOnline(presence[key]) ? 'Online now' : (presence[key] ? 'Last seen ' + formatLastSeen(presence[key]) : 'Offline');
@@ -20677,14 +20695,11 @@ async function renderFriends() {
             '<span class="friend-detail">' + escapeHtml(joinedText) + '</span>' +
             '<span class="friend-detail">' + escapeHtml(seenText) + '</span>' +
             '<span class="friend-detail">' + (friendCounts[key] || 0) + ' friends</span>' +
-            '<span class="friend-detail">' + (runCounts[key] || 0) + ' runs</span>' +
             (favorite ? '<span class="friend-detail">Mostly ' + escapeHtml(favorite) + '</span>' : '') +
             '<span class="friend-detail">' + (walletInfo ? escapeHtml(walletInfo.shells.toLocaleString()) + ' Coins' : 'No wallet') + '</span>' +
             (walletInfo ? '<span class="friend-detail">Earned ' + escapeHtml(walletInfo.earned.toLocaleString()) + '</span>' : '') +
             (walletInfo && walletInfo.streak > 0 ? '<span class="friend-detail">' + walletInfo.streak + '-day streak</span>' : '') +
-            (bestGames
-                ? '<span class="friend-detail">Best ' + escapeHtml(bestGames) + '</span>'
-                : (best ? '<span class="friend-detail">Best <strong>' + escapeHtml(best.score.toLocaleString()) + '</strong> · ' + escapeHtml(best.game) + '</span>' : '<span class="friend-detail">No scored runs</span>')) +
+            (walletInfo && walletInfo.title ? '<span class="friend-detail">' + escapeHtml(walletInfo.title) + '</span>' : '') +
         '</div>';
     }
 
@@ -20774,10 +20789,12 @@ async function renderFriends() {
     } else {
         friendsList.innerHTML = friends.map(function (name) {
             const row = rel[name];
+            const friendTitle = (wallets[String(name).toLowerCase()] || {}).title;
             return '<div class="friend-row">' +
                 friendAvatar(name) +
                 '<div class="friend-main">' +
                     '<span class="friend-name" onclick="openProfile(\'' + debugArg(name) + '\')">' + escapeHtml(name) + '</span>' +
+                    (friendTitle ? '<span class="friend-title">' + escapeHtml(friendTitle) + '</span>' : '') +
                     friendPresenceHtml(name) +
                     friendActivityHtml(name) +
                     friendDetailsHtml(name) +
