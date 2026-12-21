@@ -36,7 +36,7 @@
     };
     window.cancelAnimationFrame = function (id) { delete pending[id]; };
 })();
-const SUPABASE_URL = "https://pupils-far-ideas-vessel.trycloudflare.com";
+const SUPABASE_URL = "https://pending-personalized-sociology-plane.trycloudflare.com";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlLWRlbW8iLCJpYXQiOjE2NDE3NjkyMDAsImV4cCI6MTc5OTUzNTYwMH0.03ntA0bQKnxdE6uxOE1NBhwkA7Oajdnw1N2F5Z4P2Do";
 const SESSION_TOKEN_KEY = 'lessfun_session_token';
 let authToken = (function () {
