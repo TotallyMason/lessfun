@@ -1700,7 +1700,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.217'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.218'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1714,7 +1714,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.217'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.218'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1734,7 +1734,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.217'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.218'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1836,7 +1836,7 @@ window.LessFunTestFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.217').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.218').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1844,7 +1844,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.217').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.218').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1854,7 +1854,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.217').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.218').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1862,7 +1862,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.217').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.218').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1870,7 +1870,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.217').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.218').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1879,7 +1879,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.217').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.218').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1887,7 +1887,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.217').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.218').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1895,7 +1895,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.217').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.218').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -1953,7 +1953,7 @@ function openSkywardGame() {
     document.getElementById('modalGameTitle').textContent = 'Skyward';
     document.getElementById('modalGameBody').innerHTML =
         '<div class="skyward-game-shell">' +
-            '<iframe class="skyward-game-frame" src="skyward/index.html?v=20261221a" title="Skyward Flight Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
+            '<iframe class="skyward-game-frame" src="skyward/index.html?v=20261221b" title="Skyward Flight Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
         '</div>';
     document.getElementById('gameModal').style.display = 'flex';
     setTimeout(function () {
@@ -1961,6 +1961,17 @@ function openSkywardGame() {
         if (f) { try { f.focus(); } catch (e) {} }
     }, 300);
 }
+
+window.skywardMultiplayerActive = false;
+window.cityMultiplayerActive = false;
+window.addEventListener('message', function (event) {
+    try {
+        var data = event && event.data;
+        if (!data || data.type !== 'lessfun-skyward-mp') return;
+        window.skywardMultiplayerActive = !!data.active;
+        if (typeof touchPresence === 'function') touchPresence();
+    } catch (e) {}
+});
 
 // Helios Assistant
 // The NVIDIA key and the model name live only on the Cloudflare Worker
@@ -9985,6 +9996,9 @@ function closeGame(fromHistory) {
     try { document.getElementById('modalGameBody').innerHTML = ''; } catch (e) {}
     try { document.getElementById('modalGameTitle').textContent = ''; } catch (e) {}
     currentGameId = null;
+    window.skywardMultiplayerActive = false;
+    window.cityMultiplayerActive = false;
+    try { touchPresence(); } catch (e) {}
     if (shouldGoBack) {
         try { history.back(); } catch (e) {}
     }
@@ -18418,7 +18432,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.217";
+const APP_VERSION = "LessFun Public Beta 27.3.218";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -20347,21 +20361,26 @@ function joinLiveActivity(name, info) {
 function currentActivityInfo() {
     if (typeof arcadeMp !== 'undefined' && arcadeMp && arcadeMp.connected && arcadeMp.gameId) {
         const game = games.find(function (g) { return g.id === arcadeMp.gameId; });
-        return { activity: (game ? game.name : 'Game') + ' · Live', game: String(arcadeMp.gameId), room: 'arcade:' + arcadeMp.gameId };
+        return { activity: (game ? game.name : 'Game') + ' (Multiplayer)', game: String(arcadeMp.gameId), room: 'arcade:' + arcadeMp.gameId };
     }
     if (racerMp.code && racerMp.public) {
         let index = 0;
         for (let i = 0; i < RACER_MP_PUBLIC_LOBBIES.length; i++) {
             if (RACER_MP_PUBLIC_LOBBIES[i].channel === racerMp.publicChannel) index = i;
         }
-        return { activity: 'Redline GT · ' + (racerMp.publicName || 'Public'), game: '1', room: 'public:' + index };
+        return { activity: 'Redline GT (Multiplayer)', game: '1', room: 'public:' + index };
     }
     if (racerMp.code) {
-        return { activity: 'Redline GT · Private room', game: '1', room: '' };
+        return { activity: 'Redline GT (Multiplayer)', game: '1', room: '' };
     }
     if (currentGameId) {
         const game = games.find(function (g) { return g.id === currentGameId; });
-        return { activity: 'Playing ' + (game ? game.name : 'a game'), game: String(currentGameId), room: '' };
+        var activity = 'Playing ' + (game ? game.name : 'a game');
+        if (currentGameId === 1) activity = 'Redline GT (Singleplayer)';
+        else if (currentGameId === 2) activity = 'Tunnel Rush (Singleplayer)';
+        else if (currentGameId === 18) activity = 'New Vespera (' + (window.cityMultiplayerActive ? 'Multiplayer' : 'Singleplayer') + ')';
+        else if (currentGameId === 23) activity = 'Skyward (' + (window.skywardMultiplayerActive ? 'Multiplayer' : 'Singleplayer') + ')';
+        return { activity: activity, game: String(currentGameId), room: '' };
     }
     if (currentView === 'store') return { activity: 'Browsing the Store', game: '', room: '' };
     if (currentView === 'community') return { activity: 'In the Community', game: '', room: '' };

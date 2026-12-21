@@ -1801,6 +1801,8 @@
         cityMp.lastSend = 0;
         cityMp.ready = false;
         cityMp.active = true;
+        window.cityMultiplayerActive = true;
+        try { if (typeof window.touchPresence === 'function') window.touchPresence(); } catch (e) {}
         cityMp.rideId = '';
         cityMp.status = 'Connecting…';
         var channel = client.channel(cityMp.channelName, {
@@ -1845,6 +1847,8 @@
         var channel = cityMp.channel;
         cityMp.channel = null;
         cityMp.active = false;
+        window.cityMultiplayerActive = false;
+        try { if (typeof window.touchPresence === 'function') window.touchPresence(); } catch (e) {}
         cityMp.ready = false;
         cityMp.players = [];
         cityMp.remotes = {};

@@ -4406,6 +4406,7 @@ function skyMpLeave(silent) {
   skyMp.publicChannel = '';
   if (!silent) skyMpSetStatus('');
   skyMpUpdateUi();
+  try { window.parent.postMessage({ type: 'lessfun-skyward-mp', active: false }, '*'); } catch (e) {}
 }
 function skyMpConnect(code, name, publicInfo) {
   var client = window.nasWs;
@@ -4436,6 +4437,8 @@ function skyMpConnect(code, name, publicInfo) {
       if (tracked && tracked.catch) tracked.catch(function () {});
       skyMpSetStatus(publicInfo ? ('Joined ' + publicInfo.name + '.') : ('Room ' + code + ' · share this code.'));
       skyMpUpdateUi();
+      try { window.parent.postMessage({ type: 'lessfun-skyward-mp', active: true }, '*'); } catch (e) {}
+
     } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
       skyMpSetStatus('Could not connect. Try again.');
     }
