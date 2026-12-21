@@ -2555,6 +2555,7 @@
 
     function cityStartMultiplayer() {
         cityMpJoin();
+        try { if (window.trackSeasonChallenge) window.trackSeasonChallenge('multiplayer_join', 1); } catch (e) {}
         cityStart();
     }
 
@@ -4226,6 +4227,7 @@
         } else {
             S.player.cash += m.reward;
             S.missionsDone += 1;
+            try { if (window.trackSeasonChallenge) window.trackSeasonChallenge('vespera_job', 1); } catch (e) {}
             m.stage = 'idle';
             m.x = S.phone.x; m.y = S.phone.y;
             m.title = 'Find the yellow phone';
@@ -6188,6 +6190,7 @@
         S.player.cash += payout;
         S.totalEarned += payout;
         S.missionsDone = (S.missionsDone || 0) + 1;
+        try { if (window.trackSeasonChallenge) window.trackSeasonChallenge('vespera_heist', 1); } catch (e) {}
         S.heist = null;
         S.heistCool = 150;
         S.wanted = 0;
