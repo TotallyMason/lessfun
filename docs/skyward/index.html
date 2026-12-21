@@ -2124,6 +2124,8 @@ const TRACKED = new Set([
 ]);
 
 addEventListener('keydown', (e) => {
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
   if (!state.started) { startGame(); return; }
 
   // A prompt is up: the same key again confirms, anything else cancels and
