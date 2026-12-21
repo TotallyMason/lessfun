@@ -1909,6 +1909,12 @@
             cityMp.remotes[id] = remote;
         }
         remote.name = cityMpSanitizeName(payload.name) || 'Driver';
+        if (window.cityTeleportTo && remote.name === window.cityTeleportTo && S.player) {
+            S.player.x = remote.tx || remote.x;
+            S.player.y = remote.ty || remote.y;
+            S.player.angle = remote.tAngle || 0;
+            window.cityTeleportTo = '';
+        }
         remote.tx = clamp(x, WORLD_MIN, WORLD_MAX);
         remote.ty = clamp(y, WORLD_MIN, WORLD_MAX);
         remote.tAngle = Number(payload.angle) || 0;

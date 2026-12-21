@@ -4406,8 +4406,25 @@ function skyMpLeave(silent) {
   skyMp.publicChannel = '';
   if (!silent) skyMpSetStatus('');
   skyMpUpdateUi();
-  try { window.parent.postMessage({ type: 'lessfun-skyward-mp', active: false }, '*'); } catch (e) {}
+  try { window.parent.postMessage({ type: 'lessfun-skyward-mp', active: false, room: '' }, '*'); } catch (e) {}
 }
+
+window.addEventListener('message', function (event) {
+  try {
+    var data = event && event.data;
+    if (!data || data.type !== 'lessfun-skyward-join') return;
+    var room = String(data.room || '');
+    var name = String(data.name || '').trim().slice(0, 16) || 'Pilot';
+    if (room.indexOf('public:') === 0) {
+      var idx = Number(room.split(':')[1]) || 0;
+      var lobby = (typeof SKY_MP_PUBLIC !== 'undefined' ? SKY_MP_PUBLIC[idx] : null);
+      if (lobby) skyMpConnect('', name, lobby);
+    } else if (room.indexOf('private:') === 0) {
+      var code = room.split(':')[1] || '';
+      if (code) skyMpConnect(code, name, null);
+    }
+  } catch (e) {}
+});
 function skyMpConnect(code, name, publicInfo) {
   var client = window.nasWs;
   if (!client || !client.enabled) {
@@ -4437,7 +4454,15 @@ function skyMpConnect(code, name, publicInfo) {
       if (tracked && tracked.catch) tracked.catch(function () {});
       skyMpSetStatus(publicInfo ? ('Joined ' + publicInfo.name + '.') : ('Room ' + code + ' · share this code.'));
       skyMpUpdateUi();
-      try { window.parent.postMessage({ type: 'lessfun-skyward-mp', active: true }, '*'); } catch (e) {}
+      var skyRoom = '';
+      if (publicInfo) {
+        var skyIdx = -1;
+        for (var si = 0; si < SKY_MP_PUBLIC.length; si++) { if (SKY_MP_PUBLIC[si].channel === skyMp.publicChannel) skyIdx = si; }
+        skyRoom = 'public:' + skyIdx;
+      } else {
+        skyRoom = 'private:' + skyMp.code;
+      }
+      try { window.parent.postMessage({ type: 'lessfun-skyward-mp', active: true, room: skyRoom }, '*'); } catch (e) {}
 
     } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
       skyMpSetStatus('Could not connect. Try again.');
