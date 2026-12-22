@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoKart</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: ui-sans-serif, system-ui, sans-serif; }
+  #hud { position: fixed; top: 12px; left: 12px; color: #fff; background: rgba(0,0,0,.45); padding: 8px 12px; border-radius: 8px; font-size: 14px; line-height: 1.5; }
+  #help { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); color: #fff; background: rgba(0,0,0,.45); padding: 6px 12px; border-radius: 8px; font-size: 13px; }
+  #finish { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.6); color: #fff; font-size: 32px; font-weight: 700; }
+</style>
+</head>
+<body>
+<div id="hud">Speed: <span id="speed">0</span> km/h<br>Lap: <span id="lap">1</span>/3<br>Time: <span id="time">0.0</span>s</div>
+<div id="help">W / Up accelerate · S / Down brake · A / D steer · R reset</div>
+<div id="finish">FINISH!</div>
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.161.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 80, 220);
+
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 500);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1.0);
+scene.add(hemi);
+const dir = new THREE.DirectionalLight(0xffffff, 0.9);
+dir.position.set(60, 100, 40);
+scene.add(dir);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(400, 400),
+  new THREE.MeshStandardMaterial({ color: 0x3fa34d })
+);
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+
+const trackRadius = 45;
+const trackWidth = 12;
+const road = new THREE.Mesh(
+  new THREE.RingGeometry(trackRadius - trackWidth / 2, trackRadius + trackWidth / 2, 96),
+  new THREE.MeshStandardMaterial({ color: 0x444444 })
+);
+road.rotation.x = -Math.PI / 2;
+road.position.y = 0.02;
+scene.add(road);
+
+function makeWall(r, color) {
+  const m = new THREE.Mesh(
+    new THREE.TorusGeometry(r, 0.35, 8, 96),
+    new THREE.MeshStandardMaterial({ color: color })
+  );
+  m.rotation.x = Math.PI / 2;
+  m.position.y = 0.35;
+  scene.add(m);
+}
+makeWall(trackRadius - trackWidth / 2 - 0.6, 0xffffff);
+makeWall(trackRadius + trackWidth / 2 + 0.6, 0xff4444);
+
+const kart = new THREE.Group();
+const kartBody = new THREE.Mesh(
+  new THREE.BoxGeometry(1.2, 0.5, 2.0),
+  new THREE.MeshStandardMaterial({ color: 0xff3333 })
+);
+kartBody.position.y = 0.25;
+kart.add(kartBody);
+const kartCabin = new THREE.Mesh(
+  new THREE.BoxGeometry(0.9, 0.35, 0.9),
+  new THREE.MeshStandardMaterial({ color: 0x222222 })
+);
+kartCabin.position.set(0, 0.62, 0.1);
+kart.add(kartCabin);
+scene.add(kart);
+
+const keys = {};
+window.addEventListener('keydown', (e) => {
+  keys[e.code] = true;
+  if (e.code === 'KeyR') reset();
+});
+window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+let speed = 0;
+let lap = 1;
+const lapsTotal = 3;
+let lastAngle = 0;
+let totalAngle = 0;
+let startTime = performance.now();
+let finished = false;
+
+function reset() {
+  kart.position.set(trackRadius, 0.25, 0);
+  kart.rotation.y = 0;
+  speed = 0;
+  lap = 1;
+  totalAngle = 0;
+  lastAngle = 0;
+  startTime = performance.now();
+  finished = false;
+  document.getElementById('finish').style.display = 'none';
+}
+reset();
+
+function update(dt) {
+  const accel = (keys['KeyW'] || keys['ArrowUp']) ? 1 : 0;
+  const brake = (keys['KeyS'] || keys['ArrowDown']) ? 1 : 0;
+  const left = (keys['KeyA'] || keys['ArrowLeft']) ? 1 : 0;
+  const right = (keys['KeyD'] || keys['ArrowRight']) ? 1 : 0;
+
+  speed += (accel * 24 - brake * 36 - speed * 3) * dt;
+  if (!accel && !brake) speed *= (1 - 1.5 * dt);
+  if (Math.abs(speed) < 0.02) speed = 0;
+
+  const turnSign = speed >= 0 ? 1 : -1;
+  const turn = (left - right) * turnSign;
+  kart.rotation.y += turn * 2.2 * dt * Math.min(Math.abs(speed) / 6, 1);
+
+  const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(kart.quaternion);
+  kart.position.addScaledVector(dir, speed * dt);
+  kart.position.y = 0.25;
+
+  const a = Math.atan2(kart.position.z, kart.position.x);
+  let delta = a - lastAngle;
+  if (delta > Math.PI) delta -= 2 * Math.PI;
+  if (delta < -Math.PI) delta += 2 * Math.PI;
+  totalAngle += delta;
+  lastAngle = a;
+
+  const newLap = Math.floor(totalAngle / (Math.PI * 2)) + 1;
+  if (newLap > lap && newLap <= lapsTotal) lap = newLap;
+  if (totalAngle >= Math.PI * 2 * lapsTotal && !finished) {
+    finished = true;
+    document.getElementById('finish').style.display = 'flex';
+  }
+}
+
+function updateCamera() {
+  const eye = new THREE.Vector3(0, 1.0, 0.5).applyQuaternion(kart.quaternion);
+  camera.position.copy(kart.position).add(eye);
+  camera.quaternion.copy(kart.quaternion);
+}
+
+function updateHud() {
+  document.getElementById('speed').textContent = Math.round(Math.abs(speed) * 3.6);
+  document.getElementById('lap').textContent = Math.min(lap, lapsTotal);
+  document.getElementById('time').textContent = ((performance.now() - startTime) / 1000).toFixed(1);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+let last = performance.now();
+function loop() {
+  requestAnimationFrame(loop);
+  const now = performance.now();
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  update(dt);
+  updateCamera();
+  updateHud();
+  renderer.render(scene, camera);
+}
+loop();
+</script>
+</body>
+</html>
