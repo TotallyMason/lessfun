@@ -120,7 +120,7 @@ function update(dt) {
   const turn = (left - right) * turnSign;
   kart.rotation.y += turn * 2.2 * dt * Math.min(Math.abs(speed) / 6, 1);
 
-  const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(kart.quaternion);
+  const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(kart.quaternion);
   kart.position.addScaledVector(dir, speed * dt);
   kart.position.y = 0.25;
 
