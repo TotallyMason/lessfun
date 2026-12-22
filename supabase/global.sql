@@ -1207,8 +1207,8 @@ begin
     if not coalesce((select registration_open from public.site_settings where id = 1), true) then
         return jsonb_build_object('ok', false, 'error', 'Registration is closed.');
     end if;
-    if p_password is null or length(p_password) < 6 then
-        return jsonb_build_object('ok', false, 'error', 'Password must be at least 6 characters.');
+    if p_password is null or length(p_password) < 1 then
+        return jsonb_build_object('ok', false, 'error', 'Password must not be empty.');
     end if;
     if exists (select 1 from public.users where lower(username) = lower(v_user)) then
         return jsonb_build_object('ok', false, 'error', 'Username taken');
@@ -2107,8 +2107,8 @@ begin
     if not coalesce((select registration_open from public.site_settings where id = 1), true) then
         return jsonb_build_object('ok', false, 'error', 'Registration is closed.');
     end if;
-    if p_password is null or length(p_password) < 6 then
-        return jsonb_build_object('ok', false, 'error', 'Password must be at least 6 characters.');
+    if p_password is null or length(p_password) < 1 then
+        return jsonb_build_object('ok', false, 'error', 'Password must not be empty.');
     end if;
     if exists (select 1 from public.users where lower(username) = lower(v_user)) then
         return jsonb_build_object('ok', false, 'error', 'Username taken');
@@ -2151,8 +2151,8 @@ begin
     if public.lessfun_is_reserved_username(v_user) then
         return jsonb_build_object('ok', false, 'error', 'That username is reserved.');
     end if;
-    if p_password is null or length(p_password) < 6 then
-        return jsonb_build_object('ok', false, 'error', 'Password must be at least 6 characters.');
+    if p_password is null or length(p_password) < 1 then
+        return jsonb_build_object('ok', false, 'error', 'Password must not be empty.');
     end if;
     if exists (select 1 from public.users where lower(username) = lower(v_user)) then
         return jsonb_build_object('ok', false, 'error', 'Username taken');
@@ -2634,8 +2634,8 @@ begin
     if not coalesce((select registration_open from public.site_settings where id = 1), true) then
         return jsonb_build_object('ok', false, 'error', 'Registration is closed.');
     end if;
-    if p_password is null or length(p_password) < 6 then
-        return jsonb_build_object('ok', false, 'error', 'Password must be at least 6 characters.');
+    if p_password is null or length(p_password) < 1 then
+        return jsonb_build_object('ok', false, 'error', 'Password must not be empty.');
     end if;
     if exists (select 1 from public.users where lower(username) = lower(v_user)) then
         return jsonb_build_object('ok', false, 'error', 'Username taken');
@@ -2775,7 +2775,7 @@ declare
     v_hash  text;
 begin
     if p_new is null or length(p_new) < 6 then
-        return jsonb_build_object('ok', false, 'error', 'Password must be at least 6 characters.');
+        return jsonb_build_object('ok', false, 'error', 'Password must not be empty.');
     end if;
 
     select username into v_user
@@ -2823,7 +2823,7 @@ begin
         return jsonb_build_object('ok', false, 'error', 'Owner only.');
     end if;
     if p_new is null or length(p_new) < 6 then
-        return jsonb_build_object('ok', false, 'error', 'Password must be at least 6 characters.');
+        return jsonb_build_object('ok', false, 'error', 'Password must not be empty.');
     end if;
     if not exists (select 1 from public.users where username = v_user) then
         return jsonb_build_object('ok', false, 'error', 'No such account.');
@@ -2860,8 +2860,8 @@ begin
     if length(v_user) < 2 or length(v_user) > 24 or v_user ~ '\s' then
         return jsonb_build_object('ok', false, 'error', 'Username must be 2-24 characters with no spaces.');
     end if;
-    if p_password is null or length(p_password) < 6 then
-        return jsonb_build_object('ok', false, 'error', 'Password must be at least 6 characters.');
+    if p_password is null or length(p_password) < 1 then
+        return jsonb_build_object('ok', false, 'error', 'Password must not be empty.');
     end if;
     if exists (select 1 from public.users where lower(username) = lower(v_user)) then
         return jsonb_build_object('ok', false, 'error', 'Username taken');
