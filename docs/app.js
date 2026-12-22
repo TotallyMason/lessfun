@@ -1718,7 +1718,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.236'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.237'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1732,7 +1732,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.236'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.237'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1752,7 +1752,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.236'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.237'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1854,7 +1854,7 @@ window.LessFunTestFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.236').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.237').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1862,7 +1862,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.236').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.237').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1872,7 +1872,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.236').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.237').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1880,7 +1880,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.236').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.237').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1888,7 +1888,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.236').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.237').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1897,7 +1897,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.236').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.237').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1905,7 +1905,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.236').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.237').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1913,7 +1913,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.236').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.237').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -15072,6 +15072,7 @@ function applyAuthResult(data) {
     loadWallet();
     startPresence();
     if (currentView === 'users') renderFriends();
+    try { pullProgress().then(function () { startProgressSync(); }); } catch (e) { startProgressSync(); }
 }
 
 async function signUp(){ 
@@ -15194,6 +15195,94 @@ async function handleOAuthReturn() {
     } catch (e) {}
 }
 
+/* ============================================================
+   Cross-device progress sync
+   ============================================================ */
+const PROGRESS_DENY_KEYS = new Set(['lessfun_session_token', 'lessfun_user']);
+function isProgressKey(k) {
+    if (!k) return false;
+    if (PROGRESS_DENY_KEYS.has(k)) return false;
+    if (String(k).indexOf('lessfun_wallet_v1_') === 0) return false;
+    return String(k).indexOf('lessfun_') === 0;
+}
+function collectProgress() {
+    var out = {};
+    try {
+        for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            if (isProgressKey(k)) {
+                try { out[k] = localStorage.getItem(k); } catch (e) {}
+            }
+        }
+    } catch (e) {}
+    out.__updatedAt = Date.now();
+    return out;
+}
+function applyProgress(data) {
+    if (!data || typeof data !== 'object') return false;
+    var changed = false;
+    Object.keys(data).forEach(function (k) {
+        if (k === '__updatedAt') return;
+        if (!isProgressKey(k)) return;
+        try {
+            var cur = localStorage.getItem(k);
+            if (cur !== data[k]) { localStorage.setItem(k, data[k]); changed = true; }
+        } catch (e) {}
+    });
+    return changed;
+}
+async function pushProgress() {
+    if (!(currentUser && currentUser.type === 'user' && supabaseClient)) return;
+    try {
+        var data = collectProgress();
+        await supabaseClient.from('user_progress').upsert({
+            username: currentUser.username,
+            data: data,
+            updated_at: new Date(data.__updatedAt).toISOString()
+        }, { onConflict: 'username' });
+        try { localStorage.setItem('lessfun_progress_synced_at', String(data.__updatedAt)); } catch (e) {}
+    } catch (e) {}
+}
+var __progressPullDone = false;
+async function pullProgress() {
+    if (__progressPullDone) return;
+    __progressPullDone = true;
+    if (!(currentUser && currentUser.type === 'user' && supabaseClient)) return;
+    try {
+        var res = await supabaseClient.from('user_progress').select('data, updated_at').eq('username', currentUser.username).maybeSingle();
+        if (res && res.error) { await pushProgress(); return; }
+        if (!res || !res.data) { await pushProgress(); return; }
+        var remote = res.data.data || {};
+        var remoteTs = Number(remote.__updatedAt) || (res.data.updated_at ? new Date(res.data.updated_at).getTime() : 0);
+        var localTs = Number(localStorage.getItem('lessfun_progress_synced_at') || 0);
+        if (remoteTs > localTs) {
+            var changed = applyProgress(remote);
+            try { localStorage.setItem('lessfun_progress_synced_at', String(remoteTs)); } catch (e) {}
+            if (changed) window.location.reload();
+        } else {
+            await pushProgress();
+        }
+    } catch (e) { try { await pushProgress(); } catch (e2) {} }
+}
+let progressSyncTimer = 0;
+function startProgressSync() {
+    if (progressSyncTimer) clearInterval(progressSyncTimer);
+    progressSyncTimer = setInterval(function () {
+        if (currentUser && currentUser.type === 'user') pushProgress();
+    }, 60000);
+}
+function stopProgressSync() {
+    if (progressSyncTimer) { clearInterval(progressSyncTimer); progressSyncTimer = 0; }
+}
+if (typeof window !== 'undefined') {
+    window.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden' && currentUser && currentUser.type === 'user') pushProgress();
+    });
+    window.addEventListener('beforeunload', function () {
+        if (currentUser && currentUser.type === 'user') pushProgress();
+    });
+}
+
 function continueAsGuest(){ 
     leaveParty(true);
     setAuthToken('');
@@ -15206,6 +15295,8 @@ function continueAsGuest(){
 }
 async function logout(){ 
     leaveParty(true);
+    try { await pushProgress(); } catch (e) {}
+    stopProgressSync();
     if(supabaseClient){ 
         try {
             await touchPresence();
@@ -18470,11 +18561,12 @@ async function verifyAccountState() {
         rememberAvatar(currentUser.username, currentUser.avatar);
         localStorage.setItem('lessfun_user', JSON.stringify(currentUser));
         updateUserSection();
+        try { pullProgress().then(function () { startProgressSync(); }); } catch (e) { startProgressSync(); }
     } catch (e) {}
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.236";
+const APP_VERSION = "LessFun Public Beta 27.3.237";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;

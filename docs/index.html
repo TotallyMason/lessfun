@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.236" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.236" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.236" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.237" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.237" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.237" as="script" data-lessfun-app>
 </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
@@ -121,10 +121,6 @@
         var holiday = month === 10 || month === 11 || month === 0;
         if (holiday) document.documentElement.classList.add('is-holiday');
         var loader = document.getElementById('siteLoader');
-        if (holiday) {
-            var status = document.querySelector('.site-loader-status');
-            if (status) status.textContent = 'Warming up the Christmas arcade';
-        }
         if (!loader) return;
         var started = (window.performance && performance.now) ? performance.now() : Date.now();
         var hidden = false;
@@ -2216,10 +2212,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.236"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.236" data-lessfun-app></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.237"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.237" data-lessfun-app></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.236" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.237" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {
