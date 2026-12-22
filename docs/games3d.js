@@ -4958,8 +4958,8 @@
                         var next = ai.lane + dir;
                         if (next >= 0 && next < LANES.length) ai.targetLane = next;
                     }
-                    if (ai.targetLane !== ai.lane && Math.abs(ai.car.position.x - LANES[ai.targetLane]) < 0.4) ai.lane = ai.targetLane;
-                    ai.car.position.x += (LANES[ai.targetLane] - ai.car.position.x) * Math.min(1, dt * 2.8);
+                    if (ai.targetLane !== ai.lane && Math.abs(ai.car.position.x - LANES[ai.targetLane]) < 0.25) ai.lane = ai.targetLane;
+                    ai.car.position.x += (LANES[ai.targetLane] - ai.car.position.x) * Math.min(1, dt * 1.6);
                     ai.car.rotation.y = -roadTangentAt(ai.car.position.z);
                     var wheels = ai.car.userData.wheels || [];
                     for (var w = 0; w < wheels.length; w++) wheels[w].rotation.x += ai.speed * dt * 1.2;
@@ -5659,7 +5659,7 @@
                     }
                 } else if (u.state === 'change') {
                     u.changeT += dt;
-                    var p = Math.min(1, u.changeT / 0.75);
+                    var p = Math.min(1, u.changeT / 1.1);
                     var ease = p * p * (3 - 2 * p);
                     u.logicalX = u.fromX + (u.toX - u.fromX) * ease;
                     c.rotation.y = (u.toX - u.fromX) * -0.06 * Math.sin(p * Math.PI);
