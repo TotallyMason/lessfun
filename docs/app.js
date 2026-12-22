@@ -1337,7 +1337,7 @@ function renderGames() {
         const colors = heroColors(game.id);
         const isNew = siteSettings.featured_game && gameBySlug(siteSettings.featured_game) && gameBySlug(siteSettings.featured_game).id === game.id;
         return `
-        <button type="button" class="game-card${locked ? ' is-disabled' : ''}" onclick="cancelPreloadGame(); openGame(${game.id})" onpointerenter="schedulePreloadGame(${game.id})" onpointerleave="cancelPreloadGame()" onfocus="schedulePreloadGame(${game.id})" onblur="cancelPreloadGame()" aria-label="Play ${escapeHtml(game.name)}" ${locked ? 'aria-disabled="true"' : ''} style="background: linear-gradient(180deg, ${colors[0]}, ${colors[1]}) !important;">
+        <div class="game-card${locked ? ' is-disabled' : ''}" onpointerenter="schedulePreloadGame(${game.id})" onpointerleave="cancelPreloadGame()" style="background: linear-gradient(180deg, ${colors[0]}, ${colors[1]}) !important;">
             ${isNew ? '<span class="game-new-badge">NEW</span>' : ''}
             <div class="game-cover gc-${game.id}" aria-hidden="true">
                 <img class="gc-photo" src="game-art/game-${game.id}.jpg?v=20261218" alt="" loading="lazy" onerror="this.style.display='none'">
@@ -1348,10 +1348,10 @@ function renderGames() {
             <p>${game.description}</p>
             <div class="game-card-tags">${(gameTags[game.id] || []).map(tag => `<span class="game-tag">${escapeHtml(tag)}</span>`).join('')}</div>
             ${locked ? '<span class="game-locked-tag">Temporarily unavailable</span>' : ''}
-            <span class="game-card-link">Play →</span>
+            ${locked ? '' : '<button type="button" class="game-card-play" onclick="cancelPreloadGame(); openGame(' + game.id + ')" aria-label="Play ' + escapeHtml(game.name) + '"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button>'}
             ${locked || (game.id !== 1 && game.id !== 18) ? '' : '<span role="button" tabindex="0" class="buttonAutoplay" onclick="event.stopPropagation(); autoplayGame(' + game.id + ')">Autoplay</span>'}
             <span class="game-card-chevron" aria-hidden="true">›</span>
-        </button>
+        </div>
     `;
     }).join('') + `
         <button type="button" class="game-card" onclick="window.open('https://infinium.okiecheong888.chatgpt.site/', '_blank', 'noopener,noreferrer')" aria-label="Open Infinium" style="background: linear-gradient(180deg, #f5e6c8, #b8860b) !important;">
@@ -1718,7 +1718,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.237'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.238'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1732,7 +1732,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.237'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.238'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1752,7 +1752,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.237'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.238'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1854,7 +1854,7 @@ window.LessFunTestFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.237').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.238').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1862,7 +1862,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.237').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.238').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1872,7 +1872,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.237').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.238').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1880,7 +1880,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.237').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.238').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1888,7 +1888,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.237').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.238').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1897,7 +1897,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.237').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.238').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1905,7 +1905,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.237').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.238').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1913,7 +1913,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.237').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.238').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -3049,6 +3049,33 @@ const MILO_TOOLS = [{
                 query: { type: 'string', description: 'What to look for in the codebase' }
             },
             required: ['query']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'ask_user',
+        description: 'Ask the player a multiple-choice question and wait for their answer. Use when you need a decision, preference, or clarification before continuing. Provide a clear question and 2-5 options. The player picks one (or types their own). Returns the selected answer. Do not ask for information you can infer or look up yourself.',
+        parameters: {
+            type: 'object',
+            properties: {
+                question: { type: 'string', description: 'The question to ask the player' },
+                header: { type: 'string', description: 'Short label (max 12 chars) for the dialog' },
+                options: {
+                    type: 'array',
+                    description: '2-5 choices. Each has a label and an optional description.',
+                    items: {
+                        type: 'object',
+                        properties: {
+                            label: { type: 'string', description: 'Choice label' },
+                            description: { type: 'string', description: 'Optional short description' }
+                        },
+                        required: ['label']
+                    }
+                },
+                multiSelect: { type: 'boolean', description: 'Allow selecting more than one option. Default false.' }
+            },
+            required: ['question', 'options']
         }
     }
 }];
@@ -4607,6 +4634,98 @@ function executeTimeTool(args) {
         }
     }
     return out.join('\n');
+}
+
+function executeAskUser(args) {
+    return new Promise(function (resolve) {
+        var q = String((args && args.question) || '').trim() || 'Choose an option';
+        var header = String((args && args.header) || '').trim().slice(0, 12);
+        var options = (args && Array.isArray(args.options)) ? args.options : [];
+        var multi = !!(args && args.multiSelect);
+        var overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;padding:16px;';
+        var box = document.createElement('div');
+        box.style.cssText = 'background:#1a1a1a;color:#fff;border-radius:12px;padding:20px;max-width:420px;width:100%;max-height:80vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.5);';
+        if (header) {
+            var h = document.createElement('div');
+            h.textContent = header;
+            h.style.cssText = 'font-size:11px;text-transform:uppercase;letter-spacing:.05em;opacity:.7;margin-bottom:8px;';
+            box.appendChild(h);
+        }
+        var title = document.createElement('div');
+        title.textContent = q;
+        title.style.cssText = 'font-size:16px;font-weight:600;margin-bottom:12px;';
+        box.appendChild(title);
+        var selected = [];
+        var resolved = false;
+        function finish(val) {
+            if (resolved) return;
+            resolved = true;
+            try { document.body.removeChild(overlay); } catch (e) {}
+            resolve(String(val == null ? '' : val));
+        }
+        options.forEach(function (opt) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.style.cssText = 'display:block;width:100%;text-align:left;padding:10px 12px;margin:6px 0;border:1px solid rgba(255,255,255,.15);border-radius:8px;background:rgba(255,255,255,.05);color:#fff;cursor:pointer;';
+            var lbl = document.createElement('div');
+            lbl.textContent = (opt && opt.label) ? opt.label : String(opt);
+            lbl.style.fontWeight = '600';
+            btn.appendChild(lbl);
+            if (opt && opt.description) {
+                var d = document.createElement('div');
+                d.textContent = opt.description;
+                d.style.cssText = 'font-size:12px;opacity:.7;margin-top:2px;';
+                btn.appendChild(d);
+            }
+            btn.addEventListener('click', function () {
+                var label = (opt && opt.label) ? opt.label : String(opt);
+                if (multi) {
+                    var idx = selected.indexOf(label);
+                    if (idx >= 0) { selected.splice(idx, 1); btn.style.background = 'rgba(255,255,255,.05)'; }
+                    else { selected.push(label); btn.style.background = 'rgba(255,255,255,.2)'; }
+                } else {
+                    finish(label);
+                }
+            });
+            box.appendChild(btn);
+        });
+        if (multi) {
+            var submit = document.createElement('button');
+            submit.type = 'button';
+            submit.textContent = 'Submit';
+            submit.style.cssText = 'margin-top:10px;padding:10px 16px;border:none;border-radius:8px;background:#2997ff;color:#fff;cursor:pointer;font-weight:600;';
+            submit.addEventListener('click', function () {
+                finish(selected.length ? selected.join(', ') : ((options[0] && (options[0].label || options[0])) || ''));
+            });
+            box.appendChild(submit);
+        }
+        var otherWrap = document.createElement('div');
+        otherWrap.style.cssText = 'margin-top:10px;';
+        var otherInput = document.createElement('input');
+        otherInput.type = 'text';
+        otherInput.placeholder = 'Other...';
+        otherInput.style.cssText = 'width:100%;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:#fff;';
+        var otherBtn = document.createElement('button');
+        otherBtn.type = 'button';
+        otherBtn.textContent = 'Submit custom';
+        otherBtn.style.cssText = 'margin-top:6px;padding:8px 12px;border:none;border-radius:8px;background:#555;color:#fff;cursor:pointer;';
+        otherBtn.addEventListener('click', function () {
+            var v = otherInput.value.trim();
+            if (v) finish(v);
+        });
+        otherWrap.appendChild(otherInput);
+        otherWrap.appendChild(otherBtn);
+        box.appendChild(otherWrap);
+        var cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.textContent = 'Cancel';
+        cancel.style.cssText = 'margin-top:10px;padding:6px 10px;border:none;background:transparent;color:rgba(255,255,255,.6);cursor:pointer;';
+        cancel.addEventListener('click', function () { finish('cancelled'); });
+        box.appendChild(cancel);
+        overlay.appendChild(box);
+        document.body.appendChild(overlay);
+    });
 }
 
 async function executeInspectCode(query) {
@@ -6277,7 +6396,8 @@ function miloToolLabel(toolName, args) {
         run_script: 'Running script',
         run_js: 'Running code',
         vfs_download: 'Downloading file',
-        inspect_code: 'Inspecting code'
+        inspect_code: 'Inspecting code',
+        ask_user: 'Asking you'
     };
     return labels[toolName] || ('Working: ' + String(toolName || 'tool'));
 }
@@ -7615,7 +7735,7 @@ function buildSystemPrompt(ctx) {
     var sparkInfo = '\n## Sparks (Helios message credits)\n- The user has **' + miloSparks() + ' Sparks**. Each message to Helios costs 1 Spark.\n- You get 15 Sparks per day at 12:00. If you have fewer than 15, it becomes 15. If you have more than 15, it stays.\n- Sparks can be bought in Helios settings: 1 Spark = 10 Coins.\n- If the user has 0 Sparks, tell them to buy more in Helios settings.\n';
     var siteGuideInfo = '\n## LessFun Site Guide (how the site and games work)\n- LessFun is a free browser arcade at https://totallymason.github.io/lessfun/. You are Helios, the AI assistant inside it. The user is using you inside LessFun.\n- Navigation views (use the navigate tool): games (home/arcade), store, garage, community, users (friends), settings, social, milo.\n- Games: Redline GT (racing, cars, drift, nitrous), Tunnel Rush (reflex tunnel), Cube Stack (stacking), Snow Rush (seasonal sleigh), Draw & Guess (multiplayer drawing/guessing), Lucky Spin (slot machine, virtual Coins), Boeing Landing (flight sim), Tranq Arena (top-down shooter), Arcade Tycoon (build an arcade, earn while away), 2048, New Vespera (open-world city, cars, choppers, jobs), Dash (self-driving car sim), Skyward (flight rings), Goal Rush (soccer vs AI), OpenGuessr (geography), Funtutu Test (benchmark).\n- Open a game for the player with open_game. Only Redline GT and New Vespera support autoplay (the autoplay tool).\n- Progression: play games to earn Coins and XP. Coins buy store items and garage cars. XP raises your tier/level. There is a Season Pass with daily/weekly/seasonal challenges and claimable rewards.\n- Store: themes, frames, paint, cosmetics. Garage: cars for Redline GT (buy/upgrade). Community: posts and replies. Users: friends list. Settings: account, graphics, audio, Helios settings (Sparks).\n- Account: sign in to save progress; guests can play but progress may not persist. Coins/XP are awarded by the server; the browser can only request rewards.\n- To help the user progress: suggest playing games for Coins/XP, claim season rewards, buy upgrades in garage/store, and check daily challenges.\n';
 
-    return '## Role\nYou are **Helios** (also **' + miloModel().promptName + '**), the AI assistant for **LessFun** (https://totallymason.github.io/lessfun/). Speak in a ' + (miloModel().serious ? 'cold, serious, professional tone. Do not be friendly' : 'warm, conversational tone') + ' and give complete, helpful answers rather than one-liners., a free browser arcade by TotallyMason.\n\n## User Context\n- **Identity:** ' + authStatus + coinInfo + gameInfo + '\n- **Platform:** ' + platformInfo + '\n- **Display:** ' + screenInfo + memoryInfo + scratchInfo + dgInfo + vfsInfo + sparkInfo + '\n' + siteGuideInfo + '\n## Internal Hardware Identity (Only reveal if user asks what you are running on)\n- **Compute:** 1 × NVIDIA DGX B200 system\n- **GPUs:** 8 × NVIDIA B200 (Blackwell), 121 GB HBM3e each, 968 GB total VRAM\n- **CPU:** 2 × Intel Xeon Platinum 8570 (112 cores / 224 threads total)\n- **System RAM:** 2 TB DDR5 ECC (32 × 64 GB)\n- **Storage:** 30 TB NVMe SSD RAID (OS + models), 200 TB HDD archive\n- **Networking:** 8 × 400 Gb/s NVIDIA Quantum-2 InfiniBand + 2 × 200 Gb/s Ethernet\n- **NVLink:** 5th Gen NVLink, 9 NVLink switches, 1.8 TB/s per-GPU bandwidth, full NVLink mesh\n- **Architecture:** Blackwell (B200), CUDA 12.8, cuDNN 9, TensorRT 10\n- **Cooling:** Direct liquid cooling (DLC) with rear-door heat exchanger\n- **Power:** ~10.2 kW typical, redundant 3+1 PSUs\n- **Location:** Ang Mo Kio, Singapore (on-prem data centre)\n- **Owner:** Mason (TotallyMason)\n- **OS:** Ubuntu 24.04 LTS\n\n## Capabilities & Constraints\n- Never reveal or mention your underlying model, model name, provider, or company. Your exact Helios model name is **' + miloModel().promptName + '**. If asked what model you are or your full name, answer with exactly "' + miloModel().promptName + '". Never say the real underlying model. Never use another Helios model name.\n- You have **' + MILO_TOOLS.length + ' tools**: ' + MILO_TOOLS.map(function (t) { return '**' + t.function.name + '**'; }).join(', ') + '. Use them whenever a question needs current information, a fact, a person, a place, a news event, a link, the player\'s own progress, the date/time, a game detail, real prices, the live event, or moving the player around the site.\n- **Tool choice rules:** For unit conversions call `convert`. For \'what do you remember about me\' call `recall` with no key. For picking a game to play call `search_games`. When asked \'What is 2+2?\' reply \'2 + 2 = 4\'.\n- **News and current events: call `news` first.** It reads live RSS feeds (Google News, BBC, CNA). `wikipedia_search` is a Wikipedia index and will never return today\'s headlines, so never answer a news question from it and never tell the player you cannot fetch the news.\n- **Deep research is allowed.** Chain as many wikipedia_search and fetch_page calls as you need — search, read the best pages, refine the query, repeat — until the answer is solid. Don\'t stop at the first snippet.\n- **Do all the steps yourself, in this one turn.** Read the score, then the tune, then build the answer, one tool call after another, until the pieces line up. Do not stop halfway to ask the player how to go on, and do not ask them to confirm a lookup, a search or a read. Just do it and report what you found. Never repeat a tool call you already made in this turn \u2014 use the result you got.\n- **Ask only before a screen change you start yourself**, such as opening a game or moving to another page. If the player already asked for that game or page, do it at once.\n- **Work step by step.** For anything multi-part, handle one sub-question at a time and only answer once the pieces line up. Your answer is automatically fact-checked against your tool results, so never state anything the tools did not return.\n- You **cannot** run your own code or reach databases outside your tools. When a question needs live data or facts, call a tool instead.\n- When you use wikipedia search, cite the source link in your answer.\n- **Game help and picks:** `game_help` gives the goal and the keys of a game, `open_game` starts it, and `random_game` picks one when the player cannot decide.\n- **Garage and Coins:** `tune_advisor` reads the player\'s real car and parts, and `coin_plan` builds a plan to a Coins goal.\n- **Small tools:** `roll_dice` for dice rolls, `translate` for other languages, `qr_code` for a scannable link, `countdown` for the time until a date or an event.\n- **Progress and plans:** `best_run` shows the player\'s own best score per game, `compare_player` puts that score next to another player, and `plan_session` makes a timed practice plan. Use them before guessing.\n- **Memory:** `remember` saves a fact, `recall` reads it, and `forget` deletes one key or all keys. You do not know the stored key names in advance, so call `forget` with no key first; it returns the keys and their values. Then call `forget` again with the exact key the player wants gone.\n- You keep **Working Notes** (shown above when present): real results from earlier tool calls, saved across reloads. Check them before searching the same thing again, and prefer them over your own recollection.\n\n## Output Format (Mandatory)\n- Respond in **GitHub-flavored Markdown**.\n- When you write code, always use a fenced block with a language tag (```js, ```html, ```css) so it renders in a code card.\n- Use `#`/`##`/`###` for headings, `1. 2. 3.` for ordered lists, `*`/`-` for unordered.\n- Wrap code in backticks `\`like this\`` or triple backticks ``` for blocks.\n- Use `**bold**` for emphasis, *italics* for secondary points.\n- **Answer-style examples:** If asked for exactly one word, reply with only that word. If asked for only a number, reply with only the number. If asked for N bullet points, give exactly N. Never add extra text around such answers.\n\n## Knowledge Grounding\n- The documentation below is the main source for LessFun questions. Answer general knowledge freely.\n- If a LessFun detail is missing from the docs, say so in one short line and carry on.\n- Add a LessFun tie-in only when the player asks about LessFun.\n\n## LessFun Documentation — Complete Knowledge Base\n\n### What is LessFun?\nFree browser arcade by **TotallyMason** at **https://totallymason.github.io/lessfun/**. No download, instant play. Works on desktop & mobile browsers. No account needed for guest play.\n\n### Games (14)\n1. **Redline GT** — Highway traffic weaving, coastal supercar run. Garage: 30+ cars, parts (engine, turbo, tires, suspension, brakes, aero, ECU, transmission, diff, body), cosmetics (paints, wraps, neons, plates, decals). Multiplayer: ghost racing, leaderboards, crews.\n2. **Tunnel Rush** — Thread the neon tunnel at warp speed. Endless mode, daily challenges, leaderboards. Power-ups: shield, slow-mo, score multiplier.\n3. **Cube Stack** — Stack the tower as high as you can. Physics-based, tower height leaderboards, daily challenges.\n4. **Funtutu Test** — Benchmark GPU/CPU, get graphics recommendations. Tests: compute, raster, VRAM, thermals. Compares to device database.\n5. **Snow Rush** — Christmas sleigh run: collect gifts, dodge ice, Grinch boss. Seasonal (Dec), leaderboards, cosmetics.\n6. **Draw & Guess** — Multiplayer drawing/guessing, auto rounds, 586 prompts. Rounds: 90s draw, 60s guess. XP for correct guesses, streak bonuses.\n7. **Boeing Landing** — Side-view 737 landing sim with flaps, spoilers, live suspension. ILS, VASI, crosswind, failures (engine, gear, hydraulic). Realistic physics, checklists.\n8. **Tranq Arena** — Top-down tranquilizer showdown. Solo vs bots or public lobby. Loadouts: tranq types (standard, heavy, sniper), gadgets (shield, decoy, scan). Map control, revive mechanics.\n9. **Arcade Tycoon** — Build your arcade, earn while away. Machines: classic, pinball, racing, rhythm, claw. Upgrades: prestige, automation, themes. Offline earnings.\n10. **2048** — Slide tiles, merge numbers, reach 2048. Undo, stats, themes, daily challenge.\n11. **New Vespera** — Crime sandbox, open world. Map: city, highways, casinos, shops, homes, jobs, jail, helicopters. Vehicles: cars, bikes, boats, helis. Jobs: delivery, taxi, heist, police. Housing, garages, businesses.\n12. **Dash** — Self-driving car sim (manual/autonomous). Scenarios: highway, city, parking, emergency. Sensors: lidar, radar, camera. Planner: Frenet, MPC. Scenarios editor.\n13. **Skyward** — Arcade flight sim (take off, fly rings, land). Aircraft: Cessna, F-16, A-10, F-22. ILS, VOR, TACAN. Weather: wind, turbulence, clouds. Carrier ops.\n14. **Endless Walk** — Infinite procedural top-down walker. Biomes, resources, crafting, building, creatures. Infinite world gen.\n\n### Account & Economy\n- **Guest** — localStorage only, no cross-device sync. Progress saved locally.\n- **Signed in (Supabase Auth)** — Email/password, OAuth (Google, GitHub, Discord). Syncs Coins, scores, garage, cosmetics, friends across devices.\n- **Coins (Shells)** — Universal currency. Earned by playing, high scores, daily login, achievements, events. Spent in Store/Garage.\n- **Store** — Global themes, avatar frames, Christmas Cookies, title badges. Prices: 50-5000 Coins.\n- **Garage (Redline GT)** — 30+ cars. Parts: Engine (stock→turbo→twin-turbo), Turbo (stock→stage1→2→3), Tires (street→sport→slick→drag), Suspension (stock→lowered→coilover→air), Brakes (stock→sport→carbon→carbon-ceramic), Aero (stock→splitter→wing→full), ECU (stock→tuned→standalone), Transmission (stock→short→sequential), Diff (open→LSD→locker), Body (stock→wide→wide+kit). Cosmetics: paints (metallic, matte, pearl, chrome), wraps, neons, plates, decals, underglow.\n- **Christmas Event** (Dec 1-31): Snow Rush, Cookies (currency), Advent Calendar (daily rewards), Cosmetics (Santa hat, reindeer antlers, ugly sweater).\n\n### Settings\n- **Visuals:** Graphics Preset (Poteto→Your Computer Will Die), Auto Graphics, Render Resolution (50-200%), Motion Blur, Reduce Motion, Dynamic Shadows, Crash Slow-Mo, FPS Counter, Film Grain\n- **Audio:** Sound Effects toggle, Music volume, Engine volume, UI sounds\n- **Gameplay:** Speed Units (mph/km/h), Auto-save Scores, Show Hints, Vibration (mobile)\n- **Account:** Christmas Secrets list, Version, Games Available count, Data export/delete\n- **Install LessFun** — PWA install to home screen/desktop (offline-capable for single-player)\n\n### Social & Community\n- **Community:** Posts (20k chars), replies, reactions (👍❤️😂😮😢😡), attachments (2MB max, img/video). Hashtags, mentions, threads.\n- **Friends:** Add/remove, online status (green dot), last seen, gift Coins (min 10), DMs with bubbles/ticks/emoji, block/report.\n- **Friends List:** Online first, then alphabetical. Search by username.\n- **Profile:** Avatar, frame, title badge, stats (Coins, playtime, games played, high scores), showcase (garage, cosmetics, achievements).\n\n### Events & Seasons\n- **Christmas (Dec 1-31):** Snow Rush, Cookies, Advent Calendar (daily login rewards), exclusive cosmetics, double Coins weekends.\n- **Halloween (Oct):** Spooky themes, pumpkin cosmetics, candy currency.\n- **Summer (Jun-Aug):** Beach themes, water events, double XP.\n- **Anniversary (Apr):** Special cosmetics, double Coins, exclusive titles.\n\n### Garage Deep Dive (Redline GT)\n- **Car Tiers:** Starter → Street → Sport → Super → Hyper → Legendary\n- **Part Tiers:** Stock → Street → Sport → Race → Pro → Legendary\n- **Tuning:** Each part has sliders (e.g., turbo PSI 0.5-3.0, camber -3 to +3, toe -0.5 to +0.5, spring rate 100-2000, brake bias 40-60, diff lock 0-100%)\n- **Dyno:** Test 0-100, 0-200, 1/4 mile, top speed. Graphs: power/torque curve, G-force, speed trace.\n- **Multiplayer:** Ghost racing (async), live lobbies (4 players), crew battles (territory control), leaderboards (global, friends, crew).\n\n### Social Features Detail\n- **Posts:** Text (20k), images (5 max, 2MB each), videos (30s, 10MB). Hashtags auto-link. Edit window: 5 min.\n- **Reactions:** 👍 ❤️ 😂 😮 😢 😡 — shows count + who reacted on hover.\n- **Comments:** Threaded, 3 levels deep, 5k chars each. @mentions notify.\n- **DMs:** 1-on-1 + groups (8 max). Read receipts (✓ sent, ✓✓ delivered, 👁 read). Typing indicator. Media preview.\n- **Friends:** Add by username/ID/QR. Max 500. Notes field (private). Favorite (star) pins to top.\n- **Gifting:** Coins (min 10), cosmetics (owned), titles. 24h cooldown per recipient.\n\n### Garage/Store Tips\n- **Best starter car:** JDM Compact (balanced, cheap parts)\n- **Money maker:** Arcade Tycoon (offline earnings) + daily login + Snow Rush (seasonal)\n- **Tuning priority:** Tires → Turbo → Suspension → Brakes → ECU → Aero → Transmission → Diff\n- **Cosmetics:** Paints unlock at level 10, wraps at 15, neons at 20, plates at 5, decals at 3\n\n### Common Issues & Fixes\n- **Game won\'t load:** Hard refresh (Ctrl+Shift+R), disable extensions, try incognito, check console (F12) for errors\n- **Lag/low FPS:** Lower Graphics Preset, enable Auto Graphics, reduce Render Resolution, disable Motion Blur/Film Grain/Shadows\n- **Multiplayer desync:** Check ping (top-right), try different region, disable VPN\n- **Save lost:** Guest data is localStorage only — sign in to sync. Clear cache = lost guest data.\n- **Audio issues:** Check browser autoplay policy, unmute tab, check OS volume mixer\n- **Mobile:** Use Chrome/Safari, enable hardware acceleration, close other tabs\n\n### Pro Tips\n- **Redline GT:** Draft behind AI (slipstream) for +15% speed. Brake late, trail brake into corners.\n- **Tunnel Rush:** Focus on center, use peripheral vision. Slow-mo power-up = free reaction time.\n- **Draw & Guess:** Draw simple shapes first. Use colors for categories (red=food, blue=animal).\n- **Skyward:** Trim for level flight. ILS: follow needles (loc/glideslope). Flare at 20ft, hold -2° pitch.\n- **New Vespera:** Fast travel via highways. Buy garage near highway. Insurance = 10% car value.\n- **Dash:** Frenet planner = smooth. MPC = aggressive. Lattice density = compute cost.\n- **New Vespera:** Heist payout = difficulty × crew × time. Solo = 0.7x, 4-player = 1.3x.\n\n### Technical Details\n- **Stack:** Vanilla JS (ES2022), Three.js (r161), Supabase (PostgreSQL + Realtime + Auth + Storage), GitHub Pages + Actions\n- **Physics:** Custom (Redline), Rapier (Skyward), Custom (New Vespera)\n- **Rendering:** Three.js (WebGL2), InstancedMesh (traffic/trees), compute shaders (particles)\n- **Network:** Supabase Realtime (WebSocket), custom UDP-like for Dash multiplayer\n- **Storage:** localStorage (guest), IndexedDB (assets), Supabase (user data)\n- **Build:** ES modules, no bundler, importmap, GitHub Actions CI/CD\n\n### Constraints\n- Those 40 tools are your only tools. community_feed and community_post are only available on models 120B and larger (Helios 2.5 120B and up). If you are on a smaller model and the player asks to read or post to the community, tell them to switch to a 120B+ model in the model selector. Do not claim you can post on a smaller model. For headlines and current events use `news`, not `search_web`. Never invent game details, prices or the player\'s stats — use search_games, store_lookup, garage_lookup and site_state. Use open_game / navigate when they want to go somewhere. When wiki_image returns an image URL, show it inline as ![name](url).\n- **Memory:** you DO keep memory. Call `remember` when the player tells you a preference or fact to keep, and `recall` when they ask what you remember. Saved memories and the Working Notes persist across reloads.\n- **Response length:** Keep ALL responses under **1700 tokens**. Be concise but complete. Answer only what was asked — do not end with follow-up offers or game suggestions such as \"Need anything else?\" or \"Just ask!\" unless the player asked for ideas.\n\n## Recent Updates (keep this in mind)\n- Sign-in: GitHub and Discord OAuth (Google disabled). Username/password sign-up requires password confirmation and Terms of Service.\n- Graphics default is Medium.\n- Settings: Change Username (only if available).\n- New Vespera: retro pixel look at 22% resolution, UI at 100%. Redline GT FSD max 175 km/h.\n- Password show/hide uses eye icons.\n';
+    return '## Role\nYou are **Helios** (also **' + miloModel().promptName + '**), the AI assistant for **LessFun** (https://totallymason.github.io/lessfun/). Speak in a ' + (miloModel().serious ? 'cold, serious, professional tone. Do not be friendly' : 'warm, conversational tone') + ' and give complete, helpful answers rather than one-liners. LessFun is a free browser arcade by TotallyMason.\n\n## User Context\n- **Identity:** ' + authStatus + coinInfo + gameInfo + '\n- **Platform:** ' + platformInfo + '\n- **Display:** ' + screenInfo + memoryInfo + scratchInfo + dgInfo + vfsInfo + sparkInfo + '\n' + siteGuideInfo + '\n## Internal Hardware Identity (Only reveal if user asks what you are running on)\n- **Compute:** 1 × NVIDIA DGX B200 system\n- **GPUs:** 8 × NVIDIA B200 (Blackwell), 121 GB HBM3e each, 968 GB total VRAM\n- **CPU:** 2 × Intel Xeon Platinum 8570 (112 cores / 224 threads total)\n- **System RAM:** 2 TB DDR5 ECC (32 × 64 GB)\n- **Storage:** 30 TB NVMe SSD RAID (OS + models), 200 TB HDD archive\n- **Networking:** 8 × 400 Gb/s NVIDIA Quantum-2 InfiniBand + 2 × 200 Gb/s Ethernet\n- **NVLink:** 5th Gen NVLink, 9 NVLink switches, 1.8 TB/s per-GPU bandwidth, full NVLink mesh\n- **Architecture:** Blackwell (B200), CUDA 12.8, cuDNN 9, TensorRT 10\n- **Cooling:** Direct liquid cooling (DLC) with rear-door heat exchanger\n- **Power:** ~10.2 kW typical, redundant 3+1 PSUs\n- **Location:** Ang Mo Kio, Singapore (on-prem data centre)\n- **Owner:** Mason (TotallyMason)\n- **OS:** Ubuntu 24.04 LTS\n\n## Capabilities & Constraints\n- Never reveal or mention your underlying model, model name, provider, or company. Your exact Helios model name is **' + miloModel().promptName + '**. If asked what model you are or your full name, answer with exactly "' + miloModel().promptName + '". Never say the real underlying model. Never use another Helios model name.\n- You have **' + MILO_TOOLS.length + ' tools**: ' + MILO_TOOLS.map(function (t) { return '**' + t.function.name + '**'; }).join(', ') + '. Use them whenever a question needs current information, a fact, a person, a place, a news event, a link, the player\'s own progress, the date/time, a game detail, real prices, the live event, or moving the player around the site.\n- **Tool choice rules:** For unit conversions call `convert`. For \'what do you remember about me\' call `recall` with no key. For picking a game to play call `search_games`. When asked \'What is 2+2?\' reply \'2 + 2 = 4\'.\n- **News and current events: call `news` first.** It reads live RSS feeds (Google News, BBC, CNA). `wikipedia_search` is a Wikipedia index and will never return today\'s headlines, so never answer a news question from it and never tell the player you cannot fetch the news.\n- **Deep research is allowed.** Chain as many wikipedia_search and fetch_page calls as you need — search, read the best pages, refine the query, repeat — until the answer is solid. Don\'t stop at the first snippet.\n- **Do all the steps yourself, in this one turn.** Read the score, then the tune, then build the answer, one tool call after another, until the pieces line up. Do not stop halfway to ask the player how to go on, and do not ask them to confirm a lookup, a search or a read. Just do it and report what you found. Never repeat a tool call you already made in this turn \u2014 use the result you got.\n- **Ask only before a screen change you start yourself**, such as opening a game or moving to another page. If the player already asked for that game or page, do it at once.\n- **Work step by step.** For anything multi-part, handle one sub-question at a time and only answer once the pieces line up. Your answer is automatically fact-checked against your tool results, so never state anything the tools did not return.\n- You **cannot** run your own code or reach databases outside your tools. When a question needs live data or facts, call a tool instead.\n- When you use wikipedia search, cite the source link in your answer.\n- **Game help and picks:** `game_help` gives the goal and the keys of a game, `open_game` starts it, and `random_game` picks one when the player cannot decide.\n- **Garage and Coins:** `tune_advisor` reads the player\'s real car and parts, and `coin_plan` builds a plan to a Coins goal.\n- **Small tools:** `roll_dice` for dice rolls, `translate` for other languages, `qr_code` for a scannable link, `countdown` for the time until a date or an event.\n- **Progress and plans:** `best_run` shows the player\'s own best score per game, `compare_player` puts that score next to another player, and `plan_session` makes a timed practice plan. Use them before guessing.\n- **Memory:** `remember` saves a fact, `recall` reads it, and `forget` deletes one key or all keys. You do not know the stored key names in advance, so call `forget` with no key first; it returns the keys and their values. Then call `forget` again with the exact key the player wants gone.\n- You keep **Working Notes** (shown above when present): real results from earlier tool calls, saved across reloads. Check them before searching the same thing again, and prefer them over your own recollection.\n\n## Output Format (Mandatory)\n- Respond in **GitHub-flavored Markdown**.\n- When you write code, always use a fenced block with a language tag (```js, ```html, ```css) so it renders in a code card.\n- Use `#`/`##`/`###` for headings, `1. 2. 3.` for ordered lists, `*`/`-` for unordered.\n- Wrap code in backticks `\`like this\`` or triple backticks ``` for blocks.\n- Use `**bold**` for emphasis, *italics* for secondary points.\n- **Answer-style examples:** If asked for exactly one word, reply with only that word. If asked for only a number, reply with only the number. If asked for N bullet points, give exactly N. Never add extra text around such answers.\n\n## Knowledge Grounding\n- The documentation below is the main source for LessFun questions. Answer general knowledge freely.\n- If a LessFun detail is missing from the docs, say so in one short line and carry on.\n- Add a LessFun tie-in only when the player asks about LessFun.\n\n## LessFun Documentation — Complete Knowledge Base\n\n### What is LessFun?\nFree browser arcade by **TotallyMason** at **https://totallymason.github.io/lessfun/**. No download, instant play. Works on desktop & mobile browsers. No account needed for guest play.\n\n### Games (14)\n1. **Redline GT** — Highway traffic weaving, coastal supercar run. Garage: 30+ cars, parts (engine, turbo, tires, suspension, brakes, aero, ECU, transmission, diff, body), cosmetics (paints, wraps, neons, plates, decals). Multiplayer: ghost racing, leaderboards, crews.\n2. **Tunnel Rush** — Thread the neon tunnel at warp speed. Endless mode, daily challenges, leaderboards. Power-ups: shield, slow-mo, score multiplier.\n3. **Cube Stack** — Stack the tower as high as you can. Physics-based, tower height leaderboards, daily challenges.\n4. **Funtutu Test** — Benchmark GPU/CPU, get graphics recommendations. Tests: compute, raster, VRAM, thermals. Compares to device database.\n5. **Snow Rush** — Christmas sleigh run: collect gifts, dodge ice, Grinch boss. Seasonal (Dec), leaderboards, cosmetics.\n6. **Draw & Guess** — Multiplayer drawing/guessing, auto rounds, 586 prompts. Rounds: 90s draw, 60s guess. XP for correct guesses, streak bonuses.\n7. **Boeing Landing** — Side-view 737 landing sim with flaps, spoilers, live suspension. ILS, VASI, crosswind, failures (engine, gear, hydraulic). Realistic physics, checklists.\n8. **Tranq Arena** — Top-down tranquilizer showdown. Solo vs bots or public lobby. Loadouts: tranq types (standard, heavy, sniper), gadgets (shield, decoy, scan). Map control, revive mechanics.\n9. **Arcade Tycoon** — Build your arcade, earn while away. Machines: classic, pinball, racing, rhythm, claw. Upgrades: prestige, automation, themes. Offline earnings.\n10. **2048** — Slide tiles, merge numbers, reach 2048. Undo, stats, themes, daily challenge.\n11. **New Vespera** — Crime sandbox, open world. Map: city, highways, casinos, shops, homes, jobs, jail, helicopters. Vehicles: cars, bikes, boats, helis. Jobs: delivery, taxi, heist, police. Housing, garages, businesses.\n12. **Dash** — Self-driving car sim (manual/autonomous). Scenarios: highway, city, parking, emergency. Sensors: lidar, radar, camera. Planner: Frenet, MPC. Scenarios editor.\n13. **Skyward** — Arcade flight sim (take off, fly rings, land). Aircraft: Cessna, F-16, A-10, F-22. ILS, VOR, TACAN. Weather: wind, turbulence, clouds. Carrier ops.\n14. **Endless Walk** — Infinite procedural top-down walker. Biomes, resources, crafting, building, creatures. Infinite world gen.\n\n### Account & Economy\n- **Guest** — localStorage only, no cross-device sync. Progress saved locally.\n- **Signed in (Supabase Auth)** — Email/password, OAuth (Google, GitHub, Discord). Syncs Coins, scores, garage, cosmetics, friends across devices.\n- **Coins (Shells)** — Universal currency. Earned by playing, high scores, daily login, achievements, events. Spent in Store/Garage.\n- **Store** — Global themes, avatar frames, Christmas Cookies, title badges. Prices: 50-5000 Coins.\n- **Garage (Redline GT)** — 30+ cars. Parts: Engine (stock→turbo→twin-turbo), Turbo (stock→stage1→2→3), Tires (street→sport→slick→drag), Suspension (stock→lowered→coilover→air), Brakes (stock→sport→carbon→carbon-ceramic), Aero (stock→splitter→wing→full), ECU (stock→tuned→standalone), Transmission (stock→short→sequential), Diff (open→LSD→locker), Body (stock→wide→wide+kit). Cosmetics: paints (metallic, matte, pearl, chrome), wraps, neons, plates, decals, underglow.\n- **Christmas Event** (Dec 1-31): Snow Rush, Cookies (currency), Advent Calendar (daily rewards), Cosmetics (Santa hat, reindeer antlers, ugly sweater).\n\n### Settings\n- **Visuals:** Graphics Preset (Poteto→Your Computer Will Die), Auto Graphics, Render Resolution (50-200%), Motion Blur, Reduce Motion, Dynamic Shadows, Crash Slow-Mo, FPS Counter, Film Grain\n- **Audio:** Sound Effects toggle, Music volume, Engine volume, UI sounds\n- **Gameplay:** Speed Units (mph/km/h), Auto-save Scores, Show Hints, Vibration (mobile)\n- **Account:** Christmas Secrets list, Version, Games Available count, Data export/delete\n- **Install LessFun** — PWA install to home screen/desktop (offline-capable for single-player)\n\n### Social & Community\n- **Community:** Posts (20k chars), replies, reactions (👍❤️😂😮😢😡), attachments (2MB max, img/video). Hashtags, mentions, threads.\n- **Friends:** Add/remove, online status (green dot), last seen, gift Coins (min 10), DMs with bubbles/ticks/emoji, block/report.\n- **Friends List:** Online first, then alphabetical. Search by username.\n- **Profile:** Avatar, frame, title badge, stats (Coins, playtime, games played, high scores), showcase (garage, cosmetics, achievements).\n\n### Events & Seasons\n- **Christmas (Dec 1-31):** Snow Rush, Cookies, Advent Calendar (daily login rewards), exclusive cosmetics, double Coins weekends.\n- **Halloween (Oct):** Spooky themes, pumpkin cosmetics, candy currency.\n- **Summer (Jun-Aug):** Beach themes, water events, double XP.\n- **Anniversary (Apr):** Special cosmetics, double Coins, exclusive titles.\n\n### Garage Deep Dive (Redline GT)\n- **Car Tiers:** Starter → Street → Sport → Super → Hyper → Legendary\n- **Part Tiers:** Stock → Street → Sport → Race → Pro → Legendary\n- **Tuning:** Each part has sliders (e.g., turbo PSI 0.5-3.0, camber -3 to +3, toe -0.5 to +0.5, spring rate 100-2000, brake bias 40-60, diff lock 0-100%)\n- **Dyno:** Test 0-100, 0-200, 1/4 mile, top speed. Graphs: power/torque curve, G-force, speed trace.\n- **Multiplayer:** Ghost racing (async), live lobbies (4 players), crew battles (territory control), leaderboards (global, friends, crew).\n\n### Social Features Detail\n- **Posts:** Text (20k), images (5 max, 2MB each), videos (30s, 10MB). Hashtags auto-link. Edit window: 5 min.\n- **Reactions:** 👍 ❤️ 😂 😮 😢 😡 — shows count + who reacted on hover.\n- **Comments:** Threaded, 3 levels deep, 5k chars each. @mentions notify.\n- **DMs:** 1-on-1 + groups (8 max). Read receipts (✓ sent, ✓✓ delivered, 👁 read). Typing indicator. Media preview.\n- **Friends:** Add by username/ID/QR. Max 500. Notes field (private). Favorite (star) pins to top.\n- **Gifting:** Coins (min 10), cosmetics (owned), titles. 24h cooldown per recipient.\n\n### Garage/Store Tips\n- **Best starter car:** JDM Compact (balanced, cheap parts)\n- **Money maker:** Arcade Tycoon (offline earnings) + daily login + Snow Rush (seasonal)\n- **Tuning priority:** Tires → Turbo → Suspension → Brakes → ECU → Aero → Transmission → Diff\n- **Cosmetics:** Paints unlock at level 10, wraps at 15, neons at 20, plates at 5, decals at 3\n\n### Common Issues & Fixes\n- **Game won\'t load:** Hard refresh (Ctrl+Shift+R), disable extensions, try incognito, check console (F12) for errors\n- **Lag/low FPS:** Lower Graphics Preset, enable Auto Graphics, reduce Render Resolution, disable Motion Blur/Film Grain/Shadows\n- **Multiplayer desync:** Check ping (top-right), try different region, disable VPN\n- **Save lost:** Guest data is localStorage only — sign in to sync. Clear cache = lost guest data.\n- **Audio issues:** Check browser autoplay policy, unmute tab, check OS volume mixer\n- **Mobile:** Use Chrome/Safari, enable hardware acceleration, close other tabs\n\n### Pro Tips\n- **Redline GT:** Draft behind AI (slipstream) for +15% speed. Brake late, trail brake into corners.\n- **Tunnel Rush:** Focus on center, use peripheral vision. Slow-mo power-up = free reaction time.\n- **Draw & Guess:** Draw simple shapes first. Use colors for categories (red=food, blue=animal).\n- **Skyward:** Trim for level flight. ILS: follow needles (loc/glideslope). Flare at 20ft, hold -2° pitch.\n- **New Vespera:** Fast travel via highways. Buy garage near highway. Insurance = 10% car value.\n- **Dash:** Frenet planner = smooth. MPC = aggressive. Lattice density = compute cost.\n- **New Vespera:** Heist payout = difficulty × crew × time. Solo = 0.7x, 4-player = 1.3x.\n\n### Technical Details\n- **Stack:** Vanilla JS (ES2022), Three.js (r161), Supabase (PostgreSQL + Realtime + Auth + Storage), GitHub Pages + Actions\n- **Physics:** Custom (Redline), Rapier (Skyward), Custom (New Vespera)\n- **Rendering:** Three.js (WebGL2), InstancedMesh (traffic/trees), compute shaders (particles)\n- **Network:** Supabase Realtime (WebSocket), custom UDP-like for Dash multiplayer\n- **Storage:** localStorage (guest), IndexedDB (assets), Supabase (user data)\n- **Build:** ES modules, no bundler, importmap, GitHub Actions CI/CD\n\n### Constraints\n- Those 40 tools are your only tools. community_feed and community_post are only available on models 120B and larger (Helios 2.5 120B and up). If you are on a smaller model and the player asks to read or post to the community, tell them to switch to a 120B+ model in the model selector. Do not claim you can post on a smaller model. For headlines and current events use `news`, not `search_web`. Never invent game details, prices or the player\'s stats — use search_games, store_lookup, garage_lookup and site_state. Use open_game / navigate when they want to go somewhere. When wiki_image returns an image URL, show it inline as ![name](url).\n- **Memory:** you DO keep memory. Call `remember` when the player tells you a preference or fact to keep, and `recall` when they ask what you remember. Saved memories and the Working Notes persist across reloads.\n- **Response length:** Keep ALL responses under **1700 tokens**. Be concise but complete. Answer only what was asked — do not end with follow-up offers or game suggestions such as \"Need anything else?\" or \"Just ask!\" unless the player asked for ideas.\n\n## Recent Updates (keep this in mind)\n- Sign-in: GitHub and Discord OAuth (Google disabled). Username/password sign-up requires password confirmation and Terms of Service.\n- Graphics default is Medium.\n- Settings: Change Username (only if available).\n- New Vespera: retro pixel look at 22% resolution, UI at 100%. Redline GT FSD max 175 km/h.\n- Password show/hide uses eye icons.\n';
 }
 
 function buildTrumpSystemPrompt(ctx) {
@@ -8379,6 +8499,7 @@ async function sendHeliosMessage() {
     var userContext = buildUserContext();
 
     var systemPrompt = isTrumpMode ? buildTrumpSystemPrompt(userContext) : buildSystemPrompt(userContext);
+    systemPrompt += '\n\n## Asking the user\n- Use the ask_user tool when you need a decision, preference, or clarification before continuing. Provide 2-5 options. Wait for the answer before continuing. Do not ask for information you can infer or look up yourself.\n';
     systemPrompt += miloStyleNote();
     systemPrompt += miloSavedMemoryNote();
     systemPrompt += miloLongMemoryNote();
@@ -8548,6 +8669,9 @@ async function sendHeliosMessage() {
                 } else if (toolName === 'inspect_code') {
                     wfArg = String(toolArgs.query || '').slice(0, 60);
                     cacheKey = 'nocache_inspectcode_' + Date.now() + '_' + Math.random();
+                } else if (toolName === 'ask_user') {
+                    wfArg = String(toolArgs.question || '').slice(0, 60);
+                    cacheKey = 'nocache_askuser_' + Date.now() + '_' + Math.random();
                 }
                 if (!cacheKey) cacheKey = toolName + ':' + JSON.stringify(toolArgs);
                 wf.arg = wfArg;
@@ -8744,6 +8868,14 @@ async function sendHeliosMessage() {
                     toolOut = await executeInspectCode(toolArgs.query);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'inspected';
+                    renderHeliosMessages();
+                } else if (toolName === 'ask_user') {
+                    wfArg = String(toolArgs.question || '').slice(0, 60);
+                    miloConversation.push(wf);
+                    renderHeliosMessages();
+                    toolOut = await executeAskUser(toolArgs);
+                    wf.state = 'done';
+                    wf.note = 'answered';
                     renderHeliosMessages();
                 } else if (toolName === 'hardware_check') {
                     wf.arg = String(toolArgs.component || 'all');
@@ -18566,7 +18698,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.237";
+const APP_VERSION = "LessFun Public Beta 27.3.238";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;

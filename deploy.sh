@@ -158,10 +158,15 @@ else
 fi
 
 step "Waiting for build"
+build_deadline=$(( $(date +%s) + 300 ))
 while true; do
   status="$(gh api "repos/$FULL_NAME/pages" --jq .status 2>/dev/null || echo unknown)"
   printf '  status: %s\n' "$status"
   if [ "$status" = "built" ]; then break; fi
+  if [ "$(date +%s)" -ge "$build_deadline" ]; then
+    echo "Timed out waiting for build after 300s." >&2
+    exit 1
+  fi
   sleep 1
 done
 
