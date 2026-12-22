@@ -14505,6 +14505,11 @@ input, textarea, button, select, option {
     letter-spacing: 0.04em;
 }
 .game-card { position: relative; border-radius: 18px; }
+.game-card-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
 .game-card-play {
     display: inline-flex;
     align-items: center;
