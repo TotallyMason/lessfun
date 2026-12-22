@@ -311,6 +311,33 @@
             windGain.connect(audioMaster);
             try { windSrc.start(0); } catch (e) {}
 
+            // Procedural rev-limiter: rapid pops gated by an LFO, modulated by RPM.
+            var limiterNoiseLen = Math.floor(audioCtx.sampleRate * 1.0);
+            var limiterNoiseBuffer = audioCtx.createBuffer(1, limiterNoiseLen, audioCtx.sampleRate);
+            var limiterNoiseData = limiterNoiseBuffer.getChannelData(0);
+            for (var ln = 0; ln < limiterNoiseLen; ln++) limiterNoiseData[ln] = Math.random() * 2 - 1;
+            var limiterFilter = audioCtx.createBiquadFilter();
+            limiterFilter.type = 'bandpass';
+            limiterFilter.frequency.value = 1600;
+            limiterFilter.Q.value = 2.4;
+            var limiterGain = audioCtx.createGain();
+            limiterGain.gain.value = 0;
+            var limiterSrc = audioCtx.createBufferSource();
+            limiterSrc.buffer = limiterNoiseBuffer;
+            limiterSrc.loop = true;
+            limiterSrc.connect(limiterFilter);
+            limiterFilter.connect(limiterGain);
+            limiterGain.connect(audioMaster);
+            try { limiterSrc.start(0); } catch (e) {}
+            var limiterLFO = audioCtx.createOscillator();
+            limiterLFO.type = 'square';
+            limiterLFO.frequency.value = 270;
+            var limiterLFOGain = audioCtx.createGain();
+            limiterLFOGain.gain.value = 0;
+            limiterLFO.connect(limiterLFOGain);
+            limiterLFOGain.connect(limiterGain.gain);
+            try { limiterLFO.start(0); } catch (e) {}
+
             audioSynth = {
                 engineFilter: engineFilter,
                 engineGain: engineGain,
@@ -318,7 +345,12 @@
                 subOsc: subOsc,
                 windFilter: windFilter,
                 windGain: windGain,
-                windSrc: windSrc
+                windSrc: windSrc,
+                limiterFilter: limiterFilter,
+                limiterGain: limiterGain,
+                limiterSrc: limiterSrc,
+                limiterLFO: limiterLFO,
+                limiterLFOGain: limiterLFOGain
             };
 
             audioListeners = function () {
@@ -355,6 +387,8 @@
             try { audioSynth.engineOsc.stop(); } catch (e) {}
             try { audioSynth.subOsc.stop(); } catch (e) {}
             try { audioSynth.windSrc.stop(); } catch (e) {}
+            try { if (audioSynth.limiterSrc) audioSynth.limiterSrc.stop(); } catch (e) {}
+            try { if (audioSynth.limiterLFO) audioSynth.limiterLFO.stop(); } catch (e) {}
             audioSynth = null;
         }
         if (audioCtx) {
@@ -448,8 +482,16 @@
                 audioLoops.engineHigh.src.playbackRate.setTargetAtTime(0.86 + rev * 1.18, now, 0.1);
             }
             if (hasRevLimiter) {
-                audioLoops.revLimiter.gain.gain.setTargetAtTime(limiterActive ? 0.55 : 0, now, 0.03);
-                audioLoops.revLimiter.src.playbackRate.setTargetAtTime(0.95 + (engineRpm - 8150) / 200, now, 0.05);
+                // Keep the sampled clip silent; the procedural limiter is primary.
+                audioLoops.revLimiter.gain.gain.setTargetAtTime(0, now, 0.03);
+            }
+            if (audioSynth && audioSynth.limiterGain) {
+                audioSynth.limiterGain.gain.setTargetAtTime(limiterActive ? 0.16 + (engineDamage * 0.08) : 0, now, 0.02);
+                audioSynth.limiterLFOGain.gain.setTargetAtTime(limiterActive ? 0.18 : 0, now, 0.02);
+                var limiterRate = 210 + (engineRpm - 7600) * 0.12 + (throttle ? 35 : 0) + (input.nitro && nitro > 0 ? 60 : 0);
+                audioSynth.limiterLFO.frequency.setTargetAtTime(Math.max(120, limiterRate), now, 0.04);
+                audioSynth.limiterFilter.frequency.setTargetAtTime(1100 + (engineRpm - 8000) * 2.5 + (input.nitro && nitro > 0 ? 500 : 0), now, 0.05);
+                audioSynth.limiterFilter.Q.value = 2.2 + engineDamage * 2.0;
             }
             if (hasWind) {
                 var windFrac = Math.min(1, speed / 95);
