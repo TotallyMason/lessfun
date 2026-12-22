@@ -129,11 +129,11 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-let speed = 0;
+let vx = 0, vz = 0;
 function reset() {
   kart.position.set(0, 0.25, 0);
   kart.rotation.y = 0;
-  speed = 0;
+  vx = 0; vz = 0;
 }
 reset();
 
@@ -170,31 +170,62 @@ function update(dt) {
   const right = (keys['KeyD'] || keys['ArrowRight']) ? 1 : 0;
   const handbrake = keys['Space'] ? 1 : 0;
 
-  const maxSpeed = 24;
-  const maxReverse = 6;
-  speed += (accel * 20 - brake * 28) * dt;
-  if (speed > maxSpeed) speed = maxSpeed;
-  if (speed < -maxReverse) speed = -maxReverse;
-  const drag = 2.0 + Math.abs(speed) * 0.05;
-  if (speed > 0) speed = Math.max(0, speed - drag * dt);
-  else if (speed < 0) speed = Math.min(0, speed + drag * dt);
-  if (handbrake) speed *= (1 - 1.2 * dt);
-  if (Math.abs(speed) < 0.02) speed = 0;
+  const heading = kart.rotation.y;
+  // Forward and right vectors in world space (forward is -Z).
+  const fx = -Math.sin(heading);
+  const fz = -Math.cos(heading);
+  const rx = Math.cos(heading);
+  const rz = -Math.sin(heading);
 
-  const steerSign = speed >= 0 ? 1 : -1;
-  const steerAmount = (left - right) * steerSign;
-  const speedFactor = Math.min(Math.abs(speed) / 7, 1);
-  // Handbrake makes the kart rotate faster and slide more.
-  const driftBoost = handbrake ? 2.2 : 1.0;
-  const steerRate = 2.4 * (0.3 + 0.7 * speedFactor) * driftBoost;
-  kart.rotation.y += steerAmount * steerRate * dt;
-  if (handbrake && Math.abs(steerAmount) > 0.1) {
-    // Extra yaw so the kart swings into the drift.
-    kart.rotation.y += steerAmount * 1.5 * dt;
+  // Decompose world velocity into forward and lateral parts.
+  let forwardVel = vx * fx + vz * fz;
+  let lateralVel = vx * rx + vz * rz;
+
+  // Engine and braking.
+  forwardVel += (accel * 22 - brake * 30) * dt;
+  // Drag.
+  const drag = 2.0 + Math.abs(forwardVel) * 0.06;
+  if (forwardVel > 0) forwardVel = Math.max(0, forwardVel - drag * dt);
+  else if (forwardVel < 0) forwardVel = Math.min(0, forwardVel + drag * dt);
+  // Speed caps.
+  const maxSpeed = 26;
+  const maxReverse = 7;
+  if (forwardVel > maxSpeed) forwardVel = maxSpeed;
+  if (forwardVel < -maxReverse) forwardVel = -maxReverse;
+  if (Math.abs(forwardVel) < 0.02) forwardVel = 0;
+
+  // Steering. Turn rate grows with speed.
+  const speedAbs = Math.abs(forwardVel);
+  const speedFactor = Math.min(speedAbs / 8, 1);
+  const turnRate = (handbrake ? 4.2 : 2.6) * speedFactor * (forwardVel >= 0 ? 1 : -1);
+  const steerInput = left - right;
+  heading += steerInput * turnRate * dt;
+  kart.rotation.y = heading;
+
+  // Lateral grip: handbrake lets the rear slide.
+  const lateralRetention = handbrake ? 0.985 : 0.72;
+  lateralVel *= Math.pow(lateralRetention, dt * 60);
+
+  // Rebuild world velocity from the (possibly new) heading.
+  const nfx = -Math.sin(heading);
+  const nfz = -Math.cos(heading);
+  const nrx = Math.cos(heading);
+  const nrz = -Math.sin(heading);
+  vx = nfx * forwardVel + nrx * lateralVel;
+  vz = nfz * forwardVel + nrz * lateralVel;
+
+  // Handbrake also scrubs a little speed.
+  if (handbrake) {
+    const s = Math.hypot(vx, vz);
+    if (s > 0.1) {
+      const ns = Math.max(0, s - 1.5 * dt);
+      vx *= ns / s;
+      vz *= ns / s;
+    }
   }
 
-  const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(kart.quaternion);
-  kart.position.addScaledVector(dir, speed * dt);
+  kart.position.x += vx * dt;
+  kart.position.z += vz * dt;
   kart.position.y = 0.25;
   collideBuildings();
 }
@@ -206,7 +237,7 @@ function updateCamera() {
 }
 
 function updateHud() {
-  document.getElementById('speed').textContent = Math.round(Math.abs(speed) * 3.6);
+  document.getElementById('speed').textContent = Math.round(Math.hypot(vx, vz) * 3.6);
   let area = 'Campus';
   for (const b of buildings) {
     if (Math.abs(kart.position.x - b.x) < b.w / 2 + 2 && Math.abs(kart.position.z - b.z) < b.d / 2 + 2) {
