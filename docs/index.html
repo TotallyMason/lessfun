@@ -75,10 +75,17 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.285" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.285" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.285" as="script" data-lessfun-app>
-</head>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.286" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.286" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.286" as="script" data-lessfun-app>
+    <script>
+    try { if (localStorage.getItem('lessfun_curse_v1') === '1') document.documentElement.classList.add('is-cursed'); } catch (e) {}
+    </script>
+    <style>
+    .is-cursed body > * { display: none !important; }
+    .is-cursed::before { content: ''; position: fixed; inset: 0; background: #000; z-index: 2147483647; }
+    </style>
+    </head>
 <body>
     <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
         <div class="site-loader-shade"></div>
@@ -121,6 +128,14 @@
         var holiday = month === 10 || month === 11 || month === 0;
         if (holiday) document.documentElement.classList.add('is-holiday');
         var loader = document.getElementById('siteLoader');
+        var cursed = false;
+        try { cursed = localStorage.getItem('lessfun_curse_v1') === '1'; } catch (e) {}
+        if (cursed) {
+            document.documentElement.classList.add('is-cursed');
+            document.documentElement.classList.remove('is-loading');
+            if (loader) loader.style.display = 'none';
+            return;
+        }
         if (!loader) return;
         var started = (window.performance && performance.now) ? performance.now() : Date.now();
         var hidden = false;
@@ -2214,10 +2229,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.285"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.285" data-lessfun-app></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.286"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.286" data-lessfun-app></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.285" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.286" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {
