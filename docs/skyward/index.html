@@ -3287,41 +3287,6 @@ function drawRemotePlayers() {
     mx.stroke();
     mx.restore();
   });
-
-  // Big arrow on the minimap pointing toward the nearest other player.
-  if (!remoteEntries.length) return;
-  var nearest = null, best = Infinity;
-  remoteEntries.forEach(function (entry) {
-    var dx = entry.obj.position.x - plane.position.x;
-    var dz = entry.obj.position.z - plane.position.z;
-    var d2 = dx * dx + dz * dz;
-    if (d2 < best) { best = d2; nearest = entry; }
-  });
-  if (!nearest) return;
-  mapPx(nearest.obj.position.x, nearest.obj.position.z, px);
-  var cx = MAP_SIZE / 2, cy = MAP_SIZE / 2;
-  var vx = px[0] - cx, vy = px[1] - cy;
-  var len = Math.hypot(vx, vy);
-  if (len < 0.001) return;
-  var ux = vx / len, uy = vy / len;
-  var arrowLen = 40;
-  var tipX = cx + ux * arrowLen, tipY = cy + uy * arrowLen;
-  mx.save();
-  mx.strokeStyle = '#ffd257';
-  mx.fillStyle = '#ffd257';
-  mx.lineWidth = 4;
-  mx.beginPath();
-  mx.moveTo(cx, cy);
-  mx.lineTo(tipX, tipY);
-  mx.stroke();
-  var head = 12;
-  mx.beginPath();
-  mx.moveTo(tipX, tipY);
-  mx.lineTo(tipX - ux * head - uy * head * 0.6, tipY - uy * head + ux * head * 0.6);
-  mx.lineTo(tipX - ux * head + uy * head * 0.6, tipY - uy * head - ux * head * 0.6);
-  mx.closePath();
-  mx.fill();
-  mx.restore();
 }
 
 function drawMap(t) {
