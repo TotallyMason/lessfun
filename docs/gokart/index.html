@@ -171,7 +171,7 @@ function update(dt) {
   const right = (keys['KeyD'] || keys['ArrowRight']) ? 1 : 0;
   const handbrake = keys['Space'] ? 1 : 0;
 
-  const heading = kart.rotation.y;
+  let heading = kart.rotation.y;
   // Forward and right vectors in world space (forward is -Z).
   const fx = -Math.sin(heading);
   const fz = -Math.cos(heading);
