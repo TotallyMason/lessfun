@@ -14538,17 +14538,22 @@ input, textarea, button, select, option {
 .game-card-play svg { display: block; }
 .game-card-play:hover { background: #e5e5ea; }
 .buttonAutoplay {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     margin-top: 8px;
     margin-left: 8px;
-    color: #000;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    background: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
     border: none;
+    background: #2997ff;
+    color: #fff;
+    cursor: pointer;
     padding: 0;
 }
+.buttonAutoplay svg { display: block; }
+.buttonAutoplay:hover { background: #147ce5; }
 .game-card-chevron { display: none; }
 .game-card p { color: #1d1d1f; }
 
