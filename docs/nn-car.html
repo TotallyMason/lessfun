@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neural Car Trainer — LessFun</title>
+<style>
+  body { margin:0; background:#0b0d12; color:#e6e6e6; font-family:monospace; }
+  #wrap { display:flex; flex-direction:column; align-items:center; padding:12px; }
+  canvas { border:1px solid #333; background:#0b0d12; }
+  .panel { margin-top:10px; display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+  button { background:#1a1f2e; color:#e6e6e6; border:1px solid #333; padding:6px 10px; cursor:pointer; font-family:monospace; }
+  button:hover { background:#2a3144; }
+  .stat { background:#11151f; border:1px solid #333; padding:6px 10px; }
+  input[type=range] { width:120px; }
+  label { font-size:12px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c" width="860" height="620"></canvas>
+  <div class="panel">
+    <button id="startBtn">Start / Pause</button>
+    <button id="resetBtn">Reset</button>
+    <label>Speed <input type="range" id="speedRange" min="1" max="8" value="3"></label>
+    <label>Mutation <input type="range" id="mutRange" min="1" max="50" value="10"></label>
+    <div class="stat" id="genStat">Gen: 1</div>
+    <div class="stat" id="aliveStat">Alive: 0</div>
+    <div class="stat" id="bestStat">Best fitness: 0</div>
+    <div class="stat" id="lapStat">Best lap: 0</div>
+  </div>
+  <div style="margin-top:8px;font-size:12px;opacity:0.7;">Cars use a small neural network with lidar. Top performers evolve each generation.</div>
+</div>
+<script src="nn-car.js?v=1"></script>
+</body>
+</html>
