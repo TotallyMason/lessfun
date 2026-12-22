@@ -1718,7 +1718,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.263'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.264'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1732,7 +1732,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.263'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.264'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1752,7 +1752,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.263'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.264'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1854,7 +1854,7 @@ window.LessFunTestFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.263').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.264').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1862,7 +1862,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.263').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.264').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1872,7 +1872,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.263').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.264').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1880,7 +1880,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.263').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.264').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1888,7 +1888,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.263').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.264').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1897,7 +1897,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.263').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.264').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1905,7 +1905,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.263').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.264').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1913,7 +1913,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.263').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.264').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -4251,15 +4251,24 @@ async function miloReplyToCommunity(postId, triggerText) {
         try {
             await socialQuery(supabaseClient.rpc('lessfun_milo_react', { p_post_id: postId, p_reaction: '👋' }));
         } catch (e) {}
-        if (!communityContentSafe(text)) { if (typeof renderCommunity === 'function') renderCommunity(); return; }
+        if (!communityContentSafe(text)) return;
         var key = 'milo-mention-' + postId + '-' + Date.now();
         var mir = await socialQuery(supabaseClient.rpc('lessfun_milo_reply', { p_post_id: postId, p_content: text, p_idempotency_key: key }));
         if (mir && mir.error) {
             try { alert('Helios reply failed: ' + (mir.error.message || 'unknown')); } catch (e) {}
+            return;
         } else if (mir && mir.data && mir.data.ok === false) {
             return;
         }
-        if (typeof renderCommunity === 'function') renderCommunity();
+        var replyRow = null;
+        if (mir && mir.data && mir.data.id) {
+            var rr = await socialQuery(supabaseClient.from('post_replies').select('*').eq('id', mir.data.id).maybeSingle());
+            if (rr && rr.data) replyRow = rr.data;
+        }
+        if (!replyRow) {
+            replyRow = { id: (mir && mir.data && mir.data.id) || ('helios-' + Date.now()), post_id: postId, username: 'Helios', content: text, created_at: new Date().toISOString() };
+        }
+        if (typeof communityAppendReply === 'function') communityAppendReply(postId, replyRow);
     } catch (e) { try { alert('Helios reply error: ' + (e && e.message ? e.message : e)); } catch (err) {} }
 }
 
@@ -18136,6 +18145,25 @@ function communityReactionBar(kind, id, rows) {
     '</div>';
 }
 
+function communityAppendReply(postId, reply) {
+    if (!reply) return;
+    const card = document.querySelector('.community-post[data-post-id="' + String(postId) + '"]');
+    if (!card) return;
+    const wrap = card.querySelector('.post-replies');
+    if (!wrap) return;
+    const empty = wrap.querySelector('.reply-empty');
+    if (empty) empty.remove();
+    const temp = document.createElement('div');
+    temp.innerHTML = communityReplyHtml(reply, []);
+    const node = temp.firstElementChild;
+    if (!node) return;
+    const composer = wrap.querySelector('.reply-composer');
+    if (composer) wrap.insertBefore(node, composer);
+    else wrap.appendChild(node);
+    const countEl = wrap.querySelector('.post-replies-head small');
+    if (countEl) countEl.textContent = String(wrap.querySelectorAll('.community-reply').length);
+}
+
 function communityReplyHtml(reply, rows) {
     const canDelete = communityCanModerate(reply.username, 'reply');
     return '<div class="community-reply" id="reply-' + reply.id + '">' +
@@ -18208,7 +18236,7 @@ async function createPost() {
         if (input) input.value = '';
         pendingPostMedia = null;
         renderPostMediaPreview();
-        renderCommunity();
+        await renderCommunity();
         try { if (typeof trackSeasonChallenge === 'function') trackSeasonChallenge('social_post', 1); } catch (e) {}
         if (/@helios\b/i.test(content)) {
             console.log('Helios mention detected, inserted=', inserted);
@@ -18274,18 +18302,20 @@ async function createReply(postId) {
         return;
     }
     if (!supabaseClient) return;
+    const mention = /@helios\b/i.test(content);
     const res = await socialQuery(supabaseClient.from('post_replies').insert({
         post_id: postId,
         username: me,
         content: content
-    }));
+    }).select('*').single());
     if (res.error) {
         alert('Could not reply. Make sure supabase/community.sql has been run.\n\n' + (res.error.message || 'Unknown error'));
         return;
     }
     if (input) input.value = '';
-    await renderCommunity();
-    if (/@helios\b/i.test(content)) {
+    if (res.data) communityAppendReply(postId, res.data);
+    else if (typeof renderCommunity === 'function') await renderCommunity();
+    if (mention) {
         miloReplyToCommunity(postId, content);
     }
     const again = document.getElementById('replyInput-' + postId);
@@ -18624,7 +18654,7 @@ async function renderCommunity() {
                 repliesHtml = '<div class="post-replies is-disabled"><p class="reply-empty">Replies are disabled by the owner.</p></div>';
             }
 
-            return '<div class="community-post' + (pinned ? ' pinned' : '') + '">' +
+            return '<div class="community-post' + (pinned ? ' pinned' : '') + '" data-post-id="' + post.id + '">' +
                 '<div class="post-header">' +
                     '<div class="post-head-left">' +
                         userAvatarHtml(post.username, 'post-avatar') +
@@ -18708,7 +18738,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.263";
+const APP_VERSION = "LessFun Public Beta 27.3.264";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
