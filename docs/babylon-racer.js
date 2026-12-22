@@ -234,11 +234,12 @@
 
     function loadAudioSamples() {
         if (!audioCtx) return;
-        var names = ['engineLow', 'engineHigh', 'windLow', 'windHigh', 'gear', 'crash'];
+        var names = ['engineLow', 'engineHigh', 'windLow', 'windHigh', 'gear', 'crash', 'revLimiter'];
         var urls = [
             'audio/engine-low.mp3', 'audio/engine-high.mp3',
             'audio/wind-low.mp3', 'audio/wind-high.mp3',
-            'audio/gear-select.mp3', 'audio/crash.mp3'
+            'audio/gear-select.mp3', 'audio/crash.mp3',
+            'audio/rev-limiter.mp3'
         ];
         Promise.all(urls.map(function (url) {
             return decodeAudio(url).catch(function () { return null; });
@@ -249,6 +250,7 @@
             if (buffers[1]) audioLoops.engineHigh = makeAudioLoop(buffers[1]);
             if (buffers[2]) audioLoops.windLow = makeAudioLoop(buffers[2]);
             if (buffers[3]) audioLoops.windHigh = makeAudioLoop(buffers[3]);
+            if (buffers[6]) audioLoops.revLimiter = makeAudioLoop(buffers[6]);
         }).catch(function () {
             // Synthesized engine/wind remain available if a sample is missing.
         });
@@ -426,8 +428,12 @@
             var rev = freeRev ? revLevel : clamp(engineRpm / 8000, 0, 1);
             if (garage) { running = true; rev = 0.06; }
             var hasEngine = !!(audioLoops.engineLow && audioLoops.engineHigh);
-            var hasWind = !!(audioLoops.windLow && audioLoops.windHigh);
+                        var hasWind = !!(audioLoops.windLow && audioLoops.windHigh);
+            var hasRevLimiter = !!audioLoops.revLimiter;
+            var limiterActive = running && engineRpm >= 8150 && (throttle || currentGear === 'N' || currentGear === 'P' || currentGear === 'R');
+
             var synthGain = running ? (hasEngine ? 0.020 : 0.11 + rev * 0.09) : 0;
+            if (limiterActive) synthGain *= 0.45;
             audioSynth.engineGain.gain.setTargetAtTime(synthGain, now, 0.08);
             audioSynth.engineOsc.frequency.setTargetAtTime(48 + rev * 165, now, 0.06);
             audioSynth.subOsc.frequency.setTargetAtTime(76 + rev * 236, now, 0.06);
@@ -440,6 +446,10 @@
                 audioLoops.engineHigh.gain.gain.setTargetAtTime(running ? Math.max(0, rev - 0.30) * 1.05 : 0, now, 0.09);
                 audioLoops.engineLow.src.playbackRate.setTargetAtTime(0.78 + rev * 0.96, now, 0.1);
                 audioLoops.engineHigh.src.playbackRate.setTargetAtTime(0.86 + rev * 1.18, now, 0.1);
+            }
+            if (hasRevLimiter) {
+                audioLoops.revLimiter.gain.gain.setTargetAtTime(limiterActive ? 0.55 : 0, now, 0.03);
+                audioLoops.revLimiter.src.playbackRate.setTargetAtTime(0.95 + (engineRpm - 8150) / 200, now, 0.05);
             }
             if (hasWind) {
                 var windFrac = Math.min(1, speed / 95);
@@ -4540,7 +4550,8 @@
             brakeForce = 30 + Math.abs(Math.sin(performance.now() * 0.043)) * 14;
         }
 
-        if (engineRpm > 7100 && currentGear === 'D') transDamage = Math.min(1, transDamage + dt * 0.28);
+                    if (engineRpm > 7100 && currentGear === 'D') transDamage = Math.min(1, transDamage + dt * 0.28);
+            if (engineRpm >= 8180) engineForce *= 0.12;
         engineForce *= (1 - engineDamage * 0.30 - transDamage * 0.15);
         var steerMax = 0.46 - Math.min(0.36, forwardSpeed / 150);
         var steerTarget = 0;
@@ -5005,7 +5016,9 @@
             var throttleRpm = throttle ? (5200 + (input.nitro && nitro > 0 ? 1200 : 0)) : 0;
             targetRpm = Math.max(mechanicalRpm, throttleRpm);
         }
+        targetRpm = Math.min(8200, targetRpm);
         engineRpm += (targetRpm - engineRpm) * Math.min(1, dt * 5.2);
+        engineRpm = Math.min(8200, engineRpm);
 
         if (input.drift && forwardSpeed > 8) {
             driftScore += forwardSpeed * dt * 0.38;
