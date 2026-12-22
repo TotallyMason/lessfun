@@ -1721,7 +1721,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.288'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.289'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1735,7 +1735,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.288'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.289'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1755,7 +1755,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.288'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.289'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1857,7 +1857,7 @@ window.LessFunTestFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.288').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.289').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1865,7 +1865,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.288').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.289').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1875,7 +1875,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.288').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.289').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1883,7 +1883,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.288').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.289').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1891,7 +1891,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.288').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.289').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1900,7 +1900,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.288').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.289').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1908,7 +1908,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.288').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.289').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1916,7 +1916,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.288').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.289').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -1924,7 +1924,7 @@ function ensureTycoon() {
 function ensureSurvivors() {
     if (typeof window.openSurvivorsGame === 'function') return Promise.resolve();
     if (!survivorsPromise) {
-        survivorsPromise = loadScriptOnce('survivors.js?v=LessFun-Public-Beta-27.3.288').catch(function (error) { survivorsPromise = null; throw error; });
+        survivorsPromise = loadScriptOnce('survivors.js?v=LessFun-Public-Beta-27.3.289').catch(function (error) { survivorsPromise = null; throw error; });
     }
     return survivorsPromise;
 }
@@ -18906,7 +18906,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.288";
+const APP_VERSION = "LessFun Public Beta 27.3.289";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -22418,31 +22418,84 @@ try { setRadioEnabledSetting(radioEnabledSetting); } catch (e) {}
             document.documentElement.style.transform = 'none';
             overlay.style.opacity = '1';
             overlay.style.mixBlendMode = 'normal';
-            overlay.style.background = 'radial-gradient(ellipse at center, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.95) 70%)';
+            overlay.style.background = 'radial-gradient(ellipse at center, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.98) 75%)';
             errLayer.style.display = 'none';
             if (fakeCursor.parentNode) fakeCursor.parentNode.removeChild(fakeCursor);
             document.body.style.cursor = '';
 
+            // Mouse tracking for eyes.
+            var mx = W / 2, my = H / 2;
+            function onMouse(e) { mx = (e.clientX / window.innerWidth) * W; my = (e.clientY / window.innerHeight) * H; }
+            window.addEventListener('mousemove', onMouse);
+
+            // Horror text with per-letter spans.
             var horrorText = document.createElement('div');
-            horrorText.textContent = 'I SEE YOU';
-            horrorText.style.cssText = "position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);color:#ff3030;font-family:'Dracutaz',monospace;font-size:52px;letter-spacing:8px;opacity:0;text-shadow:0 0 16px #ff0000,0 0 40px #990000;z-index:5;pointer-events:none;";
+            horrorText.style.cssText = "position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);font-family:'Dracutaz',monospace;font-size:64px;letter-spacing:10px;opacity:0;z-index:5;pointer-events:none;text-align:center;";
+            var letters = 'I SEE YOU'.split('');
+            var spans = [];
+            for (var li = 0; li < letters.length; li++) {
+                var sp = document.createElement('span');
+                sp.textContent = letters[li];
+                sp.style.cssText = 'display:inline-block;color:#ff2a2a;text-shadow:0 0 14px #ff0000,0 0 36px #990000,2px 2px 0 #000;transition:none;';
+                if (letters[li] === ' ') sp.style.width = '0.5em';
+                horrorText.appendChild(sp);
+                spans.push(sp);
+            }
             overlay.appendChild(horrorText);
 
-            var hCtx = null, hOsc = null, hGain = null, hBeat = null, hBeatGain = null;
+            // RGB ghost copies.
+            var ghost1 = horrorText.cloneNode(true);
+            ghost1.style.color = 'rgba(255,0,80,0.35)';
+            ghost1.style.zIndex = '4';
+            ghost1.style.mixBlendMode = 'screen';
+            overlay.appendChild(ghost1);
+            var ghost2 = horrorText.cloneNode(true);
+            ghost2.style.color = 'rgba(0,200,255,0.3)';
+            ghost2.style.zIndex = '4';
+            ghost2.style.mixBlendMode = 'screen';
+            overlay.appendChild(ghost2);
+
+            // Audio: drone + whisper noise + heartbeat.
+            var hCtx = null, hOsc = null, hGain = null, hBeat = null, hBeatGain = null, wOsc = null, wGain = null;
             try {
                 hCtx = new (window.AudioContext || window.webkitAudioContext)();
+                // Low drone.
                 hOsc = hCtx.createOscillator();
-                hOsc.type = 'sine';
-                hOsc.frequency.value = 55;
+                hOsc.type = 'sawtooth';
+                hOsc.frequency.value = 48;
                 hGain = hCtx.createGain();
                 hGain.gain.value = 0.0;
-                hOsc.connect(hGain);
+                var droneFilter = hCtx.createBiquadFilter();
+                droneFilter.type = 'lowpass';
+                droneFilter.frequency.value = 220;
+                hOsc.connect(droneFilter);
+                droneFilter.connect(hGain);
                 hGain.connect(hCtx.destination);
                 hOsc.start();
-                hGain.gain.setTargetAtTime(0.18, hCtx.currentTime, 0.3);
+                hGain.gain.setTargetAtTime(0.22, hCtx.currentTime, 0.4);
+                // Whisper: filtered noise.
+                var wLen = hCtx.sampleRate * 2;
+                var wBuf = hCtx.createBuffer(1, wLen, hCtx.sampleRate);
+                var wd = wBuf.getChannelData(0);
+                for (var i = 0; i < wLen; i++) wd[i] = Math.random() * 2 - 1;
+                var wSrc = hCtx.createBufferSource();
+                wSrc.buffer = wBuf;
+                wSrc.loop = true;
+                var wFilter = hCtx.createBiquadFilter();
+                wFilter.type = 'bandpass';
+                wFilter.frequency.value = 900;
+                wFilter.Q.value = 2.5;
+                wGain = hCtx.createGain();
+                wGain.gain.value = 0.0;
+                wSrc.connect(wFilter);
+                wFilter.connect(wGain);
+                wGain.connect(hCtx.destination);
+                wSrc.start();
+                wGain.gain.setTargetAtTime(0.12, hCtx.currentTime, 0.6);
+                // Heartbeat.
                 hBeat = hCtx.createOscillator();
                 hBeat.type = 'sine';
-                hBeat.frequency.value = 40;
+                hBeat.frequency.value = 38;
                 hBeatGain = hCtx.createGain();
                 hBeatGain.gain.value = 0;
                 hBeat.connect(hBeatGain);
@@ -22451,53 +22504,190 @@ try { setRadioEnabledSetting(radioEnabledSetting); } catch (e) {}
             } catch (e) {}
 
             var hStart = performance.now();
-            var hDur = 2600;
+            var hDur = 4200;
             function heartbeat() {
                 if (!hBeatGain || !hCtx) return;
                 var now = hCtx.currentTime;
                 hBeatGain.gain.cancelScheduledValues(now);
-                hBeatGain.gain.setValueAtTime(0.25, now);
-                hBeatGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-                hBeatGain.gain.setValueAtTime(0.18, now + 0.25);
-                hBeatGain.gain.exponentialRampToValueAtTime(0.001, now + 0.37);
+                hBeatGain.gain.setValueAtTime(0.3, now);
+                hBeatGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                hBeatGain.gain.setValueAtTime(0.22, now + 0.22);
+                hBeatGain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
             }
-            var hbTimer = setInterval(heartbeat, 900);
+            var hbTimer = setInterval(heartbeat, 850);
             heartbeat();
+
+            // Jumpscare state.
+            var jumpscareDone = false;
+            var jumpscareAt = 1200 + Math.random() * 1500;
+
+            // Blood drips.
+            var drips = [];
+            for (var i = 0; i < 18; i++) drips.push({ x: Math.random() * W, y: Math.random() * H * 0.3, len: 0, speed: 1 + Math.random() * 3, max: 40 + Math.random() * 120 });
 
             function horrorFrame() {
                 var now = performance.now();
                 var t = (now - hStart) / hDur;
                 if (t >= 1) { endHorror(); return; }
-                var fade = t < 0.3 ? t / 0.3 : (t > 0.7 ? (1 - t) / 0.3 : 1);
-                horrorText.style.opacity = String(Math.max(0, Math.min(1, fade)));
-                ctx.fillStyle = 'rgba(0,0,0,0.35)';
-                ctx.fillRect(0, 0, W, H);
-                var eyeY = H * 0.42;
-                var eyeX1 = W * 0.38, eyeX2 = W * 0.62;
-                var blink = (Math.sin(now * 0.008) > 0.92) ? 0.15 : 1;
-                ctx.fillStyle = 'rgba(220,220,220,0.9)';
-                ctx.beginPath(); ctx.ellipse(eyeX1, eyeY, 34, 18 * blink, 0, 0, Math.PI * 2); ctx.fill();
-                ctx.beginPath(); ctx.ellipse(eyeX2, eyeY, 34, 18 * blink, 0, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = '#0a0a0a';
-                ctx.beginPath(); ctx.arc(eyeX1 + Math.sin(now * 0.001) * 4, eyeY, 6, 0, Math.PI * 2); ctx.fill();
-                ctx.beginPath(); ctx.arc(eyeX2 + Math.sin(now * 0.001) * 4, eyeY, 6, 0, Math.PI * 2); ctx.fill();
-                if (Math.random() < 0.06) {
-                    ctx.fillStyle = 'rgba(255,0,0,0.08)';
+
+                // Audio modulation.
+                try {
+                    if (hOsc) hOsc.frequency.setTargetAtTime(40 + Math.sin(now * 0.001) * 12, hCtx.currentTime, 0.1);
+                    if (wFilter) wFilter.frequency.setTargetAtTime(600 + Math.random() * 1400, hCtx.currentTime, 0.08);
+                    if (wGain) wGain.gain.setTargetAtTime(0.08 + Math.random() * 0.1, hCtx.currentTime, 0.1);
+                } catch (e) {}
+
+                // Jumpscare.
+                if (!jumpscareDone && (now - hStart) > jumpscareAt) {
+                    jumpscareDone = true;
+                    // Visual flash.
+                    ctx.fillStyle = 'rgba(255,255,255,0.95)';
                     ctx.fillRect(0, 0, W, H);
+                    ctx2.fillStyle = 'rgba(255,0,0,0.6)';
+                    ctx2.fillRect(0, 0, W, H);
+                    // Audio burst.
+                    try {
+                        var jsOsc = hCtx.createOscillator();
+                        jsOsc.type = 'square';
+                        jsOsc.frequency.value = 800;
+                        var jsGain = hCtx.createGain();
+                        jsGain.gain.value = 0.35;
+                        jsOsc.connect(jsGain);
+                        jsGain.connect(hCtx.destination);
+                        jsOsc.start();
+                        jsGain.gain.exponentialRampToValueAtTime(0.001, hCtx.currentTime + 0.25);
+                        jsOsc.stop(hCtx.currentTime + 0.26);
+                    } catch (e) {}
+                    // Text burst.
+                    horrorText.style.transform = 'translate(-50%,-50%) scale(1.6)';
+                    setTimeout(function () { horrorText.style.transform = 'translate(-50%,-50%) scale(1)'; }, 120);
                 }
+
+                // Fade text.
+                var fade = t < 0.25 ? t / 0.25 : (t > 0.75 ? (1 - t) / 0.25 : 1);
+                horrorText.style.opacity = String(Math.max(0, Math.min(1, fade)));
+                // Letter jitter.
+                for (var li = 0; li < spans.length; li++) {
+                    var sp = spans[li];
+                    var jx = (Math.random() - 0.5) * (3 + t * 6);
+                    var jy = (Math.random() - 0.5) * (3 + t * 6);
+                    var sc = 1 + (Math.random() - 0.5) * 0.12;
+                    sp.style.transform = 'translate(' + jx + 'px,' + jy + 'px) scale(' + sc + ')';
+                    if (Math.random() < 0.08) {
+                        sp.textContent = String.fromCharCode(33 + (Math.random() * 90) | 0);
+                        setTimeout((function (el, ch) { return function () { el.textContent = ch; }; })(sp, 'I SEE YOU'[li] || ' '), 60);
+                    }
+                }
+                // Ghost offsets.
+                ghost1.style.transform = 'translate(' + (-50 + (Math.random() - 0.5) * 12) + '%,' + (-50 + (Math.random() - 0.5) * 8) + '%)';
+                ghost1.style.opacity = String(0.3 + Math.random() * 0.2);
+                ghost2.style.transform = 'translate(' + (-50 + (Math.random() - 0.5) * -12) + '%,' + (-50 + (Math.random() - 0.5) * -8) + '%)';
+                ghost2.style.opacity = String(0.25 + Math.random() * 0.2);
+
+                // Canvas: dark base.
+                ctx.fillStyle = 'rgba(0,0,0,0.4)';
+                ctx.fillRect(0, 0, W, H);
+
+                // Eyes: multiple, tracking mouse.
+                var eyeCount = 5;
+                var eyePositions = [
+                    { x: W * 0.22, y: H * 0.38 },
+                    { x: W * 0.78, y: H * 0.38 },
+                    { x: W * 0.5, y: H * 0.32 },
+                    { x: W * 0.35, y: H * 0.62 },
+                    { x: W * 0.65, y: H * 0.62 }
+                ];
+                for (var ei = 0; ei < eyeCount; ei++) {
+                    var ep = eyePositions[ei];
+                    var ex = ep.x, ey = ep.y;
+                    var blink = (Math.sin(now * 0.007 + ei) > 0.93) ? 0.12 : 1;
+                    var eyeW = 26 + ei * 4;
+                    var eyeH = 14 + ei * 2;
+                    // Sclera.
+                    ctx.fillStyle = 'rgba(230,230,230,0.92)';
+                    ctx.beginPath();
+                    ctx.ellipse(ex, ey, eyeW, eyeH * blink, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Pupil tracking mouse.
+                    var dx = mx - ex, dy = my - ey;
+                    var dist = Math.sqrt(dx * dx + dy * dy) || 1;
+                    var px = ex + (dx / dist) * (eyeW * 0.35);
+                    var py = ey + (dy / dist) * (eyeH * 0.35);
+                    ctx.fillStyle = '#0a0a0a';
+                    ctx.beginPath();
+                    ctx.arc(px, py, 5 + ei, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Red glow.
+                    ctx.strokeStyle = 'rgba(255,0,0,0.25)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.ellipse(ex, ey, eyeW + 2, eyeH * blink + 2, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                // Blood drips.
+                ctx.strokeStyle = 'rgba(180,0,0,0.7)';
+                ctx.lineWidth = 2;
+                for (var di = 0; di < drips.length; di++) {
+                    var dr = drips[di];
+                    dr.len = Math.min(dr.max, dr.len + dr.speed);
+                    ctx.beginPath();
+                    ctx.moveTo(dr.x, dr.y);
+                    ctx.lineTo(dr.x + (Math.random() - 0.5) * 2, dr.y + dr.len);
+                    ctx.stroke();
+                    // Drip head.
+                    ctx.fillStyle = 'rgba(200,0,0,0.8)';
+                    ctx.beginPath();
+                    ctx.arc(dr.x, dr.y + dr.len, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Static noise overlay.
+                var ndata = ctx.createImageData(W, H);
+                // reuse noiseImg? create lightweight
+                var nimg = ctx.createImageData(W, H);
+                var nd = nimg.data;
+                for (var i = 0; i < nd.length; i += 4) {
+                    if (Math.random() < 0.12) {
+                        var v = (Math.random() * 255) | 0;
+                        nd[i] = v; nd[i+1] = v; nd[i+2] = v; nd[i+3] = (Math.random() * 80) | 0;
+                    } else {
+                        nd[i+3] = 0;
+                    }
+                }
+                ctx.putImageData(nimg, 0, 0);
+
+                // Vignette.
+                var grad = ctx.createRadialGradient(W/2, H/2, H*0.2, W/2, H/2, H*0.85);
+                grad.addColorStop(0, 'rgba(0,0,0,0)');
+                grad.addColorStop(1, 'rgba(0,0,0,0.75)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, W, H);
+
+                // Screen shake.
+                overlay.style.transform = 'translate(' + ((Math.random()-0.5)*4) + 'px,' + ((Math.random()-0.5)*4) + 'px)';
+
+                // Ghost canvas (ctx2) red/blue.
+                ctx2.clearRect(0, 0, W, H);
+                ctx2.fillStyle = 'rgba(255,0,0,0.08)';
+                ctx2.fillRect((Math.random()-0.5)*10, (Math.random()-0.5)*10, W, H);
+                ctx2.fillStyle = 'rgba(0,100,255,0.06)';
+                ctx2.fillRect((Math.random()-0.5)*-10, (Math.random()-0.5)*-10, W, H);
+
                 requestAnimationFrame(horrorFrame);
             }
             requestAnimationFrame(horrorFrame);
 
             function endHorror() {
                 clearInterval(hbTimer);
+                window.removeEventListener('mousemove', onMouse);
                 try { if (hGain) hGain.gain.setTargetAtTime(0, hCtx.currentTime, 0.2); } catch (e) {}
-                setTimeout(function () { try { if (hOsc) hOsc.stop(); if (hBeat) hBeat.stop(); if (hCtx) hCtx.close(); } catch (e) {} }, 300);
+                try { if (wGain) wGain.gain.setTargetAtTime(0, hCtx.currentTime, 0.2); } catch (e) {}
+                setTimeout(function () { try { if (hOsc) hOsc.stop(); if (hBeat) hBeat.stop(); if (wSrc) wSrc.stop(); if (hCtx) hCtx.close(); } catch (e) {} }, 300);
                 stop();
                 enterCurse();
             }
         }
-
         function frame() {
             var now = performance.now();
             var t = (now - start) / duration;
