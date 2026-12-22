@@ -7,6 +7,15 @@
     font-weight: 400 700;
 }
 
+/* Dracutaz (Dhabee Studio) — self-hosted, used for the secret glitch horror text */
+@font-face {
+    font-family: 'Dracutaz';
+    src: url('fonts/dracutaz-regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
 /* Pricedown Bl (Typodermic, freeware) — self-hosted, used only for the City Heat wasted card */
 /* G2-continuous squircle corners everywhere */
 *, *::before, *::after { corner-shape: squircle; }
