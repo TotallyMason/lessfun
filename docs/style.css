@@ -4982,7 +4982,7 @@ body::before {
 }
 
 .mention-link {
-    color: #60a5fa;
+    color: inherit;
     font-weight: 600;
     background: none;
     border: 0;
@@ -5015,7 +5015,7 @@ body::before {
 .community-mention-item.is-active {
     background: #2b2b28;
 }
-.community-mention-item .mention-at { color: #60a5fa; font-weight: 600; }
+.community-mention-item .mention-at { color: inherit; font-weight: 600; }
 
 .community-post .post-content {
     white-space: pre-wrap;
