@@ -1721,7 +1721,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.278'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.279'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1735,7 +1735,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.278'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.279'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1755,7 +1755,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.278'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.279'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1857,7 +1857,7 @@ window.LessFunTestFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.278').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.279').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1865,7 +1865,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.278').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.279').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1875,7 +1875,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.278').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.279').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1883,7 +1883,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.278').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.279').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1891,7 +1891,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.278').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.279').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1900,7 +1900,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.278').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.279').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1908,7 +1908,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.278').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.279').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1916,7 +1916,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.278').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.279').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -1924,7 +1924,7 @@ function ensureTycoon() {
 function ensureSurvivors() {
     if (typeof window.openSurvivorsGame === 'function') return Promise.resolve();
     if (!survivorsPromise) {
-        survivorsPromise = loadScriptOnce('survivors.js?v=LessFun-Public-Beta-27.3.278').catch(function (error) { survivorsPromise = null; throw error; });
+        survivorsPromise = loadScriptOnce('survivors.js?v=LessFun-Public-Beta-27.3.279').catch(function (error) { survivorsPromise = null; throw error; });
     }
     return survivorsPromise;
 }
@@ -18906,7 +18906,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.278";
+const APP_VERSION = "LessFun Public Beta 27.3.279";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -22273,3 +22273,74 @@ function initBatterySaver() {
 
 
 try { setRadioEnabledSetting(radioEnabledSetting); } catch (e) {}
+
+/* Secret glitch easter egg: type "glitch" then Enter anywhere. */
+(function () {
+    var glitchBuffer = '';
+    var glitchActive = false;
+
+    function triggerGlitch() {
+        if (glitchActive) return;
+        glitchActive = true;
+        var overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;pointer-events:none;mix-blend-mode:screen;overflow:hidden;';
+        var canvas = document.createElement('canvas');
+        canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;';
+        overlay.appendChild(canvas);
+        document.body.appendChild(overlay);
+        var ctx = canvas.getContext('2d');
+        function resize() { canvas.width = window.innerWidth || 1; canvas.height = window.innerHeight || 1; }
+        resize();
+        window.addEventListener('resize', resize);
+        var originalFilter = document.body.style.filter;
+        var originalTransform = document.body.style.transform;
+        var start = performance.now();
+        var duration = 5000;
+        var raf = 0;
+        function stop() {
+            if (raf) cancelAnimationFrame(raf);
+            window.removeEventListener('resize', resize);
+            document.body.style.filter = originalFilter;
+            document.body.style.transform = originalTransform;
+            if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+            glitchActive = false;
+        }
+        function frame() {
+            var now = performance.now();
+            var t = (now - start) / duration;
+            if (t >= 1) { stop(); return; }
+            var hue = Math.random() * 360;
+            document.body.style.filter = 'hue-rotate(' + hue + 'deg) contrast(' + (1 + Math.random() * 0.9) + ') saturate(' + (1.2 + Math.random() * 2.2) + ') brightness(' + (0.85 + Math.random() * 0.3) + ')';
+            document.body.style.transform = 'translate(' + ((Math.random() - 0.5) * 8) + 'px,' + ((Math.random() - 0.5) * 8) + 'px) skew(' + ((Math.random() - 0.5) * 3) + 'deg,' + ((Math.random() - 0.5) * 2) + 'deg)';
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            var slices = 14 + Math.floor(Math.random() * 10);
+            for (var i = 0; i < slices; i++) {
+                var y = Math.random() * canvas.height;
+                var h = 2 + Math.random() * 50;
+                var offset = (Math.random() - 0.5) * 60;
+                ctx.fillStyle = 'rgba(' + Math.floor(Math.random() * 255) + ',' + Math.floor(Math.random() * 255) + ',' + Math.floor(Math.random() * 255) + ',' + (0.06 + Math.random() * 0.18) + ')';
+                ctx.fillRect(offset, y, canvas.width, h);
+            }
+            ctx.fillStyle = 'rgba(0,0,0,0.18)';
+            for (var y = 0; y < canvas.height; y += 3) ctx.fillRect(0, y, canvas.width, 1);
+            ctx.fillStyle = 'rgba(255,255,255,0.06)';
+            for (var y = 1; y < canvas.height; y += 5) ctx.fillRect(0, y, canvas.width, 1);
+            raf = requestAnimationFrame(frame);
+        }
+        raf = requestAnimationFrame(frame);
+        setTimeout(stop, duration);
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            if (glitchBuffer === 'glitch') triggerGlitch();
+            glitchBuffer = '';
+            return;
+        }
+        if (e.key && e.key.length === 1) {
+            glitchBuffer = (glitchBuffer + e.key.toLowerCase()).slice(-6);
+        } else {
+            glitchBuffer = '';
+        }
+    });
+})();
