@@ -4571,7 +4571,9 @@
         var qNow = chassis.rotation();
         var forwardLift = 2 * (qNow.y * qNow.z - qNow.x * qNow.w);
         var carY = chassis.translation().y;
-        if (forwardLift > 0.025 && carY < 1.6) {
+        var carYaw = Math.atan2(2 * (qNow.w * qNow.y + qNow.x * qNow.z), 1 - 2 * (qNow.y * qNow.y + qNow.z * qNow.z));
+        var signedSpeed = speed.x * Math.sin(carYaw) + speed.z * Math.cos(carYaw);
+        if (forwardLift > 0.025 && carY < 1.6 && signedSpeed > 1.5) {
             var antiWheelie = clamp((forwardLift - 0.025) * 3.6, 0, 1);
             engineForce *= 1 - antiWheelie * 0.72;
             chassis.applyTorqueImpulse({ x: 42000 * antiWheelie * dt, y: 0, z: 0 }, true);
@@ -4585,6 +4587,8 @@
             // Nose-up rotation is negative around X. Stop the chassis from
             // building a big wheelie while still allowing suspension pitch.
             if (angNow.x < -0.30) chassis.setAngvel({ x: -0.30, y: angNow.y, z: angNow.z }, true);
+            if (Math.abs(angNow.x) > 1.2) chassis.setAngvel({ x: Math.sign(angNow.x) * 1.2, y: angNow.y, z: angNow.z }, true);
+            if (Math.abs(angNow.y) > 2.4) chassis.setAngvel({ x: angNow.x, y: Math.sign(angNow.y) * 2.4, z: angNow.z }, true);
         }
 
         absActive = false;
@@ -5091,6 +5095,7 @@
 
         var t = chassis.translation();
         var v = chassis.linvel();
+        if (v.y > 4.5) chassis.setLinvel({ x: v.x, y: 4.5, z: v.z }, true);
         if (worldMode === 'highway') distance = Math.max(distance, t.z - spawnZ);
         displaySpeed = Math.sqrt(v.x * v.x + v.z * v.z);
         runSeconds += dt;
