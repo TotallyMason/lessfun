@@ -178,14 +178,20 @@ function update(dt) {
   const drag = 2.0 + Math.abs(speed) * 0.05;
   if (speed > 0) speed = Math.max(0, speed - drag * dt);
   else if (speed < 0) speed = Math.min(0, speed + drag * dt);
-  if (handbrake) speed *= (1 - 4 * dt);
+  if (handbrake) speed *= (1 - 1.2 * dt);
   if (Math.abs(speed) < 0.02) speed = 0;
 
   const steerSign = speed >= 0 ? 1 : -1;
   const steerAmount = (left - right) * steerSign;
   const speedFactor = Math.min(Math.abs(speed) / 7, 1);
-  const steerRate = 2.4 * (0.3 + 0.7 * speedFactor);
+  // Handbrake makes the kart rotate faster and slide more.
+  const driftBoost = handbrake ? 2.2 : 1.0;
+  const steerRate = 2.4 * (0.3 + 0.7 * speedFactor) * driftBoost;
   kart.rotation.y += steerAmount * steerRate * dt;
+  if (handbrake && Math.abs(steerAmount) > 0.1) {
+    // Extra yaw so the kart swings into the drift.
+    kart.rotation.y += steerAmount * 1.5 * dt;
+  }
 
   const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(kart.quaternion);
   kart.position.addScaledVector(dir, speed * dt);
