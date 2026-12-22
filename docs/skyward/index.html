@@ -3269,6 +3269,27 @@ function drawPlayer() {
   mx.restore();
 }
 
+function drawRemotePlayers() {
+  if (!skyMp || !skyMp.connected) return;
+  Object.keys(skyMp.remotes).forEach(function (id) {
+    var entry = skyMp.remotes[id];
+    if (!entry || !entry.obj) return;
+    var p = entry.obj.position;
+    mapPx(p.x, p.z, px);
+    if (px[0] < -6 || px[0] > MAP_SIZE + 6 || px[1] < -6 || px[1] > MAP_SIZE + 6) return;
+    mx.save();
+    mx.translate(px[0], px[1]);
+    mx.beginPath();
+    mx.arc(0, 0, 4.5, 0, Math.PI * 2);
+    mx.fillStyle = '#ffd257';
+    mx.fill();
+    mx.strokeStyle = 'rgba(10, 20, 30, .85)';
+    mx.lineWidth = 1;
+    mx.stroke();
+    mx.restore();
+  });
+}
+
 function drawMap(t) {
   mx.clearRect(0, 0, MAP_SIZE, MAP_SIZE);
 
@@ -3309,6 +3330,7 @@ function drawMap(t) {
   drawTraffic();
   drawRings(t);
   drawPlayer();
+  drawRemotePlayers();
 
   // Frame and north marker.
   mx.strokeStyle = 'rgba(140, 230, 255, .35)';
