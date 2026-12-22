@@ -1721,7 +1721,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.280'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.281'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1735,7 +1735,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.280'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.281'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1755,7 +1755,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.280'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.281'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1857,7 +1857,7 @@ window.LessFunTestFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.280').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.281').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1865,7 +1865,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.280').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.281').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1875,7 +1875,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.280').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.281').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1883,7 +1883,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.280').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.281').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1891,7 +1891,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.280').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.281').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1900,7 +1900,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.280').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.281').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1908,7 +1908,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.280').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.281').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1916,7 +1916,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.280').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.281').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -1924,7 +1924,7 @@ function ensureTycoon() {
 function ensureSurvivors() {
     if (typeof window.openSurvivorsGame === 'function') return Promise.resolve();
     if (!survivorsPromise) {
-        survivorsPromise = loadScriptOnce('survivors.js?v=LessFun-Public-Beta-27.3.280').catch(function (error) { survivorsPromise = null; throw error; });
+        survivorsPromise = loadScriptOnce('survivors.js?v=LessFun-Public-Beta-27.3.281').catch(function (error) { survivorsPromise = null; throw error; });
     }
     return survivorsPromise;
 }
@@ -18906,7 +18906,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.280";
+const APP_VERSION = "LessFun Public Beta 27.3.281";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -22282,33 +22282,67 @@ try { setRadioEnabledSetting(radioEnabledSetting); } catch (e) {}
     function triggerGlitch() {
         if (glitchActive) return;
         glitchActive = true;
+
+        // Glitch audio.
+        var audioCtx = null, audioOsc = null, audioGain = null, audioLfo = null;
+        try {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            audioOsc = audioCtx.createOscillator();
+            audioOsc.type = 'sawtooth';
+            audioOsc.frequency.value = 120;
+            audioGain = audioCtx.createGain();
+            audioGain.gain.value = 0.0;
+            audioLfo = audioCtx.createOscillator();
+            audioLfo.type = 'square';
+            audioLfo.frequency.value = 18;
+            var lfoGain = audioCtx.createGain();
+            lfoGain.gain.value = 60;
+            audioLfo.connect(lfoGain);
+            lfoGain.connect(audioOsc.frequency);
+            audioOsc.connect(audioGain);
+            audioGain.connect(audioCtx.destination);
+            audioOsc.start();
+            audioLfo.start();
+            audioGain.gain.setTargetAtTime(0.12, audioCtx.currentTime, 0.05);
+        } catch (e) {}
+
         var overlay = document.createElement('div');
-        overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;pointer-events:none;overflow:hidden;';
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;pointer-events:none;overflow:hidden;mix-blend-mode:screen;';
         var canvas = document.createElement('canvas');
         canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;';
+        var canvas2 = document.createElement('canvas');
+        canvas2.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;mix-blend-mode:difference;opacity:0.7;';
         overlay.appendChild(canvas);
+        overlay.appendChild(canvas2);
         document.body.appendChild(overlay);
         var ctx = canvas.getContext('2d', { alpha: true });
-        var W = 480, H = 270;
+        var ctx2 = canvas2.getContext('2d', { alpha: true });
+        var W = 640, H = 360;
         canvas.width = W; canvas.height = H;
-        function resize() { /* keep low-res for pixel noise */ }
-        window.addEventListener('resize', resize);
+        canvas2.width = W; canvas2.height = H;
+
+        window.addEventListener('resize', function(){});
         var originalFilter = document.body.style.filter;
         var originalTransform = document.body.style.transform;
         var originalClip = document.body.style.clipPath;
+        var htmlOriginalTransform = document.documentElement.style.transform;
         var start = performance.now();
         var duration = 5000;
         var raf = 0;
-        // Pre-build a noise buffer.
         var noiseImg = ctx.createImageData(W, H);
+        var chars = '01GLITCH#$%&@*<>?/\|';
+        var rainDrops = [];
+        for (var i = 0; i < 40; i++) rainDrops.push({ x: Math.random() * W, y: Math.random() * H, speed: 2 + Math.random() * 6, len: 8 + Math.random() * 20 });
 
         function stop() {
             if (raf) cancelAnimationFrame(raf);
-            window.removeEventListener('resize', resize);
             document.body.style.filter = originalFilter;
             document.body.style.transform = originalTransform;
             document.body.style.clipPath = originalClip;
+            document.documentElement.style.transform = htmlOriginalTransform;
             if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+            try { if (audioGain) audioGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1); } catch(e){}
+            setTimeout(function(){ try { if (audioOsc) audioOsc.stop(); if (audioLfo) audioLfo.stop(); if (audioCtx) audioCtx.close(); } catch(e){} }, 200);
             glitchActive = false;
         }
 
@@ -22316,102 +22350,130 @@ try { setRadioEnabledSetting(radioEnabledSetting); } catch (e) {}
             var now = performance.now();
             var t = (now - start) / duration;
             if (t >= 1) { stop(); return; }
-            var phase = Math.floor(t * 6);
 
-            // Body CSS glitch: hue, contrast, saturate, invert sometimes, blur sometimes.
+            // Audio modulation.
+            try {
+                if (audioOsc) audioOsc.frequency.setTargetAtTime(60 + Math.random() * 900, audioCtx.currentTime, 0.03);
+                if (audioGain) audioGain.gain.setTargetAtTime(0.06 + Math.random() * 0.16, audioCtx.currentTime, 0.04);
+            } catch (e) {}
+
+            // Body CSS glitch.
             var hue = (Math.random() * 360) | 0;
-            var contrast = 1 + Math.random() * 1.6;
-            var sat = 1.4 + Math.random() * 2.6;
-            var bright = 0.7 + Math.random() * 0.6;
-            var inv = Math.random() < 0.18 ? 1 : 0;
-            var blur = Math.random() < 0.25 ? (Math.random() * 2.5) : 0;
+            var contrast = 1 + Math.random() * 2.0;
+            var sat = 1.6 + Math.random() * 3.0;
+            var bright = 0.6 + Math.random() * 0.8;
+            var inv = Math.random() < 0.22 ? 1 : 0;
+            var blur = Math.random() < 0.3 ? (Math.random() * 3.5) : 0;
+            var sepia = Math.random() < 0.2 ? (Math.random() * 0.6) : 0;
             document.body.style.filter =
                 'hue-rotate(' + hue + 'deg) ' +
                 'contrast(' + contrast + ') ' +
                 'saturate(' + sat + ') ' +
                 'brightness(' + bright + ') ' +
                 'invert(' + inv + ') ' +
-                'blur(' + blur + 'px)';
+                'blur(' + blur + 'px) ' +
+                'sepia(' + sepia + ')';
             document.body.style.transform =
-                'translate(' + ((Math.random() - 0.5) * 14) + 'px,' + ((Math.random() - 0.5) * 14) + 'px) ' +
-                'skew(' + ((Math.random() - 0.5) * 5) + 'deg,' + ((Math.random() - 0.5) * 3) + 'deg) ' +
-                'scale(' + (1 + (Math.random() - 0.5) * 0.04) + ')';
+                'translate(' + ((Math.random() - 0.5) * 20) + 'px,' + ((Math.random() - 0.5) * 20) + 'px) ' +
+                'skew(' + ((Math.random() - 0.5) * 8) + 'deg,' + ((Math.random() - 0.5) * 5) + 'deg) ' +
+                'scale(' + (1 + (Math.random() - 0.5) * 0.08) + ') ' +
+                'rotate(' + ((Math.random() - 0.5) * 2) + 'deg)';
+            document.documentElement.style.transform = 'translate(' + ((Math.random()-0.5)*4) + 'px,' + ((Math.random()-0.5)*4) + 'px)';
 
-            // Clip-path slice on body sometimes.
-            if (Math.random() < 0.35) {
+            if (Math.random() < 0.4) {
                 var y1 = (Math.random() * 100) | 0;
-                var y2 = y1 + (5 + Math.random() * 30) | 0;
+                var y2 = (y1 + 3 + Math.random() * 25) | 0;
                 document.body.style.clipPath = 'polygon(0 0, 100% 0, 100% ' + y1 + '%, 0 ' + y1 + '%, 0 ' + y2 + '%, 100% ' + y2 + '%, 100% 100%, 0 100%)';
             } else {
                 document.body.style.clipPath = 'none';
             }
 
-            // Canvas: clear with trail.
+            overlay.style.opacity = (0.75 + Math.random() * 0.25).toFixed(2);
+            overlay.style.transform = 'rotate(' + ((Math.random()-0.5)*1.5) + 'deg) scale(' + (1 + (Math.random()-0.5)*0.03) + ')';
+            overlay.style.filter = 'contrast(' + (1 + Math.random()*0.8) + ') saturate(' + (1.5 + Math.random()*2) + ')';
+
+            // Canvas 1.
             ctx.globalCompositeOperation = 'source-over';
-            ctx.fillStyle = 'rgba(0,0,0,' + (0.25 + Math.random() * 0.25) + ')';
+            ctx.fillStyle = 'rgba(0,0,0,' + (0.2 + Math.random() * 0.25) + ')';
             ctx.fillRect(0, 0, W, H);
 
-            // RGB-ish colored blocks.
-            var blocks = 18 + (Math.random() * 24) | 0;
+            var blocks = 24 + (Math.random() * 30) | 0;
             for (var i = 0; i < blocks; i++) {
                 var x = (Math.random() * W) | 0;
                 var y = (Math.random() * H) | 0;
-                var w = 8 + (Math.random() * 120) | 0;
-                var h = 2 + (Math.random() * 40) | 0;
+                var w = 6 + (Math.random() * 160) | 0;
+                var h = 1 + (Math.random() * 50) | 0;
                 var r = (Math.random() * 255) | 0;
                 var g = (Math.random() * 255) | 0;
                 var b = (Math.random() * 255) | 0;
-                var a = 0.08 + Math.random() * 0.35;
+                var a = 0.1 + Math.random() * 0.4;
                 ctx.globalCompositeOperation = Math.random() < 0.5 ? 'lighter' : 'source-over';
                 ctx.fillStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
                 ctx.fillRect(x, y, w, h);
             }
 
-            // Slice displacement: copy horizontal slices.
-            var sliceCount = 6 + (Math.random() * 10) | 0;
+            var sliceCount = 8 + (Math.random() * 14) | 0;
             for (var s = 0; s < sliceCount; s++) {
                 var sy = (Math.random() * H) | 0;
-                var sh = 4 + (Math.random() * 30) | 0;
-                var dx = (Math.random() - 0.5) * 80;
+                var sh = 3 + (Math.random() * 40) | 0;
+                var dx = (Math.random() - 0.5) * 120;
                 try {
                     var img = ctx.getImageData(0, sy, W, sh);
                     ctx.putImageData(img, dx, sy);
                 } catch (e) {}
             }
 
-            // Scanlines.
+            // Digital rain.
             ctx.globalCompositeOperation = 'source-over';
-            ctx.fillStyle = 'rgba(0,0,0,0.22)';
-            for (var y = 0; y < H; y += 2) ctx.fillRect(0, y, W, 1);
-            ctx.fillStyle = 'rgba(255,255,255,0.05)';
-            for (var y = 1; y < H; y += 4) ctx.fillRect(0, y, W, 1);
+            ctx.font = '10px monospace';
+            for (var i = 0; i < rainDrops.length; i++) {
+                var d = rainDrops[i];
+                d.y += d.speed;
+                if (d.y > H) { d.y = -d.len; d.x = Math.random() * W; }
+                for (var k = 0; k < d.len; k++) {
+                    var ch = chars[(Math.random() * chars.length) | 0];
+                    ctx.fillStyle = 'rgba(0,255,120,' + (1 - k / d.len) * 0.9 + ')';
+                    ctx.fillText(ch, d.x, d.y - k * 10);
+                }
+            }
 
-            // Noise pixels.
+            ctx.fillStyle = 'rgba(0,0,0,0.2)';
+            for (var y = 0; y < H; y += 2) ctx.fillRect(0, y, W, 1);
+            ctx.fillStyle = 'rgba(255,255,255,0.04)';
+            for (var y = 1; y < H; y += 3) ctx.fillRect(0, y, W, 1);
+
             var data = noiseImg.data;
             for (var i = 0; i < data.length; i += 4) {
-                if (Math.random() < 0.12) {
+                if (Math.random() < 0.15) {
                     var v = (Math.random() * 255) | 0;
-                    data[i] = v; data[i + 1] = v; data[i + 2] = v; data[i + 3] = (Math.random() * 90) | 0;
+                    data[i] = v; data[i+1] = v; data[i+2] = v; data[i+3] = (Math.random() * 110) | 0;
                 } else {
-                    data[i + 3] = 0;
+                    data[i+3] = 0;
                 }
             }
             ctx.putImageData(noiseImg, 0, 0);
 
-            // Vertical glitch bars.
-            var bars = 3 + (Math.random() * 6) | 0;
+            var bars = 4 + (Math.random() * 8) | 0;
             for (var i = 0; i < bars; i++) {
                 var bx = (Math.random() * W) | 0;
-                var bw = 1 + (Math.random() * 6) | 0;
-                ctx.fillStyle = 'rgba(255,255,255,' + (0.1 + Math.random() * 0.3) + ')';
+                var bw = 1 + (Math.random() * 8) | 0;
+                ctx.fillStyle = 'rgba(255,255,255,' + (0.15 + Math.random() * 0.4) + ')';
                 ctx.fillRect(bx, 0, bw, H);
             }
-
-            // Occasional full flash.
-            if (Math.random() < 0.08) {
-                ctx.fillStyle = 'rgba(255,255,255,' + (0.3 + Math.random() * 0.5) + ')';
+            if (Math.random() < 0.12) {
+                ctx.fillStyle = 'rgba(255,255,255,' + (0.4 + Math.random() * 0.5) + ')';
                 ctx.fillRect(0, 0, W, H);
             }
+
+            // Canvas 2: RGB shift layer.
+            ctx2.clearRect(0, 0, W, H);
+            ctx2.globalCompositeOperation = 'source-over';
+            ctx2.fillStyle = 'rgba(255,0,80,0.18)';
+            ctx2.fillRect((Math.random()-0.5)*20, (Math.random()-0.5)*10, W, H);
+            ctx2.fillStyle = 'rgba(0,200,255,0.16)';
+            ctx2.fillRect((Math.random()-0.5)*-20, (Math.random()-0.5)*-10, W, H);
+            ctx2.fillStyle = 'rgba(120,255,0,0.12)';
+            ctx2.fillRect((Math.random()-0.5)*12, (Math.random()-0.5)*18, W, H);
 
             raf = requestAnimationFrame(frame);
         }
