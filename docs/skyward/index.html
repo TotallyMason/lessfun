@@ -3270,8 +3270,10 @@ function drawPlayer() {
 }
 
 function drawRemotePlayers() {
-  if (!skyMp || !skyMp.connected) return;
-  var remoteEntries = Object.keys(skyMp.remotes).map(function (id) { return skyMp.remotes[id]; }).filter(function (e) { return e && e.obj; });
+  var skyMpLocal;
+  try { skyMpLocal = skyMp; } catch (e) { return; }
+  if (!skyMpLocal || !skyMpLocal.connected) return;
+  var remoteEntries = Object.keys(skyMpLocal.remotes).map(function (id) { return skyMpLocal.remotes[id]; }).filter(function (e) { return e && e.obj; });
   remoteEntries.forEach(function (entry) {
     var p = entry.obj.position;
     mapPx(p.x, p.z, px);
