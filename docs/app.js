@@ -1718,7 +1718,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.265'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.266'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1732,7 +1732,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.265'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.266'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1752,7 +1752,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.265'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.266'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1854,7 +1854,7 @@ window.LessFunTestFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.265').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.266').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1862,7 +1862,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.265').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.266').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1872,7 +1872,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.265').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.266').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1880,7 +1880,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.265').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.266').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1888,7 +1888,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.265').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.266').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1897,7 +1897,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.265').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.266').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1905,7 +1905,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.265').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.266').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1913,7 +1913,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.265').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.266').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -6190,6 +6190,7 @@ function initHelios() {
     miloUpdateSparkUI();
     showHeliosChat();
     miloVoiceInit();
+    miloVcPaint();
     miloRenderModelPicker();
     miloRenderEffortPicker();
 }
@@ -7021,6 +7022,132 @@ function miloVoiceToggle() {
     miloVoicePaint(true);
     setHeliosStatus('Listening…', false);
     try { rec.start(); } catch (e) { miloVoiceStop(); }
+}
+
+var miloVcOn = false;
+var miloVcRec = null;
+var miloVcListening = false;
+var miloVcSpeaking = false;
+var miloVcRestartTimer = null;
+
+function miloVcPaint() {
+    var btn = document.getElementById('miloVcBtn');
+    if (!btn) return;
+    btn.classList.toggle('is-active', miloVcOn);
+    btn.setAttribute('aria-pressed', miloVcOn ? 'true' : 'false');
+    btn.title = miloVcOn ? 'Turn off voice chat' : 'Voice chat';
+}
+
+function miloVcStopListening() {
+    miloVcListening = false;
+    var rec = miloVcRec;
+    miloVcRec = null;
+    if (rec) {
+        try { rec.onend = null; rec.onresult = null; rec.onerror = null; rec.stop(); } catch (e) {}
+    }
+}
+
+function miloVcStop() {
+    miloVcOn = false;
+    miloVcStopListening();
+    if (miloVcRestartTimer) { clearTimeout(miloVcRestartTimer); miloVcRestartTimer = null; }
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    miloVcSpeaking = false;
+    miloVcPaint();
+}
+
+function miloVcToggle() {
+    if (miloVcOn) { miloVcStop(); setHeliosStatus('', false); return; }
+    var Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Ctor) { setHeliosStatus('Voice chat is not available in this browser.', true); return; }
+    miloVoiceStop();
+    miloVcOn = true;
+    miloVcPaint();
+    setHeliosStatus('Voice chat on. Speak now.', false);
+    miloVcListen();
+}
+
+function miloVcListen() {
+    if (!miloVcOn || miloVcListening || miloVcSpeaking || miloBusy) return;
+    var Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Ctor) return;
+    var rec = new Ctor();
+    rec.lang = navigator.language || 'en-US';
+    rec.continuous = false;
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    var finalText = '';
+    rec.onresult = function(e) {
+        for (var i = 0; i < e.results.length; i++) {
+            if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
+        }
+    };
+    rec.onerror = function(e) {
+        var err = (e && e.error) || '';
+        if (err === 'not-allowed' || err === 'service-not-allowed') {
+            miloVcStop();
+            setHeliosStatus('Microphone is blocked. Allow it in your browser.', true);
+        }
+    };
+    rec.onend = function() {
+        miloVcListening = false;
+        miloVcRec = null;
+        if (!miloVcOn) return;
+        var text = finalText.trim();
+        if (text && !miloBusy && !miloVcSpeaking) {
+            var input = document.getElementById('miloInput');
+            if (input) {
+                input.value = text;
+                miloResizeInput(input);
+                sendHeliosMessage();
+            }
+        } else if (!miloBusy && !miloVcSpeaking) {
+            miloVcRestartTimer = setTimeout(miloVcListen, 250);
+        }
+    };
+    miloVcRec = rec;
+    miloVcListening = true;
+    try { rec.start(); } catch (e) { miloVcListening = false; miloVcRec = null; }
+}
+
+function miloVcCleanText(text) {
+    return String(text || '')
+        .replace(/```[\s\S]*?```/g, ' ')
+        .replace(/`([^`]+)`/g, '$1')
+        .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+        .replace(/[*_#>~|]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function miloVcSpeakReply(text) {
+    if (!miloVcOn) return;
+    miloVcStopListening();
+    var clean = miloVcCleanText(text);
+    if (!clean || !window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+        miloVcRestartTimer = setTimeout(miloVcListen, 300);
+        return;
+    }
+    miloVcSpeaking = true;
+    setHeliosStatus('Speaking…', false);
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+    var utter = new SpeechSynthesisUtterance(clean);
+    utter.lang = navigator.language || 'en-US';
+    utter.rate = 1.05;
+    utter.pitch = 1;
+    utter.onend = function() {
+        miloVcSpeaking = false;
+        if (miloVcOn) {
+            setHeliosStatus('Voice chat on. Speak now.', false);
+            miloVcRestartTimer = setTimeout(miloVcListen, 300);
+        }
+    };
+    utter.onerror = function() {
+        miloVcSpeaking = false;
+        if (miloVcOn) miloVcRestartTimer = setTimeout(miloVcListen, 300);
+    };
+    window.speechSynthesis.speak(utter);
 }
 
 function miloCompressImage(file) {
@@ -8433,6 +8560,7 @@ async function sendHeliosMessage() {
     if (!input || (!input.value.trim() && !miloPendingImages.length)) return;
     if (miloBusy) return;
     miloVoiceStop();
+    miloVcStopListening();
 
     // Per-user message cap: 5 messages per minute.
     if (!miloUserMsgAllowed()) {
@@ -9325,6 +9453,7 @@ async function sendHeliosMessage() {
             appendHeliosMessage('assistant', reply, statsData);
         }
         setHeliosStatus('', false);
+        miloVcSpeakReply(reply);
     } catch (e) {
         if (miloStreamFlushTimer) { clearTimeout(miloStreamFlushTimer); miloStreamFlushTimer = null; }
         if (miloReasonMsg) miloReasonDone();
@@ -9373,6 +9502,7 @@ async function sendHeliosMessage() {
         setHeliosBusy(false);
         var inputEl = document.getElementById('miloInput');
         if (inputEl) inputEl.focus();
+        if (miloVcOn && !miloVcSpeaking) miloVcRestartTimer = setTimeout(miloVcListen, 400);
     }
 }
 
@@ -18745,7 +18875,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.265";
+const APP_VERSION = "LessFun Public Beta 27.3.266";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
