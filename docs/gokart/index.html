@@ -13,7 +13,7 @@
 </head>
 <body>
 <div id="hud">Speed: <span id="speed">0</span> km/h<br>Lap: <span id="lap">1</span>/3<br>Time: <span id="time">0.0</span>s</div>
-<div id="help">W / Up accelerate · S / Down brake · A / D steer · R reset</div>
+<div id="help">W / Up accelerate · S / Down brake · A / D steer · Space handbrake · R reset</div>
 <div id="finish">FINISH!</div>
 <script type="module">
 import * as THREE from 'https://unpkg.com/three@0.161.0/build/three.module.js';
@@ -111,14 +111,26 @@ function update(dt) {
   const brake = (keys['KeyS'] || keys['ArrowDown']) ? 1 : 0;
   const left = (keys['KeyA'] || keys['ArrowLeft']) ? 1 : 0;
   const right = (keys['KeyD'] || keys['ArrowRight']) ? 1 : 0;
+  const handbrake = keys['Space'] ? 1 : 0;
 
-  speed += (accel * 24 - brake * 36 - speed * 3) * dt;
-  if (!accel && !brake) speed *= (1 - 1.5 * dt);
+  const maxSpeed = 26;
+  const maxReverse = 7;
+  speed += (accel * 22 - brake * 30) * dt;
+  if (speed > maxSpeed) speed = maxSpeed;
+  if (speed < -maxReverse) speed = -maxReverse;
+  // Rolling resistance and aero drag.
+  const drag = 2.2 + Math.abs(speed) * 0.06;
+  if (speed > 0) speed = Math.max(0, speed - drag * dt);
+  else if (speed < 0) speed = Math.min(0, speed + drag * dt);
+  if (handbrake) speed *= (1 - 3.5 * dt);
   if (Math.abs(speed) < 0.02) speed = 0;
 
-  const turnSign = speed >= 0 ? 1 : -1;
-  const turn = (left - right) * turnSign;
-  kart.rotation.y += turn * 2.2 * dt * Math.min(Math.abs(speed) / 6, 1);
+  // Steering: more authority at speed, less when slow or reversing.
+  const steerSign = speed >= 0 ? 1 : -1;
+  const steerAmount = (left - right) * steerSign;
+  const speedFactor = Math.min(Math.abs(speed) / 8, 1);
+  const steerRate = 2.6 * (0.35 + 0.65 * speedFactor);
+  kart.rotation.y += steerAmount * steerRate * dt;
 
   const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(kart.quaternion);
   kart.position.addScaledVector(dir, speed * dt);
