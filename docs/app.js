@@ -1721,7 +1721,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.293'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.294'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1735,7 +1735,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.293'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.294'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1755,7 +1755,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.293'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.294'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1857,7 +1857,7 @@ window.LessFunTestFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.293').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.294').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1865,7 +1865,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.293').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.294').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1875,7 +1875,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.293').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.294').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1883,7 +1883,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.293').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.294').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1891,7 +1891,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.293').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.294').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1900,7 +1900,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.293').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.294').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1908,7 +1908,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.293').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.294').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1916,7 +1916,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.293').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.294').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -1924,7 +1924,7 @@ function ensureTycoon() {
 function ensureSurvivors() {
     if (typeof window.openSurvivorsGame === 'function') return Promise.resolve();
     if (!survivorsPromise) {
-        survivorsPromise = loadScriptOnce('survivors.js?v=LessFun-Public-Beta-27.3.293').catch(function (error) { survivorsPromise = null; throw error; });
+        survivorsPromise = loadScriptOnce('survivors.js?v=LessFun-Public-Beta-27.3.294').catch(function (error) { survivorsPromise = null; throw error; });
     }
     return survivorsPromise;
 }
@@ -18906,7 +18906,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.293";
+const APP_VERSION = "LessFun Public Beta 27.3.294";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -22279,6 +22279,9 @@ try { setRadioEnabledSetting(radioEnabledSetting); } catch (e) {}
     var glitchBuffer = '';
     var glitchActive = false;
     var glitchBlocking = false;
+    var originalTexts = [];
+    var alertEls = [];
+    var SCRAMBLE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
     var originalTitle = document.title;
     var originalFavicon = '';
     var tabChaosTimer = null;
@@ -22318,6 +22321,36 @@ try { setRadioEnabledSetting(radioEnabledSetting); } catch (e) {}
         glitchActive = true;
         glitchBlocking = true;
         tryFullscreen();
+        // Hide cursor and block scroll.
+        document.body.style.cursor = 'none';
+        document.documentElement.style.cursor = 'none';
+        document.body.style.overflow = 'hidden';
+        document.documentElement.style.overflow = 'hidden';
+        // Save and scramble page text.
+        originalTexts = [];
+        var textEls = document.querySelectorAll('h1,h2,h3,p,button,a,span');
+        for (var ti = 0; ti < textEls.length && ti < 60; ti++) {
+            originalTexts.push({ el: textEls[ti], text: textEls[ti].textContent });
+        }
+        // Fake system alerts.
+        var alertMsgs = [
+            'WARNING: System instability detected',
+            'ERROR: GLITCH.SYS has stopped working',
+            'CRITICAL: Memory access violation',
+            'ALERT: Unauthorized access detected',
+            'FATAL: Kernel security breach',
+            'WARNING: Disk read error',
+            'ERROR: Application not responding'
+        ];
+        for (var ai = 0; ai < 4; ai++) {
+            var al = document.createElement('div');
+            al.style.cssText = 'position:fixed;z-index:2147483645;background:#fff;color:#000;font-family:monospace;font-size:12px;padding:8px 12px;border:2px solid #000;box-shadow:4px 4px 0 #000;pointer-events:none;';
+            al.textContent = alertMsgs[(Math.random() * alertMsgs.length) | 0];
+            al.style.left = (10 + Math.random() * 60) + '%';
+            al.style.top = (10 + Math.random() * 70) + '%';
+            document.body.appendChild(al);
+            alertEls.push(al);
+        }
         // Tab chaos.
         originalTitle = document.title;
         var fav = document.querySelector('link[rel*="icon"]');
@@ -22329,6 +22362,7 @@ try { setRadioEnabledSetting(radioEnabledSetting); } catch (e) {}
 
         // Audio.
         var audioCtx = null, audioOsc = null, audioGain = null, audioLfo = null, noiseSrc = null, noiseGain = null;
+        var subOsc = null, subGain = null, highOsc = null, highGain = null;
         try {
             audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             // Sawtooth drone.
@@ -22363,6 +22397,26 @@ try { setRadioEnabledSetting(radioEnabledSetting); } catch (e) {}
             noiseFilter.connect(noiseGain);
             noiseGain.connect(audioCtx.destination);
             audioGain.connect(audioCtx.destination);
+            // Sub-bass.
+            subOsc = audioCtx.createOscillator();
+            subOsc.type = 'sine';
+            subOsc.frequency.value = 32;
+            subGain = audioCtx.createGain();
+            subGain.gain.value = 0.0;
+            subOsc.connect(subGain);
+            subGain.connect(audioCtx.destination);
+            subOsc.start();
+            subGain.gain.setTargetAtTime(0.22, audioCtx.currentTime, 0.1);
+            // High beep.
+            highOsc = audioCtx.createOscillator();
+            highOsc.type = 'square';
+            highOsc.frequency.value = 1200;
+            highGain = audioCtx.createGain();
+            highGain.gain.value = 0.0;
+            highOsc.connect(highGain);
+            highGain.connect(audioCtx.destination);
+            highOsc.start();
+            highGain.gain.setTargetAtTime(0.05, audioCtx.currentTime, 0.05);
             audioOsc.start();
             audioLfo.start();
             noiseSrc.start();
@@ -22428,14 +22482,27 @@ try { setRadioEnabledSetting(radioEnabledSetting); } catch (e) {}
             document.body.style.clipPath = originalClip;
             document.documentElement.style.transform = htmlOriginalTransform;
             document.body.style.cursor = '';
+            document.documentElement.style.cursor = '';
+            document.body.style.overflow = '';
+            document.documentElement.style.overflow = '';
             glitchBlocking = false;
             if (tabChaosTimer) { clearInterval(tabChaosTimer); tabChaosTimer = null; }
+            // Restore page text.
+            for (var ti = 0; ti < originalTexts.length; ti++) {
+                originalTexts[ti].el.textContent = originalTexts[ti].text;
+            }
+            originalTexts = [];
+            // Remove alerts.
+            for (var ai = 0; ai < alertEls.length; ai++) {
+                if (alertEls[ai].parentNode) alertEls[ai].parentNode.removeChild(alertEls[ai]);
+            }
+            alertEls = [];
             if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
             if (fakeCursor.parentNode) fakeCursor.parentNode.removeChild(fakeCursor);
             if (errLayer.parentNode) errLayer.parentNode.removeChild(errLayer);
             try { if (audioGain) audioGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1); } catch (e) {}
             try { if (noiseGain) noiseGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1); } catch (e) {}
-            setTimeout(function () { try { if (audioOsc) audioOsc.stop(); if (audioLfo) audioLfo.stop(); if (noiseSrc) noiseSrc.stop(); if (audioCtx) audioCtx.close(); } catch (e) {} }, 200);
+            setTimeout(function () { try { if (audioOsc) audioOsc.stop(); if (audioLfo) audioLfo.stop(); if (noiseSrc) noiseSrc.stop(); if (subOsc) subOsc.stop(); if (highOsc) highOsc.stop(); if (audioCtx) audioCtx.close(); } catch (e) {} }, 200);
             glitchActive = false;
         }
 
@@ -22606,6 +22673,53 @@ try { setRadioEnabledSetting(radioEnabledSetting); } catch (e) {}
             var now = performance.now();
             var t = (now - start) / duration;
             if (t >= 1) { startHorror(); return; }
+            if (t > 0.68 && t <= 0.82) {
+                // Kernel panic stage.
+                document.body.style.filter = 'none';
+                document.body.style.background = '#000';
+                document.body.style.transform = 'none';
+                document.body.style.clipPath = 'none';
+                overlay.style.background = '#000';
+                overlay.style.mixBlendMode = 'normal';
+                ctx.fillStyle = '#000';
+                ctx.fillRect(0, 0, W, H);
+                ctx.fillStyle = '#fff';
+                ctx.font = '13px monospace';
+                var kpLines = [
+                    'Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0)',
+                    'CPU: 0 PID: 1 Comm: swapper/0 Not tainted 5.15.0-glitch #1',
+                    'Hardware name: LessFun Virtual Machine',
+                    'Call Trace:',
+                    ' dump_stack+0x64/0x7e',
+                    ' panic+0x101/0x2e3',
+                    ' mount_block_root+0x2c0/0x2f0',
+                    ' prepare_namespace+0x130/0x169',
+                    ' kernel_init_freeable+0x20a/0x238',
+                    ' kernel_init+0x16/0x120',
+                    ' ret_from_fork+0x1f/0x30',
+                    '',
+                    '---[ end Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0) ]---'
+                ];
+                for (var ki = 0; ki < kpLines.length; ki++) {
+                    ctx.fillText(kpLines[ki], 20, 30 + ki * 16);
+                }
+                // Scrolling hex dump.
+                ctx.fillStyle = 'rgba(0,255,0,0.6)';
+                ctx.font = '10px monospace';
+                for (var i = 0; i < 8; i++) {
+                    var line = '';
+                    for (var j = 0; j < 48; j++) line += '0123456789ABCDEF'[(Math.random() * 16) | 0];
+                    ctx.fillText(line, 20, H - 100 + i * 12);
+                }
+                if (Math.random() < 0.3) {
+                    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+                    ctx.fillRect(0, 0, W, H);
+                }
+                ctx2.clearRect(0, 0, W, H);
+                ctx3.clearRect(0, 0, W, H);
+                raf = requestAnimationFrame(frame);
+                return;
+            }
             if (t > 0.82) {
                 // Fake BSOD stage.
                 document.body.style.filter = 'none';
@@ -22653,6 +22767,9 @@ try { setRadioEnabledSetting(radioEnabledSetting); } catch (e) {}
                 if (audioGain) audioGain.gain.setTargetAtTime(0.08 + Math.random() * 0.18, audioCtx.currentTime, 0.03);
                 if (noiseFilter) noiseFilter.frequency.setTargetAtTime(400 + Math.random() * 2600, audioCtx.currentTime, 0.04);
                 if (noiseGain) noiseGain.gain.setTargetAtTime(0.05 + Math.random() * 0.12, audioCtx.currentTime, 0.03);
+                if (subGain) subGain.gain.setTargetAtTime(0.18 + Math.random() * 0.1, audioCtx.currentTime, 0.05);
+                if (highGain) highGain.gain.setTargetAtTime(Math.random() < 0.3 ? 0.08 : 0.0, audioCtx.currentTime, 0.03);
+                if (highOsc) highOsc.frequency.setTargetAtTime(800 + Math.random() * 1400, audioCtx.currentTime, 0.02);
             } catch (e) {}
 
             // Body CSS glitch.
@@ -22672,10 +22789,10 @@ try { setRadioEnabledSetting(radioEnabledSetting); } catch (e) {}
                 'blur(' + blur + 'px) ' +
                 'sepia(' + sepia + ')';
             document.body.style.transform =
-                'translate(' + ((Math.random() - 0.5) * 24) + 'px,' + ((Math.random() - 0.5) * 24) + 'px) ' +
-                'skew(' + ((Math.random() - 0.5) * 10) + 'deg,' + ((Math.random() - 0.5) * 6) + 'deg) ' +
-                'scale(' + (1 + (Math.random() - 0.5) * 0.12) + ') ' +
-                'rotate(' + ((Math.random() - 0.5) * 3) + 'deg)';
+                'translate(' + ((Math.random() - 0.5) * 40) + 'px,' + ((Math.random() - 0.5) * 40) + 'px) ' +
+                'skew(' + ((Math.random() - 0.5) * 18) + 'deg,' + ((Math.random() - 0.5) * 12) + 'deg) ' +
+                'scale(' + (1 + (Math.random() - 0.5) * 0.25) + ') ' +
+                'rotate(' + ((Math.random() - 0.5) * 8) + 'deg)';
             document.documentElement.style.transform = 'translate(' + ((Math.random() - 0.5) * 6) + 'px,' + ((Math.random() - 0.5) * 6) + 'px)';
 
             if (Math.random() < 0.45) {
@@ -22821,6 +22938,29 @@ try { setRadioEnabledSetting(radioEnabledSetting); } catch (e) {}
             }
             errLayer.textContent = errText;
 
+            // Move fake system alerts.
+            for (var ai = 0; ai < alertEls.length; ai++) {
+                var al = alertEls[ai];
+                al.style.left = (5 + Math.random() * 85) + '%';
+                al.style.top = (5 + Math.random() * 85) + '%';
+                if (Math.random() < 0.2) al.textContent = alertMsgs[(Math.random() * alertMsgs.length) | 0];
+            }
+
+            // Scramble real page text.
+            if (Math.random() < 0.7) {
+                for (var ti = 0; ti < originalTexts.length; ti++) {
+                    if (Math.random() < 0.35) {
+                        var ot = originalTexts[ti];
+                        var scrambled = '';
+                        for (var c = 0; c < ot.text.length; c++) {
+                            if (ot.text[c] === ' ') scrambled += ' ';
+                            else scrambled += SCRAMBLE_CHARS[(Math.random() * SCRAMBLE_CHARS.length) | 0];
+                        }
+                        ot.el.textContent = scrambled;
+                    }
+                }
+            }
+
             raf = requestAnimationFrame(frame);
         }
         raf = requestAnimationFrame(frame);
@@ -22830,6 +22970,8 @@ try { setRadioEnabledSetting(radioEnabledSetting); } catch (e) {}
     }
 
     document.addEventListener('keydown', function (e) { if (glitchBlocking) { try { e.preventDefault(); e.stopPropagation(); } catch (err) {} } }, true);
+    document.addEventListener('wheel', function (e) { if (glitchBlocking) { try { e.preventDefault(); e.stopPropagation(); } catch (err) {} } }, { passive: false, capture: true });
+    document.addEventListener('touchmove', function (e) { if (glitchBlocking) { try { e.preventDefault(); e.stopPropagation(); } catch (err) {} } }, { passive: false, capture: true });
     document.addEventListener('mousedown', function (e) { if (glitchBlocking) { try { e.preventDefault(); e.stopPropagation(); } catch (err) {} } }, true);
     document.addEventListener('touchstart', function (e) { if (glitchBlocking) { try { e.preventDefault(); e.stopPropagation(); } catch (err) {} } }, true);
     document.addEventListener('keydown', function (e) {
