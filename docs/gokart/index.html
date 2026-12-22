@@ -152,15 +152,16 @@ function collideBuildings() {
       const push = (kartRadius - dist);
       kart.position.x += (dx / dist) * push;
       kart.position.z += (dz / dist) * push;
-      speed *= 0.4;
+      vx *= 0.4;
+      vz *= 0.4;
     }
   }
   // World bounds
   const limit = 190;
-  if (kart.position.x > limit) { kart.position.x = limit; speed *= 0.3; }
-  if (kart.position.x < -limit) { kart.position.x = -limit; speed *= 0.3; }
-  if (kart.position.z > limit) { kart.position.z = limit; speed *= 0.3; }
-  if (kart.position.z < -limit) { kart.position.z = -limit; speed *= 0.3; }
+  if (kart.position.x > limit) { kart.position.x = limit; vx *= 0.3; }
+  if (kart.position.x < -limit) { kart.position.x = -limit; vx *= 0.3; }
+  if (kart.position.z > limit) { kart.position.z = limit; vz *= 0.3; }
+  if (kart.position.z < -limit) { kart.position.z = -limit; vz *= 0.3; }
 }
 
 function update(dt) {
