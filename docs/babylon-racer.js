@@ -2352,6 +2352,15 @@
                 // back while keeping most of its forward momentum.
                 var v = chassis.linvel();
                 var closing = Math.max(0, displaySpeed - car.speed);
+                if (closing > 16) {
+                    bodyDamage = Math.min(1, bodyDamage + 0.60);
+                    engineDamage = Math.min(1, engineDamage + 0.45);
+                    transDamage = Math.min(1, transDamage + 0.30);
+                    triggerImpactFx((p.x + car.root.position.x) * 0.5, (pz + car.root.position.z) * 0.5, closing);
+                    playCrashSound();
+                    crashRun();
+                    return;
+                }
                 if (closing > 3) {
                     var hitDmg = Math.min(0.40, closing * 0.014);
                     bodyDamage = Math.min(1, bodyDamage + hitDmg);
@@ -5243,6 +5252,36 @@
         }
     }
 
+    function updateCrashPhysics(dt) {
+        if (!chassis || runOver || garage || paused) return;
+        var p = chassis.translation();
+        var v = chassis.linvel();
+        var roadOffset = p.x - highwayCurveX(p.z);
+        var sideLimit = ROAD_WIDTH / 2 - 0.9;
+        if (Math.abs(roadOffset) > sideLimit && Math.abs(v.x) > 9 && displaySpeed > 12 && wallImpactCool <= 0) {
+            wallImpactCool = 1.2;
+            bodyDamage = Math.min(1, bodyDamage + 0.28);
+            engineDamage = Math.min(1, engineDamage + 0.12);
+            transDamage = Math.min(1, transDamage + 0.08);
+            triggerImpactFx(p.x, p.z, displaySpeed);
+            playTone(110, 0.22, 'square', 0.08, 55);
+            if (displaySpeed > 22) {
+                playCrashSound();
+                crashRun();
+                return;
+            }
+            var dir = roadOffset > 0 ? -1 : 1;
+            chassis.setLinvel({ x: v.x * 0.35 + dir * 6, y: Math.max(v.y, 0.9), z: v.z * 0.7 }, true);
+            chassis.setAngvel({ x: 0, y: dir * 1.4, z: 0 }, true);
+        }
+        var q = chassis.rotation();
+        var upY = 1 - 2 * (q.x * q.x + q.z * q.z);
+        if (upY < -0.15 && displaySpeed > 14) {
+            playCrashSound();
+            crashRun();
+        }
+    }
+
     function updateHud(dt) {
         hudTimer += dt;
         speedHudTimer += dt;
@@ -5464,6 +5503,7 @@
         updateTraining();
         updateCamera(dt);
         updateAsLaneLines();
+        updateCrashPhysics(dt);
         updateWaterAmbient(dt);
         updateHud(dt);
         var frameNow = performance.now();
