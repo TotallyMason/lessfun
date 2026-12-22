@@ -198,7 +198,7 @@ function update(dt) {
   // Steering. Turn rate grows with speed.
   const speedAbs = Math.abs(forwardVel);
   const speedFactor = Math.min(speedAbs / 8, 1);
-  const turnRate = (handbrake ? 3.4 : 2.6) * speedFactor * (forwardVel >= 0 ? 1 : -1);
+  const turnRate = (handbrake ? 2.8 : 2.0) * speedFactor * (forwardVel >= 0 ? 1 : -1);
   const steerInput = left - right;
   heading += steerInput * turnRate * dt;
   kart.rotation.y = heading;
