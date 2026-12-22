@@ -8,6 +8,9 @@ xcuserdata/
 screenshot-*.png
 .env
 
+# Large original media sources (optimized copies live in docs/)
+media-source/
+
 # Cached Rapier build used by the aircraft speed test
 tools/rapier.js
 
