@@ -165,7 +165,7 @@ function collideBuildings() {
 }
 
 function update(dt) {
-  const accel = (keys['KeyW'] || keys['ArrowUp']) ? 1 : 0;
+  const accel = (keys['KeyW'] || keys['ArrowUp']) && !handbrake ? 1 : 0;
   const brake = (keys['KeyS'] || keys['ArrowDown']) ? 1 : 0;
   const left = (keys['KeyA'] || keys['ArrowLeft']) ? 1 : 0;
   const right = (keys['KeyD'] || keys['ArrowRight']) ? 1 : 0;
@@ -198,13 +198,13 @@ function update(dt) {
   // Steering. Turn rate grows with speed.
   const speedAbs = Math.abs(forwardVel);
   const speedFactor = Math.min(speedAbs / 8, 1);
-  const turnRate = (handbrake ? 4.2 : 2.6) * speedFactor * (forwardVel >= 0 ? 1 : -1);
+  const turnRate = (handbrake ? 3.4 : 2.6) * speedFactor * (forwardVel >= 0 ? 1 : -1);
   const steerInput = left - right;
   heading += steerInput * turnRate * dt;
   kart.rotation.y = heading;
 
   // Lateral grip: handbrake lets the rear slide.
-  const lateralRetention = handbrake ? 0.985 : 0.72;
+  const lateralRetention = handbrake ? 0.90 : 0.72;
   lateralVel *= Math.pow(lateralRetention, dt * 60);
 
   // Rebuild world velocity from the (possibly new) heading.
