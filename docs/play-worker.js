@@ -25,7 +25,7 @@ self.onmessage = function (e) {
         running = false;
         if (timer) { clearInterval(timer); timer = null; }
         busy = false;
-    } else if (msg.type === 'screenshots') {
+    } else if (msg.type === 'state') {
         if (pendingCapture) {
             var resolve = pendingCapture;
             pendingCapture = null;
@@ -43,8 +43,8 @@ async function step() {
     var shotPromise = new Promise(function (resolve) { pendingCapture = resolve; });
     self.postMessage({ type: 'capture' });
     var shot = await shotPromise;
-    var before = shot && shot.before ? shot.before : null;
-    var actual = shot && shot.actual ? shot.actual : null;
+    var before = shot && shot.before ? String(shot.before) : '';
+    var actual = shot && shot.actual ? String(shot.actual) : '';
     if (!before && actual) before = actual;
     if (!actual && before) actual = before;
 
@@ -57,21 +57,19 @@ async function step() {
         'How this game works: ' + currentDesc + '\n' +
         'Controls for this game: ' + currentControls + '\n' +
         'Controls for every game:\n' + allControls + '\n' +
-        'You receive two screenshots every 3 seconds: the first is 1 second before, the second is the actual current frame. Use both to understand motion.\n' +
+        'You receive two text state snapshots every 3 seconds: the first is 1 second before, the second is the actual current frame. Use both to understand motion.\n' +
         'Do not only use arrow keys. Use the exact keys or clicks the game needs.\n' +
         'Reply with JSON only: {"reasoning":"short reason under 80 characters","actions":[{"keys":[{"key":"ArrowUp","duration":500},{"key":"ArrowRight","duration":300}]},{"keys":["Space"],"duration":250},{"click":{"x":120,"y":80}}]}.\n' +
         'Each key can have its own duration in ms from 30 to 5000, including under 1000ms. Put multiple keys in one keys array to press them together, each with its own duration. Use multiple objects in actions to press keys in order. Use click with x and y in canvas pixels, or a CSS selector, to press a button. Output only the JSON.';
 
     var userContent = [
-        { type: 'text', text: 'Two screenshots of the game. The first is 1 second before. The second is the actual current frame. What should we do next?' }
+        { type: 'text', text: 'Two state snapshots of the game. The first is 1 second before. The second is the actual current frame. What should we do next?' }
     ];
     if (before) {
-        userContent.push({ type: 'text', text: '1 second before:' });
-        userContent.push({ type: 'image_url', image_url: { url: before } });
+        userContent.push({ type: 'text', text: '1 second before:\n' + before });
     }
     if (actual) {
-        userContent.push({ type: 'text', text: 'Actual now:' });
-        userContent.push({ type: 'image_url', image_url: { url: actual } });
+        userContent.push({ type: 'text', text: 'Actual now:\n' + actual });
     }
 
     try {

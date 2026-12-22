@@ -227,14 +227,19 @@ body.topbar-dropdown-active > :not(.lessfun-top-bar) {
     cursor: pointer;
     font-size: 11px;
 }
-#pgpImage1, #pgpImage2 {
+.pgp-text {
     display: block;
     width: 100%;
-    max-height: 120px;
-    object-fit: contain;
+    max-height: 160px;
+    overflow: auto;
     border-radius: 8px;
     background: #05070a;
     margin-bottom: 6px;
+    padding: 6px;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 10px;
+    color: #dbefff;
+    white-space: pre-wrap;
 }
 #playGamePanel .pgp-label {
     margin-top: 6px;

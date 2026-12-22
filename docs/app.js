@@ -1721,7 +1721,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.296'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.297'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1735,7 +1735,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.296'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.297'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1755,7 +1755,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.296'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.297'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1857,7 +1857,7 @@ window.LessFunTestFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.296').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.297').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1865,7 +1865,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.296').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.297').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1875,7 +1875,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.296').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.297').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1883,7 +1883,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.296').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.297').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1891,7 +1891,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.296').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.297').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1900,7 +1900,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.296').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.297').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1908,7 +1908,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.296').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.297').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1916,7 +1916,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.296').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.297').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -1924,7 +1924,7 @@ function ensureTycoon() {
 function ensureSurvivors() {
     if (typeof window.openSurvivorsGame === 'function') return Promise.resolve();
     if (!survivorsPromise) {
-        survivorsPromise = loadScriptOnce('survivors.js?v=LessFun-Public-Beta-27.3.296').catch(function (error) { survivorsPromise = null; throw error; });
+        survivorsPromise = loadScriptOnce('survivors.js?v=LessFun-Public-Beta-27.3.297').catch(function (error) { survivorsPromise = null; throw error; });
     }
     return survivorsPromise;
 }
@@ -4368,8 +4368,8 @@ function playGameEnsurePanel() {
     panel = document.createElement('div');
     panel.id = 'playGamePanel';
     panel.innerHTML = '<div class="pgp-head"><span id="pgpTitle">Helios is playing</span><button id="pgpStop" type="button">Stop</button></div>' +
-        '<div class="pgp-label">1 second before</div><img id="pgpImage1" alt="Game 1 second before">' +
-        '<div class="pgp-label">Actual now</div><img id="pgpImage2" alt="Game now">' +
+        '<div class="pgp-label">1 second before (state)</div><pre id="pgpText1" class="pgp-text">Waiting…</pre>' +
+        '<div class="pgp-label">Actual now (state)</div><pre id="pgpText2" class="pgp-text">Waiting…</pre>' +
         '<div class="pgp-label">Reasoning</div><div id="pgpReasoning">Waiting for the first pair…</div>' +
         '<div class="pgp-label">Output</div><div id="pgpOutput">—</div>';
     document.body.appendChild(panel);
@@ -4391,6 +4391,38 @@ function playGameLoadHtml2Canvas() {
     });
     return playGameH2CPromise;
 }
+async function playGameCaptureText() {
+    try {
+        if (currentGameId === 1 && window.BabylonRacer && typeof window.BabylonRacer.getRacerState === 'function') {
+            var r = window.BabylonRacer.getRacerState();
+            if (r) return 'Redline GT state:\n' + Object.keys(r).map(function (k) { return k + ': ' + r[k]; }).join('\n');
+        }
+        if (currentGameId === 18 && typeof window.cityDebug === 'function') {
+            var S = window.cityDebug();
+            if (S) {
+                var p = S.player || {};
+                var lines = ['New Vespera state:'];
+                lines.push('player x: ' + Math.round(p.x || 0) + ', y: ' + Math.round(p.y || 0));
+                lines.push('angle: ' + (p.angle != null ? p.angle.toFixed(2) : 'n/a'));
+                lines.push('hp: ' + (p.hp != null ? p.hp : 'n/a') + ', cash: ' + (p.cash != null ? p.cash : 'n/a'));
+                lines.push('in car: ' + (S.enteredCar ? 'yes' : 'no') + (p.car ? ' (' + (p.car.name || p.car.id || 'car') + ')' : ''));
+                lines.push('wanted: ' + (S.wanted || 0));
+                lines.push('total earned: ' + (S.totalEarned || 0));
+                lines.push('mission: ' + (S.mission && S.mission.stage ? S.mission.stage : 'none'));
+                lines.push('fsd: ' + (S.fsd && S.fsd.status ? S.fsd.status : 'n/a'));
+                lines.push('taxi: ' + (S.taxi && S.taxi.state ? S.taxi.state : 'none'));
+                lines.push('cars: ' + (Array.isArray(S.cars) ? S.cars.length : 0));
+                lines.push('peds: ' + (Array.isArray(S.peds) ? S.peds.length : 0));
+                lines.push('cops: ' + (Array.isArray(S.footCops) ? S.footCops.length : 0));
+                lines.push('helis: ' + (Array.isArray(S.helis) ? S.helis.length : 0));
+                lines.push('time: ' + Math.round(S.time || 0));
+                return lines.join('\n');
+            }
+        }
+    } catch (e) {}
+    return 'No state available.';
+}
+
 async function playGameCapture() {
     var body = document.getElementById('modalGameBody');
     if (!body) return null;
@@ -4525,24 +4557,26 @@ function playGameHandleWorkerMessage(e) {
     var msg = e && e.data ? e.data : {};
     var reasonEl = document.getElementById('pgpReasoning');
     var outEl = document.getElementById('pgpOutput');
-    var img1 = document.getElementById('pgpImage1');
-    var img2 = document.getElementById('pgpImage2');
+    var txt1 = document.getElementById('pgpText1');
+    var txt2 = document.getElementById('pgpText2');
     if (msg.type === 'capture') {
         (async function () {
-            var before = await playGameCapture();
-            if (img1 && before) img1.src = before;
+            var before = await playGameCaptureText();
+            if (txt1) txt1.textContent = before || 'No state.';
             await new Promise(function (resolve) { setTimeout(resolve, 1000); });
-            var actual = await playGameCapture();
-            if (img2 && actual) img2.src = actual;
-            if (!before && actual) { before = actual; if (img1) img1.src = before; }
-            if (!actual && before) { actual = before; if (img2) img2.src = actual; }
-            if (playGameLoop.worker) playGameLoop.worker.postMessage({ type: 'screenshots', before: before, actual: actual });
+            var actual = await playGameCaptureText();
+            if (txt2) txt2.textContent = actual || 'No state.';
+            if (!before && actual) { before = actual; if (txt1) txt1.textContent = before; }
+            if (!actual && before) { actual = before; if (txt2) txt2.textContent = actual; }
+            if (playGameLoop.worker) playGameLoop.worker.postMessage({ type: 'state', before: before, actual: actual });
         })();
         return;
     }
     if (msg.type !== 'result') return;
-    if (img1 && msg.before) img1.src = msg.before;
-    if (img2 && msg.actual) img2.src = msg.actual;
+    var t1 = document.getElementById('pgpText1');
+    var t2 = document.getElementById('pgpText2');
+    if (t1 && msg.before) t1.textContent = msg.before;
+    if (t2 && msg.actual) t2.textContent = msg.actual;
     if (reasonEl) reasonEl.textContent = msg.reasoning || '';
     var actions = Array.isArray(msg.actions) ? msg.actions : [];
     if (outEl) {
@@ -18906,7 +18940,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.296";
+const APP_VERSION = "LessFun Public Beta 27.3.297";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
