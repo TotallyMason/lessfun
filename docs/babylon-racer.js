@@ -37,6 +37,7 @@
     var qualityHighStreak = 0;
     var qualityLastAutoAt = 0;
     var vhsPost = null, glowLayer = null;
+    var waterMaterial = null, waterBump = null;
     var realCarRoot = null, realCarLoading = false, carPaintHex = 0xc2280b;
     var proceduralLampMeshes = [];
     var vehicleModelLibrary = null, vehicleModelsLoading = false;
@@ -485,20 +486,49 @@
                     'void main(void){vDir=position;gl_Position=worldViewProjection*vec4(position,1.0);}';
                 BABYLON.Effect.ShadersStore['lessfunSkyFragmentShader'] =
                     'precision highp float;varying vec3 vDir;' +
+                    'float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}' +
+                    'float vnoise(vec2 p){vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.0-2.0*f);' +
+                    'float a=hash21(i);float b=hash21(i+vec2(1.0,0.0));float c=hash21(i+vec2(0.0,1.0));float d=hash21(i+vec2(1.0,1.0));' +
+                    'return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}' +
+                    'float fbm(vec2 p){float s=0.0;float a=0.5;for(int i=0;i<4;i++){s+=a*vnoise(p);p=p*2.03+vec2(17.1,9.2);a*=0.5;}return s;}' +
                     'void main(void){' +
-                    'vec3 d=normalize(vDir);float h=clamp(d.y*0.5+0.5,0.0,1.0);' +
-                    'vec3 low=vec3(0.045,0.085,0.15);vec3 mid=vec3(0.015,0.035,0.075);vec3 top=vec3(0.003,0.007,0.022);' +
-                    'vec3 col=mix(low,mid,smoothstep(0.35,0.62,h));col=mix(col,top,smoothstep(0.58,0.97,h));' +
-                    'float hash=fract(sin(dot(d.xz,vec2(127.1,311.7)))*43758.5453);' +
-                    'float stars=step(0.9972,hash)*smoothstep(0.10,0.58,h);' +
-                    'col+=vec3(0.72,0.82,1.0)*stars*0.8;' +
-                    'float md=dot(d,normalize(vec3(0.42,0.30,-0.86)));' +
-                    'float moon=smoothstep(0.99955,0.99985,md);' +
-                    'float halo=pow(max(md,0.0),180.0);' +
-                    'col+=vec3(0.72,0.82,1.0)*moon*1.15;' +
-                    'col+=vec3(0.28,0.44,0.76)*halo*0.42;' +
-                    'float horizon=smoothstep(0.58,0.44,h);' +
-                    'col+=vec3(0.11,0.065,0.030)*horizon*0.38;' +
+                    'vec3 d=normalize(vDir);' +
+                    'float y=d.y;float elev=max(y,0.0);' +
+                    'vec3 horizon=vec3(0.16,0.065,0.135);' +
+                    'vec3 mid=vec3(0.035,0.065,0.15);' +
+                    'vec3 zenith=vec3(0.003,0.008,0.032);' +
+                    'vec3 col=mix(horizon,mid,smoothstep(0.0,0.20,elev));' +
+                    'col=mix(col,zenith,smoothstep(0.12,0.72,elev));' +
+                    'vec2 fwd=normalize(d.xz+vec2(0.0001));' +
+                    'float toward=pow(max(dot(fwd,normalize(vec2(0.18,1.0))),0.0),2.5);' +
+                    'float hm=exp(-elev*13.0);' +
+                    'col+=vec3(0.55,0.18,0.25)*toward*hm*0.35;' +
+                    'col+=vec3(0.10,0.34,0.42)*hm*(1.0-toward)*0.32;' +
+                    'vec3 moonDir=normalize(vec3(0.42,0.23,0.88));' +
+                    'float md=max(dot(d,moonDir),0.0);' +
+                    'float halo=pow(md,240.0)*0.9+pow(md,28.0)*0.20;' +
+                    'col+=vec3(0.45,0.62,1.0)*halo;' +
+                    'vec2 sp=d.xz/(0.18+max(y,0.0)*1.1);' +
+                    'vec2 g1=sp*92.0;vec2 c1=floor(g1);vec2 f1=fract(g1)-0.5;float r1=hash21(c1);' +
+                    'vec2 o1=(vec2(hash21(c1+7.3),hash21(c1+2.1))-0.5)*0.55;' +
+                    'float s1=smoothstep(0.085,0.006,length(f1-o1))*step(0.972,r1);' +
+                    'vec2 g2=sp*170.0;vec2 c2=floor(g2);vec2 f2=fract(g2)-0.5;float r2=hash21(c2+3.7);' +
+                    'vec2 o2=(vec2(hash21(c2+1.1),hash21(c2+5.3))-0.5)*0.55;' +
+                    'float s2=smoothstep(0.075,0.004,length(f2-o2))*step(0.976,r2);' +
+                    'float star=(s1+s2*0.6)*smoothstep(0.03,0.26,y);' +
+                    'col+=vec3(0.78,0.86,1.0)*star*1.25;' +
+                    'float disk=smoothstep(0.99930,0.99955,md);' +
+                    'float crater=0.82+0.18*vnoise(d.xz*46.0+vec2(d.y*37.0));' +
+                    'col=mix(col,vec3(0.86,0.92,1.0)*crater,disk);' +
+                    'vec2 cuv=d.xz/(0.24+elev*0.95);' +
+                    'float cA=fbm(cuv*1.35+vec2(1.7,3.2));' +
+                    'float cB=fbm(cuv*2.6-vec2(4.1,0.7));' +
+                    'float clouds=smoothstep(0.48,0.78,cA*0.72+cB*0.34);' +
+                    'clouds*=smoothstep(0.01,0.16,y)*(1.0-smoothstep(0.55,0.95,y));' +
+                    'vec3 cloudCol=mix(vec3(0.05,0.065,0.14),vec3(0.28,0.32,0.48),pow(md,6.0)*0.7+0.16);' +
+                    'col=mix(col,cloudCol,clouds*0.55);' +
+                    'float under=1.0-smoothstep(-0.08,0.0,y);' +
+                    'col=mix(col,vec3(0.015,0.02,0.045),under*0.85);' +
                     'gl_FragColor=vec4(col,1.0);}';
             }
             var mat = new BABYLON.ShaderMaterial('lessfunSky', scene, {
@@ -511,7 +541,7 @@
             mat.backFaceCulling = false;
             mat.disableDepthWrite = true;
             mat.freeze();
-            sky = BABYLON.MeshBuilder.CreateSphere('skyDome', { diameter: 2400, segments: 20, sideOrientation: BABYLON.Mesh.BACKSIDE }, scene);
+            sky = BABYLON.MeshBuilder.CreateSphere('skyDome', { diameter: 2400, segments: 28, sideOrientation: BABYLON.Mesh.BACKSIDE }, scene);
             sky.material = mat;
             sky.infiniteDistance = true;
             sky.isPickable = false;
@@ -522,16 +552,16 @@
     }
 
     function makeBakedRoadTexture() {
-        var size = 512;
+        var size = 1024;
         var tex = new BABYLON.DynamicTexture('bakedRoadLighting', { width: size, height: size }, scene, false);
         var ctx = tex.getContext();
         var i, x, y, g;
 
-        ctx.fillStyle = '#262a2e';
+        ctx.fillStyle = '#1b2028';
         ctx.fillRect(0, 0, size, size);
 
         // Fine aggregate and long tar repairs baked into the albedo.
-        for (i = 0; i < 3400; i++) {
+        for (i = 0; i < 10000; i++) {
             x = Math.random() * size;
             y = Math.random() * size;
             var a = 0.018 + Math.random() * 0.05;
@@ -540,7 +570,7 @@
         }
         ctx.strokeStyle = 'rgba(9,10,12,0.26)';
         ctx.lineWidth = 2;
-        for (i = 0; i < 5; i++) {
+        for (i = 0; i < 8; i++) {
             ctx.beginPath();
             y = Math.random() * size;
             ctx.moveTo(0, y);
@@ -565,11 +595,13 @@
 
         // Baked pools of warm sodium light on the asphalt.
         var pools = [
-            [size * 0.18, size * 0.20, 104, 0.29],
-            [size * 0.82, size * 0.20, 104, 0.29],
-            [size * 0.18, size * 0.70, 112, 0.24],
-            [size * 0.82, size * 0.70, 112, 0.24],
-            [size * 0.50, size * 0.48, 190, 0.11]
+            [size * 0.18, size * 0.18, 190, 0.24],
+            [size * 0.82, size * 0.18, 190, 0.24],
+            [size * 0.18, size * 0.66, 210, 0.20],
+            [size * 0.82, size * 0.66, 210, 0.20],
+            [size * 0.50, size * 0.46, 300, 0.08],
+            [size * 0.36, size * 0.40, 170, 0.10],
+            [size * 0.64, size * 0.72, 170, 0.10]
         ];
         for (i = 0; i < pools.length; i++) {
             g = ctx.createRadialGradient(pools[i][0], pools[i][1], 2, pools[i][0], pools[i][1], pools[i][2]);
@@ -618,49 +650,49 @@
         tex.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
         tex.uScale = 1;
         tex.vScale = ROAD_LENGTH / 40;
-        tex.anisotropicFilteringLevel = 8;
+        tex.anisotropicFilteringLevel = 16;
         return tex;
     }
 
     function createEnvironment() {
         var low = isLowPower();
-        scene.clearColor = new BABYLON.Color4(0.008, 0.014, 0.035, 1);
-        scene.ambientColor = new BABYLON.Color3(0.045, 0.055, 0.09);
+        scene.clearColor = new BABYLON.Color4(0.006, 0.010, 0.028, 1);
+        scene.ambientColor = new BABYLON.Color3(0.075, 0.085, 0.135);
         scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
-        scene.fogDensity = 0.0016;
-        scene.fogColor = new BABYLON.Color3(0.025, 0.035, 0.065);
+        scene.fogDensity = 0.00125;
+        scene.fogColor = new BABYLON.Color3(0.055, 0.045, 0.105);
 
         try {
             var env = BABYLON.CubeTexture.CreateFromPrefilteredData(HDR_URL, scene);
             env.name = 'hdrEnvironment';
             scene.environmentTexture = env;
-            scene.environmentIntensity = 0.42;
+            scene.environmentIntensity = 0.50;
         } catch (e) { /* baked lighting + analytic lights still work */ }
 
         createSky();
 
         hemi = new BABYLON.HemisphericLight('skyFill', new BABYLON.Vector3(0, 1, 0), scene);
-        hemi.intensity = 0.24;
-        hemi.diffuse = new BABYLON.Color3(0.34, 0.48, 0.78);
-        hemi.groundColor = new BABYLON.Color3(0.018, 0.022, 0.04);
+        hemi.intensity = 0.34;
+        hemi.diffuse = new BABYLON.Color3(0.34, 0.46, 0.78);
+        hemi.groundColor = new BABYLON.Color3(0.055, 0.035, 0.065);
 
-        sun = new BABYLON.DirectionalLight('sun', new BABYLON.Vector3(-0.36, -1.0, 0.58), scene);
-        sun.position = new BABYLON.Vector3(60, 90, -90);
-        sun.intensity = 0.88;
-        sun.diffuse = new BABYLON.Color3(0.52, 0.66, 1.0);
-        sun.specular = new BABYLON.Color3(0.62, 0.76, 1.0);
+        sun = new BABYLON.DirectionalLight('sun', new BABYLON.Vector3(-0.28, -0.85, -0.68), scene);
+        sun.position = new BABYLON.Vector3(-70, 85, 95);
+        sun.intensity = 0.92;
+        sun.diffuse = new BABYLON.Color3(0.58, 0.72, 1.0);
+        sun.specular = new BABYLON.Color3(0.66, 0.80, 1.0);
         sun.shadowMinZ = 1;
-        sun.shadowMaxZ = 220;
+        sun.shadowMaxZ = 230;
         sun.autoUpdateExtends = false;
-        sun.orthoLeft = -45;
-        sun.orthoRight = 45;
-        sun.orthoTop = 45;
-        sun.orthoBottom = -45;
+        sun.orthoLeft = -48;
+        sun.orthoRight = 48;
+        sun.orthoTop = 48;
+        sun.orthoBottom = -48;
 
         shadow = new BABYLON.ShadowGenerator(low ? 512 : 1024, sun);
         shadow.useBlurExponentialShadowMap = true;
-        shadow.blurKernel = low ? 16 : 28;
-        shadow.darkness = 0.34;
+        shadow.blurKernel = low ? 18 : 32;
+        shadow.darkness = 0.40;
         shadow.bias = 0.0015;
 
         var roadSegments = 1200;
@@ -690,13 +722,39 @@
         var roadMat = new BABYLON.PBRMaterial('bakedRoadMaterial', scene);
         roadMat.albedoTexture = makeBakedRoadTexture();
         roadMat.albedoColor = new BABYLON.Color3(1, 1, 1);
-        roadMat.metallic = 0.16;
-        roadMat.roughness = 0.58;
-        roadMat.environmentIntensity = 1.05;
+        roadMat.metallic = 0.28;
+        roadMat.roughness = 0.34;
+        roadMat.environmentIntensity = 1.20;
         roadMat.clearCoat.isEnabled = true;
-        roadMat.clearCoat.intensity = 0.34;
-        roadMat.clearCoat.roughness = 0.14;
+        roadMat.clearCoat.intensity = 0.65;
+        roadMat.clearCoat.roughness = 0.10;
         roadMat.backFaceCulling = false;
+        var roadBump = new BABYLON.DynamicTexture('roadBump', { width: 256, height: 256 }, scene, true);
+        try {
+            var rctx = roadBump.getContext();
+            rctx.fillStyle = '#747a82'; rctx.fillRect(0, 0, 256, 256);
+            for (var i = 0; i < 3200; i++) {
+                var bx = Math.random() * 256, by = Math.random() * 256;
+                var v = 95 + Math.random() * 70;
+                rctx.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+                rctx.fillRect(bx, by, 1 + Math.random() * 3, 1 + Math.random() * 3);
+            }
+            for (var j = 0; j < 24; j++) {
+                var y0 = Math.random() * 256;
+                rctx.strokeStyle = 'rgba(255,255,255,0.08)';
+                rctx.lineWidth = 1;
+                rctx.beginPath(); rctx.moveTo(0, y0);
+                for (var x = 0; x < 256; x += 16) { y0 += (Math.random() - 0.5) * 6; rctx.lineTo(x, y0); }
+                rctx.stroke();
+            }
+            roadBump.update(false);
+        } catch (e) {}
+        roadBump.wrapU = BABYLON.Texture.WRAP_ADDRESSMODE;
+        roadBump.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
+        roadBump.uScale = 3;
+        roadBump.vScale = ROAD_LENGTH / 25;
+        roadMat.bumpTexture = roadBump;
+        roadMat.bumpTexture.level = 0.30;
         road.material = roadMat;
         highwayMeshes.push(road);
 
@@ -706,9 +764,10 @@
         sand.position.y = -0.18;
         sand.position.z = ROAD_LENGTH / 2;
         var sandMat = new BABYLON.PBRMaterial('sandMaterial', scene);
-        sandMat.albedoColor = new BABYLON.Color3(0.58, 0.47, 0.32);
-        sandMat.metallic = 0;
+        sandMat.albedoColor = new BABYLON.Color3(0.45, 0.38, 0.27);
+        sandMat.metallic = 0.02;
         sandMat.roughness = 0.96;
+        sandMat.environmentIntensity = 0.72;
         sand.material = sandMat;
         sand.freezeWorldMatrix();
         highwayMeshes.push(sand);
@@ -719,12 +778,44 @@
         water.position.y = -0.52;
         water.position.z = ROAD_LENGTH / 2;
         var waterMat = new BABYLON.PBRMaterial('oceanMaterial', scene);
-        waterMat.albedoColor = new BABYLON.Color3(0.035, 0.19, 0.31);
-        waterMat.metallic = 0.48;
-        waterMat.roughness = 0.08;
-        waterMat.environmentIntensity = 1.35;
+        waterMat.albedoColor = new BABYLON.Color3(0.012, 0.050, 0.095);
+        waterMat.metallic = 0.55;
+        waterMat.roughness = 0.10;
+        waterMat.environmentIntensity = 1.0;
+        waterMat.clearCoat.isEnabled = true;
+        waterMat.clearCoat.intensity = 0.55;
+        waterMat.clearCoat.roughness = 0.06;
+        var wBump = new BABYLON.DynamicTexture('oceanBump', { width: 512, height: 512 }, scene, true);
+        try {
+            var wctx = wBump.getContext();
+            wctx.fillStyle = '#808080'; wctx.fillRect(0, 0, 512, 512);
+            for (var wi = 0; wi < 4; wi++) {
+                for (var wj = 0; wj < 4; wj++) {
+                    var wg = wctx.createRadialGradient(128 * wi + 64, 128 * wj + 64, 4, 128 * wi + 64, 128 * wj + 64, 96);
+                    wg.addColorStop(0, 'rgba(255,255,255,0.20)');
+                    wg.addColorStop(1, 'rgba(128,128,128,0)');
+                    wctx.fillStyle = wg;
+                    wctx.fillRect(128 * wi, 128 * wj, 128, 128);
+                }
+            }
+            for (var wk = 0; wk < 1600; wk++) {
+                var wx = Math.random() * 512, wy = Math.random() * 512;
+                var wv = 100 + Math.random() * 60;
+                wctx.fillStyle = 'rgb(' + wv + ',' + wv + ',' + wv + ')';
+                wctx.fillRect(wx, wy, 1 + Math.random() * 2, 1 + Math.random() * 2);
+            }
+            wBump.update(false);
+        } catch (e) {}
+        wBump.wrapU = BABYLON.Texture.WRAP_ADDRESSMODE;
+        wBump.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
+        wBump.uScale = 6;
+        wBump.vScale = ROAD_LENGTH / 55;
+        waterMat.bumpTexture = wBump;
+        waterMat.bumpTexture.level = 0.55;
         water.material = waterMat;
         water.freezeWorldMatrix();
+        waterMaterial = waterMat;
+        waterBump = wBump;
         highwayMeshes.push(water);
 
         // Curved guardrail ribbons follow the road centreline.
@@ -732,6 +823,7 @@
         railMat.albedoColor = new BABYLON.Color3(0.24, 0.27, 0.29);
         railMat.metallic = 0.55;
         railMat.roughness = 0.45;
+        railMat.environmentIntensity = 0.85;
         railMat.backFaceCulling = false;
         [-1, 1].forEach(function (side) {
             var railPositions = [], railIndices = [], railNormals = [];
@@ -767,6 +859,18 @@
         createServiceStations();
         createHighwayEvents();
         loadStreetLampModel(low);
+        createCoastCity(low);
+        createNeonGantries(low);
+        addLaneReflectors(low);
+        createPalms(low);
+        createPines();
+        createMountains();
+        createRoadSigns();
+        createTunnels();
+        createTollPlazas();
+        createServiceStations();
+        createHighwayEvents();
+        loadStreetLampModel(low);
     }
 
     function createRoadsideLights(low) {
@@ -775,8 +879,8 @@
         poleMat.metallic = 0.72;
         poleMat.roughness = 0.35;
         var bulbMat = new BABYLON.StandardMaterial('lampBulb', scene);
-        bulbMat.diffuseColor = new BABYLON.Color3(1, 0.72, 0.36);
-        bulbMat.emissiveColor = new BABYLON.Color3(1, 0.54, 0.18);
+        bulbMat.diffuseColor = new BABYLON.Color3(1, 0.74, 0.40);
+        bulbMat.emissiveColor = new BABYLON.Color3(2.4, 1.35, 0.55);
         bulbMat.disableLighting = true;
 
         var pole = BABYLON.MeshBuilder.CreateCylinder('lampPoleSource', { height: 7.6, diameter: 0.19, tessellation: 8 }, scene);
@@ -785,9 +889,22 @@
         var arm = BABYLON.MeshBuilder.CreateBox('lampArmSource', { width: 2.1, height: 0.14, depth: 0.14 }, scene);
         arm.material = poleMat;
         arm.isVisible = false;
-        var bulb = BABYLON.MeshBuilder.CreateSphere('lampBulbSource', { diameter: 0.46, segments: 8 }, scene);
+        var bulb = BABYLON.MeshBuilder.CreateSphere('lampBulbSource', { diameter: 0.58, segments: 10 }, scene);
         bulb.material = bulbMat;
         bulb.isVisible = false;
+
+        // Soft volumetric cone under each lamp.
+        var coneMat = new BABYLON.StandardMaterial('lampCone', scene);
+        coneMat.diffuseColor = new BABYLON.Color3(1, 0.82, 0.45);
+        coneMat.emissiveColor = new BABYLON.Color3(1.4, 0.82, 0.38);
+        coneMat.disableLighting = true;
+        coneMat.alpha = 0.055;
+        coneMat.alphaMode = BABYLON.Engine.ALPHA_ADD;
+        coneMat.backFaceCulling = false;
+        coneMat.depthWrite = false;
+        var cone = BABYLON.MeshBuilder.CreateCylinder('lampConeSource', { height: 7.0, diameterTop: 0.25, diameterBottom: 9.5, tessellation: 12, cap: BABYLON.Mesh.NO_CAP }, scene);
+        cone.material = coneMat;
+        cone.isVisible = false;
 
         var count = low ? 70 : 130;
         for (var side = -1; side <= 1; side += 2) {
@@ -803,9 +920,37 @@
                 var b = bulb.createInstance('lampBulb' + side + '_' + i);
                 b.position.set(x - side * 2.0, 7.33, z);
                 b.freezeWorldMatrix();
-                proceduralLampMeshes.push(p, a);
+                var cc = cone.createInstance('lampCone' + side + '_' + i);
+                cc.position.set(x - side * 2.0, 3.8, z);
+                cc.freezeWorldMatrix();
+                proceduralLampMeshes.push(p, a, cc);
             }
         }
+
+        // Additive halos so the lamps read as bright points at a distance.
+        try {
+            var haloTex = new BABYLON.DynamicTexture('lampHaloTex', { width: 128, height: 128 }, scene, false);
+            var hctx = haloTex.getContext();
+            var hgrad = hctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+            hgrad.addColorStop(0, 'rgba(255,225,150,1)');
+            hgrad.addColorStop(0.25, 'rgba(255,180,90,0.65)');
+            hgrad.addColorStop(1, 'rgba(255,130,45,0)');
+            hctx.fillStyle = hgrad;
+            hctx.fillRect(0, 0, 128, 128);
+            haloTex.update(false);
+            haloTex.hasAlpha = true;
+            var spriteManager = new BABYLON.SpriteManager('lampHaloManager', haloTex, low ? 120 : 260, 128, scene);
+            for (var side = -1; side <= 1; side += 2) {
+                for (var i = 0; i < count; i++) {
+                    var z = 40 + i * (ROAD_LENGTH / count);
+                    var x = highwayCurveX(z) + side * (ROAD_WIDTH / 2 + 1.55);
+                    var sprite = new BABYLON.Sprite('lampHalo_' + side + '_' + i, spriteManager);
+                    sprite.position = new BABYLON.Vector3(x - side * 2.0, 7.33, z);
+                    sprite.size = 5.6;
+                    sprite.color = new BABYLON.Color4(1.0, 0.82, 0.45, 0.85);
+                }
+            }
+        } catch (e) {}
     }
 
     function loadStreetLampModel(low) {
@@ -843,33 +988,58 @@
 
     function createPalms(low) {
         var trunkMat = new BABYLON.PBRMaterial('palmTrunk', scene);
-        trunkMat.albedoColor = new BABYLON.Color3(0.30, 0.22, 0.13);
+        trunkMat.albedoColor = new BABYLON.Color3(0.26, 0.18, 0.10);
+        trunkMat.metallic = 0.05;
         trunkMat.roughness = 0.94;
         var leafMat = new BABYLON.PBRMaterial('palmLeaf', scene);
-        leafMat.albedoColor = new BABYLON.Color3(0.075, 0.25, 0.11);
-        leafMat.roughness = 0.88;
+        leafMat.albedoColor = new BABYLON.Color3(0.055, 0.24, 0.11);
+        leafMat.metallic = 0.05;
+        leafMat.roughness = 0.86;
+        leafMat.clearCoat.isEnabled = true;
+        leafMat.clearCoat.intensity = 0.25;
+        leafMat.clearCoat.roughness = 0.35;
+        leafMat.emissiveColor = new BABYLON.Color3(0.006, 0.018, 0.008);
         leafMat.backFaceCulling = false;
 
-        var trunk = BABYLON.MeshBuilder.CreateCylinder('palmTrunkSource', { height: 6.2, diameterTop: 0.2, diameterBottom: 0.42, tessellation: 7 }, scene);
+        var trunk = BABYLON.MeshBuilder.CreateCylinder('palmTrunkSource', { height: 6.2, diameterTop: 0.22, diameterBottom: 0.44, tessellation: 9 }, scene);
         trunk.material = trunkMat;
         trunk.isVisible = false;
-        var crown = BABYLON.MeshBuilder.CreateSphere('palmCrownSource', { diameter: 3.8, segments: 6, slice: 0.55 }, scene);
-        crown.material = leafMat;
-        crown.isVisible = false;
 
-        var count = low ? 22 : 38;
+        // Build a frond crown from many curved blades so palms read as real trees.
+        var fronds = [];
+        for (var f = 0; f < 10; f++) {
+            var ang = (f / 10) * Math.PI * 2;
+            for (var s = 0; s < 5; s++) {
+                var frond = BABYLON.MeshBuilder.CreateBox('palmFrond_' + f + '_' + s, {
+                    width: 0.16 + (4 - s) * 0.11, height: 0.032, depth: 0.55
+                }, scene);
+                var r = 0.30 + s * 0.48;
+                frond.position.set(Math.cos(ang) * r, 0.08 + s * 0.02, Math.sin(ang) * r);
+                frond.rotation.y = ang;
+                frond.rotation.x = 0.18 + s * 0.10;
+                frond.material = leafMat;
+                fronds.push(frond);
+            }
+        }
+        var crown = BABYLON.Mesh.MergeMeshes(fronds, true, true, undefined, false, true);
+        crown.isVisible = false;
+        crown.material = leafMat;
+
+        var count = low ? 20 : 36;
         for (var side = -1; side <= 1; side += 2) {
             for (var i = 0; i < count; i++) {
-                var z = 80 + i * (ROAD_LENGTH / count) + (i % 3) * 9;
-                var x = highwayCurveX(z) + side * (32 + (i % 4) * 4.5);
+                var z = 80 + i * (ROAD_LENGTH / count) + (i % 3) * 11;
+                var x = highwayCurveX(z) + side * (25 + (i % 5) * 4.2);
+                var h = 6.4 + (i % 4) * 0.8;
                 var t = trunk.createInstance('palmTrunk' + side + '_' + i);
-                t.position.set(x, 3.0, z);
+                t.position.set(x, h * 0.5, z);
                 t.rotation.y = i * 1.7;
+                t.scaling.set(1, h / 6.2, 1);
                 t.freezeWorldMatrix();
                 var c = crown.createInstance('palmCrown' + side + '_' + i);
-                c.position.set(x, 6.25, z);
-                c.rotation.y = i * 0.8;
-                c.scaling.set(1, 0.42, 1);
+                c.position.set(x, h + 0.2, z);
+                c.rotation.y = i * 1.3;
+                c.scaling.set(1, 0.9 + (i % 3) * 0.08, 1);
                 c.freezeWorldMatrix();
             }
         }
@@ -1040,6 +1210,18 @@
         box('mirrorL', 0.2, 0.1, 0.12, -0.86, 0.72, 0.42, paint);
         box('mirrorR', 0.2, 0.1, 0.12, 0.86, 0.72, 0.42, paint);
         box('scoop', 0.52, 0.09, 0.6, 0, 0.46, 0.9, paint);
+        // Roof + pillars for a more complete silhouette.
+        box('roof', 1.18, 0.07, 1.35, 0, 0.86, -0.18, paint);
+        box('aPillarL', 0.06, 0.42, 0.16, -0.58, 0.68, 0.62, paint);
+        box('aPillarR', 0.06, 0.42, 0.16, 0.58, 0.68, 0.62, paint);
+        box('bPillarL', 0.05, 0.34, 0.14, -0.62, 0.66, -0.38, paint);
+        box('bPillarR', 0.05, 0.34, 0.14, 0.62, 0.66, -0.38, paint);
+        box('cPillarL', 0.06, 0.30, 0.16, -0.56, 0.68, -0.86, paint);
+        box('cPillarR', 0.06, 0.30, 0.16, 0.56, 0.68, -0.86, paint);
+        box('doorLineL', 0.02, 0.02, 1.2, -0.70, 0.42, -0.1, carbon);
+        box('doorLineR', 0.02, 0.02, 1.2, 0.70, 0.42, -0.1, carbon);
+        box('hoodVent', 0.34, 0.03, 0.42, 0, 0.42, 1.35, carbon);
+        box('trunkLid', 1.4, 0.06, 0.9, 0, 0.46, -1.62, paint);
 
         // Accent stripe, headlights and tail lights.
         var stripeMat = new BABYLON.PBRMaterial('racerStripe', scene);
@@ -1050,10 +1232,20 @@
         box('stripeR', 0.055, 0.012, 3.4, 0.16, 0.47, 0.30, stripeMat);
         box('headlightL', 0.48, 0.10, 0.06, -0.56, 0.27, 2.31, headMat);
         box('headlightR', 0.48, 0.10, 0.06, 0.56, 0.27, 2.31, headMat);
+        box('headlightBezelL', 0.56, 0.14, 0.04, -0.56, 0.27, 2.28, chrome);
+        box('headlightBezelR', 0.56, 0.14, 0.04, 0.56, 0.27, 2.28, chrome);
+        box('headlightLensL', 0.40, 0.08, 0.02, -0.56, 0.27, 2.34, headMat);
+        box('headlightLensR', 0.40, 0.08, 0.02, 0.56, 0.27, 2.34, headMat);
+        box('drlL', 0.42, 0.03, 0.03, -0.56, 0.18, 2.33, headMat);
+        box('drlR', 0.42, 0.03, 0.03, 0.56, 0.18, 2.33, headMat);
         box('tailLightL', 0.48, 0.09, 0.06, -0.52, 0.31, -2.18, tailMat);
         box('tailLightR', 0.48, 0.09, 0.06, 0.52, 0.31, -2.18, tailMat);
+        box('tailLightBarL', 0.52, 0.03, 0.04, -0.52, 0.38, -2.16, tailMat);
+        box('tailLightBarR', 0.52, 0.03, 0.04, 0.52, 0.38, -2.16, tailMat);
         box('exhaustL', 0.13, 0.10, 0.16, -0.32, -0.07, -2.22, chrome);
         box('exhaustR', 0.13, 0.10, 0.16, 0.32, -0.07, -2.22, chrome);
+        headMat.emissiveColor = new BABYLON.Color3(2.6, 2.0, 1.4);
+        tailMat.emissiveColor = new BABYLON.Color3(2.4, 0.18, 0.18);
 
         // Wheels are separate pivots so they can steer and roll independently.
         var tireMat = new BABYLON.PBRMaterial('tyreMaterial', scene);
@@ -1093,7 +1285,48 @@
             disc.rotation.z = Math.PI / 2;
             disc.material = brakeMat;
             disc.parent = spin;
-            
+
+            // Outer tyre tread band for a more aggressive profile.
+            var tread = BABYLON.MeshBuilder.CreateCylinder(name + 'Tread', { height: 0.30, diameter: 0.74, tessellation: 26 }, scene);
+            tread.rotation.z = Math.PI / 2;
+            tread.material = tireMat;
+            tread.parent = spin;
+            tread.receiveShadows = true;
+            if (shadow) shadow.addShadowCaster(tread, true);
+
+            // Rim lip + centre cap for depth.
+            var rimLip = BABYLON.MeshBuilder.CreateTorus(name + 'RimLip', { diameter: 0.47, thickness: 0.022, tessellation: 24 }, scene);
+            rimLip.rotation.x = Math.PI / 2;
+            rimLip.material = chrome;
+            rimLip.parent = spin;
+            var centreCap = BABYLON.MeshBuilder.CreateCylinder(name + 'CentreCap', { height: 0.02, diameter: 0.13, tessellation: 16 }, scene);
+            centreCap.rotation.z = Math.PI / 2;
+            centreCap.material = chrome;
+            centreCap.parent = spin;
+
+            // Brake caliper (fixed to the pivot so it does not spin with the wheel).
+            var sideSign = x < 0 ? -1 : 1;
+            var caliper = BABYLON.MeshBuilder.CreateBox(name + 'Caliper', { width: 0.11, height: 0.14, depth: 0.16 }, scene);
+            caliper.position.set(sideSign * 0.16, 0.0, 0.0);
+            caliper.material = brakeMat;
+            caliper.parent = pivot;
+
+            // Valve stem on the tyre.
+            var valve = BABYLON.MeshBuilder.CreateCylinder(name + 'Valve', { height: 0.07, diameter: 0.016, tessellation: 8 }, scene);
+            valve.position.set(0, 0.35, 0);
+            valve.material = chrome;
+            valve.parent = spin;
+
+            // Lug nuts around the rim.
+            for (var lug = 0; lug < 5; lug++) {
+                var la = (lug / 5) * Math.PI * 2;
+                var lugNut = BABYLON.MeshBuilder.CreateCylinder(name + 'Lug' + lug, { height: 0.02, diameter: 0.03, tessellation: 8 }, scene);
+                lugNut.rotation.z = Math.PI / 2;
+                lugNut.position.set(Math.cos(la) * 0.18, Math.sin(la) * 0.18, 0.16);
+                lugNut.material = chrome;
+                lugNut.parent = spin;
+            }
+
             // Enhanced wheel detail - add spoke texture effect
             if (!isSanta) {
                 // Add a subtle spoke pattern on the rim for visual detail
@@ -2625,23 +2858,38 @@
     }
 
     function createMountains() {
-        var mat = new BABYLON.PBRMaterial('mountainMat', scene);
-        mat.albedoColor = new BABYLON.Color3(0.035, 0.055, 0.085);
-        mat.metallic = 0.02;
-        mat.roughness = 0.92;
-        var source = BABYLON.MeshBuilder.CreateCylinder('mountainSource', { height: 1, diameterBottom: 1, diameterTop: 0, tessellation: 7 }, scene);
+        var tex = new BABYLON.DynamicTexture('mountainTex', { width: 8, height: 128 }, scene, false);
+        try {
+            var mctx = tex.getContext();
+            var mg = mctx.createLinearGradient(0, 0, 0, 128);
+            mg.addColorStop(0, '#0a0f1e');
+            mg.addColorStop(0.42, '#13203a');
+            mg.addColorStop(0.78, '#2a4068');
+            mg.addColorStop(1, '#637aa8');
+            mctx.fillStyle = mg;
+            mctx.fillRect(0, 0, 8, 128);
+            tex.update(false);
+        } catch (e) {}
+        var mat = new BABYLON.StandardMaterial('mountainMat', scene);
+        mat.diffuseTexture = tex;
+        mat.emissiveTexture = tex;
+        mat.emissiveColor = new BABYLON.Color3(0.18, 0.24, 0.36);
+        mat.disableLighting = true;
+        mat.fogEnabled = true;
+        var source = BABYLON.MeshBuilder.CreateCylinder('mountainSource', { height: 1, diameterBottom: 1, diameterTop: 0, tessellation: 12 }, scene);
         source.material = mat;
         source.isVisible = false;
+        var count = isLowPower() ? 32 : 58;
         for (var side = -1; side <= 1; side += 2) {
-            for (var i = 0; i < 46; i++) {
-                var z = 100 + i * (ROAD_LENGTH / 46);
-                var x = highwayCurveX(z) + side * (150 + Math.random() * 230);
-                var h = 70 + Math.random() * 190;
-                var w = 80 + Math.random() * 150;
+            for (var i = 0; i < count; i++) {
+                var z = 180 + i * (ROAD_LENGTH / count) + (i % 4) * 40;
+                var x = highwayCurveX(z) + side * (270 + (i % 9) * 52);
+                var h = 100 + (i % 7) * 38 + Math.random() * 140;
+                var w = 150 + (i % 6) * 46 + Math.random() * 120;
                 var m = source.createInstance('mountain' + side + '_' + i);
                 m.position.set(x, h / 2 - 1, z);
                 m.scaling.set(w, h, w);
-                m.rotation.y = Math.random() * Math.PI;
+                m.rotation.y = (i % 7) * 0.45;
                 m.freezeWorldMatrix();
             }
         }
@@ -2652,19 +2900,22 @@
         trunkMat.albedoColor = new BABYLON.Color3(0.12, 0.075, 0.04);
         trunkMat.roughness = 0.95;
         var leafMat = new BABYLON.PBRMaterial('pineLeaf', scene);
-        leafMat.albedoColor = new BABYLON.Color3(0.018, 0.075, 0.055);
+        leafMat.albedoColor = new BABYLON.Color3(0.025, 0.09, 0.065);
+        leafMat.metallic = 0.03;
         leafMat.roughness = 0.9;
+        leafMat.emissiveColor = new BABYLON.Color3(0.003, 0.010, 0.007);
         var trunk = BABYLON.MeshBuilder.CreateCylinder('pineTrunkSource', { height: 1, diameter: 0.18, tessellation: 6 }, scene);
         trunk.material = trunkMat;
         trunk.isVisible = false;
-        var crown = BABYLON.MeshBuilder.CreateCylinder('pineCrownSource', { height: 1, diameterBottom: 1, diameterTop: 0, tessellation: 7 }, scene);
+        var crown = BABYLON.MeshBuilder.CreateCylinder('pineCrownSource', { height: 1, diameterBottom: 1, diameterTop: 0, tessellation: 8 }, scene);
         crown.material = leafMat;
         crown.isVisible = false;
+        var count = isLowPower() ? 45 : 60;
         for (var side = -1; side <= 1; side += 2) {
-            for (var i = 0; i < 125; i++) {
-                var z = 80 + i * (ROAD_LENGTH / 125) + Math.random() * 18;
-                var x = highwayCurveX(z) + side * (38 + Math.random() * 32);
-                var h = 6 + Math.random() * 8;
+            for (var i = 0; i < count; i++) {
+                var z = 90 + i * (ROAD_LENGTH / count) + (i % 5) * 14;
+                var x = highwayCurveX(z) + side * (58 + (i % 7) * 4.5);
+                var h = 7 + (i % 6) * 1.4;
                 var t = trunk.createInstance('pineTrunk' + side + '_' + i);
                 t.position.set(x, h * 0.24, z);
                 t.scaling.set(1, h * 0.5, 1);
@@ -2675,6 +2926,185 @@
                 c.freezeWorldMatrix();
             }
         }
+    }
+
+    function addThinBoxes(name, material, items, highway) {
+        if (!items || !items.length) return;
+        var src = BABYLON.MeshBuilder.CreateBox(name + 'Source', { size: 1 }, scene);
+        src.material = material;
+        src.isVisible = false;
+        var floats = new Float32Array(items.length * 16);
+        for (var i = 0; i < items.length; i++) {
+            var it = items[i];
+            var m = BABYLON.Matrix.Compose(
+                new BABYLON.Vector3(it.sx || 1, it.sy || 1, it.sz || 1),
+                BABYLON.Quaternion.RotationYawPitchRoll(it.ry || 0, it.rx || 0, it.rz || 0),
+                new BABYLON.Vector3(it.x, it.y, it.z)
+            );
+            m.copyToArray(floats, i * 16);
+        }
+        try { src.thinInstanceSetBuffer('matrix', floats, 16, true); } catch (e) {
+            try { src.thinInstanceSetBuffer('matrix', floats, 16); } catch (e2) {}
+        }
+        try { src.thinInstanceRefreshBoundingInfo(true); } catch (e) {}
+        src.alwaysSelectAsActiveMesh = true;
+        if (highway) highwayMeshes.push(src);
+    }
+
+    function createCoastCity(low) {
+        function makeWindowTex(seed) {
+            var tex = new BABYLON.DynamicTexture('cityWindows' + seed, { width: 256, height: 512 }, scene, false);
+            try {
+                var ctx = tex.getContext();
+                ctx.fillStyle = '#0a111d'; ctx.fillRect(0, 0, 256, 512);
+                var cols = 7, rows = 24;
+                var cw = 256 / cols, ch = 512 / rows;
+                for (var r = 0; r < rows; r++) {
+                    ctx.fillStyle = 'rgba(255,255,255,0.035)';
+                    ctx.fillRect(0, r * ch, 256, 2);
+                    for (var c = 0; c < cols; c++) {
+                        if (Math.random() < 0.34) continue;
+                        var hue = Math.random();
+                        var color = hue < 0.45 ? 'rgba(255,205,120,0.95)' : (hue < 0.75 ? 'rgba(120,210,255,0.9)' : 'rgba(255,135,165,0.85)');
+                        ctx.fillStyle = color;
+                        var wx = c * cw + 3, wy = r * ch + 3, ww = cw - 6, wh = ch * 0.45;
+                        ctx.fillRect(wx, wy, ww, wh);
+                        ctx.fillStyle = 'rgba(255,230,180,0.12)';
+                        ctx.fillRect(wx - 2, wy - 2, ww + 4, wh + 4);
+                    }
+                }
+                tex.update(false);
+            } catch (e) {}
+            tex.wrapU = BABYLON.Texture.CLAMP_ADDRESSMODE;
+            tex.wrapV = BABYLON.Texture.CLAMP_ADDRESSMODE;
+            return tex;
+        }
+        var windowTexes = [];
+        for (var v = 0; v < 4; v++) windowTexes.push(makeWindowTex(v));
+        var facadeMats = [];
+        for (var v = 0; v < 4; v++) {
+            var fm = new BABYLON.StandardMaterial('skylineFacade' + v, scene);
+            fm.diffuseColor = new BABYLON.Color3(0.035, 0.045, 0.065);
+            fm.specularColor = new BABYLON.Color3(0.06, 0.07, 0.09);
+            fm.emissiveTexture = windowTexes[v];
+            fm.emissiveColor = new BABYLON.Color3(0.95, 1.05, 1.20);
+            fm.fogEnabled = true;
+            facadeMats.push(fm);
+        }
+        var beaconMat = new BABYLON.StandardMaterial('skylineBeacon', scene);
+        beaconMat.diffuseColor = new BABYLON.Color3(1, 0.25, 0.15);
+        beaconMat.emissiveColor = new BABYLON.Color3(2.2, 0.35, 0.15);
+        beaconMat.disableLighting = true;
+        beaconMat.fogEnabled = true;
+
+        var positionsPerSide = low ? 40 : 62;
+        var spacing = ROAD_LENGTH / positionsPerSide;
+        var itemsByMat = [[], [], [], []];
+        var beaconItems = [];
+
+        var landmarkSpecs = [
+            { side: -1, z: spawnZ + 520, h: 190, xoff: 230 },
+            { side: 1, z: spawnZ + 900, h: 150, xoff: 260 },
+            { side: -1, z: spawnZ + 1500, h: 220, xoff: 310 },
+            { side: 1, z: spawnZ + 2300, h: 175, xoff: 290 }
+        ];
+        for (var li = 0; li < landmarkSpecs.length; li++) {
+            var ls = landmarkSpecs[li];
+            var x = ls.side * ls.xoff;
+            var z = ls.z;
+            var h = ls.h;
+            var w = 26 + Math.random() * 18;
+            var d = 26 + Math.random() * 18;
+            itemsByMat[Math.abs(ls.side) % 4].push({ x: highwayCurveX(z) + x, y: h / 2 - 0.4, z: z, sx: w, sy: h, sz: d, ry: 0 });
+            beaconItems.push({ x: highwayCurveX(z) + x, y: h - 0.2, z: z, sx: 1.8, sy: 1.8, sz: 1.8, ry: 0 });
+        }
+
+        for (var side = -1; side <= 1; side += 2) {
+            for (var i = 0; i < positionsPerSide; i++) {
+                var z = 120 + i * spacing + (i % 3) * 28;
+                if (z > ROAD_LENGTH - 200) break;
+                var towersThisSite = 2 + (i % 3);
+                for (var t = 0; t < towersThisSite; t++) {
+                    var x = side * (125 + (i % 7) * 38 + t * 22 + Math.random() * 30);
+                    var h = 26 + (i % 5) * 14 + (t === 0 ? 38 : 0) + Math.random() * 40;
+                    if (Math.random() < 0.06) h += 70 + Math.random() * 80;
+                    var w = 12 + Math.random() * 18;
+                    var d = 12 + Math.random() * 18;
+                    var v = (i + t + side + 4) % 4;
+                    itemsByMat[v].push({ x: highwayCurveX(z) + x, y: h / 2 - 0.4, z: z + (t - 1) * 34, sx: w, sy: h, sz: d, ry: (i % 4) * Math.PI / 2 });
+                    if (h > 110 && Math.random() < 0.55) {
+                        beaconItems.push({ x: highwayCurveX(z) + x, y: h - 0.2, z: z + (t - 1) * 34, sx: 1.6, sy: 1.6, sz: 1.6, ry: 0 });
+                    }
+                }
+            }
+        }
+        for (var v = 0; v < 4; v++) addThinBoxes('skylineFacade' + v, facadeMats[v], itemsByMat[v], true);
+        addThinBoxes('skylineBeacon', beaconMat, beaconItems, true);
+
+        var coastMat = new BABYLON.StandardMaterial('coastLight', scene);
+        coastMat.diffuseColor = new BABYLON.Color3(1, 0.7, 0.35);
+        coastMat.emissiveColor = new BABYLON.Color3(2.2, 1.1, 0.45);
+        coastMat.disableLighting = true;
+        coastMat.fogEnabled = true;
+        var coastItems = [];
+        for (var side = -1; side <= 1; side += 2) {
+            for (var i = 0; i < positionsPerSide * 5; i++) {
+                var z = 40 + i * (ROAD_LENGTH / (positionsPerSide * 5));
+                if (z > ROAD_LENGTH - 80) break;
+                coastItems.push({ x: highwayCurveX(z) + side * (106 + (i % 5) * 3), y: -0.12, z: z, sx: 0.8, sy: 0.8, sz: 0.8, ry: 0 });
+            }
+        }
+        addThinBoxes('coastLight', coastMat, coastItems, true);
+    }
+
+    function createNeonGantries(low) {
+        var step = low ? 2200 : 1500;
+        var frameMat = new BABYLON.PBRMaterial('gantryFrame', scene);
+        frameMat.albedoColor = new BABYLON.Color3(0.12, 0.16, 0.22);
+        frameMat.metallic = 0.75; frameMat.roughness = 0.32; frameMat.environmentIntensity = 0.8;
+        var neonMat = new BABYLON.StandardMaterial('gantryNeon', scene);
+        neonMat.diffuseColor = new BABYLON.Color3(0.15, 1.2, 1.8); neonMat.emissiveColor = new BABYLON.Color3(0.15, 1.2, 1.8); neonMat.disableLighting = true; neonMat.fogEnabled = true;
+        var amberMat = new BABYLON.StandardMaterial('gantryAmber', scene);
+        amberMat.diffuseColor = new BABYLON.Color3(1.8, 1.0, 0.35); amberMat.emissiveColor = new BABYLON.Color3(1.8, 1.0, 0.35); amberMat.disableLighting = true; amberMat.fogEnabled = true;
+        for (var z = spawnZ + 180; z < ROAD_LENGTH - 500; z += step) {
+            var x = highwayCurveX(z);
+            var dx = highwayCurveX(z + 8) - highwayCurveX(z - 8);
+            var yaw = Math.atan2(dx, 16);
+            var leftPost = BABYLON.MeshBuilder.CreateBox('gpL' + z, { width: 0.45, height: 9, depth: 0.45 }, scene);
+            leftPost.material = frameMat; leftPost.position.set(x - 19.5, 4.5, z); leftPost.rotation.y = yaw; leftPost.receiveShadows = true;
+            var rightPost = BABYLON.MeshBuilder.CreateBox('gpR' + z, { width: 0.45, height: 9, depth: 0.45 }, scene);
+            rightPost.material = frameMat; rightPost.position.set(x + 19.5, 4.5, z); rightPost.rotation.y = yaw; rightPost.receiveShadows = true;
+            var beam = BABYLON.MeshBuilder.CreateBox('gb' + z, { width: 41, height: 0.55, depth: 0.55 }, scene);
+            beam.material = frameMat; beam.position.set(x, 9.0, z); beam.rotation.y = yaw; beam.receiveShadows = true;
+            var strip1 = BABYLON.MeshBuilder.CreateBox('gs1' + z, { width: 39, height: 0.12, depth: 0.18 }, scene);
+            strip1.material = neonMat; strip1.position.set(x, 8.45, z + 0.22); strip1.rotation.y = yaw;
+            var strip2 = BABYLON.MeshBuilder.CreateBox('gs2' + z, { width: 39, height: 0.12, depth: 0.18 }, scene);
+            strip2.material = amberMat; strip2.position.set(x, 7.6, z + 0.22); strip2.rotation.y = yaw;
+            var signMat = makeWorldSign('REDLINE GT · COAST RUN', '#6fe9ff');
+            var sign = BABYLON.MeshBuilder.CreatePlane('gsign' + z, { width: 6.2, height: 1.5 }, scene);
+            sign.material = signMat; sign.position.set(x, 6.3, z); sign.rotation.y = yaw; sign.backFaceCulling = false;
+            [leftPost, rightPost, beam, strip1, strip2, sign].forEach(function (m) { highwayMeshes.push(m); });
+        }
+    }
+
+    function addLaneReflectors(low) {
+        var spacing = low ? 42 : 18;
+        var cyanMat = new BABYLON.StandardMaterial('laneReflectorCyan', scene);
+        cyanMat.diffuseColor = new BABYLON.Color3(0.7, 1.6, 2.0); cyanMat.emissiveColor = new BABYLON.Color3(0.7, 1.6, 2.0); cyanMat.disableLighting = true; cyanMat.fogEnabled = true;
+        var amberMat = new BABYLON.StandardMaterial('laneReflectorAmber', scene);
+        amberMat.diffuseColor = new BABYLON.Color3(2.0, 1.2, 0.4); amberMat.emissiveColor = new BABYLON.Color3(2.0, 1.2, 0.4); amberMat.disableLighting = true; amberMat.fogEnabled = true;
+        var cyanItems = [], amberItems = [];
+        var lines = [-11.667, -5.833, 0, 5.833, 11.667];
+        for (var li = 0; li < lines.length; li++) {
+            var off = lines[li];
+            for (var z = 60; z < ROAD_LENGTH; z += spacing) {
+                var x = highwayCurveX(z) + off;
+                var item = { x: x, y: 0.045, z: z, sx: 0.07, sy: 0.02, sz: 0.28, ry: 0 };
+                if (li === 0 || li === lines.length - 1) amberItems.push(item); else cyanItems.push(item);
+            }
+        }
+        addThinBoxes('laneReflectorCyan', cyanMat, cyanItems, true);
+        addThinBoxes('laneReflectorAmber', amberMat, amberItems, true);
     }
 
     function createRoadSigns() {
@@ -4803,6 +5233,16 @@
         }
     }
 
+    function updateWaterAmbient(dt) {
+        if (!waterBump) return;
+        waterBump.uOffset = (waterBump.uOffset || 0) + dt * 0.04;
+        waterBump.vOffset = (waterBump.vOffset || 0) + dt * 0.012;
+        if (waterMaterial && waterMaterial.specularColor) {
+            var pulse = 0.85 + 0.15 * Math.sin(performance.now() * 0.0007);
+            waterMaterial.specularColor = new BABYLON.Color3(0.16 * pulse, 0.20 * pulse, 0.24 * pulse);
+        }
+    }
+
     function updateHud(dt) {
         hudTimer += dt;
         speedHudTimer += dt;
@@ -5024,6 +5464,7 @@
         updateTraining();
         updateCamera(dt);
         updateAsLaneLines();
+        updateWaterAmbient(dt);
         updateHud(dt);
         var frameNow = performance.now();
         if (frameNow - lastRenderAt < (1000 / renderTargetHz) - 1.5) return;
