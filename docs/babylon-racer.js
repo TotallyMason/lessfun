@@ -67,6 +67,7 @@
     var gearIndex = 1, manualGearTimer = 0, revLevel = 0;
     var gearShiftTimer = 0, pendingGear = null, pendingGearIndex = null;
     var engineRpm = 850;
+    var revLimiterActive = false, revLimiterWasActive = false;
     var GEAR_TOPS = [0.14, 0.24, 0.35, 0.47, 0.60, 0.73, 0.86, 1.0];
     var camPos = null, camTarget = null;
     var resetClock = 0, flipTime = 0, toastTimer = 0;
@@ -5061,6 +5062,12 @@
         targetRpm = Math.min(8200, targetRpm);
         engineRpm += (targetRpm - engineRpm) * Math.min(1, dt * 5.2);
         engineRpm = Math.min(8200, engineRpm);
+        revLimiterActive = engineRpm >= 8180 && (throttle || currentGear === 'N' || currentGear === 'P' || currentGear === 'R');
+        if (revLimiterActive && !revLimiterWasActive) {
+            engineRpm = Math.max(850, engineRpm - 10);
+            revLimiterWasActive = true;
+        }
+        if (!revLimiterActive) revLimiterWasActive = false;
 
         if (input.drift && forwardSpeed > 8) {
             driftScore += forwardSpeed * dt * 0.38;
@@ -5236,6 +5243,9 @@
         }
         if (rumbleShake > 0.001) {
             targetPowerShake += rumbleShake * 0.035 * (0.6 + Math.sin(performance.now() * 0.07) * 0.4);
+        }
+        if (revLimiterActive) {
+            targetPowerShake += 0.09 + Math.sin(performance.now() * 0.11) * 0.05;
         }
         var shakeResponse = targetPowerShake > powerShakeLevel ? 3.4 : 2.1;
         powerShakeLevel += (targetPowerShake - powerShakeLevel) * Math.min(1, dt * shakeResponse);
