@@ -6157,10 +6157,15 @@
         var lp2 = new THREE.PointLight(0x2ff6ff, 2.5, 90); lp2.position.set(0, 0, -34); scene.add(lp2);
 
         var tunnelStars = [];
-        for (var ts = 0; ts < 180; ts++) tunnelStars.push((Math.random() - 0.5) * 70, (Math.random() - 0.5) * 42, -30 - Math.random() * 180);
+        for (var ts = 0; ts < 420; ts++) tunnelStars.push((Math.random() - 0.5) * 90, (Math.random() - 0.5) * 54, -30 - Math.random() * 220);
         var tunnelStarGeo = new THREE.BufferGeometry();
         tunnelStarGeo.setAttribute('position', new THREE.Float32BufferAttribute(tunnelStars, 3));
-        scene.add(new THREE.Points(tunnelStarGeo, new THREE.PointsMaterial({ color: 0x9fd8ff, size: 0.35, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false })));
+        scene.add(new THREE.Points(tunnelStarGeo, new THREE.PointsMaterial({ color: 0xbfe8ff, size: 0.45, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })));
+        var tunnelStars2 = [];
+        for (var ts2 = 0; ts2 < 120; ts2++) tunnelStars2.push((Math.random() - 0.5) * 60, (Math.random() - 0.5) * 36, -40 - Math.random() * 160);
+        var tunnelStarGeo2 = new THREE.BufferGeometry();
+        tunnelStarGeo2.setAttribute('position', new THREE.Float32BufferAttribute(tunnelStars2, 3));
+        scene.add(new THREE.Points(tunnelStarGeo2, new THREE.PointsMaterial({ color: 0xff6fd0, size: 0.6, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })));
         var coreMat = neon(0xff2fd0, 1.8);
         var tunnelCore = new THREE.Mesh(new THREE.IcosahedronGeometry(1.4, 1), coreMat);
         tunnelCore.position.set(0, 0, -118);
@@ -6187,6 +6192,30 @@
             strip.rotation.z = a;
             scene.add(strip);
         }
+
+        var speedLineCount = isMobileDevice ? 60 : 120;
+        var speedLinePos = new Float32Array(speedLineCount * 3);
+        var speedLineSpeeds = new Float32Array(speedLineCount);
+        for (var sl = 0; sl < speedLineCount; sl++) {
+            var sa = Math.random() * Math.PI * 2;
+            var sr = 0.6 + Math.random() * 2.6;
+            speedLinePos[sl*3] = Math.cos(sa) * sr;
+            speedLinePos[sl*3+1] = Math.sin(sa) * sr;
+            speedLinePos[sl*3+2] = -Math.random() * 80;
+            speedLineSpeeds[sl] = 0.8 + Math.random() * 0.6;
+        }
+        var speedLineGeo = new THREE.BufferGeometry();
+        speedLineGeo.setAttribute('position', new THREE.BufferAttribute(speedLinePos, 3));
+        var speedLines = new THREE.Points(speedLineGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.08, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+        scene.add(speedLines);
+
+        var trailCount = 28;
+        var trailPos = new Float32Array(trailCount * 3);
+        for (var tli = 0; tli < trailCount; tli++) { trailPos[tli*3] = 0; trailPos[tli*3+1] = 0; trailPos[tli*3+2] = 10; }
+        var trailGeo = new THREE.BufferGeometry();
+        trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+        var trailPoints = new THREE.Points(trailGeo, new THREE.PointsMaterial({ color: 0x2ff6ff, size: 0.22, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
+        scene.add(trailPoints);
 
         var ship = new THREE.Group();
         var hull = new THREE.Mesh(new THREE.ConeGeometry(0.34, 1.0, 4), neon(0xff2fd0, 1.4));
@@ -6231,11 +6260,26 @@
         // different gaps, so their blocks combined into a solid ring.
         spawnObstacle();
 
-        var angle = 0, elapsed = 0, speed = 20, spawnT = 0, orbT = 0, score = 0, combo = 1, shieldHits = 0, gatesPassed = 0;
+        var angle = 0, elapsed = 0, speed = 20, spawnT = 0, orbT = 0, score = 0, combo = 1, shieldHits = 0, gatesPassed = 0, shakeAmt = 0;
 
         function update(dt) {
             elapsed += dt;
-            speed = Math.min(20 + elapsed * 0.6, 52);
+            speed = Math.min(20 + elapsed * 0.7, 62);
+            // speed lines
+            for (var sli = 0; sli < speedLineCount; sli++) {
+                speedLinePos[sli*3+2] += speed * dt * speedLineSpeeds[sli];
+                if (speedLinePos[sli*3+2] > 10) {
+                    var sa = Math.random() * Math.PI * 2;
+                    var sr = 0.6 + Math.random() * 2.6;
+                    speedLinePos[sli*3] = Math.cos(sa) * sr;
+                    speedLinePos[sli*3+1] = Math.sin(sa) * sr;
+                    speedLinePos[sli*3+2] = -70 - Math.random() * 30;
+                }
+            }
+            speedLineGeo.attributes.position.needsUpdate = true;
+            speedLines.material.opacity = Math.min(0.85, 0.35 + speed / 90);
+            // shake decay
+            shakeAmt = Math.max(0, shakeAmt - dt * 2.5);
             spawnT += dt;
             if (spawnT > Math.max(1.4, 2.6 - elapsed * 0.02)) { spawnT = 0; spawnObstacle(); }
             orbT += dt;
@@ -6249,6 +6293,16 @@
 
             ship.position.set(Math.cos(angle) * orbitR, Math.sin(angle) * orbitR, -3);
             ship.rotation.z = angle;
+            // trail
+            for (var tri = trailCount - 1; tri > 0; tri--) {
+                trailPos[tri*3] = trailPos[(tri-1)*3];
+                trailPos[tri*3+1] = trailPos[(tri-1)*3+1];
+                trailPos[tri*3+2] = trailPos[(tri-1)*3+2];
+            }
+            trailPos[0] = ship.position.x;
+            trailPos[1] = ship.position.y;
+            trailPos[2] = ship.position.z;
+            trailGeo.attributes.position.needsUpdate = true;
 
             for (var i = 0; i < rings.length; i++) {
                 rings[i].position.z += speed * dt;
@@ -6267,18 +6321,21 @@
                             shieldHits--;
                             scene.remove(grp); disposeObject(grp); obstacles.splice(o, 1);
                             combo = 1;
+                            shakeAmt = Math.max(shakeAmt, 0.2);
                             tone(480, 0.18, 'sine', 0.05, 200);
                             continue;
                         }
+                        shakeAmt = 0.6;
                         endGame(Math.round(score + elapsed * 5));
                         return;
                     }
                     // Clean gate pass.
                     gatesPassed++;
+                    shakeAmt = Math.max(shakeAmt, 0.08);
                     var nearMiss = Math.abs(Math.abs(d) - GAP_HALF) < 0.18;
                     combo = Math.min(6, combo + (nearMiss ? 0.7 : 0.35));
                     score += (nearMiss ? 180 : 100) * combo;
-                    if (nearMiss) tone(760, 0.06, 'square', 0.03, 980);
+                    if (nearMiss) { tone(760, 0.06, 'square', 0.03, 980); shakeAmt = Math.max(shakeAmt, 0.15); }
                 }
             }
 
@@ -6290,11 +6347,19 @@
                 if (orb.mesh.position.z > 10) { scene.remove(orb.mesh); disposeObject(orb.mesh); tunnelOrbs.splice(oi, 1); continue; }
                 var oa = Math.atan2(Math.sin(angle - orb.angle), Math.cos(angle - orb.angle));
                 if (Math.abs(oa) < 0.34 && orb.mesh.position.z > -4.5) {
-                    if (orb.kind === 'shield') { shieldHits = Math.min(2, shieldHits + 1); tone(660, 0.14, 'sine', 0.05, 990); }
+                    if (orb.kind === 'shield') { shieldHits = Math.min(2, shieldHits + 1); tone(660, 0.14, 'sine', 0.05, 990); shakeAmt = Math.max(shakeAmt, 0.1); }
                     else { score += 120 * combo; combo = Math.min(6, combo + 0.15); tone(880, 0.07, 'square', 0.03, 1200); }
                     scene.remove(orb.mesh); disposeObject(orb.mesh); tunnelOrbs.splice(oi, 1);
                 }
             }
+            if (shakeAmt > 0.001) {
+                camera.position.x = (Math.random() - 0.5) * shakeAmt;
+                camera.position.y = (Math.random() - 0.5) * shakeAmt;
+                camera.rotation.z = (Math.random() - 0.5) * shakeAmt * 0.4;
+            } else {
+                camera.position.x = 0; camera.position.y = 0; camera.rotation.z = 0;
+            }
+            try { tunnelCore.rotation.y += dt * 0.8; tunnelCore.rotation.x += dt * 0.3; } catch (e) {}
             setHud(Math.round(score), 'TUNNEL · ' + speedText(speed) + ' · x' + combo.toFixed(1) + (shieldHits ? ' · SHIELD ' + shieldHits : ''));
         }
 
