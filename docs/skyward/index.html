@@ -300,6 +300,45 @@
   .mp-players { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
   .mp-player { display: flex; justify-content: space-between; padding: 5px 8px; border-radius: 6px; background: rgba(255,255,255,.05); }
   .mp-status { margin: 10px 0 0; min-height: 18px; font-size: 11px; opacity: .7; }
+
+  /* Touch controls for mobile */
+  .touch-controls { display: none; }
+  @media (pointer: coarse) {
+    .touch-controls { display: block; }
+    .touch-controls .tc-joy {
+      position: fixed; left: 16px; bottom: 16px; width: 124px; height: 124px;
+      border-radius: 50%; background: rgba(6,18,28,.45);
+      border: 1px solid rgba(140,230,255,.25); pointer-events: auto;
+      touch-action: none; z-index: 25;
+    }
+    .touch-controls .tc-joy-knob {
+      position: absolute; left: 50%; top: 50%; width: 46px; height: 46px;
+      margin: -23px 0 0 -23px; border-radius: 50%;
+      background: rgba(140,230,255,.35); border: 1px solid rgba(140,230,255,.6);
+      pointer-events: none;
+    }
+    .touch-controls .tc-cluster {
+      position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column;
+      gap: 8px; pointer-events: auto; z-index: 25;
+    }
+    .touch-controls .tc-btn {
+      min-width: 74px; min-height: 44px; padding: 8px 10px; border-radius: 10px;
+      border: 1px solid rgba(140,230,255,.3); background: rgba(6,18,28,.72);
+      color: #cdf6ff; font: 600 11px/1.1 ui-monospace, Menlo, monospace;
+      letter-spacing: 1px; touch-action: manipulation; user-select: none;
+    }
+    .touch-controls .tc-btn:active { background: rgba(20,50,70,.9); }
+    .touch-controls .tc-row { display: flex; gap: 8px; }
+    .touch-controls .tc-actions {
+      position: fixed; right: 16px; top: 16px; display: flex; flex-wrap: wrap;
+      gap: 6px; max-width: 46vw; justify-content: flex-end; pointer-events: auto; z-index: 25;
+    }
+    .touch-controls .tc-actions .tc-btn { min-width: 58px; min-height: 36px; font-size: 10px; }
+    .touch-controls .tc-rudder {
+      position: fixed; left: 16px; top: 50%; transform: translateY(-50%);
+      display: flex; flex-direction: column; gap: 8px; pointer-events: auto; z-index: 25;
+    }
+  }
 </style>
 </head>
 <body>
@@ -400,6 +439,31 @@
 </div>
 
 <div id="flash"></div>
+
+<div id="touchControls" class="touch-controls" aria-hidden="true">
+  <div class="tc-joy" id="tcJoy"><div class="tc-joy-knob" id="tcJoyKnob"></div></div>
+  <div class="tc-rudder">
+    <button type="button" class="tc-btn" id="tcRudderLeft">RUD L</button>
+    <button type="button" class="tc-btn" id="tcRudderRight">RUD R</button>
+  </div>
+  <div class="tc-cluster">
+    <button type="button" class="tc-btn" id="tcThrottleUp">THR +</button>
+    <div class="tc-row">
+      <button type="button" class="tc-btn" id="tcThrottleDown">THR -</button>
+      <button type="button" class="tc-btn" id="tcBrake">BRAKE</button>
+    </div>
+  </div>
+  <div class="tc-actions">
+    <button type="button" class="tc-btn" data-tc-action="KeyR">RESPAWN</button>
+    <button type="button" class="tc-btn" data-tc-action="KeyB">MISSION</button>
+    <button type="button" class="tc-btn" data-tc-action="KeyC">CAM</button>
+    <button type="button" class="tc-btn" data-tc-action="KeyZ">MAP</button>
+    <button type="button" class="tc-btn" data-tc-action="KeyL">LOG</button>
+    <button type="button" class="tc-btn" data-tc-action="KeyH">HELP</button>
+    <button type="button" class="tc-btn" data-tc-action="KeyM">MUTE</button>
+    <button type="button" class="tc-btn" id="tcStart">START</button>
+  </div>
+</div>
 
 <button id="mpBtn" type="button">Multiplayer</button>
 <div id="mpPanel">
@@ -4564,6 +4628,115 @@ setInterval(function () {
   });
 }, 2000);
 skyMpUpdateUi();
+
+// ---------------------------------------------------------------------------
+// Touch controls (mobile)
+// ---------------------------------------------------------------------------
+(function setupTouchControls() {
+  const joy = document.getElementById('tcJoy');
+  const knob = document.getElementById('tcJoyKnob');
+  const rudderLeft = document.getElementById('tcRudderLeft');
+  const rudderRight = document.getElementById('tcRudderRight');
+  const throttleUp = document.getElementById('tcThrottleUp');
+  const throttleDown = document.getElementById('tcThrottleDown');
+  const brake = document.getElementById('tcBrake');
+  const startBtn = document.getElementById('tcStart');
+
+  if (!joy) return;
+
+  function setKey(code, on) {
+    if (on) keys.add(code); else keys.delete(code);
+  }
+
+  function dispatchKey(code, type) {
+    try {
+      const ev = new KeyboardEvent(type, { code: code, key: code, bubbles: true, cancelable: true });
+      window.dispatchEvent(ev);
+    } catch (e) {}
+  }
+
+  // Joystick -> pitch/roll keys
+  let joyActive = false, joyId = null, joyCx = 0, joyCy = 0, joyR = 50;
+  function joyDown(e) {
+    if (joyActive) return;
+    const rect = joy.getBoundingClientRect();
+    joyCx = rect.left + rect.width / 2;
+    joyCy = rect.top + rect.height / 2;
+    joyR = rect.width / 2;
+    joyActive = true;
+    joyId = e.pointerId;
+    try { joy.setPointerCapture(e.pointerId); } catch (err) {}
+    joyMove(e);
+    e.preventDefault();
+  }
+  function joyMove(e) {
+    if (!joyActive || (joyId !== null && e.pointerId !== joyId)) return;
+    let dx = e.clientX - joyCx;
+    let dy = e.clientY - joyCy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > joyR) { dx = dx / dist * joyR; dy = dy / dist * joyR; }
+    if (knob) { knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; }
+    const nx = dx / joyR;
+    const ny = dy / joyR;
+    const thr = 0.25;
+    setKey('KeyW', ny < -thr);
+    setKey('KeyS', ny > thr);
+    setKey('KeyA', nx < -thr);
+    setKey('KeyD', nx > thr);
+    e.preventDefault();
+  }
+  function joyUp(e) {
+    if (!joyActive) return;
+    if (joyId !== null && e && e.pointerId !== joyId) return;
+    joyActive = false;
+    joyId = null;
+    if (knob) knob.style.transform = '';
+    setKey('KeyW', false); setKey('KeyS', false);
+    setKey('KeyA', false); setKey('KeyD', false);
+    try { if (e) joy.releasePointerCapture(e.pointerId); } catch (err) {}
+  }
+  joy.addEventListener('pointerdown', joyDown);
+  window.addEventListener('pointermove', joyMove);
+  window.addEventListener('pointerup', joyUp);
+  window.addEventListener('pointercancel', joyUp);
+
+  // Hold buttons -> keys
+  function holdButton(el, code) {
+    if (!el) return;
+    const down = (e) => { setKey(code, true); e.preventDefault(); };
+    const up = (e) => { setKey(code, false); };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('pointerleave', up);
+  }
+  holdButton(rudderLeft, 'KeyQ');
+  holdButton(rudderRight, 'KeyE');
+  holdButton(throttleUp, 'ArrowUp');
+  holdButton(throttleDown, 'ArrowDown');
+  holdButton(brake, 'Space');
+
+  // Action buttons dispatch key events
+  document.querySelectorAll('[data-tc-action]').forEach(function (btn) {
+    const code = btn.getAttribute('data-tc-action');
+    const down = (e) => { dispatchKey(code, 'keydown'); e.preventDefault(); };
+    const up = (e) => { dispatchKey(code, 'keyup'); };
+    btn.addEventListener('pointerdown', down);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointercancel', up);
+  });
+
+  if (startBtn) {
+    startBtn.addEventListener('pointerdown', function (e) {
+      if (!state.started) startGame();
+      e.preventDefault();
+    });
+  }
+
+  // Prevent default touch scrolling on controls
+  const tc = document.getElementById('touchControls');
+  if (tc) tc.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+})();
 </script>
 </body>
 </html>
