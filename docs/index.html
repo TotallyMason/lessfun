@@ -75,11 +75,29 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.286" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.286" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.286" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.287" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.287" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.287" as="script" data-lessfun-app>
     <script>
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') document.documentElement.classList.add('is-cursed'); } catch (e) {}
+    (function () {
+        var buf = '';
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                if (buf === 'fix') {
+                    try { localStorage.removeItem('lessfun_curse_v1'); } catch (err) {}
+                    window.location.reload();
+                }
+                buf = '';
+                return;
+            }
+            if (e.key && e.key.length === 1) {
+                buf = (buf + e.key.toLowerCase()).slice(-3);
+            } else {
+                buf = '';
+            }
+        });
+    })();
     </script>
     <style>
     .is-cursed body > * { display: none !important; }
@@ -2229,10 +2247,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.286"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.286" data-lessfun-app></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.287"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.287" data-lessfun-app></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.286" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.287" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {
