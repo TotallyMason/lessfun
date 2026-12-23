@@ -133,7 +133,7 @@
         started: false, over: false, time: 0, seed: 0,
         blocks: [], buildings: [], trees: [], props: [], cars: [], peds: [],
         bullets: [], parts: [], pickups: [], skids: [], poles: [], wireSpans: [],
-        player: null,         cam: { x: 0, y: 0, zoom: 1, killZoomT: 0 },
+        player: null,         cam: { x: 0, y: 0, zoom: 1, killZoomT: 0, killCamT: 0, killX: 0, killY: 0 },
         mission: null, missionsDone: 0, missionCool: 0,
         wanted: 0, wantedCool: 0, wantedFlash: 0, crimes: 0,
         toast: '', toastColor: '#eaf6ff', toastT: 0,
@@ -1698,6 +1698,7 @@
         S.lastSeen.y = S.player.y;
         S.cam.zoom = 1;
         S.cam.killZoomT = 0;
+        S.cam.killCamT = 0;
         buildWorld();
         addCar(60, -HALF - 16, 0, '#d9c04f', 'parked');   // kerbside, not in the junction
         // parked choppers on helipads — airport apron first, then hospital / military base
@@ -5193,11 +5194,22 @@
     function updateCamera(dt) {
         var p = S.player;
         if (!p) return;
-        var tx = p.car ? p.car.x : p.x;
-        var ty = p.car ? p.car.y : p.y;
-        if (p.car) { tx += p.car.vx * 0.2; ty += p.car.vy * 0.2; }
-        S.cam.x += (tx - S.cam.x) * Math.min(1, dt * 5.5);
-        S.cam.y += (ty - S.cam.y) * Math.min(1, dt * 5.5);
+        var px = p.car ? p.car.x : p.x;
+        var py = p.car ? p.car.y : p.y;
+        var tx, ty;
+        if (S.cam.killCamT > 0) {
+            S.cam.killCamT -= dt;
+            var midX = (px + (S.cam.killX || px)) * 0.5;
+            var midY = (py + (S.cam.killY || py)) * 0.5;
+            tx = midX; ty = midY;
+            S.cam.x += (tx - S.cam.x) * Math.min(1, dt * 2.2);
+            S.cam.y += (ty - S.cam.y) * Math.min(1, dt * 2.2);
+        } else {
+            tx = px; ty = py;
+            if (p.car) { tx += p.car.vx * 0.2; ty += p.car.vy * 0.2; }
+            S.cam.x += (tx - S.cam.x) * Math.min(1, dt * 5.5);
+            S.cam.y += (ty - S.cam.y) * Math.min(1, dt * 5.5);
+        }
         var base = Math.min(W / 1180, H / 760);
         base = clamp(base, 0.6, 1.35);
         var sp = p.car ? len(p.car.vx, p.car.vy) : 0;
@@ -7307,6 +7319,9 @@
         // camera zooms in slightly on the kill, then back
         S.cam.killZoomT = 0.6;
         S.cam.zoom = 1.25;
+        S.cam.killCamT = 5;
+        S.cam.killX = ped.x;
+        S.cam.killY = ped.y;
         // npc drops a bag with cash that you can pick up
         var amt = 10000 + Math.floor(Math.random() * 25001);
         S.pickups.push({ x: ped.x, y: ped.y, kind: 'bag', t: 0, cash: amt, drop: true });
