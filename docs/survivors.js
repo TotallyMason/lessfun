@@ -1488,6 +1488,28 @@
             }
         }
 
+        for (i = 0; i < S.enemies.length; i++) {
+            var ea = S.enemies[i];
+            if (ea.dead) continue;
+            for (var j = i + 1; j < S.enemies.length; j++) {
+                var eb = S.enemies[j];
+                if (eb.dead) continue;
+                var cdx = eb.x - ea.x;
+                var cdy = eb.y - ea.y;
+                var cd = Math.hypot(cdx, cdy) || 0.001;
+                var minD = ea.r + eb.r;
+                if (cd < minD) {
+                    var push = (minD - cd) * 0.5;
+                    var cnx = cdx / cd;
+                    var cny = cdy / cd;
+                    ea.x -= cnx * push;
+                    ea.y -= cny * push;
+                    eb.x += cnx * push;
+                    eb.y += cny * push;
+                }
+            }
+        }
+
         for (i = 0; i < S.zaps.length; i++) S.zaps[i].life -= dt;
         for (i = 0; i < S.meteors.length; i++) {
             var mt = S.meteors[i];
