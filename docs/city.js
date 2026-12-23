@@ -3492,12 +3492,13 @@
         var car;
         if (it.style === 'heli') {
             car = addHeli(p.x + 50, p.y + 50, p.angle || 0, 'parked');
+            car.garage = true;
         } else if (it.style === 'tank') {
             car = addCar(p.x + 50, p.y + 50, p.angle || 0, it.color || '#68714d', 'tank');
             car.style = 'tank';
             car.w = 72; car.h = 38;
             car.health = 900;
-            car.police = true;
+            car.police = false;
             car.tank = true;
             car.turret = car.angle;
             car.color = it.color || '#68714d';
@@ -3510,7 +3511,7 @@
             car.health = (typeof carHealth === 'function') ? carHealth(car.style) : car.health;
             car.color = it.color || car.color;
         }
-        car.driver = 'none'; car.dead = false;
+        car.driver = 'none'; car.dead = false; car.garage = true;
         S.garageSpawned = true;
         toast('Spawned ' + car.style, '#7dffb0');
         updatePhoneGarageUi();
@@ -5805,7 +5806,7 @@
         S.roadblockTimer = 3;
         S.footCops = [];
         S.helis = [];
-        S.cars = S.cars.filter(function (c) { return !c.police || c === mine; });
+        S.cars = S.cars.filter(function (c) { return !c.police || c === mine || c.garage; });
     }
 
     function updateHide() {
@@ -6883,7 +6884,7 @@
             else if (S.hidden) { tx = S.lastSeen.x; ty = S.lastSeen.y; }
             else { tx = playerX(); ty = playerY(); }
             var d = len(tx - car.x, ty - car.y);
-            if (car.tank && S.wanted < 1) { car.remove = true; continue; }
+            if (car.tank && !car.garage && S.wanted < 1) { car.remove = true; continue; }
             if (d > 2800 && S.wanted < 1 && !car.tank) { car.remove = true; continue; }
             if (S.hidden && d < 240) { car.remove = true; continue; }
             // Cruisers that fall out of the camera and far behind are recycled:
