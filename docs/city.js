@@ -11800,6 +11800,22 @@
             }
         }
 
+        // yatai stall (battery pack) prompt
+        if (!S.player.car) {
+            var stlp = nearestStall();
+            if (stlp) {
+                var stxt = 'E \u00b7 charge \u00a550000 \u00b7 100%';
+                ctx.font = '800 10px ' + FONT;
+                var stwid = ctx.measureText(stxt).width + 34;
+                var stx = (W - stwid) / 2;
+                glass(stx, H - 118, stwid, 30, 15);
+                ctx.fillStyle = '#9fdcff';
+                ctx.textAlign = 'center';
+                ctx.fillText(stxt, W / 2, H - 99);
+                ctx.textAlign = 'left';
+            }
+        }
+
         // minimap + speed
         drawMinimap();
         drawGoalPointer();
