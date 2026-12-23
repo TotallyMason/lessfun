@@ -10669,6 +10669,12 @@
                 ctx.lineTo(_cx + Math.cos(_wa) * 300, _cy + Math.sin(_wa) * 300);
                 ctx.stroke();
             }
+            if (Math.sin(S.time * 0.9) > 0.93) {
+                ctx.globalAlpha = 0.35 * _a;
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath(); ctx.arc(_cx, _cy, 400, 0, TAU); ctx.fill();
+                ctx.globalAlpha = _a;
+            }
             ctx.fillStyle = 'rgba(15,25,40,' + (0.9 * _a).toFixed(3) + ')';
             ctx.beginPath(); ctx.arc(_cx, _cy, 26, 0, TAU); ctx.fill();
             ctx.fillStyle = 'rgba(220,240,255,' + (0.7 * _a).toFixed(3) + ')';
