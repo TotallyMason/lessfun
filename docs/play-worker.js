@@ -1,5 +1,10 @@
 var MILO_API_URL = 'https://milo-proxy.masonwongyijie-c99.workers.dev';
 
+var GAME_GUIDES = {
+    'Redline GT': 'HOW TO PLAY Redline GT: You drive a supercar on a multi-lane highway. Goal: go as far as possible, collect coins, avoid crashing into traffic. Use throttle to accelerate, brake to slow, steer left/right. Shift gears (P/R/N/D) with Q/E, nitro with Shift, drift with X, change camera with C, high beams with L. Press F to toggle full self-driving (autopilot). In Santa mode you can fly with Space. Watch speed, gear, rpm, distance, coins and traffic count in the state. Avoid hitting cars; use nitro on straights; brake before tight traffic.',
+    'New Vespera': 'HOW TO PLAY New Vespera: Open-city crime sandbox. Walk (WASD) or drive cars you steal (E to enter/exit, choppers too). Earn cash via jobs from the phone, heists, taxi. Wanted level rises when you commit crimes; cops chase and arrest you (jail). Use J to toggle FSD (autopilot keeps right). F to shoot, M for city map, N to clear route, Shift to sprint. Steal fast cars, do missions, escape cops, avoid jail. Track wanted, cash, hp, car health, mission stage, cops count.'
+};
+
 var running = false;
 var busy = false;
 var game = null;
@@ -61,10 +66,12 @@ async function step() {
     var gameName = current.name || 'a game';
     var currentDesc = current.description || '';
     var currentControls = current.controls || 'Use the controls shown in the game.';
+    var guide = GAME_GUIDES[gameName] || '';
     var allControls = games.map(function (g) { return g.name + ': ' + (g.controls || 'see game'); }).join('\n');
     var sys = 'You are Helios playing the browser game ' + gameName + '.\n' +
         'How this game works: ' + currentDesc + '\n' +
         'Controls for this game: ' + currentControls + '\n' +
+        (guide ? guide + '\n' : '') +
         'Controls for every game:\n' + allControls + '\n' +
         'You receive two text state snapshots every 3 seconds: the first is 1 second before, the second is the actual current frame. Use both to understand motion.\n' +
         'Do not only use arrow keys. Use the exact keys or clicks the game needs.\n' +
