@@ -12185,23 +12185,80 @@
             ctx.arc(yx, Wd / 2 - cab.inset - 1.6, 3, 0, TAU);
             ctx.fill();
         } else if (style === 'roadster') {
-            ctx.fillStyle = 'rgba(255,255,255,.18)';
-            ctx.fillRect(cab.back + 2, -Wd / 2 + 2, cab.front - cab.back - 4, 2);
+            // low open two-seater: stripe + short windscreen
+            ctx.fillStyle = 'rgba(255,255,255,.22)';
+            ctx.fillRect(cab.back + 1, -1.2, cab.front - cab.back - 2, 2.4);
+            ctx.fillStyle = 'rgba(126,196,226,.55)';
+            roundPath(ctx, cab.front - 6, -Wd / 2 + 3, 7, Wd - 6, 1.5);
+            ctx.fill();
         } else if (style === 'cabrio') {
-            ctx.fillStyle = 'rgba(20,24,26,.55)';
-            ctx.fillRect(cab.back + 2, -Wd / 2 + 1, cab.front - cab.back - 4, 1.6);
+            // open top with a roll bar
+            ctx.strokeStyle = 'rgba(220,235,245,.55)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc((cab.back + cab.front) / 2, 0, 3.2, Math.PI, TAU);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(20,24,26,.35)';
+            ctx.fillRect(cab.back + 2, -Wd / 2 + 2, cab.front - cab.back - 4, Wd - 4);
         } else if (style === 'minivan') {
+            // boxy body with big side windows
+            ctx.fillStyle = 'rgba(126,196,226,.45)';
+            ctx.fillRect(cab.back + 4, -Wd / 2 + 3, cab.front - cab.back - 8, 4);
+            ctx.fillRect(cab.back + 4, Wd / 2 - 7, cab.front - cab.back - 8, 4);
             ctx.fillStyle = 'rgba(5,12,18,.55)';
             roundPath(ctx, cab.back + 3, -Wd / 2 + 3, cab.front - cab.back - 6, Wd - 6, 2);
             ctx.fill();
         } else if (style === 'panel') {
+            // solid box van, sliding door line
             ctx.fillStyle = 'rgba(5,12,18,.7)';
-            roundPath(ctx, cab.back + 2, -Wd / 2 + 3, cab.front - cab.back - 4, Wd - 6, 1.5);
+            roundPath(ctx, cab.back + 2, -Wd / 2 + 2, cab.front - cab.back - 4, Wd - 4, 1.5);
             ctx.fill();
+            ctx.strokeStyle = 'rgba(220,235,245,.35)';
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(cab.back + 8, -Wd / 2 + 3);
+            ctx.lineTo(cab.back + 8, Wd / 2 - 3);
+            ctx.stroke();
         } else if (style === 'ute') {
+            // open cargo bed
             ctx.fillStyle = 'rgba(4,9,13,.6)';
             roundPath(ctx, -L / 2 + 3, -Wd / 2 + 5, Math.max(7, cab.back - (-L / 2 + 3) - 3), Wd - 10, 2);
             ctx.fill();
+            ctx.strokeStyle = 'rgba(220,235,245,.25)';
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(cab.back - 2, -Wd / 2 + 4);
+            ctx.lineTo(cab.back - 2, Wd / 2 - 4);
+            ctx.stroke();
+        } else if (style === 'compact') {
+            // small hatch with a rear light bar
+            ctx.fillStyle = '#ff5a45';
+            ctx.fillRect(cab.back - 1, -Wd / 2 + 2, 2.5, Wd - 4);
+        } else if (style === 'sedan_lux') {
+            // long hood with a chrome strip
+            ctx.fillStyle = 'rgba(220,235,245,.45)';
+            ctx.fillRect(cab.front - 12, -1, 10, 2);
+        } else if (style === 'coupe_gt') {
+            // rear spoiler
+            ctx.fillStyle = '#111';
+            ctx.fillRect(cab.back - 6, -Wd / 2 - 3, 8, 1.5);
+            ctx.fillRect(cab.back - 6, Wd / 2 + 1.5, 8, 1.5);
+        } else if (style === 'micro') {
+            // bubble roof
+            ctx.fillStyle = 'rgba(126,196,226,.45)';
+            ctx.beginPath();
+            ctx.arc((cab.back + cab.front) / 2, 0, Math.min(4, Wd / 2 - 2), 0, Math.PI, true);
+            ctx.fill();
+        } else if (style === 'wagon_x') {
+            // roof rails
+            ctx.strokeStyle = 'rgba(220,235,245,.45)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(cab.back + 2, -Wd / 2 - 1);
+            ctx.lineTo(cab.front - 2, -Wd / 2 - 1);
+            ctx.moveTo(cab.back + 2, Wd / 2 + 1);
+            ctx.lineTo(cab.front - 2, Wd / 2 + 1);
+            ctx.stroke();
         }
 
         // opening door while entering / leaving
