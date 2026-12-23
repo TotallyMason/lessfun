@@ -133,7 +133,7 @@
         started: false, over: false, time: 0, seed: 0,
         blocks: [], buildings: [], trees: [], props: [], cars: [], peds: [],
         bullets: [], parts: [], pickups: [], skids: [], poles: [], wireSpans: [],
-        player: null, cam: { x: 0, y: 0, zoom: 1 },
+        player: null,         cam: { x: 0, y: 0, zoom: 1, killZoomT: 0 },
         mission: null, missionsDone: 0, missionCool: 0,
         wanted: 0, wantedCool: 0, wantedFlash: 0, crimes: 0,
         toast: '', toastColor: '#eaf6ff', toastT: 0,
@@ -1696,6 +1696,7 @@
         S.lastSeen.x = S.player.x;
         S.lastSeen.y = S.player.y;
         S.cam.zoom = 1;
+        S.cam.killZoomT = 0;
         buildWorld();
         addCar(60, -HALF - 16, 0, '#d9c04f', 'parked');   // kerbside, not in the junction
         // parked choppers on helipads — airport apron first, then hospital / military base
@@ -4499,6 +4500,11 @@
         }
         if (S.toastT > 0) S.toastT -= dt;
         if (S.talk) { S.talk.t -= dt; if (S.talk.t <= 0) S.talk = null; }
+        if (S.cam.killZoomT > 0) {
+            S.cam.killZoomT -= dt;
+            if (S.cam.killZoomT <= 0) { S.cam.killZoomT = 0; S.cam.zoom = 1; }
+            else { S.cam.zoom = 1 + 0.25 * (S.cam.killZoomT / 0.6); }
+        }
         if (S.npcChat) {
             var _np = S.npcChat.ped;
             var _pp = S.player;
@@ -7288,6 +7294,12 @@
         ped.state = 'down';
         ped.down = 6;
         crime(shot ? 1.1 : 0.85, shot ? 'shooting people' : 'attacking people');
+        // camera zooms in slightly on the kill, then back
+        S.cam.killZoomT = 0.6;
+        S.cam.zoom = 1.25;
+        // npc drops a bag with cash that you can pick up
+        var amt = y(100 + Math.floor(Math.random() * 5) * 50);
+        S.pickups.push({ x: ped.x, y: ped.y, kind: 'bag', t: 0, cash: amt, drop: true });
         for (var i = 0; i < 5; i++) {
             part(ped.x, ped.y, rnd(-80, 80), rnd(-80, 80), rnd(0.2, 0.5), rnd(1, 3), '#ffd166', 'spark');
         }
@@ -7670,16 +7682,23 @@
             var pk = S.pickups[i];
             pk.t += dt;
             if (len(pk.x - px, pk.y - py) > 30) continue;
-            if (pk.kind === 'cash') {
+            if (pk.kind === 'bag') {
+                S.player.cash += pk.cash || y(100);
+                toast('+\u00a5' + (pk.cash || y(100)).toLocaleString(), '#ffd166');
+                S.pickups.splice(i, 1); i--;
+            } else if (pk.kind === 'cash') {
                 S.player.cash += y(60);
                 toast('+\u00a5' + y(60), '#7dffb0');
+                var pt = randomRoadPoint(700, 2400);
+                pk.x = pt.x; pk.y = pt.y;
             } else {
                 S.player.hp = Math.min(100, S.player.hp + 30);
                 toast('+30 health', '#7dffb0');
+                var pt2 = randomRoadPoint(700, 2400);
+                pk.x = pt2.x; pk.y = pt2.y;
             }
-            var pt = randomRoadPoint(700, 2400);
-            pk.x = pt.x; pk.y = pt.y;
-            for (var j = 0; j < 8; j++) part(px, py, rnd(-100, 100), rnd(-100, 100), rnd(0.2, 0.5), rnd(1, 3), pk.kind === 'cash' ? '#7dffb0' : '#ff6f91', 'spark');
+            for (var j = 0; j < 8; j++) part(px, py, rnd(-100, 100), rnd(-100, 100), rnd(0.2, 0.5), rnd(1, 3), pk.kind === 'bag' ? '#ffd166' : (pk.kind === 'cash' ? '#7dffb0' : '#ff6f91'), 'spark');
+            if (pk.kind === 'bag') continue;
         }
     }
 
@@ -8988,6 +9007,20 @@
         if (!inView(pk.x, pk.y, 60)) return;
         var bob = Math.sin(pk.t * 3 + pk.x) * 4;
         var y = pk.y + bob;
+        if (pk.kind === 'bag') {
+            drawGlow(pk.x, y, 46, '#ffd166', 0.28);
+            ctx.fillStyle = '#3a2a0a';
+            ctx.strokeStyle = '#ffd166';
+            ctx.lineWidth = 2;
+            roundPath(ctx, pk.x - 12, y - 9, 24, 18, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#ffe08a';
+            ctx.font = '800 10px ' + FONT;
+            ctx.textAlign = 'center';
+            ctx.fillText('\u00a5', pk.x, y + 4);
+            return;
+        }
         if (pk.kind === 'cash') {
             drawGlow(pk.x, y, 46, '#7dffb0', 0.25);
             ctx.fillStyle = '#173d2a';
