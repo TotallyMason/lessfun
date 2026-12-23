@@ -5281,35 +5281,41 @@
             // track following a car
             var _p = S.player;
             if (_p) {
-                var _nearest = null, _nd = 160;
-                for (var _ci = 0; _ci < S.cars.length; _ci++) {
-                    var _c = S.cars[_ci];
-                    if (_c.dead || _c.kind !== 'traffic') continue;
-                    var _d = len(_c.x - _p.x, _c.y - _p.y);
-                    if (_d < _nd) { _nd = _d; _nearest = _c; }
+                // keep tracking the same car if still close
+                if (S.followCar && !S.followCar.dead) {
+                    var _fd = len(S.followCar.x - _p.x, S.followCar.y - _p.y);
+                    if (_fd > 260) { S.followCar = null; S.followTimer = 0; }
                 }
-                if (_nearest) {
-                    if (S.followCar === _nearest) {
+                if (!S.followCar) {
+                    var _nearest = null, _nd = 200;
+                    for (var _ci = 0; _ci < S.cars.length; _ci++) {
+                        var _c = S.cars[_ci];
+                        if (_c.dead || _c.kind !== 'traffic') continue;
+                        var _d = len(_c.x - _p.x, _c.y - _p.y);
+                        if (_d < _nd) { _nd = _d; _nearest = _c; }
+                    }
+                    if (_nearest) { S.followCar = _nearest; S.followTimer = 0; }
+                }
+                if (S.followCar) {
+                    var _fd2 = len(S.followCar.x - _p.x, S.followCar.y - _p.y);
+                    if (_fd2 <= 260) {
                         S.followTimer += dt;
+                        if (S.followTimer >= 15 && S.followTimer < 15.1) toast('Following... 15s', '#9fb3c8');
                         if (S.followTimer >= 30 && !S.roadRageTarget && !S.roadRagePed) {
-                            S.roadRageTarget = _nearest;
+                            S.roadRageTarget = S.followCar;
                             S.followTimer = 0;
                             S.followCar = null;
                             toast('You angered a driver...', '#ff9d5c');
                         }
                     } else {
-                        S.followCar = _nearest;
-                        S.followTimer = 0;
+                        S.followCar = null; S.followTimer = 0;
                     }
-                } else {
-                    S.followCar = null;
-                    S.followTimer = 0;
                 }
             }
             // spawn road rage ped when target car stops
             if (S.roadRageTarget && !S.roadRagePed) {
                 var _car = S.roadRageTarget;
-                if (Math.abs(_car.speed || 0) < 20) {
+                if (Math.abs(_car.speed || 0) < 60) {
                     var _ped = {
                         id: (S.pedSeq = (S.pedSeq || 0) + 1),
                         x: _car.x + rnd(-20, 20), y: _car.y + rnd(-20, 20),
