@@ -422,8 +422,8 @@
         addBox(0, 0.02, 0, 120, 0.04, 90, grassMat, false);
 
         var N = 28;
-        var outerRx = 28, outerRz = 20;
-        var innerRx = 20, innerRz = 12;
+        var outerRx = 29, outerRz = 21;
+        var innerRx = 19, innerRz = 11;
         var midRx = 24, midRz = 16;
         for (var i = 0; i < N; i++) {
             var th = i / N * Math.PI * 2;
@@ -433,14 +433,14 @@
             var dz = midRz * Math.cos(th);
             var tang = Math.atan2(dz, dx);
             var len = (2 * Math.PI * 20) / N;
-            var seg = box(len, 0.08, 8, trackMat);
+            var seg = box(len, 0.08, 10, trackMat);
             seg.position.set(x, 0.04, z);
             seg.rotation.y = tang;
             scene.add(seg);
             // outer barrier
             var ox = outerRx * Math.cos(th);
             var oz = outerRz * Math.sin(th);
-            var ob = box(len * 0.9, 1.2, 0.3, barrierMat);
+            var ob = box(len * 0.9, 0.8, 0.3, barrierMat);
             ob.position.set(ox, 0.6, oz);
             ob.rotation.y = tang;
             scene.add(ob);
@@ -448,7 +448,7 @@
             // inner barrier
             var ix = innerRx * Math.cos(th);
             var iz = innerRz * Math.sin(th);
-            var ib = box(len * 0.9, 1.2, 0.3, barrierMat);
+            var ib = box(len * 0.9, 0.8, 0.3, barrierMat);
             ib.position.set(ix, 0.6, iz);
             ib.rotation.y = tang;
             scene.add(ib);
@@ -457,7 +457,7 @@
 
         // infield grass
         var infield = new THREE.Mesh(new THREE.CircleGeometry(1, 24), grassMat);
-        infield.scale.set(19, 1, 11);
+        infield.scale.set(18, 1, 10);
         infield.rotation.x = -Math.PI / 2;
         infield.position.set(0, 0.03, 0);
         scene.add(infield);
@@ -485,8 +485,8 @@
         scene.add(sfl);
 
         // grandstands (two)
-        addBox(0, 1.2, -26, 30, 2.4, 6, standMat, true);
-        addBox(0, 1.2, 26, 30, 2.4, 6, standMat, true);
+        addBox(0, 1.2, -28, 30, 2.4, 6, standMat, true);
+        addBox(0, 1.2, 28, 30, 2.4, 6, standMat, true);
 
         // pit lane (inside south straight)
         addBox(0, 0.04, 18, 20, 0.08, 3, trackMat, false);
