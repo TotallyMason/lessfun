@@ -442,7 +442,12 @@
         addWallAlongX(-18, -28, 28, wallMat, true);
         addWallAlongX(18, -28, 28, wallMat, true);
         addWallAlongZ(-28, -18, 18, wallMat, true);
-        addWallAlongZ(28, -18, 18, wallMat, true);
+        addWallAlongZ(28, -18, -1.25, wallMat, true);
+        addWallAlongZ(28, 1.25, 18, wallMat, true);
+        addBox(28, 2.7 + (H - 2.7) / 2, 0, 0.24, H - 2.7, 2.5, wallMat, false);
+        addBox(27.9, 1.35, -1.25, 0.12, 2.7, 0.12, trimMat, false);
+        addBox(27.9, 1.35, 1.25, 0.12, 2.7, 0.12, trimMat, false);
+        addBox(27.9, 2.72, 0, 0.12, 0.12, 2.5, trimMat, false);
         var northRooms = [
             { x1: -28, x2: -18, door: -23 }, { x1: -18, x2: -8, door: -13 },
             { x1: -8, x2: 2, door: -3 }, { x1: 2, x2: 12, door: 7 }, { x1: 12, x2: 28, door: 20 }
@@ -795,10 +800,8 @@
             var sp = cylinder(0.04, 0.04, 0.08, 6, metalMat); sp.position.set(sx, H - 0.12, 0); scene.add(sp);
         });
         addPoster(27.85, 3.15, 0, 1.3, 0.45, -Math.PI / 2, ['EXIT'], '#1f8a4c', '#ffffff');
-        addBox(27.86, 1.3, -0.52, 0.08, 2.6, 1.0, darkWood, false);
-        addBox(27.86, 1.3, 0.52, 0.08, 2.6, 1.0, darkWood, false);
-        addBox(27.78, 1.15, -0.52, 0.05, 0.08, 0.85, metalMat, false);
-        addBox(27.78, 1.15, 0.52, 0.05, 0.08, 0.85, metalMat, false);
+        addBox(27.78, 1.15, -1.0, 0.05, 0.08, 0.4, metalMat, false);
+        addBox(27.78, 1.15, 1.0, 0.05, 0.08, 0.4, metalMat, false);
         addBox(-7.5, 1.8, -2.05, 0.18, 0.24, 0.06, redMat, false);
         addBox(14.3, 1.8, 2.05, 0.18, 0.24, 0.06, redMat, false);
         addBox(-27.3, 4.12, -2.0, 0.18, 0.12, 0.18, blackMat, false);
@@ -1066,6 +1069,130 @@
         addBox(-26.85, 1.11, 17.25, 0.3, 0.06, 0.5, metalMat, false);
         addBox(-26.85, 1.17, 17.25, 0.3, 0.06, 0.5, metalMat, false);
 
+        /* ---------- Outside ---------- */
+        var grassMat = standard(0x3f6b3a, { roughness: 0.95 });
+        var asphaltMat = standard(0x2a2d33, { roughness: 0.95 });
+        var concreteMat = standard(0xc9c6bc, { roughness: 0.85 });
+        var curbMat = standard(0x9b988f, { roughness: 0.8 });
+        var fenceMat = standard(0x7a5a3a, { roughness: 0.8 });
+        var waterMat = new THREE.MeshStandardMaterial({ color: 0x2f6f9e, transparent: true, opacity: 0.72, roughness: 0.15, metalness: 0.1 });
+        addBox(41.5, 0.03, 0, 27, 0.06, 60, grassMat, false);
+        addBox(31, 0.04, 0, 6, 0.06, 12, concreteMat, false);
+        addBox(44.5, 0.04, 0, 21, 0.06, 24, asphaltMat, false);
+        addBox(44.5, 0.04, -27, 21, 0.06, 6, asphaltMat, false);
+        for (var plx = 34; plx <= 55; plx += 3.5) addBox(plx, 0.07, 0, 0.06, 0.02, 24, whiteMat, false);
+        addBox(44.5, 0.07, 0, 21, 0.02, 0.06, whiteMat, false);
+        addBox(44.5, 0.07, -27, 21, 0.02, 0.06, whiteMat, false);
+        for (var rl = -12; rl <= 12; rl += 3) {
+            addBox(28.4, 0.12, rl, 0.6, 0.24, 0.12, curbMat, false);
+            addBox(55, 0.12, rl, 0.12, 0.24, 0.6, curbMat, false);
+        }
+        function addTree(x, z, s) {
+            s = s || 1;
+            var trunk = cylinder(0.12 * s, 0.16 * s, 1.6 * s, 8, woodMat); trunk.position.set(x, 0.8 * s, z); scene.add(trunk);
+            var foliage = new THREE.Mesh(new THREE.SphereGeometry(1.1 * s, 10, 8), standard(0x2f6b44, { roughness: 0.9 })); foliage.position.set(x, 2.3 * s, z); scene.add(foliage);
+            var foliage2 = new THREE.Mesh(new THREE.SphereGeometry(0.8 * s, 9, 7), standard(0x3a7a46, { roughness: 0.9 })); foliage2.position.set(x + 0.5 * s, 2.0 * s, z + 0.3 * s); scene.add(foliage2);
+            addCollider(x - 0.25 * s, x + 0.25 * s, z - 0.25 * s, z + 0.25 * s);
+        }
+        function addBenchOut(x, z, rot) {
+            var g = new THREE.Group();
+            var seat = box(1.6, 0.08, 0.45, woodMat); seat.position.y = 0.45; g.add(seat);
+            var back = box(1.6, 0.6, 0.08, woodMat); back.position.set(0, 0.8, 0.18); g.add(back);
+            [[-0.7, -0.15], [0.7, -0.15], [-0.7, 0.15], [0.7, 0.15]].forEach(function (p) {
+                var leg = box(0.06, 0.45, 0.06, metalMat); leg.position.set(p[0], 0.22, p[1]); g.add(leg);
+            });
+            g.position.set(x, 0, z); g.rotation.y = rot || 0; scene.add(g);
+            addColliderRect(x, z, 1.6, 0.45, rot);
+        }
+        function addLamp(x, z) {
+            var pole = cylinder(0.06, 0.06, 3.2, 8, metalMat); pole.position.set(x, 1.6, z); scene.add(pole);
+            var arm = box(0.5, 0.06, 0.06, metalMat); arm.position.set(x + 0.2, 3.15, z); scene.add(arm);
+            var head = box(0.35, 0.12, 0.2, metalMat); head.position.set(x + 0.45, 3.1, z); scene.add(head);
+            var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), standard(0xfff3dc, { emissive: 0xfff3dc, emissiveIntensity: 1.2 })); bulb.position.set(x + 0.45, 3.08, z); scene.add(bulb);
+            var light = new THREE.PointLight(0xfff3dc, 0.7, 14); light.position.set(x + 0.45, 3.0, z); scene.add(light);
+            addCollider(x - 0.1, x + 0.1, z - 0.1, z + 0.1);
+        }
+        function addCar(x, z, rot, bodyColor) {
+            var g = new THREE.Group();
+            var body = box(1.8, 0.7, 3.6, standard(bodyColor || 0x3c6eb3, { roughness: 0.6, metalness: 0.2 })); body.position.y = 0.55; g.add(body);
+            var cabin = box(1.4, 0.5, 1.8, standard(0xa9dfe9, { transparent: true, opacity: 0.62, roughness: 0.2 })); cabin.position.set(0, 1.05, -0.2); g.add(cabin);
+            var hood = box(1.7, 0.12, 1.0, standard(bodyColor || 0x3c6eb3)); hood.position.set(0, 0.95, -1.3); g.add(hood);
+            [[-0.75, -1.2], [0.75, -1.2], [-0.75, 1.2], [0.75, 1.2]].forEach(function (w) {
+                var wheel = cylinder(0.28, 0.28, 0.22, 10, blackMat); wheel.rotation.z = Math.PI / 2; wheel.position.set(w[0], 0.28, w[1]); g.add(wheel);
+            });
+            var lightF = box(1.5, 0.08, 0.06, standard(0xfff3dc, { emissive: 0xfff3dc, emissiveIntensity: 0.8 })); lightF.position.set(0, 0.45, -1.82); g.add(lightF);
+            g.position.set(x, 0, z); g.rotation.y = rot || 0; scene.add(g);
+            addColliderRect(x, z, 1.8, 3.6, rot);
+        }
+        function addFlowerBed(x, z, w, d) {
+            addBox(x, 0.12, z, w, 0.24, d, standard(0x5a3c22, { roughness: 0.9 }), false);
+            var cols = [0xd94f4f, 0xffd166, 0xffffff, 0xc27ba0, 0x6fa8dc];
+            for (var fi = 0; fi < 8; fi++) {
+                var fx = x - w / 2 + 0.4 + (fi % 4) * (w - 0.8) / 3;
+                var fz = z - d / 2 + 0.4 + Math.floor(fi / 4) * (d - 0.8) / 2;
+                var stem = cylinder(0.02, 0.02, 0.35, 6, greenMat); stem.position.set(fx, 0.35, fz); scene.add(stem);
+                var bloom = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), standard(cols[fi % cols.length])); bloom.position.set(fx, 0.55, fz); scene.add(bloom);
+            }
+        }
+        /* Parking lot */
+        var carColors = [0x3c6eb3, 0xd94f4f, 0x3ca36a, 0x8a4db3, 0xd06b2f, 0x2f5f9e, 0xb33c3c, 0x5a6270, 0xe0a040, 0x1b1d21];
+        for (var ci = 0; ci < 10; ci++) {
+            var cx = 36 + (ci % 5) * 3.6;
+            var cz = (ci < 5 ? -7.5 : 7.5) + (ci % 2) * 0.5;
+            addCar(cx, cz, 0, carColors[ci]);
+        }
+        addLamp(36, -13); addLamp(43, -13); addLamp(50, -13);
+        addLamp(36, 13); addLamp(43, 13); addLamp(50, 13);
+        addBox(44.5, 0.35, -14.6, 4.0, 0.7, 0.12, whiteMat, false);
+        addPoster(44.5, 0.55, -14.6, 3.6, 0.5, Math.PI, ['PARKING'], '#2f4057', '#ffffff');
+        addBox(30, 0.35, 0, 0.12, 0.7, 1.6, redMat, false);
+        addBox(30, 0.55, 0, 0.08, 0.4, 0.08, whiteMat, false);
+        /* Park north */
+        addTree(32, 16, 1.0); addTree(38, 18, 1.1); addTree(44, 15, 0.9); addTree(50, 19, 1.0);
+        addTree(34, 24, 1.0); addTree(40, 26, 1.1); addTree(46, 23, 0.95); addTree(52, 27, 1.0);
+        addBenchOut(36, 20, 0); addBenchOut(46, 21, 0.2); addBenchOut(42, 28, Math.PI);
+        addFlowerBed(33, 18, 2.4, 1.2); addFlowerBed(48, 25, 2.6, 1.4);
+        addLamp(34, 16); addLamp(42, 22); addLamp(50, 26);
+        var pond = new THREE.Mesh(new THREE.CircleGeometry(3.6, 24), waterMat); pond.rotation.x = -Math.PI / 2; pond.position.set(48, 0.03, 20); scene.add(pond);
+        for (var ri = 0; ri < 10; ri++) {
+            var rock = new THREE.Mesh(new THREE.SphereGeometry(0.25 + (ri % 3) * 0.1, 8, 6), standard(0x8a8a84, { roughness: 0.9 }));
+            var ra = ri / 10 * Math.PI * 2; rock.position.set(48 + Math.cos(ra) * 3.9, 0.18, 20 + Math.sin(ra) * 3.9); scene.add(rock);
+        }
+        for (var li = 0; li < 6; li++) {
+            var lily = new THREE.Mesh(new THREE.CircleGeometry(0.35, 10), standard(0x3ca36a, { roughness: 0.8 })); lily.rotation.x = -Math.PI / 2; lily.position.set(48 + (li - 3) * 0.7, 0.04, 20 + (li % 2) * 0.9 - 0.4); scene.add(lily);
+        }
+        addCollider(44.4, 51.6, 16.4, 23.6);
+        var fountainBase = cylinder(1.2, 1.4, 0.3, 16, concreteMat); fountainBase.position.set(38, 0.15, 14); scene.add(fountainBase);
+        var fountainWater = new THREE.Mesh(new THREE.CircleGeometry(1.0, 18), waterMat); fountainWater.rotation.x = -Math.PI / 2; fountainWater.position.set(38, 0.32, 14); scene.add(fountainWater);
+        var fountainJet = cylinder(0.05, 0.08, 1.2, 8, standard(0x9fdcff, { transparent: true, opacity: 0.7 })); fountainJet.position.set(38, 0.9, 14); scene.add(fountainJet);
+        addCollider(36.6, 39.4, 12.6, 15.4);
+        /* Park south */
+        addTree(32, -16, 1.0); addTree(38, -18, 1.05); addTree(44, -15, 0.9); addTree(50, -19, 1.0);
+        addTree(34, -24, 1.0); addTree(40, -26, 1.1); addTree(46, -23, 0.95); addTree(52, -27, 1.0);
+        addBenchOut(36, -20, 0); addBenchOut(46, -21, 0.1); addBenchOut(42, -28, Math.PI);
+        addFlowerBed(33, -18, 2.4, 1.2); addFlowerBed(48, -25, 2.6, 1.4);
+        addLamp(34, -16); addLamp(42, -22); addLamp(50, -26);
+        /* Playground */
+        addBox(40, 0.04, -14, 8, 0.08, 6, standard(0xe0c08a, { roughness: 0.9 }), false);
+        addBox(37, 0.35, -14, 0.12, 0.7, 3.0, metalMat, true);
+        var slideTop = box(0.9, 0.1, 0.9, standard(0xffd166)); slideTop.position.set(37, 0.75, -14.5); slideTop.rotation.x = -0.15; scene.add(slideTop);
+        var slideRamp = box(0.9, 0.1, 2.6, standard(0xffd166)); slideRamp.position.set(37, 0.45, -12.8); slideRamp.rotation.x = -0.7; scene.add(slideRamp);
+        addBox(43, 0.45, -14, 0.15, 0.9, 0.15, metalMat, true);
+        var see = box(3.0, 0.12, 0.35, standard(0xd94f4f)); see.position.set(43, 0.55, -14); see.rotation.z = 0.08; scene.add(see);
+        addBox(43, 0.3, -14, 0.15, 0.6, 0.15, metalMat, true);
+        /* Fences */
+        for (var fx = 28; fx <= 55; fx += 2) {
+            addBox(fx, 0.6, 30, 1.9, 1.2, 0.08, fenceMat, true);
+            addBox(fx, 0.6, -30, 1.9, 1.2, 0.08, fenceMat, true);
+        }
+        for (var fz = -30; fz <= 30; fz += 2) {
+            addBox(55, 0.6, fz, 0.08, 1.2, 1.9, fenceMat, true);
+        }
+        addBox(28, 0.6, 30, 0.08, 1.2, 1.9, fenceMat, true);
+        addBox(28, 0.6, -30, 0.08, 1.2, 1.9, fenceMat, true);
+        /* Outside lights */
+        addLamp(30, 0); addLamp(30, 6); addLamp(30, -6);
+
         /* ---------- First-person go-kart ---------- */
         var px = 0, pz = 0.2, heading = Math.PI / 2, moveHeading = Math.PI / 2;
         var speed = 0, steerSmooth = 0, throttleSmooth = 0, brakeSmooth = 0, idleT = 0;
@@ -1146,7 +1273,13 @@
 
         function canStand(x, z) {
             var r = 0.32;
-            if (x < -28 + 0.55 || x > 28 - 0.55 || z < -18 + 0.55 || z > 18 - 0.55) return false;
+            if (x < -28.5) return false;
+            if (x > 55 - 0.55) return false;
+            if (x <= 28) {
+                if (z < -18 + 0.55 || z > 18 - 0.55) return false;
+            } else {
+                if (z < -30 + 0.55 || z > 30 - 0.55) return false;
+            }
             for (var i = 0; i < colliders.length; i++) {
                 var c = colliders[i];
                 if (x + r > c.minX && x - r < c.maxX && z + r > c.minZ && z - r < c.maxZ) return false;
@@ -1155,6 +1288,11 @@
         }
         function roomAt(x, z) {
             if (z > -2.2 && z < 2.2) return 'HALLWAY';
+            if (x > 28) {
+                if (Math.abs(z) > 12) return 'PARK';
+                if (x > 34) return 'PARKING LOT';
+                return 'OUTSIDE';
+            }
             if (z <= -2.2) {
                 if (x < -18) return 'CLASSROOM 101';
                 if (x < -8) return 'CLASSROOM 102';
