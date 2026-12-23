@@ -1249,7 +1249,7 @@
 
     function tornadoSuckCar(car, tn, dt) {
         if (!car || car.dead || car.removed || car.heli || car.boat) return false;
-        var cx = tn.x, cy = tn.y, R = tn.radius || 1400;
+        var cx = tn.x, cy = tn.y, R = tn.radius || 1700;
         var dx = cx - car.x, dy = cy - car.y, d = len(dx, dy);
         if (d > R) return false;
         if (d < 60) {
@@ -1264,12 +1264,12 @@
         }
         var nx = dx / (d || 1), ny = dy / (d || 1);
         var age = S.time - tn.start;
-        var pullBase = 900 * (0.6 + Math.min(1, age / Math.max(0.1, tn.dur)) * 0.4);
+        var pullBase = 1100 * (0.6 + Math.min(1, age / Math.max(0.1, tn.dur)) * 0.4);
         var force = pullBase * (1 - d / R);
         car.vx = ((car.vx || 0) * 0.96) + nx * force * dt;
         car.vy = ((car.vy || 0) * 0.96) + ny * force * dt;
         car.speed = len(car.vx, car.vy);
-        car.angle = Math.atan2(car.vy, car.vx);
+        car.angle = Math.atan2(car.vy, car.vx) + Math.sin(S.time * 4 + car.x * 0.05) * 0.35;
         car.x += car.vx * dt; car.y += car.vy * dt;
         car.x = clamp(car.x, WORLD_MIN, WORLD_MAX);
         car.y = clamp(car.y, WORLD_MIN, WORLD_MAX);
@@ -5621,7 +5621,7 @@
             var _seg = Math.floor(_age / 2.5);
             var _dir = _seg % 4; // 0 up, 1 right, 2 down, 3 left
             var _speedTier = Math.floor(_age / 2.0) % 3; // 0 slow, 1 medium, 2 fast
-            var _speed = [90, 190, 340][_speedTier];
+            var _speed = [120, 260, 420][_speedTier];
             var _vx = 0, _vy = 0;
             if (_dir === 0) _vy = -_speed;
             else if (_dir === 1) _vx = _speed;
@@ -5650,7 +5650,7 @@
             tornadoWarnTick(_secLeft);
             if (Date.now() >= _tp.activateAt) {
                 var _ageOffset = Math.max(0, (Date.now() - _tp.startedAt) / 1000);
-                S.tornado = { x: _tp.x, y: _tp.y, start: S.time - _ageOffset, dur: 16, radius: 1500 };
+                S.tornado = { x: _tp.x, y: _tp.y, start: S.time - _ageOffset, dur: 16, radius: 1700 };
                 S.tornadoPending = null;
                 tornadoWarnHide();
                 toast('\ud83c\udf2a\ufe0f Tornado!', '#9fdcff');
@@ -5865,13 +5865,13 @@
         var p = S.player;
         if (S.tornado) {
             var tn = S.tornado;
-            var cx = tn.x, cy = tn.y, R = tn.radius || 1400;
+            var cx = tn.x, cy = tn.y, R = tn.radius || 1700;
             var dx = cx - p.x, dy = cy - p.y, d = len(dx, dy);
             if (d < R) {
                 if (d < 50) { S.killReason = 'Sucked into a tornado.'; gameOver(); return; }
                 var nx = dx / (d || 1), ny = dy / (d || 1);
                 var age = S.time - tn.start;
-                var pullBase = 1000 * (0.6 + Math.min(1, age / Math.max(0.1, tn.dur)) * 0.4);
+                var pullBase = 1200 * (0.6 + Math.min(1, age / Math.max(0.1, tn.dur)) * 0.4);
                 var force = pullBase * (1 - d / R);
                 p.vx = ((p.vx || 0) * 0.95) + nx * force * dt;
                 p.vy = ((p.vy || 0) * 0.95) + ny * force * dt;
@@ -8644,13 +8644,13 @@
             var ped = S.peds[i];
             if (S.tornado) {
                 var _tn = S.tornado;
-                var _cx = _tn.x, _cy = _tn.y, _R = _tn.radius || 1400;
+                var _cx = _tn.x, _cy = _tn.y, _R = _tn.radius || 1700;
                 var _dx = _cx - ped.x, _dy = _cy - ped.y, _d = len(_dx, _dy);
                 if (_d < _R) {
                     if (_d < 50) { S.peds.splice(i, 1); i--; continue; }
                     var _nx = _dx / (_d || 1), _ny = _dy / (_d || 1);
                     var _age = S.time - _tn.start;
-                    var _pullBase = 1000 * (0.6 + Math.min(1, _age / Math.max(0.1, _tn.dur)) * 0.4);
+                    var _pullBase = 1200 * (0.6 + Math.min(1, _age / Math.max(0.1, _tn.dur)) * 0.4);
                     var _force = _pullBase * (1 - _d / _R);
                     ped.vx = ((ped.vx || 0) * 0.96) + _nx * _force * dt;
                     ped.vy = ((ped.vy || 0) * 0.96) + _ny * _force * dt;
@@ -8658,7 +8658,7 @@
                     var _fr = pushCircle(ped.x, ped.y, 7);
                     ped.x = _fr.x; ped.y = _fr.y;
                     ped.anim += dt * 7;
-                    ped.angle = Math.atan2(ped.vy, ped.vx);
+                    ped.angle = Math.atan2(ped.vy, ped.vx) + Math.sin(S.time * 6 + ped.x * 0.1) * 0.8;
                     continue;
                 }
             }
