@@ -219,8 +219,10 @@
         var name = (npc && npc.name) || role;
         var activity = (context && context.activity) || 'walking around the city';
         var situation = (context && context.situation) || 'general';
+        var dist = (context && context.distance != null) ? context.distance : null;
+        var distText = dist != null ? ' The player is about ' + Math.round(dist) + ' units away from you.' : '';
         var systemPrompt = 'You are ' + name + ', a ' + role + ' in the cyberpunk city of Vespera. ' +
-            'You are currently ' + activity + '. The player is talking to you. ' +
+            'You are currently ' + activity + '.' + distText + ' The player is talking to you. ' +
             'Reply with one short, natural line in character. Stay under 120 characters. ' +
             'Do not mention being an AI or a language model.';
         var userMessage = (context && context.message) ? String(context.message) : 'Hello. What are you up to?';
@@ -2592,9 +2594,12 @@
                 if (_c.busy) { e.preventDefault(); return; }
                 _c.busy = true; _c.text = '';
                 var _ped = _c.ped;
-                generateNpdialogue(_ped, { situation: 'chat', activity: _c.activity, message: _t }).then(function (line) {
+                var _d = (_c.ped && S.player) ? len(_c.ped.x - S.player.x, _c.ped.y - S.player.y) : (_c.distance || 0);
+                _c.distance = _d;
+                generateNpdialogue(_ped, { situation: 'chat', activity: _c.activity, message: _t, distance: _d }).then(function (line) {
                     _c.busy = false;
                     speak(_ped.name || 'Local', line);
+                    if (Math.random() < 0.5) { S.npcChat = null; }
                 });
                 e.preventDefault();
                 return;
@@ -4039,7 +4044,13 @@
             if (ped.bagType === 'courier') activity += ' with a courier bag';
             else if (ped.bagType === 'school') activity += ' with a school bag';
             else if (ped.bagType === 'briefcase') activity += ' with a briefcase';
-            S.npcChat = { ped: ped, text: '', activity: activity, busy: false };
+            var _dist = len(ped.x - p.x, ped.y - p.y);
+            if (Math.random() < 0.5) {
+                speak(ped.name || 'Local', (['Not now.', 'Busy.', 'Move along.', 'I do not have time.', '...'][Math.floor(Math.random()*5)]));
+                playSfx('door', 0.25, 1.5, 0.2);
+                return;
+            }
+            S.npcChat = { ped: ped, text: '', activity: activity, busy: false, distance: _dist };
             playSfx('door', 0.25, 1.5, 0.2);
             return;
         }
@@ -4488,6 +4499,16 @@
         }
         if (S.toastT > 0) S.toastT -= dt;
         if (S.talk) { S.talk.t -= dt; if (S.talk.t <= 0) S.talk = null; }
+        if (S.npcChat) {
+            var _np = S.npcChat.ped;
+            var _pp = S.player;
+            if (!_np || !_pp || _np.state === 'down') { S.npcChat = null; }
+            else {
+                var _dd = len(_np.x - _pp.x, _np.y - _pp.y);
+                if (_dd > 200) { S.npcChat = null; speak((_np.name || 'Local'), '...'); }
+                else { S.npcChat.distance = _dd; }
+            }
+        }
         if (S.hintT > 0) S.hintT -= dt;
         if (S.wantedFlash > 0) S.wantedFlash -= dt;
         if (S.missionCool > 0) S.missionCool -= dt;
