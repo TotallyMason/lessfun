@@ -3218,15 +3218,10 @@
     function cityPhoneGarageSave() {
         var car = S.player && S.player.car;
         if (!car) { toast('Get in a car first', '#ff6f91'); return; }
-        var list = loadGarage();
-        var exists = false;
-        for (var i = 0; i < list.length; i++) {
-            if (list[i].style === car.style && list[i].color === car.color) { exists = true; break; }
-        }
-        if (!exists) list.push({ style: car.style, color: car.color });
+        var list = [{ style: car.style, color: car.color }];
         saveGarage(list);
         updatePhoneGarageUi();
-        toast(exists ? 'Already in garage' : 'Car saved to garage', '#7dffb0');
+        toast('Car saved to garage', '#7dffb0');
     }
     function cityPhoneGarageSpawn(i) {
         var list = loadGarage();
