@@ -2032,7 +2032,6 @@
         try {
             localStorage.setItem(SAVE_KEY, JSON.stringify({
                 cash: Math.round(S.player.cash * 100) / 100,
-                fuel: Math.round(S.player.fuel * 100) / 100,
                 home: S.home, missions: S.missionsDone, earned: Math.floor(S.totalEarned || 0),
                 best: Math.floor(S.best || 0),
                 infl: 1   // save already in inflated (160x) yen
@@ -2064,12 +2063,11 @@
         S.garageSpawned = false;
         S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, warnThreshold: 0, warnedFor: 0, slot: -1, autoPhone: false, alertOn: false };
         S.enteredCar = false;
-        S.fuelT = 0;
         S.fsd = { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0, lane: 1 };
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
             hp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0,
-            footAnim: 0, sprint: false, lastShot: 0, infYen: false, fuel: 100
+            footAnim: 0, sprint: false, lastShot: 0, infYen: false
         };
         S.cam.x = S.player.x;
         S.cam.y = S.player.y;
@@ -2131,7 +2129,6 @@
         if (!inflMigrated) S.best *= YEN_INFL;
         S.home = sv.home || null;
         S.player.cash = Math.max(0, (Number(sv.cash) || 0) * (inflMigrated ? 1 : YEN_INFL));
-        S.player.fuel = clamp(Number(sv.fuel) || 100, 0, 100);
         S.missionsDone = Math.max(S.missionsDone, Number(sv.missions) || 0);
         S.totalEarned = Math.max(0, (Number(sv.earned) || 0) * (inflMigrated ? 1 : YEN_INFL));
         // the account TotallyMason gets infinite yen
@@ -4927,16 +4924,6 @@
         }
         if (p.car) { toggleCar(); return; }
         if (heistInteract()) return;
-        var gs = nearestGasStation();
-        if (gs) {
-            if (S.player.fuel >= 100) { toast('Fuel tank is full', '#9fb3c8'); return; }
-            if (S.player.cash < 1000) { toast('Need \u00a51000 to refuel', '#ff9aa8'); return; }
-            S.player.cash -= 1000;
-            S.player.fuel = Math.min(100, S.player.fuel + 1);
-            S.saveT = 0.1;
-            toast('Refueled 1% \u00b7 -\u00a51000', '#7dffb0');
-            return;
-        }
         var vm = nearestVending();
         if (vm) { vendDrink(vm); return; }
         var stl = nearestStall();
@@ -5441,14 +5428,6 @@
             }
         }
         if (S.started && !S.over) {
-            if (S.player && S.player.car) {
-                S.fuelT = (S.fuelT || 0) + dt;
-                if (S.fuelT >= 30) {
-                    S.fuelT -= 30;
-                    S.player.fuel = Math.max(0, S.player.fuel - 1);
-                    S.saveT = 0.1;
-                }
-            }
             // track following a car
             var _p = S.player;
             if (_p) {
@@ -12365,7 +12344,7 @@
         if (p.car) {
             ctx.fillStyle = 'rgba(160,200,225,.65)';
             ctx.font = '600 9px ' + FONT;
-            ctx.fillText('FUEL ' + Math.round(p.fuel) + '%', hudX + (compactHud ? 16 : 150), compactHud ? hudY + 120 : hudY + 58);
+
         }
 
         var heatX = compactHud ? hudX + hudW * 0.62 : hudX + hudW * 0.42;
@@ -12605,22 +12584,6 @@
                 ctx.fillStyle = '#9fdcff';
                 ctx.textAlign = 'center';
                 ctx.fillText(stxt, W / 2, H - 99);
-                ctx.textAlign = 'left';
-            }
-        }
-
-        // gas station refuel prompt
-        if (!S.player.car) {
-            var gsp = nearestGasStation();
-            if (gsp) {
-                var gstxt = 'Press and hold E to refuel 1000 yen per percent';
-                ctx.font = '800 14px ' + FONT;
-                var gswid = ctx.measureText(gstxt).width + 44;
-                var gsx = (W - gswid) / 2;
-                glass(gsx, H - 124, gswid, 38, 19);
-                ctx.fillStyle = '#9fdcff';
-                ctx.textAlign = 'center';
-                ctx.fillText(gstxt, W / 2, H - 98);
                 ctx.textAlign = 'left';
             }
         }
