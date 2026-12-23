@@ -1858,7 +1858,7 @@
             y = (k3 + 0.5) * CELL; x = p.x + 50;
         }
         // heavier / slower vehicle types cruise slower; still deterministic per tid
-        var mph0 = 60 + Math.floor(Math.random() * 13) * 5;
+        var mph0 = 50 + Math.floor(Math.random() * 9) * 5;
         var spd = mph0 * 4.47;
         car.x = x; car.y = y;
         if (axis === 'x') car.angle = sign > 0 ? 0 : Math.PI;
@@ -1979,7 +1979,6 @@
         if (confirmEl) { confirmEl.classList.remove('is-on'); confirmEl.setAttribute('aria-hidden', 'true'); }
         S.heist = heistOffer();
         S.heistCool = 0;
-        S.trafficTarget = 50 + Math.floor(Math.random() * 41);
         spawnPickups();
         for (var i = 0; i < S.trafficTarget; i++) {
             var car = addCar(0, 0, 0, CAR_COLORS[i % CAR_COLORS.length], 'traffic');
@@ -5921,7 +5920,7 @@
                 ai.speedTimer -= dt;
                 if (ai.speedTimer <= 0) {
                     var _delta = Math.random() < 0.5 ? -5 : 5;
-                    ai.speedMph = Math.max(60, Math.min(120, (ai.speedMph || 60) + _delta));
+                    ai.speedMph = Math.max(50, Math.min(90, (ai.speedMph || 70) + _delta));
                     ai.speed = ai.speedMph * 4.47;
                     ai.speedTimer = 5;
                 }
