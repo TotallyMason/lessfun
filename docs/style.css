@@ -14108,9 +14108,10 @@ body.battery-saver .site-snow{display:none}
 }
 .ch-home-app-icon {
     width:44px; height:44px; border-radius:13px; display:grid; place-items:center; font-size:23px;
-    background:linear-gradient(160deg,#ffe37a,#e9b420);
-    box-shadow:0 6px 14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.55);
+    background:linear-gradient(160deg,#354563,#16202f);
+    box-shadow:0 6px 14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.28);
 }
+.ch-home-app-icon svg { width:32px; height:32px; display:block; }
 .ch-home-app-name { font-size:7.5px; font-weight:700; text-shadow:0 1px 4px rgba(0,0,0,.6); }
 .ch-home-app:active .ch-home-app-icon { transform:scale(.94); }
 .ch-home-hint {
@@ -14131,7 +14132,16 @@ body.battery-saver .site-snow{display:none}
     background: linear-gradient(0deg, rgba(9,6,10,.96) 0%, rgba(9,6,10,.88) 62%, rgba(9,6,10,0) 100%);
     color:#ffe9f1; pointer-events:none;
 }
-.ch-phone.is-on .ch-taxi.is-app-open { display:flex; pointer-events:auto; }
+@keyframes chAppExpand {
+    0% { transform:scale(.12); opacity:0; }
+    55% { opacity:1; }
+    100% { transform:scale(1); opacity:1; }
+}
+.ch-phone.is-on .ch-taxi.is-app-open {
+    display:flex; pointer-events:auto;
+    transform-origin: var(--ch-app-ox, 50% 50%) var(--ch-app-oy, 50% 50%);
+    animation: chAppExpand .36s cubic-bezier(.2,.85,.25,1) both;
+}
 .ch-taxi-head { display:flex; align-items:center; gap:5px; }
 .ch-taxi-badge {
     font-size:7px; font-weight:900; letter-spacing:.16em; padding:2px 5px; border-radius:5px;

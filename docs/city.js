@@ -3111,6 +3111,15 @@
         chPhoneApp = (app === 'taxi') ? 'taxi' : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
+        if (taxi && chPhoneApp === 'taxi') {
+            var icon = document.querySelector('#chPhoneHome .ch-home-app');
+            var scr = document.querySelector('#chPhone .ch-phone-screen');
+            if (icon && scr) {
+                var ir = icon.getBoundingClientRect(), sr = scr.getBoundingClientRect();
+                taxi.style.setProperty('--ch-app-ox', Math.round(ir.left + ir.width / 2 - sr.left) + 'px');
+                taxi.style.setProperty('--ch-app-oy', Math.round(ir.top + ir.height / 2 - sr.top) + 'px');
+            }
+        }
         if (home) home.classList.toggle('is-on', chPhoneApp === 'home');
         if (taxi) taxi.classList.toggle('is-app-open', chPhoneApp === 'taxi');
         if (chPhoneApp === 'home') {
@@ -12564,7 +12573,23 @@
                                 '<div class="ch-home-date" id="chHomeDate"></div>' +
                                 '<div class="ch-home-apps">' +
                                     '<button type="button" class="ch-home-app" onpointerdown="event.preventDefault();cityPhoneSetApp(\'taxi\')">' +
-                                        '<span class="ch-home-app-icon">\ud83d\ude95</span>' +
+                                        '<span class="ch-home-app-icon"><svg viewBox="0 0 48 48" aria-hidden="true">' +
+                                            '<path d="M7 29l4-10c1.2-3 3.2-4.5 6.5-4.5h13c3.3 0 5.3 1.5 6.5 4.5l4 10z" fill="#ffcf33"/>' +
+                                            '<rect x="19" y="9.5" width="10" height="5" rx="2" fill="#fff6c9"/>' +
+                                            '<text x="24" y="13.6" text-anchor="middle" font-size="4" font-weight="900" fill="#17202c" font-family="Arial,sans-serif">TAXI</text>' +
+                                            '<rect x="11.5" y="19.5" width="8.5" height="6" rx="1.4" fill="#9ad8ff"/>' +
+                                            '<rect x="22" y="19.5" width="8" height="6" rx="1.4" fill="#9ad8ff"/>' +
+                                            '<rect x="32.5" y="20.5" width="5.5" height="5" rx="1.4" fill="#9ad8ff"/>' +
+                                            '<rect x="6" y="27.5" width="36" height="11" rx="4.5" fill="#ffcf33"/>' +
+                                            '<rect x="6" y="31" width="36" height="4" fill="#17202c"/>' +
+                                            '<rect x="10" y="31.6" width="4" height="2.8" fill="#fff"/>' +
+                                            '<rect x="18" y="31.6" width="4" height="2.8" fill="#fff"/>' +
+                                            '<rect x="26" y="31.6" width="4" height="2.8" fill="#fff"/>' +
+                                            '<rect x="34" y="31.6" width="4" height="2.8" fill="#fff"/>' +
+                                            '<circle cx="14" cy="39" r="4.8" fill="#0e141d"/><circle cx="14" cy="39" r="2" fill="#8d9bb0"/>' +
+                                            '<circle cx="34" cy="39" r="4.8" fill="#0e141d"/><circle cx="34" cy="39" r="2" fill="#8d9bb0"/>' +
+                                            '<circle cx="9" cy="29" r="1.7" fill="#fff6c9"/><circle cx="39" cy="29" r="1.7" fill="#ff6b5c"/>' +
+                                        '</svg></span>' +
                                         '<span class="ch-home-app-name">Taxi</span>' +
                                     '</button>' +
                                 '</div>' +
