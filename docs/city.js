@@ -3112,16 +3112,6 @@
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
-        var targetEl = chPhoneApp === 'taxi' ? taxi : (chPhoneApp === 'jobs' ? jobs : null);
-        if (targetEl) {
-            var icon = document.querySelector('#chPhoneHome .ch-home-app[data-app="' + chPhoneApp + '"]');
-            var scr = document.querySelector('#chPhone .ch-phone-screen');
-            if (icon && scr) {
-                var ir = icon.getBoundingClientRect(), sr = scr.getBoundingClientRect();
-                targetEl.style.setProperty('--ch-app-ox', Math.round(ir.left + ir.width / 2 - sr.left) + 'px');
-                targetEl.style.setProperty('--ch-app-oy', Math.round(ir.top + ir.height / 2 - sr.top) + 'px');
-            }
-        }
         if (home) home.classList.toggle('is-on', chPhoneApp === 'home');
         if (taxi) taxi.classList.toggle('is-app-open', chPhoneApp === 'taxi');
         if (jobs) jobs.classList.toggle('is-app-open', chPhoneApp === 'jobs');
@@ -3131,6 +3121,24 @@
             var c = document.getElementById('chTaxiConfirm');
             if (c) { c.classList.remove('is-on'); c.setAttribute('aria-hidden', 'true'); }
             taxiDraft = null;
+        }
+        var targetEl = chPhoneApp === 'taxi' ? taxi : (chPhoneApp === 'jobs' ? jobs : null);
+        if (targetEl) {
+            var icon = document.querySelector('#chPhoneHome .ch-home-app[data-app="' + chPhoneApp + '"]');
+            if (icon && targetEl.animate) {
+                var ir = icon.getBoundingClientRect(), er = targetEl.getBoundingClientRect();
+                var ox = ir.left + ir.width / 2 - er.left;
+                var oy = ir.top + ir.height / 2 - er.top;
+                var maxR = Math.ceil(Math.max(
+                    Math.hypot(ox, oy), Math.hypot(er.width - ox, oy),
+                    Math.hypot(ox, er.height - oy), Math.hypot(er.width - ox, er.height - oy)
+                )) + 4;
+                if (targetEl._openAnim) { try { targetEl._openAnim.cancel(); } catch (e) {} }
+                targetEl._openAnim = targetEl.animate([
+                    { clipPath: 'circle(0px at ' + ox + 'px ' + oy + 'px)', opacity: 0.3 },
+                    { clipPath: 'circle(' + maxR + 'px at ' + ox + 'px ' + oy + 'px)', opacity: 1 }
+                ], { duration: 420, easing: 'cubic-bezier(.22,.9,.25,1)' });
+            }
         }
         updatePhoneTaxiUi();
         updatePhoneJobsUi();
@@ -3164,10 +3172,20 @@
             active++;
             cards.push('<div class="ch-job-card"><div class="ch-job-name">Steal a ' + wj.colorName + ' car</div><div class="ch-job-sub">' + wj.giver + ' \u00b7 park it outside the warehouse' + (wj.timed ? ' \u00b7 ' + Math.max(0, Math.ceil(wj.timer)) + 's left' : '') + '</div><div class="ch-job-row"><span class="ch-job-pay">\u00a5' + Math.round(wj.reward).toLocaleString() + '</span></div></div>');
         }
-        var html = cards.length ? cards.join('') : '<div class="ch-job-empty">No jobs right now. Find the yellow phone to pick up work.</div>';
+        if (!cards.length) cards.push('<div class="ch-job-empty">No active jobs. Take one below.</div>');
+        cards.push('<div class="ch-jobs-section">OPEN JOBS</div>');
+        for (var k = 0; k < JOB_TYPE_KEYS.length; k++) {
+            var key = JOB_TYPE_KEYS[k], jd = JOB_DEFS[key];
+            cards.push('<div class="ch-job-card ch-job-offer"><div class="ch-job-name">' + jd.name + '</div><div class="ch-job-sub">' + jd.pickup + ' \u00b7 ' + jd.pickupTime + 's to reach it</div><div class="ch-job-row"><span class="ch-job-pay">\u00a5' + missionRewardFor(key).toLocaleString() + '</span><button type="button" class="ch-job-route ch-job-take" onpointerdown="event.preventDefault();cityPhoneTakeJob(\'' + key + '\')">TAKE</button></div></div>');
+        }
+        var html = cards.join('');
         var count = document.getElementById('chJobsCount');
         if (count) count.textContent = active + ' ACTIVE';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
+    }
+
+    function cityPhoneTakeJob(type) {
+        if (startMissionType(type)) updatePhoneJobsUi();
     }
 
     function cityPhoneJobRoute(kind) {
@@ -4644,20 +4662,44 @@
         return false;
     }
 
-    function startMission() {
-        // you cannot pick up work from the back of a taxi
-        if (S.taxi && S.taxi.state !== 'paid') return;
+    var JOB_DEFS = {
+        package: { name: 'Package run', pickup: 'Pick up the package', deliver: 'Deliver it to the drop', pickupTime: 78, deliverTime: 58, base: 320, step: 140, color: '#ffd166' },
+        cash: { name: 'Yen pickup', pickup: 'Grab the yen stash', deliver: 'Drop the yen at the hideout', pickupTime: 64, deliverTime: 52, base: 420, step: 160, color: '#ffd166' },
+        escort: { name: 'Informant ride', pickup: 'Pick up the informant', deliver: 'Get them to safety', pickupTime: 92, deliverTime: 64, base: 520, step: 180, color: '#ffd166' },
+        timed: { name: 'Rush delivery', pickup: 'Rush delivery', deliver: 'Rush it to the drop', pickupTime: 46, deliverTime: 38, base: 260, step: 120, color: '#ff9aa8' },
+        vip: { name: 'VIP ride', pickup: 'Pick up the VIP', deliver: 'Take the VIP to the hotel', pickupTime: 90, deliverTime: 56, base: 600, step: 200, color: '#ffd166' },
+        fragile: { name: 'Fragile cargo', pickup: 'Collect the fragile cargo', deliver: 'Deliver it in one piece', pickupTime: 74, deliverTime: 50, base: 380, step: 150, color: '#ffd166' },
+        night: { name: 'Night courier', pickup: 'Grab the night parcel', deliver: 'Drop it at the lockup', pickupTime: 82, deliverTime: 56, base: 480, step: 170, color: '#ffd166' }
+    };
+    var JOB_TYPE_KEYS = ['package', 'cash', 'escort', 'timed', 'vip', 'fragile', 'night'];
+
+    function missionRewardFor(type) {
+        var def = JOB_DEFS[type] || JOB_DEFS.package;
+        return y(def.base + (S.missionsDone || 0) * def.step);
+    }
+
+    function startMissionType(type) {
+        if (S.taxi && S.taxi.state !== 'paid') { toast('Finish the taxi ride first', '#ff9aa8'); return false; }
         var m = S.mission;
-        var types = ['package', 'cash', 'escort', 'timed'];
-        m.type = types[Math.floor(Math.random() * types.length)];
+        if (m.stage !== 'idle') { toast('Finish your current job first', '#ff9aa8'); return false; }
+        var key = JOB_DEFS[type] ? type : 'package';
+        var def = JOB_DEFS[key];
         var target = randomRoadPoint(700, 2200);
+        m.type = key;
         m.stage = 'pickup';
         m.target = target;
         m.x = target.x; m.y = target.y;
-        if (m.type === 'package') { m.timer = 78; m.title = 'Pick up the package'; m.reward = y(320 + S.missionsDone * 140); toast('Job started · pick up the package', '#ffd166'); }
-        else if (m.type === 'cash') { m.timer = 64; m.title = 'Grab the yen stash'; m.reward = y(420 + S.missionsDone * 160); toast('Job started · grab the yen stash', '#ffd166'); }
-        else if (m.type === 'escort') { m.timer = 92; m.title = 'Pick up the informant'; m.reward = y(520 + S.missionsDone * 180); toast('Job started · pick up the informant', '#ffd166'); }
-        else { m.timer = 46; m.title = 'Rush delivery'; m.reward = y(260 + S.missionsDone * 120); toast('Job started · rush delivery', '#ff9aa8'); }
+        m.timer = def.pickupTime;
+        m.title = def.pickup;
+        m.reward = missionRewardFor(key);
+        toast('Job started · ' + def.name.toLowerCase(), def.color);
+        return true;
+    }
+
+    function startMission() {
+        // you cannot pick up work from the back of a taxi
+        if (S.taxi && S.taxi.state !== 'paid') return;
+        startMissionType(JOB_TYPE_KEYS[Math.floor(Math.random() * JOB_TYPE_KEYS.length)]);
     }
 
     function updateMission(dt) {
@@ -4682,13 +4724,10 @@
             m.stage = 'deliver';
             m.target = target;
             m.x = target.x; m.y = target.y;
-            var dt2 = (m.type === 'timed') ? 38 : (m.type === 'cash' ? 52 : (m.type === 'escort' ? 64 : 58));
-            m.timer = dt2;
-            var dtitle = (m.type === 'cash') ? 'Drop the yen at the hideout' :
-                (m.type === 'escort') ? 'Get them to safety' :
-                (m.type === 'timed') ? 'Rush it to the drop' : 'Deliver it to the drop';
-            m.title = dtitle;
-            toast(dtitle, '#7dffb0');
+            var def = JOB_DEFS[m.type] || JOB_DEFS.package;
+            m.timer = def.deliverTime;
+            m.title = def.deliver;
+            toast(def.deliver, '#7dffb0');
         } else {
             S.player.cash += m.reward;
             S.missionsDone += 1;
@@ -12951,6 +12990,7 @@
     window.cityTogglePhone = cityTogglePhone;
     window.cityPhoneSetApp = cityPhoneSetApp;
     window.cityPhoneJobRoute = cityPhoneJobRoute;
+    window.cityPhoneTakeJob = cityPhoneTakeJob;
     window.cityPhoneSearch = cityPhoneSearch;
     window.cityPhoneSearchFilter = cityPhoneSearchFilter;
     window.cityTaxiCancel = cityTaxiCancel;
