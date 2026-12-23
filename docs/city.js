@@ -973,7 +973,7 @@
         var _x = ISLAND_POLY[_pi][0], _y = ISLAND_POLY[_pi][1];
         var _a = Math.atan2(_y, _x);
         var _r = Math.sqrt(_x * _x + _y * _y);
-        var _wobble = Math.sin(_a * 3) * 12 + Math.sin(_a * 7 + 1.3) * 6 + (hash(_pi, 901) - 0.5) * 5;
+        var _wobble = Math.sin(_a * 3) * 6 + Math.sin(_a * 7 + 1.3) * 3 + (hash(_pi, 901) - 0.5) * 2;
         var _nr = Math.max(20, _r + _wobble);
         ISLAND_POLY[_pi][0] = Math.round(_nr * Math.cos(_a));
         ISLAND_POLY[_pi][1] = Math.round(_nr * Math.sin(_a));
