@@ -3347,6 +3347,8 @@
         }
         var estEl = document.getElementById('chBatteryEst');
         if (estEl) estEl.textContent = 'Estimated time remaining: ' + est;
+        var lpBtn = document.getElementById('chBatteryLowPowerBtn');
+        if (lpBtn) lpBtn.textContent = 'LOW POWER: ' + (cityLowPower ? 'ON' : 'OFF');
     }
     function cityAlertVolume(v) { alertSettings.volume = Number(v); saveAlertSettings(alertSettings); updatePhoneAlertsUi(); }
     function cityAlertMute() { alertSettings.muted = !alertSettings.muted; saveAlertSettings(alertSettings); updatePhoneAlertsUi(); }
@@ -3372,7 +3374,7 @@
     }
     function cityAlertTest() { if (alertSettings.muted) { toast('Alerts muted', '#ff9aa8'); return; } playAlertTone(alertSettings.tone, alertSettings.volume); }
     function applyLowPowerUI() { var ph = document.getElementById('chPhone'); if (ph) ph.style.filter = cityLowPower ? 'brightness(0.55)' : ''; }
-    function cityToggleLowPower() { cityLowPower = !cityLowPower; saveLowPower(cityLowPower); applyLowPowerUI(); updatePhoneSettingsUi(); toast(cityLowPower ? 'Low power on' : 'Low power off', '#7dffb0'); }
+    function cityToggleLowPower() { cityLowPower = !cityLowPower; saveLowPower(cityLowPower); applyLowPowerUI(); updatePhoneSettingsUi(); updatePhoneBatteryUi(); toast(cityLowPower ? 'Low power on' : 'Low power off', '#7dffb0'); }
     function updatePhoneAlertsUi() {
         var list = document.getElementById('chAlertsList');
         if (!list) return;
@@ -13170,7 +13172,7 @@
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneBatteryView">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Battery</span><span class="ch-jobs-count" id="chBatteryCount">USAGE</span></div>' +
-                                '<div class="ch-jobs-list" style="padding:8px;"><canvas id="chBatteryChart" width="280" height="180" style="width:100%;height:180px;"></canvas><div id="chBatteryEst" style="text-align:center;font-size:11px;color:#9fb3c8;padding-top:6px;">Estimated time remaining: --</div></div>' +
+                                '<div class="ch-jobs-list" style="padding:8px;"><canvas id="chBatteryChart" width="280" height="180" style="width:100%;height:180px;"></canvas><div id="chBatteryEst" style="text-align:center;font-size:11px;color:#9fb3c8;padding-top:6px;">Estimated time remaining: --</div><div style="text-align:center;padding-top:8px;"><button type="button" class="ch-job-route" id="chBatteryLowPowerBtn" onpointerdown="event.preventDefault();cityToggleLowPower()">LOW POWER: ' + (cityLowPower ? 'ON' : 'OFF') + '</button></div></div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneAlerts">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Alerts</span><span class="ch-jobs-count" id="chAlertsCount">SETTINGS</span></div>' +
