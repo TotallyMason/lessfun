@@ -142,7 +142,9 @@
                 g.fillStyle = bg; g.fillRect(0, 0, w, h);
                 if (border) { g.strokeStyle = border; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6); }
                 g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-                var size = lines.length > 2 ? 20 : 24;
+                var maxLen = 0;
+                for (var li = 0; li < lines.length; li++) if (lines[li].length > maxLen) maxLen = lines[li].length;
+                var size = maxLen > 18 ? 16 : (maxLen > 14 ? 19 : (lines.length > 2 ? 20 : 24));
                 g.font = 'bold ' + size + 'px Arial, sans-serif';
                 var startY = h / 2 - (lines.length - 1) * size * 0.55;
                 for (var i = 0; i < lines.length; i++) g.fillText(lines[i], w / 2, startY + i * size * 1.15);
@@ -399,6 +401,7 @@
             var pole = box(0.04, 1.2, 0.04, metalMat); pole.position.y = 0.6; g.add(pole);
             var base = cylinder(0.22, 0.22, 0.04, 10, metalMat); base.position.y = 0.02; g.add(base);
             var plate = box(0.55, 0.4, 0.03, blackMat); plate.position.set(0, 1.25, 0.05); plate.rotation.x = -0.5; g.add(plate);
+            var sheet = box(0.42, 0.3, 0.012, whiteMat); sheet.position.set(0, 1.27, 0.075); sheet.rotation.x = -0.5; g.add(sheet);
             g.position.set(x, 0, z); g.rotation.y = rot || 0; scene.add(g);
         }
 
@@ -461,7 +464,7 @@
         addBulletin(10, 2.2, -2.06, 3.2, 1.2, 0);
         addBulletin(11.5, 2.2, 2.06, 4.0, 1.2, Math.PI);
         addTrophyCase(-15.5, 1.83, Math.PI);
-        addPoster(-13, 3.35, -2.06, 6.0, 0.9, 0, ['WESPERA HIGH SCHOOL'], '#1e3d5c', '#ffd166');
+        addPoster(-13, 3.8, -2.06, 6.0, 0.65, 0, ['WESPERA HIGH SCHOOL'], '#1e3d5c', '#ffd166');
         addPoster(-27.85, 3.15, 0, 1.3, 0.45, Math.PI / 2, ['EXIT'], '#1f8a4c', '#ffffff');
         addBox(-27.86, 1.3, -0.52, 0.08, 2.6, 1.0, darkWood, false);
         addBox(-27.86, 1.3, 0.52, 0.08, 2.6, 1.0, darkWood, false);
@@ -591,7 +594,7 @@
             addBox(-6.1, 0.35 + dr * 0.38, 9.6, 0.03, 0.03, 1.0, blackMat, false);
         }
         addBookshelf(-11.9, 10, Math.PI / 2, 2.4, 2.2, 0.42);
-        addPlant(-11.4, 5.5, 1);
+        addPlant(-7.0, 4.0, 1);
         addPoster(-9, 2.6, 17.84, 2.0, 0.8, Math.PI, ['PRINCIPAL', 'OFFICE'], '#2f4057', '#ffd166');
         addPoster(-9, 2.2, 2.33, 1.6, 0.9, 0, ['WELCOME', 'WESPERA HIGH'], '#f7e6a8', '#3a2b18');
 
@@ -656,6 +659,322 @@
             addPlane(27.82, 2.0, 11.5 + p * 1.4, 0.9, 0.9, -Math.PI / 2, standard(p % 2 ? 0x3a4a6a : 0x5a3a5a, { roughness: 0.95 }));
             addPlane(15.16, 2.0, 11.5 + p * 1.4, 0.9, 0.9, Math.PI / 2, standard(p % 2 ? 0x5a3a5a : 0x3a4a6a, { roughness: 0.95 }));
         }
+
+        /* ---------- Extra detail pass ---------- */
+        function addTrashBin(x, z, color) {
+            var bin = cylinder(0.22, 0.18, 0.6, 12, standard(color || 0x555c66, { metalness: 0.2, roughness: 0.6 }));
+            bin.position.set(x, 0.3, z); scene.add(bin);
+            var rim = cylinder(0.23, 0.23, 0.04, 12, blackMat); rim.position.set(x, 0.61, z); scene.add(rim);
+            addCollider(x - 0.2, x + 0.2, z - 0.2, z + 0.2);
+        }
+        function addGlobe(x, y, z, s) {
+            s = s || 1;
+            var stand = cylinder(0.08 * s, 0.12 * s, 0.08 * s, 10, darkWood); stand.position.set(x, y + 0.04 * s, z); scene.add(stand);
+            var pole = cylinder(0.025 * s, 0.025 * s, 0.22 * s, 8, metalMat); pole.position.set(x, y + 0.18 * s, z); scene.add(pole);
+            var globe = new THREE.Mesh(new THREE.SphereGeometry(0.22 * s, 16, 12), standard(0x2f6fa8, { roughness: 0.6 }));
+            globe.position.set(x, y + 0.4 * s, z); scene.add(globe);
+            var land = new THREE.Mesh(new THREE.SphereGeometry(0.225 * s, 12, 8), standard(0x4c8a4a, { roughness: 0.8 }));
+            land.scale.set(0.55, 0.8, 0.25); land.position.set(x + 0.08 * s, y + 0.44 * s, z + 0.08 * s); scene.add(land);
+            var land2 = new THREE.Mesh(new THREE.SphereGeometry(0.2 * s, 10, 8), standard(0x4c8a4a, { roughness: 0.8 }));
+            land2.scale.set(0.5, 0.45, 0.2); land2.position.set(x - 0.1 * s, y + 0.3 * s, z - 0.14 * s); scene.add(land2);
+            var ring = new THREE.Mesh(new THREE.TorusGeometry(0.25 * s, 0.015 * s, 6, 24), metalMat);
+            ring.rotation.x = Math.PI / 2; ring.position.set(x, y + 0.4 * s, z); scene.add(ring);
+        }
+        function addHangingSign(x, z, lines, w, h, rotY) {
+            var tex = makeTextTexture(lines, '#243b55', '#ffffff', '#ffd166');
+            var mat = standard(0xffffff, { map: tex, roughness: 0.8, side: THREE.DoubleSide });
+            var sign = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+            sign.position.set(x, 3.55, z); sign.rotation.y = rotY || 0; scene.add(sign);
+            var along = Math.abs(Math.sin(rotY || 0)) > 0.5;
+            [-w * 0.35, w * 0.35].forEach(function (off) {
+                var rod = box(0.035, 0.55, 0.035, metalMat);
+                if (along) rod.position.set(x, 4.05, z + off);
+                else rod.position.set(x + off, 4.05, z);
+                scene.add(rod);
+            });
+        }
+        function addCouch(x, z, rot, color) {
+            var g = new THREE.Group();
+            var mat = standard(color || 0x355a63, { roughness: 0.9 });
+            var base = box(2.2, 0.35, 0.85, mat); base.position.y = 0.25; g.add(base);
+            var back = box(2.2, 0.6, 0.18, mat); back.position.set(0, 0.7, -0.34); g.add(back);
+            [-1.0, 1.0].forEach(function (ax) { var arm = box(0.18, 0.55, 0.85, mat); arm.position.set(ax, 0.55, 0); g.add(arm); });
+            [-0.52, 0.52].forEach(function (cx) { var cushion = box(0.9, 0.16, 0.7, standard(0x4d7a84, { roughness: 0.95 })); cushion.position.set(cx, 0.48, 0.02); g.add(cushion); });
+            g.position.set(x, 0, z); g.rotation.y = rot || 0; scene.add(g);
+            addColliderRect(x, z, 2.2, 0.85, rot);
+        }
+        function addWaterCooler(x, z, rot) {
+            var g = new THREE.Group();
+            var body = box(0.45, 0.95, 0.45, standard(0xdfe3e8, { roughness: 0.5, metalness: 0.2 })); body.position.y = 0.475; g.add(body);
+            var bottle = cylinder(0.19, 0.16, 0.5, 12, standard(0x7fc8e8, { transparent: true, opacity: 0.7 })); bottle.position.y = 1.2; g.add(bottle);
+            var tap = box(0.06, 0.08, 0.06, blackMat); tap.position.set(0, 0.75, 0.25); g.add(tap);
+            var cup = cylinder(0.05, 0.04, 0.12, 8, whiteMat); cup.position.set(0.15, 0.65, 0.25); g.add(cup);
+            g.position.set(x, 0, z); g.rotation.y = rot || 0; scene.add(g);
+            addColliderRect(x, z, 0.5, 0.5, rot);
+        }
+        function addTableLamp(x, y, z) {
+            var base = cylinder(0.1, 0.13, 0.04, 10, darkWood); base.position.set(x, y + 0.02, z); scene.add(base);
+            var stem = cylinder(0.02, 0.02, 0.32, 8, metalMat); stem.position.set(x, y + 0.18, z); scene.add(stem);
+            var shade = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.22, 0.22, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0xf2e2b8, emissive: 0xffd98a, emissiveIntensity: 0.5, side: THREE.DoubleSide, roughness: 0.8 }));
+            shade.position.set(x, y + 0.42, z); scene.add(shade);
+        }
+        function addBookStack(x, y, z, cols) {
+            for (var i = 0; i < cols.length; i++) {
+                var b = box(0.42 - i * 0.03, 0.07, 0.30, standard(cols[i])); b.position.set(x + (i % 2 ? 0.015 : -0.015), y + i * 0.07, z); b.rotation.y = (i % 2 ? 0.12 : -0.08); scene.add(b);
+            }
+        }
+        function addBench(x, z, w, rot) {
+            var g = new THREE.Group();
+            var seat = box(w, 0.1, 0.45, woodMat); seat.position.y = 0.48; g.add(seat);
+            [-w / 2 + 0.2, w / 2 - 0.2].forEach(function (lx) { var leg = box(0.08, 0.48, 0.38, metalMat); leg.position.set(lx, 0.24, 0); g.add(leg); });
+            g.position.set(x, 0, z); g.rotation.y = rot || 0; scene.add(g);
+            addColliderRect(x, z, w, 0.45, rot);
+        }
+        function addGuitarOnWall(x, y, z, rotY, color) {
+            var g = new THREE.Group();
+            var bodyMat = standard(color || 0xd9a441, { roughness: 0.7 });
+            var body = cylinder(0.26, 0.32, 0.08, 14, bodyMat); body.rotation.x = Math.PI / 2; body.position.y = 0; g.add(body);
+            var neck = box(0.07, 0.85, 0.04, darkWood); neck.position.set(0, 0.6, 0); g.add(neck);
+            var head = box(0.12, 0.16, 0.05, darkWood); head.position.set(0, 1.1, 0); g.add(head);
+            g.position.set(x, y, z); g.rotation.y = rotY || 0; scene.add(g);
+        }
+
+        /* Hallway extras */
+        addPoster(-23, 3.15, -2.06, 1.0, 0.42, 0, ['101'], '#233b55', '#ffffff');
+        addPoster(-13, 3.15, -2.06, 1.0, 0.42, 0, ['102'], '#233b55', '#ffffff');
+        addPoster(-3, 3.15, -2.06, 1.0, 0.42, 0, ['LAB'], '#233b55', '#ffffff');
+        addPoster(7, 3.15, -2.06, 1.4, 0.42, 0, ['LIBRARY'], '#233b55', '#ffffff');
+        addPoster(20, 3.15, -2.06, 1.0, 0.42, 0, ['ART'], '#233b55', '#ffffff');
+        addPoster(-20, 3.15, 2.06, 1.8, 0.42, Math.PI, ['CAFETERIA'], '#233b55', '#ffffff');
+        addPoster(-9, 3.15, 2.06, 1.2, 0.42, Math.PI, ['OFFICE'], '#233b55', '#ffffff');
+        addPoster(-3.5, 3.15, 2.06, 1.0, 0.42, Math.PI, ['NURSE'], '#233b55', '#ffffff');
+        addPoster(7, 3.15, 2.06, 1.0, 0.42, Math.PI, ['GYM'], '#233b55', '#ffffff');
+        addPoster(21.5, 3.15, 2.06, 1.2, 0.42, Math.PI, ['MUSIC'], '#233b55', '#ffffff');
+        addHangingSign(-18, 0, ['← CLASSROOMS 101–102', 'SCIENCE LAB →'], 3.0, 0.55, Math.PI / 2);
+        addHangingSign(0, 0, ['LIBRARY · ART ROOM', 'GYM →'], 3.0, 0.55, Math.PI / 2);
+        addHangingSign(18, 0, ['CAFETERIA · MUSIC', '← OFFICE · NURSE'], 3.2, 0.55, Math.PI / 2);
+        var ceilGrid = standard(0x8f949b, { roughness: 0.85 });
+        for (var cgx = -28; cgx <= 28; cgx += 2) addBox(cgx, H - 0.02, 0, 0.04, 0.02, 4.4, ceilGrid, false);
+        [-1.47, 0, 1.47].forEach(function (cgz) { addBox(0, H - 0.02, cgz, 56, 0.02, 0.04, ceilGrid, false); });
+        var ventMat = standard(0x6f767d, { metalness: 0.4, roughness: 0.5 });
+        [-20, -4, 10, 23].forEach(function (vx) {
+            addBox(vx, H - 0.07, 0.9, 0.8, 0.04, 0.4, ventMat, false);
+            for (var vs = 0; vs < 4; vs++) addBox(vx, H - 0.1, 0.9 - 0.15 + vs * 0.1, 0.7, 0.02, 0.03, blackMat, false);
+        });
+        [-24, -12, 0, 12, 24].forEach(function (sx) {
+            var sp = cylinder(0.04, 0.04, 0.08, 6, metalMat); sp.position.set(sx, H - 0.12, 0); scene.add(sp);
+        });
+        addPoster(27.85, 3.15, 0, 1.3, 0.45, -Math.PI / 2, ['EXIT'], '#1f8a4c', '#ffffff');
+        addBox(27.86, 1.3, -0.52, 0.08, 2.6, 1.0, darkWood, false);
+        addBox(27.86, 1.3, 0.52, 0.08, 2.6, 1.0, darkWood, false);
+        addBox(27.78, 1.15, -0.52, 0.05, 0.08, 0.85, metalMat, false);
+        addBox(27.78, 1.15, 0.52, 0.05, 0.08, 0.85, metalMat, false);
+        addTrashBin(-7.5, -1.55, 0x5a6270);
+        addTrashBin(14.3, 1.55, 0x3d7a8a);
+        addBox(-7.5, 1.8, -2.05, 0.18, 0.24, 0.06, redMat, false);
+        addBox(14.3, 1.8, 2.05, 0.18, 0.24, 0.06, redMat, false);
+        addBox(-27.3, 4.12, -2.0, 0.18, 0.12, 0.18, blackMat, false);
+        addBox(-27.3, 4.12, -2.0, 0.1, 0.06, 0.1, whiteMat, false);
+        addBox(27.3, 4.12, 2.0, 0.18, 0.12, 0.18, blackMat, false);
+        addBox(27.3, 4.12, 2.0, 0.1, 0.06, 0.1, whiteMat, false);
+        addBox(14.6, 1.3, 2.0, 0.16, 0.55, 0.16, redMat, false);
+        addBox(14.6, 1.56, 2.0, 0.08, 0.1, 0.08, blackMat, false);
+        [-23, -13, -3, 7, 20].forEach(function (dx) { addBox(dx - 1.15, 1.3, -2.05, 0.12, 0.18, 0.04, whiteMat, false); });
+        [-20, -9, -3.5, 7, 21.5].forEach(function (dx) { addBox(dx - 1.15, 1.3, 2.05, 0.12, 0.18, 0.04, whiteMat, false); });
+
+        /* Classroom 101 extras */
+        addDesk(-26.4, -16.0, 0, 0.9, 0.6, 0x9a6a3f, true);
+        addGlobe(-26.4, 0.78, -16.0, 0.8);
+        addTrashBin(-27.0, -3.2, 0x5a6270);
+        addBox(-18.19, 1.25, -4.5, 0.14, 0.55, 0.16, redMat, false);
+        addBox(-18.19, 1.52, -4.5, 0.07, 0.1, 0.08, blackMat, false);
+        addBulletin(-20.2, 2.2, -2.33, 2.0, 1.0, Math.PI);
+        addPoster(-27.86, 3.0, -7.5, 1.2, 0.8, Math.PI / 2, ['BOOKS', 'OPEN MINDS'], '#e7d9b8', '#3c2a1a');
+        var cup101 = cylinder(0.07, 0.06, 0.16, 10, blueMat); cup101.position.set(-22.1, 0.86, -15.9); scene.add(cup101);
+        for (var pc1 = 0; pc1 < 3; pc1++) { var pen1 = box(0.02, 0.22, 0.02, yellowMat); pen1.position.set(-22.1 + (pc1 - 1) * 0.035, 1.0, -15.9 + (pc1 - 1) * 0.02); pen1.rotation.z = (pc1 - 1) * 0.1; scene.add(pen1); }
+        addBookStack(-24.0, 0.78, -16.1, [0x3c6eb3, 0xb33c3c]);
+
+        /* Classroom 102 extras */
+        addTrashBin(-17.0, -3.2, 0x5a6270);
+        addBulletin(-10.0, 2.2, -2.33, 2.0, 1.0, Math.PI);
+        addPoster(-17.86, 3.0, -8.0, 1.2, 0.8, Math.PI / 2, ['DREAM', 'BIG', 'WRITE'], '#e7d9b8', '#3c2a1a');
+        addBox(-13.1, 0.86, -15.9, 0.14, 0.16, 0.14, blueMat, false);
+        addBookStack(-14.6, 0.78, -16.0, [0x3ca36a, 0xc9a43a]);
+        addClock(-9.4, 3.6, -17.84, 0);
+
+        /* Science Lab extras */
+        [-13.2, -9.8, -6.4].forEach(function (sz) {
+            [-4.4, -3.0, -1.6].forEach(function (sx) {
+                var base = cylinder(0.2, 0.2, 0.05, 10, metalMat); base.position.set(sx, 0.02, sz + 0.9); scene.add(base);
+                var pole = cylinder(0.04, 0.04, 0.5, 8, metalMat); pole.position.set(sx, 0.28, sz + 0.9); scene.add(pole);
+                var seat = cylinder(0.21, 0.21, 0.06, 12, blackMat); seat.position.set(sx, 0.56, sz + 0.9); scene.add(seat);
+            });
+        });
+        var skel = new THREE.Group();
+        var skelMat = standard(0xe9e7df, { roughness: 0.8 });
+        var skelBase = cylinder(0.22, 0.26, 0.06, 12, metalMat); skelBase.position.y = 0.03; skel.add(skelBase);
+        var skelPole = cylinder(0.03, 0.03, 1.2, 8, metalMat); skelPole.position.y = 0.62; skel.add(skelPole);
+        var skull = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), skelMat); skull.position.set(0, 1.72, 0); skull.scale.set(0.9, 1.05, 0.95); skel.add(skull);
+        var jaw = box(0.14, 0.07, 0.1, skelMat); jaw.position.set(0, 1.58, 0.03); skel.add(jaw);
+        var spine = box(0.06, 0.55, 0.06, skelMat); spine.position.set(0, 1.28, 0); skel.add(spine);
+        for (var rb = 0; rb < 4; rb++) { var rib = box(0.26 - rb * 0.02, 0.03, 0.08, skelMat); rib.position.set(0, 1.48 - rb * 0.1, 0); skel.add(rib); }
+        [-0.12, 0.12].forEach(function (armx) {
+            var arm = cylinder(0.025, 0.025, 0.55, 6, skelMat); arm.position.set(armx, 1.28, 0); arm.rotation.z = armx > 0 ? 0.4 : -0.4; skel.add(arm);
+        });
+        skel.position.set(1.0, 0, -15.6); scene.add(skel);
+        addCollider(0.5, 1.5, -16.1, -15.1);
+        var pipe = cylinder(0.04, 0.04, 2.1, 8, metalMat); pipe.position.set(-7.3, 1.05, -15.4); scene.add(pipe);
+        var showerHead = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.18, 12), metalMat); showerHead.position.set(-7.0, 2.18, -15.4); showerHead.rotation.z = -Math.PI / 2; scene.add(showerHead);
+        var showerHandle = box(0.04, 0.3, 0.04, redMat); showerHandle.position.set(-7.3, 1.4, -15.1); scene.add(showerHandle);
+        addBox(1.66, 1.0, -15.0, 0.36, 1.8, 1.6, darkWood, true);
+        addPlane(1.47, 1.1, -15.0, 1.4, 1.5, -Math.PI / 2, glassMat);
+        for (var jar = 0; jar < 4; jar++) { var jl = cylinder(0.07, 0.07, 0.18, 8, standard(jar % 2 ? 0x7fc8e8 : 0xe0a040)); jl.position.set(1.45, 0.35 + jar * 0.34, -15.4 + (jar % 2) * 0.8); scene.add(jl); }
+        addPoster(-7.86, 2.3, -4.8, 1.4, 0.9, Math.PI / 2, ['LAB RULES', 'GOGGLES ON'], '#f7e6a8', '#3a2b18');
+        addBox(1.81, 1.25, -4.3, 0.14, 0.55, 0.16, redMat, false);
+        addBox(1.81, 1.52, -4.3, 0.07, 0.1, 0.08, blackMat, false);
+
+        /* Library extras */
+        var bean1 = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), standard(0x6a4a8a, { roughness: 0.95 })); bean1.scale.y = 0.55; bean1.position.set(10.6, 0.3, -15.8); scene.add(bean1);
+        var bean2 = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), standard(0xc06a3a, { roughness: 0.95 })); bean2.scale.y = 0.55; bean2.position.set(11.0, 0.3, -14.9); scene.add(bean2);
+        addCollider(10.0, 11.2, -16.4, -15.2);
+        addCollider(10.4, 11.6, -15.5, -14.3);
+        addBox(9.5, 0.45, -5.2, 1.1, 0.12, 0.6, metalMat, true);
+        addBox(9.5, 0.75, -5.2, 1.1, 0.08, 0.6, metalMat, false);
+        [[-0.5, -0.25], [0.5, -0.25], [-0.5, 0.25], [0.5, 0.25]].forEach(function (cp) {
+            var post = box(0.05, 0.9, 0.05, metalMat); post.position.set(9.5 + cp[0], 0.45, -5.2 + cp[1]); scene.add(post);
+        });
+        addBookStack(9.2, 0.55, -5.2, [0x3c6eb3, 0xb33c3c, 0x3ca36a]);
+        addDesk(10.8, -4.0, 0, 0.8, 0.8, 0x8a5a32, true);
+        addGlobe(10.8, 0.78, -4.0, 0.8);
+        addBox(2.35, 0.55, -8.5, 0.35, 1.1, 1.8, darkWood, true);
+        for (var mg = 0; mg < 3; mg++) addBox(2.55, 0.85, -8.9 + mg * 0.4, 0.02, 0.5, 0.3, standard([0xd94f4f, 0x3c6eb3, 0x3ca36a][mg]), false);
+        addClock(11.86, 3.1, -7.0, -Math.PI / 2);
+        addTrashBin(4.6, -4.9, 0x5a6270);
+
+        /* Art Room extras */
+        for (var ax2 = 0; ax2 < artXs.length; ax2++) for (var az2 = 0; az2 < artZs.length; az2++) {
+            var txx = artXs[ax2], tzz = artZs[az2];
+            var cupArt = cylinder(0.07, 0.06, 0.16, 10, standard(0x3c6eb3)); cupArt.position.set(txx + 0.2, 0.86, tzz - 0.2); scene.add(cupArt);
+            for (var brx = 0; brx < 3; brx++) {
+                var brush = box(0.02, 0.24, 0.02, woodMat); brush.position.set(txx + 0.2 + (brx - 1) * 0.035, 1.0, tzz - 0.2 + (brx - 1) * 0.02); brush.rotation.z = (brx - 1) * 0.12; scene.add(brush);
+            }
+        }
+        var splatCols = [0xd94f4f, 0x3c6eb3, 0x3ca36a, 0xffd166, 0xc27ba0];
+        for (var sp = 0; sp < 8; sp++) {
+            var splat = new THREE.Mesh(new THREE.CircleGeometry(0.18 + (sp % 3) * 0.07, 10), standard(splatCols[sp % splatCols.length], { roughness: 0.85 }));
+            splat.rotation.x = -Math.PI / 2; splat.position.set(14 + (sp * 2.3) % 12, 0.014, -15 + (sp * 1.7) % 11); scene.add(splat);
+        }
+        addBox(26.9, 0.9, -15.2, 0.5, 1.8, 1.8, darkWood, true);
+        for (var sh = 0; sh < 3; sh++) addBox(26.6, 0.55 + sh * 0.45, -15.2, 0.08, 0.05, 1.6, woodMat, false);
+        addBox(26.55, 0.85, -15.5, 0.06, 0.5, 0.8, standard(0xf3eee0), false);
+        addBox(26.55, 1.3, -14.9, 0.06, 0.5, 0.8, standard(0xd94f4f), false);
+        addBox(27.4, 0.35, -4.0, 0.8, 0.7, 0.9, standard(0xd94f4f), true);
+        addBox(27.4, 0.35, -3.0, 0.8, 0.7, 0.9, standard(0x3c6eb3), true);
+        addBox(27.4, 0.71, -4.0, 0.7, 0.06, 0.8, yellowMat, false);
+        addBox(27.4, 0.71, -3.0, 0.7, 0.06, 0.8, yellowMat, false);
+        addClock(27.86, 3.2, -9.5, -Math.PI / 2);
+        addTrashBin(13.0, -3.4, 0x5a6270);
+
+        /* Cafeteria extras */
+        addBox(-27.5, 0.45, 8.5, 0.7, 0.9, 2.0, metalMat, true);
+        addBox(-27.5, 0.93, 8.5, 0.75, 0.06, 2.1, whiteMat, false);
+        addBox(-27.5, 1.0, 7.9, 0.4, 0.1, 0.35, redMat, false);
+        addBox(-27.5, 1.0, 8.5, 0.4, 0.1, 0.35, yellowMat, false);
+        addBox(-27.5, 1.0, 9.1, 0.4, 0.1, 0.35, whiteMat, false);
+        addBox(-27.4, 0.55, 15.0, 0.7, 1.1, 1.1, metalMat, true);
+        for (var tr = 0; tr < 4; tr++) addBox(-27.02, 0.35 + tr * 0.22, 15.0, 0.03, 0.03, 0.9, blackMat, false);
+        addTrashBin(-26.4, 3.0, 0x5a6270);
+        addTrashBin(-25.5, 3.0, 0x2f6b9e);
+        addBox(-13.8, 1.46, 17.25, 0.5, 0.75, 0.4, metalMat, false);
+        addBox(-13.8, 1.2, 17.0, 0.06, 0.08, 0.06, blackMat, false);
+        addClock(-12.14, 3.0, 8.5, -Math.PI / 2);
+        addPoster(-27.86, 2.4, 10.5, 1.6, 0.9, Math.PI / 2, ['EAT', 'DRINK', 'BE MERRY'], '#f7e6a8', '#3a2b18');
+
+        /* Principal's Office extras */
+        addCouch(-11.45, 5.8, Math.PI / 2, 0x355a63);
+        addBox(-9.8, 0.28, 5.8, 1.2, 0.08, 0.6, woodMat, true);
+        addBox(-10.3, 0.14, 5.6, 0.08, 0.28, 0.08, darkWood, false);
+        addBox(-9.3, 0.14, 5.6, 0.08, 0.28, 0.08, darkWood, false);
+        addBox(-10.3, 0.14, 6.0, 0.08, 0.28, 0.08, darkWood, false);
+        addBox(-9.3, 0.14, 6.0, 0.08, 0.28, 0.08, darkWood, false);
+        addBox(-9.4, 0.36, 5.8, 0.35, 0.04, 0.25, standard(0xd94f4f), false);
+        addWaterCooler(-11.5, 12.6, Math.PI / 2);
+        var flagPole = cylinder(0.025, 0.025, 2.0, 8, metalMat); flagPole.position.set(-11.3, 1.0, 16.2); scene.add(flagPole);
+        var flagBase = cylinder(0.18, 0.22, 0.08, 10, darkWood); flagBase.position.set(-11.3, 0.04, 16.2); scene.add(flagBase);
+        addBox(-10.85, 1.75, 16.2, 0.8, 0.5, 0.03, redMat, false);
+        addBox(-10.85, 1.75, 16.18, 0.35, 0.25, 0.02, blueMat, false);
+        addTableLamp(-10.0, 0.78, 14.2);
+        addBox(-8.2, 0.82, 14.2, 0.22, 0.08, 0.16, blackMat, false);
+        addBox(-9.0, 0.8, 13.45, 0.5, 0.1, 0.12, whiteMat, false);
+        addBox(-9.6, 0.8, 13.8, 0.4, 0.03, 0.3, whiteMat, false);
+        addPoster(-6.14, 2.4, 14.0, 1.2, 0.8, -Math.PI / 2, ['DIPLOMA'], '#f7e6a8', '#3a2b18');
+        addTrashBin(-7.0, 16.5, 0x5a6270);
+
+        /* Nurse's Office extras */
+        var wc = new THREE.Group();
+        var wcMat = standard(0x2f3a45, { metalness: 0.4, roughness: 0.5 });
+        var wcSeat = box(0.55, 0.08, 0.55, standard(0x1f6f8f)); wcSeat.position.set(0, 0.55, 0); wc.add(wcSeat);
+        var wcBack = box(0.55, 0.6, 0.08, standard(0x1f6f8f)); wcBack.position.set(0, 0.9, -0.25); wc.add(wcBack);
+        [-0.32, 0.32].forEach(function (wx) { var wheel = cylinder(0.3, 0.3, 0.05, 18, wcMat); wheel.rotation.z = Math.PI / 2; wheel.position.set(wx, 0.35, -0.05); wc.add(wheel); });
+        [[-0.2, 0.25], [0.2, 0.25]].forEach(function (fp) { var fw = cylinder(0.12, 0.12, 0.04, 12, wcMat); fw.rotation.z = Math.PI / 2; fw.position.set(fp[0], 0.14, fp[1]); wc.add(fw); });
+        var handleL = box(0.04, 0.2, 0.04, wcMat); handleL.position.set(-0.28, 1.02, -0.28); wc.add(handleL);
+        var handleR = box(0.04, 0.2, 0.04, wcMat); handleR.position.set(0.28, 1.02, -0.28); wc.add(handleR);
+        wc.position.set(-2.0, 0, 12.0); wc.rotation.y = 0.35; scene.add(wc);
+        addCollider(-2.5, -1.5, 11.5, 12.5);
+        addBox(-2.0, 0.05, 7.0, 0.5, 0.1, 0.6, whiteMat, true);
+        addBox(-2.0, 0.9, 6.72, 0.06, 1.7, 0.06, metalMat, false);
+        addBox(-2.0, 1.8, 6.72, 0.4, 0.2, 0.06, whiteMat, false);
+        addBox(-1.18, 1.25, 10, 0.06, 1.4, 0.9, whiteMat, false);
+        addBox(-1.3, 0.55, 10, 0.28, 0.06, 0.9, whiteMat, false);
+        addBox(-1.3, 1.95, 10, 0.28, 0.06, 0.9, whiteMat, false);
+        addBox(-1.3, 1.25, 9.58, 0.28, 1.4, 0.06, whiteMat, false);
+        addBox(-1.3, 1.25, 10.42, 0.28, 1.4, 0.06, whiteMat, false);
+        addBox(-1.3, 1.25, 10, 0.28, 0.04, 0.84, whiteMat, false);
+        addPlane(-1.44, 1.25, 10, 0.84, 1.34, -Math.PI / 2, glassMat);
+        addCollider(-1.48, -1.12, 9.55, 10.45);
+        for (var mb = 0; mb < 4; mb++) { var bottle = cylinder(0.07, 0.07, 0.2, 8, standard(mb % 2 ? 0x7fc8e8 : 0xe0a040)); bottle.position.set(-1.3, 0.72 + Math.floor(mb / 2) * 0.7, 9.78 + (mb % 2) * 0.44); scene.add(bottle); }
+        addChair(-5.45, 8.0, -Math.PI / 2, 0x5b6f8a);
+        addChair(-5.45, 9.2, -Math.PI / 2, 0x5b6f8a);
+        addPoster(-5.86, 2.3, 10.2, 1.2, 0.8, Math.PI / 2, ['STAY', 'HYDRATED'], '#d9f0e8', '#245b4e');
+        addTrashBin(-1.8, 4.0, 0x5a6270);
+
+        /* Gym extras */
+        var padMat = standard(0x2f4a6a, { roughness: 0.9 });
+        addBox(-0.72, 1.2, 10, 0.18, 1.9, 8.0, padMat, true);
+        addBox(14.72, 1.2, 10, 0.18, 1.9, 8.0, padMat, true);
+        addPoster(-0.86, 3.3, 5.0, 3.8, 0.85, Math.PI / 2, ['WESPERA WILDCATS'], '#2f4057', '#ffd166');
+        addPoster(14.86, 3.3, 5.0, 3.8, 0.85, -Math.PI / 2, ['STATE CHAMPS'], '#4a2f5c', '#ffffff');
+        [[4, 13.2], [10, 13.2]].forEach(function (rp) {
+            var rope = cylinder(0.03, 0.03, H - 1.3, 8, standard(0x8a6a3a, { roughness: 0.9 })); rope.position.set(rp[0], 1.3 + (H - 1.3) / 2, rp[1]); scene.add(rope);
+            var knot1 = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), standard(0x8a6a3a)); knot1.position.set(rp[0], 1.45, rp[1]); scene.add(knot1);
+            var knot2 = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), standard(0x8a6a3a)); knot2.position.set(rp[0], 1.85, rp[1]); scene.add(knot2);
+        });
+        addBench(11.2, 3.0, 2.4, 0);
+        addWaterCooler(13.8, 3.0, 0);
+        var coneMat = standard(0xe47a2f, { roughness: 0.7 });
+        [[3, 6.5], [11, 6.5], [7, 13.6]].forEach(function (cp) {
+            var cone = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.4, 12), coneMat); cone.position.set(cp[0], 0.22, cp[1]); scene.add(cone);
+            var cb = box(0.3, 0.04, 0.3, coneMat); cb.position.set(cp[0], 0.02, cp[1]); scene.add(cb);
+        });
+        addBox(1.0, 0.35, 3.0, 1.0, 0.7, 0.5, metalMat, true);
+        var rackBall1 = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), orangeMat); rackBall1.position.set(0.8, 0.78, 3.0); scene.add(rackBall1);
+        var rackBall2 = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), standard(0x3c6eb3)); rackBall2.position.set(1.2, 0.78, 3.0); scene.add(rackBall2);
+
+        /* Music Room extras */
+        addGuitarOnWall(27.84, 2.2, 5.5, -Math.PI / 2, 0xd9a441);
+        addGuitarOnWall(27.84, 2.2, 6.8, -Math.PI / 2, 0xb33c3c);
+        var micBase = cylinder(0.25, 0.25, 0.05, 14, metalMat); micBase.position.set(21.5, 0.03, 7.5); scene.add(micBase);
+        var micPole = cylinder(0.03, 0.03, 1.5, 8, metalMat); micPole.position.set(21.5, 0.78, 7.5); scene.add(micPole);
+        var micArm = box(0.3, 0.03, 0.03, metalMat); micArm.position.set(21.5, 1.55, 7.5); micArm.rotation.z = 0.4; scene.add(micArm);
+        var mic = cylinder(0.05, 0.07, 0.2, 10, blackMat); mic.position.set(21.2, 1.68, 7.5); mic.rotation.z = 1.2; scene.add(mic);
+        var micBar = cylinder(0.035, 0.035, 0.1, 8, metalMat); micBar.position.set(21.14, 1.68, 7.5); micBar.rotation.z = 1.2; scene.add(micBar);
+        addBox(27.55, 0.45, 4.2, 0.6, 0.9, 0.9, blackMat, true);
+        var speaker1 = cylinder(0.16, 0.16, 0.05, 14, metalMat); speaker1.rotation.z = Math.PI / 2; speaker1.position.set(27.23, 0.58, 4.2); scene.add(speaker1);
+        var speaker2 = cylinder(0.16, 0.16, 0.05, 14, metalMat); speaker2.rotation.z = Math.PI / 2; speaker2.position.set(27.23, 0.36, 4.2); scene.add(speaker2);
+        addBox(15.35, 0.55, 6.0, 0.35, 1.1, 0.45, blackMat, true);
+        addBox(15.35, 0.55, 7.2, 0.35, 1.1, 0.45, darkWood, true);
+        addClock(21.5, 3.3, 17.86, Math.PI);
+        addTrashBin(15.7, 16.8, 0x5a6270);
 
         /* ---------- Player ---------- */
         var px = 0, pz = 0.2, yaw = Math.PI / 2, pitch = 0;
