@@ -12816,7 +12816,7 @@
                                         '<span class="ch-home-app-name">Yolo</span>' +
                                     '</button>' +
                                 '</div>' +
-                                '<div class="ch-home-hint">2 APPS</div>' +
+                                '<div class="ch-home-hint">Q Search</div>' +
                             '</div>' +
                             '<div class="ch-taxi" id="chPhoneTaxi">' +
                                 '<div class="ch-taxi-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-taxi-badge">GO</span><span class="ch-taxi-count" id="chTaxiCount">-- DRIVERS</span></div>' +

@@ -14087,16 +14087,17 @@ body.battery-saver .site-snow{display:none}
 .ch-phone-home::before {
     content:""; position:absolute; left:0; right:0; top:36px; bottom:0; z-index:-1;
     background:
-        radial-gradient(120% 70% at 50% 0%, rgba(126,94,214,.42) 0%, rgba(126,94,214,0) 62%),
-        linear-gradient(170deg, #221a38 0%, #131726 46%, #0a0f18 100%);
+        radial-gradient(130% 60% at 15% 10%, #e6d2b5 0%, #c9a87a 38%, transparent 72%),
+        radial-gradient(110% 70% at 85% 35%, #d9b88a 0%, #9a6f4a 42%, transparent 74%),
+        radial-gradient(140% 60% at 40% 95%, #7a4a30 0%, #4a2a1a 46%, transparent 76%),
+        linear-gradient(165deg, #d8c09a 0%, #b89060 34%, #7a5030 72%, #3a2216 100%);
 }
-.ch-home-clock {
-    font-size:34px; font-weight:200; letter-spacing:-.03em; line-height:1; margin-top:6px;
-    text-shadow:0 2px 14px rgba(0,0,0,.45);
-}
-.ch-home-date {
-    font-size:9px; font-weight:700; letter-spacing:.12em; color:rgba(255,255,255,.62);
-    margin-top:4px; text-transform:uppercase;
+.ch-home-clock, .ch-home-date { display:none; }
+.ch-home-hint {
+    margin-top:auto; padding:6px 14px; border-radius:999px;
+    background:rgba(255,255,255,.18); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+    font-size:8px; font-weight:600; letter-spacing:.02em; color:rgba(255,255,255,.85);
+    box-shadow:0 4px 12px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.25);
 }
 .ch-home-apps {
     display:grid; grid-template-columns:repeat(4, 1fr); gap:10px 8px; width:100%; margin-top:22px;
@@ -14115,9 +14116,7 @@ body.battery-saver .site-snow{display:none}
 .ch-home-app-icon img { width:44px; height:44px; object-fit:cover; border-radius:13px; display:block; }
 .ch-home-app-name { font-size:7.5px; font-weight:700; text-shadow:0 1px 4px rgba(0,0,0,.6); }
 .ch-home-app:active .ch-home-app-icon { transform:scale(.94); }
-.ch-home-hint {
-    margin-top:auto; font-size:7px; font-weight:700; letter-spacing:.14em; color:rgba(255,255,255,.35);
-}
+
 .ch-taxi-home {
     flex:0 0 auto; width:20px; height:20px; margin-left:-2px; padding:0; border:0; border-radius:6px;
     background:rgba(255,255,255,.1); color:#ffe1e8; font:inherit; font-size:13px; line-height:1;
