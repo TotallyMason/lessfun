@@ -6836,7 +6836,7 @@
 
     /* ------------------------- enterable places ------------------------- */
 
-    var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1 };
+    var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1, gasstation: 1 };
     var PLACE_TITLES = {
         casino: ['PACHINKO PALMS', 'GOLDEN HANKO CASINO', 'LUCKY SPHINX', 'KABUKICHO CASINO'],
         restaurant: ['RAMEN ICHIBA', 'IZAKAYA BLUE', 'UDON HOUSE', 'OKONOMI GRILL', 'HIRAGI DINER'],
@@ -6847,7 +6847,8 @@
         jail: ['KEISHICHO PRECINCT \u00b7 JAIL'],
         warehouse: ['SOUKO WAREHOUSE'],
         hospital: ['TOKYO GENERAL HOSPITAL', 'MEIJI MEMORIAL', 'SAKURA MEDICAL CENTER', 'KEIJI HOSPITAL', 'SHINJUKU CLINIC'],
-        onsen: ['TAMAGAWA ONSEN', 'KUSATSU SPRINGS', 'ONSEN YU', 'HOT SPRING INN']
+        onsen: ['TAMAGAWA ONSEN', 'KUSATSU SPRINGS', 'ONSEN YU', 'HOT SPRING INN'],
+        gasstation: ['GAS STATION']
     };
     var PLACE_SUBS = {
         casino: 'BET AT THE PACHINKO \u00b7 WORK THE TABLES',
@@ -6859,7 +6860,8 @@
         warehouse: 'NO COPS \u00b7 NO GUNS',
         hospital: 'ER \u00b7 NURSE STATION',
         onsen: 'SOAK IN THE HOT WATER \u00b7 FULL HEAL',
-        wedge: 'HUGE EMPTY HALL \u00b7 NOTHING INSIDE YET'
+        wedge: 'HUGE EMPTY HALL \u00b7 NOTHING INSIDE YET',
+        gasstation: 'VENDING \u00b7 CHECKOUT \u00b7 CASHIER'
     };
     var SHOP_ITEMS = [
         { name: 'Snack & coffee', cost: y(40), effect: 'heal' },
@@ -6952,6 +6954,22 @@
         wh.kind = kind;
         wh.name = placeTitle(kind, idx + 1);
         wh.subtitle = PLACE_SUBS[kind] || PLACE_SUBS.warehouse;
+        if (kind === 'gasstation') {
+            wh.w = 1200; wh.h = 900;
+            wh.crates = [];
+            wh.stations = [];
+            wh.furn = [];
+            wh.furn.push({ x: 0, y: -260, w: 360, h: 54, type: 'counter' });
+            wh.vending = [ { x: -320, y: -40, smashed: false }, { x: -320, y: 120, smashed: false }, { x: 320, y: -40, smashed: false } ];
+            wh.register = { x: 0, y: -230, money: 100000, taken: false };
+            var _cashier = { x: 0, y: -300, angle: Math.PI / 2, name: 'Cashier', line: 'Can I help you?', color: NPC_COLORS[0], anim: 0, homeX: 0, homeY: -300, drift: 0, speed: 0.2, kind: 'cashier', role: 'cashier', hp: 100, alive: true, alerted: false, lines: ['Can I help you?', 'We close at midnight.', 'Try the vending machines.'] };
+            wh.npcs = [ _cashier ];
+            wh.cashier = _cashier;
+            wh.name = 'GAS STATION';
+            wh.subtitle = 'VENDING \u00b7 CHECKOUT \u00b7 CASHIER';
+            wh.homePrice = 0;
+            return wh;
+        }
         if (kind === 'wedge') {
             // the Don Don Donki: enterable now, but a huge empty hall — nothing inside yet
             wh.w = 3400; wh.h = 2400;
@@ -7721,6 +7739,7 @@
     function whInteract() {
         var wh = S.wh;
         if (!wh) return;
+        if (wh.kind === 'gasstation') { gasStationInteract(); return; }
         if (nearWhDoor()) {
             if (wh.kind === 'jail' && S.jailed && S.jailT > 0) {
                 toast('Cell is locked \u00b7 ' + Math.ceil(S.jailT) + 's left', '#ff9aa8');
@@ -7759,6 +7778,48 @@
         npc.talkIdx = ((npc.talkIdx || 0) + 1) % (npc.lines ? npc.lines.length : 1);
         S.talk = { name: npc.name, line: npc.lines ? npc.lines[npc.talkIdx] : npc.line, t: 8 };
         playSfx('door', 0.3, 1.4, 0.25);
+    }
+
+    function gasStationInteract() {
+        var wh = S.wh, p = S.player;
+        if (!wh || !p) return;
+        if (nearWhDoor()) { exitWarehouse(); return; }
+        // vending machines
+        for (var i = 0; i < (wh.vending || []).length; i++) {
+            var v = wh.vending[i];
+            if (len(v.x - p.x, v.y - p.y) < 46) {
+                if (v.smashed) { toast('Smashed \u00b7 nothing left', '#7f93a6'); return; }
+                vendDrink(v); v.smashed = false;
+                return;
+            }
+        }
+        // register
+        if (wh.register && !wh.register.taken && wh.cashier && !wh.cashier.alive) {
+            if (len(wh.register.x - p.x, wh.register.y - p.y) < 52) {
+                p.cash += wh.register.money;
+                wh.register.taken = true;
+                S.saveT = 0.1;
+                toast('Took \u00a5' + wh.register.money.toLocaleString() + ' from the register', '#7dffb0');
+                return;
+            }
+        }
+        // cashier
+        var c = wh.cashier;
+        if (c && c.alive && len(c.x - p.x, c.y - p.y) < 84) {
+            // she gives money but reports for 5 stars
+            p.cash += 50000;
+            S.wanted = 5;
+            S.wantedCool = 7;
+            S.wantedFlash = 1.7;
+            S.saveT = 0.1;
+            speak(c.name, 'Here, take it. I am calling the cops.');
+            try {
+                generateNpdialogue(c, { activity: 'working the register', situation: 'urgent', message: 'The player is robbing me.' }).then(function (line) { if (line) speak(c.name, line); });
+            } catch (e) {}
+            toast('Cashier paid you \u00a550000 \u00b7 5 stars', '#ff9aa8');
+            return;
+        }
+        toast('Nobody close enough to talk to', '#9fb3c8');
     }
 
     function startWhJob(npc) {
@@ -7950,6 +8011,33 @@
                     }
                     ctx.stroke();
                 }
+            }
+        }
+        // gas station interior props
+        if (kind === 'gasstation') {
+            // vending machines
+            for (var vm = 0; vm < (wh.vending || []).length; vm++) {
+                var v = wh.vending[vm];
+                ctx.save();
+                ctx.translate(v.x, v.y);
+                ctx.fillStyle = v.smashed ? '#2a2f38' : '#2b6fd6';
+                ctx.fillRect(-22, -34, 44, 68);
+                ctx.fillStyle = v.smashed ? '#555' : '#9fdcff';
+                ctx.fillRect(-16, -28, 32, 40);
+                ctx.fillStyle = '#111';
+                ctx.fillRect(-16, 16, 32, 12);
+                ctx.restore();
+            }
+            // register
+            if (wh.register && !wh.register.taken) {
+                var rg = wh.register;
+                ctx.fillStyle = '#1a2230';
+                ctx.fillRect(rg.x - 26, rg.y - 14, 52, 28);
+                ctx.fillStyle = '#ffd166';
+                ctx.font = '800 8px ' + FONT;
+                ctx.textAlign = 'center';
+                ctx.fillText('REGISTER', rg.x, rg.y + 4);
+                ctx.textAlign = 'left';
             }
         }
         // bank vault
@@ -8572,6 +8660,49 @@
                 for (var j = 0; j < S.peds.length; j++) {
                     var ped = S.peds[j];
                     if (ped.state !== 'down' && len(ped.x - b.x, ped.y - b.y) < 13) { knockPed(ped, true); hit = true; break; }
+                }
+            }
+            // gas station interior: cashier, vending machines, alert
+            if (!hit && S.scene === 'wh' && S.wh && S.wh.kind === 'gasstation') {
+                var whg = S.wh;
+                if (whg.cashier && whg.cashier.alive && len(whg.cashier.x - b.x, whg.cashier.y - b.y) < 14) {
+                    whg.cashier.alive = false;
+                    whg.cashier.hp = 0;
+                    crime(0.5, 'shooting a cashier');
+                    toast('Cashier down \u00b7 register unlocked', '#ff9aa8');
+                    for (var gs = 0; gs < 6; gs++) part(b.x, b.y, rnd(-90, 90), rnd(-90, 90), rnd(0.2, 0.45), rnd(1, 3), '#ff9d5c', 'spark');
+                    playSfx('gun', 0.4, 1.2, 0.3);
+                    hit = true;
+                }
+                if (!hit) {
+                    for (var gvm = 0; gvm < (whg.vending || []).length; gvm++) {
+                        var gv = whg.vending[gvm];
+                        if (gv.smashed) continue;
+                        if (len(gv.x - b.x, gv.y - b.y) < 22) {
+                            gv.smashed = true;
+                            var gloot = y(10 + Math.floor(Math.random() * 31));
+                            if (b.from === 'player') {
+                                S.player.cash += gloot;
+                                crime(0.3, 'smashing a vending machine');
+                                toast('Smashed the vending machine \u00b7 +\u00a5' + gloot + ' \u00b7 HEAT +', '#ff9d5c');
+                            }
+                            for (var gvs = 0; gvs < 6; gvs++) part(gv.x, gv.y, rnd(-90, 90), rnd(-90, 90), rnd(0.2, 0.45), rnd(1, 3), '#9fdcff', 'spark');
+                            playSfx('crash', 0.4, 1.4, 0.4);
+                            if (whg.cashier && whg.cashier.alive && !whg.cashier.alerted) {
+                                whg.cashier.alerted = true;
+                                speak(whg.cashier.name, 'Hey! What are you doing?!');
+                                try { generateNpdialogue(whg.cashier, { activity: 'working the register', situation: 'urgent', message: 'Someone is shooting in my store.' }).then(function (line) { if (line) speak(whg.cashier.name, line); }); } catch (e) {}
+                            }
+                            hit = true;
+                            break;
+                        }
+                    }
+                }
+                if (!hit && whg.cashier && whg.cashier.alive && !whg.cashier.alerted) {
+                    // shooting something else (walls/counter) alerts the cashier
+                    whg.cashier.alerted = true;
+                    speak(whg.cashier.name, 'I am calling the police!');
+                    try { generateNpdialogue(whg.cashier, { activity: 'working the register', situation: 'urgent', message: 'Someone fired a gun in my store.' }).then(function (line) { if (line) speak(whg.cashier.name, line); }); } catch (e) {}
                 }
             }
             // bullets smash vending machines: loose change + heat
@@ -12179,6 +12310,22 @@
                 ctx.fillStyle = '#9fdcff';
                 ctx.textAlign = 'center';
                 ctx.fillText(stxt, W / 2, H - 99);
+                ctx.textAlign = 'left';
+            }
+        }
+
+        // gas station refuel prompt
+        if (!S.player.car) {
+            var gsp = nearestGasStation();
+            if (gsp) {
+                var gstxt = 'Press and hold E to refuel 1000 yen per percent';
+                ctx.font = '800 10px ' + FONT;
+                var gswid = ctx.measureText(gstxt).width + 34;
+                var gsx = (W - gswid) / 2;
+                glass(gsx, H - 118, gswid, 30, 15);
+                ctx.fillStyle = '#9fdcff';
+                ctx.textAlign = 'center';
+                ctx.fillText(gstxt, W / 2, H - 99);
                 ctx.textAlign = 'left';
             }
         }
