@@ -1084,10 +1084,23 @@
         var dash = box(0.62, 0.12, 0.3, kartDark); dash.position.set(0, 0.6, -0.42); kart.add(dash);
         var plate = box(0.34, 0.12, 0.02, whiteMat); plate.position.set(0, 0.44, -0.95); kart.add(plate);
         var column = cylinder(0.025, 0.025, 0.26, 8, metalMat); column.position.set(0, 0.64, -0.42); column.rotation.x = -0.55; kart.add(column);
+        var whiteWheelMat = standard(0xffffff, { roughness: 0.7 });
         var steerWheel = new THREE.Group();
-        var rim = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.022, 8, 20), kartDark); steerWheel.add(rim);
-        var spokeH = box(0.28, 0.028, 0.028, metalMat); steerWheel.add(spokeH);
-        var spokeV = box(0.028, 0.14, 0.028, metalMat); spokeV.position.y = -0.07; steerWheel.add(spokeV);
+        var rim = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.022, 8, 20), whiteWheelMat); steerWheel.add(rim);
+        var hub = cylinder(0.045, 0.045, 0.06, 12, kartDark); hub.position.z = 0; steerWheel.add(hub);
+        var cap = cylinder(0.02, 0.02, 0.02, 10, metalMat); cap.position.z = 0.04; steerWheel.add(cap);
+        for (var sp = 0; sp < 3; sp++) {
+            var ang = sp * Math.PI * 2 / 3;
+            var spoke = box(0.28, 0.025, 0.025, whiteWheelMat); spoke.rotation.z = ang; steerWheel.add(spoke);
+            for (var hh = 0; hh < 3; hh++) {
+                var hole = cylinder(0.013, 0.013, 0.027, 8, kartDark); hole.rotation.z = ang;
+                var hr = 0.055 + hh * 0.032;
+                hole.position.set(Math.cos(ang) * hr, Math.sin(ang) * hr, 0);
+                steerWheel.add(hole);
+            }
+        }
+        var palm = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), standard(0xf0e2d0, { roughness: 0.9 })); palm.position.set(-0.15, 0.0, 0.02); steerWheel.add(palm);
+        var cuff = box(0.12, 0.06, 0.05, standard(0xe8e8e8, { roughness: 0.9 })); cuff.position.set(-0.24, -0.02, 0.05); cuff.rotation.z = 0.4; steerWheel.add(cuff);
         steerWheel.position.set(0, 0.72, -0.47); steerWheel.rotation.x = -0.55; kart.add(steerWheel);
         var tireMat = standard(0x111318, { roughness: 0.95 });
         [[-0.62, -0.58], [0.62, -0.58], [-0.62, 0.58], [0.62, 0.58]].forEach(function (wp) {
@@ -1097,6 +1110,20 @@
             kart.add(wheel);
         });
         var engine = box(0.45, 0.35, 0.40, metalMat); engine.position.set(0, 0.42, 0.75); kart.add(engine);
+        var dispTex = canvasTexture(128, 64, function (g, cw, ch) {
+            g.fillStyle = '#0a0f1a'; g.fillRect(0, 0, cw, ch);
+            g.fillStyle = '#2de2ff'; g.fillRect(8, 8, cw - 16, 18);
+            g.fillStyle = '#ff4d4d'; g.fillRect(8, 38, cw - 16, 18);
+        });
+        var display = box(0.24, 0.08, 0.06, standard(0x111318, { roughness: 0.6 })); display.position.set(0, 0.55, -0.4); kart.add(display);
+        var screen = box(0.2, 0.06, 0.005, standard(0xffffff, { map: dispTex, roughness: 0.4 })); screen.position.set(0, 0.56, -0.37); kart.add(screen);
+        var leftShoe = box(0.18, 0.08, 0.32, standard(0xffffff, { roughness: 0.8 })); leftShoe.position.set(-0.32, 0.06, -0.22); kart.add(leftShoe);
+        var leftAcc = box(0.18, 0.02, 0.12, standard(0x3ca3ff, { roughness: 0.7 })); leftAcc.position.set(-0.32, 0.09, -0.12); kart.add(leftAcc);
+        var rightShoe = box(0.18, 0.08, 0.32, standard(0x2a2a2a, { roughness: 0.8 })); rightShoe.position.set(0.32, 0.06, -0.22); kart.add(rightShoe);
+        var rightAcc = box(0.18, 0.02, 0.12, standard(0xff4d4d, { roughness: 0.7 })); rightAcc.position.set(0.32, 0.09, -0.12); kart.add(rightAcc);
+        var underGlowLight = new THREE.PointLight(0x33aaff, 1.5, 5); underGlowLight.position.set(0, 0.12, 0); kart.add(underGlowLight);
+        var glowDisc = new THREE.Mesh(new THREE.CircleGeometry(1.0, 24), standard(0x33aaff, { transparent: true, opacity: 0.22, side: THREE.DoubleSide }));
+        glowDisc.rotation.x = -Math.PI / 2; glowDisc.position.set(0, 0.02, 0); kart.add(glowDisc);
         scene.add(kart);
         var smokeGeo = new THREE.SphereGeometry(0.12, 8, 6);
 
@@ -1209,9 +1236,9 @@
             kart.rotation.y = heading;
             kart.rotation.z = -steerSmooth * 0.05 * Math.min(1, Math.abs(speed) / 8);
             steerWheel.rotation.z = steerSmooth * 0.9;
-            camera.position.set(px + Math.sin(heading) * 0.12, 1.12 + shake, pz + Math.cos(heading) * 0.12);
+            camera.position.set(px + Math.sin(heading) * 0.02, 1.35 + shake, pz + Math.cos(heading) * 0.02);
             camera.rotation.order = 'YXZ';
-            camera.rotation.set(-0.045, heading, -steerSmooth * (drifting ? 0.06 : 0.015));
+            camera.rotation.set(-0.34, heading, -steerSmooth * (drifting ? 0.06 : 0.015));
 
             hudT -= dt;
             if (hudT <= 0) {
