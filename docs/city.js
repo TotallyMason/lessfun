@@ -6556,7 +6556,6 @@
         { name: 'Fresh outfit', cost: y(150), effect: 'style' },
         { name: 'Lottery ticket', cost: y(50), effect: 'lotto' },
         { name: 'Realty licence', cost: 0, effect: 'job' },
-        { name: 'Battery pack', cost: 50000, effect: 'battery' }
     ];
     var ROLE_INFO = {
         dealer: { pay: y(9), verb: 'deal a hand' },
@@ -6700,8 +6699,7 @@
             wh.stations.push({ x: 0, y: -190, type: 'eat', label: 'EAT \u00a5' + y(40) });
             wh.stations.push({ x: -360, y: 210, type: 'job', label: 'KITCHEN' });
         } else if (kind === 'shop') {
-            wh.stations.push({ x: 0, y: -230, type: 'buy', label: 'BUY' });
-            wh.stations.push({ x: 340, y: -230, type: 'battery', label: 'BATTERY PACK \u00a550000' });
+            wh.stations.push({ x: 0, y: -230, type: 'battery', label: 'BATTERY PACK \u00a550000' });
             wh.stations.push({ x: 340, y: 220, type: 'job', label: 'REALTY DESK' });
         } else if (kind === 'jail') {
             wh.stations.push({ x: 0, y: 340, type: 'job', label: 'GUARD POST' });
