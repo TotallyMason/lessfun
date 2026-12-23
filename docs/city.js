@@ -16,6 +16,7 @@
     function saveBattery() { try { localStorage.setItem(BATTERY_KEY, String(cityBattery)); } catch (e) {} }
     var cityBattery = loadBattery();
     var cityBatteryDrainT = 0;
+    var cityBatteryDrainInterval = 10;
     var cityBatteryUsage = [0,0,0,0,0];
     var cityBatteryUsageT = 0;
     var cityBatteryLast = cityBattery;
@@ -5154,9 +5155,14 @@
         if (S.player.infYen) S.player.cash = Infinity;   // TotallyMason: yen stays infinite
         S.time += dt;
         if (S.started && !S.over && chPhoneOpen) {
+            var interval = (chPhoneApp === 'home') ? 10 : 3;
+            if (cityBatteryDrainInterval !== interval) {
+                cityBatteryDrainInterval = interval;
+                cityBatteryDrainT = 0;
+            }
             cityBatteryDrainT += dt;
-            if (cityBatteryDrainT >= 5) {
-                cityBatteryDrainT -= 5;
+            if (cityBatteryDrainT >= interval) {
+                cityBatteryDrainT -= interval;
                 if (cityBattery > 0) { cityBattery -= 1; saveBattery(); }
             }
         }
