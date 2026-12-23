@@ -1276,7 +1276,7 @@
         return true;
     }
 
-    function triggerTornado(cx, cy, shouldBroadcast) {
+    function triggerTornado(cx, cy, shouldBroadcast, ageOffset) {
         if (!S || !S.started || S.over) return;
         if (typeof cx !== 'number' || !isFinite(cx)) {
             var _p = S.player;
@@ -1285,13 +1285,14 @@
             cy = playerY() + Math.sin(_a) * 450;
         }
         if (typeof cy !== 'number' || !isFinite(cy)) cy = playerY();
-        S.tornado = { x: cx, y: cy, start: S.time, dur: 16, radius: 1500 };
+        var _ao = (typeof ageOffset === 'number' && isFinite(ageOffset) && ageOffset > 0) ? ageOffset : 0;
+        S.tornado = { x: cx, y: cy, start: S.time - _ao, dur: 16, radius: 1500 };
         toast('🌪️ Tornado!', '#9fdcff');
         vib(200);
         if (shouldBroadcast) {
             try {
                 if (cityMp && cityMp.active && cityMp.channel && cityMp.channel.send) {
-                    cityMp.channel.send({ type: 'broadcast', event: 'city-tornado', payload: { id: cityMp.id, x: cx, y: cy, dur: 16 } });
+                    cityMp.channel.send({ type: 'broadcast', event: 'city-tornado', payload: { id: cityMp.id, x: cx, y: cy, dur: 16, startedAt: Date.now() } });
                 }
             } catch (e) {}
         }
@@ -2566,7 +2567,9 @@
         if (String(payload.id) === cityMp.id) return;
         var x = Number(payload.x), y = Number(payload.y);
         if (!isFinite(x) || !isFinite(y)) return;
-        triggerTornado(x, y, false);
+        var age = 0;
+        if (payload.startedAt) age = Math.max(0, (Date.now() - Number(payload.startedAt)) / 1000);
+        triggerTornado(x, y, false, age);
     }
 
     function cityMpUpdate(dt) {
@@ -5595,6 +5598,21 @@
                 tornadoSuckCar(_car, S.tornado, dt);
             }
             var _tn = S.tornado;
+            // move the tornado in a random cardinal direction at a random speed
+            var _age = S.time - _tn.start;
+            var _seg = Math.floor(_age / 2.5);
+            var _dir = _seg % 4; // 0 up, 1 right, 2 down, 3 left
+            var _speedTier = Math.floor(_age / 2.0) % 3; // 0 slow, 1 medium, 2 fast
+            var _speed = [90, 190, 340][_speedTier];
+            var _vx = 0, _vy = 0;
+            if (_dir === 0) _vy = -_speed;
+            else if (_dir === 1) _vx = _speed;
+            else if (_dir === 2) _vy = _speed;
+            else _vx = -_speed;
+            _tn.x += _vx * dt;
+            _tn.y += _vy * dt;
+            _tn.x = clamp(_tn.x, WORLD_MIN, WORLD_MAX);
+            _tn.y = clamp(_tn.y, WORLD_MIN, WORLD_MAX);
             if (Math.random() < dt * 30) part(_tn.x + rnd(-40, 40), _tn.y + rnd(-40, 40), rnd(-120, 120), rnd(-260, -140), rnd(0.3, 0.9), rnd(3, 9), '#9fdcff', 'smoke');
             if (S.time - _tn.start >= _tn.dur) S.tornado = null;
         }
@@ -12896,6 +12914,19 @@
                 ctx.arc(psx, psy, 5.5, 0, TAU);
                 ctx.stroke();
             }
+        }
+        if (S.tornado) {
+            var tmx = mapX(S.tornado.x), tmy = mapY(S.tornado.y);
+            ctx.fillStyle = '#9fdcff';
+            ctx.beginPath(); ctx.arc(tmx, tmy, 6, 0, TAU); ctx.fill();
+            ctx.strokeStyle = 'rgba(159,220,255,.7)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(tmx, tmy, 11, 0, TAU); ctx.stroke();
+            ctx.fillStyle = '#eaf6ff';
+            ctx.font = '700 9px ' + FONT;
+            ctx.textAlign = 'center';
+            ctx.fillText('TORNADO', tmx, tmy - 14);
+            ctx.textAlign = 'left';
         }
         var p = S.player;
         var pwx = mapX(playerX()), pwy = mapY(playerY());
