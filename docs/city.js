@@ -2219,6 +2219,9 @@
         channel.on('broadcast', { event: 'city-tornado' }, function (message) {
             cityMpReceiveTornado(message && message.payload);
         });
+        channel.on('broadcast', { event: 'city-quake' }, function (message) {
+            cityMpReceiveQuake(message && message.payload);
+        });
         channel.on('broadcast', { event: 'city-carjack' }, function (message) {
             cityMpReceiveCarjack(message && message.payload);
         });
@@ -2325,6 +2328,8 @@
         remote.style = style;
         remote.police = !!payload.police;
         remote.tank = !!payload.tank;
+        remote.venmoAccept = (payload.venmoAccept === 'none' || payload.venmoAccept === 'friends') ? payload.venmoAccept : 'all';
+        remote.venmoMessages = (payload.venmoMessages !== false);
         remote.wanted = clamp(Number(payload.wanted) || 0, 0, 6);
         remote.taxi = null;
         if (payload.taxi && typeof payload.taxi === 'object') {
@@ -2516,6 +2521,8 @@
                 taxi: taxi,
                 mode: S.scene === 'wh' ? 'interior' : 'city',
                 rideWith: cityMp.rideId || '',
+                venmoAccept: (loadSettings().venmoAccept || 'all'),
+                venmoMessages: (loadSettings().venmoMessages !== false),
                 units: cityMpCollectUnits(car ? car.x : p.x, car ? car.y : p.y)
             }
         });
@@ -2579,13 +2586,15 @@
     function cityMpReceiveAtmGift(payload) {
         if (!cityMp.active || !payload) return;
         if (String(payload.to) !== cityMp.id) return;
-        var _mode = (loadSettings().vpay || 'all');
-        if (_mode === 'none') { toast('vPay declined a payment', '#ff9aa8'); return; }
+        var _mode = (loadSettings().venmoAccept || 'all');
+        if (_mode === 'none') { toast('This user does not accept payments.', '#ff9aa8'); return; }
         var amt = Number(payload.amount) || 0;
         if (amt <= 0) return;
         var p = S.player;
         if (p) { p.cash += amt; S.saveT = 0.1; }
-        toast('ATM transfer received \u00b7 +\u00a5' + amt.toLocaleString() + ' from ' + (payload.fromName || 'someone'), '#7dffb0');
+        var _msg = (payload.message ? String(payload.message).trim().slice(0, 60) : '');
+        var _showMsg = (loadSettings().venmoMessages !== false) && _msg;
+        toast('Venmo received \u00b7 +\u00a5' + amt.toLocaleString() + ' from ' + (payload.fromName || 'someone') + (_showMsg ? ' \u00b7 ' + _msg : ''), '#7dffb0');
     }
 
     function cityMpReceiveTornado(payload) {
@@ -2631,6 +2640,33 @@
         p.aim = car.angle;
         toast('Your car was stolen!', '#ff9aa8');
         playSfx('crash', 0.32, 1.2, 0.38);
+    }
+
+    function cityMpReceiveQuake(payload) {
+        if (!cityMp.active || !payload) return;
+        if (String(payload.id) === cityMp.id) return;
+        var mag = Number(payload.mag);
+        if (!isFinite(mag)) mag = 4;
+        mag = Math.max(0.5, Math.min(9.9, mag));
+        var dur = Number(payload.dur);
+        if (!isFinite(dur) || dur <= 0) dur = 5 + Math.random() * 5;
+        var startedAt = Number(payload.startedAt);
+        if (!isFinite(startedAt)) startedAt = Date.now();
+        var warnDur = Number(payload.warnDur);
+        if (!isFinite(warnDur) || warnDur <= 0) warnDur = 5;
+        var shakeAt = startedAt + warnDur * 1000;
+        var shakeEnd = shakeAt + dur * 1000;
+        S.quake = { t: 0, dur: dur, mag: mag, warned: true, warnMag: mag, warnThreshold: warnDur, warnedFor: shakeAt / 1000, slot: -999, autoPhone: false, alertOn: false, manualWarnUntil: shakeAt / 1000, manualShakeUntil: shakeEnd / 1000, manualMag: mag, manualDur: dur, manualStarted: false };
+        if (!cityLowPower && cityBattery > 0 && S.started && !S.over && S.scene === 'city' && !chPhoneOpen) {
+            chPhoneUserTouched = false;
+            cityTogglePhone(true);
+            S.quake.autoPhone = true;
+        }
+        if (cityBattery > 0) {
+            playDing();
+            toast('\u7dca\u6025\u5730\u9707\u901f\u5831 \u00b7 earthquake early warning' + (mag >= 6 ? ' \u00b7 M' + mag.toFixed(1) + '!' : ''), '#ff9d5c');
+        }
+        quakeWarnTick(warnDur, mag, false);
     }
 
     function cityMpUpdate(dt) {
@@ -3113,7 +3149,7 @@
             if (cheatBuf.slice(-10) === 'helicopter') { cheatBuf = ''; spawnCheatHeli(); }
             if (cheatBuf.slice(-7) === 'tornado' && isTotallyMasonCity()) { cheatBuf = ''; triggerTornado(undefined, undefined, true); }
             if (cheatBuf.slice(-6) === 'health' && isTotallyMasonCity()) { cheatBuf = ''; S.godHealth = true; if (S.player) { S.player.maxHp = S.player.maxHp || 100; S.player.hp = S.player.maxHp; } toast('Infinite health enabled', '#7dffb0'); }
-            if (cheatBuf.slice(-10) === 'earthquake' && isTotallyMasonCity()) { cheatBuf = ''; triggerQuakeCheat(); }
+            if (cheatBuf.slice(-10) === 'earthquake' && isTotallyMasonCity()) { cheatBuf = ''; triggerQuakeCheat(true); }
             return;
         }
         if (k.length === 1 && k >= 'a' && k <= 'z') cheatBuf = (cheatBuf + k).slice(-16);
@@ -3569,6 +3605,30 @@
                 sel.value = prev;
             }
         }
+        cityPhoneVenmoRecipientChanged();
+    }
+
+    function cityPhoneVenmoRecipientChanged() {
+        var sel = document.getElementById('chVenmoTo');
+        var status = document.getElementById('chVenmoRecipientStatus');
+        var msgInput = document.getElementById('chVenmoMsg');
+        var toId = sel ? sel.value : '';
+        var remote = toId ? cityMp.remotes[toId] : null;
+        if (!remote) {
+            if (status) status.textContent = '';
+            if (msgInput) { msgInput.disabled = false; msgInput.placeholder = "What's it for?"; }
+            return;
+        }
+        var parts = [];
+        if (remote.venmoAccept === 'none') parts.push('This user does not accept payments.');
+        else if (remote.venmoAccept === 'friends') parts.push('Accepts payments from friends.');
+        else parts.push('Accepts payments.');
+        if (remote.venmoMessages === false) parts.push('This user does not accept messages.');
+        if (status) status.textContent = parts.join(' ');
+        if (msgInput) {
+            msgInput.disabled = (remote.venmoMessages === false);
+            msgInput.placeholder = (remote.venmoMessages === false) ? 'This user does not accept messages.' : "What's it for?";
+        }
     }
 
     function cityPhoneVenmoSend() {
@@ -3576,24 +3636,29 @@
         if (!p) return;
         var sel = document.getElementById('chVenmoTo');
         var amtEl = document.getElementById('chVenmoAmt');
+        var msgEl = document.getElementById('chVenmoMsg');
         var status = document.getElementById('chVenmoStatus');
         var toId = sel ? sel.value : '';
         var amt = Math.floor(parseFloat(amtEl ? amtEl.value : '0') || 0);
         if (!toId) { if (status) status.textContent = 'No recipient selected'; toast('No recipient selected', '#ff9aa8'); return; }
         if (amt <= 0) { if (status) status.textContent = 'Enter an amount'; toast('Enter an amount', '#ff9aa8'); return; }
+        var remote = cityMp.remotes[toId];
+        if (remote && remote.venmoAccept === 'none') { if (status) status.textContent = 'This user does not accept payments.'; toast('This user does not accept payments.', '#ff9aa8'); return; }
         if (p.cash < amt) { if (status) status.textContent = 'Not enough cash'; toast('Not enough cash', '#ff9aa8'); return; }
         var fee = Math.round(amt * 0.15);
         var recv = amt - fee;
+        var msg = msgEl ? String(msgEl.value || '').trim().slice(0, 60) : '';
         p.cash -= amt;
         S.saveT = 0.1;
         if (cityMp && cityMp.active && cityMp.channel && cityMp.channel.send) {
             try {
-                cityMp.channel.send({ type: 'broadcast', event: 'city-atm-gift', payload: { from: cityMp.id, fromName: cityMp.name, to: toId, amount: recv } });
+                cityMp.channel.send({ type: 'broadcast', event: 'city-atm-gift', payload: { from: cityMp.id, fromName: cityMp.name, to: toId, amount: recv, message: msg } });
             } catch (e) {}
         }
         if (status) status.textContent = 'Sent \u00a5' + recv.toLocaleString() + ' (fee \u00a5' + fee.toLocaleString() + ')';
         toast('Venmo sent \u00a5' + recv.toLocaleString() + ' · fee \u00a5' + fee.toLocaleString(), '#7dffb0');
         if (amtEl) amtEl.value = '';
+        if (msgEl) msgEl.value = '';
         updatePhoneVenmoUi();
     }
 
@@ -3607,11 +3672,16 @@
         html += '<div class="ch-job-card"><div class="ch-job-name">Battery</div><div class="ch-job-sub">Battery usage</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'battery\')">OPEN</button></div></div>';
         html += '<div class="ch-job-card"><div class="ch-job-name">Alerts</div><div class="ch-job-sub">Volume, mute and tone</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'alerts\')">OPEN</button></div></div>';
         html += '<div class="ch-job-card"><div class="ch-job-name">Display</div><div class="ch-job-sub">Size and brightness</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'display\')">OPEN</button></div></div>';
-        var _vm = (loadSettings().vpay || 'all');
-        html += '<div class="ch-job-card"><div class="ch-job-name">vPay</div><div class="ch-job-sub">Accept payments</div><div class="ch-job-row">' +
-            '<button type="button" class="ch-job-route' + (_vm === 'all' ? ' ch-job-take' : '') + '" onpointerdown="event.preventDefault();cityVpaySet(\'all\')">ACCEPT</button>' +
-            '<button type="button" class="ch-job-route' + (_vm === 'none' ? ' ch-job-take' : '') + '" onpointerdown="event.preventDefault();cityVpaySet(\'none\')">DECLINE</button>' +
-            '<button type="button" class="ch-job-route' + (_vm === 'friends' ? ' ch-job-take' : '') + '" onpointerdown="event.preventDefault();cityVpaySet(\'friends\')">FRIENDS</button>' +
+        var _vm = (loadSettings().venmoAccept || 'all');
+        var _mm = (loadSettings().venmoMessages !== false);
+        html += '<div class="ch-job-card"><div class="ch-job-name">Venmo</div><div class="ch-job-sub">Accept payments</div><div class="ch-job-row">' +
+            '<button type="button" class="ch-job-route' + (_vm === 'all' ? ' ch-job-take' : '') + '" onpointerdown="event.preventDefault();cityVenmoSetAccept(\'all\')">Accept All</button>' +
+            '<button type="button" class="ch-job-route' + (_vm === 'none' ? ' ch-job-take' : '') + '" onpointerdown="event.preventDefault();cityVenmoSetAccept(\'none\')">Decline All</button>' +
+            '<button type="button" class="ch-job-route' + (_vm === 'friends' ? ' ch-job-take' : '') + '" onpointerdown="event.preventDefault();cityVenmoSetAccept(\'friends\')">Accept from Friends</button>' +
+        '</div></div>';
+        html += '<div class="ch-job-card"><div class="ch-job-name">Venmo Messages</div><div class="ch-job-sub">' + (_mm ? 'Accept messages' : 'Decline messages') + '</div><div class="ch-job-row">' +
+            '<button type="button" class="ch-job-route' + (_mm ? ' ch-job-take' : '') + '" onpointerdown="event.preventDefault();cityVenmoSetMessages(true)">Accept Messages</button>' +
+            '<button type="button" class="ch-job-route' + (!_mm ? ' ch-job-take' : '') + '" onpointerdown="event.preventDefault();cityVenmoSetMessages(false)">Decline Messages</button>' +
         '</div></div>';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
     }
@@ -3714,12 +3784,19 @@
         updatePhoneSettingsUi();
         toast((s[key] ? 'On' : 'Off'), '#7dffb0');
     }
-    function cityVpaySet(mode) {
+    function cityVenmoSetAccept(mode) {
         var s = loadSettings();
-        s.vpay = (mode === 'none' || mode === 'friends') ? mode : 'all';
+        s.venmoAccept = (mode === 'none' || mode === 'friends') ? mode : 'all';
         saveSettings(s);
         updatePhoneSettingsUi();
-        toast('vPay: ' + s.vpay, '#7dffb0');
+        toast('Venmo: ' + s.venmoAccept, '#7dffb0');
+    }
+    function cityVenmoSetMessages(on) {
+        var s = loadSettings();
+        s.venmoMessages = !!on;
+        saveSettings(s);
+        updatePhoneSettingsUi();
+        toast('Venmo messages: ' + (on ? 'accepted' : 'declined'), '#7dffb0');
     }
     function cityPhoneSettingsInfo(name) {
         toast(name + ' is not available in this build', '#ff6f91');
@@ -6618,35 +6695,77 @@
         if (el && el._ta) { el.classList.remove('is-on'); el.innerHTML = ''; el._ta = ''; }
     }
 
-    function triggerQuakeCheat() {
+    function triggerQuakeCheat(shouldBroadcast) {
         if (!S || !S.started || S.over) return;
         var mag = 0.5 + Math.random() * 9.4;
         var dur = 5 + Math.random() * 5;
-        var now = Date.now() / 1000;
-        S.quake = { t: dur, dur: dur, mag: mag, warned: true, warnMag: mag, warnThreshold: 0, warnedFor: 0, slot: -999, autoPhone: false, alertOn: true, manualUntil: now + dur };
-        toast('EARTHQUAKE \u00b7 M' + mag.toFixed(1), '#ff9d5c');
-        if (sound.buffers.earthquake) playSfx('earthquake', Math.min(1, 0.5 + mag * 0.1), Math.max(0.45, 1.1 - mag * 0.06), 0, 0);
-        else playSfx('crash', 0.6, 0.4, 0, 0);
-        if (S.player && S.scene !== 'wh') {
-            var loss = Math.round(mag * 10);
-            if (!S.godHealth) { S.player.hp = Math.max(0, (S.player.hp || 0) - loss); }
-            else { S.player.hp = S.player.maxHp || 100; }
-            toast('Not in shelter \u00b7 -' + loss + ' HP', '#ff6f91');
-            if (!S.godHealth && S.player.hp <= 0) { S.killReason = 'The earthquake got you.'; gameOver(); }
+        var warnDur = 5;
+        var now = Date.now();
+        var shakeAt = now + warnDur * 1000;
+        var shakeEnd = shakeAt + dur * 1000;
+        S.quake = { t: 0, dur: dur, mag: mag, warned: true, warnMag: mag, warnThreshold: warnDur, warnedFor: shakeAt / 1000, slot: -999, autoPhone: false, alertOn: false, manualWarnUntil: shakeAt / 1000, manualShakeUntil: shakeEnd / 1000, manualMag: mag, manualDur: dur, manualStarted: false };
+        if (!cityLowPower && cityBattery > 0 && S.started && !S.over && S.scene === 'city' && !chPhoneOpen) {
+            chPhoneUserTouched = false;
+            cityTogglePhone(true);
+            S.quake.autoPhone = true;
         }
-        quakeWarnTick(0, mag, true);
+        if (cityBattery > 0) {
+            playDing();
+            toast('\u7dca\u6025\u5730\u9707\u901f\u5831 \u00b7 earthquake early warning' + (mag >= 6 ? ' \u00b7 M' + mag.toFixed(1) + '!' : ''), '#ff9d5c');
+        }
+        quakeWarnTick(warnDur, mag, false);
+        if (shouldBroadcast && cityMp && cityMp.active && cityMp.channel && cityMp.channel.send) {
+            try { cityMp.channel.send({ type: 'broadcast', event: 'city-quake', payload: { id: cityMp.id, mag: mag, dur: dur, startedAt: now, warnDur: warnDur } }); } catch (e) {}
+        }
     }
 
     function updateQuake(dt) {
         var q = S.quake;
         if (!q) { q = S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, warnThreshold: 0, warnedFor: 0, slot: -1, autoPhone: false, alertOn: false }; return; }
         var _now = Date.now() / 1000;
-        if (q.manualUntil && _now < q.manualUntil) {
-            q.t = Math.max(0, q.manualUntil - _now);
+        // manual warning phase
+        if (q.manualWarnUntil && _now < q.manualWarnUntil) {
+            var _secLeft = q.manualWarnUntil - _now;
+            quakeWarnTick(_secLeft, q.mag, false);
+            return;
+        }
+        // manual shake phase
+        if (q.manualShakeUntil && _now < q.manualShakeUntil && !q.manualStarted) {
+            q.manualStarted = true;
+            q.alertOn = true;
+            q.t = q.dur;
+            if (sound.buffers.earthquake) playSfx('earthquake', Math.min(1, 0.5 + q.mag * 0.1), Math.max(0.45, 1.1 - q.mag * 0.06), 0, 0);
+            else playSfx('crash', 0.6, 0.4, 0, 0);
+            toast('EARTHQUAKE \u00b7 M' + q.mag.toFixed(1), '#ff9d5c');
+            if (S.player && S.scene !== 'wh') {
+                var _loss = Math.round(q.mag * 10);
+                if (!S.godHealth) { S.player.hp = Math.max(0, (S.player.hp || 0) - _loss); }
+                else { S.player.hp = S.player.maxHp || 100; }
+                toast('Not in shelter \u00b7 -' + _loss + ' HP', '#ff6f91');
+                if (!S.godHealth && S.player.hp <= 0) { S.killReason = 'The earthquake got you.'; gameOver(); }
+            }
             quakeWarnTick(0, q.mag, true);
             return;
         }
-        if (q.manualUntil) { q.manualUntil = 0; q.t = 0; q.dur = 0; q.mag = 0; q.alertOn = false; quakeWarnHide(); }
+        if (q.manualShakeUntil && _now < q.manualShakeUntil) {
+            q.t = Math.max(0, q.manualShakeUntil - _now);
+            quakeWarnTick(0, q.mag, true);
+            return;
+        }
+        // manual cleanup
+        if (q.manualWarnUntil || q.manualShakeUntil) {
+            q.manualWarnUntil = 0;
+            q.manualShakeUntil = 0;
+            q.manualStarted = false;
+            q.t = 0;
+            q.dur = 0;
+            q.mag = 0;
+            q.alertOn = false;
+            quakeWarnHide();
+            if (q.autoPhone && !chPhoneUserTouched && chPhoneOpen) cityTogglePhone(false);
+            q.autoPhone = false;
+            return;
+        }
         // wall-clock schedule: every client (and every multiplayer player) shakes at the same moment
         var now = Date.now() / 1000;
         var slot = Math.max(0, Math.floor(now / QUAKE_SLOT));
@@ -14145,8 +14264,10 @@
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Venmo</span><span class="ch-jobs-count" id="chVenmoCount">SEND MONEY</span></div>' +
                                 '<div class="ch-jobs-list" style="padding:8px;">' +
                                     '<div class="ch-job-card"><div class="ch-job-name">Cash: <b id="chVenmoCash">\u00a50</b></div></div>' +
-                                    '<div class="ch-job-card"><div class="ch-job-name">To</div><div class="ch-job-row"><select id="chVenmoTo" style="width:100%;padding:6px;"></select></div></div>' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">To</div><div class="ch-job-row"><select id="chVenmoTo" style="width:100%;padding:6px;" onchange="cityPhoneVenmoRecipientChanged()"></select></div></div>' +
+                                    '<div id="chVenmoRecipientStatus" style="font-size:12px;opacity:.8;padding:4px 0;"></div>' +
                                     '<div class="ch-job-card"><div class="ch-job-name">Amount</div><div class="ch-job-row"><input id="chVenmoAmt" type="number" min="1" placeholder="Amount" style="width:100%;padding:6px;" oninput="cityPhoneVenmoPreview()"></div></div>' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">Message</div><div class="ch-job-row"><input id="chVenmoMsg" type="text" maxlength="60" placeholder="What\'s it for?" style="width:100%;padding:6px;"></div></div>' +
                                     '<div id="chVenmoFee" style="font-size:12px;opacity:.8;padding:4px 0;"></div>' +
                                     '<div class="ch-taxi-actions" style="padding:8px 0;"><button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityPhoneVenmoSend()">SEND</button></div>' +
                                     '<div id="chVenmoStatus" style="font-size:12px;opacity:.8;padding:4px 0;"></div>' +
@@ -14441,7 +14562,9 @@
     window.cityPhoneGarageRemove = cityPhoneGarageRemove;
     window.cityPhoneVenmoSend = cityPhoneVenmoSend;
     window.cityPhoneVenmoPreview = cityPhoneVenmoPreview;
-    window.cityVpaySet = cityVpaySet;
+    window.cityPhoneVenmoRecipientChanged = cityPhoneVenmoRecipientChanged;
+    window.cityVenmoSetAccept = cityVenmoSetAccept;
+    window.cityVenmoSetMessages = cityVenmoSetMessages;
     window.cityPhoneSettingsToggle = cityPhoneSettingsToggle;
     window.cityPhoneSettingsInfo = cityPhoneSettingsInfo;
     window.cityAlertVolume = cityAlertVolume;
