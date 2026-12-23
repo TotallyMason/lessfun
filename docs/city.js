@@ -1278,7 +1278,12 @@
 
     function triggerTornado(cx, cy, shouldBroadcast) {
         if (!S || !S.started || S.over) return;
-        if (typeof cx !== 'number' || !isFinite(cx)) cx = playerX();
+        if (typeof cx !== 'number' || !isFinite(cx)) {
+            var _p = S.player;
+            var _a = _p ? (_p.car ? _p.car.angle : (_p.aim || _p.angle || 0)) : 0;
+            cx = playerX() + Math.cos(_a) * 450;
+            cy = playerY() + Math.sin(_a) * 450;
+        }
         if (typeof cy !== 'number' || !isFinite(cy)) cy = playerY();
         S.tornado = { x: cx, y: cy, start: S.time, dur: 16, radius: 1500 };
         toast('🌪️ Tornado!', '#9fdcff');
@@ -5820,7 +5825,6 @@
                 var fixed = pushCircle(p.x, p.y, 11);
                 p.x = clamp(fixed.x, WORLD_MIN, WORLD_MAX);
                 p.y = clamp(fixed.y, WORLD_MIN, WORLD_MAX);
-                return;
             }
         }
         // a passenger rides along in another player's car, so no walking
