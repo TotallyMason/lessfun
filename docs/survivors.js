@@ -9,6 +9,7 @@
     var ui = {};
     var S = null;
     var running = false, raf = 0, lastFrame = 0;
+    var mp = { active: false, server: 0, channel: null, id: '', name: '', color: '#7fe7ff', ready: false, remotes: {}, timer: 0 };
     var w = 960, h = 600, dpr = 1;
     var camX = 0, camY = 0;
     var keys = {};
@@ -679,9 +680,9 @@
         if (ui.startBtn) ui.startBtn.addEventListener('click', function () { startRun(false); });
         if (ui.againBtn) ui.againBtn.addEventListener('click', function () { startRun(false); });
         if (ui.multiBtn) ui.multiBtn.addEventListener('click', showServers);
-        if (ui.server1) ui.server1.addEventListener('click', function () { startRun(true); });
-        if (ui.server2) ui.server2.addEventListener('click', function () { startRun(true); });
-        if (ui.server3) ui.server3.addEventListener('click', function () { startRun(true); });
+        if (ui.server1) ui.server1.addEventListener('click', function () { startMultiplayer(1); });
+        if (ui.server2) ui.server2.addEventListener('click', function () { startMultiplayer(2); });
+        if (ui.server3) ui.server3.addEventListener('click', function () { startMultiplayer(3); });
         if (ui.serverBack) ui.serverBack.addEventListener('click', hideServers);
         if (ui.resumeBtn) ui.resumeBtn.addEventListener('click', function () { setPaused(false); });
         if (ui.pauseBtn) ui.pauseBtn.addEventListener('click', function () {
@@ -828,6 +829,102 @@
         draw();
     }
 
+    function mpClient() {
+        try { if (typeof nasWs !== 'undefined' && nasWs && nasWs.enabled) return nasWs; } catch (e) {}
+        return (typeof supabaseClient !== 'undefined' ? supabaseClient : null);
+    }
+    function mpCleanup() {
+        clearInterval(mp.timer); mp.timer = 0;
+        if (mp.channel) {
+            try { mp.channel.untrack(); } catch (e) {}
+            var client = mpClient();
+            if (client && client.removeChannel) {
+                try { client.removeChannel(mp.channel); } catch (e) {}
+            }
+        }
+        mp.channel = null;
+        mp.ready = false;
+        mp.remotes = {};
+        mp.active = false;
+    }
+    function startMultiplayer(serverIndex) {
+        var client = mpClient();
+        if (!client) { toast('Multiplayer is unavailable right now.', '#ff6f91'); startRun(false); return; }
+        mp.server = serverIndex || 1;
+        mpCleanup();
+        startRun(true);
+        mp.active = true;
+        window.survivorsMultiplayerActive = true;
+        mp.id = 'mh-' + Math.random().toString(36).slice(2, 10);
+        mp.name = (typeof currentUser !== 'undefined' && currentUser && currentUser.username && currentUser.username !== 'Guest' && currentUser.username !== 'Anonymous-Guest')
+            ? String(currentUser.username).slice(0, 16) : 'Survivor-' + Math.random().toString(36).slice(2, 5);
+        mp.color = '#7fe7ff';
+        var channelName = 'lessfun-horde-' + mp.server;
+        try {
+            var channel = client.channel(channelName, { config: { presence: { key: mp.id } } });
+            channel.on('presence', { event: 'sync' }, function () { mpSync(); });
+            channel.on('presence', { event: 'join' }, function () { mpSync(); });
+            channel.on('presence', { event: 'leave' }, function () { mpSync(); });
+            channel.on('broadcast', { event: 'mh-state' }, function (msg) { mpReceive(msg && msg.payload); });
+            channel.subscribe(function (status) {
+                if (status === 'SUBSCRIBED') {
+                    mp.ready = true;
+                    var tracked = channel.track({ name: mp.name, color: mp.color, joinedAt: Date.now() });
+                    if (tracked && tracked.catch) tracked.catch(function () {});
+                    toast('Server ' + mp.server + ' · connected', '#7dffb0');
+                } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                    mp.ready = false;
+                    toast('Server ' + mp.server + ' unavailable', '#ff6f91');
+                }
+            });
+            mp.channel = channel;
+        } catch (e) {
+            toast('Could not join server.', '#ff6f91');
+        }
+        clearInterval(mp.timer);
+        mp.timer = setInterval(mpSendState, 100);
+    }
+    function mpSync() {
+        if (!mp.channel) return;
+        var state = (mp.channel.presenceState && mp.channel.presenceState()) || {};
+        var ids = Object.keys(state);
+        // remove remotes not present
+        Object.keys(mp.remotes).forEach(function (k) {
+            if (ids.indexOf(k) < 0) delete mp.remotes[k];
+        });
+        ids.forEach(function (k) {
+            if (k === mp.id) return;
+            var meta = (state[k] && state[k][0]) || {};
+            if (!mp.remotes[k]) mp.remotes[k] = { id: k, name: meta.name || 'Survivor', color: meta.color || '#ff9aa8', x: 0, y: 0, hp: 100, maxHp: 100, level: 1, last: Date.now() };
+            else {
+                mp.remotes[k].name = meta.name || mp.remotes[k].name;
+                mp.remotes[k].color = meta.color || mp.remotes[k].color;
+            }
+        });
+    }
+    function mpSendState() {
+        if (!mp.active || !mp.channel || !mp.ready || !S) return;
+        var pl = S.player;
+        mp.channel.send({ type: 'broadcast', event: 'mh-state', payload: {
+            id: mp.id, name: mp.name, color: mp.color,
+            x: pl.x, y: pl.y, hp: pl.hp, maxHp: pl.maxHp, level: S.level, kills: S.kills, time: S.time
+        } }).catch(function () {});
+    }
+    function mpReceive(payload) {
+        if (!payload || !payload.id || payload.id === mp.id || !mp.active) return;
+        if (!mp.remotes[payload.id]) mp.remotes[payload.id] = { id: payload.id, name: payload.name || 'Survivor', color: payload.color || '#ff9aa8', x: payload.x, y: payload.y, hp: payload.hp, maxHp: payload.maxHp, level: payload.level, last: Date.now() };
+        var r = mp.remotes[payload.id];
+        r.name = payload.name || r.name;
+        r.color = payload.color || r.color;
+        r.x = payload.x; r.y = payload.y;
+        r.hp = payload.hp; r.maxHp = payload.maxHp;
+        r.level = payload.level;
+        r.last = Date.now();
+        // remove stale
+        Object.keys(mp.remotes).forEach(function (k) {
+            if (Date.now() - mp.remotes[k].last > 5000) delete mp.remotes[k];
+        });
+    }
     function showServers() {
         if (ui.menu) ui.menu.style.display = 'none';
         if (ui.servers) ui.servers.style.display = 'flex';
@@ -879,6 +976,7 @@
         S.over = true;
         S.active = false;
         S.victory = !!win;
+        clearInterval(mp.timer); mp.timer = 0;
         S.choosing = false;
         sfx(win ? 'victory' : 'gameover');
         resetPointer();
@@ -2682,6 +2780,23 @@
         drawProjectiles();
         if (S.weapons.orbit) drawOrbit(pl);
         drawPlayer(pl);
+        // draw remote survivors
+        if (mp.active) {
+            Object.keys(mp.remotes).forEach(function (k) {
+                var r = mp.remotes[k];
+                if (!r) return;
+                ctx.save();
+                ctx.globalAlpha = 0.75;
+                ctx.fillStyle = r.color || '#ff9aa8';
+                ctx.beginPath(); ctx.arc(r.x, r.y, 13.5, 0, TAU); ctx.fill();
+                ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.4; ctx.stroke();
+                ctx.restore();
+                ctx.fillStyle = 'rgba(255,255,255,0.85)';
+                ctx.font = 'bold 10px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(r.name || 'Survivor', r.x, r.y - 18);
+            });
+        }
         drawParticles();
         ctx.restore();
 
@@ -2765,6 +2880,8 @@
         audioCtx = null; masterGain = null; noiseBuf = null; sfxLast = {};
         keys = {};
         pointer = { id: null, active: false, ox: 0, oy: 0, dx: 0, dy: 0 };
+        mpCleanup();
+        window.survivorsMultiplayerActive = false;
         S = null;
         root = null;
         canvas = null;
