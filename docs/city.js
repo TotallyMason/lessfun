@@ -5481,8 +5481,8 @@
             return;
         }
         if (next && q.warnedFor !== next.start) { q.warnedFor = next.start; q.warnThreshold = 10 + Math.random() * 10; }
-        if (next && !q.warned && secLeft <= (q.warnThreshold || 15) && secLeft > 0) {
-            // 5 seconds out: phone pops up with the J-Alert warning and a ding
+        if (next && secLeft <= (q.warnThreshold || 15) && secLeft > 0) {
+            // phone pops up with the J-Alert warning and a ding
             if (!q.warned) {
                 q.warned = true;
                 q.warnMag = next.mag;
