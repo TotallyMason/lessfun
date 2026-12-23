@@ -16,6 +16,9 @@
     function saveBattery() { try { localStorage.setItem(BATTERY_KEY, String(cityBattery)); } catch (e) {} }
     var cityBattery = loadBattery();
     var cityBatteryDrainT = 0;
+    var cityBatteryUsage = [0,0,0,0,0,0,0,0,0,0];
+    var cityBatteryUsageT = 0;
+    var cityBatteryLast = cityBattery;
     var LOOP_R = 21, BELT_R = 38;          // ring highways, measured in blocks from the centre
     var JAIL_I = -15, JAIL_J = 14;         // Vespera Police jail, a real building downtown
     var ONSEN_I = -52, ONSEN_J = 30;       // Tamagawa Onsen, a real building in the suburbs
@@ -3114,17 +3117,20 @@
     var chPhoneApp = 'home';
 
     function cityPhoneSetApp(app) {
-        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings') ? app : 'home';
+        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery') ? app : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
         var garage = document.getElementById('chPhoneGarage');
         var settings = document.getElementById('chPhoneSettings');
+        var battery = document.getElementById('chPhoneBattery');
         if (home) home.classList.toggle('is-on', chPhoneApp === 'home');
         if (taxi) taxi.classList.toggle('is-app-open', chPhoneApp === 'taxi');
         if (jobs) jobs.classList.toggle('is-app-open', chPhoneApp === 'jobs');
         if (garage) garage.classList.toggle('is-app-open', chPhoneApp === 'garage');
         if (settings) settings.classList.toggle('is-app-open', chPhoneApp === 'settings');
+        if (battery) battery.classList.toggle('is-app-open', chPhoneApp === 'battery');
+        if (chPhoneApp === 'battery') updatePhoneBatteryUi();
         if (chPhoneApp === 'home') {
             var s = document.getElementById('chPhoneSearch');
             if (s) { s.classList.remove('is-on'); s.setAttribute('aria-hidden', 'true'); }
@@ -3132,7 +3138,7 @@
             if (c) { c.classList.remove('is-on'); c.setAttribute('aria-hidden', 'true'); }
             taxiDraft = null;
         }
-        var targetEl = chPhoneApp === 'taxi' ? taxi : (chPhoneApp === 'jobs' ? jobs : (chPhoneApp === 'garage' ? garage : (chPhoneApp === 'settings' ? settings : null)));
+        var targetEl = chPhoneApp === 'taxi' ? taxi : (chPhoneApp === 'jobs' ? jobs : (chPhoneApp === 'garage' ? garage : (chPhoneApp === 'settings' ? settings : (chPhoneApp === 'battery' ? battery : null))));
         if (targetEl) {
             var icon = document.querySelector('#chPhoneHome .ch-home-app[data-app="' + chPhoneApp + '"]');
             if (icon && targetEl.animate) {
@@ -3268,8 +3274,32 @@
     function updatePhoneSettingsUi() {
         var list = document.getElementById('chSettingsList');
         if (!list) return;
-        var html = '';
+        var html = '<div class="ch-jobs-section">SETTINGS</div>';
+        html += '<div class="ch-job-card"><div class="ch-job-name">Battery</div><div class="ch-job-sub">Usage in last 10 minutes</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'battery\')">OPEN</button></div></div>';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
+    }
+    function updatePhoneBatteryUi() {
+        var cv = document.getElementById('chBatteryChart');
+        if (!cv) return;
+        var g = cv.getContext('2d');
+        if (!g) return;
+        var w = cv.width, h = cv.height;
+        g.clearRect(0, 0, w, h);
+        g.fillStyle = '#0a2233';
+        g.fillRect(0, 0, w, h);
+        var max = 1;
+        for (var i = 0; i < cityBatteryUsage.length; i++) if (cityBatteryUsage[i] > max) max = cityBatteryUsage[i];
+        var bw = w / 10;
+        for (var i = 0; i < 10; i++) {
+            var val = cityBatteryUsage[i] || 0;
+            var bh = (val / max) * (h - 24);
+            g.fillStyle = '#7dffb0';
+            g.fillRect(i * bw + 2, h - bh - 2, bw - 4, bh);
+            g.fillStyle = '#9fb3c8';
+            g.font = '8px sans-serif';
+            g.textAlign = 'center';
+            g.fillText(val + '%', i * bw + bw / 2, h - 4);
+        }
     }
     function cityPhoneSettingsToggle(key) {
         var s = loadSettings();
@@ -3318,6 +3348,7 @@
         updatePhoneJobsUi();
         updatePhoneGarageUi();
         updatePhoneSettingsUi();
+        if (chPhoneApp === 'battery') updatePhoneBatteryUi();
         var batEl = document.getElementById('chPhoneBattery');
         if (batEl) { batEl.textContent = cityBattery + '%'; batEl.style.color = cityBattery <= 20 ? '#ff6f91' : ''; }
         var w = rect.width, h = rect.height;
@@ -4641,6 +4672,7 @@
             if (S.player.cash < 50000) { toast('Need \u00a550000 for a battery pack', '#ff9aa8'); return; }
             S.player.cash -= 50000;
             cityBattery = 100; saveBattery();
+            cityBatteryLast = cityBattery;
             S.saveT = 0.1;
             toast('Battery pack \u00b7 100% charge \u00b7 -\u00a550000', '#7dffb0');
             return;
@@ -5126,6 +5158,17 @@
             if (cityBatteryDrainT >= 5) {
                 cityBatteryDrainT -= 5;
                 if (cityBattery > 0) { cityBattery -= 1; saveBattery(); }
+            }
+        }
+        if (S.started && !S.over) {
+            cityBatteryUsageT += dt;
+            if (cityBatteryUsageT >= 60) {
+                cityBatteryUsageT -= 60;
+                var used = cityBatteryLast - cityBattery;
+                if (used < 0) used = 0;
+                cityBatteryUsage.push(used);
+                if (cityBatteryUsage.length > 10) cityBatteryUsage.shift();
+                cityBatteryLast = cityBattery;
             }
         }
         // keep routing to a tracked remote player up to date
@@ -7053,6 +7096,7 @@
             if (p.cash < 50000) { toast('Need \u00a550000 for a battery pack', '#ff9aa8'); return; }
             p.cash -= 50000;
             cityBattery = 100; saveBattery();
+            cityBatteryLast = cityBattery;
             S.saveT = 0.1;
             speak(clerk, 'Full charge. Plug in and go.');
             toast('Battery pack \u00b7 100% charge \u00b7 -\u00a550000', '#7dffb0');
@@ -13008,6 +13052,10 @@
                             '<div class="ch-phone-jobs" id="chPhoneSettings">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Settings</span><span class="ch-jobs-count" id="chSettingsCount">WALLPAPER</span></div>' +
                                 '<div class="ch-jobs-list" id="chSettingsList"></div>' +
+                            '</div>' +
+                            '<div class="ch-phone-jobs" id="chPhoneBattery">' +
+                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Battery</span><span class="ch-jobs-count" id="chBatteryCount">USAGE</span></div>' +
+                                '<div class="ch-jobs-list" style="padding:8px;"><canvas id="chBatteryChart" width="260" height="140" style="width:100%;height:140px;"></canvas></div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneGarage">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Garage</span><span class="ch-jobs-count" id="chGarageCount">0 SAVED</span></div>' +
