@@ -144,7 +144,7 @@
         helis: [], heliTimer: 0,
         hidden: false, redCd: 0, inBox: false,
         lastSeen: { x: 0, y: 0 }, killReason: '', wantedReason: '',
-        scene: 'city', wh: null, whSave: null, whJob: null, talk: null,
+        scene: 'city', wh: null, whSave: null, whJob: null, talk: null, npcChat: null,
         chunks: {}, chunkQ: [], chunkKey: '', district: '',
         footCops: [], footTimer: 0, arrestT: 0, jailed: false, jailT: 0, copCap: 5,
         best: 0, phone: { x: 0, y: 0 }, enteredCar: false,
@@ -220,10 +220,11 @@
         var activity = (context && context.activity) || 'walking around the city';
         var situation = (context && context.situation) || 'general';
         var systemPrompt = 'You are ' + name + ', a ' + role + ' in the cyberpunk city of Vespera. ' +
-            'You are currently ' + activity + '. The player just pressed E to talk to you. ' +
+            'You are currently ' + activity + '. The player is talking to you. ' +
             'Reply with one short, natural line in character. Stay under 120 characters. ' +
             'Do not mention being an AI or a language model.';
-        var userPrompt = 'Player: Hello. What are you up to?';
+        var userMessage = (context && context.message) ? String(context.message) : 'Hello. What are you up to?';
+        var userPrompt = 'Player: ' + userMessage;
         try {
             var res = await fetch('https://milo-proxy.masonwongyijie-c99.workers.dev', {
                 method: 'POST',
@@ -1674,7 +1675,7 @@
         S.roadblockTimer = 0;
         S.hidden = false; S.redCd = 0; S.inBox = false;
         S.killReason = ''; S.wantedReason = '';
-        S.scene = 'city'; S.wh = null; S.whSave = null; S.whJob = null; S.talk = null;
+        S.scene = 'city'; S.wh = null; S.whSave = null; S.whJob = null; S.talk = null; S.npcChat = null;
         S.footCops = []; S.footTimer = 0; S.arrestT = 0; S.jailed = false; S.jailT = 0; S.copCap = 5;
         var jailEl = document.getElementById('chJail');
         if (jailEl) jailEl.classList.remove('is-on');
@@ -2582,6 +2583,31 @@
         if (tgt && tgt.tagName && /^(input|textarea|select)$/i.test(tgt.tagName)) return;
         initAudio();
         var k = String(e.key || '').toLowerCase();
+        if (S.npcChat) {
+            if (k === 'escape') { S.npcChat = null; e.preventDefault(); return; }
+            if (k === 'enter') {
+                var _c = S.npcChat;
+                var _t = (_c.text || '').trim();
+                if (!_t) { S.npcChat = null; e.preventDefault(); return; }
+                if (_c.busy) { e.preventDefault(); return; }
+                _c.busy = true; _c.text = '';
+                var _ped = _c.ped;
+                generateNpdialogue(_ped, { situation: 'chat', activity: _c.activity, message: _t }).then(function (line) {
+                    _c.busy = false;
+                    speak(_ped.name || 'Local', line);
+                });
+                e.preventDefault();
+                return;
+            }
+            if (k === 'backspace') { S.npcChat.text = (S.npcChat.text || '').slice(0, -1); e.preventDefault(); return; }
+            if (k.length === 1) {
+                if ((S.npcChat.text || '').length < 120) S.npcChat.text = (S.npcChat.text || '') + k;
+                e.preventDefault();
+                return;
+            }
+            e.preventDefault();
+            return;
+        }
         if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(k) >= 0) e.preventDefault();
         keys[k] = true;
         if (e.repeat) return;
@@ -4013,11 +4039,8 @@
             if (ped.bagType === 'courier') activity += ' with a courier bag';
             else if (ped.bagType === 'school') activity += ' with a school bag';
             else if (ped.bagType === 'briefcase') activity += ' with a briefcase';
-            speak('Local', '...');
+            S.npcChat = { ped: ped, text: '', activity: activity, busy: false };
             playSfx('door', 0.25, 1.5, 0.2);
-            generateNpdialogue(ped, { situation: 'general', activity: activity }).then(function (line) {
-                speak('Local', line);
-            });
             return;
         }
         toggleCar();
@@ -10795,6 +10818,24 @@
             ctx.fillStyle = '#eaf6ff';
             ctx.font = '700 13px ' + FONT;
             wrapText(S.talk.line, dbx + 22, dby + 46, dbw - 44, 17);
+        }
+
+        // npc chat input
+        if (S.npcChat) {
+            var cbw = Math.min(620, W - 80);
+            var cbx = (W - cbw) / 2;
+            var cby = H - 110;
+            glass(cbx, cby, cbw, 46, 16);
+            ctx.fillStyle = '#ffd166';
+            ctx.font = '800 9px ' + FONT;
+            ctx.fillText(String((S.npcChat.ped && S.npcChat.ped.name) || 'LOCAL').toUpperCase() + (S.npcChat.busy ? '  (thinking...)' : ''), cbx + 22, cby + 16);
+            ctx.fillStyle = '#eaf6ff';
+            ctx.font = '700 13px ' + FONT;
+            var _inp = (S.npcChat.text || '') + (S.npcChat.busy ? '' : '_');
+            wrapText(_inp, cbx + 22, cby + 34, cbw - 44, 17);
+            ctx.fillStyle = 'rgba(210,230,245,.6)';
+            ctx.font = '600 9px ' + FONT;
+            ctx.fillText('Type and press Enter to talk · Esc to leave', cbx + 22, cby + 44);
         }
 
         // toast
