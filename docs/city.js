@@ -6336,6 +6336,7 @@
                     if (want < ai.speed * 0.45) braking = true;
                 }
             }
+            if (ai.turning) want *= 0.45;
             car.brake = braking;
             car.speed += (want - car.speed) * Math.min(1, dt * 2.6);
             var nx = car.x + (ai.axis === 'x' ? ai.sign * car.speed * dt : 0);
@@ -6366,17 +6367,21 @@
                 var cx = (blockX + 0.5) * CELL;
                 var cy = (blockY + 0.5) * CELL;
                 if (Math.abs(car.x - cx) < 80 && Math.abs(car.y - cy) < 80) {
-                    // At intersection - 60% chance to turn
-                    if (Math.random() < 0.60) {
+                    // At intersection - 25% chance to turn
+                    if (!ai.turnCooldown || ai.turnCooldown <= 0) {
+                    if (Math.random() < 0.25) {
                         ai.turning = true;
-                        ai.turnTimer = 1.0 + Math.random() * 1;
+                        ai.turnTimer = 2.0 + Math.random() * 1.5;
+                        ai.turnCooldown = 6 + Math.random() * 4;
                         ai.oldAxis = ai.axis;
                         // turn to the other axis
                         ai.axis = ai.axis === 'x' ? 'y' : 'x';
                         ai.sign = Math.random() < 0.5 ? 1 : -1;
                     }
+                    }
                 }
             }
+            if (ai.turnCooldown > 0) ai.turnCooldown -= dt;
             if (ai.turning) {
                 ai.turnTimer -= dt;
                 if (ai.turnTimer <= 0) {
