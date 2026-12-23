@@ -13464,6 +13464,10 @@
     window.cityPhoneGarageRemove = cityPhoneGarageRemove;
     window.cityPhoneSettingsToggle = cityPhoneSettingsToggle;
     window.cityPhoneSettingsInfo = cityPhoneSettingsInfo;
+    window.cityAlertVolume = cityAlertVolume;
+    window.cityAlertMute = cityAlertMute;
+    window.cityAlertTone = cityAlertTone;
+    window.cityAlertTest = cityAlertTest;
     window.cityPhoneSearch = cityPhoneSearch;
     window.cityPhoneSearchFilter = cityPhoneSearchFilter;
     window.cityTaxiCancel = cityTaxiCancel;
