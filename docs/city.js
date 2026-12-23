@@ -6363,9 +6363,9 @@
                 // Check if near an intersection (center of a block)
                 var blockX = Math.round(car.x / CELL);
                 var blockY = Math.round(car.y / CELL);
-                if (Math.abs(car.x - blockX * CELL) < 40 && Math.abs(car.y - blockY * CELL) < 40) {
-                    // At intersection - 35% chance to turn
-                    if (Math.random() < 0.35) {
+                if (Math.abs(car.x - blockX * CELL) < 80 && Math.abs(car.y - blockY * CELL) < 80) {
+                    // At intersection - 60% chance to turn
+                    if (Math.random() < 0.60) {
                         ai.turning = true;
                         ai.turnTimer = 1.0 + Math.random() * 1;
                         ai.oldAxis = ai.axis;
