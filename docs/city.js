@@ -3113,6 +3113,7 @@
             if (cheatBuf.slice(-10) === 'helicopter') { cheatBuf = ''; spawnCheatHeli(); }
             if (cheatBuf.slice(-7) === 'tornado' && isTotallyMasonCity()) { cheatBuf = ''; triggerTornado(undefined, undefined, true); }
             if (cheatBuf.slice(-6) === 'health' && isTotallyMasonCity()) { cheatBuf = ''; S.godHealth = true; if (S.player) { S.player.maxHp = S.player.maxHp || 100; S.player.hp = S.player.maxHp; } toast('Infinite health enabled', '#7dffb0'); }
+            if (cheatBuf.slice(-10) === 'earthquake' && isTotallyMasonCity()) { cheatBuf = ''; triggerQuakeCheat(); }
             return;
         }
         if (k.length === 1 && k >= 'a' && k <= 'z') cheatBuf = (cheatBuf + k).slice(-16);
@@ -5598,6 +5599,15 @@
         if (!S.player) return;
         if (S.player.infYen) S.player.cash = Infinity;   // TotallyMason: yen stays infinite
         S.time += dt;
+        // automatic tornado timer (moved up so it always runs)
+        if (S.started && !S.over && (!cityMp.active || isTotallyMasonCity()) && !S.tornado && !S.tornadoPending) {
+            if (!S.tornadoAutoT || S.tornadoAutoT <= 0) S.tornadoAutoT = 100 + Math.random() * 60;
+            S.tornadoAutoT -= dt;
+            if (S.tornadoAutoT <= 0) {
+                S.tornadoAutoT = 100 + Math.random() * 60;
+                try { triggerTornado(undefined, undefined, true); } catch (e) { console.error(e); }
+            }
+        }
         if (S.started && !S.over && chPhoneOpen) {
             var interval = cityLowPower ? (chPhoneApp === 'home' ? 60 : 10) : (chPhoneApp === 'home' ? 10 : 3);
             var displayFactor = (cityDisplaySize / 100) * (cityDisplayBrightness / 100);
@@ -5834,14 +5844,6 @@
                 try { playSfx('earthquake', 1, 0.6, 0, 0); } catch (e) {}
                 toast('\ud83c\udf2a\ufe0f Tornado!', '#9fdcff');
                 vib(300);
-            }
-        }
-        if ((!cityMp.active || isTotallyMasonCity()) && !S.tornado && !S.tornadoPending) {
-            if (!S.tornadoAutoT || S.tornadoAutoT <= 0) S.tornadoAutoT = 100 + Math.random() * 60;
-            S.tornadoAutoT -= dt;
-            if (S.tornadoAutoT <= 0) {
-                S.tornadoAutoT = 100 + Math.random() * 60;
-                triggerTornado(undefined, undefined, true);
             }
         }
         updateMission(dt);
@@ -6616,9 +6618,35 @@
         if (el && el._ta) { el.classList.remove('is-on'); el.innerHTML = ''; el._ta = ''; }
     }
 
+    function triggerQuakeCheat() {
+        if (!S || !S.started || S.over) return;
+        var mag = 0.5 + Math.random() * 9.4;
+        var dur = 5 + Math.random() * 5;
+        var now = Date.now() / 1000;
+        S.quake = { t: dur, dur: dur, mag: mag, warned: true, warnMag: mag, warnThreshold: 0, warnedFor: 0, slot: -999, autoPhone: false, alertOn: true, manualUntil: now + dur };
+        toast('EARTHQUAKE \u00b7 M' + mag.toFixed(1), '#ff9d5c');
+        if (sound.buffers.earthquake) playSfx('earthquake', Math.min(1, 0.5 + mag * 0.1), Math.max(0.45, 1.1 - mag * 0.06), 0, 0);
+        else playSfx('crash', 0.6, 0.4, 0, 0);
+        if (S.player && S.scene !== 'wh') {
+            var loss = Math.round(mag * 10);
+            if (!S.godHealth) { S.player.hp = Math.max(0, (S.player.hp || 0) - loss); }
+            else { S.player.hp = S.player.maxHp || 100; }
+            toast('Not in shelter \u00b7 -' + loss + ' HP', '#ff6f91');
+            if (!S.godHealth && S.player.hp <= 0) { S.killReason = 'The earthquake got you.'; gameOver(); }
+        }
+        quakeWarnTick(0, mag, true);
+    }
+
     function updateQuake(dt) {
         var q = S.quake;
         if (!q) { q = S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, warnThreshold: 0, warnedFor: 0, slot: -1, autoPhone: false, alertOn: false }; return; }
+        var _now = Date.now() / 1000;
+        if (q.manualUntil && _now < q.manualUntil) {
+            q.t = Math.max(0, q.manualUntil - _now);
+            quakeWarnTick(0, q.mag, true);
+            return;
+        }
+        if (q.manualUntil) { q.manualUntil = 0; q.t = 0; q.dur = 0; q.mag = 0; q.alertOn = false; quakeWarnHide(); }
         // wall-clock schedule: every client (and every multiplayer player) shakes at the same moment
         var now = Date.now() / 1000;
         var slot = Math.max(0, Math.floor(now / QUAKE_SLOT));
