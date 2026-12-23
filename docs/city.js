@@ -5631,7 +5631,8 @@
             _tn.y += _vy * dt;
             _tn.x = clamp(_tn.x, WORLD_MIN, WORLD_MAX);
             _tn.y = clamp(_tn.y, WORLD_MIN, WORLD_MAX);
-            if (Math.random() < dt * 30) part(_tn.x + rnd(-40, 40), _tn.y + rnd(-40, 40), rnd(-120, 120), rnd(-260, -140), rnd(0.3, 0.9), rnd(3, 9), '#9fdcff', 'smoke');
+            if (Math.random() < dt * 50) part(_tn.x + rnd(-60, 60), _tn.y + rnd(-60, 60), rnd(-180, 180), rnd(-320, -180), rnd(0.4, 1.0), rnd(3, 10), '#d8c8a0', 'smoke');
+            if (Math.random() < dt * 28) part(_tn.x + rnd(-25, 25), _tn.y + rnd(-25, 25), rnd(-140, 140), rnd(-260, -140), rnd(0.3, 0.8), rnd(3, 8), '#9fdcff', 'smoke');
             if (S.time - _tn.start >= _tn.dur) S.tornado = null;
             var _tdd = len(_tn.x - playerX(), _tn.y - playerY());
             var _tvol = clamp(1 - _tdd / 1500, 0.12, 0.62);
