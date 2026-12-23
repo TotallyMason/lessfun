@@ -1280,12 +1280,24 @@
         });
     }
 
+    function genGasStation(cx, cy, seed) {
+        var w = HALF * 1.5, h = HALF * 1.1;
+        addBuilding(cx - w / 2, cy - h / 2, w, h, seed, cx, cy, 'gasstation');
+        // canopy over pumps
+        S.props.push({ x: cx, y: cy + h / 2 + 18, w: w + 24, h: 14, a: 0, kind: 'gasstation' });
+        // pumps
+        for (var p = 0; p < 4; p++) {
+            S.props.push({ x: cx - w / 2 + 24 + p * (w / 4), y: cy + h / 2 + 4, w: 8, h: 16, a: 0, kind: 'vending' });
+        }
+    }
+
     function genBlock(bl) {
         var seed = bl.seed * 100;
         if (bl.type === 'hwy') return;
         genFlavor(bl, seed);
         if (bl.type === 'bank') { genBank(bl.cx, bl.cy, seed); return; }
         if (bl.type === 'warehouse') { genWarehouse(bl.cx, bl.cy, seed); return; }
+        if (bl.type === 'gasstation') { genGasStation(bl.cx, bl.cy, seed); return; }
         if (bl.district === 'airport') { genAirport(bl.cx, bl.cy, seed); return; }
         if (bl.district === 'zoo') { genZoo(bl.cx, bl.cy, seed); return; }
         if (bl.district === 'industrial') { genIndustrial(bl.cx, bl.cy, seed); return; }
@@ -1347,6 +1359,7 @@
                 if (i === JAIL_I && j === JAIL_J) type = 'jail';
                 else if (i === ONSEN_I && j === ONSEN_J) type = 'onsen';
                 else if (i === BANK_I && j === BANK_J) type = 'bank';
+                else if ((i === 70 && j === 0) || (i === -70 && j === 0) || (i === 0 && j === 60) || (i === 0 && j === -60) || (i === 40 && j === 20)) type = 'gasstation';
                 else if (d === 'loop' || d === 'beltway') type = 'hwy';
                 else if (d === 'outskirts') type = roll < 0.58 ? 'lot' : 'warehouse';
                 else if (d === 'airport' || roll < 0.09) type = 'lot';
@@ -2025,11 +2038,6 @@
         S.waypoint = null;
         S.mapOpen = false;
         S.pois = makePois();
-        for (var _g = 0; _g < S.pois.length; _g++) {
-            if (S.pois[_g].name === 'Gas Station') {
-                S.props.push({ x: S.pois[_g].x, y: S.pois[_g].y, w: 46, h: 34, a: 0, kind: 'gasstation' });
-            }
-        }
         S.mapCanvas = null;
         S.mapHits = [];
         S.taxi = null;
