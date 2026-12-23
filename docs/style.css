@@ -14084,7 +14084,6 @@ body.battery-saver .site-snow{display:none}
     color:#fff;
 }
 .ch-phone-home.is-on { display:flex; }
-.ch-phone-wallpaper { position:absolute; inset:0; z-index:0; pointer-events:none; background-size:cover; background-position:center; }
 .ch-phone-home::before {
     content:""; position:absolute; left:0; right:0; top:36px; bottom:0; z-index:-1;
     background:

@@ -3260,21 +3260,6 @@
     var SETTINGS_KEY = 'lessfun_city_settings';
     function loadSettings() { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}; } catch (e) { return {}; } }
     function saveSettings(s) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s || {})); } catch (e) {} }
-    var WALLPAPERS = [
-        { name: 'Default', css: '' },
-        { name: 'Beige wave', css: 'linear-gradient(165deg,#d8c09a 0%,#7a5030 60%,#3a2216 100%)' },
-        { name: 'Blue night', css: 'linear-gradient(170deg,#1a3a5c 0%,#0a0f18 100%)' },
-        { name: 'Green park', css: 'linear-gradient(170deg,#1a3c2a 0%,#0a1810 100%)' },
-        { name: 'Red neon', css: 'linear-gradient(170deg,#3c1a1a 0%,#180a0a 100%)' },
-        { name: 'Purple', css: 'linear-gradient(170deg,#221a38 0%,#131726 46%,#0a0f18 100%)' }
-    ];
-    function applyWallpaper() {
-        var el = document.getElementById('chPhoneWallpaper');
-        if (!el) return;
-        var s = loadSettings();
-        el.style.background = s.wallpaperCSS || '';
-        el.style.backgroundSize = 'cover';
-    }
     function updatePhoneSettingsUi() {
         var list = document.getElementById('chSettingsList');
         if (!list) return;
@@ -3289,60 +3274,7 @@
         for (var si = 0; si < simple.length; si++) {
             html += '<div class="ch-job-card"><div class="ch-job-name">' + simple[si] + '</div><div class="ch-job-sub">Available soon</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSettingsInfo(\'' + simple[si] + '\')">OPEN</button></div></div>';
         }
-        html += '<div class="ch-jobs-section">WALLPAPERS</div>';
-        for (var i = 0; i < WALLPAPERS.length; i++) {
-            var w = WALLPAPERS[i];
-            html += '<div class="ch-job-card"><div class="ch-job-name">' + w.name + '</div><div class="ch-job-sub">Tap to apply</div><div class="ch-job-row"><span class="ch-job-pay" style="background:' + (w.css || '#221a38') + ';width:18px;height:18px;border-radius:4px;display:inline-block"></span><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSettingsWallpaper(' + i + ')">APPLY</button></div></div>';
-        }
-        html += '<div class="ch-jobs-section">CUSTOM</div>';
-        html += '<div class="ch-job-card"><div class="ch-job-name">Image URL</div><div class="ch-job-sub">Paste a link to an image</div><div class="ch-job-row"><input id="chSettingsUrl" type="text" placeholder="https://..." style="flex:1;min-width:0;padding:4px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);color:#fff;font-size:10px"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSettingsUrl()">APPLY</button></div></div>';
-        html += '<div class="ch-job-card"><div class="ch-job-name">Upload image</div><div class="ch-job-sub">Choose a file from your device</div><div class="ch-job-row"><input id="chSettingsFile" type="file" accept="image/*" style="flex:1;min-width:0;font-size:9px;color:#fff"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSettingsFile()">APPLY</button></div></div>';
-        html += '<div class="ch-job-card"><div class="ch-job-row"><button type="button" class="ch-job-route ch-job-take" onpointerdown="event.preventDefault();cityPhoneSettingsReset()">RESET WALLPAPER</button></div></div>';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
-        applyWallpaper();
-    }
-    function cityPhoneSettingsWallpaper(i) {
-        var w = WALLPAPERS[i];
-        if (!w) return;
-        var s = loadSettings();
-        s.wallpaperCSS = w.css;
-        saveSettings(s);
-        applyWallpaper();
-        updatePhoneSettingsUi();
-        toast('Wallpaper applied', '#7dffb0');
-    }
-    function cityPhoneSettingsUrl() {
-        var input = document.getElementById('chSettingsUrl');
-        var url = input ? String(input.value || '').trim() : '';
-        if (!url) { toast('Enter a URL', '#ff6f91'); return; }
-        var s = loadSettings();
-        s.wallpaperCSS = 'url(' + url + ') center/cover no-repeat';
-        saveSettings(s);
-        applyWallpaper();
-        updatePhoneSettingsUi();
-        toast('Wallpaper applied', '#7dffb0');
-    }
-    function cityPhoneSettingsFile() {
-        var input = document.getElementById('chSettingsFile');
-        if (!input || !input.files || !input.files[0]) { toast('Choose a file', '#ff6f91'); return; }
-        var reader = new FileReader();
-        reader.onload = function (e) {
-            var s = loadSettings();
-            s.wallpaperCSS = 'url(' + e.target.result + ') center/cover no-repeat';
-            saveSettings(s);
-            applyWallpaper();
-            updatePhoneSettingsUi();
-            toast('Wallpaper applied', '#7dffb0');
-        };
-        reader.readAsDataURL(input.files[0]);
-    }
-    function cityPhoneSettingsReset() {
-        var s = loadSettings();
-        s.wallpaperCSS = '';
-        saveSettings(s);
-        applyWallpaper();
-        updatePhoneSettingsUi();
-        toast('Wallpaper reset', '#7dffb0');
     }
     function cityPhoneSettingsToggle(key) {
         var s = loadSettings();
@@ -5242,6 +5174,7 @@
                 updateCamera(dt);
                 clampWhCamera();
                 updateParticles(dt);
+                updateQuake(dt);
             }
             if (S.jailT <= 0) releaseFromJail();
             return;
@@ -5253,6 +5186,7 @@
             clampWhCamera();
             updateParticles(dt);
             coolHeatIndoors(dt);
+            updateQuake(dt);
             return;
         }
         var animating = updateAnim(dt);
@@ -12983,7 +12917,6 @@
                             '<div class="ch-phone-notch"></div>' +
                             '<div class="ch-phone-top"><span class="ch-phone-dot"></span><span>NEW VESPERA</span><span class="ch-phone-clock" id="chPhoneClock">--:--</span></div>' +
                             '<div class="ch-phone-home is-on" id="chPhoneHome">' +
-                                '<div class="ch-phone-wallpaper" id="chPhoneWallpaper"></div>' +
                                 '<div class="ch-home-clock" id="chHomeClock">--:--</div>' +
                                 '<div class="ch-home-date" id="chHomeDate"></div>' +
                                 '<div class="ch-home-apps">' +
@@ -13318,10 +13251,6 @@
     window.cityPhoneGarageSave = cityPhoneGarageSave;
     window.cityPhoneGarageSpawn = cityPhoneGarageSpawn;
     window.cityPhoneGarageRemove = cityPhoneGarageRemove;
-    window.cityPhoneSettingsWallpaper = cityPhoneSettingsWallpaper;
-    window.cityPhoneSettingsUrl = cityPhoneSettingsUrl;
-    window.cityPhoneSettingsFile = cityPhoneSettingsFile;
-    window.cityPhoneSettingsReset = cityPhoneSettingsReset;
     window.cityPhoneSettingsToggle = cityPhoneSettingsToggle;
     window.cityPhoneSettingsInfo = cityPhoneSettingsInfo;
     window.cityPhoneSearch = cityPhoneSearch;
