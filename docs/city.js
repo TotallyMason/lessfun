@@ -11908,6 +11908,16 @@
         buildMapCanvas();
         ctx.drawImage(S.mapCanvas, ox, oy, ms, ms);
 
+        // island coastline outline
+        ctx.save();
+        ctx.translate(cxw, cyw);
+        ctx.scale(sc, sc);
+        traceIslandPath(ctx);
+        ctx.strokeStyle = 'rgba(120,205,255,.5)';
+        ctx.lineWidth = 1.8 / sc;
+        ctx.stroke();
+        ctx.restore();
+
         // keep labels from stacking on top of each other
         var placed = [];
         function canPlace(box) {
@@ -11978,7 +11988,8 @@
                 ctx.lineWidth = 2;
                 ctx.stroke();
                 ctx.font = '700 10px ' + FONT;
-                var htw = ctx.measureText(hh.name).width;
+                var hlabel = hh.name + '  \u00b7  ' + formatMeters(len(hh.wx - playerX(), hh.wy - playerY()));
+                var htw = ctx.measureText(hlabel).width;
                 var hbx = clamp(hh.sx - htw / 2 - 8, ox + 4, ox + ms - htw - 20);
                 var hby = hh.sy - 30 < oy + 4 ? hh.sy + 12 : hh.sy - 30;
                 ctx.fillStyle = 'rgba(8,12,18,.94)';
@@ -11989,7 +12000,7 @@
                 ctx.stroke();
                 ctx.fillStyle = '#fff3cf';
                 ctx.textAlign = 'left';
-                ctx.fillText(hh.name, hbx + 8, hby + 13);
+                ctx.fillText(hlabel, hbx + 8, hby + 13);
                 break;
             }
         }
@@ -12046,6 +12057,23 @@
                 ctx.rotate(Math.PI / 4);
                 ctx.fillRect(-4, -4, 8, 8);
                 ctx.restore();
+            }
+        }
+        for (var pbi = 0; pbi < S.cars.length; pbi++) {
+            var pcar = S.cars[pbi];
+            if (!pcar || pcar.dead || pcar.boat || pcar.kind !== 'police') continue;
+            var psx = mapX(pcar.x), psy = mapY(pcar.y);
+            if (psx < ox || psx > ox + ms || psy < oy || psy > oy + ms) continue;
+            ctx.fillStyle = '#ff5a6e';
+            ctx.beginPath();
+            ctx.arc(psx, psy, 2.6, 0, TAU);
+            ctx.fill();
+            if (S.wanted >= 1) {
+                ctx.strokeStyle = 'rgba(255,90,110,.55)';
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                ctx.arc(psx, psy, 5.5, 0, TAU);
+                ctx.stroke();
             }
         }
         var p = S.player;
@@ -12158,6 +12186,55 @@
         ctx.textAlign = 'right';
         ctx.fillText('M / ESC CLOSE · N CLEAR ROUTE · CLICK ANYWHERE ON THE MAP', ox + ms, lgy + 3);
         ctx.textAlign = 'left';
+
+        // compass
+        ctx.save();
+        ctx.translate(ox + ms - 18, oy + 18);
+        ctx.fillStyle = 'rgba(5,8,12,.72)';
+        ctx.strokeStyle = 'rgba(160,215,255,.3)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(0, 0, 11, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ff7d8c';
+        ctx.beginPath();
+        ctx.moveTo(0, -8);
+        ctx.lineTo(3.5, -1.5);
+        ctx.lineTo(-3.5, -1.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#eaf4ff';
+        ctx.font = '800 7px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('N', 0, 4);
+        ctx.restore();
+
+        // scale bar
+        var barVals = [1000, 2000, 5000, 10000, 20000, 50000];
+        var barW = 0, barTxt = '';
+        for (var bi = 0; bi < barVals.length; bi++) {
+            var bw = barVals[bi] * sc;
+            if (bw >= 34 && bw <= 110) { barW = bw; barTxt = (barVals[bi] / 1000) + ' km'; break; }
+        }
+        if (!barW) { barW = 5000 * sc; barTxt = '5 km'; }
+        var sbx = ox + 10, sby = oy + ms - 12;
+        ctx.fillStyle = 'rgba(5,8,12,.7)';
+        roundPath(ctx, sbx - 5, sby - 16, barW + 14, 22, 5);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(200,230,255,.75)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(sbx, sby - 4);
+        ctx.lineTo(sbx, sby);
+        ctx.lineTo(sbx + barW, sby);
+        ctx.lineTo(sbx + barW, sby - 4);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(210,232,248,.85)';
+        ctx.font = '700 7px ' + FONT;
+        ctx.textAlign = 'left';
+        ctx.fillText(barTxt, sbx, sby - 6);
 
         ctx.restore();
         S.mapGeom = { ox: ox, oy: oy, ms: ms, sc: sc, close: close };
