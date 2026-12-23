@@ -1100,7 +1100,8 @@
         ['Hands Hardware', 'commercial', 24, 2], ['Kimono Rack', 'commercial', 36, -4],
         ['Seicomart', 'commercial', 30, 0], ['Fudosan Realty', 'commercial', 20, -8],
         ['Keishicho Jail', 'jail', JAIL_I, JAIL_J],
-        ['Tokyo General Hospital', 'hospital', 0, -12], ['Meiji Memorial', 'hospital', -14, 16], ['Sakura Medical Center', 'hospital', 18, -18]
+        ['Tokyo General Hospital', 'hospital', 0, -12], ['Meiji Memorial', 'hospital', -14, 16], ['Sakura Medical Center', 'hospital', 18, -18],
+        ['Gas Station', 'suburbs', 70, 0], ['Gas Station', 'suburbs', -70, 0], ['Gas Station', 'outskirts', 0, 60], ['Gas Station', 'outskirts', 0, -60], ['Gas Station', 'commercial', 40, 20]
     ];
 
     function makePois() {
@@ -2024,6 +2025,11 @@
         S.waypoint = null;
         S.mapOpen = false;
         S.pois = makePois();
+        for (var _g = 0; _g < S.pois.length; _g++) {
+            if (S.pois[_g].name === 'Gas Station') {
+                S.props.push({ x: S.pois[_g].x, y: S.pois[_g].y, w: 46, h: 34, a: 0, kind: 'gasstation' });
+            }
+        }
         S.mapCanvas = null;
         S.mapHits = [];
         S.taxi = null;
@@ -10036,6 +10042,18 @@
                 ctx.fillStyle = 'rgba(255,160,90,' + (0.9 * stw).toFixed(2) + ')';
                 ctx.beginPath(); ctx.ellipse(pr.w / 2 - 5, -pr.h / 2 + 15, 3, 4, 0, 0, TAU); ctx.fill();
                 drawGlow(0, -2, 55, '#ffb37a', 0.13);
+            } else if (pr.kind === 'gasstation') {
+                // simple gas station: canopy + pumps
+                ctx.fillStyle = '#3a4a5a';
+                ctx.fillRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
+                ctx.fillStyle = '#5a7a5a';
+                ctx.fillRect(-pr.w / 2 + 4, -pr.h / 2 + 4, pr.w - 8, 8);
+                ctx.fillStyle = '#d8e8ff';
+                ctx.fillRect(-pr.w / 2 + 6, -pr.h / 2 + 14, 6, 12);
+                ctx.fillRect(pr.w / 2 - 12, -pr.h / 2 + 14, 6, 12);
+                ctx.fillStyle = '#ffd166';
+                ctx.fillRect(-pr.w / 2 + 2, pr.h / 2 - 6, pr.w - 4, 4);
+                drawGlow(pr.x, pr.y, 80, '#9fe3ff', 0.18);
             }
             if (pr.kind === 'container') {
                 ctx.strokeStyle = 'rgba(0,0,0,.35)';
