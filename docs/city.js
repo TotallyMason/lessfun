@@ -139,7 +139,7 @@
         mission: null, missionsDone: 0, missionCool: 0,
         wanted: 0, wantedCool: 0, wantedFlash: 0, crimes: 0,
         toast: '', toastColor: '#eaf6ff', toastT: 0,
-        hintT: 0, trafficTimer: 0, copTimer: 0, trafficTarget: 36,
+        hintT: 0, trafficTimer: 0, copTimer: 0, trafficTarget: 36, garageSpawned: false,
         carSeq: 0,
         nav: { points: [], old: null, mix: 1, key: '', t: 0, px: 0, py: 0, goalX: 0, goalY: 0, dist: 0 },
         anim: null, tankTimer: 0, fade: null,
@@ -1925,6 +1925,7 @@
         if (jailEl) jailEl.classList.remove('is-on');
         S.toast = ''; S.toastT = 0; S.hintT = 0;
         S.trafficTimer = 0; S.copTimer = 0;
+        S.garageSpawned = false;
         S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, warnThreshold: 0, warnedFor: 0, slot: -1, autoPhone: false, alertOn: false };
         S.enteredCar = false;
         S.fsd = { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0, lane: 1 };
@@ -3224,6 +3225,7 @@
         toast('Car saved to garage', '#7dffb0');
     }
     function cityPhoneGarageSpawn(i) {
+        if (S.garageSpawned) { toast('Only one garage car per session', '#ff6f91'); return; }
         var list = loadGarage();
         var it = list[i];
         if (!it || !S.player) return;
@@ -3235,6 +3237,7 @@
         car.health = (typeof carHealth === 'function') ? carHealth(car.style) : car.health;
         car.color = it.color || car.color;
         car.driver = 'none'; car.dead = false;
+        S.garageSpawned = true;
         toast('Spawned ' + car.style, '#7dffb0');
         updatePhoneGarageUi();
     }
