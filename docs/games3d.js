@@ -7236,6 +7236,408 @@
         };
     }
 
+    /* ---------------- NV3 (full New Vespera map in 3D) ---------------- */
+    function createNV3(ctx) {
+        var scene = ctx.scene, camera = ctx.camera, renderer = ctx.renderer;
+        if (renderer) { renderer.shadowMap.enabled = false; renderer.toneMappingExposure = 1.02; }
+        var CELL = 60, ROAD = 16, HALF = (CELL - ROAD) / 2;
+        var LOOP_R = 21, BELT_R = 38;
+        var DISTRICT_GROUND = {
+            downtown: '#121826', suburbs: '#12201a', airport: '#181d21', docks: '#101d26',
+            casino: '#1e1326', zoo: '#0f2417', apartments: '#181522', restaurant: '#1e150f',
+            landmark: '#1a1712', city: '#131924', loop: '#151a21', beltway: '#151a21', outskirts: '#16180f',
+            commercial: '#1a1620', jail: '#111826'
+        };
+        var MAP_TINTS = {
+            downtown: '#2a3b52', suburbs: '#2a4a33', airport: '#3a4248', docks: '#254456',
+            casino: '#4a2f5c', zoo: '#2a5538', apartments: '#3b3150', restaurant: '#4d3727',
+            landmark: '#4a4230', city: '#2f3b4e', loop: '#4c442c', beltway: '#4c442c', outskirts: '#343a2c',
+            commercial: '#583a63', jail: '#27384f', marina: '#224a5c', water: '#0c2a40'
+        };
+        var ISLAND_POLY = [
+            [-70, -30], [-69, -40], [-66, -48], [-60, -54], [-54, -58], [-44, -61], [-32, -62],
+            [-19, -64], [-4, -64], [10, -63], [24, -64], [38, -63], [50, -60], [58, -57], [66, -52],
+            [73, -45], [78, -38], [82, -29], [84, -20], [85, -10], [84, 0], [83, 8], [80, 16],
+            [76, 21], [72, 26], [68, 31], [66, 36], [69, 42], [74, 48], [77, 56], [78, 64],
+            [79, 72], [78, 80], [74, 86], [68, 90], [62, 90], [56, 88], [51, 84], [48, 80],
+            [46, 74], [46, 68], [48, 63], [52, 58], [52, 54], [50, 50], [46, 51], [42, 52],
+            [37, 55], [32, 58], [26, 59], [20, 60], [14, 61], [8, 62], [0, 63], [-6, 62],
+            [-13, 60], [-20, 58], [-27, 54], [-34, 50], [-41, 50], [-48, 50], [-55, 47], [-62, 44],
+            [-69, 39], [-76, 34], [-80, 26], [-84, 18], [-86, 9], [-86, 0], [-85, -7], [-82, -14],
+            [-79, -19], [-76, -24], [-73, -27]
+        ];
+        function pointInPoly(x, y, poly) {
+            var inside = false;
+            for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+                var xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+                if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+            }
+            return inside;
+        }
+        function isLandBlock(i, j) {
+            if (i < -87 || i > 85 || j < -65 || j > 91) return false;
+            return pointInPoly(i, j, ISLAND_POLY);
+        }
+        function isCoastBlock(i, j) {
+            if (!isLandBlock(i, j)) return false;
+            for (var di = -1; di <= 1; di++) for (var dj = -1; dj <= 1; dj++) {
+                if (!isLandBlock(i + di, j + dj)) return true;
+            }
+            return false;
+        }
+        function ringAt(i, j) { return Math.max(Math.abs(i), Math.abs(j)); }
+        function districtAt(i, j) {
+            if (!isLandBlock(i, j)) return 'water';
+            var ring = ringAt(i, j);
+            if (i >= -60 && i <= -40 && j >= -50 && j <= -30) return 'airport';
+            if (i >= 42 && i <= 62 && j >= -52 && j <= -36) return 'zoo';
+            if (i >= 54 && i <= 72 && j >= 56 && j <= 84) return (i >= 64 && j >= 68) ? 'marina' : 'docks';
+            if (ring === LOOP_R || ring === LOOP_R + 1) return 'loop';
+            if (ring === BELT_R || ring === BELT_R + 1) return 'beltway';
+            if (ring <= 10) return 'downtown';
+            if (j >= 13 && j <= 22 && Math.abs(i) < 24) return 'casino';
+            if (i >= 14 && i <= 38 && j >= -12 && j <= 2) return 'commercial';
+            if (i >= -54 && i <= -30 && j >= 4 && j <= 22) return 'industrial';
+            if (i >= 20 && i <= 44 && j >= 8 && j <= 26) return 'university';
+            if (i >= -34 && i <= -14 && j >= 26 && j <= 40) return 'military';
+            if (ring <= 17) return 'city';
+            if (ring <= 27) return 'apartments';
+            if (ring > BELT_R + 1) return 'suburbs';
+            if (Math.abs(i) < 30 && Math.abs(j) < 30 && ((i * 7 + j * 13) % 53 === 0)) return 'landmark';
+            if (Math.abs(i) < 34 && Math.abs(j) < 34 && ((i * 5 + j * 11) % 29 === 0)) return 'restaurant';
+            if (Math.abs(i) < 30 && Math.abs(j) < 30 && ((i * 11 + j * 7) % 37 === 0)) return 'construction';
+            return 'city';
+        }
+        function h(a, b) {
+            var n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+            return n - Math.floor(n);
+        }
+
+        scene.background = new THREE.Color(0x050912);
+        scene.fog = new THREE.Fog(0x070c18, 150, 470);
+        scene.add(new THREE.HemisphereLight(0x40557a, 0x080b11, 0.9));
+        scene.add(new THREE.AmbientLight(0x5a6b8a, 0.42));
+        var moon = new THREE.DirectionalLight(0xa8bcff, 1.05);
+        moon.position.set(120, 220, 80);
+        scene.add(moon);
+
+        function standard(color, options) {
+            return new THREE.MeshStandardMaterial(Object.assign({ color: color, roughness: 0.82, metalness: 0.05 }, options || {}));
+        }
+        function box(w, h, d, mat) { return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); }
+        function cylinder(top, bottom, height, seg, mat) {
+            return new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, height, seg || 10), mat);
+        }
+        function canvasTexture(w, h, draw) {
+            var c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            draw(c.getContext('2d'), w, h);
+            var t = new THREE.CanvasTexture(c);
+            return t;
+        }
+
+        var ocean = box(24000, 0.04, 24000, standard(0x06121f, { roughness: 0.75, metalness: 0.15 }));
+        ocean.position.y = -0.06;
+        scene.add(ocean);
+
+        var shape = new THREE.Shape();
+        for (var pi = 0; pi < ISLAND_POLY.length; pi++) {
+            var p = ISLAND_POLY[pi];
+            if (pi === 0) shape.moveTo(p[0] * CELL, -p[1] * CELL);
+            else shape.lineTo(p[0] * CELL, -p[1] * CELL);
+        }
+        shape.closePath();
+        var land = new THREE.Mesh(new THREE.ShapeGeometry(shape), standard(0x0f1a16, { roughness: 1 }));
+        land.rotation.x = -Math.PI / 2;
+        land.position.y = 0;
+        scene.add(land);
+
+        var builtSet = {}, blockMap = {}, builtBlocks = [], plates = [], buildings = [], parks = [];
+        for (var i = -88; i <= 86; i++) {
+            for (var j = -66; j <= 92; j++) {
+                if (!isLandBlock(i, j)) continue;
+                var d = districtAt(i, j);
+                if (d === 'water' || isCoastBlock(i, j)) continue;
+                var key = i + ',' + j;
+                builtSet[key] = true;
+                builtBlocks.push({ i: i, j: j, d: d });
+                var roll = h(i * 3.31, j * 5.77);
+                var isPark = (d === 'zoo') || (d === 'airport' && roll < 0.62) || (d === 'loop') || (d === 'beltway') || (roll < 0.12 && d !== 'downtown' && d !== 'casino');
+                plates.push({ i: i, j: j, d: d, park: isPark });
+                if (isPark) {
+                    if (d !== 'airport' && d !== 'loop' && d !== 'beltway') parks.push({ i: i, j: j });
+                    continue;
+                }
+                var bh, hw, hd;
+                if (d === 'suburbs') {
+                    hw = 10 + roll * 4; hd = 10 + h(i * 2.14, j * 4.71) * 4; bh = 5 + h(i * 5.3, j * 1.7) * 7;
+                } else if (d === 'downtown') {
+                    hw = HALF - 2; hd = HALF - 2; bh = 28 + Math.pow(h(i * 1.9, j * 8.1), 1.35) * 64;
+                } else if (d === 'casino') {
+                    hw = HALF - 2; hd = HALF - 2; bh = 18 + h(i * 6.4, j * 2.2) * 46;
+                } else if (d === 'apartments') {
+                    hw = HALF - 2; hd = HALF - 2; bh = 12 + h(i * 7.7, j * 3.3) * 25;
+                } else if (d === 'airport') {
+                    hw = HALF - 3; hd = HALF - 3; bh = 6 + h(i * 9.1, j * 4.4) * 6;
+                } else if (d === 'industrial' || d === 'docks') {
+                    hw = HALF - 2; hd = HALF - 2; bh = 8 + h(i * 4.6, j * 6.7) * 12;
+                } else if (d === 'restaurant' || d === 'landmark') {
+                    hw = HALF - 3; hd = HALF - 3; bh = 8 + h(i * 8.8, j * 2.9) * 16;
+                } else {
+                    hw = HALF - 2; hd = HALF - 2; bh = 12 + Math.pow(h(i * 3.7, j * 9.3), 1.5) * 38;
+                }
+                buildings.push({ i: i, j: j, d: d, bh: bh, hw: hw, hd: hd });
+                blockMap[key] = { hw: hw, hd: hd };
+            }
+        }
+
+        var dummy = new THREE.Object3D();
+        var tmpColor = new THREE.Color();
+        var plateMat = standard(0xffffff, { roughness: 0.92 });
+        var plateMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(CELL - ROAD, 0.12, CELL - ROAD), plateMat, plates.length);
+        for (var pIdx = 0; pIdx < plates.length; pIdx++) {
+            var pl = plates[pIdx];
+            dummy.position.set(pl.i * CELL, 0.06, pl.j * CELL);
+            dummy.rotation.set(0, 0, 0);
+            dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            plateMesh.setMatrixAt(pIdx, dummy.matrix);
+            tmpColor.set(DISTRICT_GROUND[pl.d] || '#11151c');
+            if (pl.park) tmpColor.set(pl.d === 'zoo' ? '#12301c' : '#16261a');
+            plateMesh.setColorAt(pIdx, tmpColor);
+        }
+        plateMesh.instanceMatrix.needsUpdate = true;
+        if (plateMesh.instanceColor) plateMesh.instanceColor.needsUpdate = true;
+        scene.add(plateMesh);
+
+        var vertRoads = [], horizRoads = [];
+        for (var bi2 = 0; bi2 < builtBlocks.length; bi2++) {
+            var bb = builtBlocks[bi2];
+            if (builtSet[(bb.i + 1) + ',' + bb.j]) vertRoads.push({ x: (bb.i + 0.5) * CELL, z: bb.j * CELL });
+            if (builtSet[bb.i + ',' + (bb.j + 1)]) horizRoads.push({ x: bb.i * CELL, z: (bb.j + 0.5) * CELL });
+        }
+        var roadMat = standard(0x1b1f27, { roughness: 0.95 });
+        var vRoadMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(ROAD, 0.04, CELL), roadMat, vertRoads.length);
+        for (var vr = 0; vr < vertRoads.length; vr++) {
+            dummy.position.set(vertRoads[vr].x, 0.03, vertRoads[vr].z);
+            dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            vRoadMesh.setMatrixAt(vr, dummy.matrix);
+        }
+        vRoadMesh.instanceMatrix.needsUpdate = true;
+        scene.add(vRoadMesh);
+        var hRoadMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(CELL, 0.04, ROAD), roadMat, horizRoads.length);
+        for (var hr = 0; hr < horizRoads.length; hr++) {
+            dummy.position.set(horizRoads[hr].x, 0.03, horizRoads[hr].z);
+            dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            hRoadMesh.setMatrixAt(hr, dummy.matrix);
+        }
+        hRoadMesh.instanceMatrix.needsUpdate = true;
+        scene.add(hRoadMesh);
+
+        var facadeTex = canvasTexture(64, 128, function (g, w, hh) {
+            g.fillStyle = '#1a2230';
+            g.fillRect(0, 0, w, hh);
+            for (var y = 8; y < hh - 6; y += 16) {
+                for (var x = 7; x < w - 6; x += 14) {
+                    var lit = h(x * 1.7 + y * 0.3, x + y) < 0.58;
+                    g.fillStyle = lit ? (h(y, x) < 0.5 ? '#ffe2a0' : '#9fe3ff') : 'rgba(20,32,46,0.92)';
+                    g.fillRect(x, y, 8, 9);
+                }
+            }
+        });
+        var buildingMat = new THREE.MeshStandardMaterial({
+            color: 0xffffff, map: facadeTex, emissive: 0xffffff, emissiveMap: facadeTex,
+            emissiveIntensity: 0.38, roughness: 0.82, metalness: 0.06
+        });
+        var buildingMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), buildingMat, buildings.length);
+        for (var bIdx = 0; bIdx < buildings.length; bIdx++) {
+            var bd = buildings[bIdx];
+            dummy.position.set(bd.i * CELL, 0.12 + bd.bh / 2, bd.j * CELL);
+            dummy.rotation.set(0, 0, 0);
+            dummy.scale.set(bd.hw * 2, bd.bh, bd.hd * 2);
+            dummy.updateMatrix();
+            buildingMesh.setMatrixAt(bIdx, dummy.matrix);
+            tmpColor.set(MAP_TINTS[bd.d] || '#2f3b4e');
+            buildingMesh.setColorAt(bIdx, tmpColor);
+        }
+        buildingMesh.instanceMatrix.needsUpdate = true;
+        if (buildingMesh.instanceColor) buildingMesh.instanceColor.needsUpdate = true;
+        scene.add(buildingMesh);
+
+        var treeList = [];
+        for (var pk = 0; pk < parks.length; pk++) {
+            var pb = parks[pk];
+            var treeCount = 1 + Math.floor(h(pb.i * 1.7, pb.j * 2.3) * 3);
+            for (var tk = 0; tk < treeCount; tk++) {
+                treeList.push({
+                    x: pb.i * CELL + (h(pb.i * 3.1 + tk, pb.j * 1.3) - 0.5) * (CELL - ROAD - 10),
+                    z: pb.j * CELL + (h(pb.i * 5.7, pb.j * 2.9 + tk) - 0.5) * (CELL - ROAD - 10)
+                });
+            }
+        }
+        if (treeList.length) {
+            var trunkMat = standard(0x4a3626);
+            var leafMat = standard(0x2f6040);
+            var trunkMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.26, 2.2, 6), trunkMat, treeList.length);
+            var leafMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.35, 0), leafMat, treeList.length);
+            for (var tl = 0; tl < treeList.length; tl++) {
+                dummy.position.set(treeList[tl].x, 1.1, treeList[tl].z);
+                dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
+                dummy.updateMatrix();
+                trunkMesh.setMatrixAt(tl, dummy.matrix);
+                dummy.position.set(treeList[tl].x, 2.75, treeList[tl].z);
+                dummy.updateMatrix();
+                leafMesh.setMatrixAt(tl, dummy.matrix);
+            }
+            trunkMesh.instanceMatrix.needsUpdate = true;
+            leafMesh.instanceMatrix.needsUpdate = true;
+            scene.add(trunkMesh);
+            scene.add(leafMesh);
+        }
+
+        function buildCar(color) {
+            var g = new THREE.Group();
+            var bodyMat = new THREE.MeshStandardMaterial({ color: color, metalness: 0.55, roughness: 0.26, emissive: color, emissiveIntensity: 0.03 });
+            var body = box(1.86, 0.52, 4.05, bodyMat);
+            body.position.y = 0.62; g.add(body);
+            var glassMat = standard(0x11212b, { metalness: 0.6, roughness: 0.12, transparent: true, opacity: 0.9 });
+            var cabin = box(1.5, 0.52, 1.85, glassMat);
+            cabin.position.set(0, 1.08, 0.18); g.add(cabin);
+            var hood = box(1.7, 0.16, 1.2, bodyMat);
+            hood.position.set(0, 0.9, -1.28); g.add(hood);
+            var trimMat = standard(0x1c2026, { metalness: 0.4, roughness: 0.5 });
+            var bumperF = box(1.92, 0.22, 0.24, trimMat);
+            bumperF.position.set(0, 0.5, -2.02); g.add(bumperF);
+            var bumperR = box(1.92, 0.22, 0.24, trimMat);
+            bumperR.position.set(0, 0.5, 2.02); g.add(bumperR);
+            var headMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4 });
+            [-0.62, 0.62].forEach(function (hx) {
+                var hl = box(0.34, 0.15, 0.08, headMat);
+                hl.position.set(hx, 0.78, -2.05); g.add(hl);
+            });
+            var tailMat = new THREE.MeshBasicMaterial({ color: 0xff3b4f });
+            [-0.62, 0.62].forEach(function (tx) {
+                var tl = box(0.34, 0.14, 0.08, tailMat);
+                tl.position.set(tx, 0.78, 2.05); g.add(tl);
+            });
+            var tireMat = standard(0x111318, { roughness: 0.95 });
+            var wheels = [];
+            [-0.94, 0.94].forEach(function (wx) {
+                [-1.3, 1.3].forEach(function (wz) {
+                    var w = cylinder(0.37, 0.37, 0.3, 12, tireMat);
+                    w.rotation.z = Math.PI / 2;
+                    w.position.set(wx, 0.38, wz);
+                    g.add(w);
+                    wheels.push(w);
+                });
+            });
+            g.userData.wheels = wheels;
+            g.userData.tailMat = tailMat;
+            return g;
+        }
+
+        var player = buildCar(0xef476f);
+        scene.add(player);
+        var px = CELL * 0.5, pz = CELL * 1.4, heading = 0, speed = 0;
+        var steerSmooth = 0, throttleSmooth = 0, brakeSmooth = 0, driven = 0, cityHudT = 0;
+        var maxSpeed = 120;
+        player.position.set(px, 0.06, pz);
+        camera.fov = 64;
+        camera.updateProjectionMatrix();
+        camera.position.set(px, 4.6, pz + 10);
+        camera.lookAt(px, 1.1, pz - 6);
+
+        function blocked(x, z) {
+            if (!isLandBlock(x / CELL, z / CELL)) return true;
+            var ci = Math.round(x / CELL), cj = Math.round(z / CELL);
+            for (var di = -1; di <= 1; di++) {
+                for (var dj = -1; dj <= 1; dj++) {
+                    var b = blockMap[(ci + di) + ',' + (cj + dj)];
+                    if (!b) continue;
+                    var cx = (ci + di) * CELL, cz = (cj + dj) * CELL;
+                    if (Math.abs(x - cx) < b.hw + 1.0 && Math.abs(z - cz) < b.hd + 1.0) return true;
+                }
+            }
+            return false;
+        }
+
+        function update(dt) {
+            dt = Math.min(dt, 0.05);
+            var throttleTarget = input.up ? 1 : 0;
+            var brakeTarget = input.brake ? 1 : 0;
+            throttleSmooth += (throttleTarget - throttleSmooth) * Math.min(1, dt * 5.5);
+            brakeSmooth += (brakeTarget - brakeSmooth) * Math.min(1, dt * 7.5);
+            var steerTarget = (input.left ? -1 : 0) + (input.right ? 1 : 0);
+            if (input.pointerActive) steerTarget = Math.max(-1, Math.min(1, input.pointerX * 1.25));
+            steerSmooth += (steerTarget - steerSmooth) * Math.min(1, dt * 8);
+            if (speed > 0.4) {
+                var turn = 1.9 * Math.min(1, speed / 10) * (1 - 0.7 * Math.min(1, speed / Math.max(1, maxSpeed)));
+                heading -= steerSmooth * turn * dt;
+            }
+            var nitro = !!(input.nitro && throttleSmooth > 0.2);
+            var targetTop = maxSpeed * (nitro ? 1.32 : 1);
+            if (throttleSmooth > 0.01) {
+                speed += (24 * throttleSmooth * (nitro ? 1.55 : 1) - speed * 0.045) * dt;
+            } else {
+                speed -= 3.2 * dt;
+            }
+            if (brakeSmooth > 0.01) speed -= Math.max(32, 24 * 1.6) * brakeSmooth * dt;
+            speed = Math.max(0, Math.min(targetTop, speed));
+            var dx = -Math.sin(heading) * speed * dt;
+            var dz = -Math.cos(heading) * speed * dt;
+            var oldX = px, oldZ = pz;
+            var nx = px + dx;
+            if (!blocked(nx, pz)) px = nx;
+            var nz = pz + dz;
+            if (!blocked(px, nz)) pz = nz;
+            var moved = Math.sqrt((px - oldX) * (px - oldX) + (pz - oldZ) * (pz - oldZ));
+            if (moved < speed * dt * 0.35 && speed > 4) speed *= 0.4;
+            driven += moved;
+
+            player.position.x = px;
+            player.position.z = pz;
+            player.rotation.y = heading;
+            player.rotation.z = -steerSmooth * 0.055 * Math.min(1, speed / 20);
+            player.rotation.x = 0;
+            var wheels = player.userData.wheels || [];
+            for (var w = 0; w < wheels.length; w++) wheels[w].rotation.x -= speed * dt * 2.4;
+            if (player.userData.tailMat) player.userData.tailMat.color.setHex(brakeSmooth > 0.15 ? 0xff2438 : 0x5a1018);
+
+            var back = 9.5 + speed * 0.07;
+            var tx = px + Math.sin(heading) * back;
+            var tz = pz + Math.cos(heading) * back;
+            camera.position.x += (tx - camera.position.x) * Math.min(1, dt * 5);
+            camera.position.z += (tz - camera.position.z) * Math.min(1, dt * 5);
+            camera.position.y += ((4.6 + speed * 0.025) - camera.position.y) * Math.min(1, dt * 4);
+            camera.lookAt(px - Math.sin(heading) * 8, 1.1, pz - Math.cos(heading) * 8);
+            var targetFov = 62 + Math.min(12, speed * 0.18);
+            camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 3);
+            camera.updateProjectionMatrix();
+
+            cityHudT -= dt;
+            if (cityHudT <= 0) {
+                cityHudT = 0.1;
+                var dist = districtAt(Math.round(px / CELL), Math.round(pz / CELL));
+                setPillText('g3dExtra', 'NV3 · ' + (dist || 'city').toUpperCase() + ' · ' + Math.round(speed * 2.23694 / SPEED_DISPLAY_SCALE) + ' MPH');
+            }
+            var throttleFill = document.getElementById('g3dThrottleFill');
+            if (throttleFill) throttleFill.style.height = Math.round(throttleSmooth * 100) + '%';
+            var brakeFill = document.getElementById('g3dBrakeFill');
+            if (brakeFill) brakeFill.style.height = Math.round(brakeSmooth * 100) + '%';
+        }
+
+        return {
+            over: false,
+            update: update,
+            getCoins: function () { return 0; },
+            getState: function () {
+                return { x: px, z: pz, heading: heading, speed: speed, driven: driven, city: true, nv3: true };
+            }
+        };
+    }
+
     function factoryFor(gameId, opts) {
         if (gameId === 1 && opts && opts.cityMode) return createCity;
         return factories[gameId];
@@ -7246,7 +7648,7 @@
         2: createTunnel,
         3: createStack,
         7: createSnowRush,
-        31: createCity
+        31: createNV3
     };
 
     function resetScene() {
