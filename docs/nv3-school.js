@@ -977,9 +977,10 @@
         addTrashBin(15.7, 16.8, 0x5a6270);
 
         /* ---------- First-person go-kart ---------- */
-        var px = 0, pz = 0.2, heading = Math.PI / 2;
+        var px = 0, pz = 0.2, heading = Math.PI / 2, moveHeading = Math.PI / 2;
         var speed = 0, steerSmooth = 0, throttleSmooth = 0, brakeSmooth = 0, idleT = 0;
         var MAX_FWD = 12.0, MAX_REV = 2.8;
+        var drifting = false, smokeT = 0, smokeSide = 1, smokePuffs = [];
 
         var kart = new THREE.Group();
         var kartBody = standard(0xef476f, { metalness: 0.35, roughness: 0.35 });
@@ -1007,6 +1008,23 @@
         });
         var engine = box(0.45, 0.35, 0.40, metalMat); engine.position.set(0, 0.42, 0.75); kart.add(engine);
         scene.add(kart);
+        var smokeGeo = new THREE.SphereGeometry(0.12, 8, 6);
+
+        function spawnSmoke(lx) {
+            var mat = new THREE.MeshBasicMaterial({ color: 0xdadada, transparent: true, opacity: 0.34, depthWrite: false });
+            var m = new THREE.Mesh(smokeGeo, mat);
+            var cz = Math.cos(heading), sz = Math.sin(heading);
+            m.position.set(px + lx * cz + 0.58 * sz, 0.13, pz - lx * sz + 0.58 * cz);
+            m.scale.setScalar(1);
+            scene.add(m);
+            smokePuffs.push({ mesh: m, life: 0.55, max: 0.55 });
+        }
+        function angleDelta(a, b) {
+            var d = a - b;
+            while (d > Math.PI) d -= Math.PI * 2;
+            while (d < -Math.PI) d += Math.PI * 2;
+            return d;
+        }
 
         function canStand(x, z) {
             var r = 0.32;
@@ -1051,33 +1069,65 @@
             if (throttleSmooth < 0.01 && brakeSmooth < 0.01) {
                 speed -= Math.sign(speed) * Math.min(Math.abs(speed), 2.4 * dt);
             }
-            speed -= speed * 0.22 * dt;
+            speed -= speed * (drifting ? 0.12 : 0.22) * dt;
             speed = Math.max(-MAX_REV, Math.min(MAX_FWD, speed));
 
+            var driftKey = !!(input.nitro || input.jump);
+            drifting = driftKey && Math.abs(speed) > 3.0 && Math.abs(steerSmooth) > 0.12;
             var turnRate = 2.8 * Math.min(1, Math.abs(speed) / 2.5) * (1 - 0.45 * Math.min(1, Math.abs(speed) / MAX_FWD));
+            if (drifting) turnRate *= 1.45;
             heading += steerSmooth * turnRate * dt * (speed >= 0 ? 1 : -1);
 
-            var fx = -Math.sin(heading), fz = -Math.cos(heading);
+            var grip = drifting ? 3.2 : 10.0;
+            var slip = angleDelta(heading, moveHeading);
+            moveHeading += slip * Math.min(1, dt * grip);
+            slip = angleDelta(heading, moveHeading);
+            if (slip > 0.8) moveHeading = heading - 0.8;
+            else if (slip < -0.8) moveHeading = heading + 0.8;
+
+            var fx = -Math.sin(moveHeading), fz = -Math.cos(moveHeading);
             var dx = fx * speed * dt, dz = fz * speed * dt;
             var movedX = false, movedZ = false;
             if (dx) { if (canStand(px + dx, pz)) { px += dx; movedX = true; } }
             if (dz) { if (canStand(px, pz + dz)) { pz += dz; movedZ = true; } }
             if ((dx && !movedX) || (dz && !movedZ)) speed *= -0.15;
 
+            smokeT -= dt;
+            if (drifting && smokeT <= 0) {
+                smokeT = 0.045;
+                smokeSide = -smokeSide;
+                spawnSmoke(smokeSide * 0.48);
+            }
+            for (var si = smokePuffs.length - 1; si >= 0; si--) {
+                var puff = smokePuffs[si];
+                puff.life -= dt;
+                if (puff.life <= 0) {
+                    scene.remove(puff.mesh);
+                    if (puff.mesh.material && puff.mesh.material.dispose) puff.mesh.material.dispose();
+                    smokePuffs.splice(si, 1);
+                    continue;
+                }
+                var pt = 1 - puff.life / puff.max;
+                puff.mesh.scale.setScalar(1 + pt * 2.2);
+                puff.mesh.material.opacity = 0.34 * (1 - pt);
+                puff.mesh.position.y += dt * 0.35;
+            }
+
             idleT += dt;
             var shake = Math.min(0.012, Math.abs(speed) * 0.0012) * Math.sin(idleT * 24);
             kart.position.set(px, 0, pz);
             kart.rotation.y = heading;
+            kart.rotation.z = -steerSmooth * 0.05 * Math.min(1, Math.abs(speed) / 8);
             steerWheel.rotation.z = steerSmooth * 0.9;
             camera.position.set(px + Math.sin(heading) * 0.12, 1.12 + shake, pz + Math.cos(heading) * 0.12);
             camera.rotation.order = 'YXZ';
-            camera.rotation.set(-0.045, heading, 0);
+            camera.rotation.set(-0.045, heading, -steerSmooth * (drifting ? 0.06 : 0.015));
 
             hudT -= dt;
             if (hudT <= 0) {
                 hudT = 0.1;
                 var pill = document.getElementById('g3dExtra');
-                if (pill) pill.textContent = 'NV3 KART · ' + roomAt(px, pz) + ' · ' + Math.round(Math.abs(speed) * 2.23694) + ' MPH';
+                if (pill) pill.textContent = 'NV3 KART · ' + roomAt(px, pz) + ' · ' + Math.round(Math.abs(speed) * 2.23694) + ' MPH' + (drifting ? ' · DRIFT' : '');
             }
             var tFill = document.getElementById('g3dThrottleFill');
             if (tFill) tFill.style.height = Math.round(throttleSmooth * 100) + '%';
@@ -1093,7 +1143,7 @@
             over: false,
             update: update,
             getCoins: function () { return 0; },
-            getState: function () { return { x: px, z: pz, heading: heading, speed: speed, room: roomAt(px, pz), school: true, kart: true }; }
+            getState: function () { return { x: px, z: pz, heading: heading, speed: speed, drifting: drifting, room: roomAt(px, pz), school: true, kart: true }; }
         };
     }
 
