@@ -28,6 +28,7 @@
     function loadLowPower() { try { return localStorage.getItem(LOW_POWER_KEY) === '1'; } catch (e) { return false; } }
     function saveLowPower(v) { try { localStorage.setItem(LOW_POWER_KEY, v ? '1' : '0'); } catch (e) {} }
     var cityLowPower = loadLowPower();
+    var cityLowPowerReplaying = false;
     var BATTERY_USAGE_KEY = 'lessfun_city_battery_usage';
     var BATTERY_USAGE_TIME_KEY = 'lessfun_city_battery_usage_time';
     function loadBatteryUsage() {
@@ -13490,5 +13491,18 @@
     window.cityAtmClose = cityAtmClose;
     window.cityAtmTransfer = cityAtmTransfer;
     try { window.addEventListener('beforeunload', saveBatteryUsage); } catch (e) {}
-    try { document.addEventListener('visibilitychange', function () { if (document.hidden) saveBatteryUsage(); }); } catch (e) {}
+    try { document.addEventListener('visibilitychange', function () { if (document.hidden) saveBatteryUsage(); }); } catch (e) {} try { document.addEventListener('pointerdown', function (e) {
+        if (!cityLowPower || cityLowPowerReplaying) return;
+        var phone = document.getElementById('chPhone');
+        if (!phone || !phone.classList.contains('is-on')) return;
+        if (!e.target || !phone.contains(e.target)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        var target = e.target;
+        cityLowPowerReplaying = true;
+        setTimeout(function () {
+            cityLowPowerReplaying = false;
+            try { target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, view: window })); } catch (err) {}
+        }, 300);
+    }, true); } catch (e) {}
 })();
