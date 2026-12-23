@@ -3108,13 +3108,15 @@
     var chPhoneApp = 'home';
 
     function cityPhoneSetApp(app) {
-        chPhoneApp = (app === 'taxi' || app === 'jobs') ? app : 'home';
+        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage') ? app : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
+        var garage = document.getElementById('chPhoneGarage');
         if (home) home.classList.toggle('is-on', chPhoneApp === 'home');
         if (taxi) taxi.classList.toggle('is-app-open', chPhoneApp === 'taxi');
         if (jobs) jobs.classList.toggle('is-app-open', chPhoneApp === 'jobs');
+        if (garage) garage.classList.toggle('is-app-open', chPhoneApp === 'garage');
         if (chPhoneApp === 'home') {
             var s = document.getElementById('chPhoneSearch');
             if (s) { s.classList.remove('is-on'); s.setAttribute('aria-hidden', 'true'); }
@@ -3122,7 +3124,7 @@
             if (c) { c.classList.remove('is-on'); c.setAttribute('aria-hidden', 'true'); }
             taxiDraft = null;
         }
-        var targetEl = chPhoneApp === 'taxi' ? taxi : (chPhoneApp === 'jobs' ? jobs : null);
+        var targetEl = chPhoneApp === 'taxi' ? taxi : (chPhoneApp === 'jobs' ? jobs : (chPhoneApp === 'garage' ? garage : null));
         if (targetEl) {
             var icon = document.querySelector('#chPhoneHome .ch-home-app[data-app="' + chPhoneApp + '"]');
             if (icon && targetEl.animate) {
@@ -3142,6 +3144,7 @@
         }
         updatePhoneTaxiUi();
         updatePhoneJobsUi();
+        updatePhoneGarageUi();
         drawPhoneMap();
     }
 
@@ -3188,6 +3191,66 @@
         if (startMissionType(type)) updatePhoneJobsUi();
     }
 
+    var GARAGE_KEY = 'lessfun_city_garage';
+    function loadGarage() {
+        try { return JSON.parse(localStorage.getItem(GARAGE_KEY) || '[]') || []; } catch (e) { return []; }
+    }
+    function saveGarage(list) {
+        try { localStorage.setItem(GARAGE_KEY, JSON.stringify(list || [])); } catch (e) {}
+    }
+    function updatePhoneGarageUi() {
+        var listEl = document.getElementById('chGarageList');
+        if (!listEl) return;
+        var list = loadGarage();
+        var count = document.getElementById('chGarageCount');
+        if (count) count.textContent = list.length + ' SAVED';
+        var html = '';
+        if (!list.length) {
+            html = '<div class="ch-job-empty">No saved cars. Get in a car and tap SAVE CURRENT.</div>';
+        } else {
+            for (var i = 0; i < list.length; i++) {
+                var it = list[i];
+                html += '<div class="ch-job-card"><div class="ch-job-name">' + String(it.style || 'car') + '</div><div class="ch-job-sub">Saved car</div><div class="ch-job-row"><span class="ch-job-pay" style="background:' + (it.color || '#888') + ';width:14px;height:14px;border-radius:3px;display:inline-block"></span><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneGarageSpawn(' + i + ')">SPAWN</button><button type="button" class="ch-job-route ch-job-take" onpointerdown="event.preventDefault();cityPhoneGarageRemove(' + i + ')">X</button></div></div>';
+            }
+        }
+        if (listEl._qh !== html) { listEl.innerHTML = html; listEl._qh = html; }
+    }
+    function cityPhoneGarageSave() {
+        var car = S.player && S.player.car;
+        if (!car) { toast('Get in a car first', '#ff6f91'); return; }
+        var list = loadGarage();
+        var exists = false;
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].style === car.style && list[i].color === car.color) { exists = true; break; }
+        }
+        if (!exists) list.push({ style: car.style, color: car.color });
+        saveGarage(list);
+        updatePhoneGarageUi();
+        toast(exists ? 'Already in garage' : 'Car saved to garage', '#7dffb0');
+    }
+    function cityPhoneGarageSpawn(i) {
+        var list = loadGarage();
+        var it = list[i];
+        if (!it || !S.player) return;
+        var p = S.player;
+        var car = addCar(p.x + 50, p.y + 50, p.angle || 0, it.color || '#888', 'parked');
+        car.style = it.style || car.style;
+        var dims = (typeof carDims === 'function') ? carDims(car.style) : { w: car.w, h: car.h };
+        car.w = dims.w; car.h = dims.h;
+        car.health = (typeof carHealth === 'function') ? carHealth(car.style) : car.health;
+        car.color = it.color || car.color;
+        car.driver = 'none'; car.dead = false;
+        toast('Spawned ' + car.style, '#7dffb0');
+        updatePhoneGarageUi();
+    }
+    function cityPhoneGarageRemove(i) {
+        var list = loadGarage();
+        if (i < 0 || i >= list.length) return;
+        list.splice(i, 1);
+        saveGarage(list);
+        updatePhoneGarageUi();
+    }
+
     function cityPhoneJobRoute(kind) {
         if (kind === 'mission') {
             var m = S.mission;
@@ -3222,6 +3285,7 @@
         if (hDate) hDate.textContent = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][now.getDay()] + ' \u00b7 ' + (now.getMonth() + 1) + '/' + now.getDate();
         updatePhoneTaxiUi();
         updatePhoneJobsUi();
+        updatePhoneGarageUi();
         var w = rect.width, h = rect.height;
         var px = playerX(), py = playerY();
         var range = CELL * 7;
@@ -12815,6 +12879,10 @@
                                         '<span class="ch-home-app-icon"><img src="icons/yolo-app.png" alt="Yolo"></span>' +
                                         '<span class="ch-home-app-name">Yolo</span>' +
                                     '</button>' +
+                                    '<button type="button" class="ch-home-app" data-app="garage" onpointerdown="event.preventDefault();cityPhoneSetApp(\'garage\')">' +
+                                        '<span class="ch-home-app-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="20" width="36" height="20" rx="3" fill="#3a3f47"/><path d="M10 20l4-8h20l4 8z" fill="#5a6068"/><rect x="14" y="26" width="8" height="6" fill="#9ad8ff"/><rect x="26" y="26" width="8" height="6" fill="#9ad8ff"/></svg></span>' +
+                                        '<span class="ch-home-app-name">Garage</span>' +
+                                    '</button>' +
                                 '</div>' +
                                 '<div class="ch-home-hint">Q Search</div>' +
                             '</div>' +
@@ -12831,6 +12899,13 @@
                             '<div class="ch-phone-jobs" id="chPhoneJobs">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Yolo</span><span class="ch-jobs-count" id="chJobsCount">0 ACTIVE</span></div>' +
                                 '<div class="ch-jobs-list" id="chJobsList"></div>' +
+                            '</div>' +
+                            '<div class="ch-phone-jobs" id="chPhoneGarage">' +
+                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Garage</span><span class="ch-jobs-count" id="chGarageCount">0 SAVED</span></div>' +
+                                '<div class="ch-jobs-list" id="chGarageList"></div>' +
+                                '<div class="ch-taxi-actions" style="padding:8px 10px;">' +
+                                    '<button type="button" class="ch-taxi-btn" id="chGarageSaveBtn" onpointerdown="event.preventDefault();cityPhoneGarageSave()">SAVE CURRENT</button>' +
+                                '</div>' +
                             '</div>' +
                             '<div class="ch-phone-search" id="chPhoneSearch" aria-hidden="true">' +
                                 '<div class="ch-search-bar">' +
@@ -13115,6 +13190,9 @@
     window.cityPhoneSetApp = cityPhoneSetApp;
     window.cityPhoneJobRoute = cityPhoneJobRoute;
     window.cityPhoneTakeJob = cityPhoneTakeJob;
+    window.cityPhoneGarageSave = cityPhoneGarageSave;
+    window.cityPhoneGarageSpawn = cityPhoneGarageSpawn;
+    window.cityPhoneGarageRemove = cityPhoneGarageRemove;
     window.cityPhoneSearch = cityPhoneSearch;
     window.cityPhoneSearchFilter = cityPhoneSearchFilter;
     window.cityTaxiCancel = cityTaxiCancel;
