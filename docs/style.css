@@ -14123,6 +14123,39 @@ body.battery-saver .site-snow{display:none}
     cursor:pointer; touch-action:manipulation;
 }
 
+/* Jobs app */
+.ch-phone-jobs {
+    position:absolute; inset:0; z-index:4;
+    display:none; flex-direction:column; gap:6px;
+    padding:40px 9px 10px;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif; color:#eef4fb;
+    background:linear-gradient(170deg,#12202c 0%,#0b1118 55%,#080d13 100%);
+}
+.ch-phone.is-on .ch-phone-jobs.is-app-open {
+    display:flex;
+    transform-origin: var(--ch-app-ox, 50% 50%) var(--ch-app-oy, 50% 50%);
+    animation: chAppExpand .36s cubic-bezier(.2,.85,.25,1) both;
+}
+.ch-jobs-head { display:flex; align-items:center; gap:5px; flex:0 0 auto; }
+.ch-jobs-title { font-size:11px; font-weight:900; letter-spacing:.04em; }
+.ch-jobs-count { margin-left:auto; font-size:6.5px; font-weight:800; letter-spacing:.1em; color:rgba(180,235,255,.7); }
+.ch-jobs-list { flex:1 1 auto; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding-bottom:2px; }
+.ch-job-card {
+    padding:8px 9px; border-radius:12px; display:flex; flex-direction:column; gap:3px;
+    background:rgba(255,255,255,.06); border:1px solid rgba(140,200,255,.14);
+}
+.ch-job-card.is-heist { border-color:rgba(255,157,92,.4); background:rgba(255,157,92,.08); }
+.ch-job-name { font-size:9.5px; font-weight:800; color:#fff; }
+.ch-job-sub { font-size:7.5px; font-weight:600; color:rgba(215,232,245,.68); line-height:1.35; }
+.ch-job-row { display:flex; align-items:center; gap:6px; margin-top:2px; }
+.ch-job-pay { font-size:8.5px; font-weight:800; color:#ffd166; }
+.ch-job-route {
+    margin-left:auto; padding:4px 8px; border:0; border-radius:7px; font:inherit;
+    font-size:7px; font-weight:900; letter-spacing:.08em; color:#06222b;
+    background:linear-gradient(180deg,#9fe9ff,#4bb9e0); cursor:pointer; touch-action:manipulation;
+}
+.ch-job-empty { padding:12px 4px; font-size:8px; color:rgba(200,225,240,.55); text-align:center; }
+
 /* Taxi sheet along the bottom of the phone screen */
 .ch-taxi {
     position:absolute; left:0; right:0; bottom:0; z-index:4;

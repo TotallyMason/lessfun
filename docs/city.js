@@ -3108,20 +3108,23 @@
     var chPhoneApp = 'home';
 
     function cityPhoneSetApp(app) {
-        chPhoneApp = (app === 'taxi') ? 'taxi' : 'home';
+        chPhoneApp = (app === 'taxi' || app === 'jobs') ? app : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
-        if (taxi && chPhoneApp === 'taxi') {
-            var icon = document.querySelector('#chPhoneHome .ch-home-app');
+        var jobs = document.getElementById('chPhoneJobs');
+        var targetEl = chPhoneApp === 'taxi' ? taxi : (chPhoneApp === 'jobs' ? jobs : null);
+        if (targetEl) {
+            var icon = document.querySelector('#chPhoneHome .ch-home-app[data-app="' + chPhoneApp + '"]');
             var scr = document.querySelector('#chPhone .ch-phone-screen');
             if (icon && scr) {
                 var ir = icon.getBoundingClientRect(), sr = scr.getBoundingClientRect();
-                taxi.style.setProperty('--ch-app-ox', Math.round(ir.left + ir.width / 2 - sr.left) + 'px');
-                taxi.style.setProperty('--ch-app-oy', Math.round(ir.top + ir.height / 2 - sr.top) + 'px');
+                targetEl.style.setProperty('--ch-app-ox', Math.round(ir.left + ir.width / 2 - sr.left) + 'px');
+                targetEl.style.setProperty('--ch-app-oy', Math.round(ir.top + ir.height / 2 - sr.top) + 'px');
             }
         }
         if (home) home.classList.toggle('is-on', chPhoneApp === 'home');
         if (taxi) taxi.classList.toggle('is-app-open', chPhoneApp === 'taxi');
+        if (jobs) jobs.classList.toggle('is-app-open', chPhoneApp === 'jobs');
         if (chPhoneApp === 'home') {
             var s = document.getElementById('chPhoneSearch');
             if (s) { s.classList.remove('is-on'); s.setAttribute('aria-hidden', 'true'); }
@@ -3130,7 +3133,53 @@
             taxiDraft = null;
         }
         updatePhoneTaxiUi();
+        updatePhoneJobsUi();
         drawPhoneMap();
+    }
+
+    function updatePhoneJobsUi() {
+        var list = document.getElementById('chJobsList');
+        if (!list) return;
+        var cards = [];
+        var active = 0;
+        var m = S.mission;
+        if (m) {
+            if (m.stage === 'idle') {
+                cards.push('<div class="ch-job-card"><div class="ch-job-name">Find the yellow phone</div><div class="ch-job-sub">A job giver is waiting at the yellow phone \u00b7 ' + formatMeters(len(S.phone.x - playerX(), S.phone.y - playerY())) + ' away</div><div class="ch-job-row"><span class="ch-job-pay">\u00a5' + y(320).toLocaleString() + '+</span><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneJobRoute(\'mission\')">ROUTE</button></div></div>');
+            } else {
+                active++;
+                cards.push('<div class="ch-job-card"><div class="ch-job-name">' + m.title + '</div><div class="ch-job-sub">' + formatMeters(len(m.x - playerX(), m.y - playerY())) + ' away \u00b7 ' + Math.max(0, Math.ceil(m.timer)) + 's left</div><div class="ch-job-row"><span class="ch-job-pay">\u00a5' + Math.round(m.reward).toLocaleString() + '</span><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneJobRoute(\'mission\')">ROUTE</button></div></div>');
+            }
+        }
+        var h = S.heist;
+        if (h) {
+            active++;
+            var tp = heistTargetPoint();
+            var sub = h.stage === 'escape' ? ('Drop the loot at ' + h.dropName) : (h.stage === 'scout' ? ('Case the target at ' + h.name) : ('Inside the job \u00b7 ' + h.name));
+            if (tp) sub += ' \u00b7 ' + formatMeters(len(tp.x - playerX(), tp.y - playerY())) + ' away';
+            cards.push('<div class="ch-job-card is-heist"><div class="ch-job-name">' + (h.stage === 'escape' ? 'Bank job \u00b7 escape' : 'Bank job \u00b7 ' + h.name) + '</div><div class="ch-job-sub">' + sub + '</div><div class="ch-job-row"><span class="ch-job-pay">\u00a5' + Math.round(h.payout).toLocaleString() + '</span>' + (tp ? '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneJobRoute(\'heist\')">ROUTE</button>' : '') + '</div></div>');
+        }
+        var wj = S.whJob;
+        if (wj && !wj.done) {
+            active++;
+            cards.push('<div class="ch-job-card"><div class="ch-job-name">Steal a ' + wj.colorName + ' car</div><div class="ch-job-sub">' + wj.giver + ' \u00b7 park it outside the warehouse' + (wj.timed ? ' \u00b7 ' + Math.max(0, Math.ceil(wj.timer)) + 's left' : '') + '</div><div class="ch-job-row"><span class="ch-job-pay">\u00a5' + Math.round(wj.reward).toLocaleString() + '</span></div></div>');
+        }
+        var html = cards.length ? cards.join('') : '<div class="ch-job-empty">No jobs right now. Find the yellow phone to pick up work.</div>';
+        var count = document.getElementById('chJobsCount');
+        if (count) count.textContent = active + ' ACTIVE';
+        if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
+    }
+
+    function cityPhoneJobRoute(kind) {
+        if (kind === 'mission') {
+            var m = S.mission;
+            if (!m) return;
+            setWaypointAt(m.x, m.y, m.title || 'Job');
+        } else if (kind === 'heist' && S.heist) {
+            var tp = heistTargetPoint();
+            if (tp) setWaypointAt(tp.x, tp.y, tp.name || 'Bank job');
+        }
+        updatePhoneJobsUi();
     }
 
     /* The phone is a live city map. It is always centred on the player, so it
@@ -3154,6 +3203,7 @@
         var hDate = document.getElementById('chHomeDate');
         if (hDate) hDate.textContent = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][now.getDay()] + ' \u00b7 ' + (now.getMonth() + 1) + '/' + now.getDate();
         updatePhoneTaxiUi();
+        updatePhoneJobsUi();
         var w = rect.width, h = rect.height;
         var px = playerX(), py = playerY();
         var range = CELL * 7;
@@ -12572,7 +12622,7 @@
                                 '<div class="ch-home-clock" id="chHomeClock">--:--</div>' +
                                 '<div class="ch-home-date" id="chHomeDate"></div>' +
                                 '<div class="ch-home-apps">' +
-                                    '<button type="button" class="ch-home-app" onpointerdown="event.preventDefault();cityPhoneSetApp(\'taxi\')">' +
+                                    '<button type="button" class="ch-home-app" data-app="taxi" onpointerdown="event.preventDefault();cityPhoneSetApp(\'taxi\')">' +
                                         '<span class="ch-home-app-icon"><svg viewBox="0 0 48 48" aria-hidden="true">' +
                                             '<path d="M7 29l4-10c1.2-3 3.2-4.5 6.5-4.5h13c3.3 0 5.3 1.5 6.5 4.5l4 10z" fill="#ffcf33"/>' +
                                             '<rect x="19" y="9.5" width="10" height="5" rx="2" fill="#fff6c9"/>' +
@@ -12592,8 +12642,18 @@
                                         '</svg></span>' +
                                         '<span class="ch-home-app-name">Taxi</span>' +
                                     '</button>' +
+                                    '<button type="button" class="ch-home-app" data-app="jobs" onpointerdown="event.preventDefault();cityPhoneSetApp(\'jobs\')">' +
+                                        '<span class="ch-home-app-icon"><svg viewBox="0 0 48 48" aria-hidden="true">' +
+                                            '<rect x="7" y="17" width="34" height="23" rx="5" fill="#2f7fb5"/>' +
+                                            '<path d="M18 17v-3c0-2.2 1.8-4 4-4h4c2.2 0 4 1.8 4 4v3" fill="none" stroke="#bfe2f7" stroke-width="3"/>' +
+                                            '<rect x="7" y="25" width="34" height="3" fill="#1e5a80"/>' +
+                                            '<circle cx="24" cy="29" r="6" fill="#ffd166"/>' +
+                                            '<text x="24" y="32" text-anchor="middle" font-size="8" font-weight="900" fill="#17202c" font-family="Arial,sans-serif">\u00a5</text>' +
+                                        '</svg></span>' +
+                                        '<span class="ch-home-app-name">Jobs</span>' +
+                                    '</button>' +
                                 '</div>' +
-                                '<div class="ch-home-hint">1 APP</div>' +
+                                '<div class="ch-home-hint">2 APPS</div>' +
                             '</div>' +
                             '<div class="ch-taxi" id="chPhoneTaxi">' +
                                 '<div class="ch-taxi-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-taxi-badge">TAXI</span><span class="ch-taxi-count" id="chTaxiCount">-- DRIVERS</span></div>' +
@@ -12604,6 +12664,10 @@
                                     '<button type="button" class="ch-taxi-btn ch-taxi-cancel" id="chTaxiCancelBtn" style="display:none;" onpointerdown="event.preventDefault();cityTaxiCancel()">CANCEL</button>' +
                                     '<button type="button" class="ch-taxi-btn ch-taxi-start" id="chTaxiStartBtn" style="display:none;" onpointerdown="event.preventDefault();cityTaxiGoNow()">START RIDE</button>' +
                                 '</div>' +
+                            '</div>' +
+                            '<div class="ch-phone-jobs" id="chPhoneJobs">' +
+                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Jobs</span><span class="ch-jobs-count" id="chJobsCount">0 ACTIVE</span></div>' +
+                                '<div class="ch-jobs-list" id="chJobsList"></div>' +
                             '</div>' +
                             '<div class="ch-phone-search" id="chPhoneSearch" aria-hidden="true">' +
                                 '<div class="ch-search-bar">' +
@@ -12886,6 +12950,7 @@
     window.cityTouch = cityTouch;
     window.cityTogglePhone = cityTogglePhone;
     window.cityPhoneSetApp = cityPhoneSetApp;
+    window.cityPhoneJobRoute = cityPhoneJobRoute;
     window.cityPhoneSearch = cityPhoneSearch;
     window.cityPhoneSearchFilter = cityPhoneSearchFilter;
     window.cityTaxiCancel = cityTaxiCancel;
