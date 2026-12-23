@@ -11,6 +11,11 @@
     var WALK = 16;
     var GRID = 101;                        // half-extent in blocks — a 203 × 203 prebuilt city
     var CITY_NAME = 'NEW VESPERA';
+    var BATTERY_KEY = 'lessfun_city_battery';
+    function loadBattery() { try { var v = parseInt(localStorage.getItem(BATTERY_KEY), 10); if (isNaN(v)) return 100; return Math.max(0, Math.min(100, v)); } catch (e) { return 100; } }
+    function saveBattery() { try { localStorage.setItem(BATTERY_KEY, String(cityBattery)); } catch (e) {} }
+    var cityBattery = loadBattery();
+    var cityBatteryDrainT = 0;
     var LOOP_R = 21, BELT_R = 38;          // ring highways, measured in blocks from the centre
     var JAIL_I = -15, JAIL_J = 14;         // Vespera Police jail, a real building downtown
     var ONSEN_I = -52, ONSEN_J = 30;       // Tamagawa Onsen, a real building in the suburbs
@@ -3313,6 +3318,8 @@
         updatePhoneJobsUi();
         updatePhoneGarageUi();
         updatePhoneSettingsUi();
+        var batEl = document.getElementById('chPhoneBattery');
+        if (batEl) { batEl.textContent = cityBattery + '%'; batEl.style.color = cityBattery <= 20 ? '#ff6f91' : ''; }
         var w = rect.width, h = rect.height;
         var px = playerX(), py = playerY();
         var range = CELL * 7;
@@ -5105,6 +5112,13 @@
         if (!S.player) return;
         if (S.player.infYen) S.player.cash = Infinity;   // TotallyMason: yen stays infinite
         S.time += dt;
+        if (S.started && !S.over) {
+            cityBatteryDrainT += dt;
+            if (cityBatteryDrainT >= 5) {
+                cityBatteryDrainT -= 5;
+                if (cityBattery > 0) { cityBattery -= 1; saveBattery(); }
+            }
+        }
         // keep routing to a tracked remote player up to date
         if (S.waypoint && S.waypoint.targetId && cityMp.active) {
             var tr = cityMp.remotes[S.waypoint.targetId];
@@ -5974,13 +5988,15 @@
             if (!q.warned) {
                 q.warned = true;
                 q.warnMag = next.mag;
-                if (S.started && !S.over && S.scene === 'city' && !chPhoneOpen) {
+                if (cityBattery > 0 && S.started && !S.over && S.scene === 'city' && !chPhoneOpen) {
                     chPhoneUserTouched = false;   // scoped to this alert window
                     cityTogglePhone(true);
                     q.autoPhone = true;
                 }
-                playDing();
-                toast('\u7dca\u6025\u5730\u9707\u901f\u5831 \u00b7 earthquake early warning' + (next.mag >= 6 ? ' \u00b7 M' + next.mag.toFixed(1) + '!' : ''), '#ff9d5c');
+                if (cityBattery > 0) {
+                    playDing();
+                    toast('\u7dca\u6025\u5730\u9707\u901f\u5831 \u00b7 earthquake early warning' + (next.mag >= 6 ? ' \u00b7 M' + next.mag.toFixed(1) + '!' : ''), '#ff9d5c');
+                }
             }
             quakeWarnTick(secLeft, q.warnMag, false);
             return;
@@ -6539,7 +6555,8 @@
         { name: 'Body armour', cost: y(120), effect: 'armour' },
         { name: 'Fresh outfit', cost: y(150), effect: 'style' },
         { name: 'Lottery ticket', cost: y(50), effect: 'lotto' },
-        { name: 'Realty licence', cost: 0, effect: 'job' }
+        { name: 'Realty licence', cost: 0, effect: 'job' },
+        { name: 'Battery pack', cost: 50000, effect: 'battery' }
     ];
     var ROLE_INFO = {
         dealer: { pay: y(9), verb: 'deal a hand' },
@@ -7003,6 +7020,7 @@
             if (item.effect === 'heal') p.hp = 100;
             else if (item.effect === 'ammo') p.ammo = Math.min(36, p.ammo + 24);
             else if (item.effect === 'armour') p.hp = 100;
+            else if (item.effect === 'battery') { cityBattery = 100; saveBattery(); toast('Battery charged to 100% \u00b7 -\u00a5' + item.cost, '#7dffb0'); }
             else if (item.effect === 'lotto') {
                 var prize = Math.random() < 0.12 ? y(300) : 0;
                 p.cash += prize;
@@ -12905,7 +12923,7 @@
                         '<div class="ch-phone-screen">' +
                             '<canvas class="ch-phone-map" id="chPhoneMap"></canvas>' +
                             '<div class="ch-phone-notch"></div>' +
-                            '<div class="ch-phone-top"><span class="ch-phone-dot"></span><span>NEW VESPERA</span><span class="ch-phone-clock" id="chPhoneClock">--:--</span></div>' +
+                            '<div class="ch-phone-top"><span class="ch-phone-dot"></span><span id="chPhoneBattery">' + cityBattery + '%</span><span class="ch-phone-clock" id="chPhoneClock">--:--</span></div>' +
                             '<div class="ch-phone-home is-on" id="chPhoneHome">' +
                                 '<div class="ch-home-clock" id="chHomeClock">--:--</div>' +
                                 '<div class="ch-home-date" id="chHomeDate"></div>' +
