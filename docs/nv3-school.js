@@ -43,7 +43,7 @@
         var pl1 = new THREE.PointLight(0xfff3dc, 0.35, 22, 2); pl1.position.set(0, 3.6, 0); scene.add(pl1);
         var pl2 = new THREE.PointLight(0xfff3dc, 0.3, 18, 2); pl2.position.set(-21, 3.4, 8); scene.add(pl2);
         var pl3 = new THREE.PointLight(0xfff3dc, 0.3, 18, 2); pl3.position.set(9, 3.4, 10); scene.add(pl3);
-        camera.fov = 82;
+        camera.fov = 100;
         camera.updateProjectionMatrix();
 
         var wallMat = standard(0xe9e1d0, { roughness: 0.96 });
@@ -1227,7 +1227,7 @@
                 steerWheel.add(hole);
             }
         }
-        var palm = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), standard(0xf0e2d0, { roughness: 0.9 })); palm.position.set(-0.15, 0.0, 0.02); steerWheel.add(palm);
+        var palm = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), standard(0xf0e2d0, { roughness: 0.9 })); palm.position.set(-0.16, 0.0, 0.0); steerWheel.add(palm);
         var cuff = box(0.12, 0.06, 0.05, standard(0xe8e8e8, { roughness: 0.9 })); cuff.position.set(-0.24, -0.02, 0.05); cuff.rotation.z = 0.4; steerWheel.add(cuff);
         steerWheel.position.set(0, 0.72, -0.47); steerWheel.rotation.x = -0.55; kart.add(steerWheel);
         var tireMat = standard(0x111318, { roughness: 0.95 });
@@ -1245,7 +1245,7 @@
         var rightHand = new THREE.Group();
         var rPalm = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), standard(0xf0e2d0, { roughness: 0.9 })); rightHand.add(rPalm);
         var rCuff = box(0.12, 0.06, 0.05, standard(0xe8e8e8, { roughness: 0.9 })); rCuff.position.set(0.08, -0.02, 0.05); rightHand.add(rCuff);
-        rightHand.position.set(0.16, 0.72, -0.44); rightHand.rotation.x = -0.55; kart.add(rightHand);
+        rightHand.position.set(0.18, 0.72, -0.44); rightHand.rotation.x = -0.55; kart.add(rightHand);
         var engine = box(0.45, 0.35, 0.40, metalMat); engine.position.set(0, 0.42, 0.75); kart.add(engine);
         var dispTex = canvasTexture(128, 64, function (g, cw, ch) {
             g.fillStyle = '#0a0f1a'; g.fillRect(0, 0, cw, ch);
@@ -1398,13 +1398,13 @@
             var spaceDown = !!input.jump;
             var hbAngle = spaceDown ? -0.8 : 0.6;
             handbrake.rotation.x += (hbAngle - handbrake.rotation.x) * Math.min(1, dt * 12);
-            var rTargetX = spaceDown ? 0.32 : 0.16;
-            var rTargetY = spaceDown ? 0.78 : 0.72;
+            var rTargetX = spaceDown ? 0.32 : 0.18;
+            var rTargetY = spaceDown ? 0.82 : 0.72;
             var rTargetZ = spaceDown ? 0.38 : -0.44;
             rightHand.position.x += (rTargetX - rightHand.position.x) * Math.min(1, dt * 12);
             rightHand.position.y += (rTargetY - rightHand.position.y) * Math.min(1, dt * 12);
             rightHand.position.z += (rTargetZ - rightHand.position.z) * Math.min(1, dt * 12);
-            var rRot = spaceDown ? -0.9 : -0.55;
+            var rRot = spaceDown ? -1.0 : -0.55;
             rightHand.rotation.x += (rRot - rightHand.rotation.x) * Math.min(1, dt * 12);
             camera.position.set(px + Math.sin(heading) * 0.02, 1.35 + shake, pz + Math.cos(heading) * 0.02);
             camera.rotation.order = 'YXZ';
