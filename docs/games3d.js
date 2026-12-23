@@ -7236,12 +7236,6 @@
         };
     }
 
-    function createNV3(ctx) {
-        if (global.NV3School && typeof global.NV3School.create === 'function') {
-            return global.NV3School.create(ctx);
-        }
-        return { over: false, update: function () {}, getCoins: function () { return 0; } };
-    }
 
     function factoryFor(gameId, opts) {
         if (gameId === 1 && opts && opts.cityMode) return createCity;
@@ -7253,7 +7247,6 @@
         2: createTunnel,
         3: createStack,
         7: createSnowRush,
-        31: createNV3
     };
 
     function resetScene() {
