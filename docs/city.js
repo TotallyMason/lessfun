@@ -16,7 +16,7 @@
     function saveBattery() { try { localStorage.setItem(BATTERY_KEY, String(cityBattery)); } catch (e) {} }
     var cityBattery = loadBattery();
     var cityBatteryDrainT = 0;
-    var cityBatteryUsage = [0,0,0,0,0,0,0,0,0,0];
+    var cityBatteryUsage = [0,0,0,0,0];
     var cityBatteryUsageT = 0;
     var cityBatteryLast = cityBattery;
     var LOOP_R = 21, BELT_R = 38;          // ring highways, measured in blocks from the centre
@@ -3275,7 +3275,7 @@
         var list = document.getElementById('chSettingsList');
         if (!list) return;
         var html = '<div class="ch-jobs-section">SETTINGS</div>';
-        html += '<div class="ch-job-card"><div class="ch-job-name">Battery</div><div class="ch-job-sub">Usage in last 10 minutes</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'battery\')">OPEN</button></div></div>';
+        html += '<div class="ch-job-card"><div class="ch-job-name">Battery</div><div class="ch-job-sub">Usage in last 5 minutes</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'battery\')">OPEN</button></div></div>';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
     }
     function updatePhoneBatteryUi() {
@@ -3289,8 +3289,8 @@
         g.fillRect(0, 0, w, h);
         var max = 1;
         for (var i = 0; i < cityBatteryUsage.length; i++) if (cityBatteryUsage[i] > max) max = cityBatteryUsage[i];
-        var bw = w / 10;
-        for (var i = 0; i < 10; i++) {
+        var bw = w / 5;
+        for (var i = 0; i < 5; i++) {
             var val = cityBatteryUsage[i] || 0;
             var bh = (val / max) * (h - 24);
             g.fillStyle = '#7dffb0';
@@ -5167,7 +5167,7 @@
                 var used = cityBatteryLast - cityBattery;
                 if (used < 0) used = 0;
                 cityBatteryUsage.push(used);
-                if (cityBatteryUsage.length > 10) cityBatteryUsage.shift();
+                if (cityBatteryUsage.length > 5) cityBatteryUsage.shift();
                 cityBatteryLast = cityBattery;
             }
         }
