@@ -3276,7 +3276,7 @@
         var list = document.getElementById('chSettingsList');
         if (!list) return;
         var html = '<div class="ch-jobs-section">SETTINGS</div>';
-        html += '<div class="ch-job-card"><div class="ch-job-name">Battery</div><div class="ch-job-sub">Usage in last 5 minutes</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'battery\')">OPEN</button></div></div>';
+        html += '<div class="ch-job-card"><div class="ch-job-name">Battery</div><div class="ch-job-sub">Battery usage</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'battery\')">OPEN</button></div></div>';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
     }
     function updatePhoneBatteryUi() {
