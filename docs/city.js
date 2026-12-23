@@ -5330,6 +5330,8 @@
                     S.roadRagePed = _ped;
                     S.roadRageTarget = null;
                     S.roadRageWait = 0;
+                    crime(1.5, 'road rage');
+                    toast('Police alerted to the shooter', '#9fb3c8');
                     var _npc = { name: 'Angry Driver', role: 'angry driver' };
                     generateNpdialogue(_npc, { activity: 'shouting at the player', situation: 'road rage', message: 'You followed me for 30 seconds. Now you die.' }).then(function (line) {
                         if (_ped && !_ped.down) _ped.insult = line;
@@ -6505,8 +6507,10 @@
             if (car === S.player.car) continue;
             car.siren += dt;
             car.shootCd -= dt;
-            var tx = S.hidden ? S.lastSeen.x : playerX();
-            var ty = S.hidden ? S.lastSeen.y : playerY();
+            var tx, ty;
+            if (S.roadRagePed && S.roadRagePed.state !== 'down') { tx = S.roadRagePed.x; ty = S.roadRagePed.y; }
+            else if (S.hidden) { tx = S.lastSeen.x; ty = S.lastSeen.y; }
+            else { tx = playerX(); ty = playerY(); }
             var d = len(tx - car.x, ty - car.y);
             if (car.tank && S.wanted < 1) { car.remove = true; continue; }
             if (d > 2800 && S.wanted < 1 && !car.tank) { car.remove = true; continue; }
