@@ -24,7 +24,20 @@
     if (typeof alertSettings.volume !== 'number') alertSettings.volume = 80;
     if (typeof alertSettings.muted !== 'boolean') alertSettings.muted = false;
     if (!alertSettings.tone) alertSettings.tone = 'ding';
-    var cityBatteryUsage = [0,0,0,0,0];
+    var BATTERY_USAGE_KEY = 'lessfun_city_battery_usage';
+    var BATTERY_USAGE_TIME_KEY = 'lessfun_city_battery_usage_time';
+    function loadBatteryUsage() {
+        try {
+            var t = parseInt(localStorage.getItem(BATTERY_USAGE_TIME_KEY), 10);
+            if (isNaN(t) || (Date.now() - t) > 5 * 60 * 1000) return [0,0,0,0,0];
+            var raw = localStorage.getItem(BATTERY_USAGE_KEY);
+            var arr = raw ? JSON.parse(raw) : null;
+            if (Array.isArray(arr) && arr.length === 5) return arr.map(function (n) { var v = Number(n); return isNaN(v) ? 0 : Math.max(0, Math.min(100, v)); });
+        } catch (e) {}
+        return [0,0,0,0,0];
+    }
+    function saveBatteryUsage() { try { localStorage.setItem(BATTERY_USAGE_KEY, JSON.stringify(cityBatteryUsage)); localStorage.setItem(BATTERY_USAGE_TIME_KEY, String(Date.now())); } catch (e) {} }
+    var cityBatteryUsage = loadBatteryUsage();
     var cityBatteryUsageT = 0;
     var cityBatteryLast = cityBattery;
     var LOOP_R = 21, BELT_R = 38;          // ring highways, measured in blocks from the centre
@@ -3302,23 +3315,32 @@
         var max = 1;
         for (var i = 0; i < cityBatteryUsage.length; i++) if (cityBatteryUsage[i] > max) max = cityBatteryUsage[i];
         var bw = w / 5;
-        var topMargin = 26;
-        var bottomMargin = 18;
-        var chartH = h - topMargin - bottomMargin;
+        var chartH = h - 8;
         for (var i = 0; i < 5; i++) {
             var val = cityBatteryUsage[i] || 0;
             var bh = (val / max) * chartH;
             var x = i * bw;
-            g.fillStyle = '#9fb3c8';
-            g.font = '7px sans-serif';
-            g.textAlign = 'center';
-            g.fillText((5 - i) + ' min ago', x + bw / 2, 12);
             g.fillStyle = '#7dffb0';
-            g.fillRect(x + 4, topMargin + (chartH - bh), bw - 8, bh);
-            g.fillStyle = '#eaf6ff';
-            g.font = '8px sans-serif';
-            g.fillText(val + '%', x + bw / 2, h - 4);
+            g.fillRect(x + 4, h - bh, bw - 8, bh);
         }
+        // estimated time remaining
+        var total = 0, count = 0;
+        for (var j = 0; j < cityBatteryUsage.length; j++) {
+            if (cityBatteryUsage[j] > 0) { total += cityBatteryUsage[j]; count++; }
+        }
+        var est = '--';
+        if (count > 0) {
+            var avg = total / count;
+            if (avg > 0) {
+                var mins = cityBattery / avg;
+                var m = Math.floor(mins);
+                var s = Math.round((mins - m) * 60);
+                if (s === 60) { m++; s = 0; }
+                est = m + 'M' + (s < 10 ? '0' + s : s) + 'S';
+            }
+        }
+        var estEl = document.getElementById('chBatteryEst');
+        if (estEl) estEl.textContent = 'Estimated time remaining: ' + est;
     }
     function cityAlertVolume(v) { alertSettings.volume = Number(v); saveAlertSettings(alertSettings); updatePhoneAlertsUi(); }
     function cityAlertMute() { alertSettings.muted = !alertSettings.muted; saveAlertSettings(alertSettings); updatePhoneAlertsUi(); }
@@ -5251,6 +5273,7 @@
                 if (used < 0) used = 0;
                 cityBatteryUsage.push(used);
                 if (cityBatteryUsage.length > 5) cityBatteryUsage.shift();
+                saveBatteryUsage();
                 cityBatteryLast = cityBattery;
             }
         }
@@ -13139,7 +13162,7 @@
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneBatteryView">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Battery</span><span class="ch-jobs-count" id="chBatteryCount">USAGE</span></div>' +
-                                '<div class="ch-jobs-list" style="padding:8px;"><canvas id="chBatteryChart" width="280" height="180" style="width:100%;height:180px;"></canvas></div>' +
+                                '<div class="ch-jobs-list" style="padding:8px;"><canvas id="chBatteryChart" width="280" height="180" style="width:100%;height:180px;"></canvas><div id="chBatteryEst" style="text-align:center;font-size:11px;color:#9fb3c8;padding-top:6px;">Estimated time remaining: --</div></div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneAlerts">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Alerts</span><span class="ch-jobs-count" id="chAlertsCount">SETTINGS</span></div>' +
@@ -13454,4 +13477,6 @@
     window.cityAtmOpen = cityAtmOpen;
     window.cityAtmClose = cityAtmClose;
     window.cityAtmTransfer = cityAtmTransfer;
+    try { window.addEventListener('beforeunload', saveBatteryUsage); } catch (e) {}
+    try { document.addEventListener('visibilitychange', function () { if (document.hidden) saveBatteryUsage(); }); } catch (e) {}
 })();
