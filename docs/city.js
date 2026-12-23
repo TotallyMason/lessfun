@@ -17,6 +17,13 @@
     var cityBattery = loadBattery();
     var cityBatteryDrainT = 0;
     var cityBatteryDrainInterval = 10;
+    var ALERT_SETTINGS_KEY = 'lessfun_city_alerts';
+    function loadAlertSettings() { try { return JSON.parse(localStorage.getItem(ALERT_SETTINGS_KEY) || '{}') || {}; } catch (e) { return {}; } }
+    function saveAlertSettings(s) { try { localStorage.setItem(ALERT_SETTINGS_KEY, JSON.stringify(s || {})); } catch (e) {} }
+    var alertSettings = loadAlertSettings();
+    if (typeof alertSettings.volume !== 'number') alertSettings.volume = 80;
+    if (typeof alertSettings.muted !== 'boolean') alertSettings.muted = false;
+    if (!alertSettings.tone) alertSettings.tone = 'ding';
     var cityBatteryUsage = [0,0,0,0,0];
     var cityBatteryUsageT = 0;
     var cityBatteryLast = cityBattery;
@@ -3118,20 +3125,23 @@
     var chPhoneApp = 'home';
 
     function cityPhoneSetApp(app) {
-        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery') ? app : 'home';
+        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts') ? app : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
         var garage = document.getElementById('chPhoneGarage');
         var settings = document.getElementById('chPhoneSettings');
         var battery = document.getElementById('chPhoneBatteryView');
+        var alerts = document.getElementById('chPhoneAlerts');
         if (home) home.classList.toggle('is-on', chPhoneApp === 'home');
         if (taxi) taxi.classList.toggle('is-app-open', chPhoneApp === 'taxi');
         if (jobs) jobs.classList.toggle('is-app-open', chPhoneApp === 'jobs');
         if (garage) garage.classList.toggle('is-app-open', chPhoneApp === 'garage');
         if (settings) settings.classList.toggle('is-app-open', chPhoneApp === 'settings');
         if (battery) battery.classList.toggle('is-app-open', chPhoneApp === 'battery');
+        if (alerts) alerts.classList.toggle('is-app-open', chPhoneApp === 'alerts');
         if (chPhoneApp === 'battery') updatePhoneBatteryUi();
+        if (chPhoneApp === 'alerts') updatePhoneAlertsUi();
         if (chPhoneApp === 'home') {
             var s = document.getElementById('chPhoneSearch');
             if (s) { s.classList.remove('is-on'); s.setAttribute('aria-hidden', 'true'); }
@@ -3139,7 +3149,7 @@
             if (c) { c.classList.remove('is-on'); c.setAttribute('aria-hidden', 'true'); }
             taxiDraft = null;
         }
-        var targetEl = chPhoneApp === 'taxi' ? taxi : (chPhoneApp === 'jobs' ? jobs : (chPhoneApp === 'garage' ? garage : (chPhoneApp === 'settings' ? settings : (chPhoneApp === 'battery' ? battery : null))));
+        var targetEl = chPhoneApp === 'taxi' ? taxi : (chPhoneApp === 'jobs' ? jobs : (chPhoneApp === 'garage' ? garage : (chPhoneApp === 'settings' ? settings : (chPhoneApp === 'battery' ? battery : (chPhoneApp === 'alerts' ? alerts : null)))));
         if (targetEl) {
             var icon = document.querySelector('#chPhoneHome .ch-home-app[data-app="' + chPhoneApp + '"]');
             if (icon && targetEl.animate) {
@@ -3277,6 +3287,7 @@
         if (!list) return;
         var html = '<div class="ch-jobs-section">SETTINGS</div>';
         html += '<div class="ch-job-card"><div class="ch-job-name">Battery</div><div class="ch-job-sub">Battery usage</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'battery\')">OPEN</button></div></div>';
+        html += '<div class="ch-job-card"><div class="ch-job-name">Alerts</div><div class="ch-job-sub">Volume, mute and tone</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'alerts\')">OPEN</button></div></div>';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
     }
     function updatePhoneBatteryUi() {
@@ -3309,6 +3320,46 @@
             g.fillText(val + '%', x + bw / 2, h - 4);
         }
     }
+    function cityAlertVolume(v) { alertSettings.volume = Number(v); saveAlertSettings(alertSettings); updatePhoneAlertsUi(); }
+    function cityAlertMute() { alertSettings.muted = !alertSettings.muted; saveAlertSettings(alertSettings); updatePhoneAlertsUi(); }
+    function cityAlertTone(t) { alertSettings.tone = t; saveAlertSettings(alertSettings); updatePhoneAlertsUi(); }
+    function playAlertTone(tone, vol) {
+        if (!sound.ctx || !sound.master) return;
+        if (alertSettings.muted) return;
+        var scale = Math.max(0, Math.min(1, (vol || 0) / 100));
+        var t = sound.ctx.currentTime;
+        var notes = tone === 'chime' ? [659.25, 783.99, 987.77] : (tone === 'beep' ? [440] : [880, 880, 659.25]);
+        for (var i = 0; i < notes.length; i++) {
+            var o = sound.ctx.createOscillator();
+            var g = sound.ctx.createGain();
+            o.type = tone === 'beep' ? 'sine' : 'square';
+            o.frequency.value = notes[i];
+            var st = t + i * 0.16;
+            g.gain.setValueAtTime(0.0001, st);
+            g.gain.exponentialRampToValueAtTime(0.16 * scale, st + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.001, st + 0.3);
+            o.connect(g); g.connect(sound.master);
+            try { o.start(st); o.stop(st + 0.32); } catch (e) {}
+        }
+    }
+    function cityAlertTest() { if (alertSettings.muted) { toast('Alerts muted', '#ff9aa8'); return; } playAlertTone(alertSettings.tone, alertSettings.volume); }
+    function updatePhoneAlertsUi() {
+        var list = document.getElementById('chAlertsList');
+        if (!list) return;
+        var vol = alertSettings.volume;
+        var muted = alertSettings.muted;
+        var tone = alertSettings.tone;
+        var html = '';
+        html += '<div class="ch-job-card"><div class="ch-job-name">Volume</div><div class="ch-job-sub">' + vol + '%</div><div class="ch-job-row"><input type="range" min="0" max="100" value="' + vol + '" oninput="cityAlertVolume(this.value)" style="width:100%;"></div></div>';
+        html += '<div class="ch-job-card"><div class="ch-job-name">Mute</div><div class="ch-job-sub">' + (muted ? 'Muted' : 'On') + '</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityAlertMute()">' + (muted ? 'UNMUTE' : 'MUTE') + '</button></div></div>';
+        html += '<div class="ch-job-card"><div class="ch-job-name">Tone</div><div class="ch-job-sub">' + tone + '</div><div class="ch-job-row">' +
+            '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityAlertTone(\'ding\')">DING</button>' +
+            '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityAlertTone(\'chime\')">CHIME</button>' +
+            '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityAlertTone(\'beep\')">BEEP</button>' +
+        '</div></div>';
+        html += '<div class="ch-job-card"><div class="ch-job-name">Test</div><div class="ch-job-sub">Play selected tone</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityAlertTest()">TEST</button></div></div>';
+        if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
+    }
     function cityPhoneSettingsToggle(key) {
         var s = loadSettings();
         s[key] = !s[key];
@@ -3318,6 +3369,24 @@
     }
     function cityPhoneSettingsInfo(name) {
         toast(name + ' is not available in this build', '#ff6f91');
+    }
+
+    function updatePhoneAlertsUi() {
+        var list = document.getElementById('chAlertsList');
+        if (!list) return;
+        var vol = alertSettings.volume;
+        var muted = alertSettings.muted;
+        var tone = alertSettings.tone;
+        var html = '';
+        html += '<div class="ch-job-card"><div class="ch-job-name">Volume</div><div class="ch-job-sub">' + vol + '%</div><div class="ch-job-row"><input type="range" min="0" max="100" value="' + vol + '" oninput="cityAlertVolume(this.value)" style="width:100%;"></div></div>';
+        html += '<div class="ch-job-card"><div class="ch-job-name">Mute</div><div class="ch-job-sub">' + (muted ? 'Muted' : 'On') + '</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityAlertMute()">' + (muted ? 'UNMUTE' : 'MUTE') + '</button></div></div>';
+        html += '<div class="ch-job-card"><div class="ch-job-name">Tone</div><div class="ch-job-sub">' + tone + '</div><div class="ch-job-row">' +
+            '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityAlertTone(\'ding\')">DING</button>' +
+            '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityAlertTone(\'chime\')">CHIME</button>' +
+            '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityAlertTone(\'beep\')">BEEP</button>' +
+        '</div></div>';
+        html += '<div class="ch-job-card"><div class="ch-job-name">Test</div><div class="ch-job-sub">Play selected tone</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityAlertTest()">TEST</button></div></div>';
+        if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
     }
 
     function cityPhoneJobRoute(kind) {
@@ -3357,6 +3426,7 @@
         updatePhoneGarageUi();
         updatePhoneSettingsUi();
         if (chPhoneApp === 'battery') updatePhoneBatteryUi();
+        if (chPhoneApp === 'alerts') updatePhoneAlertsUi();
         var batEl = document.getElementById('chPhoneBattery');
         if (batEl) { batEl.textContent = cityBattery + '%'; batEl.style.color = cityBattery <= 20 ? '#ff6f91' : ''; }
         var w = rect.width, h = rect.height;
@@ -5944,6 +6014,7 @@
 
     // J-Alert style chime, synthesized (three-note square wave)
     function playDing() {
+        if (alertSettings.muted) return;
         if (!sound.ctx || !sound.master) return;
         var t = sound.ctx.currentTime;
         var notes = [880, 880, 659.25];
@@ -5954,7 +6025,7 @@
             o.frequency.value = notes[i];
             var st = t + i * 0.16;
             g.gain.setValueAtTime(0.0001, st);
-            g.gain.exponentialRampToValueAtTime(0.16, st + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.16 * Math.max(0, Math.min(1, (alertSettings.volume || 80) / 100)), st + 0.02);
             g.gain.exponentialRampToValueAtTime(0.001, st + 0.3);
             o.connect(g); g.connect(sound.master);
             try { o.start(st); o.stop(st + 0.32); } catch (e) {}
@@ -13069,6 +13140,10 @@
                             '<div class="ch-phone-jobs" id="chPhoneBatteryView">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Battery</span><span class="ch-jobs-count" id="chBatteryCount">USAGE</span></div>' +
                                 '<div class="ch-jobs-list" style="padding:8px;"><canvas id="chBatteryChart" width="280" height="180" style="width:100%;height:180px;"></canvas></div>' +
+                            '</div>' +
+                            '<div class="ch-phone-jobs" id="chPhoneAlerts">' +
+                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Alerts</span><span class="ch-jobs-count" id="chAlertsCount">SETTINGS</span></div>' +
+                                '<div class="ch-jobs-list" id="chAlertsList"></div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneGarage">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Garage</span><span class="ch-jobs-count" id="chGarageCount">0 SAVED</span></div>' +
