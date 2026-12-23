@@ -5026,16 +5026,6 @@
             }
         }
         if (S.mapOpen) return;
-        // ambient snowflakes drifting down over the city
-        S.petalT = (S.petalT || 0) - dt;
-        if (S.petalT <= 0 && S.scene === 'city' && !S.over) {
-            S.petalT = 0.09;
-            var vw2 = W / S.cam.zoom, vh2 = H / S.cam.zoom;
-            part(S.cam.x + (Math.random() - 0.5) * vw2, S.cam.y - vh2 / 2 - 12,
-                (Math.random() - 0.5) * 18 - 8, 26 + Math.random() * 26,
-                6 + Math.random() * 5, 2.2 + Math.random() * 2.4,
-                ['#ffffff', '#e6f4ff', '#cfe8ff'][(Math.random() * 3) | 0], 'snow');
-        }
         if (S.toastT > 0) S.toastT -= dt;
         if (S.talk) { S.talk.t -= dt; if (S.talk.t <= 0) S.talk = null; }
         if (S.cam.killZoomT > 0) {
