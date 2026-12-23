@@ -4636,6 +4636,15 @@
         if (heistInteract()) return;
         var vm = nearestVending();
         if (vm) { vendDrink(vm); return; }
+        var stl = nearestStall();
+        if (stl) {
+            if (S.player.cash < 50000) { toast('Need \u00a550000 for a battery pack', '#ff9aa8'); return; }
+            S.player.cash -= 50000;
+            cityBattery = 100; saveBattery();
+            S.saveT = 0.1;
+            toast('Battery pack \u00b7 100% charge \u00b7 -\u00a550000', '#7dffb0');
+            return;
+        }
         for (var i = 0; i < S.buildings.length; i++) {
             var b = S.buildings[i];
             if (!b.bay) continue;
@@ -6591,6 +6600,17 @@
         for (var i = 0; i < S.props.length; i++) {
             var pr = S.props[i];
             if (pr.kind !== 'vending') continue;
+            var d = len(pr.x - p.x, pr.y - p.y);
+            if (d < bd) { bd = d; best = pr; }
+        }
+        return best;
+    }
+    function nearestStall() {
+        var p = S.player, best = null, bd = 54;
+        if (!p || p.car) return null;
+        for (var i = 0; i < S.props.length; i++) {
+            var pr = S.props[i];
+            if (pr.kind !== 'stall') continue;
             var d = len(pr.x - p.x, pr.y - p.y);
             if (d < bd) { bd = d; best = pr; }
         }
