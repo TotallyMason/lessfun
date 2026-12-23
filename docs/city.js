@@ -1684,7 +1684,7 @@
         if (jailEl) jailEl.classList.remove('is-on');
         S.toast = ''; S.toastT = 0; S.hintT = 0;
         S.trafficTimer = 0; S.copTimer = 0;
-        S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, slot: -1, autoPhone: false, alertOn: false };
+        S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, warnThreshold: 0, warnedFor: 0, slot: -1, autoPhone: false, alertOn: false };
         S.enteredCar = false;
         S.fsd = { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0, lane: 1 };
         S.player = {
@@ -5269,7 +5269,7 @@
             '<p class="ch-qw-en">Earthquake Early Warning:<br>Strong shaking is expected soon. Stay calm and seek shelter nearby. (Japan Meteorological Agency)</p>' +
             (active
                 ? '<em>SHAKING NOW \u00b7 M' + mag.toFixed(1) + '</em>'
-                : '<em>M' + mag.toFixed(1) + ' \u00b7 shaking in ' + Math.max(1, Math.ceil(secLeft)) + 's</em>');
+                : '<em>M' + mag.toFixed(1) + ' \u00b7 ' + (secLeft <= 0 ? 'ANY MOMENT NOW' : ('shaking in ' + Math.max(1, Math.min(10, Math.ceil(secLeft))) + 's')) + '</em>\n<p class="ch-qw-en">Seek shelter in a building. If you are not inside when it hits, you lose ' + Math.round(mag * 10) + '% health.</p>');
         if (el._qa !== html) { el.innerHTML = html; el._qa = html; }
         el.classList.add('is-on');
         var q = S.quake;
@@ -5294,7 +5294,7 @@
 
     function updateQuake(dt) {
         var q = S.quake;
-        if (!q) { q = S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, slot: -1, autoPhone: false, alertOn: false }; return; }
+        if (!q) { q = S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, warnThreshold: 0, warnedFor: 0, slot: -1, autoPhone: false, alertOn: false }; return; }
         // wall-clock schedule: every client (and every multiplayer player) shakes at the same moment
         var now = Date.now() / 1000;
         var slot = Math.max(0, Math.floor(now / QUAKE_SLOT));
@@ -5309,6 +5309,12 @@
                 toast('EARTHQUAKE \u00b7 hold on' + (cur.mag >= 6 ? ' \u00b7 M' + cur.mag.toFixed(1) + '!!' : ''), '#ff9d5c');
                 if (sound.buffers.earthquake) playSfx('earthquake', Math.min(1, 0.5 + cur.mag * 0.1), Math.max(0.45, 1.1 - cur.mag * 0.06), 0, 0);
                 else playSfx('crash', 0.6, 0.4, 0, 0);
+                if (S.player && S.scene !== 'wh') {
+                    var loss = Math.round(cur.mag * 10);
+                    S.player.hp = Math.max(0, (S.player.hp || 0) - loss);
+                    toast('Not in shelter \u00b7 -' + loss + ' HP', '#ff6f91');
+                    if (S.player.hp <= 0) { S.killReason = 'The earthquake got you.'; gameOver(); }
+                }
             }
             q.t = Math.max(0, cur.start + cur.dur - now);
         } else {
@@ -5327,7 +5333,8 @@
             quakeWarnTick(0, q.mag, true);
             return;
         }
-        if (secLeft <= 5 && secLeft > 0) {
+        if (next && q.warnedFor !== next.start) { q.warnedFor = next.start; q.warnThreshold = 10 + Math.random() * 10; }
+        if (next && !q.warned && secLeft <= (q.warnThreshold || 15) && secLeft > 0) {
             // 5 seconds out: phone pops up with the J-Alert warning and a ding
             if (!q.warned) {
                 q.warned = true;
