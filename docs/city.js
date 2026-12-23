@@ -199,7 +199,7 @@
         heist: null, heistCool: 0,
         fsd: { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0, lane: 1 },
         followCar: null, followTimer: 0, roadRageTarget: null, roadRagePed: null, roadRageWait: 0,
-        tornado: null, tornadoPending: null
+        tornado: null, tornadoPending: null, tornadoAutoT: 120
     };
 
     /* ------------------------- bank heists ------------------------- */
@@ -1294,6 +1294,7 @@
         var startedAt = Date.now();
         var pending = { x: cx, y: cy, delay: delay, startedAt: startedAt, activateAt: startedAt + delay * 1000, ef: ef };
         S.tornadoPending = pending;
+        S.tornadoAutoT = 100 + Math.random() * 60;
         if (S.started && !S.over && S.scene === 'city') {
             if (!chPhoneOpen) { chPhoneUserTouched = false; cityTogglePhone(true); pending.autoPhone = true; }
         }
@@ -2063,6 +2064,7 @@
         S.garageSpawned = false;
         S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, warnThreshold: 0, warnedFor: 0, slot: -1, autoPhone: false, alertOn: false };
         S.enteredCar = false;
+        S.tornadoAutoT = 100 + Math.random() * 60;
         S.fsd = { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0, lane: 1 };
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
@@ -2586,6 +2588,7 @@
         // schedule pending locally with the same activation time
         var pending = { x: x, y: y, delay: delay, startedAt: startedAt, activateAt: startedAt + delay * 1000, ef: _ef };
         S.tornadoPending = pending;
+        S.tornadoAutoT = 100 + Math.random() * 60;
         if (S.started && !S.over && S.scene === 'city') {
             if (!chPhoneOpen) { chPhoneUserTouched = false; cityTogglePhone(true); pending.autoPhone = true; }
         }
@@ -5648,6 +5651,14 @@
                 try { playSfx('earthquake', 1, 0.6, 0, 0); } catch (e) {}
                 toast('\ud83c\udf2a\ufe0f Tornado!', '#9fdcff');
                 vib(300);
+            }
+        }
+        if ((!cityMp.active || isTotallyMasonCity()) && !S.tornado && !S.tornadoPending) {
+            if (!S.tornadoAutoT || S.tornadoAutoT <= 0) S.tornadoAutoT = 100 + Math.random() * 60;
+            S.tornadoAutoT -= dt;
+            if (S.tornadoAutoT <= 0) {
+                S.tornadoAutoT = 100 + Math.random() * 60;
+                triggerTornado(undefined, undefined, true);
             }
         }
         updateMission(dt);
