@@ -12819,7 +12819,7 @@
                                 '<div class="ch-home-apps">' +
                                     '<button type="button" class="ch-home-app" data-app="taxi" onpointerdown="event.preventDefault();cityPhoneSetApp(\'taxi\')">' +
                                         '<span class="ch-home-app-icon"><img src="icons/taxi-app.png" alt="Taxi"></span>' +
-                                        '<span class="ch-home-app-name">Taxi</span>' +
+                                        '<span class="ch-home-app-name">GO</span>' +
                                     '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="jobs" onpointerdown="event.preventDefault();cityPhoneSetApp(\'jobs\')">' +
                                         '<span class="ch-home-app-icon"><img src="icons/yolo-app.png" alt="Yolo"></span>' +
@@ -12829,7 +12829,7 @@
                                 '<div class="ch-home-hint">2 APPS</div>' +
                             '</div>' +
                             '<div class="ch-taxi" id="chPhoneTaxi">' +
-                                '<div class="ch-taxi-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-taxi-badge">TAXI</span><span class="ch-taxi-count" id="chTaxiCount">-- DRIVERS</span></div>' +
+                                '<div class="ch-taxi-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-taxi-badge">GO</span><span class="ch-taxi-count" id="chTaxiCount">-- DRIVERS</span></div>' +
                                 '<div class="ch-taxi-title" id="chTaxiTitle">No taxi booked</div>' +
                                 '<div class="ch-taxi-sub" id="chTaxiSub">Tap SEARCH to book a ride</div>' +
                                 '<div class="ch-taxi-actions">' +
