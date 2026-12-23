@@ -33,8 +33,8 @@
             return m;
         }
 
-        scene.background = new THREE.Color(0x0b0d11);
-        scene.fog = new THREE.Fog(0x1b1d23, 28, 75);
+        scene.background = new THREE.Color(0x87ceeb);
+        scene.fog = new THREE.Fog(0xcfe8f7, 60, 180);
         scene.add(new THREE.AmbientLight(0xffffff, 0.62));
         scene.add(new THREE.HemisphereLight(0xfff6e8, 0x2a3038, 0.55));
         var sun = new THREE.DirectionalLight(0xfff3dc, 0.85);
@@ -128,20 +128,6 @@
             scene.add(m);
         }
 
-        var ceilTex = canvasTexture(64, 64, function (g, cw, ch) {
-            g.fillStyle = '#f2eee4'; g.fillRect(0, 0, cw, ch);
-            g.strokeStyle = '#d5cfc2'; g.lineWidth = 2;
-            g.strokeRect(0, 0, 32, 32); g.strokeRect(32, 0, 32, 32);
-            g.strokeRect(0, 32, 32, 32); g.strokeRect(32, 32, 32, 32);
-            g.fillStyle = 'rgba(120,120,110,.12)';
-            for (var ci = 0; ci < 12; ci++) g.fillRect((ci * 13) % 64, (ci * 29) % 64, 1, 1);
-        });
-        ceilTex.wrapS = THREE.RepeatWrapping; ceilTex.wrapT = THREE.RepeatWrapping;
-        ceilTex.repeat.set(28, 18);
-        var ceil = new THREE.Mesh(new THREE.PlaneGeometry(56, 36), standard(0xffffff, { map: ceilTex, roughness: 1, side: THREE.DoubleSide }));
-        ceil.rotation.x = Math.PI / 2;
-        ceil.position.set(0, H, 0);
-        scene.add(ceil);
         function addCeilingLight(x, z, w, d) {
             addBox(x, H - 0.06, z, w || 1.4, 0.06, d || 0.5, lightMat, false);
         }
