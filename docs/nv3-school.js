@@ -66,6 +66,8 @@
         function addWallPiece(mat, cx, cz, w, d, solid) {
             addBox(cx, 0.56, cz, w, 1.12, d, wainscotMat, false);
             addBox(cx, 1.12 + (H - 1.12) / 2, cz, w, H - 1.12, d, mat || wallMat, false);
+            addBox(cx, 0.07, cz, w + 0.03, 0.14, d + 0.03, trimMat, false);
+            addBox(cx, 1.12, cz, w + 0.04, 0.08, d + 0.04, trimMat, false);
             if (solid) addCollider(cx - w / 2, cx + w / 2, cz - d / 2, cz + d / 2);
         }
         function addWallAlongX(z, x1, x2, mat, solid) {
@@ -126,7 +128,17 @@
             scene.add(m);
         }
 
-        var ceil = new THREE.Mesh(new THREE.PlaneGeometry(56, 36), standard(0xf2eee4, { roughness: 1, side: THREE.DoubleSide }));
+        var ceilTex = canvasTexture(64, 64, function (g, cw, ch) {
+            g.fillStyle = '#f2eee4'; g.fillRect(0, 0, cw, ch);
+            g.strokeStyle = '#d5cfc2'; g.lineWidth = 2;
+            g.strokeRect(0, 0, 32, 32); g.strokeRect(32, 0, 32, 32);
+            g.strokeRect(0, 32, 32, 32); g.strokeRect(32, 32, 32, 32);
+            g.fillStyle = 'rgba(120,120,110,.12)';
+            for (var ci = 0; ci < 12; ci++) g.fillRect((ci * 13) % 64, (ci * 29) % 64, 1, 1);
+        });
+        ceilTex.wrapS = THREE.RepeatWrapping; ceilTex.wrapT = THREE.RepeatWrapping;
+        ceilTex.repeat.set(28, 18);
+        var ceil = new THREE.Mesh(new THREE.PlaneGeometry(56, 36), standard(0xffffff, { map: ceilTex, roughness: 1, side: THREE.DoubleSide }));
         ceil.rotation.x = Math.PI / 2;
         ceil.position.set(0, H, 0);
         scene.add(ceil);
@@ -241,6 +253,8 @@
             addDesk(x, z, 0, 1.05, 0.58, 0xd7b074, true);
             var book = box(0.32, 0.035, 0.24, standard(bookColor || 0x3c6eb3));
             book.position.set(x - 0.15, 0.8, z - 0.02); book.rotation.y = 0.2; scene.add(book);
+            var paper = box(0.26, 0.012, 0.34, whiteMat); paper.position.set(x + 0.22, 0.79, z - 0.02); paper.rotation.y = 0.12; scene.add(paper);
+            var pencil = box(0.035, 0.02, 0.22, yellowMat); pencil.position.set(x + 0.24, 0.805, z + 0.05); pencil.rotation.y = -0.35; scene.add(pencil);
             addChair(x, z + 0.62, 0, 0x5b6f8a);
         }
 
@@ -332,6 +346,9 @@
             var tray2 = box(0.5, 0.04, 0.35, standard(0x8a9aa8)); tray2.position.set(x + 1.0, 0.79, z); scene.add(tray2);
             var food = box(0.22, 0.08, 0.18, standard(0xe0a040)); food.position.set(x - 1.2, 0.85, z); scene.add(food);
             var drink = cylinder(0.07, 0.07, 0.18, 8, standard(0xd94f4f)); drink.position.set(x + 1.15, 0.89, z); scene.add(drink);
+            var napkin = box(0.18, 0.12, 0.18, metalMat); napkin.position.set(x + 0.35, 0.83, z); scene.add(napkin);
+            var salt = cylinder(0.03, 0.03, 0.12, 8, whiteMat); salt.position.set(x + 0.6, 0.83, z - 0.15); scene.add(salt);
+            var pepper = cylinder(0.03, 0.03, 0.12, 8, blackMat); pepper.position.set(x + 0.6, 0.83, z + 0.15); scene.add(pepper);
         }
 
         function addLabBench(x, z) {
@@ -346,6 +363,12 @@
             var base = box(0.18, 0.05, 0.18, blackMat); base.position.set(x + 1.4, 0.79, z); scene.add(base);
             var arm = box(0.06, 0.3, 0.06, blackMat); arm.position.set(x + 1.4, 0.95, z - 0.02); scene.add(arm);
             var scope = cylinder(0.04, 0.04, 0.2, 6, metalMat); scope.position.set(x + 1.4, 1.1, z + 0.04); scope.rotation.x = 0.5; scene.add(scope);
+            addBox(x + 0.4, 0.8, z - 0.18, 0.6, 0.06, 0.22, woodMat, false);
+            for (var tt = 0; tt < 4; tt++) {
+                var tube = cylinder(0.025, 0.025, 0.2, 6, glassMat); tube.position.set(x + 0.18 + tt * 0.14, 0.92, z - 0.18); scene.add(tube);
+            }
+            var burnerBase = cylinder(0.12, 0.14, 0.05, 10, metalMat); burnerBase.position.set(x + 1.0, 0.8, z - 0.2); scene.add(burnerBase);
+            var burner = cylinder(0.04, 0.06, 0.16, 8, metalMat); burner.position.set(x + 1.0, 0.9, z - 0.2); scene.add(burner);
         }
 
         function addEasel(x, z, color) {
@@ -735,6 +758,19 @@
             var head = box(0.12, 0.16, 0.05, darkWood); head.position.set(0, 1.1, 0); g.add(head);
             g.position.set(x, y, z); g.rotation.y = rotY || 0; scene.add(g);
         }
+        function addWindowWall(x, y, z, w, h, rotY) {
+            var tex = canvasTexture(128, 96, function (g, cw, ch) {
+                g.fillStyle = '#f2f2ee'; g.fillRect(0, 0, cw, ch);
+                g.fillStyle = '#1b2f4a'; g.fillRect(6, 6, cw - 12, ch - 12);
+                g.fillStyle = 'rgba(225,225,215,.55)';
+                for (var b = 8; b < ch - 8; b += 8) g.fillRect(8, b, cw - 16, 3);
+                g.strokeStyle = '#f2f2ee'; g.lineWidth = 5;
+                g.beginPath(); g.moveTo(cw / 2, 6); g.lineTo(cw / 2, ch - 6); g.stroke();
+                g.beginPath(); g.moveTo(6, ch / 2); g.lineTo(cw - 6, ch / 2); g.stroke();
+                g.strokeStyle = '#b9b3a4'; g.lineWidth = 4; g.strokeRect(2, 2, cw - 4, ch - 4);
+            });
+            addPlane(x, y, z, w, h, rotY, standard(0xffffff, { map: tex, roughness: 0.6 }));
+        }
 
         /* Hallway extras */
         addPoster(-23, 3.15, -2.06, 1.0, 0.42, 0, ['101'], '#233b55', '#ffffff');
@@ -750,9 +786,6 @@
         addHangingSign(-18, 0, ['← CLASSROOMS 101–102', 'SCIENCE LAB →'], 3.0, 0.55, Math.PI / 2);
         addHangingSign(0, 0, ['LIBRARY · ART ROOM', 'GYM →'], 3.0, 0.55, Math.PI / 2);
         addHangingSign(18, 0, ['CAFETERIA · MUSIC', '← OFFICE · NURSE'], 3.2, 0.55, Math.PI / 2);
-        var ceilGrid = standard(0x8f949b, { roughness: 0.85 });
-        for (var cgx = -28; cgx <= 28; cgx += 2) addBox(cgx, H - 0.02, 0, 0.04, 0.02, 4.4, ceilGrid, false);
-        [-1.47, 0, 1.47].forEach(function (cgz) { addBox(0, H - 0.02, cgz, 56, 0.02, 0.04, ceilGrid, false); });
         var ventMat = standard(0x6f767d, { metalness: 0.4, roughness: 0.5 });
         [-20, -4, 10, 23].forEach(function (vx) {
             addBox(vx, H - 0.07, 0.9, 0.8, 0.04, 0.4, ventMat, false);
@@ -970,6 +1003,68 @@
         addBox(15.35, 0.55, 7.2, 0.35, 1.1, 0.45, darkWood, true);
         addClock(21.5, 3.3, 17.86, Math.PI);
         addTrashBin(15.7, 16.8, 0x5a6270);
+
+        /* More map detail */
+        addWindowWall(-25.2, 3.45, -17.84, 1.6, 0.85, 0);
+        addWindowWall(-20.8, 3.45, -17.84, 1.6, 0.85, 0);
+        addWindowWall(-14.5, 3.45, -17.84, 1.6, 0.85, 0);
+        addWindowWall(-11.5, 3.45, -17.84, 1.6, 0.85, 0);
+        addWindowWall(-4.5, 3.45, -17.84, 1.6, 0.85, 0);
+        addWindowWall(-1.5, 3.45, -17.84, 1.6, 0.85, 0);
+        addWindowWall(5.7, 3.25, -17.84, 1.6, 0.75, 0);
+        addWindowWall(8.1, 3.25, -17.84, 1.6, 0.75, 0);
+        addWindowWall(16, 3.1, -17.84, 2.0, 1.0, 0);
+        addWindowWall(20, 3.1, -17.84, 2.0, 1.0, 0);
+        addWindowWall(24, 3.1, -17.84, 2.0, 1.0, 0);
+        addWindowWall(-23, 3.65, 17.84, 2.4, 0.65, Math.PI);
+        addWindowWall(-17, 3.65, 17.84, 2.4, 0.65, Math.PI);
+        addWindowWall(-9, 3.65, 17.84, 2.0, 0.65, Math.PI);
+        addWindowWall(-4.5, 3.5, 17.84, 1.4, 0.8, Math.PI);
+        addWindowWall(4, 3.4, 17.84, 2.4, 0.9, Math.PI);
+        addWindowWall(10, 3.4, 17.84, 2.4, 0.9, Math.PI);
+        addWindowWall(18.5, 3.3, 17.84, 1.8, 0.9, Math.PI);
+        addWindowWall(24.5, 3.3, 17.84, 1.8, 0.9, Math.PI);
+        addPoster(-18.14, 2.2, -8.0, 2.0, 1.2, -Math.PI / 2, ['WORLD', 'MAP'], '#bfd8e8', '#24506b');
+        addPoster(-17.86, 2.2, -4.5, 1.6, 1.0, Math.PI / 2, ['CLASS', 'RULES'], '#f7e6a8', '#3a2b18');
+        addPoster(1.86, 2.2, -6.2, 1.2, 0.9, -Math.PI / 2, ['EYE WASH', 'FIRST AID'], '#e8f0f7', '#1b2f4a');
+        addPoster(2.14, 2.6, -15.0, 1.2, 0.7, Math.PI / 2, ['QUIET', 'PLEASE'], '#e7d9b8', '#3c2a1a');
+        addPoster(12.14, 3.0, -15.0, 1.2, 0.8, Math.PI / 2, ['CREATE', 'EVERY DAY'], '#f7e6a8', '#3a2b18');
+        addPoster(-27.86, 2.5, 12.0, 1.4, 0.9, Math.PI / 2, ['BUS YOUR', 'TRAYS'], '#e8f0f7', '#24506b');
+        addPoster(-11.86, 2.6, 7.5, 1.2, 0.8, Math.PI / 2, ['STUDENT', 'OF THE', 'MONTH'], '#f7e6a8', '#3a2b18');
+        addPoster(-5.86, 2.4, 6.2, 1.1, 1.2, Math.PI / 2, ['E', 'F P', 'T O Z', 'LPED'], '#ffffff', '#111111');
+        addPoster(-20.5, 2.55, -2.06, 1.4, 0.9, 0, ['CLASS OF', '2024'], '#e7d9b8', '#3c2a1a');
+        addPoster(-15.5, 2.55, -2.06, 1.4, 0.9, 0, ['CLASS OF', '2025'], '#e7d9b8', '#3c2a1a');
+        addPoster(14.3, 2.4, 2.06, 1.0, 0.8, Math.PI, ['GO', 'WILDCATS'], '#2f4057', '#ffd166');
+        addPoster(-26.0, 2.5, 2.06, 1.6, 0.9, Math.PI, ['EVACUATION', 'ROUTE'], '#e8f0f7', '#1b2f4a');
+        addBox(5.0, 0.4, -4.6, 0.6, 0.8, 0.6, darkWood, true);
+        addBox(5.0, 0.81, -4.6, 0.36, 0.02, 0.36, blackMat, false);
+        addBox(5.0, 0.65, -4.3, 0.3, 0.08, 0.02, metalMat, false);
+        var bucketCols = [0xd94f4f, 0x3c6eb3, 0x3ca36a, 0xffd166];
+        for (var bk = 0; bk < 4; bk++) {
+            var bucket = cylinder(0.16, 0.13, 0.3, 12, standard(bucketCols[bk])); bucket.position.set(27.35, 0.15, -6.0 - bk * 0.45); scene.add(bucket);
+            var paintTop = cylinder(0.14, 0.14, 0.02, 12, standard(bucketCols[bk])); paintTop.position.set(27.35, 0.31, -6.0 - bk * 0.45); scene.add(paintTop);
+        }
+        addCollider(27.1, 27.6, -7.5, -5.7);
+        addBox(19.0, 0.68, 16.2, 1.5, 0.12, 0.4, blackMat, true);
+        addBox(19.0, 0.75, 16.2, 1.4, 0.04, 0.28, whiteMat, false);
+        for (var kb = 0; kb < 10; kb++) addBox(18.42 + kb * 0.128, 0.78, 16.12, 0.04, 0.02, 0.16, blackMat, false);
+        var kbLeg1 = box(0.06, 0.62, 0.06, metalMat); kbLeg1.position.set(18.45, 0.31, 16.2); scene.add(kbLeg1);
+        var kbLeg2 = box(0.06, 0.62, 0.06, metalMat); kbLeg2.position.set(19.55, 0.31, 16.2); scene.add(kbLeg2);
+        var courtLogo = canvasTexture(256, 256, function (g, cw, ch) {
+            g.strokeStyle = '#f2f2e8'; g.lineWidth = 10;
+            g.beginPath(); g.arc(cw / 2, ch / 2, 92, 0, Math.PI * 2); g.stroke();
+            g.fillStyle = '#f2f2e8'; g.font = 'bold 130px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+            g.fillText('W', cw / 2, ch / 2 + 8);
+        });
+        var logo = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshBasicMaterial({ map: courtLogo, transparent: true, opacity: 0.55, depthWrite: false }));
+        logo.rotation.x = -Math.PI / 2; logo.position.set(7, 0.028, 10); scene.add(logo);
+        addGlobe(-10.1, 0.32, 5.65, 0.45);
+        addBox(-2.3, 0.8, 14.8, 0.3, 0.1, 0.22, whiteMat, false);
+        addBox(-1.7, 0.8, 14.8, 0.2, 0.06, 0.28, yellowMat, false);
+        addBox(-13.25, 1.15, 17.25, 0.4, 0.22, 0.3, blackMat, false);
+        addBox(-13.25, 1.28, 17.25, 0.25, 0.12, 0.05, whiteMat, false);
+        addBox(-26.85, 1.11, 17.25, 0.3, 0.06, 0.5, metalMat, false);
+        addBox(-26.85, 1.17, 17.25, 0.3, 0.06, 0.5, metalMat, false);
 
         /* ---------- First-person go-kart ---------- */
         var px = 0, pz = 0.2, heading = Math.PI / 2, moveHeading = Math.PI / 2;
