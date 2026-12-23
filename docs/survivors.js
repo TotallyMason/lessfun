@@ -9,7 +9,7 @@
     var ui = {};
     var S = null;
     var running = false, raf = 0, lastFrame = 0;
-    var mp = { active: false, server: 0, channel: null, id: '', name: '', color: '#7fe7ff', ready: false, remotes: {}, timer: 0 };
+    var mp = { active: false, server: 0, channel: null, id: '', name: '', color: '#7fe7ff', ready: false, remotes: {}, timer: 0, isHost: false, enemyTargets: {} };
     var w = 960, h = 600, dpr = 1;
     var camX = 0, camY = 0;
     var keys = {};
@@ -866,6 +866,12 @@
             channel.on('presence', { event: 'join' }, function () { mpSync(); });
             channel.on('presence', { event: 'leave' }, function () { mpSync(); });
             channel.on('broadcast', { event: 'mh-state' }, function (msg) { mpReceive(msg && msg.payload); });
+            channel.on('broadcast', { event: 'mh-hit' }, function (msg) {
+                var p = (msg && msg.payload) || {};
+                if (!mp.isHost) return;
+                var en = S.enemies.filter(function (x) { return x.id === p.id; })[0];
+                if (en) damageEnemy(en, p.dmg || 0);
+            });
             channel.subscribe(function (status) {
                 if (status === 'SUBSCRIBED') {
                     mp.ready = true;
@@ -887,7 +893,9 @@
     function mpSync() {
         if (!mp.channel) return;
         var state = (mp.channel.presenceState && mp.channel.presenceState()) || {};
-        var ids = Object.keys(state);
+        var ids = Object.keys(state).sort();
+        mp.isHost = (ids.length > 0 && ids[0] === mp.id);
+        ids = Object.keys(state);
         // remove remotes not present
         Object.keys(mp.remotes).forEach(function (k) {
             if (ids.indexOf(k) < 0) delete mp.remotes[k];
@@ -906,15 +914,16 @@
         if (!mp.active || !mp.channel || !mp.ready || !S) return;
         var pl = S.player;
         var ens = [];
-        for (var ei = 0; ei < S.enemies.length && ens.length < 60; ei++) {
+        for (var ei = 0; ei < S.enemies.length && ens.length < 120; ei++) {
             var ee = S.enemies[ei];
             if (ee.dead) continue;
-            ens.push({ id: ee.id, t: ee.type, x: ee.x, y: ee.y, r: ee.r });
+            ens.push({ id: ee.id, t: ee.type, x: ee.x, y: ee.y, r: ee.r, hp: ee.hp, maxHp: (ee.maxHp || ee.hp), slowT: ee.slowT || 0, dmg: ee.dmg || 0 });
         }
         mp.channel.send({ type: 'broadcast', event: 'mh-state', payload: {
             id: mp.id, name: mp.name, color: mp.color,
             x: pl.x, y: pl.y, hp: pl.hp, maxHp: pl.maxHp, level: S.level, kills: S.kills, time: S.time,
-            enemies: ens
+            host: mp.isHost,
+            enemies: (mp.isHost ? ens : [])
         } }).catch(function () {});
     }
     function mpReceive(payload) {
@@ -928,6 +937,11 @@
         r.level = payload.level;
         r.enemies = payload.enemies || r.enemies || [];
         r.last = Date.now();
+        if (payload.host && Array.isArray(payload.enemies)) {
+            var targets = {};
+            payload.enemies.forEach(function (e) { targets[e.id] = e; });
+            mp.enemyTargets = targets;
+        }
         // remove stale
         Object.keys(mp.remotes).forEach(function (k) {
             if (Date.now() - mp.remotes[k].last > 5000) delete mp.remotes[k];
@@ -1195,6 +1209,10 @@
 
     function damageEnemy(e, amount) {
         if (!e || e.dead) return;
+        if (mp.active && !mp.isHost) {
+            if (mp.channel) { try { mp.channel.send({ type: 'broadcast', event: 'mh-hit', payload: { id: e.id, dmg: amount } }); } catch (err) {} }
+            return;
+        }
         var critLvl = S.passives.crit || 0;
         if (critLvl > 0 && Math.random() < 0.06 * critLvl) {
             amount *= 2;
@@ -1430,6 +1448,41 @@
 
     function update(dt) {
         var pl = S.player;
+        if (mp.active && !mp.isHost) {
+            // sync shared enemies from host
+            var tids = Object.keys(mp.enemyTargets || {});
+            for (var si = 0; si < S.enemies.length; si++) {
+                var se = S.enemies[si];
+                var tt = (mp.enemyTargets || {})[se.id];
+                if (!tt) { se.dead = true; continue; }
+                se.x += (tt.x - se.x) * Math.min(1, dt * 10);
+                se.y += (tt.y - se.y) * Math.min(1, dt * 10);
+                se.hp = tt.hp;
+                se.r = tt.r;
+                se.type = tt.t;
+                se.slowT = tt.slowT || 0;
+            }
+            tids.forEach(function (tid) {
+                var exists = S.enemies.some(function (x) { return x.id === tid; });
+                if (exists) return;
+                var tt = mp.enemyTargets[tid];
+                S.enemies.push({ id: tt.id, type: tt.t, x: tt.x, y: tt.y, r: tt.r, hp: tt.hp, maxHp: (tt.maxHp || tt.hp), speed: 0, slowT: tt.slowT || 0, dead: false, spawn: 0, shootCd: 0, dmg: tt.dmg || 0, hitFlash: 0 });
+            });
+            S.enemies = S.enemies.filter(function (x) { return (mp.enemyTargets || {})[x.id] && !x.dead; });
+            // client-side collision with shared enemies
+            for (var ci = 0; ci < S.enemies.length; ci++) {
+                var ce = S.enemies[ci];
+                if (ce.dead) continue;
+                var cdx = pl.x - ce.x, cdy = pl.y - ce.y;
+                var cd = Math.hypot(cdx, cdy) || 1;
+                if (cd < pl.r + ce.r - 2 && pl.invuln <= 0) {
+                    hurtPlayer(ce.dmg || 0);
+                    if (S.over) return;
+                    ce.x -= (cdx / cd) * 18;
+                    ce.y -= (cdy / cd) * 18;
+                }
+            }
+        }
         S.time += dt;
         if (!S.endless && S.time >= WIN_TIME) {
             S.time = WIN_TIME;
@@ -1485,16 +1538,18 @@
             }
         }
 
-        S.spawnTimer -= dt;
-        if (S.spawnTimer <= 0) {
-            spawnRandom();
-            var rate = Math.max(0.045, 0.82 - S.time * 0.0022);
-            S.spawnTimer = rate * (0.8 + Math.random() * 0.4);
-        }
-        S.bossTimer -= dt;
-        if (S.bossTimer <= 0) {
-            if (S.endless || S.time < WIN_TIME - 20) spawnBoss();
-            S.bossTimer = 55;
+        if (!mp.active || mp.isHost) {
+            S.spawnTimer -= dt;
+            if (S.spawnTimer <= 0) {
+                spawnRandom();
+                var rate = Math.max(0.045, 0.82 - S.time * 0.0022);
+                S.spawnTimer = rate * (0.8 + Math.random() * 0.4);
+            }
+            S.bossTimer -= dt;
+            if (S.bossTimer <= 0) {
+                if (S.endless || S.time < WIN_TIME - 20) spawnBoss();
+                S.bossTimer = 55;
+            }
         }
 
         if (S.weapons.bolt) {
@@ -1604,19 +1659,30 @@
             }
         }
 
+        if (!mp.active || mp.isHost) {
         var cullDist = Math.hypot(w, h) * 0.5 + 1200;
         for (i = 0; i < S.enemies.length; i++) {
             var e = S.enemies[i];
             if (e.dead) continue;
-            var dx = pl.x - e.x;
-            var dy = pl.y - e.y;
+            var tx = pl.x, ty = pl.y;
+            if (mp.active) {
+                var bd = Math.hypot(pl.x - e.x, pl.y - e.y);
+                Object.keys(mp.remotes).forEach(function (rk) {
+                    var rr = mp.remotes[rk];
+                    if (!rr) return;
+                    var dd = Math.hypot(rr.x - e.x, rr.y - e.y);
+                    if (dd < bd) { bd = dd; tx = rr.x; ty = rr.y; }
+                });
+            }
+            var dx = tx - e.x;
+            var dy = ty - e.y;
             var d = Math.hypot(dx, dy) || 1;
             if (d > cullDist) { e.dead = true; continue; }
             var slowMul = e.slowT > 0 ? 0.55 : 1;
             e.x += (dx / d) * e.speed * slowMul * dt;
             e.y += (dy / d) * e.speed * slowMul * dt;
-            dx = pl.x - e.x;
-            dy = pl.y - e.y;
+            dx = tx - e.x;
+            dy = ty - e.y;
             d = Math.hypot(dx, dy) || 1;
             if (e.type === 'imp' && e.spawn <= 0 && e.shootCd <= 0 && d < 430) {
                 var oa = Math.atan2(dy, dx);
@@ -1654,6 +1720,7 @@
             }
         }
 
+        }
         for (i = 0; i < S.zaps.length; i++) S.zaps[i].life -= dt;
         for (i = 0; i < S.meteors.length; i++) {
             var mt = S.meteors[i];
@@ -2762,8 +2829,27 @@
         var shake = S.shake || 0;
         var sx = shake ? (Math.random() - 0.5) * shake : 0;
         var sy = shake ? (Math.random() - 0.5) * shake : 0;
-        camX = pl.x - w / 2 + sx;
-        camY = pl.y - h / 2 + sy;
+        var zoom = 1;
+        var cx = pl.x, cy = pl.y;
+        if (mp.active) {
+            var xs = [pl.x], ys = [pl.y];
+            Object.keys(mp.remotes).forEach(function (k) {
+                var r = mp.remotes[k];
+                if (!r) return;
+                xs.push(r.x); ys.push(r.y);
+            });
+            var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+            var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+            cx = (minX + maxX) / 2;
+            cy = (minY + maxY) / 2;
+            var spanX = (maxX - minX) + 260;
+            var spanY = (maxY - minY) + 260;
+            zoom = Math.min(w / spanX, h / spanY);
+            if (zoom > 1.15) zoom = 1.15;
+            if (zoom < 0.45) zoom = 0.45;
+        }
+        camX = cx - (w / 2) / zoom + sx;
+        camY = cy - (h / 2) / zoom + sy;
 
         var bg = ctx.createLinearGradient(0, 0, 0, h);
         bg.addColorStop(0, '#0b1535');
@@ -2773,7 +2859,9 @@
         ctx.fillRect(0, 0, w, h);
 
         ctx.save();
-        ctx.translate(-camX, -camY);
+        ctx.translate(w / 2, h / 2);
+        ctx.scale(zoom, zoom);
+        ctx.translate(-cx, -cy);
         drawGround();
         drawAmbient();
         drawPlayerLight(pl);
