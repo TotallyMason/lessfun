@@ -5653,8 +5653,10 @@
                 S.tornado = { x: _tp.x, y: _tp.y, start: S.time - _ageOffset, dur: 16, radius: 1700 };
                 S.tornadoPending = null;
                 tornadoWarnHide();
+                for (var _bp = 0; _bp < 48; _bp++) part(_tp.x + rnd(-20, 20), _tp.y + rnd(-20, 20), rnd(-320, 320), rnd(-320, 320), rnd(0.4, 1.2), rnd(4, 12), _bp < 24 ? '#9fdcff' : '#ffe6a8', 'smoke');
+                try { playSfx('earthquake', 1, 0.6, 0, 0); } catch (e) {}
                 toast('\ud83c\udf2a\ufe0f Tornado!', '#9fdcff');
-                vib(200);
+                vib(300);
             }
         }
         updateMission(dt);
