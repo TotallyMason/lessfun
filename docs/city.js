@@ -12883,7 +12883,7 @@
                                         '<span class="ch-home-app-name">Yolo</span>' +
                                     '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="garage" onpointerdown="event.preventDefault();cityPhoneSetApp(\'garage\')">' +
-                                        '<span class="ch-home-app-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="20" width="36" height="20" rx="3" fill="#3a3f47"/><path d="M10 20l4-8h20l4 8z" fill="#5a6068"/><rect x="14" y="26" width="8" height="6" fill="#9ad8ff"/><rect x="26" y="26" width="8" height="6" fill="#9ad8ff"/></svg></span>' +
+                                        '<span class="ch-home-app-icon"><img src="icons/garage-app.png" alt="Garage"></span>' +
                                         '<span class="ch-home-app-name">Garage</span>' +
                                     '</button>' +
                                 '</div>' +
