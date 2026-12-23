@@ -2078,7 +2078,7 @@
         S.fsd = { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0, lane: 1 };
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
-            hp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0,
+            hp: 100, maxHp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0,
             footAnim: 0, sprint: false, lastShot: 0, infYen: false
         };
         S.cam.x = S.player.x;
@@ -3110,6 +3110,7 @@
         if (k === 'enter') {
             if (cheatBuf.slice(-10) === 'helicopter') { cheatBuf = ''; spawnCheatHeli(); }
             if (cheatBuf.slice(-7) === 'tornado' && isTotallyMasonCity()) { cheatBuf = ''; triggerTornado(undefined, undefined, true); }
+            if (cheatBuf.slice(-6) === 'health' && isTotallyMasonCity()) { cheatBuf = ''; S.godHealth = true; if (S.player) { S.player.maxHp = S.player.maxHp || 100; S.player.hp = S.player.maxHp; } toast('Infinite health enabled', '#7dffb0'); }
             return;
         }
         if (k.length === 1 && k >= 'a' && k <= 'z') cheatBuf = (cheatBuf + k).slice(-16);
@@ -5957,7 +5958,7 @@
             var cx = tn.x, cy = tn.y, R = tn.radius || 1700;
             var dx = cx - p.x, dy = cy - p.y, d = len(dx, dy);
             if (d < R) {
-                if (d < 50) { S.killReason = 'Sucked into a tornado.'; S.tornado = null; S.tornadoPending = null; tornadoWarnHide(); try { stopAudioLoop('tornado'); } catch (e) {} cityTogglePhone(false); gameOver(); return; }
+                if (d < 50 && !S.godHealth) { S.killReason = 'Sucked into a tornado.'; S.tornado = null; S.tornadoPending = null; tornadoWarnHide(); try { stopAudioLoop('tornado'); } catch (e) {} cityTogglePhone(false); gameOver(); return; }
                 var nx = dx / (d || 1), ny = dy / (d || 1);
                 var age = S.time - tn.start;
                 var _efp = (tn.ef != null) ? tn.ef : 4;
@@ -6539,7 +6540,7 @@
                     var loss = Math.round(cur.mag * 10);
                     S.player.hp = Math.max(0, (S.player.hp || 0) - loss);
                     toast('Not in shelter \u00b7 -' + loss + ' HP', '#ff6f91');
-                    if (S.player.hp <= 0) { S.killReason = 'The earthquake got you.'; gameOver(); }
+                                         if (!S.godHealth && S.player.hp <= 0) { S.killReason = 'The earthquake got you.'; gameOver(); }
                 }
             }
             q.t = Math.max(0, cur.start + cur.dur - now);
@@ -8654,12 +8655,12 @@
             if (car.dead || car.speed < 110) continue;
             if (car.kind !== 'traffic' && car.kind !== 'police') continue;
             if (len(car.x - p.x, car.y - p.y) < 24) {
-                                 p.hp -= 26; vib(40);
+                                 if (!S.godHealth) p.hp -= 26; else p.hp = (p.maxHp || 100); vib(40);
 
                 var nx = p.x - car.x, ny = p.y - car.y, m = len(nx, ny) || 1;
                 p.x += nx / m * 28; p.y += ny / m * 28;
                 toast('Watch the traffic!', '#ff9d5c');
-                if (p.hp <= 0) { S.killReason = 'A car ran you down.'; gameOver(); }
+                if (!S.godHealth && p.hp <= 0) { S.killReason = 'A car ran you down.'; gameOver(); }
                 break;
             }
         }
@@ -8667,6 +8668,7 @@
 
     function damageCar(car, amount) {
         if (!car || car.dead) return;
+        if (S.godHealth && car === S.player.car) { car.health = car.health || 9999; if (car.health < 9999) car.health = 9999; return; }
         car.health -= Math.max(0, amount);
         if (car.health <= 0) explodeCar(car);
     }
@@ -8688,10 +8690,10 @@
             S.player.y = car.y + Math.cos(car.angle) * 32;
             var fixed = pushCircle(S.player.x, S.player.y, 11);
             S.player.x = fixed.x; S.player.y = fixed.y;
-                         S.player.hp -= 34; vib(60);
+                         if (!S.godHealth) S.player.hp -= 34; else S.player.hp = (S.player.maxHp || 100); vib(60);
 
             toast('Your car is wrecked', '#ff6f91');
-            if (S.player.hp <= 0) { S.killReason = 'Your car blew up with you in it.'; gameOver(); }
+            if (!S.godHealth && S.player.hp <= 0) { S.killReason = 'Your car blew up with you in it.'; gameOver(); }
         }
         if (car.police && car.playerHit) crime(0.25, 'destroying a police car');
     }
@@ -8775,10 +8777,10 @@
                 ped.shootT -= dt;
                 if (ped.shootT <= 0 && _dd < 700) {
                     ped.shootT = 1.2;
-                    _pp.hp -= 8;
+                    if (!S.godHealth) _pp.hp -= 8; else _pp.hp = (_pp.maxHp || 100);
                     vib(30);
                     toast('Shot! -8 HP', '#ff6f91');
-                    if (_pp.hp <= 0) { S.killReason = 'A road rager shot you.'; gameOver(); }
+                    if (!S.godHealth && _pp.hp <= 0) { S.killReason = 'A road rager shot you.'; gameOver(); }
                 }
                 continue;
             }
@@ -9052,21 +9054,21 @@
                     var air = b.from === 'heli';
                     if (p.car && len(p.car.x - b.x, p.car.y - b.y) < (shell ? 34 : 24)) {
                         damageCar(p.car, shell ? 30 : 8);
-                                                 p.hp -= shell ? 16 : 2; vib(shell ? 30 : 8);
+                                                 if (!S.godHealth) p.hp -= shell ? 16 : 2; else p.hp = (p.maxHp || 100); vib(shell ? 30 : 8);
 
                         if (shell) toast('Tank shell!', '#ff6f91');
-                        if (p.hp <= 0) {
+                        if (!S.godHealth && p.hp <= 0) {
                             S.killReason = shell ? 'A tank shell wrecked your car.'
                                 : (air ? 'The police chopper shot your car to pieces.' : 'The police shot your car to pieces.');
                             gameOver();
                         }
                         hit = true;
                     } else if (!p.car && len(p.x - b.x, p.y - b.y) < (shell ? 20 : 11)) {
-                                                 p.hp -= shell ? 34 : 9; vib(shell ? 50 : 12);
+                                                 if (!S.godHealth) p.hp -= shell ? 34 : 9; else p.hp = (p.maxHp || 100); vib(shell ? 50 : 12);
 
                         toast(shell ? 'Tank shell!' : (air ? 'Chopper fire!' : 'Taking fire'), '#ff6f91');
                         hit = true;
-                        if (p.hp <= 0) {
+                        if (!S.godHealth && p.hp <= 0) {
                             S.killReason = shell ? 'A tank shell took you out.'
                                 : (air ? 'A police chopper shot you down.' : 'An officer shot you down.');
                             gameOver();
