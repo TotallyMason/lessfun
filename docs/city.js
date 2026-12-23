@@ -966,8 +966,13 @@
         [37, 55], [32, 58], [26, 59], [20, 60], [14, 61], [8, 62], [0, 63], [-6, 62],
         [-13, 60], [-20, 58], [-27, 54], [-34, 50], [-41, 50], [-48, 50], [-55, 47], [-62, 44],
         [-69, 39], [-76, 34], [-80, 26], [-84, 18], [-86, 9], [-86, 0], [-85, -7], [-82, -14],
-        [-79, -19], [-76, -24], [-73, -27]
+        [-79, -19], [-76, -24],         [-73, -27]
     ];
+    // make the coastline more irregular
+    for (var _pi = 0; _pi < ISLAND_POLY.length; _pi++) {
+        ISLAND_POLY[_pi][0] += Math.round((hash(_pi, 901) - 0.5) * 8);
+        ISLAND_POLY[_pi][1] += Math.round((hash(_pi, 902) - 0.5) * 8);
+    }
     function pointInPoly(x, y, poly) {
         var inside = false;
         for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
