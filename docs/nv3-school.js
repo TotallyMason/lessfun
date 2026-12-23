@@ -435,65 +435,105 @@
 
         addBox(0, 0.02, 0, 120, 0.04, 90, grassMat, false);
 
-        addBox(0, 0.04, -21, 44, 0.08, 8, trackMat, false);
-        addBox(0, 0.04, 21, 44, 0.08, 8, trackMat, false);
-        addBox(-26, 0.04, 0, 8, 0.08, 34, trackMat, false);
-        addBox(26, 0.04, 0, 8, 0.08, 34, trackMat, false);
-        addBox(-26, 0.04, -21, 8, 0.08, 8, trackMat, false);
-        addBox(26, 0.04, -21, 8, 0.08, 8, trackMat, false);
-        addBox(-26, 0.04, 21, 8, 0.08, 8, trackMat, false);
-        addBox(26, 0.04, 21, 8, 0.08, 8, trackMat, false);
-
-        addBox(0, 0.03, 0, 44, 0.06, 34, grassMat, false);
-
-        for (var lx = -20; lx <= 20; lx += 4) {
-            addBox(lx, 0.05, -21, 2, 0.02, 0.15, whiteLine, false);
-            addBox(lx, 0.05, 21, 2, 0.02, 0.15, whiteLine, false);
+        var N = 28;
+        var outerRx = 28, outerRz = 20;
+        var innerRx = 20, innerRz = 12;
+        var midRx = 24, midRz = 16;
+        for (var i = 0; i < N; i++) {
+            var th = i / N * Math.PI * 2;
+            var x = midRx * Math.cos(th);
+            var z = midRz * Math.sin(th);
+            var dx = -midRx * Math.sin(th);
+            var dz = midRz * Math.cos(th);
+            var tang = Math.atan2(dz, dx);
+            var len = (2 * Math.PI * 20) / N;
+            var seg = box(len, 0.08, 8, trackMat);
+            seg.position.set(x, 0.04, z);
+            seg.rotation.y = tang;
+            scene.add(seg);
+            // outer barrier
+            var ox = outerRx * Math.cos(th);
+            var oz = outerRz * Math.sin(th);
+            var ob = box(len * 0.9, 1.2, 0.3, barrierMat);
+            ob.position.set(ox, 0.6, oz);
+            ob.rotation.y = tang;
+            scene.add(ob);
+            addCollider(ox - 1, ox + 1, oz - 1, oz + 1);
+            // inner barrier
+            var ix = innerRx * Math.cos(th);
+            var iz = innerRz * Math.sin(th);
+            var ib = box(len * 0.9, 1.2, 0.3, barrierMat);
+            ib.position.set(ix, 0.6, iz);
+            ib.rotation.y = tang;
+            scene.add(ib);
+            addCollider(ix - 1, ix + 1, iz - 1, iz + 1);
         }
-        for (var lz = -15; lz <= 15; lz += 4) {
-            addBox(-26, 0.05, lz, 0.15, 0.02, 2, whiteLine, false);
-            addBox(26, 0.05, lz, 0.15, 0.02, 2, whiteLine, false);
+
+        // infield grass
+        var infield = new THREE.Mesh(new THREE.CircleGeometry(1, 24), grassMat);
+        infield.scale.set(19, 1, 11);
+        infield.rotation.x = -Math.PI / 2;
+        infield.position.set(0, 0.03, 0);
+        scene.add(infield);
+
+        // center line dashes
+        for (var i = 0; i < N; i++) {
+            var th = i / N * Math.PI * 2;
+            var x = midRx * Math.cos(th);
+            var z = midRz * Math.sin(th);
+            var dx = -midRx * Math.sin(th);
+            var dz = midRz * Math.cos(th);
+            var tang = Math.atan2(dz, dx);
+            var dash = box(2, 0.02, 0.15, whiteLine);
+            dash.position.set(x, 0.05, z);
+            dash.rotation.y = tang;
+            scene.add(dash);
         }
-        addBox(0, 0.05, -21, 8, 0.02, 0.4, whiteLine, false);
-        addBox(-2, 0.05, -21, 0.4, 0.02, 0.4, blackMat, false);
-        addBox(2, 0.05, -21, 0.4, 0.02, 0.4, blackMat, false);
 
-        addBox(0, 0.6, -25.5, 60, 1.2, 0.3, barrierMat, true);
-        addBox(0, 0.6, 25.5, 60, 1.2, 0.3, barrierMat, true);
-        addBox(-30.5, 0.6, 0, 0.3, 1.2, 50, barrierMat, true);
-        addBox(30.5, 0.6, 0, 0.3, 1.2, 50, barrierMat, true);
-        addBox(0, 0.6, -17, 44, 1.2, 0.3, barrierMat, true);
-        addBox(0, 0.6, 17, 44, 1.2, 0.3, barrierMat, true);
-        addBox(-22, 0.6, 0, 0.3, 1.2, 34, barrierMat, true);
-        addBox(22, 0.6, 0, 0.3, 1.2, 34, barrierMat, true);
+        // start/finish line on north straight (approx th=PI/2)
+        var sfx = midRx * Math.cos(Math.PI / 2);
+        var sfz = midRz * Math.sin(Math.PI / 2);
+        var sfl = box(8, 0.02, 0.4, whiteLine);
+        sfl.position.set(sfx, 0.05, sfz);
+        sfl.rotation.y = Math.atan2(midRz * Math.cos(Math.PI / 2), -midRx * Math.sin(Math.PI / 2));
+        scene.add(sfl);
 
-        addBox(0, 1.2, -30, 40, 2.4, 6, standMat, true);
-        addBox(0, 1.2, 30, 40, 2.4, 6, standMat, true);
+        // grandstands (two)
+        addBox(0, 1.2, -26, 30, 2.4, 6, standMat, true);
+        addBox(0, 1.2, 26, 30, 2.4, 6, standMat, true);
 
-        addBox(0, 0.04, 28, 44, 0.08, 4, trackMat, false);
-        addBox(0, 0.05, 26.2, 44, 0.02, 0.15, whiteLine, false);
+        // pit lane (inside south straight)
+        addBox(0, 0.04, 18, 20, 0.08, 3, trackMat, false);
 
+        // cones
         var coneMat = standard(0xe47a2f, { roughness: 0.7 });
-        [[-20,-17],[20,-17],[-20,17],[20,17],[0,-21]].forEach(function (cp) {
-            var cone = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.4, 12), coneMat); cone.position.set(cp[0], 0.22, cp[1]); scene.add(cone);
-            var cb = box(0.3, 0.04, 0.3, coneMat); cb.position.set(cp[0], 0.02, cp[1]); scene.add(cb);
-        });
+        for (var ci = 0; ci < 8; ci++) {
+            var ca = ci / 8 * Math.PI * 2;
+            var cx = (innerRx - 1) * Math.cos(ca);
+            var cz = (innerRz - 1) * Math.sin(ca);
+            var cone = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.4, 12), coneMat); cone.position.set(cx, 0.22, cz); scene.add(cone);
+        }
 
+        // tire stacks
         for (var ti = 0; ti < 6; ti++) {
-            var stack = cylinder(0.35, 0.35, 0.7, 12, tireMat); stack.position.set(-28 + ti*1.2, 0.35, -23); scene.add(stack);
+            var stack = cylinder(0.35, 0.35, 0.7, 12, tireMat); stack.position.set(-24 + ti * 1.2, 0.35, -18); scene.add(stack);
         }
 
-        for (var li = -20; li <= 20; li += 10) {
-            var pole = cylinder(0.08, 0.08, 6, 8, metalMat); pole.position.set(li, 3, -27); scene.add(pole);
-            var head = box(0.6, 0.2, 0.3, metalMat); head.position.set(li, 6.1, -27); scene.add(head);
-            var light = new THREE.PointLight(0xfff3dc, 0.8, 20); light.position.set(li, 6, -27); scene.add(light);
+        // lights
+        for (var li = 0; li < 6; li++) {
+            var la = li / 6 * Math.PI * 2;
+            var lx = (outerRx + 2) * Math.cos(la);
+            var lz = (outerRz + 2) * Math.sin(la);
+            var pole = cylinder(0.08, 0.08, 6, 8, metalMat); pole.position.set(lx, 3, lz); scene.add(pole);
+            var head = box(0.6, 0.2, 0.3, metalMat); head.position.set(lx, 6.1, lz); scene.add(head);
+            var light = new THREE.PointLight(0xfff3dc, 0.8, 20); light.position.set(lx, 6, lz); scene.add(light);
         }
 
-        addBox(0, 4.5, -21, 12, 0.6, 0.1, standMat, false);
-        addPoster(0, 4.5, -20.9, 11, 0.5, 0, ['START / FINISH'], '#2f4057', '#ffffff');
+        addBox(0, 4.5, midRz * Math.sin(Math.PI / 2) - 1, 12, 0.6, 0.1, standMat, false);
+        addPoster(0, 4.5, midRz * Math.sin(Math.PI / 2) - 0.9, 11, 0.5, 0, ['START / FINISH'], '#2f4057', '#ffffff');
 
         /* ---------- First-person go-kart ---------- */
-        var px = 0, pz = -21, heading = -Math.PI / 2, moveHeading = -Math.PI / 2;
+        var px = 0, pz = -16, heading = Math.PI / 2, moveHeading = Math.PI / 2;
         var speed = 0, steerSmooth = 0, throttleSmooth = 0, brakeSmooth = 0, idleT = 0;
         var MAX_FWD = 12.0, MAX_REV = 2.8;
         var drifting = false, smokeT = 0, smokeSide = 1, smokePuffs = [];
@@ -581,7 +621,7 @@
 
         function canStand(x, z) {
             var r = 0.32;
-            if (x < -31 + 0.55 || x > 31 - 0.55 || z < -26 + 0.55 || z > 26 - 0.55) return false;
+            if (x < -30 + 0.55 || x > 30 - 0.55 || z < -22 + 0.55 || z > 22 - 0.55) return false;
             for (var i = 0; i < colliders.length; i++) {
                 var c = colliders[i];
                 if (x + r > c.minX && x - r < c.maxX && z + r > c.minZ && z - r < c.maxZ) return false;
@@ -589,12 +629,11 @@
             return true;
         }
         function roomAt(x, z) {
-            if (z < -19) return 'NORTH STRAIGHT';
-            if (z > 19) return 'SOUTH STRAIGHT';
-            if (x < -24) return 'WEST TURN';
-            if (x > 24) return 'EAST TURN';
-            if (Math.abs(z) < 10 && Math.abs(x) < 10) return 'INFIELD';
-            return 'TRACK';
+            if (z < -12) return 'NORTH TURN';
+            if (z > 12) return 'SOUTH TURN';
+            if (x > 12) return 'EAST STRAIGHT';
+            if (x < -12) return 'WEST STRAIGHT';
+            return 'INFIELD';
         }
         var hudT = 0;
         function update(dt) {
