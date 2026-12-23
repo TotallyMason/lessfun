@@ -6701,6 +6701,7 @@
             wh.stations.push({ x: -360, y: 210, type: 'job', label: 'KITCHEN' });
         } else if (kind === 'shop') {
             wh.stations.push({ x: 0, y: -230, type: 'buy', label: 'BUY' });
+            wh.stations.push({ x: 340, y: -230, type: 'battery', label: 'BATTERY PACK \u00a550000' });
             wh.stations.push({ x: 340, y: 220, type: 'job', label: 'REALTY DESK' });
         } else if (kind === 'jail') {
             wh.stations.push({ x: 0, y: 340, type: 'job', label: 'GUARD POST' });
@@ -7029,6 +7030,15 @@
             S.saveT = 0.1;
             speak(clerk, 'Pleasure doing business. ' + item.name + ', no refunds.');
             toast('Bought ' + item.name + ' \u00b7 -\u00a5' + item.cost, '#7dffb0');
+        }
+        if (st.type === 'battery') {
+            if (p.cash < 50000) { toast('Need \u00a550000 for a battery pack', '#ff9aa8'); return; }
+            p.cash -= 50000;
+            cityBattery = 100; saveBattery();
+            S.saveT = 0.1;
+            speak(clerk, 'Full charge. Plug in and go.');
+            toast('Battery pack \u00b7 100% charge \u00b7 -\u00a550000', '#7dffb0');
+            return;
         }
         if (st.type === 'heal') {
             if (p.cash < y(100)) { toast('Need \u00a5' + y(100) + ' for emergency treatment', '#ff9aa8'); return; }
