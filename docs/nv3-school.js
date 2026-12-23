@@ -1071,6 +1071,7 @@
         var speed = 0, steerSmooth = 0, throttleSmooth = 0, brakeSmooth = 0, idleT = 0;
         var MAX_FWD = 12.0, MAX_REV = 2.8;
         var drifting = false, smokeT = 0, smokeSide = 1, smokePuffs = [];
+        var autoDrift = false, autoDriftTimer = 0, autoDriftCooldown = 0;
 
         var kart = new THREE.Group();
         var kartBody = standard(0xef476f, { metalness: 0.35, roughness: 0.35 });
@@ -1190,7 +1191,18 @@
             speed = Math.max(-MAX_REV, Math.min(MAX_FWD, speed));
 
             var driftKey = !!(input.nitro || input.jump);
-            drifting = driftKey && Math.abs(speed) > 2.0 && Math.abs(steerSmooth) > 0.12;
+            autoDriftCooldown = Math.max(0, autoDriftCooldown - dt);
+            if (autoDrift) {
+                autoDriftTimer -= dt;
+                if (autoDriftTimer <= 0 || Math.abs(speed) < 2.5 || Math.abs(steerSmooth) < 0.25) autoDrift = false;
+            } else if (!driftKey && autoDriftCooldown <= 0 && Math.abs(speed) > 6.5 && Math.abs(steerSmooth) > 0.65) {
+                if (Math.random() < 0.4) {
+                    autoDrift = true;
+                    autoDriftTimer = 0.9;
+                    autoDriftCooldown = 3.5;
+                }
+            }
+            drifting = (driftKey || autoDrift) && Math.abs(speed) > 2.0 && Math.abs(steerSmooth) > 0.12;
             var turnRate = 2.8 * Math.min(1, Math.abs(speed) / 2.5) * (1 - 0.45 * Math.min(1, Math.abs(speed) / MAX_FWD));
             if (drifting) turnRate *= 1.45;
             heading += steerSmooth * turnRate * dt * (speed >= 0 ? 1 : -1);
@@ -1244,7 +1256,7 @@
             if (hudT <= 0) {
                 hudT = 0.1;
                 var pill = document.getElementById('g3dExtra');
-                if (pill) pill.textContent = 'NV3 KART · ' + roomAt(px, pz) + ' · ' + Math.round(Math.abs(speed) * 2.23694) + ' MPH' + (drifting ? ' · DRIFT' : '');
+                if (pill) pill.textContent = 'NV3 KART · ' + roomAt(px, pz) + ' · ' + Math.round(Math.abs(speed) * 2.23694) + ' MPH' + (drifting ? (autoDrift ? ' · AUTO DRIFT' : ' · DRIFT') : '');
             }
             var tFill = document.getElementById('g3dThrottleFill');
             if (tFill) tFill.style.height = Math.round(throttleSmooth * 100) + '%';
