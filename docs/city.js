@@ -3395,7 +3395,7 @@
     var chPhoneApp = 'home';
 
     function cityPhoneSetApp(app) {
-        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo') ? app : 'home';
+        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings') ? app : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
@@ -3414,10 +3414,13 @@
         if (display) display.classList.toggle('is-app-open', chPhoneApp === 'display');
         var venmo = document.getElementById('chPhoneVenmo');
         if (venmo) venmo.classList.toggle('is-app-open', chPhoneApp === 'venmo');
+        var venmosettings = document.getElementById('chPhoneVenmoSettings');
+        if (venmosettings) venmosettings.classList.toggle('is-app-open', chPhoneApp === 'venmosettings');
         if (chPhoneApp === 'battery') updatePhoneBatteryUi();
         if (chPhoneApp === 'alerts') updatePhoneAlertsUi();
         if (chPhoneApp === 'display') updatePhoneDisplayUi();
         if (chPhoneApp === 'venmo') updatePhoneVenmoUi();
+        if (chPhoneApp === 'venmosettings') updatePhoneVenmoSettingsUi();
         if (chPhoneApp === 'home') {
             var s = document.getElementById('chPhoneSearch');
             if (s) { s.classList.remove('is-on'); s.setAttribute('aria-hidden', 'true'); }
@@ -3672,17 +3675,7 @@
         html += '<div class="ch-job-card"><div class="ch-job-name">Battery</div><div class="ch-job-sub">Battery usage</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'battery\')">OPEN</button></div></div>';
         html += '<div class="ch-job-card"><div class="ch-job-name">Alerts</div><div class="ch-job-sub">Volume, mute and tone</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'alerts\')">OPEN</button></div></div>';
         html += '<div class="ch-job-card"><div class="ch-job-name">Display</div><div class="ch-job-sub">Size and brightness</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'display\')">OPEN</button></div></div>';
-        var _vm = (loadSettings().venmoAccept || 'all');
-        var _mm = (loadSettings().venmoMessages !== false);
-        html += '<div class="ch-job-card"><div class="ch-job-name">Venmo</div><div class="ch-job-sub">Accept payments</div><div class="ch-job-row">' +
-            '<button type="button" class="ch-job-route' + (_vm === 'all' ? ' ch-job-take' : '') + '" onpointerdown="event.preventDefault();cityVenmoSetAccept(\'all\')">Accept All</button>' +
-            '<button type="button" class="ch-job-route' + (_vm === 'none' ? ' ch-job-take' : '') + '" onpointerdown="event.preventDefault();cityVenmoSetAccept(\'none\')">Decline All</button>' +
-            '<button type="button" class="ch-job-route' + (_vm === 'friends' ? ' ch-job-take' : '') + '" onpointerdown="event.preventDefault();cityVenmoSetAccept(\'friends\')">Accept from Friends</button>' +
-        '</div></div>';
-        html += '<div class="ch-job-card"><div class="ch-job-name">Venmo Messages</div><div class="ch-job-sub">' + (_mm ? 'Accept messages' : 'Decline messages') + '</div><div class="ch-job-row">' +
-            '<button type="button" class="ch-job-route' + (_mm ? ' ch-job-take' : '') + '" onpointerdown="event.preventDefault();cityVenmoSetMessages(true)">Accept Messages</button>' +
-            '<button type="button" class="ch-job-route' + (!_mm ? ' ch-job-take' : '') + '" onpointerdown="event.preventDefault();cityVenmoSetMessages(false)">Decline Messages</button>' +
-        '</div></div>';
+        html += '<div class="ch-job-card"><div class="ch-job-name">Venmo</div><div class="ch-job-sub">Payments and messages</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'venmosettings\')">OPEN</button></div></div>';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
     }
     function updatePhoneBatteryUi() {
@@ -3789,13 +3782,31 @@
         s.venmoAccept = (mode === 'none' || mode === 'friends') ? mode : 'all';
         saveSettings(s);
         updatePhoneSettingsUi();
+        updatePhoneVenmoSettingsUi();
         toast('Venmo: ' + s.venmoAccept, '#7dffb0');
     }
+    function updatePhoneVenmoSettingsUi() {
+        var s = loadSettings();
+        var mode = s.venmoAccept || 'all';
+        var msgs = (s.venmoMessages !== false);
+        var allBtn = document.getElementById('chVenmoAcceptAllBtn');
+        var noneBtn = document.getElementById('chVenmoDeclineAllBtn');
+        var friendsBtn = document.getElementById('chVenmoFriendsBtn');
+        if (allBtn) allBtn.classList.toggle('ch-job-take', mode === 'all');
+        if (noneBtn) noneBtn.classList.toggle('ch-job-take', mode === 'none');
+        if (friendsBtn) friendsBtn.classList.toggle('ch-job-take', mode === 'friends');
+        var am = document.getElementById('chVenmoAcceptMsgBtn');
+        var dm = document.getElementById('chVenmoDeclineMsgBtn');
+        if (am) am.classList.toggle('ch-job-take', msgs);
+        if (dm) dm.classList.toggle('ch-job-take', !msgs);
+    }
+
     function cityVenmoSetMessages(on) {
         var s = loadSettings();
         s.venmoMessages = !!on;
         saveSettings(s);
         updatePhoneSettingsUi();
+        updatePhoneVenmoSettingsUi();
         toast('Venmo messages: ' + (on ? 'accepted' : 'declined'), '#7dffb0');
     }
     function cityPhoneSettingsInfo(name) {
@@ -3860,6 +3871,7 @@
         if (chPhoneApp === 'alerts') updatePhoneAlertsUi();
         if (chPhoneApp === 'display') updatePhoneDisplayUi();
         if (chPhoneApp === 'venmo') updatePhoneVenmoUi();
+        if (chPhoneApp === 'venmosettings') updatePhoneVenmoSettingsUi();
         var batEl = document.getElementById('chPhoneBattery');
         if (batEl) { batEl.textContent = cityBattery + '%'; batEl.style.color = cityBattery <= 20 ? '#ff6f91' : ''; }
         var w = rect.width, h = rect.height;
@@ -14251,6 +14263,20 @@
                                 '<div class="ch-jobs-list" style="padding:8px;">' +
                                     '<div class="ch-job-card"><div class="ch-job-name">Size</div><div class="ch-job-sub"><span id="chDisplaySizeVal">' + cityDisplaySize + '%</span></div><div class="ch-job-row"><input type="range" min="50" max="150" value="' + cityDisplaySize + '" oninput="cityDisplaySizeSet(this.value)" style="width:100%;"></div></div>' +
                                     '<div class="ch-job-card"><div class="ch-job-name">Brightness</div><div class="ch-job-sub"><span id="chDisplayBrightVal">' + cityDisplayBrightness + '%</span></div><div class="ch-job-row"><input type="range" min="1" max="100" value="' + cityDisplayBrightness + '" oninput="cityDisplayBrightSet(this.value)" style="width:100%;"></div></div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="ch-phone-jobs" id="chPhoneVenmoSettings">' +
+                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Venmo</span><span class="ch-jobs-count" id="chVenmoSettingsCount">SETTINGS</span></div>' +
+                                '<div class="ch-jobs-list" style="padding:8px;">' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">Payments</div><div class="ch-job-sub">Choose who can pay you</div><div class="ch-job-row">' +
+                                        '<button type="button" class="ch-job-route" id="chVenmoAcceptAllBtn" onpointerdown="event.preventDefault();cityVenmoSetAccept(\'all\')">Accept All</button>' +
+                                        '<button type="button" class="ch-job-route" id="chVenmoDeclineAllBtn" onpointerdown="event.preventDefault();cityVenmoSetAccept(\'none\')">Decline All</button>' +
+                                        '<button type="button" class="ch-job-route" id="chVenmoFriendsBtn" onpointerdown="event.preventDefault();cityVenmoSetAccept(\'friends\')">Accept from Friends</button>' +
+                                    '</div></div>' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">Messages</div><div class="ch-job-sub">Choose who can message you</div><div class="ch-job-row">' +
+                                        '<button type="button" class="ch-job-route" id="chVenmoAcceptMsgBtn" onpointerdown="event.preventDefault();cityVenmoSetMessages(true)">Accept Messages</button>' +
+                                        '<button type="button" class="ch-job-route" id="chVenmoDeclineMsgBtn" onpointerdown="event.preventDefault();cityVenmoSetMessages(false)">Decline Messages</button>' +
+                                    '</div></div>' +
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneGarage">' +
