@@ -12860,6 +12860,7 @@
     window.cityRestart = cityRestart;
     window.cityTouch = cityTouch;
     window.cityTogglePhone = cityTogglePhone;
+    window.cityPhoneSetApp = cityPhoneSetApp;
     window.cityPhoneSearch = cityPhoneSearch;
     window.cityPhoneSearchFilter = cityPhoneSearchFilter;
     window.cityTaxiCancel = cityTaxiCancel;
