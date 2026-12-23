@@ -3291,15 +3291,22 @@
         var max = 1;
         for (var i = 0; i < cityBatteryUsage.length; i++) if (cityBatteryUsage[i] > max) max = cityBatteryUsage[i];
         var bw = w / 5;
+        var topMargin = 26;
+        var bottomMargin = 18;
+        var chartH = h - topMargin - bottomMargin;
         for (var i = 0; i < 5; i++) {
             var val = cityBatteryUsage[i] || 0;
-            var bh = (val / max) * (h - 24);
-            g.fillStyle = '#7dffb0';
-            g.fillRect(i * bw + 2, h - bh - 2, bw - 4, bh);
+            var bh = (val / max) * chartH;
+            var x = i * bw;
             g.fillStyle = '#9fb3c8';
-            g.font = '8px sans-serif';
+            g.font = '7px sans-serif';
             g.textAlign = 'center';
-            g.fillText(val + '%', i * bw + bw / 2, h - 4);
+            g.fillText((5 - i) + ' min ago', x + bw / 2, 12);
+            g.fillStyle = '#7dffb0';
+            g.fillRect(x + 4, topMargin + (chartH - bh), bw - 8, bh);
+            g.fillStyle = '#eaf6ff';
+            g.font = '8px sans-serif';
+            g.fillText(val + '%', x + bw / 2, h - 4);
         }
     }
     function cityPhoneSettingsToggle(key) {
@@ -13061,7 +13068,7 @@
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneBatteryView">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Battery</span><span class="ch-jobs-count" id="chBatteryCount">USAGE</span></div>' +
-                                '<div class="ch-jobs-list" style="padding:8px;"><canvas id="chBatteryChart" width="260" height="140" style="width:100%;height:140px;"></canvas></div>' +
+                                '<div class="ch-jobs-list" style="padding:8px;"><canvas id="chBatteryChart" width="280" height="180" style="width:100%;height:180px;"></canvas></div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneGarage">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Garage</span><span class="ch-jobs-count" id="chGarageCount">0 SAVED</span></div>' +
