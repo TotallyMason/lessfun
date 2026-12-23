@@ -1606,21 +1606,22 @@
         var sign = h2 < 0.5 ? 1 : -1;
         var off = 820 + h3 * 580;
         // heavier / slower vehicle types cruise slower; still deterministic per tid
-        var spd = (140 + h4 * 85) * clamp((car.maxFwd || 520) / 520, 0.65, 1.2);
+        var mph0 = 60 + Math.floor(Math.random() * 13) * 5;
+        var spd = mph0 * 4.47;
         if (axis === 'x') {
             var k = clamp(Math.round(p.y / CELL - 0.5), -GRID, GRID - 1);
             var roadY = (k + 0.5) * CELL;
             car.x = p.x - sign * off;
             car.y = roadY + (sign > 0 ? 34 : -34);
             car.angle = sign > 0 ? 0 : Math.PI;
-            car.ai = { axis: 'x', sign: sign, speed: spd };
+            car.ai = { axis: 'x', sign: sign, speed: spd, speedMph: mph0, speedTimer: 5 };
         } else {
             var k2 = clamp(Math.round(p.x / CELL - 0.5), -GRID, GRID - 1);
             var roadX = (k2 + 0.5) * CELL;
             car.y = p.y - sign * off;
             car.x = roadX + (sign > 0 ? -34 : 34);
             car.angle = sign > 0 ? Math.PI / 2 : -Math.PI / 2;
-            car.ai = { axis: 'y', sign: sign, speed: spd };
+            car.ai = { axis: 'y', sign: sign, speed: spd, speedMph: mph0, speedTimer: 5 };
         }
         car.speed = 0;
         car.vx = 0; car.vy = 0;
@@ -5344,6 +5345,15 @@
             live++;
             var ai = car.ai;
             if (!ai) { placeTraffic(car); continue; }
+            if (ai.speedTimer != null) {
+                ai.speedTimer -= dt;
+                if (ai.speedTimer <= 0) {
+                    var _delta = Math.random() < 0.5 ? -5 : 5;
+                    ai.speedMph = Math.max(60, Math.min(120, (ai.speedMph || 60) + _delta));
+                    ai.speed = ai.speedMph * 4.47;
+                    ai.speedTimer = 5;
+                }
+            }
             // MP world sync: ease toward the host's broadcast position (every 0.5s)
             if (car.sync && car.tx != null) {
                 var sk = Math.min(1, dt * 5);
@@ -7298,7 +7308,7 @@
         S.cam.killZoomT = 0.6;
         S.cam.zoom = 1.25;
         // npc drops a bag with cash that you can pick up
-        var amt = y(100 + Math.floor(Math.random() * 5) * 50);
+        var amt = 10000 + Math.floor(Math.random() * 25001);
         S.pickups.push({ x: ped.x, y: ped.y, kind: 'bag', t: 0, cash: amt, drop: true });
         for (var i = 0; i < 5; i++) {
             part(ped.x, ped.y, rnd(-80, 80), rnd(-80, 80), rnd(0.2, 0.5), rnd(1, 3), '#ffd166', 'spark');
