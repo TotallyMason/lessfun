@@ -3152,7 +3152,7 @@
     var chPhoneApp = 'home';
 
     function cityPhoneSetApp(app) {
-        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'browser') ? app : 'home';
+        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display') ? app : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
@@ -3161,7 +3161,6 @@
         var battery = document.getElementById('chPhoneBatteryView');
         var alerts = document.getElementById('chPhoneAlerts');
         var display = document.getElementById('chPhoneDisplay');
-        var browser = document.getElementById('chPhoneBrowser');
         if (home) home.classList.toggle('is-on', chPhoneApp === 'home');
         if (taxi) taxi.classList.toggle('is-app-open', chPhoneApp === 'taxi');
         if (jobs) jobs.classList.toggle('is-app-open', chPhoneApp === 'jobs');
@@ -3170,7 +3169,6 @@
         if (battery) battery.classList.toggle('is-app-open', chPhoneApp === 'battery');
         if (alerts) alerts.classList.toggle('is-app-open', chPhoneApp === 'alerts');
         if (display) display.classList.toggle('is-app-open', chPhoneApp === 'display');
-        if (browser) browser.classList.toggle('is-app-open', chPhoneApp === 'browser');
         if (chPhoneApp === 'battery') updatePhoneBatteryUi();
         if (chPhoneApp === 'alerts') updatePhoneAlertsUi();
         if (chPhoneApp === 'display') updatePhoneDisplayUi();
@@ -3181,7 +3179,7 @@
             if (c) { c.classList.remove('is-on'); c.setAttribute('aria-hidden', 'true'); }
             taxiDraft = null;
         }
-        var targetEl = chPhoneApp === 'taxi' ? taxi : (chPhoneApp === 'jobs' ? jobs : (chPhoneApp === 'garage' ? garage : (chPhoneApp === 'settings' ? settings : (chPhoneApp === 'battery' ? battery : (chPhoneApp === 'alerts' ? alerts : (chPhoneApp === 'display' ? display : (chPhoneApp === 'browser' ? browser : null)))))));
+        var targetEl = chPhoneApp === 'taxi' ? taxi : (chPhoneApp === 'jobs' ? jobs : (chPhoneApp === 'garage' ? garage : (chPhoneApp === 'settings' ? settings : (chPhoneApp === 'battery' ? battery : (chPhoneApp === 'alerts' ? alerts : (chPhoneApp === 'display' ? display : null))))));
         if (targetEl) {
             var icon = document.querySelector('#chPhoneHome .ch-home-app[data-app="' + chPhoneApp + '"]');
             if (icon && targetEl.animate) {
@@ -3373,15 +3371,6 @@
     }
     function cityDisplaySizeSet(v) { cityDisplaySize = Number(v); saveDisplaySize(cityDisplaySize); var sv = document.getElementById('chDisplaySizeVal'); if (sv) sv.textContent = cityDisplaySize + '%'; applyDisplaySettings(); }
     function cityDisplayBrightSet(v) { cityDisplayBrightness = Number(v); saveDisplayBright(cityDisplayBrightness); var bv = document.getElementById('chDisplayBrightVal'); if (bv) bv.textContent = cityDisplayBrightness + '%'; applyDisplaySettings(); }
-    function cityPhoneBrowserGo() {
-        var inp = document.getElementById('chBrowserUrl');
-        var frame = document.getElementById('chBrowserFrame');
-        if (!inp || !frame) return;
-        var url = String(inp.value || '').trim();
-        if (!url) return;
-        if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-        frame.src = url;
-    }
     function cityAlertVolume(v) { alertSettings.volume = Number(v); saveAlertSettings(alertSettings); updatePhoneAlertsUi(); }
     function cityAlertMute() { alertSettings.muted = !alertSettings.muted; saveAlertSettings(alertSettings); updatePhoneAlertsUi(); }
     function cityAlertTone(t) { alertSettings.tone = t; saveAlertSettings(alertSettings); updatePhoneAlertsUi(); }
@@ -13281,10 +13270,6 @@
                                         '<span class="ch-home-app-icon"><img src="icons/settings-app.png" alt="Settings"></span>' +
                                         '<span class="ch-home-app-name">Settings</span>' +
                                     '</button>' +
-                                    '<button type="button" class="ch-home-app" data-app="browser" onpointerdown="event.preventDefault();cityPhoneSetApp(\'browser\')">' +
-                                        '<span class="ch-home-app-icon"><img src="icons/settings-app.png" alt="Browser"></span>' +
-                                        '<span class="ch-home-app-name">Browser</span>' +
-                                    '</button>' +
                                 '</div>' +
                                 '<div class="ch-home-hint">Q Search</div>' +
                             '</div>' +
@@ -13313,13 +13298,6 @@
                             '<div class="ch-phone-jobs" id="chPhoneAlerts">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Alerts</span><span class="ch-jobs-count" id="chAlertsCount">SETTINGS</span></div>' +
                                 '<div class="ch-jobs-list" id="chAlertsList"></div>' +
-                            '</div>' +
-                            '<div class="ch-phone-jobs" id="chPhoneBrowser">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Browser</span><span class="ch-jobs-count" id="chBrowserCount">WEB</span></div>' +
-                                '<div class="ch-jobs-list" style="padding:8px;">' +
-                                    '<div class="ch-job-row" style="display:flex;gap:6px;"><input type="text" id="chBrowserUrl" placeholder="https://example.com" style="flex:1;padding:6px;border-radius:6px;border:1px solid #2b4a66;background:#0a2233;color:#eaf6ff;"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneBrowserGo()">GO</button></div>' +
-                                    '<iframe id="chBrowserFrame" src="about:blank" style="width:100%;height:320px;border:0;border-radius:8px;margin-top:8px;background:#fff;"></iframe>' +
-                                '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneDisplay">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Display</span><span class="ch-jobs-count" id="chDisplayCount">SETTINGS</span></div>' +
@@ -13631,7 +13609,6 @@
     window.cityToggleLowPower = cityToggleLowPower;
     window.cityDisplaySizeSet = cityDisplaySizeSet;
     window.cityDisplayBrightSet = cityDisplayBrightSet;
-    window.cityPhoneBrowserGo = cityPhoneBrowserGo;
     window.cityPhoneSearch = cityPhoneSearch;
     window.cityPhoneSearchFilter = cityPhoneSearchFilter;
     window.cityTaxiCancel = cityTaxiCancel;
