@@ -6361,9 +6361,11 @@
             // Turn at intersections occasionally
             if (!onBeltway(nx, ny) && !ai.turning) {
                 // Check if near an intersection (center of a block)
-                var blockX = Math.round(car.x / CELL);
-                var blockY = Math.round(car.y / CELL);
-                if (Math.abs(car.x - blockX * CELL) < 80 && Math.abs(car.y - blockY * CELL) < 80) {
+                var blockX = Math.round(car.x / CELL - 0.5);
+                var blockY = Math.round(car.y / CELL - 0.5);
+                var cx = (blockX + 0.5) * CELL;
+                var cy = (blockY + 0.5) * CELL;
+                if (Math.abs(car.x - cx) < 80 && Math.abs(car.y - cy) < 80) {
                     // At intersection - 60% chance to turn
                     if (Math.random() < 0.60) {
                         ai.turning = true;
