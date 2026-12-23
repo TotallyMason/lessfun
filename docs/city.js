@@ -11620,6 +11620,26 @@
             back = L * 0.03; front = L * 0.30; inset = 3.5;
         } else if (style === 'yatai') {
             back = -L * 0.30; front = L * 0.26; inset = 3.0;
+        } else if (style === 'roadster') {
+            back = -L * 0.32; front = L * 0.02; inset = 5.0;
+        } else if (style === 'minivan') {
+            back = -L * 0.40; front = L * 0.30; inset = 2.4;
+        } else if (style === 'compact') {
+            back = -L * 0.28; front = L * 0.18; inset = 4.0;
+        } else if (style === 'sedan_lux') {
+            back = -L * 0.30; front = L * 0.20; inset = 3.6;
+        } else if (style === 'ute') {
+            back = L * 0.10; front = L * 0.30; inset = 3.6;
+        } else if (style === 'coupe_gt') {
+            back = -L * 0.31; front = L * 0.04; inset = 5.2;
+        } else if (style === 'micro') {
+            back = -L * 0.30; front = L * 0.26; inset = 2.6;
+        } else if (style === 'panel') {
+            back = -L * 0.42; front = L * 0.32; inset = 2.0;
+        } else if (style === 'cabrio') {
+            back = -L * 0.32; front = L * 0.06; inset = 4.6;
+        } else if (style === 'wagon_x') {
+            back = -L * 0.40; front = L * 0.24; inset = 3.2;
         } else {
             back = -L * 0.23; front = L * 0.16; inset = 4.2;
         }
@@ -12163,6 +12183,24 @@
             ctx.fillStyle = '#c8452c';
             ctx.beginPath();
             ctx.arc(yx, Wd / 2 - cab.inset - 1.6, 3, 0, TAU);
+            ctx.fill();
+        } else if (style === 'roadster') {
+            ctx.fillStyle = 'rgba(255,255,255,.18)';
+            ctx.fillRect(cab.back + 2, -Wd / 2 + 2, cab.front - cab.back - 4, 2);
+        } else if (style === 'cabrio') {
+            ctx.fillStyle = 'rgba(20,24,26,.55)';
+            ctx.fillRect(cab.back + 2, -Wd / 2 + 1, cab.front - cab.back - 4, 1.6);
+        } else if (style === 'minivan') {
+            ctx.fillStyle = 'rgba(5,12,18,.55)';
+            roundPath(ctx, cab.back + 3, -Wd / 2 + 3, cab.front - cab.back - 6, Wd - 6, 2);
+            ctx.fill();
+        } else if (style === 'panel') {
+            ctx.fillStyle = 'rgba(5,12,18,.7)';
+            roundPath(ctx, cab.back + 2, -Wd / 2 + 3, cab.front - cab.back - 4, Wd - 6, 1.5);
+            ctx.fill();
+        } else if (style === 'ute') {
+            ctx.fillStyle = 'rgba(4,9,13,.6)';
+            roundPath(ctx, -L / 2 + 3, -Wd / 2 + 5, Math.max(7, cab.back - (-L / 2 + 3) - 3), Wd - 10, 2);
             ctx.fill();
         }
 
