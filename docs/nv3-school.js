@@ -43,7 +43,7 @@
         var pl1 = new THREE.PointLight(0xfff3dc, 0.35, 22, 2); pl1.position.set(0, 3.6, 0); scene.add(pl1);
         var pl2 = new THREE.PointLight(0xfff3dc, 0.3, 18, 2); pl2.position.set(-21, 3.4, 8); scene.add(pl2);
         var pl3 = new THREE.PointLight(0xfff3dc, 0.3, 18, 2); pl3.position.set(9, 3.4, 10); scene.add(pl3);
-        camera.fov = 68;
+        camera.fov = 82;
         camera.updateProjectionMatrix();
 
         var wallMat = standard(0xe9e1d0, { roughness: 0.96 });
