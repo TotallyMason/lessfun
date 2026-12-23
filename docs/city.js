@@ -5112,7 +5112,7 @@
         if (!S.player) return;
         if (S.player.infYen) S.player.cash = Infinity;   // TotallyMason: yen stays infinite
         S.time += dt;
-        if (S.started && !S.over) {
+        if (S.started && !S.over && chPhoneOpen) {
             cityBatteryDrainT += dt;
             if (cityBatteryDrainT >= 5) {
                 cityBatteryDrainT -= 5;
