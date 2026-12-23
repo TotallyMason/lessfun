@@ -2579,6 +2579,8 @@
     function cityMpReceiveAtmGift(payload) {
         if (!cityMp.active || !payload) return;
         if (String(payload.to) !== cityMp.id) return;
+        var _mode = (loadSettings().vpay || 'all');
+        if (_mode === 'none') { toast('vPay declined a payment', '#ff9aa8'); return; }
         var amt = Number(payload.amount) || 0;
         if (amt <= 0) return;
         var p = S.player;
@@ -3604,6 +3606,12 @@
         html += '<div class="ch-job-card"><div class="ch-job-name">Battery</div><div class="ch-job-sub">Battery usage</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'battery\')">OPEN</button></div></div>';
         html += '<div class="ch-job-card"><div class="ch-job-name">Alerts</div><div class="ch-job-sub">Volume, mute and tone</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'alerts\')">OPEN</button></div></div>';
         html += '<div class="ch-job-card"><div class="ch-job-name">Display</div><div class="ch-job-sub">Size and brightness</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'display\')">OPEN</button></div></div>';
+        var _vm = (loadSettings().vpay || 'all');
+        html += '<div class="ch-job-card"><div class="ch-job-name">vPay</div><div class="ch-job-sub">Accept payments</div><div class="ch-job-row">' +
+            '<button type="button" class="ch-job-route' + (_vm === 'all' ? ' ch-job-take' : '') + '" onpointerdown="event.preventDefault();cityVpaySet(\'all\')">ACCEPT</button>' +
+            '<button type="button" class="ch-job-route' + (_vm === 'none' ? ' ch-job-take' : '') + '" onpointerdown="event.preventDefault();cityVpaySet(\'none\')">DECLINE</button>' +
+            '<button type="button" class="ch-job-route' + (_vm === 'friends' ? ' ch-job-take' : '') + '" onpointerdown="event.preventDefault();cityVpaySet(\'friends\')">FRIENDS</button>' +
+        '</div></div>';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
     }
     function updatePhoneBatteryUi() {
@@ -3704,6 +3712,13 @@
         saveSettings(s);
         updatePhoneSettingsUi();
         toast((s[key] ? 'On' : 'Off'), '#7dffb0');
+    }
+    function cityVpaySet(mode) {
+        var s = loadSettings();
+        s.vpay = (mode === 'none' || mode === 'friends') ? mode : 'all';
+        saveSettings(s);
+        updatePhoneSettingsUi();
+        toast('vPay: ' + s.vpay, '#7dffb0');
     }
     function cityPhoneSettingsInfo(name) {
         toast(name + ' is not available in this build', '#ff6f91');
@@ -14024,7 +14039,6 @@
                             '<button type="button" onpointerdown="event.preventDefault();cityTouch(\'enter\',true)">E</button>' +
                             '<button type="button" onpointerdown="event.preventDefault();cityTouch(\'brake\',true)" onpointerup="cityTouch(\'brake\',false)" onpointercancel="cityTouch(\'brake\',false)" onpointerleave="cityTouch(\'brake\',false)">DRIFT</button>' +
                             '<button type="button" class="ch-phone-btn" id="chPhoneBtn" aria-label="Phone" onpointerdown="event.preventDefault();cityTogglePhone()">PHONE</button>' +
-                            '<button type="button" onpointerdown="event.preventDefault();cityFixBlack()">FIX</button>' +
                         '</div>' +
                     '</div>' +
                     '<div class="ch-phone" id="chPhone" aria-hidden="true">' +
@@ -14399,6 +14413,7 @@
     window.cityPhoneGarageRemove = cityPhoneGarageRemove;
     window.cityPhoneVenmoSend = cityPhoneVenmoSend;
     window.cityPhoneVenmoPreview = cityPhoneVenmoPreview;
+    window.cityVpaySet = cityVpaySet;
     window.cityPhoneSettingsToggle = cityPhoneSettingsToggle;
     window.cityPhoneSettingsInfo = cityPhoneSettingsInfo;
     window.cityAlertVolume = cityAlertVolume;
