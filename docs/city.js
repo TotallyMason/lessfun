@@ -6696,6 +6696,15 @@
         }
     }
 
+    function cityFixBlack() {
+        S.fade = null;
+        S.over = false;
+        S.started = true;
+        S.scene = 'city';
+        if (S.player) { S.cam.x = S.player.x; S.cam.y = S.player.y; }
+        toast('Screen fixed', '#7dffb0');
+    }
+
     function enterPlace(b) {
         var p = S.player;
         if (!p || p.car || S.scene === 'wh' || !b) return;
@@ -12863,6 +12872,7 @@
                             '<button type="button" onpointerdown="event.preventDefault();cityTouch(\'enter\',true)">E</button>' +
                             '<button type="button" onpointerdown="event.preventDefault();cityTouch(\'brake\',true)" onpointerup="cityTouch(\'brake\',false)" onpointercancel="cityTouch(\'brake\',false)" onpointerleave="cityTouch(\'brake\',false)">DRIFT</button>' +
                             '<button type="button" class="ch-phone-btn" id="chPhoneBtn" aria-label="Phone" onpointerdown="event.preventDefault();cityTogglePhone()">PHONE</button>' +
+                            '<button type="button" onpointerdown="event.preventDefault();cityFixBlack()">FIX</button>' +
                         '</div>' +
                     '</div>' +
                     '<div class="ch-phone" id="chPhone" aria-hidden="true">' +
@@ -13190,6 +13200,7 @@
     window.cityRestart = cityRestart;
     window.cityTouch = cityTouch;
     window.cityTogglePhone = cityTogglePhone;
+    window.cityFixBlack = cityFixBlack;
     window.cityPhoneSetApp = cityPhoneSetApp;
     window.cityPhoneJobRoute = cityPhoneJobRoute;
     window.cityPhoneTakeJob = cityPhoneTakeJob;
