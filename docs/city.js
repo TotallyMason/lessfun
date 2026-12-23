@@ -198,7 +198,8 @@
         taxi: null, taxiFleet: null,
         heist: null, heistCool: 0,
         fsd: { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0, lane: 1 },
-        followCar: null, followTimer: 0, roadRageTarget: null, roadRagePed: null, roadRageWait: 0
+        followCar: null, followTimer: 0, roadRageTarget: null, roadRagePed: null, roadRageWait: 0,
+        tornado: null
     };
 
     /* ------------------------- bank heists ------------------------- */
@@ -1242,6 +1243,55 @@
         toast('🚁 Chopper spawned!', '#7dffb0');
     }
 
+    function isTotallyMasonCity() {
+        try { return typeof currentUser !== 'undefined' && currentUser && String(currentUser.username || '').toLowerCase() === 'totallymason'; } catch (e) { return false; }
+    }
+
+    function tornadoSuckCar(car, tn, dt) {
+        if (!car || car.dead || car.removed || car.heli || car.boat) return false;
+        var cx = tn.x, cy = tn.y, R = tn.radius || 1400;
+        var dx = cx - car.x, dy = cy - car.y, d = len(dx, dy);
+        if (d > R) return false;
+        if (d < 60) {
+            if (car === S.player.car) {
+                S.player.car = null;
+                S.player.x = car.x; S.player.y = car.y;
+                toast('Sucked into the tornado!', '#ff6f91');
+            }
+            for (var k = 0; k < 14; k++) part(car.x + rnd(-12, 12), car.y + rnd(-12, 12), rnd(-180, 180), rnd(-260, -120), rnd(0.3, 0.9), rnd(3, 9), '#9fdcff', 'smoke');
+            car.remove = true; car.removed = true;
+            return true;
+        }
+        var nx = dx / (d || 1), ny = dy / (d || 1);
+        var age = S.time - tn.start;
+        var pullBase = 900 * (0.6 + Math.min(1, age / Math.max(0.1, tn.dur)) * 0.4);
+        var force = pullBase * (1 - d / R);
+        car.vx = ((car.vx || 0) * 0.96) + nx * force * dt;
+        car.vy = ((car.vy || 0) * 0.96) + ny * force * dt;
+        car.speed = len(car.vx, car.vy);
+        car.angle = Math.atan2(car.vy, car.vx);
+        car.x += car.vx * dt; car.y += car.vy * dt;
+        car.x = clamp(car.x, WORLD_MIN, WORLD_MAX);
+        car.y = clamp(car.y, WORLD_MIN, WORLD_MAX);
+        return true;
+    }
+
+    function triggerTornado(cx, cy, shouldBroadcast) {
+        if (!S || !S.started || S.over) return;
+        if (typeof cx !== 'number' || !isFinite(cx)) cx = playerX();
+        if (typeof cy !== 'number' || !isFinite(cy)) cy = playerY();
+        S.tornado = { x: cx, y: cy, start: S.time, dur: 16, radius: 1500 };
+        toast('🌪️ Tornado!', '#9fdcff');
+        vib(200);
+        if (shouldBroadcast) {
+            try {
+                if (cityMp && cityMp.active && cityMp.channel && cityMp.channel.send) {
+                    cityMp.channel.send({ type: 'broadcast', event: 'city-tornado', payload: { id: cityMp.id, x: cx, y: cy, dur: 16 } });
+                }
+            } catch (e) {}
+        }
+    }
+
     // A full-lot, one-story building with a chamfered ("wedge") corner — solid, no bay,
     // so there is no way inside for now. The wedge corner stays walkable (see inWedgeCut).
     function genWedgeLot(cx, cy, seed) {
@@ -2139,6 +2189,9 @@
         channel.on('broadcast', { event: 'city-atm-gift' }, function (message) {
             cityMpReceiveAtmGift(message && message.payload);
         });
+        channel.on('broadcast', { event: 'city-tornado' }, function (message) {
+            cityMpReceiveTornado(message && message.payload);
+        });
         channel.on('presence', { event: 'sync' }, function () { cityMpSync(); });
         channel.on('presence', { event: 'join' }, function () { cityMpSync(); });
         channel.on('presence', { event: 'leave' }, function () { cityMpSync(); });
@@ -2501,6 +2554,14 @@
         var p = S.player;
         if (p) { p.cash += amt; S.saveT = 0.1; }
         toast('ATM transfer received \u00b7 +\u00a5' + amt.toLocaleString() + ' from ' + (payload.fromName || 'someone'), '#7dffb0');
+    }
+
+    function cityMpReceiveTornado(payload) {
+        if (!cityMp.active || !payload) return;
+        if (String(payload.id) === cityMp.id) return;
+        var x = Number(payload.x), y = Number(payload.y);
+        if (!isFinite(x) || !isFinite(y)) return;
+        triggerTornado(x, y, false);
     }
 
     function cityMpUpdate(dt) {
@@ -2934,6 +2995,7 @@
         // cheat: type "helicopter" then Enter anywhere on the map to spawn in a chopper
         if (k === 'enter') {
             if (cheatBuf.slice(-10) === 'helicopter') { cheatBuf = ''; spawnCheatHeli(); }
+            if (cheatBuf.slice(-7) === 'tornado' && isTotallyMasonCity()) { cheatBuf = ''; triggerTornado(); }
             return;
         }
         if (k.length === 1 && k >= 'a' && k <= 'z') cheatBuf = (cheatBuf + k).slice(-16);
@@ -5520,6 +5582,17 @@
         updateCars(dt);
         updateTaxi(dt);
         updatePeds(dt);
+        if (S.tornado) {
+            for (var _ti = S.cars.length - 1; _ti >= 0; _ti--) {
+                var _car = S.cars[_ti];
+                if (!_car || _car.dead || _car.removed || _car.heli || _car.boat) continue;
+                if (_car.driver === 'ai' || _car.police || _car === S.player.car) continue;
+                tornadoSuckCar(_car, S.tornado, dt);
+            }
+            var _tn = S.tornado;
+            if (Math.random() < dt * 30) part(_tn.x + rnd(-40, 40), _tn.y + rnd(-40, 40), rnd(-120, 120), rnd(-260, -140), rnd(0.3, 0.9), rnd(3, 9), '#9fdcff', 'smoke');
+            if (S.time - _tn.start >= _tn.dur) S.tornado = null;
+        }
         updateZoo(dt);
         updateBullets(dt);
         updateParticles(dt);
@@ -5731,6 +5804,25 @@
 
     function updatePlayerFoot(dt) {
         var p = S.player;
+        if (S.tornado) {
+            var tn = S.tornado;
+            var cx = tn.x, cy = tn.y, R = tn.radius || 1400;
+            var dx = cx - p.x, dy = cy - p.y, d = len(dx, dy);
+            if (d < R) {
+                if (d < 50) { S.killReason = 'Sucked into a tornado.'; gameOver(); return; }
+                var nx = dx / (d || 1), ny = dy / (d || 1);
+                var age = S.time - tn.start;
+                var pullBase = 1000 * (0.6 + Math.min(1, age / Math.max(0.1, tn.dur)) * 0.4);
+                var force = pullBase * (1 - d / R);
+                p.vx = ((p.vx || 0) * 0.95) + nx * force * dt;
+                p.vy = ((p.vy || 0) * 0.95) + ny * force * dt;
+                p.x += p.vx * dt; p.y += p.vy * dt;
+                var fixed = pushCircle(p.x, p.y, 11);
+                p.x = clamp(fixed.x, WORLD_MIN, WORLD_MAX);
+                p.y = clamp(fixed.y, WORLD_MIN, WORLD_MAX);
+                return;
+            }
+        }
         // a passenger rides along in another player's car, so no walking
         if (cityMp.rideId) return;
         var ox = p.x, oy = p.y;
@@ -5765,6 +5857,11 @@
         var p = S.player, car = p.car;
         // A hired taxi drives itself — the player is a passenger.
         if (S.taxi && S.taxi.state === 'riding' && car === S.taxi.car) return;
+        if (S.tornado && car && !car.heli) {
+            tornadoSuckCar(car, S.tornado, dt);
+            p.x = car.x; p.y = car.y; p.aim = car.angle;
+            return;
+        }
         var fx = Math.cos(car.angle), fy = Math.sin(car.angle);
         var rx = -fy, ry = fx;
         var vl = car.vx * fx + car.vy * fy;
@@ -6318,6 +6415,10 @@
             var car = S.cars[i];
             if (car.kind !== 'traffic' || car.boat || car.driver !== 'ai' || car.dead) continue;
             live++;
+            if (S.tornado && !car.heli) {
+                tornadoSuckCar(car, S.tornado, dt);
+                continue;
+            }
             var ai = car.ai;
             if (!ai) { placeTraffic(car); continue; }
             if (ai.speedTimer != null) {
@@ -6585,6 +6686,10 @@
             var car = S.cars[i];
             if (!car.police || car.dead || car.boat) continue;
             if (car === S.player.car) continue;
+            if (S.tornado && !car.heli) {
+                tornadoSuckCar(car, S.tornado, dt);
+                continue;
+            }
             car.siren += dt;
             car.shootCd -= dt;
             var tx, ty;
@@ -8453,6 +8558,26 @@
         var p = S.player;
         for (var i = 0; i < S.peds.length; i++) {
             var ped = S.peds[i];
+            if (S.tornado) {
+                var _tn = S.tornado;
+                var _cx = _tn.x, _cy = _tn.y, _R = _tn.radius || 1400;
+                var _dx = _cx - ped.x, _dy = _cy - ped.y, _d = len(_dx, _dy);
+                if (_d < _R) {
+                    if (_d < 50) { S.peds.splice(i, 1); i--; continue; }
+                    var _nx = _dx / (_d || 1), _ny = _dy / (_d || 1);
+                    var _age = S.time - _tn.start;
+                    var _pullBase = 1000 * (0.6 + Math.min(1, _age / Math.max(0.1, _tn.dur)) * 0.4);
+                    var _force = _pullBase * (1 - _d / _R);
+                    ped.vx = ((ped.vx || 0) * 0.96) + _nx * _force * dt;
+                    ped.vy = ((ped.vy || 0) * 0.96) + _ny * _force * dt;
+                    ped.x += ped.vx * dt; ped.y += ped.vy * dt;
+                    var _fr = pushCircle(ped.x, ped.y, 7);
+                    ped.x = _fr.x; ped.y = _fr.y;
+                    ped.anim += dt * 7;
+                    ped.angle = Math.atan2(ped.vy, ped.vx);
+                    continue;
+                }
+            }
             if (ped.roadRage) {
                 if (ped.state === 'down') { if (S.roadRagePed === ped) S.roadRagePed = null; ped.roadRage = false; continue; }
                 var _pp = S.player;
@@ -10402,6 +10527,27 @@
                 ctx.lineTo(pa.x - pa.vx * 0.02, pa.y - pa.vy * 0.02);
                 ctx.stroke();
             }
+        }
+
+        if (S.tornado) {
+            var _tn = S.tornado;
+            var _cx = _tn.x, _cy = _tn.y;
+            var _age = S.time - _tn.start;
+            var _a = Math.max(0, 1 - _age / _tn.dur);
+            ctx.save();
+            ctx.globalAlpha = _a;
+            for (var _r = 0; _r < 8; _r++) {
+                var _rr = 18 + _r * 26;
+                var _ang = S.time * (2.6 + _r * 0.3) + _r * 0.7;
+                ctx.strokeStyle = 'rgba(190,230,255,' + (0.7 - _r * 0.07).toFixed(3) + ')';
+                ctx.lineWidth = Math.max(1, 4 - _r * 0.3);
+                ctx.beginPath();
+                ctx.arc(_cx, _cy, _rr, _ang, _ang + Math.PI * 1.35);
+                ctx.stroke();
+            }
+            ctx.fillStyle = 'rgba(230,245,255,' + (0.55 * _a).toFixed(3) + ')';
+            ctx.beginPath(); ctx.arc(_cx, _cy, 22, 0, TAU); ctx.fill();
+            ctx.restore();
         }
 
         // overhead layer: power lines + denchu above characters/vehicles, under roofs and UI
