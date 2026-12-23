@@ -914,11 +914,16 @@
 
     // Hand-drawn island coast (grid-block coordinates). Open water surrounds it.
     var ISLAND_POLY = [
-        [-70, -30], [-66, -48], [-54, -58], [-32, -62], [-4, -64], [24, -64], [50, -60],
-        [66, -52], [78, -38], [84, -20], [84, 0], [80, 16], [72, 26], [66, 36],
-        [74, 48], [78, 64], [78, 80], [68, 90], [56, 88], [48, 80], [46, 68], [52, 58],
-        [50, 50], [42, 52], [32, 58], [20, 60], [8, 62], [-6, 62], [-20, 58], [-34, 50],
-        [-48, 50], [-62, 44], [-76, 34], [-84, 18], [-86, 0], [-82, -14], [-76, -24]
+        [-70, -30], [-69, -40], [-66, -48], [-60, -54], [-54, -58], [-44, -61], [-32, -62],
+        [-19, -64], [-4, -64], [10, -63], [24, -64], [38, -63], [50, -60], [58, -57], [66, -52],
+        [73, -45], [78, -38], [82, -29], [84, -20], [85, -10], [84, 0], [83, 8], [80, 16],
+        [76, 21], [72, 26], [68, 31], [66, 36], [69, 42], [74, 48], [77, 56], [78, 64],
+        [79, 72], [78, 80], [74, 86], [68, 90], [62, 90], [56, 88], [51, 84], [48, 80],
+        [46, 74], [46, 68], [48, 63], [52, 58], [52, 54], [50, 50], [46, 51], [42, 52],
+        [37, 55], [32, 58], [26, 59], [20, 60], [14, 61], [8, 62], [0, 63], [-6, 62],
+        [-13, 60], [-20, 58], [-27, 54], [-34, 50], [-41, 50], [-48, 50], [-55, 47], [-62, 44],
+        [-69, 39], [-76, 34], [-80, 26], [-84, 18], [-86, 9], [-86, 0], [-85, -7], [-82, -14],
+        [-79, -19], [-76, -24], [-73, -27]
     ];
     function pointInPoly(x, y, poly) {
         var inside = false;
@@ -933,6 +938,15 @@
         return pointInPoly(i, j, ISLAND_POLY);
     }
     function isLandPos(wx, wy) { return isLandBlock(wx / CELL, wy / CELL); }
+    function isCoastBlock(i, j) {
+        if (!isLandBlock(i, j)) return false;
+        for (var di = -1; di <= 1; di++) {
+            for (var dj = -1; dj <= 1; dj++) {
+                if (!isLandBlock(i + di, j + dj)) return true;
+            }
+        }
+        return false;
+    }
     function traceIslandPath(c) {
         var n = ISLAND_POLY.length;
         var x0 = ISLAND_POLY[n - 1][0] * CELL, y0 = ISLAND_POLY[n - 1][1] * CELL;
@@ -1272,7 +1286,7 @@
             for (var j = j0; j < j0 + CHUNK; j++) {
                 if (i < -GRID || i > GRID || j < -GRID || j > GRID) continue;
                 var d = districtAt(i, j);
-                if (d === 'water') continue;
+                if (d === 'water' || isCoastBlock(i, j)) continue;
                 var seed = hash(i * 7.13, j * 11.71);
                 var roll = hash(i * 3.31, j * 5.77);
                 var type = 'city';
@@ -1403,26 +1417,122 @@
         rebuildWorldArrays();
     }
 
-    var BOAT_DEFS = [
-        { cx: 66, cy: 96, r: 150, sp: 0.07, ph: 0.2, kind: 'yacht' },
-        { cx: 82, cy: 70, r: 130, sp: 0.09, ph: 1.4, kind: 'speedboat' },
-        { cx: 42, cy: 70, r: 120, sp: 0.08, ph: 2.1, kind: 'fishing' },
-        { cx: 24, cy: 70, r: 140, sp: 0.06, ph: 3.0, kind: 'yacht' },
-        { cx: -6, cy: 74, r: 140, sp: 0.07, ph: 4.2, kind: 'fishing' },
-        { cx: -46, cy: 64, r: 150, sp: 0.05, ph: 5.0, kind: 'speedboat' },
-        { cx: -96, cy: 22, r: 140, sp: 0.06, ph: 0.7, kind: 'yacht' },
-        { cx: -80, cy: -48, r: 130, sp: 0.05, ph: 1.9, kind: 'fishing' },
-        { cx: 20, cy: -78, r: 160, sp: 0.06, ph: 2.6, kind: 'speedboat' },
-        { cx: 86, cy: -42, r: 140, sp: 0.07, ph: 3.8, kind: 'yacht' },
-        { cx: 90, cy: 12, r: 130, sp: 0.06, ph: 4.6, kind: 'fishing' }
+    var BOAT_LOOP = [
+        [0, -80], [34, -78], [62, -72], [84, -58], [98, -38], [104, -14], [104, 10], [99, 32],
+        [90, 50], [86, 68], [96, 86], [92, 100], [76, 106], [58, 104], [44, 94], [26, 80],
+        [4, 76], [-20, 76], [-46, 72], [-68, 64], [-88, 50], [-100, 34], [-104, 14], [-104, -6],
+        [-98, -30], [-86, -52], [-68, -68], [-38, -78]
     ];
+    var BOAT_LOOP_SEG = [], BOAT_LOOP_LEN = 0;
+    function initBoatLoop() {
+        if (BOAT_LOOP_SEG.length) return;
+        var acc = 0;
+        for (var i = 0; i < BOAT_LOOP.length; i++) {
+            var a = BOAT_LOOP[i], b = BOAT_LOOP[(i + 1) % BOAT_LOOP.length];
+            var x1 = a[0] * CELL, y1 = a[1] * CELL, x2 = b[0] * CELL, y2 = b[1] * CELL;
+            var d = len(x2 - x1, y2 - y1);
+            BOAT_LOOP_SEG.push({ x1: x1, y1: y1, x2: x2, y2: y2, d: d, start: acc, a: Math.atan2(y2 - y1, x2 - x1) });
+            acc += d;
+        }
+        BOAT_LOOP_LEN = acc;
+    }
+    function boatLoopPos(dist) {
+        initBoatLoop();
+        dist = ((dist % BOAT_LOOP_LEN) + BOAT_LOOP_LEN) % BOAT_LOOP_LEN;
+        for (var i = 0; i < BOAT_LOOP_SEG.length; i++) {
+            var s = BOAT_LOOP_SEG[i];
+            if (dist <= s.start + s.d) {
+                var u = (dist - s.start) / s.d;
+                return { x: s.x1 + (s.x2 - s.x1) * u, y: s.y1 + (s.y2 - s.y1) * u, a: s.a };
+            }
+        }
+        var s0 = BOAT_LOOP_SEG[0];
+        return { x: s0.x1, y: s0.y1, a: s0.a };
+    }
+
+    function addBoat(x, y, angle, kind, color) {
+        kind = kind || 'parked';
+        var car = addCar(x, y, angle, color || '#e9eef4', kind);
+        car.boat = true;
+        car.style = 'boat';
+        car.w = 58; car.h = 24;
+        car.health = 260;
+        car.maxFwd = 620; car.accel = 320; car.reverseAccel = 220; car.turnRate = 1.9; car.brakeDecel = 560;
+        car.driver = kind === 'parked' ? 'none' : 'ai';
+        car.ai = null;
+        if (kind === 'police') { car.police = true; car.siren = 0; }
+        return car;
+    }
+
+    function updateBoats(dt) {
+        var p = S.player;
+        for (var i = 0; i < S.cars.length; i++) {
+            var b = S.cars[i];
+            if (!b.boat || b.dead || b.remove) continue;
+            if (b === (p && p.car)) continue;
+            if (b.kind === 'police' && b.driver === 'ai' && S.wanted >= 1 && p) {
+                b.siren += dt;
+                var want = Math.atan2(p.y - b.y, p.x - b.x);
+                b.angle = norm(b.angle + clamp(norm(want - b.angle), -1.7 * dt, 1.7 * dt));
+                var csp = 380;
+                var nx = b.x + Math.cos(b.angle) * csp * dt;
+                var ny = b.y + Math.sin(b.angle) * csp * dt;
+                if (!isLandPos(nx, ny)) { b.x = nx; b.y = ny; }
+                else { b.angle = norm(b.angle + 1.4 * dt); }
+                b.speed = csp; b.vx = Math.cos(b.angle) * csp; b.vy = Math.sin(b.angle) * csp;
+                continue;
+            }
+            if (b.boatAI && b.driver === 'ai') {
+                b.boatAI.along += b.boatAI.dir * b.boatAI.speed * dt;
+                var pos = boatLoopPos(b.boatAI.along);
+                b.x = pos.x; b.y = pos.y;
+                b.angle = pos.a + (b.boatAI.dir < 0 ? Math.PI : 0);
+                b.speed = b.boatAI.speed;
+                b.vx = Math.cos(pos.a) * b.boatAI.speed * b.boatAI.dir;
+                b.vy = Math.sin(pos.a) * b.boatAI.speed * b.boatAI.dir;
+                if (b.kind === 'police') b.siren += dt;
+            } else {
+                b.speed *= Math.max(0, 1 - 2 * dt);
+                b.vx *= Math.max(0, 1 - 2 * dt);
+                b.vy *= Math.max(0, 1 - 2 * dt);
+            }
+        }
+    }
 
     function buildIslandFeatures() {
         S.islandProps = [];
         S.boats = [];
-        for (var i = 0; i < BOAT_DEFS.length; i++) {
-            var bd = BOAT_DEFS[i];
-            S.boats.push({ cx: bd.cx, cy: bd.cy, r: bd.r, sp: bd.sp, ph: bd.ph, kind: bd.kind });
+        initBoatLoop();
+        var loopCount = 9;
+        for (var i = 0; i < loopCount; i++) {
+            var along = (i / loopCount) * BOAT_LOOP_LEN + (i * 1733) % 900;
+            var bp = boatLoopPos(along);
+            var kinds = ['yacht', 'fishing', 'speedboat'];
+            var bk = kinds[i % kinds.length];
+            var bcol = bk === 'yacht' ? '#e9eef4' : (bk === 'fishing' ? '#3f6f8a' : '#c0392b');
+            var boat = addBoat(bp.x, bp.y, bp.a, 'traffic', bcol);
+            boat.boatKind = bk;
+            boat.boatAI = { along: along, speed: 90 + (i % 4) * 24, dir: i % 2 ? -1 : 1 };
+        }
+        // police boats patrol the loop
+        for (var pb = 0; pb < 2; pb++) {
+            var pal = (pb === 0 ? 0.22 : 0.72) * BOAT_LOOP_LEN;
+            var pp = boatLoopPos(pal);
+            var policeBoat = addBoat(pp.x, pp.y, pp.a, 'police', '#2f5f96');
+            policeBoat.boatKind = 'police';
+            policeBoat.boatAI = { along: pal, speed: 110, dir: 1 };
+        }
+        // boats moored at the south docks
+        var dockSpots = [
+            { x: 45.8 * CELL, y: 70 * CELL, a: Math.PI / 2, c: '#e9eef4' },
+            { x: 45.8 * CELL, y: 72.5 * CELL, a: Math.PI / 2, c: '#3f6f8a' },
+            { x: 46.75 * CELL, y: 77 * CELL, a: Math.PI / 2, c: '#c0392b' },
+            { x: 60 * CELL, y: 89.45 * CELL, a: Math.PI, c: '#e9eef4' }
+        ];
+        for (var ds = 0; ds < dockSpots.length; ds++) {
+            var dsp = dockSpots[ds];
+            var db = addBoat(dsp.x, dsp.y, dsp.a, 'parked', dsp.c);
+            db.boatKind = ds % 3 === 0 ? 'yacht' : (ds % 3 === 1 ? 'fishing' : 'speedboat');
         }
         S.zooAnimals = [];
         var paddocks = [
@@ -1589,7 +1699,7 @@
             var bi = clamp(Math.floor(p.x / CELL) + Math.floor(rnd(-6, 7)), -GRID, GRID);
             var bj = clamp(Math.floor(p.y / CELL) + Math.floor(rnd(-6, 7)), -GRID, GRID);
             var d = len(bi * CELL - p.x, bj * CELL - p.y);
-            if (d < minD || d > maxD || !isLandBlock(bi, bj)) continue;
+            if (d < minD || d > maxD || !isLandBlock(bi, bj) || isCoastBlock(bi, bj)) continue;
             var cx = bi * CELL, cy = bj * CELL;
             var off = rnd(-HALF + 44, HALF - 44);
             var side = Math.floor(Math.random() * 4);
@@ -1696,10 +1806,10 @@
         for (var tries = 0; tries < 14; tries++) {
             bi = clamp(Math.round(x / CELL) + Math.floor(rnd(-3, 4)), -GRID, GRID);
             bj = clamp(Math.round(y / CELL) + Math.floor(rnd(-3, 4)), -GRID, GRID);
-            if (!onBeltway(bi * CELL, bj * CELL) && isLandBlock(bi, bj)) return { i: bi, j: bj };
+            if (!onBeltway(bi * CELL, bj * CELL) && isLandBlock(bi, bj) && !isCoastBlock(bi, bj)) return { i: bi, j: bj };
         }
         var pi = clamp(Math.round(x / CELL), -GRID, GRID), pj = clamp(Math.round(y / CELL), -GRID, GRID);
-        if (isLandBlock(pi, pj)) return { i: pi, j: pj };
+        if (isLandBlock(pi, pj) && !isCoastBlock(pi, pj)) return { i: pi, j: pj };
         if (Math.abs(bi) >= Math.abs(bj)) bi = (bi < 0 ? -1 : 1) * (BELT_R + 8);
         else bj = (bj < 0 ? -1 : 1) * (BELT_R + 8);
         return { i: clamp(bi, -GRID, GRID), j: clamp(bj, -GRID, GRID) };
@@ -2264,7 +2374,7 @@
         var cars = [];
         for (var i = 0; i < S.cars.length && cars.length < 90; i++) {
             var c = S.cars[i];
-            if (!c || c.dead || c.remove || c.police || c.tank || c.heli || c.tid == null || c.tid < 0) continue;
+            if (!c || c.dead || c.remove || c.police || c.tank || c.heli || c.boat || c.tid == null || c.tid < 0) continue;
             cars.push([c.tid, Math.round(c.x), Math.round(c.y), Math.round((c.angle || 0) * 100) / 100]);
         }
         var peds = [];
@@ -2290,7 +2400,7 @@
                 if (!w || w.length < 4) continue;
                 for (var j = 0; j < S.cars.length; j++) {
                     var c = S.cars[j];
-                    if (c && c.tid === w[0] && !c.police && !c.tank && !c.heli && !c.dead) {
+                    if (c && c.tid === w[0] && !c.police && !c.tank && !c.heli && !c.boat && !c.dead) {
                         c.tx = w[1]; c.ty = w[2]; c.ta = w[3]; c.sync = true;
                         break;
                     }
@@ -4186,9 +4296,44 @@
             if (c.dead) continue;
             if (S.taxi && c === S.taxi.car) continue;
             var d = len(c.x - p.x, c.y - p.y);
+            var reach = c.boat ? 200 : 76;
+            if (d < reach && (best === null || d < bd)) { bd = d; best = c; }
+        }
+        return best;
+    }
+
+    function nearestAIBoat(x, y, range) {
+        var best = null, bd = range || 160;
+        for (var i = 0; i < S.cars.length; i++) {
+            var c = S.cars[i];
+            if (!c.boat || c.dead || c.remove || c.driver !== 'ai') continue;
+            var d = len(c.x - x, c.y - y);
             if (d < bd) { bd = d; best = c; }
         }
         return best;
+    }
+
+    function boardOtherBoat(nb) {
+        var p = S.player, old = p && p.car;
+        if (!p || !old || !nb) return;
+        var dirX = -Math.sin(nb.angle), dirY = Math.cos(nb.angle);
+        var wasPolice = nb.police || nb.kind === 'police';
+        old.driver = 'none'; old.vx = old.vy = 0; old.speed = 0; old.kind = 'parked';
+        nb.driver = 'none'; nb.ai = null; nb.kind = 'player'; nb.speed = 0; nb.vx = 0; nb.vy = 0;
+        if (wasPolice) { nb.police = false; crime(0.8, 'stealing a police boat'); }
+        else crime(0.35, 'stealing a boat');
+        p.car = nb; p.x = nb.x; p.y = nb.y; p.aim = nb.angle;
+        S.peds.push({
+            id: (S.pedSeq = (S.pedSeq || 0) + 1),
+            x: nb.x + dirX * 30, y: nb.y + dirY * 30, angle: nb.angle + rnd(-0.3, 0.3),
+            color: PED_COLORS[Math.floor(Math.random() * PED_COLORS.length) % PED_COLORS.length],
+            state: 'thrown', throwT: 0.9, down: 0, flee: 0, free: false,
+            vx: dirX * rnd(150, 230) + rnd(-40, 40),
+            vy: dirY * rnd(150, 230) + rnd(-40, 40),
+            spin: rnd(-8, 8), speed: 0, bi: 0, bj: 0, s: 0, dir: 1, anim: 0
+        });
+        playSfx('crash', 0.32, 1.2, 0.38);
+        toast(wasPolice ? 'Police boat commandeered' : 'Boat commandeered', '#ffd166');
     }
 
     function interact() {
@@ -4208,6 +4353,10 @@
             if (ride && cityMpBoard(ride)) return;
         }
         if (S.scene === 'wh') { whInteract(); return; }
+        if (p.car && p.car.boat) {
+            var otherBoat = nearestAIBoat(p.car.x, p.car.y, 160);
+            if (otherBoat) { boardOtherBoat(otherBoat); return; }
+        }
         if (p.car) { toggleCar(); return; }
         if (heistInteract()) return;
         var vm = nearestVending();
@@ -4246,15 +4395,25 @@
         if (S.taxi && S.taxi.state === 'riding') { toast('Sit back — the driver has this', '#ffd166'); return; }
         if (p.car) {
             var car = p.car;
-            if (len(car.vx, car.vy) > (car.heli ? 60 : 220)) { toast(car.heli ? 'Hover to a stop before hopping out' : 'Slow down before getting out', '#ffd166'); return; }
+            if (len(car.vx, car.vy) > (car.heli ? 60 : (car.boat ? 90 : 220))) { toast(car.heli ? 'Hover to a stop before hopping out' : (car.boat ? 'Slow down to step off' : 'Slow down before getting out'), '#ffd166'); return; }
             var sideX = -Math.sin(car.angle), sideY = Math.cos(car.angle);
             var px = car.x + sideX * 34, py = car.y + sideY * 34;
+            if (car.boat) {
+                var tries = [[px, py], [car.x - sideX * 34, car.y - sideY * 34], [car.x + Math.cos(car.angle) * 50, car.y + Math.sin(car.angle) * 50], [car.x - Math.cos(car.angle) * 50, car.y - Math.sin(car.angle) * 50]];
+                var landSpot = null;
+                for (var bsp = 0; bsp < tries.length; bsp++) {
+                    var tf = pushCircle(tries[bsp][0], tries[bsp][1], 11);
+                    if (isLandPos(tf.x, tf.y) && !insideBuildingRaw(tf.x, tf.y)) { landSpot = tf; break; }
+                }
+                if (!landSpot) { toast('Bring the boat to shore to get out', '#ff9d5c'); return; }
+                px = landSpot.x; py = landSpot.y;
+            }
             var fixed = pushCircle(px, py, 11);
             px = fixed.x; py = fixed.y;
             if (car.heli && insideBuildingRaw(px, py)) { toast("Can't set down on a roof — find open ground", '#ff9d5c'); return; }
             car.vx = car.vy = 0; car.speed = 0; car.driver = 'none';
             if (car.kind === 'player') car.kind = 'parked';
-            snapToCurb(car);
+            if (!car.boat) snapToCurb(car);
             if (S.fsd && S.fsd.on) { S.fsd.on = false; S.fsd.status = 'standby'; S.fsd.route = []; }
             p.car = null;
             p.x = car.x; p.y = car.y;
@@ -4289,8 +4448,8 @@
                 spin: rnd(-8, 8), speed: 0, bi: 0, bj: 0, s: 0, dir: 1, anim: 0
             });
             scarePeds(car.x, car.y, 340);
-            crime(car.heli ? 1.0 : (car.tank ? 1.3 : 0.7), car.heli ? 'stealing a helicopter' : (car.tank ? 'stealing a tank' : 'stealing a car'));
-            toast(car.heli ? 'Chopper commandeered' : (car.tank ? 'Tank stolen' : 'Carjacked'), '#ffd166');
+            crime(car.boat ? 0.8 : (car.heli ? 1.0 : (car.tank ? 1.3 : 0.7)), car.boat ? 'stealing a boat' : (car.heli ? 'stealing a helicopter' : (car.tank ? 'stealing a tank' : 'stealing a car')));
+            toast(car.boat ? 'Boat commandeered' : (car.heli ? 'Chopper commandeered' : (car.tank ? 'Tank stolen' : 'Carjacked')), '#ffd166');
             playSfx('crash', 0.32, 1.2, 0.38);
         }
         playSfx('door', stolen ? 0.68 : 0.55, stolen ? 0.9 : 1.04, 0.7);
@@ -4316,7 +4475,7 @@
                 car.driver = 'player';
                 car.speed = 0;
                 car.doorOpen = 0;
-                if (car.police) { car.police = false; crime(0.4, 'stealing a police car'); }
+                if (car.police) { car.police = false; crime(0.4, car.boat ? 'stealing a police boat' : 'stealing a police car'); }
                 p.car = car;
                 p.x = car.x; p.y = car.y;
                 p.aim = car.angle;
@@ -4755,6 +4914,7 @@
 
         updateCamera(dt);
         updateTraffic(dt);
+        updateBoats(dt);
         updatePolice(dt);
         updateHelis(dt);
         updateCars(dt);
@@ -5044,16 +5204,21 @@
         var cox = car.x, coy = car.y;
         car.x += car.vx * dt;
         car.y += car.vy * dt;
-        if (!car.heli && !isLandPos(car.x, car.y)) {
+        if (car.boat) {
+            if (isLandPos(car.x, car.y)) {
+                car.x = cox; car.y = coy;
+                car.vx *= -0.25; car.vy *= -0.25;
+            }
+        } else if (!car.heli && !isLandPos(car.x, car.y)) {
             car.x = cox; car.y = coy;
             car.vx *= -0.25; car.vy *= -0.25;
         }
         car.speed = len(car.vx, car.vy);
-        if (car.heli) {
-            // choppers fly over buildings, traffic and red lights — only world bounds apply
+        if (car.heli || car.boat) {
+            // choppers and boats ignore buildings and roads — only world bounds apply
             car.x = clamp(car.x, WORLD_MIN, WORLD_MAX);
             car.y = clamp(car.y, WORLD_MIN, WORLD_MAX);
-            car.rotor = (car.rotor || 0) + dt * 26;
+            if (car.heli) car.rotor = (car.rotor || 0) + dt * 26;
         } else {
             resolveCarWorld(car);
             checkRedLight(car);
@@ -5549,7 +5714,7 @@
         var live = 0;
         for (var i = 0; i < S.cars.length; i++) {
             var car = S.cars[i];
-            if (car.kind !== 'traffic' || car.driver !== 'ai' || car.dead) continue;
+            if (car.kind !== 'traffic' || car.boat || car.driver !== 'ai' || car.dead) continue;
             live++;
             var ai = car.ai;
             if (!ai) { placeTraffic(car); continue; }
@@ -5811,7 +5976,7 @@
     function updatePolice(dt) {
         for (var i = 0; i < S.cars.length; i++) {
             var car = S.cars[i];
-            if (!car.police || car.dead) continue;
+            if (!car.police || car.dead || car.boat) continue;
             if (car === S.player.car) continue;
             car.siren += dt;
             car.shootCd -= dt;
@@ -7394,7 +7559,7 @@
             var car = S.cars[i];
             if (car.hitCd > 0) car.hitCd -= dt;
             // any unoccupied AI car stuck in place for 10 s is swapped for a moving one
-            if (!car.dead && !car.remove && car.driver === 'ai' && car !== S.player.car) {
+            if (!car.dead && !car.remove && car.driver === 'ai' && car !== S.player.car && !car.boat) {
                 var moving = Math.abs(car.speed || 0) > 10 || len(car.vx || 0, car.vy || 0) > 10;
                 car.idleT = moving ? 0 : (car.idleT || 0) + dt;
                 if (car.idleT >= 10) respawnIdleCar(car);
@@ -8619,6 +8784,86 @@
         }
     }
 
+    function drawBoatCar(b) {
+        var speed = Math.abs(b.speed || 0);
+        var bob = Math.sin(S.time * 2.1 + b.x * 0.001) * 1.6;
+        ctx.save();
+        ctx.translate(b.x, b.y + bob);
+        ctx.rotate(b.angle || 0);
+        var wk = clamp(speed / 200, 0, 1.4);
+        if (wk > 0.05) {
+            ctx.strokeStyle = 'rgba(205,240,255,' + (0.22 + wk * 0.3).toFixed(2) + ')';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-26, 7); ctx.lineTo(-46 - wk * 24, 13 + wk * 8);
+            ctx.moveTo(-26, -7); ctx.lineTo(-46 - wk * 24, -13 - wk * 8);
+            ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(0,0,0,.28)';
+        ctx.beginPath(); ctx.ellipse(3, 5, 28, 10, 0, 0, TAU); ctx.fill();
+        if (b.kind === 'police') {
+            var fl = Math.sin((b.siren || S.time) * 9) > 0;
+            ctx.fillStyle = fl ? '#ff4d5a' : '#4d8cff';
+            ctx.beginPath(); ctx.arc(0, 0, 24, 0, TAU); ctx.fill();
+        }
+        var hull = b.kind === 'police' ? '#2f5f96' : (b.color || '#e9eef4');
+        ctx.fillStyle = hull;
+        ctx.beginPath();
+        ctx.moveTo(-27, -9);
+        ctx.lineTo(15, -10);
+        ctx.lineTo(30, 0);
+        ctx.lineTo(15, 10);
+        ctx.lineTo(-27, 9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(16,26,36,.7)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        if (b.kind === 'police') {
+            ctx.fillStyle = '#eef3f8';
+            ctx.fillRect(-8, -7, 24, 14);
+            ctx.fillStyle = '#1c2f4a';
+            ctx.fillRect(2, -4, 10, 8);
+            var fl2 = Math.sin((b.siren || S.time) * 9) > 0;
+            ctx.fillStyle = fl2 ? '#ff4d5a' : '#4d8cff';
+            ctx.fillRect(-6, -3, 6, 6);
+            ctx.fillStyle = fl2 ? '#4d8cff' : '#ff4d5a';
+            ctx.fillRect(1, -3, 6, 6);
+            ctx.restore();
+            return;
+        }
+        ctx.fillStyle = 'rgba(20,40,60,.75)';
+        ctx.fillRect(-9, -4, 14, 8);
+        var bk = b.boatKind || 'yacht';
+        if (bk === 'yacht') {
+            ctx.fillStyle = '#f2f6fa';
+            ctx.fillRect(-3, -6, 9, 12);
+            ctx.fillStyle = '#5fe7ff';
+            ctx.fillRect(-2, -3, 4, 6);
+        } else if (bk === 'fishing') {
+            ctx.strokeStyle = '#d9c9a0';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(-5, -22); ctx.stroke();
+            ctx.fillStyle = '#b5533c';
+            ctx.fillRect(-4, -24, 13, 7);
+        } else {
+            ctx.fillStyle = '#1b2a38';
+            ctx.fillRect(-14, -3, 7, 6);
+        }
+        ctx.restore();
+    }
+
+    function drawWaterVehicles(view) {
+        for (var i = 0; i < S.cars.length; i++) {
+            var c = S.cars[i];
+            if (!c || c.dead || c.remove) continue;
+            if (c.x < view.l - 160 || c.x > view.r + 160 || c.y < view.t - 160 || c.y > view.b + 160) continue;
+            if (c.boat) drawBoatCar(c);
+            else if (c.heli) drawHeli({ x: c.x, y: c.y, angle: c.angle, rotor: c.rotor || 0, orbit: 0, alt: c === S.player.car ? 1 : 0 });
+        }
+        for (var h = 0; h < S.helis.length; h++) drawHeli(S.helis[h]);
+    }
+
     function drawZooAnimal(a) {
         var s = a.size || 1;
         ctx.save();
@@ -8833,6 +9078,24 @@
                 var gx = (lx + 0.5) * CELL, gy = (ly + 0.5) * CELL;
                 if (gx < view.l - 260 || gx > view.r + 260 || gy < view.t - 260 || gy > view.b + 260) continue;
                 drawGlow(gx, gy, 200, '#ffd9a0', 0.3);
+            }
+        }
+
+        // coastal blocks are sandy beach (no buildings or roads there)
+        var cb0 = Math.floor(view.l / CELL) - 1, cb1 = Math.ceil(view.r / CELL) + 1;
+        var cd0 = Math.floor(view.t / CELL) - 1, cd1 = Math.ceil(view.b / CELL) + 1;
+        for (var cbx = cb0; cbx <= cb1; cbx++) {
+            for (var cby = cd0; cby <= cd1; cby++) {
+                if (!isCoastBlock(cbx, cby)) continue;
+                var csh = hash(cbx * 1.7, cby * 2.3);
+                ctx.fillStyle = csh > 0.5 ? '#c7ad7b' : '#bea26f';
+                ctx.fillRect(cbx * CELL - CELL / 2 - 150, cby * CELL - CELL / 2 - 150, CELL + 300, CELL + 300);
+                ctx.fillStyle = 'rgba(255,244,214,.25)';
+                for (var sb = 0; sb < 4; sb++) {
+                    var shx = cbx * CELL - CELL / 2 + hash(cbx + sb * 3.1, cby + sb * 1.7) * CELL;
+                    var shy = cby * CELL - CELL / 2 + hash(cbx + sb * 5.3, cby + sb * 2.9) * CELL;
+                    ctx.fillRect(shx, shy, 3, 2);
+                }
             }
         }
 
@@ -9226,12 +9489,12 @@
             drawFootCop(fc);
         }
 
-        // cars (helis drawn as choppers, lifted when the player is flying one) — only near the camera
+        // cars — only near the camera (helis and boats are drawn above the water after the island clip)
         for (i = 0; i < S.cars.length; i++) {
             var dc = S.cars[i];
             if (dc.x < view.l - 140 || dc.x > view.r + 140 || dc.y < view.t - 140 || dc.y > view.b + 140) continue;
-            if (dc.heli) drawHeli({ x: dc.x, y: dc.y, angle: dc.angle, rotor: dc.rotor || 0, orbit: 0, alt: dc === S.player.car ? 1 : 0 });
-            else drawCar(dc);
+            if (dc.heli || dc.boat) continue;
+            drawCar(dc);
         }
 
         // public-city ghost drivers
@@ -9240,9 +9503,6 @@
         drawRemoteTaxis();
         // other players' police / officers / choppers / tanks (visual only)
         drawRemoteUnits();
-
-        // police choppers
-        for (i = 0; i < S.helis.length; i++) drawHeli(S.helis[i]);
 
         // player on foot (a passenger is inside someone else's car)
         if (!S.player.car && !cityMp.rideId) drawPlayerFoot();
@@ -9316,7 +9576,7 @@
         drawOverhead(view);
         ctx.restore();
         drawShoreline();
-        drawBoats(view);
+        drawWaterVehicles(view);
     }
 
     function drawHeistMarker(view) {
