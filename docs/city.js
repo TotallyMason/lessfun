@@ -1964,6 +1964,7 @@
         try {
             localStorage.setItem(SAVE_KEY, JSON.stringify({
                 cash: Math.round(S.player.cash * 100) / 100,
+                fuel: Math.round(S.player.fuel * 100) / 100,
                 home: S.home, missions: S.missionsDone, earned: Math.floor(S.totalEarned || 0),
                 best: Math.floor(S.best || 0),
                 infl: 1   // save already in inflated (160x) yen
@@ -1995,11 +1996,12 @@
         S.garageSpawned = false;
         S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, warnThreshold: 0, warnedFor: 0, slot: -1, autoPhone: false, alertOn: false };
         S.enteredCar = false;
+        S.fuelT = 0;
         S.fsd = { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0, lane: 1 };
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
             hp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0,
-            footAnim: 0, sprint: false, lastShot: 0, infYen: false
+            footAnim: 0, sprint: false, lastShot: 0, infYen: false, fuel: 100
         };
         S.cam.x = S.player.x;
         S.cam.y = S.player.y;
@@ -2061,6 +2063,7 @@
         if (!inflMigrated) S.best *= YEN_INFL;
         S.home = sv.home || null;
         S.player.cash = Math.max(0, (Number(sv.cash) || 0) * (inflMigrated ? 1 : YEN_INFL));
+        S.player.fuel = clamp(Number(sv.fuel) || 100, 0, 100);
         S.missionsDone = Math.max(S.missionsDone, Number(sv.missions) || 0);
         S.totalEarned = Math.max(0, (Number(sv.earned) || 0) * (inflMigrated ? 1 : YEN_INFL));
         // the account TotallyMason gets infinite yen
@@ -4840,6 +4843,16 @@
             toast('Battery pack \u00b7 100% charge \u00b7 -\u00a550000', '#7dffb0');
             return;
         }
+        var gs = nearestGasStation();
+        if (gs) {
+            if (S.player.fuel >= 100) { toast('Fuel tank is full', '#9fb3c8'); return; }
+            if (S.player.cash < 1000) { toast('Need \u00a51000 to refuel', '#ff9aa8'); return; }
+            S.player.cash -= 1000;
+            S.player.fuel = Math.min(100, S.player.fuel + 1);
+            S.saveT = 0.1;
+            toast('Refueled 1% \u00b7 -\u00a51000', '#7dffb0');
+            return;
+        }
         for (var i = 0; i < S.buildings.length; i++) {
             var b = S.buildings[i];
             if (!b.bay) continue;
@@ -5332,6 +5345,14 @@
             }
         }
         if (S.started && !S.over) {
+            if (S.player && S.player.car) {
+                S.fuelT = (S.fuelT || 0) + dt;
+                if (S.fuelT >= 30) {
+                    S.fuelT -= 30;
+                    S.player.fuel = Math.max(0, S.player.fuel - 1);
+                    S.saveT = 0.1;
+                }
+            }
             // track following a car
             var _p = S.player;
             if (_p) {
@@ -6895,6 +6916,19 @@
             if (pr.kind !== 'stall') continue;
             var d = len(pr.x - p.x, pr.y - p.y);
             if (d < bd) { bd = d; best = pr; }
+        }
+        return best;
+    }
+    function nearestGasStation() {
+        var p = S.player, best = null, bd = 90;
+        if (!p) return null;
+        for (var i = 0; i < S.buildings.length; i++) {
+            var b = S.buildings[i];
+            if (b.kind !== 'gasstation') continue;
+            var dx = Math.max(b.x - p.x, 0, p.x - (b.x + b.w));
+            var dy = Math.max(b.y - p.y, 0, p.y - (b.y + b.h));
+            var d = len(dx, dy);
+            if (d < bd) { bd = d; best = b; }
         }
         return best;
     }
@@ -11902,6 +11936,11 @@
         ctx.font = '600 9px ' + FONT;
         var weapon = p.car ? (p.car.heli ? 'AIR-TO-GROUND · F' : 'DRIVE-BY · F') : (p.reload > 0 ? 'RELOADING…' : 'PISTOL ' + p.ammo + '/12 · R');
         ctx.fillText(weapon, hudX + 16, compactHud ? hudY + 104 : hudY + 94);
+        if (p.car) {
+            ctx.fillStyle = 'rgba(160,200,225,.65)';
+            ctx.font = '600 9px ' + FONT;
+            ctx.fillText('FUEL ' + Math.round(p.fuel) + '%', hudX + (compactHud ? 16 : 150), compactHud ? hudY + 120 : hudY + 58);
+        }
 
         var heatX = compactHud ? hudX + hudW * 0.62 : hudX + hudW * 0.42;
         var heatGap = compactHud ? 21 : 23;
