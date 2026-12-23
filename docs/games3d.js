@@ -7245,7 +7245,8 @@
         1: createRacer,
         2: createTunnel,
         3: createStack,
-        7: createSnowRush
+        7: createSnowRush,
+        31: createCity
     };
 
     function resetScene() {
