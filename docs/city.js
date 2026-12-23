@@ -3263,17 +3263,7 @@
     function updatePhoneSettingsUi() {
         var list = document.getElementById('chSettingsList');
         if (!list) return;
-        var s = loadSettings();
-        function tog(key, label) { return '<div class="ch-job-card"><div class="ch-job-name">' + label + '</div><div class="ch-job-sub">Tap to toggle</div><div class="ch-job-row"><span class="ch-job-pay">' + (s[key] ? 'ON' : 'OFF') + '</span><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSettingsToggle(\'' + key + '\')">TOGGLE</button></div></div>'; }
-        var html = '<div class="ch-jobs-section">SETTINGS</div>';
-        html += tog('hotspot', 'Personal Hotspot');
-        html += tog('lowPower', 'Battery (Low Power)');
-        html += tog('vpn', 'VPN');
-        html += tog('darkMode', 'Display & Brightness');
-        var simple = ['General','Accessibility','Action Button','Apple Intelligence & Siri','Camera','Control Center','Home Screen & App Library','Search','StandBy','Wallpaper'];
-        for (var si = 0; si < simple.length; si++) {
-            html += '<div class="ch-job-card"><div class="ch-job-name">' + simple[si] + '</div><div class="ch-job-sub">Available soon</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSettingsInfo(\'' + simple[si] + '\')">OPEN</button></div></div>';
-        }
+        var html = '';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
     }
     function cityPhoneSettingsToggle(key) {
