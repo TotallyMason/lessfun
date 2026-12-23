@@ -1009,7 +1009,7 @@
         scene.add(kart);
 
         function canStand(x, z) {
-            var r = 0.50;
+            var r = 0.32;
             if (x < -28 + 0.55 || x > 28 - 0.55 || z < -18 + 0.55 || z > 18 - 0.55) return false;
             for (var i = 0; i < colliders.length; i++) {
                 var c = colliders[i];
@@ -1068,7 +1068,7 @@
             var shake = Math.min(0.012, Math.abs(speed) * 0.0012) * Math.sin(idleT * 24);
             kart.position.set(px, 0, pz);
             kart.rotation.y = heading;
-            steerWheel.rotation.z = -steerSmooth * 0.9;
+            steerWheel.rotation.z = steerSmooth * 0.9;
             camera.position.set(px + Math.sin(heading) * 0.12, 1.12 + shake, pz + Math.cos(heading) * 0.12);
             camera.rotation.order = 'YXZ';
             camera.rotation.set(-0.045, heading, 0);
