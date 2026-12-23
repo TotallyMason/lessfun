@@ -4831,6 +4831,16 @@
         }
         if (p.car) { toggleCar(); return; }
         if (heistInteract()) return;
+        var gs = nearestGasStation();
+        if (gs) {
+            if (S.player.fuel >= 100) { toast('Fuel tank is full', '#9fb3c8'); return; }
+            if (S.player.cash < 1000) { toast('Need \u00a51000 to refuel', '#ff9aa8'); return; }
+            S.player.cash -= 1000;
+            S.player.fuel = Math.min(100, S.player.fuel + 1);
+            S.saveT = 0.1;
+            toast('Refueled 1% \u00b7 -\u00a51000', '#7dffb0');
+            return;
+        }
         var vm = nearestVending();
         if (vm) { vendDrink(vm); return; }
         var stl = nearestStall();
@@ -4841,16 +4851,6 @@
             cityBatteryLast = cityBattery;
             S.saveT = 0.1;
             toast('Battery pack \u00b7 100% charge \u00b7 -\u00a550000', '#7dffb0');
-            return;
-        }
-        var gs = nearestGasStation();
-        if (gs) {
-            if (S.player.fuel >= 100) { toast('Fuel tank is full', '#9fb3c8'); return; }
-            if (S.player.cash < 1000) { toast('Need \u00a51000 to refuel', '#ff9aa8'); return; }
-            S.player.cash -= 1000;
-            S.player.fuel = Math.min(100, S.player.fuel + 1);
-            S.saveT = 0.1;
-            toast('Refueled 1% \u00b7 -\u00a51000', '#7dffb0');
             return;
         }
         for (var i = 0; i < S.buildings.length; i++) {
@@ -12322,13 +12322,13 @@
             var gsp = nearestGasStation();
             if (gsp) {
                 var gstxt = 'Press and hold E to refuel 1000 yen per percent';
-                ctx.font = '800 10px ' + FONT;
-                var gswid = ctx.measureText(gstxt).width + 34;
+                ctx.font = '800 14px ' + FONT;
+                var gswid = ctx.measureText(gstxt).width + 44;
                 var gsx = (W - gswid) / 2;
-                glass(gsx, H - 118, gswid, 30, 15);
+                glass(gsx, H - 124, gswid, 38, 19);
                 ctx.fillStyle = '#9fdcff';
                 ctx.textAlign = 'center';
-                ctx.fillText(gstxt, W / 2, H - 99);
+                ctx.fillText(gstxt, W / 2, H - 98);
                 ctx.textAlign = 'left';
             }
         }
