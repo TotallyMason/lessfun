@@ -3279,7 +3279,17 @@
         var list = document.getElementById('chSettingsList');
         if (!list) return;
         var s = loadSettings();
-        var html = '<div class="ch-jobs-section">WALLPAPERS</div>';
+        function tog(key, label) { return '<div class="ch-job-card"><div class="ch-job-name">' + label + '</div><div class="ch-job-sub">Tap to toggle</div><div class="ch-job-row"><span class="ch-job-pay">' + (s[key] ? 'ON' : 'OFF') + '</span><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSettingsToggle(\'' + key + '\')">TOGGLE</button></div></div>'; }
+        var html = '<div class="ch-jobs-section">SETTINGS</div>';
+        html += tog('hotspot', 'Personal Hotspot');
+        html += tog('lowPower', 'Battery (Low Power)');
+        html += tog('vpn', 'VPN');
+        html += tog('darkMode', 'Display & Brightness');
+        var simple = ['General','Accessibility','Action Button','Apple Intelligence & Siri','Camera','Control Center','Home Screen & App Library','Search','StandBy','Wallpaper'];
+        for (var si = 0; si < simple.length; si++) {
+            html += '<div class="ch-job-card"><div class="ch-job-name">' + simple[si] + '</div><div class="ch-job-sub">Available soon</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSettingsInfo(\'' + simple[si] + '\')">OPEN</button></div></div>';
+        }
+        html += '<div class="ch-jobs-section">WALLPAPERS</div>';
         for (var i = 0; i < WALLPAPERS.length; i++) {
             var w = WALLPAPERS[i];
             html += '<div class="ch-job-card"><div class="ch-job-name">' + w.name + '</div><div class="ch-job-sub">Tap to apply</div><div class="ch-job-row"><span class="ch-job-pay" style="background:' + (w.css || '#221a38') + ';width:18px;height:18px;border-radius:4px;display:inline-block"></span><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSettingsWallpaper(' + i + ')">APPLY</button></div></div>';
@@ -3333,6 +3343,16 @@
         applyWallpaper();
         updatePhoneSettingsUi();
         toast('Wallpaper reset', '#7dffb0');
+    }
+    function cityPhoneSettingsToggle(key) {
+        var s = loadSettings();
+        s[key] = !s[key];
+        saveSettings(s);
+        updatePhoneSettingsUi();
+        toast((s[key] ? 'On' : 'Off'), '#7dffb0');
+    }
+    function cityPhoneSettingsInfo(name) {
+        toast(name + ' is not available in this build', '#ff6f91');
     }
 
     function cityPhoneJobRoute(kind) {
@@ -12980,7 +13000,7 @@
                                         '<span class="ch-home-app-name">Garage</span>' +
                                     '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="settings" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">' +
-                                        '<span class="ch-home-app-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="9" fill="none" stroke="#cfd6e0" stroke-width="4"/><path d="M24 6v6M24 36v6M6 24h6M36 24h6M11.3 11.3l4.2 4.2M32.5 32.5l4.2 4.2M11.3 36.7l4.2-4.2M32.5 15.5l4.2-4.2" stroke="#cfd6e0" stroke-width="4" stroke-linecap="round"/></svg></span>' +
+                                        '<span class="ch-home-app-icon"><img src="icons/settings-app.png" alt="Settings"></span>' +
                                         '<span class="ch-home-app-name">Settings</span>' +
                                     '</button>' +
                                 '</div>' +
@@ -13302,6 +13322,8 @@
     window.cityPhoneSettingsUrl = cityPhoneSettingsUrl;
     window.cityPhoneSettingsFile = cityPhoneSettingsFile;
     window.cityPhoneSettingsReset = cityPhoneSettingsReset;
+    window.cityPhoneSettingsToggle = cityPhoneSettingsToggle;
+    window.cityPhoneSettingsInfo = cityPhoneSettingsInfo;
     window.cityPhoneSearch = cityPhoneSearch;
     window.cityPhoneSearchFilter = cityPhoneSearchFilter;
     window.cityTaxiCancel = cityTaxiCancel;
