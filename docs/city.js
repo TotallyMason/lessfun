@@ -129,6 +129,16 @@
         if (style === 'coupe_rt') return { w: 44, h: 21 };
         if (style === 'hatch') return { w: 44, h: 23 };
         if (style === 'kei') return { w: 38, h: 19 };
+        if (style === 'roadster') return { w: 44, h: 21 };
+        if (style === 'minivan') return { w: 54, h: 27 };
+        if (style === 'compact') return { w: 42, h: 21 };
+        if (style === 'sedan_lux') return { w: 50, h: 24 };
+        if (style === 'ute') return { w: 56, h: 26 };
+        if (style === 'coupe_gt') return { w: 46, h: 22 };
+        if (style === 'micro') return { w: 36, h: 18 };
+        if (style === 'panel') return { w: 58, h: 27 };
+        if (style === 'cabrio') return { w: 44, h: 22 };
+        if (style === 'wagon_x') return { w: 52, h: 24 };
         return { w: 46, h: 24 };
     }
 
@@ -146,8 +156,8 @@
     function pickCarStyle(kind, tid) {
         if (kind === 'police') return 'cruiser';
         if (kind === 'tank') return 'tank';
-        var parked = ['sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'motorcycle', 'kei', 'kei', 'yatai'];
-        var traffic = ['sedan', 'sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'limo', 'truck', 'bus', 'motorcycle', 'motorcycle', 'kei', 'kei', 'kei', 'drift', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai'];
+        var parked = ['sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'motorcycle', 'kei', 'kei', 'yatai', 'roadster', 'minivan', 'compact', 'sedan_lux', 'ute', 'coupe_gt', 'micro', 'panel', 'cabrio', 'wagon_x'];
+        var traffic = ['sedan', 'sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'limo', 'truck', 'bus', 'motorcycle', 'motorcycle', 'kei', 'kei', 'kei', 'drift', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai', 'roadster', 'minivan', 'compact', 'sedan_lux', 'ute', 'coupe_gt', 'micro', 'panel', 'cabrio', 'wagon_x'];
         var pool = kind === 'parked' ? parked : traffic;
         // not seed-locked: each client rolls its own fleet; multiplayer syncs positions every 0.5s
         return pool[Math.floor(Math.random() * pool.length) % pool.length];
