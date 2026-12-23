@@ -75,7 +75,7 @@
             addWallPiece(mat, x, (z1 + z2) / 2, 0.24, z2 - z1, solid);
         }
         function addWallWithDoorX(z, x1, x2, doorX, side, mat) {
-            var dh = 0.9;
+            var dh = 1.25;
             var le = doorX - dh, rs = doorX + dh;
             if (le > x1 + 0.06) addWallPiece(mat, (x1 + le) / 2, z, le - x1, 0.24, true);
             if (x2 > rs + 0.06) addWallPiece(mat, (rs + x2) / 2, z, x2 - rs, 0.24, true);
@@ -83,9 +83,6 @@
             addBox(doorX - dh, 1.35, z, 0.12, 2.7, 0.30, trimMat, false);
             addBox(doorX + dh, 1.35, z, 0.12, 2.7, 0.30, trimMat, false);
             addBox(doorX, 2.72, z, dh * 2, 0.12, 0.30, trimMat, false);
-            var panel = box(0.06, 2.56, dh * 2 - 0.08, darkWood);
-            panel.position.set(doorX + dh - 0.07, 1.3, z + side * (dh - 0.04));
-            scene.add(panel);
         }
 
         function addFloorTile(x1, x2, z1, z2, base, line, checker) {
@@ -552,9 +549,9 @@
         addArt(12.14, 2.4, -6.5, 1.4, 1.0, Math.PI / 2);
 
         /* ---------- Cafeteria ---------- */
-        addCafeteriaTable(-23.5, 6); addCafeteriaTable(-16.5, 6);
-        addCafeteriaTable(-23.5, 9.5); addCafeteriaTable(-16.5, 9.5);
-        addCafeteriaTable(-23.5, 13); addCafeteriaTable(-16.5, 13);
+        addCafeteriaTable(-24.8, 6); addCafeteriaTable(-15.4, 6);
+        addCafeteriaTable(-24.8, 9.5); addCafeteriaTable(-15.4, 9.5);
+        addCafeteriaTable(-24.8, 13); addCafeteriaTable(-15.4, 13);
         addBox(-20, 0.5, 17.25, 14.0, 1.0, 0.85, standard(0x9aa0a8, { metalness: 0.3, roughness: 0.5 }), true);
         addBox(-20, 1.04, 17.25, 14.0, 0.08, 0.95, whiteMat, false);
         for (var gx = -26; gx <= -14; gx += 3) {
@@ -769,8 +766,6 @@
         addBox(27.86, 1.3, 0.52, 0.08, 2.6, 1.0, darkWood, false);
         addBox(27.78, 1.15, -0.52, 0.05, 0.08, 0.85, metalMat, false);
         addBox(27.78, 1.15, 0.52, 0.05, 0.08, 0.85, metalMat, false);
-        addTrashBin(-7.5, -1.55, 0x5a6270);
-        addTrashBin(14.3, 1.55, 0x3d7a8a);
         addBox(-7.5, 1.8, -2.05, 0.18, 0.24, 0.06, redMat, false);
         addBox(14.3, 1.8, 2.05, 0.18, 0.24, 0.06, redMat, false);
         addBox(-27.3, 4.12, -2.0, 0.18, 0.12, 0.18, blackMat, false);
@@ -1069,11 +1064,11 @@
             if (throttleSmooth < 0.01 && brakeSmooth < 0.01) {
                 speed -= Math.sign(speed) * Math.min(Math.abs(speed), 2.4 * dt);
             }
-            speed -= speed * (drifting ? 0.12 : 0.22) * dt;
+            speed -= speed * (drifting ? 0.09 : 0.22) * dt;
             speed = Math.max(-MAX_REV, Math.min(MAX_FWD, speed));
 
             var driftKey = !!(input.nitro || input.jump);
-            drifting = driftKey && Math.abs(speed) > 3.0 && Math.abs(steerSmooth) > 0.12;
+            drifting = driftKey && Math.abs(speed) > 2.0 && Math.abs(steerSmooth) > 0.12;
             var turnRate = 2.8 * Math.min(1, Math.abs(speed) / 2.5) * (1 - 0.45 * Math.min(1, Math.abs(speed) / MAX_FWD));
             if (drifting) turnRate *= 1.45;
             heading += steerSmooth * turnRate * dt * (speed >= 0 ? 1 : -1);
