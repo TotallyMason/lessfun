@@ -3240,6 +3240,12 @@
         g.translate(-px, -py);
         g.save();
         traceIslandPath(g);
+        g.strokeStyle = 'rgba(120,205,255,.32)';
+        g.lineWidth = 1.6 / sc;
+        g.stroke();
+        g.restore();
+        g.save();
+        traceIslandPath(g);
         g.clip();
         g.fillStyle = '#0b1119';
         g.fillRect(px - range - CELL, py - range - CELL, (range + CELL) * 2, (range + CELL) * 2);
@@ -3365,6 +3371,24 @@
             }
         }
 
+        // police cars nearby
+        for (var pci = 0; pci < S.cars.length; pci++) {
+            var pc = S.cars[pci];
+            if (!pc || pc.dead || pc.boat || pc.kind !== 'police') continue;
+            if (Math.abs(pc.x - px) > range || Math.abs(pc.y - py) > range) continue;
+            g.fillStyle = '#ff5a6e';
+            g.beginPath();
+            g.arc(pc.x, pc.y, 3.2 / sc, 0, TAU);
+            g.fill();
+            if (S.wanted >= 1) {
+                g.strokeStyle = 'rgba(255,90,110,.5)';
+                g.lineWidth = 1.4 / sc;
+                g.beginPath();
+                g.arc(pc.x, pc.y, 6 / sc, 0, TAU);
+                g.stroke();
+            }
+        }
+
         // taxi route: to you while it is coming, to the destination while you ride
         var tAx = S.taxi;
         if (tAx && tAx.car && (tAx.state === 'coming' || tAx.state === 'riding')) {
@@ -3384,7 +3408,19 @@
         g.restore();
         g.restore();
 
-        // you, always dead centre: a small blue dot with a white ring
+        // you, always dead centre: a small blue dot with a white ring and a facing cone
+        var pAng = (S.player.car && S.player.car.angle != null) ? S.player.car.angle : (S.player.angle || 0);
+        g.save();
+        g.translate(w / 2, h / 2);
+        g.rotate(pAng);
+        g.fillStyle = 'rgba(47,107,255,.32)';
+        g.beginPath();
+        g.moveTo(24, 0);
+        g.lineTo(5, -7);
+        g.lineTo(5, 7);
+        g.closePath();
+        g.fill();
+        g.restore();
         g.fillStyle = '#2f6bff';
         g.strokeStyle = '#ffffff';
         g.lineWidth = 2;
@@ -3392,6 +3428,49 @@
         g.arc(w / 2, h / 2, 5, 0, TAU);
         g.fill();
         g.stroke();
+
+        // goal distance tag
+        if (goal) {
+            var gsx = w / 2 + (goal.x - px) * sc;
+            var gsy = h / 2 + (goal.y - py) * sc;
+            if (gsx > 16 && gsx < w - 16 && gsy > 52 && gsy < h - 16) {
+                var gtxt = formatMeters(len(goal.x - px, goal.y - py));
+                g.font = '800 6px ' + FONT;
+                g.textAlign = 'center';
+                g.textBaseline = 'middle';
+                var gtw = g.measureText(gtxt).width;
+                var gtx = clamp(gsx, gtw / 2 + 3, w - gtw / 2 - 3);
+                g.fillStyle = 'rgba(8,12,18,.8)';
+                g.fillRect(gtx - gtw / 2 - 3, gsy + 11, gtw + 6, 10);
+                g.fillStyle = goal.color;
+                g.fillText(gtxt, gtx, gsy + 16.2);
+                g.textAlign = 'left';
+            }
+        }
+
+        // small compass
+        g.save();
+        g.translate(w - 17, 48);
+        g.fillStyle = 'rgba(8,12,18,.72)';
+        g.strokeStyle = 'rgba(160,215,255,.3)';
+        g.lineWidth = 1;
+        g.beginPath();
+        g.arc(0, 0, 9, 0, TAU);
+        g.fill();
+        g.stroke();
+        g.fillStyle = '#ff7d8c';
+        g.beginPath();
+        g.moveTo(0, -7);
+        g.lineTo(3, -1.5);
+        g.lineTo(-3, -1.5);
+        g.closePath();
+        g.fill();
+        g.fillStyle = '#eaf4ff';
+        g.font = '800 6px ' + FONT;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText('N', 0, 3);
+        g.restore();
 
         // named buildings and places in view
         g.textAlign = 'left';
