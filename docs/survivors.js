@@ -829,10 +829,12 @@
     }
 
     function showServers() {
+        if (ui.menu) ui.menu.style.display = 'none';
         if (ui.servers) ui.servers.style.display = 'flex';
     }
     function hideServers() {
         if (ui.servers) ui.servers.style.display = 'none';
+        if (ui.menu) ui.menu.style.display = 'flex';
     }
     function startRun(endless) {
         endless = !!endless;
