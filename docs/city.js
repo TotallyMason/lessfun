@@ -3527,6 +3527,16 @@
         updatePhoneGarageUi();
     }
 
+    function cityPhoneVenmoPreview() {
+        var amtEl = document.getElementById('chVenmoAmt');
+        var feeEl = document.getElementById('chVenmoFee');
+        var amt = Math.floor(parseFloat(amtEl ? amtEl.value : '0') || 0);
+        if (amt <= 0) { if (feeEl) feeEl.textContent = ''; return; }
+        var fee = Math.round(amt * 0.15);
+        var recv = amt - fee;
+        if (feeEl) feeEl.textContent = 'Recipient gets \u00a5' + recv.toLocaleString() + ' · fee \u00a5' + fee.toLocaleString();
+    }
+
     function updatePhoneVenmoUi() {
         var p = S.player;
         var cashEl = document.getElementById('chVenmoCash');
@@ -3569,15 +3579,17 @@
         if (!toId) { if (status) status.textContent = 'No recipient selected'; toast('No recipient selected', '#ff9aa8'); return; }
         if (amt <= 0) { if (status) status.textContent = 'Enter an amount'; toast('Enter an amount', '#ff9aa8'); return; }
         if (p.cash < amt) { if (status) status.textContent = 'Not enough cash'; toast('Not enough cash', '#ff9aa8'); return; }
+        var fee = Math.round(amt * 0.15);
+        var recv = amt - fee;
         p.cash -= amt;
         S.saveT = 0.1;
         if (cityMp && cityMp.active && cityMp.channel && cityMp.channel.send) {
             try {
-                cityMp.channel.send({ type: 'broadcast', event: 'city-atm-gift', payload: { from: cityMp.id, fromName: cityMp.name, to: toId, amount: amt } });
+                cityMp.channel.send({ type: 'broadcast', event: 'city-atm-gift', payload: { from: cityMp.id, fromName: cityMp.name, to: toId, amount: recv } });
             } catch (e) {}
         }
-        if (status) status.textContent = 'Sent \u00a5' + amt.toLocaleString();
-        toast('Venmo sent \u00a5' + amt.toLocaleString(), '#7dffb0');
+        if (status) status.textContent = 'Sent \u00a5' + recv.toLocaleString() + ' (fee \u00a5' + fee.toLocaleString() + ')';
+        toast('Venmo sent \u00a5' + recv.toLocaleString() + ' · fee \u00a5' + fee.toLocaleString(), '#7dffb0');
         if (amtEl) amtEl.value = '';
         updatePhoneVenmoUi();
     }
@@ -14092,7 +14104,8 @@
                                 '<div class="ch-jobs-list" style="padding:8px;">' +
                                     '<div class="ch-job-card"><div class="ch-job-name">Cash: <b id="chVenmoCash">\u00a50</b></div></div>' +
                                     '<div class="ch-job-card"><div class="ch-job-name">To</div><div class="ch-job-row"><select id="chVenmoTo" style="width:100%;padding:6px;"></select></div></div>' +
-                                    '<div class="ch-job-card"><div class="ch-job-name">Amount</div><div class="ch-job-row"><input id="chVenmoAmt" type="number" min="1" placeholder="Amount" style="width:100%;padding:6px;"></div></div>' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">Amount</div><div class="ch-job-row"><input id="chVenmoAmt" type="number" min="1" placeholder="Amount" style="width:100%;padding:6px;" oninput="cityPhoneVenmoPreview()"></div></div>' +
+                                    '<div id="chVenmoFee" style="font-size:12px;opacity:.8;padding:4px 0;"></div>' +
                                     '<div class="ch-taxi-actions" style="padding:8px 0;"><button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityPhoneVenmoSend()">SEND</button></div>' +
                                     '<div id="chVenmoStatus" style="font-size:12px;opacity:.8;padding:4px 0;"></div>' +
                                 '</div>' +
@@ -14385,6 +14398,7 @@
     window.cityPhoneGarageSpawn = cityPhoneGarageSpawn;
     window.cityPhoneGarageRemove = cityPhoneGarageRemove;
     window.cityPhoneVenmoSend = cityPhoneVenmoSend;
+    window.cityPhoneVenmoPreview = cityPhoneVenmoPreview;
     window.cityPhoneSettingsToggle = cityPhoneSettingsToggle;
     window.cityPhoneSettingsInfo = cityPhoneSettingsInfo;
     window.cityAlertVolume = cityAlertVolume;
