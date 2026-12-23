@@ -6369,11 +6369,9 @@
                         ai.turning = true;
                         ai.turnTimer = 1.0 + Math.random() * 1;
                         ai.oldAxis = ai.axis;
-                        // 70% chance to turn (if not on edge)
-                        if (Math.random() < 0.70 && Math.abs(blockX) < 22 && Math.abs(blockY) < 22) {
-                            ai.axis = ai.axis === 'x' ? 'y' : 'x';
-                            ai.sign = Math.random() < 0.5 ? 1 : -1;
-                        }
+                        // turn to the other axis
+                        ai.axis = ai.axis === 'x' ? 'y' : 'x';
+                        ai.sign = Math.random() < 0.5 ? 1 : -1;
                     }
                 }
             }
