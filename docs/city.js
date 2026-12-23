@@ -10660,6 +10660,15 @@
                 var _dy = _cy + Math.sin(_da) * _dr;
                 ctx.beginPath(); ctx.arc(_dx, _dy, 1.8 + (_d % 3), 0, TAU); ctx.fill();
             }
+            ctx.strokeStyle = 'rgba(200,235,255,' + (0.22 * _a).toFixed(3) + ')';
+            ctx.lineWidth = 1.2;
+            for (var _w = 0; _w < 12; _w++) {
+                var _wa = S.time * 1.3 + _w * 0.52;
+                ctx.beginPath();
+                ctx.moveTo(_cx, _cy);
+                ctx.lineTo(_cx + Math.cos(_wa) * 300, _cy + Math.sin(_wa) * 300);
+                ctx.stroke();
+            }
             ctx.fillStyle = 'rgba(15,25,40,' + (0.9 * _a).toFixed(3) + ')';
             ctx.beginPath(); ctx.arc(_cx, _cy, 26, 0, TAU); ctx.fill();
             ctx.fillStyle = 'rgba(220,240,255,' + (0.7 * _a).toFixed(3) + ')';
