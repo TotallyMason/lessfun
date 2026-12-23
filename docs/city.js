@@ -5382,7 +5382,6 @@
         updateNav(dt);
         cityMpUpdate(dt);
         updateWanted(dt);
-        updateShopsMusic(dt);
         collideCars();
         checkFootTraffic();
 
