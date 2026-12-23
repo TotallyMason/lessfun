@@ -12822,14 +12822,8 @@
                                         '<span class="ch-home-app-name">Taxi</span>' +
                                     '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="jobs" onpointerdown="event.preventDefault();cityPhoneSetApp(\'jobs\')">' +
-                                        '<span class="ch-home-app-icon"><svg viewBox="0 0 48 48" aria-hidden="true">' +
-                                            '<rect x="7" y="17" width="34" height="23" rx="5" fill="#2f7fb5"/>' +
-                                            '<path d="M18 17v-3c0-2.2 1.8-4 4-4h4c2.2 0 4 1.8 4 4v3" fill="none" stroke="#bfe2f7" stroke-width="3"/>' +
-                                            '<rect x="7" y="25" width="34" height="3" fill="#1e5a80"/>' +
-                                            '<circle cx="24" cy="29" r="6" fill="#ffd166"/>' +
-                                            '<text x="24" y="32" text-anchor="middle" font-size="8" font-weight="900" fill="#17202c" font-family="Arial,sans-serif">\u00a5</text>' +
-                                        '</svg></span>' +
-                                        '<span class="ch-home-app-name">Jobs</span>' +
+                                        '<span class="ch-home-app-icon"><img src="icons/yolo-app.png" alt="Yolo"></span>' +
+                                        '<span class="ch-home-app-name">Yolo</span>' +
                                     '</button>' +
                                 '</div>' +
                                 '<div class="ch-home-hint">2 APPS</div>' +
@@ -12845,7 +12839,7 @@
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneJobs">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Jobs</span><span class="ch-jobs-count" id="chJobsCount">0 ACTIVE</span></div>' +
+                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Yolo</span><span class="ch-jobs-count" id="chJobsCount">0 ACTIVE</span></div>' +
                                 '<div class="ch-jobs-list" id="chJobsList"></div>' +
                             '</div>' +
                             '<div class="ch-phone-search" id="chPhoneSearch" aria-hidden="true">' +
