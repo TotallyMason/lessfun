@@ -976,16 +976,41 @@
         addClock(21.5, 3.3, 17.86, Math.PI);
         addTrashBin(15.7, 16.8, 0x5a6270);
 
-        /* ---------- Player ---------- */
-        var px = 0, pz = 0.2, yaw = Math.PI / 2, pitch = 0;
-        var walkT = 0, lastPX = 0, lastPY = 0, wasPointer = false;
-        camera.position.set(px, 1.62, pz);
-        camera.rotation.order = 'YXZ';
-        camera.rotation.set(pitch, yaw, 0);
+        /* ---------- First-person go-kart ---------- */
+        var px = 0, pz = 0.2, heading = Math.PI / 2;
+        var speed = 0, steerSmooth = 0, throttleSmooth = 0, brakeSmooth = 0, idleT = 0;
+        var MAX_FWD = 12.0, MAX_REV = 2.8;
+
+        var kart = new THREE.Group();
+        var kartBody = standard(0xef476f, { metalness: 0.35, roughness: 0.35 });
+        var kartDark = standard(0x20242b, { metalness: 0.4, roughness: 0.5 });
+        var chassis = box(1.0, 0.16, 1.7, kartDark); chassis.position.set(0, 0.26, 0); kart.add(chassis);
+        var nose = box(0.86, 0.2, 0.52, kartBody); nose.position.set(0, 0.42, -0.68); kart.add(nose);
+        var sideL = box(0.12, 0.22, 1.35, kartBody); sideL.position.set(-0.5, 0.38, 0); kart.add(sideL);
+        var sideR = box(0.12, 0.22, 1.35, kartBody); sideR.position.set(0.5, 0.38, 0); kart.add(sideR);
+        var bumper = box(0.96, 0.12, 0.12, kartDark); bumper.position.set(0, 0.26, -0.92); kart.add(bumper);
+        var seatBack = box(0.55, 0.5, 0.12, kartDark); seatBack.position.set(0, 0.62, 0.58); kart.add(seatBack);
+        var dash = box(0.62, 0.12, 0.3, kartDark); dash.position.set(0, 0.6, -0.42); kart.add(dash);
+        var plate = box(0.34, 0.12, 0.02, whiteMat); plate.position.set(0, 0.44, -0.95); kart.add(plate);
+        var column = cylinder(0.025, 0.025, 0.26, 8, metalMat); column.position.set(0, 0.64, -0.42); column.rotation.x = -0.55; kart.add(column);
+        var steerWheel = new THREE.Group();
+        var rim = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.022, 8, 20), kartDark); steerWheel.add(rim);
+        var spokeH = box(0.28, 0.028, 0.028, metalMat); steerWheel.add(spokeH);
+        var spokeV = box(0.028, 0.14, 0.028, metalMat); spokeV.position.y = -0.07; steerWheel.add(spokeV);
+        steerWheel.position.set(0, 0.72, -0.47); steerWheel.rotation.x = -0.55; kart.add(steerWheel);
+        var tireMat = standard(0x111318, { roughness: 0.95 });
+        [[-0.62, -0.58], [0.62, -0.58], [-0.62, 0.58], [0.62, 0.58]].forEach(function (wp) {
+            var wheel = cylinder(0.22, 0.22, 0.16, 14, tireMat);
+            wheel.rotation.z = Math.PI / 2;
+            wheel.position.set(wp[0], 0.22, wp[1]);
+            kart.add(wheel);
+        });
+        var engine = box(0.45, 0.35, 0.40, metalMat); engine.position.set(0, 0.42, 0.75); kart.add(engine);
+        scene.add(kart);
 
         function canStand(x, z) {
-            var r = 0.34;
-            if (x < -28 + 0.45 || x > 28 - 0.45 || z < -18 + 0.45 || z > 18 - 0.45) return false;
+            var r = 0.50;
+            if (x < -28 + 0.55 || x > 28 - 0.55 || z < -18 + 0.55 || z > 18 - 0.55) return false;
             for (var i = 0; i < colliders.length; i++) {
                 var c = colliders[i];
                 if (x + r > c.minX && x - r < c.maxX && z + r > c.minZ && z - r < c.maxZ) return false;
@@ -1010,43 +1035,54 @@
         var hudT = 0;
         function update(dt) {
             dt = Math.min(dt, 0.05);
-            if (input.pointerActive) {
-                if (!wasPointer) { lastPX = input.pointerX; lastPY = input.pointerY; wasPointer = true; }
-                else {
-                    yaw -= (input.pointerX - lastPX) * 3.0;
-                    pitch -= (input.pointerY - lastPY) * 2.2;
-                    lastPX = input.pointerX; lastPY = input.pointerY;
-                }
-            } else {
-                wasPointer = false;
+            var throttle = input.up ? 1 : 0;
+            var brake = (input.down || input.brake) ? 1 : 0;
+            var steerInput = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+            if (input.pointerActive) steerInput = -Math.max(-1, Math.min(1, input.pointerX * 1.6));
+            steerSmooth += (steerInput - steerSmooth) * Math.min(1, dt * 8);
+            throttleSmooth += (throttle - throttleSmooth) * Math.min(1, dt * 6);
+            brakeSmooth += (brake - brakeSmooth) * Math.min(1, dt * 9);
+
+            if (throttleSmooth > 0.01) speed += 6.5 * throttleSmooth * dt;
+            if (brakeSmooth > 0.01) {
+                if (speed > 0.3) speed -= 12.0 * brakeSmooth * dt;
+                else speed -= 3.8 * brakeSmooth * dt;
             }
-            pitch = Math.max(-1.15, Math.min(1.15, pitch));
-            var forward = (input.up ? 1 : 0) - ((input.down || input.brake) ? 1 : 0);
-            var strafe = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-            var speed = input.nitro ? 7.0 : 4.6;
-            var fx = -Math.sin(yaw), fz = -Math.cos(yaw);
-            var rx = Math.cos(yaw), rz = -Math.sin(yaw);
-            var dx = (fx * forward + rx * strafe) * speed * dt;
-            var dz = (fz * forward + rz * strafe) * speed * dt;
-            var len = Math.sqrt(dx * dx + dz * dz);
-            if (len > speed * dt && len > 0) { dx *= speed * dt / len; dz *= speed * dt / len; }
-            var moving = len > 0.0001;
-            if (dx) { if (canStand(px + dx, pz)) px += dx; }
-            if (dz) { if (canStand(px, pz + dz)) pz += dz; }
-            if (moving) walkT += dt * (input.nitro ? 1.5 : 1.0);
-            var bob = moving ? Math.sin(walkT * 9.0) * 0.022 : 0;
-            camera.position.set(px, 1.62 + bob, pz);
-            camera.rotation.set(pitch, yaw, 0);
+            if (throttleSmooth < 0.01 && brakeSmooth < 0.01) {
+                speed -= Math.sign(speed) * Math.min(Math.abs(speed), 2.4 * dt);
+            }
+            speed -= speed * 0.22 * dt;
+            speed = Math.max(-MAX_REV, Math.min(MAX_FWD, speed));
+
+            var turnRate = 2.8 * Math.min(1, Math.abs(speed) / 2.5) * (1 - 0.45 * Math.min(1, Math.abs(speed) / MAX_FWD));
+            heading += steerSmooth * turnRate * dt * (speed >= 0 ? 1 : -1);
+
+            var fx = -Math.sin(heading), fz = -Math.cos(heading);
+            var dx = fx * speed * dt, dz = fz * speed * dt;
+            var movedX = false, movedZ = false;
+            if (dx) { if (canStand(px + dx, pz)) { px += dx; movedX = true; } }
+            if (dz) { if (canStand(px, pz + dz)) { pz += dz; movedZ = true; } }
+            if ((dx && !movedX) || (dz && !movedZ)) speed *= -0.15;
+
+            idleT += dt;
+            var shake = Math.min(0.012, Math.abs(speed) * 0.0012) * Math.sin(idleT * 24);
+            kart.position.set(px, 0, pz);
+            kart.rotation.y = heading;
+            steerWheel.rotation.z = -steerSmooth * 0.9;
+            camera.position.set(px + Math.sin(heading) * 0.12, 1.12 + shake, pz + Math.cos(heading) * 0.12);
+            camera.rotation.order = 'YXZ';
+            camera.rotation.set(-0.045, heading, 0);
+
             hudT -= dt;
             if (hudT <= 0) {
-                hudT = 0.15;
+                hudT = 0.1;
                 var pill = document.getElementById('g3dExtra');
-                if (pill) pill.textContent = 'NV3 · ' + roomAt(px, pz);
+                if (pill) pill.textContent = 'NV3 KART · ' + roomAt(px, pz) + ' · ' + Math.round(Math.abs(speed) * 2.23694) + ' MPH';
             }
             var tFill = document.getElementById('g3dThrottleFill');
-            if (tFill) tFill.style.height = '0%';
+            if (tFill) tFill.style.height = Math.round(throttleSmooth * 100) + '%';
             var bFill = document.getElementById('g3dBrakeFill');
-            if (bFill) bFill.style.height = '0%';
+            if (bFill) bFill.style.height = Math.round(brakeSmooth * 100) + '%';
         }
 
         function addCylLocal(x, y, z, rt, rb, mat) {
@@ -1057,7 +1093,7 @@
             over: false,
             update: update,
             getCoins: function () { return 0; },
-            getState: function () { return { x: px, z: pz, room: roomAt(px, pz), school: true }; }
+            getState: function () { return { x: px, z: pz, heading: heading, speed: speed, room: roomAt(px, pz), school: true, kart: true }; }
         };
     }
 
