@@ -3230,12 +3230,17 @@
         var it = list[i];
         if (!it || !S.player) return;
         var p = S.player;
-        var car = addCar(p.x + 50, p.y + 50, p.angle || 0, it.color || '#888', 'parked');
-        car.style = it.style || car.style;
-        var dims = (typeof carDims === 'function') ? carDims(car.style) : { w: car.w, h: car.h };
-        car.w = dims.w; car.h = dims.h;
-        car.health = (typeof carHealth === 'function') ? carHealth(car.style) : car.health;
-        car.color = it.color || car.color;
+        var car;
+        if (it.style === 'heli') {
+            car = addHeli(p.x + 50, p.y + 50, p.angle || 0, 'parked');
+        } else {
+            car = addCar(p.x + 50, p.y + 50, p.angle || 0, it.color || '#888', 'parked');
+            car.style = it.style || car.style;
+            var dims = (typeof carDims === 'function') ? carDims(car.style) : { w: car.w, h: car.h };
+            car.w = dims.w; car.h = dims.h;
+            car.health = (typeof carHealth === 'function') ? carHealth(car.style) : car.health;
+            car.color = it.color || car.color;
+        }
         car.driver = 'none'; car.dead = false;
         S.garageSpawned = true;
         toast('Spawned ' + car.style, '#7dffb0');
