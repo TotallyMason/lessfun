@@ -189,7 +189,8 @@
         atmHoldStart: 0, atmRobbed: false,
         taxi: null, taxiFleet: null,
         heist: null, heistCool: 0,
-        fsd: { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0, lane: 1 }
+        fsd: { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0, lane: 1 },
+        followCar: null, followTimer: 0, roadRageTarget: null, roadRagePed: null
     };
 
     /* ------------------------- bank heists ------------------------- */
@@ -5277,6 +5278,56 @@
             }
         }
         if (S.started && !S.over) {
+            // track following a car
+            var _p = S.player;
+            if (_p) {
+                var _nearest = null, _nd = 160;
+                for (var _ci = 0; _ci < S.cars.length; _ci++) {
+                    var _c = S.cars[_ci];
+                    if (_c.dead || _c.kind !== 'traffic') continue;
+                    var _d = len(_c.x - _p.x, _c.y - _p.y);
+                    if (_d < _nd) { _nd = _d; _nearest = _c; }
+                }
+                if (_nearest) {
+                    if (S.followCar === _nearest) {
+                        S.followTimer += dt;
+                        if (S.followTimer >= 30 && !S.roadRageTarget && !S.roadRagePed) {
+                            S.roadRageTarget = _nearest;
+                            S.followTimer = 0;
+                            S.followCar = null;
+                            toast('You angered a driver...', '#ff9d5c');
+                        }
+                    } else {
+                        S.followCar = _nearest;
+                        S.followTimer = 0;
+                    }
+                } else {
+                    S.followCar = null;
+                    S.followTimer = 0;
+                }
+            }
+            // spawn road rage ped when target car stops
+            if (S.roadRageTarget && !S.roadRagePed) {
+                var _car = S.roadRageTarget;
+                if (Math.abs(_car.speed || 0) < 20) {
+                    var _ped = {
+                        id: (S.pedSeq = (S.pedSeq || 0) + 1),
+                        x: _car.x + rnd(-20, 20), y: _car.y + rnd(-20, 20),
+                        angle: 0, color: '#ff4444',
+                        state: 'walk', down: 0, flee: 0, free: true,
+                        vx: 0, vy: 0, spin: 0, speed: 80, bi: 0, bj: 0, s: 0, dir: 1, anim: 0,
+                        roadRage: true, shootT: 1.5, insultT: 0.5, insult: 'You followed me. Now pay.',
+                        name: 'Angry Driver'
+                    };
+                    S.peds.push(_ped);
+                    S.roadRagePed = _ped;
+                    S.roadRageTarget = null;
+                    var _npc = { name: 'Angry Driver', role: 'angry driver' };
+                    generateNpdialogue(_npc, { activity: 'shouting at the player', situation: 'road rage', message: 'You followed me for 30 seconds. Now you die.' }).then(function (line) {
+                        if (_ped && !_ped.down) _ped.insult = line;
+                    });
+                }
+            }
             cityBatteryUsageT += dt;
             if (cityBatteryUsageT >= 60) {
                 cityBatteryUsageT -= 60;
@@ -8206,6 +8257,34 @@
         var p = S.player;
         for (var i = 0; i < S.peds.length; i++) {
             var ped = S.peds[i];
+            if (ped.roadRage) {
+                if (ped.state === 'down') { if (S.roadRagePed === ped) S.roadRagePed = null; ped.roadRage = false; continue; }
+                var _pp = S.player;
+                if (!_pp) continue;
+                var _dx = _pp.x - ped.x, _dy = _pp.y - ped.y, _dd = len(_dx, _dy) || 1;
+                ped.angle = Math.atan2(_dy, _dx);
+                ped.x += _dx / _dd * 90 * dt;
+                ped.y += _dy / _dd * 90 * dt;
+                var _fr = pushCircle(ped.x, ped.y, 7);
+                ped.x = _fr.x; ped.y = _fr.y;
+                ped.anim += dt * 7;
+                ped.insultT -= dt;
+                if (ped.insultT <= 0) {
+                    ped.insultT = 2;
+                    var _line = ped.insult || 'You asked for this!';
+                    if (typeof speak === 'function') speak(ped.name, _line);
+                    toast(_line, '#ff6f91');
+                }
+                ped.shootT -= dt;
+                if (ped.shootT <= 0 && _dd < 700) {
+                    ped.shootT = 1.2;
+                    _pp.hp -= 8;
+                    vib(30);
+                    toast('Shot! -8 HP', '#ff6f91');
+                    if (_pp.hp <= 0) { S.killReason = 'A road rager shot you.'; gameOver(); }
+                }
+                continue;
+            }
             if (ped.state === 'thrown') {
                 ped.throwT -= dt;
                 ped.x += ped.vx * dt;
