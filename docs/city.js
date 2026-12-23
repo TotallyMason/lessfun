@@ -1854,10 +1854,10 @@
         for (var tries = 0; tries < 14; tries++) {
             bi = clamp(Math.round(x / CELL) + Math.floor(rnd(-3, 4)), -GRID, GRID);
             bj = clamp(Math.round(y / CELL) + Math.floor(rnd(-3, 4)), -GRID, GRID);
-            if (!onBeltway(bi * CELL, bj * CELL) && isLandBlock(bi, bj) && !isCoastBlock(bi, bj)) return { i: bi, j: bj };
+            if (!onBeltway(bi * CELL, bj * CELL) && isLandBlock(bi, bj)) return { i: bi, j: bj };
         }
         var pi = clamp(Math.round(x / CELL), -GRID, GRID), pj = clamp(Math.round(y / CELL), -GRID, GRID);
-        if (isLandBlock(pi, pj) && !isCoastBlock(pi, pj)) return { i: pi, j: pj };
+        if (isLandBlock(pi, pj)) return { i: pi, j: pj };
         if (Math.abs(bi) >= Math.abs(bj)) bi = (bi < 0 ? -1 : 1) * (BELT_R + 8);
         else bj = (bj < 0 ? -1 : 1) * (BELT_R + 8);
         return { i: clamp(bi, -GRID, GRID), j: clamp(bj, -GRID, GRID) };
@@ -1898,7 +1898,7 @@
                 y = p.y - sign * off;
                 x = roadX + (sign > 0 ? -34 : 34);
             }
-            ok = isLandPos(x, y);
+            ok = isLandPos(x, y) && !isCoastBlock(Math.round(x / CELL), Math.round(y / CELL));
         }
         if (!ok) {
             axis = 'x'; sign = 1;
@@ -9711,12 +9711,17 @@
             for (var cby = cd0; cby <= cd1; cby++) {
                 if (!isCoastBlock(cbx, cby)) continue;
                 var csh = hash(cbx * 1.7, cby * 2.3);
-                ctx.fillStyle = csh > 0.5 ? '#c7ad7b' : '#bea26f';
-                ctx.fillRect(cbx * CELL - CELL / 2 - 150, cby * CELL - CELL / 2 - 150, CELL + 300, CELL + 300);
+                var cx = cbx * CELL, cy = cby * CELL;
+                var grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, CELL * 1.6);
+                grd.addColorStop(0, csh > 0.5 ? '#c7ad7b' : '#bea26f');
+                grd.addColorStop(0.55, csh > 0.5 ? 'rgba(199,173,123,.7)' : 'rgba(190,162,111,.7)');
+                grd.addColorStop(1, 'rgba(199,173,123,0)');
+                ctx.fillStyle = grd;
+                ctx.fillRect(cx - CELL * 1.6, cy - CELL * 1.6, CELL * 3.2, CELL * 3.2);
                 ctx.fillStyle = 'rgba(255,244,214,.25)';
                 for (var sb = 0; sb < 4; sb++) {
-                    var shx = cbx * CELL - CELL / 2 + hash(cbx + sb * 3.1, cby + sb * 1.7) * CELL;
-                    var shy = cby * CELL - CELL / 2 + hash(cbx + sb * 5.3, cby + sb * 2.9) * CELL;
+                    var shx = cx - CELL / 2 + hash(cbx + sb * 3.1, cby + sb * 1.7) * CELL;
+                    var shy = cy - CELL / 2 + hash(cbx + sb * 5.3, cby + sb * 2.9) * CELL;
                     ctx.fillRect(shx, shy, 3, 2);
                 }
             }
