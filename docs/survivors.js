@@ -457,7 +457,7 @@
 
     function newState() {
         return {
-            active: false, paused: false, choosing: false, over: false, victory: false,
+            active: false, paused: false, choosing: false, over: false, victory: false, endless: false,
             time: 0, level: 1, xp: 0, xpNeed: xpForLevel(1), kills: 0,
             pendingLevels: 0, pendingCards: null,
             player: { x: 0, y: 0, r: 14, maxHp: 100, hp: 100, face: { x: 0, y: -1 }, moved: false, invuln: 0, hitFlash: 0 },
@@ -567,9 +567,23 @@
                     '<p class="sv-best" id="svBest">Your first night begins.</p>' +
                     '<div class="sv-actions">' +
                         '<button type="button" class="sv-btn-primary" id="svStartBtn">Start Run</button>' +
+                        '<button type="button" class="sv-btn-ghost" id="svMultiBtn">Multiplayer</button>' +
                         '<button type="button" class="sv-btn-ghost" onclick="closeGame()">Back to Games</button>' +
                     '</div>' +
                     '<p class="sv-goal-line">Survive 6 minutes · Up to 200 foes at once</p>' +
+                '</div>' +
+            '</div>' +
+            '<div class="sv-overlay" id="svServers" style="display:none;">' +
+                '<div class="sv-menu-card">' +
+                    '<span class="sv-kicker">PUBLIC SERVERS</span>' +
+                    '<h2 class="sv-title">MULTIPLAYER</h2>' +
+                    '<p class="sv-sub">Pick a server. The run never ends.</p>' +
+                    '<div class="sv-actions">' +
+                        '<button type="button" class="sv-btn-primary" id="svServer1">Server 1</button>' +
+                        '<button type="button" class="sv-btn-primary" id="svServer2">Server 2</button>' +
+                        '<button type="button" class="sv-btn-primary" id="svServer3">Server 3</button>' +
+                        '<button type="button" class="sv-btn-ghost" id="svServerBack">Back</button>' +
+                    '</div>' +
                 '</div>' +
             '</div>' +
             '<div class="sv-overlay" id="svLevelUp" style="display:none;">' +
@@ -629,6 +643,13 @@
             hpText: document.getElementById('svHpText'),
             menu: document.getElementById('svMenu'),
             startBtn: document.getElementById('svStartBtn'),
+            multiBtn: document.getElementById('svMultiBtn'),
+            servers: document.getElementById('svServers'),
+            server1: document.getElementById('svServer1'),
+            server2: document.getElementById('svServer2'),
+            server3: document.getElementById('svServer3'),
+            serverBack: document.getElementById('svServerBack'),
+            goal: document.getElementById('svGoal'),
             best: document.getElementById('svBest'),
             levelUp: document.getElementById('svLevelUp'),
             levelNum: document.getElementById('svLevelNum'),
@@ -655,8 +676,13 @@
         canvas.addEventListener('pointermove', onPointerMove);
         canvas.addEventListener('pointerup', onPointerEnd);
         canvas.addEventListener('pointercancel', onPointerEnd);
-        if (ui.startBtn) ui.startBtn.addEventListener('click', startRun);
-        if (ui.againBtn) ui.againBtn.addEventListener('click', startRun);
+        if (ui.startBtn) ui.startBtn.addEventListener('click', function () { startRun(false); });
+        if (ui.againBtn) ui.againBtn.addEventListener('click', function () { startRun(false); });
+        if (ui.multiBtn) ui.multiBtn.addEventListener('click', showServers);
+        if (ui.server1) ui.server1.addEventListener('click', function () { startRun(true); });
+        if (ui.server2) ui.server2.addEventListener('click', function () { startRun(true); });
+        if (ui.server3) ui.server3.addEventListener('click', function () { startRun(true); });
+        if (ui.serverBack) ui.serverBack.addEventListener('click', hideServers);
         if (ui.resumeBtn) ui.resumeBtn.addEventListener('click', function () { setPaused(false); });
         if (ui.pauseBtn) ui.pauseBtn.addEventListener('click', function () {
             if (S && S.active && !S.over && !S.choosing) setPaused(!S.paused);
@@ -802,17 +828,26 @@
         draw();
     }
 
-    function startRun() {
+    function showServers() {
+        if (ui.servers) ui.servers.style.display = 'flex';
+    }
+    function hideServers() {
+        if (ui.servers) ui.servers.style.display = 'none';
+    }
+    function startRun(endless) {
+        endless = !!endless;
         clearTimeout(bannerTimeout);
         ensureAudio();
         sfx('start');
         S = newState();
         S.active = true;
+        S.endless = endless;
         S.player.invuln = 1.2;
         resetPointer();
         keys = {};
         if (root) root.classList.add('is-live');
         if (ui.menu) ui.menu.style.display = 'none';
+        if (ui.servers) ui.servers.style.display = 'none';
         if (ui.levelUp) ui.levelUp.style.display = 'none';
         if (ui.pause) ui.pause.style.display = 'none';
         if (ui.over) ui.over.style.display = 'none';
@@ -823,6 +858,7 @@
             spawnEnemyAt('ghoul', S.player.x + Math.cos(a) * dist, S.player.y + Math.sin(a) * dist);
         }
         renderLoadout();
+        if (ui.goal) ui.goal.textContent = endless ? 'NO DAWN · FOREVER' : 'SURVIVE UNTIL DAWN · 06:00';
         updateHud(true);
         lastFrame = 0;
     }
@@ -1287,7 +1323,7 @@
     function update(dt) {
         var pl = S.player;
         S.time += dt;
-        if (S.time >= WIN_TIME) {
+        if (!S.endless && S.time >= WIN_TIME) {
             S.time = WIN_TIME;
             updateHud(true);
             endRun(true);
@@ -1349,7 +1385,7 @@
         }
         S.bossTimer -= dt;
         if (S.bossTimer <= 0) {
-            if (S.time < WIN_TIME - 20) spawnBoss();
+            if (S.endless || S.time < WIN_TIME - 20) spawnBoss();
             S.bossTimer = 55;
         }
 
@@ -2660,7 +2696,7 @@
         vg.addColorStop(1, 'rgba(1,3,12,0.74)');
         ctx.fillStyle = vg;
         ctx.fillRect(0, 0, w, h);
-        if (S.time > 240) {
+        if (!S.endless && S.time > 240) {
             var dawn = clamp((S.time - 240) / 120, 0, 1);
             var dg = ctx.createLinearGradient(0, 0, 0, h);
             dg.addColorStop(0, 'rgba(255,170,120,' + (0.10 * dawn).toFixed(3) + ')');
