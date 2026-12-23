@@ -1721,7 +1721,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.298'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.299'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1735,7 +1735,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.298'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.299'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1755,7 +1755,7 @@ function ensureTestRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.298'); })
+            .then(function () { return loadScriptOnce('test-racer.js?v=LessFun-Public-Beta-27.3.299'); })
             .catch(function (error) {
                 testRacerPromise = null;
                 testRacerUnavailable = true;
@@ -1857,7 +1857,7 @@ window.LessFunTestFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.298').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.299').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1865,7 +1865,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.298').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.299').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1875,7 +1875,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.298').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.299').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1883,7 +1883,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.298').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.299').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1891,7 +1891,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.298').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.299').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1900,7 +1900,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.298').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.299').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1908,7 +1908,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.298').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.299').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1916,7 +1916,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.298').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.299').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -1924,7 +1924,7 @@ function ensureTycoon() {
 function ensureSurvivors() {
     if (typeof window.openSurvivorsGame === 'function') return Promise.resolve();
     if (!survivorsPromise) {
-        survivorsPromise = loadScriptOnce('survivors.js?v=LessFun-Public-Beta-27.3.298').catch(function (error) { survivorsPromise = null; throw error; });
+        survivorsPromise = loadScriptOnce('survivors.js?v=LessFun-Public-Beta-27.3.299').catch(function (error) { survivorsPromise = null; throw error; });
     }
     return survivorsPromise;
 }
@@ -4395,27 +4395,94 @@ async function playGameCaptureText() {
     try {
         if (currentGameId === 1 && window.BabylonRacer && typeof window.BabylonRacer.getRacerState === 'function') {
             var r = window.BabylonRacer.getRacerState();
-            if (r) return 'Redline GT state:\n' + Object.keys(r).map(function (k) { return k + ': ' + r[k]; }).join('\n');
+            if (r) return 'Redline GT state:\n' + Object.keys(r).map(function (k) {
+                var v = r[k];
+                if (v && typeof v === 'object') { try { v = JSON.stringify(v); } catch (e) { v = String(v); } }
+                return k + ': ' + v;
+            }).join('\n');
         }
         if (currentGameId === 18 && typeof window.cityDebug === 'function') {
             var S = window.cityDebug();
             if (S) {
                 var p = S.player || {};
+                var car = p.car || null;
                 var lines = ['New Vespera state:'];
+                // player core
                 lines.push('player x: ' + Math.round(p.x || 0) + ', y: ' + Math.round(p.y || 0));
-                lines.push('angle: ' + (p.angle != null ? p.angle.toFixed(2) : 'n/a'));
-                lines.push('hp: ' + (p.hp != null ? p.hp : 'n/a') + ', cash: ' + (p.cash != null ? p.cash : 'n/a'));
-                lines.push('in car: ' + (S.enteredCar ? 'yes' : 'no') + (p.car ? ' (' + (p.car.name || p.car.id || 'car') + ')' : ''));
-                lines.push('wanted: ' + (S.wanted || 0));
+                lines.push('angle: ' + (p.angle != null ? Number(p.angle).toFixed(3) : 'n/a'));
+                lines.push('hp: ' + (p.hp != null ? p.hp : 'n/a') + ' / ' + (p.maxHp != null ? p.maxHp : 'n/a'));
+                lines.push('cash: ' + (p.cash != null ? p.cash : 'n/a'));
+                lines.push('in car: ' + (S.enteredCar ? 'yes' : 'no') + (car ? ' (' + (car.name || car.id || car.style || 'car') + ')' : ''));
+                lines.push('car speed: ' + (car && car.speed != null ? car.speed : 'n/a'));
+                lines.push('car health: ' + (car && car.health != null ? car.health : 'n/a'));
+                lines.push('car speedXY: ' + (car ? (car.vx != null ? car.vx.toFixed(2) : 'n/a') + ',' + (car.vy != null ? car.vy.toFixed(2) : 'n/a') : 'n/a'));
+                lines.push('car angle: ' + (car && car.angle != null ? Number(car.angle).toFixed(3) : 'n/a'));
+                lines.push('car wanted: ' + (car && car.police ? 'police' : 'civilian'));
+                lines.push('car ai: ' + (car && car.ai ? JSON.stringify(car.ai) : 'none'));
+                lines.push('car idleT: ' + (car && car.idleT != null ? car.idleT : 'n/a'));
+                lines.push('car cruise: ' + (car && car.cruise != null ? car.cruise : 'n/a'));
+                lines.push('car healthMax: ' + (car && car.healthMax != null ? car.healthMax : 'n/a'));
+                // progression
+                lines.push('wanted: ' + (S.wanted != null ? Number(S.wanted).toFixed(2) : 0));
+                lines.push('wantedCool: ' + (S.wantedCool != null ? Number(S.wantedCool).toFixed(1) : 0));
+                lines.push('crimes: ' + (S.crimes || 0));
                 lines.push('total earned: ' + (S.totalEarned || 0));
+                lines.push('best: ' + (S.best || 0));
+                lines.push('missions done: ' + (S.missionsDone || 0));
                 lines.push('mission: ' + (S.mission && S.mission.stage ? S.mission.stage : 'none'));
-                lines.push('fsd: ' + (S.fsd && S.fsd.status ? S.fsd.status : 'n/a'));
+                lines.push('mission cool: ' + (S.missionCool || 0));
+                lines.push('jailed: ' + (S.jailed ? 'yes' : 'no') + (S.jailT ? ' (' + Math.round(S.jailT) + 's)' : ''));
+                lines.push('arrestT: ' + (S.arrestT || 0));
+                // fsd / taxi / heist
+                lines.push('fsd: ' + (S.fsd && S.fsd.status ? S.fsd.status : 'n/a') + ' (on=' + !!(S.fsd && S.fsd.on) + ', idx=' + (S.fsd ? S.fsd.idx : 0) + ', cruise=' + (S.fsd ? S.fsd.cruise : 0) + ')');
                 lines.push('taxi: ' + (S.taxi && S.taxi.state ? S.taxi.state : 'none'));
+                lines.push('heist: ' + (S.heist ? (S.heist.name || 'active') : 'none') + (S.heistCool ? ' (cool ' + Math.round(S.heistCool) + ')' : ''));
+                // world / scene
+                lines.push('scene: ' + (S.scene || 'n/a'));
+                lines.push('district: ' + (S.district || 'n/a'));
+                lines.push('time: ' + Math.round(S.time || 0));
+                lines.push('started: ' + (S.started ? 'yes' : 'no') + ', over: ' + (S.over ? 'yes' : 'no'));
+                lines.push('hidden: ' + (S.hidden ? 'yes' : 'no') + ', inBox: ' + (S.inBox ? 'yes' : 'no'));
+                lines.push('redCd: ' + (S.redCd || 0));
+                lines.push('cam: x=' + Math.round((S.cam && S.cam.x) || 0) + ', y=' + Math.round((S.cam && S.cam.y) || 0) + ', zoom=' + (S.cam ? S.cam.zoom : 1));
+                lines.push('nav dist: ' + (S.nav && S.nav.dist ? Math.round(S.nav.dist) : 0) + ', key=' + (S.nav ? S.nav.key : ''));
+                lines.push('waypoint: ' + (S.waypoint ? (Math.round(S.waypoint.x) + ',' + Math.round(S.waypoint.y)) : 'none'));
+                // counts
                 lines.push('cars: ' + (Array.isArray(S.cars) ? S.cars.length : 0));
                 lines.push('peds: ' + (Array.isArray(S.peds) ? S.peds.length : 0));
-                lines.push('cops: ' + (Array.isArray(S.footCops) ? S.footCops.length : 0));
+                lines.push('footCops: ' + (Array.isArray(S.footCops) ? S.footCops.length : 0));
                 lines.push('helis: ' + (Array.isArray(S.helis) ? S.helis.length : 0));
-                lines.push('time: ' + Math.round(S.time || 0));
+                lines.push('bullets: ' + (Array.isArray(S.bullets) ? S.bullets.length : 0));
+                lines.push('parts: ' + (Array.isArray(S.parts) ? S.parts.length : 0));
+                lines.push('pickups: ' + (Array.isArray(S.pickups) ? S.pickups.length : 0));
+                lines.push('skids: ' + (Array.isArray(S.skids) ? S.skids.length : 0));
+                lines.push('poles: ' + (Array.isArray(S.poles) ? S.poles.length : 0));
+                lines.push('props: ' + (Array.isArray(S.props) ? S.props.length : 0));
+                lines.push('trees: ' + (Array.isArray(S.trees) ? S.trees.length : 0));
+                lines.push('buildings: ' + (Array.isArray(S.buildings) ? S.buildings.length : 0));
+                lines.push('blocks: ' + (Array.isArray(S.blocks) ? S.blocks.length : 0));
+                lines.push('chunks: ' + (S.chunks ? Object.keys(S.chunks).length : 0));
+                lines.push('trafficTarget: ' + (S.trafficTarget || 0) + ', trafficTimer: ' + (S.trafficTimer || 0));
+                lines.push('copTimer: ' + (S.copTimer || 0) + ', heliTimer: ' + (S.heliTimer || 0));
+                lines.push('tankTimer: ' + (S.tankTimer || 0));
+                lines.push('toast: ' + (S.toast || '') + (S.toastT ? ' (' + Math.round(S.toastT) + ')' : ''));
+                lines.push('hintT: ' + (S.hintT || 0));
+                // phone / home / shift
+                lines.push('phone: ' + (S.phone ? (Math.round(S.phone.x) + ',' + Math.round(S.phone.y)) : 'none'));
+                lines.push('home: ' + (S.home ? (Math.round(S.home.x) + ',' + Math.round(S.home.y)) : 'none'));
+                lines.push('shift: ' + (S.shift ? 'active' : 'none'));
+                // fsd route length
+                lines.push('fsd route len: ' + (S.fsd && Array.isArray(S.fsd.route) ? S.fsd.route.length : 0));
+                lines.push('lastSeen: ' + (S.lastSeen ? (Math.round(S.lastSeen.x) + ',' + Math.round(S.lastSeen.y)) : 'none'));
+                // player car extras
+                if (car) {
+                    lines.push('car x: ' + Math.round(car.x || 0) + ', y: ' + Math.round(car.y || 0));
+                    lines.push('car angle: ' + (car.angle != null ? Number(car.angle).toFixed(3) : 'n/a'));
+                    lines.push('car style: ' + (car.style || 'n/a') + ', color: ' + (car.color || 'n/a'));
+                }
+                // player extras
+                lines.push('player maxHp: ' + (p.maxHp || 'n/a'));
+                if (p.invuln != null) lines.push('player invuln: ' + p.invuln);
                 return lines.join('\n');
             }
         }
@@ -18946,7 +19013,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.298";
+const APP_VERSION = "LessFun Public Beta 27.3.299";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;

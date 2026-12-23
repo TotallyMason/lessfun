@@ -6468,6 +6468,7 @@
         var t = chassis ? chassis.translation() : { x: 0, z: 0 };
         var v = chassis ? chassis.linvel() : { x: 0, z: 0 };
         var speed = Math.sqrt(v.x * v.x + v.z * v.z);
+        var _ad = (typeof autoDebug === 'function') ? autoDebug() : null;
         return {
             distance: distance,
             x: t.x,
@@ -6476,24 +6477,42 @@
             mph: Math.round(speed * 2.23694 / SPEED_SCALE),
             kmh: Math.round(speed * 3.6 / SPEED_SCALE),
             coins: coinsCollected,
+            score: Math.floor(distance + coinsCollected * 120 + driftScore),
+            driftScore: driftScore,
             fsd: fsdActive,
             traffic: traffic.length,
             gear: currentGear === 'D' ? gearIndex : currentGear,
+            gearLabel: gearLabel,
             rpm: Math.round(engineRpm),
+            revLevel: revLevel,
             world: worldMode,
             camera: cameraMode,
             headlights: !!headlightsOn,
             abs: !!absActive,
             pitch: chassis ? Math.round((2 * (chassis.rotation().y * chassis.rotation().z - chassis.rotation().x * chassis.rotation().w)) * 100) / 100 : 0,
             remotes: Object.keys(remoteRacers).length,
+            remoteBodies: Object.keys(remoteRacers).filter(function (id) { return !!remoteRacers[id].body; }).length,
             fly: flyTime > 0 ? flyTime : 0,
             flyCooldown: flyCooldown,
             santa: isSanta,
-            remoteBodies: Object.keys(remoteRacers).filter(function (id) { return !!remoteRacers[id].body; }).length,
             maxMph: Math.round(driveMaxSpeed * 2.23694),
             nitro: Math.round(nitro),
             audio: !!(audioCtx && audioCtx.state === 'running'),
-            audioLoops: Object.keys(audioLoops).length
+            audioLoops: Object.keys(audioLoops).length,
+            autoSteer: autoSteer,
+            autoLane: autoLane,
+            autoOffset: autoOffset,
+            autoDesired: autoDesired,
+            steerVisual: steerVisual,
+            manualGearTimer: manualGearTimer,
+            portalCooldown: portalCooldown,
+            savedHighwayZ: savedHighwayZ,
+            autoLaneFlash: autoLaneFlash,
+            active: (typeof isActive === 'function') ? isActive() : null,
+            failed: (typeof hasFailed === 'function') ? hasFailed() : null,
+            weatherRain: (typeof getWeather === 'function' && getWeather()) ? getWeather().rain : null,
+            tyreHeat: (typeof getTyreHeat === 'function') ? getTyreHeat() : null,
+            autoDebug: _ad
         };
     }
     function getCurrentScore() { return runScore(); }
