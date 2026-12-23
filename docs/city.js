@@ -14041,7 +14041,7 @@
                                         '<span class="ch-home-app-name">Settings</span>' +
                                     '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="venmo" onpointerdown="event.preventDefault();cityPhoneSetApp(\'venmo\')">' +
-                                        '<span class="ch-home-app-icon">\ud83d\udcb8</span>' +
+                                        '<span class="ch-home-app-icon"><img src="icons/venmo-app.png" alt="Venmo"></span>' +
                                         '<span class="ch-home-app-name">Venmo</span>' +
                                     '</button>' +
                                 '</div>' +
