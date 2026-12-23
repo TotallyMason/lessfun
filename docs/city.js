@@ -8115,7 +8115,10 @@
             ctx.stroke();
         }
         // people
-        for (var n = 0; n < wh.npcs.length; n++) drawWhNpc(wh.npcs[n]);
+        for (var n = 0; n < wh.npcs.length; n++) {
+            if (wh.npcs[n].kind === 'cashier' && !wh.npcs[n].alive) continue;
+            drawWhNpc(wh.npcs[n]);
+        }
         // player
         drawPlayerFoot();
         // overhead lamps
