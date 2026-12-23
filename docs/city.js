@@ -3362,15 +3362,7 @@
         var lpBtn = document.getElementById('chBatteryLowPowerBtn');
         if (lpBtn) lpBtn.textContent = 'LOW POWER: ' + (cityLowPower ? 'ON' : 'OFF');
     }
-    function applyDisplaySettings() {
-        var ph = document.getElementById('chPhone');
-        if (!ph) return;
-        ph.style.transform = 'scale(' + (cityDisplaySize / 100) + ')';
-        ph.style.transformOrigin = 'center center';
-        var filter = 'brightness(' + (cityDisplayBrightness / 100) + ')';
-        if (cityLowPower) filter += ' brightness(0.55)';
-        ph.style.filter = filter;
-    }
+    function applyDisplaySettings() { chPhoneApplyTransform(); }
     function updatePhoneDisplayUi() {
         var sv = document.getElementById('chDisplaySizeVal');
         if (sv) sv.textContent = cityDisplaySize + '%';
@@ -3847,13 +3839,19 @@
     }
 
     /* Drag the handset anywhere on screen: hold the glass and move it. */
-    function chPhoneApplyOffset() {
+    function chPhoneApplyTransform() {
         var el = document.getElementById('chPhone');
         if (!el) return;
-        el.style.transform = (chPhoneOff.x || chPhoneOff.y)
-            ? 'translate(' + Math.round(chPhoneOff.x) + 'px,' + Math.round(chPhoneOff.y) + 'px)'
-            : '';
+        var t = '';
+        if (chPhoneOff.x || chPhoneOff.y) t += 'translate(' + Math.round(chPhoneOff.x) + 'px,' + Math.round(chPhoneOff.y) + 'px) ';
+        t += 'scale(' + (cityDisplaySize / 100) + ')';
+        el.style.transform = t.trim();
+        el.style.transformOrigin = 'center center';
+        var filter = 'brightness(' + (cityDisplayBrightness / 100) + ')';
+        if (cityLowPower) filter += ' brightness(0.55)';
+        el.style.filter = filter;
     }
+    function chPhoneApplyOffset() { chPhoneApplyTransform(); }
 
     function chPhoneResetOffset() {
         chPhoneOff.x = 0; chPhoneOff.y = 0;
