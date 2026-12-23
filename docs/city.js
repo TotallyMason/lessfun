@@ -24,6 +24,10 @@
     if (typeof alertSettings.volume !== 'number') alertSettings.volume = 80;
     if (typeof alertSettings.muted !== 'boolean') alertSettings.muted = false;
     if (!alertSettings.tone) alertSettings.tone = 'ding';
+    var LOW_POWER_KEY = 'lessfun_city_lowpower';
+    function loadLowPower() { try { return localStorage.getItem(LOW_POWER_KEY) === '1'; } catch (e) { return false; } }
+    function saveLowPower(v) { try { localStorage.setItem(LOW_POWER_KEY, v ? '1' : '0'); } catch (e) {} }
+    var cityLowPower = loadLowPower();
     var BATTERY_USAGE_KEY = 'lessfun_city_battery_usage';
     var BATTERY_USAGE_TIME_KEY = 'lessfun_city_battery_usage_time';
     function loadBatteryUsage() {
@@ -3301,6 +3305,7 @@
         var html = '<div class="ch-jobs-section">SETTINGS</div>';
         html += '<div class="ch-job-card"><div class="ch-job-name">Battery</div><div class="ch-job-sub">Battery usage</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'battery\')">OPEN</button></div></div>';
         html += '<div class="ch-job-card"><div class="ch-job-name">Alerts</div><div class="ch-job-sub">Volume, mute and tone</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'alerts\')">OPEN</button></div></div>';
+        html += '<div class="ch-job-card"><div class="ch-job-name">Low Power Mode</div><div class="ch-job-sub">' + (cityLowPower ? 'On' : 'Off') + '</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityToggleLowPower()">' + (cityLowPower ? 'TURN OFF' : 'TURN ON') + '</button></div></div>';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
     }
     function updatePhoneBatteryUi() {
@@ -3365,6 +3370,8 @@
         }
     }
     function cityAlertTest() { if (alertSettings.muted) { toast('Alerts muted', '#ff9aa8'); return; } playAlertTone(alertSettings.tone, alertSettings.volume); }
+    function applyLowPowerUI() { var ph = document.getElementById('chPhone'); if (ph) ph.style.filter = cityLowPower ? 'brightness(0.55)' : ''; }
+    function cityToggleLowPower() { cityLowPower = !cityLowPower; saveLowPower(cityLowPower); applyLowPowerUI(); updatePhoneSettingsUi(); toast(cityLowPower ? 'Low power on' : 'Low power off', '#7dffb0'); }
     function updatePhoneAlertsUi() {
         var list = document.getElementById('chAlertsList');
         if (!list) return;
@@ -3799,6 +3806,7 @@
         if (el) {
             el.classList.toggle('is-on', next);
             el.setAttribute('aria-hidden', next ? 'false' : 'true');
+            el.style.filter = cityLowPower ? 'brightness(0.55)' : '';
         }
         var btn = document.getElementById('chPhoneBtn');
         if (btn) btn.classList.toggle('is-on', next);
@@ -5254,7 +5262,7 @@
         if (S.player.infYen) S.player.cash = Infinity;   // TotallyMason: yen stays infinite
         S.time += dt;
         if (S.started && !S.over && chPhoneOpen) {
-            var interval = (chPhoneApp === 'home') ? 10 : 3;
+            var interval = cityLowPower ? (chPhoneApp === 'home' ? 60 : 10) : (chPhoneApp === 'home' ? 10 : 3);
             if (cityBatteryDrainInterval !== interval) {
                 cityBatteryDrainInterval = interval;
                 cityBatteryDrainT = 0;
@@ -6146,7 +6154,7 @@
             if (!q.warned) {
                 q.warned = true;
                 q.warnMag = next.mag;
-                if (cityBattery > 0 && S.started && !S.over && S.scene === 'city' && !chPhoneOpen) {
+                if (!cityLowPower && cityBattery > 0 && S.started && !S.over && S.scene === 'city' && !chPhoneOpen) {
                     chPhoneUserTouched = false;   // scoped to this alert window
                     cityTogglePhone(true);
                     q.autoPhone = true;
@@ -13467,6 +13475,7 @@
     window.cityAlertMute = cityAlertMute;
     window.cityAlertTone = cityAlertTone;
     window.cityAlertTest = cityAlertTest;
+    window.cityToggleLowPower = cityToggleLowPower;
     window.cityPhoneSearch = cityPhoneSearch;
     window.cityPhoneSearchFilter = cityPhoneSearchFilter;
     window.cityTaxiCancel = cityTaxiCancel;
