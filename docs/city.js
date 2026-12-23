@@ -3492,9 +3492,19 @@
         var car;
         if (it.style === 'heli') {
             car = addHeli(p.x + 50, p.y + 50, p.angle || 0, 'parked');
+        } else if (it.style === 'tank') {
+            car = addCar(p.x + 50, p.y + 50, p.angle || 0, it.color || '#68714d', 'tank');
+            car.style = 'tank';
+            car.w = 72; car.h = 38;
+            car.health = 900;
+            car.police = true;
+            car.tank = true;
+            car.turret = car.angle;
+            car.color = it.color || '#68714d';
         } else {
             car = addCar(p.x + 50, p.y + 50, p.angle || 0, it.color || '#888', 'parked');
             car.style = it.style || car.style;
+            if (car.style === 'cruiser') car.police = true;
             var dims = (typeof carDims === 'function') ? carDims(car.style) : { w: car.w, h: car.h };
             car.w = dims.w; car.h = dims.h;
             car.health = (typeof carHealth === 'function') ? carHealth(car.style) : car.health;
