@@ -1227,8 +1227,8 @@
                 steerWheel.add(hole);
             }
         }
-        var palm = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), standard(0xf0e2d0, { roughness: 0.9 })); palm.position.set(-0.18, 0.0, 0.0); steerWheel.add(palm);
-        var cuff = box(0.14, 0.28, 0.08, standard(0xe8e8e8, { roughness: 0.9 })); cuff.position.set(-0.3, -0.16, 0.05); cuff.rotation.z = 0.5; steerWheel.add(cuff);
+        var palm = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), standard(0xf0e2d0, { roughness: 0.9 })); palm.position.set(-0.16, 0.0, 0.0); steerWheel.add(palm);
+        var cuff = box(0.12, 0.06, 0.05, standard(0xe8e8e8, { roughness: 0.9 })); cuff.position.set(-0.24, -0.02, 0.05); cuff.rotation.z = 0.4; steerWheel.add(cuff);
         steerWheel.position.set(0, 0.72, -0.47); steerWheel.rotation.x = -0.55; kart.add(steerWheel);
         var tireMat = standard(0x111318, { roughness: 0.95 });
         [[-0.62, -0.58], [0.62, -0.58], [-0.62, 0.58], [0.62, 0.58]].forEach(function (wp) {
@@ -1241,11 +1241,11 @@
         var hbMount = box(0.12, 0.1, 0.18, blackMat); handbrake.add(hbMount);
         var hbLever = box(0.05, 0.4, 0.05, metalMat); hbLever.position.set(0, 0.2, 0); handbrake.add(hbLever);
         var hbHandle = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), standard(0xd94f4f, { roughness: 0.6 })); hbHandle.position.set(0, 0.4, 0); handbrake.add(hbHandle);
-        handbrake.position.set(0.3, 0.65, 0.0); handbrake.rotation.x = 0.3; kart.add(handbrake);
+        handbrake.position.set(0.28, 0.55, 0.2); handbrake.rotation.x = 0.3; kart.add(handbrake);
         var rightHand = new THREE.Group();
-        var rPalm = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), standard(0xf0e2d0, { roughness: 0.9 })); rightHand.add(rPalm);
-        var rCuff = box(0.14, 0.32, 0.08, standard(0xe8e8e8, { roughness: 0.9 })); rCuff.position.set(0.1, -0.18, 0.05); rightHand.add(rCuff);
-        rightHand.position.set(0.2, 0.72, -0.42); rightHand.rotation.x = -0.55; kart.add(rightHand);
+        var rPalm = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), standard(0xf0e2d0, { roughness: 0.9 })); rightHand.add(rPalm);
+        var rCuff = box(0.12, 0.06, 0.05, standard(0xe8e8e8, { roughness: 0.9 })); rCuff.position.set(0.08, -0.02, 0.05); rightHand.add(rCuff);
+        rightHand.position.set(0.18, 0.72, -0.44); rightHand.rotation.x = -0.55; kart.add(rightHand);
         var engine = box(0.45, 0.35, 0.40, metalMat); engine.position.set(0, 0.42, 0.75); kart.add(engine);
         var dispTex = canvasTexture(128, 64, function (g, cw, ch) {
             g.fillStyle = '#0a0f1a'; g.fillRect(0, 0, cw, ch);
@@ -1398,9 +1398,9 @@
             var spaceDown = !!input.jump;
             var hbAngle = spaceDown ? 1.2 : 0.3;
             handbrake.rotation.x += (hbAngle - handbrake.rotation.x) * Math.min(1, dt * 8);
-            var rTargetX = spaceDown ? 0.3 : 0.2;
-            var rTargetY = spaceDown ? 0.80 : 0.72;
-            var rTargetZ = spaceDown ? 0.37 : -0.42;
+            var rTargetX = spaceDown ? 0.28 : 0.18;
+            var rTargetY = spaceDown ? 0.70 : 0.72;
+            var rTargetZ = spaceDown ? 0.57 : -0.44;
             rightHand.position.x += (rTargetX - rightHand.position.x) * Math.min(1, dt * 8);
             rightHand.position.y += (rTargetY - rightHand.position.y) * Math.min(1, dt * 8);
             rightHand.position.z += (rTargetZ - rightHand.position.z) * Math.min(1, dt * 8);
