@@ -16,11 +16,12 @@ self.onmessage = function (e) {
         games = Array.isArray(msg.games) ? msg.games : [];
         running = true;
         busy = false;
+        self.postMessage({ type: 'result', reasoning: 'Starting…', actions: [], before: '', actual: '', error: null });
         setTimeout(function () {
             if (!running) return;
             step();
             timer = setInterval(step, 3000);
-        }, 1500);
+        }, 500);
     } else if (msg.type === 'stop') {
         running = false;
         if (timer) { clearInterval(timer); timer = null; }
@@ -39,10 +40,18 @@ self.onmessage = function (e) {
 async function step() {
     if (!running || busy) return;
     busy = true;
-    await delay(2000);
-    var shotPromise = new Promise(function (resolve) { pendingCapture = resolve; });
+    await delay(500);
+    var shotPromise = new Promise(function (resolve) {
+        pendingCapture = resolve;
+        setTimeout(function () { if (pendingCapture === resolve) { pendingCapture = null; resolve(null); } }, 8000);
+    });
     self.postMessage({ type: 'capture' });
     var shot = await shotPromise;
+    if (!shot) {
+        self.postMessage({ type: 'result', reasoning: 'No state received from page — retrying', actions: [], before: '', actual: '', error: 'no-state' });
+        busy = false;
+        return;
+    }
     var before = shot && shot.before ? String(shot.before) : '';
     var actual = shot && shot.actual ? String(shot.actual) : '';
     if (!before && actual) before = actual;
@@ -73,8 +82,11 @@ async function step() {
     }
 
     try {
+        var controller = new AbortController();
+        var fetchTimer = setTimeout(function () { controller.abort(); }, 30000);
         var res = await fetch(MILO_API_URL, {
             method: 'POST',
+            signal: controller.signal,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 model: 'nemotron-3.5-super-vl-120b-a12b',
@@ -88,6 +100,7 @@ async function step() {
                 chat_template_kwargs: { enable_thinking: false }
             })
         });
+        clearTimeout(fetchTimer);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         var data = await res.json();
         var m = data && data.choices && data.choices[0] && data.choices[0].message;
