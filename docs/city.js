@@ -7514,8 +7514,14 @@
             wh.crates = [];
             wh.stations = [];
             wh.furn = [];
+            // rows and rows of battery packs you can buy
+            for (var _br = 0; _br < 5; _br++) {
+                for (var _bc = 0; _bc < 7; _bc++) {
+                    wh.stations.push({ x: -1200 + _bc * 400, y: -800 + _br * 400, type: 'battery', label: 'BATTERY PACK \u00a550000' });
+                }
+            }
             wh.name = 'DON DON DONKI';
-            wh.subtitle = 'HUGE EMPTY HALL \u00b7 NOTHING INSIDE YET';
+            wh.subtitle = 'BATTERY PACKS \u00b7 ROWS AND ROWS';
             wh.homePrice = 0;
             return wh;
         }
