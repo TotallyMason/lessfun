@@ -895,7 +895,7 @@
         ids.forEach(function (k) {
             if (k === mp.id) return;
             var meta = (state[k] && state[k][0]) || {};
-            if (!mp.remotes[k]) mp.remotes[k] = { id: k, name: meta.name || 'Survivor', color: meta.color || '#ff9aa8', x: 0, y: 0, hp: 100, maxHp: 100, level: 1, last: Date.now() };
+            if (!mp.remotes[k]) mp.remotes[k] = { id: k, name: meta.name || 'Survivor', color: meta.color || '#ff9aa8', x: 0, y: 0, hp: 100, maxHp: 100, level: 1, enemies: [], last: Date.now() };
             else {
                 mp.remotes[k].name = meta.name || mp.remotes[k].name;
                 mp.remotes[k].color = meta.color || mp.remotes[k].color;
@@ -905,20 +905,28 @@
     function mpSendState() {
         if (!mp.active || !mp.channel || !mp.ready || !S) return;
         var pl = S.player;
+        var ens = [];
+        for (var ei = 0; ei < S.enemies.length && ens.length < 60; ei++) {
+            var ee = S.enemies[ei];
+            if (ee.dead) continue;
+            ens.push({ id: ee.id, t: ee.type, x: ee.x, y: ee.y, r: ee.r });
+        }
         mp.channel.send({ type: 'broadcast', event: 'mh-state', payload: {
             id: mp.id, name: mp.name, color: mp.color,
-            x: pl.x, y: pl.y, hp: pl.hp, maxHp: pl.maxHp, level: S.level, kills: S.kills, time: S.time
+            x: pl.x, y: pl.y, hp: pl.hp, maxHp: pl.maxHp, level: S.level, kills: S.kills, time: S.time,
+            enemies: ens
         } }).catch(function () {});
     }
     function mpReceive(payload) {
         if (!payload || !payload.id || payload.id === mp.id || !mp.active) return;
-        if (!mp.remotes[payload.id]) mp.remotes[payload.id] = { id: payload.id, name: payload.name || 'Survivor', color: payload.color || '#ff9aa8', x: payload.x, y: payload.y, hp: payload.hp, maxHp: payload.maxHp, level: payload.level, last: Date.now() };
+        if (!mp.remotes[payload.id]) mp.remotes[payload.id] = { id: payload.id, name: payload.name || 'Survivor', color: payload.color || '#ff9aa8', x: payload.x, y: payload.y, hp: payload.hp, maxHp: payload.maxHp, level: payload.level, enemies: [], last: Date.now() };
         var r = mp.remotes[payload.id];
         r.name = payload.name || r.name;
         r.color = payload.color || r.color;
         r.x = payload.x; r.y = payload.y;
         r.hp = payload.hp; r.maxHp = payload.maxHp;
         r.level = payload.level;
+        r.enemies = payload.enemies || r.enemies || [];
         r.last = Date.now();
         // remove stale
         Object.keys(mp.remotes).forEach(function (k) {
@@ -2774,6 +2782,19 @@
         drawRings();
         drawWard(pl);
         drawEnemies();
+        if (mp.active) {
+            Object.keys(mp.remotes).forEach(function (k) {
+                var r = mp.remotes[k];
+                if (!r || !r.enemies) return;
+                r.enemies.forEach(function (e) {
+                    ctx.save();
+                    ctx.globalAlpha = 0.35;
+                    ctx.fillStyle = '#ff6f91';
+                    ctx.beginPath(); ctx.arc(e.x, e.y, e.r || 10, 0, TAU); ctx.fill();
+                    ctx.restore();
+                });
+            });
+        }
         drawEnemyOrbs();
         drawMeteors();
         drawZaps();
