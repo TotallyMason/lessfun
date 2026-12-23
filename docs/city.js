@@ -199,7 +199,7 @@
         heist: null, heistCool: 0,
         fsd: { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0, lane: 1 },
         followCar: null, followTimer: 0, roadRageTarget: null, roadRagePed: null, roadRageWait: 0,
-        tornado: null
+        tornado: null, tornadoPending: null
     };
 
     /* ------------------------- bank heists ------------------------- */
@@ -1276,7 +1276,7 @@
         return true;
     }
 
-    function triggerTornado(cx, cy, shouldBroadcast, ageOffset) {
+    function triggerTornado(cx, cy, shouldBroadcast) {
         if (!S || !S.started || S.over) return;
         if (typeof cx !== 'number' || !isFinite(cx)) {
             var _p = S.player;
@@ -1285,14 +1285,21 @@
             cy = playerY() + Math.sin(_a) * 450;
         }
         if (typeof cy !== 'number' || !isFinite(cy)) cy = playerY();
-        var _ao = (typeof ageOffset === 'number' && isFinite(ageOffset) && ageOffset > 0) ? ageOffset : 0;
-        S.tornado = { x: cx, y: cy, start: S.time - _ao, dur: 16, radius: 1500 };
-        toast('🌪️ Tornado!', '#9fdcff');
-        vib(200);
+        var delay = 3 + Math.random() * 2;
+        var startedAt = Date.now();
+        var pending = { x: cx, y: cy, delay: delay, startedAt: startedAt, activateAt: startedAt + delay * 1000 };
+        S.tornadoPending = pending;
+        if (!cityLowPower && cityBattery > 0 && S.started && !S.over && S.scene === 'city') {
+            if (!chPhoneOpen) { chPhoneUserTouched = false; cityTogglePhone(true); pending.autoPhone = true; }
+        }
+        if (cityBattery > 0) {
+            try { playAlertTone(alertSettings.tone, alertSettings.volume); } catch (e) {}
+            toast('🌪️ Tornado warning · activating in ' + Math.ceil(delay) + 's', '#ff9d5c');
+        }
         if (shouldBroadcast) {
             try {
                 if (cityMp && cityMp.active && cityMp.channel && cityMp.channel.send) {
-                    cityMp.channel.send({ type: 'broadcast', event: 'city-tornado', payload: { id: cityMp.id, x: cx, y: cy, dur: 16, startedAt: Date.now() } });
+                    cityMp.channel.send({ type: 'broadcast', event: 'city-tornado', payload: { id: cityMp.id, x: cx, y: cy, delay: delay, startedAt: startedAt } });
                 }
             } catch (e) {}
         }
@@ -2567,9 +2574,20 @@
         if (String(payload.id) === cityMp.id) return;
         var x = Number(payload.x), y = Number(payload.y);
         if (!isFinite(x) || !isFinite(y)) return;
-        var age = 0;
-        if (payload.startedAt) age = Math.max(0, (Date.now() - Number(payload.startedAt)) / 1000);
-        triggerTornado(x, y, false, age);
+        var delay = Number(payload.delay);
+        if (!isFinite(delay) || delay <= 0) delay = 3 + Math.random() * 2;
+        var startedAt = Number(payload.startedAt);
+        if (!isFinite(startedAt)) startedAt = Date.now();
+        // schedule pending locally with the same activation time
+        var pending = { x: x, y: y, delay: delay, startedAt: startedAt, activateAt: startedAt + delay * 1000 };
+        S.tornadoPending = pending;
+        if (!cityLowPower && cityBattery > 0 && S.started && !S.over && S.scene === 'city') {
+            if (!chPhoneOpen) { chPhoneUserTouched = false; cityTogglePhone(true); pending.autoPhone = true; }
+        }
+        if (cityBattery > 0) {
+            try { playAlertTone(alertSettings.tone, alertSettings.volume); } catch (e) {}
+            toast('🌪️ Tornado warning · activating in ' + Math.ceil(delay) + 's', '#ff9d5c');
+        }
     }
 
     function cityMpUpdate(dt) {
@@ -5621,6 +5639,19 @@
         updateParticles(dt);
         updatePickups(dt);
         updateQuake(dt);
+        if (S.tornadoPending) {
+            var _tp = S.tornadoPending;
+            var _secLeft = Math.max(0, (_tp.activateAt - Date.now()) / 1000);
+            tornadoWarnTick(_secLeft);
+            if (Date.now() >= _tp.activateAt) {
+                var _ageOffset = Math.max(0, (Date.now() - _tp.startedAt) / 1000);
+                S.tornado = { x: _tp.x, y: _tp.y, start: S.time - _ageOffset, dur: 16, radius: 1500 };
+                S.tornadoPending = null;
+                tornadoWarnHide();
+                toast('\ud83c\udf2a\ufe0f Tornado!', '#9fdcff');
+                vib(200);
+            }
+        }
         updateMission(dt);
         updateNav(dt);
         cityMpUpdate(dt);
@@ -6363,6 +6394,32 @@
             chPhoneUserTouched = false;
         }
         q.alertOn = false;
+    }
+
+    function tornadoWarnTick(secLeft) {
+        var phone = document.getElementById('chPhone');
+        if (!phone) return;
+        var scr = phone.querySelector('.ch-phone-screen');
+        if (!scr) return;
+        var el = document.getElementById('chTornadoWarn');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'chTornadoWarn';
+            el.className = 'ch-quake-warn';
+            scr.appendChild(el);
+        }
+        var html = '<div class="ch-qw-head"><span class="ch-qw-icon">🌪️</span>' +
+            '<div class="ch-qw-titles"><b>Emergency Alert</b><small>now</small></div></div>' +
+            '<b class="ch-qw-ja">Tornado Warning</b>' +
+            '<p>A tornado is forming nearby. Seek shelter immediately.</p>' +
+            '<em>activating in ' + Math.max(1, Math.ceil(secLeft)) + 's</em>';
+        if (el._ta !== html) { el.innerHTML = html; el._ta = html; }
+        el.classList.add('is-on');
+    }
+
+    function tornadoWarnHide() {
+        var el = document.getElementById('chTornadoWarn');
+        if (el && el._ta) { el.classList.remove('is-on'); el.innerHTML = ''; el._ta = ''; }
     }
 
     function updateQuake(dt) {
