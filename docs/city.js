@@ -3123,7 +3123,7 @@
         var jobs = document.getElementById('chPhoneJobs');
         var garage = document.getElementById('chPhoneGarage');
         var settings = document.getElementById('chPhoneSettings');
-        var battery = document.getElementById('chPhoneBattery');
+        var battery = document.getElementById('chPhoneBatteryView');
         if (home) home.classList.toggle('is-on', chPhoneApp === 'home');
         if (taxi) taxi.classList.toggle('is-app-open', chPhoneApp === 'taxi');
         if (jobs) jobs.classList.toggle('is-app-open', chPhoneApp === 'jobs');
@@ -13053,7 +13053,7 @@
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Settings</span><span class="ch-jobs-count" id="chSettingsCount">WALLPAPER</span></div>' +
                                 '<div class="ch-jobs-list" id="chSettingsList"></div>' +
                             '</div>' +
-                            '<div class="ch-phone-jobs" id="chPhoneBattery">' +
+                            '<div class="ch-phone-jobs" id="chPhoneBatteryView">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Battery</span><span class="ch-jobs-count" id="chBatteryCount">USAGE</span></div>' +
                                 '<div class="ch-jobs-list" style="padding:8px;"><canvas id="chBatteryChart" width="260" height="140" style="width:100%;height:140px;"></canvas></div>' +
                             '</div>' +
