@@ -3356,7 +3356,7 @@
     var chPhoneApp = 'home';
 
     function cityPhoneSetApp(app) {
-        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display') ? app : 'home';
+        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo') ? app : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
@@ -3373,9 +3373,12 @@
         if (battery) battery.classList.toggle('is-app-open', chPhoneApp === 'battery');
         if (alerts) alerts.classList.toggle('is-app-open', chPhoneApp === 'alerts');
         if (display) display.classList.toggle('is-app-open', chPhoneApp === 'display');
+        var venmo = document.getElementById('chPhoneVenmo');
+        if (venmo) venmo.classList.toggle('is-app-open', chPhoneApp === 'venmo');
         if (chPhoneApp === 'battery') updatePhoneBatteryUi();
         if (chPhoneApp === 'alerts') updatePhoneAlertsUi();
         if (chPhoneApp === 'display') updatePhoneDisplayUi();
+        if (chPhoneApp === 'venmo') updatePhoneVenmoUi();
         if (chPhoneApp === 'home') {
             var s = document.getElementById('chPhoneSearch');
             if (s) { s.classList.remove('is-on'); s.setAttribute('aria-hidden', 'true'); }
@@ -3522,6 +3525,61 @@
         list.splice(i, 1);
         saveGarage(list);
         updatePhoneGarageUi();
+    }
+
+    function updatePhoneVenmoUi() {
+        var p = S.player;
+        var cashEl = document.getElementById('chVenmoCash');
+        if (cashEl && p) cashEl.textContent = '\u00a5' + (p.cash || 0).toLocaleString();
+        var sel = document.getElementById('chVenmoTo');
+        if (sel) {
+            var prev = sel.value;
+            sel.innerHTML = '';
+            var players = (cityMp && cityMp.players) ? cityMp.players : [];
+            var me = cityMp ? cityMp.id : null;
+            var opts = 0;
+            for (var i = 0; i < players.length; i++) {
+                var pl = players[i];
+                if (!pl || String(pl.id) === String(me)) continue;
+                var o = document.createElement('option');
+                o.value = pl.id;
+                o.textContent = pl.name || pl.id;
+                sel.appendChild(o);
+                opts++;
+            }
+            if (!opts) {
+                var o2 = document.createElement('option');
+                o2.value = '';
+                o2.textContent = 'No players online';
+                sel.appendChild(o2);
+            } else if (prev) {
+                sel.value = prev;
+            }
+        }
+    }
+
+    function cityPhoneVenmoSend() {
+        var p = S.player;
+        if (!p) return;
+        var sel = document.getElementById('chVenmoTo');
+        var amtEl = document.getElementById('chVenmoAmt');
+        var status = document.getElementById('chVenmoStatus');
+        var toId = sel ? sel.value : '';
+        var amt = Math.floor(parseFloat(amtEl ? amtEl.value : '0') || 0);
+        if (!toId) { if (status) status.textContent = 'No recipient selected'; toast('No recipient selected', '#ff9aa8'); return; }
+        if (amt <= 0) { if (status) status.textContent = 'Enter an amount'; toast('Enter an amount', '#ff9aa8'); return; }
+        if (p.cash < amt) { if (status) status.textContent = 'Not enough cash'; toast('Not enough cash', '#ff9aa8'); return; }
+        p.cash -= amt;
+        S.saveT = 0.1;
+        if (cityMp && cityMp.active && cityMp.channel && cityMp.channel.send) {
+            try {
+                cityMp.channel.send({ type: 'broadcast', event: 'city-atm-gift', payload: { from: cityMp.id, fromName: cityMp.name, to: toId, amount: amt } });
+            } catch (e) {}
+        }
+        if (status) status.textContent = 'Sent \u00a5' + amt.toLocaleString();
+        toast('Venmo sent \u00a5' + amt.toLocaleString(), '#7dffb0');
+        if (amtEl) amtEl.value = '';
+        updatePhoneVenmoUi();
     }
 
     var SETTINGS_KEY = 'lessfun_city_settings';
@@ -3696,6 +3754,7 @@
         if (chPhoneApp === 'battery') updatePhoneBatteryUi();
         if (chPhoneApp === 'alerts') updatePhoneAlertsUi();
         if (chPhoneApp === 'display') updatePhoneDisplayUi();
+        if (chPhoneApp === 'venmo') updatePhoneVenmoUi();
         var batEl = document.getElementById('chPhoneBattery');
         if (batEl) { batEl.textContent = cityBattery + '%'; batEl.style.color = cityBattery <= 20 ? '#ff6f91' : ''; }
         var w = rect.width, h = rect.height;
@@ -13981,6 +14040,10 @@
                                         '<span class="ch-home-app-icon"><img src="icons/settings-app.png" alt="Settings"></span>' +
                                         '<span class="ch-home-app-name">Settings</span>' +
                                     '</button>' +
+                                    '<button type="button" class="ch-home-app" data-app="venmo" onpointerdown="event.preventDefault();cityPhoneSetApp(\'venmo\')">' +
+                                        '<span class="ch-home-app-icon">\ud83d\udcb8</span>' +
+                                        '<span class="ch-home-app-name">Venmo</span>' +
+                                    '</button>' +
                                 '</div>' +
                                 '<div class="ch-home-hint">Q Search</div>' +
                             '</div>' +
@@ -14022,6 +14085,16 @@
                                 '<div class="ch-jobs-list" id="chGarageList"></div>' +
                                 '<div class="ch-taxi-actions" style="padding:8px 10px;">' +
                                     '<button type="button" class="ch-taxi-btn" id="chGarageSaveBtn" onpointerdown="event.preventDefault();cityPhoneGarageSave()">SAVE CURRENT</button>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="ch-phone-jobs" id="chPhoneVenmo">' +
+                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Venmo</span><span class="ch-jobs-count" id="chVenmoCount">SEND MONEY</span></div>' +
+                                '<div class="ch-jobs-list" style="padding:8px;">' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">Cash: <b id="chVenmoCash">\u00a50</b></div></div>' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">To</div><div class="ch-job-row"><select id="chVenmoTo" style="width:100%;padding:6px;"></select></div></div>' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">Amount</div><div class="ch-job-row"><input id="chVenmoAmt" type="number" min="1" placeholder="Amount" style="width:100%;padding:6px;"></div></div>' +
+                                    '<div class="ch-taxi-actions" style="padding:8px 0;"><button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityPhoneVenmoSend()">SEND</button></div>' +
+                                    '<div id="chVenmoStatus" style="font-size:12px;opacity:.8;padding:4px 0;"></div>' +
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-search" id="chPhoneSearch" aria-hidden="true">' +
@@ -14311,6 +14384,7 @@
     window.cityPhoneGarageSave = cityPhoneGarageSave;
     window.cityPhoneGarageSpawn = cityPhoneGarageSpawn;
     window.cityPhoneGarageRemove = cityPhoneGarageRemove;
+    window.cityPhoneVenmoSend = cityPhoneVenmoSend;
     window.cityPhoneSettingsToggle = cityPhoneSettingsToggle;
     window.cityPhoneSettingsInfo = cityPhoneSettingsInfo;
     window.cityAlertVolume = cityAlertVolume;
