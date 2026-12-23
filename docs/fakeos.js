@@ -30,10 +30,50 @@
             '.fos-calc input{width:100%;margin-bottom:6px;padding:6px;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:#020617;color:#e2e8f0}',
             '.fos-term{height:140px;overflow:auto;background:#020617;border-radius:6px;padding:6px;font-family:monospace;font-size:11px}',
             '.fos-term input{width:100%;margin-top:6px;padding:4px;border-radius:4px;border:1px solid rgba(255,255,255,.1);background:#020617;color:#e2e8f0;font-family:monospace}',
-            '.fos-files li{padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06);list-style:none}'
+            '.fos-files li{padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06);list-style:none;cursor:pointer}',
+            '.fos-fm-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}',
+            '.fos-fm-bar button{padding:4px 8px;border-radius:4px;border:none;background:#2563eb;color:#fff;cursor:pointer;font-size:11px}',
+            '.fos-fm-path{font-size:11px;opacity:.7;margin-bottom:6px;font-family:monospace}'
         ].join('');
         document.head.appendChild(s);
     }
+
+    var FS_KEY = 'lessfun_fakeos_fs';
+    function defaultFs() {
+        return { name: 'root', type: 'dir', children: [
+            { name: 'readme.txt', type: 'file', content: 'Welcome to FakeOS.\nThis is a virtual file system.' },
+            { name: 'notes', type: 'dir', children: [
+                { name: 'todo.txt', type: 'file', content: 'Build more features.' }
+            ]},
+            { name: 'pictures', type: 'dir', children: [] }
+        ]};
+    }
+    function loadFs() {
+        try {
+            var raw = localStorage.getItem(FS_KEY);
+            if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return defaultFs();
+    }
+    function saveFs() {
+        try { localStorage.setItem(FS_KEY, JSON.stringify(fsRoot)); } catch (e) {}
+    }
+    var fsRoot = loadFs();
+    var fsPath = [];
+    function fsNode(path) {
+        var node = fsRoot;
+        for (var i = 0; i < path.length; i++) {
+            var next = null;
+            for (var j = 0; j < node.children.length; j++) {
+                if (node.children[j].name === path[i] && node.children[j].type === 'dir') { next = node.children[j]; break; }
+            }
+            if (!next) return null;
+            node = next;
+        }
+        return node;
+    }
+    function fsParent(path) { return path.length ? fsNode(path.slice(0, -1)) : null; }
+    var fsSelected = null;
 
     function buildMarkup() {
         return '<div class="fos-desktop" id="fosDesktop">' +
@@ -92,7 +132,7 @@
         } else if (app === 'term') {
             body = '<div class="fos-term" id="fosTermOut">FakeOS Terminal v1.0\\nType help</div><input id="fosTermIn" placeholder="command">';
         } else if (app === 'files') {
-            body = '<ul class="fos-files"><li>readme.txt</li><li>notes.md</li><li>photo.png</li><li>app.exe</li></ul>';
+            body = '<div class="fos-fm"><div class="fos-fm-bar"><button data-act="up">Up</button><button data-act="newfile">New File</button><button data-act="newdir">New Folder</button><button data-act="del">Delete</button><button data-act="rename">Rename</button></div><div class="fos-fm-path" id="fosFmPath"></div><ul class="fos-files" id="fosFmList"></ul></div>';
         }
 
         win.innerHTML = '<div class="fos-titlebar"><span class="fos-title">' + title + '</span><button class="fos-close">X</button></div><div class="fos-body">' + body + '</div>';
@@ -127,6 +167,50 @@
                 out.textContent = lines.join('\\n');
                 out.scrollTop = out.scrollHeight;
             });
+        }
+        if (app === 'files') {
+            var pathEl = win.querySelector('#fosFmPath');
+            var listEl = win.querySelector('#fosFmList');
+            function renderFiles() {
+                var node = fsNode(fsPath);
+                if (!node) { fsPath = []; node = fsRoot; }
+                pathEl.textContent = '/' + fsPath.join('/');
+                listEl.innerHTML = '';
+                fsSelected = null;
+                (node.children || []).forEach(function (c) {
+                    var li = document.createElement('li');
+                    li.textContent = (c.type === 'dir' ? '📁 ' : '📄 ') + c.name;
+                    li.addEventListener('click', function () { fsSelected = c.name; });
+                    li.addEventListener('dblclick', function () {
+                        if (c.type === 'dir') { fsPath.push(c.name); renderFiles(); }
+                        else { openFileEditor(c); }
+                    });
+                    listEl.appendChild(li);
+                });
+            }
+            win.querySelector('[data-act="up"]').addEventListener('click', function () { if (fsPath.length) { fsPath.pop(); renderFiles(); } });
+            win.querySelector('[data-act="newfile"]').addEventListener('click', function () {
+                var name = prompt('File name'); if (!name) return;
+                var node = fsNode(fsPath); node.children.push({ name: name, type: 'file', content: '' }); saveFs(); renderFiles();
+            });
+            win.querySelector('[data-act="newdir"]').addEventListener('click', function () {
+                var name = prompt('Folder name'); if (!name) return;
+                var node = fsNode(fsPath); node.children.push({ name: name, type: 'dir', children: [] }); saveFs(); renderFiles();
+            });
+            win.querySelector('[data-act="del"]').addEventListener('click', function () {
+                if (!fsSelected) return;
+                var node = fsNode(fsPath);
+                node.children = node.children.filter(function (c) { return c.name !== fsSelected; });
+                saveFs(); renderFiles();
+            });
+            win.querySelector('[data-act="rename"]').addEventListener('click', function () {
+                if (!fsSelected) return;
+                var name = prompt('New name', fsSelected); if (!name) return;
+                var node = fsNode(fsPath);
+                var c = node.children.filter(function (x) { return x.name === fsSelected; })[0];
+                if (c) { c.name = name; saveFs(); renderFiles(); }
+            });
+            renderFiles();
         }
     }
 
@@ -171,6 +255,27 @@
         if (clockTimer) { clearInterval(clockTimer); clockTimer = 0; }
         root = null;
         desktop = null;
+    }
+
+    function openFileEditor(fileNode) {
+        openApp('notepad');
+        var wins = document.getElementById('fosWindows');
+        var win = wins ? wins.lastChild : null;
+        if (!win) return;
+        var ta = win.querySelector('textarea');
+        if (!ta) return;
+        ta.value = fileNode.content || '';
+        var btn = document.createElement('button');
+        btn.textContent = 'Save';
+        btn.style.marginTop = '6px';
+        btn.style.padding = '4px 8px';
+        btn.style.borderRadius = '4px';
+        btn.style.border = 'none';
+        btn.style.background = '#2563eb';
+        btn.style.color = '#fff';
+        btn.style.cursor = 'pointer';
+        btn.addEventListener('click', function () { fileNode.content = ta.value; saveFs(); });
+        win.querySelector('.fos-body').appendChild(btn);
     }
 
     function open() {
