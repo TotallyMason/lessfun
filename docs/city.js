@@ -2219,6 +2219,9 @@
         channel.on('broadcast', { event: 'city-tornado' }, function (message) {
             cityMpReceiveTornado(message && message.payload);
         });
+        channel.on('broadcast', { event: 'city-carjack' }, function (message) {
+            cityMpReceiveCarjack(message && message.payload);
+        });
         channel.on('presence', { event: 'sync' }, function () { cityMpSync(); });
         channel.on('presence', { event: 'join' }, function () { cityMpSync(); });
         channel.on('presence', { event: 'leave' }, function () { cityMpSync(); });
@@ -2608,6 +2611,26 @@
         }
     }
 
+    function cityMpReceiveCarjack(payload) {
+        if (!cityMp.active || !payload) return;
+        if (String(payload.target) !== cityMp.id) return;
+        var p = S.player;
+        if (!p || !p.car) return;
+        var car = p.car;
+        car.vx = 0; car.vy = 0; car.speed = 0; car.driver = 'none';
+        if (car.kind === 'player') car.kind = 'parked';
+        p.car = null;
+        var sideX = -Math.sin(car.angle), sideY = Math.cos(car.angle);
+        var px = car.x + sideX * 34, py = car.y + sideY * 34;
+        var fixed = pushCircle(px, py, 11);
+        p.x = clamp(fixed.x, WORLD_MIN, WORLD_MAX);
+        p.y = clamp(fixed.y, WORLD_MIN, WORLD_MAX);
+        p.angle = car.angle;
+        p.aim = car.angle;
+        toast('Your car was stolen!', '#ff9aa8');
+        playSfx('crash', 0.32, 1.2, 0.38);
+    }
+
     function cityMpUpdate(dt) {
         if (!cityMp.active) return;
         var now = Date.now();
@@ -2933,6 +2956,53 @@
         S.player.aim = entry.remote.angle || 0;
         playSfx('door', 0.5, 1.02, 0.6);
         toast('Riding with ' + (entry.remote.name || 'another driver'), '#9feaff');
+        cityMpSend();
+        return true;
+    }
+
+    // Steal another player's police car / tank / helicopter: take over as driver.
+    function cityMpStealCar(entry) {
+        if (!entry || !cityMp.active || !S.player) return false;
+        if (cityMp.rideId || S.player.car) return false;
+        var r = entry.remote;
+        if (!r || !r.car) return false;
+        var style = String(r.style || 'sedan');
+        var heli = (style === 'heli') || !!r.heli;
+        var tank = !!r.tank;
+        var police = !!r.police;
+        var color = String(r.color || '#e8eef6');
+        if (!/^#[0-9a-f]{6}$/i.test(color)) color = '#e8eef6';
+        if (cityMp.channel && cityMp.channel.send) {
+            try {
+                cityMp.channel.send({ type: 'broadcast', event: 'city-carjack', payload: { from: cityMp.id, target: entry.id, x: r.x, y: r.y, angle: r.angle, style: style, color: color, police: police, tank: tank, heli: heli } });
+            } catch (e) {}
+        }
+        var car;
+        if (heli) {
+            car = addHeli(r.x, r.y, r.angle || 0, 'parked');
+        } else {
+            car = addCar(r.x, r.y, r.angle || 0, color, 'parked');
+            car.style = (tank ? 'tank' : style);
+            var dims = carDims(car.style);
+            car.w = dims.w; car.h = dims.h;
+            car.color = color;
+            car.police = police;
+            car.tank = tank;
+        }
+        car.kind = 'player';
+        car.driver = 'player';
+        car.speed = 0;
+        car.vx = 0; car.vy = 0;
+        if (police && !tank && !heli) { car.police = false; crime(1.0, 'stealing a police car'); }
+        if (tank) { car.police = false; car.tank = true; crime(1.3, 'stealing a tank'); }
+        if (heli) { car.police = false; car.heli = true; crime(1.0, 'stealing a helicopter'); }
+        if (tank) { car.maxFwd = 380; car.accel = 300; car.reverseAccel = 240; car.turnRate = 2.05; car.brakeDecel = 900; }
+        S.player.car = car;
+        S.player.x = car.x;
+        S.player.y = car.y;
+        S.player.aim = car.angle;
+        playSfx('door', 0.68, 0.9, 0.7);
+        toast(police ? 'Police car stolen' : (tank ? 'Tank stolen' : (heli ? 'Chopper stolen' : 'Car stolen')), '#ffd166');
         cityMpSend();
         return true;
     }
@@ -4925,10 +4995,15 @@
             var sharedTaxi = cityMpNearestTaxi();
             if (sharedTaxi && cityMpBoardTaxi(sharedTaxi)) return;
         }
-        // another player's car is right here: get in as their passenger
+        // another player's car is right here: steal police/tank/heli, otherwise ride along
         if (!p.car && cityMp.active) {
             var ride = cityMpNearestCar();
-            if (ride && cityMpBoard(ride)) return;
+            if (ride) {
+                var _rr = ride.remote;
+                if (_rr && (_rr.police || _rr.tank || _rr.style === 'heli')) {
+                    if (cityMpStealCar(ride)) return;
+                } else if (cityMpBoard(ride)) return;
+            }
         }
         if (S.scene === 'wh') { whInteract(); return; }
         if (p.car && p.car.boat) {
