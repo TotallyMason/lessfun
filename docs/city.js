@@ -11,9 +11,10 @@
     var WALK = 16;
     var GRID = 101;                        // half-extent in blocks — a 203 × 203 prebuilt city
     var CITY_NAME = 'NEW VESPERA';
-    var LOOP_R = 21, BELT_R = 72;          // ring highways, measured in blocks from the centre
+    var LOOP_R = 21, BELT_R = 38;          // ring highways, measured in blocks from the centre
     var JAIL_I = -15, JAIL_J = 14;         // Vespera Police jail, a real building downtown
-    var ONSEN_I = 88, ONSEN_J = 40;        // Tamagawa Onsen, a real building in the suburbs
+    var ONSEN_I = -52, ONSEN_J = 30;       // Tamagawa Onsen, a real building in the suburbs
+    var BANK_I = -24, BANK_J = 10;         // Mizuho Bank, left of spawn
     var YEN_INFL = 160;                    // hyperinflation: every yen amount in the city is 160x
     function y(n) { return n * YEN_INFL; } // inflate a base-yen amount (prices, fares, payouts, pay)
     var QUAKE_SLOT = 150;                  // wall-clock seconds per schedule slot — quakes hit everyone at once
@@ -133,6 +134,7 @@
         started: false, over: false, time: 0, seed: 0,
         blocks: [], buildings: [], trees: [], props: [], cars: [], peds: [],
         bullets: [], parts: [], pickups: [], skids: [], poles: [], wireSpans: [],
+        zooAnimals: [], boats: [],
         player: null,         cam: { x: 0, y: 0, zoom: 1, killZoomT: 0, killCamT: 0, killX: 0, killY: 0 },
         mission: null, missionsDone: 0, missionCool: 0,
         wanted: 0, wantedCool: 0, wantedFlash: 0, crimes: 0,
@@ -158,13 +160,13 @@
 
     /* ------------------------- bank heists ------------------------- */
     var HEIST_TARGETS = [
-        { name: 'Mizuho Bank', interior: 'KESSLER BANK', x: (-8 + 0.5) * CELL, y: (6 + 0.5) * CELL, payout: y(3400), drill: 14, wanted: 'the Mizuho Bank robbery', label: 'DRILL THE VAULT' },
-        { name: 'Ginza Jewelry', interior: 'GINZA JEWELRY', x: (12 + 0.5) * CELL, y: (-4 + 0.5) * CELL, payout: y(2800), drill: 11, wanted: 'the Ginza jewelry heist', label: 'CRACK THE SAFE' },
-        { name: 'Kabukicho Casino Vault', interior: 'CASINO VAULT', x: (-2 + 0.5) * CELL, y: (-9 + 0.5) * CELL, payout: y(4200), drill: 17, wanted: 'the casino vault job', label: 'BREACH THE VAULT' },
-        { name: 'Port Armored Truck', interior: 'ARMORED TRUCK', x: (30 + 0.5) * CELL, y: (12 + 0.5) * CELL, payout: y(2600), drill: 9, wanted: 'the armored truck robbery', label: 'OPEN THE TRUCK' }
+        { name: 'Mizuho Bank', interior: 'KESSLER BANK', x: (BANK_I + 0.5) * CELL, y: (BANK_J + 0.5) * CELL, payout: y(3400), drill: 14, wanted: 'the Mizuho Bank robbery', label: 'DRILL THE VAULT' },
+        { name: 'Ginza Jewelry', interior: 'GINZA JEWELRY', x: (16 + 0.5) * CELL, y: (-4 + 0.5) * CELL, payout: y(2800), drill: 11, wanted: 'the Ginza jewelry heist', label: 'CRACK THE SAFE' },
+        { name: 'Kabukicho Casino Vault', interior: 'CASINO VAULT', x: (0 + 0.5) * CELL, y: (17 + 0.5) * CELL, payout: y(4200), drill: 17, wanted: 'the casino vault job', label: 'BREACH THE VAULT' },
+        { name: 'Port Armored Truck', interior: 'ARMORED TRUCK', x: (58 + 0.5) * CELL, y: (64 + 0.5) * CELL, payout: y(2600), drill: 9, wanted: 'the armored truck robbery', label: 'OPEN THE TRUCK' }
     ];
     var HEIST_DROPS = [
-        { name: 'Wharf 9 Freight', x: (-96 + 0.5) * CELL, y: (10 + 0.5) * CELL },
+        { name: 'Wharf 9 Freight', x: (58 + 0.5) * CELL, y: (68 + 0.5) * CELL },
         { name: 'Chiba Salvage', x: (27 + 0.5) * CELL, y: (8 + 0.5) * CELL },
         { name: 'Tomei Truck Stop', x: (-27 + 0.5) * CELL, y: (-8 + 0.5) * CELL }
     ];
@@ -771,6 +773,16 @@
         }
     }
 
+    function genBank(cx, cy, seed) {
+        var inner = HALF - WALK - 6;
+        var w = inner * 1.35, h = inner * 0.95;
+        addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 0.5, cx, cy, 'bank');
+        var b = S.buildings[S.buildings.length - 1];
+        b.name = 'Mizuho Bank';
+        b.neon = '#ffd166';
+        S.props.push({ x: cx, y: cy + h / 2 + 14, w: 120, h: 16, a: 0, kind: 'billboard' });
+    }
+
     function genHospital(cx, cy, seed) {
         // Standard hospital building
         addBuilding(cx - 50, cy - 100, 100, 200, seed + 8, cx, cy, 'hospital');
@@ -900,33 +912,61 @@
 
     function ringAt(i, j) { return Math.max(Math.abs(i), Math.abs(j)); }
 
-    function districtAt(i, j) {
-        var u = i / GRID, v = j / GRID;
-        if (u < -0.9) return 'docks';
-        if (u > -0.9 && u < -0.46 && v > -0.9 && v < -0.5) return 'airport';
-        if (u > 0.5 && u < 0.72 && v > -0.82 && v < -0.58) return 'zoo';
-        if (u < -0.6 && u > -0.9 && v > 0.5 && v < 0.85) return 'industrial';
-        if (u > 0.75 && v > 0.5) return 'marina';
-        if (u > -0.4 && u < 0.1 && v > 0.75 && v < 0.95) return 'university';
-        if (u < -0.7 && v < -0.7) return 'military';
-        if (Math.abs(u) < 0.2 && Math.abs(v) < 0.2) return 'downtown';
+    // Hand-drawn island coast (grid-block coordinates). Open water surrounds it.
+    var ISLAND_POLY = [
+        [-70, -30], [-66, -48], [-54, -58], [-32, -62], [-4, -64], [24, -64], [50, -60],
+        [66, -52], [78, -38], [84, -20], [84, 0], [80, 16], [72, 26], [66, 36],
+        [74, 48], [78, 64], [78, 80], [68, 90], [56, 88], [48, 80], [46, 68], [52, 58],
+        [50, 50], [42, 52], [32, 58], [20, 60], [8, 62], [-6, 62], [-20, 58], [-34, 50],
+        [-48, 50], [-62, 44], [-76, 34], [-84, 18], [-86, 0], [-82, -14], [-76, -24]
+    ];
+    function pointInPoly(x, y, poly) {
+        var inside = false;
+        for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+            var xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+            if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+        }
+        return inside;
+    }
+    function isLandBlock(i, j) {
+        if (i < -87 || i > 85 || j < -65 || j > 91) return false;
+        return pointInPoly(i, j, ISLAND_POLY);
+    }
+    function isLandPos(wx, wy) { return isLandBlock(wx / CELL, wy / CELL); }
+    function traceIslandPath(c) {
+        var n = ISLAND_POLY.length;
+        var x0 = ISLAND_POLY[n - 1][0] * CELL, y0 = ISLAND_POLY[n - 1][1] * CELL;
+        var x1 = ISLAND_POLY[0][0] * CELL, y1 = ISLAND_POLY[0][1] * CELL;
+        c.beginPath();
+        c.moveTo((x0 + x1) / 2, (y0 + y1) / 2);
+        for (var i = 0; i < n; i++) {
+            var cx = ISLAND_POLY[i][0] * CELL, cy = ISLAND_POLY[i][1] * CELL;
+            var nx = ISLAND_POLY[(i + 1) % n][0] * CELL, ny = ISLAND_POLY[(i + 1) % n][1] * CELL;
+            c.quadraticCurveTo(cx, cy, (cx + nx) / 2, (cy + ny) / 2);
+        }
+        c.closePath();
+    }
 
-        // Ring highways: the downtown loop close in, the beltway before the suburbs.
+    function districtAt(i, j) {
+        if (!isLandBlock(i, j)) return 'water';
         var ring = ringAt(i, j);
+        if (i >= -60 && i <= -40 && j >= -50 && j <= -30) return 'airport';
+        if (i >= 42 && i <= 62 && j >= -52 && j <= -36) return 'zoo';
+        if (i >= 54 && i <= 72 && j >= 56 && j <= 84) return (i >= 64 && j >= 68) ? 'marina' : 'docks';
         if (ring === LOOP_R || ring === LOOP_R + 1) return 'loop';
         if (ring === BELT_R || ring === BELT_R + 1) return 'beltway';
-        // Transition bands: the city thins out, then changes character across each highway.
-        // casino strip sits just south of the downtown loop
-        if (v > 0.235 && v < 0.35 && Math.abs(u) < 0.6) return 'casino';
-        if (ring > LOOP_R + 1 && ring <= LOOP_R + 9) return 'outskirts';
-        if (ring > BELT_R + 1 && ring <= BELT_R + 8) return 'outskirts';
-
-        if (i >= 30 && i <= 52 && j >= -8 && j <= 10) return 'commercial';
-        if (Math.abs(u) < 0.4 && Math.abs(v) < 0.4 && ((i * 7 + j * 13) % 53 === 0)) return 'landmark';
-        if (Math.abs(u) < 0.62 && Math.abs(v) < 0.62 && ((i * 5 + j * 11) % 29 === 0)) return 'restaurant';
-        if (Math.abs(u) < 0.35 && Math.abs(v) < 0.35 && ((i * 11 + j * 7) % 37 === 0)) return 'construction';
-        if (ring > BELT_R + 8) return 'suburbs';
-        if (ring < BELT_R) return ring > 58 ? 'city' : 'apartments';
+        if (ring <= 10) return 'downtown';
+        if (j >= 13 && j <= 22 && Math.abs(i) < 24) return 'casino';
+        if (i >= 14 && i <= 38 && j >= -12 && j <= 2) return 'commercial';
+        if (i >= -54 && i <= -30 && j >= 4 && j <= 22) return 'industrial';
+        if (i >= 20 && i <= 44 && j >= 8 && j <= 26) return 'university';
+        if (i >= -34 && i <= -14 && j >= 26 && j <= 40) return 'military';
+        if (ring <= 17) return 'city';
+        if (ring <= 27) return 'apartments';
+        if (ring > BELT_R + 1) return 'suburbs';
+        if (Math.abs(i) < 30 && Math.abs(j) < 30 && ((i * 7 + j * 13) % 53 === 0)) return 'landmark';
+        if (Math.abs(i) < 34 && Math.abs(j) < 34 && ((i * 5 + j * 11) % 29 === 0)) return 'restaurant';
+        if (Math.abs(i) < 30 && Math.abs(j) < 30 && ((i * 11 + j * 7) % 37 === 0)) return 'construction';
         return 'city';
     }
 
@@ -938,7 +978,8 @@
             loop: 'YAMANOTE LOOP', beltway: 'SHUTO BELTWAY', outskirts: 'CHIBA OUTSKIRTS',
             commercial: 'AKIHABARA', jail: 'KEISHICHO',
             industrial: 'KEIHIN ZONE', marina: 'ODAIBA MARINA', university: 'TODAI HEIGHTS',
-            military: 'YOKOSUKA BASE', construction: 'SHIN-MACHI WORKS'
+            military: 'YOKOSUKA BASE', construction: 'SHIN-MACHI WORKS', water: 'OPEN WATER',
+            bank: 'VESPERA BANK'
         };
         return names[id] || 'TOKYO';
     }
@@ -965,10 +1006,10 @@
 
     // Every named place sits on a road intersection so the GPS can actually reach it.
     var POI_DEFS = [
-        ['Neon Sky Tower', 'downtown', 0, 0],         ['Mizuho Bank', 'downtown', -8, 6],
-        ['Ginza Jewelry', 'commercial', 12, -4],
-        ['Kabukicho Casino Vault', 'casino', -2, -9],
-        ['Port Armored Truck', 'docks', 30, 12],
+        ['Neon Sky Tower', 'downtown', 0, 0],         ['Mizuho Bank', 'downtown', BANK_I, BANK_J],
+        ['Ginza Jewelry', 'commercial', 16, -4],
+        ['Kabukicho Casino Vault', 'casino', 0, 17],
+        ['Port Armored Truck', 'docks', 58, 64],
         ['Hotel Sakura', 'downtown', 7, -7], ['Shibuya Crossing', 'downtown', 12, 4],
         ['Golden Gai Tenements', 'apartments', 34, 10], ['Sentaku Rooftop', 'apartments', 40, -22],
         ['Konbini Corner', 'apartments', 46, 30],
@@ -980,17 +1021,17 @@
         ['Udon House', 'restaurant', 35, -30], ['Okonomi Grill', 'restaurant', -28, -35],
         ['Meiji Obelisk', 'landmark', 22, 22], ['Imperial Plaza', 'landmark', -22, 22],
         ['Edo Museum', 'landmark', 22, -22],
-        ['Ueno Zoo', 'zoo', 62, -70], ['Torii Gate', 'zoo', 56, -66],
-        ['Haneda International', 'airport', -70, -70], ['H4 Hangar', 'airport', -54, -62],
-        ['Wharf 9 Freight', 'docks', -96, 10], ['Reito Cold Storage', 'docks', -96, -10],
-        ['Izakaya Anchor', 'docks', -94, 30],
-        ['Den-en Homes', 'suburbs', 86, 20], ['Yoyoji Park', 'suburbs', 90, -40], ['Tamagawa Onsen', 'suburbs', ONSEN_I, ONSEN_J],
-        ['Hiragi Diner', 'suburbs', 60, 88], ['Fuji Speedway', 'suburbs', 20, 95],
+        ['Ueno Zoo', 'zoo', 52, -44], ['Torii Gate', 'zoo', 44, -40],
+        ['Haneda International', 'airport', -54, -42], ['H4 Hangar', 'airport', -44, -38],
+        ['Wharf 9 Freight', 'docks', 58, 68], ['Reito Cold Storage', 'docks', 60, 74],
+        ['Izakaya Anchor', 'docks', 56, 78],
+        ['Den-en Homes', 'suburbs', 68, 10], ['Yoyoji Park', 'suburbs', 66, -32], ['Tamagawa Onsen', 'suburbs', ONSEN_I, ONSEN_J],
+        ['Hiragi Diner', 'suburbs', 22, 50], ['Fuji Speedway', 'suburbs', 6, 52],
         ['Chiba Salvage', 'outskirts', 27, 8], ['Tomei Truck Stop', 'outskirts', -27, -8],
         ['Yamanote Loop', 'loop', 0, LOOP_R], ['Shuto Beltway', 'beltway', 0, BELT_R],
-        ['Akihabara Mall', 'commercial', 38, -4], ['Denki Bazaar', 'commercial', 44, 2],
-        ['Hands Hardware', 'commercial', 36, 6], ['Kimono Rack', 'commercial', 48, -6],
-        ['Seicomart', 'commercial', 42, 8], ['Fudosan Realty', 'commercial', 34, -6],
+        ['Akihabara Mall', 'commercial', 26, -4], ['Denki Bazaar', 'commercial', 32, 2],
+        ['Hands Hardware', 'commercial', 24, 2], ['Kimono Rack', 'commercial', 36, -4],
+        ['Seicomart', 'commercial', 30, 0], ['Fudosan Realty', 'commercial', 20, -8],
         ['Keishicho Jail', 'jail', JAIL_I, JAIL_J],
         ['Tokyo General Hospital', 'hospital', 0, -12], ['Meiji Memorial', 'hospital', -14, 16], ['Sakura Medical Center', 'hospital', 18, -18]
     ];
@@ -1175,6 +1216,7 @@
         var seed = bl.seed * 100;
         if (bl.type === 'hwy') return;
         genFlavor(bl, seed);
+        if (bl.type === 'bank') { genBank(bl.cx, bl.cy, seed); return; }
         if (bl.type === 'warehouse') { genWarehouse(bl.cx, bl.cy, seed); return; }
         if (bl.district === 'airport') { genAirport(bl.cx, bl.cy, seed); return; }
         if (bl.district === 'zoo') { genZoo(bl.cx, bl.cy, seed); return; }
@@ -1230,11 +1272,13 @@
             for (var j = j0; j < j0 + CHUNK; j++) {
                 if (i < -GRID || i > GRID || j < -GRID || j > GRID) continue;
                 var d = districtAt(i, j);
+                if (d === 'water') continue;
                 var seed = hash(i * 7.13, j * 11.71);
                 var roll = hash(i * 3.31, j * 5.77);
                 var type = 'city';
                 if (i === JAIL_I && j === JAIL_J) type = 'jail';
                 else if (i === ONSEN_I && j === ONSEN_J) type = 'onsen';
+                else if (i === BANK_I && j === BANK_J) type = 'bank';
                 else if (d === 'loop' || d === 'beltway') type = 'hwy';
                 else if (d === 'outskirts') type = roll < 0.58 ? 'lot' : 'warehouse';
                 else if (d === 'airport' || roll < 0.09) type = 'lot';
@@ -1253,6 +1297,7 @@
             var bi = i0 + Math.floor(hash(ci + c, cj + 9) * CHUNK);
             var bj = j0 + Math.floor(hash(ci + 5, cj + c) * CHUNK);
             if (bi < -GRID || bi > GRID || bj < -GRID || bj > GRID) continue;
+            if (!isLandBlock(bi, bj)) continue;
             addCar(bi * CELL + rnd(-HALF * 0.5, HALF * 0.5), bj * CELL + HALF + 16, 0,
                 CAR_COLORS[Math.floor(hash(bi, bj) * CAR_COLORS.length) % CAR_COLORS.length], 'parked');
         }
@@ -1273,6 +1318,7 @@
             for (var p = 0; p < ch.props.length; p++) props.push(ch.props[p]);
             for (var q = 0; q < ch.poles.length; q++) poles.push(ch.poles[q]);
         }
+        for (var ip = 0; ip < (S.islandProps || []).length; ip++) props.push(S.islandProps[ip]);
         buildings.sort(function (a, b) { return (a.y + a.h) - (b.y + b.h); });
         S.blocks = blocks;
         S.buildings = buildings;
@@ -1353,7 +1399,80 @@
             var qp = qk.split(',');
             buildChunk(Number(qp[0]), Number(qp[1]));
         }
+        buildIslandFeatures();
         rebuildWorldArrays();
+    }
+
+    var BOAT_DEFS = [
+        { cx: 66, cy: 96, r: 150, sp: 0.07, ph: 0.2, kind: 'yacht' },
+        { cx: 82, cy: 70, r: 130, sp: 0.09, ph: 1.4, kind: 'speedboat' },
+        { cx: 42, cy: 70, r: 120, sp: 0.08, ph: 2.1, kind: 'fishing' },
+        { cx: 24, cy: 70, r: 140, sp: 0.06, ph: 3.0, kind: 'yacht' },
+        { cx: -6, cy: 74, r: 140, sp: 0.07, ph: 4.2, kind: 'fishing' },
+        { cx: -46, cy: 64, r: 150, sp: 0.05, ph: 5.0, kind: 'speedboat' },
+        { cx: -96, cy: 22, r: 140, sp: 0.06, ph: 0.7, kind: 'yacht' },
+        { cx: -80, cy: -48, r: 130, sp: 0.05, ph: 1.9, kind: 'fishing' },
+        { cx: 20, cy: -78, r: 160, sp: 0.06, ph: 2.6, kind: 'speedboat' },
+        { cx: 86, cy: -42, r: 140, sp: 0.07, ph: 3.8, kind: 'yacht' },
+        { cx: 90, cy: 12, r: 130, sp: 0.06, ph: 4.6, kind: 'fishing' }
+    ];
+
+    function buildIslandFeatures() {
+        S.islandProps = [];
+        S.boats = [];
+        for (var i = 0; i < BOAT_DEFS.length; i++) {
+            var bd = BOAT_DEFS[i];
+            S.boats.push({ cx: bd.cx, cy: bd.cy, r: bd.r, sp: bd.sp, ph: bd.ph, kind: bd.kind });
+        }
+        S.zooAnimals = [];
+        var paddocks = [
+            { i: 48, j: -47, kind: 'panda' },
+            { i: 57, j: -47, kind: 'elephant' },
+            { i: 48, j: -41, kind: 'giraffe' },
+            { i: 57, j: -41, kind: 'lion' }
+        ];
+        for (var p = 0; p < paddocks.length; p++) {
+            var pd = paddocks[p];
+            var cx = pd.i * CELL, cy = pd.j * CELL - 34;
+            var pw = 340, ph = 280;
+            S.islandProps.push({ x: cx, y: cy, w: pw, h: ph, a: 0, kind: 'enclosure' });
+            var n = 2 + (p % 2);
+            for (var a = 0; a < n; a++) {
+                S.zooAnimals.push({
+                    kind: pd.kind,
+                    x: cx + rnd(-pw * 0.3, pw * 0.3),
+                    y: cy + rnd(-ph * 0.3, ph * 0.3),
+                    x0: cx - pw / 2 + 34, x1: cx + pw / 2 - 34,
+                    y0: cy - ph / 2 + 34, y1: cy + ph / 2 - 34,
+                    ang: Math.random() * TAU, angle: 0, moving: false, t: Math.random() * 2,
+                    speed: 20 + Math.random() * 24, size: 0.85 + Math.random() * 0.35
+                });
+            }
+        }
+        // wooden piers at the dock
+        S.islandProps.push({ x: 48 * CELL, y: 76 * CELL, w: 30, h: 190, a: 0, kind: 'pier' });
+        S.islandProps.push({ x: 58 * CELL, y: 90 * CELL, w: 170, h: 26, a: 0, kind: 'pier' });
+    }
+
+    function updateZoo(dt) {
+        for (var i = 0; i < S.zooAnimals.length; i++) {
+            var a = S.zooAnimals[i];
+            a.t -= dt;
+            if (a.t <= 0) {
+                a.t = 1.4 + Math.random() * 3.2;
+                a.ang = Math.random() * TAU;
+                a.moving = Math.random() < 0.75;
+            }
+            if (a.moving) {
+                a.x += Math.cos(a.ang) * a.speed * dt;
+                a.y += Math.sin(a.ang) * a.speed * dt;
+                a.angle = a.ang;
+            }
+            if (a.x < a.x0) { a.x = a.x0; a.ang = Math.PI - a.ang; a.angle = a.ang; }
+            if (a.x > a.x1) { a.x = a.x1; a.ang = Math.PI - a.ang; a.angle = a.ang; }
+            if (a.y < a.y0) { a.y = a.y0; a.ang = -a.ang; a.angle = a.ang; }
+            if (a.y > a.y1) { a.y = a.y1; a.ang = -a.ang; a.angle = a.ang; }
+        }
     }
 
     /* ------------------------- utility poles (denchu) + power lines ------------------------- */
@@ -1470,7 +1589,7 @@
             var bi = clamp(Math.floor(p.x / CELL) + Math.floor(rnd(-6, 7)), -GRID, GRID);
             var bj = clamp(Math.floor(p.y / CELL) + Math.floor(rnd(-6, 7)), -GRID, GRID);
             var d = len(bi * CELL - p.x, bj * CELL - p.y);
-            if (d < minD || d > maxD) continue;
+            if (d < minD || d > maxD || !isLandBlock(bi, bj)) continue;
             var cx = bi * CELL, cy = bj * CELL;
             var off = rnd(-HALF + 44, HALF - 44);
             var side = Math.floor(Math.random() * 4);
@@ -1514,10 +1633,11 @@
             var x = (i + 0.5) * CELL + rnd(-34, 34);
             var y = (j + 0.5) * CELL + rnd(-34, 34);
             var d = len(x - p.x, y - p.y);
-            if (d >= minD && d <= maxD) return { x: x, y: y };
+            if (d >= minD && d <= maxD && isLandPos(x, y)) return { x: x, y: y };
         }
         var i2 = clamp(Math.floor(p.x / CELL) + Math.floor(rnd(-3, 4)), -GRID, GRID);
         var j2 = clamp(Math.floor(p.y / CELL) + Math.floor(rnd(-3, 4)), -GRID, GRID);
+        if (!isLandBlock(i2, j2)) { i2 = 0; j2 = 0; }
         return { x: (i2 + 0.5) * CELL, y: (j2 + 0.5) * CELL };
     }
 
@@ -1576,8 +1696,10 @@
         for (var tries = 0; tries < 14; tries++) {
             bi = clamp(Math.round(x / CELL) + Math.floor(rnd(-3, 4)), -GRID, GRID);
             bj = clamp(Math.round(y / CELL) + Math.floor(rnd(-3, 4)), -GRID, GRID);
-            if (!onBeltway(bi * CELL, bj * CELL)) return { i: bi, j: bj };
+            if (!onBeltway(bi * CELL, bj * CELL) && isLandBlock(bi, bj)) return { i: bi, j: bj };
         }
+        var pi = clamp(Math.round(x / CELL), -GRID, GRID), pj = clamp(Math.round(y / CELL), -GRID, GRID);
+        if (isLandBlock(pi, pj)) return { i: pi, j: pj };
         if (Math.abs(bi) >= Math.abs(bj)) bi = (bi < 0 ? -1 : 1) * (BELT_R + 8);
         else bj = (bj < 0 ? -1 : 1) * (BELT_R + 8);
         return { i: clamp(bi, -GRID, GRID), j: clamp(bj, -GRID, GRID) };
@@ -1601,28 +1723,37 @@
     function placeTraffic(car) {
         var p = S.player || { x: 0, y: 0 };
         // rolled per client (not seed-locked); the MP host syncs real positions every 0.5s
-        var h1 = Math.random(), h2 = Math.random(), h3 = Math.random(), h4 = Math.random();
-        var axis = h1 < 0.5 ? 'x' : 'y';
-        var sign = h2 < 0.5 ? 1 : -1;
-        var off = 820 + h3 * 580;
+        var axis = 'x', sign = 1, off = 900, x = p.x + 60, y = p.y, ok = false;
+        for (var tryN = 0; tryN < 14 && !ok; tryN++) {
+            var h1 = Math.random(), h2 = Math.random(), h3 = Math.random();
+            axis = h1 < 0.5 ? 'x' : 'y';
+            sign = h2 < 0.5 ? 1 : -1;
+            off = tryN < 8 ? 820 + h3 * 580 : 160 + h3 * 320;
+            if (axis === 'x') {
+                var k = clamp(Math.round(p.y / CELL - 0.5), -GRID, GRID - 1);
+                var roadY = (k + 0.5) * CELL;
+                x = p.x - sign * off;
+                y = roadY + (sign > 0 ? 34 : -34);
+            } else {
+                var k2 = clamp(Math.round(p.x / CELL - 0.5), -GRID, GRID - 1);
+                var roadX = (k2 + 0.5) * CELL;
+                y = p.y - sign * off;
+                x = roadX + (sign > 0 ? -34 : 34);
+            }
+            ok = isLandPos(x, y);
+        }
+        if (!ok) {
+            axis = 'x'; sign = 1;
+            var k3 = clamp(Math.round(p.y / CELL - 0.5), -GRID, GRID - 1);
+            y = (k3 + 0.5) * CELL; x = p.x + 50;
+        }
         // heavier / slower vehicle types cruise slower; still deterministic per tid
         var mph0 = 60 + Math.floor(Math.random() * 13) * 5;
         var spd = mph0 * 4.47;
-        if (axis === 'x') {
-            var k = clamp(Math.round(p.y / CELL - 0.5), -GRID, GRID - 1);
-            var roadY = (k + 0.5) * CELL;
-            car.x = p.x - sign * off;
-            car.y = roadY + (sign > 0 ? 34 : -34);
-            car.angle = sign > 0 ? 0 : Math.PI;
-            car.ai = { axis: 'x', sign: sign, speed: spd, speedMph: mph0, speedTimer: 5 };
-        } else {
-            var k2 = clamp(Math.round(p.x / CELL - 0.5), -GRID, GRID - 1);
-            var roadX = (k2 + 0.5) * CELL;
-            car.y = p.y - sign * off;
-            car.x = roadX + (sign > 0 ? -34 : 34);
-            car.angle = sign > 0 ? Math.PI / 2 : -Math.PI / 2;
-            car.ai = { axis: 'y', sign: sign, speed: spd, speedMph: mph0, speedTimer: 5 };
-        }
+        car.x = x; car.y = y;
+        if (axis === 'x') car.angle = sign > 0 ? 0 : Math.PI;
+        else car.angle = sign > 0 ? Math.PI / 2 : -Math.PI / 2;
+        car.ai = { axis: axis, sign: sign, speed: spd, speedMph: mph0, speedTimer: 5 };
         car.speed = 0;
         car.vx = 0; car.vy = 0;
         car.dead = false;
@@ -2890,7 +3021,7 @@
         var sc = Math.max(w, h) / (range * 2);
         g.setTransform(dpr, 0, 0, dpr, 0, 0);
         g.clearRect(0, 0, w, h);
-        g.fillStyle = '#080d13';
+        g.fillStyle = '#0a2233';
         g.fillRect(0, 0, w, h);
         g.save();
         g.beginPath();
@@ -2899,6 +3030,11 @@
         g.translate(w / 2, h / 2);
         g.scale(sc, sc);
         g.translate(-px, -py);
+        g.save();
+        traceIslandPath(g);
+        g.clip();
+        g.fillStyle = '#0b1119';
+        g.fillRect(px - range - CELL, py - range - CELL, (range + CELL) * 2, (range + CELL) * 2);
 
         // streets — blue reads as clear traffic
         g.strokeStyle = 'rgba(88,140,235,.2)';
@@ -3037,6 +3173,7 @@
             }
         }
 
+        g.restore();
         g.restore();
 
         // you, always dead centre: a small blue dot with a white ring
@@ -4581,6 +4718,7 @@
         updateCars(dt);
         updateTaxi(dt);
         updatePeds(dt);
+        updateZoo(dt);
         updateBullets(dt);
         updateParticles(dt);
         updatePickups(dt);
@@ -4814,6 +4952,10 @@
         p.y = clamp(fixed.y, WORLD_MIN, WORLD_MAX);
         // a warehouse bay is walkable, the rest of the footprint is solid wall
         if (insideBuildingRaw(p.x, p.y) && !inAnyBay(p.x, p.y)) { p.x = ox; p.y = oy; }
+        if (!isLandPos(p.x, p.y)) {
+            if (isLandPos(ox, oy)) { p.x = ox; p.y = oy; }
+            else { p.x = CELL * 0.5; p.y = CELL * 0.5 + 54; }
+        }
         if (pointer.active) p.aim = aimAngle();
         else p.aim = p.angle;
     }
@@ -4857,8 +4999,13 @@
         vl = clamp(vl, -210, maxFwd);
         car.vx = fx * vl + rx * vt;
         car.vy = fy * vl + ry * vt;
+        var cox = car.x, coy = car.y;
         car.x += car.vx * dt;
         car.y += car.vy * dt;
+        if (!car.heli && !isLandPos(car.x, car.y)) {
+            car.x = cox; car.y = coy;
+            car.vx *= -0.25; car.vy *= -0.25;
+        }
         car.speed = len(car.vx, car.vy);
         if (car.heli) {
             // choppers fly over buildings, traffic and red lights — only world bounds apply
@@ -5479,7 +5626,7 @@
             car.angle = ai.axis === 'x' ? (ai.sign > 0 ? 0 : Math.PI) : (ai.sign > 0 ? Math.PI / 2 : -Math.PI / 2);
             car.x = clamp(car.x, WORLD_MIN, WORLD_MAX);
             car.y = clamp(car.y, WORLD_MIN, WORLD_MAX);
-            if (car.x <= WORLD_MIN + 10 || car.x >= WORLD_MAX - 10 || car.y <= WORLD_MIN + 10 || car.y >= WORLD_MAX - 10 || distToPlayer(car.x, car.y) > 3000) {
+            if (car.x <= WORLD_MIN + 10 || car.x >= WORLD_MAX - 10 || car.y <= WORLD_MIN + 10 || car.y >= WORLD_MAX - 10 || !isLandPos(car.x, car.y) || distToPlayer(car.x, car.y) > 3000) {
                 placeTraffic(car);
             }
         }
@@ -7444,19 +7591,19 @@
                 if (eNew !== ePrev && Math.random() < 0.55) {
                     var ctx2 = ped.x + Math.cos(ped.angle) * (CELL - 2 * h3);
                     var cty = ped.y + Math.sin(ped.angle) * (CELL - 2 * h3);
-                    if (!onBeltway(ctx2, cty)) ped.cross = { tx: ctx2, ty: cty };
+                    if (!onBeltway(ctx2, cty) && isLandPos(ctx2, cty)) ped.cross = { tx: ctx2, ty: cty };
                 } else if (Math.random() < dt * 0.07) {
                     // mid-side jaywalk: step straight off the kerb and across the road
                     var ocx = ped.bi * CELL, ocy = ped.bj * CELL;
                     var ox2 = ped.x - ocx, oy2 = ped.y - ocy;
                     var om = len(ox2, oy2) || 1;
                     var jx = ped.x + ox2 / om * (CELL - 2 * h3), jy = ped.y + oy2 / om * (CELL - 2 * h3);
-                    if (!onBeltway(jx, jy)) ped.cross = { tx: jx, ty: jy };
+                    if (!onBeltway(jx, jy) && isLandPos(jx, jy)) ped.cross = { tx: jx, ty: jy };
                 }
             }
             ped.x = clamp(ped.x, WORLD_MIN, WORLD_MAX);
             ped.y = clamp(ped.y, WORLD_MIN, WORLD_MAX);
-            if (!ped.cross && (onBeltway(ped.x, ped.y) || distToPlayer(ped.x, ped.y) > 2500)) {
+            if (!ped.cross && (onBeltway(ped.x, ped.y) || !isLandPos(ped.x, ped.y) || distToPlayer(ped.x, ped.y) > 2500)) {
                 ped.free = false;
                 var blk2 = safePedBlock(playerX(), playerY());
                 ped.bi = blk2.i;
@@ -8348,6 +8495,131 @@
         ctx.restore();
     }
 
+    function drawWater(view) {
+        var sea = ctx.createLinearGradient(0, view.t, 0, view.b);
+        sea.addColorStop(0, '#082035');
+        sea.addColorStop(0.5, '#0a2b45');
+        sea.addColorStop(1, '#071c2e');
+        ctx.fillStyle = sea;
+        ctx.fillRect(view.l - 4, view.t - 4, (view.r - view.l) + 8, (view.b - view.t) + 8);
+        ctx.strokeStyle = 'rgba(140,210,235,.13)';
+        ctx.lineWidth = 2;
+        var st = 150;
+        var x0 = Math.floor(view.l / st) * st, y0 = Math.floor(view.t / st) * st;
+        for (var x = x0; x < view.r + st; x += st) {
+            for (var y = y0; y < view.b + st; y += st) {
+                var ph = Math.sin(S.time * 0.9 + x * 0.01 + y * 0.013);
+                ctx.beginPath();
+                ctx.moveTo(x - 34 + ph * 10, y);
+                ctx.quadraticCurveTo(x, y - 7 + ph * 5, x + 34 + ph * 10, y);
+                ctx.stroke();
+            }
+        }
+    }
+
+    function drawShoreline() {
+        traceIslandPath(ctx);
+        ctx.strokeStyle = 'rgba(226,205,150,.38)';
+        ctx.lineWidth = 16;
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(170,230,250,.55)';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+    }
+
+    function drawBoats(view) {
+        for (var i = 0; i < S.boats.length; i++) {
+            var b = S.boats[i];
+            var t = S.time * b.sp + b.ph;
+            var x = b.cx * CELL + Math.cos(t) * b.r;
+            var y = b.cy * CELL + Math.sin(t) * b.r * 0.55;
+            if (x < view.l - 140 || x > view.r + 140 || y < view.t - 140 || y > view.b + 140) continue;
+            var ang = Math.atan2(Math.cos(t) * b.r * 0.55, -Math.sin(t) * b.r);
+            var bob = Math.sin(S.time * 1.8 + i) * 1.5;
+            ctx.save();
+            ctx.translate(x, y + bob);
+            ctx.rotate(ang);
+            ctx.strokeStyle = 'rgba(190,235,250,.28)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-22, 7); ctx.lineTo(-46, 13);
+            ctx.moveTo(-22, -7); ctx.lineTo(-46, -13);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(0,0,0,.28)';
+            ctx.beginPath(); ctx.ellipse(3, 4, 24, 9, 0, 0, TAU); ctx.fill();
+            ctx.fillStyle = b.kind === 'yacht' ? '#e9eef4' : (b.kind === 'fishing' ? '#3f6f8a' : '#c0392b');
+            ctx.beginPath();
+            ctx.moveTo(-24, -8);
+            ctx.lineTo(14, -9);
+            ctx.lineTo(26, 0);
+            ctx.lineTo(14, 9);
+            ctx.lineTo(-24, 8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = 'rgba(20,40,60,.75)';
+            ctx.fillRect(-8, -4, 14, 8);
+            if (b.kind === 'yacht') {
+                ctx.fillStyle = '#f2f6fa';
+                ctx.fillRect(-2, -6, 8, 12);
+                ctx.fillStyle = '#5fe7ff';
+                ctx.fillRect(-1, -3, 3, 6);
+            } else if (b.kind === 'fishing') {
+                ctx.strokeStyle = '#d9c9a0';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(-4, -20); ctx.stroke();
+                ctx.fillStyle = '#b5533c';
+                ctx.fillRect(-3, -22, 12, 6);
+            } else {
+                ctx.fillStyle = '#1b2a38';
+                ctx.fillRect(-12, -3, 6, 6);
+            }
+            ctx.restore();
+        }
+    }
+
+    function drawZooAnimal(a) {
+        var s = a.size || 1;
+        ctx.save();
+        ctx.translate(a.x, a.y);
+        ctx.rotate(a.angle || 0);
+        ctx.scale(s, s);
+        ctx.fillStyle = 'rgba(0,0,0,.3)';
+        ctx.beginPath(); ctx.ellipse(2, 4, 17, 10, 0, 0, TAU); ctx.fill();
+        var body = '#b9a07c', accent = '#7a6448';
+        if (a.kind === 'panda') { body = '#f2f2f2'; accent = '#1a1a1a'; }
+        else if (a.kind === 'elephant') { body = '#7f8a95'; accent = '#5c6670'; }
+        else if (a.kind === 'giraffe') { body = '#e0b84f'; accent = '#8a5a22'; }
+        else if (a.kind === 'lion') { body = '#c9953f'; accent = '#7a4f1a'; }
+        ctx.fillStyle = body;
+        ctx.beginPath(); ctx.ellipse(0, 0, 18, 10, 0, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(15, 0, a.kind === 'elephant' ? 8 : 7, 0, TAU); ctx.fill();
+        ctx.fillStyle = accent;
+        ctx.fillRect(-12, -9, 4, 6); ctx.fillRect(-12, 3, 4, 6);
+        ctx.fillRect(4, -9, 4, 6); ctx.fillRect(4, 3, 4, 6);
+        if (a.kind === 'panda') {
+            ctx.fillStyle = '#1a1a1a';
+            ctx.beginPath(); ctx.arc(20, 0, 3, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(8, 8, 4, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(8, -8, 4, 0, TAU); ctx.fill();
+        } else if (a.kind === 'elephant') {
+            ctx.strokeStyle = body; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(21, 0); ctx.quadraticCurveTo(28, 3, 26, 10); ctx.stroke();
+            ctx.fillStyle = body; ctx.beginPath(); ctx.arc(12, 0, 6, 0, TAU); ctx.fill();
+        } else if (a.kind === 'giraffe') {
+            ctx.strokeStyle = accent; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(-2, -6); ctx.lineTo(-2, -22); ctx.stroke();
+            ctx.fillStyle = body; ctx.beginPath(); ctx.arc(-2, -23, 5, 0, TAU); ctx.fill();
+            ctx.fillStyle = accent;
+            for (var sp = 0; sp < 3; sp++) ctx.fillRect(-10 + sp * 8, -3, 4, 4);
+        } else if (a.kind === 'lion') {
+            ctx.fillStyle = accent;
+            ctx.beginPath(); ctx.arc(14, 0, 10, 0, TAU); ctx.fill();
+            ctx.fillStyle = body;
+            ctx.beginPath(); ctx.arc(16, 0, 6, 0, TAU); ctx.fill();
+        }
+        ctx.restore();
+    }
+
     function drawWorld() {
         var z = S.cam.zoom;
         var vw = W / z, vh = H / z;
@@ -8390,6 +8662,12 @@
             ctx.beginPath(); ctx.arc(moonX - 5, moonY - 3, 3.6, 0, TAU); ctx.fill();
             ctx.beginPath(); ctx.arc(moonX + 6, moonY + 5, 2.6, 0, TAU); ctx.fill();
         }
+
+        // open water around the island, then the island land (everything else clipped to it)
+        drawWater(view);
+        ctx.save();
+        traceIslandPath(ctx);
+        ctx.clip();
 
         // Road surface
         ctx.fillStyle = asphalt || '#0a0d13';
@@ -8632,11 +8910,27 @@
                 crane: '#8896a3', plane: '#c9d6e2', tower: '#7c8b99', animal: '#3f5a3f',
                 marquee: '#3a2b46', awning: '#b5533c', statue: '#8b8578',
                 mailbox: '#6c7a86', watertower: '#5b6a78', billboard: '#2f3a46', vending: '#c22f35',
-                lantern: '#2a2018', stall: '#8a3b2e'
+                lantern: '#2a2018', stall: '#8a3b2e', pier: '#5b4630'
             };
             ctx.fillStyle = pr.kind === 'vending' ? VEND_COLORS[pr.vc || 0] : (propColors[pr.kind] || '#4a3a2a');
             ctx.fillRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
-            if (pr.kind === 'crane') {
+            if (pr.kind === 'enclosure') {
+                ctx.fillStyle = '#1c3a22';
+                ctx.fillRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
+                ctx.fillStyle = '#16301c';
+                ctx.fillRect(-pr.w / 2 + 14, -pr.h / 2 + 14, pr.w - 28, pr.h - 28);
+                ctx.strokeStyle = '#c9b98f';
+                ctx.lineWidth = 6;
+                ctx.strokeRect(-pr.w / 2 + 3, -pr.h / 2 + 3, pr.w - 6, pr.h - 6);
+                ctx.fillStyle = '#8b7a55';
+                for (var ex = -pr.w / 2 + 10; ex < pr.w / 2; ex += 28) {
+                    ctx.fillRect(ex, -pr.h / 2 - 6, 5, 12);
+                    ctx.fillRect(ex, pr.h / 2 - 6, 5, 12);
+                }
+                ctx.fillStyle = '#2a5b8a';
+                ctx.beginPath(); ctx.ellipse(pr.w * 0.18, -pr.h * 0.14, 34, 22, 0, 0, TAU); ctx.fill();
+                ctx.strokeStyle = 'rgba(160,220,245,.4)'; ctx.lineWidth = 2; ctx.stroke();
+            } else if (pr.kind === 'crane') {
                 ctx.strokeStyle = '#a8b6c2';
                 ctx.lineWidth = 5;
                 ctx.beginPath();
@@ -8813,6 +9107,13 @@
             ctx.restore();
         }
 
+        // zoo animals roaming inside their enclosures
+        for (i = 0; i < S.zooAnimals.length; i++) {
+            var za = S.zooAnimals[i];
+            if (za.x < view.l - 80 || za.x > view.r + 80 || za.y < view.t - 80 || za.y > view.b + 80) continue;
+            drawZooAnimal(za);
+        }
+
         // neon signs
         for (i = 0; i < S.buildings.length; i++) {
             b = S.buildings[i];
@@ -8971,6 +9272,9 @@
 
         // overhead layer: power lines + denchu above characters/vehicles, under roofs and UI
         drawOverhead(view);
+        ctx.restore();
+        drawShoreline();
+        drawBoats(view);
     }
 
     function drawHeistMarker(view) {
@@ -10984,7 +11288,7 @@
         downtown: '#2a3b52', suburbs: '#2a4a33', airport: '#3a4248', docks: '#254456',
         casino: '#4a2f5c', zoo: '#2a5538', apartments: '#3b3150', restaurant: '#4d3727',
         landmark: '#4a4230', city: '#2f3b4e', loop: '#4c442c', beltway: '#4c442c', outskirts: '#343a2c',
-        commercial: '#583a63', jail: '#27384f'
+        commercial: '#583a63', jail: '#27384f', marina: '#224a5c', water: '#0c2a40'
     };
     var DISTRICT_ACCENT = {
         downtown: '#5fe7ff', suburbs: '#7dffb0', airport: '#dfe8f2', docks: '#4fb0c8',
@@ -10994,10 +11298,10 @@
     };
     var MAP_LABELS = [
         ['DOWNTOWN', 0, 0], ['DOWNTOWN LOOP', 0, LOOP_R], ['THE OUTSKIRTS', 0, LOOP_R + 5],
-        ['APARTMENTS', 38, 6], ['MIDTOWN', 64, -8],         ['CASINO STRIP', 0, 28],
-        ['RESTAURANT ROW', 29, -28], ['THE DOCKS', -96, 0], ['AIRPORT', -68, -70],
-        ['CITY ZOO', 63, -70], ['THE SUBURBS', 89, 2], ['VESPERA BELTWAY', 0, BELT_R],
-        ['COMMERCIAL DISTRICT', 41, 1], ['POLICE JAIL', JAIL_I, JAIL_J]
+        ['APARTMENTS', 28, 6], ['MIDTOWN', 46, -10],         ['CASINO STRIP', 0, 18],
+        ['RESTAURANT ROW', 24, -22], ['THE DOCKS', 60, 68], ['AIRPORT', -52, -42],
+        ['CITY ZOO', 52, -44], ['THE SUBURBS', 68, 6], ['VESPERA BELTWAY', 0, BELT_R],
+        ['COMMERCIAL DISTRICT', 26, -6], ['POLICE JAIL', JAIL_I, JAIL_J], ['BANK', BANK_I, BANK_J]
     ];
 
     function snapRoad(x, y) {
@@ -11015,6 +11319,7 @@
     }
 
     function buildMapCanvas() {
+        if (S.mapCanvas && S.mapCanvas._seed === S.seed) return;
         var N = 1200;
         if (!S.mapCanvas) {
             S.mapCanvas = document.createElement('canvas');
@@ -11029,7 +11334,7 @@
             for (var j = -GRID; j <= GRID; j++) {
                 var d = districtAt(i, j);
                 var bx = (i + GRID) * per, by = (j + GRID) * per;
-                if (d === 'loop' || d === 'beltway') {
+                if (d === 'loop' || d === 'beltway' || d === 'water') {
                     g.fillStyle = MAP_TINTS[d];
                     g.fillRect(bx, by, per + 0.6, per + 0.6);
                 } else {
@@ -11048,6 +11353,7 @@
             g.strokeRect(a, a, sz, sz);
         });
         g.setLineDash([]);
+        S.mapCanvas._seed = S.seed;
     }
 
     function drawBigMap() {
@@ -11517,7 +11823,7 @@
 
         ctx.save();
         roundPath(ctx, mx, my, size, size, 14);
-        ctx.fillStyle = 'rgba(7,11,17,.82)';
+        ctx.fillStyle = '#0a2233';
         ctx.fill();
         ctx.save();
         roundPath(ctx, mx, my, size, size, 12);
@@ -11525,6 +11831,11 @@
         ctx.translate(mx + size / 2, my + size / 2);
         ctx.scale(sc, sc);
         ctx.translate(-px, -py);
+        ctx.save();
+        traceIslandPath(ctx);
+        ctx.clip();
+        ctx.fillStyle = '#0b1119';
+        ctx.fillRect(px - range - CELL, py - range - CELL, (range + CELL) * 2, (range + CELL) * 2);
 
         ctx.strokeStyle = 'rgba(180,205,225,.22)';
         ctx.lineWidth = ROAD * 0.9;
@@ -11691,6 +12002,7 @@
         ctx.lineTo(-4 / sc, -3.6 / sc);
         ctx.closePath();
         ctx.fill();
+        ctx.restore();
         ctx.restore();
         ctx.restore();
 
