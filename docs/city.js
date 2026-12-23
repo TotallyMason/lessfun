@@ -13012,8 +13012,9 @@
         }
         if (S.tornado) {
             var tmx = mapX(S.tornado.x), tmy = mapY(S.tornado.y);
+            var _pulse = 1 + Math.sin(S.time * 4) * 0.35;
             ctx.fillStyle = '#9fdcff';
-            ctx.beginPath(); ctx.arc(tmx, tmy, 6, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(tmx, tmy, 6 * _pulse, 0, TAU); ctx.fill();
             ctx.strokeStyle = 'rgba(159,220,255,.7)';
             ctx.lineWidth = 1.6;
             ctx.beginPath(); ctx.arc(tmx, tmy, 11, 0, TAU); ctx.stroke();
