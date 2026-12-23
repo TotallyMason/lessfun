@@ -3105,6 +3105,24 @@
     var chPhoneOpen = false, chPhoneT = 0;
     var chPhoneDrag = null, chPhoneOff = { x: 0, y: 0 };
     var chPhoneUserTouched = false;   // set when the player opens the phone themselves
+    var chPhoneApp = 'home';
+
+    function cityPhoneSetApp(app) {
+        chPhoneApp = (app === 'taxi') ? 'taxi' : 'home';
+        var home = document.getElementById('chPhoneHome');
+        var taxi = document.getElementById('chPhoneTaxi');
+        if (home) home.classList.toggle('is-on', chPhoneApp === 'home');
+        if (taxi) taxi.classList.toggle('is-app-open', chPhoneApp === 'taxi');
+        if (chPhoneApp === 'home') {
+            var s = document.getElementById('chPhoneSearch');
+            if (s) { s.classList.remove('is-on'); s.setAttribute('aria-hidden', 'true'); }
+            var c = document.getElementById('chTaxiConfirm');
+            if (c) { c.classList.remove('is-on'); c.setAttribute('aria-hidden', 'true'); }
+            taxiDraft = null;
+        }
+        updatePhoneTaxiUi();
+        drawPhoneMap();
+    }
 
     /* The phone is a live city map. It is always centred on the player, so it
        re-centres itself as you drive or run. */
@@ -3118,11 +3136,14 @@
         if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
         var g = cv.getContext('2d');
         if (!g) return;
+        var now = new Date();
+        var timeText = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
         var clock = document.getElementById('chPhoneClock');
-        if (clock) {
-            var now = new Date();
-            clock.textContent = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
-        }
+        if (clock) clock.textContent = timeText;
+        var hClock = document.getElementById('chHomeClock');
+        if (hClock) hClock.textContent = timeText;
+        var hDate = document.getElementById('chHomeDate');
+        if (hDate) hDate.textContent = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][now.getDay()] + ' \u00b7 ' + (now.getMonth() + 1) + '/' + now.getDate();
         updatePhoneTaxiUi();
         var w = rect.width, h = rect.height;
         var px = playerX(), py = playerY();
@@ -3396,7 +3417,7 @@
         }
         var btn = document.getElementById('chPhoneBtn');
         if (btn) btn.classList.toggle('is-on', next);
-        if (next) drawPhoneMap();
+        if (next) cityPhoneSetApp('home');
     }
 
     /* Drag the handset anywhere on screen: hold the glass and move it. */
@@ -12538,8 +12559,19 @@
                             '<canvas class="ch-phone-map" id="chPhoneMap"></canvas>' +
                             '<div class="ch-phone-notch"></div>' +
                             '<div class="ch-phone-top"><span class="ch-phone-dot"></span><span>NEW VESPERA</span><span class="ch-phone-clock" id="chPhoneClock">--:--</span></div>' +
+                            '<div class="ch-phone-home is-on" id="chPhoneHome">' +
+                                '<div class="ch-home-clock" id="chHomeClock">--:--</div>' +
+                                '<div class="ch-home-date" id="chHomeDate"></div>' +
+                                '<div class="ch-home-apps">' +
+                                    '<button type="button" class="ch-home-app" onpointerdown="event.preventDefault();cityPhoneSetApp(\'taxi\')">' +
+                                        '<span class="ch-home-app-icon">\ud83d\ude95</span>' +
+                                        '<span class="ch-home-app-name">Taxi</span>' +
+                                    '</button>' +
+                                '</div>' +
+                                '<div class="ch-home-hint">1 APP</div>' +
+                            '</div>' +
                             '<div class="ch-taxi" id="chPhoneTaxi">' +
-                                '<div class="ch-taxi-head"><span class="ch-taxi-badge">TAXI</span><span class="ch-taxi-count" id="chTaxiCount">-- DRIVERS</span></div>' +
+                                '<div class="ch-taxi-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-taxi-badge">TAXI</span><span class="ch-taxi-count" id="chTaxiCount">-- DRIVERS</span></div>' +
                                 '<div class="ch-taxi-title" id="chTaxiTitle">No taxi booked</div>' +
                                 '<div class="ch-taxi-sub" id="chTaxiSub">Tap SEARCH to book a ride</div>' +
                                 '<div class="ch-taxi-actions">' +
