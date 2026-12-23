@@ -5633,6 +5633,11 @@
             _tn.y = clamp(_tn.y, WORLD_MIN, WORLD_MAX);
             if (Math.random() < dt * 30) part(_tn.x + rnd(-40, 40), _tn.y + rnd(-40, 40), rnd(-120, 120), rnd(-260, -140), rnd(0.3, 0.9), rnd(3, 9), '#9fdcff', 'smoke');
             if (S.time - _tn.start >= _tn.dur) S.tornado = null;
+            var _tdd = len(_tn.x - playerX(), _tn.y - playerY());
+            var _tvol = clamp(1 - _tdd / 1500, 0.12, 0.62);
+            setAudioLoop('tornado', 'earthquake', _tvol, 0.5, clamp((_tn.x - playerX()) / 900, -1, 1));
+        } else {
+            stopAudioLoop('tornado');
         }
         updateZoo(dt);
         updateBullets(dt);
@@ -10614,18 +10619,48 @@
             var _age = S.time - _tn.start;
             var _a = Math.max(0, 1 - _age / _tn.dur);
             ctx.save();
+            var _grd = ctx.createRadialGradient(_cx, _cy, 0, _cx, _cy, 360);
+            _grd.addColorStop(0, 'rgba(180,220,255,' + (0.35 * _a).toFixed(3) + ')');
+            _grd.addColorStop(0.5, 'rgba(120,180,255,' + (0.18 * _a).toFixed(3) + ')');
+            _grd.addColorStop(1, 'rgba(120,180,255,0)');
+            ctx.fillStyle = _grd;
+            ctx.beginPath(); ctx.arc(_cx, _cy, 360, 0, TAU); ctx.fill();
             ctx.globalAlpha = _a;
-            for (var _r = 0; _r < 8; _r++) {
-                var _rr = 18 + _r * 26;
-                var _ang = S.time * (2.6 + _r * 0.3) + _r * 0.7;
-                ctx.strokeStyle = 'rgba(190,230,255,' + (0.7 - _r * 0.07).toFixed(3) + ')';
-                ctx.lineWidth = Math.max(1, 4 - _r * 0.3);
+            for (var _r = 0; _r < 6; _r++) {
+                var _rr = 30 + _r * 40;
+                var _ang = S.time * (2.2 + _r * 0.35) + _r * 1.1;
+                ctx.strokeStyle = 'rgba(200,235,255,' + (0.55 - _r * 0.07).toFixed(3) + ')';
+                ctx.lineWidth = Math.max(1, 3.5 - _r * 0.4);
                 ctx.beginPath();
-                ctx.arc(_cx, _cy, _rr, _ang, _ang + Math.PI * 1.35);
+                ctx.arc(_cx, _cy, _rr, _ang, _ang + Math.PI * 1.5);
                 ctx.stroke();
             }
-            ctx.fillStyle = 'rgba(230,245,255,' + (0.55 * _a).toFixed(3) + ')';
-            ctx.beginPath(); ctx.arc(_cx, _cy, 22, 0, TAU); ctx.fill();
+            for (var _arm = 0; _arm < 3; _arm++) {
+                ctx.strokeStyle = 'rgba(230,245,255,' + (0.85 - _arm * 0.2).toFixed(3) + ')';
+                ctx.lineWidth = Math.max(1, 2.6 - _arm * 0.4);
+                ctx.beginPath();
+                for (var _s = 0; _s <= 72; _s++) {
+                    var _frac = _s / 72;
+                    var _rr2 = 8 + _frac * 200;
+                    var _ang2 = _frac * Math.PI * 5 + S.time * (3.2 + _arm * 0.6) + _arm * 2.09;
+                    var _px = _cx + Math.cos(_ang2) * _rr2;
+                    var _py = _cy + Math.sin(_ang2) * _rr2;
+                    if (_s === 0) ctx.moveTo(_px, _py); else ctx.lineTo(_px, _py);
+                }
+                ctx.stroke();
+            }
+            ctx.fillStyle = 'rgba(255,240,200,' + (0.9 * _a).toFixed(3) + ')';
+            for (var _d = 0; _d < 16; _d++) {
+                var _da = S.time * 2.4 + _d * 0.39;
+                var _dr = 50 + (_d % 6) * 28;
+                var _dx = _cx + Math.cos(_da) * _dr;
+                var _dy = _cy + Math.sin(_da) * _dr;
+                ctx.beginPath(); ctx.arc(_dx, _dy, 1.8 + (_d % 3), 0, TAU); ctx.fill();
+            }
+            ctx.fillStyle = 'rgba(15,25,40,' + (0.9 * _a).toFixed(3) + ')';
+            ctx.beginPath(); ctx.arc(_cx, _cy, 26, 0, TAU); ctx.fill();
+            ctx.fillStyle = 'rgba(220,240,255,' + (0.7 * _a).toFixed(3) + ')';
+            ctx.beginPath(); ctx.arc(_cx, _cy, 11, 0, TAU); ctx.fill();
             ctx.restore();
         }
 
@@ -13556,6 +13591,14 @@
         var shx = 0, shy = 0;
         var qe = quakeEnv();
         if (qe > 0) { var sm = Math.min(qe * 12, 90); shx = (Math.random() * 2 - 1) * sm; shy = (Math.random() * 2 - 1) * sm; }
+        if (S.tornado) {
+            var _tnd = len(S.tornado.x - playerX(), S.tornado.y - playerY());
+            if (_tnd < 1300) {
+                var _tnsm = (1 - _tnd / 1300) * 16;
+                shx += (Math.random() * 2 - 1) * _tnsm;
+                shy += (Math.random() * 2 - 1) * _tnsm;
+            }
+        }
         ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (W / 2 - S.cam.x * z) + DPR * shx, DPR * (H / 2 - S.cam.y * z) + DPR * shy);
         if (S.scene === 'wh') drawWarehouseScene();
         else drawWorld();
