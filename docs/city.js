@@ -190,7 +190,7 @@
         taxi: null, taxiFleet: null,
         heist: null, heistCool: 0,
         fsd: { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0, lane: 1 },
-        followCar: null, followTimer: 0, roadRageTarget: null, roadRagePed: null
+        followCar: null, followTimer: 0, roadRageTarget: null, roadRagePed: null, roadRageWait: 0
     };
 
     /* ------------------------- bank heists ------------------------- */
@@ -5312,10 +5312,11 @@
                     }
                 }
             }
-            // spawn road rage ped when target car stops
+            // spawn road rage ped when target car stops or after 10s
             if (S.roadRageTarget && !S.roadRagePed) {
                 var _car = S.roadRageTarget;
-                if (Math.abs(_car.speed || 0) < 60) {
+                S.roadRageWait += dt;
+                if (_car.dead || Math.abs(_car.speed || 0) < 60 || S.roadRageWait >= 10) {
                     var _ped = {
                         id: (S.pedSeq = (S.pedSeq || 0) + 1),
                         x: _car.x + rnd(-20, 20), y: _car.y + rnd(-20, 20),
@@ -5328,6 +5329,7 @@
                     S.peds.push(_ped);
                     S.roadRagePed = _ped;
                     S.roadRageTarget = null;
+                    S.roadRageWait = 0;
                     var _npc = { name: 'Angry Driver', role: 'angry driver' };
                     generateNpdialogue(_npc, { activity: 'shouting at the player', situation: 'road rage', message: 'You followed me for 30 seconds. Now you die.' }).then(function (line) {
                         if (_ped && !_ped.down) _ped.insult = line;
