@@ -1289,7 +1289,7 @@
         var startedAt = Date.now();
         var pending = { x: cx, y: cy, delay: delay, startedAt: startedAt, activateAt: startedAt + delay * 1000 };
         S.tornadoPending = pending;
-        if (!cityLowPower && cityBattery > 0 && S.started && !S.over && S.scene === 'city') {
+        if (S.started && !S.over && S.scene === 'city') {
             if (!chPhoneOpen) { chPhoneUserTouched = false; cityTogglePhone(true); pending.autoPhone = true; }
         }
         if (cityBattery > 0) {
@@ -2581,7 +2581,7 @@
         // schedule pending locally with the same activation time
         var pending = { x: x, y: y, delay: delay, startedAt: startedAt, activateAt: startedAt + delay * 1000 };
         S.tornadoPending = pending;
-        if (!cityLowPower && cityBattery > 0 && S.started && !S.over && S.scene === 'city') {
+        if (S.started && !S.over && S.scene === 'city') {
             if (!chPhoneOpen) { chPhoneUserTouched = false; cityTogglePhone(true); pending.autoPhone = true; }
         }
         if (cityBattery > 0) {
