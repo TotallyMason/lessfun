@@ -5871,7 +5871,7 @@
             var cx = tn.x, cy = tn.y, R = tn.radius || 1700;
             var dx = cx - p.x, dy = cy - p.y, d = len(dx, dy);
             if (d < R) {
-                if (d < 50) { S.killReason = 'Sucked into a tornado.'; gameOver(); return; }
+                if (d < 50) { S.killReason = 'Sucked into a tornado.'; S.tornado = null; S.tornadoPending = null; tornadoWarnHide(); try { stopAudioLoop('tornado'); } catch (e) {} cityTogglePhone(false); gameOver(); return; }
                 var nx = dx / (d || 1), ny = dy / (d || 1);
                 var age = S.time - tn.start;
                 var pullBase = 1200 * (0.6 + Math.min(1, age / Math.max(0.1, tn.dur)) * 0.4);
