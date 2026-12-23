@@ -1979,6 +1979,7 @@
         if (confirmEl) { confirmEl.classList.remove('is-on'); confirmEl.setAttribute('aria-hidden', 'true'); }
         S.heist = heistOffer();
         S.heistCool = 0;
+        S.trafficTarget = 50 + Math.floor(Math.random() * 41);
         spawnPickups();
         for (var i = 0; i < S.trafficTarget; i++) {
             var car = addCar(0, 0, 0, CAR_COLORS[i % CAR_COLORS.length], 'traffic');
