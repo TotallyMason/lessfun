@@ -3456,7 +3456,7 @@
             if (cheatBuf.slice(-6) === 'health' && isTotallyMasonCity()) { cheatBuf = ''; S.godHealth = true; if (S.player) { S.player.maxHp = S.player.maxHp || 100; S.player.hp = S.player.maxHp; } toast('Infinite health enabled', '#7dffb0'); }
             if (cheatBuf.slice(-10) === 'earthquake' && isTotallyMasonCity()) { cheatBuf = ''; triggerQuakeCheat(true); }
             if (cheatBuf.slice(-7) === 'tsunami' && isTotallyMasonCity()) { cheatBuf = ''; spawnTsunami(); }
-            if (cheatBuf.slice(-4) === 'call' && isTotallyMasonCity()) { cheatBuf = ''; toast('Incoming call (test)', '#7dffb0'); }
+            if (cheatBuf.slice(-4) === 'call' && isTotallyMasonCity()) { cheatBuf = ''; triggerIncomingCall('Unknown Caller', true); }
             return;
         }
         if (k.length === 1 && k >= 'a' && k <= 'z') cheatBuf = (cheatBuf + k).slice(-16);
@@ -7602,6 +7602,63 @@
             if (el._ta) { el.innerHTML = ''; el._ta = ''; }
             el._dismissed = false;
         }
+    }
+
+    var incomingCall = null;
+    var incomingCallTimer = null;
+    function triggerIncomingCall(caller, force) {
+        var s = loadSettings();
+        var mode = s.callAccept || 'all';
+        if (!force && mode === 'none') { toast('Call blocked by your settings', '#ff9aa8'); return; }
+        if (incomingCallTimer) { clearInterval(incomingCallTimer); incomingCallTimer = null; }
+        incomingCall = { caller: caller || 'Unknown Caller', left: 5 };
+        var phone = document.getElementById('chPhone');
+        if (!phone) return;
+        var scr = phone.querySelector('.ch-phone-screen');
+        if (!scr) return;
+        var el = document.getElementById('chPhoneCallWarn');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'chPhoneCallWarn';
+            el.className = 'ch-quake-warn';
+            scr.appendChild(el);
+        }
+        function render() {
+            if (!incomingCall) return;
+            var html = '<div class="ch-qw-head"><span class="ch-qw-icon">\ud83d\udcde</span>' +
+                '<div class="ch-qw-titles"><b>Incoming Call</b><small>now</small></div></div>' +
+                '<b class="ch-qw-ja">' + (incomingCall.caller) + '</b>' +
+                '<p>Ringing...</p>' +
+                '<em>' + Math.max(1, incomingCall.left) + 's</em>' +
+                '<div style="margin-top:8px;"><button type="button" class="ch-job-route" id="chPhoneCallPickupBtn" onpointerdown="event.preventDefault();cityPhoneCallPickup()">PICK UP</button></div>';
+            if (el._ta !== html) { el.innerHTML = html; el._ta = html; }
+            el.classList.add('is-on');
+        }
+        render();
+        try { playAlertTone('ding', 90); } catch (e) {}
+        incomingCallTimer = setInterval(function () {
+            if (!incomingCall) { clearInterval(incomingCallTimer); incomingCallTimer = null; return; }
+            incomingCall.left -= 1;
+            if (incomingCall.left <= 0) {
+                clearInterval(incomingCallTimer); incomingCallTimer = null;
+                var e2 = document.getElementById('chPhoneCallWarn');
+                if (e2) { e2.classList.remove('is-on'); e2.innerHTML = ''; e2._ta = ''; }
+                toast('Missed call from ' + incomingCall.caller, '#ff9aa8');
+                incomingCall = null;
+                return;
+            }
+            try { playAlertTone('ding', 90); } catch (e) {}
+            render();
+        }, 1000);
+    }
+    function cityPhoneCallPickup() {
+        if (!incomingCall) return;
+        if (incomingCallTimer) { clearInterval(incomingCallTimer); incomingCallTimer = null; }
+        var caller = incomingCall.caller;
+        incomingCall = null;
+        var el = document.getElementById('chPhoneCallWarn');
+        if (el) { el.classList.remove('is-on'); el.innerHTML = ''; el._ta = ''; }
+        toast('Call connected with ' + caller, '#7dffb0');
     }
 
     function triggerQuakeCheat(shouldBroadcast) {
@@ -15792,6 +15849,8 @@
     window.cityTogglePhone = cityTogglePhone;
     window.cityFixBlack = cityFixBlack;
     window.cityPhoneSetApp = cityPhoneSetApp;
+    window.triggerIncomingCall = triggerIncomingCall;
+    window.cityPhoneCallPickup = cityPhoneCallPickup;
     window.cityPhoneCallAccept = cityPhoneCallAccept;
     window.cityPhoneDial = cityPhoneDial;
     window.cityPhoneBackspace = cityPhoneBackspace;
