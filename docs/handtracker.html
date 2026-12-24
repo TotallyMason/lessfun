@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Hand Tracker — LessFun</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: #0b0f14; color: #eaf6ff; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; overflow: hidden; }
+  #wrap { position: relative; width: 100%; height: 100%; }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); pointer-events: none; }
+  #ui { position: absolute; top: 12px; left: 12px; z-index: 5; display: flex; gap: 8px; flex-wrap: wrap; }
+  button { background: rgba(255,255,255,.12); color: #eaf6ff; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; padding: 8px 12px; cursor: pointer; font-size: 14px; }
+  button:hover { background: rgba(255,255,255,.2); }
+  #status { position: absolute; bottom: 12px; left: 12px; right: 12px; z-index: 5; font-size: 14px; background: rgba(0,0,0,.5); padding: 8px 12px; border-radius: 8px; }
+  #hands { position: absolute; bottom: 12px; right: 12px; z-index: 5; font-size: 13px; background: rgba(0,0,0,.5); padding: 8px 12px; border-radius: 8px; max-width: 40%; max-height: 40%; overflow: auto; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <video id="video" playsinline autoplay muted></video>
+  <canvas id="overlay"></canvas>
+  <div id="ui">
+    <button id="startBtn">Start Camera</button>
+    <button id="stopBtn">Stop</button>
+    <button id="toggleLandmarks">Toggle Landmarks</button>
+  </div>
+  <div id="status">Click "Start Camera" and allow camera access.</div>
+  <div id="hands"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+<script>
+(function(){
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('overlay');
+  const ctx = canvas.getContext('2d');
+  const status = document.getElementById('status');
+  const handsDiv = document.getElementById('hands');
+  let showLandmarks = true;
+  let camera = null;
+  let hands = null;
+  let running = false;
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function setStatus(t){ status.textContent = t; }
+
+  function initHands() {
+    if (hands) return hands;
+    hands = new Hands({ locateFile: (file) => 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/' + file });
+    hands.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
+    hands.onResults(onResults);
+    return hands;
+  }
+
+  function onResults(results) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const list = [];
+    if (results.multiHandLandmarks && results.multiHandLandmarks.length) {
+      for (let i = 0; i < results.multiHandLandmarks.length; i++) {
+        const lm = results.multiHandLandmarks[i];
+        const label = (results.multiHandedness && results.multiHandedness[i]) ? results.multiHandedness[i].label : 'Hand';
+        const score = (results.multiHandedness && results.multiHandedness[i]) ? results.multiHandedness[i].score.toFixed(2) : '';
+        if (showLandmarks) {
+          if (window.drawConnectors) drawConnectors(ctx, lm, HAND_CONNECTIONS, {color:'#00FF00', lineWidth:2});
+          if (window.drawLandmarks) drawLandmarks(ctx, lm, {color:'#FF0000', lineWidth:1, radius:3});
+        }
+        // Map normalized coords to canvas (mirrored handled by css transform on canvas)
+        const tip = lm[8];
+        list.push(label + ' ' + score + ' | index tip x=' + tip.x.toFixed(3) + ' y=' + tip.y.toFixed(3) + ' z=' + tip.z.toFixed(3));
+      }
+    }
+    handsDiv.textContent = list.length ? list.join('\n') : 'No hands detected';
+    setStatus(results.multiHandLandmarks && results.multiHandLandmarks.length ? ('Tracking ' + results.multiHandLandmarks.length + ' hand(s)') : 'No hands detected');
+  }
+
+  async function start() {
+    if (running) return;
+    try {
+      setStatus('Requesting camera…');
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false });
+      video.srcObject = stream;
+      await video.play();
+      initHands();
+      running = true;
+      setStatus('Loading model…');
+      const loop = async () => {
+        if (!running) return;
+        if (video.readyState >= 2) {
+          await hands.send({ image: video });
+        }
+        requestAnimationFrame(loop);
+      };
+      loop();
+      setStatus('Tracking…');
+    } catch (e) {
+      setStatus('Camera error: ' + (e && e.message ? e.message : e));
+    }
+  }
+
+  function stop() {
+    running = false;
+    if (video.srcObject) {
+      video.srcObject.getTracks().forEach(t => t.stop());
+      video.srcObject = null;
+    }
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    setStatus('Stopped.');
+    handsDiv.textContent = '';
+  }
+
+  document.getElementById('startBtn').addEventListener('click', start);
+  document.getElementById('stopBtn').addEventListener('click', stop);
+  document.getElementById('toggleLandmarks').addEventListener('click', () => { showLandmarks = !showLandmarks; if (!showLandmarks) ctx.clearRect(0,0,canvas.width,canvas.height); });
+
+  // Auto-start on load if camera permission already granted
+  navigator.permissions && navigator.permissions.query({name:'camera'}).then(p => {
+    if (p.state === 'granted') start();
+  }).catch(()=>{});
+})();
+</script>
+</body>
+</html>
