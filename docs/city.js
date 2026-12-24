@@ -2570,6 +2570,8 @@
         remote.venmoAccept = (payload.venmoAccept === 'none' || payload.venmoAccept === 'friends') ? payload.venmoAccept : 'all';
         remote.venmoMessages = (payload.venmoMessages !== false);
         remote.wanted = clamp(Number(payload.wanted) || 0, 0, 6);
+        remote.maxHp = Math.max(1, Number(payload.maxHp) || 100);
+        remote.hp = clamp(Number(payload.hp) || remote.maxHp, 0, remote.maxHp);
         remote.outfit = clamp(Number(payload.outfit) || 0, 0, OUTFITS.length - 1);
         remote.skin = clamp(Number(payload.skin) || 0, 0, SKINS.length - 1);
         remote.hair = clamp(Number(payload.hair) || 0, 0, HAIRS.length - 1);
@@ -2763,6 +2765,8 @@
                 police: car ? !!car.police : false,
                 tank: car ? !!car.tank : false,
                 wanted: S.wanted || 0,
+                hp: Math.round(S.player.hp || 100),
+                maxHp: Math.round(S.player.maxHp || 100),
                 outfit: S.player.outfit || 0,
                 skin: S.player.skin || 0,
                 hair: S.player.hair || 0,
@@ -3194,6 +3198,19 @@
                     ctx.stroke();
                 }
             }
+            // health bar under the wanted stars
+            var maxHp = Math.max(1, Number(r.maxHp) || 100);
+            var hp = clamp(Number(r.hp) || maxHp, 0, maxHp);
+            var barW = Math.max(24, tw + 14);
+            var barH = 3;
+            var barX = sx - barW / 2;
+            var barY = (want > 0 ? (by - 9 + 8) : (by - 8));
+            ctx.fillStyle = 'rgba(0,0,0,.55)';
+            roundPath(ctx, barX, barY, barW, barH, 1.5);
+            ctx.fill();
+            ctx.fillStyle = hp / maxHp > 0.5 ? '#7dffb0' : (hp / maxHp > 0.25 ? '#ffd166' : '#ff6f91');
+            roundPath(ctx, barX, barY, barW * (hp / maxHp), barH, 1.5);
+            ctx.fill();
             ctx.textAlign = 'left';
         });
     }
