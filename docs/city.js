@@ -263,6 +263,40 @@
             els[k].classList.toggle('is-on', Number(els[k].getAttribute('data-skin')) === idx);
         }
     }
+    var HAIRS = [
+        { name: 'Short Black', color: '#141b24', style: 'short' },
+        { name: 'Brown Crop', color: '#4a3323', style: 'short' },
+        { name: 'Blonde Spikes', color: '#d9b36c', style: 'spiky' },
+        { name: 'Long Raven', color: '#1a1f2b', style: 'long' },
+        { name: 'Red Bun', color: '#8a2f1f', style: 'bun' },
+        { name: 'Silver Mohawk', color: '#c9d2dd', style: 'mohawk' },
+        { name: 'Bald', color: '#000000', style: 'bald' }
+    ];
+    var HAIR_KEY = 'lessfun_city_hair';
+    function loadHair() {
+        try {
+            var n = parseInt(localStorage.getItem(HAIR_KEY), 10);
+            if (!isFinite(n) || n < 0 || n >= HAIRS.length) return 0;
+            return n;
+        } catch (e) { return 0; }
+    }
+    function saveHair() {
+        if (!S.player) return;
+        try { localStorage.setItem(HAIR_KEY, String(Number(S.player.hair) || 0)); } catch (e) {}
+    }
+    function playerHair() {
+        var p = S.player;
+        var i = p ? clamp(p.hair || 0, 0, HAIRS.length - 1) : 0;
+        return HAIRS[i];
+    }
+    function citySetHair(i) {
+        var idx = clamp(Number(i) || 0, 0, HAIRS.length - 1);
+        if (S.player) { S.player.hair = idx; saveHair(); }
+        var els = document.querySelectorAll('.ch-hair-swatch');
+        for (var k = 0; k < els.length; k++) {
+            els[k].classList.toggle('is-on', Number(els[k].getAttribute('data-hair')) === idx);
+        }
+    }
 
     /* ------------------------- bank heists ------------------------- */
     var HEIST_TARGETS = [
@@ -873,6 +907,16 @@
         var b = S.buildings[S.buildings.length - 1];
         b.name = placeTitle('tailor', seed);
         S.pois.push({ name: b.name, district: 'tailor', x: b.x + b.w / 2, y: b.y + b.h / 2 });
+        S.props.push({ x: cx, y: cy + h / 2 + 14, w: 96, h: 16, a: 0, kind: 'billboard' });
+    }
+
+    function genBarber(cx, cy, seed) {
+        var inner = HALF - WALK - 6;
+        var w = inner * 1.05, h = inner * 0.9;
+        addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 0.9, cx, cy, 'barber');
+        var b = S.buildings[S.buildings.length - 1];
+        b.name = placeTitle('barber', seed);
+        S.pois.push({ name: b.name, district: 'barber', x: b.x + b.w / 2, y: b.y + b.h / 2 });
         S.props.push({ x: cx, y: cy + h / 2 + 14, w: 96, h: 16, a: 0, kind: 'billboard' });
     }
 
@@ -1582,6 +1626,10 @@
             genTailor(bl.cx, bl.cy, seed);
             return;
         }
+        if (bl.type === 'barber') {
+            genBarber(bl.cx, bl.cy, seed);
+            return;
+        }
         if (bl.type === 'hospital') {
             genHospital(bl.cx, bl.cy, seed);
             return;
@@ -1619,6 +1667,7 @@
                 else if (d === 'outskirts') type = roll < 0.58 ? 'lot' : 'warehouse';
                 else if (d === 'airport' || roll < 0.09) type = 'lot';
                 else if (d === 'zoo' || roll < 0.15) type = 'park';
+                else if (roll > 0.80 && roll <= 0.85 && (d === 'commercial' || d === 'downtown' || d === 'city')) type = 'barber';
                 else if (roll > 0.85 && roll <= 0.905 && (d === 'commercial' || d === 'downtown' || d === 'city')) type = 'tailor';
                 else if (roll > 0.96 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'warehouse';
                 else if (roll > 0.93 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'hospital';
@@ -2257,7 +2306,7 @@
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
             hp: 100, maxHp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0,
-            footAnim: 0, sprint: false, lastShot: 0, infYen: false, outfit: loadOutfit(), skin: loadSkin()
+            footAnim: 0, sprint: false, lastShot: 0, infYen: false, outfit: loadOutfit(), skin: loadSkin(), hair: loadHair()
         };
         S.cam.x = S.player.x;
         S.cam.y = S.player.y;
@@ -2523,6 +2572,7 @@
         remote.wanted = clamp(Number(payload.wanted) || 0, 0, 6);
         remote.outfit = clamp(Number(payload.outfit) || 0, 0, OUTFITS.length - 1);
         remote.skin = clamp(Number(payload.skin) || 0, 0, SKINS.length - 1);
+        remote.hair = clamp(Number(payload.hair) || 0, 0, HAIRS.length - 1);
         remote.taxi = null;
         if (payload.taxi && typeof payload.taxi === 'object') {
             var tx = Number(payload.taxi.x), ty = Number(payload.taxi.y);
@@ -2712,6 +2762,7 @@
                 wanted: S.wanted || 0,
                 outfit: S.player.outfit || 0,
                 skin: S.player.skin || 0,
+                hair: S.player.hair || 0,
                 taxi: taxi,
                 mode: S.scene === 'wh' ? 'interior' : 'city',
                 rideWith: cityMp.rideId || '',
@@ -2999,10 +3050,11 @@
                 // a pedestrian halo so other players stand out from the crowd
                 var ro = OUTFITS[clamp(Number(r.outfit) || 0, 0, OUTFITS.length - 1)] || OUTFITS[0];
                 var rsk = SKINS[clamp(Number(r.skin) || 0, 0, SKINS.length - 1)] || SKINS[0];
+                var rh = HAIRS[clamp(Number(r.hair) || 0, 0, HAIRS.length - 1)] || HAIRS[0];
                 drawGlow(r.x, r.y, 42, ro.jacket, 0.3);
                 drawPed({
                     x: r.x, y: r.y, angle: r.angle, color: ro.jacket,
-                    skin: rsk, pants: ro.pants, hair: ro.hair,
+                    skin: rsk, pants: ro.pants, hair: rh.color, hairStyle: rh.style,
                     bag: false, scooter: false, hat: '', role: 'local',
                     state: 'walk', anim: S.time * 8 + id.length, speed: 0, free: false
                 });
@@ -3628,7 +3680,7 @@
     var chStocksT = 0;
 
     function cityPhoneSetApp(app) {
-        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks') ? app : 'home';
+        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'lessfun') ? app : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
@@ -3653,6 +3705,12 @@
         if (sugoimed) sugoimed.classList.toggle('is-app-open', chPhoneApp === 'sugoimed');
         var stocks = document.getElementById('chPhoneStocks');
         if (stocks) stocks.classList.toggle('is-app-open', chPhoneApp === 'stocks');
+        var lessfun = document.getElementById('chPhoneLessFun');
+        if (lessfun) lessfun.classList.toggle('is-app-open', chPhoneApp === 'lessfun');
+        if (chPhoneApp === 'lessfun') {
+            var lfFrame = document.getElementById('chLessFunFrame');
+            if (lfFrame && (!lfFrame.getAttribute('src') || lfFrame.getAttribute('src') === 'about:blank')) lfFrame.src = 'index.html';
+        }
         if (chPhoneApp === 'battery') updatePhoneBatteryUi();
         if (chPhoneApp === 'alerts') updatePhoneAlertsUi();
         if (chPhoneApp === 'display') updatePhoneDisplayUi();
@@ -8118,7 +8176,7 @@
 
     /* ------------------------- enterable places ------------------------- */
 
-    var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1, gasstation: 1, tailor: 1 };
+    var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1, gasstation: 1, tailor: 1, barber: 1 };
     var PLACE_TITLES = {
         casino: ['PACHINKO PALMS', 'GOLDEN HANKO CASINO', 'LUCKY SPHINX', 'KABUKICHO CASINO'],
         restaurant: ['RAMEN ICHIBA', 'IZAKAYA BLUE', 'UDON HOUSE', 'OKONOMI GRILL', 'HIRAGI DINER'],
@@ -8131,6 +8189,7 @@
         hospital: ['TOKYO GENERAL HOSPITAL', 'MEIJI MEMORIAL', 'SAKURA MEDICAL CENTER', 'KEIJI HOSPITAL', 'SHINJUKU CLINIC'],
         onsen: ['TAMAGAWA ONSEN', 'KUSATSU SPRINGS', 'ONSEN YU', 'HOT SPRING INN'],
         tailor: ['AURELIA TAILORS', 'SILK & THREAD', 'MIDNIGHT OUTFITS'],
+        barber: ['THE GOLDEN COMB', 'SHINJUKU CUTS', 'BLADE & FADE'],
         gasstation: ['GAS STATION']
     };
     var PLACE_SUBS = {
@@ -8144,6 +8203,7 @@
         hospital: 'ER \u00b7 NURSE STATION',
         onsen: 'SOAK IN THE HOT WATER \u00b7 FULL HEAL',
         tailor: 'CHANGE YOUR OUTFIT \u00b7 LOSE THE COPS',
+        barber: 'NEW HAIR \u00b7 LOSE THE COPS',
         wedge: 'HUGE EMPTY HALL \u00b7 NOTHING INSIDE YET',
         gasstation: 'VENDING \u00b7 CHECKOUT \u00b7 CASHIER'
     };
@@ -8289,6 +8349,19 @@
             wh.homePrice = 0;
             return wh;
         }
+        if (kind === 'barber') {
+            wh.w = 1200; wh.h = 900;
+            wh.crates = [];
+            wh.stations = [];
+            wh.furn = [];
+            wh.furn.push({ x: 0, y: -260, w: 360, h: 54, type: 'counter' });
+            wh.stations.push({ x: 0, y: -40, type: 'hair', label: 'CHANGE HAIR \u00b7 CLEAR STARS' });
+            wh.npcs = [];
+            wh.name = placeTitle('barber', idx + 1);
+            wh.subtitle = PLACE_SUBS.barber;
+            wh.homePrice = 0;
+            return wh;
+        }
         wh.crates = [];
         wh.stations = [];
         wh.furn = [];
@@ -8336,6 +8409,7 @@
             hospital: ['We take all cases. Yen or insurance.', 'The ER is busy tonight.', 'Nurse shift? Talk to the charge nurse at the desk.', 'You look like you have been through it.', 'Stabilized. Discharging in an hour.'],
             onsen: ['Milky water, 42 degrees. Best in Kichijoji.', 'The bath heals what the city breaks.', 'Towel is at the desk. Attendant shift pays if you ask.', 'No running on the wet stones.'],
             tailor: ['New look, same you.', 'The right outfit clears a lot of trouble.', 'Pick a colour. The police will not know you.', 'Suits, jackets, boots. Try something bold.'],
+            barber: ['Sit down. Let us fix that hair.', 'A new cut and the cops walk right past you.', 'Spikes, buns, mohawks. Pick your style.', 'No questions, just a sharp cut.'],
             warehouse: ['This is our shop. Nobody walks in here but us.']
         };
         var lines = pools[kind] || pools.warehouse;
@@ -8374,6 +8448,8 @@
             wh.stations.push({ x: -360, y: 250, type: 'job', label: 'ONSEN DESK' });
         } else if (kind === 'tailor') {
             wh.stations.push({ x: 0, y: -40, type: 'outfit', label: 'CHANGE OUTFIT \u00b7 CLEAR STARS' });
+        } else if (kind === 'barber') {
+            wh.stations.push({ x: 0, y: -40, type: 'hair', label: 'CHANGE HAIR \u00b7 CLEAR STARS' });
         }
         wh.homePrice = kind === 'house' ? y(6500) : y(3200);
         return wh;
@@ -8753,6 +8829,22 @@
             playSfx('door', 0.4, 1.4, 0.8);
             speak(clerk, 'New look, new record. Nobody saw a thing.');
             toast('Outfit: ' + OUTFITS[nextO].name + (hadHeat ? ' \u00b7 stars cleared' : ''), '#7dffb0');
+            return;
+        }
+        if (st.type === 'hair') {
+            var nextH = ((Number(p.hair) || 0) + 1) % HAIRS.length;
+            p.hair = nextH;
+            saveHair();
+            var hadHeatH = S.wanted > 0 || S.footCops.length > 0 || S.helis.length > 0;
+            S.wanted = 0;
+            S.wantedCool = 0;
+            S.wantedFlash = 0;
+            S.wantedReason = '';
+            clearPolice();
+            S.saveT = 0.1;
+            playSfx('door', 0.4, 1.4, 0.8);
+            speak(clerk, 'Fresh cut. Nobody will recognise you.');
+            toast('Hair: ' + HAIRS[nextH].name + (hadHeatH ? ' \u00b7 stars cleared' : ''), '#7dffb0');
             return;
         }
     }
@@ -11667,37 +11759,59 @@
             drawGlow(b.x + b.w / 2, b.y + 7, 62, b.neon, 0.28);
         }
 
-        // floating clothes icon above every tailor shop
+        // floating shop icons above every tailor and barber shop
         for (i = 0; i < S.buildings.length; i++) {
             b = S.buildings[i];
-            if (b.kind !== 'tailor') continue;
+            if (b.kind !== 'tailor' && b.kind !== 'barber') continue;
             if (b.x + b.w < view.l - 80 || b.x > view.r + 80 || b.y + b.h < view.t - 200 || b.y > view.b + 80) continue;
             var _tl = Math.min(165, (b.hgt || 24) * 0.8);
             var _ix = b.x + b.w / 2, _iy = b.y + b.h - _tl - 26 + Math.sin(S.time * 2.4 + b.x * 0.01) * 4;
-            drawGlow(_ix, _iy, 46, '#ffd166', 0.35);
+            drawGlow(_ix, _iy, 46, b.kind === 'barber' ? '#ff9dcf' : '#ffd166', 0.35);
             ctx.save();
             ctx.translate(_ix, _iy);
-            ctx.fillStyle = '#ffd166';
-            ctx.beginPath();
-            ctx.moveTo(-11, -9);
-            ctx.lineTo(-4, -12);
-            ctx.quadraticCurveTo(0, -7, 4, -12);
-            ctx.lineTo(11, -9);
-            ctx.lineTo(15, -2);
-            ctx.lineTo(10, 1);
-            ctx.lineTo(8, -2);
-            ctx.lineTo(8, 11);
-            ctx.lineTo(-8, 11);
-            ctx.lineTo(-8, -2);
-            ctx.lineTo(-10, 1);
-            ctx.lineTo(-15, -2);
-            ctx.closePath();
-            ctx.fill();
-            ctx.strokeStyle = '#8a6a1f';
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-            ctx.fillStyle = '#7a2a45';
-            ctx.fillRect(-1, -1, 2, 8);
+            if (b.kind === 'tailor') {
+                ctx.fillStyle = '#ffd166';
+                ctx.beginPath();
+                ctx.moveTo(-11, -9);
+                ctx.lineTo(-4, -12);
+                ctx.quadraticCurveTo(0, -7, 4, -12);
+                ctx.lineTo(11, -9);
+                ctx.lineTo(15, -2);
+                ctx.lineTo(10, 1);
+                ctx.lineTo(8, -2);
+                ctx.lineTo(8, 11);
+                ctx.lineTo(-8, 11);
+                ctx.lineTo(-8, -2);
+                ctx.lineTo(-10, 1);
+                ctx.lineTo(-15, -2);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = '#8a6a1f';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+                ctx.fillStyle = '#7a2a45';
+                ctx.fillRect(-1, -1, 2, 8);
+            } else {
+                ctx.fillStyle = '#ff9dcf';
+                ctx.beginPath();
+                ctx.arc(0, -1, 11, Math.PI, TAU);
+                ctx.lineTo(11, 5);
+                ctx.quadraticCurveTo(6, 2, 4, 11);
+                ctx.lineTo(-4, 11);
+                ctx.quadraticCurveTo(-6, 2, -11, 5);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = '#8a2f4f';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(255,255,255,.55)';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.arc(-2, -2, 5.5, Math.PI * 1.1, Math.PI * 1.55);
+                ctx.stroke();
+                ctx.fillStyle = '#8a2f4f';
+                ctx.fillRect(-1, -9, 2, 6);
+            }
             ctx.restore();
         }
 
@@ -12367,10 +12481,32 @@
         ctx.strokeStyle = 'rgba(0,0,0,.35)';
         ctx.lineWidth = 0.6;
         ctx.stroke();
-        ctx.fillStyle = hair;
-        ctx.beginPath();
-        ctx.arc(4.8, 0, 3.15, Math.PI * 0.48, Math.PI * 1.52);
-        ctx.fill();
+        if (ped.hairStyle !== 'bald') {
+            ctx.fillStyle = hair;
+            ctx.beginPath();
+            ctx.arc(4.8, 0, 3.15, Math.PI * 0.48, Math.PI * 1.52);
+            ctx.fill();
+            if (ped.hairStyle === 'long') {
+                ctx.beginPath();
+                ctx.ellipse(3.3, 0, 2.1, 3.2, 0, 0, TAU);
+                ctx.fill();
+            } else if (ped.hairStyle === 'spiky') {
+                for (var hs = -2; hs <= 2; hs++) {
+                    ctx.beginPath();
+                    ctx.moveTo(4.8 + hs * 1.05, -2.9);
+                    ctx.lineTo(5.4 + hs * 1.05, -5.1);
+                    ctx.lineTo(5.9 + hs * 1.05, -2.7);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            } else if (ped.hairStyle === 'bun') {
+                ctx.beginPath();
+                ctx.arc(2.1, 0, 1.8, 0, TAU);
+                ctx.fill();
+            } else if (ped.hairStyle === 'mohawk') {
+                ctx.fillRect(2.2, -1.5, 2.5, 3);
+            }
+        }
         if (ped.hat) {
             ctx.fillStyle = ped.hat;
             ctx.beginPath();
@@ -12536,6 +12672,7 @@
         ctx.rotate(p.aim);
         var o = playerOutfit();
         var sc = playerSkin();
+        var hh = playerHair();
         var stride = Math.sin(p.footAnim) * 4;
         // legs and boots
         ctx.strokeStyle = o.pants;
@@ -12617,10 +12754,32 @@
         ctx.strokeStyle = 'rgba(0,0,0,.45)';
         ctx.lineWidth = 0.7;
         ctx.stroke();
-        ctx.fillStyle = o.hair;
-        ctx.beginPath();
-        ctx.arc(4.8, 0, 3.25, Math.PI * 0.46, Math.PI * 1.54);
-        ctx.fill();
+        if (hh.style !== 'bald') {
+            ctx.fillStyle = hh.color;
+            ctx.beginPath();
+            ctx.arc(4.8, 0, 3.25, Math.PI * 0.46, Math.PI * 1.54);
+            ctx.fill();
+            if (hh.style === 'long') {
+                ctx.beginPath();
+                ctx.ellipse(3.2, 0, 2.2, 3.35, 0, 0, TAU);
+                ctx.fill();
+            } else if (hh.style === 'spiky') {
+                for (var hp = -2; hp <= 2; hp++) {
+                    ctx.beginPath();
+                    ctx.moveTo(4.8 + hp * 1.1, -2.95);
+                    ctx.lineTo(5.45 + hp * 1.1, -5.3);
+                    ctx.lineTo(6.0 + hp * 1.1, -2.75);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            } else if (hh.style === 'bun') {
+                ctx.beginPath();
+                ctx.arc(2.05, 0, 1.9, 0, TAU);
+                ctx.fill();
+            } else if (hh.style === 'mohawk') {
+                ctx.fillRect(2.2, -1.55, 2.6, 3.1);
+            }
+        }
         ctx.fillStyle = 'rgba(255,255,255,.28)';
         ctx.beginPath();
         ctx.arc(7.1, -1.1, 0.95, 0, TAU);
@@ -15109,6 +15268,10 @@
                                         '<span class="ch-home-app-icon"><img src="icons/tradingview-app.png" alt="TradingView"></span>' +
                                         '<span class="ch-home-app-name">TradingView</span>' +
                                     '</button>' +
+                                    '<button type="button" class="ch-home-app" data-app="lessfun" onpointerdown="event.preventDefault();cityPhoneSetApp(\'lessfun\')">' +
+                                        '<span class="ch-home-app-icon"><img src="icons/favicon-32.png" alt="LessFun"></span>' +
+                                        '<span class="ch-home-app-name">LessFun</span>' +
+                                    '</button>' +
                                 '</div>' +
                                 '<div class="ch-home-hint">Q Search</div>' +
                             '</div>' +
@@ -15192,6 +15355,10 @@
                                     '<div class="ch-job-card"><div class="ch-job-name">Give health</div><div class="ch-job-sub">Give your health to another player</div><div class="ch-job-row"><select id="chSugoiTo" style="width:100%;padding:6px;"></select></div><div class="ch-job-row"><input id="chSugoiAmt" type="number" min="1" placeholder="Health %" style="width:100%;padding:6px;"></div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();citySugoiTransfer()">GIVE HEALTH</button></div></div>' +
                                     '<div id="chSugoiStatus" style="font-size:12px;opacity:.8;padding:4px 0;"></div>' +
                                 '</div>' +
+                            '</div>' +
+                            '<div class="ch-phone-jobs" id="chPhoneLessFun">' +
+                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">LessFun</span><span class="ch-jobs-count">LIVE</span></div>' +
+                                '<iframe id="chLessFunFrame" class="ch-lessfun-frame" title="LessFun" src="about:blank"></iframe>' +
                             '</div>' +
                             '<div class="ch-phone-search" id="chPhoneSearch" aria-hidden="true">' +
                                 '<div class="ch-search-bar">' +
@@ -15476,6 +15643,7 @@
     window.cityStartMultiplayer = cityStartMultiplayer;
     window.cityRestart = cityRestart;
     window.citySetSkin = citySetSkin;
+    window.citySetHair = citySetHair;
     window.cityTouch = cityTouch;
     window.cityTogglePhone = cityTogglePhone;
     window.cityFixBlack = cityFixBlack;
