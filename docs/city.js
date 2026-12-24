@@ -6606,7 +6606,7 @@
             var _tsSecLeft = Math.max(0, (_tsp.activateAt - Date.now()) / 1000);
             tsunamiWarnTick(_tsSecLeft);
             if (Date.now() >= _tsp.activateAt) {
-                S.tsunami = { start: S.time, dur: 28 };
+                S.tsunami = { start: S.time, dur: 60 };
                 S.tsunamiPending = null;
                 tsunamiWarnHide();
                 toast('🌊 Tsunami!', '#9fdcff');
@@ -6616,7 +6616,7 @@
         if (S.tsunami) {
             var _ts = S.tsunami;
             var _tsAge = S.time - _ts.start;
-            var _tsScale = 1 - (_tsAge / _ts.dur) * 0.65;
+            var _tsScale = 1 - (_tsAge / _ts.dur) * 0.5;
             if (_tsScale < 0.35) _tsScale = 0.35;
             _ts.scale = _tsScale;
             // sweep cars and peds outside safe zone
