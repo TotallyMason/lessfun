@@ -6661,10 +6661,22 @@
         if (S.tsunami) {
             var _ts = S.tsunami;
             var _tsAge = S.time - _ts.start;
-            var _tsProgress = (_tsAge / _ts.dur) * 40; // blocks inland over duration
+            var _tsProgress;
+            var _tsReceding = false;
+            if (_tsAge < _ts.dur) {
+                _tsProgress = (_tsAge / _ts.dur) * 40;
+            } else {
+                _tsReceding = true;
+                var _rrAge = _tsAge - _ts.dur;
+                var _rrDur = 20;
+                _tsProgress = 40 * (1 - _rrAge / _rrDur);
+                if (_tsProgress < 0) _tsProgress = 0;
+            }
             if (_tsProgress > 40) _tsProgress = 40;
             _ts.progress = _tsProgress;
-            // sweep cars and peds in flooded zone
+            _ts.receding = _tsReceding;
+            // sweep cars and peds in flooded zone (only while flooding)
+            if (!_tsReceding) {
             for (var _tsi = S.cars.length - 1; _tsi >= 0; _tsi--) {
                 var _tsc = S.cars[_tsi];
                 if (!_tsc || _tsc.dead || _tsc.removed || _tsc.heli || _tsc.boat) continue;
@@ -6691,7 +6703,8 @@
                     }
                 }
             }
-            if (_tsAge >= _ts.dur) {
+            }
+            if (_tsAge >= _ts.dur + 20) {
                 S.tsunami = null;
                 tsunamiWarnHide();
                 toast('The water receded', '#7dffb0');
@@ -11747,7 +11760,6 @@
             var _g = COAST_DIST;
             if (_g) {
                 ctx.save();
-                ctx.fillStyle = 'rgba(20,70,150,0.55)';
                 var _i0 = Math.floor(view.l / CELL) - 1, _i1 = Math.ceil(view.r / CELL) + 1;
                 var _j0 = Math.floor(view.t / CELL) - 1, _j1 = Math.ceil(view.b / CELL) + 1;
                 for (var _ci = _i0; _ci <= _i1; _ci++) {
@@ -11756,11 +11768,34 @@
                         if (_cj < _g.minJ || _cj > _g.maxJ) continue;
                         if (!isLandBlock(_ci, _cj)) continue;
                         var _cd = _g.dist[(_ci - _g.minI) * _g.H + (_cj - _g.minJ)];
-                        if (_cd > 0 && _cd <= _tsprog) {
+                        if (_cd <= 0) continue;
+                        var _a = _tsprog - _cd + 1;
+                        if (_a <= 0) continue;
+                        if (_a > 1) _a = 1;
+                        // water color with subtle variation
+                        var _blue = 120 + Math.floor(Math.sin(_ci * 0.7 + _cj * 0.5 + S.time * 1.3) * 25);
+                        ctx.fillStyle = 'rgba(20, ' + _blue + ', 200, ' + (0.45 * _a).toFixed(3) + ')';
+                        ctx.fillRect(_ci * CELL, _cj * CELL, CELL, CELL);
+                        // foam at the wave front
+                        if (_cd > _tsprog - 1.2 && _cd <= _tsprog + 0.2) {
+                            ctx.fillStyle = 'rgba(220,240,255,' + (0.5 * _a).toFixed(3) + ')';
                             ctx.fillRect(_ci * CELL, _cj * CELL, CELL, CELL);
                         }
                     }
                 }
+                // animated flow lines
+                ctx.globalAlpha = 0.18;
+                ctx.strokeStyle = 'rgba(200,230,255,0.6)';
+                ctx.lineWidth = 1;
+                var _flow = (S.time * 60) % CELL;
+                for (var _fl = 0; _fl < 8; _fl++) {
+                    var _fy = view.t + ((_fl * 97 + _flow) % (view.b - view.t));
+                    ctx.beginPath();
+                    ctx.moveTo(view.l, _fy);
+                    ctx.lineTo(view.r, _fy + Math.sin(S.time * 2 + _fl) * 3);
+                    ctx.stroke();
+                }
+                ctx.globalAlpha = 1;
                 ctx.restore();
             }
         }
