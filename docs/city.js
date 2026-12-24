@@ -2745,14 +2745,17 @@
                 state: t.state || 'coming'
             };
         }
+        var inInterior = S.scene === 'wh';
+        var worldX = inInterior && S.whSave ? S.whSave.x : (car ? car.x : p.x);
+        var worldY = inInterior && S.whSave ? S.whSave.y : (car ? car.y : p.y);
         var sent = cityMp.channel.send({
             type: 'broadcast',
             event: 'city-state',
             payload: {
                 id: cityMp.id,
                 name: cityMp.name,
-                x: car ? car.x : p.x,
-                y: car ? car.y : p.y,
+                x: worldX,
+                y: worldY,
                 angle: car ? car.angle : p.aim,
                 car: !!car,
                 color: car ? car.color : '#5fe7ff',
@@ -4916,7 +4919,7 @@
         if (cityMp.active) {
             for (var id in cityMp.remotes) {
                 var rem = cityMp.remotes[id];
-                if (!rem || rem.mode !== 'city') continue;
+                if (!rem) continue;
                 g.fillStyle = '#9feaff';
                 g.beginPath();
                 g.arc(rem.x, rem.y, 4 / sc, 0, TAU);
@@ -14593,7 +14596,7 @@
             S.remoteMapHits = [];
             Object.keys(cityMp.remotes).forEach(function (id) {
                 var r = cityMp.remotes[id];
-                if (!r || r.mode !== 'city') return;
+                if (!r) return;
                 var rx = mapX(r.x), ry = mapY(r.y);
                 if (rx < ox || rx > ox + ms || ry < oy || ry > oy + ms) return;
                 // marker
@@ -14984,6 +14987,22 @@
             ctx.beginPath();
             ctx.arc(S.helis[hh].x, S.helis[hh].y, 8 / sc, 0, TAU);
             ctx.stroke();
+        }
+        // other players
+        if (cityMp.active) {
+            Object.keys(cityMp.remotes).forEach(function (rid) {
+                var rr = cityMp.remotes[rid];
+                if (!rr) return;
+                var dx = rr.x - px, dy = rr.y - py;
+                if (Math.abs(dx) > range || Math.abs(dy) > range) return;
+                ctx.fillStyle = '#9feaff';
+                ctx.beginPath();
+                ctx.arc(rr.x, rr.y, 3.2 / sc, 0, TAU);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(5,10,16,.7)';
+                ctx.lineWidth = 1 / sc;
+                ctx.stroke();
+            });
         }
         // player
         var ang = S.player.car ? S.player.car.angle : S.player.aim;
