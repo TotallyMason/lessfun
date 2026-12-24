@@ -8618,11 +8618,21 @@
             var st = wh.stations[s];
             var near = S.player && len(st.x - S.player.x, st.y - S.player.y) < 92;
             var pulse = 0.5 + Math.sin(S.time * 3.4) * 0.5;
+            if (st.type === 'battery') {
+                var _bw = 44, _bh = 24;
+                ctx.strokeStyle = near ? 'rgba(125,255,176,.95)' : 'rgba(255,214,102,' + (0.3 + pulse * 0.3) + ')';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(st.x - _bw/2, st.y - _bh/2, _bw, _bh);
+                ctx.fillRect(st.x + _bw/2, st.y - 6, 6, 12);
+                ctx.fillStyle = near ? 'rgba(125,255,176,.6)' : 'rgba(255,214,102,.35)';
+                ctx.fillRect(st.x - _bw/2 + 4, st.y - _bh/2 + 4, (_bw - 8) * (0.6 + pulse * 0.4), _bh - 8);
+            } else {
             ctx.strokeStyle = near ? 'rgba(125,255,176,.95)' : 'rgba(255,214,102,' + (0.3 + pulse * 0.3) + ')';
             ctx.lineWidth = 3;
             ctx.beginPath();
             ctx.arc(st.x, st.y, 34 + pulse * 4, 0, TAU);
             ctx.stroke();
+            }
             ctx.font = '800 9px ' + FONT;
             ctx.fillStyle = near ? '#7dffb0' : 'rgba(255,214,102,.75)';
             ctx.textAlign = 'center';
