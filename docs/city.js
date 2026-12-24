@@ -209,8 +209,7 @@
         heist: null, heistCool: 0,
         fsd: { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0, lane: 1 },
         followCar: null, followTimer: 0, roadRageTarget: null, roadRagePed: null, roadRageWait: 0,
-        tornado: null, tornadoPending: null, tornadoAutoT: 120,
-        godzilla: null, godzillaPending: null
+        tornado: null, tornadoPending: null, tornadoAutoT: 120
     };
 
     /* ------------------------- bank heists ------------------------- */
@@ -1256,21 +1255,6 @@
 
     function isTotallyMasonCity() {
         try { return typeof currentUser !== 'undefined' && currentUser && String(currentUser.username || '').toLowerCase() === 'totallymason'; } catch (e) { return false; }
-    }
-
-    function spawnGodzilla() {
-        if (!S || !S.started || S.over) return;
-        var delay = 5 + Math.random() * 10;
-        var startedAt = Date.now();
-        var pending = { delay: delay, startedAt: startedAt, activateAt: startedAt + delay * 1000 };
-        S.godzillaPending = pending;
-        if (S.started && !S.over && S.scene === 'city') {
-            if (!chPhoneOpen) { chPhoneUserTouched = false; cityTogglePhone(true); pending.autoPhone = true; }
-        }
-        if (cityBattery > 0) {
-            try { playAlertTone(alertSettings.tone, alertSettings.volume); } catch (e) {}
-            toast('🦎 Godzilla sighted · arriving in ' + Math.ceil(delay) + 's', '#ff6f91');
-        }
     }
 
     function tornadoSuckCar(car, tn, dt) {
@@ -3199,7 +3183,6 @@
             if (cheatBuf.slice(-7) === 'tornado' && isTotallyMasonCity()) { cheatBuf = ''; triggerTornado(undefined, undefined, true); }
             if (cheatBuf.slice(-6) === 'health' && isTotallyMasonCity()) { cheatBuf = ''; S.godHealth = true; if (S.player) { S.player.maxHp = S.player.maxHp || 100; S.player.hp = S.player.maxHp; } toast('Infinite health enabled', '#7dffb0'); }
             if (cheatBuf.slice(-10) === 'earthquake' && isTotallyMasonCity()) { cheatBuf = ''; triggerQuakeCheat(true); }
-            if (cheatBuf.slice(-8) === 'godzilla' && isTotallyMasonCity()) { cheatBuf = ''; spawnGodzilla(); }
             return;
         }
         if (k.length === 1 && k >= 'a' && k <= 'z') cheatBuf = (cheatBuf + k).slice(-16);
@@ -6512,7 +6495,6 @@
         updateAmbulance(dt);
         updatePedAmbulances(dt);
         updatePeds(dt);
-        updateGodzilla(dt);
         if (S.tornado) {
             for (var _ti = S.cars.length - 1; _ti >= 0; _ti--) {
                 var _car = S.cars[_ti];
@@ -6566,23 +6548,6 @@
                 try { playSfx('earthquake', 1, 0.6, 0, 0); } catch (e) {}
                 toast('\ud83c\udf2a\ufe0f Tornado!', '#9fdcff');
                 vib(300);
-            }
-        }
-        if (S.godzillaPending) {
-            var _gp = S.godzillaPending;
-            var _gsecLeft = Math.max(0, (_gp.activateAt - Date.now()) / 1000);
-            godzillaWarnTick(_gsecLeft);
-            if (Date.now() >= _gp.activateAt) {
-                var _ga = (S.player && S.player.car) ? S.player.car.angle : (S.player ? (S.player.aim || S.player.angle || 0) : 0);
-                var _gx = playerX() + Math.cos(_ga) * 520;
-                var _gy = playerY() + Math.sin(_ga) * 520;
-                S.godzilla = { x: _gx, y: _gy, angle: _ga, hp: 1000, maxHp: 1000, breathCd: 4, breathT: 0, breathX: _gx, breathY: _gy, roarCd: 6 };
-                S.godzillaPending = null;
-                godzillaWarnHide();
-                for (var _gb = 0; _gb < 48; _gb++) part(_gx + rnd(-20, 20), _gy + rnd(-20, 20), rnd(-320, 320), rnd(-320, 320), rnd(0.4, 1.2), rnd(4, 12), _gb < 24 ? '#7dffb0' : '#ffe6a8', 'smoke');
-                try { playSfx('explosion', 0.9, 0.6, 1.2); } catch (e) {}
-                toast('🦎 GODZILLA!', '#ff6f91');
-                vib(400);
             }
         }
         updateMission(dt);
@@ -7398,50 +7363,6 @@
     }
     function tornadoWarnHide() {
         var el = document.getElementById('chTornadoWarn');
-        if (el) {
-            el.classList.remove('is-on', 'is-dismissing');
-            if (el._ta) { el.innerHTML = ''; el._ta = ''; }
-            el._dismissed = false;
-        }
-    }
-
-    function godzillaWarnTick(secLeft) {
-        var phone = document.getElementById('chPhone');
-        if (!phone) return;
-        var scr = phone.querySelector('.ch-phone-screen');
-        if (!scr) return;
-        var el = document.getElementById('chGodzillaWarn');
-        if (!el) {
-            el = document.createElement('div');
-            el.id = 'chGodzillaWarn';
-            el.className = 'ch-quake-warn';
-            scr.appendChild(el);
-        }
-        el.onclick = function (e) { if (e) e.stopPropagation(); godzillaWarnDismiss(); };
-        if (el._dismissed) return;
-        var html = '<div class="ch-qw-head"><span class="ch-qw-icon">🦎</span>' +
-            '<div class="ch-qw-titles"><b>Emergency Alert</b><small>now</small></div></div>' +
-            '<b class="ch-qw-ja">Kaiju Warning</b>' +
-            '<p>A giant creature is approaching the city. Take cover.</p>' +
-            '<em>arriving in ' + Math.max(1, Math.ceil(secLeft)) + 's</em>';
-        if (el._ta !== html) { el.innerHTML = html; el._ta = html; }
-        el.classList.add('is-on');
-    }
-    function godzillaWarnDismiss() {
-        var el = document.getElementById('chGodzillaWarn');
-        if (!el || !el.classList.contains('is-on') || el.classList.contains('is-dismissing')) return;
-        el.classList.add('is-dismissing');
-        el._dismissed = true;
-        setTimeout(function () {
-            if (!el) return;
-            el.classList.remove('is-on', 'is-dismissing');
-            el.innerHTML = '';
-            el._ta = '';
-            el._dismissed = false;
-        }, 340);
-    }
-    function godzillaWarnHide() {
-        var el = document.getElementById('chGodzillaWarn');
         if (el) {
             el.classList.remove('is-on', 'is-dismissing');
             if (el._ta) { el.innerHTML = ''; el._ta = ''; }
@@ -9770,121 +9691,6 @@
         }
     }
 
-    function updateGodzilla(dt) {
-        var g = S.godzilla;
-        if (!g) return;
-        var px = playerX(), py = playerY();
-        var dx = px - g.x, dy = py - g.y, d = len(dx, dy);
-        var ang = Math.atan2(dy, dx);
-        var diff = ang - g.angle;
-        while (diff > Math.PI) diff -= TAU;
-        while (diff < -Math.PI) diff += TAU;
-        g.angle += diff * Math.min(1, dt * 2.2);
-        var speed = d > 180 ? 110 : 45;
-        g.x += Math.cos(g.angle) * speed * dt;
-        g.y += Math.sin(g.angle) * speed * dt;
-        g.x = clamp(g.x, WORLD_MIN, WORLD_MAX);
-        g.y = clamp(g.y, WORLD_MIN, WORLD_MAX);
-        // roar
-        g.roarCd = (g.roarCd || 0) - dt;
-        if (g.roarCd <= 0) {
-            g.roarCd = 7 + Math.random() * 4;
-            try { playAlertTone(alertSettings.tone, alertSettings.volume); } catch (e) {}
-            toast('🦎 ROAR!', '#ff6f91');
-        }
-        // atomic breath
-        g.breathCd = (g.breathCd || 0) - dt;
-        g.breathT = Math.max(0, (g.breathT || 0) - dt);
-        if (d < 480 && g.breathCd <= 0) {
-            g.breathCd = 8 + Math.random() * 4;
-            g.breathT = 1.6;
-            g.breathX = px; g.breathY = py;
-        }
-        if (g.breathT > 0) {
-            // damage player if in beam path (within 90 of line)
-            if (S.player && !S.player.car) {
-                var bx = g.x + Math.cos(g.angle) * 55, by = g.y + Math.sin(g.angle) * 55;
-                var ex = g.breathX, ey = g.breathY;
-                // distance from player to segment
-                var segx = ex - bx, segy = ey - by;
-                var t = ((px - bx) * segx + (py - by) * segy) / (segx * segx + segy * segy + 0.001);
-                t = clamp(t, 0, 1);
-                var cxp = bx + segx * t, cyp = by + segy * t;
-                if (len(px - cxp, py - cyp) < 95) {
-                    if (!S.godHealth) {
-                        S.player.hp = Math.max(0, (S.player.hp || 100) - 35 * dt);
-                        if (S.player.hp <= 0 && !S.over) { S.over = true; toast('Burned by Godzilla', '#ff6f91'); }
-                    }
-                }
-            }
-            if (Math.random() < 0.6) {
-                var bx2 = g.x + Math.cos(g.angle) * 55, by2 = g.y + Math.sin(g.angle) * 55;
-                var frac = Math.random();
-                part(bx2 + (g.breathX - bx2) * frac + rnd(-8, 8), by2 + (g.breathY - by2) * frac + rnd(-8, 8), rnd(-60, 60), rnd(-60, 60), rnd(0.3, 0.7), rnd(2, 6), '#7dffb0', 'smoke');
-            }
-        }
-        // damage from player car ramming
-        if (S.player && S.player.car) {
-            var car = S.player.car;
-            if (len(car.x - g.x, car.y - g.y) < 70) {
-                var spd = Math.abs(car.speed || 0);
-                if (spd > 80) {
-                    g.hp -= spd * dt * 0.6;
-                    car.vx *= 0.5; car.vy *= 0.5; car.speed = len(car.vx, car.vy);
-                    playSfx('crash', 0.5, 1.2, 0.3);
-                    if (g.hp <= 0) {
-                        // death
-                        for (var dd = 0; dd < 60; dd++) part(g.x + rnd(-40, 40), g.y + rnd(-30, 30), rnd(-300, 300), rnd(-400, -100), rnd(0.5, 1.2), rnd(4, 12), '#7dffb0', 'smoke');
-                        playSfx('explosion', 0.9, 0.6, 1.2);
-                        S.godzilla = null;
-                        toast('Godzilla defeated!', '#7dffb0');
-                        return;
-                    }
-                }
-            }
-        }
-        // stomp cars
-        for (var i = S.cars.length - 1; i >= 0; i--) {
-            var c = S.cars[i];
-            if (!c || c.dead || c.removed || c.heli || c.boat) continue;
-            if (len(c.x - g.x, c.y - g.y) < 62) {
-                for (var k = 0; k < 18; k++) part(c.x + rnd(-10, 10), c.y + rnd(-10, 10), rnd(-200, 200), rnd(-300, -120), rnd(0.3, 0.9), rnd(3, 8), '#9fdcff', 'smoke');
-                playSfx('explosion', 0.7, 0.7, 0.7);
-                c.remove = true; c.removed = true;
-                if (c === S.player.car) { S.player.car = null; S.player.x = c.x; S.player.y = c.y; toast('Your car was crushed!', '#ff6f91'); }
-            }
-        }
-        // crush peds
-        for (var j = S.peds.length - 1; j >= 0; j--) {
-            var ped = S.peds[j];
-            if (!ped || ped.dead) continue;
-            if (len(ped.x - g.x, ped.y - g.y) < 58) { ped.dead = true; ped.down = 99; ped.vx = 0; ped.vy = 0; }
-        }
-        // damage player on foot
-        if (S.player && !S.player.car && d < 70) {
-            if (!S.godHealth) {
-                S.player.hp = Math.max(0, (S.player.hp || 100) - 25 * dt);
-                if (S.player.hp <= 0 && !S.over) { S.over = true; toast('Crushed by Godzilla', '#ff6f91'); }
-            }
-        }
-        // stomp shake
-        if (d < 400) {
-            S.cam.shake = Math.max(S.cam.shake || 0, (1 - d / 400) * 14);
-        }
-        // knock down trees
-        for (var ti = S.trees.length - 1; ti >= 0; ti--) {
-            var tr = S.trees[ti];
-            if (len(tr.x - g.x, tr.y - g.y) < 70) {
-                for (var tk = 0; tk < 8; tk++) part(tr.x + rnd(-6, 6), tr.y + rnd(-6, 6), rnd(-120, 120), rnd(-180, -60), rnd(0.4, 0.9), rnd(2, 5), '#6b8a55', 'smoke');
-                S.trees.splice(ti, 1);
-            }
-        }
-        // particles feet
-        if (Math.random() < 0.35) {
-            part(g.x + rnd(-30, 30), g.y + rnd(-20, 20), rnd(-40, 40), rnd(-60, -20), rnd(0.4, 0.8), rnd(2, 5), '#7a6a55', 'dust');
-        }
-    }
-
     function updatePeds(dt) {
         var p = S.player;
         for (var i = 0; i < S.peds.length; i++) {
@@ -11180,79 +10986,6 @@
         ctx.restore();
     }
 
-    function drawGodzilla(g) {
-        if (!g) return;
-        var walk = Math.sin(S.time * 6) * 6;
-        ctx.save();
-        ctx.translate(g.x, g.y);
-        ctx.rotate(g.angle);
-        // shadow
-        ctx.fillStyle = 'rgba(0,0,0,.45)';
-        ctx.beginPath(); ctx.ellipse(8, 10, 58, 34, 0, 0, TAU); ctx.fill();
-        // tail
-        ctx.fillStyle = '#1f5a2a';
-        ctx.beginPath();
-        ctx.moveTo(-40, -8); ctx.quadraticCurveTo(-80, -24 - walk, -110, -6); ctx.lineTo(-100, 10); ctx.quadraticCurveTo(-70, 18, -40, 8);
-        ctx.closePath(); ctx.fill();
-        // legs
-        ctx.fillStyle = '#17451f';
-        for (var i = 0; i < 4; i++) {
-            var lx = (i < 2 ? -18 : 18) + (i % 2 ? walk : -walk);
-            var ly = (i % 2 === 0 ? -26 : 26);
-            ctx.fillRect(lx - 6, ly - 7, 16, 14);
-        }
-        // body
-        var bodyG = ctx.createRadialGradient(0, 0, 8, 0, 0, 52);
-        bodyG.addColorStop(0, '#3fbf5a');
-        bodyG.addColorStop(1, '#1a6b2f');
-        ctx.fillStyle = bodyG;
-        ctx.beginPath(); ctx.ellipse(0, 0, 52, 34, 0, 0, TAU); ctx.fill();
-        ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; ctx.stroke();
-        // dorsal plates
-        ctx.fillStyle = '#7ee08a';
-        for (var p = -3; p <= 3; p++) {
-            ctx.beginPath();
-            ctx.moveTo(p * 12 - 6, -28); ctx.lineTo(p * 12, -40 + (p % 2 ? 4 : 0)); ctx.lineTo(p * 12 + 6, -28);
-            ctx.closePath(); ctx.fill();
-        }
-        // head
-        ctx.fillStyle = '#2f9a45';
-        ctx.beginPath(); ctx.ellipse(46, 0, 22, 18, 0, 0, TAU); ctx.fill();
-        // eyes
-        ctx.fillStyle = '#ff3b3b';
-        ctx.beginPath(); ctx.arc(54, -6, 4, 0, TAU); ctx.fill();
-        ctx.beginPath(); ctx.arc(54, 6, 4, 0, TAU); ctx.fill();
-        ctx.fillStyle = '#111';
-        ctx.beginPath(); ctx.arc(55, -6, 1.6, 0, TAU); ctx.fill();
-        ctx.beginPath(); ctx.arc(55, 6, 1.6, 0, TAU); ctx.fill();
-        // mouth
-        ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(60, 0); ctx.lineTo(68, 0); ctx.stroke();
-        // teeth
-        ctx.fillStyle = '#f5f5e6';
-        for (var t = 0; t < 4; t++) {
-            ctx.beginPath(); ctx.moveTo(61 + t * 2, 0); ctx.lineTo(62 + t * 2, 4); ctx.lineTo(63 + t * 2, 0); ctx.fill();
-        }
-        // atomic breath beam
-        if ((g.breathT || 0) > 0) {
-            var _lx = Math.cos(-g.angle) * (g.breathX - g.x) - Math.sin(-g.angle) * (g.breathY - g.y);
-            var _ly = Math.sin(-g.angle) * (g.breathX - g.x) + Math.cos(-g.angle) * (g.breathY - g.y);
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.strokeStyle = 'rgba(120,255,180,' + (0.3 + 0.25 * Math.sin(S.time * 10)).toFixed(2) + ')';
-            ctx.lineWidth = 18;
-            ctx.beginPath(); ctx.moveTo(55, 0); ctx.lineTo(_lx, _ly); ctx.stroke();
-            ctx.strokeStyle = 'rgba(230,255,240,0.9)';
-            ctx.lineWidth = 5;
-            ctx.beginPath(); ctx.moveTo(55, 0); ctx.lineTo(_lx, _ly); ctx.stroke();
-            ctx.globalCompositeOperation = 'source-over';
-        }
-        // hp bar
-        ctx.rotate(-g.angle);
-        ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(-50, -58, 100, 6);
-        ctx.fillStyle = '#ff5a5a'; ctx.fillRect(-50, -58, 100 * (g.hp / g.maxHp), 6);
-        ctx.restore();
-    }
-
     function drawWorld() {
         var z = S.cam.zoom;
         var vw = W / z, vh = H / z;
@@ -11557,8 +11290,6 @@
                 if (inHere) drawGlow(bay.x + bay.w / 2, bay.y + bay.h / 2, 90, '#7dffb0', 0.16);
             }
         }
-
-        if (S.godzilla) drawGodzilla(S.godzilla);
 
         // park trees and benches
         for (i = 0; i < S.trees.length; i++) {
@@ -15047,14 +14778,6 @@
                 shy += (Math.random() * 2 - 1) * _tnsm;
             }
         }
-        if (S.godzilla) {
-            var _gnd = len(S.godzilla.x - playerX(), S.godzilla.y - playerY());
-            if (_gnd < 500) {
-                var _gsm = (1 - _gnd / 500) * 10;
-                shx += (Math.random() * 2 - 1) * _gsm;
-                shy += (Math.random() * 2 - 1) * _gsm;
-            }
-        }
         ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (W / 2 - S.cam.x * z) + DPR * shx, DPR * (H / 2 - S.cam.y * z) + DPR * shy);
         if (S.scene === 'wh') drawWarehouseScene();
         else drawWorld();
@@ -15104,9 +14827,6 @@
         S.over = true;
         S.started = false;
         S.heist = null;
-        S.godzilla = null;
-        S.godzillaPending = null;
-        godzillaWarnHide();
         cityTogglePhone(false);
         var cash = S.player.infYen ? 999999999 : Math.max(0, Math.floor(S.player.cash));
         if (cash > S.best) {
