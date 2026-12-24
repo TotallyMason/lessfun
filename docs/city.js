@@ -3179,7 +3179,7 @@
             ctx.textAlign = 'center';
             ctx.fillText(r.name || 'Driver', sx, by + 11);
             // wanted stars above the head
-            var want = Math.floor(clamp(r.wanted || 0, 0, 6));
+            var want = Math.ceil(clamp(r.wanted || 0, 0, 6));
             if (want > 0) {
                 var sr = 5.5;
                 var gap = sr * 2.4;
