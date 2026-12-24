@@ -1003,6 +1003,51 @@
         return pointInPoly(i, j, ISLAND_POLY);
     }
     function isLandPos(wx, wy) { return isLandBlock(wx / CELL, wy / CELL); }
+
+    var COAST_DIST = null;
+    function initCoastDist() {
+        var minI = -88, maxI = 86, minJ = -66, maxJ = 92;
+        var W = maxI - minI + 1, H = maxJ - minJ + 1;
+        var dist = new Array(W * H);
+        var INF = 1e9;
+        for (var k = 0; k < dist.length; k++) dist[k] = INF;
+        var q = [];
+        for (var i = minI; i <= maxI; i++) {
+            for (var j = minJ; j <= maxJ; j++) {
+                if (!isLandBlock(i, j)) {
+                    var idx = (i - minI) * H + (j - minJ);
+                    dist[idx] = 0;
+                    q.push(i); q.push(j);
+                }
+            }
+        }
+        var head = 0;
+        while (head < q.length) {
+            var ci = q[head++], cj = q[head++];
+            var cidx = (ci - minI) * H + (cj - minJ);
+            var cd = dist[cidx];
+            var nbrs = [[1,0],[-1,0],[0,1],[0,-1]];
+            for (var n = 0; n < nbrs.length; n++) {
+                var ni = ci + nbrs[n][0], nj = cj + nbrs[n][1];
+                if (ni < minI || ni > maxI || nj < minJ || nj > maxJ) continue;
+                if (!isLandBlock(ni, nj)) continue;
+                var nidx = (ni - minI) * H + (nj - minJ);
+                if (dist[nidx] > cd + 1) {
+                    dist[nidx] = cd + 1;
+                    q.push(ni); q.push(nj);
+                }
+            }
+        }
+        COAST_DIST = { minI: minI, maxI: maxI, minJ: minJ, maxJ: maxJ, W: W, H: H, dist: dist };
+    }
+    function coastDistAt(wx, wy) {
+        if (!COAST_DIST) return 0;
+        var g = COAST_DIST;
+        var i = Math.floor(wx / CELL), j = Math.floor(wy / CELL);
+        if (i < g.minI || i > g.maxI || j < g.minJ || j > g.maxJ) return 0;
+        return g.dist[(i - g.minI) * g.H + (j - g.minJ)];
+    }
+    initCoastDist();
     function isCoastBlock(i, j) {
         if (!isLandBlock(i, j)) return false;
         for (var di = -1; di <= 1; di++) {
@@ -6616,14 +6661,15 @@
         if (S.tsunami) {
             var _ts = S.tsunami;
             var _tsAge = S.time - _ts.start;
-            var _tsScale = 1 - (_tsAge / _ts.dur) * 0.5;
-            if (_tsScale < 0.35) _tsScale = 0.35;
-            _ts.scale = _tsScale;
-            // sweep cars and peds outside safe zone
+            var _tsProgress = (_tsAge / _ts.dur) * 40; // blocks inland over duration
+            if (_tsProgress > 40) _tsProgress = 40;
+            _ts.progress = _tsProgress;
+            // sweep cars and peds in flooded zone
             for (var _tsi = S.cars.length - 1; _tsi >= 0; _tsi--) {
                 var _tsc = S.cars[_tsi];
                 if (!_tsc || _tsc.dead || _tsc.removed || _tsc.heli || _tsc.boat) continue;
-                if (!inScaledIsland(_tsc.x, _tsc.y, _tsScale)) {
+                var _tscd = coastDistAt(_tsc.x, _tsc.y);
+                if (_tscd > 0 && _tscd <= _tsProgress) {
                     for (var _tsk = 0; _tsk < 12; _tsk++) part(_tsc.x + rnd(-8, 8), _tsc.y + rnd(-8, 8), rnd(-200, 200), rnd(-300, -120), rnd(0.3, 0.9), rnd(3, 8), '#9fdcff', 'smoke');
                     if (_tsc === S.player.car) { S.player.car = null; S.player.x = _tsc.x; S.player.y = _tsc.y; toast('Your car was swept away!', '#ff6f91'); }
                     _tsc.remove = true; _tsc.removed = true;
@@ -6632,11 +6678,13 @@
             for (var _tsp2 = S.peds.length - 1; _tsp2 >= 0; _tsp2--) {
                 var _tsped = S.peds[_tsp2];
                 if (!_tsped || _tsped.dead) continue;
-                if (!inScaledIsland(_tsped.x, _tsped.y, _tsScale)) { S.peds.splice(_tsp2, 1); }
+                var _tspd = coastDistAt(_tsped.x, _tsped.y);
+                if (_tspd > 0 && _tspd <= _tsProgress) { S.peds.splice(_tsp2, 1); }
             }
             // player on foot
             if (S.player && !S.player.car) {
-                if (!inScaledIsland(S.player.x, S.player.y, _tsScale)) {
+                var _tsppd = coastDistAt(S.player.x, S.player.y);
+                if (_tsppd > 0 && _tsppd <= _tsProgress) {
                     if (!S.godHealth) {
                         S.player.hp = Math.max(0, (S.player.hp || 100) - 40 * dt);
                         if (S.player.hp <= 0 && !S.over) { S.over = true; S.started = false; S.tsunami = null; tsunamiWarnHide(); toast('Swept away by the tsunami', '#ff6f91'); }
@@ -11695,19 +11743,26 @@
         }
 
         if (S.tsunami) {
-            var _tss = S.tsunami.scale || 1;
-            ctx.save();
-            ctx.fillStyle = 'rgba(20,70,150,0.55)';
-            ctx.beginPath();
-            traceIslandPath(ctx);
-            traceScaledIslandPath(ctx, _tss);
-            ctx.fill('evenodd');
-            // wave front
-            ctx.strokeStyle = 'rgba(180,220,255,0.85)';
-            ctx.lineWidth = 3;
-            traceScaledIslandPath(ctx, _tss);
-            ctx.stroke();
-            ctx.restore();
+            var _tsprog = S.tsunami.progress || 0;
+            var _g = COAST_DIST;
+            if (_g) {
+                ctx.save();
+                ctx.fillStyle = 'rgba(20,70,150,0.55)';
+                var _i0 = Math.floor(view.l / CELL) - 1, _i1 = Math.ceil(view.r / CELL) + 1;
+                var _j0 = Math.floor(view.t / CELL) - 1, _j1 = Math.ceil(view.b / CELL) + 1;
+                for (var _ci = _i0; _ci <= _i1; _ci++) {
+                    if (_ci < _g.minI || _ci > _g.maxI) continue;
+                    for (var _cj = _j0; _cj <= _j1; _cj++) {
+                        if (_cj < _g.minJ || _cj > _g.maxJ) continue;
+                        if (!isLandBlock(_ci, _cj)) continue;
+                        var _cd = _g.dist[(_ci - _g.minI) * _g.H + (_cj - _g.minJ)];
+                        if (_cd > 0 && _cd <= _tsprog) {
+                            ctx.fillRect(_ci * CELL, _cj * CELL, CELL, CELL);
+                        }
+                    }
+                }
+                ctx.restore();
+            }
         }
 
         // skid marks
