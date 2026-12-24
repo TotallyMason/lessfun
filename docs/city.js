@@ -218,7 +218,8 @@
         { name: 'Gold Suit', jacket: '#ffd166', trim: '#8a6a1f', pants: '#2a2418', skin: '#f0d6b8', hair: '#2a1d15', boots: '#171208' },
         { name: 'Shadow', jacket: '#2b3140', trim: '#0b0e14', pants: '#0b0e14', skin: '#e0b48f', hair: '#101010', boots: '#05070a' },
         { name: 'Emerald', jacket: '#7dffb0', trim: '#1f5a3a', pants: '#101f18', skin: '#e8c09a', hair: '#2a1d15', boots: '#07130c' },
-        { name: 'Royal Purple', jacket: '#c084fc', trim: '#4a2a7a', pants: '#1a1424', skin: '#f0d6b8', hair: '#2a1d15', boots: '#0c0814' }
+        { name: 'Royal Purple', jacket: '#c084fc', trim: '#4a2a7a', pants: '#1a1424', skin: '#f0d6b8', hair: '#2a1d15', boots: '#0c0814' },
+        { name: 'White Cloth', jacket: '#f5f7fb', trim: '#d7dde8', pants: '#eef1f6', skin: '#f0d6b8', hair: '#141b24', boots: '#b8bec8' }
     ];
     var OUTFIT_KEY = 'lessfun_city_outfit';
     function loadOutfit() {
