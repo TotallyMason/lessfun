@@ -5782,27 +5782,36 @@
         var p = S.player;
         if (!p || !S.started || S.over || S.anim) return;
         if (p.fireCd > 0 || p.reload > 0) return;
-        if (p.reload > 0 || p.ammo <= 0) { startReload(); return; }
-        p.ammo -= 1;
-        p.fireCd = 0.145;
+        var inTank = !!(p.car && p.car.tank);
+        if (!inTank) {
+            if (p.reload > 0 || p.ammo <= 0) { startReload(); return; }
+            p.ammo -= 1;
+        }
+        p.fireCd = inTank ? 0.4 : 0.145;
         var ang, ox, oy;
         if (p.car) {
             ang = p.car.angle;
-            ox = p.car.x + Math.cos(ang) * 26;
-            oy = p.car.y + Math.sin(ang) * 26;
+            ox = p.car.x + Math.cos(ang) * (inTank ? 44 : 26);
+            oy = p.car.y + Math.sin(ang) * (inTank ? 44 : 26);
         } else {
             ang = aimAngle();
             p.aim = ang;
             ox = p.x + Math.cos(ang) * 13;
             oy = p.y + Math.sin(ang) * 13;
         }
-        spawnBullet(ox, oy, ang + rnd(-0.02, 0.02), 1280, 'player');
-        vib(6);
-        playSfx('gun', 0.62, rnd(0.94, 1.06), 0.36);
+        if (inTank) {
+            spawnBullet(ox, oy, ang + rnd(-0.02, 0.02), 900, 'player', true);
+            vib(16);
+            playSfx('crash', 0.35, 1.0, 0.45);
+        } else {
+            spawnBullet(ox, oy, ang + rnd(-0.02, 0.02), 1280, 'player');
+            vib(6);
+            playSfx('gun', 0.62, rnd(0.94, 1.06), 0.36);
+        }
         for (var i = 0; i < 4; i++) {
             part(ox, oy, Math.cos(ang) * rnd(40, 190) + rnd(-50, 50), Math.sin(ang) * rnd(40, 190) + rnd(-50, 50), rnd(0.08, 0.2), rnd(1, 2.4), '#ffe6a8', 'spark');
         }
-        if (p.ammo <= 0) startReload();
+        if (!inTank && p.ammo <= 0) startReload();
         scarePeds(playerX(), playerY(), 420);
         if (S.wanted > 0.2 || nearWitness()) crime(0.08);
     }
@@ -9615,8 +9624,8 @@
 
     /* ------------------------- bullets ------------------------- */
 
-    function spawnBullet(x, y, angle, speed, from) {
-        var shell = from === 'tank';
+    function spawnBullet(x, y, angle, speed, from, isShell) {
+        var shell = from === 'tank' || !!isShell;
         S.bullets.push({
             x: x, y: y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
             life: shell ? 2.4 : 1.5, from: from, shell: shell
@@ -13259,7 +13268,7 @@
 
         ctx.fillStyle = 'rgba(170,205,230,.65)';
         ctx.font = '600 9px ' + FONT;
-        var weapon = p.car ? (p.car.heli ? 'AIR-TO-GROUND · F' : 'DRIVE-BY · F') : (p.reload > 0 ? 'RELOADING…' : 'PISTOL ' + p.ammo + '/12 · R');
+        var weapon = p.car ? (p.car.tank ? 'TANK SHELL · ∞ · F' : (p.car.heli ? 'AIR-TO-GROUND · F' : 'DRIVE-BY · F')) : (p.reload > 0 ? 'RELOADING…' : 'PISTOL ' + p.ammo + '/12 · R');
         ctx.fillText(weapon, hudX + 16, compactHud ? hudY + 104 : hudY + 94);
         if (p.car) {
             ctx.fillStyle = 'rgba(160,200,225,.65)';
