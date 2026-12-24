@@ -15410,8 +15410,6 @@
                         '<div class="ch-menu-shade"></div>' +
                         '<div class="ch-menu-card ch-menu-split">' +
                             '<div class="ch-menu-left">' +
-                                '<span class="ch-kicker">LESSFUN · NEW VESPERA</span>' +
-                                '<p class="ch-lede">Steal a car, run a job, and outrun the heat in New Vespera — downtown towers, a beltway, docks, an airport and the casino strip.</p>' +
                                 '<div class="ch-controls">' +
                                     '<div><b>WASD</b><span>drive / walk</span></div>' +
                                     '<div><b>SPACE</b><span>handbrake</span></div>' +
@@ -15421,7 +15419,6 @@
                                     '<div><b>P</b><span>phone (or PHONE button)</span></div>' +
                                     '<div><b>SHIFT</b><span>sprint</span></div>' +
                                 '</div>' +
-                                '<p class="ch-note">Virtual yen only · top-down chaos, no gore · ghost drivers share the map online</p>' +
                             '</div>' +
                             '<div class="ch-menu-right">' +
                                 '<h2>New Vespera</h2>' +
