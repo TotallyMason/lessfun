@@ -3710,6 +3710,8 @@
         if (chPhoneApp === 'lessfun') {
             var lfFrame = document.getElementById('chLessFunFrame');
             if (lfFrame && (!lfFrame.getAttribute('src') || lfFrame.getAttribute('src') === 'about:blank')) lfFrame.src = 'index.html';
+            cityLessFunFit();
+            setTimeout(cityLessFunFit, 60);
         }
         if (chPhoneApp === 'battery') updatePhoneBatteryUi();
         if (chPhoneApp === 'alerts') updatePhoneAlertsUi();
@@ -3748,6 +3750,17 @@
         updatePhoneGarageUi();
         updatePhoneSettingsUi();
         drawPhoneMap();
+    }
+
+    function cityLessFunFit() {
+        var wrap = document.getElementById('chLessFunWrap');
+        var frame = document.getElementById('chLessFunFrame');
+        if (!wrap || !frame) return;
+        var w = wrap.clientWidth, h = wrap.clientHeight;
+        if (!w || !h) return;
+        var scale = w / 390;
+        frame.style.transform = 'scale(' + scale + ')';
+        frame.style.height = Math.ceil(h / scale) + 'px';
     }
 
     function updatePhoneJobsUi() {
@@ -15358,7 +15371,7 @@
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneLessFun">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">LessFun</span><span class="ch-jobs-count">LIVE</span></div>' +
-                                '<iframe id="chLessFunFrame" class="ch-lessfun-frame" title="LessFun" src="about:blank"></iframe>' +
+                                '<div class="ch-lessfun-wrap" id="chLessFunWrap"><iframe id="chLessFunFrame" class="ch-lessfun-frame" title="LessFun" src="about:blank"></iframe></div>' +
                             '</div>' +
                             '<div class="ch-phone-search" id="chPhoneSearch" aria-hidden="true">' +
                                 '<div class="ch-search-bar">' +
