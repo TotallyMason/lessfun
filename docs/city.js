@@ -221,6 +221,18 @@
         { name: 'Emerald', jacket: '#7dffb0', trim: '#1f5a3a', pants: '#101f18', skin: '#e8c09a', hair: '#2a1d15', boots: '#07130c' },
         { name: 'Royal Purple', jacket: '#c084fc', trim: '#4a2a7a', pants: '#1a1424', skin: '#f0d6b8', hair: '#2a1d15', boots: '#0c0814' }
     ];
+    var OUTFIT_KEY = 'lessfun_city_outfit';
+    function loadOutfit() {
+        try {
+            var n = parseInt(localStorage.getItem(OUTFIT_KEY), 10);
+            if (!isFinite(n) || n < 0 || n >= OUTFITS.length) return 0;
+            return n;
+        } catch (e) { return 0; }
+    }
+    function saveOutfit() {
+        if (!S.player) return;
+        try { localStorage.setItem(OUTFIT_KEY, String(Number(S.player.outfit) || 0)); } catch (e) {}
+    }
     function playerOutfit() {
         var p = S.player;
         var i = p ? clamp(p.outfit || 0, 0, OUTFITS.length - 1) : 0;
@@ -2221,7 +2233,7 @@
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
             hp: 100, maxHp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0,
-            footAnim: 0, sprint: false, lastShot: 0, infYen: false, outfit: 0
+            footAnim: 0, sprint: false, lastShot: 0, infYen: false, outfit: loadOutfit()
         };
         S.cam.x = S.player.x;
         S.cam.y = S.player.y;
@@ -8988,6 +9000,7 @@
         if (st.type === 'outfit') {
             var nextO = ((Number(p.outfit) || 0) + 1) % OUTFITS.length;
             p.outfit = nextO;
+            saveOutfit();
             var hadHeat = S.wanted > 0 || S.footCops.length > 0 || S.helis.length > 0;
             S.wanted = 0;
             S.wantedCool = 0;
@@ -11910,6 +11923,40 @@
             ctx.lineTo((b.wedge && b.wedge.corner === 2 ? b.x + b.w - b.wedge.c : b.x + b.w) - 9, b.y + 7);
             ctx.stroke();
             drawGlow(b.x + b.w / 2, b.y + 7, 62, b.neon, 0.28);
+        }
+
+        // floating clothes icon above every tailor shop
+        for (i = 0; i < S.buildings.length; i++) {
+            b = S.buildings[i];
+            if (b.kind !== 'tailor') continue;
+            if (b.x + b.w < view.l - 80 || b.x > view.r + 80 || b.y + b.h < view.t - 200 || b.y > view.b + 80) continue;
+            var _tl = Math.min(165, (b.hgt || 24) * 0.8);
+            var _ix = b.x + b.w / 2, _iy = b.y + b.h - _tl - 26 + Math.sin(S.time * 2.4 + b.x * 0.01) * 4;
+            drawGlow(_ix, _iy, 46, '#ffd166', 0.35);
+            ctx.save();
+            ctx.translate(_ix, _iy);
+            ctx.fillStyle = '#ffd166';
+            ctx.beginPath();
+            ctx.moveTo(-11, -9);
+            ctx.lineTo(-4, -12);
+            ctx.quadraticCurveTo(0, -7, 4, -12);
+            ctx.lineTo(11, -9);
+            ctx.lineTo(15, -2);
+            ctx.lineTo(10, 1);
+            ctx.lineTo(8, -2);
+            ctx.lineTo(8, 11);
+            ctx.lineTo(-8, 11);
+            ctx.lineTo(-8, -2);
+            ctx.lineTo(-10, 1);
+            ctx.lineTo(-15, -2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#8a6a1f';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.fillStyle = '#7a2a45';
+            ctx.fillRect(-1, -1, 2, 8);
+            ctx.restore();
         }
 
         if (S.tsunami) {
