@@ -1259,7 +1259,7 @@
 
     function tornadoSuckCar(car, tn, dt) {
         if (!car || car.dead || car.removed || car.heli || car.boat) return false;
-        var cx = tn.x, cy = tn.y, R = tn.radius || 1700;
+        var cx = tn.x, cy = tn.y, R = tn.radius || 3000;
         var dx = cx - car.x, dy = cy - car.y, d = len(dx, dy);
         if (d > R) return false;
         if (d < 60) {
@@ -2052,6 +2052,7 @@
         try {
             localStorage.setItem(SAVE_KEY, JSON.stringify({
                 cash: Math.round(S.player.cash * 100) / 100,
+                hp: Math.round((S.player.hp || 100) * 10) / 10,
                 home: S.home, missions: S.missionsDone, earned: Math.floor(S.totalEarned || 0),
                 best: Math.floor(S.best || 0),
                 infl: 1   // save already in inflated (160x) yen
@@ -2152,6 +2153,10 @@
         var inflMigrated = Number(sv.infl) === 1;
         if (!inflMigrated) S.best *= YEN_INFL;
         S.home = sv.home || null;
+        var _svHp = Number(sv.hp);
+        if (!isFinite(_svHp) || _svHp <= 0) _svHp = 100;
+        S.player.hp = Math.max(1, Math.min(S.player.maxHp || 100, _svHp));
+        S._hpLast = S.player.hp;
         S.player.cash = Math.max(0, (Number(sv.cash) || 0) * (inflMigrated ? 1 : YEN_INFL));
         S.missionsDone = Math.max(S.missionsDone, Number(sv.missions) || 0);
         S.totalEarned = Math.max(0, (Number(sv.earned) || 0) * (inflMigrated ? 1 : YEN_INFL));
@@ -4438,6 +4443,7 @@
         if (chPhoneApp === 'venmosettings') updatePhoneVenmoSettingsUi();
         var batEl = document.getElementById('chPhoneBattery');
         if (batEl) { batEl.textContent = cityBattery + '%'; batEl.style.color = cityBattery <= 20 ? '#ff6f91' : ''; }
+        cityPhoneUpdateBatteryState();
         var w = rect.width, h = rect.height;
         var px = playerX(), py = playerY();
         var range = CELL * 7;
@@ -4777,6 +4783,20 @@
         g.stroke();
     }
 
+    function cityPhoneEnsureDeadOverlay() {
+        var scr = document.querySelector('.ch-phone-screen');
+        if (!scr || document.getElementById('chPhoneDead')) return;
+        var d = document.createElement('div');
+        d.id = 'chPhoneDead';
+        d.className = 'ch-phone-dead';
+        d.innerHTML = '<div class="ch-phone-dead-text">0%<br>Charge to use</div>';
+        scr.appendChild(d);
+    }
+    function cityPhoneUpdateBatteryState() {
+        cityPhoneEnsureDeadOverlay();
+        var d = document.getElementById('chPhoneDead');
+        if (d) d.classList.toggle('is-on', cityBattery <= 0);
+    }
     function cityTogglePhone(force) {
         var next = (typeof force === 'boolean') ? force : !chPhoneOpen;
         // a manual toggle means the player is using the phone — don't auto-close it
@@ -4790,7 +4810,7 @@
         }
         var btn = document.getElementById('chPhoneBtn');
         if (btn) btn.classList.toggle('is-on', next);
-        if (next) cityPhoneSetApp('home');
+        if (next) { cityPhoneSetApp('home'); cityPhoneUpdateBatteryState(); }
     }
 
     /* Drag the handset anywhere on screen: hold the glass and move it. */
@@ -5776,7 +5796,7 @@
         if (stl) {
             if (S.player.cash < 50000) { toast('Need \u00a550000 for a battery pack', '#ff9aa8'); return; }
             S.player.cash -= 50000;
-            cityBattery = 100; saveBattery();
+            cityBattery = 100; saveBattery(); cityPhoneUpdateBatteryState();
             cityBatteryLast = cityBattery;
             S.saveT = 0.1;
             toast('Battery pack \u00b7 100% charge \u00b7 -\u00a550000', '#7dffb0');
@@ -6301,6 +6321,7 @@
             if (cityBatteryDrainT >= interval) {
                 cityBatteryDrainT -= interval;
                 if (cityBattery > 0) { cityBattery -= 1; saveBattery(); }
+                cityPhoneUpdateBatteryState();
             }
         }
         if (S.started && !S.over) {
@@ -6408,6 +6429,7 @@
         if (S.wantedFlash > 0) S.wantedFlash -= dt;
         if (S.missionCool > 0) S.missionCool -= dt;
         if (S.heistCool > 0) S.heistCool -= dt;
+        if (S.player && S.player.hp !== S._hpLast) { S._hpLast = S.player.hp; S.saveT = 0.1; }
         if (S.saveT > 0) { S.saveT -= dt; if (S.saveT <= 0) writeSave(); }
 
         // stream the city in chunks: generate ahead, discard what is behind
@@ -6502,7 +6524,7 @@
             if (Math.random() < dt * 28) part(_tn.x + rnd(-25, 25), _tn.y + rnd(-25, 25), rnd(-140, 140), rnd(-260, -140), rnd(0.3, 0.8), rnd(3, 8), '#9fdcff', 'smoke');
             if (S.time - _tn.start >= _tn.dur) S.tornado = null;
             var _tdd = len(_tn.x - playerX(), _tn.y - playerY());
-            var _tvol = clamp(1 - _tdd / 1500, 0.12, 0.62);
+            var _tvol = clamp(1 - _tdd / 3750, 0.12, 0.62);
             setAudioLoop('tornado', 'earthquake', _tvol, 0.5, clamp((_tn.x - playerX()) / 900, -1, 1));
         } else {
             stopAudioLoop('tornado');
@@ -6519,7 +6541,7 @@
             if (Date.now() >= _tp.activateAt) {
                 var _ageOffset = Math.max(0, (Date.now() - _tp.startedAt) / 1000);
                 var _ef = (_tp.ef != null) ? _tp.ef : 4;
-                S.tornado = { x: _tp.x, y: _tp.y, start: S.time - _ageOffset, dur: 12 + _ef * 2, radius: 900 + _ef * 200, ef: _ef };
+                S.tornado = { x: _tp.x, y: _tp.y, start: S.time - _ageOffset, dur: 12 + _ef * 2, radius: 2250 + _ef * 500, ef: _ef };
                 S.tornadoPending = null;
                 tornadoWarnHide();
                 for (var _bp = 0; _bp < 48; _bp++) part(_tp.x + rnd(-20, 20), _tp.y + rnd(-20, 20), rnd(-320, 320), rnd(-320, 320), rnd(0.4, 1.2), rnd(4, 12), _bp < 24 ? '#9fdcff' : '#ffe6a8', 'smoke');
@@ -6736,7 +6758,7 @@
         var p = S.player;
         if (S.tornado) {
             var tn = S.tornado;
-            var cx = tn.x, cy = tn.y, R = tn.radius || 1700;
+            var cx = tn.x, cy = tn.y, R = tn.radius || 3000;
             var dx = cx - p.x, dy = cy - p.y, d = len(dx, dy);
             if (d < R) {
                 if (d < 50 && !S.godHealth) { S.killReason = 'Sucked into a tornado.'; S.tornado = null; S.tornadoPending = null; tornadoWarnHide(); try { stopAudioLoop('tornado'); } catch (e) {} cityTogglePhone(false); gameOver(); return; }
@@ -6789,9 +6811,12 @@
         if (S.taxi && S.taxi.state === 'riding' && car === S.taxi.car) return;
         if (S.ambulance && S.ambulance.state === 'riding' && car === S.ambulance.car) return;
         if (S.tornado && car && !car.heli) {
-            tornadoSuckCar(car, S.tornado, dt);
-            p.x = car.x; p.y = car.y; p.aim = car.angle;
-            return;
+            var _tdp = len(car.x - S.tornado.x, car.y - S.tornado.y);
+            if (_tdp < (S.tornado.radius || 3000)) {
+                tornadoSuckCar(car, S.tornado, dt);
+                p.x = car.x; p.y = car.y; p.aim = car.angle;
+                return;
+            }
         }
         var fx = Math.cos(car.angle), fy = Math.sin(car.angle);
         var rx = -fy, ry = fx;
@@ -7247,6 +7272,8 @@
             el.className = 'ch-quake-warn';
             scr.appendChild(el);
         }
+        el.onclick = function (e) { if (e) e.stopPropagation(); quakeWarnDismiss(); };
+        if (el._dismissed) return;
         // iOS-style Emergency Alert notification card (JMA wording, EN + JA)
         var html =
             '<div class="ch-qw-head"><span class="ch-qw-icon">\u26a0\ufe0f</span>' +
@@ -7263,9 +7290,27 @@
         if (q) q.alertOn = true;
     }
 
+    function quakeWarnDismiss() {
+        var el = document.getElementById('chQuakeWarn');
+        if (!el || !el.classList.contains('is-on') || el.classList.contains('is-dismissing')) return;
+        el.classList.add('is-dismissing');
+        el._dismissed = true;
+        if (S.quake) S.quake.alertDismissed = true;
+        setTimeout(function () {
+            if (!el) return;
+            el.classList.remove('is-on', 'is-dismissing');
+            el.innerHTML = '';
+            el._qa = '';
+            el._dismissed = false;
+        }, 340);
+    }
     function quakeWarnHide() {
         var el = document.getElementById('chQuakeWarn');
-        if (el && el._qa) { el.classList.remove('is-on'); el.innerHTML = ''; el._qa = ''; }
+        if (el) {
+            el.classList.remove('is-on', 'is-dismissing');
+            if (el._qa) { el.innerHTML = ''; el._qa = ''; }
+            el._dismissed = false;
+        }
         var q = S.quake;
         if (!q) return;
         // only tear down once an alert sequence actually finishes
@@ -7292,6 +7337,8 @@
             el.className = 'ch-quake-warn';
             scr.appendChild(el);
         }
+        el.onclick = function (e) { if (e) e.stopPropagation(); tornadoWarnDismiss(); };
+        if (el._dismissed) return;
         var html = '<div class="ch-qw-head"><span class="ch-qw-icon">🌪️</span>' +
             '<div class="ch-qw-titles"><b>Emergency Alert</b><small>now</small></div></div>' +
             '<b class="ch-qw-ja">EF' + ef + ' Tornado Warning</b>' +
@@ -7301,9 +7348,26 @@
         el.classList.add('is-on');
     }
 
+    function tornadoWarnDismiss() {
+        var el = document.getElementById('chTornadoWarn');
+        if (!el || !el.classList.contains('is-on') || el.classList.contains('is-dismissing')) return;
+        el.classList.add('is-dismissing');
+        el._dismissed = true;
+        setTimeout(function () {
+            if (!el) return;
+            el.classList.remove('is-on', 'is-dismissing');
+            el.innerHTML = '';
+            el._ta = '';
+            el._dismissed = false;
+        }, 340);
+    }
     function tornadoWarnHide() {
         var el = document.getElementById('chTornadoWarn');
-        if (el && el._ta) { el.classList.remove('is-on'); el.innerHTML = ''; el._ta = ''; }
+        if (el) {
+            el.classList.remove('is-on', 'is-dismissing');
+            if (el._ta) { el.innerHTML = ''; el._ta = ''; }
+            el._dismissed = false;
+        }
     }
 
     function triggerQuakeCheat(shouldBroadcast) {
@@ -7447,8 +7511,8 @@
             if (car.kind !== 'traffic' || car.boat || car.driver !== 'ai' || car.dead) continue;
             live++;
             if (S.tornado && !car.heli) {
-                tornadoSuckCar(car, S.tornado, dt);
-                continue;
+                var _tdt = len(car.x - S.tornado.x, car.y - S.tornado.y);
+                if (_tdt < (S.tornado.radius || 3000)) { tornadoSuckCar(car, S.tornado, dt); continue; }
             }
             var ai = car.ai;
             if (!ai) { placeTraffic(car); continue; }
@@ -7718,8 +7782,8 @@
             if (!car.police || car.dead || car.boat) continue;
             if (car === S.player.car) continue;
             if (S.tornado && !car.heli) {
-                tornadoSuckCar(car, S.tornado, dt);
-                continue;
+                var _tdp2 = len(car.x - S.tornado.x, car.y - S.tornado.y);
+                if (_tdp2 < (S.tornado.radius || 3000)) { tornadoSuckCar(car, S.tornado, dt); continue; }
             }
             car.siren += dt;
             car.shootCd -= dt;
@@ -8519,7 +8583,7 @@
             if (item.effect === 'heal') p.hp = 100;
             else if (item.effect === 'ammo') p.ammo = Math.min(36, p.ammo + 24);
             else if (item.effect === 'armour') p.hp = 100;
-            else if (item.effect === 'battery') { cityBattery = 100; saveBattery(); toast('Battery charged to 100% \u00b7 -\u00a5' + item.cost, '#7dffb0'); }
+            else if (item.effect === 'battery') { cityBattery = 100; saveBattery(); cityPhoneUpdateBatteryState(); toast('Battery charged to 100% \u00b7 -\u00a5' + item.cost, '#7dffb0'); }
             else if (item.effect === 'lotto') {
                 var prize = Math.random() < 0.12 ? y(300) : 0;
                 p.cash += prize;
@@ -8541,7 +8605,7 @@
         if (st.type === 'battery') {
             if (p.cash < 50000) { toast('Need \u00a550000 for a battery pack', '#ff9aa8'); return; }
             p.cash -= 50000;
-            cityBattery = 100; saveBattery(); cityBatteryLast = cityBattery;
+            cityBattery = 100; saveBattery(); cityPhoneUpdateBatteryState(); cityBatteryLast = cityBattery;
             S.saveT = 0.1;
             speak(clerk, 'Full charge. Plug in and go.');
             toast('Battery pack \u00b7 100% charge \u00b7 -\u00a550000', '#7dffb0');
@@ -9633,7 +9697,7 @@
             var ped = S.peds[i];
             if (S.tornado) {
                 var _tn = S.tornado;
-                var _cx = _tn.x, _cy = _tn.y, _R = _tn.radius || 1700;
+                var _cx = _tn.x, _cy = _tn.y, _R = _tn.radius || 3000;
                 var _dx = _cx - ped.x, _dy = _cy - ped.y, _d = len(_dx, _dy);
                 if (_d < _R) {
                     if (_d < 50) { S.peds.splice(i, 1); i--; continue; }
@@ -11610,15 +11674,15 @@
             var _age = S.time - _tn.start;
             var _a = Math.max(0, 1 - _age / _tn.dur);
             ctx.save();
-            var _grd = ctx.createRadialGradient(_cx, _cy, 0, _cx, _cy, 360);
+            var _grd = ctx.createRadialGradient(_cx, _cy, 0, _cx, _cy, 900);
             _grd.addColorStop(0, 'rgba(180,220,255,' + (0.35 * _a).toFixed(3) + ')');
             _grd.addColorStop(0.5, 'rgba(120,180,255,' + (0.18 * _a).toFixed(3) + ')');
             _grd.addColorStop(1, 'rgba(120,180,255,0)');
             ctx.fillStyle = _grd;
-            ctx.beginPath(); ctx.arc(_cx, _cy, 360, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(_cx, _cy, 900, 0, TAU); ctx.fill();
             ctx.globalAlpha = _a;
             for (var _r = 0; _r < 6; _r++) {
-                var _rr = 30 + _r * 40;
+                var _rr = 75 + _r * 100;
                 var _ang = S.time * (2.2 + _r * 0.35) + _r * 1.1;
                 ctx.strokeStyle = 'rgba(200,235,255,' + (0.55 - _r * 0.07).toFixed(3) + ')';
                 ctx.lineWidth = Math.max(1, 3.5 - _r * 0.4);
@@ -11632,7 +11696,7 @@
                 ctx.beginPath();
                 for (var _s = 0; _s <= 72; _s++) {
                     var _frac = _s / 72;
-                    var _rr2 = 8 + _frac * 200;
+                    var _rr2 = 20 + _frac * 500;
                     var _ang2 = _frac * Math.PI * 5 + S.time * (3.2 + _arm * 0.6) + _arm * 2.09;
                     var _px = _cx + Math.cos(_ang2) * _rr2;
                     var _py = _cy + Math.sin(_ang2) * _rr2;
@@ -11643,7 +11707,7 @@
             ctx.fillStyle = 'rgba(255,240,200,' + (0.9 * _a).toFixed(3) + ')';
             for (var _d = 0; _d < 16; _d++) {
                 var _da = S.time * 2.4 + _d * 0.39;
-                var _dr = 50 + (_d % 6) * 28;
+                var _dr = 125 + (_d % 6) * 70;
                 var _dx = _cx + Math.cos(_da) * _dr;
                 var _dy = _cy + Math.sin(_da) * _dr;
                 ctx.beginPath(); ctx.arc(_dx, _dy, 1.8 + (_d % 3), 0, TAU); ctx.fill();
@@ -14686,8 +14750,8 @@
         if (qe > 0) { var sm = Math.min(qe * 12, 90); shx = (Math.random() * 2 - 1) * sm; shy = (Math.random() * 2 - 1) * sm; }
         if (S.tornado) {
             var _tnd = len(S.tornado.x - playerX(), S.tornado.y - playerY());
-            if (_tnd < 1300) {
-                var _tnsm = (1 - _tnd / 1300) * 16;
+            if (_tnd < 3250) {
+                var _tnsm = (1 - _tnd / 3250) * 16;
                 shx += (Math.random() * 2 - 1) * _tnsm;
                 shy += (Math.random() * 2 - 1) * _tnsm;
             }
@@ -15045,6 +15109,8 @@
         stage = document.getElementById('chStage');
         ctx = canvas ? canvas.getContext('2d') : null;
         if (!ctx) { alert('New Vespera could not start on this browser.'); return; }
+        cityPhoneEnsureDeadOverlay();
+        cityPhoneUpdateBatteryState();
         buildAsphalt();
         resize();
         if (window.ResizeObserver && stage) {

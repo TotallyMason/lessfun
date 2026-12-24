@@ -14051,6 +14051,17 @@ body.battery-saver .site-snow{display:none}
     animation:chQuakeBlink .5s steps(2) infinite;
 }
 .ch-quake-warn.is-on { display:block; }
+.ch-phone-dead {
+    position:absolute; inset:0; z-index:99;
+    display:none; align-items:center; justify-content:center;
+    background:#000; color:#ff6f91;
+    font:700 18px -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif;
+    text-align:center; line-height:1.4;
+}
+.ch-phone-dead.is-on { display:flex; }
+.ch-quake-warn { cursor:pointer; }
+.ch-quake-warn.is-dismissing { animation:chQuakeDismiss .34s ease-out forwards; pointer-events:none; }
+@keyframes chQuakeDismiss { 0% { transform:translateY(0); opacity:1; } 100% { transform:translateY(-36px); opacity:0; } }
 .ch-qw-head { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
 .ch-qw-icon { width:22px; height:22px; border-radius:6px; display:grid; place-items:center; background:linear-gradient(160deg,#ff5f45,#c81e1e); font-size:12px; }
 .ch-qw-titles { display:flex; flex-direction:column; }
