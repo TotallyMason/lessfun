@@ -1287,6 +1287,15 @@
         return true;
     }
 
+    function randomTornadoSpot() {
+        var x = rnd(WORLD_MIN, WORLD_MAX), y = rnd(WORLD_MIN, WORLD_MAX);
+        for (var i = 0; i < 20; i++) {
+            if (isLandPos(x, y)) break;
+            x = rnd(WORLD_MIN, WORLD_MAX); y = rnd(WORLD_MIN, WORLD_MAX);
+        }
+        return { x: x, y: y };
+    }
+
     var nextTornadoEf = 4;
 
     function triggerTornado(cx, cy, shouldBroadcast) {
@@ -3726,7 +3735,7 @@
             if (a.state === 'searching') statusEl.textContent = 'Calling an ambulance\u2026';
             else if (a.state === 'coming' && a.car) statusEl.textContent = 'Ambulance on the way \u00b7 ' + formatMeters(len(a.car.x - playerX(), a.car.y - playerY()));
             else if (a.state === 'waiting') statusEl.textContent = 'Ambulance is here \u00b7 press E to get in';
-            else if (a.state === 'riding' && a.car) statusEl.textContent = 'To ' + a.dest.name + ' \u00b7 ' + formatMeters(len(a.dest.x - a.car.x, a.dest.y - a.car.y)) + ' \u00b7 200 mph';
+            else if (a.state === 'riding' && a.car) statusEl.textContent = 'To ' + a.dest.name + ' \u00b7 ' + formatMeters(len(a.dest.x - a.car.x, a.dest.y - a.car.y)) + ' \u00b7 300 mph';
             else if (a.state === 'done') statusEl.textContent = 'Arrived at ' + a.dest.name;
         }
         if (callBtn) callBtn.textContent = (a && a.state !== 'done') ? 'AMBULANCE CALLED' : 'CALL AMBULANCE \u00b7 \u00a55,000';
@@ -3821,7 +3830,7 @@
             dest: { x: hosp.x, y: hosp.y, name: hosp.name },
             dispatchT: rnd(1.5, 3),
             route: [], idx: 1,
-            cruise: 560, cruiseFast: 200 / 0.24,
+            cruise: 560, cruiseFast: 300 / 0.24,
             trip: 0, waitT: 0, parkT: 0,
             retargetT: 0.8, chaseCd: 0, routeGoalX: playerX(), routeGoalY: playerY()
         };
@@ -3881,7 +3890,7 @@
         a.idx = 1;
         if (S.fsd) { S.fsd.on = false; S.fsd.status = 'standby'; }
         playSfx('door', 0.5, 1.02, 0.6);
-        toast('On board \u00b7 heading to ' + a.dest.name + ' \u00b7 200 mph', '#7dffb0');
+        toast('On board \u00b7 heading to ' + a.dest.name + ' \u00b7 300 mph', '#7dffb0');
         updatePhoneSugoiMedUi();
     }
 
@@ -6076,7 +6085,8 @@
             S.tornadoAutoT -= dt;
             if (S.tornadoAutoT <= 0) {
                 S.tornadoAutoT = 100 + Math.random() * 60;
-                try { triggerTornado(undefined, undefined, true); } catch (e) { console.error(e); }
+                var _tspot = randomTornadoSpot();
+                try { triggerTornado(_tspot.x, _tspot.y, true); } catch (e) { console.error(e); }
             }
         }
         if (S.drinkBoostT > 0) {
@@ -14684,7 +14694,7 @@
                                         '<span class="ch-home-app-name">Venmo</span>' +
                                     '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="sugoimed" onpointerdown="event.preventDefault();cityPhoneSetApp(\'sugoimed\')">' +
-                                        '<span class="ch-home-app-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="13" y="6" width="6" height="20" rx="2" fill="#7dffb0"/><rect x="6" y="13" width="20" height="6" rx="2" fill="#7dffb0"/></svg></span>' +
+                                        '<span class="ch-home-app-icon"><img src="icons/sugoimed-app.png" alt="SugoiMed"></span>' +
                                         '<span class="ch-home-app-name">SugoiMed</span>' +
                                     '</button>' +
                                 '</div>' +
