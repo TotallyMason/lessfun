@@ -3551,9 +3551,16 @@
     var chPhoneDrag = null, chPhoneOff = { x: 0, y: 0 };
     var chPhoneUserTouched = false;   // set when the player opens the phone themselves
     var chPhoneApp = 'home';
+    var chStocks = [
+        { sym: 'VES', name: 'Vespera Tech', price: 120, shares: 0 },
+        { sym: 'NRT', name: 'Narita Air', price: 85, shares: 0 },
+        { sym: 'KBD', name: 'Kabuki Bank', price: 200, shares: 0 },
+        { sym: 'ZOO', name: 'Zoo Ent.', price: 45, shares: 0 }
+    ];
+    var chStocksT = 0;
 
     function cityPhoneSetApp(app) {
-        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed') ? app : 'home';
+        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks') ? app : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
@@ -3576,12 +3583,15 @@
         if (venmosettings) venmosettings.classList.toggle('is-app-open', chPhoneApp === 'venmosettings');
         var sugoimed = document.getElementById('chPhoneSugoiMed');
         if (sugoimed) sugoimed.classList.toggle('is-app-open', chPhoneApp === 'sugoimed');
+        var stocks = document.getElementById('chPhoneStocks');
+        if (stocks) stocks.classList.toggle('is-app-open', chPhoneApp === 'stocks');
         if (chPhoneApp === 'battery') updatePhoneBatteryUi();
         if (chPhoneApp === 'alerts') updatePhoneAlertsUi();
         if (chPhoneApp === 'display') updatePhoneDisplayUi();
         if (chPhoneApp === 'venmo') updatePhoneVenmoUi();
         if (chPhoneApp === 'venmosettings') updatePhoneVenmoSettingsUi();
         if (chPhoneApp === 'sugoimed') updatePhoneSugoiMedUi();
+        if (chPhoneApp === 'stocks') updatePhoneStocksUi();
         if (chPhoneApp === 'home') {
             var s = document.getElementById('chPhoneSearch');
             if (s) { s.classList.remove('is-on'); s.setAttribute('aria-hidden', 'true'); }
@@ -3589,7 +3599,7 @@
             if (c) { c.classList.remove('is-on'); c.setAttribute('aria-hidden', 'true'); }
             taxiDraft = null;
         }
-        var targetEl = chPhoneApp === 'taxi' ? taxi : (chPhoneApp === 'jobs' ? jobs : (chPhoneApp === 'garage' ? garage : (chPhoneApp === 'settings' ? settings : (chPhoneApp === 'battery' ? battery : (chPhoneApp === 'alerts' ? alerts : (chPhoneApp === 'display' ? display : (chPhoneApp === 'sugoimed' ? sugoimed : null)))))));
+        var targetEl = chPhoneApp === 'taxi' ? taxi : (chPhoneApp === 'jobs' ? jobs : (chPhoneApp === 'garage' ? garage : (chPhoneApp === 'settings' ? settings : (chPhoneApp === 'battery' ? battery : (chPhoneApp === 'alerts' ? alerts : (chPhoneApp === 'display' ? display : (chPhoneApp === 'sugoimed' ? sugoimed : (chPhoneApp === 'stocks' ? document.getElementById('chPhoneStocks') : null))))))));
         if (targetEl) {
             var icon = document.querySelector('#chPhoneHome .ch-home-app[data-app="' + chPhoneApp + '"]');
             if (icon && targetEl.animate) {
@@ -4463,6 +4473,42 @@
         '</div></div>';
         html += '<div class="ch-job-card"><div class="ch-job-name">Test</div><div class="ch-job-sub">Play selected tone</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityAlertTest()">TEST</button></div></div>';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
+    }
+    function updatePhoneStocksUi() {
+        var list = document.getElementById('chStocksList');
+        if (!list) return;
+        var html = '';
+        for (var i = 0; i < chStocks.length; i++) {
+            var s = chStocks[i];
+            html += '<div class="ch-job-card"><div class="ch-job-name">' + s.sym + ' · ' + s.name + '</div>' +
+                '<div class="ch-job-sub">Price: \u00a5' + s.price + ' · Shares: ' + s.shares + '</div>' +
+                '<div class="ch-job-row">' +
+                    '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityStockBuy(' + i + ')">BUY</button>' +
+                    '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityStockSell(' + i + ')">SELL</button>' +
+                '</div></div>';
+        }
+        var cash = S.player ? (S.player.infYen ? '∞' : Math.floor(S.player.cash)) : 0;
+        html += '<div class="ch-job-card"><div class="ch-job-name">Cash</div><div class="ch-job-sub">\u00a5' + cash + '</div></div>';
+        if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
+    }
+    function cityStockBuy(i) {
+        if (!S.player) return;
+        var s = chStocks[i];
+        if (S.player.infYen) { s.shares++; updatePhoneStocksUi(); toast('Bought ' + s.sym, '#7dffb0'); return; }
+        if (S.player.cash < s.price) { toast('Not enough yen', '#ff6f91'); return; }
+        S.player.cash -= s.price;
+        s.shares++;
+        updatePhoneStocksUi();
+        toast('Bought ' + s.sym, '#7dffb0');
+    }
+    function cityStockSell(i) {
+        if (!S.player) return;
+        var s = chStocks[i];
+        if (s.shares <= 0) { toast('No shares to sell', '#ff6f91'); return; }
+        s.shares--;
+        if (!S.player.infYen) S.player.cash += s.price;
+        updatePhoneStocksUi();
+        toast('Sold ' + s.sym, '#7dffb0');
     }
     function cityPhoneSettingsToggle(key) {
         var s = loadSettings();
@@ -6738,6 +6784,14 @@
                 tsunamiWarnHide();
                 toast('The water receded', '#7dffb0');
             }
+        }
+        chStocksT += dt;
+        if (chStocksT >= 4) {
+            chStocksT = 0;
+            for (var _si = 0; _si < chStocks.length; _si++) {
+                chStocks[_si].price = Math.max(1, Math.round(chStocks[_si].price + rnd(-12, 12)));
+            }
+            if (chPhoneApp === 'stocks') updatePhoneStocksUi();
         }
         updateMission(dt);
         updateNav(dt);
@@ -15269,6 +15323,10 @@
                                         '<span class="ch-home-app-icon"><img src="icons/sugoimed-app.png" alt="SugoiMed"></span>' +
                                         '<span class="ch-home-app-name">SugoiMed</span>' +
                                     '</button>' +
+                                    '<button type="button" class="ch-home-app" data-app="stocks" onpointerdown="event.preventDefault();cityPhoneSetApp(\'stocks\')">' +
+                                        '<span class="ch-home-app-icon">📈</span>' +
+                                        '<span class="ch-home-app-name">Stocks</span>' +
+                                    '</button>' +
                                 '</div>' +
                                 '<div class="ch-home-hint">Q Search</div>' +
                             '</div>' +
@@ -15297,6 +15355,10 @@
                             '<div class="ch-phone-jobs" id="chPhoneAlerts">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Alerts</span><span class="ch-jobs-count" id="chAlertsCount">SETTINGS</span></div>' +
                                 '<div class="ch-jobs-list" id="chAlertsList"></div>' +
+                            '</div>' +
+                            '<div class="ch-phone-jobs" id="chPhoneStocks">' +
+                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Stocks</span><span class="ch-jobs-count" id="chStocksCount">MARKET</span></div>' +
+                                '<div class="ch-jobs-list" id="chStocksList"></div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneDisplay">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Display</span><span class="ch-jobs-count" id="chDisplayCount">SETTINGS</span></div>' +
