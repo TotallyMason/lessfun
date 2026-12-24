@@ -2132,6 +2132,7 @@
         S.mapHits = [];
         S.taxi = null;
         S.ambulance = null;
+        S.pedAmb = [];
         S.taxiFleet = makeTaxiFleet();
         taxiDraft = null;
         var confirmEl = document.getElementById('chTaxiConfirm');
@@ -3754,8 +3755,9 @@
         if (callBtn) callBtn.textContent = (a && a.state !== 'done') ? 'AMBULANCE CALLED' : 'CALL AMBULANCE \u00b7 \u00a55,000';
     }
 
-    function citySugoiNearestHospital() {
-        var px = playerX(), py = playerY();
+    function citySugoiNearestHospital(px, py) {
+        if (typeof px !== 'number' || !isFinite(px)) px = playerX();
+        if (typeof py !== 'number' || !isFinite(py)) py = playerY();
         var best = null, bd = Infinity;
         if (S.buildings) {
             for (var i = 0; i < S.buildings.length; i++) {
@@ -4022,6 +4024,172 @@
             a.trip += car.speed * dt;
             S.player.x = car.x; S.player.y = car.y;
             S.player.aim = car.angle;
+        }
+    }
+
+    function dispatchPedAmbulance(ped) {
+        if (!S || !S.started || S.over || !ped) return;
+        if (ped.ambHailed) return;
+        if (ped.x == null || ped.y == null) return;
+        ped.ambHailed = true;
+        var hosp = citySugoiNearestHospital(ped.x, ped.y) || { x: ped.x, y: ped.y, name: 'Hospital' };
+        S.pedAmb = S.pedAmb || [];
+        S.pedAmb.push({
+            ped: ped, car: null, state: 'searching',
+            dest: { x: hosp.x, y: hosp.y, name: hosp.name },
+            dispatchT: rnd(0.8, 2.2),
+            route: [], idx: 1, cruise: 560,
+            retargetT: 0.8, chaseCd: 0, routeGoalX: ped.x, routeGoalY: ped.y,
+            loadT: 0, parkT: 0
+        });
+    }
+
+    function spawnPedAmbulance(a) {
+        var ped = a.ped;
+        if (!ped) { a.state = 'done'; a.parkT = 0.2; return; }
+        var n = nodeAt(ped.x, ped.y);
+        var axis = Math.random() < 0.5 ? 'h' : 'v';
+        var off = (1 + Math.floor(Math.random() * 2)) * (Math.random() < 0.5 ? -1 : 1);
+        var ni = n.i + (axis === 'h' ? off : Math.floor(Math.random() * 5) - 2);
+        var nj = n.j + (axis === 'v' ? off : Math.floor(Math.random() * 5) - 2);
+        ni = clamp(ni, -GRID + 1, GRID - 1);
+        nj = clamp(nj, -GRID + 1, GRID - 1);
+        var start = nodePoint(ni, nj);
+        var car = addCar(start.x, start.y, 0, '#eef1f4', 'ambulance');
+        car.style = 'ambulance';
+        car.color = '#eef1f4';
+        car.kind = 'ambulance';
+        car.w = 52; car.h = 26;
+        car.npcAmb = true;
+        car.angle = Math.atan2(ped.y - start.y, ped.x - start.x);
+        a.car = car;
+        a.state = 'coming';
+        a.route = computeRoute(start.x, start.y, ped.x, ped.y);
+        a.idx = 1;
+        a.routeGoalX = ped.x; a.routeGoalY = ped.y;
+        a.retargetT = 0.8;
+    }
+
+    function updatePedAmbulances(dt) {
+        var list = S.pedAmb;
+        if (!list || !list.length) return;
+        for (var i = list.length - 1; i >= 0; i--) {
+            var a = list[i];
+            if (a.state === 'searching') {
+                a.dispatchT -= dt;
+                if (a.dispatchT <= 0) spawnPedAmbulance(a);
+                continue;
+            }
+            var car = a.car;
+            if (!car) continue;
+            if (a.state === 'done') {
+                a.parkT -= dt;
+                if (a.parkT <= 0) { car.remove = true; list.splice(i, 1); }
+                continue;
+            }
+            var ped = a.ped;
+            if (a.state === 'loading') {
+                car.speed = 0; car.vx = 0; car.vy = 0;
+                a.loadT -= dt;
+                if (a.loadT <= 0) {
+                    if (ped) {
+                        var pi = S.peds.indexOf(ped);
+                        if (pi >= 0) S.peds.splice(pi, 1);
+                        if (S.roadRagePed === ped) S.roadRagePed = null;
+                    }
+                    a.ped = null;
+                    a.state = 'riding';
+                    a.route = computeRoute(car.x, car.y, a.dest.x, a.dest.y);
+                    a.idx = 1;
+                    a.cruise = 700;
+                    playSfx('door', 0.4, 1.0, 0.5);
+                }
+                continue;
+            }
+            if (a.state !== 'coming' && a.state !== 'riding') continue;
+            if (a.state === 'coming') {
+                if (!ped) { car.speed = 0; car.vx = 0; car.vy = 0; a.state = 'done'; a.parkT = 0.2; continue; }
+                if (len(ped.x - car.x, ped.y - car.y) < 70) {
+                    car.speed = 0; car.vx = 0; car.vy = 0;
+                    a.state = 'loading';
+                    a.loadT = 1.1;
+                    continue;
+                }
+                a.retargetT -= dt;
+                if (a.retargetT <= 0) {
+                    a.retargetT = 1.0;
+                    if (len(ped.x - a.routeGoalX, ped.y - a.routeGoalY) > 120) {
+                        a.route = computeRoute(car.x, car.y, ped.x, ped.y);
+                        a.idx = 1;
+                        var cdx = Math.cos(car.angle), cdy = Math.sin(car.angle);
+                        for (var ci = 1; ci < a.route.length - 1; ci++) {
+                            var pdx = a.route[ci].x - car.x, pdy = a.route[ci].y - car.y;
+                            if (cdx * pdx + cdy * pdy > -60) { a.idx = ci; break; }
+                        }
+                        a.routeGoalX = ped.x; a.routeGoalY = ped.y;
+                    }
+                }
+            }
+            var route = a.route || [];
+            if (a.idx >= route.length) {
+                if (a.state === 'coming') {
+                    if (ped) {
+                        a.route = computeRoute(car.x, car.y, ped.x, ped.y);
+                        a.idx = 1;
+                        continue;
+                    }
+                    a.state = 'done'; a.parkT = 0.2;
+                } else {
+                    car.speed = 0; car.vx = 0; car.vy = 0;
+                    a.state = 'done';
+                    a.parkT = 0.5;
+                }
+                continue;
+            }
+            if (a.idx < route.length - 1) {
+                var st = route[a.idx];
+                var sdx = st.x - car.x, sdy = st.y - car.y;
+                var sd = len(sdx, sdy);
+                var sAhead = Math.cos(car.angle) * sdx + Math.sin(car.angle) * sdy;
+                if (sd < 90 && sAhead < -0.15 * sd) a.idx++;
+            }
+            var target = route[a.idx];
+            var d = len(target.x - car.x, target.y - car.y);
+            if (d < 26 + Math.min(car.speed * 0.05, 2500)) {
+                a.idx++;
+                if (a.idx >= route.length) continue;
+                target = route[a.idx];
+                d = len(target.x - car.x, target.y - car.y);
+            }
+            var aimX = target.x, aimY = target.y;
+            var next = route[a.idx + 1];
+            if (next) {
+                var look = clamp(60 + car.speed * 0.16, 60, 140);
+                if (d < look) {
+                    var here = Math.atan2(target.y - car.y, target.x - car.x);
+                    var after = Math.atan2(next.y - target.y, next.x - target.x);
+                    if (Math.abs(norm(after - here)) < 1.5) {
+                        var f = 0.35 * (1 - d / look);
+                        aimX = target.x * (1 - f) + next.x * f;
+                        aimY = target.y * (1 - f) + next.y * f;
+                    }
+                }
+            }
+            var want = Math.atan2(aimY - car.y, aimX - car.x);
+            var diff = norm(want - car.angle);
+            var turnRate = 3.6;
+            if (Math.abs(diff) > 1.2) turnRate *= 1.5;
+            car.angle = norm(car.angle + clamp(diff, -turnRate * dt, turnRate * dt));
+            var corner = clamp(1 - Math.abs(diff) * 1.1, 0.2, 1);
+            var cap = a.cruise * corner;
+            if (Math.abs(diff) > 1.2) cap = Math.min(cap, a.cruise * 0.3);
+            var response = cap < car.speed ? 3.4 : 1.35;
+            car.speed += (cap - car.speed) * Math.min(1, dt * response);
+            if (car.speed < 6) car.speed = 0;
+            car.vx = Math.cos(car.angle) * car.speed;
+            car.vy = Math.sin(car.angle) * car.speed;
+            car.x += car.vx * dt;
+            car.y += car.vy * dt;
         }
     }
 
@@ -5530,6 +5698,7 @@
             if (c.dead) continue;
             if (S.taxi && c === S.taxi.car) continue;
             if (S.ambulance && c === S.ambulance.car) continue;
+            if (c.npcAmb) continue;
             var d = len(c.x - p.x, c.y - p.y);
             var reach = c.boat ? 200 : 76;
             if (d < reach && (best === null || d < bd)) { bd = d; best = c; }
@@ -6302,6 +6471,7 @@
         updateCars(dt);
         updateTaxi(dt);
         updateAmbulance(dt);
+        updatePedAmbulances(dt);
         updatePeds(dt);
         if (S.tornado) {
             for (var _ti = S.cars.length - 1; _ti >= 0; _ti--) {
@@ -9425,7 +9595,9 @@
     function knockPed(ped, shot) {
         if (!ped || ped.state === 'down') return;
         ped.state = 'down';
+        ped.dead = true;
         ped.down = 6;
+        dispatchPedAmbulance(ped);
         crime(shot ? 1.1 : 0.85, shot ? 'shooting people' : 'attacking people');
         // camera zooms in slightly on the kill, then back
         S.cam.killZoomT = 0.6;
@@ -9525,6 +9697,7 @@
                 continue;
             }
             if (ped.state === 'down') {
+                if (ped.dead) continue;
                 ped.down -= dt;
                 if (ped.down <= 0) {
                     ped.state = 'walk'; ped.free = false;
@@ -14919,6 +15092,7 @@
         S.pois = [];
         S.taxi = null;
         S.ambulance = null;
+        S.pedAmb = [];
         S.taxiFleet = null;
         canvas = null;
         stage = null;
