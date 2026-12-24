@@ -2465,6 +2465,9 @@
         channel.on('broadcast', { event: 'city-carjack' }, function (message) {
             cityMpReceiveCarjack(message && message.payload);
         });
+        channel.on('broadcast', { event: 'city-call' }, function (message) {
+            cityMpReceiveCall(message && message.payload);
+        });
         channel.on('presence', { event: 'sync' }, function () { cityMpSync(); });
         channel.on('presence', { event: 'join' }, function () { cityMpSync(); });
         channel.on('presence', { event: 'leave' }, function () { cityMpSync(); });
@@ -2571,6 +2574,7 @@
         remote.venmoAccept = (payload.venmoAccept === 'none' || payload.venmoAccept === 'friends') ? payload.venmoAccept : 'all';
         remote.venmoMessages = (payload.venmoMessages !== false);
         remote.wanted = clamp(Number(payload.wanted) || 0, 0, 6);
+        remote.phone = String(payload.phone || '');
         remote.maxHp = Math.max(1, Number(payload.maxHp) || 100);
         remote.hp = clamp(Number(payload.hp) || remote.maxHp, 0, remote.maxHp);
         remote.outfit = clamp(Number(payload.outfit) || 0, 0, OUTFITS.length - 1);
@@ -2766,6 +2770,7 @@
                 police: car ? !!car.police : false,
                 tank: car ? !!car.tank : false,
                 wanted: S.wanted || 0,
+                phone: playerPhoneNumber,
                 hp: Math.round(S.player.hp || 100),
                 maxHp: Math.round(S.player.maxHp || 100),
                 outfit: S.player.outfit || 0,
@@ -3817,6 +3822,23 @@
         if (phoneDial === '911') {
             cityPhoneSetApp('home');
             try { citySugoiCallAmbulance(); } catch (e) {}
+        } else if (/^\d{4}$/.test(phoneDial) && cityMp.active) {
+            var target = null, targetId = '';
+            Object.keys(cityMp.remotes).forEach(function (id) {
+                var r = cityMp.remotes[id];
+                if (r && r.phone === phoneDial) { target = r; targetId = id; }
+            });
+            if (targetId) {
+                try {
+                    cityMp.channel.send({
+                        type: 'broadcast', event: 'city-call',
+                        payload: { fromId: cityMp.id, fromName: cityMp.name, fromPhone: playerPhoneNumber, toId: targetId, toPhone: phoneDial }
+                    });
+                } catch (e) {}
+                toast('Calling ' + phoneDial + '...', '#7dffb0');
+            } else {
+                toast('Number not in service', '#ff9aa8');
+            }
         } else {
             toast('Number not in service', '#ff9aa8');
         }
@@ -4593,6 +4615,22 @@
     var SETTINGS_KEY = 'lessfun_city_settings';
     function loadSettings() { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}; } catch (e) { return {}; } }
     function saveSettings(s) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s || {})); } catch (e) {} }
+    var PHONE_NUMBER_KEY = 'lessfun_city_phone_number';
+    function loadPhoneNumber() {
+        try { var n = localStorage.getItem(PHONE_NUMBER_KEY); if (/^\d{4}$/.test(n)) return n; } catch (e) {}
+        var n = String(Math.floor(1000 + Math.random() * 9000));
+        try { localStorage.setItem(PHONE_NUMBER_KEY, n); } catch (e) {}
+        return n;
+    }
+    function savePhoneNumber(n) { try { localStorage.setItem(PHONE_NUMBER_KEY, String(n)); } catch (e) {} }
+    function rollPhoneNumber() {
+        var n = String(Math.floor(1000 + Math.random() * 9000));
+        savePhoneNumber(n);
+        playerPhoneNumber = n;
+        updatePhonePhoneSettingsUi();
+        toast('New number: ' + n, '#7dffb0');
+    }
+    var playerPhoneNumber = loadPhoneNumber();
     function updatePhoneSettingsUi() {
         var list = document.getElementById('chSettingsList');
         if (!list) return;
@@ -4780,6 +4818,8 @@
         if (allBtn) allBtn.classList.toggle('ch-job-take', mode === 'all');
         if (noneBtn) noneBtn.classList.toggle('ch-job-take', mode === 'none');
         if (friendsBtn) friendsBtn.classList.toggle('ch-job-take', mode === 'friends');
+        var numEl = document.getElementById('chPhoneMyNumber');
+        if (numEl) numEl.textContent = playerPhoneNumber;
     }
 
     function cityVenmoSetMessages(on) {
@@ -7651,6 +7691,17 @@
             render();
         }, 1000);
     }
+    function cityMpReceiveCall(payload) {
+        if (!cityMp.active || !payload) return;
+        if (String(payload.toId) !== cityMp.id) return;
+        var s = loadSettings();
+        var mode = s.callAccept || 'all';
+        if (mode === 'none') return;
+        if (cityBattery <= 0) return;
+        if (!chPhoneOpen) try { cityTogglePhone(); } catch (e) {}
+        triggerIncomingCall(payload.fromName || (payload.fromPhone ? ('Caller ' + payload.fromPhone) : 'Unknown Caller'), true);
+    }
+
     function cityPhoneCallPickup() {
         if (!incomingCall) return;
         if (incomingCallTimer) { clearInterval(incomingCallTimer); incomingCallTimer = null; }
@@ -15500,6 +15551,7 @@
                             '<div class="ch-phone-jobs" id="chPhonePhoneSettings">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Phone</span><span class="ch-jobs-count">CALLS</span></div>' +
                                 '<div class="ch-jobs-list" style="padding:8px;">' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">Your number</div><div class="ch-job-sub" id="chPhoneMyNumber">' + playerPhoneNumber + '</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();rollPhoneNumber()">REROLL</button></div></div>' +
                                     '<div class="ch-job-card"><div class="ch-job-name">Calls</div><div class="ch-job-sub">Choose who can call you</div><div class="ch-job-row">' +
                                         '<button type="button" class="ch-job-route" id="chCallAcceptAllBtn" onpointerdown="event.preventDefault();cityPhoneCallAccept(\'all\')">Accept All</button>' +
                                         '<button type="button" class="ch-job-route" id="chCallDeclineAllBtn" onpointerdown="event.preventDefault();cityPhoneCallAccept(\'none\')">Decline All</button>' +
@@ -15851,6 +15903,7 @@
     window.cityPhoneSetApp = cityPhoneSetApp;
     window.triggerIncomingCall = triggerIncomingCall;
     window.cityPhoneCallPickup = cityPhoneCallPickup;
+    window.rollPhoneNumber = rollPhoneNumber;
     window.cityPhoneCallAccept = cityPhoneCallAccept;
     window.cityPhoneDial = cityPhoneDial;
     window.cityPhoneBackspace = cityPhoneBackspace;
