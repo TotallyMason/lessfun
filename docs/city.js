@@ -10171,7 +10171,7 @@
                     }
                 }
             }
-            if (!hit) {
+            if (!hit && b.from === 'player') {
                 for (var j = 0; j < S.peds.length; j++) {
                     var ped = S.peds[j];
                     if (ped.state !== 'down' && len(ped.x - b.x, ped.y - b.y) < 13) { knockPed(ped, true); hit = true; break; }
