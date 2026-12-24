@@ -2217,6 +2217,9 @@
         channel.on('broadcast', { event: 'city-atm-gift' }, function (message) {
             cityMpReceiveAtmGift(message && message.payload);
         });
+        channel.on('broadcast', { event: 'city-med-transfer' }, function (message) {
+            cityMpReceiveMedTransfer(message && message.payload);
+        });
         channel.on('broadcast', { event: 'city-tornado' }, function (message) {
             cityMpReceiveTornado(message && message.payload);
         });
@@ -2596,6 +2599,19 @@
         var _msg = (payload.message ? String(payload.message).trim().slice(0, 60) : '');
         var _showMsg = (loadSettings().venmoMessages !== false) && _msg;
         toast('Venmo received \u00b7 +\u00a5' + amt.toLocaleString() + ' from ' + (payload.fromName || 'someone') + (_showMsg ? ' \u00b7 ' + _msg : ''), '#7dffb0');
+    }
+
+    function cityMpReceiveMedTransfer(payload) {
+        if (!cityMp.active || !payload) return;
+        if (String(payload.to) !== cityMp.id) return;
+        var amt = Math.floor(Number(payload.amount) || 0);
+        if (amt <= 0) return;
+        var p = S.player;
+        if (!p) return;
+        var maxHp = p.maxHp || 100;
+        p.hp = Math.min(maxHp, (p.hp || 0) + amt);
+        S.saveT = 0.1;
+        toast('SugoiMed received \u00b7 +' + amt + '% health from ' + (payload.fromName || 'someone'), '#7dffb0');
     }
 
     function cityMpReceiveTornado(payload) {
@@ -3396,7 +3412,7 @@
     var chPhoneApp = 'home';
 
     function cityPhoneSetApp(app) {
-        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings') ? app : 'home';
+        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed') ? app : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
@@ -3417,11 +3433,14 @@
         if (venmo) venmo.classList.toggle('is-app-open', chPhoneApp === 'venmo');
         var venmosettings = document.getElementById('chPhoneVenmoSettings');
         if (venmosettings) venmosettings.classList.toggle('is-app-open', chPhoneApp === 'venmosettings');
+        var sugoimed = document.getElementById('chPhoneSugoiMed');
+        if (sugoimed) sugoimed.classList.toggle('is-app-open', chPhoneApp === 'sugoimed');
         if (chPhoneApp === 'battery') updatePhoneBatteryUi();
         if (chPhoneApp === 'alerts') updatePhoneAlertsUi();
         if (chPhoneApp === 'display') updatePhoneDisplayUi();
         if (chPhoneApp === 'venmo') updatePhoneVenmoUi();
         if (chPhoneApp === 'venmosettings') updatePhoneVenmoSettingsUi();
+        if (chPhoneApp === 'sugoimed') updatePhoneSugoiMedUi();
         if (chPhoneApp === 'home') {
             var s = document.getElementById('chPhoneSearch');
             if (s) { s.classList.remove('is-on'); s.setAttribute('aria-hidden', 'true'); }
@@ -3429,7 +3448,7 @@
             if (c) { c.classList.remove('is-on'); c.setAttribute('aria-hidden', 'true'); }
             taxiDraft = null;
         }
-        var targetEl = chPhoneApp === 'taxi' ? taxi : (chPhoneApp === 'jobs' ? jobs : (chPhoneApp === 'garage' ? garage : (chPhoneApp === 'settings' ? settings : (chPhoneApp === 'battery' ? battery : (chPhoneApp === 'alerts' ? alerts : (chPhoneApp === 'display' ? display : null))))));
+        var targetEl = chPhoneApp === 'taxi' ? taxi : (chPhoneApp === 'jobs' ? jobs : (chPhoneApp === 'garage' ? garage : (chPhoneApp === 'settings' ? settings : (chPhoneApp === 'battery' ? battery : (chPhoneApp === 'alerts' ? alerts : (chPhoneApp === 'display' ? display : (chPhoneApp === 'sugoimed' ? sugoimed : null)))))));
         if (targetEl) {
             var icon = document.querySelector('#chPhoneHome .ch-home-app[data-app="' + chPhoneApp + '"]');
             if (icon && targetEl.animate) {
@@ -3664,6 +3683,169 @@
         if (amtEl) amtEl.value = '';
         if (msgEl) msgEl.value = '';
         updatePhoneVenmoUi();
+    }
+
+    function updatePhoneSugoiMedUi() {
+        var p = S.player;
+        var hpEl = document.getElementById('chSugoiHealthVal');
+        if (hpEl && p) hpEl.textContent = Math.round(p.hp || 0) + '%';
+        var countEl = document.getElementById('chSugoiHealth');
+        if (countEl && p) countEl.textContent = Math.round(p.hp || 0) + '% HP';
+        var cashEl = document.getElementById('chSugoiCash');
+        if (cashEl && p) cashEl.textContent = '\u00a5' + (p.cash || 0).toLocaleString();
+        var sel = document.getElementById('chSugoiTo');
+        if (sel) {
+            var prev = sel.value;
+            sel.innerHTML = '';
+            var players = (cityMp && cityMp.players) ? cityMp.players : [];
+            var me = cityMp ? cityMp.id : null;
+            var opts = 0;
+            for (var i = 0; i < players.length; i++) {
+                var pl = players[i];
+                if (!pl || String(pl.id) === String(me)) continue;
+                var o = document.createElement('option');
+                o.value = pl.id;
+                o.textContent = pl.name || pl.id;
+                sel.appendChild(o);
+                opts++;
+            }
+            if (!opts) {
+                var o2 = document.createElement('option');
+                o2.value = '';
+                o2.textContent = 'No players online';
+                sel.appendChild(o2);
+            } else if (prev) {
+                sel.value = prev;
+            }
+        }
+    }
+
+    function citySugoiNearestHospital() {
+        var px = playerX(), py = playerY();
+        var best = null, bd = Infinity;
+        if (S.buildings) {
+            for (var i = 0; i < S.buildings.length; i++) {
+                var b = S.buildings[i];
+                if (!b || b.kind !== 'hospital') continue;
+                var cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+                var d = len(cx - px, cy - py);
+                if (d < bd) {
+                    bd = d;
+                    best = { x: cx, y: Math.min(WORLD_MAX, b.y + b.h + 26), name: b.name || 'Hospital' };
+                }
+            }
+        }
+        if (S.pois) {
+            for (var j = 0; j < S.pois.length; j++) {
+                var poi = S.pois[j];
+                if (!poi || poi.district !== 'hospital') continue;
+                var d2 = len(poi.x - px, poi.y - py);
+                if (d2 < bd) {
+                    bd = d2;
+                    best = { x: poi.x, y: poi.y + HALF + 40, name: poi.name || 'Hospital' };
+                }
+            }
+        }
+        return best;
+    }
+
+    function citySugoiBuyHealth() {
+        var p = S.player;
+        if (!p) return;
+        var status = document.getElementById('chSugoiStatus');
+        var maxHp = p.maxHp || 100;
+        if (p.hp >= maxHp) {
+            if (status) status.textContent = 'Health is already full';
+            toast('Health is already full', '#ffd166');
+            return;
+        }
+        if ((p.cash || 0) < 100) {
+            if (status) status.textContent = 'Not enough cash';
+            toast('Not enough cash', '#ff9aa8');
+            return;
+        }
+        p.cash -= 100;
+        p.hp = Math.min(maxHp, p.hp + 1);
+        S.saveT = 0.1;
+        if (status) status.textContent = 'Bought +1% health for \u00a5100';
+        toast('+1% health \u00b7 \u00a5100', '#7dffb0');
+        updatePhoneSugoiMedUi();
+    }
+
+    function citySugoiCallAmbulance() {
+        var p = S.player;
+        if (!p) return;
+        var status = document.getElementById('chSugoiStatus');
+        if (S.scene === 'wh') {
+            if (status) status.textContent = 'Step outside first';
+            toast('Step outside first', '#ffd166');
+            return;
+        }
+        if ((p.cash || 0) < 5000) {
+            if (status) status.textContent = 'Not enough cash';
+            toast('Not enough cash', '#ff9aa8');
+            return;
+        }
+        var hosp = citySugoiNearestHospital();
+        if (!hosp) {
+            if (status) status.textContent = 'No hospital found';
+            toast('No hospital found', '#ff9aa8');
+            return;
+        }
+        p.cash -= 5000;
+        S.saveT = 0.1;
+        if (status) status.textContent = 'Ambulance on the way \u00b7 \u00a55,000';
+        toast('Ambulance called \u00b7 \u00a55,000', '#7dffb0');
+        fadeTransition(function () {
+            var car = p.car;
+            if (car) {
+                car.x = hosp.x; car.y = hosp.y;
+                if (car.vx != null) car.vx = 0;
+                if (car.vy != null) car.vy = 0;
+                p.x = car.x; p.y = car.y;
+            } else {
+                p.x = hosp.x; p.y = hosp.y;
+            }
+            if (S.cam) { S.cam.x = p.x; S.cam.y = p.y; }
+            toast('Arrived at ' + hosp.name, '#7dffb0');
+            updatePhoneSugoiMedUi();
+        });
+    }
+
+    function citySugoiTransfer() {
+        var p = S.player;
+        if (!p) return;
+        var sel = document.getElementById('chSugoiTo');
+        var amtEl = document.getElementById('chSugoiAmt');
+        var status = document.getElementById('chSugoiStatus');
+        var toId = sel ? sel.value : '';
+        var amt = Math.floor(parseFloat(amtEl ? amtEl.value : '0') || 0);
+        if (!toId) {
+            if (status) status.textContent = 'No player selected';
+            toast('No player selected', '#ff9aa8');
+            return;
+        }
+        if (amt <= 0) {
+            if (status) status.textContent = 'Enter a health amount';
+            toast('Enter a health amount', '#ff9aa8');
+            return;
+        }
+        if ((p.hp || 0) - amt < 1) {
+            if (status) status.textContent = 'Not enough health';
+            toast('Not enough health', '#ff9aa8');
+            return;
+        }
+        p.hp -= amt;
+        S.saveT = 0.1;
+        if (cityMp && cityMp.active && cityMp.channel && cityMp.channel.send) {
+            try {
+                cityMp.channel.send({ type: 'broadcast', event: 'city-med-transfer', payload: { from: cityMp.id, fromName: cityMp.name, to: toId, amount: amt } });
+            } catch (e) {}
+        }
+        if (status) status.textContent = 'Gave ' + amt + '% health';
+        toast('Gave ' + amt + '% health', '#7dffb0');
+        if (amtEl) amtEl.value = '';
+        updatePhoneSugoiMedUi();
     }
 
     var SETTINGS_KEY = 'lessfun_city_settings';
@@ -5706,6 +5888,10 @@
             if (S.drinkBoostT < 0) S.drinkBoostT = 0;
         }
         if (S.started && !S.over && chPhoneOpen) {
+            if (chPhoneApp === 'sugoimed') {
+                S.sugoiUiT = (S.sugoiUiT || 0) - dt;
+                if (S.sugoiUiT <= 0) { S.sugoiUiT = 0.25; updatePhoneSugoiMedUi(); }
+            }
             var interval = cityLowPower ? (chPhoneApp === 'home' ? 60 : 10) : (chPhoneApp === 'home' ? 10 : 3);
             var displayFactor = (cityDisplaySize / 100) * (cityDisplayBrightness / 100);
             if (displayFactor < 0.01) displayFactor = 0.01;
@@ -14293,6 +14479,10 @@
                                         '<span class="ch-home-app-icon"><img src="icons/venmo-app.png" alt="Venmo"></span>' +
                                         '<span class="ch-home-app-name">Venmo</span>' +
                                     '</button>' +
+                                    '<button type="button" class="ch-home-app" data-app="sugoimed" onpointerdown="event.preventDefault();cityPhoneSetApp(\'sugoimed\')">' +
+                                        '<span class="ch-home-app-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="13" y="6" width="6" height="20" rx="2" fill="#7dffb0"/><rect x="6" y="13" width="20" height="6" rx="2" fill="#7dffb0"/></svg></span>' +
+                                        '<span class="ch-home-app-name">SugoiMed</span>' +
+                                    '</button>' +
                                 '</div>' +
                                 '<div class="ch-home-hint">Q Search</div>' +
                             '</div>' +
@@ -14361,6 +14551,16 @@
                                     '<div id="chVenmoFee" style="font-size:12px;opacity:.8;padding:4px 0;"></div>' +
                                     '<div class="ch-taxi-actions" style="padding:8px 0;"><button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityPhoneVenmoSend()">SEND</button></div>' +
                                     '<div id="chVenmoStatus" style="font-size:12px;opacity:.8;padding:4px 0;"></div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="ch-phone-jobs" id="chPhoneSugoiMed">' +
+                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">SugoiMed</span><span class="ch-jobs-count" id="chSugoiHealth">--% HP</span></div>' +
+                                '<div class="ch-jobs-list" style="padding:8px;">' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">Health: <b id="chSugoiHealthVal">--%</b></div><div class="ch-job-sub">Cash: <span id="chSugoiCash">\u00a50</span></div></div>' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">Buy health</div><div class="ch-job-sub">1% for \u00a5100</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();citySugoiBuyHealth()">BUY +1% \u00b7 \u00a5100</button></div></div>' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">Ambulance</div><div class="ch-job-sub">Take you to the nearest hospital for \u00a55,000</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();citySugoiCallAmbulance()">CALL AMBULANCE \u00b7 \u00a55,000</button></div></div>' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">Give health</div><div class="ch-job-sub">Give your health to another player</div><div class="ch-job-row"><select id="chSugoiTo" style="width:100%;padding:6px;"></select></div><div class="ch-job-row"><input id="chSugoiAmt" type="number" min="1" placeholder="Health %" style="width:100%;padding:6px;"></div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();citySugoiTransfer()">GIVE HEALTH</button></div></div>' +
+                                    '<div id="chSugoiStatus" style="font-size:12px;opacity:.8;padding:4px 0;"></div>' +
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-search" id="chPhoneSearch" aria-hidden="true">' +
@@ -14653,6 +14853,9 @@
     window.cityPhoneVenmoSend = cityPhoneVenmoSend;
     window.cityPhoneVenmoPreview = cityPhoneVenmoPreview;
     window.cityPhoneVenmoRecipientChanged = cityPhoneVenmoRecipientChanged;
+    window.citySugoiBuyHealth = citySugoiBuyHealth;
+    window.citySugoiCallAmbulance = citySugoiCallAmbulance;
+    window.citySugoiTransfer = citySugoiTransfer;
     window.cityVenmoSetAccept = cityVenmoSetAccept;
     window.cityVenmoSetMessages = cityVenmoSetMessages;
     window.cityPhoneSettingsToggle = cityPhoneSettingsToggle;
