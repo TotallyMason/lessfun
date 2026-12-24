@@ -179,7 +179,8 @@
         players: [], remotes: {}, lastSend: 0, status: '', joinedAt: 0,
         rideId: '', rideDist: 0, rideTaxi: false, rideHost: '',
         lastCabX: 0, lastCabY: 0, hostId: '', lastWorldSend: 0,
-        channelName: 'lessfun-city-heat-public-v1'
+        channelName: 'lessfun-city-heat-public-v1',
+        pendingCallTo: ''
     };
 
     var S = {
@@ -2465,6 +2466,21 @@
         channel.on('broadcast', { event: 'city-carjack' }, function (message) {
             cityMpReceiveCarjack(message && message.payload);
         });
+        channel.on('broadcast', { event: 'city-call-pickup' }, function (message) {
+            cityMpReceiveCallPickup(message && message.payload);
+        });
+        channel.on('broadcast', { event: 'city-rtc-offer' }, function (message) {
+            cityMpReceiveRtcOffer(message && message.payload);
+        });
+        channel.on('broadcast', { event: 'city-rtc-answer' }, function (message) {
+            cityMpReceiveRtcAnswer(message && message.payload);
+        });
+        channel.on('broadcast', { event: 'city-rtc-ice' }, function (message) {
+            cityMpReceiveRtcIce(message && message.payload);
+        });
+        channel.on('broadcast', { event: 'city-call-end' }, function (message) {
+            cityMpReceiveCallEnd(message && message.payload);
+        });
         channel.on('broadcast', { event: 'city-call' }, function (message) {
             cityMpReceiveCall(message && message.payload);
         });
@@ -3829,6 +3845,7 @@
                 if (r && r.phone === phoneDial) { target = r; targetId = id; }
             });
             if (targetId) {
+                cityMp.pendingCallTo = targetId;
                 try {
                     cityMp.channel.send({
                         type: 'broadcast', event: 'city-call',
@@ -7646,12 +7663,14 @@
 
     var incomingCall = null;
     var incomingCallTimer = null;
-    function triggerIncomingCall(caller, force) {
+    var activeCall = null;
+    function triggerIncomingCall(caller, force, meta) {
+        meta = meta || {};
         var s = loadSettings();
         var mode = s.callAccept || 'all';
         if (!force && mode === 'none') { toast('Call blocked by your settings', '#ff9aa8'); return; }
         if (incomingCallTimer) { clearInterval(incomingCallTimer); incomingCallTimer = null; }
-        incomingCall = { caller: caller || 'Unknown Caller', left: 5 };
+        incomingCall = { caller: caller || 'Unknown Caller', left: 5, fromId: meta.fromId || '', fromPhone: meta.fromPhone || '' };
         var phone = document.getElementById('chPhone');
         if (!phone) return;
         var scr = phone.querySelector('.ch-phone-screen');
@@ -7699,17 +7718,130 @@
         if (mode === 'none') return;
         if (cityBattery <= 0) return;
         if (!chPhoneOpen) try { cityTogglePhone(); } catch (e) {}
-        triggerIncomingCall(payload.fromName || (payload.fromPhone ? ('Caller ' + payload.fromPhone) : 'Unknown Caller'), true);
+        triggerIncomingCall(payload.fromName || (payload.fromPhone ? ('Caller ' + payload.fromPhone) : 'Unknown Caller'), true, { fromId: payload.fromId, fromPhone: payload.fromPhone });
     }
 
     function cityPhoneCallPickup() {
         if (!incomingCall) return;
         if (incomingCallTimer) { clearInterval(incomingCallTimer); incomingCallTimer = null; }
         var caller = incomingCall.caller;
+        var fromId = incomingCall.fromId;
         incomingCall = null;
         var el = document.getElementById('chPhoneCallWarn');
         if (el) { el.classList.remove('is-on'); el.innerHTML = ''; el._ta = ''; }
-        toast('Call connected with ' + caller, '#7dffb0');
+        if (fromId && cityMp.active) {
+            try { cityMpStartCallAsCallee(fromId); } catch (e) {}
+            try { cityMp.channel.send({ type: 'broadcast', event: 'city-call-pickup', payload: { fromId: cityMp.id, toId: fromId } }); } catch (e) {}
+        } else {
+            toast('Call connected with ' + caller, '#7dffb0');
+        }
+    }
+
+    function cityMpShowInCall(peerId) {
+        var name = peerId;
+        var r = cityMp.remotes[peerId];
+        if (r && r.name) name = r.name;
+        var phone = document.getElementById('chPhone');
+        if (!phone) return;
+        var scr = phone.querySelector('.ch-phone-screen');
+        if (!scr) return;
+        var el = document.getElementById('chPhoneInCall');
+        if (!el) { el = document.createElement('div'); el.id = 'chPhoneInCall'; el.className = 'ch-quake-warn'; scr.appendChild(el); }
+        var html = '<div class="ch-qw-head"><span class="ch-qw-icon">\ud83d\udcde</span><div class="ch-qw-titles"><b>In Call</b><small>connected</small></div></div>' +
+            '<b class="ch-qw-ja">' + name + '</b>' +
+            '<p>Voice call in progress</p>' +
+            '<div style="margin-top:8px;"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityMpHangupCall()">HANG UP</button></div>';
+        if (el._ta !== html) { el.innerHTML = html; el._ta = html; }
+        el.classList.add('is-on');
+        if (!chPhoneOpen) try { cityTogglePhone(true); } catch (e) {}
+    }
+    function cityMpCreatePeer(peerId, isCaller) {
+        if (activeCall) return;
+        var pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+        activeCall = { peerId: peerId, pc: pc, localStream: null, remoteAudio: null, isCaller: !!isCaller };
+        cityMpShowInCall(peerId);
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+            if (!activeCall || activeCall.pc !== pc) return;
+            activeCall.localStream = stream;
+            stream.getTracks().forEach(function (t) { pc.addTrack(t, stream); });
+            if (isCaller) {
+                pc.createOffer().then(function (offer) { return pc.setLocalDescription(offer); }).then(function () {
+                    try { cityMp.channel.send({ type: 'broadcast', event: 'city-rtc-offer', payload: { fromId: cityMp.id, toId: peerId, sdp: pc.localDescription } }); } catch (e) {}
+                }).catch(function () {});
+            }
+        }).catch(function () { toast('Mic permission denied', '#ff9aa8'); cityMpHangupCall(); });
+        pc.ontrack = function (e) {
+            if (!activeCall || activeCall.pc !== pc) return;
+            if (!activeCall.remoteAudio) { activeCall.remoteAudio = new Audio(); activeCall.remoteAudio.autoplay = true; }
+            activeCall.remoteAudio.srcObject = e.streams[0];
+            try { activeCall.remoteAudio.play(); } catch (err) {}
+        };
+        pc.onicecandidate = function (e) {
+            if (e.candidate) {
+                try { cityMp.channel.send({ type: 'broadcast', event: 'city-rtc-ice', payload: { fromId: cityMp.id, toId: peerId, candidate: e.candidate } }); } catch (err) {}
+            }
+        };
+    }
+    function cityMpStartCallAsCaller(targetId) { cityMpCreatePeer(targetId, true); }
+    function cityMpStartCallAsCallee(callerId) { cityMpCreatePeer(callerId, false); }
+    function cityMpHangupCall() {
+        var peerId = activeCall ? activeCall.peerId : '';
+        if (activeCall) {
+            if (activeCall.pc) try { activeCall.pc.close(); } catch (e) {}
+            if (activeCall.localStream) try { activeCall.localStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+            if (activeCall.remoteAudio) try { activeCall.remoteAudio.pause(); activeCall.remoteAudio.srcObject = null; } catch (e) {}
+        }
+        activeCall = null;
+        cityMp.pendingCallTo = '';
+        var el = document.getElementById('chPhoneInCall');
+        if (el) { el.classList.remove('is-on'); el.innerHTML = ''; el._ta = ''; }
+        if (peerId && cityMp.active) try { cityMp.channel.send({ type: 'broadcast', event: 'city-call-end', payload: { fromId: cityMp.id, toId: peerId } }); } catch (e) {}
+        toast('Call ended', '#9fb3c8');
+    }
+    function cityMpReceiveCallPickup(payload) {
+        if (!payload || String(payload.toId) !== cityMp.id) return;
+        if (cityMp.pendingCallTo && cityMp.pendingCallTo === payload.fromId) {
+            cityMp.pendingCallTo = '';
+            cityMpStartCallAsCaller(payload.fromId);
+        }
+    }
+    function cityMpReceiveRtcOffer(payload) {
+        if (!payload || String(payload.toId) !== cityMp.id) return;
+        if (!activeCall) cityMpStartCallAsCallee(payload.fromId);
+        var pc = activeCall && activeCall.pc;
+        if (!pc) return;
+        pc.setRemoteDescription(new RTCSessionDescription(payload.sdp)).then(function () {
+            return pc.createAnswer();
+        }).then(function (answer) {
+            return pc.setLocalDescription(answer);
+        }).then(function () {
+            try { cityMp.channel.send({ type: 'broadcast', event: 'city-rtc-answer', payload: { fromId: cityMp.id, toId: payload.fromId, sdp: pc.localDescription } }); } catch (e) {}
+        }).catch(function () {});
+    }
+    function cityMpReceiveRtcAnswer(payload) {
+        if (!payload || String(payload.toId) !== cityMp.id) return;
+        var pc = activeCall && activeCall.pc;
+        if (!pc) return;
+        try { pc.setRemoteDescription(new RTCSessionDescription(payload.sdp)); } catch (e) {}
+    }
+    function cityMpReceiveRtcIce(payload) {
+        if (!payload || String(payload.toId) !== cityMp.id) return;
+        var pc = activeCall && activeCall.pc;
+        if (!pc) return;
+        try { pc.addIceCandidate(new RTCIceCandidate(payload.candidate)); } catch (e) {}
+    }
+    function cityMpReceiveCallEnd(payload) {
+        if (!payload || String(payload.toId) !== cityMp.id) return;
+        if (!activeCall) return;
+        // cleanup without re-sending
+        if (activeCall.pc) try { activeCall.pc.close(); } catch (e) {}
+        if (activeCall.localStream) try { activeCall.localStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+        if (activeCall.remoteAudio) try { activeCall.remoteAudio.pause(); activeCall.remoteAudio.srcObject = null; } catch (e) {}
+        activeCall = null;
+        cityMp.pendingCallTo = '';
+        var el = document.getElementById('chPhoneInCall');
+        if (el) { el.classList.remove('is-on'); el.innerHTML = ''; el._ta = ''; }
+        toast('Call ended', '#9fb3c8');
     }
 
     function triggerQuakeCheat(shouldBroadcast) {
@@ -15901,6 +16033,7 @@
     window.cityTogglePhone = cityTogglePhone;
     window.cityFixBlack = cityFixBlack;
     window.cityPhoneSetApp = cityPhoneSetApp;
+    window.cityMpHangupCall = cityMpHangupCall;
     window.triggerIncomingCall = triggerIncomingCall;
     window.cityPhoneCallPickup = cityPhoneCallPickup;
     window.rollPhoneNumber = rollPhoneNumber;
