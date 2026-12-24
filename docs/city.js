@@ -3683,7 +3683,7 @@
     var chStocksT = 0;
 
     function cityPhoneSetApp(app) {
-        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'lessfun') ? app : 'home';
+        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'lessfun' || app === 'cnn') ? app : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
@@ -3715,6 +3715,14 @@
             if (lfFrame && (!lfFrame.getAttribute('src') || lfFrame.getAttribute('src') === 'about:blank')) lfFrame.src = 'index.html';
             cityLessFunFit();
             setTimeout(cityLessFunFit, 60);
+        }
+        var cnn = document.getElementById('chPhoneCnn');
+        if (cnn) cnn.classList.toggle('is-app-open', chPhoneApp === 'cnn');
+        if (chPhoneApp === 'cnn') {
+            var cnnFrame = document.getElementById('chCnnFrame');
+            if (cnnFrame && (!cnnFrame.getAttribute('src') || cnnFrame.getAttribute('src') === 'about:blank')) cnnFrame.src = 'https://www.cnn.com/';
+            cityCnnFit();
+            setTimeout(cityCnnFit, 60);
         }
         if (chPhoneApp === 'battery') updatePhoneBatteryUi();
         if (chPhoneApp === 'alerts') updatePhoneAlertsUi();
@@ -3758,6 +3766,17 @@
     function cityLessFunFit() {
         var wrap = document.getElementById('chLessFunWrap');
         var frame = document.getElementById('chLessFunFrame');
+        if (!wrap || !frame) return;
+        var w = wrap.clientWidth, h = wrap.clientHeight;
+        if (!w || !h) return;
+        var scale = w / 390;
+        frame.style.transform = 'scale(' + scale + ')';
+        frame.style.height = Math.ceil(h / scale) + 'px';
+    }
+
+    function cityCnnFit() {
+        var wrap = document.getElementById('chCnnWrap');
+        var frame = document.getElementById('chCnnFrame');
         if (!wrap || !frame) return;
         var w = wrap.clientWidth, h = wrap.clientHeight;
         if (!w || !h) return;
@@ -15304,6 +15323,10 @@
                                         '<span class="ch-home-app-icon"><img src="icons/favicon-32.png" alt="LessFun"></span>' +
                                         '<span class="ch-home-app-name">LessFun</span>' +
                                     '</button>' +
+                                    '<button type="button" class="ch-home-app" data-app="cnn" onpointerdown="event.preventDefault();cityPhoneSetApp(\'cnn\')">' +
+                                        '<span class="ch-home-app-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#cc0000"/><text x="16" y="21" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="11" fill="#fff">CNN</text></svg></span>' +
+                                        '<span class="ch-home-app-name">CNN</span>' +
+                                    '</button>' +
                                 '</div>' +
                                 '<div class="ch-home-hint">Q Search</div>' +
                             '</div>' +
@@ -15391,6 +15414,10 @@
                             '<div class="ch-phone-jobs" id="chPhoneLessFun">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">LessFun</span><span class="ch-jobs-count">LIVE</span></div>' +
                                 '<div class="ch-lessfun-wrap" id="chLessFunWrap"><iframe id="chLessFunFrame" class="ch-lessfun-frame" title="LessFun" src="about:blank"></iframe></div>' +
+                            '</div>' +
+                            '<div class="ch-phone-jobs" id="chPhoneCnn">' +
+                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">CNN</span><span class="ch-jobs-count">LIVE</span></div>' +
+                                '<div class="ch-lessfun-wrap" id="chCnnWrap"><iframe id="chCnnFrame" class="ch-lessfun-frame" title="CNN" src="about:blank"></iframe></div>' +
                             '</div>' +
                             '<div class="ch-phone-search" id="chPhoneSearch" aria-hidden="true">' +
                                 '<div class="ch-search-bar">' +
