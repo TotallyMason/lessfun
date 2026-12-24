@@ -2075,6 +2075,7 @@
         S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, warnThreshold: 0, warnedFor: 0, slot: -1, autoPhone: false, alertOn: false };
         S.enteredCar = false;
         S.tornadoAutoT = 100 + Math.random() * 60;
+        S.drinkBoostT = 0;
         S.fsd = { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0, lane: 1 };
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
@@ -5697,6 +5698,10 @@
                 try { triggerTornado(undefined, undefined, true); } catch (e) { console.error(e); }
             }
         }
+        if (S.drinkBoostT > 0) {
+            S.drinkBoostT -= dt;
+            if (S.drinkBoostT < 0) S.drinkBoostT = 0;
+        }
         if (S.started && !S.over && chPhoneOpen) {
             var interval = cityLowPower ? (chPhoneApp === 'home' ? 60 : 10) : (chPhoneApp === 'home' ? 10 : 3);
             var displayFactor = (cityDisplaySize / 100) * (cityDisplayBrightness / 100);
@@ -6166,7 +6171,7 @@
         var dx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
         var dy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
         p.sprint = !!(keys.shift);
-        var speed = p.sprint ? 188 : 122;
+        var speed = (p.sprint ? 188 : 122) * (S.drinkBoostT > 0 ? 2 : 1);
         if (dx || dy) {
             var m = len(dx, dy);
             dx /= m; dy /= m;
@@ -7514,10 +7519,14 @@
             wh.crates = [];
             wh.stations = [];
             wh.furn = [];
-            // rows and rows of battery packs you can buy
+            // rows and rows of battery packs or energy drinks (50/50)
             for (var _br = 0; _br < 5; _br++) {
                 for (var _bc = 0; _bc < 7; _bc++) {
-                    wh.stations.push({ x: -1200 + _bc * 400, y: -800 + _br * 400, type: 'battery', label: 'BATTERY PACK \u00a550000' });
+                    if (Math.random() < 0.5) {
+                        wh.stations.push({ x: -1200 + _bc * 400, y: -800 + _br * 400, type: 'battery', label: 'BATTERY PACK \u00a550000' });
+                    } else {
+                        wh.stations.push({ x: -1200 + _bc * 400, y: -800 + _br * 400, type: 'drink', label: 'ENERGY DRINK \u00a515000' });
+                    }
                 }
             }
             wh.name = 'DON DON DONKI';
@@ -7926,11 +7935,19 @@
             speak(clerk, 'Pleasure doing business. ' + item.name + ', no refunds.');
             toast('Bought ' + item.name + ' \u00b7 -\u00a5' + item.cost, '#7dffb0');
         }
+                if (st.type === 'drink') {
+            if (p.cash < 15000) { toast('Need \u00a515000 for an energy drink', '#ff9aa8'); return; }
+            p.cash -= 15000;
+            S.drinkBoostT = 120;
+            S.saveT = 0.1;
+            speak(clerk, 'One energy drink. You will feel it.');
+            toast('Energy drink \u00b7 2x speed \u00b7 2:00', '#7dffb0');
+            return;
+        }
         if (st.type === 'battery') {
             if (p.cash < 50000) { toast('Need \u00a550000 for a battery pack', '#ff9aa8'); return; }
             p.cash -= 50000;
-            cityBattery = 100; saveBattery();
-            cityBatteryLast = cityBattery;
+            cityBattery = 100; saveBattery(); cityBatteryLast = cityBattery;
             S.saveT = 0.1;
             speak(clerk, 'Full charge. Plug in and go.');
             toast('Battery pack \u00b7 100% charge \u00b7 -\u00a550000', '#7dffb0');
@@ -8170,7 +8187,7 @@
         var dx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
         var dy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
         p.sprint = !!keys.shift;
-        var speed = p.sprint ? 176 : 128;
+        var speed = (p.sprint ? 176 : 128) * (S.drinkBoostT > 0 ? 2 : 1);
         if (dx || dy) {
             var m = len(dx, dy);
             dx /= m; dy /= m;
@@ -8626,6 +8643,16 @@
                 ctx.fillRect(st.x + _bw/2, st.y - 6, 6, 12);
                 ctx.fillStyle = near ? 'rgba(125,255,176,.6)' : 'rgba(255,214,102,.35)';
                 ctx.fillRect(st.x - _bw/2 + 4, st.y - _bh/2 + 4, (_bw - 8) * (0.6 + pulse * 0.4), _bh - 8);
+            } else if (st.type === 'drink') {
+                // drink can icon
+                var _cw = 18, _ch = 30;
+                ctx.strokeStyle = near ? 'rgba(125,255,176,.95)' : 'rgba(255,120,180,' + (0.4 + pulse * 0.3) + ')';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(st.x - _cw/2, st.y - _ch/2, _cw, _ch);
+                ctx.fillStyle = near ? 'rgba(125,255,176,.6)' : 'rgba(255,120,180,.45)';
+                ctx.fillRect(st.x - _cw/2 + 3, st.y - _ch/2 + 4, _cw - 6, _ch - 8);
+                ctx.fillStyle = near ? '#7dffb0' : '#ff9aa8';
+                ctx.fillRect(st.x - 4, st.y - _ch/2 - 4, 8, 4);
             } else {
             ctx.strokeStyle = near ? 'rgba(125,255,176,.95)' : 'rgba(255,214,102,' + (0.3 + pulse * 0.3) + ')';
             ctx.lineWidth = 3;
@@ -12785,6 +12812,15 @@
         ctx.fillStyle = '#b9ffcf';
         ctx.font = '800 20px ' + FONT;
         ctx.fillText(p.infYen ? '\u00a5\u221e' : '\u00a5' + Math.floor(Math.max(0, p.cash)).toLocaleString(), hudX + 16, hudY + 40);
+        if (S.drinkBoostT > 0) {
+            var _dm = Math.floor(S.drinkBoostT / 60);
+            var _ds = Math.floor(S.drinkBoostT % 60);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#ff9aa8';
+            ctx.font = '800 12px ' + FONT;
+            ctx.fillText('DRINK ' + _dm + ':' + (_ds < 10 ? '0' : '') + _ds, hudX + hudW - 16, hudY + 22);
+            ctx.textAlign = 'left';
+        }
         var healthX = compactHud ? hudX + 16 : hudX + 150;
         var healthLabelY = compactHud ? hudY + 64 : hudY + 18;
         var healthBarY = compactHud ? hudY + 71 : hudY + 25;
