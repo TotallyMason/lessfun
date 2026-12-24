@@ -3527,36 +3527,48 @@
     }
 
     var GARAGE_KEY = 'lessfun_city_garage';
+    var chGarageSel = 0;
     function loadGarage() {
         try { return JSON.parse(localStorage.getItem(GARAGE_KEY) || '[]') || []; } catch (e) { return []; }
     }
     function saveGarage(list) {
         try { localStorage.setItem(GARAGE_KEY, JSON.stringify(list || [])); } catch (e) {}
     }
+    function cityPhoneGarageSelect(i) {
+        chGarageSel = clamp(Math.floor(Number(i) || 0), 0, 2);
+        updatePhoneGarageUi();
+    }
     function updatePhoneGarageUi() {
         var listEl = document.getElementById('chGarageList');
         if (!listEl) return;
         var list = loadGarage();
-        var count = document.getElementById('chGarageCount');
-        if (count) count.textContent = list.length + ' SAVED';
+        var saved = 0;
         var html = '';
-        if (!list.length) {
-            html = '<div class="ch-job-empty">No saved cars. Get in a car and tap SAVE CURRENT.</div>';
-        } else {
-            for (var i = 0; i < list.length; i++) {
-                var it = list[i];
-                html += '<div class="ch-job-card"><div class="ch-job-name">' + String(it.style || 'car') + '</div><div class="ch-job-sub">Saved car</div><div class="ch-job-row"><span class="ch-job-pay" style="background:' + (it.color || '#888') + ';width:14px;height:14px;border-radius:3px;display:inline-block"></span><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneGarageSpawn(' + i + ')">SPAWN</button><button type="button" class="ch-job-route ch-job-take" onpointerdown="event.preventDefault();cityPhoneGarageRemove(' + i + ')">X</button></div></div>';
+        for (var i = 0; i < 3; i++) {
+            var it = list[i];
+            var selStyle = (i === chGarageSel) ? 'cursor:pointer;outline:2px solid #3da5ff;outline-offset:-1px;box-shadow:0 0 0 2px rgba(61,165,255,.35);' : 'cursor:pointer;';
+            if (!it) {
+                html += '<div class="ch-job-card" style="' + selStyle + 'min-height:54px;" onpointerdown="event.preventDefault();cityPhoneGarageSelect(' + i + ')"><div class="ch-job-name">Slot ' + (i + 1) + '</div><div class="ch-job-sub">Empty slot</div></div>';
+            } else {
+                saved++;
+                html += '<div class="ch-job-card" style="' + selStyle + 'min-height:54px;" onpointerdown="event.preventDefault();cityPhoneGarageSelect(' + i + ')"><div class="ch-job-name">' + String(it.style || 'car') + '</div><div class="ch-job-sub">Slot ' + (i + 1) + ' \u00b7 saved car</div><div class="ch-job-row"><span class="ch-job-pay" style="background:' + (it.color || '#888') + ';width:14px;height:14px;border-radius:3px;display:inline-block"></span><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneGarageSpawn(' + i + ')">SPAWN</button><button type="button" class="ch-job-route ch-job-take" onpointerdown="event.preventDefault();cityPhoneGarageRemove(' + i + ')">X</button></div></div>';
             }
         }
+        var count = document.getElementById('chGarageCount');
+        if (count) count.textContent = saved + ' SAVED';
+        var saveBtn = document.getElementById('chGarageSaveBtn');
+        if (saveBtn) saveBtn.textContent = 'SAVE CURRENT TO SLOT ' + (chGarageSel + 1);
         if (listEl._qh !== html) { listEl.innerHTML = html; listEl._qh = html; }
     }
     function cityPhoneGarageSave() {
         var car = S.player && S.player.car;
         if (!car) { toast('Get in a car first', '#ff6f91'); return; }
-        var list = [{ style: car.style, color: car.color }];
-        saveGarage(list);
+        var list = loadGarage();
+        while (list.length < 3) list.push(null);
+        list[chGarageSel] = { style: car.style, color: car.color };
+        saveGarage(list.slice(0, 3));
         updatePhoneGarageUi();
-        toast('Car saved to garage', '#7dffb0');
+        toast('Car saved to slot ' + (chGarageSel + 1), '#7dffb0');
     }
     function cityPhoneGarageSpawn(i) {
         if (S.garageSpawned) { toast('Only one garage car per session', '#ff6f91'); return; }
@@ -3593,9 +3605,10 @@
     }
     function cityPhoneGarageRemove(i) {
         var list = loadGarage();
-        if (i < 0 || i >= list.length) return;
-        list.splice(i, 1);
-        saveGarage(list);
+        while (list.length < 3) list.push(null);
+        if (i < 0 || i >= 3) return;
+        list[i] = null;
+        saveGarage(list.slice(0, 3));
         updatePhoneGarageUi();
     }
 
@@ -3734,7 +3747,7 @@
         if (statusEl && a) {
             if (a.state === 'searching') statusEl.textContent = 'Calling an ambulance\u2026';
             else if (a.state === 'coming' && a.car) statusEl.textContent = 'Ambulance on the way \u00b7 ' + formatMeters(len(a.car.x - playerX(), a.car.y - playerY()));
-            else if (a.state === 'waiting') statusEl.textContent = 'Ambulance is here \u00b7 press E to get in';
+            else if (a.state === 'waiting') statusEl.textContent = 'Ambulance is here \u00b7 get in';
             else if (a.state === 'riding' && a.car) statusEl.textContent = 'To ' + a.dest.name + ' \u00b7 ' + formatMeters(len(a.dest.x - a.car.x, a.dest.y - a.car.y)) + ' \u00b7 300 mph';
             else if (a.state === 'done') statusEl.textContent = 'Arrived at ' + a.dest.name;
         }
@@ -3920,15 +3933,18 @@
         }
         var car = a.car;
         if (!car) return;
+        if ((a.state === 'coming' || a.state === 'waiting') && S.player && !S.player.car && len(S.player.x - car.x, S.player.y - car.y) < 92) {
+            a.state = 'waiting';
+            citySugoiAmbulanceBoard();
+            return;
+        }
         if (a.state === 'done') {
             a.parkT -= dt;
             if (a.parkT <= 0) { car.remove = true; S.ambulance = null; }
             return;
         }
         if (a.state === 'waiting') {
-            a.waitT -= dt;
             car.speed = 0; car.vx = 0; car.vy = 0;
-            if (a.waitT <= 0) citySugoiAmbulanceBoard();
             return;
         }
         if (a.state !== 'coming' && a.state !== 'riding') return;
@@ -6074,9 +6090,6 @@
     function update(dt) {
         updateFade(dt);
         if (!S.player) return;
-        var _lowSlow = S.player.hp < 15 && S.started && !S.over;
-        if (_lowSlow && !S.lowSlowOn) { S.lowSlowOn = true; toast('Low health — you move very slowly', '#ff6f91'); }
-        else if (!_lowSlow) S.lowSlowOn = false;
         if (S.player.infYen) S.player.cash = Infinity;   // TotallyMason: yen stays infinite
         S.time += dt;
         // automatic tornado timer (moved up so it always runs)
@@ -6568,7 +6581,6 @@
         var dy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
         p.sprint = !!(keys.shift);
         var speed = (p.sprint ? 188 : 122) * (S.drinkBoostT > 0 ? 2 : 1);
-        if (p.hp < 15) speed *= 0.2;
         if (dx || dy) {
             var m = len(dx, dy);
             dx /= m; dy /= m;
@@ -6611,7 +6623,6 @@
         var hand = !!keys[' '];
         var maxFwd = car.maxFwd || (car.tank ? 380 : 520);
         var accel = car.accel || (car.tank ? 300 : 450);
-        if (p.hp < 15) { maxFwd *= 0.2; accel *= 0.3; }
         var reverseAccel = car.reverseAccel || (car.tank ? 240 : 350);
         var brakeDecel = car.brakeDecel || (car.tank ? 900 : 1250);
         var turnRate = car.turnRate || (car.tank ? 2.05 : 3.0);
@@ -13245,11 +13256,7 @@
         ctx.font = '700 10px ' + FONT;
         var status = p.car ? (p.car.heli ? 'IN CHOPPER' : 'IN CAR') : (p.sprint ? 'RUNNING' : 'ON FOOT');
         ctx.fillText(status, hudX + 16, compactHud ? hudY + 88 : hudY + 78);
-        if (p.hp < 15) {
-            ctx.fillStyle = '#ff6f91';
-            ctx.font = '800 9px ' + FONT;
-            ctx.fillText('LOW HEALTH · SLOWED', hudX + 16, compactHud ? hudY + 116 : hudY + 106);
-        }
+
         ctx.fillStyle = 'rgba(170,205,230,.65)';
         ctx.font = '600 9px ' + FONT;
         var weapon = p.car ? (p.car.heli ? 'AIR-TO-GROUND · F' : 'DRIVE-BY · F') : (p.reload > 0 ? 'RELOADING…' : 'PISTOL ' + p.ammo + '/12 · R');
@@ -14509,6 +14516,22 @@
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
         drawRemoteTags();
         if (S.started) drawHUD();
+        // low-health dim and vignette — you are about to faint
+        if (S.started && S.player && !S.over && S.player.hp < 30) {
+            var _frac = clamp(1 - S.player.hp / 30, 0, 1);
+            var _pulse = 0.85 + 0.15 * Math.sin(S.time * 3.5);
+            ctx.fillStyle = 'rgba(4,6,10,' + (0.22 + _frac * 0.28).toFixed(3) + ')';
+            ctx.fillRect(0, 0, W, H);
+            var _cx = W / 2, _cy = H / 2;
+            var _rIn = Math.max(1, Math.min(W, H) * (0.32 - _frac * 0.1) * _pulse);
+            var _rOut = Math.hypot(W, H) * 0.62;
+            var _vg = ctx.createRadialGradient(_cx, _cy, _rIn, _cx, _cy, _rOut);
+            _vg.addColorStop(0, 'rgba(0,0,0,0)');
+            _vg.addColorStop(0.6, 'rgba(0,0,0,' + (0.35 + _frac * 0.3).toFixed(3) + ')');
+            _vg.addColorStop(1, 'rgba(0,0,0,' + (0.85 + _frac * 0.1).toFixed(3) + ')');
+            ctx.fillStyle = _vg;
+            ctx.fillRect(0, 0, W, H);
+        }
         // scene-transition fade overlay (black out / fade in from black)
         if (S.fade) {
             var fa = clamp(S.fade.dir === 1 ? S.fade.t / S.fade.dur : 1 - S.fade.t / S.fade.dur, 0, 1);
@@ -15063,6 +15086,7 @@
     window.cityPhoneJobRoute = cityPhoneJobRoute;
     window.cityPhoneTakeJob = cityPhoneTakeJob;
     window.cityPhoneGarageSave = cityPhoneGarageSave;
+    window.cityPhoneGarageSelect = cityPhoneGarageSelect;
     window.cityPhoneGarageSpawn = cityPhoneGarageSpawn;
     window.cityPhoneGarageRemove = cityPhoneGarageRemove;
     window.cityPhoneVenmoSend = cityPhoneVenmoSend;
