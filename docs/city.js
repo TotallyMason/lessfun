@@ -15324,7 +15324,7 @@
                                         '<span class="ch-home-app-name">SugoiMed</span>' +
                                     '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="stocks" onpointerdown="event.preventDefault();cityPhoneSetApp(\'stocks\')">' +
-                                        '<span class="ch-home-app-icon">📈</span>' +
+                                        '<span class="ch-home-app-icon"><img src="icons/tradingview-app.png" alt="TradingView"></span>' +
                                         '<span class="ch-home-app-name">TradingView</span>' +
                                     '</button>' +
                                 '</div>' +
