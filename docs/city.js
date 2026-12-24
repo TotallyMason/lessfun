@@ -3695,7 +3695,8 @@
     var chPhoneOpen = false, chPhoneT = 0;
     var chPhoneDrag = null, chPhoneOff = { x: 0, y: 0 };
     var chPhoneUserTouched = false;   // set when the player opens the phone themselves
-    var chPhoneApp = 'home';
+         var chPhoneApp = 'home';
+     var phoneDial = '';
     var chStocks = [
         { sym: 'VES', name: 'Vespera Tech', price: 120, shares: 0 },
         { sym: 'NRT', name: 'Narita Air', price: 85, shares: 0 },
@@ -3705,7 +3706,7 @@
     var chStocksT = 0;
 
     function cityPhoneSetApp(app) {
-        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'lessfun') ? app : 'home';
+        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'lessfun' || app === 'phone') ? app : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
@@ -3737,6 +3738,12 @@
             if (lfFrame && (!lfFrame.getAttribute('src') || lfFrame.getAttribute('src') === 'about:blank')) lfFrame.src = 'index.html';
             cityLessFunFit();
             setTimeout(cityLessFunFit, 60);
+        }
+        var phone = document.getElementById('chPhonePhone');
+        if (phone) phone.classList.toggle('is-app-open', chPhoneApp === 'phone');
+        if (chPhoneApp === 'phone') {
+            phoneDial = '';
+            cityPhoneUpdateDial();
         }
         if (chPhoneApp === 'battery') updatePhoneBatteryUi();
         if (chPhoneApp === 'alerts') updatePhoneAlertsUi();
@@ -3789,6 +3796,29 @@
     }
 
 
+
+    function cityPhoneUpdateDial() {
+        var el = document.getElementById('chPhoneDialDisplay');
+        if (el) el.textContent = phoneDial || '';
+    }
+    function cityPhoneDial(digit) {
+        phoneDial += String(digit || '');
+        cityPhoneUpdateDial();
+    }
+    function cityPhoneBackspace() {
+        phoneDial = phoneDial.slice(0, -1);
+        cityPhoneUpdateDial();
+    }
+    function cityPhoneCall() {
+        if (phoneDial === '911') {
+            cityPhoneSetApp('home');
+            try { citySugoiCallAmbulance(); } catch (e) {}
+        } else {
+            toast('Number not in service', '#ff9aa8');
+        }
+        phoneDial = '';
+        cityPhoneUpdateDial();
+    }
 
     function updatePhoneJobsUi() {
         var list = document.getElementById('chJobsList');
@@ -15328,6 +15358,10 @@
                                         '<span class="ch-home-app-icon"><img src="icons/favicon-32.png" alt="LessFun"></span>' +
                                         '<span class="ch-home-app-name">LessFun</span>' +
                                     '</button>' +
+                                    '<button type="button" class="ch-home-app" data-app="phone" onpointerdown="event.preventDefault();cityPhoneSetApp(\'phone\')">' +
+                                        '<span class="ch-home-app-icon" style="background:linear-gradient(160deg,#34c759,#248a3d);"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 4h4l2 6-3 2c1.5 3 4 5.5 7 7l2-3 6 2v4c0 1.5-1.2 2.8-2.7 2.7C13.5 23.5 8.5 18.5 7.3 9.7 7.2 8.2 8.5 7 10 7z" fill="#fff"/></svg></span>' +
+                                        '<span class="ch-home-app-name">Phone</span>' +
+                                    '</button>' +
                                 '</div>' +
                                 '<div class="ch-home-hint">Q Search</div>' +
                             '</div>' +
@@ -15415,6 +15449,26 @@
                             '<div class="ch-phone-jobs" id="chPhoneLessFun">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">LessFun</span><span class="ch-jobs-count">LIVE</span></div>' +
                                 '<div class="ch-lessfun-wrap" id="chLessFunWrap"><iframe id="chLessFunFrame" class="ch-lessfun-frame" title="LessFun" src="about:blank"></iframe></div>' +
+                            '</div>' +
+                            '<div class="ch-phone-jobs" id="chPhonePhone">' +
+                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Phone</span><span class="ch-jobs-count">KEYPAD</span></div>' +
+                                '<div class="ch-phone-dial-display" id="chPhoneDialDisplay"></div>' +
+                                '<div style="display:flex;justify-content:flex-end;padding:0 12px 4px;"><button type="button" class="ch-phone-backspace" onpointerdown="event.preventDefault();cityPhoneBackspace()">\u232B</button></div>' +
+                                '<div class="ch-phone-keypad">' +
+                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'1\')"><span class="n">1</span></button>' +
+                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'2\')"><span class="n">2</span><span class="l">ABC</span></button>' +
+                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'3\')"><span class="n">3</span><span class="l">DEF</span></button>' +
+                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'4\')"><span class="n">4</span><span class="l">GHI</span></button>' +
+                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'5\')"><span class="n">5</span><span class="l">JKL</span></button>' +
+                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'6\')"><span class="n">6</span><span class="l">MNO</span></button>' +
+                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'7\')"><span class="n">7</span><span class="l">PQRS</span></button>' +
+                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'8\')"><span class="n">8</span><span class="l">TUV</span></button>' +
+                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'9\')"><span class="n">9</span><span class="l">WXYZ</span></button>' +
+                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'*\')"><span class="n">*</span></button>' +
+                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'0\')"><span class="n">0</span><span class="l">+</span></button>' +
+                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'#\')"><span class="n">#</span></button>' +
+                                '</div>' +
+                                '<div class="ch-phone-call-row"><button type="button" class="ch-phone-call" aria-label="Call" onpointerdown="event.preventDefault();cityPhoneCall()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C11.9 21 3 12.1 3 1.9 3 1.4 3.4 1 4 1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.4 0 .7-.2 1L6.6 10.8z" fill="#fff"/></svg></button></div>' +
                             '</div>' +
                             '<div class="ch-phone-search" id="chPhoneSearch" aria-hidden="true">' +
                                 '<div class="ch-search-bar">' +
@@ -15704,6 +15758,10 @@
     window.cityTogglePhone = cityTogglePhone;
     window.cityFixBlack = cityFixBlack;
     window.cityPhoneSetApp = cityPhoneSetApp;
+    window.cityPhoneDial = cityPhoneDial;
+    window.cityPhoneBackspace = cityPhoneBackspace;
+    window.cityPhoneCall = cityPhoneCall;
+    window.cityPhoneUpdateDial = cityPhoneUpdateDial;
     window.cityPhoneJobRoute = cityPhoneJobRoute;
     window.cityPhoneTakeJob = cityPhoneTakeJob;
     window.cityPhoneGarageSave = cityPhoneGarageSave;
