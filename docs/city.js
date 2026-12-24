@@ -213,6 +213,20 @@
         tsunami: null, tsunamiPending: null, tsunamiAutoT: 120
     };
 
+    var OUTFITS = [
+        { name: 'Street Cyan', jacket: '#5fe7ff', trim: '#1a5566', pants: '#101722', skin: '#f0d6b8', hair: '#141b24', boots: '#070b10' },
+        { name: 'Neon Pink', jacket: '#ff6f91', trim: '#7a2a45', pants: '#1a1424', skin: '#f0d6b8', hair: '#3a2233', boots: '#0a0a12' },
+        { name: 'Gold Suit', jacket: '#ffd166', trim: '#8a6a1f', pants: '#2a2418', skin: '#f0d6b8', hair: '#2a1d15', boots: '#171208' },
+        { name: 'Shadow', jacket: '#2b3140', trim: '#0b0e14', pants: '#0b0e14', skin: '#e0b48f', hair: '#101010', boots: '#05070a' },
+        { name: 'Emerald', jacket: '#7dffb0', trim: '#1f5a3a', pants: '#101f18', skin: '#e8c09a', hair: '#2a1d15', boots: '#07130c' },
+        { name: 'Royal Purple', jacket: '#c084fc', trim: '#4a2a7a', pants: '#1a1424', skin: '#f0d6b8', hair: '#2a1d15', boots: '#0c0814' }
+    ];
+    function playerOutfit() {
+        var p = S.player;
+        var i = p ? clamp(p.outfit || 0, 0, OUTFITS.length - 1) : 0;
+        return OUTFITS[i];
+    }
+
     /* ------------------------- bank heists ------------------------- */
     var HEIST_TARGETS = [
         { name: 'Mizuho Bank', interior: 'KESSLER BANK', x: (BANK_I + 0.5) * CELL, y: (BANK_J + 0.5) * CELL, payout: y(3400), drill: 14, wanted: 'the Mizuho Bank robbery', label: 'DRILL THE VAULT' },
@@ -813,6 +827,16 @@
                 r: 10 + hash(seed + t, 174) * 8, shade: 0.4 + hash(seed + t, 176) * 0.5
             });
         }
+    }
+
+    function genTailor(cx, cy, seed) {
+        var inner = HALF - WALK - 6;
+        var w = inner * 1.05, h = inner * 0.9;
+        addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 0.9, cx, cy, 'tailor');
+        var b = S.buildings[S.buildings.length - 1];
+        b.name = placeTitle('tailor', seed);
+        S.pois.push({ name: b.name, district: 'tailor', x: b.x + b.w / 2, y: b.y + b.h / 2 });
+        S.props.push({ x: cx, y: cy + h / 2 + 14, w: 96, h: 16, a: 0, kind: 'billboard' });
     }
 
     function genAirport(cx, cy, seed) {
@@ -1517,6 +1541,10 @@
             genOnsen(bl.cx, bl.cy, seed);
             return;
         }
+        if (bl.type === 'tailor') {
+            genTailor(bl.cx, bl.cy, seed);
+            return;
+        }
         if (bl.type === 'hospital') {
             genHospital(bl.cx, bl.cy, seed);
             return;
@@ -1554,6 +1582,7 @@
                 else if (d === 'outskirts') type = roll < 0.58 ? 'lot' : 'warehouse';
                 else if (d === 'airport' || roll < 0.09) type = 'lot';
                 else if (d === 'zoo' || roll < 0.15) type = 'park';
+                else if (roll > 0.85 && roll <= 0.905 && (d === 'commercial' || d === 'downtown' || d === 'city')) type = 'tailor';
                 else if (roll > 0.96 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'warehouse';
                 else if (roll > 0.93 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'hospital';
                 else if (roll > 0.905 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'wedge';
@@ -2192,7 +2221,7 @@
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
             hp: 100, maxHp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0,
-            footAnim: 0, sprint: false, lastShot: 0, infYen: false
+            footAnim: 0, sprint: false, lastShot: 0, infYen: false, outfit: 0
         };
         S.cam.x = S.player.x;
         S.cam.y = S.player.y;
@@ -2456,6 +2485,7 @@
         remote.venmoAccept = (payload.venmoAccept === 'none' || payload.venmoAccept === 'friends') ? payload.venmoAccept : 'all';
         remote.venmoMessages = (payload.venmoMessages !== false);
         remote.wanted = clamp(Number(payload.wanted) || 0, 0, 6);
+        remote.outfit = clamp(Number(payload.outfit) || 0, 0, OUTFITS.length - 1);
         remote.taxi = null;
         if (payload.taxi && typeof payload.taxi === 'object') {
             var tx = Number(payload.taxi.x), ty = Number(payload.taxi.y);
@@ -2643,6 +2673,7 @@
                 police: car ? !!car.police : false,
                 tank: car ? !!car.tank : false,
                 wanted: S.wanted || 0,
+                outfit: S.player.outfit || 0,
                 taxi: taxi,
                 mode: S.scene === 'wh' ? 'interior' : 'city',
                 rideWith: cityMp.rideId || '',
@@ -2928,10 +2959,11 @@
                 }
             } else {
                 // a pedestrian halo so other players stand out from the crowd
-                drawGlow(r.x, r.y, 42, '#5fe7ff', 0.3);
+                var ro = OUTFITS[clamp(Number(r.outfit) || 0, 0, OUTFITS.length - 1)] || OUTFITS[0];
+                drawGlow(r.x, r.y, 42, ro.jacket, 0.3);
                 drawPed({
-                    x: r.x, y: r.y, angle: r.angle, color: r.color,
-                    skin: '#d8a67c', pants: '#1a202b', hair: '#2a1d15',
+                    x: r.x, y: r.y, angle: r.angle, color: ro.jacket,
+                    skin: ro.skin, pants: ro.pants, hair: ro.hair,
                     bag: false, scooter: false, hat: '', role: 'local',
                     state: 'walk', anim: S.time * 8 + id.length, speed: 0, free: false
                 });
@@ -8332,7 +8364,7 @@
 
     /* ------------------------- enterable places ------------------------- */
 
-    var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1, gasstation: 1 };
+    var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1, gasstation: 1, tailor: 1 };
     var PLACE_TITLES = {
         casino: ['PACHINKO PALMS', 'GOLDEN HANKO CASINO', 'LUCKY SPHINX', 'KABUKICHO CASINO'],
         restaurant: ['RAMEN ICHIBA', 'IZAKAYA BLUE', 'UDON HOUSE', 'OKONOMI GRILL', 'HIRAGI DINER'],
@@ -8344,6 +8376,7 @@
         warehouse: ['SOUKO WAREHOUSE'],
         hospital: ['TOKYO GENERAL HOSPITAL', 'MEIJI MEMORIAL', 'SAKURA MEDICAL CENTER', 'KEIJI HOSPITAL', 'SHINJUKU CLINIC'],
         onsen: ['TAMAGAWA ONSEN', 'KUSATSU SPRINGS', 'ONSEN YU', 'HOT SPRING INN'],
+        tailor: ['AURELIA TAILORS', 'SILK & THREAD', 'MIDNIGHT OUTFITS'],
         gasstation: ['GAS STATION']
     };
     var PLACE_SUBS = {
@@ -8356,6 +8389,7 @@
         warehouse: 'NO COPS \u00b7 NO GUNS',
         hospital: 'ER \u00b7 NURSE STATION',
         onsen: 'SOAK IN THE HOT WATER \u00b7 FULL HEAL',
+        tailor: 'CHANGE YOUR OUTFIT \u00b7 LOSE THE COPS',
         wedge: 'HUGE EMPTY HALL \u00b7 NOTHING INSIDE YET',
         gasstation: 'VENDING \u00b7 CHECKOUT \u00b7 CASHIER'
     };
@@ -8488,6 +8522,19 @@
             wh.homePrice = 0;
             return wh;
         }
+        if (kind === 'tailor') {
+            wh.w = 1200; wh.h = 900;
+            wh.crates = [];
+            wh.stations = [];
+            wh.furn = [];
+            wh.furn.push({ x: 0, y: -260, w: 360, h: 54, type: 'counter' });
+            wh.stations.push({ x: 0, y: -40, type: 'outfit', label: 'CHANGE OUTFIT \u00b7 CLEAR STARS' });
+            wh.npcs = [];
+            wh.name = placeTitle('tailor', idx + 1);
+            wh.subtitle = PLACE_SUBS.tailor;
+            wh.homePrice = 0;
+            return wh;
+        }
         wh.crates = [];
         wh.stations = [];
         wh.furn = [];
@@ -8534,6 +8581,7 @@
             jail: ['Keep walking, inmate.', 'Twenty seconds and you are out.', 'The guard post pays if you want the work.', 'Cell block is that way. Do not run.'],
             hospital: ['We take all cases. Yen or insurance.', 'The ER is busy tonight.', 'Nurse shift? Talk to the charge nurse at the desk.', 'You look like you have been through it.', 'Stabilized. Discharging in an hour.'],
             onsen: ['Milky water, 42 degrees. Best in Kichijoji.', 'The bath heals what the city breaks.', 'Towel is at the desk. Attendant shift pays if you ask.', 'No running on the wet stones.'],
+            tailor: ['New look, same you.', 'The right outfit clears a lot of trouble.', 'Pick a colour. The police will not know you.', 'Suits, jackets, boots. Try something bold.'],
             warehouse: ['This is our shop. Nobody walks in here but us.']
         };
         var lines = pools[kind] || pools.warehouse;
@@ -8570,6 +8618,8 @@
         } else if (kind === 'onsen') {
             wh.stations.push({ x: 0, y: 40, type: 'onsen', label: 'SOAK \u00b7 \u00a5' + y(200) + ' \u00b7 FULL HEAL' });
             wh.stations.push({ x: -360, y: 250, type: 'job', label: 'ONSEN DESK' });
+        } else if (kind === 'tailor') {
+            wh.stations.push({ x: 0, y: -40, type: 'outfit', label: 'CHANGE OUTFIT \u00b7 CLEAR STARS' });
         }
         wh.homePrice = kind === 'house' ? y(6500) : y(3200);
         return wh;
@@ -8933,6 +8983,21 @@
             S.saveT = 0.1;
             toast('Soaked in the onsen \u00b7 HP 100%', '#7dffb0');
             playSfx('door', 0.3, 0.75, 0.6);
+            return;
+        }
+        if (st.type === 'outfit') {
+            var nextO = ((Number(p.outfit) || 0) + 1) % OUTFITS.length;
+            p.outfit = nextO;
+            var hadHeat = S.wanted > 0 || S.footCops.length > 0 || S.helis.length > 0;
+            S.wanted = 0;
+            S.wantedCool = 0;
+            S.wantedFlash = 0;
+            S.wantedReason = '';
+            clearPolice();
+            S.saveT = 0.1;
+            playSfx('door', 0.4, 1.4, 0.8);
+            speak(clerk, 'New look, new record. Nobody saw a thing.');
+            toast('Outfit: ' + OUTFITS[nextO].name + (hadHeat ? ' \u00b7 stars cleared' : ''), '#7dffb0');
             return;
         }
     }
@@ -12680,9 +12745,10 @@
         ctx.ellipse(2, 4.4, 8.6, 5.2, 0, 0, TAU);
         ctx.fill();
         ctx.rotate(p.aim);
+        var o = playerOutfit();
         var stride = Math.sin(p.footAnim) * 4;
         // legs and boots
-        ctx.strokeStyle = '#101722';
+        ctx.strokeStyle = o.pants;
         ctx.lineWidth = 3;
         ctx.lineCap = 'round';
         ctx.beginPath();
@@ -12691,7 +12757,7 @@
         ctx.moveTo(-2, 2.6);
         ctx.lineTo(-2.6 - stride, 5.9);
         ctx.stroke();
-        ctx.strokeStyle = '#070b10';
+        ctx.strokeStyle = o.boots;
         ctx.lineWidth = 2.3;
         ctx.beginPath();
         ctx.moveTo(-2.8 + stride, -6);
@@ -12700,16 +12766,16 @@
         ctx.lineTo(-0.6 - stride, 6);
         ctx.stroke();
         // jacket
-        ctx.fillStyle = '#5fe7ff';
+        ctx.fillStyle = o.jacket;
         roundPath(ctx, -6.4, -4.8, 11.8, 9.6, 3.4);
         ctx.fill();
-        ctx.strokeStyle = '#123844';
+        ctx.strokeStyle = o.trim;
         ctx.lineWidth = 1.25;
         ctx.stroke();
         ctx.fillStyle = 'rgba(255,255,255,.3)';
         roundPath(ctx, -4.9, -3.8, 6.8, 2.2, 1);
         ctx.fill();
-        ctx.fillStyle = '#1a5566';
+        ctx.fillStyle = o.trim;
         roundPath(ctx, -5.4, 3.1, 7.6, 1.5, 0.7);
         ctx.fill();
         // zip and collar
@@ -12719,29 +12785,29 @@
         ctx.moveTo(-4.8, 0);
         ctx.lineTo(1.8, 0);
         ctx.stroke();
-        ctx.fillStyle = '#f0d6b8';
+        ctx.fillStyle = o.skin;
         ctx.beginPath();
         ctx.arc(4.1, 0, 1.5, 0, TAU);
         ctx.fill();
         // left arm
-        ctx.strokeStyle = '#5fe7ff';
+        ctx.strokeStyle = o.jacket;
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.moveTo(0.5, 4.2);
         ctx.lineTo(2.6 - stride * 0.4, 6.4);
         ctx.stroke();
-        ctx.fillStyle = '#f0d6b8';
+        ctx.fillStyle = o.skin;
         ctx.beginPath();
         ctx.arc(2.7 - stride * 0.4, 6.5, 1.4, 0, TAU);
         ctx.fill();
         // gun arm
-        ctx.strokeStyle = '#5fe7ff';
+        ctx.strokeStyle = o.jacket;
         ctx.lineWidth = 2.6;
         ctx.beginPath();
         ctx.moveTo(1, -3.7);
         ctx.lineTo(7.4, -2.2);
         ctx.stroke();
-        ctx.fillStyle = '#f0d6b8';
+        ctx.fillStyle = o.skin;
         ctx.beginPath();
         ctx.arc(8, -2.1, 1.55, 0, TAU);
         ctx.fill();
@@ -12754,14 +12820,14 @@
         ctx.fillStyle = '#aebbc8';
         ctx.fillRect(13.7, -2.4, 1.5, 1.9);
         // head with dark hair
-        ctx.fillStyle = '#f0d6b8';
+        ctx.fillStyle = o.skin;
         ctx.beginPath();
         ctx.arc(5.6, 0, 3.5, 0, TAU);
         ctx.fill();
         ctx.strokeStyle = 'rgba(0,0,0,.45)';
         ctx.lineWidth = 0.7;
         ctx.stroke();
-        ctx.fillStyle = '#141b24';
+        ctx.fillStyle = o.hair;
         ctx.beginPath();
         ctx.arc(4.8, 0, 3.25, Math.PI * 0.46, Math.PI * 1.54);
         ctx.fill();
