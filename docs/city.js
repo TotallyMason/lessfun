@@ -11195,11 +11195,17 @@
             var lift = Math.min(165, (b.hgt || 24) * 0.8);
             if (b.x + b.w < view.l - 60 || b.x > view.r + 60 || b.y + b.h < view.t - 60 - lift || b.y > view.b + 60) continue;
             if (b.wedge) { drawWedgeBuilding(b, lift); continue; }
-            // ground shadow
-            ctx.fillStyle = 'rgba(0,0,0,.36)';
-            ctx.fillRect(b.x + 9, b.y + 11, b.w, b.h);
+            // ground shadow, softer and wider
+            var shG = ctx.createLinearGradient(b.x + 6, b.y + b.h + 4, b.x + 6, b.y + b.h + 18);
+            shG.addColorStop(0, 'rgba(0,0,0,.42)');
+            shG.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = shG;
+            ctx.fillRect(b.x + 6, b.y + b.h + 4, b.w + 8, 16);
             // right side face gives the block real volume
-            ctx.fillStyle = 'rgba(0,0,0,.34)';
+            var sideG = ctx.createLinearGradient(b.x + b.w, b.y - lift, b.x + b.w + 8, b.y - lift);
+            sideG.addColorStop(0, 'rgba(0,0,0,.46)');
+            sideG.addColorStop(1, 'rgba(0,0,0,.22)');
+            ctx.fillStyle = sideG;
             ctx.beginPath();
             ctx.moveTo(b.x + b.w, b.y - lift);
             ctx.lineTo(b.x + b.w + 8, b.y - lift + 6);
@@ -11207,26 +11213,42 @@
             ctx.lineTo(b.x + b.w, b.y + b.h);
             ctx.closePath();
             ctx.fill();
-            // front facade
+            // front facade with vertical gradient
             ctx.fillStyle = b.wall;
             ctx.fillRect(b.x, b.y + b.h - lift, b.w, lift + 1);
-            ctx.fillStyle = 'rgba(255,255,255,.05)';
+            var wallG = ctx.createLinearGradient(b.x, b.y + b.h - lift, b.x, b.y + b.h + 1);
+            wallG.addColorStop(0, 'rgba(255,255,255,0.14)');
+            wallG.addColorStop(0.5, 'rgba(255,255,255,0.04)');
+            wallG.addColorStop(1, 'rgba(0,0,0,0.18)');
+            ctx.fillStyle = wallG;
+            ctx.fillRect(b.x, b.y + b.h - lift, b.w, lift + 1);
+            ctx.fillStyle = 'rgba(255,255,255,.08)';
             ctx.fillRect(b.x, b.y + b.h - lift, b.w, 3);
-            // lit windows on the facade
+            ctx.fillStyle = 'rgba(0,0,0,.18)';
+            ctx.fillRect(b.x, b.y + b.h - 4, b.w, 4);
+            // lit windows on the facade, with soft glow
             if (lift > 26 && b.kind !== 'house') {
                 var wcols = Math.max(1, Math.floor(b.w / 58));
                 var wrows = Math.max(1, Math.floor(lift / 42));
+                ctx.shadowColor = 'rgba(255,224,150,.55)';
+                ctx.shadowBlur = 6;
                 for (var wr = 0; wr < wrows; wr++) {
                     for (var wc = 0; wc < wcols; wc++) {
                         var lit = hash((b.seed || 1) + wc * 17.3, (b.antX || 1) * 0.13 + wr * 9.1) > 0.3;
                         if (!lit) continue;
-                        ctx.fillStyle = 'rgba(255,224,150,' + (0.5 + hash(wc + wr, b.seed || 3) * 0.45).toFixed(2) + ')';
-                        ctx.fillRect(b.x + 12 + wc * (b.w - 24) / wcols, b.y + b.h - lift + 10 + wr * (lift - 14) / wrows, 10, 8);
+                        ctx.fillStyle = 'rgba(255,224,150,' + (0.55 + hash(wc + wr, b.seed || 3) * 0.4).toFixed(2) + ')';
+                        ctx.fillRect(b.x + 12 + wc * (b.w - 24) / wcols, b.y + b.h - lift + 10 + wr * (lift - 14) / wrows, 11, 9);
                     }
                 }
+                ctx.shadowBlur = 0;
             }
             // roof slab, lifted up the screen
+            var roofG = ctx.createLinearGradient(b.x, b.y - lift, b.x, b.y - lift + b.h);
+            roofG.addColorStop(0, hexRgba(b.roof, 1));
+            roofG.addColorStop(1, 'rgba(0,0,0,0.22)');
             ctx.fillStyle = b.roof;
+            ctx.fillRect(b.x, b.y - lift, b.w, b.h);
+            ctx.fillStyle = roofG;
             ctx.fillRect(b.x, b.y - lift, b.w, b.h);
             ctx.fillStyle = hexRgba(b.trim, 0.8);
             ctx.fillRect(b.x, b.y - lift, b.w, 2);
