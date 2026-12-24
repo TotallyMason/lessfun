@@ -2122,6 +2122,7 @@
         S.mapCanvas = null;
         S.mapHits = [];
         S.taxi = null;
+        S.ambulance = null;
         S.taxiFleet = makeTaxiFleet();
         taxiDraft = null;
         var confirmEl = document.getElementById('chTaxiConfirm');
@@ -3718,6 +3719,17 @@
                 sel.value = prev;
             }
         }
+        var statusEl = document.getElementById('chSugoiStatus');
+        var callBtn = document.getElementById('chSugoiCallBtn');
+        var a = S.ambulance;
+        if (statusEl && a) {
+            if (a.state === 'searching') statusEl.textContent = 'Calling an ambulance\u2026';
+            else if (a.state === 'coming' && a.car) statusEl.textContent = 'Ambulance on the way \u00b7 ' + formatMeters(len(a.car.x - playerX(), a.car.y - playerY()));
+            else if (a.state === 'waiting') statusEl.textContent = 'Ambulance is here \u00b7 press E to get in';
+            else if (a.state === 'riding' && a.car) statusEl.textContent = 'To ' + a.dest.name + ' \u00b7 ' + formatMeters(len(a.dest.x - a.car.x, a.dest.y - a.car.y)) + ' \u00b7 200 mph';
+            else if (a.state === 'done') statusEl.textContent = 'Arrived at ' + a.dest.name;
+        }
+        if (callBtn) callBtn.textContent = (a && a.state !== 'done') ? 'AMBULANCE CALLED' : 'CALL AMBULANCE \u00b7 \u00a55,000';
     }
 
     function citySugoiNearestHospital() {
@@ -3781,6 +3793,16 @@
             toast('Step outside first', '#ffd166');
             return;
         }
+        if (S.ambulance && S.ambulance.state !== 'done') {
+            if (status) status.textContent = 'Ambulance already called';
+            toast('Ambulance already called', '#ffd166');
+            return;
+        }
+        if (S.taxi && S.taxi.state !== 'paid') {
+            if (status) status.textContent = 'Finish your taxi ride first';
+            toast('Finish your taxi ride first', '#ff9aa8');
+            return;
+        }
         if ((p.cash || 0) < 5000) {
             if (status) status.textContent = 'Not enough cash';
             toast('Not enough cash', '#ff9aa8');
@@ -3794,22 +3816,188 @@
         }
         p.cash -= 5000;
         S.saveT = 0.1;
-        if (status) status.textContent = 'Ambulance on the way \u00b7 \u00a55,000';
+        S.ambulance = {
+            state: 'searching', car: null,
+            dest: { x: hosp.x, y: hosp.y, name: hosp.name },
+            dispatchT: rnd(1.5, 3),
+            route: [], idx: 1,
+            cruise: 560, cruiseFast: 200 / 0.24,
+            trip: 0, waitT: 0, parkT: 0,
+            retargetT: 0.8, chaseCd: 0, routeGoalX: playerX(), routeGoalY: playerY()
+        };
+        if (status) status.textContent = 'Calling an ambulance\u2026';
         toast('Ambulance called \u00b7 \u00a55,000', '#7dffb0');
-        fadeTransition(function () {
-            var car = p.car;
-            if (car) {
-                car.x = hosp.x; car.y = hosp.y;
-                if (car.vx != null) car.vx = 0;
-                if (car.vy != null) car.vy = 0;
-                p.x = car.x; p.y = car.y;
-            } else {
-                p.x = hosp.x; p.y = hosp.y;
-            }
-            if (S.cam) { S.cam.x = p.x; S.cam.y = p.y; }
-            toast('Arrived at ' + hosp.name, '#7dffb0');
+        updatePhoneSugoiMedUi();
+    }
+
+    function citySugoiAmbulanceSpawn(a) {
+        var n = nodeAt(playerX(), playerY());
+        var axis = Math.random() < 0.5 ? 'h' : 'v';
+        var off = (1 + Math.floor(Math.random() * 2)) * (Math.random() < 0.5 ? -1 : 1);
+        var ni = n.i + (axis === 'h' ? off : Math.floor(Math.random() * 5) - 2);
+        var nj = n.j + (axis === 'v' ? off : Math.floor(Math.random() * 5) - 2);
+        ni = clamp(ni, -GRID + 1, GRID - 1);
+        nj = clamp(nj, -GRID + 1, GRID - 1);
+        var start = nodePoint(ni, nj);
+        var car = addCar(start.x, start.y, 0, '#eef1f4', 'ambulance');
+        car.style = 'ambulance';
+        car.color = '#eef1f4';
+        car.kind = 'ambulance';
+        car.w = 52; car.h = 26;
+        car.angle = Math.atan2(playerY() - start.y, playerX() - start.x);
+        a.car = car;
+        a.state = 'coming';
+        a.route = computeRoute(start.x, start.y, playerX(), playerY());
+        a.idx = 1;
+        a.routeGoalX = playerX(); a.routeGoalY = playerY();
+        a.retargetT = 0.8;
+        toast('Ambulance on the way \u00b7 ' + formatMeters(len(car.x - playerX(), car.y - playerY())) + ' away', '#7dffb0');
+        updatePhoneSugoiMedUi();
+    }
+
+    function citySugoiAmbulanceArrive() {
+        var a = S.ambulance;
+        if (!a || !a.car) return;
+        a.car.speed = 0; a.car.vx = 0; a.car.vy = 0;
+        if (a.state === 'coming') {
+            a.state = 'waiting';
+            a.waitT = 2.5;
+            toast('Ambulance is here', '#7dffb0');
+            vib(30);
             updatePhoneSugoiMedUi();
-        });
+        } else if (a.state === 'riding') {
+            citySugoiAmbulanceDropOff();
+        }
+    }
+
+    function citySugoiAmbulanceBoard() {
+        var a = S.ambulance, p = S.player;
+        if (!a || !a.car || !p) return;
+        p.car = a.car;
+        p.x = a.car.x; p.y = a.car.y;
+        a.state = 'riding';
+        a.trip = 0;
+        a.route = computeRoute(a.car.x, a.car.y, a.dest.x, a.dest.y);
+        a.idx = 1;
+        if (S.fsd) { S.fsd.on = false; S.fsd.status = 'standby'; }
+        playSfx('door', 0.5, 1.02, 0.6);
+        toast('On board \u00b7 heading to ' + a.dest.name + ' \u00b7 200 mph', '#7dffb0');
+        updatePhoneSugoiMedUi();
+    }
+
+    function citySugoiAmbulanceDropOff() {
+        var a = S.ambulance, p = S.player;
+        if (!a || !a.car || !p) return;
+        var car = a.car;
+        car.speed = 0; car.vx = 0; car.vy = 0;
+        p.car = null;
+        p.x = car.x + 32; p.y = car.y + 28;
+        var fixed = pushCircle(p.x, p.y, 11);
+        p.x = fixed.x; p.y = fixed.y;
+        a.state = 'done';
+        a.parkT = 10;
+        playSfx('door', 0.5, 0.98, 0.6);
+        toast('Arrived at ' + a.dest.name, '#7dffb0');
+        updatePhoneSugoiMedUi();
+    }
+
+    function updateAmbulance(dt) {
+        var a = S.ambulance;
+        if (!a) return;
+        if (a.state === 'searching') {
+            a.dispatchT -= dt;
+            if (a.dispatchT <= 0) citySugoiAmbulanceSpawn(a);
+            return;
+        }
+        var car = a.car;
+        if (!car) return;
+        if (a.state === 'done') {
+            a.parkT -= dt;
+            if (a.parkT <= 0) { car.remove = true; S.ambulance = null; }
+            return;
+        }
+        if (a.state === 'waiting') {
+            a.waitT -= dt;
+            car.speed = 0; car.vx = 0; car.vy = 0;
+            if (a.waitT <= 0) citySugoiAmbulanceBoard();
+            return;
+        }
+        if (a.state !== 'coming' && a.state !== 'riding') return;
+        if (a.state === 'coming') {
+            if (len(playerX() - car.x, playerY() - car.y) < 95) { citySugoiAmbulanceArrive(); return; }
+            a.retargetT -= dt;
+            a.chaseCd = Math.max(0, (a.chaseCd || 0) - dt);
+            if (a.retargetT <= 0) {
+                a.retargetT = 0.9;
+                if (len(playerX() - car.x, playerY() - car.y) < 95) { citySugoiAmbulanceArrive(); return; }
+                if (a.chaseCd <= 0 && len(playerX() - a.routeGoalX, playerY() - a.routeGoalY) > 320) {
+                    a.chaseCd = 1.6;
+                    a.route = computeRoute(car.x, car.y, playerX(), playerY());
+                    a.idx = 1;
+                    var cdx = Math.cos(car.angle), cdy = Math.sin(car.angle);
+                    for (var ci = 1; ci < a.route.length - 1; ci++) {
+                        var pdx = a.route[ci].x - car.x, pdy = a.route[ci].y - car.y;
+                        if (cdx * pdx + cdy * pdy > -60) { a.idx = ci; break; }
+                    }
+                    a.routeGoalX = playerX();
+                    a.routeGoalY = playerY();
+                }
+            }
+        }
+        var route = a.route || [];
+        if (a.idx >= route.length) { citySugoiAmbulanceArrive(); return; }
+        if (a.idx < route.length - 1) {
+            var st = route[a.idx];
+            var sdx = st.x - car.x, sdy = st.y - car.y;
+            var sd = len(sdx, sdy);
+            var sAhead = Math.cos(car.angle) * sdx + Math.sin(car.angle) * sdy;
+            if (sd < 90 && sAhead < -0.15 * sd) a.idx++;
+        }
+        var target = route[a.idx];
+        var d = len(target.x - car.x, target.y - car.y);
+        if (d < 26 + Math.min(car.speed * 0.05, 2500)) {
+            a.idx++;
+            if (a.idx >= route.length) { citySugoiAmbulanceArrive(); return; }
+            target = route[a.idx];
+            d = len(target.x - car.x, target.y - car.y);
+        }
+        var aimX = target.x, aimY = target.y;
+        var next = route[a.idx + 1];
+        var cornerSlow = 1;
+        if (next) {
+            var look = clamp(60 + car.speed * 0.16, 60, 140);
+            if (d < look) {
+                var here = Math.atan2(target.y - car.y, target.x - car.x);
+                var after = Math.atan2(next.y - target.y, next.x - target.x);
+                if (Math.abs(norm(after - here)) < 1.5) {
+                    var f = 0.35 * (1 - d / look);
+                    aimX = target.x * (1 - f) + next.x * f;
+                    aimY = target.y * (1 - f) + next.y * f;
+                }
+                if (Math.abs(norm(after - here)) > 0.7 && d < Math.max(150, car.speed * 0.22)) cornerSlow = 0.55;
+            }
+        }
+        var want = Math.atan2(aimY - car.y, aimX - car.x);
+        var diff = norm(want - car.angle);
+        var turnRate = (a.state === 'riding' ? 5.2 : 3.6);
+        if (Math.abs(diff) > 1.2) turnRate *= 1.5;
+        car.angle = norm(car.angle + clamp(diff, -turnRate * dt, turnRate * dt));
+        var corner = clamp(1 - Math.abs(diff) * 1.1, 0.2, 1) * cornerSlow;
+        var cruise = a.state === 'riding' ? a.cruiseFast : a.cruise;
+        var cap = cruise * corner;
+        if (Math.abs(diff) > 1.2) cap = Math.min(cap, cruise * 0.3);
+        var response = cap < car.speed ? 3.4 : 1.35;
+        car.speed += (cap - car.speed) * Math.min(1, dt * response);
+        if (car.speed < 6) car.speed = 0;
+        car.vx = Math.cos(car.angle) * car.speed;
+        car.vy = Math.sin(car.angle) * car.speed;
+        car.x += car.vx * dt;
+        car.y += car.vy * dt;
+        if (a.state === 'riding') {
+            a.trip += car.speed * dt;
+            S.player.x = car.x; S.player.y = car.y;
+            S.player.aim = car.angle;
+        }
     }
 
     function citySugoiTransfer() {
@@ -4651,6 +4839,7 @@
         }
         if (!dest) { toast('Nowhere to go to', '#9fb3c8'); return; }
         if (S.taxi && S.taxi.state === 'riding') { toast('Already on a trip', '#ffd166'); return; }
+        if (S.ambulance && S.ambulance.state === 'riding') { toast('Already on a trip', '#ffd166'); return; }
         taxiDraft = { x: dest.x, y: dest.y, name: dest.name, people: 1, priority: false, class: 'standard' };
         cityPhoneSearch(false);
         renderTaxiConfirm();
@@ -4723,6 +4912,7 @@
         var draft = taxiDraft;
         var fleet = S.taxiFleet;
         if (!fleet || !fleet.drivers.length) { toast('No taxis on shift', '#ff9d5c'); return; }
+        if (S.ambulance && S.ambulance.state !== 'done') { toast('Ambulance is on the way', '#ffd166'); return; }
         if (S.taxi) {
             if (S.taxi.state === 'riding') { toast('Already on a trip', '#ffd166'); return; }
             if (S.taxi.car) S.taxi.car.remove = true;
@@ -5314,6 +5504,7 @@
             var c = S.cars[i];
             if (c.dead) continue;
             if (S.taxi && c === S.taxi.car) continue;
+            if (S.ambulance && c === S.ambulance.car) continue;
             var d = len(c.x - p.x, c.y - p.y);
             var reach = c.boat ? 200 : 76;
             if (d < reach && (best === null || d < bd)) { bd = d; best = c; }
@@ -5361,6 +5552,8 @@
         if (cityMp.rideId) { cityMpExitCar('You hop out'); return; }
         if (S.taxi && S.taxi.state === 'riding') { toast('Sit back — the driver has this', '#ffd166'); return; }
         if (S.taxi && S.taxi.state === 'waiting' && !p.car && S.taxi.car && len(S.taxi.car.x - p.x, S.taxi.car.y - p.y) < 96) { taxiBoard(); return; }
+        if (S.ambulance && S.ambulance.state === 'riding') { toast('Sit back — the driver has this', '#ffd166'); return; }
+        if (S.ambulance && S.ambulance.state === 'waiting' && !p.car && S.ambulance.car && len(S.ambulance.car.x - p.x, S.ambulance.car.y - p.y) < 96) { citySugoiAmbulanceBoard(); return; }
         // another player's taxi with a free seat is right here: ride along
         if (!p.car && cityMp.active) {
             var sharedTaxi = cityMpNearestTaxi();
@@ -5427,6 +5620,7 @@
         if (!p || !S.started || S.over || S.anim) return;
         if (cityMp.rideId) { toast('Press E to hop out first', '#ffd166'); return; }
         if (S.taxi && S.taxi.state === 'riding') { toast('Sit back — the driver has this', '#ffd166'); return; }
+        if (S.ambulance && S.ambulance.state === 'riding') { toast('Sit back — the driver has this', '#ffd166'); return; }
         if (p.car) {
             var car = p.car;
             if (len(car.vx, car.vy) > (car.heli ? 60 : (car.boat ? 90 : 220))) { toast(car.heli ? 'Hover to a stop before hopping out' : (car.boat ? 'Slow down to step off' : 'Slow down before getting out'), '#ffd166'); return; }
@@ -5616,6 +5810,7 @@
 
     function startMissionType(type) {
         if (S.taxi && S.taxi.state !== 'paid') { toast('Finish the taxi ride first', '#ff9aa8'); return false; }
+        if (S.ambulance && S.ambulance.state !== 'done') { toast('Finish your ambulance ride first', '#ff9aa8'); return false; }
         var m = S.mission;
         if (m.stage !== 'idle') { toast('Finish your current job first', '#ff9aa8'); return false; }
         var key = JOB_DEFS[type] ? type : 'package';
@@ -5635,6 +5830,7 @@
     function startMission() {
         // you cannot pick up work from the back of a taxi
         if (S.taxi && S.taxi.state !== 'paid') return;
+        if (S.ambulance && S.ambulance.state !== 'done') return;
         startMissionType(JOB_TYPE_KEYS[Math.floor(Math.random() * JOB_TYPE_KEYS.length)]);
     }
 
@@ -6073,6 +6269,7 @@
         updateHelis(dt);
         updateCars(dt);
         updateTaxi(dt);
+        updateAmbulance(dt);
         updatePeds(dt);
         if (S.tornado) {
             for (var _ti = S.cars.length - 1; _ti >= 0; _ti--) {
@@ -6389,6 +6586,7 @@
         var p = S.player, car = p.car;
         // A hired taxi drives itself — the player is a passenger.
         if (S.taxi && S.taxi.state === 'riding' && car === S.taxi.car) return;
+        if (S.ambulance && S.ambulance.state === 'riding' && car === S.ambulance.car) return;
         if (S.tornado && car && !car.heli) {
             tornadoSuckCar(car, S.tornado, dt);
             p.x = car.x; p.y = car.y; p.aim = car.angle;
@@ -6507,6 +6705,10 @@
         }
         if (S.taxi && S.taxi.state === 'riding' && p.car === S.taxi.car) {
             toast('FSD unavailable · the cab is already driving itself', '#ff9d5c');
+            return;
+        }
+        if (S.ambulance && S.ambulance.state === 'riding' && p.car === S.ambulance.car) {
+            toast('FSD unavailable · the ambulance is already driving itself', '#ff9d5c');
             return;
         }
         if (f.on) {
@@ -6644,6 +6846,7 @@
         var f = S.fsd, p = S.player, car = p.car;
         if (!car) return;
         if (S.taxi && S.taxi.state === 'riding' && car === S.taxi.car) { f.on = false; f.status = 'standby'; return; }
+        if (S.ambulance && S.ambulance.state === 'riding' && car === S.ambulance.car) { f.on = false; f.status = 'standby'; return; }
 
         // a manual input cancels FSD immediately — the driver always wins
         if (keys.w || keys.s || keys.a || keys.d || keys.arrowup || keys.arrowdown ||
@@ -9099,6 +9302,7 @@
         var car = S.player.car;
         if (!car || car.heli) return; // choppers fly past traffic
         if (S.taxi && S.taxi.state === 'riding') return;
+        if (S.ambulance && S.ambulance.state === 'riding') return;
         for (var i = 0; i < S.cars.length; i++) {
             var other = S.cars[i];
             if (other === car || other.dead || other.removed) continue;
@@ -14558,7 +14762,7 @@
                                 '<div class="ch-jobs-list" style="padding:8px;">' +
                                     '<div class="ch-job-card"><div class="ch-job-name">Health: <b id="chSugoiHealthVal">--%</b></div><div class="ch-job-sub">Cash: <span id="chSugoiCash">\u00a50</span></div></div>' +
                                     '<div class="ch-job-card"><div class="ch-job-name">Buy health</div><div class="ch-job-sub">1% for \u00a5100</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();citySugoiBuyHealth()">BUY +1% \u00b7 \u00a5100</button></div></div>' +
-                                    '<div class="ch-job-card"><div class="ch-job-name">Ambulance</div><div class="ch-job-sub">Take you to the nearest hospital for \u00a55,000</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();citySugoiCallAmbulance()">CALL AMBULANCE \u00b7 \u00a55,000</button></div></div>' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">Ambulance</div><div class="ch-job-sub">Comes to you, then takes you to the nearest hospital · \u00a55,000</div><div class="ch-job-row"><button type="button" class="ch-job-route" id="chSugoiCallBtn" onpointerdown="event.preventDefault();citySugoiCallAmbulance()">CALL AMBULANCE \u00b7 \u00a55,000</button></div></div>' +
                                     '<div class="ch-job-card"><div class="ch-job-name">Give health</div><div class="ch-job-sub">Give your health to another player</div><div class="ch-job-row"><select id="chSugoiTo" style="width:100%;padding:6px;"></select></div><div class="ch-job-row"><input id="chSugoiAmt" type="number" min="1" placeholder="Health %" style="width:100%;padding:6px;"></div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();citySugoiTransfer()">GIVE HEALTH</button></div></div>' +
                                     '<div id="chSugoiStatus" style="font-size:12px;opacity:.8;padding:4px 0;"></div>' +
                                 '</div>' +
@@ -14672,6 +14876,7 @@
         S.mapCanvas = null;
         S.pois = [];
         S.taxi = null;
+        S.ambulance = null;
         S.taxiFleet = null;
         canvas = null;
         stage = null;
