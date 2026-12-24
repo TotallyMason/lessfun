@@ -209,7 +209,8 @@
         heist: null, heistCool: 0,
         fsd: { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0, lane: 1 },
         followCar: null, followTimer: 0, roadRageTarget: null, roadRagePed: null, roadRageWait: 0,
-        tornado: null, tornadoPending: null, tornadoAutoT: 120
+        tornado: null, tornadoPending: null, tornadoAutoT: 120,
+        tsunami: null, tsunamiPending: null
     };
 
     /* ------------------------- bank heists ------------------------- */
@@ -1025,6 +1026,40 @@
         c.closePath();
     }
 
+    var _islandCx = 0, _islandCy = 0;
+    (function () {
+        var _n = ISLAND_POLY.length, _sx = 0, _sy = 0;
+        for (var _i = 0; _i < _n; _i++) { _sx += ISLAND_POLY[_i][0]; _sy += ISLAND_POLY[_i][1]; }
+        _islandCx = _sx / _n; _islandCy = _sy / _n;
+    })();
+    function traceScaledIslandPath(c, scale) {
+        scale = scale || 1;
+        var n = ISLAND_POLY.length;
+        var pts = [];
+        for (var i = 0; i < n; i++) {
+            var x = _islandCx + (ISLAND_POLY[i][0] - _islandCx) * scale;
+            var y = _islandCy + (ISLAND_POLY[i][1] - _islandCy) * scale;
+            pts.push([x * CELL, y * CELL]);
+        }
+        var x0 = pts[n - 1][0], y0 = pts[n - 1][1];
+        var x1 = pts[0][0], y1 = pts[0][1];
+        c.beginPath();
+        c.moveTo((x0 + x1) / 2, (y0 + y1) / 2);
+        for (var i = 0; i < n; i++) {
+            var cx = pts[i][0], cy = pts[i][1];
+            var nx = pts[(i + 1) % n][0], ny = pts[(i + 1) % n][1];
+            c.quadraticCurveTo(cx, cy, (cx + nx) / 2, (cy + ny) / 2);
+        }
+        c.closePath();
+    }
+    function inScaledIsland(wx, wy, scale) {
+        scale = scale || 1;
+        var bx = wx / CELL, by = wy / CELL;
+        var ox = _islandCx + (bx - _islandCx) / scale;
+        var oy = _islandCy + (by - _islandCy) / scale;
+        return pointInPoly(ox, oy, ISLAND_POLY);
+    }
+
     function districtAt(i, j) {
         if (!isLandBlock(i, j)) return 'water';
         var ring = ringAt(i, j);
@@ -1255,6 +1290,21 @@
 
     function isTotallyMasonCity() {
         try { return typeof currentUser !== 'undefined' && currentUser && String(currentUser.username || '').toLowerCase() === 'totallymason'; } catch (e) { return false; }
+    }
+
+    function spawnTsunami() {
+        if (!S || !S.started || S.over) return;
+        var delay = 5 + Math.random() * 10;
+        var startedAt = Date.now();
+        var pending = { delay: delay, startedAt: startedAt, activateAt: startedAt + delay * 1000 };
+        S.tsunamiPending = pending;
+        if (S.started && !S.over && S.scene === 'city') {
+            if (!chPhoneOpen) { chPhoneUserTouched = false; cityTogglePhone(true); pending.autoPhone = true; }
+        }
+        if (cityBattery > 0) {
+            try { playAlertTone(alertSettings.tone, alertSettings.volume); } catch (e) {}
+            toast('🌊 Tsunami warning · arriving in ' + Math.ceil(delay) + 's', '#9fdcff');
+        }
     }
 
     function tornadoSuckCar(car, tn, dt) {
@@ -3183,6 +3233,7 @@
             if (cheatBuf.slice(-7) === 'tornado' && isTotallyMasonCity()) { cheatBuf = ''; triggerTornado(undefined, undefined, true); }
             if (cheatBuf.slice(-6) === 'health' && isTotallyMasonCity()) { cheatBuf = ''; S.godHealth = true; if (S.player) { S.player.maxHp = S.player.maxHp || 100; S.player.hp = S.player.maxHp; } toast('Infinite health enabled', '#7dffb0'); }
             if (cheatBuf.slice(-10) === 'earthquake' && isTotallyMasonCity()) { cheatBuf = ''; triggerQuakeCheat(true); }
+            if (cheatBuf.slice(-7) === 'tsunami' && isTotallyMasonCity()) { cheatBuf = ''; spawnTsunami(); }
             return;
         }
         if (k.length === 1 && k >= 'a' && k <= 'z') cheatBuf = (cheatBuf + k).slice(-16);
@@ -6550,6 +6601,54 @@
                 vib(300);
             }
         }
+        if (S.tsunamiPending) {
+            var _tsp = S.tsunamiPending;
+            var _tsSecLeft = Math.max(0, (_tsp.activateAt - Date.now()) / 1000);
+            tsunamiWarnTick(_tsSecLeft);
+            if (Date.now() >= _tsp.activateAt) {
+                S.tsunami = { start: S.time, dur: 28 };
+                S.tsunamiPending = null;
+                tsunamiWarnHide();
+                toast('🌊 Tsunami!', '#9fdcff');
+                vib(500);
+            }
+        }
+        if (S.tsunami) {
+            var _ts = S.tsunami;
+            var _tsAge = S.time - _ts.start;
+            var _tsScale = 1 - (_tsAge / _ts.dur) * 0.65;
+            if (_tsScale < 0.35) _tsScale = 0.35;
+            _ts.scale = _tsScale;
+            // sweep cars and peds outside safe zone
+            for (var _tsi = S.cars.length - 1; _tsi >= 0; _tsi--) {
+                var _tsc = S.cars[_tsi];
+                if (!_tsc || _tsc.dead || _tsc.removed || _tsc.heli || _tsc.boat) continue;
+                if (!inScaledIsland(_tsc.x, _tsc.y, _tsScale)) {
+                    for (var _tsk = 0; _tsk < 12; _tsk++) part(_tsc.x + rnd(-8, 8), _tsc.y + rnd(-8, 8), rnd(-200, 200), rnd(-300, -120), rnd(0.3, 0.9), rnd(3, 8), '#9fdcff', 'smoke');
+                    if (_tsc === S.player.car) { S.player.car = null; S.player.x = _tsc.x; S.player.y = _tsc.y; toast('Your car was swept away!', '#ff6f91'); }
+                    _tsc.remove = true; _tsc.removed = true;
+                }
+            }
+            for (var _tsp2 = S.peds.length - 1; _tsp2 >= 0; _tsp2--) {
+                var _tsped = S.peds[_tsp2];
+                if (!_tsped || _tsped.dead) continue;
+                if (!inScaledIsland(_tsped.x, _tsped.y, _tsScale)) { S.peds.splice(_tsp2, 1); }
+            }
+            // player on foot
+            if (S.player && !S.player.car) {
+                if (!inScaledIsland(S.player.x, S.player.y, _tsScale)) {
+                    if (!S.godHealth) {
+                        S.player.hp = Math.max(0, (S.player.hp || 100) - 40 * dt);
+                        if (S.player.hp <= 0 && !S.over) { S.over = true; S.started = false; S.tsunami = null; tsunamiWarnHide(); toast('Swept away by the tsunami', '#ff6f91'); }
+                    }
+                }
+            }
+            if (_tsAge >= _ts.dur) {
+                S.tsunami = null;
+                tsunamiWarnHide();
+                toast('The water receded', '#7dffb0');
+            }
+        }
         updateMission(dt);
         updateNav(dt);
         cityMpUpdate(dt);
@@ -7363,6 +7462,50 @@
     }
     function tornadoWarnHide() {
         var el = document.getElementById('chTornadoWarn');
+        if (el) {
+            el.classList.remove('is-on', 'is-dismissing');
+            if (el._ta) { el.innerHTML = ''; el._ta = ''; }
+            el._dismissed = false;
+        }
+    }
+
+    function tsunamiWarnTick(secLeft) {
+        var phone = document.getElementById('chPhone');
+        if (!phone) return;
+        var scr = phone.querySelector('.ch-phone-screen');
+        if (!scr) return;
+        var el = document.getElementById('chTsunamiWarn');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'chTsunamiWarn';
+            el.className = 'ch-quake-warn';
+            scr.appendChild(el);
+        }
+        el.onclick = function (e) { if (e) e.stopPropagation(); tsunamiWarnDismiss(); };
+        if (el._dismissed) return;
+        var html = '<div class="ch-qw-head"><span class="ch-qw-icon">🌊</span>' +
+            '<div class="ch-qw-titles"><b>Emergency Alert</b><small>now</small></div></div>' +
+            '<b class="ch-qw-ja">Tsunami Warning</b>' +
+            '<p>A giant wave is approaching from the coast. Move inland.</p>' +
+            '<em>arriving in ' + Math.max(1, Math.ceil(secLeft)) + 's</em>';
+        if (el._ta !== html) { el.innerHTML = html; el._ta = html; }
+        el.classList.add('is-on');
+    }
+    function tsunamiWarnDismiss() {
+        var el = document.getElementById('chTsunamiWarn');
+        if (!el || !el.classList.contains('is-on') || el.classList.contains('is-dismissing')) return;
+        el.classList.add('is-dismissing');
+        el._dismissed = true;
+        setTimeout(function () {
+            if (!el) return;
+            el.classList.remove('is-on', 'is-dismissing');
+            el.innerHTML = '';
+            el._ta = '';
+            el._dismissed = false;
+        }, 340);
+    }
+    function tsunamiWarnHide() {
+        var el = document.getElementById('chTsunamiWarn');
         if (el) {
             el.classList.remove('is-on', 'is-dismissing');
             if (el._ta) { el.innerHTML = ''; el._ta = ''; }
@@ -11551,6 +11694,22 @@
             drawGlow(b.x + b.w / 2, b.y + 7, 62, b.neon, 0.28);
         }
 
+        if (S.tsunami) {
+            var _tss = S.tsunami.scale || 1;
+            ctx.save();
+            ctx.fillStyle = 'rgba(20,70,150,0.55)';
+            ctx.beginPath();
+            traceIslandPath(ctx);
+            traceScaledIslandPath(ctx, _tss);
+            ctx.fill('evenodd');
+            // wave front
+            ctx.strokeStyle = 'rgba(180,220,255,0.85)';
+            ctx.lineWidth = 3;
+            traceScaledIslandPath(ctx, _tss);
+            ctx.stroke();
+            ctx.restore();
+        }
+
         // skid marks
         if (S.skids.length) {
             ctx.strokeStyle = 'rgba(5,6,8,.42)';
@@ -14827,6 +14986,9 @@
         S.over = true;
         S.started = false;
         S.heist = null;
+        S.tsunami = null;
+        S.tsunamiPending = null;
+        tsunamiWarnHide();
         cityTogglePhone(false);
         var cash = S.player.infYen ? 999999999 : Math.max(0, Math.floor(S.player.cash));
         if (cash > S.best) {
