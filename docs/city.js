@@ -3201,13 +3201,17 @@
             // health bar under the wanted stars
             var maxHp = Math.max(1, Number(r.maxHp) || 100);
             var hp = clamp(Number(r.hp) || maxHp, 0, maxHp);
-            var barW = Math.max(24, tw + 14);
+            var barW = Math.max(18, tw - 4);
             var barH = 3;
             var barX = sx - barW / 2;
-            var barY = (want > 0 ? (by - 9 + 8) : (by - 8));
+            var barY = by + 18;
             ctx.fillStyle = 'rgba(0,0,0,.55)';
             roundPath(ctx, barX, barY, barW, barH, 1.5);
             ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,.75)';
+            ctx.lineWidth = 1;
+            roundPath(ctx, barX, barY, barW, barH, 1.5);
+            ctx.stroke();
             ctx.fillStyle = hp / maxHp > 0.5 ? '#7dffb0' : (hp / maxHp > 0.25 ? '#ffd166' : '#ff6f91');
             roundPath(ctx, barX, barY, barW * (hp / maxHp), barH, 1.5);
             ctx.fill();
@@ -3700,7 +3704,7 @@
     var chStocksT = 0;
 
     function cityPhoneSetApp(app) {
-        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'lessfun' || app === 'cnn') ? app : 'home';
+        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'lessfun') ? app : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
@@ -3733,9 +3737,6 @@
             cityLessFunFit();
             setTimeout(cityLessFunFit, 60);
         }
-        var cnn = document.getElementById('chPhoneCnn');
-        if (cnn) cnn.classList.toggle('is-app-open', chPhoneApp === 'cnn');
-        if (chPhoneApp === 'cnn') cityCnnLoad();
         if (chPhoneApp === 'battery') updatePhoneBatteryUi();
         if (chPhoneApp === 'alerts') updatePhoneAlertsUi();
         if (chPhoneApp === 'display') updatePhoneDisplayUi();
@@ -3786,116 +3787,7 @@
         frame.style.height = Math.ceil(h / scale) + 'px';
     }
 
-    var cnnCache = { time: 0, items: [], scroll: 0 };
 
-    function cnnEsc(s) {
-        return String(s).replace(/[&<>"']/g, function (c) {
-            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
-        });
-    }
-
-    function cityCnnLoad() {
-        var list = document.getElementById('chCnnList');
-        if (!list) return;
-        if (cnnCache.items.length && Date.now() - cnnCache.time < 300000) {
-            cityCnnRender();
-            return;
-        }
-        list.innerHTML = '<div class="ch-job-empty">Loading CNN...</div>';
-        fetch('https://www.cnn.com/', { cache: 'no-store' }).then(function (r) {
-            if (!r.ok) throw new Error('CNN ' + r.status);
-            return r.text();
-        }).then(function (html) {
-            var doc = new DOMParser().parseFromString(html, 'text/html');
-            var nodes = doc.querySelectorAll('.container__headline-text');
-            var items = [], seen = {};
-            for (var i = 0; i < nodes.length && items.length < 40; i++) {
-                var el = nodes[i];
-                var title = (el.textContent || '').replace(/\s+/g, ' ').trim();
-                if (title.length < 12) continue;
-                var a = el.closest ? el.closest('a') : null;
-                if (!a) continue;
-                var href = a.getAttribute('href') || '';
-                if (!/^\/20\d\d\/\d\d\/\d\d\//.test(href) && !/^https:\/\/www\.cnn\.com\/20\d\d\//.test(href)) continue;
-                if (href.charAt(0) === '/') href = 'https://www.cnn.com' + href;
-                if (seen[href] || seen[title]) continue;
-                seen[href] = 1;
-                seen[title] = 1;
-                var d = a.querySelector('.container__description');
-                var img = a.querySelector('img');
-                var src = img ? (img.getAttribute('src') || img.getAttribute('data-src') || '') : '';
-                if (src.indexOf('http') !== 0) src = '';
-                items.push({ title: title, url: href, desc: d ? d.textContent.replace(/\s+/g, ' ').trim() : '', img: src });
-            }
-            if (!items.length) throw new Error('No stories');
-            cnnCache.time = Date.now();
-            cnnCache.items = items;
-            cityCnnRender();
-        }).catch(function () {
-            var l = document.getElementById('chCnnList');
-            if (l) l.innerHTML = '<div class="ch-job-empty">Could not load CNN. Check your connection.</div><button type="button" class="ch-job-route" style="margin:8px auto 0;" onpointerdown="event.preventDefault();cityCnnLoad()">RETRY</button>';
-        });
-    }
-
-    function cityCnnRender() {
-        var list = document.getElementById('chCnnList');
-        if (!list) return;
-        var html = '';
-        for (var i = 0; i < cnnCache.items.length; i++) {
-            var it = cnnCache.items[i];
-            html += '<button type="button" class="ch-cnn-item" onpointerdown="event.preventDefault();cityCnnOpen(' + i + ')">' +
-                (it.img ? '<img class="ch-cnn-thumb" src="' + cnnEsc(it.img) + '" alt="">' : '') +
-                '<span class="ch-cnn-text"><span class="ch-cnn-title">' + cnnEsc(it.title) + '</span>' +
-                (it.desc ? '<span class="ch-cnn-desc">' + cnnEsc(it.desc) + '</span>' : '') + '</span></button>';
-        }
-        list.innerHTML = html;
-        list.scrollTop = 0;
-    }
-
-    function cityCnnOpen(idx) {
-        var it = cnnCache.items[idx];
-        var list = document.getElementById('chCnnList');
-        if (!it || !list) return;
-        cnnCache.scroll = list.scrollTop;
-        list.innerHTML = '<div class="ch-job-empty">Loading article...</div>';
-        fetch(it.url, { cache: 'no-store' }).then(function (r) {
-            if (!r.ok) throw new Error('CNN ' + r.status);
-            return r.text();
-        }).then(function (html) {
-            var doc = new DOMParser().parseFromString(html, 'text/html');
-            var titleEl = doc.querySelector('h1.headline__text, h1[data-editable="headlineText"], h1');
-            var title = titleEl ? titleEl.textContent.replace(/\s+/g, ' ').trim() : it.title;
-            var byEls = doc.querySelectorAll('.byline__name');
-            var authors = [];
-            for (var b = 0; b < byEls.length; b++) {
-                var nm = byEls[b].textContent.replace(/\s+/g, ' ').trim();
-                if (nm && authors.indexOf(nm) < 0) authors.push(nm);
-            }
-            var pEls = doc.querySelectorAll('.paragraph-elevate');
-            var out = '<button type="button" class="ch-cnn-back" onpointerdown="event.preventDefault();cityCnnBack()">\u2039 Back to headlines</button>' +
-                '<div class="ch-cnn-article-title">' + cnnEsc(title) + '</div>' +
-                (authors.length ? '<div class="ch-cnn-byline">By ' + cnnEsc(authors.join(', ')) + '</div>' : '');
-            var count = 0;
-            for (var p = 0; p < pEls.length && count < 60; p++) {
-                var txt = pEls[p].textContent.replace(/\s+/g, ' ').trim();
-                if (txt.length < 2) continue;
-                out += '<p class="ch-cnn-p">' + cnnEsc(txt) + '</p>';
-                count++;
-            }
-            if (!count) out += '<div class="ch-job-empty">Could not read this article.</div>';
-            list.innerHTML = out;
-            list.scrollTop = 0;
-        }).catch(function () {
-            var l = document.getElementById('chCnnList');
-            if (l) l.innerHTML = '<button type="button" class="ch-cnn-back" onpointerdown="event.preventDefault();cityCnnBack()">\u2039 Back to headlines</button><div class="ch-job-empty">Could not load this article.</div>';
-        });
-    }
-
-    function cityCnnBack() {
-        cityCnnRender();
-        var list = document.getElementById('chCnnList');
-        if (list) list.scrollTop = cnnCache.scroll || 0;
-    }
 
     function updatePhoneJobsUi() {
         var list = document.getElementById('chJobsList');
@@ -15435,10 +15327,6 @@
                                         '<span class="ch-home-app-icon"><img src="icons/favicon-32.png" alt="LessFun"></span>' +
                                         '<span class="ch-home-app-name">LessFun</span>' +
                                     '</button>' +
-                                    '<button type="button" class="ch-home-app" data-app="cnn" onpointerdown="event.preventDefault();cityPhoneSetApp(\'cnn\')">' +
-                                        '<span class="ch-home-app-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#cc0000"/><text x="16" y="21" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="11" fill="#fff">CNN</text></svg></span>' +
-                                        '<span class="ch-home-app-name">CNN</span>' +
-                                    '</button>' +
                                 '</div>' +
                                 '<div class="ch-home-hint">Q Search</div>' +
                             '</div>' +
@@ -15526,10 +15414,6 @@
                             '<div class="ch-phone-jobs" id="chPhoneLessFun">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">LessFun</span><span class="ch-jobs-count">LIVE</span></div>' +
                                 '<div class="ch-lessfun-wrap" id="chLessFunWrap"><iframe id="chLessFunFrame" class="ch-lessfun-frame" title="LessFun" src="about:blank"></iframe></div>' +
-                            '</div>' +
-                            '<div class="ch-phone-jobs" id="chPhoneCnn">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">CNN</span><span class="ch-jobs-count">LIVE</span></div>' +
-                                '<div class="ch-jobs-list" id="chCnnList"><div class="ch-job-empty">Loading CNN...</div></div>' +
                             '</div>' +
                             '<div class="ch-phone-search" id="chPhoneSearch" aria-hidden="true">' +
                                 '<div class="ch-search-bar">' +
@@ -15819,9 +15703,6 @@
     window.cityTogglePhone = cityTogglePhone;
     window.cityFixBlack = cityFixBlack;
     window.cityPhoneSetApp = cityPhoneSetApp;
-    window.cityCnnLoad = cityCnnLoad;
-    window.cityCnnOpen = cityCnnOpen;
-    window.cityCnnBack = cityCnnBack;
     window.cityPhoneJobRoute = cityPhoneJobRoute;
     window.cityPhoneTakeJob = cityPhoneTakeJob;
     window.cityPhoneGarageSave = cityPhoneGarageSave;
