@@ -12818,7 +12818,9 @@
             ctx.textAlign = 'right';
             ctx.fillStyle = '#ff9aa8';
             ctx.font = '800 12px ' + FONT;
-            ctx.fillText('DRINK ' + _dm + ':' + (_ds < 10 ? '0' : '') + _ds, W - 16, 24);
+            ctx.textAlign = 'center';
+            ctx.fillText('DRINK ' + _dm + ':' + (_ds < 10 ? '0' : '') + _ds, W / 2, 44);
+            ctx.textAlign = 'left';
             ctx.textAlign = 'left';
         }
         var healthX = compactHud ? hudX + 16 : hudX + 150;
