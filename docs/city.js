@@ -1337,7 +1337,7 @@
         try { return typeof currentUser !== 'undefined' && currentUser && String(currentUser.username || '').toLowerCase() === 'totallymason'; } catch (e) { return false; }
     }
 
-    function spawnTsunami() {
+    function spawnTsunami(shouldBroadcast) {
         if (!S || !S.started || S.over) return;
         var delay = 5 + Math.random() * 10;
         var startedAt = Date.now();
@@ -1349,6 +1349,13 @@
         if (cityBattery > 0) {
             try { playAlertTone(alertSettings.tone, alertSettings.volume); } catch (e) {}
             toast('🌊 Tsunami warning · arriving in ' + Math.ceil(delay) + 's', '#9fdcff');
+        }
+        if (shouldBroadcast !== false) {
+            try {
+                if (cityMp && cityMp.active && cityMp.channel && cityMp.channel.send) {
+                    cityMp.channel.send({ type: 'broadcast', event: 'city-tsunami', payload: { id: cityMp.id, delay: delay, startedAt: startedAt } });
+                }
+            } catch (e) {}
         }
     }
 
@@ -2334,6 +2341,9 @@
         channel.on('broadcast', { event: 'city-tornado' }, function (message) {
             cityMpReceiveTornado(message && message.payload);
         });
+        channel.on('broadcast', { event: 'city-tsunami' }, function (message) {
+            cityMpReceiveTsunami(message && message.payload);
+        });
         channel.on('broadcast', { event: 'city-quake' }, function (message) {
             cityMpReceiveQuake(message && message.payload);
         });
@@ -2747,6 +2757,25 @@
         if (cityBattery > 0) {
             try { playAlertTone(alertSettings.tone, alertSettings.volume); } catch (e) {}
             toast('🌪️ EF' + _ef + ' Tornado warning · activating in ' + Math.ceil(delay) + 's', '#ff9d5c');
+        }
+    }
+
+    function cityMpReceiveTsunami(payload) {
+        if (!cityMp.active || !payload) return;
+        if (String(payload.id) === cityMp.id) return;
+        var delay = Number(payload.delay);
+        if (!isFinite(delay) || delay <= 0) delay = 5 + Math.random() * 10;
+        var startedAt = Number(payload.startedAt);
+        if (!isFinite(startedAt)) startedAt = Date.now();
+        var pending = { delay: delay, startedAt: startedAt, activateAt: startedAt + delay * 1000 };
+        S.tsunamiPending = pending;
+        S.tsunamiAutoT = 100 + Math.random() * 60;
+        if (S.started && !S.over && S.scene === 'city') {
+            if (!chPhoneOpen) { chPhoneUserTouched = false; cityTogglePhone(true); pending.autoPhone = true; }
+        }
+        if (cityBattery > 0) {
+            try { playAlertTone(alertSettings.tone, alertSettings.volume); } catch (e) {}
+            toast('🌊 Tsunami warning · arriving in ' + Math.ceil(delay) + 's', '#9fdcff');
         }
     }
 
