@@ -15717,6 +15717,8 @@
     window.cityAlertMute = cityAlertMute;
     window.cityAlertTone = cityAlertTone;
     window.cityAlertTest = cityAlertTest;
+    window.cityStockBuy = cityStockBuy;
+    window.cityStockSell = cityStockSell;
     window.cityToggleLowPower = cityToggleLowPower;
     window.cityDisplaySizeSet = cityDisplaySizeSet;
     window.cityDisplayBrightSet = cityDisplayBrightSet;
