@@ -5687,6 +5687,9 @@
     function update(dt) {
         updateFade(dt);
         if (!S.player) return;
+        var _lowSlow = S.player.hp < 15 && S.started && !S.over;
+        if (_lowSlow && !S.lowSlowOn) { S.lowSlowOn = true; toast('Low health — you move very slowly', '#ff6f91'); }
+        else if (!_lowSlow) S.lowSlowOn = false;
         if (S.player.infYen) S.player.cash = Infinity;   // TotallyMason: yen stays infinite
         S.time += dt;
         // automatic tornado timer (moved up so it always runs)
@@ -6172,6 +6175,7 @@
         var dy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
         p.sprint = !!(keys.shift);
         var speed = (p.sprint ? 188 : 122) * (S.drinkBoostT > 0 ? 2 : 1);
+        if (p.hp < 15) speed *= 0.2;
         if (dx || dy) {
             var m = len(dx, dy);
             dx /= m; dy /= m;
@@ -6213,6 +6217,7 @@
         var hand = !!keys[' '];
         var maxFwd = car.maxFwd || (car.tank ? 380 : 520);
         var accel = car.accel || (car.tank ? 300 : 450);
+        if (p.hp < 15) { maxFwd *= 0.2; accel *= 0.3; }
         var reverseAccel = car.reverseAccel || (car.tank ? 240 : 350);
         var brakeDecel = car.brakeDecel || (car.tank ? 900 : 1250);
         var turnRate = car.turnRate || (car.tank ? 2.05 : 3.0);
@@ -12840,6 +12845,11 @@
         ctx.font = '700 10px ' + FONT;
         var status = p.car ? (p.car.heli ? 'IN CHOPPER' : 'IN CAR') : (p.sprint ? 'RUNNING' : 'ON FOOT');
         ctx.fillText(status, hudX + 16, compactHud ? hudY + 88 : hudY + 78);
+        if (p.hp < 15) {
+            ctx.fillStyle = '#ff6f91';
+            ctx.font = '800 9px ' + FONT;
+            ctx.fillText('LOW HEALTH · SLOWED', hudX + 16, compactHud ? hudY + 116 : hudY + 106);
+        }
         ctx.fillStyle = 'rgba(170,205,230,.65)';
         ctx.font = '600 9px ' + FONT;
         var weapon = p.car ? (p.car.heli ? 'AIR-TO-GROUND · F' : 'DRIVE-BY · F') : (p.reload > 0 ? 'RELOADING…' : 'PISTOL ' + p.ammo + '/12 · R');
