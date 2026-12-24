@@ -15325,7 +15325,7 @@
                                     '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="stocks" onpointerdown="event.preventDefault();cityPhoneSetApp(\'stocks\')">' +
                                         '<span class="ch-home-app-icon">📈</span>' +
-                                        '<span class="ch-home-app-name">Stocks</span>' +
+                                        '<span class="ch-home-app-name">TradingView</span>' +
                                     '</button>' +
                                 '</div>' +
                                 '<div class="ch-home-hint">Q Search</div>' +
@@ -15357,7 +15357,7 @@
                                 '<div class="ch-jobs-list" id="chAlertsList"></div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneStocks">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Stocks</span><span class="ch-jobs-count" id="chStocksCount">MARKET</span></div>' +
+                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">TradingView</span><span class="ch-jobs-count" id="chStocksCount">MARKET</span></div>' +
                                 '<div class="ch-jobs-list" id="chStocksList"></div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneDisplay">' +
