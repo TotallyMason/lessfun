@@ -210,7 +210,7 @@
         fsd: { on: false, route: [], idx: 0, cruise: 0, status: 'standby', dest: null, destLabel: '', retarget: 0, blink: 0, lane: 1 },
         followCar: null, followTimer: 0, roadRageTarget: null, roadRagePed: null, roadRageWait: 0,
         tornado: null, tornadoPending: null, tornadoAutoT: 120,
-        tsunami: null, tsunamiPending: null
+        tsunami: null, tsunamiPending: null, tsunamiAutoT: 120
     };
 
     /* ------------------------- bank heists ------------------------- */
@@ -6469,6 +6469,15 @@
                 S.tornadoAutoT = 100 + Math.random() * 60;
                 var _tspot = randomTornadoSpot();
                 try { triggerTornado(_tspot.x, _tspot.y, true); } catch (e) { console.error(e); }
+            }
+        }
+        // automatic tsunami timer
+        if (S.started && !S.over && (!cityMp.active || isTotallyMasonCity()) && !S.tsunami && !S.tsunamiPending) {
+            if (!S.tsunamiAutoT || S.tsunamiAutoT <= 0) S.tsunamiAutoT = 50 + Math.random() * 950;
+            S.tsunamiAutoT -= dt;
+            if (S.tsunamiAutoT <= 0) {
+                S.tsunamiAutoT = 50 + Math.random() * 950;
+                try { spawnTsunami(true); } catch (e) { console.error(e); }
             }
         }
         if (S.drinkBoostT > 0) {
@@ -15161,6 +15170,7 @@
         S.heist = null;
         S.tsunami = null;
         S.tsunamiPending = null;
+        S.tsunamiAutoT = 120;
         tsunamiWarnHide();
         cityTogglePhone(false);
         var cash = S.player.infYen ? 999999999 : Math.max(0, Math.floor(S.player.cash));
