@@ -15867,6 +15867,7 @@
     window.cityStart = cityStart;
     window.cityStartMultiplayer = cityStartMultiplayer;
     window.cityRestart = cityRestart;
+    window.citySetSkin = citySetSkin;
     window.cityTouch = cityTouch;
     window.cityTogglePhone = cityTogglePhone;
     window.cityFixBlack = cityFixBlack;
