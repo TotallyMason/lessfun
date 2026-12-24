@@ -238,6 +238,32 @@
         var i = p ? clamp(p.outfit || 0, 0, OUTFITS.length - 1) : 0;
         return OUTFITS[i];
     }
+    var SKINS = ['#f0d6b8', '#e8c09a', '#d8a67c', '#c68e62', '#a86b45', '#7d4c2e'];
+    var SKIN_KEY = 'lessfun_city_skin';
+    function loadSkin() {
+        try {
+            var n = parseInt(localStorage.getItem(SKIN_KEY), 10);
+            if (!isFinite(n) || n < 0 || n >= SKINS.length) return 0;
+            return n;
+        } catch (e) { return 0; }
+    }
+    function saveSkin() {
+        if (!S.player) return;
+        try { localStorage.setItem(SKIN_KEY, String(Number(S.player.skin) || 0)); } catch (e) {}
+    }
+    function playerSkin() {
+        var p = S.player;
+        var i = p ? clamp(p.skin || 0, 0, SKINS.length - 1) : 0;
+        return SKINS[i];
+    }
+    function citySetSkin(i) {
+        var idx = clamp(Number(i) || 0, 0, SKINS.length - 1);
+        if (S.player) { S.player.skin = idx; saveSkin(); }
+        var els = document.querySelectorAll('.ch-skin-swatch');
+        for (var k = 0; k < els.length; k++) {
+            els[k].classList.toggle('is-on', Number(els[k].getAttribute('data-skin')) === idx);
+        }
+    }
 
     /* ------------------------- bank heists ------------------------- */
     var HEIST_TARGETS = [
@@ -2233,7 +2259,7 @@
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
             hp: 100, maxHp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0,
-            footAnim: 0, sprint: false, lastShot: 0, infYen: false, outfit: loadOutfit()
+            footAnim: 0, sprint: false, lastShot: 0, infYen: false, outfit: loadOutfit(), skin: loadSkin()
         };
         S.cam.x = S.player.x;
         S.cam.y = S.player.y;
@@ -2498,6 +2524,7 @@
         remote.venmoMessages = (payload.venmoMessages !== false);
         remote.wanted = clamp(Number(payload.wanted) || 0, 0, 6);
         remote.outfit = clamp(Number(payload.outfit) || 0, 0, OUTFITS.length - 1);
+        remote.skin = clamp(Number(payload.skin) || 0, 0, SKINS.length - 1);
         remote.taxi = null;
         if (payload.taxi && typeof payload.taxi === 'object') {
             var tx = Number(payload.taxi.x), ty = Number(payload.taxi.y);
@@ -2686,6 +2713,7 @@
                 tank: car ? !!car.tank : false,
                 wanted: S.wanted || 0,
                 outfit: S.player.outfit || 0,
+                skin: S.player.skin || 0,
                 taxi: taxi,
                 mode: S.scene === 'wh' ? 'interior' : 'city',
                 rideWith: cityMp.rideId || '',
@@ -2972,10 +3000,11 @@
             } else {
                 // a pedestrian halo so other players stand out from the crowd
                 var ro = OUTFITS[clamp(Number(r.outfit) || 0, 0, OUTFITS.length - 1)] || OUTFITS[0];
+                var rsk = SKINS[clamp(Number(r.skin) || 0, 0, SKINS.length - 1)] || SKINS[0];
                 drawGlow(r.x, r.y, 42, ro.jacket, 0.3);
                 drawPed({
                     x: r.x, y: r.y, angle: r.angle, color: ro.jacket,
-                    skin: ro.skin, pants: ro.pants, hair: ro.hair,
+                    skin: rsk, pants: ro.pants, hair: ro.hair,
                     bag: false, scooter: false, hat: '', role: 'local',
                     state: 'walk', anim: S.time * 8 + id.length, speed: 0, free: false
                 });
@@ -3756,16 +3785,37 @@
         toast('Car saved to slot ' + (chGarageSel + 1), '#7dffb0');
     }
     function cityPhoneGarageSpawn(i) {
-        if (S.garageSpawned) { toast('Only one garage car per session', '#ff6f91'); return; }
         var list = loadGarage();
         var it = list[i];
         if (!it || !S.player) return;
         var p = S.player;
-        var car;
-        if (it.style === 'heli') {
+        var targetStyle = it.style || 'sedan';
+        var best = null, bd = Infinity;
+        for (var ci = 0; ci < S.cars.length; ci++) {
+            var c = S.cars[ci];
+            if (!c || c.dead || c.removed || c.remove || c.boat) continue;
+            if (c === p.car) continue;
+            if (c.style !== targetStyle) continue;
+            if (c.kind === 'police' || c.kind === 'ambulance' || c.kind === 'taxi' || c.kind === 'roadblock') continue;
+            var d = len(c.x - p.x, c.y - p.y);
+            if (d < bd) { bd = d; best = c; }
+        }
+        var car = best;
+        if (car) {
+            car.x = p.x + 50; car.y = p.y + 50;
+            car.angle = p.angle || 0;
+            car.speed = 0; car.vx = 0; car.vy = 0;
+            car.driver = 'none'; car.ai = null;
+            car.dead = false; car.remove = false; car.removed = false;
+            if (car.kind === 'player') car.kind = 'parked';
+            if (it.color) car.color = it.color;
+            car.garage = true;
+            toast('Moved ' + car.style + ' to you', '#7dffb0');
+        } else if (targetStyle === 'heli') {
             car = addHeli(p.x + 50, p.y + 50, p.angle || 0, 'parked');
             car.garage = true;
-        } else if (it.style === 'tank') {
+            toast('Spawned ' + car.style, '#7dffb0');
+        } else if (targetStyle === 'tank') {
             car = addCar(p.x + 50, p.y + 50, p.angle || 0, it.color || '#68714d', 'tank');
             car.style = 'tank';
             car.w = 72; car.h = 38;
@@ -3774,6 +3824,8 @@
             car.tank = true;
             car.turret = car.angle;
             car.color = it.color || '#68714d';
+            car.driver = 'none'; car.dead = false; car.garage = true;
+            toast('Spawned ' + car.style, '#7dffb0');
         } else {
             car = addCar(p.x + 50, p.y + 50, p.angle || 0, it.color || '#888', 'parked');
             car.style = it.style || car.style;
@@ -3782,10 +3834,9 @@
             car.w = dims.w; car.h = dims.h;
             car.health = (typeof carHealth === 'function') ? carHealth(car.style) : car.health;
             car.color = it.color || car.color;
+            car.driver = 'none'; car.dead = false; car.garage = true;
+            toast('Spawned ' + car.style, '#7dffb0');
         }
-        car.driver = 'none'; car.dead = false; car.garage = true;
-        S.garageSpawned = true;
-        toast('Spawned ' + car.style, '#7dffb0');
         updatePhoneGarageUi();
     }
     function cityPhoneGarageRemove(i) {
@@ -12793,6 +12844,7 @@
         ctx.fill();
         ctx.rotate(p.aim);
         var o = playerOutfit();
+        var sc = playerSkin();
         var stride = Math.sin(p.footAnim) * 4;
         // legs and boots
         ctx.strokeStyle = o.pants;
@@ -12832,7 +12884,7 @@
         ctx.moveTo(-4.8, 0);
         ctx.lineTo(1.8, 0);
         ctx.stroke();
-        ctx.fillStyle = o.skin;
+        ctx.fillStyle = sc;
         ctx.beginPath();
         ctx.arc(4.1, 0, 1.5, 0, TAU);
         ctx.fill();
@@ -12843,7 +12895,7 @@
         ctx.moveTo(0.5, 4.2);
         ctx.lineTo(2.6 - stride * 0.4, 6.4);
         ctx.stroke();
-        ctx.fillStyle = o.skin;
+        ctx.fillStyle = sc;
         ctx.beginPath();
         ctx.arc(2.7 - stride * 0.4, 6.5, 1.4, 0, TAU);
         ctx.fill();
@@ -12854,7 +12906,7 @@
         ctx.moveTo(1, -3.7);
         ctx.lineTo(7.4, -2.2);
         ctx.stroke();
-        ctx.fillStyle = o.skin;
+        ctx.fillStyle = sc;
         ctx.beginPath();
         ctx.arc(8, -2.1, 1.55, 0, TAU);
         ctx.fill();
@@ -12867,7 +12919,7 @@
         ctx.fillStyle = '#aebbc8';
         ctx.fillRect(13.7, -2.4, 1.5, 1.9);
         // head with dark hair
-        ctx.fillStyle = o.skin;
+        ctx.fillStyle = sc;
         ctx.beginPath();
         ctx.arc(5.6, 0, 3.5, 0, TAU);
         ctx.fill();
@@ -15363,10 +15415,9 @@
                                 '<div class="ch-controls">' +
                                     '<div><b>WASD</b><span>drive / walk</span></div>' +
                                     '<div><b>SPACE</b><span>handbrake</span></div>' +
-                                    '<div><b>E</b><span>get in / out</span></div>' +
+                                    '<div class="ch-skin"><b>SKIN</b><span class="ch-skin-swatches">' + SKINS.map(function (c, si) { return '<button type="button" class="ch-skin-swatch' + (si === loadSkin() ? ' is-on' : '') + '" data-skin="' + si + '" style="background:' + c + '" aria-label="Skin colour ' + (si + 1) + '" onclick="citySetSkin(' + si + ')"></button>'; }).join('') + '</span></div>' +
                                     '<div><b>F</b><span>shoot / drive-by</span></div>' +
                                     '<div><b>J</b><span>FSD on / off (desktop)</span></div>' +
-                                    '<div><b>M</b><span>city map</span></div>' +
                                     '<div><b>P</b><span>phone (or PHONE button)</span></div>' +
                                     '<div><b>SHIFT</b><span>sprint</span></div>' +
                                 '</div>' +

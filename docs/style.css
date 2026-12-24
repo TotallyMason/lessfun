@@ -13815,6 +13815,10 @@ body.battery-saver .site-snow{display:none}
 }
 .ch-controls b { font-size:11px; color:#ffe2a0; letter-spacing:.06em; }
 .ch-controls span { font-size:10px; color:#92a8ba; }
+.ch-controls .ch-skin { grid-column:3; grid-row:1 / span 3; }
+.ch-skin-swatches { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+.ch-skin-swatch { width:22px; height:22px; border-radius:50%; border:2px solid rgba(255,255,255,.25); cursor:pointer; padding:0; }
+.ch-skin-swatch.is-on { border-color:#7dffb0; box-shadow:0 0 0 2px rgba(125,255,176,.35); }
 .ch-best { font-size:12px; color:#92a8ba; margin-bottom:14px; }
 .ch-best b { color:#b9ffcf; }
 .ch-play, .ch-back {
@@ -14357,6 +14361,7 @@ body.battery-saver .site-snow{display:none}
 @media (max-width: 640px) {
     .ch-menu-card, .ch-over-card { padding:20px; border-radius:18px; }
     .ch-controls { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .ch-controls .ch-skin { grid-column: 1 / -1; grid-row: auto; }
     .ch-joy { width:132px; height:132px; left:12px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
     .ch-joy-knob { width:56px; height:56px; }
     .ch-touch-actions button { min-width:52px; min-height:52px; padding:0 12px; font-size:14px; }
