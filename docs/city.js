@@ -5188,7 +5188,7 @@
             var ride = cityMpNearestCar();
             if (ride) {
                 var _rr = ride.remote;
-                if (_rr && (_rr.police || _rr.tank || _rr.style === 'heli')) {
+                if (_rr && (_rr.police || _rr.heli)) {
                     if (cityMpStealCar(ride)) return;
                 } else if (cityMpBoard(ride)) return;
             }
