@@ -3456,6 +3456,7 @@
             if (cheatBuf.slice(-6) === 'health' && isTotallyMasonCity()) { cheatBuf = ''; S.godHealth = true; if (S.player) { S.player.maxHp = S.player.maxHp || 100; S.player.hp = S.player.maxHp; } toast('Infinite health enabled', '#7dffb0'); }
             if (cheatBuf.slice(-10) === 'earthquake' && isTotallyMasonCity()) { cheatBuf = ''; triggerQuakeCheat(true); }
             if (cheatBuf.slice(-7) === 'tsunami' && isTotallyMasonCity()) { cheatBuf = ''; spawnTsunami(); }
+            if (cheatBuf.slice(-4) === 'call' && isTotallyMasonCity()) { cheatBuf = ''; toast('Incoming call (test)', '#7dffb0'); }
             return;
         }
         if (k.length === 1 && k >= 'a' && k <= 'z') cheatBuf = (cheatBuf + k).slice(-16);
@@ -3706,7 +3707,7 @@
     var chStocksT = 0;
 
     function cityPhoneSetApp(app) {
-        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'lessfun' || app === 'phone') ? app : 'home';
+        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'lessfun' || app === 'phone' || app === 'phonesettings') ? app : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
@@ -3727,6 +3728,8 @@
         if (venmo) venmo.classList.toggle('is-app-open', chPhoneApp === 'venmo');
         var venmosettings = document.getElementById('chPhoneVenmoSettings');
         if (venmosettings) venmosettings.classList.toggle('is-app-open', chPhoneApp === 'venmosettings');
+        var phonesettings = document.getElementById('chPhonePhoneSettings');
+        if (phonesettings) phonesettings.classList.toggle('is-app-open', chPhoneApp === 'phonesettings');
         var sugoimed = document.getElementById('chPhoneSugoiMed');
         if (sugoimed) sugoimed.classList.toggle('is-app-open', chPhoneApp === 'sugoimed');
         var stocks = document.getElementById('chPhoneStocks');
@@ -3750,6 +3753,7 @@
         if (chPhoneApp === 'display') updatePhoneDisplayUi();
         if (chPhoneApp === 'venmo') updatePhoneVenmoUi();
         if (chPhoneApp === 'venmosettings') updatePhoneVenmoSettingsUi();
+        if (chPhoneApp === 'phonesettings') updatePhonePhoneSettingsUi();
         if (chPhoneApp === 'sugoimed') updatePhoneSugoiMedUi();
         if (chPhoneApp === 'stocks') updatePhoneStocksUi();
         if (chPhoneApp === 'home') {
@@ -4597,6 +4601,7 @@
         html += '<div class="ch-job-card"><div class="ch-job-name">Alerts</div><div class="ch-job-sub">Volume, mute and tone</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'alerts\')">OPEN</button></div></div>';
         html += '<div class="ch-job-card"><div class="ch-job-name">Display</div><div class="ch-job-sub">Size and brightness</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'display\')">OPEN</button></div></div>';
         html += '<div class="ch-job-card"><div class="ch-job-name">Venmo</div><div class="ch-job-sub">Payments and messages</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'venmosettings\')">OPEN</button></div></div>';
+        html += '<div class="ch-job-card"><div class="ch-job-name">Phone</div><div class="ch-job-sub">Calls</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'phonesettings\')">OPEN</button></div></div>';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
     }
     function updatePhoneBatteryUi() {
@@ -4756,6 +4761,25 @@
         var dm = document.getElementById('chVenmoDeclineMsgBtn');
         if (am) am.classList.toggle('ch-job-take', msgs);
         if (dm) dm.classList.toggle('ch-job-take', !msgs);
+    }
+
+    function cityPhoneCallAccept(mode) {
+        var s = loadSettings();
+        s.callAccept = (mode === 'none' || mode === 'friends') ? mode : 'all';
+        saveSettings(s);
+        updatePhoneSettingsUi();
+        updatePhonePhoneSettingsUi();
+        toast('Calls: ' + s.callAccept, '#7dffb0');
+    }
+    function updatePhonePhoneSettingsUi() {
+        var s = loadSettings();
+        var mode = s.callAccept || 'all';
+        var allBtn = document.getElementById('chCallAcceptAllBtn');
+        var noneBtn = document.getElementById('chCallDeclineAllBtn');
+        var friendsBtn = document.getElementById('chCallFriendsBtn');
+        if (allBtn) allBtn.classList.toggle('ch-job-take', mode === 'all');
+        if (noneBtn) noneBtn.classList.toggle('ch-job-take', mode === 'none');
+        if (friendsBtn) friendsBtn.classList.toggle('ch-job-take', mode === 'friends');
     }
 
     function cityVenmoSetMessages(on) {
@@ -15416,6 +15440,16 @@
                                     '</div></div>' +
                                 '</div>' +
                             '</div>' +
+                            '<div class="ch-phone-jobs" id="chPhonePhoneSettings">' +
+                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Phone</span><span class="ch-jobs-count">CALLS</span></div>' +
+                                '<div class="ch-jobs-list" style="padding:8px;">' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">Calls</div><div class="ch-job-sub">Choose who can call you</div><div class="ch-job-row">' +
+                                        '<button type="button" class="ch-job-route" id="chCallAcceptAllBtn" onpointerdown="event.preventDefault();cityPhoneCallAccept(\'all\')">Accept All</button>' +
+                                        '<button type="button" class="ch-job-route" id="chCallDeclineAllBtn" onpointerdown="event.preventDefault();cityPhoneCallAccept(\'none\')">Decline All</button>' +
+                                        '<button type="button" class="ch-job-route" id="chCallFriendsBtn" onpointerdown="event.preventDefault();cityPhoneCallAccept(\'friends\')">Accept from Friends</button>' +
+                                    '</div></div>' +
+                                '</div>' +
+                            '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneGarage">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Garage</span><span class="ch-jobs-count" id="chGarageCount">0 SAVED</span></div>' +
                                 '<div class="ch-jobs-list" id="chGarageList"></div>' +
@@ -15758,6 +15792,7 @@
     window.cityTogglePhone = cityTogglePhone;
     window.cityFixBlack = cityFixBlack;
     window.cityPhoneSetApp = cityPhoneSetApp;
+    window.cityPhoneCallAccept = cityPhoneCallAccept;
     window.cityPhoneDial = cityPhoneDial;
     window.cityPhoneBackspace = cityPhoneBackspace;
     window.cityPhoneCall = cityPhoneCall;
