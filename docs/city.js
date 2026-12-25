@@ -1812,8 +1812,9 @@
             var bj = j0 + Math.floor(hash(ci + 5, cj + c) * CHUNK);
             if (bi < -GRID || bi > GRID || bj < -GRID || bj > GRID) continue;
             if (!isLandBlock(bi, bj)) continue;
-            addCar(bi * CELL + rnd(-HALF * 0.5, HALF * 0.5), bj * CELL + HALF + 16, 0,
+            var _pk = addCar(bi * CELL + rnd(-HALF * 0.5, HALF * 0.5), bj * CELL + HALF + 16, 0,
                 CAR_COLORS[Math.floor(hash(bi, bj) * CAR_COLORS.length) % CAR_COLORS.length], 'parked');
+            snapToCurb(_pk);
         }
         for (var k = carStart; k < S.cars.length; k++) S.cars[k].chunk = key;
         genPoles(chunk);
@@ -2221,13 +2222,13 @@
         var onH = my < ROAD / 2 || my > CELL - ROAD / 2;
         if (onV && !onH) {
             if (my > 170 && my < CELL - 170) {
-                var roadX = Math.floor((car.x - CELL * 0.5) / CELL) * CELL + CELL * 0.5;
+                var roadX = Math.round((car.x - CELL * 0.5) / CELL) * CELL + CELL * 0.5;
                 var off = car.x - roadX;
                 if (Math.abs(off) < ROAD / 2 - 24) car.x = roadX + (off >= 0 ? 1 : -1) * (ROAD / 2 - 16);
             }
         } else if (onH && !onV) {
             if (mx > 170 && mx < CELL - 170) {
-                var roadY = Math.floor((car.y - CELL * 0.5) / CELL) * CELL + CELL * 0.5;
+                var roadY = Math.round((car.y - CELL * 0.5) / CELL) * CELL + CELL * 0.5;
                 var off2 = car.y - roadY;
                 if (Math.abs(off2) < ROAD / 2 - 24) car.y = roadY + (off2 >= 0 ? 1 : -1) * (ROAD / 2 - 16);
             }
