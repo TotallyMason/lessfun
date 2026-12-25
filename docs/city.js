@@ -4857,7 +4857,7 @@
         html += '<div class="ch-settings-group">';
         html += '<button type="button" class="ch-settings-row ch-settings-account" onclick="cityOpenVesperaStats()">';
         html += '<div class="ch-settings-avatar">' + String(uname).charAt(0).toUpperCase() + '</div>';
-        html += '<div class="ch-settings-text"><div class="ch-settings-name">' + uname + '</div><div class="ch-settings-sub">LessFun Account, and more</div></div>';
+        html += '<div class="ch-settings-text"><div class="ch-settings-name">' + uname + '</div><div class="ch-settings-sub">LessFun Account</div></div>';
         html += '<div class="ch-settings-chevron">›</div>';
         html += '</button>';
         html += '<div class="ch-settings-group">';

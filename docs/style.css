@@ -14264,7 +14264,7 @@ body.battery-saver .site-snow{display:none}
 
 .ch-jobs-title { font-size:11px; font-weight:900; letter-spacing:.04em; }
 .ch-jobs-count { margin-left:auto; font-size:6.5px; font-weight:800; letter-spacing:.1em; color:rgba(180,235,255,.7); }
-.ch-jobs-list { flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding-bottom:2px; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; touch-action:pan-y; }
+.ch-jobs-list { flex:1 1 auto; min-height:0; max-height:100%; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding-bottom:2px; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; touch-action:pan-y; position:relative; }
 .ch-jobs-list::-webkit-scrollbar { width:6px; }
 .ch-jobs-list::-webkit-scrollbar-thumb { background:rgba(255,255,255,.35); border-radius:3px; }
 .ch-job-card {
