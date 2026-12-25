@@ -7712,7 +7712,6 @@
             el.classList.remove('is-on', 'is-dismissing');
             el.innerHTML = '';
             el._qa = '';
-            el._dismissed = false;
         }, 340);
     }
     function quakeWarnHide() {
@@ -7769,7 +7768,6 @@
             el.classList.remove('is-on', 'is-dismissing');
             el.innerHTML = '';
             el._ta = '';
-            el._dismissed = false;
         }, 340);
     }
     function tornadoWarnHide() {
@@ -7813,7 +7811,6 @@
             el.classList.remove('is-on', 'is-dismissing');
             el.innerHTML = '';
             el._ta = '';
-            el._dismissed = false;
         }, 340);
     }
     function tsunamiWarnHide() {
