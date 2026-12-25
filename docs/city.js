@@ -7904,53 +7904,7 @@
                 _steerSum += _cross > 0 ? 1 : -1;
                 try { _ped._hlUntil = (S.time || 0) + 2; } catch (e) {}
             }
-            // Cars: more lenient (larger radius, only when very close)
-            var _cars = (S.cars || []);
-            for (var _ci = 0; _ci < _cars.length; _ci++) {
-                var _oc = _cars[_ci];
-                if (!_oc || _oc.dead || _oc.remove || _oc === car) continue;
-                var _crx = _oc.x - car.x, _cry = _oc.y - car.y;
-                var _cdist = Math.sqrt(_crx * _crx + _cry * _cry);
-                if (_cdist > 160) continue;
-                if (_fx * _crx + _fy * _cry < 0) continue; // behind
-                var _clat = Math.abs(_fx * _cry - _fy * _crx);
-                if (_clat > 3) continue; // only straight ahead
-                var _ocAng = Math.abs(norm((_oc.angle || 0) - (car.angle || 0)));
-                if (_ocAng > 0.4 && _ocAng < 2.7) continue; // not same lane or head-on
-                var _ocvx = _oc.vx || 0, _ocvy = _oc.vy || 0;
-                var _ocsp = _oc.speed || 0;
-                if (_ocsp < 5 && _cdist > 60) continue; // ignore parked far cars
-                if (_ocsp > 5 && (_ocvx * _crx + _ocvy * _cry) > 0) continue; // moving away from me
-                var _rr2 = (_ocvx - _cvx) * (_ocvx - _cvx) + (_ocvy - _cvy) * (_ocvy - _cvy);
-                if (_rr2 < 1e-6) continue;
-                var _t2 = -(_crx * (_ocvx - _cvx) + _cry * (_ocvy - _cvy)) / _rr2;
-                if (_t2 < 0 || _t2 > 2) continue;
-                var _cx2 = _crx + (_ocvx - _cvx) * _t2;
-                var _cy2 = _cry + (_ocvy - _cvy) * _t2;
-                var _cd2 = Math.sqrt(_cx2 * _cx2 + _cy2 * _cy2);
-                if (_cd2 > 20) continue;
-                _emerg = true;
-                _ttc = Math.min(_ttc, _t2);
-                var _cross2 = _cvx * _cry - _cvy * _crx;
-                _steerSum += _cross2 > 0 ? 1 : -1;
-                try { _oc._hlUntil = (S.time || 0) + 2; } catch (e) {}
-            }
-            // Oncoming traffic: nudge away and toward the correct lane
-            for (var _oi = 0; _oi < _cars.length; _oi++) {
-                var _oc2 = _cars[_oi];
-                if (!_oc2 || _oc2.dead || _oc2.remove || _oc2 === car) continue;
-                var _orx = _oc2.x - car.x, _ory = _oc2.y - car.y;
-                var _od = Math.sqrt(_orx * _orx + _ory * _ory);
-                if (_od > 220 || _od < 1) continue;
-                if (_fx * _orx + _fy * _ory < 0) continue; // behind
-                var _olat = Math.abs(_fx * _ory - _fy * _orx);
-                if (_olat > 6) continue; // only straight ahead
-                var _angDiff = Math.abs(norm((_oc2.angle || 0) - (car.angle || 0)));
-                if (_angDiff < 2.2) continue; // not head-on
-                var _crossO = _cvx * _ory - _cvy * _orx;
-                _steerSum += _crossO > 0 ? 0.5 : -0.5;
-                if (_od < 90) { _emerg = true; _ttc = Math.min(_ttc, 1.5); try { _oc2._hlUntil = (S.time || 0) + 2; } catch (e) {} }
-            }
+            // Car avoidance disabled: was braking for cars on the left/right.
         } catch (e) {}
         if (_steerSum !== 0) _avoidDir = _steerSum > 0 ? 1 : -1;
         if (_emerg) {
