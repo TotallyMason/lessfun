@@ -14030,7 +14030,8 @@ body.battery-saver .site-snow{display:none}
 .ch-phone-dot { width:5px; height:5px; border-radius:50%; background:#ffb3cd; box-shadow:0 0 8px rgba(255,150,190,.85); flex:0 0 auto; }
 .ch-phone-clock { margin-left:auto; color:#ffe9f1; font-size:10px; letter-spacing:.06em; }
 /* Screen covers 90.09% of the body: 92% wide x 97.92% tall (0.92 * 0.9792 = 0.9009). */
-.ch-phone-screen {
+.ch-phone-screen { background-size:cover; background-position:center; background-repeat:no-repeat; }
+.ch-phone-home { background-size:cover; background-position:center; background-repeat:no-repeat; }
     position:absolute; inset: 1.04% 4%;
     border-radius:32px;
     background:#080d13;

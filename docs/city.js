@@ -4867,6 +4867,39 @@
         if (dingBtn) dingBtn.classList.toggle('ch-job-take', sound === 'ding');
         if (chimeBtn) chimeBtn.classList.toggle('ch-job-take', sound === 'chime');
         if (beepBtn) beepBtn.classList.toggle('ch-job-take', sound === 'beep');
+        var idxEl = document.getElementById('chPhoneWallpaperIndex');
+        var s2 = loadSettings();
+        var idx = s2.phoneWallpaper || 1;
+        if (idxEl) idxEl.textContent = idx + '/30';
+    }
+
+    function cityPhoneWallpaperPrev() {
+        var s = loadSettings();
+        var idx = (s.phoneWallpaper || 1) - 1;
+        if (idx < 1) idx = 30;
+        s.phoneWallpaper = idx;
+        saveSettings(s);
+        cityPhoneApplyWallpaper();
+        updatePhonePhoneSettingsUi();
+    }
+    function cityPhoneWallpaperNext() {
+        var s = loadSettings();
+        var idx = (s.phoneWallpaper || 1) + 1;
+        if (idx > 30) idx = 1;
+        s.phoneWallpaper = idx;
+        saveSettings(s);
+        cityPhoneApplyWallpaper();
+        updatePhonePhoneSettingsUi();
+    }
+    function cityPhoneApplyWallpaper() {
+        var s = loadSettings();
+        var idx = s.phoneWallpaper || 1;
+        var scr = document.querySelector('.ch-phone-screen');
+        if (scr) scr.style.backgroundImage = 'url("wallpapers/wallpaper' + idx + '.jpg")';
+        var home = document.getElementById('chPhoneHome');
+        if (home) home.style.backgroundImage = 'url("wallpapers/wallpaper' + idx + '.jpg")';
+        var idxEl = document.getElementById('chPhoneWallpaperIndex');
+        if (idxEl) idxEl.textContent = idx + '/30';
     }
 
     function cityVenmoSetMessages(on) {
@@ -5309,7 +5342,7 @@
         }
         var btn = document.getElementById('chPhoneBtn');
         if (btn) btn.classList.toggle('is-on', next);
-        if (next) { cityPhoneSetApp('home'); cityPhoneUpdateBatteryState(); }
+        if (next) { cityPhoneSetApp('home'); cityPhoneUpdateBatteryState(); cityPhoneApplyWallpaper(); }
     }
 
     /* Drag the handset anywhere on screen: hold the glass and move it. */
@@ -15877,6 +15910,11 @@
                             '<div class="ch-phone-jobs" id="chPhonePhoneSettings">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">WhatsApp</span><span class="ch-jobs-count">MESSAGES</span></div>' +
                                 '<div class="ch-jobs-list" style="padding:8px;">' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">Wallpaper</div><div class="ch-job-sub">Choose phone wallpaper</div><div class="ch-job-row">' +
+                                        '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneWallpaperPrev()">\u2039</button>' +
+                                        '<span id="chPhoneWallpaperIndex" class="ch-job-sub" style="margin:0 8px;">1/30</span>' +
+                                        '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneWallpaperNext()">\u203a</button>' +
+                                    '</div></div>' +
                                     '<div class="ch-job-card"><div class="ch-job-name">Messages</div><div class="ch-job-sub">Choose who can message you</div><div class="ch-job-row">' +
                                         '<button type="button" class="ch-job-route" id="chWaAcceptAllBtn" onpointerdown="event.preventDefault();cityWaAccept(\'all\')">Accept All</button>' +
                                         '<button type="button" class="ch-job-route" id="chWaDeclineAllBtn" onpointerdown="event.preventDefault();cityWaAccept(\'none\')">Decline All</button>' +
@@ -16219,6 +16257,8 @@
     window.cityTogglePhone = cityTogglePhone;
     window.cityFixBlack = cityFixBlack;
     window.cityPhoneSetApp = cityPhoneSetApp;
+    window.cityPhoneWallpaperPrev = cityPhoneWallpaperPrev;
+    window.cityPhoneWallpaperNext = cityPhoneWallpaperNext;
     window.cityWaAccept = cityWaAccept;
     window.cityWaSound = cityWaSound;
     window.cityWaTestSound = cityWaTestSound;
