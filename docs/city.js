@@ -3522,13 +3522,14 @@
             if (cheatBuf.slice(-6) === 'health' && isTotallyMasonCity()) { cheatBuf = ''; S.godHealth = true; if (S.player) { S.player.maxHp = S.player.maxHp || 100; S.player.hp = S.player.maxHp; } toast('Infinite health enabled', '#7dffb0'); }
             if (cheatBuf.slice(-10) === 'earthquake' && isTotallyMasonCity()) { cheatBuf = ''; triggerQuakeCheat(true); }
             if (cheatBuf.slice(-7) === 'tsunami' && isTotallyMasonCity()) { cheatBuf = ''; spawnTsunami(); }
+            if (cheatBuf.slice(-2) === 'tp' && isTotallyMasonCity()) { cheatBuf = ''; S.teleportMode = true; S.mapOpen = true; S.mapHits = []; toast('Click map to teleport', '#9feaff'); }
             if (cheatBuf.slice(-2) === 'cs' && isTotallyMasonCity()) { cheatBuf = ''; cityClearAllStars(); }
             if (cheatBuf.slice(-4) === 'call' && isTotallyMasonCity()) { cheatBuf = ''; triggerIncomingCall('Unknown Caller', true); }
             return;
         }
         if (k.length === 1 && k >= 'a' && k <= 'z') cheatBuf = (cheatBuf + k).slice(-16);
         if (k === 'm') { S.mapOpen = !S.mapOpen; S.mapHits = []; return; }
-        if (k === 'escape' && S.mapOpen) { S.mapOpen = false; return; }
+        if (k === 'escape' && S.mapOpen) { S.mapOpen = false; S.teleportMode = false; return; }
         if (k === 'n') {
             if (S.waypoint) { S.waypoint = null; S.nav.key = ''; toast('Route cleared'); }
             return;
@@ -15342,6 +15343,20 @@
     function handleMapClick(px, py) {
         var g = S.mapGeom;
         if (!g) return;
+        if (S.teleportMode) {
+            if (len(px - g.close.x, py - g.close.y) < g.close.r + 8) { S.mapOpen = false; S.teleportMode = false; return; }
+            if (px < g.ox || px > g.ox + g.ms || py < g.oy || py > g.oy + g.ms) { S.mapOpen = false; S.teleportMode = false; return; }
+            var twx = (px - (g.ox + g.ms / 2)) / g.sc;
+            var twy = (py - (g.oy + g.ms / 2)) / g.sc;
+            var tpt = snapRoad(twx, twy);
+            if (S.player) {
+                if (S.player.car) { S.player.car.x = tpt.x; S.player.car.y = tpt.y; }
+                S.player.x = tpt.x; S.player.y = tpt.y;
+            }
+            S.mapOpen = false; S.teleportMode = false;
+            toast('Teleported', '#7dffb0');
+            return;
+        }
         if (len(px - g.close.x, py - g.close.y) < g.close.r + 8) { S.mapOpen = false; return; }
         if (px < g.ox || px > g.ox + g.ms || py < g.oy || py > g.oy + g.ms) { S.mapOpen = false; return; }
         if (Array.isArray(S.remoteMapHits)) {
