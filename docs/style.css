@@ -14035,7 +14035,7 @@ body.battery-saver .site-snow{display:none}
     background: linear-gradient(180deg, rgba(6,4,8,.85) 0%, rgba(6,4,8,.45) 60%, rgba(6,4,8,0) 100%);
     pointer-events:none;
 }
-.ch-phone-status-right { display:flex; align-items:center; gap:6px; pointer-events:none; }
+.ch-phone-status-right { display:flex; align-items:center; gap:3px; pointer-events:none; }
 .ch-phone-signal { display:inline-flex; align-items:flex-end; gap:1px; height:9px; }
 .ch-phone-signal span { width:2px; background:#fff; border-radius:1px; }
 .ch-phone-signal span:nth-child(1) { height:3px; }
