@@ -15848,14 +15848,19 @@
             _cctx.clearRect(0, 0, W, H);
             _cctx.drawImage(ctx.canvas, 0, 0, ctx.canvas.width, ctx.canvas.height, 0, 0, W, H);
             ctx.clearRect(0, 0, W, H);
-            var _cslice = 6;
+            var _ctile = 24;
             ctx.save();
             ctx.beginPath();
             ctx.rect(0, 0, W, H);
             ctx.clip();
-            for (var _cx2 = 0; _cx2 < W; _cx2 += _cslice) {
-                var _coff = Math.sin(_cx2 * 0.03 + S.time * 2.2) * (_ca * 2.5) + Math.sin(_cx2 * 0.012 + S.time * 1.1) * (_ca * 1.5);
-                ctx.drawImage(_cb, _cx2, 0, _cslice, H, _cx2 + _coff, 0, _cslice + 4, H);
+            ctx.fillStyle = '#05070c';
+            ctx.fillRect(0, 0, W, H);
+            for (var _cty = 0; _cty < H; _cty += _ctile) {
+                for (var _ctx = 0; _ctx < W; _ctx += _ctile) {
+                    var _cox = Math.sin(_cty * 0.05 + S.time * 3.0 + Math.sin(_ctx * 0.02) * 2) * (_ca * 4);
+                    var _coy = Math.cos(_ctx * 0.04 + S.time * 2.2 + _cty * 0.01) * (_ca * 3);
+                    ctx.drawImage(_cb, _ctx, _cty, _ctile, _ctile, _ctx + _cox - 1, _cty + _coy - 1, _ctile + 2, _ctile + 2);
+                }
             }
             ctx.restore();
         }
@@ -15869,14 +15874,19 @@
             _hctx.clearRect(0, 0, W, H);
             _hctx.drawImage(ctx.canvas, 0, 0, ctx.canvas.width, ctx.canvas.height, 0, 0, W, H);
             ctx.clearRect(0, 0, W, H);
-            var _slice = 4;
+            var _tile = 24;
             ctx.save();
             ctx.beginPath();
             ctx.rect(0, 0, W, H);
             ctx.clip();
-            for (var _sx = 0; _sx < W; _sx += _slice) {
-                var _off = Math.sin(_sx * 0.05 + S.time * 5) * (_ha * 3.5) + Math.sin(_sx * 0.018 + S.time * 2.3) * (_ha * 1.5);
-                ctx.drawImage(_hb, _sx, 0, _slice, H, _sx + _off, 0, _slice + 4, H);
+            ctx.fillStyle = '#05070c';
+            ctx.fillRect(0, 0, W, H);
+            for (var _ty = 0; _ty < H; _ty += _tile) {
+                for (var _tx = 0; _tx < W; _tx += _tile) {
+                    var _ox = Math.sin(_ty * 0.06 + S.time * 4.0 + Math.sin(_tx * 0.02) * 2) * (_ha * 6);
+                    var _oy = Math.cos(_tx * 0.05 + S.time * 3.0 + _ty * 0.01) * (_ha * 4);
+                    ctx.drawImage(_hb, _tx, _ty, _tile, _tile, _tx + _ox - 1, _ty + _oy - 1, _tile + 2, _tile + 2);
+                }
             }
             ctx.restore();
         }
