@@ -14035,13 +14035,13 @@ body.battery-saver .site-snow{display:none}
     background: linear-gradient(180deg, rgba(6,4,8,.85) 0%, rgba(6,4,8,.45) 60%, rgba(6,4,8,0) 100%);
     pointer-events:none;
 }
-.ch-phone-status-right { display:flex; align-items:center; gap:3px; pointer-events:none; }
-.ch-phone-signal { display:inline-flex; align-items:flex-end; gap:1px; height:9px; }
+.ch-phone-status-right { display:flex; align-items:center; gap:2px; pointer-events:none; font-size:9px; }
+.ch-phone-signal { display:inline-flex; align-items:flex-end; gap:1px; height:7px; }
 .ch-phone-signal span { width:2px; background:#fff; border-radius:1px; }
-.ch-phone-signal span:nth-child(1) { height:3px; }
-.ch-phone-signal span:nth-child(2) { height:5px; }
-.ch-phone-signal span:nth-child(3) { height:7px; }
-.ch-phone-signal span:nth-child(4) { height:9px; }
+.ch-phone-signal span:nth-child(1) { height:2px; }
+.ch-phone-signal span:nth-child(2) { height:3px; }
+.ch-phone-signal span:nth-child(3) { height:5px; }
+.ch-phone-signal span:nth-child(4) { height:7px; }
 .ch-phone-wifi { font-size:9px; line-height:1; }
 .ch-phone-dot { width:5px; height:5px; border-radius:50%; background:#ffb3cd; box-shadow:0 0 8px rgba(255,150,190,.85); flex:0 0 auto; }
 .ch-phone-clock { color:#fff; font-size:10px; font-weight:700; letter-spacing:.02em; margin-left:4px; }
