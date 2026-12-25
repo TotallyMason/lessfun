@@ -2319,7 +2319,7 @@
         return { x: -TRAIN_R, y: TRAIN_R - u, ang: -Math.PI / 2 };
     }
     function updateTrain(dt) {
-        if (!S.train) S.train = { t: 0, stopT: 0, speed: 620 };
+        if (!S.train)         S.train = { t: 0, stopT: 0, speed: 3000 };
         var tr = S.train;
         if (tr.stopT > 0) { tr.stopT -= dt; return; }
         var prev = tr.t;
@@ -15837,9 +15837,23 @@
         ctx.globalAlpha = hintAlpha;
         ctx.fillStyle = 'rgba(210,230,245,.8)';
         ctx.font = '600 9px ' + FONT;
-        var hint = p.car
-            ? 'WASD drive · SPACE handbrake · F drive-by · E get out · P phone · R reload'
-            : 'WASD walk · SHIFT sprint · E take a car · F / SPACE shoot · P phone · R reload';
+        var hint;
+        if (S.trainRide) {
+            var _nx = null;
+            if (S.train) {
+                var _bestD = 1e9;
+                for (var _ni = 0; _ni < TRAIN_STATIONS.length; _ni++) {
+                    var _st = TRAIN_STATIONS[_ni];
+                    var _dd = ((_st.t - (S.train.t || 0)) % TRAIN_PERIM + TRAIN_PERIM) % TRAIN_PERIM;
+                    if (_dd > 0 && _dd < _bestD) { _bestD = _dd; _nx = _st.name; }
+                }
+            }
+            hint = 'Riding train' + (_nx ? ' · next stop: ' + _nx : '') + ' · E to exit at a station';
+        } else {
+            hint = p.car
+                ? 'WASD drive · SPACE handbrake · F drive-by · E get out · P phone · R reload'
+                : 'WASD walk · SHIFT sprint · E take a car · F / SPACE shoot · P phone · R reload';
+        }
         ctx.fillText(hint, 18, H - 18);
         ctx.globalAlpha = 1;
 
@@ -16133,6 +16147,22 @@
         ctx.lineWidth = 1.8 / sc;
         ctx.stroke();
         ctx.restore();
+        // train stations
+        if (typeof TRAIN_STATIONS !== 'undefined') {
+            for (var tsm = 0; tsm < TRAIN_STATIONS.length; tsm++) {
+                var tsmn = TRAIN_STATIONS[tsm];
+                ctx.fillStyle = '#ffd166';
+                ctx.fillRect(mapX(tsmn.x) - 4, mapY(tsmn.y) - 4, 8, 8);
+                ctx.fillStyle = 'rgba(255,209,102,.85)';
+                ctx.font = '700 8px ' + FONT;
+                ctx.textAlign = 'center';
+                ctx.fillText(tsmn.name.replace('VESPERA ', ''), mapX(tsmn.x), mapY(tsmn.y) - 7);
+            }
+        }
+        // beltway track loop
+        ctx.strokeStyle = 'rgba(205,220,235,.5)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(mapX(-TRAIN_R), mapY(-TRAIN_R), mapX(TRAIN_R) - mapX(-TRAIN_R), mapY(TRAIN_R) - mapY(-TRAIN_R));
 
         // keep labels from stacking on top of each other
         var placed = [];
@@ -16708,6 +16738,21 @@
             ctx.fillStyle = 'rgba(120,170,255,.8)';
             var fs = 2.2 / sc;
             ctx.fillRect(S.footCops[fo].x - fs / 2, S.footCops[fo].y - fs / 2, fs, fs);
+        }
+        // train stations
+        if (typeof TRAIN_STATIONS !== 'undefined') {
+            for (var tsi2 = 0; tsi2 < TRAIN_STATIONS.length; tsi2++) {
+                var tst = TRAIN_STATIONS[tsi2];
+                var tdx = tst.x - px, tdy = tst.y - py;
+                if (Math.abs(tdx) > range || Math.abs(tdy) > range) continue;
+                ctx.fillStyle = '#ffd166';
+                var tsz = 4.5 / sc;
+                ctx.save();
+                ctx.translate(tst.x, tst.y);
+                ctx.rotate(Math.PI / 4);
+                ctx.fillRect(-tsz / 2, -tsz / 2, tsz, tsz);
+                ctx.restore();
+            }
         }
         // warehouse job drop-off
         if (S.whJob && !S.whJob.done && S.whJob.bay) {
