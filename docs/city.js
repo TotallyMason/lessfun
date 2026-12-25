@@ -8681,12 +8681,15 @@
                     if (!ai.turnCooldown || ai.turnCooldown <= 0) {
                     if (Math.random() < 0.25) {
                         ai.turning = true;
-                        ai.turnTimer = 2.0 + Math.random() * 1.5;
+                        ai.turnTimer = 1.1 + Math.random() * 0.6;
+                        ai.turnDur = ai.turnTimer;
                         ai.turnCooldown = 6 + Math.random() * 4;
                         ai.oldAxis = ai.axis;
-                        // turn to the other axis
-                        ai.axis = ai.axis === 'x' ? 'y' : 'x';
-                        ai.sign = Math.random() < 0.5 ? 1 : -1;
+                        ai.oldSign = ai.sign;
+                        // queue the turn; apply the new axis part-way through
+                        ai.turnTargetAxis = ai.axis === 'x' ? 'y' : 'x';
+                        ai.turnTargetSign = Math.random() < 0.5 ? 1 : -1;
+                        ai.turnSwitched = false;
                     }
                     }
                 }
@@ -8694,6 +8697,11 @@
             if (ai.turnCooldown > 0) ai.turnCooldown -= dt;
             if (ai.turning) {
                 ai.turnTimer -= dt;
+                if (!ai.turnSwitched && ai.turnTimer <= ai.turnDur * 0.5) {
+                    ai.turnSwitched = true;
+                    ai.axis = ai.turnTargetAxis;
+                    ai.sign = ai.turnTargetSign;
+                }
                 if (ai.turnTimer <= 0) {
                     ai.turning = false;
                 }
@@ -8713,7 +8721,12 @@
             if (blocked) { car.speed = 0; car.brake = true; nx = car.x; ny = car.y; }
             car.x = nx;
             car.y = ny;
-            car.angle = ai.axis === 'x' ? (ai.sign > 0 ? 0 : Math.PI) : (ai.sign > 0 ? Math.PI / 2 : -Math.PI / 2);
+            var targetAng = ai.axis === 'x' ? (ai.sign > 0 ? 0 : Math.PI) : (ai.sign > 0 ? Math.PI / 2 : -Math.PI / 2);
+            if (ai.turning) {
+                car.angle += norm(targetAng - car.angle) * Math.min(1, dt * 6);
+            } else {
+                car.angle = targetAng;
+            }
             car.x = clamp(car.x, WORLD_MIN, WORLD_MAX);
             car.y = clamp(car.y, WORLD_MIN, WORLD_MAX);
             if (car.x <= WORLD_MIN + 10 || car.x >= WORLD_MAX - 10 || car.y <= WORLD_MIN + 10 || car.y >= WORLD_MAX - 10 || !isLandPos(car.x, car.y) || distToPlayer(car.x, car.y) > 3000) {
