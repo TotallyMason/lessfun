@@ -2409,6 +2409,7 @@
         S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, warnThreshold: 0, warnedFor: 0, slot: -1, autoPhone: false, alertOn: false };
         S.enteredCar = false;
         S.tornadoAutoT = 100 + Math.random() * 60;
+        S.tempTimer = 0;
         S.drinkBoostT = 0;
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
@@ -4854,7 +4855,7 @@
         var uname = (typeof currentUser !== 'undefined' && currentUser && currentUser.username) ? currentUser.username : 'Guest';
         var html = '';
         html += '<div class="ch-settings-group">';
-        html += '<div class="ch-settings-row ch-settings-account" onpointerdown="event.preventDefault();cityOpenVesperaStats()">';
+        html += '<div class="ch-settings-row ch-settings-account" onclick="cityOpenVesperaStats()">';
         html += '<div class="ch-settings-avatar">' + String(uname).charAt(0).toUpperCase() + '</div>';
         html += '<div class="ch-settings-text"><div class="ch-settings-name">' + uname + '</div><div class="ch-settings-sub">LessFun Account, and more</div></div>';
         html += '<div class="ch-settings-chevron">›</div>';
@@ -4871,7 +4872,7 @@
         ];
         for (var i = 0; i < rows.length; i++) {
             var r = rows[i];
-            html += '<div class="ch-settings-row" onpointerdown="event.preventDefault();cityPhoneSetApp(\'' + r.app + '\')">';
+            html += '<div class="ch-settings-row" onclick="cityPhoneSetApp(\'' + r.app + '\')">';
             html += '<div class="ch-settings-text"><div class="ch-settings-name">' + r.name + '</div><div class="ch-settings-sub">' + r.sub + '</div></div>';
             html += '<div class="ch-settings-chevron">›</div>';
             html += '</div>';
@@ -7099,6 +7100,12 @@
             }
         }
         if (S.started && !S.over) {
+            if (S.tempTimer == null) S.tempTimer = 0;
+            S.tempTimer += dt;
+            if (S.tempTimer >= 60) {
+                S.tempTimer -= 60;
+                S.temp = clamp((S.temp != null ? S.temp : 30) + (Math.random() < 0.5 ? 1 : -1), 0, 50);
+            }
             // track following a car
             var _p = S.player;
             if (_p) {
