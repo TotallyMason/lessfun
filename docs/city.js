@@ -188,7 +188,7 @@
         blocks: [], buildings: [], trees: [], props: [], cars: [], peds: [],
         bullets: [], parts: [], pickups: [], skids: [], poles: [], wireSpans: [],
         zooAnimals: [], boats: [],
-        player: null,         cam: { x: 0, y: 0, zoom: 1, killZoomT: 0, killCamT: 0, killX: 0, killY: 0 },
+        player: null,         cam: { x: 0, y: 0, zoom: 1, rot: 0, killZoomT: 0, killCamT: 0, killX: 0, killY: 0 },
         mission: null, missionsDone: 0, missionCool: 0,
         wanted: 0, wantedCool: 0, wantedFlash: 0, crimes: 0,
         toast: '', toastColor: '#eaf6ff', toastT: 0,
@@ -3267,8 +3267,9 @@
         Object.keys(cityMp.remotes).forEach(function (id) {
             var r = cityMp.remotes[id];
             if (!r || r.mode !== 'city') return;
-            var sx = (r.x - S.cam.x) * z + W / 2;
-            var sy = (r.y - S.cam.y) * z + H / 2;
+            var _rs = worldToScreen(r.x, r.y);
+            var sx = _rs.x;
+            var sy = _rs.y;
             if (sx < -40 || sx > W + 40 || sy < -40 || sy > H + 40) return;
             count++;
             if (count > 12) return;
@@ -3601,8 +3602,9 @@
         var pt = canvasPoint(e);
         pointer.x = pt.x; pointer.y = pt.y;
         pointer.active = true;
-        pointer.wx = S.cam.x + (pt.x - W / 2) / S.cam.zoom;
-        pointer.wy = S.cam.y + (pt.y - H / 2) / S.cam.zoom;
+        var _p = screenToWorld(pt.x, pt.y);
+        pointer.wx = _p.x;
+        pointer.wy = _p.y;
     }
 
     function pointerDown(e) {
@@ -6580,9 +6582,7 @@
         var p = S.player;
         if (p.car) return p.car.angle;
         if (pointer.active) {
-            var wx = S.cam.x + (pointer.x - W / 2) / S.cam.zoom;
-            var wy = S.cam.y + (pointer.y - H / 2) / S.cam.zoom;
-            return Math.atan2(wy - p.y, wx - p.x);
+            return Math.atan2(pointer.wy - p.y, pointer.wx - p.x);
         }
         var best = null, bd = 520;
         for (var i = 0; i < S.cars.length; i++) {
@@ -7626,6 +7626,26 @@
         }
     }
 
+    function cityIsMobile() {
+        try { if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return true; } catch (e) {}
+        return false;
+    }
+    function worldToScreen(wx, wy) {
+        var z = S.cam.zoom || 1;
+        var rot = S.cam.rot || 0;
+        var cos = Math.cos(rot), sin = Math.sin(rot);
+        var dx = (wx - S.cam.x) * z;
+        var dy = (wy - S.cam.y) * z;
+        return { x: W / 2 + (dx * cos - dy * sin), y: H / 2 + (dx * sin + dy * cos) };
+    }
+    function screenToWorld(sx, sy) {
+        var z = S.cam.zoom || 1;
+        var rot = S.cam.rot || 0;
+        var cos = Math.cos(rot), sin = Math.sin(rot);
+        var dx = (sx - W / 2) / z;
+        var dy = (sy - H / 2) / z;
+        return { x: S.cam.x + (dx * cos + dy * sin), y: S.cam.y + (-dx * sin + dy * cos) };
+    }
     function updateCamera(dt) {
         var p = S.player;
         if (!p) return;
@@ -7659,6 +7679,10 @@
         }
         var _zoomRate = S.cam.killCamT > 0 ? 6.0 : 2.2;
         S.cam.zoom += (target - S.cam.zoom) * Math.min(1, dt * _zoomRate);
+        // On mobile, in a car, rotate the world so the car always faces up.
+        var _rot = 0;
+        if (cityIsMobile() && p && p.car) _rot = -(p.car.angle + Math.PI / 2);
+        S.cam.rot = _rot;
     }
 
     /* ------------------------- traffic & police ------------------------- */
@@ -15608,8 +15632,9 @@
         var target = S.waypoint || (m && m.stage !== 'idle' ? m : null);
         if (!target || !S.started) return;
         var z = S.cam.zoom;
-        var gx = W / 2 + (target.x - S.cam.x) * z;
-        var gy = H / 2 + (target.y - S.cam.y) * z;
+        var _gs = worldToScreen(target.x, target.y);
+        var gx = _gs.x;
+        var gy = _gs.y;
         var pad = 52, top = 72;
         var msize = Math.min(160, Math.floor(Math.min(W, H) * 0.22));
         var bot = H - msize - 74 - (S.player.car ? 34 : 0);
@@ -15933,7 +15958,9 @@
                 shy += (Math.random() * 2 - 1) * _tnsm;
             }
         }
-        ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (W / 2 - S.cam.x * z) + DPR * shx, DPR * (H / 2 - S.cam.y * z) + DPR * shy);
+        var _rot = S.cam.rot || 0;
+        var _cos = Math.cos(_rot), _sin = Math.sin(_rot);
+        ctx.setTransform(DPR * z * _cos, DPR * z * _sin, -DPR * z * _sin, DPR * z * _cos, DPR * (W / 2) + DPR * shx - DPR * z * (S.cam.x * _cos - S.cam.y * _sin), DPR * (H / 2) + DPR * shy - DPR * z * (S.cam.x * _sin + S.cam.y * _cos));
         if (S.scene === 'wh') drawWarehouseScene();
         else drawWorld();
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -15987,8 +16014,9 @@
                     if (!_rc || _rc.remove) continue;
                     var _rax = _rc.x - Math.cos(_rc.angle || 0) * 28;
                     var _ray = _rc.y - Math.sin(_rc.angle || 0) * 28;
-                    var _rsx = (_rax - S.cam.x) * _camZ + W / 2;
-                    var _rsy = (_ray - S.cam.y) * _camZ + H / 2;
+                    var _rss = worldToScreen(_rax, _ray);
+                    var _rsx = _rss.x;
+                    var _rsy = _rss.y;
                     if (_rsx > -70 && _rsx < W + 70 && _rsy > -70 && _rsy < H + 70) _rearZones.push({ x: _rsx, y: _rsy });
                 }
             }
@@ -15996,8 +16024,9 @@
                 var _pc = S.player.car;
                 var _pax = _pc.x - Math.cos(_pc.angle || 0) * 28;
                 var _pay = _pc.y - Math.sin(_pc.angle || 0) * 28;
-                var _psx = (_pax - S.cam.x) * _camZ + W / 2;
-                var _psy = (_pay - S.cam.y) * _camZ + H / 2;
+                var _pss = worldToScreen(_pax, _pay);
+                var _psx = _pss.x;
+                var _psy = _pss.y;
                 if (_psx > -70 && _psx < W + 70 && _psy > -70 && _psy < H + 70) _rearZones.push({ x: _psx, y: _psy });
             }
             for (var _ty = 0; _ty < H; _ty += _tile) {
