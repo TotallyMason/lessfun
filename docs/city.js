@@ -2428,6 +2428,7 @@
         S.drinkBoostT = 0;
         S.drunkT = 0;
         S.drunk = false;
+        S.slightlyDrunk = false;
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
             hp: 100, maxHp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0,
@@ -7100,11 +7101,14 @@
         }
         if (S.drunkT > 0) {
             S.drunkT -= dt;
-            if (S.drunkT <= 165 && !S.drunk) { S.drunk = true; toast('DRUNK', '#ff9aa8'); }
-            if (S.drunkT < 0) { S.drunkT = 0; S.drunk = false; }
+            if (S.drunkT <= 165 && !S.drunk) { S.drunk = true; S.slightlyDrunk = false; toast('DRUNK', '#ff9aa8'); }
+            else if (S.drunkT > 165) { S.slightlyDrunk = true; }
+            if (S.drunkT < 0) { S.drunkT = 0; S.drunk = false; S.slightlyDrunk = false; }
+        } else {
+            S.drunk = false; S.slightlyDrunk = false;
         }
         var _gc = document.getElementById('chCanvas');
-        if (_gc) { _gc.style.filter = S.drunk ? 'blur(2px) hue-rotate(10deg)' : ''; _gc.style.transform = S.drunk ? 'scale(1.02) translate(' + (Math.sin(S.time*4)*4) + 'px,' + (Math.cos(S.time*3)*3) + 'px)' : ''; }
+        if (_gc) { _gc.style.filter = S.drunk ? 'blur(4px) hue-rotate(20deg) saturate(1.6)' : (S.slightlyDrunk ? 'blur(1px) hue-rotate(5deg)' : ''); _gc.style.transform = S.drunk ? 'scale(1.03) translate(' + (Math.sin(S.time*4)*6) + 'px,' + (Math.cos(S.time*3)*5) + 'px)' : (S.slightlyDrunk ? 'scale(1.01) translate(' + (Math.sin(S.time*2)*2) + 'px,0px)' : ''); }
         if (S.started && !S.over && chPhoneOpen && !phonePoweredOff) {
             if (chPhoneApp === 'sugoimed') {
                 S.sugoiUiT = (S.sugoiUiT || 0) - dt;
@@ -14929,7 +14933,8 @@
             ctx.textAlign = 'center';
             ctx.fillStyle = S.drunk ? '#ff4d6d' : '#ff9aa8';
             ctx.font = '800 12px ' + FONT;
-            ctx.fillText((S.drunk ? 'DRUNK' : 'DRINK') + ' ' + _ddm + ':' + (_dds < 10 ? '0' : '') + _dds, W / 2, 44);
+            var _label = S.drunk ? 'DRUNK' : (S.slightlyDrunk ? 'SLIGHTLY DRUNK' : 'DRINK');
+            ctx.fillText(_label + ' ' + _ddm + ':' + (_dds < 10 ? '0' : '') + _dds, W / 2, 44);
             ctx.textAlign = 'left';
         } else if (S.drinkBoostT > 0) {
             var _dm = Math.floor(S.drinkBoostT / 60);
