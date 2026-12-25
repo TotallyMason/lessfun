@@ -3724,6 +3724,11 @@
             if (S.waypoint) { S.waypoint = null; S.nav.key = ''; toast('Route cleared'); }
             return;
         }
+        if (k === 'j') {
+            S.adas = !S.adas;
+            toast(S.adas ? 'ADAS on' : 'ADAS off', '#9feaff');
+            return;
+        }
         if (k === 'p') {
             if (!S.player || !S.player.phoneModel) {
                 toast('Buy a phone at the start screen', '#ff9aa8');
@@ -7869,6 +7874,38 @@
         var brakeDecel = car.brakeDecel || (car.tank ? 900 : 1250);
         var turnRate = car.turnRate || (car.tank ? 2.05 : 3.0);
         var grip = hand ? 1.9 : (car.tank ? 6.4 : 8.8);
+        // ADAS: adaptive cruise control
+        var adasTargetMph = 0;
+        if (S.adas && S.player && S.player.car === car) {
+            var _lead = null, _leadGap = Infinity;
+            var _cars2 = S.cars || [];
+            for (var _ai = 0; _ai < _cars2.length; _ai++) {
+                var _oc = _cars2[_ai];
+                if (!_oc || _oc.dead || _oc.remove || _oc === car) continue;
+                var _crx = _oc.x - car.x, _cry = _oc.y - car.y;
+                var _fwd = fx * _crx + fy * _cry;
+                if (_fwd < 0) continue;
+                var _lat = Math.abs(fx * _cry - fy * _crx);
+                if (_lat > 12) continue;
+                if (_fwd < _leadGap) { _leadGap = _fwd; _lead = _oc; }
+            }
+            var _cruiseMph = 50;
+            var _targetSpeed = _cruiseMph * 4.47;
+            if (_lead) {
+                var _leadSpeed = _lead.speed || 0;
+                var _safeGap = 80;
+                if (_leadGap < _safeGap) _targetSpeed = Math.min(_targetSpeed, _leadSpeed);
+                else _targetSpeed = Math.max(_leadSpeed, _targetSpeed);
+            }
+            adasTargetMph = Math.round(_targetSpeed / 4.47);
+            S.adasTargetMph = adasTargetMph;
+            // apply control
+            if (vl < _targetSpeed - 5) { throttle = true; brake = false; }
+            else if (vl > _targetSpeed + 5) { throttle = false; brake = true; }
+            else { throttle = false; brake = false; }
+            // steer to stay in lane (keep current, no active steering change)
+        }
+        if (!S.adas) S.adasTargetMph = 0;
         // Emergency avoidance: predict pedestrian collisions up to 5s ahead.
         var _emerg = false;
         var _avoidDir = 0;
@@ -15577,6 +15614,13 @@
             ctx.textAlign = 'center';
             ctx.fillText('DRINK ' + _dm + ':' + (_ds < 10 ? '0' : '') + _ds, W / 2, 44);
             ctx.textAlign = 'left';
+            ctx.textAlign = 'left';
+        }
+        if (S.adas) {
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#9feaff';
+            ctx.font = '800 13px ' + FONT;
+            ctx.fillText('ADAS  ' + (S.adasTargetMph || 0) + ' mph', W / 2, 28);
             ctx.textAlign = 'left';
         }
         var healthX = compactHud ? hudX + 16 : hudX + 150;
