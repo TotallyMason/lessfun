@@ -7912,6 +7912,7 @@
                 var _ocvx = _oc.vx || 0, _ocvy = _oc.vy || 0;
                 var _ocsp = _oc.speed || 0;
                 if (_ocsp < 5 && _cdist > 80) continue; // ignore parked far cars
+                if (_ocsp > 5 && (_ocvx * _crx + _ocvy * _cry) > 0) continue; // moving away from me
                 var _rr2 = (_ocvx - _cvx) * (_ocvx - _cvx) + (_ocvy - _cvy) * (_ocvy - _cvy);
                 if (_rr2 < 1e-6) continue;
                 var _t2 = -(_crx * (_ocvx - _cvx) + _cry * (_ocvy - _cvy)) / _rr2;
@@ -7919,7 +7920,7 @@
                 var _cx2 = _crx + (_ocvx - _cvx) * _t2;
                 var _cy2 = _cry + (_ocvy - _cvy) * _t2;
                 var _cd2 = Math.sqrt(_cx2 * _cx2 + _cy2 * _cy2);
-                if (_cd2 > 30) continue;
+                if (_cd2 > 20) continue;
                 _emerg = true;
                 _ttc = Math.min(_ttc, _t2);
                 var _cross2 = _cvx * _cry - _cvy * _crx;
@@ -7934,6 +7935,8 @@
                 var _od = Math.sqrt(_orx * _orx + _ory * _ory);
                 if (_od > 220 || _od < 1) continue;
                 if (_fx * _orx + _fy * _ory < 0) continue; // behind
+                var _olat = Math.abs(_fx * _ory - _fy * _orx) / _od;
+                if (_olat > 35) continue; // not in my lane
                 var _angDiff = Math.abs(norm((_oc2.angle || 0) - (car.angle || 0)));
                 if (_angDiff < 2.2) continue; // not head-on
                 var _crossO = _cvx * _ory - _cvy * _orx;
@@ -7966,7 +7969,8 @@
         if (!_emerg) { car._emergSteer = 0; car._swerveUntil = 0; }
         if (throttle) vl += (vl < -10 ? 880 : accel) * dt;
         if (brake) {
-            if (vl > 8) vl -= brakeDecel * dt;
+            if (_emerg) vl = Math.max(0, vl - brakeDecel * dt);
+            else if (vl > 8) vl -= brakeDecel * dt;
             else vl -= reverseAccel * dt;
         }
         if (!throttle && !brake) vl *= Math.max(0, 1 - 1.05 * dt);
