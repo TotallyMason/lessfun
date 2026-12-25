@@ -14570,7 +14570,7 @@
         // fill (half): bottom half of tube + bulb
         var thermoGrad = ctx.createLinearGradient(thermoX, thermoY + thermoH, thermoX, thermoY);
         thermoGrad.addColorStop(0, '#3b82f6');
-        thermoGrad.addColorStop(0.5, '#a855f7');
+        thermoGrad.addColorStop(0.5, '#ff9d5c');
         thermoGrad.addColorStop(1, '#ef4444');
         var thermoFill = clamp(((S.temp != null ? S.temp : 30) / 50), 0, 1);
         var thermoFillH = thermoH * thermoFill;
@@ -15856,8 +15856,8 @@
             ctx.drawImage(_cb, 0, 0);
             for (var _cty = 0; _cty < H; _cty += _ctile) {
                 for (var _ctx = 0; _ctx < W; _ctx += _ctile) {
-                    var _cox = Math.sin(_cty * 0.05 + S.time * 3.0 + Math.sin(_ctx * 0.02) * 2) * (_ca * 4);
-                    var _coy = Math.cos(_ctx * 0.04 + S.time * 2.2 + _cty * 0.01) * (_ca * 3);
+                    var _cox = Math.sin(_cty * 0.05 + S.time * 3.0 + Math.sin(_ctx * 0.02) * 2) * (_ca * 2.5);
+                    var _coy = Math.cos(_ctx * 0.04 + S.time * 2.2 + _cty * 0.01) * (_ca * 2);
                     ctx.drawImage(_cb, _ctx, _cty, _ctile, _ctile, _ctx + _cox - 1, _cty + _coy - 1, _ctile + 2, _ctile + 2);
                 }
             }
@@ -15879,10 +15879,44 @@
             ctx.rect(0, 0, W, H);
             ctx.clip();
             ctx.drawImage(_hb, 0, 0);
+            var _rearZones = [];
+            var _camZ = S.cam.zoom || 1;
+            if (S.cars) {
+                for (var _rci = 0; _rci < S.cars.length; _rci++) {
+                    var _rc = S.cars[_rci];
+                    if (!_rc || _rc.remove) continue;
+                    var _rax = _rc.x - Math.cos(_rc.angle || 0) * 28;
+                    var _ray = _rc.y - Math.sin(_rc.angle || 0) * 28;
+                    var _rsx = (_rax - S.cam.x) * _camZ + W / 2;
+                    var _rsy = (_ray - S.cam.y) * _camZ + H / 2;
+                    if (_rsx > -70 && _rsx < W + 70 && _rsy > -70 && _rsy < H + 70) _rearZones.push({ x: _rsx, y: _rsy });
+                }
+            }
+            if (S.player && S.player.car) {
+                var _pc = S.player.car;
+                var _pax = _pc.x - Math.cos(_pc.angle || 0) * 28;
+                var _pay = _pc.y - Math.sin(_pc.angle || 0) * 28;
+                var _psx = (_pax - S.cam.x) * _camZ + W / 2;
+                var _psy = (_pay - S.cam.y) * _camZ + H / 2;
+                if (_psx > -70 && _psx < W + 70 && _psy > -70 && _psy < H + 70) _rearZones.push({ x: _psx, y: _psy });
+            }
             for (var _ty = 0; _ty < H; _ty += _tile) {
                 for (var _tx = 0; _tx < W; _tx += _tile) {
-                    var _ox = Math.sin(_ty * 0.06 + S.time * 4.0 + Math.sin(_tx * 0.02) * 2) * (_ha * 6);
-                    var _oy = Math.cos(_tx * 0.05 + S.time * 3.0 + _ty * 0.01) * (_ha * 4);
+                    var _boost = 1;
+                    var _tcx = _tx + _tile / 2;
+                    var _tcy = _ty + _tile / 2;
+                    for (var _rzi = 0; _rzi < _rearZones.length; _rzi++) {
+                        var _rz = _rearZones[_rzi];
+                        var _rdx = _tcx - _rz.x;
+                        var _rdy = _tcy - _rz.y;
+                        var _rd2 = _rdx * _rdx + _rdy * _rdy;
+                        if (_rd2 < 4900) {
+                            var _bf = 1 - Math.sqrt(_rd2) / 70;
+                            _boost = Math.max(_boost, 1 + _bf * 1.6);
+                        }
+                    }
+                    var _ox = Math.sin(_ty * 0.06 + S.time * 4.0 + Math.sin(_tx * 0.02) * 2) * (_ha * 3.5) * _boost;
+                    var _oy = Math.cos(_tx * 0.05 + S.time * 3.0 + _ty * 0.01) * (_ha * 2.5) * _boost;
                     ctx.drawImage(_hb, _tx, _ty, _tile, _tile, _tx + _ox - 1, _ty + _oy - 1, _tile + 2, _tile + 2);
                 }
             }
