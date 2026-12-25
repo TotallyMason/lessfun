@@ -7063,7 +7063,7 @@
         if (S.cam.killZoomT > 0) {
             S.cam.killZoomT -= dt;
             if (S.cam.killZoomT <= 0) { S.cam.killZoomT = 0; S.cam.zoom = 1; }
-            else { S.cam.zoom = 1 + 0.25 * (S.cam.killZoomT / 0.6); }
+            else { S.cam.zoom = 1 + 0.25 * (S.cam.killZoomT / 0.2); }
         }
         if (S.npcChat) {
             var _np = S.npcChat.ped;
@@ -7656,7 +7656,8 @@
             var _fitZoom = Math.min(_fitW / Math.max(1, _kdx / 2), _fitH / Math.max(1, _kdy / 2));
             target = Math.max(0.25, Math.min(target, _fitZoom));
         }
-        S.cam.zoom += (target - S.cam.zoom) * Math.min(1, dt * 2.2);
+        var _zoomRate = S.cam.killCamT > 0 ? 6.0 : 2.2;
+        S.cam.zoom += (target - S.cam.zoom) * Math.min(1, dt * _zoomRate);
     }
 
     /* ------------------------- traffic & police ------------------------- */
@@ -10552,7 +10553,7 @@
         dispatchPedAmbulance(ped);
         crime(shot ? 1.1 : 0.85, shot ? 'shooting people' : 'attacking people');
         // camera zooms in slightly on the kill, then back
-        S.cam.killZoomT = 0.6;
+        S.cam.killZoomT = 0.2;
         S.cam.zoom = 1.25;
         S.cam.killCamT = 5;
         S.cam.killX = ped.x;
