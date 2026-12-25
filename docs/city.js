@@ -7870,6 +7870,7 @@
         // Emergency avoidance: predict pedestrian collisions up to 5s ahead.
         var _emerg = false;
         var _avoidDir = 0;
+        var _steerSum = 0;
         var _ttc = Infinity;
         try {
             var _cvx = car.vx || 0, _cvy = car.vy || 0;
@@ -7893,13 +7894,11 @@
                 var _cx = _prx + _rvx * _t, _cy = _pry + _rvy * _t;
                 var _cd = Math.sqrt(_cx * _cx + _cy * _cy);
                 if (_cd > 26) continue;
-                if (_t < _ttc) {
-                    _ttc = _t;
-                    _emerg = true;
-                    var _cross = _cvx * _pry - _cvy * _prx;
-                    _avoidDir = _cross > 0 ? 1 : -1;
-                    try { _ped._hlUntil = (S.time || 0) + 2; } catch (e) {}
-                }
+                _emerg = true;
+                _ttc = Math.min(_ttc, _t);
+                var _cross = _cvx * _pry - _cvy * _prx;
+                _steerSum += _cross > 0 ? 1 : -1;
+                try { _ped._hlUntil = (S.time || 0) + 2; } catch (e) {}
             }
             // Cars: more lenient (larger radius, only when very close)
             var _cars = (S.cars || []);
@@ -7921,15 +7920,30 @@
                 var _cy2 = _cry + (_ocvy - _cvy) * _t2;
                 var _cd2 = Math.sqrt(_cx2 * _cx2 + _cy2 * _cy2);
                 if (_cd2 > 30) continue;
-                if (_t2 < _ttc) {
-                    _ttc = _t2;
-                    _emerg = true;
-                    var _cross2 = _cvx * _cry - _cvy * _crx;
-                    _avoidDir = _cross2 > 0 ? 1 : -1;
-                    try { _oc._hlUntil = (S.time || 0) + 2; } catch (e) {}
-                }
+                _emerg = true;
+                _ttc = Math.min(_ttc, _t2);
+                var _cross2 = _cvx * _cry - _cvy * _crx;
+                _steerSum += _cross2 > 0 ? 1 : -1;
+                try { _oc._hlUntil = (S.time || 0) + 2; } catch (e) {}
+            }
+            // Oncoming traffic: nudge away and toward the correct lane
+            for (var _oi = 0; _oi < _cars.length; _oi++) {
+                var _oc2 = _cars[_oi];
+                if (!_oc2 || _oc2.dead || _oc2.remove || _oc2 === car) continue;
+                var _orx = _oc2.x - car.x, _ory = _oc2.y - car.y;
+                var _od = Math.sqrt(_orx * _orx + _ory * _ory);
+                if (_od > 220 || _od < 1) continue;
+                if (_fx * _orx + _fy * _ory < 0) continue; // behind
+                var _angDiff = Math.abs(norm((_oc2.angle || 0) - (car.angle || 0)));
+                if (_angDiff < 2.2) continue; // not head-on
+                var _crossO = _cvx * _ory - _cvy * _orx;
+                _steerSum += _crossO > 0 ? 0.5 : -0.5;
+                _emerg = true;
+                _ttc = Math.min(_ttc, 1.5);
+                try { _oc2._hlUntil = (S.time || 0) + 2; } catch (e) {}
             }
         } catch (e) {}
+        if (_steerSum !== 0) _avoidDir = _steerSum > 0 ? 1 : -1;
         if (_emerg) {
             var _tStop = Math.abs(vl) / (brakeDecel || 1250);
             if (_ttc > _tStop + 0.4) {
@@ -7940,7 +7954,7 @@
                 // not enough time: gentle swerve + brake
                 throttle = false;
                 brake = true;
-                car._emergSteer = _avoidDir * 0.55;
+                car._emergSteer = Math.max(-1, Math.min(1, _steerSum)) * 0.55;
                 car._swerveUntil = (S.time || 0) + 0.8;
             } else {
                 // too slow to swerve safely: brake hard
