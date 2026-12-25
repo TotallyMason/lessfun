@@ -1031,11 +1031,15 @@
         // 2–10 vehicles per lot, seeded so every client sees the same lot;
         // each vehicle has a 2% chance to be a helicopter (choppers stay rare)
         var n = 2 + Math.floor(hash(seed, 190) * 9);
+        var rows = Math.ceil(n / 2);
+        var gap = Math.min(78, (HALF * 1.7) / Math.max(1, rows - 1));
+        var top = cy - (rows - 1) * gap / 2;
         for (var i = 0; i < n; i++) {
             var row = i % 2 === 0 ? -1 : 1;
-            var px = cx + row * 118 + (hash(seed + i, 191) - 0.5) * 40;
-            // rows sit higher up the lot, with wider vertical spacing
-            var py = cy - 70 + Math.floor(i / 2) * 165 + (hash(seed + i, 192) - 0.5) * 30;
+            var px = cx + row * Math.min(118, HALF * 0.55) + (hash(seed + i, 191) - 0.5) * 30;
+            var py = top + Math.floor(i / 2) * gap + (hash(seed + i, 192) - 0.5) * 14;
+            px = clamp(px, cx - HALF + 40, cx + HALF - 40);
+            py = clamp(py, cy - HALF + 40, cy + HALF - 40);
             var ang = (row > 0 ? -Math.PI / 2 : Math.PI / 2) + (hash(seed + i, 194) - 0.5) * 0.4;
             if (hash(seed + i, 193) < 0.02) {
                 addHeli(px, py, ang, 'parked');
