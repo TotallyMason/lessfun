@@ -14040,7 +14040,8 @@ body.battery-saver .site-snow{display:none}
     overflow:hidden;
 }
 .ch-phone-home { background-size:cover; background-position:center; background-repeat:no-repeat; }
-#chPhoneWallpaper { background:transparent; }
+#chPhoneWallpaper { background:transparent; background-size:cover; background-position:center; background-repeat:no-repeat; }
+#chPhoneWallpaper .ch-job-card { background:rgba(10,16,24,.55); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
 .ch-phone-map { position:absolute; inset:0; width:100%; height:100%; display:block; }
 .ch-phone-screen::after {
     content:""; position:absolute; inset:0; pointer-events:none; z-index:1;

@@ -4904,6 +4904,8 @@
         if (scr) scr.style.backgroundImage = 'url("wallpapers/wallpaper' + idx + '.jpg")';
         var home = document.getElementById('chPhoneHome');
         if (home) home.style.backgroundImage = 'url("wallpapers/wallpaper' + idx + '.jpg")';
+        var wp = document.getElementById('chPhoneWallpaper');
+        if (wp) wp.style.backgroundImage = 'url("wallpapers/wallpaper' + idx + '.jpg")';
         var idxEl = document.getElementById('chPhoneWallpaperIndex');
         if (idxEl) idxEl.textContent = idx + '/30';
         var idxEl2 = document.getElementById('chPhoneWallpaperIndex2');
