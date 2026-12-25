@@ -15848,7 +15848,7 @@
             _cctx.clearRect(0, 0, W, H);
             _cctx.drawImage(ctx.canvas, 0, 0, ctx.canvas.width, ctx.canvas.height, 0, 0, W, H);
             ctx.clearRect(0, 0, W, H);
-            var _ctile = 24;
+            var _ctile = 16;
             ctx.save();
             ctx.beginPath();
             ctx.rect(0, 0, W, H);
@@ -15873,7 +15873,7 @@
             _hctx.clearRect(0, 0, W, H);
             _hctx.drawImage(ctx.canvas, 0, 0, ctx.canvas.width, ctx.canvas.height, 0, 0, W, H);
             ctx.clearRect(0, 0, W, H);
-            var _tile = 24;
+            var _tile = 16;
             ctx.save();
             ctx.beginPath();
             ctx.rect(0, 0, W, H);
