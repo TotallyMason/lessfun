@@ -7885,7 +7885,7 @@
                 var _rr = _rvx * _rvx + _rvy * _rvy;
                 if (_rr < 1e-6) continue;
                 var _t = -(_prx * _rvx + _pry * _rvy) / _rr;
-                if (_t < 0 || _t > 5) continue;
+                if (_t < 0 || _t > 2) continue;
                 var _cx = _prx + _rvx * _t, _cy = _pry + _rvy * _t;
                 var _cd = Math.sqrt(_cx * _cx + _cy * _cy);
                 if (_cd > 26) continue;
