@@ -8670,7 +8670,7 @@
                 }
             }
             // Turn at intersections occasionally
-            if (!onBeltway(nx, ny) && !ai.turning) {
+            if (!onBeltway(nx, ny) && !ai.turning && !(ai.signalT > 0)) {
                 // Check if near an intersection (center of a block)
                 var blockX = Math.round(car.x / CELL - 0.5);
                 var blockY = Math.round(car.y / CELL - 0.5);
@@ -8680,19 +8680,37 @@
                     // At intersection - 25% chance to turn
                     if (!ai.turnCooldown || ai.turnCooldown <= 0) {
                     if (Math.random() < 0.25) {
-                        ai.turning = true;
-                        ai.turnTimer = 1.1 + Math.random() * 0.6;
-                        ai.turnDur = ai.turnTimer;
+                        var tAxis = ai.axis === 'x' ? 'y' : 'x';
+                        var tSign = Math.random() < 0.5 ? 1 : -1;
+                        ai.signalT = 2;
+                        ai.pendingTurn = { axis: tAxis, sign: tSign };
+                        var hx = ai.axis === 'x' ? ai.sign : 0, hy = ai.axis === 'y' ? ai.sign : 0;
+                        var nxh = tAxis === 'x' ? tSign : 0, nyh = tAxis === 'y' ? tSign : 0;
+                        car.turnSignal = (hx * nyh - hy * nxh) > 0 ? 1 : -1;
                         ai.turnCooldown = 6 + Math.random() * 4;
-                        ai.oldAxis = ai.axis;
-                        ai.oldSign = ai.sign;
-                        // queue the turn; apply the new axis part-way through
-                        ai.turnTargetAxis = ai.axis === 'x' ? 'y' : 'x';
-                        ai.turnTargetSign = Math.random() < 0.5 ? 1 : -1;
-                        ai.turnSwitched = false;
                     }
                     }
                 }
+            }
+            if (ai.signalT > 0) {
+                ai.signalT -= dt;
+                if (ai.signalT <= 0) {
+                    ai.signalT = 0;
+                    var pt = ai.pendingTurn;
+                    ai.pendingTurn = null;
+                    if (pt) {
+                        ai.turning = true;
+                        ai.turnTimer = 1.1 + Math.random() * 0.6;
+                        ai.turnDur = ai.turnTimer;
+                        ai.oldAxis = ai.axis;
+                        ai.oldSign = ai.sign;
+                        ai.turnTargetAxis = pt.axis;
+                        ai.turnTargetSign = pt.sign;
+                        ai.turnSwitched = false;
+                    }
+                }
+            } else if (!ai.turning) {
+                car.turnSignal = 0;
             }
             if (ai.turnCooldown > 0) ai.turnCooldown -= dt;
             if (ai.turning) {
@@ -8704,6 +8722,7 @@
                 }
                 if (ai.turnTimer <= 0) {
                     ai.turning = false;
+                    car.turnSignal = 0;
                 }
             }
             // strictly one-way lanes: steer to the correct side for our direction
@@ -14244,6 +14263,16 @@
             var hfx = Math.cos(car.angle), hfy = Math.sin(car.angle);
             drawGlow(car.x + hfx * (car.w / 2 + 8), car.y + hfy * (car.w / 2 + 8), 62, '#ffe6b8', car === S.player.car ? 0.3 : 0.15);
             drawGlow(car.x - hfx * (car.w / 2 + 4), car.y - hfy * (car.w / 2 + 4), 34, '#ff5a45', 0.12);
+            if (car.turnSignal) {
+                var _tblink = Math.sin(S.time * 12) > 0;
+                if (_tblink) {
+                    var _tsg = car.turnSignal;
+                    var _trx = -hfy, _try = hfx;
+                    var _tsx = car.x - hfx * (car.w / 2 - 6) + _trx * _tsg * (car.h / 2 + 2);
+                    var _tsy = car.y - hfy * (car.w / 2 - 6) + _try * _tsg * (car.h / 2 + 2);
+                    drawGlow(_tsx, _tsy, 26, '#ffb020', 0.7);
+                }
+            }
             if (car === S.player.car) {
                 var fx = Math.cos(car.angle), fy = Math.sin(car.angle);
                 var rx = -fy, ry = fx;
