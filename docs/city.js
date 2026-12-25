@@ -12772,24 +12772,18 @@
         var k0 = Math.floor(view.l / CELL) - 1, k1 = Math.ceil(view.r / CELL) + 1;
         for (i = k0; i <= k1; i++) {
             var rx = (i + 0.5) * CELL;
-            for (var _lo = -2; _lo <= 2; _lo++) {
-                var _lx = rx + _lo * 50;
-                ctx.beginPath();
-                ctx.moveTo(_lx, view.t);
-                ctx.lineTo(_lx, view.b);
-                ctx.stroke();
-            }
+            ctx.beginPath();
+            ctx.moveTo(rx, view.t);
+            ctx.lineTo(rx, view.b);
+            ctx.stroke();
         }
         var j0 = Math.floor(view.t / CELL) - 1, j1 = Math.ceil(view.b / CELL) + 1;
         for (i = j0; i <= j1; i++) {
             var ry = (i + 0.5) * CELL;
-            for (var _lo2 = -2; _lo2 <= 2; _lo2++) {
-                var _ly = ry + _lo2 * 50;
-                ctx.beginPath();
-                ctx.moveTo(view.l, _ly);
-                ctx.lineTo(view.r, _ly);
-                ctx.stroke();
-            }
+            ctx.beginPath();
+            ctx.moveTo(view.l, ry);
+            ctx.lineTo(view.r, ry);
+            ctx.stroke();
         }
         ctx.setLineDash([]);
 
