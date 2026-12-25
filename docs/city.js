@@ -963,6 +963,16 @@
         S.props.push({ x: cx, y: cy + h / 2 + 14, w: 96, h: 16, a: 0, kind: 'billboard' });
     }
 
+    function genBar(cx, cy, seed) {
+        var inner = HALF - WALK - 6;
+        var w = inner * 1.05, h = inner * 0.9;
+        addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 0.9, cx, cy, 'bar');
+        var b = S.buildings[S.buildings.length - 1];
+        b.name = placeTitle('bar', seed);
+        S.pois.push({ name: b.name, district: 'bar', x: b.x + b.w / 2, y: b.y + b.h / 2 });
+        S.props.push({ x: cx, y: cy + h / 2 + 14, w: 96, h: 16, a: 0, kind: 'billboard' });
+    }
+
     function genAirport(cx, cy, seed) {
         if (hash(seed, 150) < 0.4) {
             var w = 230 + hash(seed, 152) * 90;
@@ -1731,6 +1741,10 @@
             genPhoneCase(bl.cx, bl.cy, seed);
             return;
         }
+        if (bl.type === 'bar') {
+            genBar(bl.cx, bl.cy, seed);
+            return;
+        }
 
         if (bl.type === 'hospital') {
             genHospital(bl.cx, bl.cy, seed);
@@ -1771,7 +1785,8 @@
                 else if (d === 'zoo' || roll < 0.15) type = 'park';
                 else if (roll > 0.80 && roll <= 0.85 && (d === 'commercial' || d === 'downtown' || d === 'city')) type = 'barber';
                 else if (roll > 0.85 && roll <= 0.905 && (d === 'commercial' || d === 'downtown' || d === 'city')) type = 'tailor';
-                else if (roll > 0.905 && roll <= 0.95 && (d === 'commercial' || d === 'downtown' || d === 'city')) type = 'phonecase';
+                                 else if (roll > 0.905 && roll <= 0.95 && (d === 'commercial' || d === 'downtown' || d === 'city')) type = 'phonecase';
+                 else if (roll > 0.95 && roll <= 0.98 && (d === 'commercial' || d === 'downtown' || d === 'city')) type = 'bar';
 
                 else if (roll > 0.96 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'warehouse';
                 else if (roll > 0.93 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'hospital';
@@ -2411,6 +2426,8 @@
         S.tornadoAutoT = 100 + Math.random() * 60;
         S.tempTimer = 0;
         S.drinkBoostT = 0;
+        S.drunkT = 0;
+        S.drunk = false;
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
             hp: 100, maxHp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0,
@@ -7081,6 +7098,13 @@
             S.drinkBoostT -= dt;
             if (S.drinkBoostT < 0) S.drinkBoostT = 0;
         }
+        if (S.drunkT > 0) {
+            S.drunkT -= dt;
+            if (S.drunkT <= 165 && !S.drunk) { S.drunk = true; toast('DRUNK', '#ff9aa8'); }
+            if (S.drunkT < 0) { S.drunkT = 0; S.drunk = false; }
+        }
+        var _gc = document.getElementById('chCanvas');
+        if (_gc) { _gc.style.filter = S.drunk ? 'blur(2px) hue-rotate(10deg)' : ''; _gc.style.transform = S.drunk ? 'scale(1.02) translate(' + (Math.sin(S.time*4)*4) + 'px,' + (Math.cos(S.time*3)*3) + 'px)' : ''; }
         if (S.started && !S.over && chPhoneOpen && !phonePoweredOff) {
             if (chPhoneApp === 'sugoimed') {
                 S.sugoiUiT = (S.sugoiUiT || 0) - dt;
@@ -9057,7 +9081,7 @@
 
     /* ------------------------- enterable places ------------------------- */
 
-         var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1, gasstation: 1, tailor: 1, barber: 1, phonecase: 1 };
+         var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1, gasstation: 1, tailor: 1, barber: 1, phonecase: 1, bar: 1 };
     var PLACE_TITLES = {
         casino: ['PACHINKO PALMS', 'GOLDEN HANKO CASINO', 'LUCKY SPHINX', 'KABUKICHO CASINO'],
         restaurant: ['RAMEN ICHIBA', 'IZAKAYA BLUE', 'UDON HOUSE', 'OKONOMI GRILL', 'HIRAGI DINER'],
@@ -9072,6 +9096,7 @@
         tailor: ['AURELIA TAILORS', 'SILK & THREAD', 'MIDNIGHT OUTFITS'],
         barber: ['THE GOLDEN COMB', 'SHINJUKU CUTS', 'BLADE & FADE'],
         phonecase: ['PHONE CASE SHOP', 'CASE & COLOR', 'SHELL WORKS'],
+        bar: ['THE DRUNKEN CRANE', 'SAKURA BAR', 'NEON TAP'],
         gasstation: ['GAS STATION']
     };
     var PLACE_SUBS = {
@@ -9087,6 +9112,7 @@
         tailor: 'CHANGE YOUR OUTFIT \u00b7 LOSE THE COPS',
         barber: 'NEW HAIR \u00b7 LOSE THE COPS',
         phonecase: 'PHONE CASE \u00b7 \u00a55000',
+        bar: 'BEER \u00b7 \u00a515000',
         wedge: 'HUGE EMPTY HALL \u00b7 NOTHING INSIDE YET',
         gasstation: 'VENDING \u00b7 CHECKOUT \u00b7 CASHIER'
     };
@@ -9336,6 +9362,19 @@
             wh.npcs = [];
             wh.name = placeTitle('phonecase', idx + 1);
             wh.subtitle = 'PHONE CASE';
+            wh.homePrice = 0;
+            return wh;
+        }
+        if (kind === 'bar') {
+            wh.w = 1200; wh.h = 900;
+            wh.crates = [];
+            wh.stations = [];
+            wh.furn = [];
+            wh.furn.push({ x: 0, y: -260, w: 360, h: 54, type: 'counter' });
+            wh.stations.push({ x: 0, y: -40, type: 'bar', label: 'BEER \u00b7 \u00a515000' });
+            wh.npcs = [];
+            wh.name = placeTitle('bar', idx + 1);
+            wh.subtitle = 'BAR';
             wh.homePrice = 0;
             return wh;
         }
@@ -9831,6 +9870,17 @@
             p.cash -= 5000;
             cityOpenPhoneCase();
             playSfx('door', 0.4, 1.4, 0.8);
+            return;
+        }
+        if (st.type === 'bar') {
+            if (p.cash < 15000) { toast('Need \u00a515000', '#ff9aa8'); return; }
+            if (S.drunk) { S.wanted = Math.min(6, S.wanted + 1); toast('Drunk in public \u00b7 +1 star', '#ff9aa8'); }
+            p.cash -= 15000;
+            S.drunkT = 180;
+            S.drunk = false;
+            S.saveT = 0.1;
+            playSfx('door', 0.4, 1.4, 0.8);
+            toast('Beer \u00b7 DRINK 3:00', '#7dffb0');
             return;
         }
     }
@@ -10845,7 +10895,7 @@
                          if (!S.godHealth) S.player.hp -= 34; else S.player.hp = (S.player.maxHp || 100); vib(60);
 
             toast('Your car is wrecked', '#ff6f91');
-            if (!S.godHealth && S.player.hp <= 0) { S.killReason = 'Your car blew up with you in it.'; gameOver(); }
+            if (!S.godHealth && S.player.hp <= 0) { S.killReason = S.drunk ? 'Driving under the influence.' : 'Your car blew up with you in it.'; gameOver(); }
         }
         if (car.police && car.playerHit) crime(0.25, 'destroying a police car');
     }
@@ -12756,7 +12806,7 @@
             if (b.x + b.w < view.l - 80 || b.x > view.r + 80 || b.y + b.h < view.t - 200 || b.y > view.b + 80) continue;
             var _tl = Math.min(165, (b.hgt || 24) * 0.8);
             var _ix = b.x + b.w / 2, _iy = b.y + b.h - _tl - 26 + Math.sin(S.time * 2.4 + b.x * 0.01) * 4;
-                         drawGlow(_ix, _iy, 46, b.kind === 'barber' ? '#ff9dcf' : (b.kind === 'phonecase' ? '#b388ff' : '#ffd166'), 0.35);
+                                                   drawGlow(_ix, _iy, 46, b.kind === 'barber' ? '#ff9dcf' : (b.kind === 'phonecase' ? '#b388ff' : (b.kind === 'bar' ? '#ff9d5c' : '#ffd166')), 0.35);
             ctx.save();
             ctx.translate(_ix, _iy);
             if (b.kind === 'tailor') {
@@ -14873,7 +14923,15 @@
         ctx.fillStyle = '#b9ffcf';
         ctx.font = '800 20px ' + FONT;
         ctx.fillText(p.infYen ? '\u00a5\u221e' : '\u00a5' + Math.floor(Math.max(0, p.cash)).toLocaleString(), hudX + 16, hudY + 40);
-        if (S.drinkBoostT > 0) {
+        if (S.drunkT > 0) {
+            var _ddm = Math.floor(S.drunkT / 60);
+            var _dds = Math.floor(S.drunkT % 60);
+            ctx.textAlign = 'center';
+            ctx.fillStyle = S.drunk ? '#ff4d6d' : '#ff9aa8';
+            ctx.font = '800 12px ' + FONT;
+            ctx.fillText((S.drunk ? 'DRUNK' : 'DRINK') + ' ' + _ddm + ':' + (_dds < 10 ? '0' : '') + _dds, W / 2, 44);
+            ctx.textAlign = 'left';
+        } else if (S.drinkBoostT > 0) {
             var _dm = Math.floor(S.drinkBoostT / 60);
             var _ds = Math.floor(S.drinkBoostT % 60);
             ctx.textAlign = 'right';
