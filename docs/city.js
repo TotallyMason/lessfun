@@ -15823,7 +15823,7 @@
                                                     '<div class="ch-phone-screen">' +
                             '<canvas class="ch-phone-map" id="chPhoneMap"></canvas>' +
                             '<div class="ch-phone-island" id="chPhoneIsland"><div class="ch-island-content" id="chPhoneIslandContent"></div></div>' +
-                            '<div class="ch-phone-top"><span class="ch-phone-dot"></span><span id="chPhoneBattery">' + cityBattery + '%</span><span class="ch-phone-clock" id="chPhoneClock">--:--</span></div>' +
+                            '<div class="ch-phone-top"><span class="ch-phone-clock" id="chPhoneClock">--:--</span><span class="ch-phone-status-right"><span class="ch-phone-signal" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span class="ch-phone-wifi" aria-hidden="true">&#9679;</span><span id="chPhoneBattery">' + cityBattery + '%</span></span></div>' +
                             '<div class="ch-phone-home is-on" id="chPhoneHome">' +
                                 '<div class="ch-home-clock" id="chHomeClock">--:--</div>' +
                                 '<div class="ch-home-date" id="chHomeDate"></div>' +
