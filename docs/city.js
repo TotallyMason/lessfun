@@ -3882,7 +3882,23 @@
             if (c) { c.classList.remove('is-on'); c.setAttribute('aria-hidden', 'true'); }
             taxiDraft = null;
         }
-        var targetEl = chPhoneApp === 'taxi' ? taxi : (chPhoneApp === 'jobs' ? jobs : (chPhoneApp === 'garage' ? garage : (chPhoneApp === 'settings' ? settings : (chPhoneApp === 'battery' ? battery : (chPhoneApp === 'alerts' ? alerts : (chPhoneApp === 'display' ? display : (chPhoneApp === 'sugoimed' ? sugoimed : (chPhoneApp === 'stocks' ? document.getElementById('chPhoneStocks') : null))))))));
+        var targetEl =
+            chPhoneApp === 'taxi' ? taxi :
+            chPhoneApp === 'jobs' ? jobs :
+            chPhoneApp === 'garage' ? garage :
+            chPhoneApp === 'settings' ? settings :
+            chPhoneApp === 'battery' ? battery :
+            chPhoneApp === 'alerts' ? alerts :
+            chPhoneApp === 'display' ? display :
+            chPhoneApp === 'venmo' ? venmo :
+            chPhoneApp === 'venmosettings' ? venmosettings :
+            chPhoneApp === 'phonesettings' ? phonesettings :
+            chPhoneApp === 'wallpaper' ? wallpaper :
+            chPhoneApp === 'sugoimed' ? sugoimed :
+            chPhoneApp === 'stocks' ? stocks :
+            chPhoneApp === 'lessfun' ? lessfun :
+            chPhoneApp === 'phone' ? phone :
+            null;
         if (targetEl) {
             if (_openIconRect && targetEl.animate) {
                 var ir = _openIconRect, er = targetEl.getBoundingClientRect();

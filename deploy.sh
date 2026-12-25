@@ -52,6 +52,11 @@ PY
 
 step "Syntax checking JavaScript"
 node --check docs/app.js && echo OK
+# check the files edited in this deploy first
+for f in $(git status --porcelain | awk '{print $NF}' | grep '\.js$'); do
+  if [ -f "$f" ]; then node --check "$f" || { echo "Syntax error in $f" >&2; exit 1; }; fi
+done
+echo "  edited JS files checked"
 for f in docs/*.js; do
   node --check "$f" || { echo "Syntax error in $f" >&2; exit 1; }
 done
