@@ -7894,6 +7894,10 @@
                 if (_fwd < _leadGap) { _leadGap = _fwd; _lead = _oc; }
             }
             var _cruiseMph = 100;
+            var _turning = keys['a'] || keys['d'] || keys['arrowleft'] || keys['arrowright'];
+            // detect intersection: near a road crossing
+            var _nearIntersect = (Math.abs(car.x % CELL) < 40 || Math.abs(car.x % CELL) > CELL - 40) && (Math.abs(car.y % CELL) < 40 || Math.abs(car.y % CELL) > CELL - 40);
+            if (_turning || _nearIntersect) _cruiseMph = 50;
             var _targetSpeed = _cruiseMph * 4.47;
             if (_lead) {
                 var _leadSpeed = _lead.speed || 0;
