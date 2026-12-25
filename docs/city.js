@@ -4874,15 +4874,15 @@
         var idxEl = document.getElementById('chPhoneWallpaperIndex');
         var s2 = loadSettings();
         var idx = s2.phoneWallpaper || 1;
-        if (idxEl) idxEl.textContent = idx + '/30';
+        if (idxEl) idxEl.textContent = idx + '/50';
         var idxEl2 = document.getElementById('chPhoneWallpaperIndex2');
-        if (idxEl2) idxEl2.textContent = idx + '/30';
+        if (idxEl2) idxEl2.textContent = idx + '/50';
     }
 
     function cityPhoneWallpaperPrev() {
         var s = loadSettings();
         var idx = (s.phoneWallpaper || 1) - 1;
-        if (idx < 1) idx = 30;
+        if (idx < 1) idx = 50;
         s.phoneWallpaper = idx;
         saveSettings(s);
         cityPhoneApplyWallpaper();
@@ -4891,7 +4891,7 @@
     function cityPhoneWallpaperNext() {
         var s = loadSettings();
         var idx = (s.phoneWallpaper || 1) + 1;
-        if (idx > 30) idx = 1;
+        if (idx > 50) idx = 1;
         s.phoneWallpaper = idx;
         saveSettings(s);
         cityPhoneApplyWallpaper();
@@ -4907,9 +4907,9 @@
         var wp = document.getElementById('chPhoneWallpaper');
         if (wp) wp.style.backgroundImage = 'url("wallpapers/wallpaper' + idx + '.jpg")';
         var idxEl = document.getElementById('chPhoneWallpaperIndex');
-        if (idxEl) idxEl.textContent = idx + '/30';
+        if (idxEl) idxEl.textContent = idx + '/50';
         var idxEl2 = document.getElementById('chPhoneWallpaperIndex2');
-        if (idxEl2) idxEl2.textContent = idx + '/30';
+        if (idxEl2) idxEl2.textContent = idx + '/50';
     }
 
     function cityVenmoSetMessages(on) {
@@ -15949,11 +15949,11 @@
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneWallpaper">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Wallpaper</span><span class="ch-jobs-count" id="chPhoneWallpaperIndex">1/30</span></div>' +
+                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Wallpaper</span><span class="ch-jobs-count" id="chPhoneWallpaperIndex">1/50</span></div>' +
                                 '<div class="ch-jobs-list" style="padding:8px;">' +
                                     '<div class="ch-job-card"><div class="ch-job-name">Wallpaper</div><div class="ch-job-sub">Choose phone wallpaper</div><div class="ch-job-row">' +
                                         '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneWallpaperPrev()">\u2039</button>' +
-                                        '<span id="chPhoneWallpaperIndex2" class="ch-job-sub" style="margin:0 8px;">1/30</span>' +
+                                        '<span id="chPhoneWallpaperIndex2" class="ch-job-sub" style="margin:0 8px;">1/50</span>' +
                                         '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneWallpaperNext()">\u203a</button>' +
                                     '</div></div>' +
                                 '</div>' +
