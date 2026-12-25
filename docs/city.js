@@ -84,6 +84,7 @@
     var W = 1200, H = 720, DPR = 1;
     var RES_SCALE = 0.30; // render at 30% of the screen's real resolution, upscaled pixelated (retro)
     var keys = {};
+    var cityAvoidDebug = true;
     var cheatBuf = '';
     var pointer = { x: 0, y: 0, wx: 0, wy: 0, active: false };
     var joy = { active: false, id: -1, x: 0, y: 0, cx: 0, cy: 0, r: 54, dx: 0, dy: 0 };
@@ -3712,6 +3713,7 @@
             }
             if (cheatBuf.slice(-2) === 'tp' && isTotallyMasonCity()) { cheatBuf = ''; S.teleportMode = true; S.mapOpen = true; S.mapHits = []; toast('Click map to teleport', '#9feaff'); }
             if (cheatBuf.slice(-2) === 'cs' && isTotallyMasonCity()) { cheatBuf = ''; cityClearAllStars(); }
+            if (cheatBuf === 'n' && isTotallyMasonCity()) { cheatBuf = ''; cityAvoidDebug = !cityAvoidDebug; toast(cityAvoidDebug ? 'Avoid vision ON' : 'Avoid vision OFF', '#9feaff'); }
             if (cheatBuf.slice(-4) === 'call' && isTotallyMasonCity()) { cheatBuf = ''; triggerIncomingCall('Unknown Caller', true); }
             return;
         }
@@ -13872,7 +13874,7 @@
 
     function drawPed(ped) {
         if (!inView(ped.x, ped.y, 40)) return;
-        if (ped._hlUntil && ped._hlUntil > (S.time || 0)) {
+        if (cityAvoidDebug && ped._hlUntil && ped._hlUntil > (S.time || 0)) {
             var _pp = 0.5 + 0.5 * Math.sin((S.time || 0) * 8);
             ctx.save();
             ctx.strokeStyle = 'rgba(255,60,60,' + (0.6 + _pp * 0.4).toFixed(2) + ')';
@@ -14732,7 +14734,7 @@
 
     function drawCar(car) {
         if (car.removed || !inView(car.x, car.y, 80)) return;
-        if (car._hlUntil && car._hlUntil > (S.time || 0)) {
+        if (cityAvoidDebug && car._hlUntil && car._hlUntil > (S.time || 0)) {
             var _cp = 0.5 + 0.5 * Math.sin((S.time || 0) * 8);
             ctx.save();
             ctx.strokeStyle = 'rgba(255,60,60,' + (0.6 + _cp * 0.4).toFixed(2) + ')';
