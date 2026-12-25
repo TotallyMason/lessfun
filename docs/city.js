@@ -3684,6 +3684,55 @@
         keys[k] = false;
     }
 
+    var padHeld = {};
+    function pollGamepad() {
+        if (!navigator.getGamepads) return;
+        var gp = null;
+        try {
+            var pads = navigator.getGamepads();
+            for (var i = 0; i < pads.length; i++) { if (pads[i] && pads[i].connected) { gp = pads[i]; break; } }
+        } catch (e) { return; }
+        var want = {};
+        if (gp && S.started && !S.over) {
+            var tgt = document.activeElement;
+            var typing = tgt && tgt.tagName && /^(input|textarea|select)$/i.test(tgt.tagName);
+            if (!typing) {
+                var ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+                var dz = 0.25;
+                if (ax < -dz) want.a = true;
+                if (ax > dz) want.d = true;
+                if (ay < -dz) want.w = true;
+                if (ay > dz) want.s = true;
+                if (ay < -dz) want.arrowup = true;
+                if (ay > dz) want.arrowdown = true;
+                if (ax < -dz) want.arrowleft = true;
+                if (ax > dz) want.arrowright = true;
+                var b = gp.buttons || [];
+                if (b[12] && b[12].pressed) { want.w = true; want.arrowup = true; }
+                if (b[13] && b[13].pressed) { want.s = true; want.arrowdown = true; }
+                if (b[14] && b[14].pressed) { want.a = true; want.arrowleft = true; }
+                if (b[15] && b[15].pressed) { want.d = true; want.arrowright = true; }
+                if (b[7] && b[7].value > 0.1) want.w = true;
+                if (b[6] && b[6].value > 0.1) want.s = true;
+                if (b[4] && b[4].pressed) want[' '] = true;
+                var edge = function (idx) { return b[idx] && b[idx].pressed && !padHeld['b' + idx]; };
+                if (edge(0)) interact();
+                if (edge(1)) startReload();
+                if (edge(2)) firePlayer();
+                if (edge(3)) cityTogglePhone();
+                if (edge(8)) cityTogglePhone();
+                if (edge(9)) { S.mapOpen = !S.mapOpen; S.mapHits = []; }
+            }
+        }
+        if (gp && gp.buttons) for (var bi = 0; bi < gp.buttons.length; bi++) padHeld['b' + bi] = !!(gp.buttons[bi] && gp.buttons[bi].pressed);
+        var all = ['w', 'a', 's', 'd', ' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
+        for (var k = 0; k < all.length; k++) {
+            var key = all[k];
+            if (want[key]) { keys[key] = true; padHeld[key] = true; }
+            else if (padHeld[key]) { keys[key] = false; padHeld[key] = false; }
+        }
+    }
+
     function canvasPoint(e) {
         var rect = canvas.getBoundingClientRect();
         return { x: e.clientX - rect.left, y: e.clientY - rect.top };
@@ -7090,6 +7139,7 @@
 
     function update(dt) {
         updateFade(dt);
+        pollGamepad();
         if (!S.player) return;
         if (S.player.infYen) S.player.cash = Infinity;   // TotallyMason: yen stays infinite
         S.time += dt;
