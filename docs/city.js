@@ -3839,7 +3839,14 @@
                     { opacity: 1, transform: 'scale(1)', borderRadius: '0px' },
                     { opacity: 0, transform: 'scale(0.08)', borderRadius: '14px' }
                 ], { duration: 420, easing: 'cubic-bezier(.16,.9,.24,1)' });
-                _closeAnim.onfinish = function() { cityPhoneSetApp('home'); };
+                _closeAnim.onfinish = function() {
+                    _closeEl.style.opacity = '0';
+                    cityPhoneSetApp('home');
+                    _closeEl.style.transform = '';
+                    _closeEl.style.opacity = '';
+                    _closeEl.style.transformOrigin = '';
+                    _closeEl.style.borderRadius = '';
+                };
                 return;
             }
         }
