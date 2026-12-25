@@ -15708,6 +15708,8 @@
         tsunamiWarnHide();
         cityTogglePhone(false);
         var cash = S.player.infYen ? 999999999 : Math.max(0, Math.floor(S.player.cash));
+        if (S.player) { S.player.hp = S.player.maxHp || 100; S._hpLast = S.player.hp; }
+        try { writeSave(); } catch (e) {}
         if (cash > S.best) {
             S.best = cash;
             try { localStorage.setItem('lessfun_city_best', String(cash)); } catch (e) {}
