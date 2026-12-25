@@ -6505,6 +6505,7 @@
         S.anim = {
             type: 'enter', t: 0, dur: stolen ? 0.58 : 0.42, car: car,
             fromX: p.x, fromY: p.y, toX: car.x, toY: car.y,
+            fromAngle: p.angle || p.aim || car.angle,
             stolen: stolen, sideX: dirX, sideY: dirY
         };
         if (stolen) {
@@ -6532,12 +6533,12 @@
         var p = S.player;
         a.t += dt;
         var u = clamp(a.t / a.dur, 0, 1);
-        var e = 1 - (1 - u) * (1 - u);
+        var e = u * u * (3 - 2 * u);
         if (a.type === 'enter') {
             p.x = a.fromX + (a.car.x - a.fromX) * e;
             p.y = a.fromY + (a.car.y - a.fromY) * e;
-            p.angle = a.car.angle;
-            p.aim = a.car.angle;
+            p.angle = (a.fromAngle || a.car.angle) + norm(a.car.angle - (a.fromAngle || a.car.angle)) * e;
+            p.aim = p.angle;
             p.footAnim += dt * 16;
             a.car.doorOpen = Math.sin(u * Math.PI);
             if (u >= 1) {
