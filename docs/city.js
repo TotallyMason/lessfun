@@ -7163,6 +7163,7 @@
             tsunamiWarnTick(_tsSecLeft);
             if (Date.now() >= _tsp.activateAt) {
                 S.tsunami = { start: S.time, dur: 60 };
+                S.temp = clamp(((S.temp != null ? S.temp : 30) - 1), 0, 50);
                 S.tsunamiPending = null;
                 tsunamiWarnHide();
                 toast('🌊 Tsunami!', '#9fdcff');
@@ -7217,6 +7218,7 @@
             }
             if (_tsAge >= _ts.dur + 20) {
                 S.tsunami = null;
+                S.temp = clamp(((S.temp != null ? S.temp : 30) - 1), 0, 50);
                 tsunamiWarnHide();
                 toast('The water receded', '#7dffb0');
             }
