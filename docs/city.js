@@ -7981,6 +7981,7 @@
         }
         if (!chPhoneOpen) try { cityTogglePhone(true); } catch (e) {}
         try { cityWaShowAlert(payload.fromName || 'Driver', String(payload.text || '')); } catch (e) {}
+        try { cityPhoneIslandShow(payload.fromName || 'Driver', '\ud83d\udcac'); } catch (e) {}
         try { playAlertTone(s.waSound || 'ding', 90); } catch (e) {}
         if (waSelected !== fromId) {
             waUnread[fromId] = (waUnread[fromId] || 0) + 1;
@@ -15819,9 +15820,9 @@
                         '</div>' +
                     '</div>' +
                     '<div class="ch-phone" id="chPhone" aria-hidden="true">' +
-                        '<div class="ch-phone-screen">' +
+                                                    '<div class="ch-phone-screen">' +
                             '<canvas class="ch-phone-map" id="chPhoneMap"></canvas>' +
-                            '<div class="ch-phone-notch"></div>' +
+                            '<div class="ch-phone-island" id="chPhoneIsland"><div class="ch-island-content" id="chPhoneIslandContent"></div></div>' +
                             '<div class="ch-phone-top"><span class="ch-phone-dot"></span><span id="chPhoneBattery">' + cityBattery + '%</span><span class="ch-phone-clock" id="chPhoneClock">--:--</span></div>' +
                             '<div class="ch-phone-home is-on" id="chPhoneHome">' +
                                 '<div class="ch-home-clock" id="chHomeClock">--:--</div>' +
@@ -16271,7 +16272,26 @@
     window.cityTouch = cityTouch;
     window.cityTogglePhone = cityTogglePhone;
     window.cityFixBlack = cityFixBlack;
+    var cityPhoneIslandTimer = null;
+    function cityPhoneIslandShow(text, icon) {
+        var el = document.getElementById('chPhoneIsland');
+        var content = document.getElementById('chPhoneIslandContent');
+        if (!el) return;
+        if (content) content.textContent = (icon ? icon + '  ' : '') + (text || '');
+        el.classList.add('is-expanded');
+        if (cityPhoneIslandTimer) clearTimeout(cityPhoneIslandTimer);
+        cityPhoneIslandTimer = setTimeout(function () {
+            var e2 = document.getElementById('chPhoneIsland');
+            if (e2) e2.classList.remove('is-expanded');
+        }, 3500);
+    }
+    function cityPhoneIslandHide() {
+        var el = document.getElementById('chPhoneIsland');
+        if (el) el.classList.remove('is-expanded');
+        if (cityPhoneIslandTimer) { clearTimeout(cityPhoneIslandTimer); cityPhoneIslandTimer = null; }
+    }
     window.cityPhoneSetApp = cityPhoneSetApp;
+    window.cityPhoneIslandShow = cityPhoneIslandShow;
     window.cityPhoneWallpaperPrev = cityPhoneWallpaperPrev;
     window.cityPhoneWallpaperNext = cityPhoneWallpaperNext;
     window.cityWaAccept = cityWaAccept;
