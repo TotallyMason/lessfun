@@ -7900,6 +7900,33 @@
                     _avoidDir = _cross > 0 ? 1 : -1;
                 }
             }
+            // Cars: more lenient (larger radius, only when very close)
+            var _cars = (S.cars || []);
+            for (var _ci = 0; _ci < _cars.length; _ci++) {
+                var _oc = _cars[_ci];
+                if (!_oc || _oc.dead || _oc.remove || _oc === car) continue;
+                var _crx = _oc.x - car.x, _cry = _oc.y - car.y;
+                var _cdist = Math.sqrt(_crx * _crx + _cry * _cry);
+                if (_cdist > 320) continue;
+                if (_fx * _crx + _fy * _cry < 0) continue; // behind
+                var _ocvx = _oc.vx || 0, _ocvy = _oc.vy || 0;
+                var _ocsp = _oc.speed || 0;
+                if (_ocsp < 5 && _cdist > 120) continue; // ignore parked far cars
+                var _rr2 = (_ocvx - _cvx) * (_ocvx - _cvx) + (_ocvy - _cvy) * (_ocvy - _cvy);
+                if (_rr2 < 1e-6) continue;
+                var _t2 = -(_crx * (_ocvx - _cvx) + _cry * (_ocvy - _cvy)) / _rr2;
+                if (_t2 < 0 || _t2 > 2) continue;
+                var _cx2 = _crx + (_ocvx - _cvx) * _t2;
+                var _cy2 = _cry + (_ocvy - _cvy) * _t2;
+                var _cd2 = Math.sqrt(_cx2 * _cx2 + _cy2 * _cy2);
+                if (_cd2 > 40) continue;
+                if (_t2 < _ttc) {
+                    _ttc = _t2;
+                    _emerg = true;
+                    var _cross2 = _cvx * _cry - _cvy * _crx;
+                    _avoidDir = _cross2 > 0 ? 1 : -1;
+                }
+            }
         } catch (e) {}
         if (_emerg) {
             var _tStop = Math.abs(vl) / (brakeDecel || 1250);
