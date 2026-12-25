@@ -8683,45 +8683,61 @@
                     ai.turnTimer = 2 + Math.random() * 3;
                 }
             }
-            // Turn at intersections occasionally
-            if (!onBeltway(nx, ny) && !ai.turning && !(ai.signalT > 0)) {
-                // Check if near an intersection (center of a block)
-                var blockX = Math.round(car.x / CELL - 0.5);
-                var blockY = Math.round(car.y / CELL - 0.5);
-                var cx = (blockX + 0.5) * CELL;
-                var cy = (blockY + 0.5) * CELL;
-                if (Math.abs(car.x - cx) < 80 && Math.abs(car.y - cy) < 80) {
-                    // At intersection - 25% chance to turn
-                    if (!ai.turnCooldown || ai.turnCooldown <= 0) {
-                    if (Math.random() < 0.25) {
-                        var tAxis = ai.axis === 'x' ? 'y' : 'x';
-                        var tSign = ai.axis === 'x' ? ai.sign : -ai.sign;
-                        ai.signalT = 2;
-                        ai.pendingTurn = { axis: tAxis, sign: tSign };
-                        var hx = ai.axis === 'x' ? ai.sign : 0, hy = ai.axis === 'y' ? ai.sign : 0;
-                        var nxh = tAxis === 'x' ? tSign : 0, nyh = tAxis === 'y' ? tSign : 0;
-                        car.turnSignal = (hx * nyh - hy * nxh) > 0 ? 1 : -1;
-                        ai.turnCooldown = 6 + Math.random() * 4;
+            // Turn at intersections occasionally: signal ~2s before arrival, then take a smooth curve
+            if (!onBeltway(nx, ny) && !ai.turning) {
+                var _step = ai.sign > 0 ? 1 : -1;
+                var _apos = ai.axis === 'x' ? car.x : car.y;
+                var _nextK = ai.sign > 0 ? Math.ceil(_apos / CELL - 0.5) : Math.floor(_apos / CELL - 0.5);
+                var _nextPos = (_nextK + 0.5) * CELL;
+                var _distNext = Math.abs(_nextPos - _apos);
+                var _speedNow = Math.max(car.speed, 80);
+                if (ai.signalT > 0) {
+                    ai.signalT -= dt;
+                    if (ai.signalT <= 0) {
+                        ai.signalT = 0;
+                        var _pt = ai.pendingTurn;
+                        ai.pendingTurn = null;
+                        if (_pt) {
+                            var _roadCenter = Math.round((ai.axis === 'x' ? car.y : car.x) / CELL - 0.5);
+                            _roadCenter = (_roadCenter + 0.5) * CELL;
+                            var _icx = ai.axis === 'x' ? _nextPos : _roadCenter;
+                            var _icy = ai.axis === 'x' ? _roadCenter : _nextPos;
+                            var _laneX = _icx + (_pt.sign > 0 ? -34 : 34);
+                            var _laneY = _icy + (_pt.sign > 0 ? 34 : -34);
+                            ai.turning = true;
+                            ai.turnTimer = 0.7;
+                            ai.turnDur = 0.7;
+                            ai.oldAxis = ai.axis;
+                            ai.oldSign = ai.sign;
+                            ai.turnTargetAxis = _pt.axis;
+                            ai.turnTargetSign = _pt.sign;
+                            ai.turnSX = car.x; ai.turnSY = car.y;
+                            if (_pt.axis === 'y') {
+                                ai.turnEX = _laneX;
+                                ai.turnEY = _icy + _pt.sign * 90;
+                                ai.turnCX = _laneX;
+                                ai.turnCY = car.y;
+                            } else {
+                                ai.turnEX = _icx + _pt.sign * 90;
+                                ai.turnEY = _laneY;
+                                ai.turnCX = car.x;
+                                ai.turnCY = _laneY;
+                            }
+                        }
                     }
+                } else if (!(ai.turnCooldown > 0) && car.speed > 50 && _distNext < _speedNow * 2.1 && _distNext > 8) {
+                    if (Math.random() < 0.32) {
+                        var _tA = ai.axis === 'x' ? 'y' : 'x';
+                        var _tS = ai.axis === 'x' ? ai.sign : -ai.sign;
+                        ai.signalT = Math.max(0.25, _distNext / _speedNow);
+                        ai.pendingTurn = { axis: _tA, sign: _tS };
+                        ai.turnCooldown = 12 + Math.random() * 10;
+                        var _hx = ai.axis === 'x' ? ai.sign : 0, _hy = ai.axis === 'y' ? ai.sign : 0;
+                        var _nxh = _tA === 'x' ? _tS : 0, _nyh = _tA === 'y' ? _tS : 0;
+                        car.turnSignal = (_hx * _nyh - _hy * _nxh) > 0 ? 1 : -1;
                     }
-                }
-            }
-            if (ai.signalT > 0) {
-                ai.signalT -= dt;
-                if (ai.signalT <= 0) {
-                    ai.signalT = 0;
-                    var pt = ai.pendingTurn;
-                    ai.pendingTurn = null;
-                    if (pt) {
-                        ai.turning = true;
-                        ai.turnTimer = 1.1 + Math.random() * 0.6;
-                        ai.turnDur = ai.turnTimer;
-                        ai.oldAxis = ai.axis;
-                        ai.oldSign = ai.sign;
-                        ai.turnTargetAxis = pt.axis;
-                        ai.turnTargetSign = pt.sign;
-                        ai.turnSwitched = false;
-                    }
+                } else if (!(ai.signalT > 0)) {
+                    car.turnSignal = 0;
                 }
             } else if (!ai.turning) {
                 car.turnSignal = 0;
@@ -8729,14 +8745,18 @@
             if (ai.turnCooldown > 0) ai.turnCooldown -= dt;
             if (ai.turning) {
                 ai.turnTimer -= dt;
-                if (!ai.turnSwitched && ai.turnTimer <= ai.turnDur * 0.5) {
-                    ai.turnSwitched = true;
-                    ai.axis = ai.turnTargetAxis;
-                    ai.sign = ai.turnTargetSign;
-                }
+                var _u = clamp(1 - ai.turnTimer / ai.turnDur, 0, 1);
+                var _eu = _u * _u * (3 - 2 * _u);
+                nx = (1 - _eu) * (1 - _eu) * ai.turnSX + 2 * (1 - _eu) * _eu * ai.turnCX + _eu * _eu * ai.turnEX;
+                ny = (1 - _eu) * (1 - _eu) * ai.turnSY + 2 * (1 - _eu) * _eu * ai.turnCY + _eu * _eu * ai.turnEY;
+                var _toAng = ai.turnTargetAxis === 'x' ? (ai.turnTargetSign > 0 ? 0 : Math.PI) : (ai.turnTargetSign > 0 ? Math.PI / 2 : -Math.PI / 2);
+                car.angle += norm(_toAng - car.angle) * Math.min(1, dt * 10);
                 if (ai.turnTimer <= 0) {
                     ai.turning = false;
+                    ai.axis = ai.turnTargetAxis;
+                    ai.sign = ai.turnTargetSign;
                     car.turnSignal = 0;
+                    car.x = ai.turnEX; car.y = ai.turnEY;
                 }
             }
             // strictly one-way lanes: steer to the correct side for our direction
@@ -8744,12 +8764,14 @@
             var _laneCenter = (_laneK + 0.5) * CELL;
             var _laneOff = ai.axis === 'x' ? (ai.sign > 0 ? 34 : -34) : (ai.sign > 0 ? -34 : 34);
             var _laneTarget = _laneCenter + _laneOff;
-            var _laneK2 = Math.min(1, dt * (ai.turning ? 6 : 2.5));
-            if (ai.axis === 'x') ny += (_laneTarget - ny) * _laneK2;
-            else nx += (_laneTarget - nx) * _laneK2;
+            var _laneK2 = Math.min(1, dt * 2.5);
+            if (!ai.turning) {
+                if (ai.axis === 'x') ny += (_laneTarget - ny) * _laneK2;
+                else nx += (_laneTarget - nx) * _laneK2;
+            }
             // avoid driving into another car (any angle): stop if the move would overlap
             var blocked = false;
-            if (car.speed > 0 && !_aiFar) {
+            if (!ai.turning && car.speed > 0 && !_aiFar) {
                 var _nearT2 = _tnear(car);
                 for (var k = 0; k < _nearT2.length; k++) {
                     var oc = _nearT2[k];
@@ -8771,9 +8793,7 @@
             car.x = nx;
             car.y = ny;
             var targetAng = ai.axis === 'x' ? (ai.sign > 0 ? 0 : Math.PI) : (ai.sign > 0 ? Math.PI / 2 : -Math.PI / 2);
-            if (ai.turning) {
-                car.angle += norm(targetAng - car.angle) * Math.min(1, dt * 6);
-            } else {
+            if (!ai.turning) {
                 car.angle = targetAng;
             }
             car.x = clamp(car.x, WORLD_MIN, WORLD_MAX);
