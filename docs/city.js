@@ -3839,7 +3839,7 @@
                     { opacity: 1, transform: 'scale(1)', borderRadius: '0px' },
                     { opacity: 0, transform: 'scale(0.08)', borderRadius: '14px' }
                 ], { duration: 420, easing: 'cubic-bezier(.16,.9,.24,1)' });
-                _closeAnim.onfinish = function() { chPhoneClosing = false; cityPhoneSetApp('home'); };
+                _closeAnim.onfinish = function() { cityPhoneSetApp('home'); };
                 return;
             }
         }
