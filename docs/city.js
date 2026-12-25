@@ -2342,7 +2342,6 @@
         S.over = false;
         S.started = false;
         S.wanted = 0; S.wantedCool = 0; S.wantedFlash = 0; S.crimes = 0; S.temp = 21 + Math.floor(Math.random() * 14);
-        S.shots = 0; S.shotHeatLevel = 0;
         S.missionsDone = 0; S.missionCool = 0;
         S.anim = null; S.tankTimer = 0; S.fade = null;
         S.carSeq = 0;
