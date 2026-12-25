@@ -14048,7 +14048,7 @@ body.battery-saver .site-snow{display:none}
 .ch-phone-signal span:nth-child(4) { height:9px; }
 .ch-phone-wifi { font-size:9px; line-height:1; }
 .ch-phone-dot { width:5px; height:5px; border-radius:50%; background:#ffb3cd; box-shadow:0 0 8px rgba(255,150,190,.85); flex:0 0 auto; }
-.ch-phone-clock { margin-left:auto; color:#ffe9f1; font-size:10px; letter-spacing:.06em; }
+.ch-phone-clock { color:#fff; font-size:10px; font-weight:700; letter-spacing:.02em; }
 /* Screen covers 90.09% of the body: 92% wide x 97.92% tall (0.92 * 0.9792 = 0.9009). */
 .ch-phone-screen {
     background-size:cover; background-position:center; background-repeat:no-repeat;
