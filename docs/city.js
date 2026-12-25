@@ -9040,6 +9040,7 @@
         onsen: ['TAMAGAWA ONSEN', 'KUSATSU SPRINGS', 'ONSEN YU', 'HOT SPRING INN'],
         tailor: ['AURELIA TAILORS', 'SILK & THREAD', 'MIDNIGHT OUTFITS'],
         barber: ['THE GOLDEN COMB', 'SHINJUKU CUTS', 'BLADE & FADE'],
+        phonecase: ['PHONE CASE SHOP', 'CASE & COLOR', 'SHELL WORKS'],
         gasstation: ['GAS STATION']
     };
     var PLACE_SUBS = {
@@ -9054,6 +9055,7 @@
         onsen: 'SOAK IN THE HOT WATER \u00b7 FULL HEAL',
         tailor: 'CHANGE YOUR OUTFIT \u00b7 LOSE THE COPS',
         barber: 'NEW HAIR \u00b7 LOSE THE COPS',
+        phonecase: 'PHONE CASE \u00b7 \u00a55000',
         wedge: 'HUGE EMPTY HALL \u00b7 NOTHING INSIDE YET',
         gasstation: 'VENDING \u00b7 CHECKOUT \u00b7 CASHIER'
     };
@@ -12692,7 +12694,7 @@
             if (b.x + b.w < view.l - 80 || b.x > view.r + 80 || b.y + b.h < view.t - 200 || b.y > view.b + 80) continue;
             var _tl = Math.min(165, (b.hgt || 24) * 0.8);
             var _ix = b.x + b.w / 2, _iy = b.y + b.h - _tl - 26 + Math.sin(S.time * 2.4 + b.x * 0.01) * 4;
-            drawGlow(_ix, _iy, 46, b.kind === 'barber' ? '#ff9dcf' : '#ffd166', 0.35);
+                         drawGlow(_ix, _iy, 46, b.kind === 'barber' ? '#ff9dcf' : (b.kind === 'phonecase' ? '#b388ff' : '#ffd166'), 0.35);
             ctx.save();
             ctx.translate(_ix, _iy);
             if (b.kind === 'tailor') {
