@@ -7885,6 +7885,8 @@
                 if (_dist > 120) continue;
                 var _fx = Math.cos(car.angle || 0), _fy = Math.sin(car.angle || 0);
                 if (_fx * _prx + _fy * _pry < 0) continue; // ped behind
+                var _plat = Math.abs(_fx * _pry - _fy * _prx);
+                if (_plat > 8) continue; // not in my path
                 var _psp = _ped.speed || 0;
                 var _pvx = Math.cos(_ped.angle || 0) * _psp;
                 var _pvy = Math.sin(_ped.angle || 0) * _psp;
