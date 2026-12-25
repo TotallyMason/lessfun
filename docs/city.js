@@ -2360,6 +2360,8 @@
         S.footCops = []; S.footTimer = 0; S.arrestT = 0; S.jailed = false; S.jailT = 0; S.copCap = 5;
         var jailEl = document.getElementById('chJail');
         if (jailEl) jailEl.classList.remove('is-on');
+        var phoneBtn = document.getElementById('chPhoneBtn');
+        if (phoneBtn) phoneBtn.style.display = 'none';
         S.toast = ''; S.toastT = 0; S.hintT = 0;
         S.trafficTimer = 0; S.copTimer = 0;
         S.garageSpawned = false;
@@ -2370,7 +2372,7 @@
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
             hp: 100, maxHp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0,
-            footAnim: 0, sprint: false, lastShot: 0, infYen: false, outfit: loadOutfit(), skin: loadSkin(), hair: loadHair()
+            footAnim: 0, sprint: false, lastShot: 0, infYen: false, phoneModel: null, outfit: loadOutfit(), skin: loadSkin(), hair: loadHair()
         };
         S.cam.x = S.player.x;
         S.cam.y = S.player.y;
@@ -2380,6 +2382,8 @@
         S.cam.killZoomT = 0;
         S.cam.killCamT = 0;
         buildWorld();
+        // phone store building
+        S.buildings.push({ x: 2 * CELL, y: 2 * CELL, w: 200, h: 170, kind: 'phone_store', name: 'Phone Store', hgt: 42, neon: '#5fe7ff', wall: '#1a2a3a', roof: '#2a3a4a' });
         addCar(60, -HALF - 16, 0, '#d9c04f', 'parked');   // kerbside, not in the junction
         // parked choppers on helipads — airport apron first, then hospital / military base
         var pads = [];
@@ -5477,6 +5481,7 @@
         if (d) d.classList.toggle('is-on', cityBattery <= 0);
     }
     function cityTogglePhone(force) {
+        if (!S.player || !S.player.phoneModel) { toast('Buy a phone first', '#ff9aa8'); return; }
         var next = (typeof force === 'boolean') ? force : !chPhoneOpen;
         // a manual toggle means the player is using the phone — don't auto-close it
         if (typeof force !== 'boolean') chPhoneUserTouched = true;
@@ -6519,6 +6524,8 @@
             playSfx('door', 0.25, 1.5, 0.2);
             return;
         }
+        var _ps = nearestPhoneStore();
+        if (_ps) { cityOpenPhoneStore(); return; }
         toggleCar();
     }
 
@@ -7015,6 +7022,7 @@
             var displayFactor = (cityDisplaySize / 100) * (cityDisplayBrightness / 100);
             if (displayFactor < 0.01) displayFactor = 0.01;
             interval = interval / displayFactor;
+            if (S.player && S.player.phoneModel === 'iphone13') interval = interval / 3.333;
             if (cityBatteryDrainInterval !== interval) {
                 cityBatteryDrainInterval = interval;
                 cityBatteryDrainT = 0;
@@ -9052,6 +9060,39 @@
             if (d < bd) { bd = d; best = pr; }
         }
         return best;
+    }
+    function nearestPhoneStore() {
+        var p = S.player, best = null, bd = 140;
+        if (!p || p.car) return null;
+        for (var i = 0; i < S.buildings.length; i++) {
+            var b = S.buildings[i];
+            if (b.kind !== 'phone_store') continue;
+            var dx = Math.max(b.x - p.x, 0, p.x - (b.x + b.w));
+            var dy = Math.max(b.y - p.y, 0, p.y - (b.y + b.h));
+            var d = len(dx, dy);
+            if (d < bd) { bd = d; best = b; }
+        }
+        return best;
+    }
+    function cityOpenPhoneStore() {
+        var el = document.getElementById('chPhoneStore');
+        if (el) el.classList.add('is-on');
+    }
+    function cityClosePhoneStore() {
+        var el = document.getElementById('chPhoneStore');
+        if (el) el.classList.remove('is-on');
+    }
+    function cityBuyPhone(model) {
+        var p = S.player;
+        if (!p) return;
+        var price = model === 'iphone13' ? 36999 : 99999;
+        if (p.cash < price) { toast('Need \u00a5' + price.toLocaleString() + ' for ' + (model === 'iphone13' ? 'iPhone 13' : 'iPhone 18 Pro'), '#ff9aa8'); return; }
+        p.cash -= price;
+        p.phoneModel = model;
+        var btn = document.getElementById('chPhoneBtn');
+        if (btn) btn.style.display = '';
+        toast((model === 'iphone13' ? 'iPhone 13' : 'iPhone 18 Pro') + ' purchased', '#7dffb0');
+        cityClosePhoneStore();
     }
     function nearestStall() {
         var p = S.player, best = null, bd = 54;
@@ -12698,6 +12739,19 @@
             ctx.restore();
         }
 
+        // phone store icon
+        for (i = 0; i < S.buildings.length; i++) {
+            b = S.buildings[i];
+            if (b.kind !== 'phone_store') continue;
+            if (b.x + b.w < view.l - 60 || b.x > view.r + 60 || b.y + b.h < view.t - 60 || b.y > view.b + 60) continue;
+            ctx.save();
+            ctx.font = 'bold 28px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#5fe7ff';
+            ctx.fillText('\ud83d\udcf1', b.x + b.w / 2, b.y - 8);
+            ctx.restore();
+        }
+
         // pickups (only near the camera)
         for (i = 0; i < S.pickups.length; i++) {
             var pk3 = S.pickups[i];
@@ -16322,6 +16376,14 @@
                             '<div class="ch-jail-count"><b id="chJailTime">30</b><small>SECONDS IN THE CELL</small></div>' +
                         '</div>' +
                     '</div>' +
+                    '<div class="ch-phone-store" id="chPhoneStore">' +
+                        '<div class="ch-phone-store-card">' +
+                            '<div class="ch-phone-store-title">Phone Store</div>' +
+                            '<button type="button" class="ch-phone-store-item" onclick="cityBuyPhone(\'iphone13\')">iPhone 13 — \u00a536,999 (0.3x battery)</button>' +
+                            '<button type="button" class="ch-phone-store-item" onclick="cityBuyPhone(\'iphone18pro\')">iPhone 18 Pro — \u00a599,999 (1x battery)</button>' +
+                            '<button type="button" class="ch-phone-store-close" onclick="cityClosePhoneStore()">Close</button>' +
+                        '</div>' +
+                    '</div>' +
                     '<div class="ch-touch" id="chTouch">' +
                         '<div class="ch-joy" id="chJoy">' +
                             '<canvas class="ch-joy-canvas" id="chJoyCanvas" width="108" height="108"></canvas>' +
@@ -16792,6 +16854,9 @@
     window.cityTouch = cityTouch;
     window.citySpawnTornado = citySpawnTornado;
     window.cityTogglePhone = cityTogglePhone;
+    window.cityBuyPhone = cityBuyPhone;
+    window.cityClosePhoneStore = cityClosePhoneStore;
+    window.cityOpenPhoneStore = cityOpenPhoneStore;
     window.citySetMuted = citySetMuted;
     window.cityFixBlack = cityFixBlack;
     var cityPhoneIslandTimer = null;
