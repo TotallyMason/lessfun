@@ -108,6 +108,15 @@
     var PED_ROLES = ['local', 'local', 'business', 'tourist', 'worker', 'courier', 'jogger', 'elder', 'student', 'schoolgirl', 'salaryman', 'vendor'];
     var PED_HATS = ['', '#f0c96a', '#e8eef5', '#d94f4f', '#5fe7ff', '#242b36'];
 
+    function carMass(car) {
+        if (!car) return 1;
+        if (car.kind === 'tank') return 4;
+        if (car.style === 'bus' || car.style === 'firetruck' || car.style === 'mixer' || car.style === 'truck') return 2.5;
+        if (car.style === 'motorcycle') return 0.4;
+        if (car.style === 'compact' || car.style === 'coupe' || car.style === 'drift') return 0.8;
+        return 1;
+    }
+
     function carDims(style) {
         if (style === 'motorcycle') return { w: 34, h: 12 };
         if (style === 'bus') return { w: 82, h: 28 };
@@ -2429,6 +2438,7 @@
         S.drunkT = 0;
         S.drunk = false;
         S.slightlyDrunk = false;
+        S.crashShake = 0;
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
             hp: 100, maxHp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0,
@@ -7107,6 +7117,7 @@
         } else {
             S.drunk = false; S.slightlyDrunk = false;
         }
+        if (S.crashShake > 0) { S.crashShake -= dt; if (S.crashShake < 0) S.crashShake = 0; }
         var _gc = document.getElementById('chCanvas');
         if (_gc) { _gc.style.filter = S.drunk ? 'blur(4px) hue-rotate(20deg) saturate(1.6)' : (S.slightlyDrunk ? 'blur(1px) hue-rotate(5deg)' : ''); _gc.style.transform = S.drunk ? 'scale(1.03) translate(' + (Math.sin(S.time*4)*6) + 'px,' + (Math.cos(S.time*3)*5) + 'px)' : (S.slightlyDrunk ? 'scale(1.01) translate(' + (Math.sin(S.time*2)*2) + 'px,0px)' : ''); }
         if (S.started && !S.over && chPhoneOpen && !phonePoweredOff) {
@@ -10788,6 +10799,11 @@
         for (var i = 0; i < S.cars.length; i++) {
             var car = S.cars[i];
             if (car.hitCd > 0) car.hitCd -= dt;
+            if (car.av) {
+                car.angle += car.av * dt;
+                car.av *= Math.max(0, 1 - 2.2 * dt);
+                if (Math.abs(car.av) < 0.01) car.av = 0;
+            }
             // any unoccupied AI car stuck in place for 10 s is swapped for a moving one
             if (!car.dead && !car.remove && car.driver === 'ai' && car !== S.player.car && !car.boat) {
                 var moving = Math.abs(car.speed || 0) > 10 || len(car.vx || 0, car.vy || 0) > 10;
@@ -10847,16 +10863,42 @@
             }
             var vn = (car.vx - other.vx) * nx + (car.vy - other.vy) * ny;
             if (vn > 0) {
+                var m1 = carMass(car), m2 = carMass(other);
                 var e = 0.45;
-                var j = -(1 + e) * vn / (1 / 1 + 1 / 1);
-                car.vx += (j * nx) / 1;
-                car.vy += (j * ny) / 1;
-                other.vx -= (j * nx) / 1;
-                other.vy -= (j * ny) / 1;
-                // spin from side impact
-                var cross = (car.x - other.x) * (car.vy - other.vy) - (car.y - other.y) * (car.vx - other.vx);
-                car.angle += cross * 0.00008;
-                other.angle -= cross * 0.00006;
+                var j = -(1 + e) * vn / (1 / m1 + 1 / m2);
+                car.vx += (j * nx) / m1;
+                car.vy += (j * ny) / m1;
+                other.vx -= (j * nx) / m2;
+                other.vy -= (j * ny) / m2;
+                // friction: reduce tangential slippage
+                var tx = -ny, ty = nx;
+                var vt = (car.vx - other.vx) * tx + (car.vy - other.vy) * ty;
+                var jt = -vt / (1 / m1 + 1 / m2);
+                car.vx += (jt * tx) / m1;
+                car.vy += (jt * ty) / m1;
+                other.vx -= (jt * tx) / m2;
+                other.vy -= (jt * ty) / m2;
+                // head-on vs side impact
+                var dot = Math.abs(nx * Math.cos(car.angle) + ny * Math.sin(car.angle));
+                if (dot > 0.7) {
+                    // head-on: stop forward motion
+                    car.vx *= 0.25; car.vy *= 0.25;
+                    other.vx *= 0.25; other.vy *= 0.25;
+                } else {
+                    // side impact: spin
+                    var cross = (car.x - other.x) * (car.vy - other.vy) - (car.y - other.y) * (car.vx - other.vx);
+                    car.av = (car.av || 0) + cross * 0.0006;
+                    other.av = (other.av || 0) - cross * 0.0005;
+                }
+                // visual feedback on heavy hits
+                if (vn > 80) {
+                    var hx = (car.x + other.x) / 2, hy = (car.y + other.y) / 2;
+                    var n = Math.min(14, Math.floor(vn / 18));
+                    for (var g = 0; g < n; g++) {
+                        part(hx + rnd(-10, 10), hy + rnd(-10, 10), rnd(-180, 180), rnd(-180, 180), rnd(0.15, 0.45), rnd(1.5, 3.5), g < n / 2 ? '#dff3ff' : '#ffe6a8', g < n / 2 ? 'spark' : 'spark');
+                    }
+                    S.crashShake = Math.min(0.35, 0.06 + vn / 1600);
+                }
             }
         }
     }
@@ -16310,6 +16352,11 @@
                 shx += (Math.random() * 2 - 1) * _tnsm;
                 shy += (Math.random() * 2 - 1) * _tnsm;
             }
+        }
+        if (S.crashShake > 0) {
+            var csm = S.crashShake * 60;
+            shx += (Math.random() * 2 - 1) * csm;
+            shy += (Math.random() * 2 - 1) * csm;
         }
         var _rot = S.cam.rot || 0;
         var _cos = Math.cos(_rot), _sin = Math.sin(_rot);
