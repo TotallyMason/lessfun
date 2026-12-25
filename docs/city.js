@@ -14279,6 +14279,9 @@
                     var _tsx = car.x - hfx * (car.w / 2 - 6) + _trx * _tsg * (car.h / 2 + 2);
                     var _tsy = car.y - hfy * (car.w / 2 - 6) + _try * _tsg * (car.h / 2 + 2);
                     drawGlow(_tsx, _tsy, 26, '#ffb020', 0.7);
+                    var _tfx = car.x + hfx * (car.w / 2 - 6) + _trx * _tsg * (car.h / 2 + 2);
+                    var _tfy = car.y + hfy * (car.w / 2 - 6) + _try * _tsg * (car.h / 2 + 2);
+                    drawGlow(_tfx, _tfy, 26, '#ffb020', 0.7);
                 }
             }
             if (car === S.player.car) {
