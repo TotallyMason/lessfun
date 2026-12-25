@@ -2432,7 +2432,7 @@
         car.x = x; car.y = y;
         if (axis === 'x') car.angle = sign > 0 ? 0 : Math.PI;
         else car.angle = sign > 0 ? Math.PI / 2 : -Math.PI / 2;
-        car.ai = { axis: axis, sign: sign, speed: spd, speedMph: mph0, speedTimer: 5 };
+        car.ai = { axis: axis, sign: sign, speed: spd, speedMph: mph0, speedTimer: 5, lane: Math.floor(Math.random() * 3), laneChangeCd: 0 };
         car.speed = 0;
         car.vx = 0; car.vy = 0;
         car.dead = false;
@@ -8952,7 +8952,8 @@
             // strictly one-way lanes: steer to the correct side for our direction
             var _laneK = Math.round((ai.axis === 'x' ? car.y : car.x) / CELL - 0.5);
             var _laneCenter = (_laneK + 0.5) * CELL;
-            var _laneOff = ai.axis === 'x' ? (ai.sign > 0 ? 34 : -34) : (ai.sign > 0 ? -34 : 34);
+            var _laneOffsets = ai.axis === 'x' ? (ai.sign > 0 ? [40, 90, 140] : [-40, -90, -140]) : (ai.sign > 0 ? [-40, -90, -140] : [40, 90, 140]);
+            var _laneOff = _laneOffsets[ai.lane || 0];
             var _laneTarget = _laneCenter + _laneOff;
             var _laneK2 = Math.min(1, dt * 2.5);
             if (!ai.turning) {
@@ -8977,6 +8978,14 @@
             }
             if (blocked) {
                 car.speed = 0; car.brake = true; nx = car.x; ny = car.y;
+                if (!ai.laneChangeCd || ai.laneChangeCd <= 0) {
+                    if (ai.lane > 0) ai.lane -= 1;
+                    else if (ai.lane < 2) ai.lane += 1;
+                    ai.laneChangeCd = 2.5;
+                }
+            }
+            if (ai.laneChangeCd > 0) ai.laneChangeCd -= dt;
+            if (!ai.turning) {
                 if (ai.axis === 'x') ny += (_laneTarget - ny) * Math.min(1, dt * 6);
                 else nx += (_laneTarget - nx) * Math.min(1, dt * 6);
             }
