@@ -8631,6 +8631,21 @@
                     if (want < ai.speed * 0.45) braking = true;
                 }
             }
+            // stop for pedestrians ahead
+            if (!_aiFar && S.peds) {
+                for (var pi = 0; pi < S.peds.length; pi++) {
+                    var pd = S.peds[pi];
+                    if (!pd || pd.dead) continue;
+                    var ddx = pd.x - car.x, ddy = pd.y - car.y;
+                    if (ai.axis === 'x') {
+                        var fwd = ddx * ai.sign;
+                        if (fwd > 10 && fwd < 110 && Math.abs(ddy) < 30) { want = 0; braking = true; }
+                    } else {
+                        var fwd2 = ddy * ai.sign;
+                        if (fwd2 > 10 && fwd2 < 110 && Math.abs(ddx) < 30) { want = 0; braking = true; }
+                    }
+                }
+            }
             if (ai.turning) want *= 0.45;
             car.brake = braking;
             car.speed += (want - car.speed) * Math.min(1, dt * 2.6);
