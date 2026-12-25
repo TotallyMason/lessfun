@@ -7909,6 +7909,19 @@
                 if (_leadGap < 200 && _leadSpeed < _targetSpeed) _targetSpeed = _leadSpeed;
                 if (_leadGap < 80) _targetSpeed = Math.min(_targetSpeed, _leadSpeed);
             }
+            // slow for pedestrians ahead
+            var _peds = S.peds || [];
+            for (var _pi = 0; _pi < _peds.length; _pi++) {
+                var _ped = _peds[_pi];
+                if (!_ped) continue;
+                var _prx = _ped.x - car.x, _pry = _ped.y - car.y;
+                var _pfwd = fx * _prx + fy * _pry;
+                if (_pfwd < 0 || _pfwd > 120) continue;
+                var _plat = Math.abs(fx * _pry - fy * _prx);
+                if (_plat > 8) continue;
+                if (_pfwd < 40) _targetSpeed = 0;
+                else _targetSpeed = Math.min(_targetSpeed, 20 * 4.47);
+            }
             // smooth target speed
             if (S.adasSmoothSpeed === undefined) S.adasSmoothSpeed = vl;
             S.adasSmoothSpeed += (_targetSpeed - S.adasSmoothSpeed) * Math.min(1, dt * 1.5);
