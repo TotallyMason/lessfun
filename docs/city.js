@@ -16895,7 +16895,7 @@
             }
         }
         // red vignette for high temp
-        if (S.started && (S.temp || 0) >= 35) {
+        if (S.started && S.temp != null && S.temp >= 40) {
             var _ha2 = clamp(((S.temp || 35) - 35) / 15, 0, 1);
             var _vg2 = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.hypot(W, H) * 0.6);
             _vg2.addColorStop(0, 'rgba(255,60,40,0)');
@@ -16904,7 +16904,7 @@
             ctx.fillRect(0, 0, W, H);
         }
         // cold effect: blue vignette + frost/mist
-        if (S.started && (S.temp || 0) <= 20) {
+        if (S.started && S.temp != null && S.temp <= 15) {
             var _ca2 = clamp((20 - (S.temp || 20)) / 20, 0, 1);
             var _vgc = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.15, W / 2, H / 2, Math.hypot(W, H) * 0.55);
             _vgc.addColorStop(0, 'rgba(80,140,255,0)');
@@ -16915,7 +16915,7 @@
             ctx.fillStyle = 'rgba(200,225,255,' + (0.08 + _ca2 * 0.18).toFixed(3) + ')';
             ctx.fillRect(0, 0, W, H);
             // frost particles
-            var _frostN = Math.floor(60 + _ca2 * 240);
+            var _frostN = Math.floor(40 + _ca2 * 60);
             ctx.fillStyle = 'rgba(255,255,255,' + (0.25 + _ca2 * 0.5).toFixed(3) + ')';
             for (var _fi = 0; _fi < _frostN; _fi++) {
                 var _fx = ((_fi * 97 + Math.floor(S.time * 60)) % W);
@@ -17117,9 +17117,9 @@
                         '<div class="ch-touch-actions">' +
                             '<button type="button" class="is-fire" onpointerdown="event.preventDefault();cityTouch(\'fire\',true)" onpointerup="cityTouch(\'fire\',false)" onpointercancel="cityTouch(\'fire\',false)" onpointerleave="cityTouch(\'fire\',false)">FIRE</button>' +
                             '<button type="button" onpointerdown="event.preventDefault();cityTouch(\'enter\',true)">E</button>' +
+                            '<button type="button" class="ch-phone-btn" id="chPhoneBtn" aria-label="Phone" onpointerdown="event.preventDefault();cityTogglePhone()">PHONE</button>' +
                             '<button type="button" onpointerdown="event.preventDefault();cityTouch(\'brake\',true)" onpointerup="cityTouch(\'brake\',false)" onpointercancel="cityTouch(\'brake\',false)" onpointerleave="cityTouch(\'brake\',false)">DRIFT</button>' +
                             (isIloveTornadosCity() ? '<button type="button" class="is-tornado" onpointerdown="event.preventDefault();citySpawnTornado()">TORNADO</button>' : '') +
-                            '<button type="button" class="ch-phone-btn" id="chPhoneBtn" aria-label="Phone" onpointerdown="event.preventDefault();cityTogglePhone()">PHONE</button>' +
                         '</div>' +
                         '<button type="button" class="ch-phone-fab" id="chPhoneFab" aria-label="Phone" onpointerdown="event.preventDefault();cityTogglePhone()">\ud83d\udcf1 PHONE</button>' +
                     '</div>' +
