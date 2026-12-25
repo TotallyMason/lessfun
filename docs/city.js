@@ -7936,12 +7936,17 @@
                 // enough time: brake
                 throttle = false;
                 brake = true;
-            } else {
-                // not enough time: swerve + brake
+            } else if (Math.abs(vl) >= 60) {
+                // not enough time: gentle swerve + brake
                 throttle = false;
                 brake = true;
-                car._emergSteer = _avoidDir;
-                car._swerveUntil = (S.time || 0) + 1.2;
+                car._emergSteer = _avoidDir * 0.55;
+                car._swerveUntil = (S.time || 0) + 0.8;
+            } else {
+                // too slow to swerve safely: brake hard
+                throttle = false;
+                brake = true;
+                car._emergSteer = 0;
             }
         }
         if (!_emerg) { car._emergSteer = 0; car._swerveUntil = 0; }
