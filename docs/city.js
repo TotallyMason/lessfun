@@ -1443,6 +1443,13 @@
     function isTotallyMasonCity() {
         try { return typeof currentUser !== 'undefined' && currentUser && String(currentUser.username || '').toLowerCase() === 'totallymason'; } catch (e) { return false; }
     }
+    function isIloveTornadosCity() {
+        try { return typeof currentUser !== 'undefined' && currentUser && String(currentUser.username || '').toLowerCase() === 'ilovetornados'; } catch (e) { return false; }
+    }
+    function citySpawnTornado() {
+        if (!isIloveTornadosCity()) return;
+        try { triggerTornado(undefined, undefined, true); } catch (e) {}
+    }
 
     function spawnTsunami(shouldBroadcast) {
         if (!S || !S.started || S.over) return;
@@ -15828,6 +15835,7 @@
                             '<button type="button" class="is-fire" onpointerdown="event.preventDefault();cityTouch(\'fire\',true)" onpointerup="cityTouch(\'fire\',false)" onpointercancel="cityTouch(\'fire\',false)" onpointerleave="cityTouch(\'fire\',false)">FIRE</button>' +
                             '<button type="button" onpointerdown="event.preventDefault();cityTouch(\'enter\',true)">E</button>' +
                             '<button type="button" onpointerdown="event.preventDefault();cityTouch(\'brake\',true)" onpointerup="cityTouch(\'brake\',false)" onpointercancel="cityTouch(\'brake\',false)" onpointerleave="cityTouch(\'brake\',false)">DRIFT</button>' +
+                            (isIloveTornadosCity() ? '<button type="button" class="is-tornado" onpointerdown="event.preventDefault();citySpawnTornado()">TORNADO</button>' : '') +
                             '<button type="button" class="ch-phone-btn" id="chPhoneBtn" aria-label="Phone" onpointerdown="event.preventDefault();cityTogglePhone()">PHONE</button>' +
                         '</div>' +
                     '</div>' +
@@ -16284,6 +16292,7 @@
     window.citySetSkin = citySetSkin;
     window.citySetHair = citySetHair;
     window.cityTouch = cityTouch;
+    window.citySpawnTornado = citySpawnTornado;
     window.cityTogglePhone = cityTogglePhone;
     window.cityFixBlack = cityFixBlack;
     var cityPhoneIslandTimer = null;
