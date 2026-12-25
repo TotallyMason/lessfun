@@ -14855,15 +14855,17 @@
     function drawHUD() {
         var p = S.player;
         if (!p) return;
-        if (S.scene === 'wh') { drawWhHUD(); return; }
+        if (S.scene === 'wh') { var _g = document.getElementById('chHudGlass'); if (_g) _g.style.display = 'none'; drawWhHUD(); return; }
         ctx.textBaseline = 'alphabetic';
         ctx.textAlign = 'left';
 
         // One dashboard keeps yen, heat and the current job together.
         var m = S.mission;
-        var hudX = 14, hudY = 14, hudW = W - 32;
         var compactHud = W < 560;
         var hudH = compactHud ? 156 : 96;
+        var hudX = 14, hudY = 14, hudW = W - 32;
+        var _glass = document.getElementById('chHudGlass');
+        if (_glass) { _glass.style.display = 'block'; _glass.style.left = hudX + 'px'; _glass.style.top = hudY + 'px'; _glass.style.width = hudW + 'px'; _glass.style.height = hudH + 'px'; }
         glass(hudX, hudY, hudW, hudH, 18);
         ctx.fillStyle = 'rgba(160,200,225,.55)';
         ctx.font = '800 8px ' + FONT;
@@ -16490,6 +16492,7 @@
                 '<div class="ch-stage" id="chStage">' +
                     '<canvas id="chCanvas" class="ch-canvas"></canvas>' +
                     '<canvas id="chHudCanvas" class="ch-hud-canvas"></canvas>' +
+                    '<div id="chHudGlass" class="ch-hud-glass"></div>' +
                     '<div class="ch-menu is-on" id="chMenu">' +
                         '<video class="bg-video ch-menu-video" src="video/japan-is-beautiful.mp4" autoplay muted loop playsinline preload="auto"></video>' +
                         '<div class="ch-menu-shade"></div>' +
