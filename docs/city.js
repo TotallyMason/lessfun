@@ -15846,7 +15846,7 @@
             if (_cb.width !== W || _cb.height !== H) { _cb.width = W; _cb.height = H; }
             var _cctx = _cb.getContext('2d');
             _cctx.clearRect(0, 0, W, H);
-            _cctx.drawImage(ctx.canvas, 0, 0);
+            _cctx.drawImage(ctx.canvas, 0, 0, ctx.canvas.width, ctx.canvas.height, 0, 0, W, H);
             ctx.clearRect(0, 0, W, H);
             var _cslice = 6;
             ctx.save();
@@ -15867,7 +15867,7 @@
             if (_hb.width !== W || _hb.height !== H) { _hb.width = W; _hb.height = H; }
             var _hctx = _hb.getContext('2d');
             _hctx.clearRect(0, 0, W, H);
-            _hctx.drawImage(ctx.canvas, 0, 0);
+            _hctx.drawImage(ctx.canvas, 0, 0, ctx.canvas.width, ctx.canvas.height, 0, 0, W, H);
             ctx.clearRect(0, 0, W, H);
             var _slice = 4;
             ctx.save();
@@ -15893,21 +15893,21 @@
         // cold effect: blue vignette + frost/mist
         if (S.started && (S.temp || 0) <= 20) {
             var _ca2 = clamp((20 - (S.temp || 20)) / 20, 0, 1);
-            var _vgc = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.hypot(W, H) * 0.6);
+            var _vgc = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.15, W / 2, H / 2, Math.hypot(W, H) * 0.55);
             _vgc.addColorStop(0, 'rgba(80,140,255,0)');
-            _vgc.addColorStop(1, 'rgba(80,140,255,' + (0.1 + _ca2 * 0.25).toFixed(3) + ')');
+            _vgc.addColorStop(1, 'rgba(80,140,255,' + (0.25 + _ca2 * 0.45).toFixed(3) + ')');
             ctx.fillStyle = _vgc;
             ctx.fillRect(0, 0, W, H);
             // mist overlay
-            ctx.fillStyle = 'rgba(200,225,255,' + (0.04 + _ca2 * 0.12).toFixed(3) + ')';
+            ctx.fillStyle = 'rgba(200,225,255,' + (0.08 + _ca2 * 0.18).toFixed(3) + ')';
             ctx.fillRect(0, 0, W, H);
             // frost particles
-            var _frostN = Math.floor(20 + _ca2 * 60);
-            ctx.fillStyle = 'rgba(255,255,255,' + (0.15 + _ca2 * 0.35).toFixed(3) + ')';
+            var _frostN = Math.floor(60 + _ca2 * 240);
+            ctx.fillStyle = 'rgba(255,255,255,' + (0.25 + _ca2 * 0.5).toFixed(3) + ')';
             for (var _fi = 0; _fi < _frostN; _fi++) {
                 var _fx = ((_fi * 97 + Math.floor(S.time * 60)) % W);
                 var _fy = ((_fi * 53 + Math.floor(S.time * 40)) % H);
-                ctx.fillRect(_fx, _fy, 1.5, 1.5);
+                ctx.fillRect(_fx, _fy, 2.5, 2.5);
             }
         }
         // low-health dim and vignette — you are about to faint
