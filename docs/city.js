@@ -16692,11 +16692,11 @@
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneVenmo">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Transfer Balance</span><span class="ch-jobs-count" id="chVenmoCount">VENMO</span></div>' +
-                                '<div class="ch-jobs-list" style="padding:8px;background:#fff;color:#000;border-radius:12px;margin:8px;">' +
+                                '<div class="ch-jobs-list" style="padding:0;background:#fff;color:#000;">' +
                                     '<div style="text-align:center;padding:12px 0;"><div style="font-size:28px;font-weight:800;" id="chVenmoAmt">\u00a50</div><div style="font-size:12px;color:#666;">Your Venmo balance is <span id="chVenmoBal">\u00a50</span></div></div>' +
                                     '<div style="display:flex;gap:8px;padding:8px 0;">' +
                                         '<button type="button" id="chVenmoInstant" style="flex:1;padding:12px;border:2px solid #007aff;border-radius:10px;background:#fff;" onclick="cityVenmoSetInstant(true)"><div style="font-size:16px;font-weight:700;color:#007aff;">Instant</div><div style="font-size:11px;color:#666;">1.5% fee (max \u00a515,000)</div></button>' +
-                                        '<button type="button" id="chVenmoSlow" style="flex:1;padding:12px;border:2px solid #ddd;border-radius:10px;background:#fff;" onclick="cityVenmoSetInstant(false)"><div style="font-size:16px;font-weight:700;">1-3 biz days</div><div style="font-size:11px;color:#666;">No Fee</div></button>' +
+                                        '<button type="button" id="chVenmoSlow" style="flex:1;padding:12px;border:2px solid #ddd;border-radius:10px;background:#fff;" onclick="cityVenmoSetInstant(false)"><div style="font-size:16px;font-weight:700;">1-3 Sec</div><div style="font-size:11px;color:#666;">No Fee</div></button>' +
                                     '</div>' +
                                     '<div style="display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #eee;"><span>Fee</span><span id="chVenmoFee">\u00a50</span></div>' +
                                     '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #eee;"><span>Transfer to</span><span>Citibank \u2022\u2022 1020 ></span></div>' +
