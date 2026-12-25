@@ -7648,6 +7648,14 @@
         base = clamp(base, 0.6, 1.35);
         var sp = p.car ? len(p.car.vx, p.car.vy) : 0;
         var target = base * (1 - Math.min(0.17, sp / 3700));
+        if (S.cam.killCamT > 0) {
+            var _kdx = Math.abs(px - (S.cam.killX || px));
+            var _kdy = Math.abs(py - (S.cam.killY || py));
+            var _fitW = Math.max(1, W / 2 - 80);
+            var _fitH = Math.max(1, H / 2 - 80);
+            var _fitZoom = Math.min(_fitW / Math.max(1, _kdx / 2), _fitH / Math.max(1, _kdy / 2));
+            target = Math.max(0.25, Math.min(target, _fitZoom));
+        }
         S.cam.zoom += (target - S.cam.zoom) * Math.min(1, dt * 2.2);
     }
 
