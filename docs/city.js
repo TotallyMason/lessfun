@@ -963,16 +963,6 @@
         S.props.push({ x: cx, y: cy + h / 2 + 14, w: 96, h: 16, a: 0, kind: 'billboard' });
     }
 
-    function genWrestling(cx, cy, seed) {
-        var inner = HALF - WALK - 6;
-        var w = inner * 1.05, h = inner * 0.9;
-        addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 0.9, cx, cy, 'wrestling');
-        var b = S.buildings[S.buildings.length - 1];
-        b.name = placeTitle('wrestling', seed);
-        S.pois.push({ name: b.name, district: 'wrestling', x: b.x + b.w / 2, y: b.y + b.h / 2 });
-        S.props.push({ x: cx, y: cy + h / 2 + 14, w: 96, h: 16, a: 0, kind: 'billboard' });
-    }
-
     function genAirport(cx, cy, seed) {
         if (hash(seed, 150) < 0.4) {
             var w = 230 + hash(seed, 152) * 90;
@@ -1741,10 +1731,7 @@
             genPhoneCase(bl.cx, bl.cy, seed);
             return;
         }
-        if (bl.type === 'wrestling') {
-            genWrestling(bl.cx, bl.cy, seed);
-            return;
-        }
+
         if (bl.type === 'hospital') {
             genHospital(bl.cx, bl.cy, seed);
             return;
@@ -1785,7 +1772,7 @@
                 else if (roll > 0.80 && roll <= 0.85 && (d === 'commercial' || d === 'downtown' || d === 'city')) type = 'barber';
                 else if (roll > 0.85 && roll <= 0.905 && (d === 'commercial' || d === 'downtown' || d === 'city')) type = 'tailor';
                 else if (roll > 0.905 && roll <= 0.95 && (d === 'commercial' || d === 'downtown' || d === 'city')) type = 'phonecase';
-                else if (roll > 0.95 && roll <= 0.985 && (d === 'commercial' || d === 'downtown' || d === 'city')) type = 'wrestling';
+
                 else if (roll > 0.96 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'warehouse';
                 else if (roll > 0.93 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'hospital';
                 else if (roll > 0.905 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'wedge';
@@ -6256,7 +6243,7 @@
         if (S.buildings) {
             for (var i = 0; i < S.buildings.length; i++) {
                 var b = S.buildings[i];
-                if (b.kind !== 'hospital' && b.kind !== 'phonecase' && b.kind !== 'wrestling') continue;
+                if (b.kind !== 'hospital' && b.kind !== 'phonecase') continue;
                 var name = b.name || 'Hospital';
                 if (needle && name.toLowerCase().indexOf(needle) < 0) continue;
                 items.push({ poi: { name: name, x: b.x + b.w / 2, y: b.y + b.h / 2, district: 'hospital', isBuilding: true }, d: len(b.x + b.w / 2 - playerX(), b.y + b.h / 2 - playerY()) });
@@ -9041,7 +9028,7 @@
 
     /* ------------------------- enterable places ------------------------- */
 
-         var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1, gasstation: 1, tailor: 1, barber: 1, phonecase: 1, wrestling: 1 };
+         var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1, gasstation: 1, tailor: 1, barber: 1, phonecase: 1 };
     var PLACE_TITLES = {
         casino: ['PACHINKO PALMS', 'GOLDEN HANKO CASINO', 'LUCKY SPHINX', 'KABUKICHO CASINO'],
         restaurant: ['RAMEN ICHIBA', 'IZAKAYA BLUE', 'UDON HOUSE', 'OKONOMI GRILL', 'HIRAGI DINER'],
@@ -9056,7 +9043,6 @@
         tailor: ['AURELIA TAILORS', 'SILK & THREAD', 'MIDNIGHT OUTFITS'],
         barber: ['THE GOLDEN COMB', 'SHINJUKU CUTS', 'BLADE & FADE'],
         phonecase: ['PHONE CASE SHOP', 'CASE & COLOR', 'SHELL WORKS'],
-        wrestling: ['WRESTLING ARENA', 'THE RING', 'IRON DOME'],
         gasstation: ['GAS STATION']
     };
     var PLACE_SUBS = {
@@ -9072,7 +9058,6 @@
         tailor: 'CHANGE YOUR OUTFIT \u00b7 LOSE THE COPS',
         barber: 'NEW HAIR \u00b7 LOSE THE COPS',
         phonecase: 'PHONE CASE \u00b7 \u00a55000',
-        wrestling: 'WRESTLING ARENA \u00b7 PUSH TO WIN',
         wedge: 'HUGE EMPTY HALL \u00b7 NOTHING INSIDE YET',
         gasstation: 'VENDING \u00b7 CHECKOUT \u00b7 CASHIER'
     };
@@ -9303,23 +9288,6 @@
             wh.npcs = [];
             wh.name = placeTitle('phonecase', idx + 1);
             wh.subtitle = 'PHONE CASE';
-            wh.homePrice = 0;
-            return wh;
-        }
-        if (kind === 'wrestling') {
-            wh.w = 1400; wh.h = 1400;
-            wh.crates = [];
-            wh.stations = [];
-            wh.furn = [];
-            // arena square
-            wh.furn.push({ x: 0, y: 0, w: 600, h: 600, type: 'counter' });
-            wh.npcs = [];
-            // opponent
-            var opp = { x: 200, y: 0, angle: Math.PI, name: 'Opponent', line: 'Fight me!', color: NPC_COLORS[1], anim: 0, homeX: 200, homeY: 0, drift: 0, speed: 0.2, kind: 'wrestler', role: 'wrestler', hp: 100, alive: true, alerted: false, lines: ['Fight me!'] };
-            wh.npcs.push(opp);
-            wh.wrestler = opp;
-            wh.name = placeTitle('wrestling', idx + 1);
-            wh.subtitle = 'WRESTLING ARENA';
             wh.homePrice = 0;
             return wh;
         }
@@ -10135,24 +10103,6 @@
     function whInteract() {
         var wh = S.wh;
         if (!wh) return;
-        if (wh.kind === 'wrestling') { wrestlingPush(); return; }
-    function wrestlingPush() {
-        var wh = S.wh;
-        if (!wh || !wh.wrestler) return;
-        var opp = wh.wrestler;
-        var p = S.player;
-        var d = len(opp.x - p.x, opp.y - p.y);
-        if (d > 140) { toast('Get closer to push', '#ff9aa8'); return; }
-        opp.hp = (opp.hp || 100) - 10;
-        if (opp.hp <= 0) {
-            opp.hp = 100;
-            p.cash += 100000;
-            S.saveT = 0.1;
-            toast('You win! +\u00a5100000', '#7dffb0');
-        } else {
-            toast('Push! Opponent HP ' + opp.hp, '#9feaff');
-        }
-    }
         if (wh.kind === 'gasstation') { gasStationInteract(); return; }
         if (nearWhDoor()) {
             if (wh.kind === 'jail' && S.jailed && S.jailT > 0) {
@@ -12908,17 +12858,6 @@
             ctx.textAlign = 'center';
             ctx.fillStyle = '#b388ff';
             ctx.fillText('\ud83d\udcf1', b.x + b.w / 2, b.y - 8);
-            ctx.restore();
-        }
-        for (i = 0; i < S.buildings.length; i++) {
-            b = S.buildings[i];
-            if (b.kind !== 'wrestling') continue;
-            if (b.x + b.w < view.l - 60 || b.x > view.r + 60 || b.y + b.h < view.t - 60 || b.y > view.b + 60) continue;
-            ctx.save();
-            ctx.font = 'bold 28px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#ff9dcf';
-            ctx.fillText('\ud83e\udd3c', b.x + b.w / 2, b.y - 8);
             ctx.restore();
         }
 
