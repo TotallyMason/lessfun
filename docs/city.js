@@ -4292,7 +4292,9 @@
     }
     function cityPhoneVenmoPreview() {
         var p = S.player;
-        var amt = p ? (p.cash || 0) : 0;
+        var input = document.getElementById('chVenmoAmtInput');
+        var amt = input && input.value ? Math.floor(parseFloat(input.value) || 0) : (p ? (p.cash || 0) : 0);
+        if (amt <= 0 && p) amt = p.cash || 0;
         var fee = venmoInstant ? Math.min(Math.round(amt * 0.015), 15000) : 0;
         var amtEl = document.getElementById('chVenmoAmt');
         var balEl = document.getElementById('chVenmoBal');
@@ -4307,8 +4309,9 @@
         var sel = document.getElementById('chVenmoTo');
         var toId = sel ? sel.value : '';
         if (!toId) { toast('No recipient selected', '#ff9aa8'); return; }
-        var amt = p.cash || 0;
-        if (amt <= 0) { toast('No balance', '#ff9aa8'); return; }
+        var input = document.getElementById('chVenmoAmtInput');
+        var amt = input && input.value ? Math.floor(parseFloat(input.value) || 0) : (p.cash || 0);
+        if (amt <= 0) { toast('Enter an amount', '#ff9aa8'); return; }
         var fee = venmoInstant ? Math.min(Math.round(amt * 0.015), 15000) : 0;
         var recv = amt - fee;
         var remote = cityMp.remotes[toId];
@@ -16704,7 +16707,7 @@
                             '<div class="ch-phone-jobs" id="chPhoneVenmo">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-count" id="chVenmoCount">VENMO</span></div>' +
                                 '<div class="ch-jobs-list" style="padding:0;background:#fff;color:#000;">' +
-                                    '<div style="text-align:center;padding:12px 0;"><div style="font-size:28px;font-weight:800;" id="chVenmoAmt">\u00a50</div><div style="font-size:12px;color:#666;">Your Venmo balance is <span id="chVenmoBal">\u00a50</span></div></div>' +
+                                    '<div style="text-align:center;padding:12px 0;"><div style="font-size:28px;font-weight:800;" id="chVenmoAmt">\u00a50</div><div style="font-size:12px;color:#666;">Your Venmo balance is <span id="chVenmoBal">\u00a50</span></div><input id="chVenmoAmtInput" type="number" min="1" placeholder="Amount" style="width:80%;padding:6px;margin-top:8px;" oninput="cityPhoneVenmoPreview()"></div>' +
                                     '<div style="display:flex;gap:8px;padding:8px 0;">' +
                                         '<button type="button" id="chVenmoInstant" style="flex:1;padding:12px;border:2px solid #007aff;border-radius:10px;background:#fff;" onclick="cityVenmoSetInstant(true)"><div style="font-size:16px;font-weight:700;color:#007aff;">Instant</div><div style="font-size:11px;color:#666;">1.5% fee (max \u00a515,000)</div></button>' +
                                         '<button type="button" id="chVenmoSlow" style="flex:1;padding:12px;border:2px solid #ddd;border-radius:10px;background:#fff;" onclick="cityVenmoSetInstant(false)"><div style="font-size:16px;font-weight:700;">1-3 Sec</div><div style="font-size:11px;color:#666;">No Fee</div></button>' +
