@@ -17111,6 +17111,7 @@
                             (isIloveTornadosCity() ? '<button type="button" class="is-tornado" onpointerdown="event.preventDefault();citySpawnTornado()">TORNADO</button>' : '') +
                             '<button type="button" class="ch-phone-btn" id="chPhoneBtn" aria-label="Phone" onpointerdown="event.preventDefault();cityTogglePhone()">PHONE</button>' +
                         '</div>' +
+                        '<button type="button" class="ch-phone-fab" id="chPhoneFab" aria-label="Phone" onpointerdown="event.preventDefault();cityTogglePhone()">\ud83d\udcf1 PHONE</button>' +
                     '</div>' +
                     '<div class="ch-phone" id="chPhone" aria-hidden="true">' +
                                                     '<button type="button" class="ch-phone-power" id="chPhonePower" aria-label="Power" onpointerdown="event.preventDefault();cityPhonePowerToggle()"></button>' +
