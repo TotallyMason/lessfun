@@ -14594,6 +14594,12 @@
             ctx.lineTo(thermoX + thermoW + 6, ty);
             ctx.stroke();
         }
+        // Celsius label: 30 (middle of 0-50 range)
+        ctx.fillStyle = 'rgba(220,235,250,.85)';
+        ctx.font = '700 9px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('30\u00b0C', thermoX + thermoW / 2, bulbY + bulbR + 13);
+        ctx.textAlign = 'left';
 
         var jobLabel = 'JOB';
         var jobTitle = m ? (m.stage === 'idle' ? 'YELLOW PHONE' : m.title.toUpperCase()) : 'NO JOB';
