@@ -14063,6 +14063,12 @@ body.battery-saver .site-snow{display:none}
     max-width:100%; overflow:hidden; text-overflow:ellipsis;
 }
 .ch-phone-island.is-expanded .ch-island-content { opacity:1; }
+.ch-phone.is-iphone13 .ch-phone-island {
+    width: 78px; height: 22px; border-radius: 0 0 16px 16px;
+}
+.ch-phone.is-iphone13 .ch-phone-screen {
+    inset: 14px; border-radius: 18px;
+}
 .ch-phone-top {
     position:absolute; left:0; right:0; top:0; z-index:5;
     display:flex; align-items:center; justify-content:space-between;

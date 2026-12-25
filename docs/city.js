@@ -3585,7 +3585,16 @@
             if (S.waypoint) { S.waypoint = null; S.nav.key = ''; toast('Route cleared'); }
             return;
         }
-        if (k === 'p') { cityTogglePhone(); return; }
+        if (k === 'p') {
+            if (!S.player || !S.player.phoneModel) {
+                var _ps = null;
+                if (S.buildings) for (var _pi = 0; _pi < S.buildings.length; _pi++) { if (S.buildings[_pi].kind === 'phone_store') { _ps = S.buildings[_pi]; break; } }
+                if (_ps) { setWaypointAt(_ps.x + _ps.w / 2, _ps.y + _ps.h / 2, 'Phone Store'); toast('Route set to Phone Store', '#9feaff'); }
+                else toast('Buy a phone first', '#ff9aa8');
+                return;
+            }
+            cityTogglePhone(); return;
+        }
         if (S.mapOpen) return;
         if (k === 'e') {
             interact();
@@ -5489,6 +5498,7 @@
         var el = document.getElementById('chPhone');
         if (el) {
             el.classList.toggle('is-on', next);
+            el.classList.toggle('is-iphone13', !!(S.player && S.player.phoneModel === 'iphone13'));
             el.setAttribute('aria-hidden', next ? 'false' : 'true');
             applyDisplaySettings();
             if (next && !el._hapticBound) {
@@ -9085,12 +9095,14 @@
     function cityBuyPhone(model) {
         var p = S.player;
         if (!p) return;
-        var price = model === 'iphone13' ? 36999 : 99999;
+        var price = model === 'iphone13' ? 36999 : 219999;
         if (p.cash < price) { toast('Need \u00a5' + price.toLocaleString() + ' for ' + (model === 'iphone13' ? 'iPhone 13' : 'iPhone 18 Pro'), '#ff9aa8'); return; }
         p.cash -= price;
         p.phoneModel = model;
         var btn = document.getElementById('chPhoneBtn');
         if (btn) btn.style.display = '';
+        var phoneEl = document.getElementById('chPhone');
+        if (phoneEl) phoneEl.classList.toggle('is-iphone13', model === 'iphone13');
         toast((model === 'iphone13' ? 'iPhone 13' : 'iPhone 18 Pro') + ' purchased', '#7dffb0');
         cityClosePhoneStore();
     }
@@ -16380,7 +16392,7 @@
                         '<div class="ch-phone-store-card">' +
                             '<div class="ch-phone-store-title">Phone Store</div>' +
                             '<button type="button" class="ch-phone-store-item" onclick="cityBuyPhone(\'iphone13\')">iPhone 13 — \u00a536,999 (0.3x battery)</button>' +
-                            '<button type="button" class="ch-phone-store-item" onclick="cityBuyPhone(\'iphone18pro\')">iPhone 18 Pro — \u00a599,999 (1x battery)</button>' +
+                            '<button type="button" class="ch-phone-store-item" onclick="cityBuyPhone(\'iphone18pro\')">iPhone 18 Pro — \u00a5219,999 (1x battery)</button>' +
                             '<button type="button" class="ch-phone-store-close" onclick="cityClosePhoneStore()">Close</button>' +
                         '</div>' +
                     '</div>' +
