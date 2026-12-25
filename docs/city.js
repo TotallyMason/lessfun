@@ -9127,6 +9127,24 @@
         var el = document.getElementById('chPhoneStore');
         if (el) el.classList.remove('is-on');
     }
+    function cityOpenPhoneCase() {
+        var el = document.getElementById('chPhoneCase');
+        if (el) el.classList.add('is-on');
+    }
+    function cityConfirmPhoneCase() {
+        var input = document.getElementById('chPhoneCaseColor');
+        var c = input ? input.value : null;
+        if (c) { savePhoneCase(c); applyPhoneCase(); }
+        var el = document.getElementById('chPhoneCase');
+        if (el) el.classList.remove('is-on');
+        toast('Phone case applied', '#7dffb0');
+    }
+    function cityCancelPhoneCase() {
+        if (S.player) S.player.cash += 5000;
+        var el = document.getElementById('chPhoneCase');
+        if (el) el.classList.remove('is-on');
+        toast('Refunded \u00a55000', '#ff9aa8');
+    }
     function cityBuyPhone(model) {
         var p = S.player;
         if (!p) return;
@@ -9761,14 +9779,8 @@
         if (st.type === 'phonecase') {
             if (p.cash < 5000) { toast('Need \u00a55000', '#ff9aa8'); return; }
             p.cash -= 5000;
-            var cases = PHONE_CASES;
-            var cur = loadPhoneCase();
-            var ci = cases.indexOf(cur);
-            var nextC = cases[(ci + 1 + (ci < 0 ? 1 : 0)) % cases.length];
-            savePhoneCase(nextC);
-            applyPhoneCase();
+            cityOpenPhoneCase();
             playSfx('door', 0.4, 1.4, 0.8);
-            toast('Phone case: ' + nextC, '#7dffb0');
             return;
         }
     }
@@ -16479,6 +16491,16 @@
                             '<button type="button" class="ch-phone-store-close" onclick="cityClosePhoneStore()">Close</button>' +
                         '</div>' +
                     '</div>' +
+                    '<div class="ch-phone-case" id="chPhoneCase">' +
+                        '<div class="ch-phone-case-card">' +
+                            '<div class="ch-phone-case-title">Phone Case Color</div>' +
+                            '<input type="color" id="chPhoneCaseColor" value="#b388ff">' +
+                            '<div class="ch-phone-case-actions">' +
+                                '<button type="button" onclick="cityConfirmPhoneCase()">Confirm</button>' +
+                                '<button type="button" onclick="cityCancelPhoneCase()">Cancel</button>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
                     '<div class="ch-touch" id="chTouch">' +
                         '<div class="ch-joy" id="chJoy">' +
                             '<canvas class="ch-joy-canvas" id="chJoyCanvas" width="108" height="108"></canvas>' +
@@ -16952,6 +16974,9 @@
     window.cityBuyPhone = cityBuyPhone;
     window.cityChoosePhone = cityChoosePhone;
     window.cityClosePhoneStore = cityClosePhoneStore;
+    window.cityOpenPhoneCase = cityOpenPhoneCase;
+    window.cityConfirmPhoneCase = cityConfirmPhoneCase;
+    window.cityCancelPhoneCase = cityCancelPhoneCase;
     window.cityOpenPhoneStore = cityOpenPhoneStore;
     window.citySetMuted = citySetMuted;
     window.cityFixBlack = cityFixBlack;
