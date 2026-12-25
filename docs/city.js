@@ -2300,7 +2300,7 @@
     }
 
     // Vespera Beltway train: a single track loop around the beltway with 4 stations
-    var TRAIN_R = (BELT_R + 0.5) * CELL;
+    var TRAIN_R = BELT_R * CELL;
     var TRAIN_SIDE = TRAIN_R * 2;
     var TRAIN_PERIM = TRAIN_SIDE * 4;
     var TRAIN_STATIONS = [
@@ -2327,7 +2327,7 @@
         for (var i = 0; i < TRAIN_STATIONS.length; i++) {
             var st = TRAIN_STATIONS[i];
             var d = ((st.t - prev) % TRAIN_PERIM + TRAIN_PERIM) % TRAIN_PERIM;
-            if (d <= 16) { tr.t = st.t; tr.stopT = 2.5; break; }
+            if (d > 0 && d <= 16) { tr.t = st.t; tr.stopT = 2.5; break; }
         }
     }
     function trainInteract() {
@@ -13334,27 +13334,44 @@
         }
         for (var tsi = 0; tsi < TRAIN_STATIONS.length; tsi++) {
             var stn = TRAIN_STATIONS[tsi];
-            if (stn.x < view.l - 260 || stn.x > view.r + 260 || stn.y < view.t - 260 || stn.y > view.b + 260) continue;
+            if (stn.x < view.l - 300 || stn.x > view.r + 300 || stn.y < view.t - 300 || stn.y > view.b + 300) continue;
             ctx.save();
             ctx.translate(stn.x, stn.y);
-            if (tsi === 0) {
-                ctx.fillStyle = '#d9dee6'; roundPath(ctx, -120, 26, 240, 26, 3); ctx.fill();
-                ctx.fillStyle = '#7d6a52'; roundPath(ctx, -120, 22, 240, 6, 2); ctx.fill();
-                ctx.fillStyle = '#1b2430'; ctx.fillRect(-60, 60, 120, 18);
-                ctx.fillStyle = '#ffd166'; ctx.font = '800 11px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('VESPERA NORTH \u00b7 \u00a5500', 0, 74);
-            } else if (tsi === 1) {
-                ctx.fillStyle = '#d9dee6'; roundPath(ctx, -146, -120, 26, 240, 3); ctx.fill();
-                ctx.fillStyle = '#1b2430'; ctx.fillRect(-122, -40, 18, 80);
-                ctx.save(); ctx.rotate(-Math.PI / 2); ctx.fillStyle = '#ffd166'; ctx.font = '800 11px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('VESPERA EAST \u00b7 \u00a5500', 0, -108); ctx.restore();
-            } else if (tsi === 2) {
-                ctx.fillStyle = '#d9dee6'; roundPath(ctx, -120, -52, 240, 26, 3); ctx.fill();
-                ctx.fillStyle = '#1b2430'; ctx.fillRect(-60, -78, 120, 18);
-                ctx.fillStyle = '#ffd166'; ctx.font = '800 11px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('VESPERA SOUTH \u00b7 \u00a5500', 0, -64);
-            } else {
-                ctx.fillStyle = '#d9dee6'; roundPath(ctx, 120, -120, 26, 240, 3); ctx.fill();
-                ctx.fillStyle = '#1b2430'; ctx.fillRect(104, -40, 18, 80);
-                ctx.save(); ctx.rotate(Math.PI / 2); ctx.fillStyle = '#ffd166'; ctx.font = '800 11px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('VESPERA WEST \u00b7 \u00a5500', 0, -108); ctx.restore();
-            }
+            ctx.rotate(tsi * Math.PI / 2);
+            // platform deck with tactile edge
+            ctx.fillStyle = '#8b95a3';
+            roundPath(ctx, -140, 24, 280, 46, 4); ctx.fill();
+            ctx.fillStyle = '#e8edf3';
+            roundPath(ctx, -138, 28, 276, 16, 2); ctx.fill();
+            ctx.fillStyle = '#ffd166';
+            ctx.fillRect(-138, 24, 276, 4);
+            // canopy pillars and roof
+            ctx.fillStyle = '#39434f';
+            for (var spi = -110; spi <= 110; spi += 55) ctx.fillRect(spi - 2, 44, 4, 28);
+            ctx.fillStyle = '#232c36';
+            roundPath(ctx, -114, 70, 228, 12, 3); ctx.fill();
+            ctx.fillStyle = '#3d4a59';
+            roundPath(ctx, -114, 70, 228, 4, 2); ctx.fill();
+            // benches
+            ctx.fillStyle = '#6d4c33';
+            ctx.fillRect(-78, 50, 34, 7);
+            ctx.fillRect(44, 50, 34, 7);
+            ctx.fillStyle = '#4b3322';
+            ctx.fillRect(-72, 57, 4, 8); ctx.fillRect(-54, 57, 4, 8);
+            ctx.fillRect(50, 57, 4, 8); ctx.fillRect(68, 57, 4, 8);
+            // ticket machine
+            ctx.fillStyle = '#1f6fd1';
+            roundPath(ctx, 88, 40, 22, 30, 3); ctx.fill();
+            ctx.fillStyle = '#d7ecff';
+            ctx.fillRect(92, 44, 14, 10);
+            ctx.fillStyle = '#ffd166';
+            ctx.fillRect(92, 58, 14, 4);
+            // hanging station sign
+            ctx.fillStyle = '#121a24';
+            roundPath(ctx, -74, 34, 148, 18, 4); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,209,102,.55)'; ctx.lineWidth = 1; ctx.stroke();
+            ctx.fillStyle = '#ffd166'; ctx.font = '800 10px ' + FONT; ctx.textAlign = 'center';
+            ctx.fillText(stn.name + ' \u00b7 \u00a5500', 0, 47);
             ctx.restore();
         }
         for (var cxi = 0; cxi < 4; cxi++) {
@@ -13377,7 +13394,7 @@
         drawRemoteUnits();
 
         // player on foot (a passenger is inside someone else's car)
-        if (!S.player.car && !cityMp.rideId) drawPlayerFoot();
+        if (!S.player.car && !cityMp.rideId && !S.trainRide) drawPlayerFoot();
 
         // bullets (only near the camera)
         for (i = 0; i < S.bullets.length; i++) {
@@ -16721,7 +16738,7 @@
             updateTrain(dt);
             if (S.trainRide && S.train && S.player && !S.player.car) {
                 var _tp = trainPoint(S.train.t);
-                S.player.x = _tp.x; S.player.y = _tp.y + 22;
+                S.player.x = _tp.x; S.player.y = _tp.y;
             }
         } else {
             S.time += dt;
