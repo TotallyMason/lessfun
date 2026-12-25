@@ -15860,7 +15860,7 @@
                                         '<span class="ch-home-app-name">LessFun</span>' +
                                     '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="phone" onpointerdown="event.preventDefault();cityPhoneSetApp(\'phone\')">' +
-                                        '<span class="ch-home-app-icon" style="background:linear-gradient(160deg,#25d366,#128c7e);"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9.4 3 4 8.4 4 15c0 2.4.7 4.6 1.9 6.5L4 29l7.7-1.9c1.8 1 3.9 1.5 6.3 1.5 6.6 0 12-5.4 12-12S22.6 3 16 3zm0 21.8c-2 0-3.9-.5-5.6-1.5l-.4-.2-4.6 1.1 1.2-4.5-.3-.5c-1.1-1.7-1.7-3.7-1.7-5.8 0-5.4 4.4-9.8 9.8-9.8s9.8 4.4 9.8 9.8-4.4 9.4-8.2 9.9z" fill="#fff"/></svg></span>' +
+                                        '<span class="ch-home-app-icon"><img src="icons/whatsapp-app.png" alt="WhatsApp"></span>' +
                                         '<span class="ch-home-app-name">WhatsApp</span>' +
                                     '</button>' +
                                 '</div>' +
