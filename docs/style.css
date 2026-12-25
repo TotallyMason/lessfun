@@ -14159,6 +14159,22 @@ body.battery-saver .site-snow{display:none}
 .ch-phone-call { width:62px; height:62px; border:0; border-radius:50%; background:#34c759; color:#fff; display:grid; place-items:center; cursor:pointer; touch-action:manipulation; box-shadow:0 6px 14px rgba(0,0,0,.35); }
 .ch-phone-call svg { width:26px; height:26px; }
 .ch-phone-backspace { border:0; background:transparent; color:rgba(255,255,255,.7); font-size:18px; cursor:pointer; }
+.ch-wa-wrap { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+.ch-wa-contacts { flex:0 0 auto; max-height:120px; overflow:auto; display:flex; flex-direction:column; gap:4px; padding:6px; }
+.ch-wa-contact { display:flex; align-items:center; justify-content:space-between; padding:6px 8px; border:0; border-radius:8px; background:rgba(255,255,255,.08); color:#fff; cursor:pointer; text-align:left; }
+.ch-wa-contact.is-sel { background:rgba(37,211,102,.25); }
+.ch-wa-cname { font-size:12px; }
+.ch-wa-badge { background:#25d366; color:#000; font-size:10px; font-weight:700; border-radius:999px; padding:0 6px; }
+.ch-wa-empty { font-size:11px; color:rgba(255,255,255,.6); padding:6px; }
+.ch-wa-chat { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; padding:6px; }
+.ch-wa-title { font-size:13px; font-weight:700; color:#fff; padding:4px 0; }
+.ch-wa-msgs { flex:1 1 auto; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:4px; padding:4px 0; }
+.ch-wa-msg { max-width:80%; padding:6px 8px; border-radius:10px; font-size:12px; line-height:1.3; }
+.ch-wa-msg.me { align-self:flex-end; background:#25d366; color:#000; }
+.ch-wa-msg.them { align-self:flex-start; background:rgba(255,255,255,.12); color:#fff; }
+.ch-wa-input-row { display:flex; gap:6px; padding-top:4px; }
+.ch-wa-input { flex:1 1 auto; padding:6px; border-radius:8px; border:0; }
+.ch-wa-send { padding:6px 10px; border:0; border-radius:8px; background:#25d366; color:#000; font-weight:700; cursor:pointer; }
 
 .ch-jobs-title { font-size:11px; font-weight:900; letter-spacing:.04em; }
 .ch-jobs-count { margin-left:auto; font-size:6.5px; font-weight:800; letter-spacing:.1em; color:rgba(180,235,255,.7); }

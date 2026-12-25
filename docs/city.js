@@ -2466,6 +2466,9 @@
         channel.on('broadcast', { event: 'city-carjack' }, function (message) {
             cityMpReceiveCarjack(message && message.payload);
         });
+        channel.on('broadcast', { event: 'city-wa' }, function (message) {
+            cityMpReceiveWa(message && message.payload);
+        });
         channel.on('broadcast', { event: 'city-call-pickup' }, function (message) {
             cityMpReceiveCallPickup(message && message.payload);
         });
@@ -2632,6 +2635,7 @@
         var wasRidingWith = remote.rideWith || '';
         remote.rideWith = payload.rideWith ? String(payload.rideWith) : '';
         remote.lastSeen = Date.now();
+        if (chPhoneApp === 'phone') try { updateWhatsAppUi(); } catch (e) {}
         // someone hopped into the local player's car
         if (remote.rideWith && remote.rideWith === cityMp.id && wasRidingWith !== cityMp.id && remote.name) {
             var myTaxi = S.taxi;
@@ -3775,6 +3779,7 @@
         if (chPhoneApp === 'venmo') updatePhoneVenmoUi();
         if (chPhoneApp === 'venmosettings') updatePhoneVenmoSettingsUi();
         if (chPhoneApp === 'phonesettings') updatePhonePhoneSettingsUi();
+        if (chPhoneApp === 'phone') updateWhatsAppUi();
         if (chPhoneApp === 'sugoimed') updatePhoneSugoiMedUi();
         if (chPhoneApp === 'stocks') updatePhoneStocksUi();
         if (chPhoneApp === 'home') {
@@ -4656,7 +4661,7 @@
         html += '<div class="ch-job-card"><div class="ch-job-name">Alerts</div><div class="ch-job-sub">Volume, mute and tone</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'alerts\')">OPEN</button></div></div>';
         html += '<div class="ch-job-card"><div class="ch-job-name">Display</div><div class="ch-job-sub">Size and brightness</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'display\')">OPEN</button></div></div>';
         html += '<div class="ch-job-card"><div class="ch-job-name">Venmo</div><div class="ch-job-sub">Payments and messages</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'venmosettings\')">OPEN</button></div></div>';
-        html += '<div class="ch-job-card"><div class="ch-job-name">Phone</div><div class="ch-job-sub">Calls</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'phonesettings\')">OPEN</button></div></div>';
+        html += '<div class="ch-job-card"><div class="ch-job-name">WhatsApp</div><div class="ch-job-sub">Messages</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'phonesettings\')">OPEN</button></div></div>';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
     }
     function updatePhoneBatteryUi() {
@@ -4818,25 +4823,37 @@
         if (dm) dm.classList.toggle('ch-job-take', !msgs);
     }
 
-    function cityPhoneCallAccept(mode) {
+    function cityWaAccept(mode) {
         var s = loadSettings();
-        s.callAccept = (mode === 'none' || mode === 'friends') ? mode : 'all';
+        s.waAccept = (mode === 'none' || mode === 'friends') ? mode : 'all';
         saveSettings(s);
         updatePhoneSettingsUi();
         updatePhonePhoneSettingsUi();
-        toast('Calls: ' + s.callAccept, '#7dffb0');
+        toast('Messages: ' + s.waAccept, '#7dffb0');
+    }
+    function cityWaSound(tone) {
+        var s = loadSettings();
+        s.waSound = (tone === 'chime' || tone === 'beep') ? tone : 'ding';
+        saveSettings(s);
+        updatePhonePhoneSettingsUi();
+        toast('Sound: ' + s.waSound, '#7dffb0');
     }
     function updatePhonePhoneSettingsUi() {
         var s = loadSettings();
-        var mode = s.callAccept || 'all';
-        var allBtn = document.getElementById('chCallAcceptAllBtn');
-        var noneBtn = document.getElementById('chCallDeclineAllBtn');
-        var friendsBtn = document.getElementById('chCallFriendsBtn');
+        var mode = s.waAccept || 'all';
+        var allBtn = document.getElementById('chWaAcceptAllBtn');
+        var noneBtn = document.getElementById('chWaDeclineAllBtn');
+        var friendsBtn = document.getElementById('chWaFriendsBtn');
         if (allBtn) allBtn.classList.toggle('ch-job-take', mode === 'all');
         if (noneBtn) noneBtn.classList.toggle('ch-job-take', mode === 'none');
         if (friendsBtn) friendsBtn.classList.toggle('ch-job-take', mode === 'friends');
-        var numEl = document.getElementById('chPhoneMyNumber');
-        if (numEl) numEl.textContent = playerPhoneNumber;
+        var sound = s.waSound || 'ding';
+        var dingBtn = document.getElementById('chWaSoundDingBtn');
+        var chimeBtn = document.getElementById('chWaSoundChimeBtn');
+        var beepBtn = document.getElementById('chWaSoundBeepBtn');
+        if (dingBtn) dingBtn.classList.toggle('ch-job-take', sound === 'ding');
+        if (chimeBtn) chimeBtn.classList.toggle('ch-job-take', sound === 'chime');
+        if (beepBtn) beepBtn.classList.toggle('ch-job-take', sound === 'beep');
     }
 
     function cityVenmoSetMessages(on) {
@@ -7664,6 +7681,10 @@
     var incomingCall = null;
     var incomingCallTimer = null;
     var activeCall = null;
+    var waChats = {};
+    var waSelected = '';
+    var waUnread = {};
+    var cityWaAlertTimer = null;
     function triggerIncomingCall(caller, force, meta) {
         meta = meta || {};
         var s = loadSettings();
@@ -7842,6 +7863,102 @@
         var el = document.getElementById('chPhoneInCall');
         if (el) { el.classList.remove('is-on'); el.innerHTML = ''; el._ta = ''; }
         toast('Call ended', '#9fb3c8');
+    }
+
+    function cityWaSelect(id) {
+        waSelected = id;
+        if (waUnread[id]) { waUnread[id] = 0; }
+        updateWhatsAppUi();
+    }
+    function cityWaSend() {
+        if (!waSelected || !cityMp.active) return;
+        var input = document.getElementById('chWaInput');
+        if (!input) return;
+        var text = String(input.value || '').trim();
+        if (!text) return;
+        var target = cityMp.remotes[waSelected];
+        if (!target) { toast('Contact offline', '#ff9aa8'); return; }
+        if (!waChats[waSelected]) waChats[waSelected] = [];
+        waChats[waSelected].push({ from: 'me', text: text, t: Date.now() });
+        try {
+            cityMp.channel.send({ type: 'broadcast', event: 'city-wa', payload: { fromId: cityMp.id, fromName: cityMp.name, toId: waSelected, text: text } });
+        } catch (e) {}
+        input.value = '';
+        updateWhatsAppUi();
+    }
+    function cityMpReceiveWa(payload) {
+        if (!payload || String(payload.toId) !== cityMp.id) return;
+        var fromId = String(payload.fromId || '');
+        if (!fromId) return;
+        var s = loadSettings();
+        var mode = s.waAccept || 'all';
+        if (mode === 'none') return;
+        if (cityBattery <= 0) return;
+        if (!waChats[fromId]) waChats[fromId] = [];
+        waChats[fromId].push({ from: 'them', text: String(payload.text || ''), t: Date.now(), name: payload.fromName || 'Driver' });
+        if (!chPhoneOpen) try { cityTogglePhone(true); } catch (e) {}
+        // alert like a call
+        try { cityWaShowAlert(payload.fromName || 'Driver', String(payload.text || '')); } catch (e) {}
+        try { playAlertTone(s.waSound || 'ding', 90); } catch (e) {}
+        if (waSelected !== fromId) {
+            waUnread[fromId] = (waUnread[fromId] || 0) + 1;
+        }
+        updateWhatsAppUi();
+    }
+    function cityWaShowAlert(name, text) {
+        var phone = document.getElementById('chPhone');
+        if (!phone) return;
+        var scr = phone.querySelector('.ch-phone-screen');
+        if (!scr) return;
+        var el = document.getElementById('chPhoneWaWarn');
+        if (!el) { el = document.createElement('div'); el.id = 'chPhoneWaWarn'; el.className = 'ch-quake-warn'; scr.appendChild(el); }
+        var html = '<div class="ch-qw-head"><span class="ch-qw-icon" style="background:linear-gradient(160deg,#25d366,#128c7e);">\ud83d\udcac</span><div class="ch-qw-titles"><b>WhatsApp</b><small>now</small></div></div>' +
+            '<b class="ch-qw-ja">' + name + '</b>' +
+            '<p>' + (text || '') + '</p>';
+        if (el._ta !== html) { el.innerHTML = html; el._ta = html; }
+        el.classList.add('is-on');
+        el.onclick = function (e) { if (e) e.stopPropagation(); el.classList.remove('is-on'); };
+        if (cityWaAlertTimer) clearTimeout(cityWaAlertTimer);
+        cityWaAlertTimer = setTimeout(function () { var e2 = document.getElementById('chPhoneWaWarn'); if (e2) e2.classList.remove('is-on'); }, 5000);
+    }
+    function updateWhatsAppUi() {
+        var contactsEl = document.getElementById('chWaContacts');
+        var chatEl = document.getElementById('chWaChat');
+        if (!contactsEl || !chatEl) return;
+        // contacts
+        var ids = Object.keys(cityMp.remotes || {});
+        var chtml = '';
+        for (var i = 0; i < ids.length; i++) {
+            var r = cityMp.remotes[ids[i]];
+            if (!r) continue;
+            var name = r.name || 'Driver';
+            var unread = waUnread[ids[i]] || 0;
+            var sel = (waSelected === ids[i]) ? ' is-sel' : '';
+            chtml += '<button type="button" class="ch-wa-contact' + sel + '" onpointerdown="event.preventDefault();cityWaSelect(\'' + ids[i] + '\')">' +
+                '<span class="ch-wa-cname">' + name + '</span>' +
+                (unread ? '<span class="ch-wa-badge">' + unread + '</span>' : '') +
+            '</button>';
+        }
+        if (!ids.length) chtml = '<div class="ch-wa-empty">No contacts online</div>';
+        if (contactsEl._qh !== chtml) { contactsEl.innerHTML = chtml; contactsEl._qh = chtml; }
+        // chat
+        var msgs = waSelected ? (waChats[waSelected] || []) : [];
+        var rsel = waSelected ? cityMp.remotes[waSelected] : null;
+        var title = rsel ? (rsel.name || 'Driver') : 'Select a chat';
+        var mhtml = '<div class="ch-wa-title">' + title + '</div>' +
+            '<div class="ch-wa-msgs" id="chWaMsgs">';
+        for (var j = 0; j < msgs.length; j++) {
+            var m = msgs[j];
+            mhtml += '<div class="ch-wa-msg ' + (m.from === 'me' ? 'me' : 'them') + '">' + (m.text || '') + '</div>';
+        }
+        mhtml += '</div>' +
+            '<div class="ch-wa-input-row">' +
+                '<input id="chWaInput" class="ch-wa-input" type="text" placeholder="Message" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cityWaSend();}">' +
+                '<button type="button" class="ch-wa-send" onpointerdown="event.preventDefault();cityWaSend()">Send</button>' +
+            '</div>';
+        if (chatEl._qh !== mhtml) { chatEl.innerHTML = mhtml; chatEl._qh = mhtml; }
+        // auto select first contact
+        if (!waSelected && ids.length) { waSelected = ids[0]; updateWhatsAppUi(); }
     }
 
     function triggerQuakeCheat(shouldBroadcast) {
@@ -15623,8 +15740,8 @@
                                         '<span class="ch-home-app-name">LessFun</span>' +
                                     '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="phone" onpointerdown="event.preventDefault();cityPhoneSetApp(\'phone\')">' +
-                                        '<span class="ch-home-app-icon" style="background:linear-gradient(160deg,#34c759,#248a3d);"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 4h4l2 6-3 2c1.5 3 4 5.5 7 7l2-3 6 2v4c0 1.5-1.2 2.8-2.7 2.7C13.5 23.5 8.5 18.5 7.3 9.7 7.2 8.2 8.5 7 10 7z" fill="#fff"/></svg></span>' +
-                                        '<span class="ch-home-app-name">Phone</span>' +
+                                        '<span class="ch-home-app-icon" style="background:linear-gradient(160deg,#25d366,#128c7e);"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9.4 3 4 8.4 4 15c0 2.4.7 4.6 1.9 6.5L4 29l7.7-1.9c1.8 1 3.9 1.5 6.3 1.5 6.6 0 12-5.4 12-12S22.6 3 16 3zm0 21.8c-2 0-3.9-.5-5.6-1.5l-.4-.2-4.6 1.1 1.2-4.5-.3-.5c-1.1-1.7-1.7-3.7-1.7-5.8 0-5.4 4.4-9.8 9.8-9.8s9.8 4.4 9.8 9.8-4.4 9.4-8.2 9.9z" fill="#fff"/></svg></span>' +
+                                        '<span class="ch-home-app-name">WhatsApp</span>' +
                                     '</button>' +
                                 '</div>' +
                                 '<div class="ch-home-hint">Q Search</div>' +
@@ -15681,13 +15798,17 @@
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhonePhoneSettings">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Phone</span><span class="ch-jobs-count">CALLS</span></div>' +
+                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">WhatsApp</span><span class="ch-jobs-count">MESSAGES</span></div>' +
                                 '<div class="ch-jobs-list" style="padding:8px;">' +
-                                    '<div class="ch-job-card"><div class="ch-job-name">Your number</div><div class="ch-job-sub" id="chPhoneMyNumber">' + playerPhoneNumber + '</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();rollPhoneNumber()">REROLL</button></div></div>' +
-                                    '<div class="ch-job-card"><div class="ch-job-name">Calls</div><div class="ch-job-sub">Choose who can call you</div><div class="ch-job-row">' +
-                                        '<button type="button" class="ch-job-route" id="chCallAcceptAllBtn" onpointerdown="event.preventDefault();cityPhoneCallAccept(\'all\')">Accept All</button>' +
-                                        '<button type="button" class="ch-job-route" id="chCallDeclineAllBtn" onpointerdown="event.preventDefault();cityPhoneCallAccept(\'none\')">Decline All</button>' +
-                                        '<button type="button" class="ch-job-route" id="chCallFriendsBtn" onpointerdown="event.preventDefault();cityPhoneCallAccept(\'friends\')">Accept from Friends</button>' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">Messages</div><div class="ch-job-sub">Choose who can message you</div><div class="ch-job-row">' +
+                                        '<button type="button" class="ch-job-route" id="chWaAcceptAllBtn" onpointerdown="event.preventDefault();cityWaAccept(\'all\')">Accept All</button>' +
+                                        '<button type="button" class="ch-job-route" id="chWaDeclineAllBtn" onpointerdown="event.preventDefault();cityWaAccept(\'none\')">Decline All</button>' +
+                                        '<button type="button" class="ch-job-route" id="chWaFriendsBtn" onpointerdown="event.preventDefault();cityWaAccept(\'friends\')">Accept from Friends</button>' +
+                                    '</div></div>' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">Message sound</div><div class="ch-job-sub">Choose a tone</div><div class="ch-job-row">' +
+                                        '<button type="button" class="ch-job-route" id="chWaSoundDingBtn" onpointerdown="event.preventDefault();cityWaSound(\'ding\')">DING</button>' +
+                                        '<button type="button" class="ch-job-route" id="chWaSoundChimeBtn" onpointerdown="event.preventDefault();cityWaSound(\'chime\')">CHIME</button>' +
+                                        '<button type="button" class="ch-job-route" id="chWaSoundBeepBtn" onpointerdown="event.preventDefault();cityWaSound(\'beep\')">BEEP</button>' +
                                     '</div></div>' +
                                 '</div>' +
                             '</div>' +
@@ -15726,24 +15847,11 @@
                                 '<div class="ch-lessfun-wrap" id="chLessFunWrap"><iframe id="chLessFunFrame" class="ch-lessfun-frame" title="LessFun" src="about:blank"></iframe></div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhonePhone">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Phone</span><span class="ch-jobs-count">KEYPAD</span></div>' +
-                                '<div class="ch-phone-dial-display" id="chPhoneDialDisplay"></div>' +
-                                '<div style="display:flex;justify-content:flex-end;padding:0 12px 4px;"><button type="button" class="ch-phone-backspace" onpointerdown="event.preventDefault();cityPhoneBackspace()">\u232B</button></div>' +
-                                '<div class="ch-phone-keypad">' +
-                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'1\')"><span class="n">1</span></button>' +
-                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'2\')"><span class="n">2</span><span class="l">ABC</span></button>' +
-                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'3\')"><span class="n">3</span><span class="l">DEF</span></button>' +
-                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'4\')"><span class="n">4</span><span class="l">GHI</span></button>' +
-                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'5\')"><span class="n">5</span><span class="l">JKL</span></button>' +
-                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'6\')"><span class="n">6</span><span class="l">MNO</span></button>' +
-                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'7\')"><span class="n">7</span><span class="l">PQRS</span></button>' +
-                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'8\')"><span class="n">8</span><span class="l">TUV</span></button>' +
-                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'9\')"><span class="n">9</span><span class="l">WXYZ</span></button>' +
-                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'*\')"><span class="n">*</span></button>' +
-                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'0\')"><span class="n">0</span><span class="l">+</span></button>' +
-                                    '<button type="button" class="ch-phone-key" onpointerdown="event.preventDefault();cityPhoneDial(\'#\')"><span class="n">#</span></button>' +
+                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">WhatsApp</span><span class="ch-jobs-count" id="chWaCount">CHATS</span></div>' +
+                                '<div class="ch-wa-wrap">' +
+                                    '<div class="ch-wa-contacts" id="chWaContacts"></div>' +
+                                    '<div class="ch-wa-chat" id="chWaChat"></div>' +
                                 '</div>' +
-                                '<div class="ch-phone-call-row"><button type="button" class="ch-phone-call" aria-label="Call" onpointerdown="event.preventDefault();cityPhoneCall()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C11.9 21 3 12.1 3 1.9 3 1.4 3.4 1 4 1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.4 0 .7-.2 1L6.6 10.8z" fill="#fff"/></svg></button></div>' +
                             '</div>' +
                             '<div class="ch-phone-search" id="chPhoneSearch" aria-hidden="true">' +
                                 '<div class="ch-search-bar">' +
@@ -16033,6 +16141,10 @@
     window.cityTogglePhone = cityTogglePhone;
     window.cityFixBlack = cityFixBlack;
     window.cityPhoneSetApp = cityPhoneSetApp;
+    window.cityWaAccept = cityWaAccept;
+    window.cityWaSound = cityWaSound;
+    window.cityWaSelect = cityWaSelect;
+    window.cityWaSend = cityWaSend;
     window.cityMpHangupCall = cityMpHangupCall;
     window.triggerIncomingCall = triggerIncomingCall;
     window.cityPhoneCallPickup = cityPhoneCallPickup;
