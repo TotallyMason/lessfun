@@ -475,6 +475,13 @@
 
     /* ------------------------- audio ------------------------- */
 
+    function cityGlobalMuted() {
+        try { return localStorage.getItem('lessfun_mute_all') === 'true'; } catch (e) { return false; }
+    }
+    function citySetMuted(on) {
+        if (!sound.master) return;
+        try { sound.master.gain.value = on ? 0 : 0.85; } catch (e) {}
+    }
     function initAudio() {
         var AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
@@ -487,7 +494,7 @@
             comp.attack.value = 0.004;
             comp.release.value = 0.22;
             sound.master = sound.ctx.createGain();
-            sound.master.gain.value = 0.85;
+            sound.master.gain.value = cityGlobalMuted() ? 0 : 0.85;
             sound.master.connect(comp);
             comp.connect(sound.ctx.destination);
             loadAudio();
@@ -4859,7 +4866,7 @@
     function cityAlertTone(t) { alertSettings.tone = t; saveAlertSettings(alertSettings); updatePhoneAlertsUi(); }
     function playAlertTone(tone, vol) {
         if (!sound.ctx || !sound.master) return;
-        if (alertSettings.muted) return;
+        if (alertSettings.muted || cityGlobalMuted()) return;
         var scale = Math.max(0, Math.min(1, (vol || 0) / 100));
         var t = sound.ctx.currentTime;
         var notes = tone === 'chime' ? [659.25, 783.99, 987.77] : (tone === 'beep' ? [440] : [880, 880, 659.25]);
@@ -7755,7 +7762,7 @@
 
     // J-Alert style chime, synthesized (three-note square wave)
     function playDing() {
-        if (alertSettings.muted) return;
+        if (alertSettings.muted || cityGlobalMuted()) return;
         if (!sound.ctx || !sound.master) return;
         var t = sound.ctx.currentTime;
         var notes = [880, 880, 659.25];
@@ -16785,6 +16792,7 @@
     window.cityTouch = cityTouch;
     window.citySpawnTornado = citySpawnTornado;
     window.cityTogglePhone = cityTogglePhone;
+    window.citySetMuted = citySetMuted;
     window.cityFixBlack = cityFixBlack;
     var cityPhoneIslandTimer = null;
     function cityPhoneIslandShow(text, icon) {
