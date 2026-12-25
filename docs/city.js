@@ -3816,6 +3816,12 @@
     var chStocksT = 0;
 
     function cityPhoneSetApp(app) {
+        // capture the icon rect before the home screen is hidden
+        var _openIconRect = null;
+        if (app !== 'home') {
+            var _openIcon = document.querySelector('#chPhoneHome .ch-home-app[data-app="' + app + '"]');
+            if (_openIcon) _openIconRect = _openIcon.getBoundingClientRect();
+        }
         chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'lessfun' || app === 'phone' || app === 'phonesettings' || app === 'wallpaper') ? app : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
@@ -3878,9 +3884,8 @@
         }
         var targetEl = chPhoneApp === 'taxi' ? taxi : (chPhoneApp === 'jobs' ? jobs : (chPhoneApp === 'garage' ? garage : (chPhoneApp === 'settings' ? settings : (chPhoneApp === 'battery' ? battery : (chPhoneApp === 'alerts' ? alerts : (chPhoneApp === 'display' ? display : (chPhoneApp === 'sugoimed' ? sugoimed : (chPhoneApp === 'stocks' ? document.getElementById('chPhoneStocks') : null))))))));
         if (targetEl) {
-            var icon = document.querySelector('#chPhoneHome .ch-home-app[data-app="' + chPhoneApp + '"]');
-            if (icon && targetEl.animate) {
-                var ir = icon.getBoundingClientRect(), er = targetEl.getBoundingClientRect();
+            if (_openIconRect && targetEl.animate) {
+                var ir = _openIconRect, er = targetEl.getBoundingClientRect();
                 var ox = ir.left + ir.width / 2 - er.left;
                 var oy = ir.top + ir.height / 2 - er.top;
                 var maxR = Math.ceil(Math.max(
