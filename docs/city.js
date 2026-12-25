@@ -14550,25 +14550,50 @@
 
         // thermometer (visual only for now): half full, blue at bottom to red at top
         var thermoX = starStart + starRowW + 12;
-        var thermoY = hudY + 18;
-        var thermoW = 9;
-        var thermoH = 50;
-        ctx.fillStyle = 'rgba(0,0,0,.45)';
-        roundPath(ctx, thermoX, thermoY, thermoW, thermoH, 4);
+        var thermoY = hudY + 14;
+        var thermoW = 7;
+        var thermoH = 46;
+        var bulbR = 6;
+        var bulbY = thermoY + thermoH + bulbR - 2;
+        // tube background
+        ctx.fillStyle = 'rgba(0,0,0,.5)';
+        roundPath(ctx, thermoX, thermoY, thermoW, thermoH, thermoW / 2);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(160,200,225,.55)';
-        ctx.lineWidth = 1;
-        roundPath(ctx, thermoX, thermoY, thermoW, thermoH, 4);
-        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(thermoX + thermoW / 2, bulbY, bulbR, 0, TAU);
+        ctx.fill();
+        // fill (half): bottom half of tube + bulb
         var thermoGrad = ctx.createLinearGradient(thermoX, thermoY + thermoH, thermoX, thermoY);
         thermoGrad.addColorStop(0, '#3b82f6');
         thermoGrad.addColorStop(0.5, '#a855f7');
         thermoGrad.addColorStop(1, '#ef4444');
         ctx.fillStyle = thermoGrad;
-        ctx.fillRect(thermoX + 1.5, thermoY + thermoH / 2, thermoW - 3, thermoH / 2 - 1.5);
-        ctx.fillStyle = 'rgba(255,255,255,.12)';
-        roundPath(ctx, thermoX + 1.5, thermoY + 2, thermoW - 3, thermoH / 2 - 2, 3);
+        ctx.fillRect(thermoX + 1.5, thermoY + thermoH / 2, thermoW - 3, thermoH / 2);
+        ctx.beginPath();
+        ctx.arc(thermoX + thermoW / 2, bulbY, bulbR - 1.5, 0, TAU);
         ctx.fill();
+        // outline
+        ctx.strokeStyle = 'rgba(160,200,225,.7)';
+        ctx.lineWidth = 1;
+        roundPath(ctx, thermoX, thermoY, thermoW, thermoH, thermoW / 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(thermoX + thermoW / 2, bulbY, bulbR, 0, TAU);
+        ctx.stroke();
+        // cap at top
+        ctx.fillStyle = 'rgba(160,200,225,.7)';
+        roundPath(ctx, thermoX - 1, thermoY - 3, thermoW + 2, 4, 2);
+        ctx.fill();
+        // tick marks on the right
+        ctx.strokeStyle = 'rgba(255,255,255,.35)';
+        ctx.lineWidth = 1;
+        for (var ti = 0; ti <= 4; ti++) {
+            var ty = thermoY + (thermoH / 4) * ti;
+            ctx.beginPath();
+            ctx.moveTo(thermoX + thermoW + 2, ty);
+            ctx.lineTo(thermoX + thermoW + 6, ty);
+            ctx.stroke();
+        }
 
         var jobLabel = 'JOB';
         var jobTitle = m ? (m.stage === 'idle' ? 'YELLOW PHONE' : m.title.toUpperCase()) : 'NO JOB';
