@@ -7895,9 +7895,14 @@
             }
             var _cruiseMph = 100;
             var _turning = keys['a'] || keys['d'] || keys['arrowleft'] || keys['arrowright'];
+            if (_turning) { if (!S.adasTurnT) S.adasTurnT = 0; S.adasTurnT += dt; }
+            else S.adasTurnT = 0;
             // detect intersection: near a road crossing
             var _nearIntersect = (Math.abs(car.x % CELL) < 40 || Math.abs(car.x % CELL) > CELL - 40) && (Math.abs(car.y % CELL) < 40 || Math.abs(car.y % CELL) > CELL - 40);
-            if (_turning || _nearIntersect) _cruiseMph = 50;
+            if (S.adasTurnT >= 1) _cruiseMph = 50;
+            else if (S.adasTurnT >= 0.5) _cruiseMph = 75;
+            else if (S.adasTurnT >= 0.3) _cruiseMph = 90;
+            if (_nearIntersect) _cruiseMph = Math.min(_cruiseMph, 50);
             var _targetSpeed = _cruiseMph * 4.47;
             if (_lead) {
                 var _leadSpeed = _lead.speed || 0;
