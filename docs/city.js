@@ -2492,8 +2492,9 @@
         S.footCops = []; S.footTimer = 0; S.arrestT = 0; S.jailed = false; S.jailT = 0; S.copCap = 5;
         var jailEl = document.getElementById('chJail');
         if (jailEl) jailEl.classList.remove('is-on');
+        if (S.player && !S.player.phoneModel) S.player.phoneModel = 'iphone18pro';
         var phoneBtn = document.getElementById('chPhoneBtn');
-        if (phoneBtn) phoneBtn.style.display = (S.player && S.player.phoneModel) ? '' : 'none';
+        if (phoneBtn) phoneBtn.style.display = '';
         applyPhoneCase();
         S.toast = ''; S.toastT = 0; S.hintT = 0;
         S.trafficTimer = 0; S.copTimer = 0;
