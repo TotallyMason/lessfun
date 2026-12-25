@@ -13886,6 +13886,20 @@ body.battery-saver .site-snow{display:none}
     -webkit-backdrop-filter: blur(14px) saturate(1.1);
 }
 .ch-jail.is-on { display: flex; }
+.ch-settings-group { margin: 8px 10px; border-radius: 14px; background: rgba(28,28,30,.9); overflow: hidden; }
+.ch-settings-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,.06); cursor: pointer; }
+.ch-settings-row:last-child { border-bottom: 0; }
+.ch-settings-account { gap: 10px; }
+.ch-settings-avatar { width: 34px; height: 34px; border-radius: 50%; background: #0a84ff; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.ch-settings-text { flex: 1; }
+.ch-settings-name { color: #fff; font-weight: 600; font-size: 13px; }
+.ch-settings-sub { color: #9fb3c8; font-size: 11px; }
+.ch-settings-chevron { color: #9fb3c8; font-size: 18px; }
+.ch-vespera-stats { position: absolute; inset: 0; z-index: 8; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.75); backdrop-filter: blur(8px); }
+.ch-vespera-stats.is-on { display: flex; }
+.ch-vespera-stats-card { width: min(320px,100%); padding: 24px; border-radius: 18px; background: linear-gradient(160deg, rgba(24,34,52,.95), rgba(8,12,18,.98)); border: 1px solid rgba(150,200,235,.2); color: #eaf6ff; }
+.ch-vespera-stats-title { font-size: 20px; font-weight: 800; margin-bottom: 12px; }
+.ch-vespera-stat { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
 .ch-phone-case { position: absolute; inset: 0; z-index: 8; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.75); backdrop-filter: blur(8px); }
 .ch-phone-case.is-on { display: flex; }
 .ch-phone-case-card { width: min(320px,100%); padding: 24px; border-radius: 18px; background: linear-gradient(160deg, rgba(24,34,52,.95), rgba(8,12,18,.98)); border: 1px solid rgba(150,200,235,.2); text-align: center; color: #eaf6ff; }

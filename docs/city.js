@@ -4851,13 +4851,32 @@
     function updatePhoneSettingsUi() {
         var list = document.getElementById('chSettingsList');
         if (!list) return;
-        var html = '<div class="ch-jobs-section">SETTINGS</div>';
-        html += '<div class="ch-job-card"><div class="ch-job-name">Battery</div><div class="ch-job-sub">Battery usage</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'battery\')">OPEN</button></div></div>';
-        html += '<div class="ch-job-card"><div class="ch-job-name">Alerts</div><div class="ch-job-sub">Volume, mute and tone</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'alerts\')">OPEN</button></div></div>';
-        html += '<div class="ch-job-card"><div class="ch-job-name">Display</div><div class="ch-job-sub">Size and brightness</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'display\')">OPEN</button></div></div>';
-        html += '<div class="ch-job-card"><div class="ch-job-name">Wallpaper</div><div class="ch-job-sub">Phone wallpaper</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'wallpaper\')">OPEN</button></div></div>';
-        html += '<div class="ch-job-card"><div class="ch-job-name">Venmo</div><div class="ch-job-sub">Payments and messages</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'venmosettings\')">OPEN</button></div></div>';
-        html += '<div class="ch-job-card"><div class="ch-job-name">WhatsApp</div><div class="ch-job-sub">Messages</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'phonesettings\')">OPEN</button></div></div>';
+        var uname = (typeof currentUser !== 'undefined' && currentUser && currentUser.username) ? currentUser.username : 'Guest';
+        var html = '';
+        html += '<div class="ch-settings-group">';
+        html += '<div class="ch-settings-row ch-settings-account" onpointerdown="event.preventDefault();cityOpenVesperaStats()">';
+        html += '<div class="ch-settings-avatar">' + String(uname).charAt(0).toUpperCase() + '</div>';
+        html += '<div class="ch-settings-text"><div class="ch-settings-name">' + uname + '</div><div class="ch-settings-sub">LessFun Account, and more</div></div>';
+        html += '<div class="ch-settings-chevron">›</div>';
+        html += '</div>';
+        html += '</div>';
+        html += '<div class="ch-settings-group">';
+        var rows = [
+            { name: 'Battery', sub: 'Battery usage', app: 'battery' },
+            { name: 'Alerts', sub: 'Volume, mute and tone', app: 'alerts' },
+            { name: 'Display', sub: 'Size and brightness', app: 'display' },
+            { name: 'Wallpaper', sub: 'Phone wallpaper', app: 'wallpaper' },
+            { name: 'Venmo', sub: 'Payments and messages', app: 'venmosettings' },
+            { name: 'WhatsApp', sub: 'Messages', app: 'phonesettings' }
+        ];
+        for (var i = 0; i < rows.length; i++) {
+            var r = rows[i];
+            html += '<div class="ch-settings-row" onpointerdown="event.preventDefault();cityPhoneSetApp(\'' + r.app + '\')">';
+            html += '<div class="ch-settings-text"><div class="ch-settings-name">' + r.name + '</div><div class="ch-settings-sub">' + r.sub + '</div></div>';
+            html += '<div class="ch-settings-chevron">›</div>';
+            html += '</div>';
+        }
+        html += '</div>';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
     }
     function updatePhoneBatteryUi() {
@@ -9127,6 +9146,25 @@
     }
     function cityClosePhoneStore() {
         var el = document.getElementById('chPhoneStore');
+        if (el) el.classList.remove('is-on');
+    }
+    function cityOpenVesperaStats() {
+        var body = document.getElementById('chVesperaStatsBody');
+        if (body) {
+            var p = S.player || {};
+            body.innerHTML =
+                '<div class="ch-vespera-stat">Cash: \u00a5' + (p.cash || 0).toLocaleString() + '</div>' +
+                '<div class="ch-vespera-stat">HP: ' + (p.hp || 0) + '/' + (p.maxHp || 100) + '</div>' +
+                '<div class="ch-vespera-stat">Missions done: ' + (S.missionsDone || 0) + '</div>' +
+                '<div class="ch-vespera-stat">Wanted: ' + (S.wanted || 0) + '</div>' +
+                '<div class="ch-vespera-stat">Crimes: ' + (S.crimes || 0) + '</div>' +
+                '<div class="ch-vespera-stat">Phone: ' + (p.phoneModel || 'none') + '</div>';
+        }
+        var el = document.getElementById('chVesperaStats');
+        if (el) el.classList.add('is-on');
+    }
+    function cityCloseVesperaStats() {
+        var el = document.getElementById('chVesperaStats');
         if (el) el.classList.remove('is-on');
     }
     function cityOpenPhoneCase() {
@@ -16503,6 +16541,13 @@
                             '</div>' +
                         '</div>' +
                     '</div>' +
+                    '<div class="ch-vespera-stats" id="chVesperaStats">' +
+                        '<div class="ch-vespera-stats-card">' +
+                            '<div class="ch-vespera-stats-title">New Vespera Stats</div>' +
+                            '<div class="ch-vespera-stats-body" id="chVesperaStatsBody"></div>' +
+                            '<button type="button" class="ch-phone-store-close" onclick="cityCloseVesperaStats()">Close</button>' +
+                        '</div>' +
+                    '</div>' +
                     '<div class="ch-touch" id="chTouch">' +
                         '<div class="ch-joy" id="chJoy">' +
                             '<canvas class="ch-joy-canvas" id="chJoyCanvas" width="108" height="108"></canvas>' +
@@ -16976,6 +17021,8 @@
     window.cityBuyPhone = cityBuyPhone;
     window.cityChoosePhone = cityChoosePhone;
     window.cityClosePhoneStore = cityClosePhoneStore;
+    window.cityOpenVesperaStats = cityOpenVesperaStats;
+    window.cityCloseVesperaStats = cityCloseVesperaStats;
     window.cityOpenPhoneCase = cityOpenPhoneCase;
     window.cityConfirmPhoneCase = cityConfirmPhoneCase;
     window.cityCancelPhoneCase = cityCancelPhoneCase;
