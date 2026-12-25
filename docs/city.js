@@ -4255,6 +4255,7 @@
             }
         }
         cityPhoneVenmoRecipientChanged();
+        cityPhoneVenmoPreview();
     }
 
     function cityPhoneVenmoRecipientChanged() {
@@ -4280,35 +4281,39 @@
         }
     }
 
+    var venmoInstant = true;
+    function cityVenmoSetInstant(on) {
+        venmoInstant = !!on;
+        var inst = document.getElementById('chVenmoInstant');
+        var slow = document.getElementById('chVenmoSlow');
+        if (inst) { inst.style.borderColor = on ? '#007aff' : '#ddd'; var d1 = inst.querySelector('div'); if (d1) d1.style.color = on ? '#007aff' : '#000'; }
+        if (slow) { slow.style.borderColor = on ? '#ddd' : '#007aff'; var d2 = slow.querySelector('div'); if (d2) d2.style.color = on ? '#000' : '#007aff'; }
+        cityPhoneVenmoPreview();
+    }
+    function cityPhoneVenmoPreview() {
+        var p = S.player;
+        var amt = p ? (p.cash || 0) : 0;
+        var fee = venmoInstant ? Math.min(Math.round(amt * 0.015), 15000) : 0;
+        var amtEl = document.getElementById('chVenmoAmt');
+        var balEl = document.getElementById('chVenmoBal');
+        var feeEl = document.getElementById('chVenmoFee');
+        if (amtEl) amtEl.textContent = '\u00a5' + (amt - fee).toLocaleString();
+        if (balEl) balEl.textContent = '\u00a5' + amt.toLocaleString();
+        if (feeEl) feeEl.textContent = '\u00a5' + fee.toLocaleString();
+    }
     function cityPhoneVenmoSend() {
         var p = S.player;
         if (!p) return;
-        var sel = document.getElementById('chVenmoTo');
-        var amtEl = document.getElementById('chVenmoAmt');
-        var msgEl = document.getElementById('chVenmoMsg');
-        var status = document.getElementById('chVenmoStatus');
-        var toId = sel ? sel.value : '';
-        var amt = Math.floor(parseFloat(amtEl ? amtEl.value : '0') || 0);
-        if (!toId) { if (status) status.textContent = 'No recipient selected'; toast('No recipient selected', '#ff9aa8'); return; }
-        if (amt <= 0) { if (status) status.textContent = 'Enter an amount'; toast('Enter an amount', '#ff9aa8'); return; }
-        var remote = cityMp.remotes[toId];
-        if (remote && remote.venmoAccept === 'none') { if (status) status.textContent = 'This user does not accept payments.'; toast('This user does not accept payments.', '#ff9aa8'); return; }
-        if (p.cash < amt) { if (status) status.textContent = 'Not enough cash'; toast('Not enough cash', '#ff9aa8'); return; }
-        var fee = Math.round(amt * 0.15);
-        var recv = amt - fee;
-        var msg = msgEl ? String(msgEl.value || '').trim().slice(0, 60) : '';
-        p.cash -= amt;
+        var amt = p.cash || 0;
+        var fee = venmoInstant ? Math.min(Math.round(amt * 0.015), 15000) : 0;
+        var transfer = amt - fee;
+        p.cash = 0;
         S.saveT = 0.1;
-        if (cityMp && cityMp.active && cityMp.channel && cityMp.channel.send) {
-            try {
-                cityMp.channel.send({ type: 'broadcast', event: 'city-atm-gift', payload: { from: cityMp.id, fromName: cityMp.name, to: toId, amount: recv, message: msg } });
-            } catch (e) {}
-        }
-        if (status) status.textContent = 'Sent \u00a5' + recv.toLocaleString() + ' (fee \u00a5' + fee.toLocaleString() + ')';
-        toast('Venmo sent \u00a5' + recv.toLocaleString() + ' · fee \u00a5' + fee.toLocaleString(), '#7dffb0');
-        if (amtEl) amtEl.value = '';
-        if (msgEl) msgEl.value = '';
-        updatePhoneVenmoUi();
+        var status = document.getElementById('chVenmoStatus');
+        if (status) status.textContent = 'Transferred \u00a5' + transfer.toLocaleString() + ' (fee \u00a5' + fee.toLocaleString() + ')';
+        toast('Transferred \u00a5' + transfer.toLocaleString(), '#7dffb0');
+        cityPhoneVenmoPreview();
+        return;
     }
 
     function updatePhoneSugoiMedUi() {
@@ -16686,15 +16691,17 @@
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneVenmo">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Venmo</span><span class="ch-jobs-count" id="chVenmoCount">SEND MONEY</span></div>' +
-                                '<div class="ch-jobs-list" style="padding:8px;">' +
-                                    '<div class="ch-job-card"><div class="ch-job-name">Cash: <b id="chVenmoCash">\u00a50</b></div></div>' +
-                                    '<div class="ch-job-card"><div class="ch-job-name">To</div><div class="ch-job-row"><select id="chVenmoTo" style="width:100%;padding:6px;" onchange="cityPhoneVenmoRecipientChanged()"></select></div></div>' +
-                                    '<div id="chVenmoRecipientStatus" style="font-size:12px;opacity:.8;padding:4px 0;"></div>' +
-                                    '<div class="ch-job-card"><div class="ch-job-name">Amount</div><div class="ch-job-row"><input id="chVenmoAmt" type="number" min="1" placeholder="Amount" style="width:100%;padding:6px;" oninput="cityPhoneVenmoPreview()"></div></div>' +
-                                    '<div class="ch-job-card"><div class="ch-job-name">Message</div><div class="ch-job-row"><input id="chVenmoMsg" type="text" maxlength="60" placeholder="What\'s it for?" style="width:100%;padding:6px;"></div></div>' +
-                                    '<div id="chVenmoFee" style="font-size:12px;opacity:.8;padding:4px 0;"></div>' +
-                                    '<div class="ch-taxi-actions" style="padding:8px 0;"><button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityPhoneVenmoSend()">SEND</button></div>' +
+                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Transfer Balance</span><span class="ch-jobs-count" id="chVenmoCount">VENMO</span></div>' +
+                                '<div class="ch-jobs-list" style="padding:8px;background:#fff;color:#000;border-radius:12px;margin:8px;">' +
+                                    '<div style="text-align:center;padding:12px 0;"><div style="font-size:28px;font-weight:800;" id="chVenmoAmt">\u00a50</div><div style="font-size:12px;color:#666;">Your Venmo balance is <span id="chVenmoBal">\u00a50</span></div></div>' +
+                                    '<div style="display:flex;gap:8px;padding:8px 0;">' +
+                                        '<button type="button" id="chVenmoInstant" style="flex:1;padding:12px;border:2px solid #007aff;border-radius:10px;background:#fff;" onclick="cityVenmoSetInstant(true)"><div style="font-size:16px;font-weight:700;color:#007aff;">Instant</div><div style="font-size:11px;color:#666;">1.5% fee (max \u00a515,000)</div></button>' +
+                                        '<button type="button" id="chVenmoSlow" style="flex:1;padding:12px;border:2px solid #ddd;border-radius:10px;background:#fff;" onclick="cityVenmoSetInstant(false)"><div style="font-size:16px;font-weight:700;">1-3 biz days</div><div style="font-size:11px;color:#666;">No Fee</div></button>' +
+                                    '</div>' +
+                                    '<div style="display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #eee;"><span>Fee</span><span id="chVenmoFee">\u00a50</span></div>' +
+                                    '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #eee;"><span>Transfer to</span><span>Citibank \u2022\u2022 1020 ></span></div>' +
+                                    '<div style="font-size:11px;color:#666;padding:8px 0;">Transfer speed depends on your bank and could take up to 30 minutes.</div>' +
+                                    '<button type="button" style="width:100%;padding:12px;border:0;border-radius:10px;background:#2ecc71;color:#fff;font-weight:700;" onclick="cityPhoneVenmoSend()">Transfer</button>' +
                                     '<div id="chVenmoStatus" style="font-size:12px;opacity:.8;padding:4px 0;"></div>' +
                                 '</div>' +
                             '</div>' +
@@ -17062,6 +17069,7 @@
     window.cityPhoneGarageSpawn = cityPhoneGarageSpawn;
     window.cityPhoneGarageRemove = cityPhoneGarageRemove;
     window.cityPhoneVenmoSend = cityPhoneVenmoSend;
+    window.cityVenmoSetInstant = cityVenmoSetInstant;
     window.cityPhoneVenmoPreview = cityPhoneVenmoPreview;
     window.cityPhoneVenmoRecipientChanged = cityPhoneVenmoRecipientChanged;
     window.citySugoiBuyHealth = citySugoiBuyHealth;
