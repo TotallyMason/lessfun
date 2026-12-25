@@ -14069,6 +14069,7 @@ body.battery-saver .site-snow{display:none}
 .ch-phone.is-iphone13 .ch-phone-screen {
     inset: 14px; border-radius: 18px;
 }
+.ch-phone.has-case { box-shadow: 0 0 0 6px var(--case-color, #333), 0 10px 28px rgba(0,0,0,.55); }
 .ch-phone-top {
     position:absolute; left:0; right:0; top:0; z-index:5;
     display:flex; align-items:center; justify-content:space-between;

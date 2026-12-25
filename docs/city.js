@@ -253,6 +253,22 @@
         if (!S.player) return;
         try { localStorage.setItem(SKIN_KEY, String(Number(S.player.skin) || 0)); } catch (e) {}
     }
+    var PHONE_CASE_KEY = 'lessfun_phone_case';
+    var PHONE_CASES = ['#ff4d6d', '#4da6ff', '#ffd166', '#7dffb0', '#ffffff', '#000000', '#b388ff'];
+    function loadPhoneCase() {
+        try { var c = localStorage.getItem(PHONE_CASE_KEY); if (PHONE_CASES.indexOf(c) >= 0) return c; } catch (e) {}
+        return null;
+    }
+    function savePhoneCase(c) {
+        try { if (c) localStorage.setItem(PHONE_CASE_KEY, c); else localStorage.removeItem(PHONE_CASE_KEY); } catch (e) {}
+    }
+    function applyPhoneCase() {
+        var el = document.getElementById('chPhone');
+        if (!el) return;
+        var c = loadPhoneCase();
+        if (c) { el.classList.add('has-case'); el.style.setProperty('--case-color', c); }
+        else { el.classList.remove('has-case'); el.style.removeProperty('--case-color'); }
+    }
     var PHONE_MODEL_KEY = 'lessfun_phone_model';
     function loadPhoneModel() {
         try { return localStorage.getItem(PHONE_MODEL_KEY) || null; } catch (e) { return null; }
@@ -934,6 +950,16 @@
         var b = S.buildings[S.buildings.length - 1];
         b.name = placeTitle('barber', seed);
         S.pois.push({ name: b.name, district: 'barber', x: b.x + b.w / 2, y: b.y + b.h / 2 });
+        S.props.push({ x: cx, y: cy + h / 2 + 14, w: 96, h: 16, a: 0, kind: 'billboard' });
+    }
+
+    function genPhoneCase(cx, cy, seed) {
+        var inner = HALF - WALK - 6;
+        var w = inner * 1.05, h = inner * 0.9;
+        addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 0.9, cx, cy, 'phonecase');
+        var b = S.buildings[S.buildings.length - 1];
+        b.name = placeTitle('phonecase', seed);
+        S.pois.push({ name: b.name, district: 'phonecase', x: b.x + b.w / 2, y: b.y + b.h / 2 });
         S.props.push({ x: cx, y: cy + h / 2 + 14, w: 96, h: 16, a: 0, kind: 'billboard' });
     }
 
@@ -1701,6 +1727,10 @@
             genBarber(bl.cx, bl.cy, seed);
             return;
         }
+        if (bl.type === 'phonecase') {
+            genPhoneCase(bl.cx, bl.cy, seed);
+            return;
+        }
         if (bl.type === 'hospital') {
             genHospital(bl.cx, bl.cy, seed);
             return;
@@ -1740,6 +1770,7 @@
                 else if (d === 'zoo' || roll < 0.15) type = 'park';
                 else if (roll > 0.80 && roll <= 0.85 && (d === 'commercial' || d === 'downtown' || d === 'city')) type = 'barber';
                 else if (roll > 0.85 && roll <= 0.905 && (d === 'commercial' || d === 'downtown' || d === 'city')) type = 'tailor';
+                else if (roll > 0.905 && roll <= 0.95 && (d === 'commercial' || d === 'downtown' || d === 'city')) type = 'phonecase';
                 else if (roll > 0.96 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'warehouse';
                 else if (roll > 0.93 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'hospital';
                 else if (roll > 0.905 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'wedge';
@@ -2369,6 +2400,7 @@
         if (jailEl) jailEl.classList.remove('is-on');
         var phoneBtn = document.getElementById('chPhoneBtn');
         if (phoneBtn) phoneBtn.style.display = (S.player && S.player.phoneModel) ? '' : 'none';
+        applyPhoneCase();
         S.toast = ''; S.toastT = 0; S.hintT = 0;
         S.trafficTimer = 0; S.copTimer = 0;
         S.garageSpawned = false;
@@ -5501,6 +5533,7 @@
         if (el) {
             el.classList.toggle('is-on', next);
             el.classList.toggle('is-iphone13', !!(S.player && S.player.phoneModel === 'iphone13'));
+            applyPhoneCase();
             el.setAttribute('aria-hidden', next ? 'false' : 'true');
             applyDisplaySettings();
             if (next && !el._hapticBound) {
@@ -8993,7 +9026,7 @@
 
     /* ------------------------- enterable places ------------------------- */
 
-    var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1, gasstation: 1, tailor: 1, barber: 1 };
+         var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1, gasstation: 1, tailor: 1, barber: 1, phonecase: 1 };
     var PLACE_TITLES = {
         casino: ['PACHINKO PALMS', 'GOLDEN HANKO CASINO', 'LUCKY SPHINX', 'KABUKICHO CASINO'],
         restaurant: ['RAMEN ICHIBA', 'IZAKAYA BLUE', 'UDON HOUSE', 'OKONOMI GRILL', 'HIRAGI DINER'],
@@ -9223,6 +9256,19 @@
             wh.homePrice = 0;
             return wh;
         }
+        if (kind === 'phonecase') {
+            wh.w = 1200; wh.h = 900;
+            wh.crates = [];
+            wh.stations = [];
+            wh.furn = [];
+            wh.furn.push({ x: 0, y: -260, w: 360, h: 54, type: 'counter' });
+            wh.stations.push({ x: 0, y: -40, type: 'phonecase', label: 'PHONE CASE \u00b7 \u00a55000' });
+            wh.npcs = [];
+            wh.name = placeTitle('phonecase', idx + 1);
+            wh.subtitle = 'PHONE CASE';
+            wh.homePrice = 0;
+            return wh;
+        }
         wh.crates = [];
         wh.stations = [];
         wh.furn = [];
@@ -9311,6 +9357,8 @@
             wh.stations.push({ x: 0, y: -40, type: 'outfit', label: 'CHANGE OUTFIT \u00b7 CLEAR STARS' });
         } else if (kind === 'barber') {
             wh.stations.push({ x: 0, y: -40, type: 'hair', label: 'CHANGE HAIR \u00b7 CLEAR STARS' });
+        } else if (kind === 'phonecase') {
+            wh.stations.push({ x: 0, y: -40, type: 'phonecase', label: 'PHONE CASE \u00b7 \u00a55000' });
         }
         wh.homePrice = kind === 'house' ? y(6500) : y(3200);
         return wh;
@@ -9706,6 +9754,19 @@
             playSfx('door', 0.4, 1.4, 0.8);
             speak(clerk, 'Fresh cut. Nobody will recognise you.');
             toast('Hair: ' + HAIRS[nextH].name + (hadHeatH ? ' \u00b7 stars cleared' : ''), '#7dffb0');
+            return;
+        }
+        if (st.type === 'phonecase') {
+            if (p.cash < 5000) { toast('Need \u00a55000', '#ff9aa8'); return; }
+            p.cash -= 5000;
+            var cases = PHONE_CASES;
+            var cur = loadPhoneCase();
+            var ci = cases.indexOf(cur);
+            var nextC = cases[(ci + 1 + (ci < 0 ? 1 : 0)) % cases.length];
+            savePhoneCase(nextC);
+            applyPhoneCase();
+            playSfx('door', 0.4, 1.4, 0.8);
+            toast('Phone case: ' + nextC, '#7dffb0');
             return;
         }
     }
@@ -12769,6 +12830,17 @@
             ctx.font = 'bold 28px sans-serif';
             ctx.textAlign = 'center';
             ctx.fillStyle = '#5fe7ff';
+            ctx.fillText('\ud83d\udcf1', b.x + b.w / 2, b.y - 8);
+            ctx.restore();
+        }
+        for (i = 0; i < S.buildings.length; i++) {
+            b = S.buildings[i];
+            if (b.kind !== 'phonecase') continue;
+            if (b.x + b.w < view.l - 60 || b.x > view.r + 60 || b.y + b.h < view.t - 60 || b.y > view.b + 60) continue;
+            ctx.save();
+            ctx.font = 'bold 28px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#b388ff';
             ctx.fillText('\ud83d\udcf1', b.x + b.w / 2, b.y - 8);
             ctx.restore();
         }
