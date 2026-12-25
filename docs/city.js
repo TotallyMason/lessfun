@@ -165,8 +165,8 @@
     function pickCarStyle(kind, tid) {
         if (kind === 'police') return 'cruiser';
         if (kind === 'tank') return 'tank';
-        var parked = ['sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'motorcycle', 'kei', 'kei', 'yatai', 'roadster', 'minivan', 'compact', 'sedan_lux', 'ute', 'coupe_gt', 'micro', 'panel', 'cabrio', 'wagon_x'];
-        var traffic = ['sedan', 'sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'limo', 'truck', 'bus', 'motorcycle', 'motorcycle', 'kei', 'kei', 'kei', 'drift', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai', 'roadster', 'minivan', 'compact', 'sedan_lux', 'ute', 'coupe_gt', 'micro', 'panel', 'cabrio', 'wagon_x'];
+        var parked = ['sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'motorcycle', 'kei', 'kei', 'yatai', 'roadster', 'minivan', 'compact', 'sedan_lux', 'ute', 'coupe_gt', 'bus', 'panel', 'cabrio', 'wagon_x'];
+        var traffic = ['sedan', 'sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'limo', 'truck', 'bus', 'bus', 'motorcycle', 'motorcycle', 'kei', 'kei', 'kei', 'drift', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai', 'roadster', 'minivan', 'compact', 'sedan_lux', 'ute', 'coupe_gt', 'bus', 'panel', 'cabrio', 'wagon_x'];
         var pool = kind === 'parked' ? parked : traffic;
         // not seed-locked: each client rolls its own fleet; multiplayer syncs positions every 0.5s
         return pool[Math.floor(Math.random() * pool.length) % pool.length];
@@ -1476,6 +1476,7 @@
         else if (style === 'firetruck') { car.maxFwd = 380; car.accel = 250; car.reverseAccel = 220; car.turnRate = 2.2; car.brakeDecel = 850; }
         else if (style === 'yatai') { car.maxFwd = 360; car.accel = 260; car.reverseAccel = 220; car.turnRate = 2.6; car.brakeDecel = 900; }
         else if (style === 'limo' || style === 'van' || style === 'suv') { car.maxFwd = 470; car.accel = 400; car.reverseAccel = 320; car.turnRate = 2.7; car.brakeDecel = 1100; }
+        if (style === 'bus') { car.seats = 10; car.riders = 0; }
         S.cars.push(car);
         return car;
     }
@@ -7811,6 +7812,19 @@
                 if (len(ped.x - car.x, ped.y - car.y) < 26 && car.speed > 65) {
                     knockPed(ped, false);
                     car.vx *= 0.94; car.vy *= 0.94;
+                }
+            }
+        }
+        // bus: pick up pedestrians when moving slowly
+        if (car.style === 'bus' && car.speed < 90 && (car.riders || 0) < (car.seats || 10)) {
+            for (var bi = 0; bi < S.peds.length; bi++) {
+                var bped = S.peds[bi];
+                if (!bped || bped.state === 'down') continue;
+                if (len(bped.x - car.x, bped.y - car.y) < 46) {
+                    S.peds.splice(bi, 1);
+                    car.riders = (car.riders || 0) + 1;
+                    toast('Bus ' + car.riders + '/' + (car.seats || 10), '#7dffb0');
+                    break;
                 }
             }
         }
@@ -14657,6 +14671,13 @@
             ctx.fill();
             ctx.fillStyle = '#f0c96a';
             ctx.fillRect(cab.front - 11, -2.2, 3, 4.4);
+            // passenger silhouettes in the windows (up to 10 riders)
+            for (var _bpi = 0; _bpi < (car.riders || 0) && _bpi < (car.seats || 10); _bpi++) {
+                var _bpx = cab.back + 8 + (_bpi % 5) * ((cab.front - cab.back - 16) / 4);
+                var _bpy = _bpi < 5 ? -Wd / 2 + 5.6 : Wd / 2 - 6.4;
+                ctx.fillStyle = '#ffe6b8';
+                ctx.beginPath(); ctx.arc(_bpx, _bpy, 1.4, 0, TAU); ctx.fill();
+            }
         } else if (style === 'taxi') {
             var tx = (roofBack + roofFront) / 2;
             ctx.fillStyle = '#fff1bc';
@@ -14879,6 +14900,50 @@
             ctx.moveTo(cab.back + 2, Wd / 2 + 1);
             ctx.lineTo(cab.front - 2, Wd / 2 + 1);
             ctx.stroke();
+        } else if (style === 'sedan') {
+            // chrome grille bars on the hood
+            ctx.fillStyle = 'rgba(220,235,245,.5)';
+            for (var sgi = 0; sgi < 3; sgi++) ctx.fillRect(L / 2 - 9, -Wd / 2 + 4 + sgi * 2.2, 5, 1);
+        } else if (style === 'electric_sedan') {
+            // blue EV stripe and charge port
+            ctx.fillStyle = 'rgba(90,190,255,.85)';
+            ctx.fillRect(-L * 0.40, -1.2, L * 0.80, 2.4);
+            ctx.fillStyle = '#9fdcff';
+            ctx.beginPath(); ctx.arc(-L / 2 + 7, 0, 2.4, 0, TAU); ctx.fill();
+        } else if (style === 'van_custom') {
+            // roof vent and side stripe
+            ctx.fillStyle = 'rgba(5,12,18,.7)';
+            roundPath(ctx, (cab.back + cab.front) / 2 - 8, -5, 16, 10, 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255,120,80,.85)';
+            ctx.fillRect(-L * 0.40, -Wd / 2 + 2.4, L * 0.80, 2);
+        } else if (style === 'coupe_rt') {
+            // twin racing stripes
+            ctx.fillStyle = 'rgba(245,245,245,.85)';
+            ctx.fillRect(-L * 0.42, -2.8, L * 0.84, 2.2);
+            ctx.fillRect(-L * 0.42, 0.6, L * 0.84, 2.2);
+        } else if (style === 'hatch') {
+            // roof antenna
+            ctx.strokeStyle = 'rgba(220,235,245,.6)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(cab.back + 3, 0); ctx.lineTo(cab.back + 3, -3); ctx.stroke();
+        } else if (style === 'wagon') {
+            // roof rack
+            ctx.strokeStyle = 'rgba(220,235,245,.5)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(cab.back + 2, -Wd / 2 - 1);
+            ctx.lineTo(cab.front - 4, -Wd / 2 - 1);
+            ctx.moveTo(cab.back + 2, Wd / 2 + 1);
+            ctx.lineTo(cab.front - 4, Wd / 2 + 1);
+            ctx.stroke();
+        } else if (style === 'suv') {
+            // roof rack and rear spare tire
+            ctx.strokeStyle = 'rgba(220,235,245,.45)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(cab.back + 4, -Wd / 2 + 2, cab.front - cab.back - 10, Wd - 4);
+            ctx.fillStyle = '#1a1e24';
+            ctx.beginPath(); ctx.arc(-L / 2 + 2.5, 0, 3.6, 0, TAU); ctx.fill();
         }
 
         // opening door while entering / leaving
