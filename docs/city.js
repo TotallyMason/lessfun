@@ -2469,6 +2469,12 @@
         channel.on('broadcast', { event: 'city-wa' }, function (message) {
             cityMpReceiveWa(message && message.payload);
         });
+        channel.on('broadcast', { event: 'city-wa-ack' }, function (message) {
+            cityMpReceiveWaAck(message && message.payload);
+        });
+        channel.on('broadcast', { event: 'city-wa-typing' }, function (message) {
+            cityMpReceiveWaTyping(message && message.payload);
+        });
         channel.on('broadcast', { event: 'city-call-pickup' }, function (message) {
             cityMpReceiveCallPickup(message && message.payload);
         });
@@ -4837,6 +4843,13 @@
         saveSettings(s);
         updatePhonePhoneSettingsUi();
         toast('Sound: ' + s.waSound, '#7dffb0');
+    }
+    function cityWaTestSound() {
+        var s = loadSettings();
+        var tone = s.waSound || 'ding';
+        var vol = 90;
+        try { playAlertTone(tone, vol); } catch (e) {}
+        toast('Playing ' + tone, '#7dffb0');
     }
     function updatePhonePhoneSettingsUi() {
         var s = loadSettings();
@@ -7685,6 +7698,8 @@
     var waSelected = '';
     var waUnread = {};
     var cityWaAlertTimer = null;
+    var waTyping = {};
+    var waMsgSeq = 0;
     function triggerIncomingCall(caller, force, meta) {
         meta = meta || {};
         var s = loadSettings();
@@ -7868,7 +7883,23 @@
     function cityWaSelect(id) {
         waSelected = id;
         if (waUnread[id]) { waUnread[id] = 0; }
+        // mark received messages as read
+        var arr = waChats[id] || [];
+        for (var i = 0; i < arr.length; i++) {
+            if (arr[i].from === 'them' && arr[i].status !== 'read' && arr[i].id) {
+                arr[i].status = 'read';
+                try { cityMp.channel.send({ type: 'broadcast', event: 'city-wa-ack', payload: { fromId: cityMp.id, toId: id, msgId: arr[i].id, status: 'read' } }); } catch (e) {}
+            }
+        }
         updateWhatsAppUi();
+    }
+    function cityWaTyping() {
+        if (!waSelected || !cityMp.active) return;
+        var now = Date.now();
+        if (!cityWaTyping._last || now - cityWaTyping._last > 2000) {
+            cityWaTyping._last = now;
+            try { cityMp.channel.send({ type: 'broadcast', event: 'city-wa-typing', payload: { fromId: cityMp.id, toId: waSelected } }); } catch (e) {}
+        }
     }
     function cityWaSend() {
         if (!waSelected || !cityMp.active) return;
@@ -7879,9 +7910,10 @@
         var target = cityMp.remotes[waSelected];
         if (!target) { toast('Contact offline', '#ff9aa8'); return; }
         if (!waChats[waSelected]) waChats[waSelected] = [];
-        waChats[waSelected].push({ from: 'me', text: text, t: Date.now() });
+        var msgId = cityMp.id + '-' + (++waMsgSeq);
+        waChats[waSelected].push({ id: msgId, from: 'me', text: text, t: Date.now(), status: 'sent' });
         try {
-            cityMp.channel.send({ type: 'broadcast', event: 'city-wa', payload: { fromId: cityMp.id, fromName: cityMp.name, toId: waSelected, text: text } });
+            cityMp.channel.send({ type: 'broadcast', event: 'city-wa', payload: { fromId: cityMp.id, fromName: cityMp.name, toId: waSelected, text: text, msgId: msgId } });
         } catch (e) {}
         input.value = '';
         updateWhatsAppUi();
@@ -7895,15 +7927,45 @@
         if (mode === 'none') return;
         if (cityBattery <= 0) return;
         if (!waChats[fromId]) waChats[fromId] = [];
-        waChats[fromId].push({ from: 'them', text: String(payload.text || ''), t: Date.now(), name: payload.fromName || 'Driver' });
+        var msg = { id: payload.msgId || '', from: 'them', text: String(payload.text || ''), t: Date.now(), name: payload.fromName || 'Driver', status: 'delivered' };
+        waChats[fromId].push(msg);
+        // send delivered ack
+        try { cityMp.channel.send({ type: 'broadcast', event: 'city-wa-ack', payload: { fromId: cityMp.id, toId: fromId, msgId: payload.msgId, status: 'delivered' } }); } catch (e) {}
+        if (waSelected === fromId) {
+            // mark read
+            try { cityMp.channel.send({ type: 'broadcast', event: 'city-wa-ack', payload: { fromId: cityMp.id, toId: fromId, msgId: payload.msgId, status: 'read' } }); } catch (e) {}
+            msg.status = 'read';
+        }
         if (!chPhoneOpen) try { cityTogglePhone(true); } catch (e) {}
-        // alert like a call
         try { cityWaShowAlert(payload.fromName || 'Driver', String(payload.text || '')); } catch (e) {}
         try { playAlertTone(s.waSound || 'ding', 90); } catch (e) {}
         if (waSelected !== fromId) {
             waUnread[fromId] = (waUnread[fromId] || 0) + 1;
         }
         updateWhatsAppUi();
+    }
+    function cityMpReceiveWaAck(payload) {
+        if (!payload || String(payload.toId) !== cityMp.id) return;
+        var msgId = payload.msgId;
+        if (!msgId) return;
+        // find message in any chat
+        Object.keys(waChats).forEach(function (cid) {
+            var arr = waChats[cid];
+            for (var i = 0; i < arr.length; i++) {
+                if (arr[i].id === msgId) {
+                    arr[i].status = payload.status || arr[i].status;
+                }
+            }
+        });
+        updateWhatsAppUi();
+    }
+    function cityMpReceiveWaTyping(payload) {
+        if (!payload || String(payload.toId) !== cityMp.id) return;
+        var fromId = String(payload.fromId || '');
+        if (!fromId) return;
+        waTyping[fromId] = Date.now();
+        updateWhatsAppUi();
+        setTimeout(function () { updateWhatsAppUi(); }, 3100);
     }
     function cityWaShowAlert(name, text) {
         var phone = document.getElementById('chPhone');
@@ -7945,15 +8007,30 @@
         var msgs = waSelected ? (waChats[waSelected] || []) : [];
         var rsel = waSelected ? cityMp.remotes[waSelected] : null;
         var title = rsel ? (rsel.name || 'Driver') : 'Select a chat';
-        var mhtml = '<div class="ch-wa-title">' + title + '</div>' +
+        var statusText = '';
+        if (rsel) {
+            var ls = rsel.lastSeen || 0;
+            if (Date.now() - ls < 10000) statusText = 'online';
+            else if (ls) statusText = 'last seen ' + new Date(ls).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+        var typing = waSelected && waTyping[waSelected] && (Date.now() - waTyping[waSelected] < 3000);
+        var mhtml = '<div class="ch-wa-title">' + title + (statusText ? ' <span class="ch-wa-status">' + statusText + '</span>' : '') + '</div>' +
             '<div class="ch-wa-msgs" id="chWaMsgs">';
         for (var j = 0; j < msgs.length; j++) {
             var m = msgs[j];
-            mhtml += '<div class="ch-wa-msg ' + (m.from === 'me' ? 'me' : 'them') + '">' + (m.text || '') + '</div>';
+            var time = new Date(m.t || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            var ticks = '';
+            if (m.from === 'me') {
+                if (m.status === 'read') ticks = ' <span class="ch-wa-ticks read">\u2713\u2713</span>';
+                else if (m.status === 'delivered') ticks = ' <span class="ch-wa-ticks">\u2713\u2713</span>';
+                else ticks = ' <span class="ch-wa-ticks">\u2713</span>';
+            }
+            mhtml += '<div class="ch-wa-msg ' + (m.from === 'me' ? 'me' : 'them') + '">' + (m.text || '') + '<div class="ch-wa-meta">' + time + ticks + '</div></div>';
         }
+        if (typing) mhtml += '<div class="ch-wa-typing">typing…</div>';
         mhtml += '</div>' +
             '<div class="ch-wa-input-row">' +
-                '<input id="chWaInput" class="ch-wa-input" type="text" placeholder="Message" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cityWaSend();}">' +
+                '<input id="chWaInput" class="ch-wa-input" type="text" placeholder="Message" oninput="cityWaTyping()" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cityWaSend();}">' +
                 '<button type="button" class="ch-wa-send" onpointerdown="event.preventDefault();cityWaSend()">Send</button>' +
             '</div>';
         if (chatEl._qh !== mhtml) { chatEl.innerHTML = mhtml; chatEl._qh = mhtml; }
@@ -15810,6 +15887,7 @@
                                         '<button type="button" class="ch-job-route" id="chWaSoundChimeBtn" onpointerdown="event.preventDefault();cityWaSound(\'chime\')">CHIME</button>' +
                                         '<button type="button" class="ch-job-route" id="chWaSoundBeepBtn" onpointerdown="event.preventDefault();cityWaSound(\'beep\')">BEEP</button>' +
                                     '</div></div>' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">Test</div><div class="ch-job-sub">Play selected tone</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityWaTestSound()">TEST</button></div></div>' +
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneGarage">' +
@@ -16143,6 +16221,7 @@
     window.cityPhoneSetApp = cityPhoneSetApp;
     window.cityWaAccept = cityWaAccept;
     window.cityWaSound = cityWaSound;
+    window.cityWaTestSound = cityWaTestSound;
     window.cityWaSelect = cityWaSelect;
     window.cityWaSend = cityWaSend;
     window.cityMpHangupCall = cityMpHangupCall;

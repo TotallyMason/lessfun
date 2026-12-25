@@ -14175,6 +14175,11 @@ body.battery-saver .site-snow{display:none}
 .ch-wa-input-row { display:flex; gap:6px; padding-top:4px; }
 .ch-wa-input { flex:1 1 auto; padding:6px; border-radius:8px; border:0; }
 .ch-wa-send { padding:6px 10px; border:0; border-radius:8px; background:#25d366; color:#000; font-weight:700; cursor:pointer; }
+.ch-wa-meta { font-size:9px; opacity:.7; margin-top:2px; text-align:right; }
+.ch-wa-ticks { margin-left:4px; }
+.ch-wa-ticks.read { color:#34b7f1; }
+.ch-wa-status { font-size:9px; opacity:.7; font-weight:400; margin-left:6px; }
+.ch-wa-typing { font-size:11px; opacity:.7; font-style:italic; padding:2px 0; }
 
 .ch-jobs-title { font-size:11px; font-weight:900; letter-spacing:.04em; }
 .ch-jobs-count { margin-left:auto; font-size:6.5px; font-weight:800; letter-spacing:.1em; color:rgba(180,235,255,.7); }
