@@ -203,7 +203,7 @@
         chunks: {}, chunkQ: [], chunkKey: '', district: '',
         footCops: [], footTimer: 0, arrestT: 0, jailed: false, jailT: 0, copCap: 5,
         best: 0, phone: { x: 0, y: 0 }, enteredCar: false,
-        mapOpen: false, waypoint: null, pois: [], mapHits: [], mapCanvas: null, mapKey: '',
+        mapOpen: false, waypoint: null, pois: [], mapHits: [], mapCanvas: null, mapKey: '', heatBuf: null,
         home: null, shift: null, totalEarned: 0, saveT: 0,
         atmHoldStart: 0, atmRobbed: false,
         taxi: null, taxiFleet: null,
@@ -15838,7 +15838,68 @@
         else drawWorld();
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
         drawRemoteTags();
+        // cold shimmer (wavy air) when temp <= 20
+        if (S.started && (S.temp || 0) <= 20) {
+            var _ca = clamp((20 - (S.temp || 20)) / 20, 0, 1);
+            if (!S.heatBuf) S.heatBuf = document.createElement('canvas');
+            var _cb = S.heatBuf;
+            if (_cb.width !== W || _cb.height !== H) { _cb.width = W; _cb.height = H; }
+            var _cctx = _cb.getContext('2d');
+            _cctx.clearRect(0, 0, W, H);
+            _cctx.drawImage(ctx.canvas, 0, 0);
+            ctx.clearRect(0, 0, W, H);
+            var _cslice = 4;
+            for (var _cx2 = 0; _cx2 < W; _cx2 += _cslice) {
+                var _coff = Math.sin(_cx2 * 0.03 + S.time * 2.2) * (_ca * 4) + Math.sin(_cx2 * 0.012 + S.time * 1.1) * (_ca * 2);
+                ctx.drawImage(_cb, _cx2, 0, _cslice, H, _cx2 + _coff, 0, _cslice, H);
+            }
+        }
+        // heat shimmer (wavy air) when temp >= 35
+        if (S.started && (S.temp || 0) >= 35) {
+            var _ha = clamp(((S.temp || 35) - 35) / 15, 0, 1);
+            if (!S.heatBuf) S.heatBuf = document.createElement('canvas');
+            var _hb = S.heatBuf;
+            if (_hb.width !== W || _hb.height !== H) { _hb.width = W; _hb.height = H; }
+            var _hctx = _hb.getContext('2d');
+            _hctx.clearRect(0, 0, W, H);
+            _hctx.drawImage(ctx.canvas, 0, 0);
+            ctx.clearRect(0, 0, W, H);
+            var _slice = 3;
+            for (var _sx = 0; _sx < W; _sx += _slice) {
+                var _off = Math.sin(_sx * 0.05 + S.time * 5) * (_ha * 7) + Math.sin(_sx * 0.018 + S.time * 2.3) * (_ha * 3);
+                ctx.drawImage(_hb, _sx, 0, _slice, H, _sx + _off, 0, _slice, H);
+            }
+        }
         if (S.started) drawHUD();
+        // red vignette for high temp
+        if (S.started && (S.temp || 0) >= 35) {
+            var _ha2 = clamp(((S.temp || 35) - 35) / 15, 0, 1);
+            var _vg2 = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.hypot(W, H) * 0.6);
+            _vg2.addColorStop(0, 'rgba(255,60,40,0)');
+            _vg2.addColorStop(1, 'rgba(255,60,40,' + (0.12 + _ha2 * 0.3).toFixed(3) + ')');
+            ctx.fillStyle = _vg2;
+            ctx.fillRect(0, 0, W, H);
+        }
+        // cold effect: blue vignette + frost/mist
+        if (S.started && (S.temp || 0) <= 20) {
+            var _ca2 = clamp((20 - (S.temp || 20)) / 20, 0, 1);
+            var _vgc = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.hypot(W, H) * 0.6);
+            _vgc.addColorStop(0, 'rgba(80,140,255,0)');
+            _vgc.addColorStop(1, 'rgba(80,140,255,' + (0.1 + _ca2 * 0.25).toFixed(3) + ')');
+            ctx.fillStyle = _vgc;
+            ctx.fillRect(0, 0, W, H);
+            // mist overlay
+            ctx.fillStyle = 'rgba(200,225,255,' + (0.04 + _ca2 * 0.12).toFixed(3) + ')';
+            ctx.fillRect(0, 0, W, H);
+            // frost particles
+            var _frostN = Math.floor(20 + _ca2 * 60);
+            ctx.fillStyle = 'rgba(255,255,255,' + (0.15 + _ca2 * 0.35).toFixed(3) + ')';
+            for (var _fi = 0; _fi < _frostN; _fi++) {
+                var _fx = ((_fi * 97 + Math.floor(S.time * 60)) % W);
+                var _fy = ((_fi * 53 + Math.floor(S.time * 40)) % H);
+                ctx.fillRect(_fx, _fy, 1.5, 1.5);
+            }
+        }
         // low-health dim and vignette — you are about to faint
         if (S.started && S.player && !S.over && S.player.hp < 30) {
             var _frac = clamp(1 - S.player.hp / 30, 0, 1);
