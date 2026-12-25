@@ -178,7 +178,7 @@
         active: false, ready: false, channel: null, id: '', name: '',
         players: [], remotes: {}, lastSend: 0, status: '', joinedAt: 0,
         rideId: '', rideDist: 0, rideTaxi: false, rideHost: '',
-        lastCabX: 0, lastCabY: 0, hostId: '', lastWorldSend: 0,
+        lastCabX: 0, lastCabY: 0, hostId: '', lastWorldSend: 0, tempInit: false,
         channelName: 'lessfun-city-heat-public-v1',
         pendingCallTo: ''
     };
@@ -2319,7 +2319,7 @@
         S.seed = 2187; // fixed seed: the map is prebuilt, the same city every run
         S.over = false;
         S.started = false;
-        S.wanted = 0; S.wantedCool = 0; S.wantedFlash = 0; S.crimes = 0; S.temp = 30;
+        S.wanted = 0; S.wantedCool = 0; S.wantedFlash = 0; S.crimes = 0; S.temp = 21 + Math.floor(Math.random() * 14);
         S.missionsDone = 0; S.missionCool = 0;
         S.anim = null; S.tankTimer = 0; S.fade = null;
         S.carSeq = 0;
@@ -2638,7 +2638,9 @@
         var _rtemp = Number(payload.temp);
         if (isFinite(_rtemp)) {
             remote.temp = clamp(_rtemp, 0, 50);
-            if (remote.name && String(remote.name).toLowerCase() === 'totallymason') S.temp = remote.temp;
+            var _senderIsMason = remote.name && String(remote.name).toLowerCase() === 'totallymason';
+            var _senderIsHost = cityMp.hostId && String(payload.id) === String(cityMp.hostId);
+            if (_senderIsMason || _senderIsHost) S.temp = remote.temp;
         }
         remote.phone = String(payload.phone || '');
         remote.maxHp = Math.max(1, Number(payload.maxHp) || 100);
