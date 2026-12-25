@@ -13988,8 +13988,6 @@ body.battery-saver .site-snow{display:none}
     background: rgba(12,20,29,.6);
     color:#dff0fb; font-size:16px; font-weight:800; font-family:inherit;
     touch-action:none; user-select:none; -webkit-user-select:none;
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
 }
 .ch-touch-actions button:active { background: rgba(95,231,255,.25); }
 .ch-touch-actions {
@@ -14486,7 +14484,6 @@ body.battery-saver .site-snow{display:none}
         border:1px solid rgba(160,200,235,.35); background:rgba(12,20,29,.72);
         color:#dff0fb; font:800 12px inherit; letter-spacing:.06em;
         touch-action:none; user-select:none; -webkit-user-select:none;
-        backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
     }
     .ch-phone-fab:active { background:rgba(95,231,255,.3); }
 }

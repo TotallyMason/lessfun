@@ -8678,6 +8678,13 @@
         S._slowFrame = (S._slowFrame || 0) + 1;
         var _slowTick = (S._slowFrame % 6) === 0;
         var _pxT = playerX(), _pyT = playerY();
+        var _nearPeds = [];
+        if (S.peds) {
+            for (var _npi = 0; _npi < S.peds.length; _npi++) {
+                var _np = S.peds[_npi];
+                if (_np && !_np.dead && Math.abs(_np.x - _pxT) < 1600 && Math.abs(_np.y - _pyT) < 1600) _nearPeds.push(_np);
+            }
+        }
         var _viewRT = Math.max(W, H) / (S.cam.zoom || 1) * 0.75 + 500;
         var _tgrid = {}, _tcell = 200;
         for (var _gi = 0; _gi < S.cars.length; _gi++) {
@@ -8766,9 +8773,9 @@
             }
             // stop for pedestrians ahead (checked every 3rd frame per car)
             car._pedCheck = (car._pedCheck || 0) + 1;
-            if (!_aiFar && S.peds && (car._pedCheck % 3 === 0)) {
-                for (var pi = 0; pi < S.peds.length; pi++) {
-                    var pd = S.peds[pi];
+            if (!_aiFar && _nearPeds.length && (car._pedCheck % 3 === 0)) {
+                for (var pi = 0; pi < _nearPeds.length; pi++) {
+                    var pd = _nearPeds[pi];
                     if (!pd || pd.dead) continue;
                     var ddx = pd.x - car.x, ddy = pd.y - car.y;
                     if (ai.axis === 'x') {
@@ -16785,9 +16792,10 @@
         else drawWorld();
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
         drawRemoteTags();
-        // cold shimmer (wavy air) when temp <= 20
-        if (S.started && (S.temp || 0) <= 20) {
-            var _ca = clamp((20 - (S.temp || 20)) / 20, 0, 1);
+        // cold shimmer (wavy air) when temp <= 15
+        if (S.started && S.temp != null && S.temp <= 15) {
+            var _ca = clamp((15 - S.temp) / 15, 0, 1);
+            if (_ca > 0.03) {
             if (!S.heatBuf) S.heatBuf = document.createElement('canvas');
             var _cb = S.heatBuf;
             if (_cb.width !== W || _cb.height !== H) { _cb.width = W; _cb.height = H; }
@@ -16795,7 +16803,7 @@
             _cctx.clearRect(0, 0, W, H);
             _cctx.drawImage(ctx.canvas, 0, 0, ctx.canvas.width, ctx.canvas.height, 0, 0, W, H);
             ctx.clearRect(0, 0, W, H);
-            var _ctile = 16;
+            var _ctile = 64;
             ctx.save();
             ctx.beginPath();
             ctx.rect(0, 0, W, H);
@@ -16809,10 +16817,12 @@
                 }
             }
             ctx.restore();
+            }
         }
-        // heat shimmer (wavy air) when temp >= 35
-        if (S.started && (S.temp || 0) >= 35) {
-            var _ha = clamp(((S.temp || 35) - 35) / 15, 0, 1);
+        // heat shimmer (wavy air) when temp >= 40
+        if (S.started && S.temp != null && S.temp >= 40) {
+            var _ha = clamp((S.temp - 40) / 10, 0, 1);
+            if (_ha > 0.03) {
             if (!S.heatBuf) S.heatBuf = document.createElement('canvas');
             var _hb = S.heatBuf;
             if (_hb.width !== W || _hb.height !== H) { _hb.width = W; _hb.height = H; }
@@ -16820,7 +16830,7 @@
             _hctx.clearRect(0, 0, W, H);
             _hctx.drawImage(ctx.canvas, 0, 0, ctx.canvas.width, ctx.canvas.height, 0, 0, W, H);
             ctx.clearRect(0, 0, W, H);
-            var _tile = 16;
+            var _tile = 64;
             ctx.save();
             ctx.beginPath();
             ctx.rect(0, 0, W, H);
@@ -16870,6 +16880,7 @@
                 }
             }
             ctx.restore();
+            }
         }
         if (S.started) {
             if (hudCtx && hudCanvas) {
@@ -17030,7 +17041,6 @@
                 '<div class="ch-stage" id="chStage">' +
                     '<canvas id="chCanvas" class="ch-canvas"></canvas>' +
                     '<canvas id="chHudCanvas" class="ch-hud-canvas"></canvas>' +
-                    '<div id="chHudGlass" class="ch-hud-glass"></div>' +
                     '<div class="ch-menu is-on" id="chMenu">' +
                         '<video class="bg-video ch-menu-video" src="video/japan-is-beautiful.mp4" autoplay muted loop playsinline preload="auto"></video>' +
                         '<div class="ch-menu-shade"></div>' +
