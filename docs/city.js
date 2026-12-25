@@ -3837,8 +3837,8 @@
                 _closeEl.style.transformOrigin = _cox + 'px ' + _coy + 'px';
                 var _closeAnim = _closeEl.animate([
                     { opacity: 1, transform: 'scale(1)', borderRadius: '0px' },
-                    { opacity: 0, transform: 'scale(0.08)', borderRadius: '14px' }
-                ], { duration: 420, easing: 'cubic-bezier(.16,.9,.24,1)' });
+                    { opacity: 0, transform: 'scale(0.05)', borderRadius: '16px' }
+                ], { duration: 460, easing: 'cubic-bezier(.22, 1, .36, 1)' });
                 _closeAnim.onfinish = function() {
                     _closeEl.style.opacity = '0';
                     cityPhoneSetApp('home');
@@ -3940,9 +3940,9 @@
                 targetEl.style.transformOrigin = ox + 'px ' + oy + 'px';
                 chPhoneLastOpenIconRect = _openIconRect;
                 targetEl._openAnim = targetEl.animate([
-                    { opacity: 0, transform: 'scale(0.08)', borderRadius: '14px' },
+                    { opacity: 0, transform: 'scale(0.05)', borderRadius: '16px' },
                     { opacity: 1, transform: 'scale(1)', borderRadius: '0px' }
-                ], { duration: 420, easing: 'cubic-bezier(.16,.9,.24,1)' });
+                ], { duration: 460, easing: 'cubic-bezier(.22, 1, .36, 1)' });
             }
         }
         updatePhoneTaxiUi();
