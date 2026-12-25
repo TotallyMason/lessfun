@@ -210,7 +210,8 @@
         heist: null, heistCool: 0,
         followCar: null, followTimer: 0, roadRageTarget: null, roadRagePed: null, roadRageWait: 0,
         tornado: null, tornadoPending: null, tornadoAutoT: 120,
-        tsunami: null, tsunamiPending: null, tsunamiAutoT: 120
+        tsunami: null, tsunamiPending: null, tsunamiAutoT: 120,
+        temp: 30
     };
 
     var OUTFITS = [
@@ -2318,7 +2319,7 @@
         S.seed = 2187; // fixed seed: the map is prebuilt, the same city every run
         S.over = false;
         S.started = false;
-        S.wanted = 0; S.wantedCool = 0; S.wantedFlash = 0; S.crimes = 0;
+        S.wanted = 0; S.wantedCool = 0; S.wantedFlash = 0; S.crimes = 0; S.temp = 30;
         S.missionsDone = 0; S.missionCool = 0;
         S.anim = null; S.tankTimer = 0; S.fade = null;
         S.carSeq = 0;
@@ -3522,12 +3523,16 @@
             if (cheatBuf.slice(-6) === 'health' && isTotallyMasonCity()) { cheatBuf = ''; S.godHealth = true; if (S.player) { S.player.maxHp = S.player.maxHp || 100; S.player.hp = S.player.maxHp; } toast('Infinite health enabled', '#7dffb0'); }
             if (cheatBuf.slice(-10) === 'earthquake' && isTotallyMasonCity()) { cheatBuf = ''; triggerQuakeCheat(true); }
             if (cheatBuf.slice(-7) === 'tsunami' && isTotallyMasonCity()) { cheatBuf = ''; spawnTsunami(); }
+            if (isTotallyMasonCity()) {
+                var _cheatNum = parseInt(cheatBuf, 10);
+                if (!isNaN(_cheatNum) && _cheatNum >= 0 && _cheatNum <= 50 && String(_cheatNum) === cheatBuf) { cheatBuf = ''; S.temp = _cheatNum; toast('Temp set to ' + _cheatNum + '\u00b0C', '#9feaff'); }
+            }
             if (cheatBuf.slice(-2) === 'tp' && isTotallyMasonCity()) { cheatBuf = ''; S.teleportMode = true; S.mapOpen = true; S.mapHits = []; toast('Click map to teleport', '#9feaff'); }
             if (cheatBuf.slice(-2) === 'cs' && isTotallyMasonCity()) { cheatBuf = ''; cityClearAllStars(); }
             if (cheatBuf.slice(-4) === 'call' && isTotallyMasonCity()) { cheatBuf = ''; triggerIncomingCall('Unknown Caller', true); }
             return;
         }
-        if (k.length === 1 && k >= 'a' && k <= 'z') cheatBuf = (cheatBuf + k).slice(-16);
+        if (k.length === 1 && ((k >= 'a' && k <= 'z') || (k >= '0' && k <= '9'))) cheatBuf = (cheatBuf + k).slice(-16);
         if (k === 'm') { S.mapOpen = !S.mapOpen; S.mapHits = []; return; }
         if (k === 'escape' && S.mapOpen) { S.mapOpen = false; S.teleportMode = false; return; }
         if (k === 'n') {
@@ -14567,8 +14572,10 @@
         thermoGrad.addColorStop(0, '#3b82f6');
         thermoGrad.addColorStop(0.5, '#a855f7');
         thermoGrad.addColorStop(1, '#ef4444');
+        var thermoFill = clamp(((S.temp != null ? S.temp : 30) / 50), 0, 1);
+        var thermoFillH = thermoH * thermoFill;
         ctx.fillStyle = thermoGrad;
-        ctx.fillRect(thermoX + 1.5, thermoY + thermoH / 2, thermoW - 3, thermoH / 2);
+        ctx.fillRect(thermoX + 1.5, thermoY + thermoH - thermoFillH, thermoW - 3, thermoFillH);
         ctx.beginPath();
         ctx.arc(thermoX + thermoW / 2, bulbY, bulbR - 1.5, 0, TAU);
         ctx.fill();
@@ -14598,7 +14605,7 @@
         ctx.fillStyle = 'rgba(220,235,250,.85)';
         ctx.font = '700 9px ' + FONT;
         ctx.textAlign = 'center';
-        ctx.fillText('30\u00b0C', thermoX + thermoW / 2, bulbY + bulbR + 13);
+        ctx.fillText(Math.round(S.temp != null ? S.temp : 30) + '\u00b0C', thermoX + thermoW / 2, bulbY + bulbR + 13);
         ctx.textAlign = 'left';
 
         var jobLabel = 'JOB';
