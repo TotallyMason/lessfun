@@ -4300,7 +4300,8 @@
         var balEl = document.getElementById('chVenmoBal');
         var feeEl = document.getElementById('chVenmoFee');
         if (amtEl) amtEl.textContent = '\u00a5' + (amt - fee).toLocaleString();
-        if (balEl) balEl.textContent = '\u00a5' + amt.toLocaleString();
+        var p2 = S.player;
+        if (balEl && p2) balEl.textContent = '\u00a5' + (p2.cash || 0).toLocaleString();
         if (feeEl) feeEl.textContent = '\u00a5' + fee.toLocaleString();
     }
     function cityPhoneVenmoSend() {
@@ -16709,8 +16710,8 @@
                                 '<div class="ch-jobs-list" style="padding:0;background:#fff;color:#000;">' +
                                     '<div style="text-align:center;padding:12px 0;"><div style="font-size:28px;font-weight:800;" id="chVenmoAmt">\u00a50</div><div style="font-size:12px;color:#666;">Your Venmo balance is <span id="chVenmoBal">\u00a50</span></div><input id="chVenmoAmtInput" type="number" min="1" placeholder="Amount" style="width:80%;padding:6px;margin-top:8px;" oninput="cityPhoneVenmoPreview()"></div>' +
                                     '<div style="display:flex;gap:8px;padding:8px 0;">' +
-                                        '<button type="button" id="chVenmoInstant" style="flex:1;padding:12px;border:2px solid #007aff;border-radius:10px;background:#fff;" onclick="cityVenmoSetInstant(true)"><div style="font-size:16px;font-weight:700;color:#007aff;">Instant</div><div style="font-size:11px;color:#666;">1.5% fee (max \u00a515,000)</div></button>' +
-                                        '<button type="button" id="chVenmoSlow" style="flex:1;padding:12px;border:2px solid #ddd;border-radius:10px;background:#fff;" onclick="cityVenmoSetInstant(false)"><div style="font-size:16px;font-weight:700;">1-3 Sec</div><div style="font-size:11px;color:#666;">No Fee</div></button>' +
+                                        '<button type="button" id="chVenmoInstant" style="flex:1;padding:12px;border:0;border-radius:10px;background:#fff;" onclick="cityVenmoSetInstant(true)"><div style="font-size:16px;font-weight:700;color:#007aff;">Instant</div><div style="font-size:11px;color:#666;">1.5% fee (max \u00a515,000)</div></button>' +
+                                        '<button type="button" id="chVenmoSlow" style="flex:1;padding:12px;border:0;border-radius:10px;background:#fff;" onclick="cityVenmoSetInstant(false)"><div style="font-size:16px;font-weight:700;">1-3 Sec</div><div style="font-size:11px;color:#666;">No Fee</div></button>' +
                                     '</div>' +
                                     '<div style="display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #eee;"><span>Fee</span><span id="chVenmoFee">\u00a50</span></div>' +
                                     '<div style="padding:8px 0;border-top:1px solid #eee;"><span>Transfer to</span><select id="chVenmoTo" style="width:100%;padding:6px;margin-top:4px;" onchange="cityPhoneVenmoRecipientChanged()"></select></div>' +
