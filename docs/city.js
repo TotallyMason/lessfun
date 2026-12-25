@@ -78,7 +78,7 @@
     var WORLD_MAX = GRID * CELL + HALF + 400;
     var FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif';
 
-    var canvas = null, ctx = null, stage = null, resizeObs = null;
+    var canvas = null, ctx = null, stage = null, resizeObs = null, hudCanvas = null, hudCtx = null;
     var raf = 0, running = false, lastFrame = 0;
     var W = 1200, H = 720, DPR = 1;
     var RES_SCALE = 0.30; // render at 30% of the screen's real resolution, upscaled pixelated (retro)
@@ -15803,6 +15803,11 @@
         DPR = Math.min(2, window.devicePixelRatio || 1) * RES_SCALE; // low-res backing store: 30% of real device pixels
         canvas.width = Math.max(2, Math.round(W * DPR));
         canvas.height = Math.max(2, Math.round(H * DPR));
+        if (hudCanvas) {
+            var _hdpr = Math.min(2, window.devicePixelRatio || 1);
+            hudCanvas.width = Math.max(2, Math.round(W * _hdpr));
+            hudCanvas.height = Math.max(2, Math.round(H * _hdpr));
+        }
     }
 
     var lastRender = 0;
@@ -15830,6 +15835,10 @@
         if (!ctx) return;
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
         ctx.clearRect(0, 0, W, H);
+        if (hudCtx && hudCanvas) {
+            hudCtx.setTransform(1, 0, 0, 1, 0, 0);
+            hudCtx.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
+        }
         if (S.mapOpen) { drawBigMap(); return; }
         var z = S.cam.zoom;
         var shx = 0, shy = 0;
@@ -15932,7 +15941,18 @@
             }
             ctx.restore();
         }
-        if (S.started) drawHUD();
+        if (S.started) {
+            if (hudCtx && hudCanvas) {
+                var _mainCtx = ctx;
+                var _hdpr2 = Math.min(2, window.devicePixelRatio || 1);
+                ctx = hudCtx;
+                ctx.setTransform(_hdpr2, 0, 0, _hdpr2, 0, 0);
+                drawHUD();
+                ctx = _mainCtx;
+            } else {
+                drawHUD();
+            }
+        }
         // red vignette for high temp
         if (S.started && (S.temp || 0) >= 35) {
             var _ha2 = clamp(((S.temp || 35) - 35) / 15, 0, 1);
@@ -16079,6 +16099,7 @@
             '<div class="ch-wrap">' +
                 '<div class="ch-stage" id="chStage">' +
                     '<canvas id="chCanvas" class="ch-canvas"></canvas>' +
+                    '<canvas id="chHudCanvas" class="ch-hud-canvas"></canvas>' +
                     '<div class="ch-menu is-on" id="chMenu">' +
                         '<video class="bg-video ch-menu-video" src="video/japan-is-beautiful.mp4" autoplay muted loop playsinline preload="auto"></video>' +
                         '<div class="ch-menu-shade"></div>' +
@@ -16363,8 +16384,10 @@
             '</div>';
         document.getElementById('gameModal').style.display = 'flex';
         canvas = document.getElementById('chCanvas');
+        hudCanvas = document.getElementById('chHudCanvas');
         stage = document.getElementById('chStage');
         ctx = canvas ? canvas.getContext('2d') : null;
+        hudCtx = hudCanvas ? hudCanvas.getContext('2d') : null;
         if (!ctx) { alert('New Vespera could not start on this browser.'); return; }
         cityPhoneEnsureDeadOverlay();
         cityPhoneUpdateBatteryState();
