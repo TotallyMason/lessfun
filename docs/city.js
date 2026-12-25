@@ -3806,6 +3806,8 @@
     var chPhoneDrag = null, chPhoneOff = { x: 0, y: 0 };
     var chPhoneUserTouched = false;   // set when the player opens the phone themselves
          var chPhoneApp = 'home';
+    var chPhoneClosing = false;
+    var chPhoneLastOpenIconRect = null;
      var phoneDial = '';
     var chStocks = [
         { sym: 'VES', name: 'Vespera Tech', price: 120, shares: 0 },
@@ -3821,6 +3823,25 @@
         if (app !== 'home') {
             var _openIcon = document.querySelector('#chPhoneHome .ch-home-app[data-app="' + app + '"]');
             if (_openIcon) _openIconRect = _openIcon.getBoundingClientRect();
+        }
+        // closing an app: animate it back to its icon, then set home
+        if (app === 'home' && chPhoneApp !== 'home' && !chPhoneClosing) {
+            var _closeIdMap = { taxi:'chPhoneTaxi', jobs:'chPhoneJobs', garage:'chPhoneGarage', settings:'chPhoneSettings', battery:'chPhoneBatteryView', alerts:'chPhoneAlerts', display:'chPhoneDisplay', venmo:'chPhoneVenmo', venmosettings:'chPhoneVenmoSettings', phonesettings:'chPhonePhoneSettings', wallpaper:'chPhoneWallpaper', sugoimed:'chPhoneSugoiMed', stocks:'chPhoneStocks', lessfun:'chPhoneLessFun', phone:'chPhonePhone' };
+            var _closeEl = document.getElementById(_closeIdMap[chPhoneApp] || '');
+            var _closeRect = chPhoneLastOpenIconRect;
+            if (_closeEl && _closeRect && _closeEl.animate) {
+                chPhoneClosing = true;
+                var _cer = _closeEl.getBoundingClientRect();
+                var _cox = _closeRect.left + _closeRect.width / 2 - _cer.left;
+                var _coy = _closeRect.top + _closeRect.height / 2 - _cer.top;
+                _closeEl.style.transformOrigin = _cox + 'px ' + _coy + 'px';
+                var _closeAnim = _closeEl.animate([
+                    { opacity: 1, transform: 'scale(1)', borderRadius: '0px' },
+                    { opacity: 0, transform: 'scale(0.08)', borderRadius: '14px' }
+                ], { duration: 420, easing: 'cubic-bezier(.16,.9,.24,1)' });
+                _closeAnim.onfinish = function() { chPhoneClosing = false; cityPhoneSetApp('home'); };
+                return;
+            }
         }
         chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'lessfun' || app === 'phone' || app === 'phonesettings' || app === 'wallpaper') ? app : 'home';
         var home = document.getElementById('chPhoneHome');
@@ -3910,6 +3931,7 @@
                 )) + 4;
                 if (targetEl._openAnim) { try { targetEl._openAnim.cancel(); } catch (e) {} }
                 targetEl.style.transformOrigin = ox + 'px ' + oy + 'px';
+                chPhoneLastOpenIconRect = _openIconRect;
                 targetEl._openAnim = targetEl.animate([
                     { opacity: 0, transform: 'scale(0.08)', borderRadius: '14px' },
                     { opacity: 1, transform: 'scale(1)', borderRadius: '0px' }
@@ -3920,6 +3942,7 @@
         updatePhoneJobsUi();
         updatePhoneGarageUi();
         updatePhoneSettingsUi();
+        chPhoneClosing = false;
         drawPhoneMap();
     }
 
