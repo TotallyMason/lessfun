@@ -15848,11 +15848,16 @@
             _cctx.clearRect(0, 0, W, H);
             _cctx.drawImage(ctx.canvas, 0, 0);
             ctx.clearRect(0, 0, W, H);
-            var _cslice = 4;
+            var _cslice = 6;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, W, H);
+            ctx.clip();
             for (var _cx2 = 0; _cx2 < W; _cx2 += _cslice) {
-                var _coff = Math.sin(_cx2 * 0.03 + S.time * 2.2) * (_ca * 4) + Math.sin(_cx2 * 0.012 + S.time * 1.1) * (_ca * 2);
-                ctx.drawImage(_cb, _cx2, 0, _cslice, H, _cx2 + _coff, 0, _cslice, H);
+                var _coff = Math.sin(_cx2 * 0.03 + S.time * 2.2) * (_ca * 2.5) + Math.sin(_cx2 * 0.012 + S.time * 1.1) * (_ca * 1.5);
+                ctx.drawImage(_cb, _cx2, 0, _cslice, H, _cx2 + _coff, 0, _cslice + 4, H);
             }
+            ctx.restore();
         }
         // heat shimmer (wavy air) when temp >= 35
         if (S.started && (S.temp || 0) >= 35) {
@@ -15864,11 +15869,16 @@
             _hctx.clearRect(0, 0, W, H);
             _hctx.drawImage(ctx.canvas, 0, 0);
             ctx.clearRect(0, 0, W, H);
-            var _slice = 3;
+            var _slice = 4;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, W, H);
+            ctx.clip();
             for (var _sx = 0; _sx < W; _sx += _slice) {
-                var _off = Math.sin(_sx * 0.05 + S.time * 5) * (_ha * 7) + Math.sin(_sx * 0.018 + S.time * 2.3) * (_ha * 3);
-                ctx.drawImage(_hb, _sx, 0, _slice, H, _sx + _off, 0, _slice, H);
+                var _off = Math.sin(_sx * 0.05 + S.time * 5) * (_ha * 3.5) + Math.sin(_sx * 0.018 + S.time * 2.3) * (_ha * 1.5);
+                ctx.drawImage(_hb, _sx, 0, _slice, H, _sx + _off, 0, _slice + 4, H);
             }
+            ctx.restore();
         }
         if (S.started) drawHUD();
         // red vignette for high temp
