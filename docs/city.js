@@ -79,6 +79,7 @@
     var FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif';
 
     var canvas = null, ctx = null, stage = null, resizeObs = null, hudCanvas = null, hudCtx = null;
+    var _hudFxState = 0, hudGlass = null, _hudGlassKey = '';
     var raf = 0, running = false, lastFrame = 0;
     var W = 1200, H = 720, DPR = 1;
     var RES_SCALE = 0.30; // render at 30% of the screen's real resolution, upscaled pixelated (retro)
@@ -165,8 +166,8 @@
     function pickCarStyle(kind, tid) {
         if (kind === 'police') return 'cruiser';
         if (kind === 'tank') return 'tank';
-        var parked = ['sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'motorcycle', 'kei', 'kei', 'yatai', 'roadster', 'minivan', 'compact', 'sedan_lux', 'ute', 'coupe_gt', 'bus', 'panel', 'cabrio', 'wagon_x'];
-        var traffic = ['sedan', 'sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'limo', 'truck', 'bus', 'bus', 'motorcycle', 'motorcycle', 'kei', 'kei', 'kei', 'drift', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai', 'roadster', 'minivan', 'compact', 'sedan_lux', 'ute', 'coupe_gt', 'bus', 'panel', 'cabrio', 'wagon_x'];
+        var parked = ['sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'motorcycle', 'kei', 'kei', 'yatai', 'roadster', 'minivan', 'compact', 'sedan_lux', 'ute', 'coupe_gt', 'bus', 'bus', 'bus', 'panel', 'cabrio', 'wagon_x'];
+        var traffic = ['sedan', 'sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'limo', 'truck', 'bus', 'bus', 'bus', 'bus', 'motorcycle', 'motorcycle', 'kei', 'kei', 'kei', 'drift', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai', 'roadster', 'minivan', 'compact', 'sedan_lux', 'ute', 'coupe_gt', 'bus', 'panel', 'cabrio', 'wagon_x'];
         var pool = kind === 'parked' ? parked : traffic;
         // not seed-locked: each client rolls its own fleet; multiplayer syncs positions every 0.5s
         return pool[Math.floor(Math.random() * pool.length) % pool.length];
@@ -7124,8 +7125,14 @@
             S.drunk = false; S.slightlyDrunk = false;
         }
         if (S.crashShake > 0) { S.crashShake -= dt; if (S.crashShake < 0) S.crashShake = 0; }
-        var _gc = document.getElementById('chCanvas');
-        if (_gc) { _gc.style.filter = S.drunk ? 'blur(4px) hue-rotate(20deg) saturate(1.6)' : (S.slightlyDrunk ? 'blur(1px) hue-rotate(5deg)' : ''); _gc.style.transform = S.drunk ? 'scale(1.03) translate(' + (Math.sin(S.time*4)*6) + 'px,' + (Math.cos(S.time*3)*5) + 'px)' : (S.slightlyDrunk ? 'scale(1.01) translate(' + (Math.sin(S.time*2)*2) + 'px,0px)' : ''); }
+        var _fxState = S.drunk ? 2 : (S.slightlyDrunk ? 1 : 0);
+        if (canvas && (_fxState !== _hudFxState || _fxState > 0)) {
+            _hudFxState = _fxState;
+            canvas.style.filter = _fxState === 2 ? 'blur(4px) hue-rotate(20deg) saturate(1.6)' : (_fxState === 1 ? 'blur(1px) hue-rotate(5deg)' : '');
+            if (_fxState === 2) canvas.style.transform = 'scale(1.03) translate(' + (Math.sin(S.time*4)*6) + 'px,' + (Math.cos(S.time*3)*5) + 'px)';
+            else if (_fxState === 1) canvas.style.transform = 'scale(1.01) translate(' + (Math.sin(S.time*2)*2) + 'px,0px)';
+            else canvas.style.transform = '';
+        }
         if (S.started && !S.over && chPhoneOpen && !phonePoweredOff) {
             if (chPhoneApp === 'sugoimed') {
                 S.sugoiUiT = (S.sugoiUiT || 0) - dt;
@@ -8645,8 +8652,9 @@
                     if (want < ai.speed * 0.45) braking = true;
                 }
             }
-            // stop for pedestrians ahead
-            if (!_aiFar && S.peds) {
+            // stop for pedestrians ahead (checked every 3rd frame per car)
+            car._pedCheck = (car._pedCheck || 0) + 1;
+            if (!_aiFar && S.peds && (car._pedCheck % 3 === 0)) {
                 for (var pi = 0; pi < S.peds.length; pi++) {
                     var pd = S.peds[pi];
                     if (!pd || pd.dead) continue;
@@ -15134,8 +15142,14 @@
         var compactHud = W < 560;
         var hudH = compactHud ? 156 : 96;
         var hudX = 14, hudY = 14, hudW = W - 32;
-        var _glass = document.getElementById('chHudGlass');
-        if (_glass) { _glass.style.display = 'block'; _glass.style.left = hudX + 'px'; _glass.style.top = hudY + 'px'; _glass.style.width = hudW + 'px'; _glass.style.height = hudH + 'px'; }
+        if (!hudGlass) hudGlass = document.getElementById('chHudGlass');
+        var _hudGlassKey2 = hudX + ',' + hudY + ',' + hudW + ',' + hudH;
+        if (hudGlass && _hudGlassKey2 !== _hudGlassKey) {
+            _hudGlassKey = _hudGlassKey2;
+            hudGlass.style.display = 'block';
+            hudGlass.style.left = hudX + 'px'; hudGlass.style.top = hudY + 'px';
+            hudGlass.style.width = hudW + 'px'; hudGlass.style.height = hudH + 'px';
+        }
         glass(hudX, hudY, hudW, hudH, 18);
         ctx.fillStyle = 'rgba(160,200,225,.55)';
         ctx.font = '800 8px ' + FONT;
