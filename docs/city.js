@@ -8681,7 +8681,7 @@
                     if (!ai.turnCooldown || ai.turnCooldown <= 0) {
                     if (Math.random() < 0.25) {
                         var tAxis = ai.axis === 'x' ? 'y' : 'x';
-                        var tSign = Math.random() < 0.5 ? 1 : -1;
+                        var tSign = ai.axis === 'x' ? ai.sign : -ai.sign;
                         ai.signalT = 2;
                         ai.pendingTurn = { axis: tAxis, sign: tSign };
                         var hx = ai.axis === 'x' ? ai.sign : 0, hy = ai.axis === 'y' ? ai.sign : 0;
@@ -8740,12 +8740,20 @@
                 for (var k = 0; k < _nearT2.length; k++) {
                     var oc = _nearT2[k];
                     if (oc === car || oc.dead || oc.remove) continue;
-                    var hw = car.w * 0.5, hh = car.h * 0.5;
-                    var ohw = oc.w * 0.5, ohh = oc.h * 0.5;
+                    var cca = Math.abs(Math.cos(car.angle)), csa = Math.abs(Math.sin(car.angle));
+                    var oca = Math.abs(Math.cos(oc.angle || 0)), osa = Math.abs(Math.sin(oc.angle || 0));
+                    var hw = (car.w * cca + car.h * csa) * 0.5;
+                    var hh = (car.w * csa + car.h * cca) * 0.5;
+                    var ohw = (oc.w * oca + oc.h * osa) * 0.5;
+                    var ohh = (oc.w * osa + oc.h * oca) * 0.5;
                     if (Math.abs(nx - oc.x) < hw + ohw - 3 && Math.abs(ny - oc.y) < hh + ohh - 3) { blocked = true; break; }
                 }
             }
-            if (blocked) { car.speed = 0; car.brake = true; nx = car.x; ny = car.y; }
+            if (blocked) {
+                car.speed = 0; car.brake = true; nx = car.x; ny = car.y;
+                if (ai.axis === 'x') ny += (_laneTarget - ny) * Math.min(1, dt * 6);
+                else nx += (_laneTarget - nx) * Math.min(1, dt * 6);
+            }
             car.x = nx;
             car.y = ny;
             var targetAng = ai.axis === 'x' ? (ai.sign > 0 ? 0 : Math.PI) : (ai.sign > 0 ? Math.PI / 2 : -Math.PI / 2);
