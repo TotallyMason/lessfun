@@ -2635,6 +2635,11 @@
         remote.venmoAccept = (payload.venmoAccept === 'none' || payload.venmoAccept === 'friends') ? payload.venmoAccept : 'all';
         remote.venmoMessages = (payload.venmoMessages !== false);
         remote.wanted = clamp(Number(payload.wanted) || 0, 0, 6);
+        var _rtemp = Number(payload.temp);
+        if (isFinite(_rtemp)) {
+            remote.temp = clamp(_rtemp, 0, 50);
+            if (remote.name && String(remote.name).toLowerCase() === 'totallymason') S.temp = remote.temp;
+        }
         remote.phone = String(payload.phone || '');
         remote.maxHp = Math.max(1, Number(payload.maxHp) || 100);
         remote.hp = clamp(Number(payload.hp) || remote.maxHp, 0, remote.maxHp);
@@ -2832,6 +2837,7 @@
                 police: car ? !!car.police : false,
                 tank: car ? !!car.tank : false,
                 wanted: S.wanted || 0,
+                temp: (S.temp != null ? S.temp : 30),
                 phone: playerPhoneNumber,
                 hp: Math.round(S.player.hp || 100),
                 maxHp: Math.round(S.player.maxHp || 100),
