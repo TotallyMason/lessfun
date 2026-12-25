@@ -7910,7 +7910,7 @@
                 if (_cdist > 160) continue;
                 if (_fx * _crx + _fy * _cry < 0) continue; // behind
                 var _clat = Math.abs(_fx * _cry - _fy * _crx);
-                if (_clat > 26) continue; // different lane
+                if (_clat > 12) continue; // only straight ahead
                 var _ocvx = _oc.vx || 0, _ocvy = _oc.vy || 0;
                 var _ocsp = _oc.speed || 0;
                 if (_ocsp < 5 && _cdist > 60) continue; // ignore parked far cars
@@ -7938,7 +7938,7 @@
                 if (_od > 220 || _od < 1) continue;
                 if (_fx * _orx + _fy * _ory < 0) continue; // behind
                 var _olat = Math.abs(_fx * _ory - _fy * _orx);
-                if (_olat > 30) continue; // not in my lane
+                if (_olat > 12) continue; // only straight ahead
                 var _angDiff = Math.abs(norm((_oc2.angle || 0) - (car.angle || 0)));
                 if (_angDiff < 2.2) continue; // not head-on
                 var _crossO = _cvx * _ory - _cvy * _orx;
