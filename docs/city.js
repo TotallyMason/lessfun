@@ -7889,7 +7889,7 @@
                 if (_lat > 12) continue;
                 if (_fwd < _leadGap) { _leadGap = _fwd; _lead = _oc; }
             }
-            var _cruiseMph = 50;
+            var _cruiseMph = 100;
             var _targetSpeed = _cruiseMph * 4.47;
             if (_lead) {
                 var _leadSpeed = _lead.speed || 0;
