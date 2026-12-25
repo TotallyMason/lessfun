@@ -16538,7 +16538,7 @@
                             '<div class="ch-phone-store-title">Phone Store</div>' +
                             '<button type="button" class="ch-phone-store-item" onclick="cityBuyPhone(\'iphone13\')">iPhone 13 — \u00a536,999 (0.3x battery)</button>' +
                             '<button type="button" class="ch-phone-store-item" onclick="cityBuyPhone(\'iphone18pro\')">iPhone 18 Pro — \u00a5219,999 (1x battery)</button>' +
-                            '<button type="button" class="ch-phone-store-close" onclick="cityClosePhoneStore()">Close</button>' +
+                            '<button type="button" class="ch-phone-store-close" onpointerdown="event.preventDefault();cityClosePhoneStore()">Close</button>' +
                         '</div>' +
                     '</div>' +
                     '<div class="ch-phone-case" id="chPhoneCase">' +
@@ -16546,8 +16546,8 @@
                             '<div class="ch-phone-case-title">Phone Case Color</div>' +
                             '<input type="color" id="chPhoneCaseColor" value="#b388ff">' +
                             '<div class="ch-phone-case-actions">' +
-                                '<button type="button" onclick="cityConfirmPhoneCase()">Confirm</button>' +
-                                '<button type="button" onclick="cityCancelPhoneCase()">Cancel</button>' +
+                                '<button type="button" onpointerdown="event.preventDefault();cityConfirmPhoneCase()">Confirm</button>' +
+                                '<button type="button" onpointerdown="event.preventDefault();cityCancelPhoneCase()">Cancel</button>' +
                             '</div>' +
                         '</div>' +
                     '</div>' +
@@ -16555,7 +16555,7 @@
                         '<div class="ch-vespera-stats-card">' +
                             '<div class="ch-vespera-stats-title">New Vespera Stats</div>' +
                             '<div class="ch-vespera-stats-body" id="chVesperaStatsBody"></div>' +
-                            '<button type="button" class="ch-phone-store-close" onclick="cityCloseVesperaStats()">Close</button>' +
+                            '<button type="button" class="ch-phone-store-close" onpointerdown="event.preventDefault();cityCloseVesperaStats()">Close</button>' +
                         '</div>' +
                     '</div>' +
                     '<div class="ch-touch" id="chTouch">' +
