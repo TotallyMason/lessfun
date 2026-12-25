@@ -7914,7 +7914,9 @@
                 if (_cdist > 160) continue;
                 if (_fx * _crx + _fy * _cry < 0) continue; // behind
                 var _clat = Math.abs(_fx * _cry - _fy * _crx);
-                if (_clat > 6) continue; // only straight ahead
+                if (_clat > 3) continue; // only straight ahead
+                var _ocAng = Math.abs(norm((_oc.angle || 0) - (car.angle || 0)));
+                if (_ocAng > 0.4 && _ocAng < 2.7) continue; // not same lane or head-on
                 var _ocvx = _oc.vx || 0, _ocvy = _oc.vy || 0;
                 var _ocsp = _oc.speed || 0;
                 if (_ocsp < 5 && _cdist > 60) continue; // ignore parked far cars
