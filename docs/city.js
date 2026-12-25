@@ -4860,15 +4860,10 @@
         html += '<div class="ch-settings-text"><div class="ch-settings-name">' + uname + '</div><div class="ch-settings-sub">LessFun Account, and more</div></div>';
         html += '<div class="ch-settings-chevron">›</div>';
         html += '</button>';
-        html += '</div>';
-        html += '<div class="ch-settings-group">';
-        html += '<button type="button" class="ch-settings-row" onclick="cityPhoneSetApp(\'battery\')"><div class="ch-settings-text"><div class="ch-settings-name">Battery</div><div class="ch-settings-sub">Battery usage</div></div><div class="ch-settings-chevron">›</div></button>';
-        html += '</div>';
-        html += '<div class="ch-settings-group">';
-        html += '<button type="button" class="ch-settings-row" onclick="cityPhoneSetApp(\'alerts\')"><div class="ch-settings-text"><div class="ch-settings-name">Alerts</div><div class="ch-settings-sub">Volume, mute and tone</div></div><div class="ch-settings-chevron">›</div></button>';
-        html += '</div>';
         html += '<div class="ch-settings-group">';
         var rows = [
+            { name: 'Battery', sub: 'Battery usage', app: 'battery' },
+            { name: 'Alerts', sub: 'Volume, mute and tone', app: 'alerts' },
             { name: 'Display', sub: 'Size and brightness', app: 'display' },
             { name: 'Wallpaper', sub: 'Phone wallpaper', app: 'wallpaper' },
             { name: 'Venmo', sub: 'Payments and messages', app: 'venmosettings' },
@@ -4879,7 +4874,7 @@
             html += '<button type="button" class="ch-settings-row" onclick="cityPhoneSetApp(\'' + r.app + '\')">';
             html += '<div class="ch-settings-text"><div class="ch-settings-name">' + r.name + '</div><div class="ch-settings-sub">' + r.sub + '</div></div>';
             html += '<div class="ch-settings-chevron">›</div>';
-            html += '</div>';
+            html += '</button>';
         }
         html += '</div>';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
