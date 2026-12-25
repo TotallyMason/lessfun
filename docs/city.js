@@ -2299,6 +2299,67 @@
         return ring >= BELT_R - 1 && ring <= BELT_R + 2;
     }
 
+    // Vespera Beltway train: a single track loop around the beltway with 4 stations
+    var TRAIN_R = (BELT_R + 0.5) * CELL;
+    var TRAIN_SIDE = TRAIN_R * 2;
+    var TRAIN_PERIM = TRAIN_SIDE * 4;
+    var TRAIN_STATIONS = [
+        { t: TRAIN_SIDE * 0.5, x: 0, y: -TRAIN_R, name: 'VESPERA NORTH' },
+        { t: TRAIN_SIDE * 1.5, x: TRAIN_R, y: 0, name: 'VESPERA EAST' },
+        { t: TRAIN_SIDE * 2.5, x: 0, y: TRAIN_R, name: 'VESPERA SOUTH' },
+        { t: TRAIN_SIDE * 3.5, x: -TRAIN_R, y: 0, name: 'VESPERA WEST' }
+    ];
+    function trainPoint(t) {
+        t = ((t % TRAIN_PERIM) + TRAIN_PERIM) % TRAIN_PERIM;
+        var side = Math.floor(t / TRAIN_SIDE);
+        var u = t - side * TRAIN_SIDE;
+        if (side === 0) return { x: -TRAIN_R + u, y: -TRAIN_R, ang: 0 };
+        if (side === 1) return { x: TRAIN_R, y: -TRAIN_R + u, ang: Math.PI / 2 };
+        if (side === 2) return { x: TRAIN_R - u, y: TRAIN_R, ang: Math.PI };
+        return { x: -TRAIN_R, y: TRAIN_R - u, ang: -Math.PI / 2 };
+    }
+    function updateTrain(dt) {
+        if (!S.train) S.train = { t: 0, stopT: 0, speed: 620 };
+        var tr = S.train;
+        if (tr.stopT > 0) { tr.stopT -= dt; return; }
+        var prev = tr.t;
+        tr.t = (tr.t + tr.speed * dt) % TRAIN_PERIM;
+        for (var i = 0; i < TRAIN_STATIONS.length; i++) {
+            var st = TRAIN_STATIONS[i];
+            var d = ((st.t - prev) % TRAIN_PERIM + TRAIN_PERIM) % TRAIN_PERIM;
+            if (d <= 16) { tr.t = st.t; tr.stopT = 2.5; break; }
+        }
+    }
+    function trainInteract() {
+        var p = S.player;
+        if (!p || p.car) return false;
+        if (S.trainRide) {
+            for (var i = 0; i < TRAIN_STATIONS.length; i++) {
+                var st = TRAIN_STATIONS[i];
+                if (len(p.x - st.x, p.y - st.y) < 170) {
+                    S.trainRide = false;
+                    p.x = st.x + 60; p.y = st.y + 30;
+                    toast('Off the train \u00b7 ' + st.name, '#9feaff');
+                    return true;
+                }
+            }
+            toast('Ride to a station to get off', '#ffd166');
+            return true;
+        }
+        for (var j = 0; j < TRAIN_STATIONS.length; j++) {
+            var s2 = TRAIN_STATIONS[j];
+            if (len(p.x - s2.x, p.y - s2.y) < 150) {
+                if (p.cash < 500) { toast('Need \u00a5500 for a train ticket', '#ff9aa8'); return true; }
+                p.cash -= 500;
+                S.trainRide = true;
+                S.saveT = 0.1;
+                toast('Ticket \u00a5500 \u00b7 ' + s2.name + ' \u00b7 All aboard', '#7dffb0');
+                return true;
+            }
+        }
+        return false;
+    }
+
     function nudgeOffBeltway(o) {
         if (!onBeltway(o.x, o.y)) return;
         var i = Math.round(o.x / CELL), j = Math.round(o.y / CELL);
@@ -6642,6 +6703,7 @@
         }
         if (p.car) { toggleCar(); return; }
         if (heistInteract()) return;
+        if (trainInteract()) return;
         var vm = nearestVending();
         if (vm) { vendDrink(vm); return; }
         var stl = nearestStall();
@@ -11845,9 +11907,58 @@
         ctx.restore();
     }
 
+    function drawRailBlock(bl, horiz) {
+        // ballast bed
+        ctx.fillStyle = '#221f1a';
+        ctx.fillRect(bl.cx - HALF, bl.cy - HALF, HALF * 2, HALF * 2);
+        ctx.fillStyle = 'rgba(60,52,42,.5)';
+        if (horiz) ctx.fillRect(bl.cx - HALF, bl.cy - 46, HALF * 2, 92);
+        else ctx.fillRect(bl.cx - 46, bl.cy - HALF, 92, HALF * 2);
+        // sleepers
+        ctx.strokeStyle = '#4a3a2a';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        if (horiz) {
+            for (var sx = bl.cx - HALF + 12; sx < bl.cx + HALF - 4; sx += 20) {
+                ctx.moveTo(sx, bl.cy - 34);
+                ctx.lineTo(sx, bl.cy + 34);
+            }
+        } else {
+            for (var sy = bl.cy - HALF + 12; sy < bl.cy + HALF - 4; sy += 20) {
+                ctx.moveTo(bl.cx - 34, sy);
+                ctx.lineTo(bl.cx + 34, sy);
+            }
+        }
+        ctx.stroke();
+        // steel rails
+        ctx.strokeStyle = 'rgba(205,220,235,.75)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        if (horiz) {
+            ctx.moveTo(bl.cx - HALF, bl.cy - 18);
+            ctx.lineTo(bl.cx + HALF, bl.cy - 18);
+            ctx.moveTo(bl.cx - HALF, bl.cy + 18);
+            ctx.lineTo(bl.cx + HALF, bl.cy + 18);
+        } else {
+            ctx.moveTo(bl.cx - 18, bl.cy - HALF);
+            ctx.lineTo(bl.cx - 18, bl.cy + HALF);
+            ctx.moveTo(bl.cx + 18, bl.cy - HALF);
+            ctx.lineTo(bl.cx + 18, bl.cy + HALF);
+        }
+        ctx.stroke();
+        // centre rail highlight
+        ctx.strokeStyle = 'rgba(255,255,255,.18)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        if (horiz) { ctx.moveTo(bl.cx - HALF, bl.cy - 19.5); ctx.lineTo(bl.cx + HALF, bl.cy - 19.5); }
+        else { ctx.moveTo(bl.cx - 19.5, bl.cy - HALF); ctx.lineTo(bl.cx - 19.5, bl.cy + HALF); }
+        ctx.stroke();
+    }
+
     function drawHighwayBlock(bl) {
         var i = Math.round(bl.cx / CELL), j = Math.round(bl.cy / CELL);
         var horiz = Math.abs(j) >= Math.abs(i);
+        if (bl.district === 'beltway') { drawRailBlock(bl, horiz); return; }
         ctx.fillStyle = '#1c2129';
         ctx.fillRect(bl.cx - HALF, bl.cy - HALF, HALF * 2, HALF * 2);
         // hard shoulder
@@ -13202,6 +13313,62 @@
             drawCar(dc);
         }
 
+        // Vespera Beltway train, stations and car crossings
+        if (S.train) {
+            for (var tci = 0; tci < 3; tci++) {
+                var tt = ((S.train.t - tci * 120) % TRAIN_PERIM + TRAIN_PERIM) % TRAIN_PERIM;
+                var tp = trainPoint(tt);
+                if (tp.x < view.l - 220 || tp.x > view.r + 220 || tp.y < view.t - 220 || tp.y > view.b + 220) continue;
+                ctx.save();
+                ctx.translate(tp.x, tp.y);
+                ctx.rotate(tp.ang);
+                ctx.fillStyle = tci === 0 ? '#e6edf5' : '#b8c4d2';
+                roundPath(ctx, -55, -15, 110, 30, 6); ctx.fill();
+                ctx.strokeStyle = '#16202c'; ctx.lineWidth = 1.6; ctx.stroke();
+                ctx.fillStyle = '#1b2c3f';
+                for (var twi = -42; twi <= 36; twi += 16) ctx.fillRect(twi, -8, 10, 16);
+                ctx.fillStyle = '#e04b3a'; ctx.fillRect(-55, -2.5, 110, 5);
+                ctx.fillStyle = '#ffd166'; ctx.fillRect(47, -8, 5, 5); ctx.fillRect(47, 3, 5, 5);
+                ctx.restore();
+            }
+        }
+        for (var tsi = 0; tsi < TRAIN_STATIONS.length; tsi++) {
+            var stn = TRAIN_STATIONS[tsi];
+            if (stn.x < view.l - 260 || stn.x > view.r + 260 || stn.y < view.t - 260 || stn.y > view.b + 260) continue;
+            ctx.save();
+            ctx.translate(stn.x, stn.y);
+            if (tsi === 0) {
+                ctx.fillStyle = '#d9dee6'; roundPath(ctx, -120, 26, 240, 26, 3); ctx.fill();
+                ctx.fillStyle = '#7d6a52'; roundPath(ctx, -120, 22, 240, 6, 2); ctx.fill();
+                ctx.fillStyle = '#1b2430'; ctx.fillRect(-60, 60, 120, 18);
+                ctx.fillStyle = '#ffd166'; ctx.font = '800 11px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('VESPERA NORTH \u00b7 \u00a5500', 0, 74);
+            } else if (tsi === 1) {
+                ctx.fillStyle = '#d9dee6'; roundPath(ctx, -146, -120, 26, 240, 3); ctx.fill();
+                ctx.fillStyle = '#1b2430'; ctx.fillRect(-122, -40, 18, 80);
+                ctx.save(); ctx.rotate(-Math.PI / 2); ctx.fillStyle = '#ffd166'; ctx.font = '800 11px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('VESPERA EAST \u00b7 \u00a5500', 0, -108); ctx.restore();
+            } else if (tsi === 2) {
+                ctx.fillStyle = '#d9dee6'; roundPath(ctx, -120, -52, 240, 26, 3); ctx.fill();
+                ctx.fillStyle = '#1b2430'; ctx.fillRect(-60, -78, 120, 18);
+                ctx.fillStyle = '#ffd166'; ctx.font = '800 11px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('VESPERA SOUTH \u00b7 \u00a5500', 0, -64);
+            } else {
+                ctx.fillStyle = '#d9dee6'; roundPath(ctx, 120, -120, 26, 240, 3); ctx.fill();
+                ctx.fillStyle = '#1b2430'; ctx.fillRect(104, -40, 18, 80);
+                ctx.save(); ctx.rotate(Math.PI / 2); ctx.fillStyle = '#ffd166'; ctx.font = '800 11px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('VESPERA WEST \u00b7 \u00a5500', 0, -108); ctx.restore();
+            }
+            ctx.restore();
+        }
+        for (var cxi = 0; cxi < 4; cxi++) {
+            for (var cxs = 0; cxs < 2; cxs++) {
+                var ctp = trainPoint((cxi + (cxs ? 0.28 : 0.72)) * TRAIN_SIDE);
+                if (ctp.x < view.l - 100 || ctp.x > view.r + 100 || ctp.y < view.t - 100 || ctp.y > view.b + 100) continue;
+                ctx.save(); ctx.translate(ctp.x, ctp.y); ctx.rotate(ctp.ang);
+                ctx.fillStyle = 'rgba(225,230,238,.85)'; ctx.fillRect(-16, -42, 32, 84);
+                ctx.fillStyle = '#1c2129';
+                for (var ckd = -36; ckd < 40; ckd += 16) ctx.fillRect(-16, ckd, 32, 7);
+                ctx.fillStyle = '#ffd166'; ctx.fillRect(-3, -42, 6, 84);
+                ctx.restore();
+            }
+        }
         // public-city ghost drivers
         drawRemotePlayers();
         // other players' shared taxis
@@ -16549,8 +16716,14 @@
         lastFrame = ts;
         var dt = lastRender ? Math.min(0.05, (ts - lastRender) / 1000) : 0;
         lastRender = ts;
-        if (S.started && !S.over) update(dt);
-        else {
+        if (S.started && !S.over) {
+            update(dt);
+            updateTrain(dt);
+            if (S.trainRide && S.train && S.player && !S.player.car) {
+                var _tp = trainPoint(S.train.t);
+                S.player.x = _tp.x; S.player.y = _tp.y + 22;
+            }
+        } else {
             S.time += dt;
             updateCamera(dt);
         }
