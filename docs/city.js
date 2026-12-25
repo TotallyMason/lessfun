@@ -7901,9 +7901,8 @@
             var _targetSpeed = _cruiseMph * 4.47;
             if (_lead) {
                 var _leadSpeed = _lead.speed || 0;
-                var _safeGap = 80;
-                if (_leadGap < _safeGap) _targetSpeed = Math.min(_targetSpeed, _leadSpeed);
-                else _targetSpeed = Math.max(_leadSpeed, _targetSpeed);
+                if (_leadGap < 200 && _leadSpeed < _targetSpeed) _targetSpeed = _leadSpeed;
+                if (_leadGap < 80) _targetSpeed = Math.min(_targetSpeed, _leadSpeed);
             }
             adasTargetMph = Math.round(_targetSpeed / 4.47);
             S.adasTargetMph = adasTargetMph;
