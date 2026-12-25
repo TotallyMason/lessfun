@@ -7909,15 +7909,19 @@
                 if (_leadGap < 200 && _leadSpeed < _targetSpeed) _targetSpeed = _leadSpeed;
                 if (_leadGap < 80) _targetSpeed = Math.min(_targetSpeed, _leadSpeed);
             }
-            adasTargetMph = Math.round(_targetSpeed / 4.47);
+            // smooth target speed
+            if (S.adasSmoothSpeed === undefined) S.adasSmoothSpeed = vl;
+            S.adasSmoothSpeed += (_targetSpeed - S.adasSmoothSpeed) * Math.min(1, dt * 1.5);
+            var _smoothTarget = S.adasSmoothSpeed;
+            adasTargetMph = Math.round(_smoothTarget / 4.47);
             S.adasTargetMph = adasTargetMph;
             // apply control
-            if (vl < _targetSpeed - 5) { throttle = true; brake = false; }
-            else if (vl > _targetSpeed + 5) { throttle = false; brake = true; }
+            if (vl < _smoothTarget - 3) { throttle = true; brake = false; }
+            else if (vl > _smoothTarget + 3) { throttle = false; brake = true; }
             else { throttle = false; brake = false; }
             // steer to stay in lane (keep current, no active steering change)
         }
-        if (!S.adas) S.adasTargetMph = 0;
+        if (!S.adas) { S.adasTargetMph = 0; S.adasSmoothSpeed = undefined; }
         // Emergency avoidance: predict pedestrian collisions up to 5s ahead.
         var _emerg = false;
         var _avoidDir = 0;
