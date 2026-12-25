@@ -14058,19 +14058,24 @@
             return;
         }
         // tyres at the corners, partly hidden by the shell
+        var _wheelTurn = (car === S.player.car) ? (car.steer || 0) * 0.55 : 0;
         for (var side = -1; side <= 1; side += 2) {
             for (var axle = 0; axle < 2; axle++) {
                 var wx = axle ? L * 0.27 : -L * 0.29;
                 var wy = side * (Wd / 2 + 0.6);
+                ctx.save();
+                ctx.translate(wx, wy);
+                if (axle) ctx.rotate(_wheelTurn);
                 ctx.fillStyle = '#080b0f';
-                roundPath(ctx, wx - 5.7, wy - 2.6, 11.4, 5.2, 2.2);
+                roundPath(ctx, -5.7, -2.6, 11.4, 5.2, 2.2);
                 ctx.fill();
                 ctx.strokeStyle = 'rgba(175,195,215,.18)';
                 ctx.lineWidth = 0.7;
                 ctx.stroke();
                 ctx.fillStyle = 'rgba(145,160,175,.35)';
-                roundPath(ctx, wx - 2.2, wy - 0.9, 4.4, 1.8, 0.8);
+                roundPath(ctx, -2.2, -0.9, 4.4, 1.8, 0.8);
                 ctx.fill();
+                ctx.restore();
             }
         }
         // tapered body shell
