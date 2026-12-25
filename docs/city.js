@@ -2379,7 +2379,7 @@
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
             hp: 100, maxHp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0,
-            footAnim: 0, sprint: false, lastShot: 0, infYen: false, phoneModel: loadPhoneModel(), outfit: loadOutfit(), skin: loadSkin(), hair: loadHair()
+            footAnim: 0, sprint: false, lastShot: 0, infYen: false, phoneModel: 'iphone18pro', outfit: loadOutfit(), skin: loadSkin(), hair: loadHair()
         };
         S.cam.x = S.player.x;
         S.cam.y = S.player.y;
@@ -16370,7 +16370,6 @@
                             '</div>' +
                             '<div class="ch-menu-right">' +
                                 '<h2>New Vespera</h2>' +
-                                '<div class="ch-phone-pick"><span>Phone</span><button type="button" onclick="cityChoosePhone(\'iphone13\')">iPhone 13</button><button type="button" onclick="cityChoosePhone(\'iphone18pro\')">iPhone 18 Pro</button></div>' +
                                 '<button type="button" class="ch-play" onclick="cityStart()">Start game</button>' +
                                 '<button type="button" class="ch-back ch-mp" onclick="cityStartMultiplayer()">NVO · New Vespera Online</button>' +
                                 '<button type="button" class="ch-back" onclick="closeGame()">Back to Games</button>' +
