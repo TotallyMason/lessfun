@@ -4862,8 +4862,10 @@
         html += '</button>';
         html += '</div>';
         html += '<div class="ch-settings-group">';
+        html += '<button type="button" class="ch-settings-row" onclick="cityPhoneSetApp(\'battery\')"><div class="ch-settings-text"><div class="ch-settings-name">Battery</div><div class="ch-settings-sub">Battery usage</div></div><div class="ch-settings-chevron">›</div></button>';
+        html += '</div>';
+        html += '<div class="ch-settings-group">';
         var rows = [
-            { name: 'Battery', sub: 'Battery usage', app: 'battery' },
             { name: 'Alerts', sub: 'Volume, mute and tone', app: 'alerts' },
             { name: 'Display', sub: 'Size and brightness', app: 'display' },
             { name: 'Wallpaper', sub: 'Phone wallpaper', app: 'wallpaper' },
