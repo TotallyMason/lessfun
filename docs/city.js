@@ -7293,7 +7293,8 @@
             else if (S.wanted > 0) S.wanted = Math.max(0, S.wanted - dt * 0.24);
             if (S.wanted <= 0.05) clearPolice();
         }
-        if (S.parts.length > 240) S.parts.splice(0, S.parts.length - 240);
+        var _partCap = (window.innerWidth < 700 || window.innerHeight < 520) ? 140 : 240;
+        if (S.parts.length > _partCap) S.parts.splice(0, S.parts.length - _partCap);
         if (S.skids.length > 300) S.skids.splice(0, S.skids.length - 300);
     }
 
@@ -8327,6 +8328,28 @@
     function updateTraffic(dt) {
         S.trafficTimer -= dt;
         var live = 0;
+        S._slowFrame = (S._slowFrame || 0) + 1;
+        var _slowTick = (S._slowFrame % 6) === 0;
+        var _pxT = playerX(), _pyT = playerY();
+        var _viewRT = Math.max(W, H) / (S.cam.zoom || 1) * 0.75 + 500;
+        var _tgrid = {}, _tcell = 200;
+        for (var _gi = 0; _gi < S.cars.length; _gi++) {
+            var _gc = S.cars[_gi];
+            if (!_gc || _gc.dead || _gc.remove) continue;
+            var _gk = Math.floor(_gc.x / _tcell) + ':' + Math.floor(_gc.y / _tcell);
+            (_tgrid[_gk] || (_tgrid[_gk] = [])).push(_gc);
+        }
+        function _tnear(c) {
+            var out = [];
+            var gx = Math.floor(c.x / _tcell), gy = Math.floor(c.y / _tcell);
+            for (var xx = gx - 1; xx <= gx + 1; xx++) {
+                for (var yy = gy - 1; yy <= gy + 1; yy++) {
+                    var arr = _tgrid[xx + ':' + yy];
+                    if (arr) { for (var z = 0; z < arr.length; z++) out.push(arr[z]); }
+                }
+            }
+            return out;
+        }
         for (var i = 0; i < S.cars.length; i++) {
             var car = S.cars[i];
             if (car.kind !== 'traffic' || car.boat || car.driver !== 'ai' || car.dead) continue;
@@ -8335,8 +8358,11 @@
                 var _tdt = len(car.x - S.tornado.x, car.y - S.tornado.y);
                 if (_tdt < (S.tornado.radius || 3000)) { tornadoSuckCar(car, S.tornado, dt); continue; }
             }
+            var _farT = len(car.x - _pxT, car.y - _pyT) > _viewRT;
+            if (_farT && !_slowTick) continue;
             var ai = car.ai;
             if (!ai) { placeTraffic(car); continue; }
+            var _aiFar = len(car.x - _pxT, car.y - _pyT) > 1400;
             if (ai.speedTimer != null) {
                 ai.speedTimer -= dt;
                 if (ai.speedTimer <= 0) {
@@ -8364,17 +8390,20 @@
             else if (st === 'slow' && gap < 130) want = ai.speed * 0.5;
             // brake for other cars / obstacles ahead on the same lane
             var leadCar = null, leadGap = Infinity;
-            for (var j = 0; j < S.cars.length; j++) {
-                var o = S.cars[j];
-                if (o === car || o.dead || o.remove) continue;
-                if (ai.axis === 'x') {
-                    if (Math.abs(o.y - car.y) > 46) continue;
-                    if (ai.sign > 0 && o.x > car.x) { var g = o.x - car.x; if (g < leadGap) { leadGap = g; leadCar = o; } }
-                    else if (ai.sign < 0 && o.x < car.x) { var g = car.x - o.x; if (g < leadGap) { leadGap = g; leadCar = o; } }
-                } else {
-                    if (Math.abs(o.x - car.x) > 46) continue;
-                    if (ai.sign > 0 && o.y > car.y) { var g = o.y - car.y; if (g < leadGap) { leadGap = g; leadCar = o; } }
-                    else if (ai.sign < 0 && o.y < car.y) { var g = car.y - o.y; if (g < leadGap) { leadGap = g; leadCar = o; } }
+            if (!_aiFar) {
+                var _nearT = _tnear(car);
+                for (var j = 0; j < _nearT.length; j++) {
+                    var o = _nearT[j];
+                    if (o === car || o.dead || o.remove) continue;
+                    if (ai.axis === 'x') {
+                        if (Math.abs(o.y - car.y) > 46) continue;
+                        if (ai.sign > 0 && o.x > car.x) { var g = o.x - car.x; if (g < leadGap) { leadGap = g; leadCar = o; } }
+                        else if (ai.sign < 0 && o.x < car.x) { var g = car.x - o.x; if (g < leadGap) { leadGap = g; leadCar = o; } }
+                    } else {
+                        if (Math.abs(o.x - car.x) > 46) continue;
+                        if (ai.sign > 0 && o.y > car.y) { var g = o.y - car.y; if (g < leadGap) { leadGap = g; leadCar = o; } }
+                        else if (ai.sign < 0 && o.y < car.y) { var g = car.y - o.y; if (g < leadGap) { leadGap = g; leadCar = o; } }
+                    }
                 }
             }
             var braking = false;
@@ -8442,9 +8471,10 @@
             }
             // avoid driving into another car (any angle): stop if the move would overlap
             var blocked = false;
-            if (car.speed > 0) {
-                for (var k = 0; k < S.cars.length; k++) {
-                    var oc = S.cars[k];
+            if (car.speed > 0 && !_aiFar) {
+                var _nearT2 = _tnear(car);
+                for (var k = 0; k < _nearT2.length; k++) {
+                    var oc = _nearT2[k];
                     if (oc === car || oc.dead || oc.remove) continue;
                     var hw = car.w * 0.5, hh = car.h * 0.5;
                     var ohw = oc.w * 0.5, ohh = oc.h * 0.5;
@@ -10582,8 +10612,12 @@
 
     function updatePeds(dt) {
         var p = S.player;
+        var _slowPed = ((S._slowFrame || 0) % 6) === 0;
+        var _pxP = playerX(), _pyP = playerY();
+        var _viewRP = Math.max(W, H) / (S.cam.zoom || 1) * 0.75 + 400;
         for (var i = 0; i < S.peds.length; i++) {
             var ped = S.peds[i];
+            if (len(ped.x - _pxP, ped.y - _pyP) > _viewRP && !_slowPed) continue;
             if (S.tornado) {
                 var _tn = S.tornado;
                 var _cx = _tn.x, _cy = _tn.y, _R = _tn.radius || 3000;
