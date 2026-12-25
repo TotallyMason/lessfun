@@ -4855,11 +4855,11 @@
         var uname = (typeof currentUser !== 'undefined' && currentUser && currentUser.username) ? currentUser.username : 'Guest';
         var html = '';
         html += '<div class="ch-settings-group">';
-        html += '<div class="ch-settings-row ch-settings-account" onclick="cityOpenVesperaStats()">';
+        html += '<button type="button" class="ch-settings-row ch-settings-account" onclick="cityOpenVesperaStats()">';
         html += '<div class="ch-settings-avatar">' + String(uname).charAt(0).toUpperCase() + '</div>';
         html += '<div class="ch-settings-text"><div class="ch-settings-name">' + uname + '</div><div class="ch-settings-sub">LessFun Account, and more</div></div>';
         html += '<div class="ch-settings-chevron">›</div>';
-        html += '</div>';
+        html += '</button>';
         html += '</div>';
         html += '<div class="ch-settings-group">';
         var rows = [
@@ -4872,7 +4872,7 @@
         ];
         for (var i = 0; i < rows.length; i++) {
             var r = rows[i];
-            html += '<div class="ch-settings-row" onclick="cityPhoneSetApp(\'' + r.app + '\')">';
+            html += '<button type="button" class="ch-settings-row" onclick="cityPhoneSetApp(\'' + r.app + '\')">';
             html += '<div class="ch-settings-text"><div class="ch-settings-name">' + r.name + '</div><div class="ch-settings-sub">' + r.sub + '</div></div>';
             html += '<div class="ch-settings-chevron">›</div>';
             html += '</div>';

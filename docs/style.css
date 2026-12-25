@@ -13887,7 +13887,7 @@ body.battery-saver .site-snow{display:none}
 }
 .ch-jail.is-on { display: flex; }
 .ch-settings-group { margin: 8px 10px; border-radius: 14px; background: rgba(28,28,30,.9); overflow: hidden; }
-.ch-settings-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,.06); cursor: pointer; }
+.ch-settings-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border: 0; border-bottom: 1px solid rgba(255,255,255,.06); background: transparent; width: 100%; text-align: left; cursor: pointer; color: inherit; font: inherit; }
 .ch-settings-row:last-child { border-bottom: 0; }
 .ch-settings-account { gap: 10px; }
 .ch-settings-avatar { width: 34px; height: 34px; border-radius: 50%; background: #0a84ff; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
