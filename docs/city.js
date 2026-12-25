@@ -211,7 +211,7 @@
         followCar: null, followTimer: 0, roadRageTarget: null, roadRagePed: null, roadRageWait: 0,
         tornado: null, tornadoPending: null, tornadoAutoT: 120,
         tsunami: null, tsunamiPending: null, tsunamiAutoT: 120,
-        temp: 30
+        temp: 30, shots: 0, shotHeatLevel: 0
     };
 
     var OUTFITS = [
@@ -1477,6 +1477,28 @@
         } catch (e) {}
     }
 
+    function cityShotsHeatCheck() {
+        try {
+            var total = S.shots || 0;
+            if (cityMp && cityMp.active) {
+                if (cityMp.id !== cityMp.hostId) return;
+                if (cityMp.remotes) {
+                    for (var _sk in cityMp.remotes) {
+                        var _sr = cityMp.remotes[_sk];
+                        if (_sr && isFinite(Number(_sr.shots))) total += Number(_sr.shots);
+                    }
+                }
+            }
+            var _lvl = Math.floor(total / 50);
+            if (_lvl > (S.shotHeatLevel || 0)) {
+                var _gain = _lvl - (S.shotHeatLevel || 0);
+                S.shotHeatLevel = _lvl;
+                S.temp = clamp(((S.temp != null ? S.temp : 30) + _gain), 0, 50);
+                toast('Shots heated the city +' + _gain + '\u00b0C', '#ff9d5c');
+            }
+        } catch (e) {}
+    }
+
     function spawnTsunami(shouldBroadcast) {
         if (!S || !S.started || S.over) return;
         var delay = 5 + Math.random() * 10;
@@ -2320,6 +2342,7 @@
         S.over = false;
         S.started = false;
         S.wanted = 0; S.wantedCool = 0; S.wantedFlash = 0; S.crimes = 0; S.temp = 21 + Math.floor(Math.random() * 14);
+        S.shots = 0; S.shotHeatLevel = 0;
         S.missionsDone = 0; S.missionCool = 0;
         S.anim = null; S.tankTimer = 0; S.fade = null;
         S.carSeq = 0;
@@ -2642,6 +2665,9 @@
             var _senderIsHost = cityMp.hostId && String(payload.id) === String(cityMp.hostId);
             if (_senderIsMason || _senderIsHost) S.temp = remote.temp;
         }
+        var _rshots = Number(payload.shots);
+        if (isFinite(_rshots)) remote.shots = Math.max(0, Math.floor(_rshots));
+        if (cityMp.id === cityMp.hostId) cityShotsHeatCheck();
         remote.phone = String(payload.phone || '');
         remote.maxHp = Math.max(1, Number(payload.maxHp) || 100);
         remote.hp = clamp(Number(payload.hp) || remote.maxHp, 0, remote.maxHp);
@@ -2840,6 +2866,7 @@
                 tank: car ? !!car.tank : false,
                 wanted: S.wanted || 0,
                 temp: (S.temp != null ? S.temp : 30),
+                shots: (S.shots || 0),
                 phone: playerPhoneNumber,
                 hp: Math.round(S.player.hp || 100),
                 maxHp: Math.round(S.player.maxHp || 100),
@@ -6602,6 +6629,8 @@
             part(ox, oy, Math.cos(ang) * rnd(40, 190) + rnd(-50, 50), Math.sin(ang) * rnd(40, 190) + rnd(-50, 50), rnd(0.08, 0.2), rnd(1, 2.4), '#ffe6a8', 'spark');
         }
         if (!inTank && p.ammo <= 0) startReload();
+        S.shots = (S.shots || 0) + 1;
+        cityShotsHeatCheck();
         scarePeds(playerX(), playerY(), 420);
         if (S.wanted > 0.2 || nearWitness()) crime(0.08);
     }
@@ -7151,6 +7180,7 @@
                 var _ageOffset = Math.max(0, (Date.now() - _tp.startedAt) / 1000);
                 var _ef = (_tp.ef != null) ? _tp.ef : 4;
                 S.tornado = { x: _tp.x, y: _tp.y, start: S.time - _ageOffset, dur: 12 + _ef * 2, radius: 2250 + _ef * 500, ef: _ef };
+                S.temp = clamp(((S.temp != null ? S.temp : 30) + 1), 0, 50);
                 S.tornadoPending = null;
                 tornadoWarnHide();
                 for (var _bp = 0; _bp < 48; _bp++) part(_tp.x + rnd(-20, 20), _tp.y + rnd(-20, 20), rnd(-320, 320), rnd(-320, 320), rnd(0.4, 1.2), rnd(4, 12), _bp < 24 ? '#9fdcff' : '#ffe6a8', 'smoke');
