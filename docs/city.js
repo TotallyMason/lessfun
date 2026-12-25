@@ -6283,7 +6283,7 @@
         if (S.buildings) {
             for (var i = 0; i < S.buildings.length; i++) {
                 var b = S.buildings[i];
-                if (b.kind !== 'hospital' && b.kind !== 'phonecase') continue;
+                if (b.kind !== 'hospital' && b.kind !== 'phonecase' && b.kind !== 'bar') continue;
                 var name = b.name || 'Hospital';
                 if (needle && name.toLowerCase().indexOf(needle) < 0) continue;
                 items.push({ poi: { name: name, x: b.x + b.w / 2, y: b.y + b.h / 2, district: 'hospital', isBuilding: true }, d: len(b.x + b.w / 2 - playerX(), b.y + b.h / 2 - playerY()) });
