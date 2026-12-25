@@ -7878,6 +7878,10 @@
                 var _ped = _peds[_pi];
                 if (!_ped || _ped.dead) continue;
                 var _prx = _ped.x - car.x, _pry = _ped.y - car.y;
+                var _dist = Math.sqrt(_prx * _prx + _pry * _pry);
+                if (_dist > 260) continue;
+                var _fx = Math.cos(car.angle || 0), _fy = Math.sin(car.angle || 0);
+                if (_fx * _prx + _fy * _pry < 0) continue; // ped behind
                 var _psp = _ped.speed || 0;
                 var _pvx = Math.cos(_ped.angle || 0) * _psp;
                 var _pvy = Math.sin(_ped.angle || 0) * _psp;
@@ -7908,9 +7912,10 @@
                 throttle = false;
                 brake = true;
                 car._emergSteer = _avoidDir;
+                car._swerveUntil = (S.time || 0) + 1.2;
             }
-            if (!_emerg) car._emergSteer = 0;
         }
+        if (!_emerg) { car._emergSteer = 0; car._swerveUntil = 0; }
         if (throttle) vl += (vl < -10 ? 880 : accel) * dt;
         if (brake) {
             if (vl > 8) vl -= brakeDecel * dt;
@@ -7919,8 +7924,8 @@
         if (!throttle && !brake) vl *= Math.max(0, 1 - 1.05 * dt);
         vt *= Math.exp(-grip * dt);
         var steer = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
-        if (car._emergSteer) { steer = car._emergSteer; car.steer = car._emergSteer; }
-        else { car.steer += (steer - car.steer) * Math.min(1, dt * 8); }
+        if (car._emergSteer && (S.time || 0) < (car._swerveUntil || 0)) { steer = car._emergSteer; car.steer = car._emergSteer; }
+        else { car._emergSteer = 0; car.steer += (steer - car.steer) * Math.min(1, dt * 8); }
         var turn = car.steer * turnRate * clamp(Math.abs(vl) / 160, 0, 1) * (vl < 0 ? -1 : 1);
         // Reduce turn sensitivity at high speeds to prevent spinning
         var speedRatio = Math.abs(vl) / 160;
