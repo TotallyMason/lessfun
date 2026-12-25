@@ -253,6 +253,13 @@
         if (!S.player) return;
         try { localStorage.setItem(SKIN_KEY, String(Number(S.player.skin) || 0)); } catch (e) {}
     }
+    var PHONE_MODEL_KEY = 'lessfun_phone_model';
+    function loadPhoneModel() {
+        try { return localStorage.getItem(PHONE_MODEL_KEY) || null; } catch (e) { return null; }
+    }
+    function savePhoneModel(model) {
+        try { if (model) localStorage.setItem(PHONE_MODEL_KEY, model); else localStorage.removeItem(PHONE_MODEL_KEY); } catch (e) {}
+    }
     function playerSkin() {
         var p = S.player;
         var i = p ? clamp(p.skin || 0, 0, SKINS.length - 1) : 0;
@@ -2361,7 +2368,7 @@
         var jailEl = document.getElementById('chJail');
         if (jailEl) jailEl.classList.remove('is-on');
         var phoneBtn = document.getElementById('chPhoneBtn');
-        if (phoneBtn) phoneBtn.style.display = 'none';
+        if (phoneBtn) phoneBtn.style.display = (S.player && S.player.phoneModel) ? '' : 'none';
         S.toast = ''; S.toastT = 0; S.hintT = 0;
         S.trafficTimer = 0; S.copTimer = 0;
         S.garageSpawned = false;
@@ -2372,7 +2379,7 @@
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
             hp: 100, maxHp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0,
-            footAnim: 0, sprint: false, lastShot: 0, infYen: false, phoneModel: null, outfit: loadOutfit(), skin: loadSkin(), hair: loadHair()
+            footAnim: 0, sprint: false, lastShot: 0, infYen: false, phoneModel: loadPhoneModel(), outfit: loadOutfit(), skin: loadSkin(), hair: loadHair()
         };
         S.cam.x = S.player.x;
         S.cam.y = S.player.y;
@@ -2382,8 +2389,6 @@
         S.cam.killZoomT = 0;
         S.cam.killCamT = 0;
         buildWorld();
-        // phone store building
-        S.buildings.push({ x: 2 * CELL, y: 2 * CELL, w: 200, h: 170, kind: 'phone_store', name: 'Phone Store', hgt: 42, neon: '#5fe7ff', wall: '#1a2a3a', roof: '#2a3a4a' });
         addCar(60, -HALF - 16, 0, '#d9c04f', 'parked');   // kerbside, not in the junction
         // parked choppers on helipads — airport apron first, then hospital / military base
         var pads = [];
@@ -3587,10 +3592,7 @@
         }
         if (k === 'p') {
             if (!S.player || !S.player.phoneModel) {
-                var _ps = null;
-                if (S.buildings) for (var _pi = 0; _pi < S.buildings.length; _pi++) { if (S.buildings[_pi].kind === 'phone_store') { _ps = S.buildings[_pi]; break; } }
-                if (_ps) { setWaypointAt(_ps.x + _ps.w / 2, _ps.y + _ps.h / 2, 'Phone Store'); toast('Route set to Phone Store', '#9feaff'); }
-                else toast('Buy a phone first', '#ff9aa8');
+                toast('Buy a phone at the start screen', '#ff9aa8');
                 return;
             }
             cityTogglePhone(); return;
@@ -6534,8 +6536,6 @@
             playSfx('door', 0.25, 1.5, 0.2);
             return;
         }
-        var _ps = nearestPhoneStore();
-        if (_ps) { cityOpenPhoneStore(); return; }
         toggleCar();
     }
 
@@ -9105,6 +9105,15 @@
         if (phoneEl) phoneEl.classList.toggle('is-iphone13', model === 'iphone13');
         toast((model === 'iphone13' ? 'iPhone 13' : 'iPhone 18 Pro') + ' purchased', '#7dffb0');
         cityClosePhoneStore();
+    }
+    function cityChoosePhone(model) {
+        savePhoneModel(model);
+        if (S.player) S.player.phoneModel = model;
+        var phoneBtn = document.getElementById('chPhoneBtn');
+        if (phoneBtn) phoneBtn.style.display = '';
+        var phoneEl = document.getElementById('chPhone');
+        if (phoneEl) phoneEl.classList.toggle('is-iphone13', model === 'iphone13');
+        toast((model === 'iphone13' ? 'iPhone 13' : 'iPhone 18 Pro') + ' selected', '#7dffb0');
     }
     function nearestStall() {
         var p = S.player, best = null, bd = 54;
@@ -16361,6 +16370,7 @@
                             '</div>' +
                             '<div class="ch-menu-right">' +
                                 '<h2>New Vespera</h2>' +
+                                '<div class="ch-phone-pick"><span>Phone</span><button type="button" onclick="cityChoosePhone(\'iphone13\')">iPhone 13</button><button type="button" onclick="cityChoosePhone(\'iphone18pro\')">iPhone 18 Pro</button></div>' +
                                 '<button type="button" class="ch-play" onclick="cityStart()">Start game</button>' +
                                 '<button type="button" class="ch-back ch-mp" onclick="cityStartMultiplayer()">NVO · New Vespera Online</button>' +
                                 '<button type="button" class="ch-back" onclick="closeGame()">Back to Games</button>' +
@@ -16867,6 +16877,7 @@
     window.citySpawnTornado = citySpawnTornado;
     window.cityTogglePhone = cityTogglePhone;
     window.cityBuyPhone = cityBuyPhone;
+    window.cityChoosePhone = cityChoosePhone;
     window.cityClosePhoneStore = cityClosePhoneStore;
     window.cityOpenPhoneStore = cityOpenPhoneStore;
     window.citySetMuted = citySetMuted;
