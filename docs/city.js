@@ -2327,7 +2327,7 @@
         for (var i = 0; i < TRAIN_STATIONS.length; i++) {
             var st = TRAIN_STATIONS[i];
             var d = ((st.t - prev) % TRAIN_PERIM + TRAIN_PERIM) % TRAIN_PERIM;
-            if (d > 0 && d <= 16) { tr.t = st.t; tr.stopT = 2.5; break; }
+            if (d > 0 && d <= 16) { tr.t = st.t; tr.stopT = 2.5; try { toast('Arriving at ' + st.name, '#9feaff'); } catch (e) {} break; }
         }
     }
     function trainInteract() {
@@ -13330,13 +13330,44 @@
                 ctx.save();
                 ctx.translate(tp.x, tp.y);
                 ctx.rotate(tp.ang);
-                ctx.fillStyle = tci === 0 ? '#e6edf5' : '#b8c4d2';
+                // shadow
+                ctx.fillStyle = 'rgba(0,0,0,.35)';
+                ctx.beginPath(); ctx.ellipse(0, 0, 58, 18, 0, 0, TAU); ctx.fill();
+                // body
+                var body = tci === 0 ? '#e6edf5' : '#b8c4d2';
+                ctx.fillStyle = body;
                 roundPath(ctx, -55, -15, 110, 30, 6); ctx.fill();
-                ctx.strokeStyle = '#16202c'; ctx.lineWidth = 1.6; ctx.stroke();
-                ctx.fillStyle = '#1b2c3f';
-                for (var twi = -42; twi <= 36; twi += 16) ctx.fillRect(twi, -8, 10, 16);
+                // roof
+                ctx.fillStyle = 'rgba(255,255,255,.18)';
+                roundPath(ctx, -53, -15, 106, 8, 4); ctx.fill();
+                // red belt stripe
                 ctx.fillStyle = '#e04b3a'; ctx.fillRect(-55, -2.5, 110, 5);
-                ctx.fillStyle = '#ffd166'; ctx.fillRect(47, -8, 5, 5); ctx.fillRect(47, 3, 5, 5);
+                // windows
+                ctx.fillStyle = '#1b2c3f';
+                for (var twi = -46; twi <= 30; twi += 16) { ctx.fillRect(twi, -9, 11, 18); ctx.fillStyle = 'rgba(120,180,230,.35)'; ctx.fillRect(twi + 1, -8, 9, 16); ctx.fillStyle = '#1b2c3f'; }
+                // door line on lead car
+                if (tci === 0) { ctx.strokeStyle = 'rgba(20,30,40,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-8, -15); ctx.lineTo(-8, 15); ctx.stroke(); }
+                // wheels
+                ctx.fillStyle = '#1a1f26';
+                for (var wxi = -40; wxi <= 40; wxi += 26) { ctx.beginPath(); ctx.arc(wxi, -17, 4.5, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(wxi, 17, 4.5, 0, TAU); ctx.fill(); }
+                // coupler to next car
+                if (tci < 2) { ctx.fillStyle = '#6a7585'; ctx.fillRect(52, -3, 6, 6); }
+                // outline
+                ctx.strokeStyle = '#16202c'; ctx.lineWidth = 1.6; roundPath(ctx, -55, -15, 110, 30, 6); ctx.stroke();
+                // headlights (lead car front)
+                if (tci === 0) {
+                    ctx.fillStyle = '#fff5c2';
+                    ctx.beginPath(); ctx.arc(52, -8, 3.5, 0, TAU); ctx.fill();
+                    ctx.beginPath(); ctx.arc(52, 8, 3.5, 0, TAU); ctx.fill();
+                    ctx.fillStyle = 'rgba(255,245,194,.25)';
+                    ctx.beginPath(); ctx.arc(62, 0, 12, 0, TAU); ctx.fill();
+                }
+                // tail light (last car rear)
+                if (tci === 2) {
+                    ctx.fillStyle = '#ff4040';
+                    ctx.beginPath(); ctx.arc(-52, -8, 2.5, 0, TAU); ctx.fill();
+                    ctx.beginPath(); ctx.arc(-52, 8, 2.5, 0, TAU); ctx.fill();
+                }
                 ctx.restore();
             }
         }
@@ -13380,17 +13411,55 @@
             ctx.strokeStyle = 'rgba(255,209,102,.55)'; ctx.lineWidth = 1; ctx.stroke();
             ctx.fillStyle = '#ffd166'; ctx.font = '800 10px ' + FONT; ctx.textAlign = 'center';
             ctx.fillText(stn.name + ' \u00b7 \u00a5500', 0, 47);
+            var _trainHere = S.train && S.train.stopT > 0 && Math.abs(S.train.t - stn.t) < 5;
+            if (_trainHere) {
+                var _bp = 0.7 + Math.sin(S.time * 6) * 0.3;
+                ctx.globalAlpha = _bp;
+                ctx.fillStyle = '#7dffb0';
+                ctx.font = '800 11px ' + FONT;
+                ctx.fillText(S.trainRide ? 'PRESS E TO EXIT' : 'PRESS E TO BOARD', 0, 18);
+                ctx.globalAlpha = 1;
+            }
             ctx.restore();
         }
         for (var cxi = 0; cxi < 4; cxi++) {
             for (var cxs = 0; cxs < 2; cxs++) {
                 var ctp = trainPoint((cxi + (cxs ? 0.28 : 0.72)) * TRAIN_SIDE);
                 if (ctp.x < view.l - 100 || ctp.x > view.r + 100 || ctp.y < view.t - 100 || ctp.y > view.b + 100) continue;
+                // gate down if a train is near
+                var gateDown = false;
+                if (S.train) {
+                    for (var gti = 0; gti < 3; gti++) {
+                        var gtt = ((S.train.t - gti * 120) % TRAIN_PERIM + TRAIN_PERIM) % TRAIN_PERIM;
+                        var gtp = trainPoint(gtt);
+                        if (Math.hypot(gtp.x - ctp.x, gtp.y - ctp.y) < 230) { gateDown = true; break; }
+                    }
+                }
                 ctx.save(); ctx.translate(ctp.x, ctp.y); ctx.rotate(ctp.ang);
+                // road surface
                 ctx.fillStyle = 'rgba(225,230,238,.85)'; ctx.fillRect(-16, -42, 32, 84);
                 ctx.fillStyle = '#1c2129';
                 for (var ckd = -36; ckd < 40; ckd += 16) ctx.fillRect(-16, ckd, 32, 7);
                 ctx.fillStyle = '#ffd166'; ctx.fillRect(-3, -42, 6, 84);
+                // gate posts
+                ctx.fillStyle = '#d9dee6';
+                ctx.fillRect(-26, -46, 6, 14);
+                ctx.fillRect(20, -46, 6, 14);
+                ctx.fillRect(-26, 32, 6, 14);
+                ctx.fillRect(20, 32, 6, 14);
+                // gate arms
+                if (gateDown) {
+                    ctx.fillStyle = '#e04b3a';
+                    ctx.fillRect(-46, -6, 92, 5);
+                    ctx.fillStyle = '#ffd166';
+                    for (var gai = -40; gai < 44; gai += 12) ctx.fillRect(gai, -6, 6, 5);
+                } else {
+                    ctx.fillStyle = '#7dffb0';
+                    ctx.fillRect(-26, -46, 6, 6);
+                    ctx.fillRect(20, -46, 6, 6);
+                    ctx.fillRect(-26, 40, 6, 6);
+                    ctx.fillRect(20, 40, 6, 6);
+                }
                 ctx.restore();
             }
         }
