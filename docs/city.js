@@ -7045,7 +7045,19 @@
                 S.waypoint.targetId = null;
             }
         }
-        if (S.mapOpen) return;
+        if (S.mapOpen) {
+            if (S.tornadoPending) {
+                var _tpMap = S.tornadoPending;
+                var _secLeftMap = Math.max(0, (_tpMap.activateAt - Date.now()) / 1000);
+                tornadoWarnTick(_secLeftMap, _tpMap.ef);
+            }
+            if (S.tsunamiPending) {
+                var _tspMap = S.tsunamiPending;
+                var _tsSecLeftMap = Math.max(0, (_tspMap.activateAt - Date.now()) / 1000);
+                tsunamiWarnTick(_tsSecLeftMap);
+            }
+            return;
+        }
         if (S.toastT > 0) S.toastT -= dt;
         if (S.talk) { S.talk.t -= dt; if (S.talk.t <= 0) S.talk = null; }
         if (S.cam.killZoomT > 0) {
