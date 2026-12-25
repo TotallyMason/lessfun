@@ -3729,6 +3729,10 @@
             toast(S.adas ? 'ADAS on' : 'ADAS off', '#9feaff');
             return;
         }
+        if ((k === 'w' || k === 's') && S.adas) {
+            S.adas = false;
+            toast('ADAS off', '#9feaff');
+        }
         if (k === 'p') {
             if (!S.player || !S.player.phoneModel) {
                 toast('Buy a phone at the start screen', '#ff9aa8');
