@@ -15853,8 +15853,7 @@
             ctx.beginPath();
             ctx.rect(0, 0, W, H);
             ctx.clip();
-            ctx.fillStyle = '#05070c';
-            ctx.fillRect(0, 0, W, H);
+            ctx.drawImage(_cb, 0, 0);
             for (var _cty = 0; _cty < H; _cty += _ctile) {
                 for (var _ctx = 0; _ctx < W; _ctx += _ctile) {
                     var _cox = Math.sin(_cty * 0.05 + S.time * 3.0 + Math.sin(_ctx * 0.02) * 2) * (_ca * 4);
@@ -15879,8 +15878,7 @@
             ctx.beginPath();
             ctx.rect(0, 0, W, H);
             ctx.clip();
-            ctx.fillStyle = '#05070c';
-            ctx.fillRect(0, 0, W, H);
+            ctx.drawImage(_hb, 0, 0);
             for (var _ty = 0; _ty < H; _ty += _tile) {
                 for (var _tx = 0; _tx < W; _tx += _tile) {
                     var _ox = Math.sin(_ty * 0.06 + S.time * 4.0 + Math.sin(_tx * 0.02) * 2) * (_ha * 6);
