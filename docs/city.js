@@ -16848,6 +16848,18 @@
     }
 
     var lastRender = 0;
+    var cityFpsFrames = 0;
+    var cityFpsStart = 0;
+    var cityLastFps = 0;
+    var cityFpsEl = null;
+    var cityShowFps = true;
+    try { cityShowFps = localStorage.getItem('lessfun_show_fps') !== '0'; } catch (e) {}
+    function citySetShowFps(on) {
+        cityShowFps = !!on;
+        try { localStorage.setItem('lessfun_show_fps', cityShowFps ? '1' : '0'); } catch (e) {}
+        if (cityFpsEl) cityFpsEl.style.display = cityShowFps ? '' : 'none';
+    }
+    window.citySetShowFps = citySetShowFps;
     function frame(ts) {
         if (!running) return;
         raf = requestAnimationFrame(frame);
@@ -16855,6 +16867,14 @@
         lastFrame = ts;
         var dt = lastRender ? Math.min(0.05, (ts - lastRender) / 1000) : 0;
         lastRender = ts;
+        if (!cityFpsStart) cityFpsStart = ts;
+        cityFpsFrames++;
+        if (ts - cityFpsStart >= 1000) {
+            cityLastFps = cityFpsFrames / ((ts - cityFpsStart) / 1000);
+            cityFpsFrames = 0;
+            cityFpsStart = ts;
+            if (cityFpsEl) cityFpsEl.textContent = Math.round(cityLastFps) + ' FPS';
+        }
         if (S.started && !S.over) {
             update(dt);
             updateTrain(dt);
@@ -17156,6 +17176,7 @@
                 '<div class="ch-stage" id="chStage">' +
                     '<canvas id="chCanvas" class="ch-canvas"></canvas>' +
                     '<canvas id="chHudCanvas" class="ch-hud-canvas"></canvas>' +
+                    '<div id="chFps" style="position:absolute;top:8px;right:10px;z-index:30;font:700 12px/1.2 system-ui,sans-serif;color:#9feaff;background:rgba(0,0,0,.45);padding:3px 8px;border-radius:6px;pointer-events:none;">-- FPS</div>' +
                     '<div class="ch-menu is-on" id="chMenu">' +
                         '<video class="bg-video ch-menu-video" src="video/japan-is-beautiful.mp4" autoplay muted loop playsinline preload="auto"></video>' +
                         '<div class="ch-menu-shade"></div>' +
@@ -17471,6 +17492,8 @@
         stage = document.getElementById('chStage');
         ctx = canvas ? canvas.getContext('2d') : null;
         hudCtx = hudCanvas ? hudCanvas.getContext('2d') : null;
+        cityFpsEl = document.getElementById('chFps');
+        if (cityFpsEl) cityFpsEl.style.display = cityShowFps ? '' : 'none';
         if (!ctx) { alert('New Vespera could not start on this browser.'); return; }
         cityPhoneEnsureDeadOverlay();
         cityPhoneUpdateBatteryState();
@@ -17490,6 +17513,10 @@
         bindInput();
         running = true;
         lastFrame = 0;
+        cityFpsFrames = 0;
+        cityFpsStart = 0;
+        cityLastFps = 0;
+        if (cityFpsEl) cityFpsEl.textContent = '-- FPS';
         raf = requestAnimationFrame(frame);
     }
 
