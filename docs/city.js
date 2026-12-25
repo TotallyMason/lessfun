@@ -3888,10 +3888,11 @@
                     Math.hypot(ox, er.height - oy), Math.hypot(er.width - ox, er.height - oy)
                 )) + 4;
                 if (targetEl._openAnim) { try { targetEl._openAnim.cancel(); } catch (e) {} }
+                targetEl.style.transformOrigin = ox + 'px ' + oy + 'px';
                 targetEl._openAnim = targetEl.animate([
-                    { clipPath: 'circle(0px at ' + ox + 'px ' + oy + 'px)', opacity: 0.3 },
-                    { clipPath: 'circle(' + maxR + 'px at ' + ox + 'px ' + oy + 'px)', opacity: 1 }
-                ], { duration: 420, easing: 'cubic-bezier(.22,.9,.25,1)' });
+                    { opacity: 0, transform: 'scale(0.08)', borderRadius: '14px' },
+                    { opacity: 1, transform: 'scale(1)', borderRadius: '0px' }
+                ], { duration: 420, easing: 'cubic-bezier(.16,.9,.24,1)' });
             }
         }
         updatePhoneTaxiUi();
