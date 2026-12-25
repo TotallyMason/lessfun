@@ -14008,6 +14008,17 @@ body.battery-saver .site-snow{display:none}
 }
 .ch-phone::before { left:-2px; top:20%; height:20%; }
 .ch-phone::after { right:-2px; top:28%; height:12%; }
+.ch-phone-power {
+    position:absolute; right:-2px; top:28%; width:12px; height:12%; z-index:7;
+    border:0; padding:0; cursor:pointer; background:transparent;
+    touch-action:manipulation;
+}
+.ch-phone-blackout {
+    position:absolute; inset:0; z-index:10;
+    background:#000; opacity:0; pointer-events:none;
+    transition: opacity .2s ease;
+}
+.ch-phone-blackout.is-on { opacity:1; pointer-events:auto; }
 .ch-phone-island {
     position:absolute; left:50%; top:16px; transform:translateX(-50%);
     width:32%; height:16px; z-index:6;

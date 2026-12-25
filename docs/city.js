@@ -3724,7 +3724,7 @@
 
     /* ------------------------- phone panel ------------------------- */
 
-    var chPhoneOpen = false, chPhoneT = 0;
+    var chPhoneOpen = false, chPhoneT = 0, phonePoweredOff = false;
     var chPhoneDrag = null, chPhoneOff = { x: 0, y: 0 };
     var chPhoneUserTouched = false;   // set when the player opens the phone themselves
          var chPhoneApp = 'home';
@@ -5352,7 +5352,17 @@
         }
         var btn = document.getElementById('chPhoneBtn');
         if (btn) btn.classList.toggle('is-on', next);
-        if (next) { cityPhoneSetApp('home'); cityPhoneUpdateBatteryState(); cityPhoneApplyWallpaper(); }
+        if (next) { cityPhoneSetApp('home'); cityPhoneUpdateBatteryState(); cityPhoneApplyWallpaper(); cityPhonePowerApply(); }
+    }
+    function cityPhonePowerToggle() {
+        phonePoweredOff = !phonePoweredOff;
+        cityPhonePowerApply();
+    }
+    function cityPhonePowerApply() {
+        var el = document.getElementById('chPhoneBlackout');
+        var phone = document.getElementById('chPhone');
+        if (el) el.classList.toggle('is-on', phonePoweredOff);
+        if (phone) phone.classList.toggle('is-powered-off', phonePoweredOff);
     }
 
     /* Drag the handset anywhere on screen: hold the glass and move it. */
@@ -6854,7 +6864,7 @@
             S.drinkBoostT -= dt;
             if (S.drinkBoostT < 0) S.drinkBoostT = 0;
         }
-        if (S.started && !S.over && chPhoneOpen) {
+        if (S.started && !S.over && chPhoneOpen && !phonePoweredOff) {
             if (chPhoneApp === 'sugoimed') {
                 S.sugoiUiT = (S.sugoiUiT || 0) - dt;
                 if (S.sugoiUiT <= 0) { S.sugoiUiT = 0.25; updatePhoneSugoiMedUi(); }
@@ -15820,9 +15830,11 @@
                         '</div>' +
                     '</div>' +
                     '<div class="ch-phone" id="chPhone" aria-hidden="true">' +
+                                                    '<button type="button" class="ch-phone-power" id="chPhonePower" aria-label="Power" onpointerdown="event.preventDefault();cityPhonePowerToggle()"></button>' +
                                                     '<div class="ch-phone-screen">' +
                             '<canvas class="ch-phone-map" id="chPhoneMap"></canvas>' +
                             '<div class="ch-phone-island" id="chPhoneIsland"><div class="ch-island-content" id="chPhoneIslandContent"></div></div>' +
+                            '<div class="ch-phone-blackout" id="chPhoneBlackout"></div>' +
                             '<div class="ch-phone-top"><span class="ch-phone-clock" id="chPhoneClock">--:--</span><span class="ch-phone-status-right"><span class="ch-phone-signal" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span class="ch-phone-wifi" aria-hidden="true"><svg viewBox="0 0 16 16" width="9" height="9" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5.5C4.5 2 11.5 2 15 5.5"/><path d="M3.5 8C6 5.5 10 5.5 12.5 8"/><path d="M6 10.5C7.1 9.4 8.9 9.4 10 10.5"/><circle cx="8" cy="13" r="0.9" fill="#fff" stroke="none"/></svg></span><span id="chPhoneBattery">' + cityBattery + '%</span></span></div>' +
                             '<div class="ch-phone-home is-on" id="chPhoneHome">' +
                                 '<div class="ch-home-clock" id="chHomeClock">--:--</div>' +
@@ -16291,6 +16303,7 @@
         if (cityPhoneIslandTimer) { clearTimeout(cityPhoneIslandTimer); cityPhoneIslandTimer = null; }
     }
     window.cityPhoneSetApp = cityPhoneSetApp;
+    window.cityPhonePowerToggle = cityPhonePowerToggle;
     window.cityPhoneIslandShow = cityPhoneIslandShow;
     window.cityPhoneWallpaperPrev = cityPhoneWallpaperPrev;
     window.cityPhoneWallpaperNext = cityPhoneWallpaperNext;
