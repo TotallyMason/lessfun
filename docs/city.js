@@ -10845,10 +10845,18 @@
                 }
                 if (other.kind === 'police') crime(0.05, 'ramming a police car');
             }
-            var vn = car.vx * nx + car.vy * ny;
+            var vn = (car.vx - other.vx) * nx + (car.vy - other.vy) * ny;
             if (vn > 0) {
-                car.vx -= vn * nx * 0.75;
-                car.vy -= vn * ny * 0.75;
+                var e = 0.45;
+                var j = -(1 + e) * vn / (1 / 1 + 1 / 1);
+                car.vx += (j * nx) / 1;
+                car.vy += (j * ny) / 1;
+                other.vx -= (j * nx) / 1;
+                other.vy -= (j * ny) / 1;
+                // spin from side impact
+                var cross = (car.x - other.x) * (car.vy - other.vy) - (car.y - other.y) * (car.vx - other.vx);
+                car.angle += cross * 0.00008;
+                other.angle -= cross * 0.00006;
             }
         }
     }
