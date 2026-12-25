@@ -14548,6 +14548,28 @@
         }
         ctx.globalAlpha = 1;
 
+        // thermometer (visual only for now): half full, blue at bottom to red at top
+        var thermoX = starStart + starRowW + 12;
+        var thermoY = hudY + 18;
+        var thermoW = 9;
+        var thermoH = 50;
+        ctx.fillStyle = 'rgba(0,0,0,.45)';
+        roundPath(ctx, thermoX, thermoY, thermoW, thermoH, 4);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(160,200,225,.55)';
+        ctx.lineWidth = 1;
+        roundPath(ctx, thermoX, thermoY, thermoW, thermoH, 4);
+        ctx.stroke();
+        var thermoGrad = ctx.createLinearGradient(thermoX, thermoY + thermoH, thermoX, thermoY);
+        thermoGrad.addColorStop(0, '#3b82f6');
+        thermoGrad.addColorStop(0.5, '#a855f7');
+        thermoGrad.addColorStop(1, '#ef4444');
+        ctx.fillStyle = thermoGrad;
+        ctx.fillRect(thermoX + 1.5, thermoY + thermoH / 2, thermoW - 3, thermoH / 2 - 1.5);
+        ctx.fillStyle = 'rgba(255,255,255,.12)';
+        roundPath(ctx, thermoX + 1.5, thermoY + 2, thermoW - 3, thermoH / 2 - 2, 3);
+        ctx.fill();
+
         var jobLabel = 'JOB';
         var jobTitle = m ? (m.stage === 'idle' ? 'YELLOW PHONE' : m.title.toUpperCase()) : 'NO JOB';
         var jobSub = m
