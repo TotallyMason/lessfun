@@ -16303,7 +16303,6 @@
     window.triggerIncomingCall = triggerIncomingCall;
     window.cityPhoneCallPickup = cityPhoneCallPickup;
     window.rollPhoneNumber = rollPhoneNumber;
-    window.cityPhoneCallAccept = cityPhoneCallAccept;
     window.cityPhoneDial = cityPhoneDial;
     window.cityPhoneBackspace = cityPhoneBackspace;
     window.cityPhoneCall = cityPhoneCall;
