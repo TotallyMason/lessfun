@@ -4854,13 +4854,13 @@
         if (!list) return;
         var uname = (typeof currentUser !== 'undefined' && currentUser && currentUser.username) ? currentUser.username : 'Guest';
         var html = '';
-        html += '<button type="button" class="ch-job-card" onclick="cityOpenVesperaStats()"><div class="ch-job-name">' + uname + '</div><div class="ch-job-sub">LessFun Account</div><div class="ch-job-row"><span class="ch-job-chevron">›</span></div></button>';
-        html += '<button type="button" class="ch-job-card" onclick="cityPhoneSetApp(\'battery\')"><div class="ch-job-name">Battery</div><div class="ch-job-sub">Battery usage</div><div class="ch-job-row"><span class="ch-job-chevron">›</span></div></button>';
-        html += '<button type="button" class="ch-job-card" onclick="cityPhoneSetApp(\'alerts\')"><div class="ch-job-name">Alerts</div><div class="ch-job-sub">Volume, mute and tone</div><div class="ch-job-row"><span class="ch-job-chevron">›</span></div></button>';
-        html += '<button type="button" class="ch-job-card" onclick="cityPhoneSetApp(\'display\')"><div class="ch-job-name">Display</div><div class="ch-job-sub">Size and brightness</div><div class="ch-job-row"><span class="ch-job-chevron">›</span></div></button>';
-        html += '<button type="button" class="ch-job-card" onclick="cityPhoneSetApp(\'wallpaper\')"><div class="ch-job-name">Wallpaper</div><div class="ch-job-sub">Phone wallpaper</div><div class="ch-job-row"><span class="ch-job-chevron">›</span></div></button>';
-        html += '<button type="button" class="ch-job-card" onclick="cityPhoneSetApp(\'venmosettings\')"><div class="ch-job-name">Venmo</div><div class="ch-job-sub">Payments and messages</div><div class="ch-job-row"><span class="ch-job-chevron">›</span></div></button>';
-        html += '<button type="button" class="ch-job-card" onclick="cityPhoneSetApp(\'phonesettings\')"><div class="ch-job-name">WhatsApp</div><div class="ch-job-sub">Messages</div><div class="ch-job-row"><span class="ch-job-chevron">›</span></div></button>';
+        html += '<button type="button" class="ch-job-card" onclick="cityOpenVesperaStats()"><div><div class="ch-job-name">' + uname + '</div><div class="ch-job-sub">LessFun Account</div></div><div class="ch-job-row"><span class="ch-job-chevron">›</span></div></button>';
+        html += '<button type="button" class="ch-job-card" onclick="cityPhoneSetApp(\'battery\')"><div><div class="ch-job-name">Battery</div><div class="ch-job-sub">Battery usage</div></div><div class="ch-job-row"><span class="ch-job-chevron">›</span></div></button>';
+        html += '<button type="button" class="ch-job-card" onclick="cityPhoneSetApp(\'alerts\')"><div><div class="ch-job-name">Alerts</div><div class="ch-job-sub">Volume, mute and tone</div></div><div class="ch-job-row"><span class="ch-job-chevron">›</span></div></button>';
+        html += '<button type="button" class="ch-job-card" onclick="cityPhoneSetApp(\'display\')"><div><div class="ch-job-name">Display</div><div class="ch-job-sub">Size and brightness</div></div><div class="ch-job-row"><span class="ch-job-chevron">›</span></div></button>';
+        html += '<button type="button" class="ch-job-card" onclick="cityPhoneSetApp(\'wallpaper\')"><div><div class="ch-job-name">Wallpaper</div><div class="ch-job-sub">Phone wallpaper</div></div><div class="ch-job-row"><span class="ch-job-chevron">›</span></div></button>';
+        html += '<button type="button" class="ch-job-card" onclick="cityPhoneSetApp(\'venmosettings\')"><div><div class="ch-job-name">Venmo</div><div class="ch-job-sub">Payments and messages</div></div><div class="ch-job-row"><span class="ch-job-chevron">›</span></div></button>';
+        html += '<button type="button" class="ch-job-card" onclick="cityPhoneSetApp(\'phonesettings\')"><div><div class="ch-job-name">WhatsApp</div><div class="ch-job-sub">Messages</div></div><div class="ch-job-row"><span class="ch-job-chevron">›</span></div></button>';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
     }
     function updatePhoneBatteryUi() {
