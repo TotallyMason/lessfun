@@ -8706,6 +8706,14 @@
                     ai.turning = false;
                 }
             }
+            // strictly one-way lanes: steer to the correct side for our direction
+            var _laneK = Math.round((ai.axis === 'x' ? car.y : car.x) / CELL - 0.5);
+            var _laneCenter = (_laneK + 0.5) * CELL;
+            var _laneOff = ai.axis === 'x' ? (ai.sign > 0 ? 34 : -34) : (ai.sign > 0 ? -34 : 34);
+            var _laneTarget = _laneCenter + _laneOff;
+            var _laneK2 = Math.min(1, dt * (ai.turning ? 6 : 2.5));
+            if (ai.axis === 'x') ny += (_laneTarget - ny) * _laneK2;
+            else nx += (_laneTarget - nx) * _laneK2;
             // avoid driving into another car (any angle): stop if the move would overlap
             var blocked = false;
             if (car.speed > 0 && !_aiFar) {
