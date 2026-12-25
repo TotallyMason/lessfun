@@ -7909,11 +7909,11 @@
                 var _cdist = Math.sqrt(_crx * _crx + _cry * _cry);
                 if (_cdist > 160) continue;
                 if (_fx * _crx + _fy * _cry < 0) continue; // behind
-                var _clat = Math.abs(_fx * _cry - _fy * _crx) / _cdist;
-                if (_clat > 22) continue; // different lane
+                var _clat = Math.abs(_fx * _cry - _fy * _crx);
+                if (_clat > 26) continue; // different lane
                 var _ocvx = _oc.vx || 0, _ocvy = _oc.vy || 0;
                 var _ocsp = _oc.speed || 0;
-                if (_ocsp < 5 && _cdist > 80) continue; // ignore parked far cars
+                if (_ocsp < 5 && _cdist > 60) continue; // ignore parked far cars
                 if (_ocsp > 5 && (_ocvx * _crx + _ocvy * _cry) > 0) continue; // moving away from me
                 var _rr2 = (_ocvx - _cvx) * (_ocvx - _cvx) + (_ocvy - _cvy) * (_ocvy - _cvy);
                 if (_rr2 < 1e-6) continue;
@@ -7937,8 +7937,8 @@
                 var _od = Math.sqrt(_orx * _orx + _ory * _ory);
                 if (_od > 220 || _od < 1) continue;
                 if (_fx * _orx + _fy * _ory < 0) continue; // behind
-                var _olat = Math.abs(_fx * _ory - _fy * _orx) / _od;
-                if (_olat > 35) continue; // not in my lane
+                var _olat = Math.abs(_fx * _ory - _fy * _orx);
+                if (_olat > 30) continue; // not in my lane
                 var _angDiff = Math.abs(norm((_oc2.angle || 0) - (car.angle || 0)));
                 if (_angDiff < 2.2) continue; // not head-on
                 var _crossO = _cvx * _ory - _cvy * _orx;
