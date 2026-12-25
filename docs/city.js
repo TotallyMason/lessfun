@@ -14904,8 +14904,15 @@
         toast('Route set · ' + S.waypoint.name, '#ffd166');
     }
 
+    var USE_ORGANIC_MAP = true;
     function buildMapCanvas() {
-        if (S.mapCanvas && S.mapCanvas._seed === S.seed) return;
+        var _style = USE_ORGANIC_MAP ? 'organic' : 'classic';
+        if (S.mapCanvas && S.mapCanvas._seed === S.seed && S.mapCanvas._style === _style) return;
+        if (USE_ORGANIC_MAP) { buildMapCanvasOrganic(); return; }
+        buildMapCanvasClassic();
+    }
+    function buildMapCanvasClassic() {
+        if (S.mapCanvas && S.mapCanvas._seed === S.seed && S.mapCanvas._style === 'classic') return;
         var N = 1200;
         if (!S.mapCanvas) {
             S.mapCanvas = document.createElement('canvas');
@@ -14940,6 +14947,68 @@
         });
         g.setLineDash([]);
         S.mapCanvas._seed = S.seed;
+        S.mapCanvas._style = 'classic';
+    }
+
+    function buildMapCanvasOrganic() {
+        if (!S.mapCanvas) {
+            S.mapCanvas = document.createElement('canvas');
+            S.mapCanvas.width = 1200; S.mapCanvas.height = 1200;
+        }
+        var N = 1200;
+        var g = S.mapCanvas.getContext('2d');
+        g.clearRect(0, 0, N, N);
+        // water base so gaps read as water, not black voids
+        g.fillStyle = '#0c2a40';
+        g.fillRect(0, 0, N, N);
+        var per = N / (GRID * 2 + 1);
+        function hsh(a, b) { var v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); }
+        // district tiles: small jitter + rounded corners + slight overlap
+        for (var i = -GRID; i <= GRID; i++) {
+            for (var j = -GRID; j <= GRID; j++) {
+                var d = districtAt(i, j);
+                if (d === 'water') continue;
+                var col = MAP_TINTS[d] || '#2f3b4e';
+                var bx = (i + GRID) * per, by = (j + GRID) * per;
+                var jx = (hsh(i, j) - 0.5) * per * 0.42;
+                var jy = (hsh(j, i) - 0.5) * per * 0.42;
+                var w = per * 1.08 + (hsh(i + 1, j) - 0.5) * per * 0.18;
+                var hh = per * 1.08 + (hsh(i, j + 1) - 0.5) * per * 0.18;
+                var r = Math.max(1.5, per * 0.32);
+                g.fillStyle = col;
+                roundPath(g, bx + per * 0.0 + jx, by + per * 0.0 + jy, w, hh, r);
+                g.fill();
+            }
+        }
+        // ring highways as curved rounded rectangles
+        g.strokeStyle = 'rgba(255,224,150,.72)';
+        g.lineWidth = Math.max(1, per * 0.9);
+        g.setLineDash([per * 2, per * 1.4]);
+        [LOOP_R, BELT_R].forEach(function (r) {
+            var a = (r + 1 + GRID) * per;
+            var sz = per * 2;
+            var rad = per * 4.5;
+            var wob = (hsh(r, r) - 0.5) * per * 1.2;
+            roundPath(g, a + wob, a - wob, sz - per * 1.2, sz - per * 1.2, rad);
+            g.stroke();
+        });
+        g.setLineDash([]);
+        // a few curved street lines for an organic feel
+        g.strokeStyle = 'rgba(255,255,255,.07)';
+        g.lineWidth = Math.max(1, per * 0.32);
+        for (var k = 0; k < 22; k++) {
+            var sx = hsh(k, 1) * N, sy = hsh(k, 2) * N;
+            var c1x = sx + (hsh(k, 3) - 0.5) * N * 0.35;
+            var c1y = sy + (hsh(k, 4) - 0.5) * N * 0.35;
+            var ex = sx + (hsh(k, 5) - 0.5) * N * 0.5;
+            var ey = sy + (hsh(k, 6) - 0.5) * N * 0.5;
+            g.beginPath();
+            g.moveTo(sx, sy);
+            g.quadraticCurveTo(c1x, c1y, ex, ey);
+            g.stroke();
+        }
+        S.mapCanvas._seed = S.seed;
+        S.mapCanvas._style = 'organic';
     }
 
     function drawBigMap() {
