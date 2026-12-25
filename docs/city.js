@@ -7867,6 +7867,50 @@
         var brakeDecel = car.brakeDecel || (car.tank ? 900 : 1250);
         var turnRate = car.turnRate || (car.tank ? 2.05 : 3.0);
         var grip = hand ? 1.9 : (car.tank ? 6.4 : 8.8);
+        // Emergency avoidance: predict pedestrian collisions up to 5s ahead.
+        var _emerg = false;
+        var _avoidDir = 0;
+        var _ttc = Infinity;
+        try {
+            var _cvx = car.vx || 0, _cvy = car.vy || 0;
+            var _peds = (S.peds || []);
+            for (var _pi = 0; _pi < _peds.length; _pi++) {
+                var _ped = _peds[_pi];
+                if (!_ped || _ped.dead) continue;
+                var _prx = _ped.x - car.x, _pry = _ped.y - car.y;
+                var _psp = _ped.speed || 0;
+                var _pvx = Math.cos(_ped.angle || 0) * _psp;
+                var _pvy = Math.sin(_ped.angle || 0) * _psp;
+                var _rvx = _pvx - _cvx, _rvy = _pvy - _cvy;
+                var _rr = _rvx * _rvx + _rvy * _rvy;
+                if (_rr < 1e-6) continue;
+                var _t = -(_prx * _rvx + _pry * _rvy) / _rr;
+                if (_t < 0 || _t > 5) continue;
+                var _cx = _prx + _rvx * _t, _cy = _pry + _rvy * _t;
+                var _cd = Math.sqrt(_cx * _cx + _cy * _cy);
+                if (_cd > 26) continue;
+                if (_t < _ttc) {
+                    _ttc = _t;
+                    _emerg = true;
+                    var _cross = _cvx * _pry - _cvy * _prx;
+                    _avoidDir = _cross > 0 ? 1 : -1;
+                }
+            }
+        } catch (e) {}
+        if (_emerg) {
+            var _tStop = Math.abs(vl) / (brakeDecel || 1250);
+            if (_ttc > _tStop + 0.4) {
+                // enough time: brake
+                throttle = false;
+                brake = true;
+            } else {
+                // not enough time: swerve + brake
+                throttle = false;
+                brake = true;
+                car._emergSteer = _avoidDir;
+            }
+            if (!_emerg) car._emergSteer = 0;
+        }
         if (throttle) vl += (vl < -10 ? 880 : accel) * dt;
         if (brake) {
             if (vl > 8) vl -= brakeDecel * dt;
@@ -7875,7 +7919,8 @@
         if (!throttle && !brake) vl *= Math.max(0, 1 - 1.05 * dt);
         vt *= Math.exp(-grip * dt);
         var steer = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
-        car.steer += (steer - car.steer) * Math.min(1, dt * 8);
+        if (car._emergSteer) { steer = car._emergSteer; car.steer = car._emergSteer; }
+        else { car.steer += (steer - car.steer) * Math.min(1, dt * 8); }
         var turn = car.steer * turnRate * clamp(Math.abs(vl) / 160, 0, 1) * (vl < 0 ? -1 : 1);
         // Reduce turn sensitivity at high speeds to prevent spinning
         var speedRatio = Math.abs(vl) / 160;
