@@ -7879,7 +7879,7 @@
                 if (!_ped || _ped.dead) continue;
                 var _prx = _ped.x - car.x, _pry = _ped.y - car.y;
                 var _dist = Math.sqrt(_prx * _prx + _pry * _pry);
-                if (_dist > 260) continue;
+                if (_dist > 120) continue;
                 var _fx = Math.cos(car.angle || 0), _fy = Math.sin(car.angle || 0);
                 if (_fx * _prx + _fy * _pry < 0) continue; // ped behind
                 var _psp = _ped.speed || 0;
@@ -7898,6 +7898,7 @@
                     _emerg = true;
                     var _cross = _cvx * _pry - _cvy * _prx;
                     _avoidDir = _cross > 0 ? 1 : -1;
+                    try { _ped._hlUntil = (S.time || 0) + 2; } catch (e) {}
                 }
             }
             // Cars: more lenient (larger radius, only when very close)
@@ -7907,11 +7908,11 @@
                 if (!_oc || _oc.dead || _oc.remove || _oc === car) continue;
                 var _crx = _oc.x - car.x, _cry = _oc.y - car.y;
                 var _cdist = Math.sqrt(_crx * _crx + _cry * _cry);
-                if (_cdist > 320) continue;
+                if (_cdist > 160) continue;
                 if (_fx * _crx + _fy * _cry < 0) continue; // behind
                 var _ocvx = _oc.vx || 0, _ocvy = _oc.vy || 0;
                 var _ocsp = _oc.speed || 0;
-                if (_ocsp < 5 && _cdist > 120) continue; // ignore parked far cars
+                if (_ocsp < 5 && _cdist > 80) continue; // ignore parked far cars
                 var _rr2 = (_ocvx - _cvx) * (_ocvx - _cvx) + (_ocvy - _cvy) * (_ocvy - _cvy);
                 if (_rr2 < 1e-6) continue;
                 var _t2 = -(_crx * (_ocvx - _cvx) + _cry * (_ocvy - _cvy)) / _rr2;
@@ -7919,12 +7920,13 @@
                 var _cx2 = _crx + (_ocvx - _cvx) * _t2;
                 var _cy2 = _cry + (_ocvy - _cvy) * _t2;
                 var _cd2 = Math.sqrt(_cx2 * _cx2 + _cy2 * _cy2);
-                if (_cd2 > 40) continue;
+                if (_cd2 > 30) continue;
                 if (_t2 < _ttc) {
                     _ttc = _t2;
                     _emerg = true;
                     var _cross2 = _cvx * _cry - _cvy * _crx;
                     _avoidDir = _cross2 > 0 ? 1 : -1;
+                    try { _oc._hlUntil = (S.time || 0) + 2; } catch (e) {}
                 }
             }
         } catch (e) {}
@@ -13846,6 +13848,16 @@
 
     function drawPed(ped) {
         if (!inView(ped.x, ped.y, 40)) return;
+        if (ped._hlUntil && ped._hlUntil > (S.time || 0)) {
+            var _pp = 0.5 + 0.5 * Math.sin((S.time || 0) * 8);
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255,60,60,' + (0.6 + _pp * 0.4).toFixed(2) + ')';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(ped.x, ped.y, 16 + _pp * 6, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
         // The city runs most of the time at a wide zoom where the walked sprite
         // is a dozen pixels tall: draw a cheap silhouette instead of the full body.
         if (S.cam.zoom < 0.8) { drawPedLite(ped); return; }
@@ -14696,6 +14708,16 @@
 
     function drawCar(car) {
         if (car.removed || !inView(car.x, car.y, 80)) return;
+        if (car._hlUntil && car._hlUntil > (S.time || 0)) {
+            var _cp = 0.5 + 0.5 * Math.sin((S.time || 0) * 8);
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255,60,60,' + (0.6 + _cp * 0.4).toFixed(2) + ')';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(car.x, car.y, 26 + _cp * 8, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
         if (!car.dead) {
             // every car throws a soft headlight beam and red tail glow at night
             var hfx = Math.cos(car.angle), hfy = Math.sin(car.angle);
