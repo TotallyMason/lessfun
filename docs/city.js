@@ -14782,7 +14782,7 @@
     /* ------------------------- HUD ------------------------- */
 
     function glass(x, y, w, h, r) {
-        ctx.fillStyle = 'rgba(7,11,17,.72)';
+        ctx.fillStyle = 'rgba(7,11,17,.55)';
         roundPath(ctx, x, y, w, h, r);
         ctx.fill();
         ctx.strokeStyle = 'rgba(160,200,235,.16)';
