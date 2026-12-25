@@ -14030,8 +14030,8 @@ body.battery-saver .site-snow{display:none}
 .ch-phone-dot { width:5px; height:5px; border-radius:50%; background:#ffb3cd; box-shadow:0 0 8px rgba(255,150,190,.85); flex:0 0 auto; }
 .ch-phone-clock { margin-left:auto; color:#ffe9f1; font-size:10px; letter-spacing:.06em; }
 /* Screen covers 90.09% of the body: 92% wide x 97.92% tall (0.92 * 0.9792 = 0.9009). */
-.ch-phone-screen { background-size:cover; background-position:center; background-repeat:no-repeat; }
-.ch-phone-home { background-size:cover; background-position:center; background-repeat:no-repeat; }
+.ch-phone-screen {
+    background-size:cover; background-position:center; background-repeat:no-repeat;
     position:absolute; inset: 1.04% 4%;
     border-radius:32px;
     background:#080d13;
@@ -14039,6 +14039,8 @@ body.battery-saver .site-snow{display:none}
     box-sizing:border-box;
     overflow:hidden;
 }
+.ch-phone-home { background-size:cover; background-position:center; background-repeat:no-repeat; }
+#chPhoneWallpaper { background:transparent; }
 .ch-phone-map { position:absolute; inset:0; width:100%; height:100%; display:block; }
 .ch-phone-screen::after {
     content:""; position:absolute; inset:0; pointer-events:none; z-index:1;
@@ -14100,14 +14102,7 @@ body.battery-saver .site-snow{display:none}
     color:#fff;
 }
 .ch-phone-home.is-on { display:flex; }
-.ch-phone-home::before {
-    content:""; position:absolute; left:0; right:0; top:36px; bottom:0; z-index:-1;
-    background:
-        radial-gradient(130% 60% at 15% 10%, #e6d2b5 0%, #c9a87a 38%, transparent 72%),
-        radial-gradient(110% 70% at 85% 35%, #d9b88a 0%, #9a6f4a 42%, transparent 74%),
-        radial-gradient(140% 60% at 40% 95%, #7a4a30 0%, #4a2a1a 46%, transparent 76%),
-        linear-gradient(165deg, #d8c09a 0%, #b89060 34%, #7a5030 72%, #3a2216 100%);
-}
+.ch-phone-home::before { display:none; }
 .ch-home-clock, .ch-home-date { display:none; }
 .ch-home-hint {
     margin-top:auto; padding:6px 14px; border-radius:999px;

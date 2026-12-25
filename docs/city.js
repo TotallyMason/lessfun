@@ -3738,7 +3738,7 @@
     var chStocksT = 0;
 
     function cityPhoneSetApp(app) {
-        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'lessfun' || app === 'phone' || app === 'phonesettings') ? app : 'home';
+        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'lessfun' || app === 'phone' || app === 'phonesettings' || app === 'wallpaper') ? app : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
@@ -3761,6 +3761,8 @@
         if (venmosettings) venmosettings.classList.toggle('is-app-open', chPhoneApp === 'venmosettings');
         var phonesettings = document.getElementById('chPhonePhoneSettings');
         if (phonesettings) phonesettings.classList.toggle('is-app-open', chPhoneApp === 'phonesettings');
+        var wallpaper = document.getElementById('chPhoneWallpaper');
+        if (wallpaper) wallpaper.classList.toggle('is-app-open', chPhoneApp === 'wallpaper');
         var sugoimed = document.getElementById('chPhoneSugoiMed');
         if (sugoimed) sugoimed.classList.toggle('is-app-open', chPhoneApp === 'sugoimed');
         var stocks = document.getElementById('chPhoneStocks');
@@ -3785,6 +3787,7 @@
         if (chPhoneApp === 'venmo') updatePhoneVenmoUi();
         if (chPhoneApp === 'venmosettings') updatePhoneVenmoSettingsUi();
         if (chPhoneApp === 'phonesettings') updatePhonePhoneSettingsUi();
+        if (chPhoneApp === 'wallpaper') { cityPhoneApplyWallpaper(); updatePhonePhoneSettingsUi(); }
         if (chPhoneApp === 'phone') updateWhatsAppUi();
         if (chPhoneApp === 'sugoimed') updatePhoneSugoiMedUi();
         if (chPhoneApp === 'stocks') updatePhoneStocksUi();
@@ -4666,6 +4669,7 @@
         html += '<div class="ch-job-card"><div class="ch-job-name">Battery</div><div class="ch-job-sub">Battery usage</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'battery\')">OPEN</button></div></div>';
         html += '<div class="ch-job-card"><div class="ch-job-name">Alerts</div><div class="ch-job-sub">Volume, mute and tone</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'alerts\')">OPEN</button></div></div>';
         html += '<div class="ch-job-card"><div class="ch-job-name">Display</div><div class="ch-job-sub">Size and brightness</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'display\')">OPEN</button></div></div>';
+        html += '<div class="ch-job-card"><div class="ch-job-name">Wallpaper</div><div class="ch-job-sub">Phone wallpaper</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'wallpaper\')">OPEN</button></div></div>';
         html += '<div class="ch-job-card"><div class="ch-job-name">Venmo</div><div class="ch-job-sub">Payments and messages</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'venmosettings\')">OPEN</button></div></div>';
         html += '<div class="ch-job-card"><div class="ch-job-name">WhatsApp</div><div class="ch-job-sub">Messages</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneSetApp(\'phonesettings\')">OPEN</button></div></div>';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
@@ -4871,6 +4875,8 @@
         var s2 = loadSettings();
         var idx = s2.phoneWallpaper || 1;
         if (idxEl) idxEl.textContent = idx + '/30';
+        var idxEl2 = document.getElementById('chPhoneWallpaperIndex2');
+        if (idxEl2) idxEl2.textContent = idx + '/30';
     }
 
     function cityPhoneWallpaperPrev() {
@@ -4900,6 +4906,8 @@
         if (home) home.style.backgroundImage = 'url("wallpapers/wallpaper' + idx + '.jpg")';
         var idxEl = document.getElementById('chPhoneWallpaperIndex');
         if (idxEl) idxEl.textContent = idx + '/30';
+        var idxEl2 = document.getElementById('chPhoneWallpaperIndex2');
+        if (idxEl2) idxEl2.textContent = idx + '/30';
     }
 
     function cityVenmoSetMessages(on) {
@@ -15910,11 +15918,6 @@
                             '<div class="ch-phone-jobs" id="chPhonePhoneSettings">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">WhatsApp</span><span class="ch-jobs-count">MESSAGES</span></div>' +
                                 '<div class="ch-jobs-list" style="padding:8px;">' +
-                                    '<div class="ch-job-card"><div class="ch-job-name">Wallpaper</div><div class="ch-job-sub">Choose phone wallpaper</div><div class="ch-job-row">' +
-                                        '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneWallpaperPrev()">\u2039</button>' +
-                                        '<span id="chPhoneWallpaperIndex" class="ch-job-sub" style="margin:0 8px;">1/30</span>' +
-                                        '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneWallpaperNext()">\u203a</button>' +
-                                    '</div></div>' +
                                     '<div class="ch-job-card"><div class="ch-job-name">Messages</div><div class="ch-job-sub">Choose who can message you</div><div class="ch-job-row">' +
                                         '<button type="button" class="ch-job-route" id="chWaAcceptAllBtn" onpointerdown="event.preventDefault();cityWaAccept(\'all\')">Accept All</button>' +
                                         '<button type="button" class="ch-job-route" id="chWaDeclineAllBtn" onpointerdown="event.preventDefault();cityWaAccept(\'none\')">Decline All</button>' +
@@ -15926,6 +15929,16 @@
                                         '<button type="button" class="ch-job-route" id="chWaSoundBeepBtn" onpointerdown="event.preventDefault();cityWaSound(\'beep\')">BEEP</button>' +
                                     '</div></div>' +
                                     '<div class="ch-job-card"><div class="ch-job-name">Test</div><div class="ch-job-sub">Play selected tone</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityWaTestSound()">TEST</button></div></div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="ch-phone-jobs" id="chPhoneWallpaper">' +
+                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Wallpaper</span><span class="ch-jobs-count" id="chPhoneWallpaperIndex">1/30</span></div>' +
+                                '<div class="ch-jobs-list" style="padding:8px;">' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">Wallpaper</div><div class="ch-job-sub">Choose phone wallpaper</div><div class="ch-job-row">' +
+                                        '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneWallpaperPrev()">\u2039</button>' +
+                                        '<span id="chPhoneWallpaperIndex2" class="ch-job-sub" style="margin:0 8px;">1/30</span>' +
+                                        '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneWallpaperNext()">\u203a</button>' +
+                                    '</div></div>' +
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneGarage">' +
