@@ -7912,7 +7912,7 @@
                 if (_cdist > 160) continue;
                 if (_fx * _crx + _fy * _cry < 0) continue; // behind
                 var _clat = Math.abs(_fx * _cry - _fy * _crx);
-                if (_clat > 12) continue; // only straight ahead
+                if (_clat > 6) continue; // only straight ahead
                 var _ocvx = _oc.vx || 0, _ocvy = _oc.vy || 0;
                 var _ocsp = _oc.speed || 0;
                 if (_ocsp < 5 && _cdist > 60) continue; // ignore parked far cars
@@ -7940,13 +7940,12 @@
                 if (_od > 220 || _od < 1) continue;
                 if (_fx * _orx + _fy * _ory < 0) continue; // behind
                 var _olat = Math.abs(_fx * _ory - _fy * _orx);
-                if (_olat > 12) continue; // only straight ahead
+                if (_olat > 6) continue; // only straight ahead
                 var _angDiff = Math.abs(norm((_oc2.angle || 0) - (car.angle || 0)));
                 if (_angDiff < 2.2) continue; // not head-on
                 var _crossO = _cvx * _ory - _cvy * _orx;
                 _steerSum += _crossO > 0 ? 0.5 : -0.5;
-                if (_od < 90) { _emerg = true; _ttc = Math.min(_ttc, 1.5); }
-                try { _oc2._hlUntil = (S.time || 0) + 2; } catch (e) {}
+                if (_od < 90) { _emerg = true; _ttc = Math.min(_ttc, 1.5); try { _oc2._hlUntil = (S.time || 0) + 2; } catch (e) {} }
             }
         } catch (e) {}
         if (_steerSum !== 0) _avoidDir = _steerSum > 0 ? 1 : -1;
