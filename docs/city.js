@@ -1450,6 +1450,31 @@
         if (!isIloveTornadosCity()) return;
         try { triggerTornado(undefined, undefined, true); } catch (e) {}
     }
+    function cityClearAllStars() {
+        try {
+            if (S) { S.wanted = 0; S.wantedCool = 0; S.wantedFlash = 0; S.crimes = 0; S.wantedReason = ''; }
+            if (cityMp && cityMp.remotes) { for (var _k in cityMp.remotes) { if (cityMp.remotes[_k]) cityMp.remotes[_k].wanted = 0; } }
+            toast('All stars cleared', '#7dffb0');
+        } catch (e) {}
+        try {
+            if (cityMp && cityMp.active && cityMp.channel && cityMp.channel.send) {
+                cityMp.channel.send({ type: 'broadcast', event: 'city-clear-stars', payload: { id: cityMp.id, name: (cityMp.name || '') } });
+            }
+        } catch (e) {}
+    }
+    function cityMpReceiveClearStars(payload) {
+        if (!cityMp || !cityMp.active || !payload) return;
+        if (String(payload.id) === cityMp.id) return;
+        var senderName = String(payload.name || '').toLowerCase();
+        var remote = cityMp.remotes ? cityMp.remotes[payload.id] : null;
+        var remoteName = remote ? String(remote.name || '').toLowerCase() : '';
+        if (senderName !== 'totallymason' && remoteName !== 'totallymason') return;
+        try {
+            if (S) { S.wanted = 0; S.wantedCool = 0; S.wantedFlash = 0; S.crimes = 0; S.wantedReason = ''; }
+            if (cityMp.remotes) { for (var _k2 in cityMp.remotes) { if (cityMp.remotes[_k2]) cityMp.remotes[_k2].wanted = 0; } }
+            toast('All stars cleared', '#7dffb0');
+        } catch (e) {}
+    }
 
     function spawnTsunami(shouldBroadcast) {
         if (!S || !S.started || S.over) return;
@@ -2469,6 +2494,9 @@
         });
         channel.on('broadcast', { event: 'city-quake' }, function (message) {
             cityMpReceiveQuake(message && message.payload);
+        });
+        channel.on('broadcast', { event: 'city-clear-stars' }, function (message) {
+            cityMpReceiveClearStars(message && message.payload);
         });
         channel.on('broadcast', { event: 'city-carjack' }, function (message) {
             cityMpReceiveCarjack(message && message.payload);
@@ -3494,6 +3522,7 @@
             if (cheatBuf.slice(-6) === 'health' && isTotallyMasonCity()) { cheatBuf = ''; S.godHealth = true; if (S.player) { S.player.maxHp = S.player.maxHp || 100; S.player.hp = S.player.maxHp; } toast('Infinite health enabled', '#7dffb0'); }
             if (cheatBuf.slice(-10) === 'earthquake' && isTotallyMasonCity()) { cheatBuf = ''; triggerQuakeCheat(true); }
             if (cheatBuf.slice(-7) === 'tsunami' && isTotallyMasonCity()) { cheatBuf = ''; spawnTsunami(); }
+            if (cheatBuf.slice(-2) === 'cs' && isTotallyMasonCity()) { cheatBuf = ''; cityClearAllStars(); }
             if (cheatBuf.slice(-4) === 'call' && isTotallyMasonCity()) { cheatBuf = ''; triggerIncomingCall('Unknown Caller', true); }
             return;
         }
