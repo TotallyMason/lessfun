@@ -5479,6 +5479,10 @@
             el.classList.toggle('is-on', next);
             el.setAttribute('aria-hidden', next ? 'false' : 'true');
             applyDisplaySettings();
+            if (next && !el._hapticBound) {
+                el._hapticBound = true;
+                el.addEventListener('pointerdown', function () { if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {} }, { passive: true });
+            }
         }
         var btn = document.getElementById('chPhoneBtn');
         if (btn) btn.classList.toggle('is-on', next);

@@ -14156,6 +14156,8 @@ body.battery-saver .site-snow{display:none}
 .ch-home-app-icon img { width:44px; height:44px; object-fit:cover; border-radius:13px; display:block; }
 .ch-home-app-name { font-size:7.5px; font-weight:700; text-shadow:0 1px 4px rgba(0,0,0,.6); }
 .ch-home-app:active .ch-home-app-icon { transform:scale(.94); }
+.ch-phone button, .ch-phone .ch-home-app { transition: transform 0.1s ease; }
+.ch-phone button:active, .ch-phone .ch-home-app:active { transform: scale(0.94); }
 
 .ch-taxi-home {
     flex:0 0 auto; width:20px; height:20px; margin-left:-2px; padding:0; border:0; border-radius:6px;
