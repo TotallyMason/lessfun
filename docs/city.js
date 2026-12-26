@@ -81,7 +81,7 @@
     var WORLD_MAX = GRID * CELL + HALF + 400;
     var FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif';
 
-    var canvas = null, ctx = null, stage = null, resizeObs = null, hudCanvas = null, hudCtx = null;
+    var canvas = null, ctx = null, stage = null, resizeObs = null, hudCanvas = null, hudCtx = null, minimapCanvas = null, minimapCtx = null;
     var _hudFxState = 0, hudGlass = null, _hudGlassKey = '';
     var raf = 0, running = false, lastFrame = 0;
     var W = 1200, H = 720, DPR = 1;
@@ -3338,7 +3338,7 @@
         }
     }
 
-    function drawRemotePlayers() {
+    function drawRemotePlayers(under) {
         if (!cityMp.active) return;
         Object.keys(cityMp.remotes).forEach(function (id) {
             var r = cityMp.remotes[id];
@@ -3346,6 +3346,8 @@
             if (!inView(r.x, r.y, 140)) return;
             // someone sitting in their own taxi is drawn as the taxi instead
             if (r.taxi && r.taxi.state === 'riding') return;
+            var _under = !r.car && playerOccludedByBuilding(r.x, r.y);
+            if (!!under !== _under) return;
             if (r.car) {
                 if (r.style === 'heli') {
                     // remote player flying a chopper: draw it as a real helicopter, airborne
@@ -3495,7 +3497,7 @@
             if (!r) return;
             var _tx = r.x, _ty = r.y;
             if (r.mode === 'city') {
-                // city remotes use world coordinates
+                if (!r.car && playerOccludedByBuilding(r.x, r.y)) return;
             } else if (_inRangeWh && r.whKey === _rangeKey && r.ix != null && r.iy != null) {
                 _tx = r.ix; _ty = r.iy;
             } else return;
@@ -13590,13 +13592,37 @@
         return c;
     }
 
+    function glowVisible(x, y, r) {
+        if (!ctx.getTransform) return true;
+        var _gm = ctx.getTransform();
+        var _gsx = _gm.a * x + _gm.c * y + _gm.e;
+        var _gsy = _gm.b * x + _gm.d * y + _gm.f;
+        var _gsc = Math.sqrt(Math.abs(_gm.a * _gm.d - _gm.b * _gm.c));
+        var _gsr = r * _gsc;
+        return _gsx + _gsr >= 0 && _gsx - _gsr <= ctx.canvas.width && _gsy + _gsr >= 0 && _gsy - _gsr <= ctx.canvas.height;
+    }
+
     function drawGlow(x, y, r, color, alpha) {
+        if (!glowVisible(x, y, r)) return;
         var g = glowSprite(color);
         ctx.globalAlpha = alpha;
         ctx.globalCompositeOperation = 'lighter';
         ctx.drawImage(g, x - r, y - r, r * 2, r * 2);
         ctx.globalCompositeOperation = 'source-over';
         ctx.globalAlpha = 1;
+    }
+
+    function drawGlowBatch(list) {
+        var any = false;
+        for (var _gi = 0; _gi < list.length; _gi++) {
+            var _gl = list[_gi];
+            if (!glowVisible(_gl[0], _gl[1], _gl[2])) continue;
+            if (!any) { ctx.globalCompositeOperation = 'lighter'; any = true; }
+            ctx.globalAlpha = _gl[4];
+            var _gg = glowSprite(_gl[3]);
+            ctx.drawImage(_gg, _gl[0] - _gl[2], _gl[1] - _gl[2], _gl[2] * 2, _gl[2] * 2);
+        }
+        if (any) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
     }
 
     function buildAsphalt() {
@@ -13886,6 +13912,43 @@
             ctx.lineTo(X, Y + h); ctx.lineTo(X, Y + c);
         }
         ctx.closePath();
+    }
+
+    function drawWedgeOpenGround(view) {
+        for (var i = 0; i < S.buildings.length; i++) {
+            var b = S.buildings[i];
+            if (!b.wedge) continue;
+            if (b.x + b.w + 12 < view.l || b.x - 12 > view.r || b.y + b.h + 12 < view.t || b.y - 12 > view.b) continue;
+            var X = b.x, Y = b.y, w = b.w, h = b.h, c = b.wedge.c, corner = b.wedge.corner;
+            var x1, y1, x2, y2, x3, y3;
+            if (corner === 0) { x1 = X + w; y1 = Y + h; x2 = X + w - c; y2 = Y + h; x3 = X + w; y3 = Y + h - c; }
+            else if (corner === 1) { x1 = X; y1 = Y + h; x2 = X + c; y2 = Y + h; x3 = X; y3 = Y + h - c; }
+            else if (corner === 2) { x1 = X + w; y1 = Y; x2 = X + w - c; y2 = Y; x3 = X + w; y3 = Y + c; }
+            else { x1 = X; y1 = Y; x2 = X + c; y2 = Y; x3 = X; y3 = Y + c; }
+            ctx.beginPath();
+            ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.closePath();
+            ctx.fillStyle = 'rgba(28,74,82,.72)';
+            ctx.fill();
+            ctx.save();
+            ctx.clip();
+            ctx.strokeStyle = 'rgba(95,225,240,.28)';
+            ctx.lineWidth = 2;
+            var cx = (x1 + x2 + x3) / 3, cy = (y1 + y2 + y3) / 3;
+            var span = c * 2;
+            for (var k = -4; k <= 4; k++) {
+                var off = k * 14;
+                ctx.beginPath();
+                ctx.moveTo(cx - span + off, cy - span);
+                ctx.lineTo(cx + span + off, cy + span);
+                ctx.stroke();
+            }
+            ctx.restore();
+            ctx.strokeStyle = 'rgba(105,230,245,.75)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.closePath();
+            ctx.stroke();
+        }
     }
 
     function drawWedgeBuilding(b, lift) {
@@ -14632,13 +14695,15 @@
         drawRoundabout(view);
 
         // streetlight pools — the main warm light at night
+        var _slGlows = [];
         for (var lx = k0; lx <= k1; lx++) {
             for (var ly = j0; ly <= j1; ly++) {
                 var gx = (lx + 0.5) * CELL, gy = (ly + 0.5) * CELL;
                 if (gx < view.l - 260 || gx > view.r + 260 || gy < view.t - 260 || gy > view.b + 260) continue;
-                drawGlow(gx, gy, 200, '#ffd9a0', 0.3);
+                _slGlows.push([gx, gy, 200, '#ffd9a0', 0.3]);
             }
         }
+        if (_slGlows.length) drawGlowBatch(_slGlows);
 
         // coastal blocks are sandy beach (no buildings or roads there)
         var cb0 = Math.floor(view.l / CELL) - 1, cb1 = Math.ceil(view.r / CELL) + 1;
@@ -14669,8 +14734,10 @@
         // live route to the current job
         drawNavRoute();
 
+        drawWedgeOpenGround(view);
         var _bEnterIn = !!(S.anim && S.anim.type === 'enterBuilding' && S.anim.phase === 2);
         var _playerOccluded = _bEnterIn || !!(S.player && !S.player.car && !cityMp.rideId && !S.trainRide && playerOccludedByBuilding(S.player.x, S.player.y));
+        drawRemotePlayers(true);
         if (_playerOccluded) drawPlayerFoot();
 
         // buildings — extruded GTA2-style blocks with lit facades
@@ -15051,6 +15118,7 @@
         }
 
         // neon signs
+        var _neonGlows = [];
         for (i = 0; i < S.buildings.length; i++) {
             b = S.buildings[i];
             if (!b.neon) continue;
@@ -15061,8 +15129,9 @@
             ctx.moveTo(b.x + 9, b.y + 7);
             ctx.lineTo((b.wedge && b.wedge.corner === 2 ? b.x + b.w - b.wedge.c : b.x + b.w) - 9, b.y + 7);
             ctx.stroke();
-            drawGlow(b.x + b.w / 2, b.y + 7, 62, b.neon, 0.28);
+            _neonGlows.push([b.x + b.w / 2, b.y + 7, 62, b.neon, 0.28]);
         }
+        if (_neonGlows.length) drawGlowBatch(_neonGlows);
 
         // floating shop icons above every tailor and barber shop
         for (i = 0; i < S.buildings.length; i++) {
@@ -15792,9 +15861,35 @@
         ctx.fill();
     }
 
+    var pedSpriteCache = {}, pedSpriteKeys = [], PED_SPRITE_MAX = 512;
+
+    function pedSpriteFor(ped, strideQ) {
+        var key = (ped.color || '') + '|' + (ped.skin || '') + '|' + (ped.pants || '') + '|' + (ped.hair || '') + '|' + (ped.hairStyle || '') + '|' + (ped.bag ? (ped.bagType || 'school') : '') + '|' + (ped.hat || '') + '|' + strideQ;
+        var sp = pedSpriteCache[key];
+        if (sp) return sp;
+        var c = document.createElement('canvas');
+        c.width = c.height = 32;
+        var g = c.getContext('2d');
+        g.setTransform(1, 0, 0, 1, 16, 16);
+        var realCtx = ctx;
+        ctx = g;
+        var tmp = Object.create(ped);
+        tmp.x = 0; tmp.y = 0; tmp.angle = 0; tmp.state = 'walk'; tmp.scooter = false;
+        tmp.anim = Math.asin(Math.max(-1, Math.min(1, strideQ / 4)));
+        tmp._spriteRendering = true;
+        drawPed(tmp);
+        ctx = realCtx;
+        pedSpriteCache[key] = c;
+        pedSpriteKeys.push(key);
+        if (pedSpriteKeys.length > PED_SPRITE_MAX) {
+            delete pedSpriteCache[pedSpriteKeys.shift()];
+        }
+        return c;
+    }
+
     function drawPed(ped) {
-        if (!inView(ped.x, ped.y, 40)) return;
-        if (cityAvoidDebug && ped._hlUntil && ped._hlUntil > (S.time || 0)) {
+        if (!ped._spriteRendering && !inView(ped.x, ped.y, 40)) return;
+        if (!ped._spriteRendering && cityAvoidDebug && ped._hlUntil && ped._hlUntil > (S.time || 0)) {
             var _pp = 0.5 + 0.5 * Math.sin((S.time || 0) * 8);
             ctx.save();
             ctx.strokeStyle = 'rgba(255,60,60,' + (0.6 + _pp * 0.4).toFixed(2) + ')';
@@ -15806,7 +15901,17 @@
         }
         // The city runs most of the time at a wide zoom where the walked sprite
         // is a dozen pixels tall: draw a cheap silhouette instead of the full body.
-        if (S.cam.zoom < 0.8) { drawPedLite(ped); return; }
+        if (!ped._spriteRendering && S.cam.zoom < 0.8) { drawPedLite(ped); return; }
+        if (!ped._spriteRendering && ped.state !== 'thrown' && ped.state !== 'down' && !ped.scooter) {
+            var _strideQ = Math.round(Math.sin(ped.anim) * 2) * 2;
+            var _ps = pedSpriteFor(ped, _strideQ);
+            ctx.save();
+            ctx.translate(ped.x, ped.y);
+            ctx.rotate(ped.angle);
+            ctx.drawImage(_ps, -16, -16, 32, 32);
+            ctx.restore();
+            return;
+        }
         var skin = ped.skin || '#d8a67c';
         var pants = ped.pants || '#161b23';
         var hair = ped.hair || '#2a1d15';
@@ -17042,8 +17147,11 @@
         if (!car.dead) {
             // every car throws a soft headlight beam and red tail glow at night
             var hfx = Math.cos(car.angle), hfy = Math.sin(car.angle);
-            drawGlow(car.x + hfx * (car.w / 2 + 8), car.y + hfy * (car.w / 2 + 8), 62, '#ffe6b8', car === S.player.car ? 0.3 : 0.15);
-            drawGlow(car.x - hfx * (car.w / 2 + 4), car.y - hfy * (car.w / 2 + 4), 34, '#ff5a45', 0.12);
+            var _carGlows = [];
+            if (!(car.kind === 'parked' && car.driver !== 'ai')) {
+                _carGlows.push([car.x + hfx * (car.w / 2 + 8), car.y + hfy * (car.w / 2 + 8), 62, '#ffe6b8', car === S.player.car ? 0.3 : 0.15]);
+                _carGlows.push([car.x - hfx * (car.w / 2 + 4), car.y - hfy * (car.w / 2 + 4), 34, '#ff5a45', 0.12]);
+            }
             if (car.turnSignal) {
                 var _tblink = Math.sin(S.time * 12) > 0;
                 if (_tblink) {
@@ -17051,37 +17159,38 @@
                     var _trx = -hfy, _try = hfx;
                     var _tsx = car.x - hfx * (car.w / 2 - 6) + _trx * _tsg * (car.h / 2 + 2);
                     var _tsy = car.y - hfy * (car.w / 2 - 6) + _try * _tsg * (car.h / 2 + 2);
-                    drawGlow(_tsx, _tsy, 26, '#ffb020', 0.7);
+                    _carGlows.push([_tsx, _tsy, 26, '#ffb020', 0.7]);
                     var _tfx = car.x + hfx * (car.w / 2 - 6) + _trx * _tsg * (car.h / 2 + 2);
                     var _tfy = car.y + hfy * (car.w / 2 - 6) + _try * _tsg * (car.h / 2 + 2);
-                    drawGlow(_tfx, _tfy, 26, '#ffb020', 0.7);
+                    _carGlows.push([_tfx, _tfy, 26, '#ffb020', 0.7]);
                 }
             }
             if (car === S.player.car) {
                 var fx = Math.cos(car.angle), fy = Math.sin(car.angle);
                 var rx = -fy, ry = fx;
-                drawGlow(car.x + fx * 30 + rx * 8, car.y + fy * 30 + ry * 8, 95, '#ffe6b8', 0.32);
-                drawGlow(car.x + fx * 30 - rx * 8, car.y + fy * 30 - ry * 8, 95, '#ffe6b8', 0.32);
+                _carGlows.push([car.x + fx * 30 + rx * 8, car.y + fy * 30 + ry * 8, 95, '#ffe6b8', 0.32]);
+                _carGlows.push([car.x + fx * 30 - rx * 8, car.y + fy * 30 - ry * 8, 95, '#ffe6b8', 0.32]);
                 if (keys[' '] && car.speed > 40) {
-                    drawGlow(car.x - fx * 26, car.y - fy * 26, 50, '#ff5a45', 0.22);
+                    _carGlows.push([car.x - fx * 26, car.y - fy * 26, 50, '#ff5a45', 0.22]);
                 }
             }
             if (car.police && !car.tank) {
                 var flash = Math.sin(car.siren * 14) > 0;
                 var sx = car.x - Math.cos(car.angle) * 2;
                 var sy = car.y - Math.sin(car.angle) * 2;
-                drawGlow(sx + Math.cos(car.angle + Math.PI / 2) * 5, sy + Math.sin(car.angle + Math.PI / 2) * 5, 66, flash ? '#ff4d6d' : '#4d8dff', 0.42);
-                drawGlow(sx - Math.cos(car.angle + Math.PI / 2) * 5, sy - Math.sin(car.angle + Math.PI / 2) * 5, 66, flash ? '#4d8dff' : '#ff4d6d', 0.42);
+                _carGlows.push([sx + Math.cos(car.angle + Math.PI / 2) * 5, sy + Math.sin(car.angle + Math.PI / 2) * 5, 66, flash ? '#ff4d6d' : '#4d8dff', 0.42]);
+                _carGlows.push([sx - Math.cos(car.angle + Math.PI / 2) * 5, sy - Math.sin(car.angle + Math.PI / 2) * 5, 66, flash ? '#4d8dff' : '#ff4d6d', 0.42]);
             }
             if (!car.police && car.style === 'ambulance') {
                 var aflash = Math.sin(S.time * 14) > 0;
-                drawGlow(car.x, car.y, 62, aflash ? '#ff5a5a' : '#f4f7fa', 0.38);
+                _carGlows.push([car.x, car.y, 62, aflash ? '#ff5a5a' : '#f4f7fa', 0.38]);
             }
             var _glowMaxHp = carHealth(car.style) || 140;
             if (car.health != null && car.health < _glowMaxHp * 0.45) {
                 var _flick = 0.65 + 0.35 * Math.sin(S.time * 17 + (car.hitSeed || 0) * 9);
-                drawGlow(car.x + hfx * 8, car.y + hfy * 8, 34, '#ff7a35', (car.health < _glowMaxHp * 0.18 ? 0.34 : 0.14) * _flick);
+                _carGlows.push([car.x + hfx * 8, car.y + hfy * 8, 34, '#ff7a35', (car.health < _glowMaxHp * 0.18 ? 0.34 : 0.14) * _flick]);
             }
+            if (_carGlows.length) drawGlowBatch(_carGlows);
         }
         var _carHit = car.hitT > 0 ? clamp(car.hitT / 0.26, 0, 1) : 0;
         var _carShake = Math.min(1, (car.hitShake || 0) * 4);
@@ -17781,8 +17890,7 @@
         roundPath(ctx, -L / 2 + 0.8, Wd / 2 - 8, 3, 4.2, 1);
         ctx.fill();
         if (braking) {
-            drawGlow(-L / 2 - 2, -Wd / 2 + 6, 22, '#ff4052', 0.24);
-            drawGlow(-L / 2 - 2, Wd / 2 - 6, 22, '#ff4052', 0.24);
+            drawGlowBatch([[-L / 2 - 2, -Wd / 2 + 6, 22, '#ff4052', 0.24], [-L / 2 - 2, Wd / 2 - 6, 22, '#ff4052', 0.24]]);
         }
         ctx.fillStyle = 'rgba(235,225,190,.9)';
         roundPath(ctx, -L / 2 + 1.2, -2.6, 1.5, 5.2, 0.4);
@@ -17946,6 +18054,35 @@
         ctx.globalAlpha = 1;
     }
 
+    var hudStaticCache = null, hudStaticKey = '';
+
+    function hudStaticFor(hudX, hudY, hudW, hudH, compactHud, healthX, healthLabelY, heatX) {
+        var _hdpr = Math.min(2, window.devicePixelRatio || 1);
+        var _key = W + ',' + H + ',' + _hdpr + ',' + (compactHud ? 1 : 0);
+        if (hudStaticCache && hudStaticKey === _key) return hudStaticCache;
+        var c = document.createElement('canvas');
+        c.width = Math.max(2, Math.round(hudW * _hdpr));
+        c.height = Math.max(2, Math.round(hudH * _hdpr));
+        var g = c.getContext('2d');
+        g.setTransform(_hdpr, 0, 0, _hdpr, -hudX * _hdpr, -hudY * _hdpr);
+        var realCtx = ctx;
+        ctx = g;
+        glass(hudX, hudY, hudW, hudH, 18);
+        ctx.fillStyle = 'rgba(160,200,225,.55)';
+        ctx.font = '800 8px ' + FONT;
+        ctx.fillText('YEN', hudX + 16, hudY + 18);
+        ctx.fillStyle = 'rgba(160,200,225,.5)';
+        ctx.font = '700 8px ' + FONT;
+        ctx.fillText('HEALTH', healthX, healthLabelY);
+        ctx.fillStyle = 'rgba(160,200,225,.62)';
+        ctx.font = '800 8px ' + FONT;
+        ctx.fillText('HEAT', heatX, hudY + 18);
+        ctx = realCtx;
+        hudStaticCache = c;
+        hudStaticKey = _key;
+        return c;
+    }
+
     function drawHUD() {
         var p = S.player;
         if (!p) return;
@@ -17966,10 +18103,17 @@
             hudGlass.style.left = hudX + 'px'; hudGlass.style.top = hudY + 'px';
             hudGlass.style.width = hudW + 'px'; hudGlass.style.height = hudH + 'px';
         }
-        glass(hudX, hudY, hudW, hudH, 18);
-        ctx.fillStyle = 'rgba(160,200,225,.55)';
-        ctx.font = '800 8px ' + FONT;
-        ctx.fillText('YEN', hudX + 16, hudY + 18);
+        var healthX = compactHud ? hudX + 16 : hudX + 150;
+        var healthLabelY = compactHud ? hudY + 64 : hudY + 18;
+        var healthBarY = compactHud ? hudY + 71 : hudY + 25;
+        var heatX = compactHud ? hudX + hudW * 0.62 : hudX + hudW * 0.42;
+        var _hsc = hudStaticFor(hudX, hudY, hudW, hudH, compactHud, healthX, healthLabelY, heatX);
+        ctx.save();
+        ctx.setTransform(Math.min(2, window.devicePixelRatio || 1), 0, 0, Math.min(2, window.devicePixelRatio || 1), 0, 0);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.drawImage(_hsc, hudX, hudY, hudW, hudH);
+        ctx.restore();
         ctx.fillStyle = '#b9ffcf';
         ctx.font = '800 20px ' + FONT;
         ctx.fillText(p.infYen ? '\u00a5\u221e' : '\u00a5' + Math.floor(Math.max(0, p.cash)).toLocaleString(), hudX + 16, hudY + 40);
@@ -18001,12 +18145,6 @@
             ctx.fillText('ADAS  ' + (S.adasTargetMph || 0) + ' mph' + _gapTxt, W / 2, 28);
             ctx.textAlign = 'left';
         }
-        var healthX = compactHud ? hudX + 16 : hudX + 150;
-        var healthLabelY = compactHud ? hudY + 64 : hudY + 18;
-        var healthBarY = compactHud ? hudY + 71 : hudY + 25;
-        ctx.fillStyle = 'rgba(160,200,225,.5)';
-        ctx.font = '700 8px ' + FONT;
-        ctx.fillText('HEALTH', healthX, healthLabelY);
         ctx.fillStyle = 'rgba(255,255,255,.1)';
         roundPath(ctx, healthX, healthBarY, 84, 7, 4);
         ctx.fill();
@@ -18036,7 +18174,6 @@
 
         }
 
-        var heatX = compactHud ? hudX + hudW * 0.62 : hudX + hudW * 0.42;
         var heatGap = compactHud ? 21 : 23;
         var heatR = compactHud ? 8 : 9;
         var jobX = compactHud ? hudX + 16 : hudX + hudW * 0.68;
@@ -18044,7 +18181,6 @@
         var jobW = compactHud ? hudW - 32 : hudX + hudW - 18 - jobX;
         ctx.fillStyle = 'rgba(160,200,225,.62)';
         ctx.font = '800 8px ' + FONT;
-        ctx.fillText('HEAT', heatX, hudY + 18);
         var heatState = S.wanted <= 0.05 ? 'CLEAN' : (S.wanted >= 5.95 ? 'SWAT' : (S.wanted >= 4.95 ? 'CHOPPER' : (S.wanted >= 3.95 ? 'TANK' : 'WANTED')));
         ctx.textAlign = 'right';
         ctx.fillStyle = heatState === 'CLEAN' ? 'rgba(140,190,220,.55)' : '#ff9aa8';
@@ -18332,8 +18468,6 @@
             }
         }
 
-        // minimap + speed
-        drawMinimap();
         drawGoalPointer();
 
         // prompt
@@ -19350,6 +19484,41 @@
         ctx.restore();
     }
 
+    var cityMinimapLastDraw = 0;
+
+    function drawMinimapCanvas() {
+        if (!minimapCanvas || !minimapCtx) return;
+        if (!S.started || S.mapOpen || S.scene === 'wh' || !S.player) {
+            if (minimapCanvas.style.display !== 'none') minimapCanvas.style.display = 'none';
+            return;
+        }
+        var _now = performance.now();
+        if (cityMinimapLastDraw && _now - cityMinimapLastDraw < 100) return;
+        cityMinimapLastDraw = _now;
+        if (minimapCanvas.style.display !== 'block') minimapCanvas.style.display = 'block';
+        var mr = minimapRect();
+        var _mdpr = Math.min(2, window.devicePixelRatio || 1);
+        var _padL = 140, _padT = 24, _padB = 2;
+        var _cw = mr.size + _padL, _ch = mr.size + _padT + _padB;
+        var _bw = Math.max(2, Math.round(_cw * _mdpr)), _bh = Math.max(2, Math.round(_ch * _mdpr));
+        if (minimapCanvas.width !== _bw || minimapCanvas.height !== _bh) {
+            minimapCanvas.width = _bw;
+            minimapCanvas.height = _bh;
+        }
+        var _ox = mr.x - _padL, _oy = mr.y - _padT;
+        minimapCanvas.style.left = _ox + 'px';
+        minimapCanvas.style.top = _oy + 'px';
+        minimapCanvas.style.width = _cw + 'px';
+        minimapCanvas.style.height = _ch + 'px';
+        minimapCtx.setTransform(1, 0, 0, 1, 0, 0);
+        minimapCtx.clearRect(0, 0, _bw, _bh);
+        minimapCtx.setTransform(_mdpr, 0, 0, _mdpr, -_ox * _mdpr, -_oy * _mdpr);
+        var _realCtx = ctx;
+        ctx = minimapCtx;
+        drawMinimap();
+        ctx = _realCtx;
+    }
+
     /* ------------------------- lifecycle ------------------------- */
 
     function resize() {
@@ -19413,6 +19582,7 @@
         }
         updateAudio(dt);
         render();
+        drawMinimapCanvas();
     }
 
     function render() {
@@ -19464,135 +19634,80 @@
         if (S.started && S.temp != null && S.temp <= 15) {
             var _ca = clamp((15 - S.temp) / 15, 0, 1);
             if (_ca > 0.03) {
+            var _csw = ctx.canvas.width, _csh = ctx.canvas.height, _cs = DPR || 1;
             if (!S.heatBuf) S.heatBuf = document.createElement('canvas');
             var _cb = S.heatBuf;
-            if (_cb.width !== W || _cb.height !== H) { _cb.width = W; _cb.height = H; }
+            if (_cb.width !== _csw || _cb.height !== _csh) { _cb.width = _csw; _cb.height = _csh; }
             var _cctx = _cb.getContext('2d');
-            _cctx.clearRect(0, 0, W, H);
-            _cctx.drawImage(ctx.canvas, 0, 0, ctx.canvas.width, ctx.canvas.height, 0, 0, W, H);
-            ctx.clearRect(0, 0, W, H);
-            var _ctile = 64;
+            _cctx.clearRect(0, 0, _csw, _csh);
+            _cctx.drawImage(ctx.canvas, 0, 0);
+            var _ctile = Math.max(8, Math.round(72 * _cs));
+            var _cpad = Math.max(1, Math.round(2 * _cs));
             ctx.save();
-            ctx.beginPath();
-            ctx.rect(0, 0, W, H);
-            ctx.clip();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, _csw, _csh);
             ctx.drawImage(_cb, 0, 0);
-            for (var _cty = 0; _cty < H; _cty += _ctile) {
-                for (var _ctx = 0; _ctx < W; _ctx += _ctile) {
-                    var _cox = Math.sin(_cty * 0.05 + S.time * 3.0 + Math.sin(_ctx * 0.02) * 2) * (_ca * 2.5);
-                    var _coy = Math.cos(_ctx * 0.04 + S.time * 2.2 + _cty * 0.01) * (_ca * 2);
-                    ctx.drawImage(_cb, _ctx, _cty, _ctile, _ctile, _ctx + _cox - 1, _cty + _coy - 1, _ctile + 2, _ctile + 2);
+            ctx.beginPath();
+            ctx.rect(0, 0, _csw, _csh);
+            ctx.clip();
+            for (var _cty = 0; _cty < _csh + _ctile; _cty += _ctile) {
+                for (var _ctx = 0; _ctx < _csw + _ctile; _ctx += _ctile) {
+                    var _lctx = (_ctx + _ctile / 2) / _cs, _lcty = (_cty + _ctile / 2) / _cs;
+                    var _cox = Math.sin(_lcty * 0.05 + S.time * 3.0 + Math.sin(_lctx * 0.02) * 2) * (_ca * 2.5) * _cs;
+                    var _coy = Math.cos(_lctx * 0.04 + S.time * 2.2 + _lcty * 0.01) * (_ca * 2) * _cs;
+                    var _sx = _ctx - _cpad, _sy = _cty - _cpad, _ex = _ctx + _ctile + _cpad, _ey = _cty + _ctile + _cpad;
+                    var _clx = Math.max(0, _sx), _cly = Math.max(0, _sy), _crx = Math.min(_csw, _ex), _cry = Math.min(_csh, _ey);
+                    if (_crx <= _clx || _cry <= _cly) continue;
+                    ctx.drawImage(_cb, _clx, _cly, _crx - _clx, _cry - _cly, _clx + _cox, _cly + _coy, _crx - _clx, _cry - _cly);
                 }
             }
             ctx.restore();
             }
         }
-        // heat shimmer (wavy air) when it is hot, plus exhaust heat distortion behind cars
-        var _whCarsOn = S.started && S.scene !== 'wh' && S.player;
+        // heat shimmer (wavy air) when it is hot
         var _hotOn = S.started && S.temp != null && S.temp >= 33;
         var _ha = _hotOn ? clamp((S.temp - 33) / 14, 0, 1) : 0;
-        if (_hotOn || _whCarsOn) {
+        if (_hotOn && _ha > 0.02) {
+            var _hsw = ctx.canvas.width, _hsh = ctx.canvas.height, _hs = DPR || 1;
             if (!S.heatBuf) S.heatBuf = document.createElement('canvas');
             var _hb = S.heatBuf;
-            if (_hb.width !== W || _hb.height !== H) { _hb.width = W; _hb.height = H; }
+            if (_hb.width !== _hsw || _hb.height !== _hsh) { _hb.width = _hsw; _hb.height = _hsh; }
             var _hctx = _hb.getContext('2d');
-            _hctx.clearRect(0, 0, W, H);
-            _hctx.drawImage(ctx.canvas, 0, 0, ctx.canvas.width, ctx.canvas.height, 0, 0, W, H);
-            ctx.clearRect(0, 0, W, H);
+            _hctx.clearRect(0, 0, _hsw, _hsh);
+            _hctx.drawImage(ctx.canvas, 0, 0);
             ctx.save();
-            ctx.beginPath();
-            ctx.rect(0, 0, W, H);
-            ctx.clip();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, _hsw, _hsh);
             ctx.drawImage(_hb, 0, 0);
-            if (_hotOn && _ha > 0.02) {
-                // two layers of rising hot-air columns
-                var _t = S.time;
-                var _tile = 48;
-                for (var _ly = 0; _ly < 2; _ly++) {
-                    var _ls = _ly === 0 ? 1 : -0.8;
-                    var _loff = _ly * 19;
-                    var _lamp = _ly === 0 ? 1 : 0.62;
-                    for (var _ty = 0; _ty < H + _tile; _ty += _tile) {
-                        for (var _tx = 0; _tx < W + _tile; _tx += _tile) {
-                            var _tcy = _ty + _tile / 2;
-                            var _tcx = _tx + _tile / 2;
-                            var _w1 = Math.sin(_tcy * 0.05 - _t * 4.6 * _ls + _loff + Math.sin(_tcx * 0.014 + _t * 0.7) * 2.4);
-                            var _w2 = Math.sin(_tcx * 0.024 + _t * 2.2 * _ls + _loff * 0.5 + _tcy * 0.019);
-                            var _gust = 0.55 + 0.45 * Math.sin(_tcy * 0.008 - _t * 0.9 + _tcx * 0.005 + _loff);
-                            var _ox = (_w1 * 0.75 + _w2 * 0.35) * (_ha * 8.5) * _lamp * _gust;
-                            var _oy = Math.cos(_tcx * 0.03 - _t * 3.4 * _ls + _tcy * 0.02 + _loff) * (_ha * 4.6) * _lamp * _gust;
-                            ctx.drawImage(_hb, _tx - 2, _ty - 2, _tile + 4, _tile + 4, _tx + _ox - 2, _ty + _oy - 2, _tile + 4, _tile + 4);
-                        }
+            ctx.beginPath();
+            ctx.rect(0, 0, _hsw, _hsh);
+            ctx.clip();
+            // two layers of rising hot-air columns
+            var _t = S.time;
+            var _tile = Math.max(8, Math.round(72 * _hs));
+            var _hpad = Math.max(1, Math.round(2 * _hs));
+            for (var _ly = 0; _ly < 2; _ly++) {
+                var _ls = _ly === 0 ? 1 : -0.8;
+                var _loff = _ly * 19;
+                var _lamp = _ly === 0 ? 1 : 0.62;
+                for (var _ty = 0; _ty < _hsh + _tile; _ty += _tile) {
+                    for (var _tx = 0; _tx < _hsw + _tile; _tx += _tile) {
+                        var _tcy = (_ty + _tile / 2) / _hs;
+                        var _tcx = (_tx + _tile / 2) / _hs;
+                        var _w1 = Math.sin(_tcy * 0.05 - _t * 4.6 * _ls + _loff + Math.sin(_tcx * 0.014 + _t * 0.7) * 2.4);
+                        var _w2 = Math.sin(_tcx * 0.024 + _t * 2.2 * _ls + _loff * 0.5 + _tcy * 0.019);
+                        var _gust = 0.55 + 0.45 * Math.sin(_tcy * 0.008 - _t * 0.9 + _tcx * 0.005 + _loff);
+                        var _ox = (_w1 * 0.75 + _w2 * 0.35) * (_ha * 8.5) * _lamp * _gust * _hs;
+                        var _oy = Math.cos(_tcx * 0.03 - _t * 3.4 * _ls + _tcy * 0.02 + _loff) * (_ha * 4.6) * _lamp * _gust * _hs;
+                        var _sx2 = _tx - _hpad, _sy2 = _ty - _hpad, _ex2 = _tx + _tile + _hpad, _ey2 = _ty + _tile + _hpad;
+                        var _clx2 = Math.max(0, _sx2), _cly2 = Math.max(0, _sy2), _crx2 = Math.min(_hsw, _ex2), _cry2 = Math.min(_hsh, _ey2);
+                        if (_crx2 <= _clx2 || _cry2 <= _cly2) continue;
+                        ctx.drawImage(_hb, _clx2, _cly2, _crx2 - _clx2, _cry2 - _cly2, _clx2 + _ox, _cly2 + _oy, _crx2 - _clx2, _cry2 - _cly2);
                     }
-                }
-                ctx.fillStyle = 'rgba(255,176,88,' + (0.03 + _ha * 0.055 + Math.sin(_t * 3.3) * 0.012).toFixed(3) + ')';
-                ctx.fillRect(0, 0, W, H);
-            }
-            // exhaust heat plumes behind moving cars
-            if (_whCarsOn) {
-                var _exList = [];
-                if (S.cars) {
-                    for (var _rci = 0; _rci < S.cars.length; _rci++) {
-                        var _rc = S.cars[_rci];
-                        if (!_rc || _rc.remove) continue;
-                        _exList.push(_rc);
-                    }
-                }
-                if (S.player.car && _exList.indexOf(S.player.car) < 0) _exList.push(S.player.car);
-                var _trot = S.cam.rot || 0;
-                var _tzoom = S.cam.zoom || 1;
-                var _xt = S.time;
-                for (var _ei = 0; _ei < _exList.length; _ei++) {
-                    var _ec = _exList[_ei];
-                    var _spd = Math.abs(_ec.speed || 0);
-                    var _wv2 = Math.hypot(_ec.vx || 0, _ec.vy || 0);
-                    if (_wv2 > _spd) _spd = _wv2;
-                    var _isMine = S.player.car === _ec;
-                    if (_spd < 10) continue;
-                    var _ea = _ec.angle || 0;
-                    var _back = (_ec.h ? _ec.h * 0.55 : 26);
-                    var _rwx = _ec.x - Math.cos(_ea) * _back;
-                    var _rwy = _ec.y - Math.sin(_ea) * _back;
-                    var _rs = worldToScreen(_rwx, _rwy);
-                    if (_rs.x < -160 || _rs.x > W + 160 || _rs.y < -160 || _rs.y > H + 160) continue;
-                    var _sa = _ea + _trot;
-                    var _dx = -Math.cos(_sa), _dy = -Math.sin(_sa);
-                    var _nx = -_dy, _ny = _dx;
-                    var _plen = Math.min(190, 44 + _spd * 0.32) * (0.75 + _tzoom * 0.25);
-                    if (_isMine) _plen *= 1.2;
-                    var _pw1 = 10 + _plen * 0.34;
-                    ctx.save();
-                    ctx.beginPath();
-                    ctx.moveTo(_rs.x + _nx * 5, _rs.y + _ny * 5);
-                    var _wobA = Math.sin(_xt * 8 + _ei) * 4;
-                    var _wobB = Math.sin(_xt * 8 + _ei + 1.3) * 4;
-                    ctx.lineTo(_rs.x + _dx * _plen + _nx * (_pw1 + _wobA), _rs.y + _dy * _plen + _ny * (_pw1 + _wobA) - 12 * (_plen / 110));
-                    ctx.lineTo(_rs.x + _dx * _plen - _nx * (_pw1 + _wobB), _rs.y + _dy * _plen - _ny * (_pw1 + _wobB) - 12 * (_plen / 110));
-                    ctx.lineTo(_rs.x - _nx * 5, _rs.y - _ny * 5);
-                    ctx.closePath();
-                    ctx.clip();
-                    var _slices = 9;
-                    for (var _sl = 0; _sl < _slices; _sl++) {
-                        var _f = (_sl + 0.5) / _slices;
-                        var _dist = _f * _plen;
-                        var _rise = _f * _f * 16 * (_plen / 110);
-                        var _px = _rs.x + _dx * _dist;
-                        var _py = _rs.y + _dy * _dist - _rise;
-                        var _sw = 34 + _f * _plen * 0.46;
-                        var _sh = 26 + _f * _plen * 0.34;
-                        var _wob = Math.sin(_xt * 11 - _f * 8 + _ei * 1.9) * (3 + _f * 11);
-                        var _wo2 = Math.cos(_xt * 8.5 - _f * 6 + _ei * 0.7) * (1.5 + _f * 5);
-                        var _destX = _px - _sw / 2 + _nx * _wob;
-                        var _destY = _py - _sh / 2 + _ny * _wob - _wo2;
-                        ctx.drawImage(_hb, _px - _sw / 2, _py - _sh / 2, _sw, _sh, _destX, _destY, _sw, _sh);
-                        if (_sl % 2 === 1) {
-                            ctx.fillStyle = 'rgba(255,228,205,' + (0.06 + 0.04 * _f).toFixed(3) + ')';
-                            ctx.fillRect(_destX + _sw * 0.18, _destY + _sh * 0.2, _sw * 0.64, _sh * 0.6);
-                        }
-                    }
-                    ctx.restore();
                 }
             }
+            ctx.fillStyle = 'rgba(255,176,88,' + (0.03 + _ha * 0.055 + Math.sin(_t * 3.3) * 0.012).toFixed(3) + ')';
+            ctx.fillRect(0, 0, _hsw, _hsh);
             ctx.restore();
         }
         if (S.started) {
@@ -19791,6 +19906,7 @@
             '<div class="ch-wrap">' +
                 '<div class="ch-stage" id="chStage">' +
                     '<canvas id="chCanvas" class="ch-canvas"></canvas>' +
+                    '<canvas id="chMinimapCanvas" style="position:absolute;pointer-events:none;z-index:2;display:none;"></canvas>' +
                     '<canvas id="chHudCanvas" class="ch-hud-canvas"></canvas>' +
                     '<div id="chFps" style="position:absolute;top:8px;right:10px;z-index:30;font:700 12px/1.2 system-ui,sans-serif;color:#9feaff;background:rgba(0,0,0,.45);padding:3px 8px;border-radius:6px;pointer-events:none;">-- FPS</div>' +
                     '<div class="ch-menu is-on" id="chMenu">' +
@@ -20130,9 +20246,12 @@
         document.getElementById('gameModal').style.display = 'flex';
         canvas = document.getElementById('chCanvas');
         hudCanvas = document.getElementById('chHudCanvas');
+        minimapCanvas = document.getElementById('chMinimapCanvas');
         stage = document.getElementById('chStage');
         ctx = canvas ? canvas.getContext('2d') : null;
         hudCtx = hudCanvas ? hudCanvas.getContext('2d') : null;
+        minimapCtx = minimapCanvas ? minimapCanvas.getContext('2d') : null;
+        cityMinimapLastDraw = 0;
         cityFpsEl = document.getElementById('chFps');
         if (cityFpsEl) cityFpsEl.style.display = cityShowFps ? '' : 'none';
         if (!ctx) { alert('New Vespera could not start on this browser.'); return; }
@@ -20191,6 +20310,12 @@
         S.ambulance = null;
         S.pedAmb = [];
         S.taxiFleet = null;
+        if (minimapCanvas) minimapCanvas.style.display = 'none';
+        minimapCanvas = null;
+        minimapCtx = null;
+        cityMinimapLastDraw = 0;
+        hudStaticCache = null;
+        hudStaticKey = '';
         canvas = null;
         stage = null;
         ctx = null;
