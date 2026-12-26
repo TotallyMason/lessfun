@@ -2519,7 +2519,7 @@
         S.recoilY = 0;
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
-            hp: 100, maxHp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0, fireKick: 0, muzzleT: 0, muzzleSeed: 0, recoilHeat: 0,
+            hp: 100, maxHp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0, fireKick: 0, muzzleT: 0, muzzleSeed: 0, recoilHeat: 0, enterHidden: false,
             footAnim: 0, sprint: false, lastShot: 0, infYen: false, phoneModel: 'iphone18pro', outfit: loadOutfit(), skin: loadSkin(), hair: loadHair()
         };
         S.cam.x = S.player.x;
@@ -6987,6 +6987,36 @@
                 S.hintT = 10;
                 S.anim = null;
             }
+        } else if (a.type === 'enterBuilding') {
+            a.u = u;
+            var _bSplit = 0.62;
+            var _bfx = Math.cos(a.facing || 0), _bfy = Math.sin(a.facing || 0);
+            if (u < _bSplit) {
+                a.phase = 1;
+                var _bE = u / _bSplit;
+                var _bS = _bE * _bE * (3 - 2 * _bE);
+                p.x = a.fromX + (a.doorX - a.fromX) * _bS;
+                p.y = a.fromY + (a.doorY - a.fromY) * _bS;
+                var _bdx = a.doorX - p.x, _bdy = a.doorY - p.y;
+                var _bAng = len(_bdx, _bdy) > 1.5 ? Math.atan2(_bdy, _bdx) : (a.facing || 0);
+                p.angle += norm(_bAng - p.angle) * Math.min(1, dt * 12);
+                p.aim = p.angle;
+                p.footAnim += dt * 15;
+            } else {
+                a.phase = 2;
+                var _bE2 = clamp((u - _bSplit) / (1 - _bSplit), 0, 1);
+                var _bS2 = _bE2 * _bE2 * (3 - 2 * _bE2);
+                p.x = a.doorX + _bfx * 22 * _bS2;
+                p.y = a.doorY + _bfy * 22 * _bS2;
+                p.angle += norm((a.facing || 0) - p.angle) * Math.min(1, dt * 12);
+                p.aim = p.angle;
+                p.footAnim += dt * 6;
+            }
+            if (u >= 1 && !a.done) {
+                a.done = true;
+                p.enterHidden = true;
+                fadeTransition(a.then);
+            }
         } else {
             p.x = a.fromX + (a.toX - a.fromX) * e;
             p.y = a.fromY + (a.toY - a.fromY) * e;
@@ -10118,6 +10148,64 @@
         toast('Screen fixed', '#7dffb0');
     }
 
+    function buildingEntryPoint(b, p) {
+        var dl = Math.abs(p.x - b.x), dr = Math.abs(p.x - (b.x + b.w));
+        var dtp = Math.abs(p.y - b.y), db = Math.abs(p.y - (b.y + b.h));
+        var m = Math.min(dl, dr, dtp, db);
+        if (m === dl) return { x: b.x - 5, y: clamp(p.y, b.y + 24, b.y + b.h - 24), facing: 0 };
+        if (m === dr) return { x: b.x + b.w + 5, y: clamp(p.y, b.y + 24, b.y + b.h - 24), facing: Math.PI };
+        if (m === dtp) return { x: clamp(p.x, b.x + 24, b.x + b.w - 24), y: b.y - 5, facing: Math.PI / 2 };
+        return { x: clamp(p.x, b.x + 24, b.x + b.w - 24), y: b.y + b.h + 5, facing: -Math.PI / 2 };
+    }
+
+    function startBuildingEnterAnim(doorX, doorY, facing, thenFn) {
+        var p = S.player;
+        if (!p || p.car || S.anim || S.fade) return false;
+        var dist = len(doorX - p.x, doorY - p.y);
+        p.enterHidden = false;
+        S.anim = {
+            type: 'enterBuilding', t: 0, dur: clamp(0.38 + dist / 320, 0.45, 0.8), phase: 1, u: 0,
+            fromX: p.x, fromY: p.y, doorX: doorX, doorY: doorY, facing: facing || 0, then: thenFn || null
+        };
+        return true;
+    }
+
+    function drawBuildingEntryDoor(a) {
+        var u = a.u || 0;
+        var open = u < 0.45 ? clamp(u / 0.45, 0, 1) : 1;
+        if (u > 0.85) open = clamp(1 - (u - 0.85) / 0.15, 0, 1);
+        ctx.save();
+        ctx.translate(a.doorX, a.doorY);
+        drawGlow(0, 0, 54 + open * 14, '#ffd98a', 0.16 + open * 0.28);
+        ctx.rotate(a.facing || 0);
+        var g = ctx.createLinearGradient(-4, 0, -70, 0);
+        g.addColorStop(0, 'rgba(255,214,138,' + (0.34 * open).toFixed(2) + ')');
+        g.addColorStop(1, 'rgba(255,214,138,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(-2, -11); ctx.lineTo(-70, -30); ctx.lineTo(-70, 30); ctx.lineTo(-2, 11);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(4,6,10,.88)';
+        roundPath(ctx, -5, -12, 10, 24, 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,220,150,' + (0.5 + open * 0.42).toFixed(2) + ')';
+        roundPath(ctx, -3, -9, 6, 18, 1.4);
+        ctx.fill();
+        ctx.save();
+        ctx.translate(0, -12);
+        ctx.rotate(open * 1.2);
+        ctx.fillStyle = '#2b3440';
+        roundPath(ctx, -1.8, 0, 3.6, 24, 1.3);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,.55)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,224,160,.45)';
+        ctx.fillRect(-0.8, 3, 1.6, 7);
+        ctx.restore();
+        ctx.restore();
+    }
+
     function enterPlace(b) {
         var p = S.player;
         if (!p || p.car || S.scene === 'wh' || !b) return;
@@ -10131,8 +10219,12 @@
             setAudioLoop('dontdontdonki', 'dontdontdonki', 0.7, 1, 0);
             S.donDonMusicPlaying = true;
         }
-        fadeTransition(function () {
-            S.whSave = { x: p.x, y: p.y };
+        var _saveX = p.x, _saveY = p.y;
+        var _door = buildingEntryPoint(b, p);
+        if (!startBuildingEnterAnim(_door.x, _door.y, _door.facing, function () {
+            S.anim = null;
+            p.enterHidden = false;
+            S.whSave = { x: _saveX, y: _saveY };
             S.scene = 'wh';
             S.wh = buildPlaceInterior(b);
             p.x = 0;
@@ -10144,7 +10236,7 @@
             S.cam.y = p.y;
             S.talk = null;
             toast(S.wh.name + ' \u00b7 walk up to somebody and press E', '#7dffb0');
-        });
+        })) return;
     }
 
     function nearestStation() {
@@ -10629,8 +10721,15 @@
             setAudioLoop('dontdontdonki', 'dontdontdonki', 0.7, 1, 0);
             S.donDonMusicPlaying = true;
         }
-        fadeTransition(function () {
-            S.whSave = { x: p.x, y: p.y };
+        var _saveX = p.x, _saveY = p.y;
+        var bay = b.bay;
+        var doorX = bay ? bay.x + bay.w / 2 : b.x + b.w / 2;
+        var doorY = bay ? bay.y + bay.h / 2 : b.y + b.h + 5;
+        var facing = bay ? Math.atan2(b.y + b.h / 2 - doorY, b.x + b.w / 2 - doorX) : -Math.PI / 2;
+        if (!startBuildingEnterAnim(doorX, doorY, facing, function () {
+            S.anim = null;
+            p.enterHidden = false;
+            S.whSave = { x: _saveX, y: _saveY };
             S.scene = 'wh';
             S.wh = buildWarehouseInterior(b, S.buildings.indexOf(b));
             p.x = 0;
@@ -10643,7 +10742,7 @@
             S.hidden = false;
             S.talk = null;
             toast(S.wh.name + ' · walk up to somebody and press E', '#7dffb0');
-        });
+        })) return;
     }
 
     function exitWarehouse() {
@@ -13160,7 +13259,8 @@
         // live route to the current job
         drawNavRoute();
 
-        var _playerOccluded = !!(S.player && !S.player.car && !cityMp.rideId && !S.trainRide && playerOccludedByBuilding(S.player.x, S.player.y));
+        var _bEnterIn = !!(S.anim && S.anim.type === 'enterBuilding' && S.anim.phase === 2);
+        var _playerOccluded = _bEnterIn || !!(S.player && !S.player.car && !cityMp.rideId && !S.trainRide && playerOccludedByBuilding(S.player.x, S.player.y));
         if (_playerOccluded) drawPlayerFoot();
 
         // buildings — extruded GTA2-style blocks with lit facades
@@ -13280,6 +13380,8 @@
                 if (inHere) drawGlow(bay.x + bay.w / 2, bay.y + bay.h / 2, 90, '#7dffb0', 0.16);
             }
         }
+
+        if (S.anim && S.anim.type === 'enterBuilding') drawBuildingEntryDoor(S.anim);
 
         // park trees and benches
         for (i = 0; i < S.trees.length; i++) {
@@ -14692,11 +14794,14 @@
 
     function drawPlayerFoot() {
         var p = S.player;
+        if (!p || p.enterHidden) return;
         if (!inView(p.x, p.y, 40)) return;
         var _enterP = (S.anim && S.anim.type === 'enter' && S.anim.phase === 2) ? clamp((S.anim.u - 0.55) / 0.45, 0, 1) : 0;
+        var _bEnterP = (S.anim && S.anim.type === 'enterBuilding' && S.anim.phase === 2) ? clamp((S.anim.u - 0.62) / 0.38, 0, 1) : 0;
         ctx.save();
         ctx.translate(p.x, p.y);
         if (_enterP > 0) ctx.scale(1 - _enterP * 0.16, 1 - _enterP * 0.16);
+        else if (_bEnterP > 0) ctx.scale(1 - _bEnterP * 0.22, 1 - _bEnterP * 0.22);
         ctx.fillStyle = 'rgba(0,0,0,.44)';
         ctx.beginPath();
         ctx.ellipse(2, 4.4, 8.6, 5.2, 0, 0, TAU);
