@@ -4126,6 +4126,8 @@
         // closing an app: animate it back to its icon, then set home
         if (app === 'home' && chPhoneApp !== 'home' && !chPhoneClosing) {
             var _closeIdMap = { taxi:'chPhoneTaxi', jobs:'chPhoneJobs', garage:'chPhoneGarage', settings:'chPhoneSettings', battery:'chPhoneBatteryView', alerts:'chPhoneAlerts', display:'chPhoneDisplay', venmo:'chPhoneVenmo', venmosettings:'chPhoneVenmoSettings', phonesettings:'chPhonePhoneSettings', wallpaper:'chPhoneWallpaper', sugoimed:'chPhoneSugoiMed', stocks:'chPhoneStocks', weather:'chPhoneWeather', lessfun:'chPhoneLessFun', phone:'chPhonePhone' };
+            var _homeEl = document.getElementById('chPhoneHome');
+            if (_homeEl) _homeEl.classList.add('is-on');
             var _closeEl = document.getElementById(_closeIdMap[chPhoneApp] || '');
             var _closeRect = chPhoneLastOpenIconRect;
             if (_closeEl && _closeRect && _closeEl.animate) {
@@ -4158,7 +4160,7 @@
         var battery = document.getElementById('chPhoneBatteryView');
         var alerts = document.getElementById('chPhoneAlerts');
         var display = document.getElementById('chPhoneDisplay');
-        if (home) home.classList.add('is-on');
+        if (home) home.classList.toggle('is-on', chPhoneApp === 'home');
         if (taxi) taxi.classList.toggle('is-app-open', chPhoneApp === 'taxi');
         if (jobs) jobs.classList.toggle('is-app-open', chPhoneApp === 'jobs');
         if (garage) garage.classList.toggle('is-app-open', chPhoneApp === 'garage');
