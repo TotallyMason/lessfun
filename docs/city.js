@@ -9,6 +9,8 @@
     var ROAD = 300; 
     var HALF = (CELL - ROAD) / 2;          
     var WALK = 16;
+    var RB_X = CELL * 0.5, RB_Y = CELL * 0.5; // spawn roundabout centre
+    var RB_ISLAND = 62, RB_OUTER = 160, RB_RING = [84, 113, 142];
     var GRID = 101;                        // half-extent in blocks — a 203 × 203 prebuilt city
     var CITY_NAME = 'NEW VESPERA';
     var BATTERY_KEY = 'lessfun_city_battery';
@@ -2540,7 +2542,7 @@
         S.hurtDirT = 0;
         S.hpLag = 100;
         S.player = {
-            x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
+            x: RB_X, y: RB_Y + 42, angle: 0, aim: 0,
             hp: 100, maxHp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0, fireKick: 0, muzzleT: 0, muzzleSeed: 0, recoilHeat: 0, enterHidden: false,
             hurtT: 0, hurtAng: 0, hurtDirX: 0, hurtDirY: 0, pushVx: 0, pushVy: 0,
             footAnim: 0, sprint: false, lastShot: 0, infYen: false, phoneModel: 'iphone18pro', outfit: loadOutfit(), skin: loadSkin(), hair: loadHair()
@@ -2549,7 +2551,7 @@
         S.cam.y = S.player.y;
         S.lastSeen.x = S.player.x;
         S.lastSeen.y = S.player.y;
-        S.cam.zoom = 1;
+        S.cam.zoom = 1.5;
         S.cam.killZoomT = 0;
         S.cam.killCamT = 0;
         buildWorld();
@@ -2566,7 +2568,7 @@
         }
         // lucky break: sometimes a chopper is left idling right next to spawn
         if (Math.random() < 0.12) {
-            addHeli(CELL * 0.5 + 56, CELL * 0.5 + 44, Math.PI / 2, 'parked');
+            addHeli(RB_X, RB_Y + 330, Math.PI / 2, 'parked');
             toast('Lucky — someone left a chopper idling nearby!', '#7dffb0');
         }
         S.phone = { x: CELL * 2.5, y: CELL * 0.5 };
@@ -3034,7 +3036,7 @@
             };
         }
         var inInterior = S.scene === 'wh';
-        var rangeKey = (inInterior && S.wh && S.wh.kind === 'shooting' && S.wh.b) ? (Math.round(S.wh.b.x) + ',' + Math.round(S.wh.b.y)) : '';
+        var rangeKey = (inInterior && S.wh && S.wh.b) ? (Math.round(S.wh.b.x) + ',' + Math.round(S.wh.b.y)) : '';
         var worldX = inInterior && S.whSave ? S.whSave.x : (car ? car.x : p.x);
         var worldY = inInterior && S.whSave ? S.whSave.y : (car ? car.y : p.y);
         var sent = cityMp.channel.send({
@@ -3373,7 +3375,7 @@
         });
     }
 
-    // Friends standing inside the same shooting range (the only shared interior).
+    // Friends standing inside the same building interior.
     function drawRemoteRangePlayers(key) {
         if (!cityMp.active || !key) return;
         Object.keys(cityMp.remotes).forEach(function (id) {
@@ -3486,7 +3488,7 @@
         ctx.textBaseline = 'alphabetic';
         var z = S.cam.zoom || 1;
         var count = 0;
-        var _inRangeWh = S.scene === 'wh' && S.wh && S.wh.kind === 'shooting' && S.wh.b;
+        var _inRangeWh = S.scene === 'wh' && S.wh && S.wh.b;
         var _rangeKey = _inRangeWh ? (Math.round(S.wh.b.x) + ',' + Math.round(S.wh.b.y)) : '';
         Object.keys(cityMp.remotes).forEach(function (id) {
             var r = cityMp.remotes[id];
@@ -7746,8 +7748,9 @@
         if (S.talk) { S.talk.t -= dt; if (S.talk.t <= 0) S.talk = null; }
         if (S.cam.killZoomT > 0) {
             S.cam.killZoomT -= dt;
-            if (S.cam.killZoomT <= 0) { S.cam.killZoomT = 0; S.cam.zoom = 1; }
-            else { S.cam.zoom = 1 + 0.25 * (S.cam.killZoomT / 0.2); }
+            var _kzb = clamp(Math.min(W / 1180, H / 760), 0.6, 1.35) * 1.5;
+            if (S.cam.killZoomT <= 0) { S.cam.killZoomT = 0; S.cam.zoom = _kzb; }
+            else { S.cam.zoom = _kzb * (1 + 0.25 * (S.cam.killZoomT / 0.2)); }
         }
         if (S.npcChat) {
             var _np = S.npcChat.ped;
@@ -7800,6 +7803,7 @@
             if (S.scene === 'wh' && S.wh) {
                 updatePlayerIndoor(dt);
                 updateWhScene(dt);
+                cityMpUpdate(dt);
                 updateCamera(dt);
                 clampWhCamera();
                 updateParticles(dt);
@@ -7811,10 +7815,10 @@
         if (S.scene === 'wh') {
             updatePlayerIndoor(dt);
             updateWhScene(dt);
+            cityMpUpdate(dt);
             if (S.wh && S.wh.kind === 'shooting') {
                 if (keys.fire) firePlayer();
                 updateRangeBullets(dt);
-                cityMpUpdate(dt);
             }
             updateCamera(dt);
             clampWhCamera();
@@ -8230,7 +8234,7 @@
         if (insideBuildingRaw(p.x, p.y) && !inAnyBay(p.x, p.y)) { p.x = ox; p.y = oy; }
         if (!isLandPos(p.x, p.y)) {
             if (isLandPos(ox, oy)) { p.x = ox; p.y = oy; }
-            else { p.x = CELL * 0.5; p.y = CELL * 0.5 + 54; }
+            else { p.x = RB_X; p.y = RB_Y + 42; }
         }
         if (pointer.active) p.aim = aimAngle();
         else p.aim = p.angle;
@@ -8566,7 +8570,7 @@
         var base = Math.min(W / 1180, H / 760);
         base = clamp(base, 0.6, 1.35);
         var sp = p.car ? len(p.car.vx, p.car.vy) : 0;
-        var target = base * (1 - Math.min(0.17, sp / 3700));
+        var target = base * (S.scene === 'wh' ? 1 : 1.5) * (1 - Math.min(0.17, sp / 3700));
         if (S.cam.killCamT > 0) {
             var _kdx = Math.abs(px - (S.cam.killX || px));
             var _kdy = Math.abs(py - (S.cam.killY || py));
@@ -9174,6 +9178,97 @@
         quakeWarnHide();
     }
 
+    function roundaboutStart(car, ai) {
+        var lane = clamp(ai.lane || 0, 0, 2);
+        var offs = [40, 90, 140];
+        var r = RB_RING[lane];
+        var alpha = ai.axis === 'x' ? (ai.sign > 0 ? 0 : Math.PI) : (ai.sign > 0 ? Math.PI / 2 : -Math.PI / 2);
+        var phi = Math.asin(Math.min(0.92, offs[lane] / r));
+        var thetaIn = alpha + Math.PI - phi;
+        var thetaOut = thetaIn - (Math.PI - 2 * phi);
+        ai.rb = {
+            phase: 'in', lane: lane, r: r, speed: clamp(ai.speed * 0.32, 70, 125),
+            ex: RB_X + Math.cos(thetaIn) * r, ey: RB_Y + Math.sin(thetaIn) * r,
+            exitTheta: thetaOut, axis: ai.axis, sign: ai.sign, alpha: alpha
+        };
+        ai.turning = false; ai.signalT = 0; ai.pendingTurn = null;
+        car.turnSignal = 0;
+    }
+
+    function roundaboutAheadSpeed(car, want, nearPeds) {
+        var fx = Math.cos(car.angle), fy = Math.sin(car.angle);
+        for (var i = 0; i < S.cars.length; i++) {
+            var oc = S.cars[i];
+            if (oc === car || oc.dead || oc.remove || oc.heli) continue;
+            var rx = oc.x - car.x, ry = oc.y - car.y;
+            if (Math.abs(rx) > 170 || Math.abs(ry) > 170) continue;
+            var fwd = rx * fx + ry * fy;
+            if (fwd <= 2 || fwd > 100) continue;
+            var lat = Math.abs(-rx * fy + ry * fx);
+            if (lat < 20) {
+                var lim = Math.max(40, (fwd - 28) * 2.4);
+                if (lim < want) want = lim;
+            }
+        }
+        for (var p = 0; p < nearPeds.length; p++) {
+            var pd = nearPeds[p];
+            if (!pd || pd.dead) continue;
+            var prx = pd.x - car.x, pry = pd.y - car.y;
+            if (Math.abs(prx) > 110 || Math.abs(pry) > 110) continue;
+            var pf = prx * fx + pry * fy;
+            if (pf > 8 && pf < 88 && Math.abs(-prx * fy + pry * fx) < 26) want = Math.min(want, 28);
+        }
+        return want;
+    }
+
+    function roundaboutUpdate(car, ai, dt, nearPeds) {
+        var rb = ai.rb;
+        var cx = RB_X, cy = RB_Y;
+        if (rb.phase === 'in') {
+            var dx = rb.ex - car.x, dy = rb.ey - car.y;
+            var dist = len(dx, dy);
+            if (dist <= 22 + car.speed * dt) {
+                var cur = Math.atan2(car.y - cy, car.x - cx);
+                while (cur < rb.exitTheta) cur += TAU;
+                while (cur >= rb.exitTheta + TAU) cur -= TAU;
+                rb.theta = cur;
+                rb.rCur = len(car.x - cx, car.y - cy) || rb.r;
+                rb.phase = 'ring';
+            } else {
+                var wantAng = Math.atan2(dy, dx);
+                car.angle += norm(wantAng - car.angle) * Math.min(1, dt * 6);
+                var wantIn = Math.min(ai.speed, rb.speed + Math.max(0, dist - 20) * 1.45);
+                wantIn = roundaboutAheadSpeed(car, wantIn, nearPeds);
+                car.brake = car.speed > wantIn + 20;
+                car.speed += (wantIn - car.speed) * Math.min(1, dt * 2.6);
+                car.x += Math.cos(car.angle) * car.speed * dt;
+                car.y += Math.sin(car.angle) * car.speed * dt;
+                return;
+            }
+        }
+        rb.rCur += (rb.r - rb.rCur) * Math.min(1, dt * 2.6);
+        var want = roundaboutAheadSpeed(car, rb.speed, nearPeds);
+        car.brake = car.speed > want + 18;
+        car.speed += (want - car.speed) * Math.min(1, dt * 3);
+        var nextTheta = rb.theta - (car.speed / Math.max(rb.r, 46)) * dt;
+        if (nextTheta <= rb.exitTheta) {
+            car.x = cx + Math.cos(rb.exitTheta) * rb.rCur;
+            car.y = cy + Math.sin(rb.exitTheta) * rb.rCur;
+            ai.axis = rb.axis; ai.sign = rb.sign; ai.lane = rb.lane;
+            ai.rb = null; ai.turnCooldown = Math.max(ai.turnCooldown || 0, 3);
+            ai.signalT = 0; ai.pendingTurn = null; ai.turning = false;
+            car.angle = rb.alpha;
+            car.speed = Math.min(Math.max(car.speed, rb.speed), ai.speed * 0.6);
+            car.brake = false;
+            return;
+        }
+        rb.theta = nextTheta;
+        car.x = cx + Math.cos(nextTheta) * rb.rCur;
+        car.y = cy + Math.sin(nextTheta) * rb.rCur;
+        var tang = nextTheta - Math.PI / 2;
+        car.angle += norm(tang - car.angle) * Math.min(1, dt * 9);
+    }
+
     function updateTraffic(dt) {
         S.trafficTimer -= dt;
         var live = 0;
@@ -9236,6 +9331,16 @@
                 car.y += (car.ty - car.y) * sk;
                 car.angle += norm(car.ta - car.angle) * sk;
                 if (Math.abs(car.tx - car.x) < 3 && Math.abs(car.ty - car.y) < 3) car.sync = false;
+            }
+            var _rbDx = RB_X - car.x, _rbDy = RB_Y - car.y;
+            var _rbDist = len(_rbDx, _rbDy);
+            var _rbToward = Math.cos(car.angle || 0) * _rbDx + Math.sin(car.angle || 0) * _rbDy;
+            if (!ai.rb && !ai.turning && _rbDist < 380 && _rbToward > 8 && _rbDist > RB_ISLAND + 14) roundaboutStart(car, ai);
+            if (ai.rb) {
+                roundaboutUpdate(car, ai, dt, _nearPeds);
+                car.x = clamp(car.x, WORLD_MIN, WORLD_MAX);
+                car.y = clamp(car.y, WORLD_MIN, WORLD_MAX);
+                continue;
             }
             var along = ai.axis === 'x' ? car.x : car.y;
             var off = ((along - CELL * 0.5) % CELL + CELL) % CELL;
@@ -9402,7 +9507,8 @@
             }
             // avoid driving into another car (any angle): stop if the move would overlap
             var blocked = false;
-            if (!ai.turning && car.speed > 0 && !_aiFar) {
+            var _rbNear = len(car.x - RB_X, car.y - RB_Y) < RB_OUTER + 95;
+            if (!ai.turning && car.speed > 0 && !_aiFar && !_rbNear) {
                 var _nearT2 = _tnear(car);
                 for (var k = 0; k < _nearT2.length; k++) {
                     var oc = _nearT2[k];
@@ -12330,8 +12436,8 @@
             if (wh.npcs[n].kind === 'cashier' && !wh.npcs[n].alive) continue;
             drawWhNpc(wh.npcs[n]);
         }
-        // friends inside the same shooting range
-        if (kind === 'shooting' && wh.b) drawRemoteRangePlayers(Math.round(wh.b.x) + ',' + Math.round(wh.b.y));
+        // friends inside the same building
+        if (wh.b) drawRemoteRangePlayers(Math.round(wh.b.x) + ',' + Math.round(wh.b.y));
         // player
         drawPlayerFoot();
         if (kind === 'shooting') drawRangeFx();
@@ -12804,7 +12910,7 @@
         crime(shot ? 1.1 : 0.85, shot ? 'shooting people' : 'attacking people');
         // camera zooms in slightly on the kill, then back
         S.cam.killZoomT = 0.2;
-        S.cam.zoom = 1.25;
+        S.cam.zoom = clamp(Math.min(W / 1180, H / 760), 0.6, 1.35) * 1.5 * 1.25;
         S.cam.killCamT = 5;
         S.cam.killX = ped.x;
         S.cam.killY = ped.y;
@@ -13409,6 +13515,15 @@
                 else if (m === dr) px = b.x + b.w + r;
                 else if (m === dtp) py = b.y - r;
                 else py = b.y + b.h + r;
+            }
+        }
+        if (solidBay) {
+            var rdx = px - RB_X, rdy = py - RB_Y, rr = RB_ISLAND + r;
+            var rd2 = rdx * rdx + rdy * rdy;
+            if (rd2 < rr * rr) {
+                var rd = Math.sqrt(rd2) || 0.001;
+                px = RB_X + rdx / rd * rr;
+                py = RB_Y + rdy / rd * rr;
             }
         }
         return { x: px, y: py };
@@ -14260,6 +14375,84 @@
         mailbox: '#6c7a86', watertower: '#5b6a78', billboard: '#2f3a46', vending: '#c22f35',
         lantern: '#2a2018', stall: '#8a3b2e', pier: '#5b4630', target_sign: '#3a1010'
     };
+    function drawRoundabout(view) {
+        if (RB_X + RB_OUTER + 24 < view.l || RB_X - RB_OUTER - 24 > view.r || RB_Y + RB_OUTER + 24 < view.t || RB_Y - RB_OUTER - 24 > view.b) return;
+        var cx = RB_X, cy = RB_Y;
+        ctx.beginPath();
+        ctx.arc(cx, cy, RB_OUTER, 0, TAU);
+        ctx.fillStyle = '#0b0f16';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(225,234,246,.32)';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.save();
+        ctx.strokeStyle = 'rgba(222,204,150,.28)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([22, 18]);
+        var edgeR = [RB_RING[0] + (RB_RING[1] - RB_RING[0]) / 2, RB_RING[1] + (RB_RING[2] - RB_RING[1]) / 2];
+        for (var e = 0; e < edgeR.length; e++) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, edgeR[e], 0, TAU);
+            ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(235,240,245,.25)';
+        for (var a = 0; a < 8; a++) {
+            var th = a * TAU / 8 + 0.4;
+            ctx.save();
+            ctx.translate(cx + Math.cos(th) * RB_RING[1], cy + Math.sin(th) * RB_RING[1]);
+            ctx.rotate(th - Math.PI / 2);
+            ctx.beginPath();
+            ctx.moveTo(10, 0); ctx.lineTo(-6, -6); ctx.lineTo(-2, 0); ctx.lineTo(-6, 6);
+            ctx.closePath(); ctx.fill();
+            ctx.restore();
+        }
+        ctx.fillStyle = 'rgba(235,240,245,.26)';
+        var armA = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+        var lanesOff = [40, 90, 140];
+        for (var aa = 0; aa < 4; aa++) {
+            var ang = armA[aa], ux = Math.cos(ang), uy = Math.sin(ang);
+            var rnx = -uy, rny = ux;
+            for (var li = 0; li < 3; li++) {
+                var bx = cx - ux * (RB_OUTER + 16) + rnx * lanesOff[li];
+                var by = cy - uy * (RB_OUTER + 16) + rny * lanesOff[li];
+                ctx.save();
+                ctx.translate(bx, by);
+                ctx.rotate(ang);
+                ctx.beginPath();
+                ctx.moveTo(10, 0); ctx.lineTo(-7, -6); ctx.lineTo(-7, 6);
+                ctx.closePath(); ctx.fill();
+                ctx.restore();
+            }
+        }
+        ctx.restore();
+        ctx.beginPath(); ctx.arc(cx, cy, RB_ISLAND + 3, 0, TAU);
+        ctx.fillStyle = '#2b3440'; ctx.fill();
+        ctx.strokeStyle = '#4b5768'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, RB_ISLAND - 2, 0, TAU);
+        ctx.fillStyle = '#1a212b'; ctx.fill();
+        ctx.strokeStyle = 'rgba(190,205,225,.12)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(cx, cy, RB_ISLAND - 12, 0, TAU); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, 27, 0, TAU);
+        ctx.fillStyle = '#10261a'; ctx.fill();
+        ctx.strokeStyle = '#2c4a36'; ctx.lineWidth = 3; ctx.stroke();
+        for (var f = 0; f < 12; f++) {
+            var fa = f * TAU / 12 + 0.2;
+            var fr = 20 + (f % 3) * 2.5;
+            ctx.fillStyle = f % 2 ? '#e8b86b' : '#d96a7a';
+            ctx.beginPath(); ctx.arc(cx + Math.cos(fa) * fr, cy + Math.sin(fa) * fr, 1.8, 0, TAU); ctx.fill();
+        }
+        ctx.beginPath(); ctx.arc(cx, cy, 17, 0, TAU);
+        ctx.fillStyle = '#26394d'; ctx.fill();
+        ctx.strokeStyle = '#5d7891'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, 11.5, 0, TAU);
+        ctx.fillStyle = '#1f5f80'; ctx.fill();
+        ctx.strokeStyle = 'rgba(150,225,255,.4)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(cx - 2, cy - 2, 7, Math.PI * 1.05, Math.PI * 1.75); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, TAU);
+        ctx.fillStyle = '#93a9bf'; ctx.fill();
+    }
+
     function drawWorld() {
         var z = S.cam.zoom;
         var vw = W / z, vh = H / z;
@@ -14395,16 +14588,26 @@
         for (i = k0; i <= k1; i++) {
             var rx = (i + 0.5) * CELL;
             ctx.beginPath();
-            ctx.moveTo(rx, view.t);
-            ctx.lineTo(rx, view.b);
+            if (Math.abs(rx - RB_X) < 1) {
+                if (view.t < RB_Y - RB_OUTER - 8) { ctx.moveTo(rx, view.t); ctx.lineTo(rx, RB_Y - RB_OUTER - 8); }
+                if (view.b > RB_Y + RB_OUTER + 8) { ctx.moveTo(rx, RB_Y + RB_OUTER + 8); ctx.lineTo(rx, view.b); }
+            } else {
+                ctx.moveTo(rx, view.t);
+                ctx.lineTo(rx, view.b);
+            }
             ctx.stroke();
         }
         var j0 = Math.floor(view.t / CELL) - 1, j1 = Math.ceil(view.b / CELL) + 1;
         for (i = j0; i <= j1; i++) {
             var ry = (i + 0.5) * CELL;
             ctx.beginPath();
-            ctx.moveTo(view.l, ry);
-            ctx.lineTo(view.r, ry);
+            if (Math.abs(ry - RB_Y) < 1) {
+                if (view.l < RB_X - RB_OUTER - 8) { ctx.moveTo(view.l, ry); ctx.lineTo(RB_X - RB_OUTER - 8, ry); }
+                if (view.r > RB_X + RB_OUTER + 8) { ctx.moveTo(RB_X + RB_OUTER + 8, ry); ctx.lineTo(view.r, ry); }
+            } else {
+                ctx.moveTo(view.l, ry);
+                ctx.lineTo(view.r, ry);
+            }
             ctx.stroke();
         }
         ctx.setLineDash([]);
@@ -14415,6 +14618,7 @@
             for (var iy = j0; iy <= j1; iy++) {
                 var cx = (ix + 0.5) * CELL, cy = (iy + 0.5) * CELL;
                 if (cx < view.l - ROAD || cx > view.r + ROAD || cy < view.t - ROAD || cy > view.b + ROAD) continue;
+                if (Math.abs(cx - RB_X) < 1 && Math.abs(cy - RB_Y) < 1) continue;
                 for (var s = 0; s < 5; s++) {
                     var off = -ROAD / 2 + 18 + s * 22;
                     ctx.fillRect(cx + off, cy - ROAD / 2 + 6, 11, 8);
@@ -14424,6 +14628,8 @@
                 }
             }
         }
+
+        drawRoundabout(view);
 
         // streetlight pools — the main warm light at night
         for (var lx = k0; lx <= k1; lx++) {
