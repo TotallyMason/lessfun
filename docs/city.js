@@ -121,11 +121,11 @@
 
     function carDims(style) {
         if (style === 'motorcycle') return { w: 34, h: 12 };
-        if (style === 'bus') return { w: 82, h: 28 };
+        if (style === 'bus') return { w: 96, h: 32 };
         if (style === 'truck') return { w: 64, h: 27 };
         if (style === 'firetruck') return { w: 66, h: 28 };
         if (style === 'mixer') return { w: 64, h: 27 };
-        if (style === 'limo') return { w: 66, h: 24 };
+        if (style === 'limo') return { w: 88, h: 22 };
         if (style === 'pickup') return { w: 54, h: 25 };
         if (style === 'ambulance') return { w: 52, h: 26 };
         if (style === 'suv') return { w: 50, h: 26 };
@@ -1461,7 +1461,7 @@
         var car = {
             x: x, y: y, angle: angle, vx: 0, vy: 0, speed: 0, steer: 0,
             tid: tid, places: 0,
-            w: dims.w, h: dims.h, health: carHealth(style), color: style === 'taxi' ? '#e7c84f' : (style === 'bus' ? '#4f8fd9' : (style === 'ambulance' ? '#eef1f4' : (style === 'firetruck' ? '#c0392b' : (style === 'mixer' ? '#d98e32' : (style === 'yatai' ? '#e8dcc0' : color))))), kind: kind, style: style,
+            w: dims.w, h: dims.h, health: carHealth(style), color: style === 'taxi' ? '#e7c84f' : (style === 'bus' ? '#4f8fd9' : (style === 'limo' ? '#1a1a1a' : (style === 'ambulance' ? '#eef1f4' : (style === 'firetruck' ? '#c0392b' : (style === 'mixer' ? '#d98e32' : (style === 'yatai' ? '#e8dcc0' : color)))))), kind: kind, style: style,
             driver: kind === 'traffic' || kind === 'police' ? 'ai' : 'none',
             dead: false, remove: false, offT: 0, hitCd: 0, shootCd: 1 + Math.random(),
             siren: 0, skid: 0, ai: null, police: kind === 'police',
@@ -4040,7 +4040,7 @@
         }
         // closing an app: animate it back to its icon, then set home
         if (app === 'home' && chPhoneApp !== 'home' && !chPhoneClosing) {
-            var _closeIdMap = { taxi:'chPhoneTaxi', jobs:'chPhoneJobs', garage:'chPhoneGarage', settings:'chPhoneSettings', battery:'chPhoneBatteryView', alerts:'chPhoneAlerts', display:'chPhoneDisplay', venmo:'chPhoneVenmo', venmosettings:'chPhoneVenmoSettings', phonesettings:'chPhonePhoneSettings', wallpaper:'chPhoneWallpaper', sugoimed:'chPhoneSugoiMed', stocks:'chPhoneStocks', lessfun:'chPhoneLessFun', phone:'chPhonePhone' };
+            var _closeIdMap = { taxi:'chPhoneTaxi', jobs:'chPhoneJobs', garage:'chPhoneGarage', settings:'chPhoneSettings', battery:'chPhoneBatteryView', alerts:'chPhoneAlerts', display:'chPhoneDisplay', venmo:'chPhoneVenmo', venmosettings:'chPhoneVenmoSettings', phonesettings:'chPhonePhoneSettings', wallpaper:'chPhoneWallpaper', sugoimed:'chPhoneSugoiMed', stocks:'chPhoneStocks', weather:'chPhoneWeather', lessfun:'chPhoneLessFun', phone:'chPhonePhone' };
             var _closeEl = document.getElementById(_closeIdMap[chPhoneApp] || '');
             var _closeRect = chPhoneLastOpenIconRect;
             if (_closeEl && _closeRect && _closeEl.animate) {
@@ -4064,7 +4064,7 @@
                 return;
             }
         }
-        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'lessfun' || app === 'phone' || app === 'phonesettings' || app === 'wallpaper') ? app : 'home';
+        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'weather' || app === 'lessfun' || app === 'phone' || app === 'phonesettings' || app === 'wallpaper') ? app : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
@@ -4093,6 +4093,8 @@
         if (sugoimed) sugoimed.classList.toggle('is-app-open', chPhoneApp === 'sugoimed');
         var stocks = document.getElementById('chPhoneStocks');
         if (stocks) stocks.classList.toggle('is-app-open', chPhoneApp === 'stocks');
+        var weather = document.getElementById('chPhoneWeather');
+        if (weather) weather.classList.toggle('is-app-open', chPhoneApp === 'weather');
         var lessfun = document.getElementById('chPhoneLessFun');
         if (lessfun) lessfun.classList.toggle('is-app-open', chPhoneApp === 'lessfun');
         if (chPhoneApp === 'lessfun') {
@@ -4117,6 +4119,7 @@
         if (chPhoneApp === 'phone') updateWhatsAppUi();
         if (chPhoneApp === 'sugoimed') updatePhoneSugoiMedUi();
         if (chPhoneApp === 'stocks') updatePhoneStocksUi();
+        if (chPhoneApp === 'weather') updatePhoneWeatherUi();
         if (chPhoneApp === 'home') {
             var s = document.getElementById('chPhoneSearch');
             if (s) { s.classList.remove('is-on'); s.setAttribute('aria-hidden', 'true'); }
@@ -4138,6 +4141,7 @@
             chPhoneApp === 'wallpaper' ? wallpaper :
             chPhoneApp === 'sugoimed' ? sugoimed :
             chPhoneApp === 'stocks' ? stocks :
+            chPhoneApp === 'weather' ? weather :
             chPhoneApp === 'lessfun' ? lessfun :
             chPhoneApp === 'phone' ? phone :
             null;
@@ -5168,6 +5172,77 @@
         updatePhoneStocksUi();
         toast('Sold ' + s.sym, '#7dffb0');
     }
+    function weatherIconSvg(kind) {
+        var cloud = '<path d="M10 27h17a5.5 5.5 0 0 0 1-10.9 8 8 0 0 0-15.6-1.9A6.2 6.2 0 0 0 10 27Z" fill="#fff"/>';
+        if (kind === 'sunny') {
+            return '<svg viewBox="0 0 36 36" aria-hidden="true"><g stroke="#ffd447" stroke-width="2.2" stroke-linecap="round"><path d="M18 4.5v4M18 27.5v4M4.5 18h4M27.5 18h4M8.5 8.5l2.8 2.8M24.7 24.7l2.8 2.8M27.5 8.5l-2.8 2.8M11.3 24.7l-2.8 2.8"/></g><circle cx="18" cy="18" r="7" fill="#ffd447"/></svg>';
+        }
+        if (kind === 'partly') {
+            return '<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="24" cy="12" r="5.5" fill="#ffd447"/>' + cloud + '</svg>';
+        }
+        return '<svg viewBox="0 0 36 36" aria-hidden="true">' + cloud + '</svg>';
+    }
+    function cityWeatherReport() {
+        var base = Number(S.temp);
+        if (!isFinite(base)) base = 25;
+        base = clamp(base, 0, 50);
+        var slot = Math.floor((S.time || 0) / 60);
+        var dir = hash(12.3, slot * 1.57 + 2) < 0.5 ? -1 : 1;
+        var rate = 0.35 + hash(4.7, slot * 2.31 + 5) * 0.55;
+        var hourly = [];
+        for (var i = 0; i <= 5; i++) {
+            hourly.push(Math.round(clamp(base + dir * rate * i, 0, 50)));
+        }
+        var kind = base >= 34 ? 'sunny' : (base >= 16 ? 'partly' : 'cloudy');
+        var cond = base >= 34 ? 'Sunny & Hot' : (base >= 16 ? 'Partly Cloudy' : (base >= 6 ? 'Cool & Cloudy' : 'Cold & Clear'));
+        var weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        var today = new Date();
+        var days = [];
+        for (var d = 0; d < 6; d++) {
+            var date = new Date(today.getTime() + d * 86400000);
+            var hi = base + 4 + Math.round(hash(11.3 + d * 2.1, 9.7) * 4);
+            var lo = base - 3 - Math.round(hash(23.7 + d * 1.7, 5.3) * 3);
+            hi = Math.round(clamp(hi, 0, 50));
+            lo = Math.round(clamp(lo, 0, 50));
+            var dk = d === 0 ? kind : (hash(31.1 + d, 2.9) > 0.3 ? 'sunny' : 'partly');
+            days.push({ label: d === 0 ? 'Today' : weekday[date.getDay()], lo: lo, hi: hi, kind: dk });
+        }
+        var spans = [];
+        for (var s = 0; s < 6; s++) spans.push(hourly[s] + '|' + days[s].lo + '-' + days[s].hi + '|' + days[s].kind);
+        return { base: base, now: Math.round(base), kind: kind, cond: cond, hourly: hourly, days: days, key: spans.join(';') + '|' + today.toDateString() + '|' + cond + '|' + kind };
+    }
+    function updatePhoneWeatherUi() {
+        var root = document.getElementById('chPhoneWeather');
+        if (!root) return;
+        var r = cityWeatherReport();
+        if (root._weatherKey === r.key) return;
+        root._weatherKey = r.key;
+        var tempEl = document.getElementById('chWeatherTemp');
+        if (tempEl) tempEl.textContent = r.now + '\u00b0';
+        var condEl = document.getElementById('chWeatherCond');
+        if (condEl) condEl.textContent = r.cond;
+        var hlEl = document.getElementById('chWeatherHL');
+        if (hlEl) hlEl.textContent = 'H:' + r.days[0].hi + '\u00b0 L:' + r.days[0].lo + '\u00b0';
+        var hoursEl = document.getElementById('chWeatherHours');
+        if (hoursEl) {
+            var labels = ['Now', '+1m', '+2m', '+3m', '+4m', '+5m'];
+            var hh = '';
+            for (var i = 0; i < 6; i++) {
+                var hk = i === 0 ? r.kind : (r.kind === 'cloudy' ? 'partly' : 'sunny');
+                hh += '<div class="ch-weather-hour"><span class="ch-weather-hour-label">' + labels[i] + '</span><span class="ch-weather-hour-icon">' + weatherIconSvg(hk) + '</span><span class="ch-weather-hour-temp">' + r.hourly[i] + '\u00b0</span></div>';
+            }
+            hoursEl.innerHTML = hh;
+        }
+        var daysEl = document.getElementById('chWeatherDays');
+        if (daysEl) {
+            var dh = '';
+            for (var j = 0; j < r.days.length; j++) {
+                var day = r.days[j];
+                dh += '<div class="ch-weather-day"><span class="ch-weather-day-name">' + day.label + '</span><span class="ch-weather-day-icon">' + weatherIconSvg(day.kind) + '</span><span class="ch-weather-day-low">' + day.lo + '\u00b0</span><span class="ch-weather-day-bar"></span><span class="ch-weather-day-high">' + day.hi + '\u00b0</span></div>';
+            }
+            daysEl.innerHTML = dh;
+        }
+    }
     function cityPhoneSettingsToggle(key) {
         var s = loadSettings();
         s[key] = !s[key];
@@ -5349,6 +5424,7 @@
         if (chPhoneApp === 'display') updatePhoneDisplayUi();
         if (chPhoneApp === 'venmo') updatePhoneVenmoUi();
         if (chPhoneApp === 'venmosettings') updatePhoneVenmoSettingsUi();
+        if (chPhoneApp === 'weather') updatePhoneWeatherUi();
         var batEl = document.getElementById('chPhoneBattery');
         if (batEl) { batEl.textContent = cityBattery + '%'; batEl.style.color = cityBattery <= 20 ? '#ff6f91' : ''; }
         cityPhoneUpdateBatteryState();
@@ -9002,12 +9078,12 @@
                         }
                     }
                 } else if (!(ai.turnCooldown > 0) && car.speed > 50 && _distNext < _speedNow * 2.1 && _distNext > 8) {
-                    if (Math.random() < 0.32) {
+                    if (Math.random() < 0.02) {
                         var _tA = ai.axis === 'x' ? 'y' : 'x';
                         var _tS = ai.axis === 'x' ? ai.sign : -ai.sign;
                         ai.signalT = Math.max(0.25, _distNext / _speedNow);
                         ai.pendingTurn = { axis: _tA, sign: _tS };
-                        ai.turnCooldown = 12 + Math.random() * 10;
+                        ai.turnCooldown = 60 + Math.random() * 60;
                         var _hx = ai.axis === 'x' ? ai.sign : 0, _hy = ai.axis === 'y' ? ai.sign : 0;
                         var _nxh = _tA === 'x' ? _tS : 0, _nyh = _tA === 'y' ? _tS : 0;
                         car.turnSignal = (_hx * _nyh - _hy * _nxh) > 0 ? 1 : -1;
@@ -17474,6 +17550,10 @@
                                         '<span class="ch-home-app-icon"><img src="icons/venmo-app.png" alt="Venmo"></span>' +
                                         '<span class="ch-home-app-name">Venmo</span>' +
                                     '</button>' +
+                                    '<button type="button" class="ch-home-app" data-app="weather" onpointerdown="event.preventDefault();cityPhoneSetApp(\'weather\')">' +
+                                        '<span class="ch-home-app-icon ch-weather-app-icon"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="24" cy="12" r="6" fill="#ffd447"/><path d="M7 28h21a6 6 0 0 0 1-11.8 8.8 8.8 0 0 0-16.8-2.3A6.5 6.5 0 0 0 7 28Z" fill="#fff"/></svg></span>' +
+                                        '<span class="ch-home-app-name">Weather</span>' +
+                                    '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="sugoimed" onpointerdown="event.preventDefault();cityPhoneSetApp(\'sugoimed\')">' +
                                         '<span class="ch-home-app-icon"><img src="icons/sugoimed-app.png" alt="SugoiMed"></span>' +
                                         '<span class="ch-home-app-name">SugoiMed</span>' +
@@ -17492,6 +17572,35 @@
                                     '</button>' +
                                 '</div>' +
                                 '<div class="ch-home-hint">Q Search</div>' +
+                            '</div>' +
+                            '<div class="ch-weather" id="chPhoneWeather">' +
+                                '<button type="button" class="ch-weather-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button>' +
+                                '<div class="ch-weather-scroll">' +
+                                    '<div class="ch-weather-top">' +
+                                        '<div class="ch-weather-kicker">MY LOCATION</div>' +
+                                        '<div class="ch-weather-city">New Vespera</div>' +
+                                        '<div class="ch-weather-temp" id="chWeatherTemp">--\u00b0</div>' +
+                                        '<div class="ch-weather-cond" id="chWeatherCond">Partly Cloudy</div>' +
+                                        '<div class="ch-weather-hl" id="chWeatherHL">H:--\u00b0 L:--\u00b0</div>' +
+                                    '</div>' +
+                                    '<div class="ch-weather-card ch-weather-conds">' +
+                                        '<div class="ch-weather-card-head">' +
+                                            '<div><div class="ch-weather-card-title">Conditions</div><span class="ch-weather-card-sub">Temperature (\u00b0C) \u00b7 next 5 min</span></div>' +
+                                            '<div class="ch-weather-tab-icons">' +
+                                                '<span class="is-on"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 12h7.5a2.4 2.4 0 0 0 .4-4.8 3.5 3.5 0 0 0-6.8-.8A3 3 0 0 0 4.2 12Z" fill="#fff"/></svg></span>' +
+                                                '<span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.8c2 2.4 3.1 4.1 3.1 5.7A3.1 3.1 0 1 1 4.9 8.5c0-1.6 1.1-3.3 3.1-5.7Z" fill="#fff"/></svg></span>' +
+                                                '<span><svg viewBox="0 0 16 16" aria-hidden="true"><g stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none"><path d="M2.5 5.5h7M4.5 8h7.5M2.5 10.5h6"/></g></svg></span>' +
+                                            '</div>' +
+                                        '</div>' +
+                                        '<div class="ch-weather-hours" id="chWeatherHours"></div>' +
+                                    '</div>' +
+                                    '<div class="ch-weather-card ch-weather-days" id="chWeatherDays"></div>' +
+                                '</div>' +
+                                '<div class="ch-weather-nav" aria-hidden="true">' +
+                                    '<span class="ch-weather-nav-btn"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"><path d="M2.5 6.2 13.5 2.5 10 13.5 7.5 8.8 2.5 6.2Z"/></svg></span>' +
+                                    '<span class="ch-weather-nav-pill"><span class="ch-weather-nav-arrow"><svg viewBox="0 0 16 16" fill="#fff"><path d="M2.5 7.3 13.5 2 10.2 13.5 7.6 8.8 2.5 7.3Z"/></svg></span><i class="is-on"></i><i></i><i></i><i></i><i></i></span>' +
+                                    '<span class="ch-weather-nav-btn"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"><path d="M3 4h10M3 8h10M3 12h10"/><circle cx="5" cy="4" r="1" fill="#fff"/><circle cx="9" cy="8" r="1" fill="#fff"/><circle cx="6" cy="12" r="1" fill="#fff"/></svg></span>' +
+                                '</div>' +
                             '</div>' +
                             '<div class="ch-taxi" id="chPhoneTaxi">' +
                                 '<div class="ch-taxi-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-taxi-badge">GO</span><span class="ch-taxi-count" id="chTaxiCount">-- DRIVERS</span></div>' +
