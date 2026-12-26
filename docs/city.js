@@ -8993,6 +8993,7 @@
             if (_farT && !_slowTick) continue;
             var ai = car.ai;
             if (!ai) { placeTraffic(car); continue; }
+            var _noTurn = S.joinNoTurnUntil && Date.now() < S.joinNoTurnUntil;
             var _aiFar = len(car.x - _pxT, car.y - _pyT) > 1400;
             if (ai.speedTimer != null) {
                 ai.speedTimer -= dt;
@@ -9082,7 +9083,7 @@
                 car.speed = 0;
                 nx = car.x; ny = car.y;
                 // Occasionally turn at beltway intersections
-                if (hash(car.x, car.y) < 0.08 && !ai.turning) {
+                if (!_noTurn && hash(car.x, car.y) < 0.08 && !ai.turning) {
                     ai.turning = true;
                     ai.turnTimer = 2 + Math.random() * 3;
                 }
@@ -9101,7 +9102,7 @@
                         ai.signalT = 0;
                         var _pt = ai.pendingTurn;
                         ai.pendingTurn = null;
-                        if (_pt) {
+                        if (_pt && !_noTurn) {
                             var _roadCenter = Math.round((ai.axis === 'x' ? car.y : car.x) / CELL - 0.5);
                             _roadCenter = (_roadCenter + 0.5) * CELL;
                             var _icx = ai.axis === 'x' ? _nextPos : _roadCenter;
@@ -9129,7 +9130,7 @@
                             }
                         }
                     }
-                } else if (!(ai.turnCooldown > 0) && car.speed > 50 && _distNext < _speedNow * 2.1 && _distNext > 8) {
+                } else if (!_noTurn && !(ai.turnCooldown > 0) && car.speed > 50 && _distNext < _speedNow * 2.1 && _distNext > 8) {
                     if (Math.random() < 0.02) {
                         var _tA = ai.axis === 'x' ? 'y' : 'x';
                         var _tS = ai.axis === 'x' ? ai.sign : -ai.sign;
@@ -17505,6 +17506,7 @@
 
         S.started = true;
         S.over = false;
+        S.joinNoTurnUntil = Date.now() + 5000;
         S.hintT = 14;
 
         lastFrame = 0;
