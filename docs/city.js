@@ -1221,13 +1221,17 @@
         return g.dist[(i - g.minI) * g.H + (j - g.minJ)];
     }
     initCoastDist();
+    var coastBlockCache = {};
     function isCoastBlock(i, j) {
-        if (!isLandBlock(i, j)) return false;
+        var ck = i * 1000 + j;
+        if (coastBlockCache[ck] !== undefined) return coastBlockCache[ck];
+        if (!isLandBlock(i, j)) { coastBlockCache[ck] = false; return false; }
         for (var di = -1; di <= 1; di++) {
             for (var dj = -1; dj <= 1; dj++) {
-                if (!isLandBlock(i + di, j + dj)) return true;
+                if (!isLandBlock(i + di, j + dj)) { coastBlockCache[ck] = true; return true; }
             }
         }
+        coastBlockCache[ck] = false;
         return false;
     }
     function traceIslandPath(c) {
@@ -11900,6 +11904,17 @@
         return false;
     }
 
+    function playerOccludedByBuilding(x, y) {
+        for (var i = 0; i < S.buildings.length; i++) {
+            var b = S.buildings[i];
+            var lift = Math.min(165, (b.hgt || 24) * 0.8);
+            if (x < b.x || x > b.x + b.w || y < b.y - lift || y > b.y + b.h) continue;
+            if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h && !inWedgeCut(b, x, y) && !inBay(b, x, y)) continue;
+            return true;
+        }
+        return false;
+    }
+
     function pointInBuilding(x, y) {
         for (var i = 0; i < S.buildings.length; i++) {
             var b = S.buildings[i];
@@ -12848,6 +12863,13 @@
         ctx.restore();
     }
 
+    var PROP_COLORS = {
+        fence: '#8391a0', container: '#3f5f70', driveway: '#22272e',
+        crane: '#8896a3', plane: '#c9d6e2', tower: '#7c8b99', animal: '#3f5a3f',
+        marquee: '#3a2b46', awning: '#b5533c', statue: '#8b8578',
+        mailbox: '#6c7a86', watertower: '#5b6a78', billboard: '#2f3a46', vending: '#c22f35',
+        lantern: '#2a2018', stall: '#8a3b2e', pier: '#5b4630'
+    };
     function drawWorld() {
         var z = S.cam.zoom;
         var vw = W / z, vh = H / z;
@@ -13051,6 +13073,9 @@
         // live route to the current job
         drawNavRoute();
 
+        var _playerOccluded = !!(S.player && !S.player.car && !cityMp.rideId && !S.trainRide && playerOccludedByBuilding(S.player.x, S.player.y));
+        if (_playerOccluded) drawPlayerFoot();
+
         // buildings — extruded GTA2-style blocks with lit facades
         for (i = 0; i < S.buildings.length; i++) {
             b = S.buildings[i];
@@ -13058,16 +13083,27 @@
             if (b.x + b.w < view.l - 60 || b.x > view.r + 60 || b.y + b.h < view.t - 60 - lift || b.y > view.b + 60) continue;
             if (b.wedge) { drawWedgeBuilding(b, lift); continue; }
             // ground shadow, softer and wider
-            var shG = ctx.createLinearGradient(b.x + 6, b.y + b.h + 4, b.x + 6, b.y + b.h + 18);
-            shG.addColorStop(0, 'rgba(0,0,0,.42)');
-            shG.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.fillStyle = shG;
+            var _bg = b._grads;
+            if (!_bg) {
+                var shG = ctx.createLinearGradient(b.x + 6, b.y + b.h + 4, b.x + 6, b.y + b.h + 18);
+                shG.addColorStop(0, 'rgba(0,0,0,.42)');
+                shG.addColorStop(1, 'rgba(0,0,0,0)');
+                var sideG = ctx.createLinearGradient(b.x + b.w, b.y - lift, b.x + b.w + 8, b.y - lift);
+                sideG.addColorStop(0, 'rgba(0,0,0,.46)');
+                sideG.addColorStop(1, 'rgba(0,0,0,.22)');
+                var wallG = ctx.createLinearGradient(b.x, b.y + b.h - lift, b.x, b.y + b.h + 1);
+                wallG.addColorStop(0, 'rgba(255,255,255,0.14)');
+                wallG.addColorStop(0.5, 'rgba(255,255,255,0.04)');
+                wallG.addColorStop(1, 'rgba(0,0,0,0.18)');
+                var roofG = ctx.createLinearGradient(b.x, b.y - lift, b.x, b.y - lift + b.h);
+                roofG.addColorStop(0, hexRgba(b.roof, 1));
+                roofG.addColorStop(1, 'rgba(0,0,0,0.22)');
+                _bg = b._grads = { sh: shG, side: sideG, wall: wallG, roof: roofG };
+            }
+            ctx.fillStyle = _bg.sh;
             ctx.fillRect(b.x + 6, b.y + b.h + 4, b.w + 8, 16);
             // right side face gives the block real volume
-            var sideG = ctx.createLinearGradient(b.x + b.w, b.y - lift, b.x + b.w + 8, b.y - lift);
-            sideG.addColorStop(0, 'rgba(0,0,0,.46)');
-            sideG.addColorStop(1, 'rgba(0,0,0,.22)');
-            ctx.fillStyle = sideG;
+            ctx.fillStyle = _bg.side;
             ctx.beginPath();
             ctx.moveTo(b.x + b.w, b.y - lift);
             ctx.lineTo(b.x + b.w + 8, b.y - lift + 6);
@@ -13078,11 +13114,7 @@
             // front facade with vertical gradient
             ctx.fillStyle = b.wall;
             ctx.fillRect(b.x, b.y + b.h - lift, b.w, lift + 1);
-            var wallG = ctx.createLinearGradient(b.x, b.y + b.h - lift, b.x, b.y + b.h + 1);
-            wallG.addColorStop(0, 'rgba(255,255,255,0.14)');
-            wallG.addColorStop(0.5, 'rgba(255,255,255,0.04)');
-            wallG.addColorStop(1, 'rgba(0,0,0,0.18)');
-            ctx.fillStyle = wallG;
+            ctx.fillStyle = _bg.wall;
             ctx.fillRect(b.x, b.y + b.h - lift, b.w, lift + 1);
             ctx.fillStyle = 'rgba(255,255,255,.08)';
             ctx.fillRect(b.x, b.y + b.h - lift, b.w, 3);
@@ -13090,27 +13122,36 @@
             ctx.fillRect(b.x, b.y + b.h - 4, b.w, 4);
             // lit windows on the facade, with soft glow
             if (lift > 26 && b.kind !== 'house') {
-                var wcols = Math.max(1, Math.floor(b.w / 58));
-                var wrows = Math.max(1, Math.floor(lift / 42));
+                var wins = b._wins;
+                if (!wins) {
+                    wins = b._wins = [];
+                    var wcols = Math.max(1, Math.floor(b.w / 58));
+                    var wrows = Math.max(1, Math.floor(lift / 42));
+                    for (var wr = 0; wr < wrows; wr++) {
+                        for (var wc = 0; wc < wcols; wc++) {
+                            var lit = hash((b.seed || 1) + wc * 17.3, (b.antX || 1) * 0.13 + wr * 9.1) > 0.3;
+                            if (!lit) continue;
+                            wins.push({
+                                x: b.x + 12 + wc * (b.w - 24) / wcols,
+                                y: b.y + b.h - lift + 10 + wr * (lift - 14) / wrows,
+                                c: 'rgba(255,224,150,' + (0.55 + hash(wc + wr, b.seed || 3) * 0.4).toFixed(2) + ')'
+                            });
+                        }
+                    }
+                }
                 ctx.shadowColor = 'rgba(255,224,150,.55)';
                 ctx.shadowBlur = 6;
-                for (var wr = 0; wr < wrows; wr++) {
-                    for (var wc = 0; wc < wcols; wc++) {
-                        var lit = hash((b.seed || 1) + wc * 17.3, (b.antX || 1) * 0.13 + wr * 9.1) > 0.3;
-                        if (!lit) continue;
-                        ctx.fillStyle = 'rgba(255,224,150,' + (0.55 + hash(wc + wr, b.seed || 3) * 0.4).toFixed(2) + ')';
-                        ctx.fillRect(b.x + 12 + wc * (b.w - 24) / wcols, b.y + b.h - lift + 10 + wr * (lift - 14) / wrows, 11, 9);
-                    }
+                for (var wi = 0; wi < wins.length; wi++) {
+                    var win = wins[wi];
+                    ctx.fillStyle = win.c;
+                    ctx.fillRect(win.x, win.y, 11, 9);
                 }
                 ctx.shadowBlur = 0;
             }
             // roof slab, lifted up the screen
-            var roofG = ctx.createLinearGradient(b.x, b.y - lift, b.x, b.y - lift + b.h);
-            roofG.addColorStop(0, hexRgba(b.roof, 1));
-            roofG.addColorStop(1, 'rgba(0,0,0,0.22)');
             ctx.fillStyle = b.roof;
             ctx.fillRect(b.x, b.y - lift, b.w, b.h);
-            ctx.fillStyle = roofG;
+            ctx.fillStyle = _bg.roof;
             ctx.fillRect(b.x, b.y - lift, b.w, b.h);
             ctx.fillStyle = hexRgba(b.trim, 0.8);
             ctx.fillRect(b.x, b.y - lift, b.w, 2);
@@ -13178,14 +13219,7 @@
             ctx.rotate(pr.a);
             ctx.fillStyle = 'rgba(0,0,0,.3)';
             ctx.fillRect(-pr.w / 2 + 2, -pr.h / 2 + 2, pr.w, pr.h);
-            var propColors = {
-                fence: '#8391a0', container: '#3f5f70', driveway: '#22272e',
-                crane: '#8896a3', plane: '#c9d6e2', tower: '#7c8b99', animal: '#3f5a3f',
-                marquee: '#3a2b46', awning: '#b5533c', statue: '#8b8578',
-                mailbox: '#6c7a86', watertower: '#5b6a78', billboard: '#2f3a46', vending: '#c22f35',
-                lantern: '#2a2018', stall: '#8a3b2e', pier: '#5b4630'
-            };
-            ctx.fillStyle = pr.kind === 'vending' ? VEND_COLORS[pr.vc || 0] : (propColors[pr.kind] || '#4a3a2a');
+            ctx.fillStyle = pr.kind === 'vending' ? VEND_COLORS[pr.vc || 0] : (PROP_COLORS[pr.kind] || '#4a3a2a');
             ctx.fillRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
             if (pr.kind === 'enclosure') {
                 ctx.fillStyle = '#1c3a22';
@@ -13752,7 +13786,7 @@
         drawRemoteUnits();
 
         // player on foot (a passenger is inside someone else's car)
-        if (!S.player.car && !cityMp.rideId && !S.trainRide) drawPlayerFoot();
+        if (!S.player.car && !cityMp.rideId && !S.trainRide && !_playerOccluded) drawPlayerFoot();
 
         // bullets (only near the camera)
         for (i = 0; i < S.bullets.length; i++) {
@@ -17157,6 +17191,7 @@
     }
 
     var lastRender = 0;
+    var cityHudLastDraw = 0, cityHudDrawn = false;
     var cityFpsFrames = 0;
     var cityFpsStart = 0;
     var cityLastFps = 0;
@@ -17207,11 +17242,19 @@
         if (!ctx) return;
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
         ctx.clearRect(0, 0, W, H);
-        if (hudCtx && hudCanvas) {
+        if (!S.started && cityHudDrawn && hudCtx && hudCanvas) {
             hudCtx.setTransform(1, 0, 0, 1, 0, 0);
             hudCtx.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
+            cityHudDrawn = false;
         }
-        if (S.mapOpen) { drawBigMap(); return; }
+        if (S.mapOpen) {
+            if (cityHudDrawn && hudCtx && hudCanvas) {
+                hudCtx.setTransform(1, 0, 0, 1, 0, 0);
+                hudCtx.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
+                cityHudDrawn = false;
+            }
+            drawBigMap(); return;
+        }
         var z = S.cam.zoom;
         var shx = 0, shy = 0;
         var qe = quakeEnv();
@@ -17327,15 +17370,22 @@
             }
         }
         if (S.started) {
-            if (hudCtx && hudCanvas) {
-                var _mainCtx = ctx;
-                var _hdpr2 = Math.min(2, window.devicePixelRatio || 1);
-                ctx = hudCtx;
-                ctx.setTransform(_hdpr2, 0, 0, _hdpr2, 0, 0);
-                drawHUD();
-                ctx = _mainCtx;
-            } else {
-                drawHUD();
+            var _hudNow = performance.now();
+            if (!cityHudLastDraw || _hudNow - cityHudLastDraw >= 32) {
+                cityHudLastDraw = _hudNow;
+                if (hudCtx && hudCanvas) {
+                    var _mainCtx = ctx;
+                    var _hdpr2 = Math.min(2, window.devicePixelRatio || 1);
+                    hudCtx.setTransform(1, 0, 0, 1, 0, 0);
+                    hudCtx.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
+                    ctx = hudCtx;
+                    ctx.setTransform(_hdpr2, 0, 0, _hdpr2, 0, 0);
+                    drawHUD();
+                    ctx = _mainCtx;
+                    cityHudDrawn = true;
+                } else {
+                    drawHUD();
+                }
             }
         }
         // red vignette for high temp
