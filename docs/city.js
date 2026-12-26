@@ -5937,6 +5937,7 @@
         if (next) { cityPhoneSetApp('home'); cityPhoneUpdateBatteryState(); cityPhoneApplyWallpaper(); cityPhonePowerApply(); }
     }
     function cityPhonePowerToggle() {
+        if (!phonePoweredOff && chPhoneApp !== 'home') cityPhoneSetApp('home');
         phonePoweredOff = !phonePoweredOff;
         cityPhonePowerApply();
     }
