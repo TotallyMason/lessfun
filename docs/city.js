@@ -7166,12 +7166,6 @@
                         vy: a.sideY * rnd(220, 300) + rnd(-60, 60) - Math.sin(a.car.angle) * 40,
                         spin: rnd(-11, 11), speed: 0, bi: 0, bj: 0, s: 0, dir: 1, anim: 0
                     });
-                    for (var _yank = 0; _yank < 10; _yank++) {
-                        part(ex + rnd(-6, 6), ey + rnd(-6, 6), a.sideX * rnd(40, 150) + rnd(-90, 90), a.sideY * rnd(40, 150) + rnd(-90, 90), rnd(0.2, 0.45), rnd(1.2, 2.8), _yank % 3 === 0 ? '#ffd166' : '#ffe6c8', 'spark');
-                    }
-                    part(ex, ey, 0, 0, 0.34, 9, '#ffd166', 'shock');
-                    for (var _yd = 0; _yd < 5; _yd++) part(ex + rnd(-8, 8), ey + rnd(-8, 8), rnd(-40, 40), rnd(-40, 40), rnd(0.4, 0.7), rnd(4, 7), 'rgba(190,200,210,.5)', 'smoke');
-                    S.crashShake = Math.max(S.crashShake || 0, 0.24);
                     playSfx('door', 0.55, 0.86, 0.35);
                 }
             } else {
@@ -7196,14 +7190,6 @@
                 if (!a.slamDone && u >= _closeStart + 0.085) {
                     a.slamDone = true;
                     a.car.doorOpen = 0;
-                    part(a.doorX, a.doorY, 0, 0, 0.3, 8, '#9feaff', 'shock');
-                    for (var _sl = 0; _sl < 8; _sl++) {
-                        part(a.doorX + rnd(-8, 8), a.doorY + rnd(-8, 8), a.sideX * rnd(20, 100) + rnd(-70, 70), a.sideY * rnd(20, 100) + rnd(-70, 70), rnd(0.3, 0.65), rnd(3, 6), 'rgba(190,200,210,.5)', 'smoke');
-                    }
-                    for (var _ss = 0; _ss < 5; _ss++) {
-                        part(a.doorX + rnd(-5, 5), a.doorY + rnd(-5, 5), rnd(-90, 90), rnd(-90, 90), rnd(0.15, 0.32), rnd(1, 2.2), '#ffe6a8', 'spark');
-                    }
-                    S.crashShake = Math.max(S.crashShake || 0, 0.2);
                     playSfx('door', 0.66, 0.86, 0.42);
                 }
             }
@@ -7218,11 +7204,6 @@
                 p.car = car;
                 p.x = car.x; p.y = car.y;
                 p.aim = car.angle;
-                for (var _fin = 0; _fin < 8; _fin++) {
-                    part(car.x + rnd(-18, 18), car.y + rnd(-14, 14), rnd(-60, 60), rnd(-70, -10), rnd(0.4, 0.75), rnd(4, 8), 'rgba(185,195,205,.45)', 'smoke');
-                }
-                part(car.x, car.y, 0, 0, 0.42, 12, a.stolen ? '#ffd166' : '#9feaff', 'shock');
-                S.crashShake = Math.max(S.crashShake || 0, 0.16);
                 playSfx('crash', 0.16, a.stolen ? 0.8 : 1.15, 0.32);
                 if (a.toastText) toast(a.toastText, a.stolen ? '#ffd166' : '#9feaff');
                 S.enteredCar = true;
@@ -7504,8 +7485,6 @@
                 a.car.doorOpen = _ss < 0.7 ? 1 + Math.sin(_ss * Math.PI) * 0.04 : 1;
                 if (_ss >= 0.88 && !a.landed) {
                     a.landed = true;
-                    for (var _ld = 0; _ld < 6; _ld++) part(a.toX + rnd(-8, 8), a.toY + rnd(-8, 8), rnd(-50, 50), rnd(-50, -5), rnd(0.35, 0.65), rnd(2, 4), 'rgba(195,205,215,.45)', 'smoke');
-                    S.crashShake = Math.max(S.crashShake || 0, 0.1);
                     playSfx('door', 0.3, 1.2, 0.24);
                 }
             }
@@ -7515,10 +7494,6 @@
                 if (!a.slamDone && _dc >= 0.6) {
                     a.slamDone = true;
                     a.car.doorOpen = 0;
-                    part(a.toX, a.toY, 0, 0, 0.3, 8, '#9feaff', 'shock');
-                    for (var _ds = 0; _ds < 7; _ds++) part(a.toX + rnd(-8, 8), a.toY + rnd(-8, 8), a.sideX * rnd(15, 85) + rnd(-60, 60), a.sideY * rnd(15, 85) + rnd(-60, 60), rnd(0.3, 0.6), rnd(3, 5), 'rgba(190,200,210,.5)', 'smoke');
-                    for (var _sp = 0; _sp < 4; _sp++) part(a.toX + rnd(-5, 5), a.toY + rnd(-5, 5), rnd(-80, 80), rnd(-80, 80), rnd(0.15, 0.3), rnd(1, 2.2), '#ffe6a8', 'spark');
-                    S.crashShake = Math.max(S.crashShake || 0, 0.16);
                     playSfx('door', 0.62, 0.86, 0.42);
                 }
             }
