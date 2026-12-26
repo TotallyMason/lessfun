@@ -4142,7 +4142,7 @@
                 ], { duration: 336, easing: 'cubic-bezier(.22, 1, .36, 1)' });
                 var _homeClose = document.getElementById('chPhoneHome');
                 if (_homeClose && _homeClose.animate) {
-                    var _ha = _homeClose.animate([{ transform: 'scale(0.88)' }, { transform: 'scale(1)' }], { duration: 700, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' });
+                    var _ha = _homeClose.animate([{ transform: 'scale(0.88)' }, { transform: 'scale(1)' }], { duration: 700, easing: 'cubic-bezier(.22, 1, .36, 1)' });
                     _ha.onfinish = function() { _homeClose.style.transform = ''; };
                 }
                 _closeAnim.onfinish = function() {
@@ -4256,8 +4256,11 @@
                 var _homeOpen = document.getElementById('chPhoneHome');
                 if (_homeOpen) _homeOpen.classList.add('is-on');
                 if (_homeOpen && _homeOpen.animate) {
-                    var _hoa = _homeOpen.animate([{ transform: 'scale(1)' }, { transform: 'scale(0.88)' }], { duration: 700, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' });
-                    _hoa.onfinish = function() { _homeOpen.classList.remove('is-on'); _homeOpen.style.transform = ''; };
+                    var _hoa = _homeOpen.animate([{ transform: 'scale(1)' }, { transform: 'scale(0.88)' }], { duration: 700, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+                    _hoa.onfinish = function() {
+                        if (chPhoneApp !== 'home' && !phoneLocked) _homeOpen.classList.remove('is-on');
+                        _homeOpen.style.transform = '';
+                    };
                 }
             }
         }
@@ -5954,10 +5957,13 @@
                 homeEl.animate([{ opacity: 0, transform: 'scale(0.96)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 360, easing: 'cubic-bezier(.22,1,.36,1)' });
             }
             if (lockEl && lockEl.animate) {
-                var outAnim = lockEl.animate([{ opacity: 1, transform: 'translateY(0) scale(1)' }, { opacity: 0, transform: 'translateY(-10px) scale(1.03)' }], { duration: 300, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
+                var outAnim = lockEl.animate([{ opacity: 1, transform: 'translateY(0) scale(1)' }, { opacity: 0, transform: 'translateY(-10px) scale(1.03)' }], { duration: 300, easing: 'cubic-bezier(.22,1,.36,1)' });
                 outAnim.onfinish = function() {
-                    if (phoneLocked) return;
-                    lockEl.classList.remove('is-on'); lockEl.style.transform = ''; lockEl.style.opacity = '';
+                    if (!phoneLocked) {
+                        lockEl.classList.remove('is-on');
+                        lockEl.style.transform = ''; lockEl.style.opacity = '';
+                    }
+                    try { outAnim.cancel(); } catch (e) {}
                 };
             } else if (lockEl) lockEl.classList.remove('is-on');
             cityPhonePowerApply();
@@ -5967,6 +5973,11 @@
             chPhoneApp = 'home';
             chPhoneClosing = false;
             cityPhoneSetApp('home');
+        }
+        var lockReset = document.getElementById('chPhoneLock');
+        if (lockReset && lockReset.getAnimations) {
+            lockReset.getAnimations().forEach(function(a) { try { a.cancel(); } catch (e) {} });
+            lockReset.style.opacity = ''; lockReset.style.transform = '';
         }
         cityPhoneLockApply();
         cityPhonePowerApply();
