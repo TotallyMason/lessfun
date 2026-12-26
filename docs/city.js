@@ -3110,7 +3110,10 @@
         if (p) { p.cash += amt; S.saveT = 0.1; }
         var _msg = (payload.message ? String(payload.message).trim().slice(0, 60) : '');
         var _showMsg = (loadSettings().venmoMessages !== false) && _msg;
-        toast('Venmo received \u00b7 +\u00a5' + amt.toLocaleString() + ' from ' + (payload.fromName || 'someone') + (_showMsg ? ' \u00b7 ' + _msg : ''), '#7dffb0');
+        var _from = payload.fromName || 'someone';
+        if (!chPhoneOpen) try { cityTogglePhone(true); } catch (e) {}
+        try { cityPhoneIslandShow('+\u00a5' + amt.toLocaleString() + ' from ' + _from, '\ud83d\udcb8'); } catch (e) {}
+        toast('Venmo received \u00b7 +\u00a5' + amt.toLocaleString() + ' from ' + _from + (_showMsg ? ' \u00b7 ' + _msg : ''), '#7dffb0');
     }
 
     function cityMpReceiveMedTransfer(payload) {
@@ -7505,66 +7508,6 @@
             } else {
                 S.cookT = 0;
             }
-            // track following a car
-            var _p = S.player;
-            if (_p) {
-                // keep tracking the same car if still close
-                if (S.followCar && !S.followCar.dead) {
-                    var _fd = len(S.followCar.x - _p.x, S.followCar.y - _p.y);
-                    if (_fd > 260) { S.followCar = null; S.followTimer = 0; }
-                }
-                if (!S.followCar) {
-                    var _nearest = null, _nd = 200;
-                    for (var _ci = 0; _ci < S.cars.length; _ci++) {
-                        var _c = S.cars[_ci];
-                        if (_c.dead || _c.kind !== 'traffic') continue;
-                        var _d = len(_c.x - _p.x, _c.y - _p.y);
-                        if (_d < _nd) { _nd = _d; _nearest = _c; }
-                    }
-                    if (_nearest) { S.followCar = _nearest; S.followTimer = 0; }
-                }
-                if (S.followCar) {
-                    var _fd2 = len(S.followCar.x - _p.x, S.followCar.y - _p.y);
-                    if (_fd2 <= 260) {
-                        S.followTimer += dt;
-                        if (S.followTimer >= 15 && S.followTimer < 15.1) toast('Following... 15s', '#9fb3c8');
-                        if (S.followTimer >= 30 && !S.roadRageTarget && !S.roadRagePed) {
-                            S.roadRageTarget = S.followCar;
-                            S.followTimer = 0;
-                            S.followCar = null;
-                            toast('You angered a driver...', '#ff9d5c');
-                        }
-                    } else {
-                        S.followCar = null; S.followTimer = 0;
-                    }
-                }
-            }
-            // spawn road rage ped when target car stops or after 10s
-            if (S.roadRageTarget && !S.roadRagePed) {
-                var _car = S.roadRageTarget;
-                S.roadRageWait += dt;
-                if (_car.dead || Math.abs(_car.speed || 0) < 60 || S.roadRageWait >= 10) {
-                    var _ped = {
-                        id: (S.pedSeq = (S.pedSeq || 0) + 1),
-                        x: _car.x + rnd(-20, 20), y: _car.y + rnd(-20, 20),
-                        angle: 0, color: '#ff4444',
-                        state: 'walk', down: 0, flee: 0, free: true,
-                        vx: 0, vy: 0, spin: 0, speed: 80, bi: 0, bj: 0, s: 0, dir: 1, anim: 0,
-                        roadRage: true, shootT: 1.5, insultT: 0.5, insult: 'You followed me. Now pay.',
-                        name: 'Angry Driver'
-                    };
-                    S.peds.push(_ped);
-                    S.roadRagePed = _ped;
-                    S.roadRageTarget = null;
-                    S.roadRageWait = 0;
-                    crime(1.5, 'road rage');
-                    toast('Police alerted to the shooter', '#9fb3c8');
-                    var _npc = { name: 'Angry Driver', role: 'angry driver' };
-                    generateNpdialogue(_npc, { activity: 'shouting at the player', situation: 'road rage', message: 'You followed me for 30 seconds. Now you die.' }).then(function (line) {
-                        if (_ped && !_ped.down) _ped.insult = line;
-                    });
-                }
-            }
             cityBatteryUsageT += dt;
             if (cityBatteryUsageT >= 60) {
                 cityBatteryUsageT -= 60;
@@ -11770,34 +11713,6 @@
                     ped.angle = Math.atan2(ped.vy, ped.vx) + Math.sin(S.time * 6 + ped.x * 0.1) * 0.8;
                     continue;
                 }
-            }
-            if (ped.roadRage) {
-                if (ped.state === 'down') { if (S.roadRagePed === ped) S.roadRagePed = null; ped.roadRage = false; continue; }
-                var _pp = S.player;
-                if (!_pp) continue;
-                var _dx = _pp.x - ped.x, _dy = _pp.y - ped.y, _dd = len(_dx, _dy) || 1;
-                ped.angle = Math.atan2(_dy, _dx);
-                ped.x += _dx / _dd * 90 * dt;
-                ped.y += _dy / _dd * 90 * dt;
-                var _fr = pushCircle(ped.x, ped.y, 7);
-                ped.x = _fr.x; ped.y = _fr.y;
-                ped.anim += dt * 7;
-                ped.insultT -= dt;
-                if (ped.insultT <= 0) {
-                    ped.insultT = 2;
-                    var _line = ped.insult || 'You asked for this!';
-                    if (typeof speak === 'function') speak(ped.name, _line);
-                    toast(_line, '#ff6f91');
-                }
-                ped.shootT -= dt;
-                if (ped.shootT <= 0 && _dd < 700) {
-                    ped.shootT = 1.2;
-                    hurtPlayer(8, ped.x, ped.y);
-                    vib(30);
-                    toast('Shot! -8 HP', '#ff6f91');
-                    if (!S.godHealth && _pp.hp <= 0) { S.killReason = 'A road rager shot you.'; gameOver(); }
-                }
-                continue;
             }
             if (ped.state === 'thrown') {
                 ped.throwT -= dt;
