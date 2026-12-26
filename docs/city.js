@@ -7062,29 +7062,21 @@
         var doorOff = (car.h || 24) * 0.5 + 14;
         car.vx = car.vy = 0; car.speed = 0; car.driver = 'none'; car.ai = null;
         S.anim = {
-            type: 'enter', t: 0, dur: stolen ? 0.72 : 0.62, car: car,
+            type: 'enter', t: 0, dur: stolen ? 1.05 : 0.78, car: car,
             fromX: p.x, fromY: p.y, toX: car.x, toY: car.y,
             doorX: car.x + dirX * doorOff, doorY: car.y + dirY * doorOff,
             fromAngle: p.angle || p.aim || car.angle,
-            stolen: stolen, sideX: dirX, sideY: dirY, phase: 1, u: 0
+            stolen: stolen, sideX: dirX, sideY: dirY, phase: 1, u: 0,
+            enterT: stolen ? 0.4 : 0.48, slamDone: false, driverSpawned: false,
+            driverColor: PED_COLORS[Math.floor(Math.random() * PED_COLORS.length) % PED_COLORS.length],
+            toastText: car.boat ? 'Boat commandeered' : (car.heli ? 'Chopper commandeered' : (car.tank ? 'Tank stolen' : (stolen ? 'Carjacked' : '')))
         };
         if (stolen) {
-            var ex = car.x + dirX * 30, ey = car.y + dirY * 30;
-            if (!onBeltway(ex, ey)) S.peds.push({
-                id: (S.pedSeq = (S.pedSeq || 0) + 1),
-                x: ex, y: ey, angle: car.angle + rnd(-0.3, 0.3),
-                color: PED_COLORS[Math.floor(Math.random() * PED_COLORS.length) % PED_COLORS.length],
-                state: 'thrown', throwT: 0, down: 0, flee: 0, free: false, z: 0, vz: 190, airT: 0, bounce: 1, landT: 0,
-                vx: dirX * rnd(150, 230) + rnd(-40, 40),
-                vy: dirY * rnd(150, 230) + rnd(-40, 40),
-                spin: rnd(-8, 8), speed: 0, bi: 0, bj: 0, s: 0, dir: 1, anim: 0
-            });
             scarePeds(car.x, car.y, 340);
             crime(car.boat ? 0.8 : (car.heli ? 1.0 : (car.tank ? 1.3 : 0.7)), car.boat ? 'stealing a boat' : (car.heli ? 'stealing a helicopter' : (car.tank ? 'stealing a tank' : 'stealing a car')));
-            toast(car.boat ? 'Boat commandeered' : (car.heli ? 'Chopper commandeered' : (car.tank ? 'Tank stolen' : 'Carjacked')), '#ffd166');
-            playSfx('crash', 0.32, 1.2, 0.38);
+            playSfx('crash', 0.22, 1.45, 0.22);
         }
-        playSfx('door', stolen ? 0.68 : 0.55, stolen ? 0.9 : 1.04, 0.7);
+        playSfx('door', stolen ? 0.62 : 0.5, stolen ? 1.12 : 1.1, 0.55);
     }
 
     function updateAnim(dt) {
@@ -7096,29 +7088,77 @@
         var e = u * u * (3 - 2 * u);
         if (a.type === 'enter') {
             a.u = u;
-            var _enterT = 0.55;
+            var _enterT = a.enterT || 0.5;
             if (u < _enterT) {
                 a.phase = 1;
+                p.enterHop = 0; p.enterSpin = 0;
                 var _e1 = clamp(u / _enterT, 0, 1);
-                var _s1 = _e1 * _e1 * (3 - 2 * _e1);
+                var _s1 = _e1 * _e1 * _e1 * (_e1 * (_e1 * 6 - 15) + 10);
                 p.x = a.fromX + (a.doorX - a.fromX) * _s1;
                 p.y = a.fromY + (a.doorY - a.fromY) * _s1;
                 var _wdx = a.doorX - p.x, _wdy = a.doorY - p.y;
-                if (len(_wdx, _wdy) > 1.5) p.angle += norm(Math.atan2(_wdy, _wdx) - p.angle) * Math.min(1, dt * 12);
-                else p.angle += norm(a.car.angle - p.angle) * Math.min(1, dt * 12);
+                if (len(_wdx, _wdy) > 1.5) p.angle += norm(Math.atan2(_wdy, _wdx) - p.angle) * Math.min(1, dt * 14);
+                else p.angle += norm(a.car.angle - p.angle) * Math.min(1, dt * 14);
                 p.aim = p.angle;
-                p.footAnim += dt * 16;
-                a.car.doorOpen = _s1;
+                p.footAnim += dt * (a.stolen ? 22 : 16);
+                var _doorE = clamp(_e1 / 0.82, 0, 1);
+                var _dS = _doorE * _doorE * (3 - 2 * _doorE);
+                a.car.doorOpen = _dS < 1 ? _dS * (1 + 0.12 * Math.sin(_doorE * Math.PI)) : _dS;
+                if (_e1 > 0.12 && _e1 < 0.95 && Math.random() < dt * 14) {
+                    part(p.x + rnd(-5, 5), p.y + rnd(-4, 4), rnd(-25, 25), rnd(-30, -5), rnd(0.35, 0.6), rnd(2, 4), 'rgba(200,210,220,.35)', 'smoke');
+                }
+                if (a.stolen && !a.driverSpawned && _e1 >= 0.72) {
+                    a.driverSpawned = true;
+                    var ex = a.car.x + a.sideX * 30, ey = a.car.y + a.sideY * 30;
+                    if (!onBeltway(ex, ey)) S.peds.push({
+                        id: (S.pedSeq = (S.pedSeq || 0) + 1),
+                        x: ex, y: ey, angle: a.car.angle + rnd(-0.4, 0.4),
+                        color: a.driverColor,
+                        state: 'thrown', throwT: 0, down: 0, flee: 0, free: false, z: 0, vz: 260, airT: 0, bounce: 1, landT: 0,
+                        vx: a.sideX * rnd(220, 300) + rnd(-60, 60) - Math.cos(a.car.angle) * 40,
+                        vy: a.sideY * rnd(220, 300) + rnd(-60, 60) - Math.sin(a.car.angle) * 40,
+                        spin: rnd(-11, 11), speed: 0, bi: 0, bj: 0, s: 0, dir: 1, anim: 0
+                    });
+                    for (var _yank = 0; _yank < 10; _yank++) {
+                        part(ex + rnd(-6, 6), ey + rnd(-6, 6), a.sideX * rnd(40, 150) + rnd(-90, 90), a.sideY * rnd(40, 150) + rnd(-90, 90), rnd(0.2, 0.45), rnd(1.2, 2.8), _yank % 3 === 0 ? '#ffd166' : '#ffe6c8', 'spark');
+                    }
+                    part(ex, ey, 0, 0, 0.34, 9, '#ffd166', 'shock');
+                    for (var _yd = 0; _yd < 5; _yd++) part(ex + rnd(-8, 8), ey + rnd(-8, 8), rnd(-40, 40), rnd(-40, 40), rnd(0.4, 0.7), rnd(4, 7), 'rgba(190,200,210,.5)', 'smoke');
+                    S.crashShake = Math.max(S.crashShake || 0, 0.24);
+                    playSfx('door', 0.55, 0.86, 0.35);
+                }
             } else {
                 a.phase = 2;
+                if (a.car.doorOpen < 1) a.car.doorOpen = 1;
                 var _e2 = clamp((u - _enterT) / (1 - _enterT), 0, 1);
                 var _s2 = _e2 * _e2 * (3 - 2 * _e2);
                 p.x = a.doorX + (a.car.x - a.doorX) * _s2;
                 p.y = a.doorY + (a.car.y - a.doorY) * _s2;
-                p.angle += norm(a.car.angle - p.angle) * Math.min(1, dt * 10);
+                p.angle += norm(a.car.angle - p.angle) * Math.min(1, dt * 12);
                 p.aim = p.angle;
-                p.footAnim += dt * 6;
-                a.car.doorOpen = u < 0.8 ? 1 : clamp(1 - (u - 0.8) / 0.15, 0, 1);
+                p.footAnim += dt * 8;
+                p.enterHop = Math.sin(_s2 * Math.PI) * (a.stolen ? 30 : 20);
+                p.enterSpin = _s2 * _s2 * (a.stolen ? 3.4 : 1.9);
+                var _closeStart = 0.72;
+                if (u < _closeStart) a.car.doorOpen = 1 + Math.sin((u - _enterT) / (_closeStart - _enterT) * Math.PI) * 0.05;
+                else {
+                    var _ct = clamp((u - _closeStart) / 0.12, 0, 1);
+                    a.car.doorOpen = Math.max(0, 1 - _ct * _ct * (3 - 2 * _ct));
+                    if (_ct > 0.35 && _ct < 0.5) a.car.doorOpen += Math.sin((_ct - 0.35) * 2 * Math.PI) * 0.08;
+                }
+                if (!a.slamDone && u >= _closeStart + 0.085) {
+                    a.slamDone = true;
+                    a.car.doorOpen = 0;
+                    part(a.doorX, a.doorY, 0, 0, 0.3, 8, '#9feaff', 'shock');
+                    for (var _sl = 0; _sl < 8; _sl++) {
+                        part(a.doorX + rnd(-8, 8), a.doorY + rnd(-8, 8), a.sideX * rnd(20, 100) + rnd(-70, 70), a.sideY * rnd(20, 100) + rnd(-70, 70), rnd(0.3, 0.65), rnd(3, 6), 'rgba(190,200,210,.5)', 'smoke');
+                    }
+                    for (var _ss = 0; _ss < 5; _ss++) {
+                        part(a.doorX + rnd(-5, 5), a.doorY + rnd(-5, 5), rnd(-90, 90), rnd(-90, 90), rnd(0.15, 0.32), rnd(1, 2.2), '#ffe6a8', 'spark');
+                    }
+                    S.crashShake = Math.max(S.crashShake || 0, 0.2);
+                    playSfx('door', 0.66, 0.86, 0.42);
+                }
             }
             if (u >= 1) {
                 var car = a.car;
@@ -7126,10 +7166,18 @@
                 car.driver = 'player';
                 car.speed = 0;
                 car.doorOpen = 0;
+                p.enterHop = 0; p.enterSpin = 0;
                 if (car.police) { car.police = false; crime(0.4, car.boat ? 'stealing a police boat' : 'stealing a police car'); }
                 p.car = car;
                 p.x = car.x; p.y = car.y;
                 p.aim = car.angle;
+                for (var _fin = 0; _fin < 8; _fin++) {
+                    part(car.x + rnd(-18, 18), car.y + rnd(-14, 14), rnd(-60, 60), rnd(-70, -10), rnd(0.4, 0.75), rnd(4, 8), 'rgba(185,195,205,.45)', 'smoke');
+                }
+                part(car.x, car.y, 0, 0, 0.42, 12, a.stolen ? '#ffd166' : '#9feaff', 'shock');
+                S.crashShake = Math.max(S.crashShake || 0, 0.16);
+                playSfx('crash', 0.16, a.stolen ? 0.8 : 1.15, 0.32);
+                if (a.toastText) toast(a.toastText, a.stolen ? '#ffd166' : '#9feaff');
                 S.enteredCar = true;
                 S.hintT = 10;
                 S.anim = null;
@@ -16661,14 +16709,17 @@
         var p = S.player;
         if (!p || p.enterHidden) return;
         if (!inView(p.x, p.y, 40)) return;
-        var _enterP = (S.anim && S.anim.type === 'enter' && S.anim.phase === 2) ? clamp((S.anim.u - 0.55) / 0.45, 0, 1) : 0;
+        var _enterP = (S.anim && S.anim.type === 'enter' && S.anim.phase === 2) ? clamp((S.anim.u - (S.anim.enterT || 0.5)) / (1 - (S.anim.enterT || 0.5)), 0, 1) : 0;
         var _bEnterP = (S.anim && S.anim.type === 'enterBuilding' && S.anim.phase === 2) ? clamp((S.anim.u - 0.62) / 0.38, 0, 1) : 0;
         var _hurt = p.hurtT > 0 ? clamp(p.hurtT / 0.38, 0, 1) : 0;
         var _arrestHide = p.arrestHide || 0;
         ctx.save();
         ctx.translate(p.x + Math.sin(S.time * 92) * _hurt * 1.5, p.y + Math.cos(S.time * 71) * _hurt * 1.1);
-        if (_enterP > 0) ctx.scale(1 - _enterP * 0.16, 1 - _enterP * 0.16);
-        else if (_bEnterP > 0) ctx.scale(1 - _bEnterP * 0.22, 1 - _bEnterP * 0.22);
+        if (_enterP > 0) {
+            ctx.translate(0, -(p.enterHop || 0));
+            ctx.rotate(p.enterSpin || 0);
+            ctx.scale(1 - _enterP * 0.46, 1 - _enterP * 0.46);
+        } else if (_bEnterP > 0) ctx.scale(1 - _bEnterP * 0.22, 1 - _bEnterP * 0.22);
         else if (_arrestHide > 0) {
             ctx.globalAlpha = 1 - _arrestHide * 0.9;
             ctx.scale(1 - _arrestHide * 0.34, 1 - _arrestHide * 0.34);
