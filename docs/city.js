@@ -6912,12 +6912,14 @@
         if (!car) { toast('No car nearby', '#9fb3c8'); return; }
         var stolen = car.driver === 'ai';
         var dirX = -Math.sin(car.angle), dirY = Math.cos(car.angle);
+        var doorOff = (car.h || 24) * 0.5 + 14;
         car.vx = car.vy = 0; car.speed = 0; car.driver = 'none'; car.ai = null;
         S.anim = {
-            type: 'enter', t: 0, dur: stolen ? 0.58 : 0.42, car: car,
+            type: 'enter', t: 0, dur: stolen ? 0.72 : 0.62, car: car,
             fromX: p.x, fromY: p.y, toX: car.x, toY: car.y,
+            doorX: car.x + dirX * doorOff, doorY: car.y + dirY * doorOff,
             fromAngle: p.angle || p.aim || car.angle,
-            stolen: stolen, sideX: dirX, sideY: dirY
+            stolen: stolen, sideX: dirX, sideY: dirY, phase: 1, u: 0
         };
         if (stolen) {
             var ex = car.x + dirX * 30, ey = car.y + dirY * 30;
@@ -6946,12 +6948,31 @@
         var u = clamp(a.t / a.dur, 0, 1);
         var e = u * u * (3 - 2 * u);
         if (a.type === 'enter') {
-            p.x = a.fromX + (a.car.x - a.fromX) * e;
-            p.y = a.fromY + (a.car.y - a.fromY) * e;
-            p.angle = (a.fromAngle || a.car.angle) + norm(a.car.angle - (a.fromAngle || a.car.angle)) * e;
-            p.aim = p.angle;
-            p.footAnim += dt * 16;
-            a.car.doorOpen = Math.sin(u * Math.PI);
+            a.u = u;
+            var _enterT = 0.55;
+            if (u < _enterT) {
+                a.phase = 1;
+                var _e1 = clamp(u / _enterT, 0, 1);
+                var _s1 = _e1 * _e1 * (3 - 2 * _e1);
+                p.x = a.fromX + (a.doorX - a.fromX) * _s1;
+                p.y = a.fromY + (a.doorY - a.fromY) * _s1;
+                var _wdx = a.doorX - p.x, _wdy = a.doorY - p.y;
+                if (len(_wdx, _wdy) > 1.5) p.angle += norm(Math.atan2(_wdy, _wdx) - p.angle) * Math.min(1, dt * 12);
+                else p.angle += norm(a.car.angle - p.angle) * Math.min(1, dt * 12);
+                p.aim = p.angle;
+                p.footAnim += dt * 16;
+                a.car.doorOpen = _s1;
+            } else {
+                a.phase = 2;
+                var _e2 = clamp((u - _enterT) / (1 - _enterT), 0, 1);
+                var _s2 = _e2 * _e2 * (3 - 2 * _e2);
+                p.x = a.doorX + (a.car.x - a.doorX) * _s2;
+                p.y = a.doorY + (a.car.y - a.doorY) * _s2;
+                p.angle += norm(a.car.angle - p.angle) * Math.min(1, dt * 10);
+                p.aim = p.angle;
+                p.footAnim += dt * 6;
+                a.car.doorOpen = u < 0.8 ? 1 : clamp(1 - (u - 0.8) / 0.15, 0, 1);
+            }
             if (u >= 1) {
                 var car = a.car;
                 car.kind = 'player';
@@ -13694,6 +13715,10 @@
             drawFootCop(fc);
         }
 
+        // player climbing into a car is drawn under the car body so the roof hides them
+        var _enterInCar = !!(S.anim && S.anim.type === 'enter' && S.anim.phase === 2);
+        if (_enterInCar && !S.player.car && !cityMp.rideId && !S.trainRide && !_playerOccluded) drawPlayerFoot();
+
         // cars — only near the camera (helis and boats are drawn above the water after the island clip)
         for (i = 0; i < S.cars.length; i++) {
             var dc = S.cars[i];
@@ -13852,7 +13877,7 @@
         drawRemoteUnits();
 
         // player on foot (a passenger is inside someone else's car)
-        if (!S.player.car && !cityMp.rideId && !S.trainRide && !_playerOccluded) drawPlayerFoot();
+        if (!S.player.car && !cityMp.rideId && !S.trainRide && !_playerOccluded && !_enterInCar) drawPlayerFoot();
 
         // bullets (only near the camera)
         for (i = 0; i < S.bullets.length; i++) {
@@ -14668,8 +14693,10 @@
     function drawPlayerFoot() {
         var p = S.player;
         if (!inView(p.x, p.y, 40)) return;
+        var _enterP = (S.anim && S.anim.type === 'enter' && S.anim.phase === 2) ? clamp((S.anim.u - 0.55) / 0.45, 0, 1) : 0;
         ctx.save();
         ctx.translate(p.x, p.y);
+        if (_enterP > 0) ctx.scale(1 - _enterP * 0.16, 1 - _enterP * 0.16);
         ctx.fillStyle = 'rgba(0,0,0,.44)';
         ctx.beginPath();
         ctx.ellipse(2, 4.4, 8.6, 5.2, 0, 0, TAU);
@@ -15785,19 +15812,19 @@
         // opening door while entering / leaving
         if (car.doorOpen > 0.02) {
             ctx.save();
-            ctx.translate(-L * 0.06, -Wd / 2 + 0.8);
-            ctx.rotate(-car.doorOpen * 1.15);
+            ctx.translate(-L * 0.06, Wd / 2 - 0.8);
+            ctx.rotate(car.doorOpen * 1.25);
             ctx.fillStyle = car.color;
-            roundPath(ctx, 0, -3, L * 0.33, 4.2, 1.6);
+            roundPath(ctx, 0, -1.2, L * 0.33, 4.2, 1.6);
             ctx.fill();
             ctx.strokeStyle = 'rgba(0,0,0,.55)';
             ctx.lineWidth = 1.1;
             ctx.stroke();
             ctx.fillStyle = 'rgba(126,196,226,.45)';
-            roundPath(ctx, L * 0.07, -1.9, L * 0.16, 2.1, 0.8);
+            roundPath(ctx, L * 0.07, -0.2, L * 0.16, 2.1, 0.8);
             ctx.fill();
             ctx.fillStyle = 'rgba(230,240,250,.5)';
-            ctx.fillRect(L * 0.24, -2.2, 2.7, 0.9);
+            ctx.fillRect(L * 0.24, 1.3, 2.7, 0.9);
             ctx.restore();
         }
         if (car.police) {
