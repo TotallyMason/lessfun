@@ -20748,6 +20748,13 @@
                 S.heatBuf = null;
                 S.started = true;
                 S.over = false;
+                try { hideUpdateShutdown(); } catch (e) {}
+                try {
+                    if (_snap && _snap.mpActive) {
+                        window.cityMultiplayerActive = true;
+                        setTimeout(function () { if (typeof cityMpJoin === 'function') cityMpJoin(); }, 600);
+                    }
+                } catch (e) {}
                 sessionStorage.removeItem('lessfun_update_state');
                 sessionStorage.removeItem('lessfun_update_game');
                 if (typeof toast === 'function') toast('Update applied. Game restored.', '#7dffb0');
@@ -20932,7 +20939,7 @@
             if (raf) { cancelAnimationFrame(raf); raf = 0; }
             var carIndex = -1;
             if (S.player && S.player.car && Array.isArray(S.cars)) carIndex = S.cars.indexOf(S.player.car);
-            var payload = { state: S, carIndex: carIndex, savedAt: Date.now() };
+            var payload = { state: S, carIndex: carIndex, savedAt: Date.now(), mpActive: !!(typeof cityMp !== 'undefined' && cityMp && cityMp.active) };
             sessionStorage.setItem('lessfun_update_state', JSON.stringify(payload));
             return true;
         } catch (e) {
