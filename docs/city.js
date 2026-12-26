@@ -6978,11 +6978,16 @@
         var stl = nearestStall();
         if (stl) {
             if (S.player.cash < 50000) { toast('Need \u00a550000 for a battery pack', '#ff9aa8'); return; }
-            S.player.cash -= 50000;
-            cityBattery = 100; saveBattery(); cityPhoneUpdateBatteryState();
-            cityBatteryLast = cityBattery;
-            S.saveT = 0.1;
-            toast('Battery pack \u00b7 100% charge \u00b7 -\u00a550000', '#7dffb0');
+            var _sdx = p.x - stl.x, _sdy = p.y - stl.y, _sd = len(_sdx, _sdy) || 1;
+            var _sreach = Math.min(_sd, (stl.w || 34) * 0.5 + 12);
+            var _stx = stl.x + (_sdx / _sd) * _sreach, _sty = stl.y + (_sdy / _sd) * _sreach;
+            var _sf = pushCircle(_stx, _sty, 11);
+            S.anim = {
+                type: 'stallBuy', t: 0, dur: 0.58,
+                fromX: p.x, fromY: p.y, toX: _sf.x, toY: _sf.y,
+                angle: Math.atan2(stl.y - _sf.y, stl.x - _sf.x)
+            };
+            playSfx('door', 0.3, 1.45, 0.3);
             return;
         }
         for (var i = 0; i < S.buildings.length; i++) {
@@ -7286,6 +7291,33 @@
             if (u >= 1 && !a.done) {
                 a.done = true;
                 fadeTransition(busted);
+            }
+        } else if (a.type === 'stallBuy') {
+            p.x = a.fromX + (a.toX - a.fromX) * e;
+            p.y = a.fromY + (a.toY - a.fromY) * e;
+            p.angle += norm(a.angle - p.angle) * Math.min(1, dt * 14);
+            p.aim = p.angle;
+            if (u < 1) p.footAnim += dt * 14;
+            if (!a.pulsed && u >= 0.55) {
+                a.pulsed = true;
+                var _hx = p.x + Math.cos(p.aim) * 10, _hy = p.y + Math.sin(p.aim) * 10;
+                part(_hx, _hy, 0, 0, 0.34, 5, '#ffd166', 'shock');
+                for (var _sb = 0; _sb < 4; _sb++) part(_hx, _hy, rnd(-60, 60), rnd(-90, -20), rnd(0.2, 0.4), rnd(1, 2.2), '#ffd166', 'spark');
+                playSfx('gun_reload', 0.4, 1.55, 0.22);
+            }
+            if (u >= 1) {
+                p.x = a.toX; p.y = a.toY;
+                p.angle = a.angle; p.aim = a.angle;
+                if (S.player.cash >= 50000) {
+                    S.player.cash -= 50000;
+                    cityBattery = 100; saveBattery(); cityPhoneUpdateBatteryState();
+                    cityBatteryLast = cityBattery;
+                    S.saveT = 0.1;
+                    for (var _sc = 0; _sc < 12; _sc++) part(p.x + rnd(-10, 10), p.y - 8 + rnd(-10, 10), rnd(-90, 90), rnd(-150, -30), rnd(0.35, 0.7), rnd(1.4, 3), '#7dffb0', 'spark');
+                    part(p.x, p.y - 8, 0, 0, 0.48, 8, '#7dffb0', 'shock');
+                    toast('Battery pack \u00b7 100% charge \u00b7 -\u00a550000', '#7dffb0');
+                }
+                S.anim = null;
             }
         } else {
             p.x = a.fromX + (a.toX - a.fromX) * e;
