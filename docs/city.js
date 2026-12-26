@@ -4155,15 +4155,14 @@
                 ], { duration: 400, easing: 'cubic-bezier(.32,.72,.22,1)' });
                 _closeEl._zoomAnim = _closeAnim;
                 if (_homeEl && _homeEl.animate) {
-                    _homeEl.style.transformOrigin = '50% 50%';
                     var _ha = _homeEl.animate([
-                        { opacity: 0.15, transform: 'scale(0.94)' },
-                        { opacity: 1, transform: 'scale(1)' }
-                    ], { duration: 460, easing: 'cubic-bezier(.22,1,.36,1)' });
+                        { opacity: 0.2 },
+                        { opacity: 1 }
+                    ], { duration: 300, easing: 'cubic-bezier(.22,1,.36,1)' });
                     _homeEl._zoomAnim = _ha;
                     _ha.onfinish = function() {
                         if (_homeEl._zoomAnim === _ha) _homeEl._zoomAnim = null;
-                        _homeEl.style.transform = ''; _homeEl.style.opacity = ''; _homeEl.style.transformOrigin = '';
+                        _homeEl.style.opacity = '';
                     };
                 }
                 _closeAnim.onfinish = function() {
@@ -4175,13 +4174,6 @@
                     _closeEl.style.transformOrigin = '';
                     _closeEl.style.borderRadius = '';
                     _closeEl.style.filter = '';
-                    if (_closeIcon && _closeIcon.animate) {
-                        _closeIcon.animate([
-                            { transform: 'scale(0.82)' },
-                            { transform: 'scale(1.12)', offset: 0.5 },
-                            { transform: 'scale(1)' }
-                        ], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
-                    }
                 };
                 return;
             }
@@ -7239,33 +7231,42 @@
             }
         } else if (a.type === 'enterBuilding') {
             a.u = u;
-            var _bSplit = 0.62;
+            var _bSplit = 0.55;
             var _bfx = Math.cos(a.facing || 0), _bfy = Math.sin(a.facing || 0);
+            if (!a.doorSpark && u >= 0.1) {
+                a.doorSpark = true;
+                part(a.doorX - _bfx * 4, a.doorY - _bfy * 4, 0, 0, 0.32, 6, '#ffd98a', 'shock');
+                for (var _bd = 0; _bd < 5; _bd++) part(a.doorX - _bfx * 4 + rnd(-5, 5), a.doorY - _bfy * 4 + rnd(-5, 5), -_bfx * rnd(15, 50) + rnd(-25, 25), -_bfy * rnd(15, 50) + rnd(-25, 25), rnd(0.35, 0.65), rnd(2, 4), '#ffd98a', 'spark');
+            }
             if (u < _bSplit) {
                 a.phase = 1;
+                p.enterHidden = false;
                 var _bE = u / _bSplit;
                 var _bS = _bE * _bE * (3 - 2 * _bE);
                 p.x = a.fromX + (a.doorX - a.fromX) * _bS;
                 p.y = a.fromY + (a.doorY - a.fromY) * _bS;
                 var _bdx = a.doorX - p.x, _bdy = a.doorY - p.y;
                 var _bAng = len(_bdx, _bdy) > 1.5 ? Math.atan2(_bdy, _bdx) : (a.facing || 0);
-                p.angle += norm(_bAng - p.angle) * Math.min(1, dt * 12);
+                p.angle += norm(_bAng - p.angle) * Math.min(1, dt * 14);
                 p.aim = p.angle;
-                p.footAnim += dt * 15;
+                p.footAnim += dt * 16;
             } else {
                 a.phase = 2;
                 var _bE2 = clamp((u - _bSplit) / (1 - _bSplit), 0, 1);
                 var _bS2 = _bE2 * _bE2 * (3 - 2 * _bE2);
-                p.x = a.doorX + _bfx * 22 * _bS2;
-                p.y = a.doorY + _bfy * 22 * _bS2;
-                p.angle += norm((a.facing || 0) - p.angle) * Math.min(1, dt * 12);
+                p.x = a.doorX + _bfx * 28 * _bS2;
+                p.y = a.doorY + _bfy * 28 * _bS2;
+                p.angle += norm((a.facing || 0) - p.angle) * Math.min(1, dt * 14);
                 p.aim = p.angle;
-                p.footAnim += dt * 6;
+                p.footAnim += dt * (u < 0.85 ? 12 : 3);
+            }
+            if (!a.fadeStarted && u >= 0.82) {
+                a.fadeStarted = true;
+                fadeTransition(a.then);
             }
             if (u >= 1 && !a.done) {
                 a.done = true;
                 p.enterHidden = true;
-                fadeTransition(a.then);
             }
         } else if (a.type === 'arrest') {
             a.u = u;
@@ -10815,7 +10816,7 @@
 
     function fadeTransition(thenFn) {
         if (S.fade) { if (thenFn) thenFn(); return; }   // already mid-fade: switch immediately
-        S.fade = { t: 0, dur: 0.38, dir: 1, then: thenFn || null };
+        S.fade = { t: 0, dur: 0.5, dir: 1, then: thenFn || null };
     }
 
     function updateFade(dt) {
@@ -10825,7 +10826,7 @@
         if (f.t >= f.dur) {
             if (f.dir === 1) {
                 var fn = f.then;
-                S.fade = { t: 0, dur: 0.45, dir: -1, then: null };
+                S.fade = { t: 0, dur: 0.58, dir: -1, then: null };
                 if (fn) fn();
             } else {
                 S.fade = null;
@@ -10858,45 +10859,78 @@
         var dist = len(doorX - p.x, doorY - p.y);
         p.enterHidden = false;
         S.anim = {
-            type: 'enterBuilding', t: 0, dur: clamp(0.38 + dist / 320, 0.45, 0.8), phase: 1, u: 0,
-            fromX: p.x, fromY: p.y, doorX: doorX, doorY: doorY, facing: facing || 0, then: thenFn || null
+            type: 'enterBuilding', t: 0, dur: clamp(0.62 + dist / 320, 0.72, 1.15), phase: 1, u: 0,
+            fromX: p.x, fromY: p.y, doorX: doorX, doorY: doorY, facing: facing || 0, then: thenFn || null,
+            fadeStarted: false, done: false, doorSpark: false
         };
         return true;
     }
 
     function drawBuildingEntryDoor(a) {
         var u = a.u || 0;
-        var open = u < 0.45 ? clamp(u / 0.45, 0, 1) : 1;
-        if (u > 0.85) open = clamp(1 - (u - 0.85) / 0.15, 0, 1);
+        var raw = clamp((u - 0.06) / 0.36, 0, 1);
+        var open = raw * raw * (3 - 2 * raw);
+        if (raw > 0.55) open += Math.sin(clamp((raw - 0.55) / 0.45, 0, 1) * Math.PI) * 0.05;
+        if (u > 0.88) {
+            var cl = clamp((u - 0.88) / 0.1, 0, 1);
+            open *= 1 - cl * cl * (3 - 2 * cl);
+        }
+        open = clamp(open, 0, 1.05);
+        var pulse = 0.85 + 0.15 * Math.sin(S.time * 5.2);
         ctx.save();
         ctx.translate(a.doorX, a.doorY);
-        drawGlow(0, 0, 54 + open * 14, '#ffd98a', 0.16 + open * 0.28);
+        drawGlow(0, 0, 62 + open * 20, '#ffd98a', (0.16 + open * 0.34) * pulse);
         ctx.rotate(a.facing || 0);
-        var g = ctx.createLinearGradient(-4, 0, -70, 0);
-        g.addColorStop(0, 'rgba(255,214,138,' + (0.34 * open).toFixed(2) + ')');
-        g.addColorStop(1, 'rgba(255,214,138,0)');
+        var g = ctx.createLinearGradient(-4, 0, -78 - open * 14, 0);
+        g.addColorStop(0, 'rgba(255,214,138,' + (0.4 * open * pulse).toFixed(2) + ')');
+        g.addColorStop(0.45, 'rgba(255,196,110,' + (0.14 * open).toFixed(2) + ')');
+        g.addColorStop(1, 'rgba(255,196,110,0)');
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.moveTo(-2, -11); ctx.lineTo(-70, -30); ctx.lineTo(-70, 30); ctx.lineTo(-2, 11);
+        ctx.moveTo(-2, -13 - open * 3); ctx.lineTo(-84 - open * 20, -34 - open * 8); ctx.lineTo(-84 - open * 20, 34 + open * 8); ctx.lineTo(-2, 13 + open * 3);
         ctx.closePath(); ctx.fill();
-        ctx.fillStyle = 'rgba(4,6,10,.88)';
-        roundPath(ctx, -5, -12, 10, 24, 2);
+        ctx.fillStyle = 'rgba(8,12,18,.92)';
+        roundPath(ctx, -7, -14, 14, 28, 3);
         ctx.fill();
-        ctx.fillStyle = 'rgba(255,220,150,' + (0.5 + open * 0.42).toFixed(2) + ')';
-        roundPath(ctx, -3, -9, 6, 18, 1.4);
+        ctx.strokeStyle = 'rgba(255,214,140,' + (0.28 + open * 0.5).toFixed(2) + ')';
+        ctx.lineWidth = 1.4;
+        roundPath(ctx, -6, -13, 12, 26, 2.6);
+        ctx.stroke();
+        var ig = ctx.createLinearGradient(0, -11, 0, 11);
+        ig.addColorStop(0, 'rgba(255,238,190,' + (0.55 + open * 0.42).toFixed(2) + ')');
+        ig.addColorStop(1, 'rgba(255,190,95,' + (0.35 + open * 0.45).toFixed(2) + ')');
+        ctx.fillStyle = ig;
+        roundPath(ctx, -4, -10.5, 8, 21, 1.8);
         ctx.fill();
+        ctx.fillStyle = 'rgba(255,245,215,' + (0.22 + open * 0.4).toFixed(2) + ')';
+        ctx.fillRect(-5.2, -9, 1.3, 18);
         ctx.save();
         ctx.translate(0, -12);
-        ctx.rotate(open * 1.2);
+        ctx.rotate(open * 1.35);
         ctx.fillStyle = '#2b3440';
         roundPath(ctx, -1.8, 0, 3.6, 24, 1.3);
         ctx.fill();
         ctx.strokeStyle = 'rgba(0,0,0,.55)';
         ctx.lineWidth = 1;
         ctx.stroke();
-        ctx.fillStyle = 'rgba(255,224,160,.45)';
+        ctx.fillStyle = 'rgba(255,224,160,.55)';
         ctx.fillRect(-0.8, 3, 1.6, 7);
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath();
+        ctx.arc(0, 10.5, 1.4, 0, TAU);
+        ctx.fill();
         ctx.restore();
+        if (open > 0.25) {
+            ctx.fillStyle = 'rgba(255,236,180,' + (0.5 * open).toFixed(2) + ')';
+            for (var di = 0; di < 4; di++) {
+                var ph = S.time * (1.2 + di * 0.25) + di * 1.7;
+                var dxr = -8 - ((ph * 16) % 40);
+                var dyr = Math.sin(ph * 2.2 + di) * (10 + di * 2);
+                ctx.beginPath();
+                ctx.arc(dxr, dyr, 0.9 + 0.4 * Math.sin(ph * 3), 0, TAU);
+                ctx.fill();
+            }
+        }
         ctx.restore();
     }
 
@@ -16875,7 +16909,7 @@
         if (!inView(p.x, p.y, 40)) return;
         var _enterP = (S.anim && S.anim.type === 'enter' && S.anim.phase === 2) ? clamp((S.anim.u - (S.anim.enterT || 0.5)) / (1 - (S.anim.enterT || 0.5)), 0, 1) : 0;
         var _exitP = (S.anim && S.anim.type === 'exit' && S.anim.phase === 2) ? 1 : 0;
-        var _bEnterP = (S.anim && S.anim.type === 'enterBuilding' && S.anim.phase === 2) ? clamp((S.anim.u - 0.62) / 0.38, 0, 1) : 0;
+        var _bEnterP = (S.anim && S.anim.type === 'enterBuilding' && S.anim.phase === 2) ? clamp((S.anim.u - 0.55) / 0.45, 0, 1) : 0;
         var _hurt = p.hurtT > 0 ? clamp(p.hurtT / 0.38, 0, 1) : 0;
         var _arrestHide = p.arrestHide || 0;
         ctx.save();
@@ -16889,8 +16923,10 @@
             ctx.rotate(p.exitSpin || 0);
             var _es = p.exitScale || 1;
             ctx.scale(_es, _es);
-        } else if (_bEnterP > 0) ctx.scale(1 - _bEnterP * 0.22, 1 - _bEnterP * 0.22);
-        else if (_arrestHide > 0) {
+        } else if (_bEnterP > 0) {
+            ctx.globalAlpha = 1 - _bEnterP * 0.65;
+            ctx.scale(1 - _bEnterP * 0.34, 1 - _bEnterP * 0.34);
+        } else if (_arrestHide > 0) {
             ctx.globalAlpha = 1 - _arrestHide * 0.9;
             ctx.scale(1 - _arrestHide * 0.34, 1 - _arrestHide * 0.34);
         }
@@ -20201,6 +20237,7 @@
         // scene-transition fade overlay (black out / fade in from black)
         if (S.fade) {
             var fa = clamp(S.fade.dir === 1 ? S.fade.t / S.fade.dur : 1 - S.fade.t / S.fade.dur, 0, 1);
+            fa = fa * fa * (3 - 2 * fa);
             ctx.fillStyle = 'rgba(2,3,6,' + fa.toFixed(3) + ')';
             ctx.fillRect(0, 0, W, H);
         }
