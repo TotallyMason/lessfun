@@ -2504,6 +2504,7 @@
         S.enteredCar = false;
         S.tornadoAutoT = 100 + Math.random() * 60;
         S.tempTimer = 0;
+        S.tempTick = 0;
         S.drinkBoostT = 0;
         S.drunkT = 0;
         S.drunk = false;
@@ -5172,10 +5173,22 @@
         updatePhoneStocksUi();
         toast('Sold ' + s.sym, '#7dffb0');
     }
+    function cityTempStep(tick) {
+        return hash(17.3, tick * 1.91 + 4) < 0.5 ? 1 : -1;
+    }
+    function cityWeatherKind(temp) {
+        if (temp >= 34) return 'sunny';
+        if (temp >= 16) return 'partly';
+        if (temp >= 6) return 'cloudy';
+        return 'clear';
+    }
     function weatherIconSvg(kind) {
         var cloud = '<path d="M10 27h17a5.5 5.5 0 0 0 1-10.9 8 8 0 0 0-15.6-1.9A6.2 6.2 0 0 0 10 27Z" fill="#fff"/>';
         if (kind === 'sunny') {
             return '<svg viewBox="0 0 36 36" aria-hidden="true"><g stroke="#ffd447" stroke-width="2.2" stroke-linecap="round"><path d="M18 4.5v4M18 27.5v4M4.5 18h4M27.5 18h4M8.5 8.5l2.8 2.8M24.7 24.7l2.8 2.8M27.5 8.5l-2.8 2.8M11.3 24.7l-2.8 2.8"/></g><circle cx="18" cy="18" r="7" fill="#ffd447"/></svg>';
+        }
+        if (kind === 'clear') {
+            return '<svg viewBox="0 0 36 36" aria-hidden="true"><g stroke="#cfeaff" stroke-width="2.2" stroke-linecap="round"><path d="M18 4.5v4M18 27.5v4M4.5 18h4M27.5 18h4M8.5 8.5l2.8 2.8M24.7 24.7l2.8 2.8M27.5 8.5l-2.8 2.8M11.3 24.7l-2.8 2.8"/></g><circle cx="18" cy="18" r="7" fill="#e8f7ff"/></svg>';
         }
         if (kind === 'partly') {
             return '<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="24" cy="12" r="5.5" fill="#ffd447"/>' + cloud + '</svg>';
@@ -5186,30 +5199,22 @@
         var base = Number(S.temp);
         if (!isFinite(base)) base = 25;
         base = clamp(base, 0, 50);
-        var slot = Math.floor((S.time || 0) / 60);
-        var dir = hash(12.3, slot * 1.57 + 2) < 0.5 ? -1 : 1;
-        var rate = 0.35 + hash(4.7, slot * 2.31 + 5) * 0.55;
-        var hourly = [];
-        for (var i = 0; i <= 5; i++) {
-            hourly.push(Math.round(clamp(base + dir * rate * i, 0, 50)));
+        var tick = S.tempTick || 0;
+        var hourly = [Math.round(base)];
+        var sim = base;
+        for (var i = 1; i <= 6; i++) {
+            sim = clamp(sim + cityTempStep(tick + i), 0, 50);
+            hourly.push(Math.round(sim));
         }
-        var kind = base >= 34 ? 'sunny' : (base >= 16 ? 'partly' : 'cloudy');
-        var cond = base >= 34 ? 'Sunny & Hot' : (base >= 16 ? 'Partly Cloudy' : (base >= 6 ? 'Cool & Cloudy' : 'Cold & Clear'));
-        var weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-        var today = new Date();
-        var days = [];
-        for (var d = 0; d < 6; d++) {
-            var date = new Date(today.getTime() + d * 86400000);
-            var hi = base + 4 + Math.round(hash(11.3 + d * 2.1, 9.7) * 4);
-            var lo = base - 3 - Math.round(hash(23.7 + d * 1.7, 5.3) * 3);
-            hi = Math.round(clamp(hi, 0, 50));
-            lo = Math.round(clamp(lo, 0, 50));
-            var dk = d === 0 ? kind : (hash(31.1 + d, 2.9) > 0.3 ? 'sunny' : 'partly');
-            days.push({ label: d === 0 ? 'Today' : weekday[date.getDay()], lo: lo, hi: hi, kind: dk });
+        var kind = cityWeatherKind(base);
+        var cond = kind === 'sunny' ? 'Sunny & Hot' : (kind === 'partly' ? 'Partly Cloudy' : (kind === 'cloudy' ? 'Cool & Cloudy' : 'Cold & Clear'));
+        var minutes = [];
+        for (var m = 1; m <= 6; m++) {
+            var mt = hourly[m];
+            minutes.push({ label: '+' + m + 'm', temp: mt, kind: cityWeatherKind(mt), pct: Math.round(clamp(mt / 50, 0, 1) * 100) });
         }
-        var spans = [];
-        for (var s = 0; s < 6; s++) spans.push(hourly[s] + '|' + days[s].lo + '-' + days[s].hi + '|' + days[s].kind);
-        return { base: base, now: Math.round(base), kind: kind, cond: cond, hourly: hourly, days: days, key: spans.join(';') + '|' + today.toDateString() + '|' + cond + '|' + kind };
+        var futureTemps = hourly.slice(1);
+        return { base: base, now: Math.round(base), kind: kind, cond: cond, hourly: hourly, minutes: minutes, hi: Math.max.apply(null, futureTemps), lo: Math.min.apply(null, futureTemps), key: hourly.join(',') + '|' + cond + '|' + kind };
     }
     function updatePhoneWeatherUi() {
         var root = document.getElementById('chPhoneWeather');
@@ -5221,24 +5226,26 @@
         if (tempEl) tempEl.textContent = r.now + '\u00b0';
         var condEl = document.getElementById('chWeatherCond');
         if (condEl) condEl.textContent = r.cond;
+        var condIconEl = document.getElementById('chWeatherCondIcon');
+        if (condIconEl) condIconEl.innerHTML = weatherIconSvg(r.kind);
         var hlEl = document.getElementById('chWeatherHL');
-        if (hlEl) hlEl.textContent = 'H:' + r.days[0].hi + '\u00b0 L:' + r.days[0].lo + '\u00b0';
+        if (hlEl) hlEl.textContent = 'Next 6m H:' + r.hi + '\u00b0 L:' + r.lo + '\u00b0';
         var hoursEl = document.getElementById('chWeatherHours');
         if (hoursEl) {
             var labels = ['Now', '+1m', '+2m', '+3m', '+4m', '+5m'];
             var hh = '';
             for (var i = 0; i < 6; i++) {
-                var hk = i === 0 ? r.kind : (r.kind === 'cloudy' ? 'partly' : 'sunny');
+                var hk = cityWeatherKind(r.hourly[i]);
                 hh += '<div class="ch-weather-hour"><span class="ch-weather-hour-label">' + labels[i] + '</span><span class="ch-weather-hour-icon">' + weatherIconSvg(hk) + '</span><span class="ch-weather-hour-temp">' + r.hourly[i] + '\u00b0</span></div>';
             }
             hoursEl.innerHTML = hh;
         }
         var daysEl = document.getElementById('chWeatherDays');
         if (daysEl) {
-            var dh = '';
-            for (var j = 0; j < r.days.length; j++) {
-                var day = r.days[j];
-                dh += '<div class="ch-weather-day"><span class="ch-weather-day-name">' + day.label + '</span><span class="ch-weather-day-icon">' + weatherIconSvg(day.kind) + '</span><span class="ch-weather-day-low">' + day.lo + '\u00b0</span><span class="ch-weather-day-bar"></span><span class="ch-weather-day-high">' + day.hi + '\u00b0</span></div>';
+            var dh = '<div class="ch-weather-days-head"><div class="ch-weather-card-title">Estimated next 6 min</div><span class="ch-weather-card-sub">Temperature (\u00b0C) \u00b7 bar scale 0\u201350\u00b0C</span></div>';
+            for (var j = 0; j < r.minutes.length; j++) {
+                var mn = r.minutes[j];
+                dh += '<div class="ch-weather-day"><span class="ch-weather-day-name">' + mn.label + '</span><span class="ch-weather-day-icon">' + weatherIconSvg(mn.kind) + '</span><span class="ch-weather-day-temp">' + mn.temp + '\u00b0</span><span class="ch-weather-day-bar"><i style="width:' + mn.pct + '%"></i></span></div>';
             }
             daysEl.innerHTML = dh;
         }
@@ -7359,7 +7366,8 @@
             S.tempTimer += dt;
             if (S.tempTimer >= 60) {
                 S.tempTimer -= 60;
-                S.temp = clamp((S.temp != null ? S.temp : 30) + (Math.random() < 0.5 ? 1 : -1), 0, 50);
+                S.tempTick = (S.tempTick || 0) + 1;
+                S.temp = clamp((S.temp != null ? S.temp : 30) + cityTempStep(S.tempTick), 0, 50);
             }
             // track following a car
             var _p = S.player;
@@ -17581,25 +17589,16 @@
                                         '<div class="ch-weather-city">New Vespera</div>' +
                                         '<div class="ch-weather-temp" id="chWeatherTemp">--\u00b0</div>' +
                                         '<div class="ch-weather-cond" id="chWeatherCond">Partly Cloudy</div>' +
-                                        '<div class="ch-weather-hl" id="chWeatherHL">H:--\u00b0 L:--\u00b0</div>' +
+                                        '<div class="ch-weather-hl" id="chWeatherHL">Next 6m H:--\u00b0 L:--\u00b0</div>' +
                                     '</div>' +
                                     '<div class="ch-weather-card ch-weather-conds">' +
                                         '<div class="ch-weather-card-head">' +
-                                            '<div><div class="ch-weather-card-title">Conditions</div><span class="ch-weather-card-sub">Temperature (\u00b0C) \u00b7 next 5 min</span></div>' +
-                                            '<div class="ch-weather-tab-icons">' +
-                                                '<span class="is-on"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 12h7.5a2.4 2.4 0 0 0 .4-4.8 3.5 3.5 0 0 0-6.8-.8A3 3 0 0 0 4.2 12Z" fill="#fff"/></svg></span>' +
-                                                '<span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.8c2 2.4 3.1 4.1 3.1 5.7A3.1 3.1 0 1 1 4.9 8.5c0-1.6 1.1-3.3 3.1-5.7Z" fill="#fff"/></svg></span>' +
-                                                '<span><svg viewBox="0 0 16 16" aria-hidden="true"><g stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none"><path d="M2.5 5.5h7M4.5 8h7.5M2.5 10.5h6"/></g></svg></span>' +
-                                            '</div>' +
+                                            '<div><div class="ch-weather-card-title">Conditions</div><span class="ch-weather-card-sub">Temperature (\u00b0C) \u00b7 now to +5 min</span></div>' +
+                                            '<div class="ch-weather-tab-icons"><span class="is-on" id="chWeatherCondIcon"></span></div>' +
                                         '</div>' +
                                         '<div class="ch-weather-hours" id="chWeatherHours"></div>' +
                                     '</div>' +
                                     '<div class="ch-weather-card ch-weather-days" id="chWeatherDays"></div>' +
-                                '</div>' +
-                                '<div class="ch-weather-nav" aria-hidden="true">' +
-                                    '<span class="ch-weather-nav-btn"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"><path d="M2.5 6.2 13.5 2.5 10 13.5 7.5 8.8 2.5 6.2Z"/></svg></span>' +
-                                    '<span class="ch-weather-nav-pill"><span class="ch-weather-nav-arrow"><svg viewBox="0 0 16 16" fill="#fff"><path d="M2.5 7.3 13.5 2 10.2 13.5 7.6 8.8 2.5 7.3Z"/></svg></span><i class="is-on"></i><i></i><i></i><i></i><i></i></span>' +
-                                    '<span class="ch-weather-nav-btn"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"><path d="M3 4h10M3 8h10M3 12h10"/><circle cx="5" cy="4" r="1" fill="#fff"/><circle cx="9" cy="8" r="1" fill="#fff"/><circle cx="6" cy="12" r="1" fill="#fff"/></svg></span>' +
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-taxi" id="chPhoneTaxi">' +

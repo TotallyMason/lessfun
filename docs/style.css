@@ -14255,7 +14255,7 @@ body.battery-saver .site-snow{display:none}
 .ch-weather-scroll {
     position:relative; z-index:2; flex:1 1 auto; min-height:0;
     display:flex; flex-direction:column; gap:5px;
-    padding:39px 7px 33px; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    padding:39px 7px 10px; overflow-y:auto; -webkit-overflow-scrolling:touch;
     scrollbar-width:none;
 }
 .ch-weather-scroll::-webkit-scrollbar { display:none; }
@@ -14274,10 +14274,10 @@ body.battery-saver .site-snow{display:none}
 .ch-weather-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:4px; }
 .ch-weather-card-title { font-size:8px; font-weight:700; line-height:1.2; }
 .ch-weather-card-sub { display:block; font-size:5.5px; font-weight:600; color:rgba(255,255,255,.78); margin-top:1px; }
-.ch-weather-tab-icons { display:flex; align-items:center; gap:1px; padding:2px; border-radius:99px; background:rgba(33,91,170,.45); }
-.ch-weather-tab-icons span { width:14px; height:14px; border-radius:50%; display:grid; place-items:center; }
+.ch-weather-tab-icons { display:flex; align-items:center; padding:2px; border-radius:99px; background:rgba(33,91,170,.45); }
+.ch-weather-tab-icons span { width:20px; height:20px; border-radius:50%; display:grid; place-items:center; }
 .ch-weather-tab-icons span.is-on { background:rgba(255,255,255,.24); }
-.ch-weather-tab-icons svg { width:9px; height:9px; display:block; }
+.ch-weather-tab-icons svg { width:17px; height:17px; display:block; }
 .ch-weather-hours { display:grid; grid-template-columns:repeat(6,1fr); gap:1px; margin-top:5px; }
 .ch-weather-hour { display:flex; flex-direction:column; align-items:center; gap:3px; min-width:0; }
 .ch-weather-hour-label { font-size:5.5px; font-weight:700; color:rgba(255,255,255,.9); white-space:nowrap; }
@@ -14285,35 +14285,17 @@ body.battery-saver .site-snow{display:none}
 .ch-weather-hour-icon svg { width:15px; height:15px; display:block; }
 .ch-weather-hour-temp { font-size:7.5px; font-weight:700; }
 .ch-weather-days {
-    flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:space-around;
-    padding:3px 7px;
+    flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:1px;
+    padding:4px 7px;
 }
-.ch-weather-day { display:flex; align-items:center; gap:4px; min-height:20px; }
+.ch-weather-days-head { flex:0 0 auto; display:flex; flex-direction:column; margin-bottom:3px; }
+.ch-weather-day { flex:1 1 0; display:flex; align-items:center; gap:4px; min-height:18px; }
 .ch-weather-day-name { width:28px; flex:0 0 28px; font-size:7px; font-weight:700; }
 .ch-weather-day-icon { width:15px; height:15px; flex:0 0 15px; display:grid; place-items:center; }
 .ch-weather-day-icon svg { width:15px; height:15px; display:block; }
-.ch-weather-day-low { width:17px; flex:0 0 17px; text-align:right; font-size:6.5px; font-weight:600; color:rgba(255,255,255,.68); }
-.ch-weather-day-bar { flex:1 1 auto; height:3px; border-radius:2px; background:linear-gradient(90deg,#55bbf7 0%,#9be379 55%,#ffd43d 100%); box-shadow:inset 0 1px 0 rgba(255,255,255,.25); }
-.ch-weather-day-high { width:17px; flex:0 0 17px; text-align:right; font-size:7px; font-weight:800; }
-.ch-weather-nav {
-    position:absolute; left:8px; right:8px; bottom:6px; height:25px; z-index:3;
-    display:flex; align-items:center; justify-content:space-between; pointer-events:none;
-}
-.ch-weather-nav-btn {
-    width:22px; height:22px; border-radius:50%; display:grid; place-items:center;
-    background:rgba(29,86,160,.72); border:1px solid rgba(255,255,255,.18);
-    box-shadow:0 3px 8px rgba(0,30,70,.25); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
-}
-.ch-weather-nav-btn svg { width:12px; height:12px; display:block; }
-.ch-weather-nav-pill {
-    display:flex; align-items:center; gap:3px; padding:5px 8px; border-radius:99px;
-    background:rgba(29,86,160,.72); border:1px solid rgba(255,255,255,.18);
-    box-shadow:0 3px 8px rgba(0,30,70,.25); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
-}
-.ch-weather-nav-pill i { width:3px; height:3px; border-radius:50%; background:rgba(255,255,255,.42); }
-.ch-weather-nav-pill i.is-on { width:4px; height:4px; background:#fff; }
-.ch-weather-nav-arrow { width:9px; height:9px; margin-right:1px; display:grid; place-items:center; }
-.ch-weather-nav-arrow svg { width:9px; height:9px; display:block; }
+.ch-weather-day-temp { width:20px; flex:0 0 20px; text-align:right; font-size:7.5px; font-weight:800; }
+.ch-weather-day-bar { flex:1 1 auto; height:4px; border-radius:2px; background:rgba(255,255,255,.2); box-shadow:inset 0 1px 0 rgba(255,255,255,.18); overflow:hidden; }
+.ch-weather-day-bar i { display:block; height:100%; border-radius:2px; background:linear-gradient(90deg,#55bbf7 0%,#9be379 55%,#ffd43d 100%); }
 .ch-phone:has(.ch-weather.is-app-open) .ch-phone-top { background:linear-gradient(180deg,rgba(11,40,90,.32) 0%,rgba(11,40,90,0) 100%); }
 
 .ch-taxi-home {
