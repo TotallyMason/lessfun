@@ -20927,7 +20927,7 @@
 
     function cityCaptureUpdateState() {
         try {
-            if (!running || !S || !S.started) return false;
+            if (!S || !S.started) return false;
             running = false;
             if (raf) { cancelAnimationFrame(raf); raf = 0; }
             var carIndex = -1;
