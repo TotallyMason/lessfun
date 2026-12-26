@@ -2505,6 +2505,7 @@
         S.tornadoAutoT = 100 + Math.random() * 60;
         S.tempTimer = 0;
         S.tempTick = 0;
+        S.cookT = 0;
         S.drinkBoostT = 0;
         S.drunkT = 0;
         S.drunk = false;
@@ -7368,6 +7369,20 @@
                 S.tempTimer -= 60;
                 S.tempTick = (S.tempTick || 0) + 1;
                 S.temp = clamp((S.temp != null ? S.temp : 30) + cityTempStep(S.tempTick), 0, 50);
+            }
+            if (S.temp > 40 && S.player && !S.godHealth) {
+                S.cookT = (S.cookT || 0) + dt;
+                while (S.cookT >= 1 && !S.over) {
+                    S.cookT -= 1;
+                    S.player.hp = Math.max(0, (S.player.hp || 0) - 1);
+                    if (S.player.hp <= 0) {
+                        S.killReason = 'Cooked in the extreme heat.';
+                        gameOver();
+                        break;
+                    }
+                }
+            } else {
+                S.cookT = 0;
             }
             // track following a car
             var _p = S.player;
