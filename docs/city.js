@@ -4139,7 +4139,12 @@
                 var _closeAnim = _closeEl.animate([
                     { opacity: 1, transform: 'scale(1)', borderRadius: '0px' },
                     { opacity: 0, transform: 'scale(0.05)', borderRadius: '16px' }
-                ], { duration: 460, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+                ], { duration: 336, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+                var _homeClose = document.getElementById('chPhoneHome');
+                if (_homeClose && _homeClose.animate) {
+                    var _ha = _homeClose.animate([{ transform: 'scale(0.88)' }, { transform: 'scale(1)' }], { duration: 700, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' });
+                    _ha.onfinish = function() { _homeClose.style.transform = ''; };
+                }
                 _closeAnim.onfinish = function() {
                     _closeEl.style.opacity = '0';
                     cityPhoneSetApp('home');
@@ -4247,7 +4252,13 @@
                 targetEl._openAnim = targetEl.animate([
                     { opacity: 0, transform: 'scale(0.05)', borderRadius: '16px' },
                     { opacity: 1, transform: 'scale(1)', borderRadius: '0px' }
-                ], { duration: 460, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+                ], { duration: 240, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+                var _homeOpen = document.getElementById('chPhoneHome');
+                if (_homeOpen) _homeOpen.classList.add('is-on');
+                if (_homeOpen && _homeOpen.animate) {
+                    var _hoa = _homeOpen.animate([{ transform: 'scale(1)' }, { transform: 'scale(0.88)' }], { duration: 700, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' });
+                    _hoa.onfinish = function() { _homeOpen.classList.remove('is-on'); _homeOpen.style.transform = ''; };
+                }
             }
         }
         updatePhoneTaxiUi();
