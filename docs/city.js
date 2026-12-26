@@ -19972,6 +19972,8 @@
     var cityFpsStart = 0;
     var cityLastFps = 0;
     var cityLastFrameMs = 0;
+    var cityUpdateMs = 0;
+    var cityRenderMs = 0;
     var cityFpsEl = null;
     var cityAdvancedStatsEl = null;
     var cityShowFps = true;
@@ -20013,15 +20015,26 @@
                     cityAdvancedStatsEl._t = ts;
                     var _p = S.player || {};
                     var _cam = S.cam || {};
+                    var _now = performance.now();
+                    var _speed = 0;
+                    if (cityAdvancedStatsEl._px != null && cityAdvancedStatsEl._pt) {
+                        var _dd = Math.hypot((_p.x || 0) - cityAdvancedStatsEl._px, (_p.y || 0) - cityAdvancedStatsEl._py);
+                        var _dt2 = (_now - cityAdvancedStatsEl._pt) / 1000;
+                        if (_dt2 > 0) _speed = _dd / _dt2;
+                    }
+                    cityAdvancedStatsEl._px = _p.x || 0;
+                    cityAdvancedStatsEl._py = _p.y || 0;
+                    cityAdvancedStatsEl._pt = _now;
                     var _lines = [];
-                    _lines.push('FPS ' + Math.round(cityLastFps) + '  (' + cityLastFrameMs.toFixed(1) + ' ms/frame)');
-                    _lines.push('Player X ' + Math.round(_p.x || 0) + '  Y ' + Math.round(_p.y || 0));
-                    _lines.push('HP ' + (_p.hp || 0) + '/' + (_p.maxHp || 100) + '  Cash ' + (_p.cash || 0).toLocaleString());
+                    _lines.push('FPS ' + Math.round(cityLastFps) + '  (' + cityLastFrameMs.toFixed(1) + ' ms)  upd ' + cityUpdateMs.toFixed(1) + '  rnd ' + cityRenderMs.toFixed(1));
+                    _lines.push('Player X ' + Math.round(_p.x || 0) + '  Y ' + Math.round(_p.y || 0) + '  spd ' + _speed.toFixed(1) + '  ' + (_p.car ? 'in car' : 'on foot'));
+                    _lines.push('Angle ' + Number(_p.car ? (_p.car.angle || 0) : (_p.aim || _p.angle || 0)).toFixed(2) + '  HP ' + (_p.hp || 0) + '/' + (_p.maxHp || 100) + '  Cash ' + (_p.cash || 0).toLocaleString());
                     _lines.push('Wanted ' + (S.wanted || 0) + '  Crimes ' + (S.crimes || 0) + '  Missions ' + (S.missionsDone || 0));
-                    _lines.push('Temp ' + (S.temp != null ? S.temp : '--') + '  Scene ' + (S.scene || '-'));
-                    _lines.push('Cam X ' + Math.round(_cam.x || 0) + '  Y ' + Math.round(_cam.y || 0) + '  Zoom ' + Number(_cam.zoom || 1).toFixed(2));
+                    _lines.push('Temp ' + (S.temp != null ? S.temp : '--') + '  Scene ' + (S.scene || '-') + '  Time ' + (S.time || 0).toFixed(1) + 's');
+                    _lines.push('Cam X ' + Math.round(_cam.x || 0) + '  Y ' + Math.round(_cam.y || 0) + '  Zoom ' + Number(_cam.zoom || 1).toFixed(2) + '  Rot ' + Number(_cam.rot || 0).toFixed(2));
                     _lines.push('Entities peds ' + ((S.peds && S.peds.length) || 0) + '  props ' + ((S.props && S.props.length) || 0) + '  cars ' + ((S.cars && S.cars.length) || 0));
-                    if (window.performance && performance.memory) _lines.push('Heap ' + Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB');
+                    _lines.push('Canvas ' + (W || 0) + 'x' + (H || 0) + '  DPR ' + Number(DPR || 1).toFixed(2) + '  Scale ' + Number((typeof renderScaleSetting !== 'undefined' ? renderScaleSetting : 0) || 0).toFixed(2));
+                    if (window.performance && performance.memory) _lines.push('Heap ' + Math.round(performance.memory.usedJSHeapSize / 1048576) + ' / ' + Math.round(performance.memory.jsHeapSizeLimit / 1048576) + ' MB');
                     cityAdvancedStatsEl.textContent = _lines.join('\n');
                 }
             } else {
@@ -20029,12 +20042,14 @@
             }
         }
         if (S.started && !S.over) {
+            var _upd0 = performance.now();
             update(dt);
             updateTrain(dt);
             if (S.trainRide && S.train && S.player && !S.player.car) {
                 var _tp = trainPoint(S.train.t);
                 S.player.x = _tp.x; S.player.y = _tp.y;
             }
+            cityUpdateMs = performance.now() - _upd0;
         } else {
             S.time += dt;
             updateCamera(dt);
@@ -20044,7 +20059,9 @@
             if (chPhoneT >= 0.05) { chPhoneT = 0; drawPhoneMap(); }
         }
         updateAudio(dt);
+        var _ren0 = performance.now();
         render();
+        cityRenderMs = performance.now() - _ren0;
         drawMinimapCanvas();
     }
 
