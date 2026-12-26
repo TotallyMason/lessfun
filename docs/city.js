@@ -15075,16 +15075,40 @@
                     ctx.fillRect(lx - 3, ly + 14, 6, 2);
                 }
             } else if (pr.kind === 'stall') {
-                // yatai food stall: cart body, striped awning, hanging lantern
-                ctx.fillStyle = '#6e2f24';
-                ctx.fillRect(-pr.w / 2, -pr.h / 2 + 8, pr.w, pr.h - 8);
+                // yatai food stall: cart body, striped awning, hanging lantern, battery packs
+                ctx.fillStyle = '#5a2a1e';
+                roundPath(ctx, -pr.w / 2, -pr.h / 2 + 7, pr.w, pr.h - 7, 3); ctx.fill();
+                ctx.fillStyle = '#7a3a28';
+                for (var plank = 0; plank < 3; plank++) {
+                    ctx.fillRect(-pr.w / 2 + 2, -pr.h / 2 + 9 + plank * 5, pr.w - 4, 1.2);
+                }
+                ctx.fillStyle = '#3a1a12';
+                ctx.fillRect(-pr.w / 2 + 2, -pr.h / 2 + 8, pr.w - 4, 2);
+                // striped awning with scalloped edge
                 for (var si = 0; si < 5; si++) {
-                    ctx.fillStyle = si % 2 ? '#f2e6d0' : '#c0392b';
-                    ctx.fillRect(-pr.w / 2 + si * (pr.w / 5), -pr.h / 2, pr.w / 5, 8);
+                    ctx.fillStyle = si % 2 ? '#f7efe2' : '#c0392b';
+                    ctx.fillRect(-pr.w / 2 + si * (pr.w / 5), -pr.h / 2 - 1, pr.w / 5, 8);
+                }
+                ctx.fillStyle = '#c0392b';
+                for (var sc = 0; sc < 5; sc++) {
+                    ctx.beginPath();
+                    ctx.arc(-pr.w / 2 + sc * (pr.w / 5) + pr.w / 10, -pr.h / 2 + 7, pr.w / 10, 0, Math.PI);
+                    ctx.fill();
                 }
                 ctx.strokeStyle = 'rgba(30,24,18,.9)';
                 ctx.lineWidth = 1;
                 ctx.beginPath(); ctx.moveTo(pr.w / 2 - 5, -pr.h / 2 + 8); ctx.lineTo(pr.w / 2 - 5, -pr.h / 2 + 12); ctx.stroke();
+                // battery packs on the counter
+                for (var bp = 0; bp < 3; bp++) {
+                    var bx = -pr.w / 2 + 6 + bp * 9;
+                    ctx.fillStyle = '#2a3a4a';
+                    ctx.fillRect(bx, -pr.h / 2 + 10, 7, 5);
+                    ctx.fillStyle = '#7dffb0';
+                    ctx.fillRect(bx + 1, -pr.h / 2 + 11, 5, 1);
+                    ctx.fillStyle = '#ffd166';
+                    ctx.fillRect(bx + 5, -pr.h / 2 + 12, 1, 2);
+                }
+                // hanging lantern
                 var stw = 0.75 + 0.25 * Math.sin(S.time * 2.6 + pr.y);
                 ctx.fillStyle = 'rgba(255,160,90,' + (0.9 * stw).toFixed(2) + ')';
                 ctx.beginPath(); ctx.ellipse(pr.w / 2 - 5, -pr.h / 2 + 15, 3, 4, 0, 0, TAU); ctx.fill();
