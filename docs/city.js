@@ -5032,19 +5032,44 @@
         toast('New number: ' + n, '#7dffb0');
     }
     var playerPhoneNumber = loadPhoneNumber();
+    function settingsIconSvg(kind) {
+        if (kind === 'battery') return '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.6" y="4" width="11.6" height="8" rx="1.8" fill="none" stroke="#fff" stroke-width="1.4"/><rect x="3.6" y="6" width="6.8" height="4" rx=".7" fill="#fff"/><path d="M14.4 6.7v2.6" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>';
+        if (kind === 'alerts') return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.8 12h8.4l-1.1-1.6V7a3.1 3.1 0 0 0-6.2 0v3.4L3.8 12Z" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/><path d="M6.6 13.3a1.4 1.4 0 0 0 2.8 0" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>';
+        if (kind === 'display') return '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="#fff"/><g stroke="#fff" stroke-width="1.4" stroke-linecap="round"><path d="M8 1.8v1.5M8 12.7v1.5M1.8 8h1.5M12.7 8h1.5M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1"/></g></svg>';
+        if (kind === 'wallpaper') return '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2" fill="none" stroke="#fff" stroke-width="1.4"/><circle cx="10.5" cy="6.2" r="1.2" fill="#fff"/><path d="m2.8 11.2 3.1-3.1 2.4 2.4 2.1-2.1 2.9 2.8" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+        if (kind === 'venmo') return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 4.3h3.1l1.8 5.2 3.6-5.2h2.9l-4.1 8.2H7.3L3.2 4.3Z" fill="#fff"/></svg>';
+        return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.3a5.4 5.4 0 0 0-4.7 8.1L2.5 13.5l3.4-.8A5.4 5.4 0 1 0 8 2.3Z" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.6 6.2c.2.8.8 1.9 1.4 2.5.6.6 1.7 1.2 2.5 1.4" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>';
+    }
+    function citySettingsSearchFilter(q) {
+        var list = document.getElementById('chSettingsList');
+        if (!list) return;
+        var query = String(q || '').trim().toLowerCase();
+        var groups = list.querySelectorAll('.ch-settings-group');
+        for (var g = 0; g < groups.length; g++) {
+            var rows = groups[g].querySelectorAll('.ch-settings-row');
+            var any = false;
+            for (var r = 0; r < rows.length; r++) {
+                var match = !query || (rows[r].textContent || '').toLowerCase().indexOf(query) >= 0;
+                rows[r].style.display = match ? '' : 'none';
+                if (match) any = true;
+            }
+            groups[g].style.display = any ? '' : 'none';
+        }
+    }
     function updatePhoneSettingsUi() {
         var list = document.getElementById('chSettingsList');
         if (!list) return;
         var uname = (typeof currentUser !== 'undefined' && currentUser && currentUser.username) ? currentUser.username : 'Guest';
-        var html = '';
-        html += '<button type="button" class="ch-job-card" onclick="cityOpenVesperaStats()"><div><div class="ch-job-name">' + uname + '</div><div class="ch-job-sub">LessFun Account</div></div><div class="ch-job-row"><span class="ch-job-chevron">›</span></div></button>';
-        html += '<button type="button" class="ch-job-card" onclick="cityPhoneSetApp(\'battery\')"><div><div class="ch-job-name">Battery</div><div class="ch-job-sub">Battery usage</div></div><div class="ch-job-row"><span class="ch-job-chevron">›</span></div></button>';
-        html += '<button type="button" class="ch-job-card" onclick="cityPhoneSetApp(\'alerts\')"><div><div class="ch-job-name">Alerts</div><div class="ch-job-sub">Volume, mute and tone</div></div><div class="ch-job-row"><span class="ch-job-chevron">›</span></div></button>';
-        html += '<button type="button" class="ch-job-card" onclick="cityPhoneSetApp(\'display\')"><div><div class="ch-job-name">Display</div><div class="ch-job-sub">Size and brightness</div></div><div class="ch-job-row"><span class="ch-job-chevron">›</span></div></button>';
-        html += '<button type="button" class="ch-job-card" onclick="cityPhoneSetApp(\'wallpaper\')"><div><div class="ch-job-name">Wallpaper</div><div class="ch-job-sub">Phone wallpaper</div></div><div class="ch-job-row"><span class="ch-job-chevron">›</span></div></button>';
-        html += '<button type="button" class="ch-job-card" onclick="cityPhoneSetApp(\'venmosettings\')"><div><div class="ch-job-name">Venmo</div><div class="ch-job-sub">Payments and messages</div></div><div class="ch-job-row"><span class="ch-job-chevron">›</span></div></button>';
-        html += '<button type="button" class="ch-job-card" onclick="cityPhoneSetApp(\'phonesettings\')"><div><div class="ch-job-name">WhatsApp</div><div class="ch-job-sub">Messages</div></div><div class="ch-job-row"><span class="ch-job-chevron">›</span></div></button>';
+        function row(app, icon, label) {
+            return '<button type="button" class="ch-settings-row" onclick="cityPhoneSetApp(\'' + app + '\')"><span class="ch-settings-icon is-' + icon + '">' + settingsIconSvg(icon) + '</span><span class="ch-settings-name">' + label + '</span><span class="ch-settings-chevron">\u203a</span></button>';
+        }
+        var avatar = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17.5" fill="none" stroke="#0a84ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 7.4"/><circle cx="20" cy="20" r="10" fill="#0a84ff"/><circle cx="20" cy="17" r="3.3" fill="#fff"/><path d="M13.9 28c1.7-4.4 10.5-4.4 12.2 0" fill="#fff"/></svg>';
+        var html = '<div class="ch-settings-group"><button type="button" class="ch-settings-row ch-settings-account" onclick="cityOpenVesperaStats()"><span class="ch-settings-avatar">' + avatar + '</span><span class="ch-settings-text"><span class="ch-settings-name">' + uname + '</span><span class="ch-settings-sub">LessFun Account</span></span><span class="ch-settings-chevron">\u203a</span></button></div>';
+        html += '<div class="ch-settings-group">' + row('battery', 'battery', 'Battery') + row('alerts', 'alerts', 'Alerts') + row('display', 'display', 'Display') + '</div>';
+        html += '<div class="ch-settings-group">' + row('wallpaper', 'wallpaper', 'Wallpaper') + row('venmosettings', 'venmo', 'Venmo') + row('phonesettings', 'whatsapp', 'WhatsApp') + '</div>';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
+        var search = document.getElementById('chSettingsSearch');
+        if (search) citySettingsSearchFilter(search.value);
     }
     function updatePhoneBatteryUi() {
         var cv = document.getElementById('chBatteryChart');
@@ -17632,6 +17657,7 @@
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneSettings">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Settings</span><span class="ch-jobs-count" id="chSettingsCount">WALLPAPER</span></div>' +
+                                '<div class="ch-settings-search-wrap"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="m10.5 10.5 3.5 3.5"/></svg><input id="chSettingsSearch" class="ch-settings-search" type="search" placeholder="Search" autocomplete="off" oninput="citySettingsSearchFilter(this.value)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="5.5" y="2.5" width="5" height="8" rx="2.5"/><path d="M3.5 8a4.5 4.5 0 0 0 9 0M8 12.5V14M6 14h4"/></svg></div>' +
                                 '<div class="ch-jobs-list" id="chSettingsList"></div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneBatteryView">' +

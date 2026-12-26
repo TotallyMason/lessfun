@@ -13887,15 +13887,45 @@ body.battery-saver .site-snow{display:none}
     -webkit-backdrop-filter: blur(14px) saturate(1.1);
 }
 .ch-jail.is-on { display: flex; }
-.ch-settings-group { margin: 10px 10px; border-radius: 14px; background: rgba(28,28,30,.9); overflow: hidden; }
-.ch-settings-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px; border: 0; border-bottom: 1px solid rgba(255,255,255,.06); background: transparent; width: 100%; text-align: left; cursor: pointer; color: inherit; font: inherit; min-height: 44px; }
-.ch-settings-row:last-child { border-bottom: 0; }
-.ch-settings-account { gap: 10px; }
-.ch-settings-avatar { width: 34px; height: 34px; border-radius: 50%; background: #0a84ff; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
-.ch-settings-text { flex: 1; }
-.ch-settings-name { color: #fff; font-weight: 600; font-size: 13px; }
-.ch-settings-sub { color: #9fb3c8; font-size: 11px; }
-.ch-settings-chevron { color: #9fb3c8; font-size: 18px; }
+#chPhoneSettings {
+    background:#f2f2f7; color:#000; padding:36px 10px 10px; gap:7px;
+}
+.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-top { background:#f2f2f7; color:#000; }
+.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-signal span { background:#000; }
+.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-wifi svg { stroke:#000; }
+#chPhoneSettings .ch-jobs-head { position:relative; align-items:flex-end; padding:0 2px; min-height:24px; }
+#chPhoneSettings .ch-taxi-home {
+    position:absolute; right:0; top:-2px; width:22px; height:22px; margin:0; border-radius:50%;
+    background:rgba(118,118,128,.16); color:#007aff; font-size:20px; line-height:18px;
+}
+#chPhoneSettings .ch-jobs-title { color:#000; font-size:21px; font-weight:800; letter-spacing:-.03em; line-height:1; }
+#chPhoneSettings #chSettingsCount { display:none; }
+.ch-settings-search-wrap { flex:0 0 auto; display:flex; align-items:center; gap:5px; height:28px; padding:0 8px; border-radius:8px; background:#e3e3e8; color:#8e8e93; }
+.ch-settings-search-wrap svg { width:11px; height:11px; flex:0 0 11px; display:block; }
+.ch-settings-search { flex:1 1 auto; min-width:0; padding:0; border:0; outline:0; background:transparent; color:#000; font:inherit; font-size:9px; -webkit-appearance:none; }
+.ch-settings-search::placeholder { color:#8e8e93; }
+.ch-settings-search::-webkit-search-cancel-button { -webkit-appearance:none; }
+#chSettingsList { gap:10px; padding:0 0 4px; }
+.ch-settings-group { flex:0 0 auto; display:flex; flex-direction:column; border-radius:10px; background:#fff; overflow:hidden; }
+.ch-settings-row { position:relative; display:flex; align-items:center; gap:7px; width:100%; min-height:34px; padding:5px 8px; border:0; background:#fff; color:#000; font:inherit; text-align:left; cursor:pointer; touch-action:manipulation; }
+.ch-settings-row + .ch-settings-row::before { content:""; position:absolute; left:43px; right:0; top:0; height:1px; background:rgba(60,60,67,.13); }
+.ch-settings-row:active { background:#ececf1; }
+.ch-settings-account { gap:8px; min-height:48px; padding:7px 8px; }
+.ch-settings-avatar { width:34px; height:34px; flex:0 0 34px; display:grid; place-items:center; }
+.ch-settings-avatar svg { width:34px; height:34px; display:block; }
+.ch-settings-icon { width:22px; height:22px; flex:0 0 22px; border-radius:6px; display:grid; place-items:center; color:#fff; }
+.ch-settings-icon svg { width:15px; height:15px; display:block; }
+.ch-settings-icon.is-battery { background:#34c759; }
+.ch-settings-icon.is-alerts { background:#ff3b30; }
+.ch-settings-icon.is-display { background:#0a84ff; }
+.ch-settings-icon.is-wallpaper { background:#af52de; }
+.ch-settings-icon.is-venmo { background:#007aff; }
+.ch-settings-icon.is-whatsapp { background:#25d366; }
+.ch-settings-text { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px; }
+.ch-settings-name { flex:1 1 auto; min-width:0; color:#000; font-size:10px; font-weight:600; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ch-settings-text .ch-settings-name { flex:0 0 auto; }
+.ch-settings-sub { color:#8e8e93; font-size:8px; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ch-settings-chevron { flex:0 0 auto; color:#c7c7cc; font-size:16px; line-height:1; font-weight:500; margin-left:-2px; }
 .ch-vespera-stats { position: absolute; inset: 0; z-index: 8; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.75); backdrop-filter: blur(8px); }
 .ch-vespera-stats.is-on { display: flex; }
 .ch-vespera-stats-card { width: min(320px,100%); padding: 24px; border-radius: 18px; background: linear-gradient(160deg, rgba(24,34,52,.95), rgba(8,12,18,.98)); border: 1px solid rgba(150,200,235,.2); color: #eaf6ff; }
