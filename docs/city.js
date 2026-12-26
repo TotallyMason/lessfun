@@ -8447,6 +8447,36 @@
         }
     }
 
+    function cityPhoneAlertIn(el, label, icon) {
+        if (!el) return;
+        var wasOff = !el.classList.contains('is-on') || el.classList.contains('is-dismissing');
+        if (el._outTimer) { clearTimeout(el._outTimer); el._outTimer = 0; }
+        if (wasOff) {
+            el.classList.remove('is-dismissing');
+            void el.offsetWidth;
+        }
+        el.classList.add('is-on');
+        if (wasOff && label) {
+            try { cityPhoneIslandShow(label, icon); } catch (e) {}
+        }
+    }
+    function cityPhoneAlertOut(el, clearHtml) {
+        if (!el) return;
+        if (!el.classList.contains('is-on')) {
+            if (clearHtml) { el.innerHTML = ''; el._ta = ''; el._qa = ''; }
+            return;
+        }
+        if (el.classList.contains('is-dismissing')) return;
+        el.classList.add('is-dismissing');
+        if (el._outTimer) clearTimeout(el._outTimer);
+        el._outTimer = setTimeout(function () {
+            el._outTimer = 0;
+            if (!el) return;
+            el.classList.remove('is-on', 'is-dismissing');
+            if (clearHtml) { el.innerHTML = ''; el._ta = ''; el._qa = ''; }
+        }, 330);
+    }
+
     // red alert banner inside the phone UI (緊急地震速報 = Emergency Earthquake Warning)
     function quakeWarnTick(secLeft, mag, active) {
         var phone = document.getElementById('chPhone');
@@ -8473,7 +8503,7 @@
                 ? '<em>SHAKING NOW \u00b7 M' + mag.toFixed(1) + '</em>'
                 : '<em>M' + mag.toFixed(1) + ' \u00b7 ' + (secLeft <= 0 ? 'ANY MOMENT NOW' : ('shaking in ' + Math.max(1, Math.min(10, Math.ceil(secLeft))) + 's')) + '</em>\n<p class="ch-qw-en">Seek shelter in a building. If you are not inside when it hits, you lose ' + Math.round(mag * 10) + '% health.</p>');
         if (el._qa !== html) { el.innerHTML = html; el._qa = html; }
-        el.classList.add('is-on');
+        cityPhoneAlertIn(el, 'Earthquake Early Warning', '\u26a0\ufe0f');
         var q = S.quake;
         if (q) q.alertOn = true;
     }
@@ -8481,15 +8511,9 @@
     function quakeWarnDismiss() {
         var el = document.getElementById('chQuakeWarn');
         if (!el || !el.classList.contains('is-on') || el.classList.contains('is-dismissing')) return;
-        el.classList.add('is-dismissing');
         el._dismissed = true;
         if (S.quake) S.quake.alertDismissed = true;
-        setTimeout(function () {
-            if (!el) return;
-            el.classList.remove('is-on', 'is-dismissing');
-            el.innerHTML = '';
-            el._qa = '';
-        }, 340);
+        cityPhoneAlertOut(el, true);
     }
     function quakeWarnHide() {
         var el = document.getElementById('chQuakeWarn');
@@ -8532,20 +8556,14 @@
             '<p>A tornado is forming nearby. Seek shelter immediately.</p>' +
             '<em>activating in ' + Math.max(1, Math.ceil(secLeft)) + 's</em>';
         if (el._ta !== html) { el.innerHTML = html; el._ta = html; }
-        el.classList.add('is-on');
+        cityPhoneAlertIn(el, 'Tornado Warning', '\ud83c\udf2a\ufe0f');
     }
 
     function tornadoWarnDismiss() {
         var el = document.getElementById('chTornadoWarn');
         if (!el || !el.classList.contains('is-on') || el.classList.contains('is-dismissing')) return;
-        el.classList.add('is-dismissing');
         el._dismissed = true;
-        setTimeout(function () {
-            if (!el) return;
-            el.classList.remove('is-on', 'is-dismissing');
-            el.innerHTML = '';
-            el._ta = '';
-        }, 340);
+        cityPhoneAlertOut(el, true);
     }
     function tornadoWarnHide() {
         var el = document.getElementById('chTornadoWarn');
@@ -8576,19 +8594,13 @@
             '<p>A giant wave is approaching from the coast. Move inland.</p>' +
             '<em>arriving in ' + Math.max(1, Math.ceil(secLeft)) + 's</em>';
         if (el._ta !== html) { el.innerHTML = html; el._ta = html; }
-        el.classList.add('is-on');
+        cityPhoneAlertIn(el, 'Tsunami Warning', '\ud83c\udf0a');
     }
     function tsunamiWarnDismiss() {
         var el = document.getElementById('chTsunamiWarn');
         if (!el || !el.classList.contains('is-on') || el.classList.contains('is-dismissing')) return;
-        el.classList.add('is-dismissing');
         el._dismissed = true;
-        setTimeout(function () {
-            if (!el) return;
-            el.classList.remove('is-on', 'is-dismissing');
-            el.innerHTML = '';
-            el._ta = '';
-        }, 340);
+        cityPhoneAlertOut(el, true);
     }
     function tsunamiWarnHide() {
         var el = document.getElementById('chTsunamiWarn');
@@ -8635,7 +8647,7 @@
                 '<em>' + Math.max(1, incomingCall.left) + 's</em>' +
                 '<div style="margin-top:8px;"><button type="button" class="ch-job-route" id="chPhoneCallPickupBtn" onpointerdown="event.preventDefault();cityPhoneCallPickup()">PICK UP</button></div>';
             if (el._ta !== html) { el.innerHTML = html; el._ta = html; }
-            el.classList.add('is-on');
+            cityPhoneAlertIn(el, 'Call · ' + (incomingCall.caller || 'Unknown'), '\ud83d\udcde');
         }
         render();
         try { playAlertTone('ding', 90); } catch (e) {}
@@ -8645,7 +8657,7 @@
             if (incomingCall.left <= 0) {
                 clearInterval(incomingCallTimer); incomingCallTimer = null;
                 var e2 = document.getElementById('chPhoneCallWarn');
-                if (e2) { e2.classList.remove('is-on'); e2.innerHTML = ''; e2._ta = ''; }
+                if (e2) cityPhoneAlertOut(e2, true);
                 toast('Missed call from ' + incomingCall.caller, '#ff9aa8');
                 incomingCall = null;
                 return;
@@ -8672,7 +8684,7 @@
         var fromId = incomingCall.fromId;
         incomingCall = null;
         var el = document.getElementById('chPhoneCallWarn');
-        if (el) { el.classList.remove('is-on'); el.innerHTML = ''; el._ta = ''; }
+        if (el) cityPhoneAlertOut(el, true);
         if (fromId && cityMp.active) {
             try { cityMpStartCallAsCallee(fromId); } catch (e) {}
             try { cityMp.channel.send({ type: 'broadcast', event: 'city-call-pickup', payload: { fromId: cityMp.id, toId: fromId } }); } catch (e) {}
@@ -8696,7 +8708,7 @@
             '<p>Voice call in progress</p>' +
             '<div style="margin-top:8px;"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityMpHangupCall()">HANG UP</button></div>';
         if (el._ta !== html) { el.innerHTML = html; el._ta = html; }
-        el.classList.add('is-on');
+        cityPhoneAlertIn(el, 'Call · ' + name, '\ud83d\udcde');
         if (!chPhoneOpen) try { cityTogglePhone(true); } catch (e) {}
     }
     function cityMpCreatePeer(peerId, isCaller) {
@@ -8738,7 +8750,7 @@
         activeCall = null;
         cityMp.pendingCallTo = '';
         var el = document.getElementById('chPhoneInCall');
-        if (el) { el.classList.remove('is-on'); el.innerHTML = ''; el._ta = ''; }
+        if (el) cityPhoneAlertOut(el, true);
         if (peerId && cityMp.active) try { cityMp.channel.send({ type: 'broadcast', event: 'city-call-end', payload: { fromId: cityMp.id, toId: peerId } }); } catch (e) {}
         toast('Call ended', '#9fb3c8');
     }
@@ -8784,7 +8796,7 @@
         activeCall = null;
         cityMp.pendingCallTo = '';
         var el = document.getElementById('chPhoneInCall');
-        if (el) { el.classList.remove('is-on'); el.innerHTML = ''; el._ta = ''; }
+        if (el) cityPhoneAlertOut(el, true);
         toast('Call ended', '#9fb3c8');
     }
 
@@ -8846,7 +8858,6 @@
         }
         if (!chPhoneOpen) try { cityTogglePhone(true); } catch (e) {}
         try { cityWaShowAlert(payload.fromName || 'Driver', String(payload.text || '')); } catch (e) {}
-        try { cityPhoneIslandShow(payload.fromName || 'Driver', '\ud83d\udcac'); } catch (e) {}
         try { playAlertTone(s.waSound || 'ding', 90); } catch (e) {}
         if (waSelected !== fromId) {
             waUnread[fromId] = (waUnread[fromId] || 0) + 1;
@@ -8887,10 +8898,10 @@
             '<b class="ch-qw-ja">' + name + '</b>' +
             '<p>' + (text || '') + '</p>';
         if (el._ta !== html) { el.innerHTML = html; el._ta = html; }
-        el.classList.add('is-on');
-        el.onclick = function (e) { if (e) e.stopPropagation(); el.classList.remove('is-on'); };
+        cityPhoneAlertIn(el, 'Message · ' + name, '\ud83d\udcac');
+        el.onclick = function (e) { if (e) e.stopPropagation(); cityPhoneAlertOut(el, true); };
         if (cityWaAlertTimer) clearTimeout(cityWaAlertTimer);
-        cityWaAlertTimer = setTimeout(function () { var e2 = document.getElementById('chPhoneWaWarn'); if (e2) e2.classList.remove('is-on'); }, 5000);
+        cityWaAlertTimer = setTimeout(function () { var e2 = document.getElementById('chPhoneWaWarn'); if (e2) cityPhoneAlertOut(e2, true); }, 5000);
     }
     function updateWhatsAppUi() {
         var contactsEl = document.getElementById('chWaContacts');
@@ -18727,16 +18738,18 @@
         var content = document.getElementById('chPhoneIslandContent');
         if (!el) return;
         if (content) content.textContent = (icon ? icon + '  ' : '') + (text || '');
-        el.classList.add('is-expanded');
+        el.classList.remove('is-pulse');
+        void el.offsetWidth;
+        el.classList.add('is-expanded', 'is-pulse');
         if (cityPhoneIslandTimer) clearTimeout(cityPhoneIslandTimer);
         cityPhoneIslandTimer = setTimeout(function () {
             var e2 = document.getElementById('chPhoneIsland');
-            if (e2) e2.classList.remove('is-expanded');
+            if (e2) e2.classList.remove('is-expanded', 'is-pulse');
         }, 3500);
     }
     function cityPhoneIslandHide() {
         var el = document.getElementById('chPhoneIsland');
-        if (el) el.classList.remove('is-expanded');
+        if (el) el.classList.remove('is-expanded', 'is-pulse');
         if (cityPhoneIslandTimer) { clearTimeout(cityPhoneIslandTimer); cityPhoneIslandTimer = null; }
     }
     window.cityPhoneSetApp = cityPhoneSetApp;
