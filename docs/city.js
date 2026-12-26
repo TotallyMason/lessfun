@@ -19972,14 +19972,23 @@
     var cityFpsStart = 0;
     var cityLastFps = 0;
     var cityFpsEl = null;
+    var cityAdvancedStatsEl = null;
     var cityShowFps = true;
+    var cityAdvancedStats = false;
     try { cityShowFps = localStorage.getItem('lessfun_show_fps') !== '0'; } catch (e) {}
+    try { cityAdvancedStats = localStorage.getItem('lessfun_advanced_stats') === '1'; } catch (e) {}
     function citySetShowFps(on) {
         cityShowFps = !!on;
         try { localStorage.setItem('lessfun_show_fps', cityShowFps ? '1' : '0'); } catch (e) {}
         if (cityFpsEl) cityFpsEl.style.display = cityShowFps ? '' : 'none';
     }
+    function citySetAdvancedStats(on) {
+        cityAdvancedStats = !!on;
+        try { localStorage.setItem('lessfun_advanced_stats', cityAdvancedStats ? '1' : '0'); } catch (e) {}
+        if (cityAdvancedStatsEl) cityAdvancedStatsEl.style.display = cityAdvancedStats ? '' : 'none';
+    }
     window.citySetShowFps = citySetShowFps;
+    window.citySetAdvancedStats = citySetAdvancedStats;
     function frame(ts) {
         if (!running) return;
         raf = requestAnimationFrame(frame);
@@ -19994,6 +20003,26 @@
             cityFpsFrames = 0;
             cityFpsStart = ts;
             if (cityFpsEl) cityFpsEl.textContent = Math.round(cityLastFps) + ' FPS';
+        }
+        if (cityAdvancedStatsEl) {
+            if (cityAdvancedStats && S.started && !S.over) {
+                cityAdvancedStatsEl.style.display = '';
+                if (!cityAdvancedStatsEl._t || ts - cityAdvancedStatsEl._t >= 250) {
+                    cityAdvancedStatsEl._t = ts;
+                    var _p = S.player || {};
+                    var _lines = [];
+                    _lines.push('X ' + Math.round(_p.x || 0) + '  Y ' + Math.round(_p.y || 0));
+                    _lines.push('HP ' + (_p.hp || 0) + '/' + (_p.maxHp || 100));
+                    _lines.push('Cash ' + (_p.cash || 0).toLocaleString());
+                    _lines.push('Wanted ' + (S.wanted || 0) + '  Crimes ' + (S.crimes || 0));
+                    _lines.push('Missions ' + (S.missionsDone || 0));
+                    _lines.push('Temp ' + (S.temp != null ? S.temp : '--'));
+                    _lines.push('FPS ' + Math.round(cityLastFps));
+                    cityAdvancedStatsEl.textContent = _lines.join('\n');
+                }
+            } else {
+                cityAdvancedStatsEl.style.display = 'none';
+            }
         }
         if (S.started && !S.over) {
             update(dt);
@@ -20340,6 +20369,7 @@
                     '<canvas id="chMinimapCanvas" style="position:absolute;pointer-events:none;z-index:2;display:none;"></canvas>' +
                     '<canvas id="chHudCanvas" class="ch-hud-canvas"></canvas>' +
                     '<div id="chFps" style="position:absolute;top:8px;right:10px;z-index:30;font:700 12px/1.2 system-ui,sans-serif;color:#9feaff;background:rgba(0,0,0,.45);padding:3px 8px;border-radius:6px;pointer-events:none;">-- FPS</div>' +
+                    '<div id="chAdvStats" style="position:absolute;top:8px;left:10px;z-index:30;font:600 11px/1.35 system-ui,sans-serif;color:#d8ffe8;background:rgba(0,0,0,.45);padding:4px 8px;border-radius:6px;pointer-events:none;white-space:pre;display:none;">--</div>' +
                     '<div class="ch-menu is-on" id="chMenu">' +
                         '<video class="bg-video ch-menu-video" src="video/japan-is-beautiful.mp4" autoplay muted loop playsinline preload="auto"></video>' +
                         '<div class="ch-menu-shade"></div>' +
@@ -20691,6 +20721,9 @@
         cityMinimapLastDraw = 0;
         cityFpsEl = document.getElementById('chFps');
         if (cityFpsEl) cityFpsEl.style.display = cityShowFps ? '' : 'none';
+        try { cityAdvancedStats = localStorage.getItem('lessfun_advanced_stats') === '1'; } catch (e) {}
+        cityAdvancedStatsEl = document.getElementById('chAdvStats');
+        if (cityAdvancedStatsEl) cityAdvancedStatsEl.style.display = cityAdvancedStats ? '' : 'none';
         if (!ctx) { alert('New Vespera could not start on this browser.'); return; }
         cityPhoneEnsureDeadOverlay();
         cityPhoneUpdateBatteryState();
