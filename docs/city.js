@@ -5884,7 +5884,7 @@
         var el = document.getElementById('chPhone');
         if (!el) return;
         var t = e.target;
-        if (t && t.closest && t.closest('button,input,textarea,select,.ch-phone-search,.ch-taxi-actions,.ch-taxi-confirm')) return;
+        if (t && t.closest && t.closest('button,input,textarea,select,.ch-phone-search,.ch-taxi-actions,.ch-taxi-confirm,.ch-phone-island')) return;
         var stageEl = document.getElementById('chStage') || el.parentElement;
         var r = el.getBoundingClientRect();
         var sr = stageEl ? stageEl.getBoundingClientRect() : { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
@@ -8447,7 +8447,7 @@
         }
     }
 
-    function cityPhoneAlertIn(el, label, icon) {
+    function cityPhoneAlertIn(el, label, icon, onTap) {
         if (!el) return;
         var wasOff = !el.classList.contains('is-on') || el.classList.contains('is-dismissing');
         if (el._outTimer) { clearTimeout(el._outTimer); el._outTimer = 0; }
@@ -8457,9 +8457,9 @@
         }
         el.classList.add('is-on');
         if (wasOff && label) {
-            try { cityPhoneIslandShow(label, icon); } catch (e) {}
+            try { cityPhoneIslandShow(label, icon, onTap); } catch (e) {}
         } else if (label) {
-            try { cityPhoneIslandSet(label, icon); } catch (e) {}
+            try { cityPhoneIslandSet(label, icon, onTap); } catch (e) {}
         }
     }
     function cityPhoneAlertOut(el, clearHtml) {
@@ -8480,145 +8480,44 @@
         }, 330);
     }
 
-    // red alert banner inside the phone UI (緊急地震速報 = Emergency Earthquake Warning)
+    // emergency alerts now use only the Dynamic Island
     function quakeWarnTick(secLeft, mag, active) {
-        var phone = document.getElementById('chPhone');
-        if (!phone) return;
-        var scr = phone.querySelector('.ch-phone-screen');
-        if (!scr) return;
-        var el = document.getElementById('chQuakeWarn');
-        if (!el) {
-            el = document.createElement('div');
-            el.id = 'chQuakeWarn';
-            el.className = 'ch-quake-warn';
-            scr.appendChild(el);
-        }
-        el.onclick = function (e) { if (e) e.stopPropagation(); quakeWarnDismiss(); };
-        if (el._dismissed) return;
-        // iOS-style Emergency Alert notification card (JMA wording, EN + JA)
-        var html =
-            '<div class="ch-qw-head"><span class="ch-qw-icon">\u26a0\ufe0f</span>' +
-                '<div class="ch-qw-titles"><b>Emergency Alert</b><small>1m ago</small></div></div>' +
-            '<b class="ch-qw-ja">\u7dca\u6025\u5730\u9707\u901f\u5831</b>' +
-            '<p>\u9ad8\u5c71\u6e7e\u3067\u5730\u9707\u767a\u751f\u3002\u5f37\u3044\u63fa\u308c\u306b\u5099\u3048\u3066\u304f\u3060\u3055\u3044\uff08\u6c17\u8c61\u5e81\uff09</p>' +
-            '<p class="ch-qw-en">Earthquake Early Warning:<br>Strong shaking is expected soon. Stay calm and seek shelter nearby. (Japan Meteorological Agency)</p>' +
-            (active
-                ? '<em>SHAKING NOW \u00b7 M' + mag.toFixed(1) + '</em>'
-                : '<em>M' + mag.toFixed(1) + ' \u00b7 ' + (secLeft <= 0 ? 'ANY MOMENT NOW' : ('shaking in ' + Math.max(1, Math.min(10, Math.ceil(secLeft))) + 's')) + '</em>\n<p class="ch-qw-en">Seek shelter in a building. If you are not inside when it hits, you lose ' + Math.round(mag * 10) + '% health.</p>');
-        if (el._qa !== html) { el.innerHTML = html; el._qa = html; }
+        if (!document.getElementById('chPhone')) return;
         var _isl = active ? ('Shaking now \u00b7 M' + mag.toFixed(1)) : (secLeft <= 0 ? 'Shaking now' : ('Shaking in ' + Math.max(1, Math.min(10, Math.ceil(secLeft))) + 's'));
-        cityPhoneAlertIn(el, _isl, '\u26a0\ufe0f');
+        cityPhoneIslandSet(_isl, '\u26a0\ufe0f');
         var q = S.quake;
         if (q) q.alertOn = true;
     }
-
-    function quakeWarnDismiss() {
-        var el = document.getElementById('chQuakeWarn');
-        if (!el || !el.classList.contains('is-on') || el.classList.contains('is-dismissing')) return;
-        el._dismissed = true;
-        if (S.quake) S.quake.alertDismissed = true;
-        cityPhoneAlertOut(el, true);
-    }
     function quakeWarnHide() {
-        var el = document.getElementById('chQuakeWarn');
-        var wasOn = !!(el && el.classList.contains('is-on'));
-        if (el) {
-            el.classList.remove('is-on', 'is-dismissing');
-            if (el._qa) { el.innerHTML = ''; el._qa = ''; }
-            el._dismissed = false;
-        }
-        if (wasOn) { try { cityPhoneIslandHide(); } catch (e) {} }
         var q = S.quake;
-        if (!q) return;
-        // only tear down once an alert sequence actually finishes
-        if (q.alertOn) {
-            // if the warning popped the phone open, put it away again when it's done
+        if (q && q.alertOn) {
+            try { cityPhoneIslandHide(); } catch (e) {}
             if (q.autoPhone && !chPhoneUserTouched && chPhoneOpen) cityTogglePhone(false);
             q.autoPhone = false;
             q.warned = false;
             chPhoneUserTouched = false;
         }
-        q.alertOn = false;
+        if (q) q.alertOn = false;
+        var el = document.getElementById('chQuakeWarn');
+        if (el) { el.classList.remove('is-on', 'is-dismissing'); el.innerHTML = ''; el._qa = ''; el._dismissed = false; }
     }
-
     function tornadoWarnTick(secLeft, ef) {
-        if (ef == null) ef = 4;
-        var phone = document.getElementById('chPhone');
-        if (!phone) return;
-        var scr = phone.querySelector('.ch-phone-screen');
-        if (!scr) return;
-        var el = document.getElementById('chTornadoWarn');
-        if (!el) {
-            el = document.createElement('div');
-            el.id = 'chTornadoWarn';
-            el.className = 'ch-quake-warn';
-            scr.appendChild(el);
-        }
-        el.onclick = function (e) { if (e) e.stopPropagation(); tornadoWarnDismiss(); };
-        if (el._dismissed) return;
-        var html = '<div class="ch-qw-head"><span class="ch-qw-icon">🌪️</span>' +
-            '<div class="ch-qw-titles"><b>Emergency Alert</b><small>now</small></div></div>' +
-            '<b class="ch-qw-ja">EF' + ef + ' Tornado Warning</b>' +
-            '<p>A tornado is forming nearby. Seek shelter immediately.</p>' +
-            '<em>activating in ' + Math.max(1, Math.ceil(secLeft)) + 's</em>';
-        if (el._ta !== html) { el.innerHTML = html; el._ta = html; }
-        cityPhoneAlertIn(el, 'Activating in ' + Math.max(1, Math.ceil(secLeft)) + 's', '\ud83c\udf2a\ufe0f');
-    }
-
-    function tornadoWarnDismiss() {
-        var el = document.getElementById('chTornadoWarn');
-        if (!el || !el.classList.contains('is-on') || el.classList.contains('is-dismissing')) return;
-        el._dismissed = true;
-        cityPhoneAlertOut(el, true);
+        if (!document.getElementById('chPhone')) return;
+        cityPhoneIslandSet('Activating in ' + Math.max(1, Math.ceil(secLeft)) + 's', '\ud83c\udf2a\ufe0f');
     }
     function tornadoWarnHide() {
+        try { cityPhoneIslandHide(); } catch (e) {}
         var el = document.getElementById('chTornadoWarn');
-        var wasOn = !!(el && el.classList.contains('is-on'));
-        if (el) {
-            el.classList.remove('is-on', 'is-dismissing');
-            if (el._ta) { el.innerHTML = ''; el._ta = ''; }
-            el._dismissed = false;
-        }
-        if (wasOn) { try { cityPhoneIslandHide(); } catch (e) {} }
+        if (el) { el.classList.remove('is-on', 'is-dismissing'); el.innerHTML = ''; el._ta = ''; el._dismissed = false; }
     }
-
     function tsunamiWarnTick(secLeft) {
-        var phone = document.getElementById('chPhone');
-        if (!phone) return;
-        var scr = phone.querySelector('.ch-phone-screen');
-        if (!scr) return;
-        var el = document.getElementById('chTsunamiWarn');
-        if (!el) {
-            el = document.createElement('div');
-            el.id = 'chTsunamiWarn';
-            el.className = 'ch-quake-warn';
-            scr.appendChild(el);
-        }
-        el.onclick = function (e) { if (e) e.stopPropagation(); tsunamiWarnDismiss(); };
-        if (el._dismissed) return;
-        var html = '<div class="ch-qw-head"><span class="ch-qw-icon">🌊</span>' +
-            '<div class="ch-qw-titles"><b>Emergency Alert</b><small>now</small></div></div>' +
-            '<b class="ch-qw-ja">Tsunami Warning</b>' +
-            '<p>A giant wave is approaching from the coast. Move inland.</p>' +
-            '<em>arriving in ' + Math.max(1, Math.ceil(secLeft)) + 's</em>';
-        if (el._ta !== html) { el.innerHTML = html; el._ta = html; }
-        cityPhoneAlertIn(el, 'Arriving in ' + Math.max(1, Math.ceil(secLeft)) + 's', '\ud83c\udf0a');
-    }
-    function tsunamiWarnDismiss() {
-        var el = document.getElementById('chTsunamiWarn');
-        if (!el || !el.classList.contains('is-on') || el.classList.contains('is-dismissing')) return;
-        el._dismissed = true;
-        cityPhoneAlertOut(el, true);
+        if (!document.getElementById('chPhone')) return;
+        cityPhoneIslandSet('Arriving in ' + Math.max(1, Math.ceil(secLeft)) + 's', '\ud83c\udf0a');
     }
     function tsunamiWarnHide() {
+        try { cityPhoneIslandHide(); } catch (e) {}
         var el = document.getElementById('chTsunamiWarn');
-        var wasOn = !!(el && el.classList.contains('is-on'));
-        if (el) {
-            el.classList.remove('is-on', 'is-dismissing');
-            if (el._ta) { el.innerHTML = ''; el._ta = ''; }
-            el._dismissed = false;
-        }
-        if (wasOn) { try { cityPhoneIslandHide(); } catch (e) {} }
+        if (el) { el.classList.remove('is-on', 'is-dismissing'); el.innerHTML = ''; el._ta = ''; el._dismissed = false; }
     }
 
     var incomingCall = null;
@@ -8867,7 +8766,7 @@
             msg.status = 'read';
         }
         if (!chPhoneOpen) try { cityTogglePhone(true); } catch (e) {}
-        try { cityWaShowAlert(payload.fromName || 'Driver', String(payload.text || '')); } catch (e) {}
+        try { cityWaShowAlert(payload.fromName || 'Driver', String(payload.text || ''), fromId); } catch (e) {}
         try { playAlertTone(s.waSound || 'ding', 90); } catch (e) {}
         if (waSelected !== fromId) {
             waUnread[fromId] = (waUnread[fromId] || 0) + 1;
@@ -8897,7 +8796,7 @@
         updateWhatsAppUi();
         setTimeout(function () { updateWhatsAppUi(); }, 3100);
     }
-    function cityWaShowAlert(name, text) {
+    function cityWaShowAlert(name, text, fromId) {
         var phone = document.getElementById('chPhone');
         if (!phone) return;
         var scr = phone.querySelector('.ch-phone-screen');
@@ -8908,7 +8807,14 @@
             '<b class="ch-qw-ja">' + name + '</b>' +
             '<p>' + (text || '') + '</p>';
         if (el._ta !== html) { el.innerHTML = html; el._ta = html; }
-        cityPhoneAlertIn(el, 'Message · ' + name, '\ud83d\udcac');
+        var from = fromId ? String(fromId) : '';
+        cityPhoneAlertIn(el, 'Message · ' + name, '\ud83d\udcac', from ? function () {
+            var card = document.getElementById('chPhoneWaWarn');
+            if (card) cityPhoneAlertOut(card, true);
+            if (cityWaAlertTimer) { clearTimeout(cityWaAlertTimer); cityWaAlertTimer = null; }
+            cityPhoneSetApp('phone');
+            cityWaSelect(from);
+        } : null);
         el.onclick = function (e) { if (e) e.stopPropagation(); cityPhoneAlertOut(el, true); };
         if (cityWaAlertTimer) clearTimeout(cityWaAlertTimer);
         cityWaAlertTimer = setTimeout(function () { var e2 = document.getElementById('chPhoneWaWarn'); if (e2) cityPhoneAlertOut(e2, true); }, 5000);
@@ -18743,7 +18649,28 @@
     window.citySetMuted = citySetMuted;
     window.cityFixBlack = cityFixBlack;
     var cityPhoneIslandTimer = null;
-    function cityPhoneIslandSet(text, icon) {
+    var cityPhoneIslandTap = null;
+    function cityPhoneIslandApplyTap(el, onTap) {
+        cityPhoneIslandTap = typeof onTap === 'function' ? onTap : null;
+        if (!el) return;
+        el.classList.toggle('is-tappable', !!cityPhoneIslandTap);
+        el.onclick = cityPhoneIslandTap ? function (e) {
+            if (e) { e.stopPropagation(); e.preventDefault(); }
+            var fn = cityPhoneIslandTap;
+            cityPhoneIslandHide();
+            if (fn) { try { fn(); } catch (e) {} }
+        } : null;
+    }
+    function cityPhoneIslandCollapse() {
+        var e2 = document.getElementById('chPhoneIsland');
+        if (e2) {
+            e2.classList.remove('is-expanded', 'is-pulse', 'is-tappable');
+            e2.onclick = null;
+        }
+        cityPhoneIslandTap = null;
+        cityPhoneIslandTimer = null;
+    }
+    function cityPhoneIslandSet(text, icon, onTap) {
         var el = document.getElementById('chPhoneIsland');
         var content = document.getElementById('chPhoneIslandContent');
         if (!el) return;
@@ -18751,33 +18678,32 @@
         var changed = !content || content.textContent !== full;
         if (changed && content) content.textContent = full;
         if (!el.classList.contains('is-expanded')) {
-            cityPhoneIslandShow(text, icon);
+            cityPhoneIslandShow(text, icon, onTap);
             return;
         }
-        if (!changed) return;
+        cityPhoneIslandApplyTap(el, onTap);
         if (cityPhoneIslandTimer) clearTimeout(cityPhoneIslandTimer);
-        cityPhoneIslandTimer = setTimeout(function () {
-            var e2 = document.getElementById('chPhoneIsland');
-            if (e2) e2.classList.remove('is-expanded', 'is-pulse');
-        }, 3500);
+        cityPhoneIslandTimer = setTimeout(cityPhoneIslandCollapse, 3500);
     }
-    function cityPhoneIslandShow(text, icon) {
+    function cityPhoneIslandShow(text, icon, onTap) {
         var el = document.getElementById('chPhoneIsland');
         var content = document.getElementById('chPhoneIslandContent');
         if (!el) return;
         if (content) content.textContent = (icon ? icon + '  ' : '') + (text || '');
+        cityPhoneIslandApplyTap(el, onTap);
         el.classList.remove('is-pulse');
         void el.offsetWidth;
         el.classList.add('is-expanded', 'is-pulse');
         if (cityPhoneIslandTimer) clearTimeout(cityPhoneIslandTimer);
-        cityPhoneIslandTimer = setTimeout(function () {
-            var e2 = document.getElementById('chPhoneIsland');
-            if (e2) e2.classList.remove('is-expanded', 'is-pulse');
-        }, 3500);
+        cityPhoneIslandTimer = setTimeout(cityPhoneIslandCollapse, 3500);
     }
     function cityPhoneIslandHide() {
         var el = document.getElementById('chPhoneIsland');
-        if (el) el.classList.remove('is-expanded', 'is-pulse');
+        if (el) {
+            el.classList.remove('is-expanded', 'is-pulse', 'is-tappable');
+            el.onclick = null;
+        }
+        cityPhoneIslandTap = null;
         if (cityPhoneIslandTimer) { clearTimeout(cityPhoneIslandTimer); cityPhoneIslandTimer = null; }
     }
     window.cityPhoneSetApp = cityPhoneSetApp;

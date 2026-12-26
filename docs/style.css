@@ -14103,31 +14103,33 @@ body.battery-saver .site-snow{display:none}
     border-radius:99px; background:#000;
     display:flex; align-items:center; justify-content:center;
     overflow:hidden; white-space:nowrap;
-    transition: width .52s cubic-bezier(.3,.76,.24,1.06), height .52s cubic-bezier(.3,.76,.24,1.06), padding .52s cubic-bezier(.3,.76,.24,1.06), transform .48s cubic-bezier(.3,.76,.24,1.06), box-shadow .3s ease;
+    transition: width .42s cubic-bezier(.4,0,.2,1), height .42s cubic-bezier(.4,0,.2,1), padding .42s cubic-bezier(.4,0,.2,1), transform .42s cubic-bezier(.4,0,.2,1), box-shadow .35s ease;
     padding:0 6px; box-sizing:border-box;
     box-shadow: 0 2px 8px rgba(0,0,0,.6);
     will-change: width, height, transform;
 }
 .ch-phone-island.is-expanded {
     width:78%; height:32px; padding:0 10px;
-    transform:translateX(-50%) scale(1.03);
+    transform:translateX(-50%) scale(1.02);
+    transition: width .58s cubic-bezier(.22,1,.36,1), height .58s cubic-bezier(.22,1,.36,1), padding .58s cubic-bezier(.22,1,.36,1), transform .52s cubic-bezier(.22,1,.36,1), box-shadow .35s ease;
     box-shadow:0 4px 16px rgba(0,0,0,.72), 0 0 0 1px rgba(255,255,255,.09);
 }
-.ch-phone-island.is-pulse { animation:chIslandPulse .55s cubic-bezier(.22,1.1,.36,1); }
+.ch-phone-island.is-pulse { animation:chIslandPulse .62s cubic-bezier(.22,1,.36,1); }
+.ch-phone-island.is-tappable { cursor:pointer; }
 @keyframes chIslandPulse {
-    0% { transform:translateX(-50%) scale(.94); }
-    40% { transform:translateX(-50%) scale(1.09,1.13); }
-    100% { transform:translateX(-50%) scale(1.03); }
+    0% { transform:translateX(-50%) scale(.98,.96); }
+    55% { transform:translateX(-50%) scale(1.03,1.05); }
+    100% { transform:translateX(-50%) scale(1.02); }
 }
 .ch-island-content {
     color:#fff; font-size:9px; font-weight:700; opacity:0;
-    transform:translateY(8px) scale(.86); filter:blur(4px);
-    transition: opacity .16s ease, transform .24s ease, filter .2s ease;
+    transform:translateY(6px) scale(.92); filter:blur(3px);
+    transition: opacity .18s ease, transform .28s cubic-bezier(.4,0,.2,1), filter .2s ease;
     max-width:100%; overflow:hidden; text-overflow:ellipsis;
 }
 .ch-phone-island.is-expanded .ch-island-content {
     opacity:1; transform:translateY(0) scale(1); filter:blur(0);
-    transition: opacity .22s ease .12s, transform .42s cubic-bezier(.25,1.05,.32,1) .1s, filter .28s ease .1s;
+    transition: opacity .26s ease .08s, transform .46s cubic-bezier(.22,1,.36,1) .06s, filter .26s ease .08s;
 }
 .ch-phone.is-iphone13 .ch-phone-island {
     width: 78px; height: 22px; border-radius: 0 0 16px 16px;
