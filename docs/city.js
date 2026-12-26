@@ -20755,6 +20755,29 @@
             resizeObs.observe(stage);
         }
         resetGame();
+        try {
+            var _raw = sessionStorage.getItem('lessfun_update_state');
+            if (_raw) {
+                var _snap = JSON.parse(_raw);
+                var _saved = _snap && _snap.state ? _snap.state : _snap;
+                for (var _k in _saved) {
+                    if (_k === 'mapCanvas' || _k === 'heatBuf') continue;
+                    S[_k] = _saved[_k];
+                }
+                if (S.player && Array.isArray(S.cars) && _snap && typeof _snap.carIndex === 'number' && _snap.carIndex >= 0 && _snap.carIndex < S.cars.length) {
+                    S.player.car = S.cars[_snap.carIndex];
+                } else if (S.player) {
+                    S.player.car = null;
+                }
+                S.mapCanvas = (typeof mapCanvas !== 'undefined' ? mapCanvas : null);
+                S.heatBuf = null;
+                S.started = true;
+                S.over = false;
+                sessionStorage.removeItem('lessfun_update_state');
+                sessionStorage.removeItem('lessfun_update_game');
+                if (typeof toast === 'function') toast('Update applied. Game restored.', '#7dffb0');
+            }
+        } catch (e) {}
         updateBestDom();
         chPhoneOpen = false;
         chPhoneT = 0;
@@ -20918,6 +20941,22 @@
         style.textContent = css;
         document.head.appendChild(style);
     })();
+
+    function cityCaptureUpdateState() {
+        try {
+            if (!running || !S || !S.started) return false;
+            running = false;
+            if (raf) { cancelAnimationFrame(raf); raf = 0; }
+            var carIndex = -1;
+            if (S.player && S.player.car && Array.isArray(S.cars)) carIndex = S.cars.indexOf(S.player.car);
+            var payload = { state: S, carIndex: carIndex, savedAt: Date.now() };
+            sessionStorage.setItem('lessfun_update_state', JSON.stringify(payload));
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+    window.cityCaptureUpdateState = cityCaptureUpdateState;
 
     window.openCityGame = open;
     window.cityDebug = function () { return S; };
