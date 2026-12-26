@@ -20751,6 +20751,14 @@
                 sessionStorage.removeItem('lessfun_update_state');
                 sessionStorage.removeItem('lessfun_update_game');
                 if (typeof toast === 'function') toast('Update applied. Game restored.', '#7dffb0');
+                try {
+                    var _updToast = document.createElement('div');
+                    _updToast.textContent = 'Updated!';
+                    _updToast.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(0,0,0,.65);color:#7dffb0;padding:8px 14px;border-radius:8px;font:700 14px system-ui,sans-serif;opacity:1;transition:opacity .6s ease;';
+                    document.body.appendChild(_updToast);
+                    setTimeout(function () { _updToast.style.opacity = '0'; }, 1400);
+                    setTimeout(function () { if (_updToast.parentNode) _updToast.parentNode.removeChild(_updToast); }, 2200);
+                } catch (e) {}
             }
         } catch (e) {}
         updateBestDom();
