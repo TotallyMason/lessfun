@@ -57,6 +57,7 @@
     var JAIL_I = -15, JAIL_J = 14;         // Vespera Police jail, a real building downtown
     var ONSEN_I = -52, ONSEN_J = 30;       // Tamagawa Onsen, a real building in the suburbs
     var BANK_I = -24, BANK_J = 10;         // Mizuho Bank, left of spawn
+    var RANGE_I = 1, RANGE_J = 0;          // Vespera Shooting Range, by the spawn roads
     var YEN_INFL = 160;                    // hyperinflation: every yen amount in the city is 160x
     function y(n) { return n * YEN_INFL; } // inflate a base-yen amount (prices, fares, payouts, pay)
     var QUAKE_SLOT = 150;                  // wall-clock seconds per schedule slot — quakes hit everyone at once
@@ -767,6 +768,7 @@
         if (kind === 'landmark') return 60 + t * 90;
         if (kind === 'shop') return 24 + t * 30;
         if (kind === 'jail') return 54 + t * 20;
+        if (kind === 'shooting') return 78 + t * 18;
         return 26 + t * 38;
     }
 
@@ -782,7 +784,8 @@
             landmark: { roof: '#3a352a', wall: '#282419', trim: '#7d6a3d' },
             shop: { roof: '#3c2c40', wall: '#2a1f2e', trim: '#8a5f9c' },
             jail: { roof: '#2c3b4d', wall: '#1d2a38', trim: '#587a9c' },
-            hospital: { roof: '#1a3a3a', wall: '#122a2a', trim: '#4affdd' }
+            hospital: { roof: '#1a3a3a', wall: '#122a2a', trim: '#4affdd' },
+            shooting: { roof: '#7a1c1c', wall: '#4a1111', trim: '#ff5a4d' }
         }[kind];
         return pal || BUILDINGS[Math.floor(hash(seed, 2) * BUILDINGS.length) % BUILDINGS.length];
     }
@@ -982,6 +985,16 @@
         b.name = placeTitle('bar', seed);
         S.pois.push({ name: b.name, district: 'bar', x: b.x + b.w / 2, y: b.y + b.h / 2 });
         S.props.push({ x: cx, y: cy + h / 2 + 14, w: 96, h: 16, a: 0, kind: 'billboard' });
+    }
+
+    function genShooting(cx, cy, seed) {
+        // thicker than the hospital and painted red, with a target sign at the door
+        var w = 168, h = 232;
+        addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 0.5, cx, cy, 'shooting');
+        var b = S.buildings[S.buildings.length - 1];
+        b.name = placeTitle('shooting', seed);
+        b.neon = '#ff5a4d';
+        S.props.push({ x: cx, y: cy + h / 2 + 18, w: 30, h: 30, a: 0, kind: 'target_sign' });
     }
 
     function genAirport(cx, cy, seed) {
@@ -1765,6 +1778,10 @@
             genBar(bl.cx, bl.cy, seed);
             return;
         }
+        if (bl.type === 'shooting') {
+            genShooting(bl.cx, bl.cy, seed);
+            return;
+        }
 
         if (bl.type === 'hospital') {
             genHospital(bl.cx, bl.cy, seed);
@@ -1798,6 +1815,7 @@
                 if (i === JAIL_I && j === JAIL_J) type = 'jail';
                 else if (i === ONSEN_I && j === ONSEN_J) type = 'onsen';
                 else if (i === BANK_I && j === BANK_J) type = 'bank';
+                else if (i === RANGE_I && j === RANGE_J) type = 'shooting';
                 else if ((i === 70 && j === 0) || (i === -70 && j === 0) || (i === 0 && j === 60) || (i === 0 && j === -60) || (i === 40 && j === 20)) type = 'gasstation';
                 else if (d === 'loop' || d === 'beltway') type = 'hwy';
                 else if (d === 'outskirts') type = roll < 0.58 ? 'lot' : 'warehouse';
@@ -2812,6 +2830,13 @@
         remote.tAngle = Number(payload.angle) || 0;
         remote.car = !!payload.car;
         remote.mode = payload.mode === 'interior' ? 'interior' : 'city';
+        var _prevWhKey = remote.whKey || '';
+        remote.whKey = String(payload.whKey || '');
+        var _rix = Number(payload.ix), _riy = Number(payload.iy);
+        remote.tix = isFinite(_rix) ? clamp(_rix, -4000, 4000) : 0;
+        remote.tiy = isFinite(_riy) ? clamp(_riy, -4000, 4000) : 0;
+        remote.tia = Number(payload.ia) || 0;
+        if (!remote.whKey || _prevWhKey !== remote.whKey) { remote.ix = null; remote.iy = null; }
         remote.color = color;
         remote.style = style;
         remote.police = !!payload.police;
@@ -3009,6 +3034,7 @@
             };
         }
         var inInterior = S.scene === 'wh';
+        var rangeKey = (inInterior && S.wh && S.wh.kind === 'shooting' && S.wh.b) ? (Math.round(S.wh.b.x) + ',' + Math.round(S.wh.b.y)) : '';
         var worldX = inInterior && S.whSave ? S.whSave.x : (car ? car.x : p.x);
         var worldY = inInterior && S.whSave ? S.whSave.y : (car ? car.y : p.y);
         var sent = cityMp.channel.send({
@@ -3036,6 +3062,10 @@
                 hair: S.player.hair || 0,
                 taxi: taxi,
                 mode: S.scene === 'wh' ? 'interior' : 'city',
+                whKey: rangeKey,
+                ix: rangeKey ? p.x : 0,
+                iy: rangeKey ? p.y : 0,
+                ia: rangeKey ? p.aim : 0,
                 rideWith: cityMp.rideId || '',
                 venmoAccept: (loadSettings().venmoAccept || 'all'),
                 venmoMessages: (loadSettings().venmoMessages !== false),
@@ -3251,6 +3281,13 @@
                 remote.taxi.angle = remote.taxi.angle == null ? remote.taxi.tAngle : remote.taxi.angle;
                 remote.taxi.angle += norm(remote.taxi.tAngle - remote.taxi.angle) * k;
             }
+            // smooth a friend walking inside the same shooting range
+            if (remote.whKey) {
+                if (remote.ix == null || remote.iy == null) { remote.ix = remote.tix; remote.iy = remote.tiy; remote.ia = remote.tia; }
+                remote.ix += (remote.tix - remote.ix) * k;
+                remote.iy += (remote.tiy - remote.iy) * k;
+                remote.ia = (remote.ia || 0) + norm((remote.tia || 0) - (remote.ia || 0)) * k;
+            }
         });
         // riding in someone else's car: stay in the passenger seat
         if (cityMp.rideId) {
@@ -3333,6 +3370,26 @@
                     state: 'walk', anim: S.time * 8 + id.length, speed: 0, free: false
                 });
             }
+        });
+    }
+
+    // Friends standing inside the same shooting range (the only shared interior).
+    function drawRemoteRangePlayers(key) {
+        if (!cityMp.active || !key) return;
+        Object.keys(cityMp.remotes).forEach(function (id) {
+            var r = cityMp.remotes[id];
+            if (!r || r.mode !== 'interior' || r.whKey !== key) return;
+            if (r.ix == null || r.iy == null) return;
+            var ro = OUTFITS[clamp(Number(r.outfit) || 0, 0, OUTFITS.length - 1)] || OUTFITS[0];
+            var rsk = SKINS[clamp(Number(r.skin) || 0, 0, SKINS.length - 1)] || SKINS[0];
+            var rh = HAIRS[clamp(Number(r.hair) || 0, 0, HAIRS.length - 1)] || HAIRS[0];
+            drawGlow(r.ix, r.iy, 42, ro.jacket, 0.3);
+            drawPed({
+                x: r.ix, y: r.iy, angle: r.ia || 0, color: ro.jacket,
+                skin: rsk, pants: ro.pants, hair: rh.color, hairStyle: rh.style,
+                bag: false, scooter: false, hat: '', role: 'local',
+                state: 'walk', anim: S.time * 8 + id.length, speed: 0, free: false
+            });
         });
     }
 
@@ -3429,10 +3486,18 @@
         ctx.textBaseline = 'alphabetic';
         var z = S.cam.zoom || 1;
         var count = 0;
+        var _inRangeWh = S.scene === 'wh' && S.wh && S.wh.kind === 'shooting' && S.wh.b;
+        var _rangeKey = _inRangeWh ? (Math.round(S.wh.b.x) + ',' + Math.round(S.wh.b.y)) : '';
         Object.keys(cityMp.remotes).forEach(function (id) {
             var r = cityMp.remotes[id];
-            if (!r || r.mode !== 'city') return;
-            var _rs = worldToScreen(r.x, r.y);
+            if (!r) return;
+            var _tx = r.x, _ty = r.y;
+            if (r.mode === 'city') {
+                // city remotes use world coordinates
+            } else if (_inRangeWh && r.whKey === _rangeKey && r.ix != null && r.iy != null) {
+                _tx = r.ix; _ty = r.iy;
+            } else return;
+            var _rs = worldToScreen(_tx, _ty);
             var sx = _rs.x;
             var sy = _rs.y;
             if (sx < -40 || sx > W + 40 || sy < -40 || sy > H + 40) return;
@@ -6546,10 +6611,11 @@
         if (S.buildings) {
             for (var i = 0; i < S.buildings.length; i++) {
                 var b = S.buildings[i];
-                if (b.kind !== 'hospital' && b.kind !== 'phonecase' && b.kind !== 'bar') continue;
-                var name = b.name || 'Hospital';
+                if (b.kind !== 'hospital' && b.kind !== 'phonecase' && b.kind !== 'bar' && b.kind !== 'shooting') continue;
+                var name = b.name || (b.kind === 'shooting' ? 'Vespera Shooting Range' : 'Hospital');
                 if (needle && name.toLowerCase().indexOf(needle) < 0) continue;
-                items.push({ poi: { name: name, x: b.x + b.w / 2, y: b.y + b.h / 2, district: 'hospital', isBuilding: true }, d: len(b.x + b.w / 2 - playerX(), b.y + b.h / 2 - playerY()) });
+                var destX = b.x + b.w / 2, destY = b.kind === 'shooting' ? b.y + b.h + 26 : b.y + b.h / 2;
+                items.push({ poi: { name: name, x: destX, y: destY, district: b.kind === 'shooting' ? 'shooting' : 'hospital', isBuilding: true }, d: len(destX - playerX(), destY - playerY()) });
             }
         }
         items.sort(function (a, b) { return a.d - b.d; });
@@ -7197,6 +7263,7 @@
         var p = S.player;
         if (!p || !S.started || S.over || S.anim) return;
         if (p.fireCd > 0 || p.reload > 0) return;
+        var inRange = S.scene === 'wh' && S.wh && S.wh.kind === 'shooting';
         var inTank = !!(p.car && p.car.tank);
         if (!inTank) {
             if (p.reload > 0 || p.ammo <= 0) { startReload(); return; }
@@ -7236,6 +7303,7 @@
             playSfx('crash', 0.35, 1.0, 0.45);
         } else {
             spawnBullet(ox, oy, ang + rnd(-_spread, _spread), 1280, 'player');
+            if (inRange) S.bullets[S.bullets.length - 1].inRange = true;
             vib(6);
             playSfx('gun', 0.62, rnd(0.94, 1.06), 0.36);
         }
@@ -7260,10 +7328,12 @@
             });
         }
         if (!inTank && p.ammo <= 0) startReload();
-        S.shots = (S.shots || 0) + 1;
-        cityShotsHeatCheck();
-        scarePeds(playerX(), playerY(), 420);
-        if (S.wanted > 0.2 || nearWitness()) crime(0.08);
+        if (!inRange) {
+            S.shots = (S.shots || 0) + 1;
+            cityShotsHeatCheck();
+            scarePeds(playerX(), playerY(), 420);
+            if (S.wanted > 0.2 || nearWitness()) crime(0.08);
+        }
     }
 
     function nearWitness() {
@@ -7741,6 +7811,11 @@
         if (S.scene === 'wh') {
             updatePlayerIndoor(dt);
             updateWhScene(dt);
+            if (S.wh && S.wh.kind === 'shooting') {
+                if (keys.fire) firePlayer();
+                updateRangeBullets(dt);
+                cityMpUpdate(dt);
+            }
             updateCamera(dt);
             clampWhCamera();
             updateParticles(dt);
@@ -9793,7 +9868,7 @@
             S.scene = 'wh';
             S.wh = buildPlaceInterior(jb);
             p.x = 0;
-            p.y = S.wh.h / 2 - 200;
+            p.y = -40;
             p.angle = -Math.PI / 2;
             p.aim = -Math.PI / 2;
             p.footAnim = 0;
@@ -9883,7 +9958,7 @@
 
     /* ------------------------- enterable places ------------------------- */
 
-         var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1, gasstation: 1, tailor: 1, barber: 1, phonecase: 1, bar: 1 };
+         var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1, gasstation: 1, tailor: 1, barber: 1, phonecase: 1, bar: 1, shooting: 1 };
     var PLACE_TITLES = {
         casino: ['PACHINKO PALMS', 'GOLDEN HANKO CASINO', 'LUCKY SPHINX', 'KABUKICHO CASINO'],
         restaurant: ['RAMEN ICHIBA', 'IZAKAYA BLUE', 'UDON HOUSE', 'OKONOMI GRILL', 'HIRAGI DINER'],
@@ -9899,6 +9974,7 @@
         barber: ['THE GOLDEN COMB', 'SHINJUKU CUTS', 'BLADE & FADE'],
         phonecase: ['PHONE CASE SHOP', 'CASE & COLOR', 'SHELL WORKS'],
         bar: ['THE DRUNKEN CRANE', 'SAKURA BAR', 'NEON TAP'],
+        shooting: ['VESPERA SHOOTING RANGE'],
         gasstation: ['GAS STATION']
     };
     var PLACE_SUBS = {
@@ -9915,6 +9991,7 @@
         barber: 'NEW HAIR \u00b7 LOSE THE COPS',
         phonecase: 'PHONE CASE \u00b7 \u00a55000',
         bar: 'BEER \u00b7 \u00a515000',
+        shooting: 'FIVE TARGETS \u00b7 FREE SHOOTING \u00b7 NO COPS',
         wedge: 'HUGE EMPTY HALL \u00b7 NOTHING INSIDE YET',
         gasstation: 'VENDING \u00b7 CHECKOUT \u00b7 CASHIER'
     };
@@ -10178,6 +10255,48 @@
             wh.name = placeTitle('bar', idx + 1);
             wh.subtitle = 'BAR';
             wh.homePrice = 0;
+            return wh;
+        }
+        if (kind === 'jail') {
+            wh.w = 1560; wh.h = 1080;
+            wh.crates = [];
+            wh.stations = [];
+            wh.furn = [];
+            wh.homePrice = 0;
+            wh.name = placeTitle('jail', idx + 1);
+            wh.subtitle = PLACE_SUBS.jail;
+            wh.door = { x: 0, y: wh.h / 2 - 30, w: 170, h: 60 };
+            wh.cells = [
+                { x: -330, y: -310, w: 300, h: 280, no: '01' },
+                { x: 0, y: -310, w: 300, h: 280, no: '02' },
+                { x: 330, y: -310, w: 300, h: 280, no: '03' }
+            ];
+            wh.stations.push({ x: -300, y: 62, type: 'job', label: 'GUARD POST' });
+            wh.npcs = [
+                { x: -300, y: -118, angle: Math.PI / 2, name: 'Sgt. Hale', line: 'The guard post pays if you want the work.', color: '#3c5f96', anim: 0, homeX: -300, homeY: -118, drift: 0, speed: 0.12, kind: 'manager', role: 'guard', lines: ['The guard post pays if you want the work.', 'Twenty seconds and you are out.', 'Keep walking, inmate.'] },
+                { x: 180, y: -126, angle: Math.PI / 2, name: 'Officer Rae', line: 'Cell block is that way. Do not run.', color: '#2c4670', anim: 1.2, homeX: 180, homeY: -126, drift: 0.6, speed: 0.16, kind: 'talk', role: 'guard', lines: ['Cell block is that way. Do not run.', 'Keep walking, inmate.', 'Twenty seconds and you are out.'] },
+                { x: 545, y: 128, angle: Math.PI, name: 'Officer Vic', line: 'No visitors without a badge.', color: '#2c4670', anim: 2.4, homeX: 545, homeY: 128, drift: 1.1, speed: 0.16, kind: 'talk', role: 'guard', lines: ['No visitors without a badge.', 'The cells are full tonight.', 'Mind the yellow line.'] }
+            ];
+            wh.managerRole = 'guard';
+            return wh;
+        }
+        if (kind === 'shooting') {
+            wh.w = 1440; wh.h = 800;
+            wh.crates = [];
+            wh.stations = [];
+            wh.furn = [];
+            wh.homePrice = 0;
+            wh.name = placeTitle('shooting', idx + 1);
+            wh.subtitle = PLACE_SUBS.shooting;
+            wh.door = { x: 0, y: wh.h / 2 - 30, w: 170, h: 60 };
+            wh.barrier = { x: 0, y: 70, w: 1360, h: 34 };
+            wh.lanes = [-360, -180, 0, 180, 360];
+            wh.dummies = [];
+            for (var _shd = 0; _shd < wh.lanes.length; _shd++) {
+                wh.dummies.push({ x: wh.lanes[_shd], y: -150, down: false, t: 0, downAng: -Math.PI / 2, rise: 0, wob: _shd * 1.3 });
+            }
+            wh.npcs = [{ x: -560, y: 190, angle: 0, name: 'Ranger', line: 'Five targets. Shoot them and they bounce back up in two seconds.', color: '#b13a35', anim: 0, homeX: -560, homeY: 190, drift: 0, speed: 0.12, kind: 'talk', lines: ['Five targets. Shoot them and they bounce back up in two seconds.', 'Aim over the barrier. The dummies are tough.', 'No cops inside. Fire away.'] }];
+            wh.managerRole = 'talk';
             return wh;
         }
         wh.crates = [];
@@ -10919,7 +11038,8 @@
                 heistColor = '#ff9aa8';
             }
         }
-        if (S.shift) { writeSave(); toast('Shift ended · \u00a5' + S.shift.earned + ' earned', '#ffd166'); S.shift = null; }
+        if (S.shift) { writeSave(); toast('Shift ended · ¥' + S.shift.earned + ' earned', '#ffd166'); S.shift = null; }
+        for (var bi = S.bullets.length - 1; bi >= 0; bi--) { if (S.bullets[bi] && S.bullets[bi].inRange) S.bullets.splice(bi, 1); }
         var save = S.whSave;
         playSfx('door', 0.55, 0.88, 1.1);
         // Stop Don Don Donki store music when exiting shop
@@ -10950,6 +11070,23 @@
             if (Math.abs(dx) < hx && Math.abs(dy) < hy) {
                 if (hx - Math.abs(dx) < hy - Math.abs(dy)) px = c.x + (dx < 0 ? -hx : hx);
                 else py = c.y + (dy < 0 ? -hy : hy);
+            }
+        }
+        if (wh.kind === 'shooting' && wh.barrier) {
+            var _br = wh.barrier;
+            var _bhx = _br.w / 2 + r, _bhy = _br.h / 2 + r;
+            var _bdx = px - _br.x, _bdy = py - _br.y;
+            if (Math.abs(_bdx) < _bhx && Math.abs(_bdy) < _bhy) py = _br.y + (_bdy < 0 ? -_bhy : _bhy);
+        }
+        if (wh.kind === 'jail' && wh.cells) {
+            for (var _ji = 0; _ji < wh.cells.length; _ji++) {
+                var _cl = wh.cells[_ji];
+                var _chx = _cl.w / 2 + r, _chy = _cl.h / 2 + r;
+                var _cdx = px - _cl.x, _cdy = py - _cl.y;
+                if (Math.abs(_cdx) < _chx && Math.abs(_cdy) < _chy) {
+                    if (_chx - Math.abs(_cdx) < _chy - Math.abs(_cdy)) px = _cl.x + (_cdx < 0 ? -_chx : _chx);
+                    else py = _cl.y + (_cdy < 0 ? -_chy : _chy);
+                }
             }
         }
         return { x: px, y: py };
@@ -11009,6 +11146,17 @@
                     playSfx('door', 0.5, 1.3, 0.9);
                 } else if (wh.stations[0]) {
                     wh.stations[0].label = 'DRILLING ' + Math.min(99, Math.floor(100 * h.drillT / dtl)) + '%';
+                }
+            }
+        }
+        if (wh.kind === 'shooting' && wh.dummies) {
+            for (var sd = 0; sd < wh.dummies.length; sd++) {
+                var dm = wh.dummies[sd];
+                if (dm.down) {
+                    dm.t += dt;
+                    if (dm.t >= 2) { dm.down = false; dm.t = 0; dm.rise = 0.32; }
+                } else if (dm.rise > 0) {
+                    dm.rise = Math.max(0, dm.rise - dt);
                 }
             }
         }
@@ -11230,6 +11378,12 @@
         ctx.beginPath();
         ctx.arc(5, 0, 3.6, 0, TAU);
         ctx.fill();
+        if (n.role === 'guard') {
+            ctx.fillStyle = '#13223b';
+            ctx.beginPath(); ctx.arc(3.6, 0, 4.6, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#e8c25c';
+            ctx.beginPath(); ctx.arc(3.6, 0, 1.5, 0, TAU); ctx.fill();
+        }
         ctx.restore();
         if (inView(n.x, n.y, 60)) {
             ctx.font = '800 8px ' + FONT;
@@ -11245,6 +11399,721 @@
         }
     }
 
+    function drawRangeDummy(dm) {
+        var PEACH = '#ffcfa4', PEACH_HI = 'rgba(255,244,228,.6)', PEACH_SH = 'rgba(196,112,66,.38)', LINE = 'rgba(120,58,28,.6)';
+        if (dm.down) {
+            // knocked flat: lies on the floor until it pops back up
+            ctx.save();
+            ctx.translate(dm.x, dm.y + 4);
+            ctx.fillStyle = 'rgba(0,0,0,.4)';
+            ctx.beginPath(); ctx.ellipse(0, 4, 15, 6, 0, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#3a3f47';
+            roundPath(ctx, -13, -2, 26, 8, 3); ctx.fill();
+            ctx.rotate(dm.downAng);
+            // shadow of the fallen dummy
+            ctx.fillStyle = 'rgba(0,0,0,.35)';
+            ctx.beginPath(); ctx.ellipse(18, 6, 24, 8, 0, 0, TAU); ctx.fill();
+            // inflated body on its side, feet by the stand, head toward the backstop
+            ctx.fillStyle = PEACH;
+            ctx.beginPath(); ctx.ellipse(20, 0, 17, 8.6, 0, 0, TAU); ctx.fill();
+            ctx.fillStyle = PEACH_SH;
+            ctx.beginPath(); ctx.ellipse(20, 4.4, 14, 3.6, 0, 0, TAU); ctx.fill();
+            ctx.fillStyle = PEACH_HI;
+            ctx.beginPath(); ctx.ellipse(14, -3.4, 8, 2.2, 0, 0, TAU); ctx.fill();
+            ctx.strokeStyle = LINE; ctx.lineWidth = 1.1;
+            ctx.beginPath(); ctx.ellipse(20, 0, 17, 8.6, 0, 0, TAU); ctx.stroke();
+            ctx.fillStyle = PEACH;
+            ctx.beginPath(); ctx.arc(40, 0, 7, 0, TAU); ctx.fill();
+            ctx.fillStyle = PEACH_HI;
+            ctx.beginPath(); ctx.ellipse(37.6, -2.6, 2.8, 1.8, -0.5, 0, TAU); ctx.fill();
+            ctx.strokeStyle = LINE; ctx.beginPath(); ctx.arc(40, 0, 7, 0, TAU); ctx.stroke();
+            ctx.fillStyle = PEACH;
+            ctx.beginPath(); ctx.ellipse(18, 8.5, 5.6, 3, 0.5, 0, TAU); ctx.fill();
+            ctx.restore();
+            // hit flash and 2 second countdown ring
+            if (dm.t < 0.18) drawGlow(dm.x, dm.y - 16, 46, '#ffe4c4', 0.5 * (1 - dm.t / 0.18));
+            ctx.strokeStyle = 'rgba(255,220,180,.55)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(dm.x, dm.y - 2, 20, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(dm.t / 2, 0, 1));
+            ctx.stroke();
+            return;
+        }
+        var pop = dm.rise > 0 ? Math.sin((1 - dm.rise / 0.32) * Math.PI) : 0;
+        var sway = Math.sin(S.time * 1.7 + dm.wob) * 0.05;
+        ctx.save();
+        ctx.translate(dm.x, dm.y);
+        // floor shadow
+        ctx.fillStyle = 'rgba(0,0,0,.4)';
+        ctx.beginPath(); ctx.ellipse(0, 3, 15, 6, 0, 0, TAU); ctx.fill();
+        // steel stand base
+        ctx.fillStyle = '#3a3f47';
+        roundPath(ctx, -14, -3, 28, 9, 3); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.18)';
+        ctx.fillRect(-11, -2, 22, 2);
+        // spring neck
+        ctx.strokeStyle = '#9aa4b0'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (var sp = 0; sp <= 4; sp++) { ctx.lineTo(-5 + sp * 2.5, -6 - (sp % 2) * 3); }
+        ctx.stroke();
+        // inflated peach dummy: squash then pop back upright
+        ctx.translate(0, -pop * 10);
+        ctx.scale(1 + pop * 0.16, 1 - pop * 0.14);
+        ctx.rotate(sway);
+        // plump body
+        ctx.fillStyle = PEACH;
+        ctx.beginPath(); ctx.ellipse(0, -25, 11.5, 15, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = PEACH_SH;
+        ctx.beginPath(); ctx.ellipse(0.8, -18, 9.2, 7.4, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = PEACH_HI;
+        ctx.beginPath(); ctx.ellipse(-4.4, -31, 3.6, 6.2, -0.35, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(3.8, -33, 1.8, 4.2, 0.25, 0, TAU); ctx.fill();
+        ctx.strokeStyle = LINE; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.ellipse(0, -25, 11.5, 15, 0, 0, TAU); ctx.stroke();
+        // inflatable seam ring
+        ctx.strokeStyle = 'rgba(176,96,52,.35)'; ctx.lineWidth = 0.9;
+        ctx.beginPath(); ctx.ellipse(0, -21, 10.6, 8.6, 0, 0, TAU); ctx.stroke();
+        // stubby inflated arms
+        ctx.fillStyle = PEACH;
+        ctx.beginPath(); ctx.ellipse(-12.6, -28, 3.8, 6.6, 0.45, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(12.6, -28, 3.8, 6.6, -0.45, 0, TAU); ctx.fill();
+        ctx.strokeStyle = LINE;
+        ctx.beginPath(); ctx.ellipse(-12.6, -28, 3.8, 6.6, 0.45, 0, TAU); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(12.6, -28, 3.8, 6.6, -0.45, 0, TAU); ctx.stroke();
+        ctx.fillStyle = PEACH_HI;
+        ctx.beginPath(); ctx.ellipse(-12.2, -30.5, 1.3, 3.2, 0.45, 0, TAU); ctx.fill();
+        // inflated head
+        ctx.fillStyle = PEACH;
+        ctx.beginPath(); ctx.arc(0, -44, 7.4, 0, TAU); ctx.fill();
+        ctx.fillStyle = PEACH_HI;
+        ctx.beginPath(); ctx.ellipse(-2.5, -47, 3, 1.9, -0.5, 0, TAU); ctx.fill();
+        ctx.strokeStyle = LINE;
+        ctx.beginPath(); ctx.arc(0, -44, 7.4, 0, TAU); ctx.stroke();
+        // neck seam
+        ctx.strokeStyle = 'rgba(176,96,52,.45)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(0, -36.5, 4, 0.15, Math.PI - 0.15); ctx.stroke();
+        ctx.restore();
+        // pop-up puff
+        if (dm.rise > 0) drawGlow(dm.x, dm.y - 20, 40, '#ffe4c4', 0.35 * pop);
+    }
+
+    function drawJailInterior(wh, hw, hh) {
+        var inX0 = -hw + 46, inX1 = hw - 46, inY0 = -hh + 46, inY1 = hh - 46;
+        // ---- polished police tile floor ----
+        ctx.fillStyle = '#101a2b';
+        ctx.fillRect(inX0, inY0, inX1 - inX0, inY1 - inY0);
+        var tile = 78, tr = 0;
+        for (var ty = inY0; ty < inY1; ty += tile, tr++) {
+            for (var tx = inX0, tc = 0; tx < inX1; tx += tile, tc++) {
+                if ((tr + tc) & 1) {
+                    ctx.fillStyle = 'rgba(130,170,225,.05)';
+                    ctx.fillRect(tx, ty, Math.min(tile, inX1 - tx), Math.min(tile, inY1 - ty));
+                }
+            }
+        }
+        ctx.strokeStyle = 'rgba(120,160,215,.09)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (var gx = inX0 + tile; gx < inX1; gx += tile) { ctx.moveTo(gx, inY0); ctx.lineTo(gx, inY1); }
+        for (var gy = inY0 + tile; gy < inY1; gy += tile) { ctx.moveTo(inX0, gy); ctx.lineTo(inX1, gy); }
+        ctx.stroke();
+        var pools = [[-430, 300], [0, 280], [430, 300], [-300, -90], [300, -90], [-450, 30], [450, 30]];
+        for (var pl = 0; pl < pools.length; pl++) drawGlow(pools[pl][0], pools[pl][1], 250, '#bfe0ff', 0.065);
+        // ---- walls: deep police navy with blue and gold stripes ----
+        ctx.fillStyle = '#1b2c47';
+        ctx.fillRect(-hw, -hh, wh.w, 46);
+        ctx.fillRect(-hw, hh - 46, wh.w, 46);
+        ctx.fillRect(-hw, -hh, 46, wh.h);
+        ctx.fillRect(hw - 46, -hh, 46, wh.h);
+        ctx.strokeStyle = 'rgba(150,190,240,.22)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(inX0, inY0, inX1 - inX0, inY1 - inY0);
+        ctx.fillStyle = '#2e5b94';
+        ctx.fillRect(-hw + 4, -hh + 14, wh.w - 8, 4);
+        ctx.fillRect(-hw + 4, hh - 20, wh.w - 8, 4);
+        ctx.fillRect(-hw + 14, -hh + 4, 4, wh.h - 8);
+        ctx.fillRect(hw - 18, -hh + 4, 4, wh.h - 8);
+        ctx.fillStyle = '#d9b24a';
+        ctx.fillRect(-hw + 4, -hh + 20, wh.w - 8, 1.6);
+        ctx.fillRect(-hw + 4, hh - 23, wh.w - 8, 1.6);
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        ctx.fillRect(inX0, inY1 - 6, inX1 - inX0, 6);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#dfeaf6';
+        ctx.font = '800 15px ' + FONT;
+        ctx.fillText('KEISHICHO POLICE  \u00b7  CELL BLOCK', 0, -hh + 34);
+        ctx.textAlign = 'left';
+        // security cameras in the top corners
+        var cams = [[inX0 + 20, -hh + 60], [inX1 - 20, -hh + 60]];
+        for (var cm = 0; cm < cams.length; cm++) {
+            ctx.fillStyle = '#0c1522';
+            roundPath(ctx, cams[cm][0] - 12, cams[cm][1] - 8, 24, 14, 4); ctx.fill();
+            ctx.fillStyle = '#8aa4c2';
+            roundPath(ctx, cams[cm][0] - 7, cams[cm][1] - 5, 12, 8, 3); ctx.fill();
+            ctx.fillStyle = (Math.sin(S.time * 4 + cm) > 0) ? '#ff5a5a' : '#571414';
+            ctx.beginPath(); ctx.arc(cams[cm][0] + 9, cams[cm][1] - 3, 2, 0, TAU); ctx.fill();
+        }
+        // blue guidance lane from the exit to the cells
+        ctx.strokeStyle = 'rgba(90,150,225,.22)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-96, 450); ctx.lineTo(-96, -110);
+        ctx.moveTo(96, 450); ctx.lineTo(96, -110);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(217,178,74,.35)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([10, 14]);
+        ctx.beginPath(); ctx.moveTo(0, 440); ctx.lineTo(0, -104); ctx.stroke();
+        ctx.setLineDash([]);
+        // police emblem on the entrance floor
+        ctx.save();
+        ctx.translate(0, 190);
+        ctx.globalAlpha = 0.55;
+        ctx.strokeStyle = '#3d6ea8'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(0, 0, 62, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = '#d9b24a'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 52, 0, TAU); ctx.stroke();
+        ctx.fillStyle = '#e7c463';
+        ctx.beginPath();
+        for (var sp = 0; sp < 10; sp++) {
+            var sa = -Math.PI / 2 + sp * Math.PI / 5;
+            var sr = sp % 2 ? 12 : 27;
+            if (sp === 0) ctx.moveTo(Math.cos(sa) * sr, Math.sin(sa) * sr);
+            else ctx.lineTo(Math.cos(sa) * sr, Math.sin(sa) * sr);
+        }
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#6f8fb5';
+        ctx.font = '800 9px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('KEISHICHO PRECINCT', 0, 44);
+        ctx.restore();
+        // ---- evidence cabinets left of the cell block ----
+        var cabs = [[-604, -372], [-604, -258]];
+        for (var cb = 0; cb < cabs.length; cb++) {
+            var bcx = cabs[cb][0], bcy = cabs[cb][1];
+            ctx.fillStyle = 'rgba(0,0,0,.35)';
+            roundPath(ctx, bcx - 74, bcy - 38, 156, 84, 5); ctx.fill();
+            ctx.fillStyle = '#33465d';
+            roundPath(ctx, bcx - 78, bcy - 42, 156, 84, 5); ctx.fill();
+            ctx.strokeStyle = 'rgba(170,205,245,.25)'; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(bcx - 72, bcy - 36, 144, 6);
+            ctx.strokeStyle = 'rgba(10,18,28,.6)'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(bcx - 72, bcy); ctx.lineTo(bcx + 72, bcy); ctx.stroke();
+            ctx.fillStyle = '#d9b24a';
+            roundPath(ctx, bcx - 34, bcy - 26, 68, 13, 2); ctx.fill();
+            ctx.fillStyle = '#1a2433'; ctx.font = '800 7px ' + FONT; ctx.textAlign = 'center';
+            ctx.fillText('EVIDENCE', bcx, bcy - 16);
+            ctx.fillStyle = '#9fb6cf';
+            ctx.fillRect(bcx - 18, bcy + 22, 36, 5);
+            ctx.fillRect(bcx - 18, bcy + 32, 36, 5);
+            ctx.textAlign = 'left';
+        }
+        // ---- cork notice board with wanted posters right of the cell block ----
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        roundPath(ctx, 521, -431, 176, 158, 6); ctx.fill();
+        ctx.fillStyle = '#2a3b52';
+        roundPath(ctx, 524, -436, 176, 158, 6); ctx.fill();
+        ctx.fillStyle = '#7a5b3a';
+        roundPath(ctx, 534, -426, 156, 138, 3); ctx.fill();
+        var pxs = [576, 612, 648];
+        for (var pj = 0; pj < 3; pj++) {
+            var px = pxs[pj], py = -398 + (pj === 1 ? 16 : 0);
+            ctx.fillStyle = '#e8e2d2';
+            roundPath(ctx, px - 15, py - 20, 30, 42, 2); ctx.fill();
+            ctx.fillStyle = '#c9a35a';
+            ctx.fillRect(px - 15, py - 20, 30, 8);
+            ctx.fillStyle = '#7c8aa0';
+            ctx.beginPath(); ctx.arc(px, py - 3, 6, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#6e604c';
+            ctx.fillRect(px - 10, py + 8, 20, 2); ctx.fillRect(px - 8, py + 13, 16, 2);
+            ctx.fillStyle = '#d94f4f';
+            ctx.beginPath(); ctx.arc(px, py - 22, 2.2, 0, TAU); ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(220,235,250,.65)';
+        ctx.font = '800 8px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('WANTED', 612, -308);
+        ctx.textAlign = 'left';
+        // ---- three holding cells along the back wall ----
+        for (var ci = 0; ci < (wh.cells || []).length; ci++) {
+            var c = wh.cells[ci];
+            var cl = c.x - c.w / 2, ct = c.y - c.h / 2;
+            var frontY = ct + c.h;
+            ctx.fillStyle = '#1a2332';
+            ctx.fillRect(cl, ct, c.w, c.h);
+            var cg = ctx.createLinearGradient(0, ct, 0, ct + c.h);
+            cg.addColorStop(0, 'rgba(0,0,0,.4)');
+            cg.addColorStop(0.45, 'rgba(0,0,0,0)');
+            cg.addColorStop(1, 'rgba(0,0,0,.25)');
+            ctx.fillStyle = cg;
+            ctx.fillRect(cl, ct, c.w, c.h);
+            // small barred window on the back wall
+            ctx.fillStyle = '#0d1520';
+            ctx.fillRect(c.x - 46, ct + 14, 92, 30);
+            ctx.fillStyle = '#1d3b5f';
+            ctx.fillRect(c.x - 42, ct + 17, 84, 24);
+            ctx.fillStyle = 'rgba(170,210,255,.35)';
+            ctx.fillRect(c.x - 42, ct + 17, 84, 6);
+            ctx.strokeStyle = '#0a1018'; ctx.lineWidth = 3;
+            for (var wb = -30; wb <= 30; wb += 15) {
+                ctx.beginPath(); ctx.moveTo(c.x + wb, ct + 14); ctx.lineTo(c.x + wb, ct + 44); ctx.stroke();
+            }
+            // bunk bed
+            var bx = c.x - 114, by = ct + 60;
+            ctx.fillStyle = '#0b121b';
+            ctx.fillRect(bx - 4, by - 4, 128, 62);
+            ctx.fillStyle = '#3b4c63';
+            ctx.fillRect(bx, by, 120, 54);
+            ctx.fillStyle = '#556a86';
+            ctx.fillRect(bx + 2, by + 2, 116, 50);
+            ctx.fillStyle = '#c9d3df';
+            roundPath(ctx, bx + 4, by + 4, 112, 46, 6); ctx.fill();
+            ctx.fillStyle = '#33557f';
+            roundPath(ctx, bx + 46, by + 3, 72, 48, 5); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.14)';
+            ctx.fillRect(bx + 50, by + 8, 64, 5);
+            ctx.fillStyle = '#eef3f8';
+            roundPath(ctx, bx + 9, by + 10, 30, 30, 7); ctx.fill();
+            ctx.fillStyle = 'rgba(70,90,115,.35)';
+            ctx.fillRect(bx + 13, by + 28, 22, 2);
+            ctx.strokeStyle = '#141d29'; ctx.lineWidth = 2;
+            ctx.strokeRect(bx, by, 120, 54);
+            // toilet and sink on the right side
+            var txo = c.x + 98, tyo = ct + 112;
+            ctx.fillStyle = '#c8d2dd';
+            roundPath(ctx, txo - 15, tyo - 22, 30, 16, 4); ctx.fill();
+            ctx.fillStyle = '#e6edf4';
+            ctx.beginPath(); ctx.ellipse(txo, tyo + 2, 13, 10, 0, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#9fb0c2';
+            ctx.beginPath(); ctx.ellipse(txo, tyo + 2, 8, 6, 0, 0, TAU); ctx.fill();
+            ctx.strokeStyle = 'rgba(20,30,45,.4)'; ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.ellipse(txo, tyo + 2, 13, 10, 0, 0, TAU); ctx.stroke();
+            ctx.fillStyle = '#c8d2dd';
+            roundPath(ctx, txo - 14, ct + 66, 28, 20, 5); ctx.fill();
+            ctx.fillStyle = '#8fa3ba';
+            ctx.beginPath(); ctx.ellipse(txo, ct + 76, 9, 6, 0, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#dbe6f0';
+            ctx.fillRect(txo - 2, ct + 60, 4, 8);
+            // chalk tally marks
+            ctx.strokeStyle = 'rgba(220,230,240,.35)'; ctx.lineWidth = 1.4;
+            for (var tl = 0; tl < 4; tl++) {
+                ctx.beginPath();
+                ctx.moveTo(c.x - 56 + tl * 8, ct + 156);
+                ctx.lineTo(c.x - 56 + tl * 8, ct + 172);
+                ctx.stroke();
+            }
+            ctx.beginPath();
+            ctx.moveTo(c.x - 60, ct + 168); ctx.lineTo(c.x - 28, ct + 160); ctx.stroke();
+            // cell number stencil
+            ctx.fillStyle = 'rgba(160,200,235,.32)';
+            ctx.font = '800 26px ' + FONT;
+            ctx.textAlign = 'center';
+            ctx.fillText(c.no, c.x, frontY - 78);
+            ctx.textAlign = 'left';
+            // ---- steel bars across the front (south) side ----
+            var barTop = frontY - 58, barBot = frontY - 2;
+            ctx.fillStyle = 'rgba(0,0,0,.5)';
+            ctx.fillRect(cl - 4, frontY, c.w + 8, 8);
+            for (var bar = cl + 9; bar < cl + c.w - 4; bar += 16) {
+                ctx.fillStyle = '#39485c';
+                ctx.fillRect(bar, barTop, 4.5, barBot - barTop);
+                ctx.fillStyle = '#8ea4bf';
+                ctx.fillRect(bar, barTop, 1.4, barBot - barTop);
+            }
+            ctx.fillStyle = '#2a3647';
+            ctx.fillRect(cl - 2, barTop, c.w + 4, 6);
+            ctx.fillRect(cl - 2, barBot - 5, c.w + 4, 6);
+            ctx.fillStyle = 'rgba(190,210,235,.55)';
+            ctx.fillRect(cl - 2, barTop, c.w + 4, 1.6);
+            ctx.fillStyle = '#1d2836';
+            ctx.fillRect(cl - 8, ct, 10, c.h);
+            ctx.fillRect(cl + c.w - 2, ct, 10, c.h);
+            ctx.fillStyle = 'rgba(190,210,235,.35)';
+            ctx.fillRect(cl - 8, ct, 2, c.h);
+            ctx.fillRect(cl + c.w - 2, ct, 2, c.h);
+            // heavy steel frame around the whole cell
+            ctx.strokeStyle = '#0a1019'; ctx.lineWidth = 5;
+            ctx.strokeRect(cl, ct, c.w, c.h);
+            ctx.strokeStyle = 'rgba(150,180,215,.28)'; ctx.lineWidth = 1.5;
+            ctx.strokeRect(cl + 3, ct + 3, c.w - 6, c.h - 6);
+            // gold lock plate on the gate
+            ctx.fillStyle = '#c9a646';
+            roundPath(ctx, cl + c.w - 46, frontY - 46, 22, 26, 4); ctx.fill();
+            ctx.fillStyle = '#1a2230';
+            ctx.beginPath(); ctx.arc(cl + c.w - 35, frontY - 35, 4, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#1a2230';
+            ctx.fillRect(cl + c.w - 37, frontY - 34, 4, 9);
+        }
+        // ---- visitor bench right of the aisle ----
+        var bench = function (bx, by, bw) {
+            ctx.fillStyle = 'rgba(0,0,0,.4)';
+            roundPath(ctx, bx - bw / 2 + 4, by - 25 + 6, bw, 50, 6); ctx.fill();
+            ctx.fillStyle = '#1c2634';
+            roundPath(ctx, bx - bw / 2, by - 25, bw, 50, 6); ctx.fill();
+            for (var sl = 0; sl < 4; sl++) {
+                ctx.fillStyle = sl === 1 ? '#8a6844' : '#7a5b3c';
+                roundPath(ctx, bx - bw / 2 + 6, by - 22 + sl * 11, bw - 12, 8, 3); ctx.fill();
+                ctx.fillStyle = 'rgba(255,255,255,.08)';
+                ctx.fillRect(bx - bw / 2 + 10, by - 21 + sl * 11, bw - 20, 2);
+            }
+            ctx.fillStyle = '#0f1722';
+            ctx.fillRect(bx - bw / 2 + 10, by - 26, 8, 52);
+            ctx.fillRect(bx + bw / 2 - 18, by - 26, 8, 52);
+        };
+        bench(330, -30, 300);
+        // ---- lockers along the left wall ----
+        for (var lk = 0; lk < 5; lk++) {
+            var lky = 22 + lk * 82;
+            ctx.fillStyle = 'rgba(0,0,0,.35)';
+            roundPath(ctx, inX0 + 20, lky + 4, 48, 76, 4); ctx.fill();
+            ctx.fillStyle = '#3a4d64';
+            roundPath(ctx, inX0 + 16, lky, 48, 76, 4); ctx.fill();
+            ctx.strokeStyle = 'rgba(170,205,245,.3)'; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,.1)';
+            ctx.fillRect(inX0 + 21, lky + 6, 38, 4);
+            ctx.fillStyle = 'rgba(10,18,28,.5)';
+            ctx.fillRect(inX0 + 25, lky + 15, 30, 2);
+            ctx.fillRect(inX0 + 25, lky + 20, 30, 2);
+            ctx.fillRect(inX0 + 25, lky + 54, 30, 2);
+            ctx.fillRect(inX0 + 25, lky + 59, 30, 2);
+            ctx.fillStyle = '#d9b24a';
+            roundPath(ctx, inX0 + 29, lky + 32, 22, 10, 2); ctx.fill();
+            ctx.fillStyle = '#c7d4e4';
+            ctx.fillRect(inX0 + 55, lky + 36, 4, 10);
+        }
+        // ---- water cooler and coffee machine along the right wall ----
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        roundPath(ctx, inX1 - 66, 154, 44, 78, 6); ctx.fill();
+        ctx.fillStyle = '#d7e1ec';
+        roundPath(ctx, inX1 - 70, 150, 44, 78, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(120,150,185,.5)'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#4b9fd8';
+        roundPath(ctx, inX1 - 62, 152, 28, 26, 7); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.35)';
+        ctx.fillRect(inX1 - 58, 156, 6, 16);
+        ctx.fillStyle = '#8fa3ba';
+        ctx.fillRect(inX1 - 56, 188, 4, 10);
+        ctx.fillRect(inX1 - 44, 188, 4, 10);
+        ctx.fillStyle = '#33465d';
+        roundPath(ctx, inX1 - 62, 204, 28, 14, 3); ctx.fill();
+        ctx.fillStyle = '#1c2634';
+        roundPath(ctx, inX1 - 74, 304, 62, 98, 6); ctx.fill();
+        ctx.fillStyle = '#2b3a4f';
+        roundPath(ctx, inX1 - 70, 308, 54, 90, 5); ctx.fill();
+        ctx.fillStyle = '#11202f';
+        roundPath(ctx, inX1 - 62, 316, 38, 20, 3); ctx.fill();
+        ctx.fillStyle = 'rgba(120,220,190,.6)';
+        ctx.fillRect(inX1 - 58, 320, 18, 3);
+        ctx.fillRect(inX1 - 58, 327, 28, 2);
+        ctx.fillStyle = '#c9a646';
+        ctx.beginPath(); ctx.arc(inX1 - 58, 348, 3.4, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(inX1 - 42, 348, 3.4, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#0a111a';
+        roundPath(ctx, inX1 - 58, 368, 30, 18, 3); ctx.fill();
+        ctx.fillStyle = '#3b4c63';
+        ctx.fillRect(inX1 - 70, 398, 54, 5);
+        // ---- guard desk with monitors ----
+        var dx0 = -500, dyy = -62, dw = 400, dh = 64;
+        ctx.fillStyle = 'rgba(0,0,0,.45)';
+        roundPath(ctx, dx0 + 5, dyy + 7, dw, dh, 8); ctx.fill();
+        ctx.fillStyle = '#2f3f55';
+        roundPath(ctx, dx0, dyy, dw, dh, 8); ctx.fill();
+        ctx.fillStyle = '#3d516b';
+        roundPath(ctx, dx0, dyy, dw, dh - 24, 8); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.1)';
+        ctx.fillRect(dx0 + 10, dyy + 4, dw - 20, 4);
+        ctx.strokeStyle = 'rgba(170,205,245,.25)'; ctx.lineWidth = 1.5;
+        roundPath(ctx, dx0, dyy, dw, dh, 8); ctx.stroke();
+        ctx.fillStyle = '#d9b24a';
+        ctx.fillRect(dx0 + 14, dyy + dh - 13, dw - 28, 3);
+        ctx.fillStyle = 'rgba(230,240,250,.6)';
+        ctx.font = '800 7px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('SERGEANT', -300, dyy + dh - 4);
+        ctx.textAlign = 'left';
+        var monX = [-112, 0, 112];
+        for (var mi = 0; mi < 3; mi++) {
+            var mx = -300 + monX[mi], my = -60;
+            ctx.fillStyle = '#0a0f17';
+            roundPath(ctx, mx - 32, my - 20, 64, 44, 4); ctx.fill();
+            ctx.fillStyle = '#0f2233';
+            roundPath(ctx, mx - 27, my - 15, 54, 34, 2); ctx.fill();
+            if (mi === 0) {
+                ctx.fillStyle = 'rgba(110,220,180,.55)';
+                ctx.fillRect(mx - 25, my - 13, 50, 3);
+                for (var sb2 = -21; sb2 <= 21; sb2 += 9) ctx.fillRect(mx + sb2, my - 10, 2, 24);
+            } else if (mi === 1) {
+                ctx.fillStyle = 'rgba(120,180,255,.5)';
+                ctx.fillRect(mx - 24, my - 12, 46, 22);
+                ctx.fillStyle = 'rgba(10,24,40,.3)';
+                ctx.fillRect(mx - 18, my - 6, 18, 3);
+                ctx.fillRect(mx, my + 2, 16, 3);
+            } else {
+                ctx.strokeStyle = 'rgba(255,200,110,.55)'; ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                for (var wv = -24; wv <= 24; wv += 4) {
+                    var wp = my + 6 + Math.sin(wv * 0.3 + mi) * 5;
+                    if (wv === -24) ctx.moveTo(mx + wv, wp); else ctx.lineTo(mx + wv, wp);
+                }
+                ctx.stroke();
+            }
+            ctx.fillStyle = 'rgba(255,255,255,.08)';
+            ctx.fillRect(mx - 27, my - 15 + ((S.time * 26 + mi * 13) % 34), 54, 2);
+            ctx.fillStyle = '#0a0f17';
+            ctx.fillRect(mx - 8, my + 22, 16, 5);
+        }
+        // keyboard and desk items
+        ctx.fillStyle = '#0d131c';
+        roundPath(ctx, -300, -20, 74, 14, 3); ctx.fill();
+        ctx.fillStyle = 'rgba(170,200,230,.35)';
+        for (var kk = 0; kk < 8; kk++) ctx.fillRect(-294 + kk * 8, -16, 5, 2.4);
+        ctx.fillStyle = '#e8e2d2';
+        roundPath(ctx, -414, -34, 30, 38, 2); ctx.save(); ctx.restore();
+        ctx.fillStyle = 'rgba(90,80,65,.5)';
+        ctx.fillRect(-408, -26, 18, 2); ctx.fillRect(-408, -20, 14, 2);
+        ctx.fillStyle = '#c5d0dd';
+        ctx.beginPath(); ctx.arc(-180, -40, 9, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#4a3428';
+        ctx.beginPath(); ctx.arc(-180, -40, 6.2, 0, TAU); ctx.fill();
+        ctx.strokeStyle = '#c5d0dd'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(-171, -40, 5, -1.2, 1.2); ctx.stroke();
+        drawGlow(-462, -50, 110, '#ffe2a8', 0.2);
+    }
+
+    function drawShootingRange(wh, hw, hh) {
+        var br = wh.barrier || { x: 0, y: 70, w: hw * 2 - 92, h: 34 };
+        var lanes = wh.lanes || [-360, -180, 0, 180, 360];
+        var x0 = -hw + 46, x1 = hw - 46;
+        var top = -hh + 46;
+        // ---- steel backstop / bullet trap along the far wall ----
+        ctx.fillStyle = '#191b1f';
+        ctx.fillRect(x0, top, x1 - x0, 84);
+        ctx.fillStyle = 'rgba(255,255,255,.05)';
+        for (var bp = x0; bp < x1; bp += 60) {
+            ctx.beginPath();
+            ctx.moveTo(bp, top + 4);
+            ctx.lineTo(bp + 34, top);
+            ctx.lineTo(bp + 60, top + 78);
+            ctx.lineTo(bp + 26, top + 84);
+            ctx.closePath();
+            ctx.fill();
+        }
+        for (var hb = x0; hb < x1; hb += 36) {
+            ctx.fillStyle = (Math.floor((hb - x0) / 36) % 2 === 0) ? 'rgba(255,214,102,.5)' : 'rgba(20,20,24,.85)';
+            ctx.fillRect(hb, top, 36, 7);
+        }
+        ctx.fillStyle = 'rgba(0,0,0,.55)';
+        ctx.fillRect(x0, top + 80, x1 - x0, 4);
+        for (var dn = 0; dn < 46; dn++) {
+            var ddx = x0 + 20 + hash(dn * 3.7, 11.3) * (x1 - x0 - 40);
+            var ddy = top + 16 + hash(dn * 5.1, 7.9) * 56;
+            ctx.fillStyle = 'rgba(0,0,0,.4)';
+            ctx.beginPath(); ctx.arc(ddx, ddy, 2.2, 0, TAU); ctx.fill();
+            ctx.fillStyle = 'rgba(255,220,200,.32)';
+            ctx.beginPath(); ctx.arc(ddx - 0.7, ddy - 0.7, 1.1, 0, TAU); ctx.fill();
+        }
+        // ---- shooting lanes ----
+        var laneTop = top + 84;
+        var laneBottom = br.y - br.h / 2;
+        var laneX0 = lanes[0] - 90, laneX1 = lanes[lanes.length - 1] + 90;
+        for (var l = 0; l < lanes.length; l++) {
+            var lx = lanes[l];
+            ctx.fillStyle = l % 2 ? 'rgba(255,255,255,.035)' : 'rgba(255,90,70,.06)';
+            ctx.fillRect(lx - 90, laneTop, 180, laneBottom - laneTop);
+            ctx.fillStyle = 'rgba(190,40,34,.22)';
+            ctx.fillRect(lx - 74, laneTop + 10, 148, 8);
+            ctx.fillStyle = 'rgba(255,214,180,.8)';
+            ctx.font = '800 15px ' + FONT;
+            ctx.textAlign = 'center';
+            ctx.fillText(String(l + 1), lx, top + 36);
+            if (l < lanes.length - 1) {
+                var dvx = lx + 90;
+                ctx.strokeStyle = 'rgba(255,180,160,.18)';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(dvx, laneTop); ctx.lineTo(dvx, laneBottom); ctx.stroke();
+                ctx.fillStyle = '#3c424c';
+                for (var dp = laneTop + 16; dp < laneBottom; dp += 38) {
+                    ctx.beginPath(); ctx.arc(dvx, dp, 3, 0, TAU); ctx.fill();
+                }
+            }
+        }
+        ctx.textAlign = 'left';
+        ctx.strokeStyle = 'rgba(255,180,160,.18)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(laneX0, laneTop); ctx.lineTo(laneX0, laneBottom);
+        ctx.moveTo(laneX1, laneTop); ctx.lineTo(laneX1, laneBottom);
+        ctx.stroke();
+        var dMarks = [[-20, '5M'], [-90, '10M']];
+        for (var m = 0; m < dMarks.length; m++) {
+            var my = dMarks[m][0];
+            ctx.strokeStyle = 'rgba(255,214,180,.16)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(laneX0 + 4, my); ctx.lineTo(laneX1 - 4, my); ctx.stroke();
+            ctx.fillStyle = 'rgba(255,214,180,.5)';
+            ctx.font = '800 8px ' + FONT;
+            ctx.fillText(dMarks[m][1], laneX0 + 8, my - 4);
+        }
+        // ---- firing line and shooter floor ----
+        var flY = 126;
+        ctx.strokeStyle = 'rgba(255,214,102,.7)';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([22, 16]);
+        ctx.beginPath(); ctx.moveTo(x0 + 6, flY); ctx.lineTo(x1 - 6, flY); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(255,214,102,.55)';
+        ctx.font = '800 9px ' + FONT;
+        ctx.fillText('FIRING LINE', x0 + 12, flY + 14);
+        ctx.textAlign = 'right';
+        ctx.fillText('NO COPS INSIDE', x1 - 12, flY + 14);
+        ctx.textAlign = 'center';
+        for (var fn = 0; fn < lanes.length; fn++) {
+            ctx.fillStyle = 'rgba(255,214,180,.2)';
+            ctx.font = '800 34px ' + FONT;
+            ctx.fillText(String(fn + 1), lanes[fn], 250);
+        }
+        ctx.textAlign = 'left';
+        // shooter benches: ammo boxes and ear muffs at each stall
+        for (var sb = 0; sb < lanes.length; sb++) {
+            var sx = lanes[sb];
+            ctx.fillStyle = 'rgba(0,0,0,.35)';
+            roundPath(ctx, sx - 52, 174, 104, 26, 5); ctx.fill();
+            ctx.fillStyle = '#4a2a22';
+            roundPath(ctx, sx - 52, 170, 104, 24, 5); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,150,120,.3)'; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,.08)';
+            ctx.fillRect(sx - 46, 172, 92, 4);
+            ctx.fillStyle = '#5d6b3a';
+            roundPath(ctx, sx - 40, 173, 26, 16, 3); ctx.fill();
+            ctx.fillStyle = '#d9c06a';
+            ctx.fillRect(sx - 37, 176, 20, 3);
+            ctx.fillStyle = '#3f4a2c';
+            roundPath(ctx, sx - 8, 175, 18, 12, 2); ctx.fill();
+            ctx.strokeStyle = '#20242b'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(sx + 28, 180, 7, Math.PI, TAU); ctx.stroke();
+            ctx.fillStyle = '#15181d';
+            ctx.beginPath(); ctx.arc(sx + 20, 181, 3.4, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(sx + 36, 181, 3.4, 0, TAU); ctx.fill();
+        }
+        // lockers along the right wall
+        for (var lk = 0; lk < 5; lk++) {
+            var lky = 176 + lk * 42;
+            ctx.fillStyle = '#3a1717';
+            roundPath(ctx, x1 - 58, lky, 46, 38, 4); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,150,120,.25)'; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,.1)';
+            ctx.fillRect(x1 - 52, lky + 5, 34, 3);
+            ctx.fillStyle = '#d9c06a';
+            ctx.beginPath(); ctx.arc(x1 - 56, lky + 20, 2.4, 0, TAU); ctx.fill();
+        }
+        // shooting mats along the left wall
+        for (var mt2 = 0; mt2 < 3; mt2++) {
+            ctx.fillStyle = 'rgba(20,30,24,.55)';
+            roundPath(ctx, x0 + 12, 176 + mt2 * 56, 40, 46, 5); ctx.fill();
+            ctx.strokeStyle = 'rgba(120,180,140,.25)'; ctx.lineWidth = 1.5; ctx.stroke();
+        }
+        // ---- barrier in the middle ----
+        ctx.fillStyle = 'rgba(0,0,0,.45)';
+        ctx.fillRect(x0, br.y - br.h / 2 + 7, x1 - x0, br.h);
+        ctx.fillStyle = '#262a31';
+        roundPath(ctx, x0, br.y - br.h / 2, x1 - x0, br.h, 6); ctx.fill();
+        ctx.fillStyle = '#a52822';
+        roundPath(ctx, x0, br.y - br.h / 2, x1 - x0, br.h - 9, 6); ctx.fill();
+        ctx.fillStyle = 'rgba(255,160,140,.28)';
+        ctx.fillRect(x0 + 8, br.y - br.h / 2 + 3, x1 - x0 - 16, 4);
+        ctx.fillStyle = 'rgba(0,0,0,.25)';
+        ctx.fillRect(x0 + 6, br.y + br.h / 2 - 13, x1 - x0 - 12, 4);
+        for (var hz = 0; hz < 42; hz += 14) {
+            ctx.fillStyle = (hz / 14) % 2 ? 'rgba(255,214,102,.7)' : 'rgba(30,26,24,.8)';
+            ctx.fillRect(x0 + hz, br.y - br.h / 2 + 2, 14, br.h - 13);
+            ctx.fillRect(x1 - 14 - hz, br.y - br.h / 2 + 2, 14, br.h - 13);
+        }
+        for (var pb = 0; pb < lanes.length; pb++) {
+            var px2 = lanes[pb];
+            ctx.fillStyle = '#2b3038';
+            roundPath(ctx, px2 - 30, br.y - br.h / 2 - 3, 60, 12, 4); ctx.fill();
+            ctx.fillStyle = 'rgba(255,170,150,.35)';
+            ctx.fillRect(px2 - 24, br.y - br.h / 2 - 1, 48, 2.5);
+            ctx.fillStyle = '#171b21';
+            roundPath(ctx, px2 - 9, br.y - br.h / 2 - 6, 18, 9, 3); ctx.fill();
+        }
+        for (var bk = 0; bk < 14; bk++) {
+            var bx2 = x0 + 14 + bk * ((x1 - x0 - 28) / 13);
+            ctx.fillStyle = 'rgba(0,0,0,.35)';
+            ctx.beginPath(); ctx.arc(bx2, br.y + br.h / 2 - 6, 2, 0, TAU); ctx.fill();
+        }
+        // ---- the five peach dummies at the end ----
+        for (var d = 0; d < (wh.dummies || []).length; d++) drawRangeDummy(wh.dummies[d]);
+    }
+
+    function drawRangeFx() {
+        // tracers
+        for (var i = 0; i < S.bullets.length; i++) {
+            var bu = S.bullets[i];
+            if (!bu.inRange) continue;
+            var tx = bu.x - bu.vx * 0.05, ty = bu.y - bu.vy * 0.05;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.lineCap = 'round';
+            var g = ctx.createLinearGradient(tx, ty, bu.x, bu.y);
+            g.addColorStop(0, 'rgba(255,160,60,0)');
+            g.addColorStop(0.55, 'rgba(255,190,85,.28)');
+            g.addColorStop(1, 'rgba(255,232,170,.82)');
+            ctx.strokeStyle = g; ctx.lineWidth = 7;
+            ctx.beginPath(); ctx.moveTo(bu.x, bu.y); ctx.lineTo(tx, ty); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,250,225,.88)'; ctx.lineWidth = 2.4;
+            ctx.beginPath(); ctx.moveTo(bu.x, bu.y); ctx.lineTo(bu.x - bu.vx * 0.024, bu.y - bu.vy * 0.024); ctx.stroke();
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = '#fffdf0';
+            ctx.beginPath(); ctx.arc(bu.x, bu.y, 1.9, 0, TAU); ctx.fill();
+            ctx.restore();
+        }
+        // muzzle smoke, casings, sparks and hit effects
+        for (var j = 0; j < S.parts.length; j++) {
+            var pa = S.parts[j];
+            var a = Math.max(0, pa.life / pa.max);
+            if (pa.kind === 'smoke') {
+                ctx.fillStyle = hexRgba(pa.color || '#5a6068', a * 0.42);
+                ctx.beginPath(); ctx.arc(pa.x, pa.y, pa.size, 0, TAU); ctx.fill();
+            } else if (pa.kind === 'fire') {
+                ctx.fillStyle = 'rgba(255,' + Math.floor(120 + 110 * a) + ',60,' + (a * 0.85).toFixed(3) + ')';
+                ctx.beginPath(); ctx.arc(pa.x, pa.y, pa.size, 0, TAU); ctx.fill();
+            } else if (pa.kind === 'casing') {
+                ctx.save();
+                ctx.translate(pa.x, pa.y);
+                ctx.rotate(pa.rot || 0);
+                ctx.globalAlpha = Math.min(1, a * 2.2);
+                ctx.fillStyle = '#f2c15a';
+                ctx.fillRect(-pa.size, -pa.size * 0.42, pa.size * 2, pa.size * 0.84);
+                ctx.fillStyle = 'rgba(255,246,205,.85)';
+                ctx.fillRect(-pa.size * 0.6, -pa.size * 0.36, pa.size * 0.55, pa.size * 0.3);
+                ctx.restore();
+            } else if (pa.kind === 'shock') {
+                ctx.strokeStyle = hexRgba(pa.color || '#ffd166', a * 0.72);
+                ctx.lineWidth = Math.max(1, 4 * a);
+                ctx.beginPath(); ctx.arc(pa.x, pa.y, pa.size, 0, TAU); ctx.stroke();
+            } else if (pa.kind === 'dmgtext') {
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, a * 2.2);
+                ctx.font = '800 ' + (16 + (1 - a) * 6).toFixed(1) + 'px ' + FONT;
+                ctx.textAlign = 'center';
+                ctx.lineWidth = 5;
+                ctx.strokeStyle = 'rgba(20,4,8,.9)';
+                ctx.strokeText(pa.text, pa.x, pa.y);
+                ctx.fillStyle = pa.color || '#ff8a9a';
+                ctx.fillText(pa.text, pa.x, pa.y);
+                ctx.restore();
+            } else {
+                ctx.strokeStyle = hexRgba(pa.color || '#ffe6a8', a * 0.9);
+                ctx.lineWidth = pa.size;
+                ctx.beginPath();
+                ctx.moveTo(pa.x, pa.y);
+                ctx.lineTo(pa.x - pa.vx * 0.02, pa.y - pa.vy * 0.02);
+                ctx.stroke();
+            }
+        }
+    }
+
     function drawWarehouseScene() {
         var wh = S.wh;
         if (!wh) return;
@@ -11253,7 +12122,7 @@
         var floorCol = {
             casino: '#22182c', restaurant: '#241c16', apartment: '#1e1c26',
             house: '#1c241b', shop: '#231b26', jail: '#141c26',
-            bank: '#1a2029', warehouse: '#171b21', hospital: '#182c2c', metro: '#1a253a'
+            bank: '#1a2029', warehouse: '#171b21', hospital: '#182c2c', metro: '#1a253a', shooting: '#2b1414'
         }[kind] || '#171b21';
         // floor
         ctx.fillStyle = floorCol;
@@ -11273,7 +12142,7 @@
         ctx.strokeRect(-hw + 70, -hh + 70, wh.w - 140, wh.h - 140);
         ctx.setLineDash([]);
         // walls
-        ctx.fillStyle = '#242c38';
+        ctx.fillStyle = kind === 'shooting' ? '#4c1414' : '#242c38';
         ctx.fillRect(-hw, -hh, wh.w, 46);
         ctx.fillRect(-hw, hh - 46, wh.w, 46);
         ctx.fillRect(-hw, -hh, 46, wh.h);
@@ -11286,6 +12155,7 @@
             ctx.fillStyle = (Math.floor(hs / 46) % 2 === 0) ? 'rgba(255,214,102,.16)' : 'rgba(20,24,30,.5)';
             ctx.fillRect(hs, hh - 54, 46, 8);
         }
+        if (kind === 'jail') drawJailInterior(wh, hw, hh);
         // exit door
         var d = wh.door;
         ctx.fillStyle = '#0a0e13';
@@ -11299,6 +12169,7 @@
         ctx.fillText('EXIT', d.x, d.y + 3);
         ctx.textAlign = 'left';
         drawGlow(d.x, d.y, 150, '#ffd9a0', 0.1);
+        if (kind === 'shooting') drawShootingRange(wh, hw, hh);
         // furniture
         for (var f = 0; f < (wh.furn || []).length; f++) {
             var fu = wh.furn[f];
@@ -11439,19 +12310,6 @@
             ctx.fillText(st.label, st.x, st.y - 44);
             ctx.textAlign = 'left';
         }
-        // one-way bars at the jail
-        if (kind === 'jail') {
-            ctx.strokeStyle = 'rgba(160,190,215,.4)';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            for (var jx = -hw + 190; jx < hw - 160; jx += 26) {
-                ctx.moveTo(jx, 60);
-                ctx.lineTo(jx, 150);
-            }
-            ctx.stroke();
-            ctx.fillStyle = 'rgba(160,190,215,.5)';
-            ctx.fillRect(-hw + 180, 56, wh.w - 350, 6);
-        }
         // crates
         for (var i = 0; i < (kind === 'warehouse' ? wh.crates.length : 0); i++) {
             var c = wh.crates[i];
@@ -11472,12 +12330,17 @@
             if (wh.npcs[n].kind === 'cashier' && !wh.npcs[n].alive) continue;
             drawWhNpc(wh.npcs[n]);
         }
+        // friends inside the same shooting range
+        if (kind === 'shooting' && wh.b) drawRemoteRangePlayers(Math.round(wh.b.x) + ',' + Math.round(wh.b.y));
         // player
         drawPlayerFoot();
+        if (kind === 'shooting') drawRangeFx();
         // overhead lamps
-        for (var lx = -hw + 260; lx < hw; lx += 420) {
-            for (var ly = -hh + 240; ly < hh; ly += 380) {
-                drawGlow(lx, ly, 300, '#ffe6b8', 0.07);
+        if (kind !== 'jail') {
+            for (var lx = -hw + 260; lx < hw; lx += 420) {
+                for (var ly = -hh + 240; ly < hh; ly += 380) {
+                    drawGlow(lx, ly, 300, '#ffe6b8', 0.07);
+                }
             }
         }
     }
@@ -12314,6 +13177,59 @@
                         }
                     }
                 }
+            }
+            if (hit) S.bullets.splice(i, 1);
+        }
+    }
+
+    function rangeSegDist(px, py, ax, ay, bx, by) {
+        var vx = bx - ax, vy = by - ay;
+        var l2 = vx * vx + vy * vy;
+        var t = l2 > 0 ? clamp(((px - ax) * vx + (py - ay) * vy) / l2, 0, 1) : 0;
+        return len(px - (ax + vx * t), py - (ay + vy * t));
+    }
+
+    // Shooting range: bullets fly over the barrier and knock the peach targets down.
+    function updateRangeBullets(dt) {
+        var wh = S.wh;
+        if (!wh) return;
+        var hw = wh.w / 2, hh = wh.h / 2;
+        for (var i = S.bullets.length - 1; i >= 0; i--) {
+            var b = S.bullets[i];
+            if (!b.inRange) continue;
+            var px0 = b.x, py0 = b.y;
+            b.life -= dt;
+            if (b.life <= 0) { S.bullets.splice(i, 1); continue; }
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+            var hit = false;
+            if (wh.dummies) {
+                for (var d = 0; d < wh.dummies.length; d++) {
+                    var dm = wh.dummies[d];
+                    if (dm.down) continue;
+                    if (rangeSegDist(dm.x, dm.y - 28, px0, py0, b.x, b.y) < 26) {
+                        dm.down = true;
+                        dm.t = 0;
+                        dm.rise = 0;
+                        dm.downAng = Math.atan2(b.vy, b.vx);
+                        for (var p2 = 0; p2 < 8; p2++) {
+                            part(dm.x + rnd(-10, 10), dm.y - 18 + rnd(-12, 12), rnd(-140, 140), rnd(-140, 140), rnd(0.18, 0.4), rnd(1.4, 3.4), '#ffb08a', p2 < 3 ? 'shock' : 'spark');
+                        }
+                        for (var p3 = 0; p3 < 4; p3++) {
+                            part(dm.x + rnd(-8, 8), dm.y - 20 + rnd(-10, 10), rnd(-40, 40), rnd(-70, -20), rnd(0.3, 0.5), rnd(3, 5), '#ffe0c4', 'smoke');
+                        }
+                        S.parts.push({ x: dm.x, y: dm.y - 52, vx: 0, vy: -34, life: 0.65, max: 0.65, size: 10, color: '#ffe9cf', kind: 'dmgtext', text: 'HIT' });
+                        playSfx('crash', 0.2, 1.5, 0.25);
+                        hit = true;
+                        break;
+                    }
+                }
+            }
+            // walls and the steel backstop
+            if (!hit && (b.x < -hw + 46 || b.x > hw - 46 || b.y < -hh + 46 || b.y > hh - 46)) {
+                for (var s = 0; s < 5; s++) part(b.x, b.y, rnd(-110, 110), rnd(-110, 110), rnd(0.1, 0.28), rnd(1, 2.4), '#ffd0a0', 'spark');
+                playSfx('crash', 0.16, 1.3, 0.2);
+                hit = true;
             }
             if (hit) S.bullets.splice(i, 1);
         }
@@ -13342,7 +14258,7 @@
         crane: '#8896a3', plane: '#c9d6e2', tower: '#7c8b99', animal: '#3f5a3f',
         marquee: '#3a2b46', awning: '#b5533c', statue: '#8b8578',
         mailbox: '#6c7a86', watertower: '#5b6a78', billboard: '#2f3a46', vending: '#c22f35',
-        lantern: '#2a2018', stall: '#8a3b2e', pier: '#5b4630'
+        lantern: '#2a2018', stall: '#8a3b2e', pier: '#5b4630', target_sign: '#3a1010'
     };
     function drawWorld() {
         var z = S.cam.zoom;
@@ -13818,6 +14734,24 @@
                 ctx.fillRect(-pr.w / 2 + 6, -pr.h / 2 + 5, pr.w - 12, 5);
                 ctx.fillStyle = 'rgba(95,231,255,.55)';
                 ctx.fillRect(-pr.w / 2 + 6, pr.h / 2 - 10, pr.w * 0.55, 4);
+            } else if (pr.kind === 'target_sign') {
+                // red bullseye sign in front of the shooting range door
+                ctx.fillStyle = '#3a1010';
+                roundPath(ctx, -pr.w / 2, -pr.h / 2, pr.w, pr.h, 6);
+                ctx.fill();
+                ctx.strokeStyle = '#ffb3a8';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                var _tr = pr.w * 0.36;
+                ctx.fillStyle = '#f6f1e8';
+                ctx.beginPath(); ctx.arc(0, 0, _tr, 0, TAU); ctx.fill();
+                ctx.fillStyle = '#d62828';
+                ctx.beginPath(); ctx.arc(0, 0, _tr * 0.74, 0, TAU); ctx.fill();
+                ctx.fillStyle = '#f6f1e8';
+                ctx.beginPath(); ctx.arc(0, 0, _tr * 0.45, 0, TAU); ctx.fill();
+                ctx.fillStyle = '#d62828';
+                ctx.beginPath(); ctx.arc(0, 0, _tr * 0.2, 0, TAU); ctx.fill();
+                drawGlow(0, 0, 80, '#ff5a4d', 0.26);
             } else if (pr.kind === 'vending') {
                 if (pr.smashed) {
                     ctx.fillStyle = '#14171c';
@@ -13977,6 +14911,23 @@
                 ctx.fillStyle = '#8a2f4f';
                 ctx.fillRect(-1, -9, 2, 6);
             }
+            ctx.restore();
+        }
+
+        // floating target icon above the shooting range
+        for (i = 0; i < S.buildings.length; i++) {
+            b = S.buildings[i];
+            if (b.kind !== 'shooting') continue;
+            if (b.x + b.w < view.l - 80 || b.x > view.r + 80 || b.y + b.h < view.t - 200 || b.y > view.b + 80) continue;
+            var _rgl = Math.min(165, (b.hgt || 24) * 0.8);
+            var _rgx = b.x + b.w / 2, _rgy = b.y + b.h - _rgl - 26 + Math.sin(S.time * 2.4 + b.x * 0.01) * 4;
+            drawGlow(_rgx, _rgy, 50, '#ff5a4d', 0.4);
+            ctx.save();
+            ctx.translate(_rgx, _rgy);
+            ctx.fillStyle = '#f6f1e8'; ctx.beginPath(); ctx.arc(0, 0, 13, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#d62828'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#f6f1e8'; ctx.beginPath(); ctx.arc(0, 0, 6.2, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#d62828'; ctx.beginPath(); ctx.arc(0, 0, 2.8, 0, TAU); ctx.fill();
             ctx.restore();
         }
 
@@ -18330,10 +19281,11 @@
             ctx.restore();
             }
         }
-        // heat shimmer (wavy air) when temp >= 40
-        if (S.started && S.temp != null && S.temp >= 40) {
-            var _ha = clamp((S.temp - 40) / 10, 0, 1);
-            if (_ha > 0.03) {
+        // heat shimmer (wavy air) when it is hot, plus exhaust heat distortion behind cars
+        var _whCarsOn = S.started && S.scene !== 'wh' && S.player;
+        var _hotOn = S.started && S.temp != null && S.temp >= 33;
+        var _ha = _hotOn ? clamp((S.temp - 33) / 14, 0, 1) : 0;
+        if (_hotOn || _whCarsOn) {
             if (!S.heatBuf) S.heatBuf = document.createElement('canvas');
             var _hb = S.heatBuf;
             if (_hb.width !== W || _hb.height !== H) { _hb.width = W; _hb.height = H; }
@@ -18341,57 +19293,101 @@
             _hctx.clearRect(0, 0, W, H);
             _hctx.drawImage(ctx.canvas, 0, 0, ctx.canvas.width, ctx.canvas.height, 0, 0, W, H);
             ctx.clearRect(0, 0, W, H);
-            var _tile = 64;
             ctx.save();
             ctx.beginPath();
             ctx.rect(0, 0, W, H);
             ctx.clip();
             ctx.drawImage(_hb, 0, 0);
-            var _rearZones = [];
-            var _camZ = S.cam.zoom || 1;
-            if (S.cars) {
-                for (var _rci = 0; _rci < S.cars.length; _rci++) {
-                    var _rc = S.cars[_rci];
-                    if (!_rc || _rc.remove) continue;
-                    var _rax = _rc.x - Math.cos(_rc.angle || 0) * 28;
-                    var _ray = _rc.y - Math.sin(_rc.angle || 0) * 28;
-                    var _rss = worldToScreen(_rax, _ray);
-                    var _rsx = _rss.x;
-                    var _rsy = _rss.y;
-                    if (_rsx > -70 && _rsx < W + 70 && _rsy > -70 && _rsy < H + 70) _rearZones.push({ x: _rsx, y: _rsy });
-                }
-            }
-            if (S.player && S.player.car) {
-                var _pc = S.player.car;
-                var _pax = _pc.x - Math.cos(_pc.angle || 0) * 28;
-                var _pay = _pc.y - Math.sin(_pc.angle || 0) * 28;
-                var _pss = worldToScreen(_pax, _pay);
-                var _psx = _pss.x;
-                var _psy = _pss.y;
-                if (_psx > -70 && _psx < W + 70 && _psy > -70 && _psy < H + 70) _rearZones.push({ x: _psx, y: _psy });
-            }
-            for (var _ty = 0; _ty < H; _ty += _tile) {
-                for (var _tx = 0; _tx < W; _tx += _tile) {
-                    var _boost = 1;
-                    var _tcx = _tx + _tile / 2;
-                    var _tcy = _ty + _tile / 2;
-                    for (var _rzi = 0; _rzi < _rearZones.length; _rzi++) {
-                        var _rz = _rearZones[_rzi];
-                        var _rdx = _tcx - _rz.x;
-                        var _rdy = _tcy - _rz.y;
-                        var _rd2 = _rdx * _rdx + _rdy * _rdy;
-                        if (_rd2 < 4900) {
-                            var _bf = 1 - Math.sqrt(_rd2) / 70;
-                            _boost = Math.max(_boost, 1 + _bf * 1.6);
+            if (_hotOn && _ha > 0.02) {
+                // two layers of rising hot-air columns
+                var _t = S.time;
+                var _tile = 48;
+                for (var _ly = 0; _ly < 2; _ly++) {
+                    var _ls = _ly === 0 ? 1 : -0.8;
+                    var _loff = _ly * 19;
+                    var _lamp = _ly === 0 ? 1 : 0.62;
+                    for (var _ty = 0; _ty < H + _tile; _ty += _tile) {
+                        for (var _tx = 0; _tx < W + _tile; _tx += _tile) {
+                            var _tcy = _ty + _tile / 2;
+                            var _tcx = _tx + _tile / 2;
+                            var _w1 = Math.sin(_tcy * 0.05 - _t * 4.6 * _ls + _loff + Math.sin(_tcx * 0.014 + _t * 0.7) * 2.4);
+                            var _w2 = Math.sin(_tcx * 0.024 + _t * 2.2 * _ls + _loff * 0.5 + _tcy * 0.019);
+                            var _gust = 0.55 + 0.45 * Math.sin(_tcy * 0.008 - _t * 0.9 + _tcx * 0.005 + _loff);
+                            var _ox = (_w1 * 0.75 + _w2 * 0.35) * (_ha * 8.5) * _lamp * _gust;
+                            var _oy = Math.cos(_tcx * 0.03 - _t * 3.4 * _ls + _tcy * 0.02 + _loff) * (_ha * 4.6) * _lamp * _gust;
+                            ctx.drawImage(_hb, _tx - 2, _ty - 2, _tile + 4, _tile + 4, _tx + _ox - 2, _ty + _oy - 2, _tile + 4, _tile + 4);
                         }
                     }
-                    var _ox = Math.sin(_ty * 0.06 + S.time * 4.0 + Math.sin(_tx * 0.02) * 2) * (_ha * 3.5) * _boost;
-                    var _oy = Math.cos(_tx * 0.05 + S.time * 3.0 + _ty * 0.01) * (_ha * 2.5) * _boost;
-                    ctx.drawImage(_hb, _tx, _ty, _tile, _tile, _tx + _ox - 1, _ty + _oy - 1, _tile + 2, _tile + 2);
+                }
+                ctx.fillStyle = 'rgba(255,176,88,' + (0.03 + _ha * 0.055 + Math.sin(_t * 3.3) * 0.012).toFixed(3) + ')';
+                ctx.fillRect(0, 0, W, H);
+            }
+            // exhaust heat plumes behind moving cars
+            if (_whCarsOn) {
+                var _exList = [];
+                if (S.cars) {
+                    for (var _rci = 0; _rci < S.cars.length; _rci++) {
+                        var _rc = S.cars[_rci];
+                        if (!_rc || _rc.remove) continue;
+                        _exList.push(_rc);
+                    }
+                }
+                if (S.player.car && _exList.indexOf(S.player.car) < 0) _exList.push(S.player.car);
+                var _trot = S.cam.rot || 0;
+                var _tzoom = S.cam.zoom || 1;
+                var _xt = S.time;
+                for (var _ei = 0; _ei < _exList.length; _ei++) {
+                    var _ec = _exList[_ei];
+                    var _spd = Math.abs(_ec.speed || 0);
+                    var _wv2 = Math.hypot(_ec.vx || 0, _ec.vy || 0);
+                    if (_wv2 > _spd) _spd = _wv2;
+                    var _isMine = S.player.car === _ec;
+                    if (_spd < 10) continue;
+                    var _ea = _ec.angle || 0;
+                    var _back = (_ec.h ? _ec.h * 0.55 : 26);
+                    var _rwx = _ec.x - Math.cos(_ea) * _back;
+                    var _rwy = _ec.y - Math.sin(_ea) * _back;
+                    var _rs = worldToScreen(_rwx, _rwy);
+                    if (_rs.x < -160 || _rs.x > W + 160 || _rs.y < -160 || _rs.y > H + 160) continue;
+                    var _sa = _ea + _trot;
+                    var _dx = -Math.cos(_sa), _dy = -Math.sin(_sa);
+                    var _nx = -_dy, _ny = _dx;
+                    var _plen = Math.min(190, 44 + _spd * 0.32) * (0.75 + _tzoom * 0.25);
+                    if (_isMine) _plen *= 1.2;
+                    var _pw1 = 10 + _plen * 0.34;
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(_rs.x + _nx * 5, _rs.y + _ny * 5);
+                    var _wobA = Math.sin(_xt * 8 + _ei) * 4;
+                    var _wobB = Math.sin(_xt * 8 + _ei + 1.3) * 4;
+                    ctx.lineTo(_rs.x + _dx * _plen + _nx * (_pw1 + _wobA), _rs.y + _dy * _plen + _ny * (_pw1 + _wobA) - 12 * (_plen / 110));
+                    ctx.lineTo(_rs.x + _dx * _plen - _nx * (_pw1 + _wobB), _rs.y + _dy * _plen - _ny * (_pw1 + _wobB) - 12 * (_plen / 110));
+                    ctx.lineTo(_rs.x - _nx * 5, _rs.y - _ny * 5);
+                    ctx.closePath();
+                    ctx.clip();
+                    var _slices = 9;
+                    for (var _sl = 0; _sl < _slices; _sl++) {
+                        var _f = (_sl + 0.5) / _slices;
+                        var _dist = _f * _plen;
+                        var _rise = _f * _f * 16 * (_plen / 110);
+                        var _px = _rs.x + _dx * _dist;
+                        var _py = _rs.y + _dy * _dist - _rise;
+                        var _sw = 34 + _f * _plen * 0.46;
+                        var _sh = 26 + _f * _plen * 0.34;
+                        var _wob = Math.sin(_xt * 11 - _f * 8 + _ei * 1.9) * (3 + _f * 11);
+                        var _wo2 = Math.cos(_xt * 8.5 - _f * 6 + _ei * 0.7) * (1.5 + _f * 5);
+                        var _destX = _px - _sw / 2 + _nx * _wob;
+                        var _destY = _py - _sh / 2 + _ny * _wob - _wo2;
+                        ctx.drawImage(_hb, _px - _sw / 2, _py - _sh / 2, _sw, _sh, _destX, _destY, _sw, _sh);
+                        if (_sl % 2 === 1) {
+                            ctx.fillStyle = 'rgba(255,228,205,' + (0.06 + 0.04 * _f).toFixed(3) + ')';
+                            ctx.fillRect(_destX + _sw * 0.18, _destY + _sh * 0.2, _sw * 0.64, _sh * 0.6);
+                        }
+                    }
+                    ctx.restore();
                 }
             }
             ctx.restore();
-            }
         }
         if (S.started) {
             var _hudNow = performance.now();
