@@ -17831,19 +17831,19 @@
         // opening door while entering / leaving
         if (car.doorOpen > 0.02) {
             ctx.save();
-            ctx.translate(-L * 0.06, Wd / 2 - 0.8);
-            ctx.rotate(car.doorOpen * 1.25);
+            ctx.translate(L * 0.28, Wd / 2 - 0.8);
+            ctx.rotate(-car.doorOpen * 1.25);
             ctx.fillStyle = car.color;
-            roundPath(ctx, 0, -1.2, L * 0.33, 4.2, 1.6);
+            roundPath(ctx, -L * 0.33, -1.2, L * 0.33, 4.2, 1.6);
             ctx.fill();
             ctx.strokeStyle = 'rgba(0,0,0,.55)';
             ctx.lineWidth = 1.1;
             ctx.stroke();
             ctx.fillStyle = 'rgba(126,196,226,.45)';
-            roundPath(ctx, L * 0.07, -0.2, L * 0.16, 2.1, 0.8);
+            roundPath(ctx, -L * 0.26, -0.2, L * 0.16, 2.1, 0.8);
             ctx.fill();
             ctx.fillStyle = 'rgba(230,240,250,.5)';
-            ctx.fillRect(L * 0.24, 1.3, 2.7, 0.9);
+            ctx.fillRect(-L * 0.1, 1.3, 2.7, 0.9);
             ctx.restore();
         }
         if (car.police) {
