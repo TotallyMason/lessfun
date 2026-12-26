@@ -9324,7 +9324,7 @@
     }
 
     /* ------------------------- Music app (Jamendo) ------------------------- */
-    var CH_MUSIC_CLIENT_ID = '';
+    var CH_MUSIC_CLIENT_ID = 'b1955e0b';
     var chMusicResults = [];
     var chMusicAudio = null;
     var chMusicIndex = -1;
@@ -9355,7 +9355,7 @@
         chMusicError = '';
         updateMusicUi();
         var url = 'https://api.jamendo.com/v3.0/tracks/?client_id=' + encodeURIComponent(CH_MUSIC_CLIENT_ID) +
-            '&format=json&limit=20&search=' + encodeURIComponent(q) + '&audioformat=mp3';
+            '&format=json&limit=20&search=' + encodeURIComponent(q);
         fetch(url).then(function (r) { return r.json(); }).then(function (data) {
             chMusicLoading = false;
             var list = (data && data.results) || [];
