@@ -6799,7 +6799,7 @@
             id: (S.pedSeq = (S.pedSeq || 0) + 1),
             x: nb.x + dirX * 30, y: nb.y + dirY * 30, angle: nb.angle + rnd(-0.3, 0.3),
             color: PED_COLORS[Math.floor(Math.random() * PED_COLORS.length) % PED_COLORS.length],
-            state: 'thrown', throwT: 0.9, down: 0, flee: 0, free: false,
+            state: 'thrown', throwT: 0, down: 0, flee: 0, free: false, z: 0, vz: 190, airT: 0, bounce: 1, landT: 0,
             vx: dirX * rnd(150, 230) + rnd(-40, 40),
             vy: dirY * rnd(150, 230) + rnd(-40, 40),
             spin: rnd(-8, 8), speed: 0, bi: 0, bj: 0, s: 0, dir: 1, anim: 0
@@ -6935,7 +6935,7 @@
                 id: (S.pedSeq = (S.pedSeq || 0) + 1),
                 x: ex, y: ey, angle: car.angle + rnd(-0.3, 0.3),
                 color: PED_COLORS[Math.floor(Math.random() * PED_COLORS.length) % PED_COLORS.length],
-                state: 'thrown', throwT: 0.9, down: 0, flee: 0, free: false,
+                state: 'thrown', throwT: 0, down: 0, flee: 0, free: false, z: 0, vz: 190, airT: 0, bounce: 1, landT: 0,
                 vx: dirX * rnd(150, 230) + rnd(-40, 40),
                 vy: dirY * rnd(150, 230) + rnd(-40, 40),
                 spin: rnd(-8, 8), speed: 0, bi: 0, bj: 0, s: 0, dir: 1, anim: 0
@@ -7075,8 +7075,8 @@
             p.ammo -= 1;
         }
         p.fireCd = inTank ? 0.4 : 0.145;
-        p.fireKick = 1;
-        p.muzzleT = 0.075;
+        p.fireKick = 1.15;
+        p.muzzleT = 0.11;
         p.muzzleSeed = Math.random();
         p.recoilHeat = Math.min(1, (p.recoilHeat || 0) + (inTank ? 0.45 : 0.32));
         var ang, ox, oy;
@@ -7111,8 +7111,9 @@
             vib(6);
             playSfx('gun', 0.62, rnd(0.94, 1.06), 0.36);
         }
-        var _puffs = inTank ? 4 : 2;
-        for (var i = 0; i < 4; i++) {
+        var _puffs = inTank ? 6 : 3;
+        var _sparks = inTank ? 8 : 5;
+        for (var i = 0; i < _sparks; i++) {
             part(ox, oy, Math.cos(ang) * rnd(40, 190) + rnd(-50, 50), Math.sin(ang) * rnd(40, 190) + rnd(-50, 50), rnd(0.08, 0.2), rnd(1, 2.4), '#ffe6a8', 'spark');
         }
         for (var sm = 0; sm < _puffs; sm++) {
@@ -7583,7 +7584,7 @@
 
         var p = S.player;
         if (p.fireCd > 0) p.fireCd -= dt;
-        if (p.fireKick > 0) p.fireKick = Math.max(0, p.fireKick - dt * 13);
+        if (p.fireKick > 0) p.fireKick = Math.max(0, p.fireKick - dt * 11);
         if (p.muzzleT > 0) p.muzzleT = Math.max(0, p.muzzleT - dt);
         if (p.recoilHeat > 0) p.recoilHeat = Math.max(0, p.recoilHeat - dt * 1.3);
         if (p.hurtT > 0) { p.hurtT = Math.max(0, p.hurtT - dt); if (p.hurtT === 0) p.hurtAng = 0; }
@@ -8256,7 +8257,27 @@
             // choppers and boats ignore buildings and roads — only world bounds apply
             car.x = clamp(car.x, WORLD_MIN, WORLD_MAX);
             car.y = clamp(car.y, WORLD_MIN, WORLD_MAX);
-            if (car.heli) car.rotor = (car.rotor || 0) + dt * 26;
+            if (car.heli) {
+                car.rotor = (car.rotor || 0) + dt * 26;
+                car.exhaustCd = (car.exhaustCd || 0) - dt;
+                if (car.exhaustCd <= 0) {
+                    car.exhaustCd = rnd(0.1, 0.18);
+                    part(car.x - Math.cos(car.angle) * 34, car.y - Math.sin(car.angle) * 34,
+                        -Math.cos(car.angle) * rnd(20, 55) + rnd(-18, 18), -Math.sin(car.angle) * rnd(20, 55) + rnd(-18, 18),
+                        rnd(0.5, 0.9), rnd(2.5, 4.5), '#9aa3ad', 'smoke');
+                }
+                car.washCd = (car.washCd || 0) - dt;
+                if (car.washCd <= 0) {
+                    car.washCd = 0.08;
+                    for (var _wi = 0; _wi < 4; _wi++) {
+                        var _wa = car.rotor * 0.4 + _wi * (TAU / 4) + rnd(-0.4, 0.4);
+                        var _wr = rnd(38, 62);
+                        part(car.x + Math.cos(_wa) * _wr, car.y + Math.sin(_wa) * _wr,
+                            Math.cos(_wa) * rnd(40, 90), Math.sin(_wa) * rnd(40, 90),
+                            rnd(0.35, 0.6), rnd(1.6, 3.2), 'rgba(180,175,160,.55)', 'spark');
+                    }
+                }
+            }
         } else {
             resolveCarWorld(car);
             checkRedLight(car);
@@ -9271,6 +9292,8 @@
             x: playerX() + Math.cos(ang) * d,
             y: playerY() + Math.sin(ang) * d,
             angle: 0, rotor: Math.random() * 6, orbit: Math.random() * TAU,
+            alt: 1, vx: 0, vy: 0, muzzleT: 0, muzzleAng: 0,
+            washCd: 0, exhaustCd: 0, beacon: Math.random() * TAU,
             shootCd: 2.2, burst: 0, burstCd: 0
         });
         toast(S.wanted >= 5.95 ? 'POLICE CHOPPER INBOUND · SIX STARS' : 'POLICE CHOPPER INBOUND · FIVE STARS', '#ff6f91');
@@ -9330,6 +9353,7 @@
                 vx = Math.cos(h.orbit) * 130;
                 vy = Math.sin(h.orbit) * 130;
             }
+            h.vx = vx; h.vy = vy;
             h.x += vx * dt;
             h.y += vy * dt;
             h.angle += norm(Math.atan2(ty - h.y, tx - h.x) - h.angle) * Math.min(1, dt * 3);
@@ -9340,6 +9364,17 @@
                     h.burstCd = 0.14;
                     var aim = Math.atan2(ty - h.y, tx - h.x) + rnd(-0.07, 0.07);
                     spawnBullet(h.x + Math.cos(aim) * 26, h.y + Math.sin(aim) * 26, aim, 1080, 'heli');
+                    h.muzzleT = 0.12; h.muzzleAng = aim;
+                    for (var _hs = 0; _hs < 6; _hs++) {
+                        part(h.x + Math.cos(aim) * 28, h.y + Math.sin(aim) * 28,
+                            Math.cos(aim) * rnd(60, 220) + rnd(-40, 40), Math.sin(aim) * rnd(60, 220) + rnd(-40, 40),
+                            rnd(0.08, 0.18), rnd(1.2, 2.6), '#ffe6a8', 'spark');
+                    }
+                    for (var _hp = 0; _hp < 3; _hp++) {
+                        part(h.x + Math.cos(aim) * rnd(2, 10), h.y + Math.sin(aim) * rnd(2, 10),
+                            Math.cos(aim) * rnd(20, 60) + rnd(-12, 12), Math.sin(aim) * rnd(20, 60) + rnd(-12, 12),
+                            rnd(0.25, 0.45), rnd(2.5, 4), '#9aa3ad', 'smoke');
+                    }
                     playSfx('gun', clamp(1 - d / 1500, 0, 1) * 0.42, 0.6, 0.34, clamp((h.x - playerX()) / 800, -1, 1));
                 }
             }
@@ -9348,6 +9383,31 @@
                 h.burst = 3;
                 h.burstCd = 0;
                 h.shootCd = rnd(2.6, 3.8);
+            }
+            // muzzle flash decay
+            if (h.muzzleT > 0) h.muzzleT = Math.max(0, h.muzzleT - dt);
+            // beacon phase
+            h.beacon = (h.beacon || 0) + dt * 3.6;
+            // exhaust smoke from rear rotor/engine
+            h.exhaustCd = (h.exhaustCd || 0) - dt;
+            if (h.exhaustCd <= 0) {
+                h.exhaustCd = rnd(0.12, 0.2);
+                var rx = h.x - Math.cos(h.angle) * 34;
+                var ry = h.y - Math.sin(h.angle) * 34;
+                part(rx, ry, -Math.cos(h.angle) * rnd(20, 55) + rnd(-18, 18), -Math.sin(h.angle) * rnd(20, 55) + rnd(-18, 18), rnd(0.5, 0.9), rnd(2.5, 4.5), '#9aa3ad', 'smoke');
+            }
+            // rotor wash dust on ground when low
+            h.washCd = (h.washCd || 0) - dt;
+            if (h.washCd <= 0 && (h.alt || 1) > 0.3) {
+                h.washCd = 0.08;
+                var wnum = 4;
+                for (var wi = 0; wi < wnum; wi++) {
+                    var wa = (h.rotor || 0) * 0.4 + wi * (TAU / wnum) + rnd(-0.4, 0.4);
+                    var wr = rnd(38, 62);
+                    part(h.x + Math.cos(wa) * wr, h.y + Math.sin(wa) * wr,
+                        Math.cos(wa) * rnd(40, 90), Math.sin(wa) * rnd(40, 90),
+                        rnd(0.35, 0.6), rnd(1.6, 3.2), 'rgba(180,175,160,.55)', 'spark');
+                }
             }
             if (S.wanted < 1 && d > 1500) S.helis.splice(i, 1);
         }
@@ -11645,16 +11705,27 @@
         ped.state = 'thrown';
         ped.dead = true;
         if (ped.roadRage) { ped.roadRage = false; if (S.roadRagePed === ped) S.roadRagePed = null; }
-        ped.throwT = shot ? 0.42 : 0.62;
         ped.down = 6;
         var hv = len(hitVx || 0, hitVy || 0);
         if (hv < 0.001) { hitVx = ped.x - playerX(); hitVy = ped.y - playerY(); hv = len(hitVx, hitVy) || 1; }
-        var hsp = shot ? 170 : 260;
+        var hsp = shot ? 170 : clamp(210 + hv * 0.24, 230, 460);
         ped.vx = (hitVx / hv) * hsp + rnd(-30, 30);
         ped.vy = (hitVy / hv) * hsp + rnd(-30, 30);
-        ped.spin = rnd(-11, 11);
-        ped.angle = Math.atan2(ped.vy, ped.vx) + rnd(-0.4, 0.4);
-        for (var bi = 0; bi < 6; bi++) part(ped.x, ped.y, rnd(-110, 110), rnd(-110, 110), rnd(0.22, 0.5), rnd(1.2, 2.6), '#ff4d6d', bi % 2 ? 'spark' : 'blood');
+        ped.spin = shot ? rnd(-11, 11) : (Math.random() < 0.5 ? -1 : 1) * clamp(8 + hv * 0.014, 8, 15) + rnd(-2, 2);
+        ped.angle = Math.atan2(ped.vy, ped.vx) + rnd(-0.35, 0.35);
+        ped.z = 0;
+        ped.vz = shot ? 155 : clamp(190 + hv * 0.26, 200, 350);
+        ped.airT = 0;
+        ped.bounce = shot ? 0 : 1;
+        ped.landT = 0;
+        ped.throwT = 0;
+        var _ux = hitVx / hv, _uy = hitVy / hv;
+        for (var bi = 0; bi < 9; bi++) {
+            var _spread = bi < 5 ? 1.1 : 0.45;
+            part(ped.x + rnd(-4, 4), ped.y + rnd(-4, 4), _ux * rnd(40, 150) + rnd(-110, 110) * _spread, _uy * rnd(40, 150) + rnd(-110, 110) * _spread, rnd(0.22, 0.55), rnd(1.2, 2.8), bi % 3 === 0 ? '#ff4d6d' : (bi % 3 === 1 ? '#ffb0bb' : '#ffd166'), bi % 3 === 0 ? 'blood' : 'spark');
+        }
+        for (var di = 0; di < 5; di++) part(ped.x + rnd(-8, 8), ped.y + rnd(-8, 8), _ux * rnd(-30, 90) + rnd(-60, 60), _uy * rnd(-30, 90) + rnd(-60, 60), rnd(0.28, 0.48), rnd(1.4, 3), '#d8d3ca', 'smoke');
+        part(ped.x, ped.y, 0, 0, 0.22, shot ? 4 : 6, shot ? '#ffe7b0' : '#fff4dc', 'shock');
         dispatchPedAmbulance(ped);
         crime(shot ? 1.1 : 0.85, shot ? 'shooting people' : 'attacking people');
         // camera zooms in slightly on the kill, then back
@@ -11715,22 +11786,48 @@
                 }
             }
             if (ped.state === 'thrown') {
-                ped.throwT -= dt;
+                ped.airT = (ped.airT || 0) + dt;
+                if (ped.z == null) ped.z = 0;
+                if (ped.vz == null) ped.vz = 0;
+                ped.vz -= 760 * dt;
+                ped.z += ped.vz * dt;
                 ped.x += ped.vx * dt;
                 ped.y += ped.vy * dt;
-                ped.vx *= Math.max(0, 1 - 3.4 * dt);
-                ped.vy *= Math.max(0, 1 - 3.4 * dt);
-                ped.angle += ped.spin * dt;
-                if (ped.throwT <= 0) {
-                    ped.state = 'down';
-                    ped.down = 5;
-                    for (var ts = 0; ts < 3; ts++) {
-                        part(ped.x, ped.y, rnd(-60, 60), rnd(-60, 60), rnd(0.15, 0.3), rnd(1, 2), '#ffd166', 'spark');
+                var _drag = ped.z > 0 ? 1.15 : 4.6;
+                var _damp = Math.max(0, 1 - _drag * dt);
+                ped.vx *= _damp; ped.vy *= _damp;
+                ped.angle += (ped.spin || 0) * dt;
+                ped.spin = (ped.spin || 0) * Math.max(0, 1 - 0.9 * dt);
+                if (ped.z <= 0 && ped.vz <= 0) {
+                    ped.z = 0;
+                    if ((ped.bounce || 0) > 0 && Math.abs(ped.vz) > 75) {
+                        ped.bounce--;
+                        ped.vz = -ped.vz * 0.36;
+                        ped.spin *= 0.62;
+                        ped.vx *= 0.68; ped.vy *= 0.68;
+                        var _bf = pushCircle(ped.x, ped.y, 7);
+                        ped.x = _bf.x; ped.y = _bf.y;
+                        for (var _bd = 0; _bd < 5; _bd++) part(ped.x + rnd(-7, 7), ped.y + rnd(-7, 7), rnd(-75, 75), rnd(-75, 75), rnd(0.2, 0.4), rnd(1, 2.4), '#d8d3ca', 'smoke');
+                    } else {
+                        ped.vz = 0;
+                        ped.spin = 0;
+                        var _lf = pushCircle(ped.x, ped.y, 7);
+                        ped.x = _lf.x; ped.y = _lf.y;
+                        ped.state = 'down';
+                        ped.down = 5;
+                        ped.landT = 0.26;
+                        for (var ts = 0; ts < 4; ts++) part(ped.x + rnd(-7, 7), ped.y + rnd(-7, 7), rnd(-85, 85), rnd(-85, 85), rnd(0.18, 0.38), rnd(1, 2.2), '#e6e2d8', 'smoke');
                     }
+                }
+                if (ped.airT > 3.5) {
+                    var _sf = pushCircle(ped.x, ped.y, 7);
+                    ped.x = _sf.x; ped.y = _sf.y;
+                    ped.state = 'down'; ped.down = 5; ped.z = 0; ped.vz = 0; ped.spin = 0; ped.landT = 0.26;
                 }
                 continue;
             }
             if (ped.state === 'down') {
+                if (ped.landT > 0) ped.landT = Math.max(0, ped.landT - dt);
                 if (ped.dead) continue;
                 ped.down -= dt;
                 if (ped.down <= 0) {
@@ -13983,27 +14080,43 @@
                 ctx.arc(bu.x - bu.vx * 0.006, bu.y - bu.vy * 0.006, 2.4, 0, TAU);
                 ctx.fill();
             } else {
-                var _btx = bu.x - bu.vx * 0.03, _bty = bu.y - bu.vy * 0.03;
+                var _isCop = bu.from === 'cop';
+                var _btx = bu.x - bu.vx * 0.05, _bty = bu.y - bu.vy * 0.05;
                 ctx.save();
                 ctx.globalCompositeOperation = 'lighter';
-                ctx.strokeStyle = bu.from === 'cop' ? 'rgba(255,110,90,.32)' : 'rgba(255,205,100,.32)';
-                ctx.lineWidth = 5.5;
                 ctx.lineCap = 'round';
+                var _tg = ctx.createLinearGradient(_btx, _bty, bu.x, bu.y);
+                _tg.addColorStop(0, _isCop ? 'rgba(255,90,70,0)' : 'rgba(255,160,60,0)');
+                _tg.addColorStop(0.55, _isCop ? 'rgba(255,110,85,.24)' : 'rgba(255,190,85,.28)');
+                _tg.addColorStop(1, _isCop ? 'rgba(255,165,140,.75)' : 'rgba(255,232,170,.82)');
+                ctx.strokeStyle = _tg;
+                ctx.lineWidth = 8.5;
                 ctx.beginPath();
                 ctx.moveTo(bu.x, bu.y);
                 ctx.lineTo(_btx, _bty);
+                ctx.stroke();
+                ctx.strokeStyle = _isCop ? 'rgba(255,120,95,.3)' : 'rgba(255,170,70,.3)';
+                ctx.lineWidth = 4.2;
+                ctx.beginPath();
+                ctx.moveTo(bu.x, bu.y);
+                ctx.lineTo(bu.x - bu.vx * 0.028, bu.y - bu.vy * 0.028);
+                ctx.stroke();
+                var _cg = ctx.createLinearGradient(_btx, _bty, bu.x, bu.y);
+                _cg.addColorStop(0, _isCop ? 'rgba(255,190,160,0)' : 'rgba(255,245,200,0)');
+                _cg.addColorStop(0.5, _isCop ? 'rgba(255,220,200,.8)' : 'rgba(255,250,225,.88)');
+                _cg.addColorStop(1, '#fffdf2');
+                ctx.strokeStyle = _cg;
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.moveTo(bu.x, bu.y);
+                ctx.lineTo(bu.x - bu.vx * 0.032, bu.y - bu.vy * 0.032);
                 ctx.stroke();
                 ctx.globalCompositeOperation = 'source-over';
-                ctx.strokeStyle = bu.from === 'cop' ? 'rgba(255,175,150,.95)' : 'rgba(255,248,215,.95)';
-                ctx.lineWidth = 1.8;
+                ctx.fillStyle = _isCop ? '#fff0e8' : '#fffdf0';
                 ctx.beginPath();
-                ctx.moveTo(bu.x, bu.y);
-                ctx.lineTo(_btx, _bty);
-                ctx.stroke();
-                ctx.fillStyle = '#fffbe8';
-                ctx.beginPath();
-                ctx.arc(bu.x, bu.y, 1.6, 0, TAU);
+                ctx.arc(bu.x, bu.y, 1.9, 0, TAU);
                 ctx.fill();
+                drawGlow(bu.x, bu.y, 10, _isCop ? '#ff9a85' : '#ffd88a', 0.48);
                 ctx.restore();
             }
         }
@@ -14330,7 +14443,84 @@
         var hair = ped.hair || '#2a1d15';
         ctx.save();
         ctx.translate(ped.x, ped.y);
-        if (ped.state === 'down' || ped.state === 'thrown') {
+        if (ped.state === 'thrown') {
+            var _lift = Math.max(0, Math.min(1, (ped.z || 0) / 44));
+            var _fl = Math.sin((ped.airT || 0) * 22) * 2.2;
+            ctx.fillStyle = 'rgba(0,0,0,' + Math.max(0.16, 0.38 - _lift * 0.2).toFixed(2) + ')';
+            ctx.beginPath();
+            ctx.ellipse(1.5, 4.2, 12.4 - _lift * 4.4, 6.2 - _lift * 2, 0, 0, TAU);
+            ctx.fill();
+            ctx.save();
+            ctx.translate(0, -_lift * 7);
+            var _sc = 1 + _lift * 0.34;
+            ctx.scale(_sc, _sc);
+            ctx.rotate(ped.angle + 0.9);
+            ctx.strokeStyle = pants;
+            ctx.lineWidth = 2.7;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-1, -2.2);
+            ctx.lineTo(-8.6, -6.6 - _fl);
+            ctx.moveTo(-1, 2.2);
+            ctx.lineTo(-8.9, 5.6 + _fl);
+            ctx.stroke();
+            ctx.strokeStyle = '#0a0d12';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(-8.6, -6.6 - _fl);
+            ctx.lineTo(-10.6, -5.2 - _fl);
+            ctx.moveTo(-8.9, 5.6 + _fl);
+            ctx.lineTo(-10.9, 6.8 + _fl);
+            ctx.stroke();
+            ctx.fillStyle = ped.color;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 8.6, 5.2, 0, 0, TAU);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,.55)';
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,.17)';
+            ctx.beginPath();
+            ctx.ellipse(-0.8, -1.3, 5.6, 2, 0, 0, TAU);
+            ctx.fill();
+            ctx.strokeStyle = ped.color;
+            ctx.lineWidth = 2.3;
+            ctx.beginPath();
+            ctx.moveTo(1, -3.4);
+            ctx.lineTo(6.4 + _fl, -8.2);
+            ctx.moveTo(1, 3.4);
+            ctx.lineTo(6.2 - _fl, 8);
+            ctx.stroke();
+            ctx.fillStyle = skin;
+            ctx.beginPath();
+            ctx.arc(6.6 + _fl, -8.3, 1.45, 0, TAU);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(6.4 - _fl, 8.1, 1.45, 0, TAU);
+            ctx.fill();
+            ctx.fillStyle = skin;
+            ctx.beginPath();
+            ctx.arc(8.2, 0, 3.55, 0, TAU);
+            ctx.fill();
+            ctx.fillStyle = hair;
+            ctx.beginPath();
+            ctx.arc(7.5, 0, 3.1, Math.PI * 0.52, Math.PI * 1.48);
+            ctx.fill();
+            if (ped.bag) {
+                ctx.fillStyle = '#202833';
+                roundPath(ctx, -5.2, 1.8, 4.2, 3.2, 1);
+                ctx.fill();
+            }
+            ctx.restore();
+            ctx.restore();
+            return;
+        }
+        if (ped.state === 'down') {
+            var _settle = ped.landT > 0 ? ped.landT / 0.26 : 0;
+            if (_settle > 0) {
+                var _wob = Math.sin(_settle * Math.PI * 3) * _settle * 0.1;
+                ctx.scale(1 + _wob, 1 - _wob);
+            }
             ctx.rotate(ped.angle + 0.9);
             ctx.fillStyle = 'rgba(0,0,0,.35)';
             ctx.beginPath();
@@ -14621,12 +14811,38 @@
         var hair = ped.hair || '#2a1d15';
         ctx.save();
         ctx.translate(ped.x, ped.y);
+        if (ped.state === 'thrown') {
+            var _lift = Math.max(0, Math.min(1, (ped.z || 0) / 44));
+            ctx.fillStyle = 'rgba(0,0,0,' + Math.max(0.16, 0.4 - _lift * 0.2).toFixed(2) + ')';
+            ctx.beginPath();
+            ctx.ellipse(1, 2.6, 8.4 - _lift * 3, 4.6 - _lift * 1.5, 0, 0, TAU);
+            ctx.fill();
+            ctx.save();
+            ctx.translate(0, -_lift * 5);
+            var _sc = 1 + _lift * 0.3;
+            ctx.scale(_sc, _sc);
+            ctx.rotate(ped.angle + 0.9);
+            ctx.fillStyle = ped.color;
+            roundPath(ctx, -6, -3.4, 14, 6.8, 3);
+            ctx.fill();
+            ctx.fillStyle = skin;
+            ctx.beginPath();
+            ctx.arc(9, 0, 3.2, 0, TAU);
+            ctx.fill();
+            ctx.fillStyle = hair;
+            ctx.beginPath();
+            ctx.arc(8.3, 0, 2.7, Math.PI * 0.5, Math.PI * 1.5);
+            ctx.fill();
+            ctx.restore();
+            ctx.restore();
+            return;
+        }
         ctx.rotate(ped.angle);
         ctx.fillStyle = 'rgba(0,0,0,.4)';
         ctx.beginPath();
         ctx.ellipse(1, 2.6, 7.6, 4.4, 0, 0, TAU);
         ctx.fill();
-        if (ped.state === 'down' || ped.state === 'thrown') {
+        if (ped.state === 'down') {
             ctx.fillStyle = ped.color;
             roundPath(ctx, -6, -3.4, 14, 6.8, 3);
             ctx.fill();
@@ -14756,41 +14972,51 @@
         var p = S.player;
         var mt = p && p.muzzleT || 0;
         if (mt <= 0) return;
-        var k = clamp(mt / 0.075, 0, 1);
-        var sc = (scale || 1) * (0.75 + 0.35 * k);
+        var k = clamp(mt / 0.11, 0, 1);
+        var sc = (scale || 1) * (0.78 + 0.3 * k);
         var seed = p.muzzleSeed || 0;
+        var skew = (seed - 0.5) * 0.8;
         ctx.save();
-        drawGlow(8 * sc, 0, 34 * sc, '#ffd27a', 0.65 * k);
-        drawGlow(2 * sc, 0, 18 * sc, '#fff6cf', 0.85 * k);
+        ctx.rotate(skew);
+        drawGlow(10 * sc, 0, 44 * sc, '#ff9b3d', 0.28 * k);
+        drawGlow(6 * sc, 0, 25 * sc, '#ffd27a', 0.46 * k);
+        drawGlow(2 * sc, 0, 14 * sc, '#fff8dc', 0.62 * k);
         ctx.globalCompositeOperation = 'lighter';
-        var fl = 27 * sc * (0.72 + 0.28 * k) * (0.85 + seed * 0.3);
-        ctx.fillStyle = 'rgba(255,176,64,' + (0.9 * k).toFixed(2) + ')';
+        ctx.globalAlpha = 1;
+        var fl = 32 * sc * (0.78 + 0.32 * k) * (0.86 + seed * 0.28);
+        var side = (7.2 + seed * 3.4) * sc;
+        var side2 = (6.6 + (1 - seed) * 3.2) * sc;
+        ctx.fillStyle = 'rgba(255,164,54,' + (0.92 * k).toFixed(2) + ')';
         ctx.beginPath();
-        ctx.moveTo(0, -3.6 * sc);
-        ctx.lineTo(fl * 0.46, -6.2 * sc);
-        ctx.lineTo(fl * 0.34, -1.8 * sc);
+        ctx.moveTo(-2 * sc, 0);
+        ctx.lineTo(fl * 0.2, -side * 0.7);
+        ctx.lineTo(fl * 0.58, -side2 * 0.45);
         ctx.lineTo(fl, 0);
-        ctx.lineTo(fl * 0.34, 1.8 * sc);
-        ctx.lineTo(fl * 0.46, 6.2 * sc);
-        ctx.lineTo(0, 3.6 * sc);
+        ctx.lineTo(fl * 0.54, side2 * 0.52);
+        ctx.lineTo(fl * 0.22, side * 0.78);
         ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = 'rgba(255,246,205,' + (0.95 * k).toFixed(2) + ')';
+        ctx.fillStyle = 'rgba(255,248,214,' + (0.96 * k).toFixed(2) + ')';
         ctx.beginPath();
-        ctx.moveTo(0, -2 * sc);
-        ctx.lineTo(fl * 0.5, 0);
-        ctx.lineTo(0, 2 * sc);
+        ctx.moveTo(-1 * sc, 0);
+        ctx.lineTo(fl * 0.24, -side * 0.33);
+        ctx.lineTo(fl * 0.64, 0);
+        ctx.lineTo(fl * 0.24, side * 0.33);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255,220,140,' + (0.8 * k).toFixed(2) + ')';
-        ctx.lineWidth = 1.1 * sc;
+        ctx.strokeStyle = 'rgba(255,214,120,' + (0.85 * k).toFixed(2) + ')';
         ctx.lineCap = 'round';
+        ctx.lineWidth = 1.5 * sc;
         ctx.beginPath();
-        ctx.moveTo(4 * sc, -3.2 * sc);
-        ctx.lineTo(13 * sc, -8 * sc);
-        ctx.moveTo(4 * sc, 3.2 * sc);
-        ctx.lineTo(11 * sc, 7 * sc);
+        ctx.moveTo(3 * sc, -side * 0.42);
+        ctx.lineTo(11 * sc + seed * 9 * sc, -side * 1.4);
+        ctx.moveTo(3 * sc, side * 0.42);
+        ctx.lineTo(10 * sc + (1 - seed) * 9 * sc, side * 1.3);
         ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,240,' + (0.92 * k).toFixed(2) + ')';
+        ctx.beginPath();
+        ctx.ellipse(fl * 0.15, 0, fl * 0.14, Math.max(1.1, side * 0.3), 0, 0, TAU);
+        ctx.fill();
         ctx.restore();
     }
 
@@ -14860,22 +15086,25 @@
         ctx.beginPath();
         ctx.arc(4.1, 0, 1.5, 0, TAU);
         ctx.fill();
-        // left arm
+        // left arm (comes forward to support the gun while firing)
+        var gunKick = p.fireKick || 0;
+        var sup = clamp(gunKick * 1.05, 0, 1);
+        var lhx = 2.6 - stride * 0.4 + sup * 3.8;
+        var lhy = 6.4 - sup * 7.7;
         ctx.strokeStyle = o.jacket;
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.moveTo(0.5, 4.2);
-        ctx.lineTo(2.6 - stride * 0.4, 6.4);
+        ctx.lineTo(lhx, lhy);
         ctx.stroke();
         ctx.fillStyle = sc;
         ctx.beginPath();
-        ctx.arc(2.7 - stride * 0.4, 6.5, 1.4, 0, TAU);
+        ctx.arc(lhx + 0.1, lhy + 0.1, 1.4, 0, TAU);
         ctx.fill();
         // gun arm with recoil and reload pose
-        var gunKick = p.fireKick || 0;
         var reloadP = p.reload > 0 ? clamp(1 - p.reload / 0.95, 0, 1) : 0;
-        var gunBack = gunKick * 2.6;
-        var gunRot = -gunKick * 0.16 + (reloadP > 0 ? Math.sin(reloadP * Math.PI) * 0.55 : 0);
+        var gunBack = gunKick * 3.4;
+        var gunRot = -gunKick * 0.24 + (reloadP > 0 ? Math.sin(reloadP * Math.PI) * 0.55 : 0);
         ctx.save();
         ctx.translate(1, -3.7);
         ctx.rotate(gunRot);
@@ -14884,14 +15113,15 @@
         ctx.lineWidth = 2.6;
         ctx.beginPath();
         ctx.moveTo(1, -3.7);
-        ctx.lineTo(7.4 - gunBack * 0.6, -2.2);
+        ctx.lineTo(7.4 - gunBack * 0.65, -2.2 + gunKick * 0.4);
         ctx.stroke();
         ctx.fillStyle = sc;
         ctx.beginPath();
-        ctx.arc(8 - gunBack * 0.8, -2.1, 1.55, 0, TAU);
+        ctx.arc(8 - gunBack * 0.85, -2.1 + gunKick * 0.45, 1.55, 0, TAU);
         ctx.fill();
         ctx.save();
         ctx.translate(8.2 - gunBack, -2.8);
+        ctx.rotate(-gunKick * 0.05);
         ctx.fillStyle = '#171d26';
         roundPath(ctx, 0, 0, 6.6, 2.7, 0.8);
         ctx.fill();
@@ -14995,24 +15225,47 @@
 
     function drawHeli(h) {
         if (!inView(h.x, h.y, 170)) return;
-        var bob = Math.sin(S.time * 3.1 + h.orbit) * 2.4;
+        var alt = (h.alt == null ? 1 : h.alt);
+        var vx = h.vx || 0, vy = h.vy || 0;
+        var spd = len(vx, vy);
+        var bob = Math.sin(S.time * 3.1 + (h.orbit || 0)) * (1.4 + (1 - alt) * 1.4);
+        // banking roll from velocity vs heading
+        var fx = Math.cos(h.angle), fy = Math.sin(h.angle);
+        var cross = vx * fy - vy * fx;
+        var bank = clamp(cross / 260, -0.42, 0.42);
         var lx = S.hidden ? S.lastSeen.x : playerX();
         var ly = S.hidden ? S.lastSeen.y : playerY();
         if (len(lx - h.x, ly - h.y) < 950) drawGlow(lx, ly, 96, '#cfe6ff', 0.15);
-        // soft ground shadow (tight when landed, far + big when airborne)
-        var alt = h.alt || 0;
-        var shx = 6 + alt * 30, shy = 10 + alt * 78;
-        ctx.fillStyle = 'rgba(0,0,0,.18)';
-        ctx.beginPath();
-        ctx.ellipse(h.x + shx, h.y + shy, 36 - alt * 5, 17 - alt * 2, 0, 0, TAU);
-        ctx.fill();
+        // soft ground shadow (tight when landed, far + big when airborne), lags behind
+        var shx = 6 + alt * 30 - vx * 0.06;
+        var shy = 10 + alt * 78 - vy * 0.06;
         ctx.fillStyle = 'rgba(0,0,0,.2)';
         ctx.beginPath();
-        ctx.ellipse(h.x + shx - 2, h.y + shy - 4, 22 - alt * 3, 10 - alt, 0, 0, TAU);
+        ctx.ellipse(h.x + shx, h.y + shy, 38 - alt * 5 + spd * 0.03, 18 - alt * 2 + spd * 0.015, 0, 0, TAU);
         ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,.26)';
+        ctx.beginPath();
+        ctx.ellipse(h.x + shx - 2, h.y + shy - 4, 24 - alt * 3, 11 - alt, 0, 0, TAU);
+        ctx.fill();
+        // rotor wash ring on ground
+        if (alt > 0.25) {
+            ctx.save();
+            ctx.globalAlpha = 0.18 * alt;
+            ctx.strokeStyle = 'rgba(200,195,180,.6)';
+            ctx.lineWidth = 1.4;
+            var wr = 52 + Math.sin(S.time * 6 + (h.orbit || 0)) * 6;
+            ctx.beginPath();
+            ctx.ellipse(h.x + shx, h.y + shy, wr, wr * 0.46, 0, 0, TAU);
+            ctx.stroke();
+            ctx.globalAlpha = 0.1;
+            ctx.beginPath();
+            ctx.ellipse(h.x + shx, h.y + shy, wr * 0.62, wr * 0.3, 0, 0, TAU);
+            ctx.stroke();
+            ctx.restore();
+        }
         ctx.save();
         ctx.translate(h.x, h.y + bob - alt * 16);
-        ctx.rotate(h.angle);
+        ctx.rotate(h.angle + bank * 0.55);
         // tail boom tapering into the hull
         ctx.fillStyle = '#2a3340';
         ctx.beginPath();
@@ -15039,22 +15292,23 @@
         ctx.strokeStyle = '#141b24';
         ctx.lineWidth = 0.8;
         ctx.strokeRect(-63, -9, 7, 18);
-        // spinning tail rotor
+        // spinning tail rotor (faster, blurred)
         ctx.save();
         ctx.translate(-60, 0);
-        ctx.rotate(h.rotor * 1.8);
-        ctx.globalAlpha = 0.42;
+        ctx.rotate(h.rotor * 2.6);
+        ctx.globalAlpha = 0.55;
         ctx.strokeStyle = '#dbeaf7';
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = 1.6;
+        for (var tr = 0; tr < 4; tr++) {
+            var ta = tr * Math.PI / 2;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ta) * -9, Math.sin(ta) * -9);
+            ctx.lineTo(Math.cos(ta) * 9, Math.sin(ta) * 9);
+            ctx.stroke();
+        }
+        ctx.globalAlpha = 0.22;
         ctx.beginPath();
-        ctx.moveTo(-8, 0);
-        ctx.lineTo(8, 0);
-        ctx.moveTo(0, -8);
-        ctx.lineTo(0, 8);
-        ctx.stroke();
-        ctx.globalAlpha = 0.15;
-        ctx.beginPath();
-        ctx.arc(0, 0, 9, 0, TAU);
+        ctx.arc(0, 0, 10, 0, TAU);
         ctx.fillStyle = '#9fd0ff';
         ctx.fill();
         ctx.restore();
@@ -15122,28 +15376,30 @@
         ctx.fillStyle = '#253b56';
         ctx.fillRect(-3, -12.5, 2.4, 1.4);
         ctx.fillRect(-3, 11.1, 2.4, 1.4);
-        // skids and struts
+        // skids and struts (bounce with engine)
+        var skidBob = Math.sin(S.time * 14 + (h.orbit || 0)) * 0.6;
         ctx.strokeStyle = '#7f8e9d';
         ctx.lineWidth = 2.6;
         ctx.beginPath();
-        ctx.moveTo(-15, -18);
-        ctx.lineTo(15, -18);
-        ctx.moveTo(-15, 18);
-        ctx.lineTo(15, 18);
+        ctx.moveTo(-15, -18 + skidBob);
+        ctx.lineTo(15, -18 + skidBob);
+        ctx.moveTo(-15, 18 + skidBob);
+        ctx.lineTo(15, 18 + skidBob);
         ctx.stroke();
         ctx.strokeStyle = '#5f7080';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.moveTo(-8, -13);
-        ctx.lineTo(-8, -18);
+        ctx.lineTo(-8, -18 + skidBob);
         ctx.moveTo(-8, 13);
-        ctx.lineTo(-8, 18);
+        ctx.lineTo(-8, 18 + skidBob);
         ctx.moveTo(9, -12);
-        ctx.lineTo(9, -18);
+        ctx.lineTo(9, -18 + skidBob);
         ctx.moveTo(9, 12);
-        ctx.lineTo(9, 18);
+        ctx.lineTo(9, 18 + skidBob);
         ctx.stroke();
-        // nose searchlight
+        // nose searchlight (sweeping beam)
+        var sweep = Math.sin(S.time * 1.7 + (h.orbit || 0)) * 0.35;
         ctx.fillStyle = '#d9e6f0';
         ctx.beginPath();
         ctx.arc(24, 0, 2.4, 0, TAU);
@@ -15152,33 +15408,74 @@
         ctx.beginPath();
         ctx.arc(25, 0, 1.2, 0, TAU);
         ctx.fill();
-        // rotor disc and blades
-        ctx.globalAlpha = 0.13;
+        // searchlight beam cone on ground
+        ctx.save();
+        ctx.globalAlpha = 0.16;
+        ctx.fillStyle = '#fff2c7';
+        ctx.beginPath();
+        var bx = 26, by = 0;
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + Math.cos(sweep) * 150, by + Math.sin(sweep) * 150 - 40);
+        ctx.lineTo(bx + Math.cos(sweep) * 150, by + Math.sin(sweep) * 150 + 40);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        // rotor disc and blades (motion blur)
+        ctx.globalAlpha = 0.16;
         ctx.fillStyle = '#9fd0ff';
         ctx.beginPath();
-        ctx.arc(0, 0, 50, 0, TAU);
+        ctx.arc(0, 0, 52, 0, TAU);
         ctx.fill();
-        ctx.globalAlpha = 0.36;
+        ctx.globalAlpha = 0.4;
         ctx.strokeStyle = '#d5e8f7';
-        ctx.lineWidth = 3;
-        for (var r = 0; r < 2; r++) {
-            var a = h.rotor + r * Math.PI / 2;
+        ctx.lineWidth = 2.4;
+        for (var r = 0; r < 4; r++) {
+            var a = h.rotor + r * Math.PI / 4;
             ctx.beginPath();
-            ctx.moveTo(Math.cos(a) * -49, Math.sin(a) * -49);
-            ctx.lineTo(Math.cos(a) * 49, Math.sin(a) * 49);
+            ctx.moveTo(Math.cos(a) * -51, Math.sin(a) * -51);
+            ctx.lineTo(Math.cos(a) * 51, Math.sin(a) * 51);
             ctx.stroke();
         }
         ctx.globalAlpha = 0.6;
         ctx.fillStyle = '#26313d';
         ctx.beginPath();
-        ctx.arc(0, 0, 5.2, 0, TAU);
+        ctx.arc(0, 0, 5.6, 0, TAU);
         ctx.fill();
         ctx.fillStyle = '#8a9bab';
         ctx.beginPath();
-        ctx.arc(0, 0, 2, 0, TAU);
+        ctx.arc(0, 0, 2.2, 0, TAU);
         ctx.fill();
         ctx.globalAlpha = 1;
+        // rotating beacon lights on top
+        var be = h.beacon || S.time * 3.6;
+        drawGlow(-4, -10, 14, Math.sin(be) > 0 ? '#ff4d6d' : '#4d8dff', 0.6);
+        drawGlow(4, -10, 14, Math.sin(be) > 0 ? '#4d8dff' : '#ff4d6d', 0.6);
         ctx.restore();
+        // muzzle flash for police/player heli
+        var mt = h.muzzleT || (h === S.player.car ? (S.player.muzzleT || 0) : 0);
+        if (mt > 0) {
+            var ma = h.muzzleAng || h.angle;
+            var mk = clamp(mt / 0.12, 0, 1);
+            ctx.save();
+            ctx.translate(h.x + Math.cos(ma) * 30, h.y + Math.sin(ma) * 30);
+            ctx.rotate(ma);
+            drawGlow(0, 0, 40 * mk, '#ff9b3d', 0.35 * mk);
+            drawGlow(0, 0, 20 * mk, '#fff8dc', 0.55 * mk);
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.95 * mk;
+            ctx.fillStyle = '#ffaa3d';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(34 * mk, -6 * mk);
+            ctx.lineTo(46 * mk, 0);
+            ctx.lineTo(34 * mk, 6 * mk);
+            ctx.closePath();
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.restore();
+        }
+        // siren beacons (existing)
         var fl = Math.sin(S.time * 16) > 0;
         drawGlow(h.x - 6, h.y + bob, 30, fl ? '#ff4d6d' : '#4d8dff', 0.5);
         drawGlow(h.x + 6, h.y + bob, 30, fl ? '#4d8dff' : '#ff4d6d', 0.5);
@@ -18569,6 +18866,7 @@
     function cityPhoneIslandPress() {
         var el = document.getElementById('chPhoneIsland');
         if (!el || el.classList.contains('is-tappable')) return;
+        vib(10);
         el.classList.remove('is-bump', 'is-pulse');
         void el.offsetWidth;
         el.classList.add('is-bump');
@@ -18577,7 +18875,7 @@
             var e2 = document.getElementById('chPhoneIsland');
             if (e2) e2.classList.remove('is-bump');
             cityPhoneIslandBumpTimer = null;
-        }, 700);
+        }, 200);
     }
     function cityPhoneIslandApplyTap(el, onTap) {
         cityPhoneIslandTap = typeof onTap === 'function' ? onTap : null;

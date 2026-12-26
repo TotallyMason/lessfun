@@ -14116,18 +14116,16 @@ body.battery-saver .site-snow{display:none}
 }
 .ch-phone-island.is-pulse { animation:chIslandPulse .62s cubic-bezier(.22,1,.36,1); }
 .ch-phone-island.is-tappable { cursor:pointer; }
-.ch-phone-island.is-bump { animation:chIslandBump .7s cubic-bezier(.4,0,.2,1); }
+.ch-phone-island.is-bump { animation:chIslandBump .2s cubic-bezier(.22,1,.36,1); transform-origin:50% 50%; }
 .ch-phone-island.is-expanded.is-bump { animation-name:chIslandBumpOpen; }
 @keyframes chIslandBump {
-    0% { transform:translateX(-50%) scale(1); animation-timing-function:cubic-bezier(.22,1,.36,1); }
-    20% { transform:translateX(-50%) scale(1.18,1.45); }
-    70% { transform:translateX(-50%) scale(1.18,1.45); animation-timing-function:cubic-bezier(.4,0,.2,1); }
+    0% { transform:translateX(-50%) scale(1); }
+    35% { transform:translateX(-50%) scale(1.06); }
     100% { transform:translateX(-50%) scale(1); }
 }
 @keyframes chIslandBumpOpen {
-    0% { transform:translateX(-50%) scale(1.02); animation-timing-function:cubic-bezier(.22,1,.36,1); }
-    20% { transform:translateX(-50%) scale(1.09,1.16); }
-    70% { transform:translateX(-50%) scale(1.09,1.16); animation-timing-function:cubic-bezier(.4,0,.2,1); }
+    0% { transform:translateX(-50%) scale(1.02); }
+    35% { transform:translateX(-50%) scale(1.045); }
     100% { transform:translateX(-50%) scale(1.02); }
 }
 @keyframes chIslandPulse {
