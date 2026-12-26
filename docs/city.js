@@ -8005,7 +8005,20 @@
         var reverseAccel = car.reverseAccel || (car.tank ? 240 : 350);
         var brakeDecel = car.brakeDecel || (car.tank ? 900 : 1250);
         var turnRate = car.turnRate || (car.tank ? 2.05 : 3.0);
-        var grip = hand ? 1.9 : (car.tank ? 6.4 : 8.8);
+        var grounded = !car.heli && !car.boat;
+        var driftT = car.driftT || 0;
+        if (grounded && hand && Math.abs(vl) > 80) driftT = Math.max(driftT, 1.2);
+        else if (driftT > 0) driftT = Math.max(0, driftT - dt);
+        car.driftT = driftT;
+        var grip;
+        if (grounded) {
+            if (car.tank) grip = hand ? 2.2 : 6.4;
+            else if (hand) grip = car.style === 'drift' ? 0.8 : 1.05;
+            else if (driftT > 0) grip = throttle ? 2.4 : 3.6;
+            else grip = car.style === 'drift' ? 5.6 : 7.2;
+        } else {
+            grip = hand ? 1.9 : (car.tank ? 6.4 : 8.8);
+        }
         // ADAS: adaptive cruise control
         var adasTargetMph = 0;
         if (S.adas && S.player && S.player.car === car) {
@@ -8147,21 +8160,30 @@
             else if (vl > 8) vl -= brakeDecel * dt;
             else vl -= reverseAccel * dt;
         }
-        if (!throttle && !brake) vl *= Math.max(0, 1 - 1.05 * dt);
+        if (!throttle && !brake) vl *= Math.max(0, 1 - 0.6 * dt);
         vt *= Math.exp(-grip * dt);
         var steer = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
         if (car._emergSteer && (S.time || 0) < (car._swerveUntil || 0)) { steer = car._emergSteer; car.steer = car._emergSteer; }
         else { car._emergSteer = 0; car.steer += (steer - car.steer) * Math.min(1, dt * 8); }
-        var turn = car.steer * turnRate * clamp(Math.abs(vl) / 160, 0, 1) * (vl < 0 ? -1 : 1);
+        var absVl = Math.abs(vl);
+        var turn = car.steer * turnRate * clamp(absVl / 120, 0, 1) * (vl < 0 ? -1 : 1);
         // Reduce turn sensitivity at high speeds to prevent spinning
-        var speedRatio = Math.abs(vl) / 160;
-        if (speedRatio > 1) {
-            turn *= clamp(160 / Math.abs(vl), 0.3, 1); // Max 70% turn at high speed
+        if (absVl > 140) {
+            turn *= clamp(140 / absVl, 0.42, 1);
         }
-        if (hand) turn *= 1.35;
+        if (hand) turn *= 1.5;
+        else if (grounded && driftT > 0) turn *= 1.12;
         car.angle += turn * dt;
+        if (grounded && vl > 50) {
+            var slipAng = Math.atan2(vt, Math.max(50, vl));
+            if (Math.abs(slipAng) > 0.01) {
+                var align = (Math.abs(car.steer) < 0.2 ? (hand ? 0.6 : 3.2) : 1.0) * clamp(vl / 220, 0, 1);
+                if (driftT > 0) align *= 0.55;
+                car.angle += slipAng * align * dt;
+            }
+        }
         car.angle = norm(car.angle);
-        if (hand) vl *= Math.max(0, 1 - 1.15 * dt);
+        if (hand) vl *= Math.max(0, 1 - 0.55 * dt);
         vl = clamp(vl, -210, maxFwd);
         car.vx = fx * vl + rx * vt;
         car.vy = fy * vl + ry * vt;
