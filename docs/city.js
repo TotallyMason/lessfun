@@ -4123,35 +4123,65 @@
             var _openIcon = document.querySelector('#chPhoneHome .ch-home-app[data-app="' + app + '"]');
             if (_openIcon) _openIconRect = _openIcon.getBoundingClientRect();
         }
-        // closing an app: animate it back to its icon, then set home
+        // closing an app: zoom it back into its home icon, then set home
         if (app === 'home' && chPhoneApp !== 'home' && !chPhoneClosing) {
             var _closeIdMap = { taxi:'chPhoneTaxi', jobs:'chPhoneJobs', garage:'chPhoneGarage', settings:'chPhoneSettings', battery:'chPhoneBatteryView', alerts:'chPhoneAlerts', display:'chPhoneDisplay', venmo:'chPhoneVenmo', venmosettings:'chPhoneVenmoSettings', phonesettings:'chPhonePhoneSettings', wallpaper:'chPhoneWallpaper', sugoimed:'chPhoneSugoiMed', stocks:'chPhoneStocks', weather:'chPhoneWeather', lessfun:'chPhoneLessFun', phone:'chPhonePhone' };
             var _homeEl = document.getElementById('chPhoneHome');
-            if (_homeEl) _homeEl.classList.add('is-on');
             var _closeEl = document.getElementById(_closeIdMap[chPhoneApp] || '');
+            var _closeIcon = null;
             var _closeRect = chPhoneLastOpenIconRect;
+            if (_homeEl) _homeEl.classList.add('is-on');
+            if (_closeEl && _homeEl) {
+                _closeIcon = _homeEl.querySelector('.ch-home-app[data-app="' + chPhoneApp + '"]');
+                if (_closeIcon) {
+                    var _cir = _closeIcon.getBoundingClientRect();
+                    if (_cir.width > 0 && _cir.height > 0) _closeRect = _cir;
+                }
+            }
             if (_closeEl && _closeRect && _closeEl.animate) {
                 chPhoneClosing = true;
+                if (_closeEl._zoomAnim) { try { _closeEl._zoomAnim.cancel(); } catch (e) {} _closeEl._zoomAnim = null; }
+                if (_homeEl && _homeEl._zoomAnim) { try { _homeEl._zoomAnim.cancel(); } catch (e) {} _homeEl._zoomAnim = null; }
+                _closeEl.style.transform = ''; _closeEl.style.opacity = ''; _closeEl.style.borderRadius = ''; _closeEl.style.filter = '';
                 var _cer = _closeEl.getBoundingClientRect();
-                var _cox = _closeRect.left + _closeRect.width / 2 - _cer.left;
-                var _coy = _closeRect.top + _closeRect.height / 2 - _cer.top;
-                _closeEl.style.transformOrigin = _cox + 'px ' + _coy + 'px';
+                var _csx = _closeRect.width / _cer.width, _csy = _closeRect.height / _cer.height;
+                var _cdx = _closeRect.left - _cer.left, _cdy = _closeRect.top - _cer.top;
+                var _cEnd = 'translate(' + _cdx.toFixed(2) + 'px,' + _cdy.toFixed(2) + 'px) scale(' + _csx.toFixed(4) + ',' + _csy.toFixed(4) + ')';
+                _closeEl.style.transformOrigin = '0 0';
                 var _closeAnim = _closeEl.animate([
-                    { opacity: 1, transform: 'scale(1)', borderRadius: '0px' },
-                    { opacity: 0, transform: 'scale(0.05)', borderRadius: '16px' }
-                ], { duration: 336, easing: 'cubic-bezier(.22, 1, .36, 1)' });
-                var _homeClose = document.getElementById('chPhoneHome');
-                if (_homeClose && _homeClose.animate) {
-                    var _ha = _homeClose.animate([{ transform: 'scale(0.88)' }, { transform: 'scale(1)' }], { duration: 700, easing: 'cubic-bezier(.22, 1, .36, 1)' });
-                    _ha.onfinish = function() { _homeClose.style.transform = ''; };
+                    { opacity: 1, transform: 'translate(0px,0px) scale(1)', borderRadius: '0px', filter: 'blur(0px)' },
+                    { opacity: 0.92, transform: 'translate(' + (_cdx * 0.2).toFixed(2) + 'px,' + (_cdy * 0.2).toFixed(2) + 'px) scale(' + (1 + (_csx - 1) * 0.2).toFixed(4) + ',' + (1 + (_csy - 1) * 0.2).toFixed(4) + ')', borderRadius: '8px', filter: 'blur(0px)', offset: 0.28 },
+                    { opacity: 0, transform: _cEnd, borderRadius: '13px', filter: 'blur(3px)' }
+                ], { duration: 400, easing: 'cubic-bezier(.32,.72,.22,1)' });
+                _closeEl._zoomAnim = _closeAnim;
+                if (_homeEl && _homeEl.animate) {
+                    _homeEl.style.transformOrigin = '50% 50%';
+                    var _ha = _homeEl.animate([
+                        { opacity: 0.15, transform: 'scale(0.94)' },
+                        { opacity: 1, transform: 'scale(1)' }
+                    ], { duration: 460, easing: 'cubic-bezier(.22,1,.36,1)' });
+                    _homeEl._zoomAnim = _ha;
+                    _ha.onfinish = function() {
+                        if (_homeEl._zoomAnim === _ha) _homeEl._zoomAnim = null;
+                        _homeEl.style.transform = ''; _homeEl.style.opacity = ''; _homeEl.style.transformOrigin = '';
+                    };
                 }
                 _closeAnim.onfinish = function() {
+                    if (_closeEl._zoomAnim === _closeAnim) _closeEl._zoomAnim = null;
                     _closeEl.style.opacity = '0';
                     cityPhoneSetApp('home');
                     _closeEl.style.transform = '';
                     _closeEl.style.opacity = '';
                     _closeEl.style.transformOrigin = '';
                     _closeEl.style.borderRadius = '';
+                    _closeEl.style.filter = '';
+                    if (_closeIcon && _closeIcon.animate) {
+                        _closeIcon.animate([
+                            { transform: 'scale(0.82)' },
+                            { transform: 'scale(1.12)', offset: 0.5 },
+                            { transform: 'scale(1)' }
+                        ], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
+                    }
                 };
                 return;
             }
@@ -4240,26 +4270,46 @@
         if (targetEl) {
             if (_openIconRect && targetEl.animate) {
                 var ir = _openIconRect, er = targetEl.getBoundingClientRect();
-                var ox = ir.left + ir.width / 2 - er.left;
-                var oy = ir.top + ir.height / 2 - er.top;
-                var maxR = Math.ceil(Math.max(
-                    Math.hypot(ox, oy), Math.hypot(er.width - ox, oy),
-                    Math.hypot(ox, er.height - oy), Math.hypot(er.width - ox, er.height - oy)
-                )) + 4;
-                if (targetEl._openAnim) { try { targetEl._openAnim.cancel(); } catch (e) {} }
-                targetEl.style.transformOrigin = ox + 'px ' + oy + 'px';
+                var _osx = ir.width / er.width, _osy = ir.height / er.height;
+                var _odx = ir.left - er.left, _ody = ir.top - er.top;
+                var _oStart = 'translate(' + _odx.toFixed(2) + 'px,' + _ody.toFixed(2) + 'px) scale(' + _osx.toFixed(4) + ',' + _osy.toFixed(4) + ')';
+                if (targetEl._zoomAnim) { try { targetEl._zoomAnim.cancel(); } catch (e) {} targetEl._zoomAnim = null; }
+                targetEl.style.transform = ''; targetEl.style.opacity = ''; targetEl.style.borderRadius = ''; targetEl.style.filter = '';
+                targetEl.style.transformOrigin = '0 0';
                 chPhoneLastOpenIconRect = _openIconRect;
-                targetEl._openAnim = targetEl.animate([
-                    { opacity: 0, transform: 'scale(0.05)', borderRadius: '16px' },
-                    { opacity: 1, transform: 'scale(1)', borderRadius: '0px' }
-                ], { duration: 240, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+                var _openAnim = targetEl.animate([
+                    { opacity: 0.25, transform: _oStart, borderRadius: '13px', filter: 'blur(3px)' },
+                    { opacity: 0.92, transform: 'translate(0px,0px) scale(1.015)', borderRadius: '0px', filter: 'blur(0px)', offset: 0.72 },
+                    { opacity: 1, transform: 'translate(0px,0px) scale(1)', borderRadius: '0px', filter: 'blur(0px)' }
+                ], { duration: 460, easing: 'cubic-bezier(.22,1,.36,1)' });
+                targetEl._zoomAnim = _openAnim;
+                _openAnim.onfinish = function() {
+                    if (targetEl._zoomAnim === _openAnim) targetEl._zoomAnim = null;
+                    targetEl.style.transformOrigin = '';
+                    targetEl.style.filter = '';
+                };
+                if (_openIcon && _openIcon.animate) {
+                    _openIcon.animate([
+                        { transform: 'scale(0.84)' },
+                        { transform: 'scale(1.14)', offset: 0.42 },
+                        { transform: 'scale(1)' }
+                    ], { duration: 520, easing: 'cubic-bezier(.22,1,.36,1)' });
+                }
                 var _homeOpen = document.getElementById('chPhoneHome');
                 if (_homeOpen) _homeOpen.classList.add('is-on');
                 if (_homeOpen && _homeOpen.animate) {
-                    var _hoa = _homeOpen.animate([{ transform: 'scale(1)' }, { transform: 'scale(0.88)' }], { duration: 700, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+                    if (_homeOpen._zoomAnim) { try { _homeOpen._zoomAnim.cancel(); } catch (e) {} _homeOpen._zoomAnim = null; }
+                    var _hoa = _homeOpen.animate([
+                        { opacity: 1, transform: 'scale(1)' },
+                        { opacity: 0.25, transform: 'scale(0.94)' }
+                    ], { duration: 480, easing: 'cubic-bezier(.22,1,.36,1)' });
+                    _homeOpen._zoomAnim = _hoa;
                     _hoa.onfinish = function() {
+                        if (_homeOpen._zoomAnim === _hoa) _homeOpen._zoomAnim = null;
                         if (chPhoneApp !== 'home' && !phoneLocked) _homeOpen.classList.remove('is-on');
+                        try { _hoa.cancel(); } catch (e) {}
                         _homeOpen.style.transform = '';
+                        _homeOpen.style.opacity = '';
                     };
                 }
             }
@@ -7047,12 +7097,17 @@
             p.car = null;
             p.x = car.x; p.y = car.y;
             p.angle = car.angle;
+            p.enterHidden = true;
+            p.exitHop = 0; p.exitSpin = 0; p.exitScale = 1;
+            var _esx = -Math.sin(car.angle), _esy = Math.cos(car.angle);
             S.anim = {
-                type: 'exit', t: 0, dur: 0.4, car: car,
-                fromX: car.x, fromY: car.y, toX: px, toY: py, angle: car.angle
+                type: 'exit', t: 0, dur: 0.86, car: car,
+                fromX: car.x, fromY: car.y, toX: px, toY: py,
+                sideX: _esx, sideY: _esy,
+                angle: Math.atan2(py - car.y, px - car.x),
+                phase: 0, landed: false, slamDone: false
             };
-            playSfx('door', 0.55, 1.04, 0.7);
-            toast('On foot', '#9feaff');
+            playSfx('door', 0.52, 1.12, 0.5);
             return;
         }
         var car = nearestCar();
@@ -7367,16 +7422,112 @@
                 }
                 S.anim = null;
             }
-        } else {
-            p.x = a.fromX + (a.toX - a.fromX) * e;
-            p.y = a.fromY + (a.toY - a.fromY) * e;
-            p.angle = a.angle;
-            p.aim = a.angle;
-            p.footAnim += dt * 10;
-            a.car.doorOpen = Math.sin(u * Math.PI);
+        } else if (a.type === 'vendDrink') {
+            a.u = u;
+            var _vs1 = clamp(u / 0.26, 0, 1);
+            var _ve1 = _vs1 * _vs1 * (3 - 2 * _vs1);
+            p.x = a.fromX + (a.toX - a.fromX) * _ve1;
+            p.y = a.fromY + (a.toY - a.fromY) * _ve1;
+            p.angle += norm(a.angle - p.angle) * Math.min(1, dt * 14);
+            p.aim = p.angle;
+            if (u < 0.3) p.footAnim += dt * 14;
+            var _vr = 0, _vs = 0, _vc = 0;
+            if (u >= 0.26 && u < 0.62) {
+                _vr = clamp((u - 0.26) / 0.08, 0, 1);
+                _vr = _vr * _vr * (3 - 2 * _vr);
+            } else if (u >= 0.62 && u < 0.78) {
+                var _vr2 = clamp((u - 0.62) / 0.16, 0, 1);
+                _vr = 1 - (_vr2 * _vr2 * (3 - 2 * _vr2)) * 0.88;
+            } else if (u >= 0.78) {
+                _vr = 0.12;
+            }
+            if (u >= 0.55) _vc = clamp((u - 0.55) / 0.05, 0, 1);
+            if (u >= 0.78 && u < 0.98) _vs = Math.sin(clamp((u - 0.78) / 0.2, 0, 1) * Math.PI);
+            if (u >= 0.98) { _vc = 0; _vr = 0; }
+            p.vendReach = _vr; p.vendSip = _vs; p.vendCan = _vc;
+            var _handWX = p.x + Math.cos(p.angle) * (3 + _vr * 12.5), _handWY = p.y + Math.sin(p.angle) * (3 + _vr * 12.5);
+            if (!a.pressed && u >= 0.34) {
+                a.pressed = true;
+                part(_handWX, _handWY, 0, 0, 0.24, 4, '#9feaff', 'shock');
+                for (var _vp = 0; _vp < 5; _vp++) part(_handWX + rnd(-4, 4), _handWY + rnd(-4, 4), rnd(-50, 50), rnd(-70, -10), rnd(0.18, 0.34), rnd(1, 2), '#9feaff', 'spark');
+                playSfx('gun_reload', 0.32, 1.8, 0.16);
+            }
+            if (!a.canOut && u >= 0.55) {
+                a.canOut = true;
+                part(_handWX, _handWY + 4, 0, 0, 0.3, 5, '#ffd166', 'shock');
+                playSfx('crash', 0.14, 1.9, 0.2);
+                playSfxClip('familymart', 0.85, 1, 5.2);
+            }
+            if (!a.sipped && u >= 0.93) {
+                a.sipped = true;
+                for (var _vh = 0; _vh < 10; _vh++) part(p.x + rnd(-10, 10), p.y - 6 + rnd(-8, 8), rnd(-55, 55), rnd(-90, -20), rnd(0.3, 0.6), rnd(1.2, 2.6), '#7dffb0', 'spark');
+                part(p.x, p.y - 6, 0, 0, 0.4, 8, '#7dffb0', 'shock');
+            }
             if (u >= 1) {
                 p.x = a.toX; p.y = a.toY;
+                p.angle = a.angle; p.aim = a.angle;
+                if (S.player.cash >= y(30)) {
+                    S.player.cash -= y(30);
+                    S.player.hp = Math.min(100, S.player.hp + 15);
+                    S.saveT = 0.1;
+                    toast('Vending machine \u00b7 cold drink \u00b7 +15 HP \u00b7 -\u00a5' + y(30), '#7dffb0');
+                }
+                p.vendReach = 0; p.vendSip = 0; p.vendCan = 0;
+                S.anim = null;
+            }
+        } else {
+            a.u = u;
+            var _exitT = 0.34, _slamAt = 0.82;
+            if (u < _exitT) {
+                a.phase = 1;
+                p.enterHidden = true;
+                p.x = a.fromX; p.y = a.fromY;
+                p.angle = a.car.angle; p.aim = p.angle;
+                p.exitHop = 0; p.exitSpin = 0; p.exitScale = 0.52;
+                var _de = clamp(u / 0.28, 0, 1);
+                var _dd = _de * _de * (3 - 2 * _de);
+                a.car.doorOpen = _dd < 1 ? _dd * (1 + 0.14 * Math.sin(_de * Math.PI)) : 1;
+            } else {
+                a.phase = 2;
+                p.enterHidden = false;
+                var _ee = clamp((u - _exitT) / (_slamAt - _exitT), 0, 1);
+                var _ss = _ee * _ee * (3 - 2 * _ee);
+                p.x = a.fromX + (a.toX - a.fromX) * _ss;
+                p.y = a.fromY + (a.toY - a.fromY) * _ss;
+                p.angle += norm(a.angle - p.angle) * Math.min(1, dt * 13);
+                p.aim = p.angle;
+                p.exitHop = Math.sin(_ss * Math.PI) * 26;
+                p.exitSpin = -(1 - _ss) * _ss * 2.6;
+                p.exitScale = 0.52 + _ss * 0.48;
+                p.footAnim += dt * 6;
+                a.car.doorOpen = _ss < 0.7 ? 1 + Math.sin(_ss * Math.PI) * 0.04 : 1;
+                if (_ss >= 0.88 && !a.landed) {
+                    a.landed = true;
+                    for (var _ld = 0; _ld < 6; _ld++) part(a.toX + rnd(-8, 8), a.toY + rnd(-8, 8), rnd(-50, 50), rnd(-50, -5), rnd(0.35, 0.65), rnd(2, 4), 'rgba(195,205,215,.45)', 'smoke');
+                    S.crashShake = Math.max(S.crashShake || 0, 0.1);
+                    playSfx('door', 0.3, 1.2, 0.24);
+                }
+            }
+            if (u >= _slamAt) {
+                var _dc = clamp((u - _slamAt) / 0.08, 0, 1);
+                a.car.doorOpen = 1 - _dc * _dc * (3 - 2 * _dc);
+                if (!a.slamDone && _dc >= 0.6) {
+                    a.slamDone = true;
+                    a.car.doorOpen = 0;
+                    part(a.toX, a.toY, 0, 0, 0.3, 8, '#9feaff', 'shock');
+                    for (var _ds = 0; _ds < 7; _ds++) part(a.toX + rnd(-8, 8), a.toY + rnd(-8, 8), a.sideX * rnd(15, 85) + rnd(-60, 60), a.sideY * rnd(15, 85) + rnd(-60, 60), rnd(0.3, 0.6), rnd(3, 5), 'rgba(190,200,210,.5)', 'smoke');
+                    for (var _sp = 0; _sp < 4; _sp++) part(a.toX + rnd(-5, 5), a.toY + rnd(-5, 5), rnd(-80, 80), rnd(-80, 80), rnd(0.15, 0.3), rnd(1, 2.2), '#ffe6a8', 'spark');
+                    S.crashShake = Math.max(S.crashShake || 0, 0.16);
+                    playSfx('door', 0.62, 0.86, 0.42);
+                }
+            }
+            if (u >= 1) {
+                p.x = a.toX; p.y = a.toY;
+                p.angle = a.angle; p.aim = a.angle;
+                p.enterHidden = false;
+                p.exitHop = 0; p.exitSpin = 0; p.exitScale = 1;
                 a.car.doorOpen = 0;
+                toast('On foot', '#9feaff');
                 S.anim = null;
             }
         }
@@ -10403,6 +10554,19 @@
     function vendDrink(vm) {
         var p = S.player;
         if (p.cash < y(30)) { toast('Need \u00a5' + y(30) + ' for a drink', '#ff9aa8'); return; }
+        if (S.scene === 'city') {
+            var _vdx = p.x - vm.x, _vdy = p.y - vm.y, _vd = len(_vdx, _vdy) || 1;
+            var _vstand = Math.min(_vd, 27);
+            var _vtx = vm.x + (_vdx / _vd) * _vstand, _vty = vm.y + (_vdy / _vd) * _vstand;
+            p.vendReach = 0; p.vendSip = 0; p.vendCan = 0;
+            S.anim = {
+                type: 'vendDrink', t: 0, dur: 1.55, vm: vm,
+                fromX: p.x, fromY: p.y, toX: _vtx, toY: _vty,
+                angle: Math.atan2(vm.y - _vty, vm.x - _vtx),
+                pressed: false, canOut: false, sipped: false
+            };
+            return;
+        }
         p.cash -= y(30);
         p.hp = Math.min(100, p.hp + 15);
         S.saveT = 0.1;
@@ -16710,6 +16874,7 @@
         if (!p || p.enterHidden) return;
         if (!inView(p.x, p.y, 40)) return;
         var _enterP = (S.anim && S.anim.type === 'enter' && S.anim.phase === 2) ? clamp((S.anim.u - (S.anim.enterT || 0.5)) / (1 - (S.anim.enterT || 0.5)), 0, 1) : 0;
+        var _exitP = (S.anim && S.anim.type === 'exit' && S.anim.phase === 2) ? 1 : 0;
         var _bEnterP = (S.anim && S.anim.type === 'enterBuilding' && S.anim.phase === 2) ? clamp((S.anim.u - 0.62) / 0.38, 0, 1) : 0;
         var _hurt = p.hurtT > 0 ? clamp(p.hurtT / 0.38, 0, 1) : 0;
         var _arrestHide = p.arrestHide || 0;
@@ -16719,6 +16884,11 @@
             ctx.translate(0, -(p.enterHop || 0));
             ctx.rotate(p.enterSpin || 0);
             ctx.scale(1 - _enterP * 0.46, 1 - _enterP * 0.46);
+        } else if (_exitP > 0) {
+            ctx.translate(0, -(p.exitHop || 0));
+            ctx.rotate(p.exitSpin || 0);
+            var _es = p.exitScale || 1;
+            ctx.scale(_es, _es);
         } else if (_bEnterP > 0) ctx.scale(1 - _bEnterP * 0.22, 1 - _bEnterP * 0.22);
         else if (_arrestHide > 0) {
             ctx.globalAlpha = 1 - _arrestHide * 0.9;
@@ -16839,6 +17009,47 @@
             ctx.beginPath();
             ctx.arc(6.7 - _upWob, -4.1, 1.45, 0, TAU);
             ctx.fill();
+        } else if (S.anim && S.anim.type === 'vendDrink') {
+            var _vr = p.vendReach || 0, _vs = p.vendSip || 0, _vc = p.vendCan || 0;
+            var _hx = 3 + _vr * 12.5 + _vs * 2.2;
+            var _hy = -2.2 + _vs * 1.3;
+            ctx.strokeStyle = o.jacket;
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0.5, 4.2);
+            ctx.lineTo(_hx - 1.1, _hy + 2.0);
+            ctx.moveTo(0.5, -4.2);
+            ctx.lineTo(_hx, _hy);
+            ctx.stroke();
+            ctx.fillStyle = sc;
+            ctx.beginPath();
+            ctx.arc(_hx - 1.1, _hy + 2.0, 1.35, 0, TAU);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(_hx, _hy, 1.45, 0, TAU);
+            ctx.fill();
+            if (_vc > 0) {
+                ctx.save();
+                ctx.translate(_hx + 1.0, _hy + 0.2);
+                ctx.rotate(-_vs * 0.55);
+                ctx.globalAlpha = _vc;
+                ctx.fillStyle = '#e04b4b';
+                roundPath(ctx, -1.3, -2.8, 2.6, 5.4, 0.9);
+                ctx.fill();
+                ctx.fillStyle = '#f6f2ea';
+                ctx.fillRect(-1.3, -2.8, 2.6, 0.9);
+                ctx.fillRect(-1.3, 1.8, 2.6, 0.8);
+                ctx.fillStyle = 'rgba(255,255,255,.65)';
+                ctx.fillRect(-0.7, -1.4, 0.7, 2.6);
+                ctx.restore();
+                if (_vs > 0.25) {
+                    ctx.fillStyle = 'rgba(125,255,176,' + (0.75 * _vs).toFixed(2) + ')';
+                    ctx.beginPath();
+                    ctx.arc(_hx + 2.8, _hy + 0.6, 0.65, 0, TAU);
+                    ctx.fill();
+                }
+            }
         } else {
         // left arm (comes forward to support the gun while firing)
         var gunKick = p.fireKick || 0;
