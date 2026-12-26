@@ -15098,6 +15098,13 @@
                 ctx.strokeStyle = 'rgba(30,24,18,.9)';
                 ctx.lineWidth = 1;
                 ctx.beginPath(); ctx.moveTo(pr.w / 2 - 5, -pr.h / 2 + 8); ctx.lineTo(pr.w / 2 - 5, -pr.h / 2 + 12); ctx.stroke();
+                // seller behind the counter
+                ctx.fillStyle = '#f2e6d0';
+                ctx.beginPath(); ctx.arc(2, -pr.h / 2 + 2, 3.2, 0, TAU); ctx.fill();
+                ctx.fillStyle = '#2a2a3a';
+                ctx.fillRect(0, -pr.h / 2 + 5, 5, 6);
+                ctx.fillStyle = '#e8e0d0';
+                ctx.fillRect(0.5, -pr.h / 2 + 7, 4, 4);
                 // battery packs on the counter
                 for (var bp = 0; bp < 3; bp++) {
                     var bx = -pr.w / 2 + 6 + bp * 9;
