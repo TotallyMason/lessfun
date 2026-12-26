@@ -18564,20 +18564,23 @@
         }
 
         // crosshair
-        if (!p.car && pointer.active && S.started && !S.over) {
-            if (pointer.x > 0 && pointer.x < W && pointer.y > 0 && pointer.y < H) {
+        var _inShootingRange = (S.scene === 'wh' && S.wh && S.wh.kind === 'shooting');
+        if (!p.car && (pointer.active || _inShootingRange) && S.started && !S.over) {
+            var _cx = pointer.active ? pointer.x : (W / 2);
+            var _cy = pointer.active ? pointer.y : (H / 2);
+            if (_cx > 0 && _cx < W && _cy > 0 && _cy < H) {
                 ctx.strokeStyle = 'rgba(255,240,200,.6)';
                 ctx.lineWidth = 1.2;
                 ctx.beginPath();
-                ctx.arc(pointer.x, pointer.y, 7, 0, TAU);
-                ctx.moveTo(pointer.x - 12, pointer.y);
-                ctx.lineTo(pointer.x - 4, pointer.y);
-                ctx.moveTo(pointer.x + 4, pointer.y);
-                ctx.lineTo(pointer.x + 12, pointer.y);
-                ctx.moveTo(pointer.x, pointer.y - 12);
-                ctx.lineTo(pointer.x, pointer.y - 4);
-                ctx.moveTo(pointer.x, pointer.y + 4);
-                ctx.lineTo(pointer.x, pointer.y + 12);
+                ctx.arc(_cx, _cy, 7, 0, TAU);
+                ctx.moveTo(_cx - 12, _cy);
+                ctx.lineTo(_cx - 4, _cy);
+                ctx.moveTo(_cx + 4, _cy);
+                ctx.lineTo(_cx + 12, _cy);
+                ctx.moveTo(_cx, _cy - 12);
+                ctx.lineTo(_cx, _cy - 4);
+                ctx.moveTo(_cx, _cy + 4);
+                ctx.lineTo(_cx, _cy + 12);
                 ctx.stroke();
             }
         }
