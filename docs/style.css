@@ -13892,6 +13892,7 @@ body.battery-saver .site-snow{display:none}
 }
 .ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-top { background:#f2f2f7; color:#000; }
 .ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-signal span { background:#000; }
+.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-clock { color:#000; }
 .ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-wifi svg { stroke:#000; }
 #chPhoneSettings .ch-jobs-head { position:relative; align-items:flex-end; padding:0 2px; min-height:24px; }
 #chPhoneSettings .ch-taxi-home {
