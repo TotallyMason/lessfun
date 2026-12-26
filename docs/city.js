@@ -2515,9 +2515,11 @@
         S.drunk = false;
         S.slightlyDrunk = false;
         S.crashShake = 0;
+        S.recoilX = 0;
+        S.recoilY = 0;
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
-            hp: 100, maxHp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0, fireKick: 0, muzzleT: 0, muzzleSeed: 0,
+            hp: 100, maxHp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0, fireKick: 0, muzzleT: 0, muzzleSeed: 0, recoilHeat: 0,
             footAnim: 0, sprint: false, lastShot: 0, infYen: false, phoneModel: 'iphone18pro', outfit: loadOutfit(), skin: loadSkin(), hair: loadHair()
         };
         S.cam.x = S.player.x;
@@ -7017,6 +7019,7 @@
         p.fireKick = 1;
         p.muzzleT = 0.075;
         p.muzzleSeed = Math.random();
+        p.recoilHeat = Math.min(1, (p.recoilHeat || 0) + (inTank ? 0.45 : 0.32));
         var ang, ox, oy;
         if (p.car) {
             ang = p.car.angle;
@@ -7028,12 +7031,24 @@
             ox = p.x + Math.cos(ang) * 13;
             oy = p.y + Math.sin(ang) * 13;
         }
+        var _rkick = inTank ? 18 : 7.5;
+        S.recoilX = clamp((S.recoilX || 0) - Math.cos(ang) * _rkick, -36, 36);
+        S.recoilY = clamp((S.recoilY || 0) - Math.sin(ang) * _rkick, -36, 36);
+        if (p.car) {
+            var _cpush = inTank ? 9 : 2.2;
+            p.car.vx -= Math.cos(ang) * _cpush;
+            p.car.vy -= Math.sin(ang) * _cpush;
+        } else {
+            p.x -= Math.cos(ang) * 1.15;
+            p.y -= Math.sin(ang) * 1.15;
+        }
+        var _spread = inTank ? 0.02 : (0.012 + (p.recoilHeat || 0) * 0.05);
         if (inTank) {
-            spawnBullet(ox, oy, ang + rnd(-0.02, 0.02), 900, 'player', true);
+            spawnBullet(ox, oy, ang + rnd(-_spread, _spread), 900, 'player', true);
             vib(16);
             playSfx('crash', 0.35, 1.0, 0.45);
         } else {
-            spawnBullet(ox, oy, ang + rnd(-0.02, 0.02), 1280, 'player');
+            spawnBullet(ox, oy, ang + rnd(-_spread, _spread), 1280, 'player');
             vib(6);
             playSfx('gun', 0.62, rnd(0.94, 1.06), 0.36);
         }
@@ -7381,6 +7396,8 @@
             S.drunk = false; S.slightlyDrunk = false;
         }
         if (S.crashShake > 0) { S.crashShake -= dt; if (S.crashShake < 0) S.crashShake = 0; }
+        if (S.recoilX) S.recoilX += (0 - S.recoilX) * Math.min(1, dt * 16);
+        if (S.recoilY) S.recoilY += (0 - S.recoilY) * Math.min(1, dt * 16);
         var _fxState = S.drunk ? 2 : (S.slightlyDrunk ? 1 : 0);
         if (canvas && (_fxState !== _hudFxState || _fxState > 0)) {
             _hudFxState = _fxState;
@@ -7564,6 +7581,7 @@
         if (p.fireCd > 0) p.fireCd -= dt;
         if (p.fireKick > 0) p.fireKick = Math.max(0, p.fireKick - dt * 13);
         if (p.muzzleT > 0) p.muzzleT = Math.max(0, p.muzzleT - dt);
+        if (p.recoilHeat > 0) p.recoilHeat = Math.max(0, p.recoilHeat - dt * 1.3);
         if (p.reload > 0) {
             p.reload -= dt;
             if (p.reload <= 0) { p.reload = 0; p.ammo = 12; }
@@ -17421,6 +17439,10 @@
             var csm = S.crashShake * 60;
             shx += (Math.random() * 2 - 1) * csm;
             shy += (Math.random() * 2 - 1) * csm;
+        }
+        if (S.recoilX || S.recoilY) {
+            shx += S.recoilX || 0;
+            shy += S.recoilY || 0;
         }
         var _rot = S.cam.rot || 0;
         var _cos = Math.cos(_rot), _sin = Math.sin(_rot);
