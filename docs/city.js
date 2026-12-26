@@ -8458,6 +8458,8 @@
         el.classList.add('is-on');
         if (wasOff && label) {
             try { cityPhoneIslandShow(label, icon); } catch (e) {}
+        } else if (label) {
+            try { cityPhoneIslandSet(label, icon); } catch (e) {}
         }
     }
     function cityPhoneAlertOut(el, clearHtml) {
@@ -8468,6 +8470,7 @@
         }
         if (el.classList.contains('is-dismissing')) return;
         el.classList.add('is-dismissing');
+        if (clearHtml) { try { cityPhoneIslandHide(); } catch (e) {} }
         if (el._outTimer) clearTimeout(el._outTimer);
         el._outTimer = setTimeout(function () {
             el._outTimer = 0;
@@ -8503,7 +8506,8 @@
                 ? '<em>SHAKING NOW \u00b7 M' + mag.toFixed(1) + '</em>'
                 : '<em>M' + mag.toFixed(1) + ' \u00b7 ' + (secLeft <= 0 ? 'ANY MOMENT NOW' : ('shaking in ' + Math.max(1, Math.min(10, Math.ceil(secLeft))) + 's')) + '</em>\n<p class="ch-qw-en">Seek shelter in a building. If you are not inside when it hits, you lose ' + Math.round(mag * 10) + '% health.</p>');
         if (el._qa !== html) { el.innerHTML = html; el._qa = html; }
-        cityPhoneAlertIn(el, 'Earthquake Early Warning', '\u26a0\ufe0f');
+        var _isl = active ? ('Shaking now \u00b7 M' + mag.toFixed(1)) : (secLeft <= 0 ? 'Shaking now' : ('Shaking in ' + Math.max(1, Math.min(10, Math.ceil(secLeft))) + 's'));
+        cityPhoneAlertIn(el, _isl, '\u26a0\ufe0f');
         var q = S.quake;
         if (q) q.alertOn = true;
     }
@@ -8517,11 +8521,13 @@
     }
     function quakeWarnHide() {
         var el = document.getElementById('chQuakeWarn');
+        var wasOn = !!(el && el.classList.contains('is-on'));
         if (el) {
             el.classList.remove('is-on', 'is-dismissing');
             if (el._qa) { el.innerHTML = ''; el._qa = ''; }
             el._dismissed = false;
         }
+        if (wasOn) { try { cityPhoneIslandHide(); } catch (e) {} }
         var q = S.quake;
         if (!q) return;
         // only tear down once an alert sequence actually finishes
@@ -8556,7 +8562,7 @@
             '<p>A tornado is forming nearby. Seek shelter immediately.</p>' +
             '<em>activating in ' + Math.max(1, Math.ceil(secLeft)) + 's</em>';
         if (el._ta !== html) { el.innerHTML = html; el._ta = html; }
-        cityPhoneAlertIn(el, 'Tornado Warning', '\ud83c\udf2a\ufe0f');
+        cityPhoneAlertIn(el, 'Activating in ' + Math.max(1, Math.ceil(secLeft)) + 's', '\ud83c\udf2a\ufe0f');
     }
 
     function tornadoWarnDismiss() {
@@ -8567,11 +8573,13 @@
     }
     function tornadoWarnHide() {
         var el = document.getElementById('chTornadoWarn');
+        var wasOn = !!(el && el.classList.contains('is-on'));
         if (el) {
             el.classList.remove('is-on', 'is-dismissing');
             if (el._ta) { el.innerHTML = ''; el._ta = ''; }
             el._dismissed = false;
         }
+        if (wasOn) { try { cityPhoneIslandHide(); } catch (e) {} }
     }
 
     function tsunamiWarnTick(secLeft) {
@@ -8594,7 +8602,7 @@
             '<p>A giant wave is approaching from the coast. Move inland.</p>' +
             '<em>arriving in ' + Math.max(1, Math.ceil(secLeft)) + 's</em>';
         if (el._ta !== html) { el.innerHTML = html; el._ta = html; }
-        cityPhoneAlertIn(el, 'Tsunami Warning', '\ud83c\udf0a');
+        cityPhoneAlertIn(el, 'Arriving in ' + Math.max(1, Math.ceil(secLeft)) + 's', '\ud83c\udf0a');
     }
     function tsunamiWarnDismiss() {
         var el = document.getElementById('chTsunamiWarn');
@@ -8604,11 +8612,13 @@
     }
     function tsunamiWarnHide() {
         var el = document.getElementById('chTsunamiWarn');
+        var wasOn = !!(el && el.classList.contains('is-on'));
         if (el) {
             el.classList.remove('is-on', 'is-dismissing');
             if (el._ta) { el.innerHTML = ''; el._ta = ''; }
             el._dismissed = false;
         }
+        if (wasOn) { try { cityPhoneIslandHide(); } catch (e) {} }
     }
 
     var incomingCall = null;
@@ -18733,6 +18743,24 @@
     window.citySetMuted = citySetMuted;
     window.cityFixBlack = cityFixBlack;
     var cityPhoneIslandTimer = null;
+    function cityPhoneIslandSet(text, icon) {
+        var el = document.getElementById('chPhoneIsland');
+        var content = document.getElementById('chPhoneIslandContent');
+        if (!el) return;
+        var full = (icon ? icon + '  ' : '') + (text || '');
+        var changed = !content || content.textContent !== full;
+        if (changed && content) content.textContent = full;
+        if (!el.classList.contains('is-expanded')) {
+            cityPhoneIslandShow(text, icon);
+            return;
+        }
+        if (!changed) return;
+        if (cityPhoneIslandTimer) clearTimeout(cityPhoneIslandTimer);
+        cityPhoneIslandTimer = setTimeout(function () {
+            var e2 = document.getElementById('chPhoneIsland');
+            if (e2) e2.classList.remove('is-expanded', 'is-pulse');
+        }, 3500);
+    }
     function cityPhoneIslandShow(text, icon) {
         var el = document.getElementById('chPhoneIsland');
         var content = document.getElementById('chPhoneIslandContent');
