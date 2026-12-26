@@ -5934,10 +5934,9 @@
     function chPhoneApplyTransform() {
         var el = document.getElementById('chPhone');
         if (!el) return;
-        var t = '';
-        if (chPhoneOff.x || chPhoneOff.y) t += 'translate(' + Math.round(chPhoneOff.x) + 'px,' + Math.round(chPhoneOff.y) + 'px) ';
-        t += 'scale(' + (cityDisplaySize / 100) + ')';
-        el.style.transform = t.trim();
+        el.style.setProperty('--phone-tx', Math.round(chPhoneOff.x) + 'px');
+        el.style.setProperty('--phone-ty', Math.round(chPhoneOff.y) + 'px');
+        el.style.setProperty('--phone-scale', String(cityDisplaySize / 100));
         el.style.transformOrigin = 'center center';
         var filter = 'brightness(' + (cityDisplayBrightness / 100) + ')';
         if (cityLowPower) filter += ' brightness(0.55)';
