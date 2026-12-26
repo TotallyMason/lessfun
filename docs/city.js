@@ -4126,7 +4126,6 @@
         // closing an app: zoom it back into its home icon, then set home
         if (app === 'home' && chPhoneApp !== 'home' && !chPhoneClosing) {
             var _closeIdMap = { taxi:'chPhoneTaxi', jobs:'chPhoneJobs', garage:'chPhoneGarage', settings:'chPhoneSettings', battery:'chPhoneBatteryView', alerts:'chPhoneAlerts', display:'chPhoneDisplay', venmo:'chPhoneVenmo', venmosettings:'chPhoneVenmoSettings', phonesettings:'chPhonePhoneSettings', wallpaper:'chPhoneWallpaper', sugoimed:'chPhoneSugoiMed', stocks:'chPhoneStocks', weather:'chPhoneWeather', lessfun:'chPhoneLessFun', phone:'chPhonePhone', music:'chPhoneMusic' };
-            if (chPhoneApp === 'music') try { cityMusicStop(); } catch (e) {}
             var _homeEl = document.getElementById('chPhoneHome');
             var _closeEl = document.getElementById(_closeIdMap[chPhoneApp] || '');
             var _closeIcon = null;
@@ -5969,6 +5968,7 @@
         cityPhoneEnsureDeadOverlay();
         var d = document.getElementById('chPhoneDead');
         if (d) d.classList.toggle('is-on', cityBattery <= 0);
+        if (cityBattery <= 0) try { cityMusicStop(); } catch (e) {}
     }
     function cityTogglePhone(force) {
         if (!S.player || !S.player.phoneModel) { toast('Buy a phone first', '#ff9aa8'); return; }
@@ -9432,6 +9432,7 @@
             '</div>';
         }
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
+        try { cityPhoneIslandMusicSync(); } catch (e) {}
     }
 
     function triggerQuakeCheat(shouldBroadcast) {
@@ -9461,6 +9462,17 @@
     function updateQuake(dt) {
         var q = S.quake;
         if (!q) { q = S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, warnThreshold: 0, warnedFor: 0, slot: -1, autoPhone: false, alertOn: false }; return; }
+        var _qenv = quakeEnv();
+        if (_qenv > 0.6 && S.player && S.scene !== 'wh') {
+            q.dustT = (q.dustT || 0) - dt;
+            if (q.dustT <= 0) {
+                q.dustT = clamp(0.16 - _qenv * 0.012, 0.03, 0.16);
+                var _da = Math.random() * TAU, _dr = Math.sqrt(Math.random()) * 520;
+                var _dx = playerX() + Math.cos(_da) * _dr;
+                var _dy = playerY() + Math.sin(_da) * _dr;
+                part(_dx, _dy, rnd(-50, 50), rnd(-60, -8), rnd(0.8, 1.7), rnd(3, 8), '#9d9484', 'smoke');
+            }
+        } else { q.dustT = 0; }
         var _now = Date.now() / 1000;
         // manual warning phase
         if (q.manualWarnUntil && _now < q.manualWarnUntil) {
@@ -9476,7 +9488,7 @@
             if (sound.buffers.earthquake) playSfx('earthquake', Math.min(1, 0.5 + q.mag * 0.1), Math.max(0.45, 1.1 - q.mag * 0.06), 0, 0);
             else playSfx('crash', 0.6, 0.4, 0, 0);
             toast('EARTHQUAKE \u00b7 M' + q.mag.toFixed(1), '#ff9d5c');
-            if (S.player && S.scene !== 'wh') {
+            if (S.player && S.scene !== 'wh' && !(S.player.car && S.player.car.heli)) {
                 var _loss = Math.round(q.mag * 10);
                 if (!S.godHealth) { hurtPlayer(_loss, null, null); }
                 else { S.player.hp = S.player.maxHp || 100; }
@@ -9519,7 +9531,7 @@
                 toast('EARTHQUAKE \u00b7 hold on' + (cur.mag >= 6 ? ' \u00b7 M' + cur.mag.toFixed(1) + '!!' : ''), '#ff9d5c');
                 if (sound.buffers.earthquake) playSfx('earthquake', Math.min(1, 0.5 + cur.mag * 0.1), Math.max(0.45, 1.1 - cur.mag * 0.06), 0, 0);
                 else playSfx('crash', 0.6, 0.4, 0, 0);
-                if (S.player && S.scene !== 'wh') {
+                if (S.player && S.scene !== 'wh' && !(S.player.car && S.player.car.heli)) {
                     var loss = Math.round(cur.mag * 10);
                     if (S.godHealth) S.player.hp = Math.max(0, (S.player.hp || 0) - loss); else hurtPlayer(loss, null, null);
                     toast('Not in shelter \u00b7 -' + loss + ' HP', '#ff6f91');
@@ -14655,10 +14667,81 @@
             ctx.stroke();
         }
         // the poles themselves
+        var _qePole = Math.min(quakeEnv(), 9);
         for (i = 0; i < S.poles.length; i++) {
             p = S.poles[i];
             if (!inView(p.x, p.y, 300)) continue;
-            drawPole(p);
+            if (_qePole > 0.05) {
+                var _sway = Math.sin(S.time * 9 + p.x * 0.007 + p.y * 0.013) * _qePole * 0.0045;
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(_sway);
+                ctx.translate(-p.x, -p.y);
+                drawPole(p);
+                ctx.restore();
+            } else {
+                drawPole(p);
+            }
+        }
+        ctx.restore();
+    }
+
+    function drawQuakeCracks(view) {
+        var q = S.quake;
+        if (!q || q.t <= 0 || q.dur <= 0) return;
+        var qe = quakeEnv();
+        if (qe <= 0.02) return;
+        var alpha = clamp(0.3 + qe / 5, 0, 1);
+        var slot = q.slot || 0;
+        var k0 = Math.floor(view.l / CELL) - 1, k1 = Math.ceil(view.r / CELL) + 1;
+        var j0 = Math.floor(view.t / CELL) - 1, j1 = Math.ceil(view.b / CELL) + 1;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (var ix = k0; ix <= k1; ix++) {
+            for (var iy = j0; iy <= j1; iy++) {
+                var cx = (ix + 0.5) * CELL, cy = (iy + 0.5) * CELL;
+                if (Math.abs(cx - RB_X) < 1 && Math.abs(cy - RB_Y) < 1) continue;
+                if (cx < view.l - ROAD * 2 || cx > view.r + ROAD * 2 || cy < view.t - ROAD * 2 || cy > view.b + ROAD * 2) continue;
+                var h = hash(ix * 1.7 + slot * 0.37, iy * 2.3 + slot * 0.11);
+                if (h > 0.55) continue;
+                var s, px, py;
+                px = cx + (hash(ix + 1.3 + slot, iy + 4.1) - 0.5) * (ROAD - 90);
+                py = cy + (hash(ix + 9.1, iy + 2.9 + slot) - 0.5) * 60;
+                var len1 = 90 + hash(ix + 3.1, iy + 7.7 + slot) * 220;
+                ctx.beginPath();
+                ctx.moveTo(px, py);
+                for (s = 1; s <= 5; s++) {
+                    px += (hash(ix + s * 1.7, iy + slot * 0.5 + s * 2.1) - 0.5) * 44;
+                    px = clamp(px, cx - ROAD / 2 + 14, cx + ROAD / 2 - 14);
+                    py += (s <= 2 ? -1 : 1) * len1 / 5;
+                    ctx.lineTo(px, py);
+                }
+                ctx.strokeStyle = 'rgba(0,0,0,' + (0.75 * alpha).toFixed(3) + ')';
+                ctx.lineWidth = 3.2;
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(190,200,210,' + (0.22 * alpha).toFixed(3) + ')';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                if (hash(ix + 5.5, iy + 1.1 + slot) > 0.6) continue;
+                px = cx + (hash(ix + 2.3, iy + 8.9 + slot) - 0.5) * 60;
+                py = cy + (hash(ix + 7.9 + slot, iy + 6.3) - 0.5) * (ROAD - 90);
+                var len2 = 80 + hash(ix + 5.3, iy + 3.7 + slot) * 180;
+                ctx.beginPath();
+                ctx.moveTo(px, py);
+                for (s = 1; s <= 5; s++) {
+                    py += (hash(ix + slot * 0.5 + s * 2.3, iy + s * 1.9) - 0.5) * 44;
+                    py = clamp(py, cy - ROAD / 2 + 14, cy + ROAD / 2 - 14);
+                    px += (s <= 2 ? -1 : 1) * len2 / 5;
+                    ctx.lineTo(px, py);
+                }
+                ctx.strokeStyle = 'rgba(0,0,0,' + (0.75 * alpha).toFixed(3) + ')';
+                ctx.lineWidth = 3.2;
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(190,200,210,' + (0.22 * alpha).toFixed(3) + ')';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
         }
         ctx.restore();
     }
@@ -15130,6 +15213,7 @@
         }
 
         drawRoundabout(view);
+        drawQuakeCracks(view);
 
         // streetlight pools — the main warm light at night
         var _slGlows = [];
@@ -20178,7 +20262,7 @@
         var z = S.cam.zoom;
         var shx = 0, shy = 0;
         var qe = quakeEnv();
-        if (qe > 0) { var sm = Math.min(qe * 12, 90); shx = (Math.random() * 2 - 1) * sm; shy = (Math.random() * 2 - 1) * sm; }
+        if (qe > 0 && !(S.player && S.player.car && S.player.car.heli)) { var sm = Math.min(qe * 12, 90); shx = (Math.random() * 2 - 1) * sm; shy = (Math.random() * 2 - 1) * sm; }
         if (S.tornado) {
             var _tnd = len(S.tornado.x - playerX(), S.tornado.y - playerY());
             if (_tnd < 3250) {
@@ -20436,9 +20520,8 @@
     // JR-style station announcement: "This train has arrived at New Vespera…",
     // played alongside the Tokyo Station ambience track (each starts when loaded)
     function playArrivalJingle(tries) {
-        if (sound.buffers.arrival && !playArrivalJingle.doneA) { playArrivalJingle.doneA = true; playSfx('arrival', 0.9, 1, 0, 0); }
         if (sound.buffers.tokyo && !playArrivalJingle.doneT) { playArrivalJingle.doneT = true; playSfx('tokyo', 0.55, 1, 0, 0); }
-        if ((playArrivalJingle.doneA && playArrivalJingle.doneT) || (tries || 0) >= 25) return;
+        if (playArrivalJingle.doneT || (tries || 0) >= 25) return;
         setTimeout(function () { playArrivalJingle((tries || 0) + 1); }, 300);
     }
 
@@ -20569,7 +20652,7 @@
                                                     '<button type="button" class="ch-phone-power" id="chPhonePower" aria-label="Power" onpointerdown="event.preventDefault();cityPhonePowerToggle()"></button>' +
                                                     '<div class="ch-phone-screen">' +
                             '<canvas class="ch-phone-map" id="chPhoneMap"></canvas>' +
-                            '<div class="ch-phone-island" id="chPhoneIsland" onpointerdown="cityPhoneIslandPress()"><div class="ch-island-content" id="chPhoneIslandContent"></div></div>' +
+                            '<div class="ch-phone-island" id="chPhoneIsland" onpointerdown="cityPhoneIslandPress()"><div class="ch-island-content" id="chPhoneIslandContent"></div><button type="button" class="ch-island-stop" id="chPhoneIslandStop" aria-label="Stop music" onpointerdown="event.preventDefault();event.stopPropagation();cityMusicStop()" onclick="event.stopPropagation()">\u25a0</button></div>' +
                             '<div class="ch-phone-blackout" id="chPhoneBlackout"></div>' +
                             '<div class="ch-phone-lock" id="chPhoneLock">' +
                                 '<div class="ch-lock-clock" id="chLockClock">--:--</div>' +
@@ -21160,6 +21243,7 @@
     var cityPhoneIslandTimer = null;
     var cityPhoneIslandBumpTimer = null;
     var cityPhoneIslandTap = null;
+    var cityPhoneIslandMode = '';
     function cityPhoneIslandPress() {
         var el = document.getElementById('chPhoneIsland');
         if (!el || el.classList.contains('is-tappable')) return;
@@ -21188,17 +21272,23 @@
     function cityPhoneIslandCollapse() {
         var e2 = document.getElementById('chPhoneIsland');
         if (e2) {
-            e2.classList.remove('is-expanded', 'is-pulse', 'is-tappable', 'is-bump');
+            e2.classList.remove('is-expanded', 'is-pulse', 'is-tappable', 'is-bump', 'is-music');
             e2.onclick = null;
         }
         if (cityPhoneIslandBumpTimer) { clearTimeout(cityPhoneIslandBumpTimer); cityPhoneIslandBumpTimer = null; }
         cityPhoneIslandTap = null;
         cityPhoneIslandTimer = null;
+        if (cityPhoneIslandMode !== 'music') {
+            cityPhoneIslandMode = '';
+            cityPhoneIslandMusicSync();
+        }
     }
     function cityPhoneIslandSet(text, icon, onTap) {
         var el = document.getElementById('chPhoneIsland');
         var content = document.getElementById('chPhoneIslandContent');
         if (!el) return;
+        cityPhoneIslandMode = 'alert';
+        el.classList.remove('is-music');
         var full = (icon ? icon + '  ' : '') + (text || '');
         var changed = !content || content.textContent !== full;
         if (changed && content) content.textContent = full;
@@ -21214,6 +21304,8 @@
         var el = document.getElementById('chPhoneIsland');
         var content = document.getElementById('chPhoneIslandContent');
         if (!el) return;
+        cityPhoneIslandMode = 'alert';
+        el.classList.remove('is-music');
         if (content) content.textContent = (icon ? icon + '  ' : '') + (text || '');
         cityPhoneIslandApplyTap(el, onTap);
         el.classList.remove('is-pulse', 'is-bump');
@@ -21226,12 +21318,57 @@
     function cityPhoneIslandHide() {
         var el = document.getElementById('chPhoneIsland');
         if (el) {
-            el.classList.remove('is-expanded', 'is-pulse', 'is-tappable', 'is-bump');
+            el.classList.remove('is-expanded', 'is-pulse', 'is-tappable', 'is-bump', 'is-music');
             el.onclick = null;
         }
         if (cityPhoneIslandBumpTimer) { clearTimeout(cityPhoneIslandBumpTimer); cityPhoneIslandBumpTimer = null; }
         cityPhoneIslandTap = null;
         if (cityPhoneIslandTimer) { clearTimeout(cityPhoneIslandTimer); cityPhoneIslandTimer = null; }
+        cityPhoneIslandMode = '';
+        cityPhoneIslandMusicSync();
+    }
+    function cityPhoneIslandMusicText() {
+        if (!chMusicAudio || chMusicAudio.paused || chMusicIndex < 0) return '';
+        var t = chMusicResults[chMusicIndex];
+        if (!t) return '';
+        return '\ud83c\udfb5  ' + t.name + ' \u00b7 ' + t.artist;
+    }
+    function cityPhoneIslandMusicShow() {
+        var el = document.getElementById('chPhoneIsland');
+        var content = document.getElementById('chPhoneIslandContent');
+        var text = cityPhoneIslandMusicText();
+        if (!el || !text) return;
+        cityPhoneIslandMode = 'music';
+        if (content) content.textContent = text;
+        if (cityPhoneIslandTimer) { clearTimeout(cityPhoneIslandTimer); cityPhoneIslandTimer = null; }
+        cityPhoneIslandApplyTap(el, function () { cityPhoneSetApp('music'); });
+        el.classList.remove('is-pulse', 'is-bump');
+        if (cityPhoneIslandBumpTimer) { clearTimeout(cityPhoneIslandBumpTimer); cityPhoneIslandBumpTimer = null; }
+        el.classList.add('is-expanded', 'is-music');
+    }
+    function cityPhoneIslandMusicHide() {
+        var el = document.getElementById('chPhoneIsland');
+        if (cityPhoneIslandMode !== 'music') return;
+        cityPhoneIslandMode = '';
+        if (el) el.classList.remove('is-music');
+        cityPhoneIslandCollapse();
+    }
+    function cityPhoneIslandMusicSync() {
+        var text = cityPhoneIslandMusicText();
+        if (!text) {
+            if (cityPhoneIslandMode === 'music') cityPhoneIslandMusicHide();
+            return;
+        }
+        if (cityPhoneIslandMode === 'alert') return;
+        if (cityPhoneIslandMode !== 'music') { cityPhoneIslandMusicShow(); return; }
+        var content = document.getElementById('chPhoneIslandContent');
+        if (content && content.textContent !== text) content.textContent = text;
+        var el = document.getElementById('chPhoneIsland');
+        if (el && (!el.classList.contains('is-expanded') || !el.classList.contains('is-music'))) {
+            el.classList.add('is-expanded', 'is-music');
+            if (cityPhoneIslandTimer) { clearTimeout(cityPhoneIslandTimer); cityPhoneIslandTimer = null; }
+            cityPhoneIslandApplyTap(el, function () { cityPhoneSetApp('music'); });
+        }
     }
     window.cityPhoneSetApp = cityPhoneSetApp;
     window.cityPhonePowerToggle = cityPhonePowerToggle;

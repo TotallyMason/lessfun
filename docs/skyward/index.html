@@ -233,11 +233,13 @@
   }
 
   #start {
-    position: fixed; inset: 0; display: grid; place-items: center;
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
     background: radial-gradient(120% 90% at 50% 0%, rgba(30,95,168,.55), rgba(6,12,20,.92));
     font: 14px/1.7 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #cdf6ff;
     text-align: center; z-index: 5; transition: opacity .4s;
+    overflow-y: auto; padding: 18px 10px; box-sizing: border-box;
   }
+  #start > div { margin: auto 0; }
   #start.hidden { opacity: 0; pointer-events: none; }
   #start h1 {
     margin: 0 0 6px; font-size: 54px; letter-spacing: 14px; font-weight: 300;
@@ -248,8 +250,32 @@
   #start td { padding: 3px 12px; }
   #start td:first-child { text-align: right; color: #8affc1; }
   #start td:last-child { text-align: left; opacity: .8; }
-  #start .go { letter-spacing: 4px; animation: pulse 1.6s ease-in-out infinite; }
+  #start .go { letter-spacing: 4px; animation: pulse 1.6s ease-in-out infinite; cursor: pointer; }
   @keyframes pulse { 0%,100% { opacity: .45 } 50% { opacity: 1 } }
+
+  #planePick { max-width: 660px; margin: 0 auto 20px; }
+  #planePick .pp-head { font-size: 11px; letter-spacing: 3px; color: #8affc1; margin-bottom: 10px; }
+  #planePick .pp-head span { opacity: .55; letter-spacing: 1px; }
+  #planePick .pp-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  #planePick .pp-card {
+    width: 178px; padding: 11px 12px; border-radius: 12px; cursor: pointer; text-align: left;
+    border: 1px solid rgba(140,230,255,.25); background: rgba(6,18,28,.62); color: #cdf6ff;
+    font: inherit; display: flex; flex-direction: column; gap: 3px; box-sizing: border-box;
+    transition: border-color .15s, background .15s, transform .15s;
+  }
+  #planePick .pp-card:hover { border-color: rgba(140,230,255,.6); transform: translateY(-1px); }
+  #planePick .pp-card.is-on { border-color: #8affc1; background: rgba(20,58,48,.75); box-shadow: 0 0 22px rgba(90,230,170,.25); }
+  #planePick .pp-name { font-size: 14px; font-weight: 600; letter-spacing: 1px; color: #eafcff; }
+  #planePick .pp-role { font-size: 9px; letter-spacing: 1.5px; opacity: .65; }
+  #planePick .pp-desc { font-size: 10px; line-height: 1.45; opacity: .75; min-height: 29px; margin: 3px 0; }
+  #planePick .pp-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; font-size: 10px; }
+  #planePick .pp-stat { display: flex; justify-content: space-between; gap: 6px; opacity: .85; }
+  #planePick .pp-stat em { font-style: normal; opacity: .6; letter-spacing: .5px; }
+  #planePick .pp-stat b { color: #8affc1; font-weight: 600; }
+  @media (max-width: 600px) {
+    #planePick .pp-card { width: 150px; }
+    #planePick .pp-desc { display: none; }
+  }
 
   #mpBtn {
     position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 20;
@@ -495,6 +521,10 @@
   <div>
     <h1>SKYWARD</h1>
     <div class="sub">ARCADE FLIGHT &nbsp;&middot;&nbsp; CALLSIGN REDTAIL ONE</div>
+    <div id="planePick">
+      <div class="pp-head">CHOOSE YOUR AIRCRAFT <span>&middot; CLICK OR PRESS 1&ndash;3</span></div>
+      <div class="pp-row" id="ppRow"></div>
+    </div>
     <table>
       <tr><td>W / S</td><td>pitch down / up</td></tr>
       <tr><td>A / D</td><td>roll left / right</td></tr>
@@ -510,7 +540,7 @@
     </table>
     <div class="sub" style="letter-spacing:2px;margin-bottom:6px">PRESS <b style="color:#8affc1">B</b> FOR A MISSION &mdash; TAKE OFF, FLY THE GATES, LAND AT THE FIELD</div>
     <div class="sub" style="letter-spacing:2px;margin-bottom:18px;opacity:.5">OR JUST FLY &mdash; N FOR A FREE GATE COURSE</div>
-    <div class="go">PRESS ANY KEY TO FLY</div>
+    <div class="go" id="startGo">PRESS ANY KEY TO FLY</div>
   </div>
 </div>
 
@@ -542,16 +572,32 @@ const WORLD      = 14000;   // terrain extent, world units
 const SEGMENTS   = 500;     // terrain resolution
 const SEA_LEVEL  = 0;
 
-const MAX_SPEED   = 340;    // units/s at full throttle, level flight
-const MIN_SPEED   = 28;
-const STALL_SPEED = 62;
-const THRUST_K    = 0.55;   // how fast speed chases its target
-const GRAVITY     = 145;    // speed traded for altitude
-
-const PITCH_RATE = 1.15;    // rad/s
-const ROLL_RATE  = 1.85;
-const YAW_RATE   = 0.55;
-const BANK_TURN  = 1.40;    // banked-turn coupling
+// Aircraft specs: each plane has its own speed, handling and look.
+const PLANES = [
+  {
+    id: 'redtail', name: 'REDTAIL', role: 'BALANCED TRAINER',
+    desc: 'The all-rounder. Steady speed and easy handling.',
+    color: 0xe8352e, trim: 0xf2f4f7, span: 11.4, chord: 1.9, fin: 1.5, stab: 4.2,
+    maxSpeed: 340, minSpeed: 28, stallSpeed: 62, thrustK: 0.55, gravity: 145,
+    pitch: 1.15, roll: 1.85, yaw: 0.55, bank: 1.40, takeoff: 95, cruise: 190
+  },
+  {
+    id: 'dart', name: 'SKY DART', role: 'FAST INTERCEPTOR',
+    desc: 'Very fast and sharp. Needs speed to stay in the air.',
+    color: 0x2f6dff, trim: 0xdfe9ff, span: 9.4, chord: 1.5, fin: 1.8, stab: 3.6,
+    maxSpeed: 440, minSpeed: 36, stallSpeed: 84, thrustK: 0.72, gravity: 160,
+    pitch: 1.05, roll: 2.35, yaw: 0.60, bank: 1.65, takeoff: 120, cruise: 250
+  },
+  {
+    id: 'tuk', name: 'CLOUD TUK', role: 'STOL BUSH PLANE',
+    desc: 'Slow and forgiving. Short takeoffs and tight turns.',
+    color: 0xf2b632, trim: 0xf7f1df, span: 13.6, chord: 2.35, fin: 1.4, stab: 4.8,
+    maxSpeed: 250, minSpeed: 22, stallSpeed: 44, thrustK: 0.48, gravity: 120,
+    pitch: 1.35, roll: 1.70, yaw: 0.75, bank: 1.50, takeoff: 70, cruise: 140
+  }
+];
+let planeIndex = 0;
+let spec = PLANES[planeIndex];
 
 // ---------------------------------------------------------------------------
 // Renderer / scene
@@ -1347,10 +1393,10 @@ function visibilityText() {
 // ---------------------------------------------------------------------------
 // Aircraft
 // ---------------------------------------------------------------------------
-function buildPlane() {
+function buildPlane(spec) {
   const g = new THREE.Group();
-  const body = new THREE.MeshStandardMaterial({ color: 0xe8352e, roughness: 0.35, metalness: 0.4 });
-  const trim = new THREE.MeshStandardMaterial({ color: 0xf2f4f7, roughness: 0.5, metalness: 0.15 });
+  const body = new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.35, metalness: 0.4 });
+  const trim = new THREE.MeshStandardMaterial({ color: spec.trim, roughness: 0.5, metalness: 0.15 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x2a2f38, roughness: 0.6, metalness: 0.35 });
   const glass = new THREE.MeshStandardMaterial({
     color: 0x9fdcff, roughness: 0.08, metalness: 0.6, transparent: true, opacity: 0.62
@@ -1382,23 +1428,23 @@ function buildPlane() {
   g.add(canopy);
 
   // Wings
-  const wing = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.22, 1.9), trim);
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(spec.span, 0.22, spec.chord), trim);
   wing.position.set(0, 0.1, -0.4);
   g.add(wing);
 
   for (const s of [-1, 1]) {
-    const tip = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.2, 1.7), body);
-    tip.position.set(s * 5.7, 0.1, -0.4);
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.2, spec.chord * 0.9), body);
+    tip.position.set(s * spec.span / 2, 0.1, -0.4);
     g.add(tip);
   }
 
   // Tail
-  const stab = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.18, 1.1), trim);
+  const stab = new THREE.Mesh(new THREE.BoxGeometry(spec.stab, 0.18, Math.min(1.1, spec.chord * 0.58)), trim);
   stab.position.set(0, 0.22, 3.0);
   g.add(stab);
 
-  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.5, 1.3), body);
-  fin.position.set(0, 0.95, 3.1);
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.16, spec.fin, 1.3), body);
+  fin.position.set(0, 0.2 + spec.fin / 2, 3.1);
   g.add(fin);
 
   // Gear pods
@@ -1412,9 +1458,59 @@ function buildPlane() {
   return g;
 }
 
-const plane = buildPlane();
+let plane = buildPlane(spec);
 plane.traverse((o) => { if (o.isMesh) o.castShadow = true; });
 scene.add(plane);
+
+// Start-screen aircraft picker.
+const ppRow = document.getElementById('ppRow');
+const startGo = document.getElementById('startGo');
+function renderPlanePicker() {
+  if (!ppRow) return;
+  ppRow.innerHTML = PLANES.map((p, i) =>
+    `<button type="button" class="pp-card${i === planeIndex ? ' is-on' : ''}" data-i="${i}" style="border-top:3px solid #${p.color.toString(16).padStart(6, '0')}">` +
+      `<span class="pp-name">${p.name}</span>` +
+      `<span class="pp-role">${p.role}</span>` +
+      `<span class="pp-desc">${p.desc}</span>` +
+      `<span class="pp-stats">` +
+        `<span class="pp-stat"><em>TOP SPEED</em><b>${p.maxSpeed}</b></span>` +
+        `<span class="pp-stat"><em>AGILITY</em><b>${p.roll.toFixed(2)}</b></span>` +
+        `<span class="pp-stat"><em>STALL</em><b>${p.stallSpeed}</b></span>` +
+        `<span class="pp-stat"><em>TAKEOFF</em><b>${p.takeoff}</b></span>` +
+      `</span>` +
+    `</button>`
+  ).join('');
+  if (startGo) startGo.textContent = 'PRESS ANY KEY TO FLY — ' + spec.name;
+}
+function selectPlane(i) {
+  i = Math.max(0, Math.min(PLANES.length - 1, i));
+  if (i === planeIndex) return;
+  planeIndex = i;
+  spec = PLANES[i];
+  const pos = plane.position.clone(), quat = plane.quaternion.clone();
+  scene.remove(plane);
+  plane.traverse((o) => {
+    if (o.isMesh) {
+      o.geometry.dispose();
+      if (o.material && o.material.dispose) o.material.dispose();
+    }
+  });
+  plane = buildPlane(spec);
+  plane.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  plane.position.copy(pos);
+  plane.quaternion.copy(quat);
+  scene.add(plane);
+  state.speed = spec.cruise;
+  state.throttle = 0.75;
+  renderPlanePicker();
+}
+if (ppRow) {
+  ppRow.addEventListener('click', (e) => {
+    const card = e.target.closest('.pp-card');
+    if (card) selectPlane(parseInt(card.dataset.i, 10));
+  });
+}
+renderPlanePicker();
 
 // ---------------------------------------------------------------------------
 // Ring course
@@ -1890,7 +1986,7 @@ function respawn() {
   plane.position.copy(p);
   plane.quaternion.identity();
   plane.rotateY(headingTo(p, aim));
-  state.speed = 190;
+  state.speed = spec.cruise;
   state.throttle = 0.75;
   state.crashed = false;
   state.crashT = 0;
@@ -2011,7 +2107,7 @@ function updateSoundscape() {
 
   // Low rumble from rough air, the wheels, and the buffet before a stall.
   const stall = state.onGround ? 0
-    : THREE.MathUtils.clamp((STALL_SPEED - sp) / STALL_SPEED, 0, 1);
+    : THREE.MathUtils.clamp((spec.stallSpeed - sp) / spec.stallSpeed, 0, 1);
   const buffet = stall * (0.7 + 0.3 * Math.sin(now * 21));
   const wheels = state.onGround ? THREE.MathUtils.clamp(sp / 130, 0, 1) : 0;
   const shake = Math.max(turbLevel * 0.55, wheels * 0.8, buffet);
@@ -2192,7 +2288,11 @@ addEventListener('keydown', (e) => {
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
   const active = document.activeElement;
   if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) return;
-  if (!state.started) { startGame(); return; }
+  if (!state.started) {
+    const n = parseInt(e.key, 10);
+    if (n >= 1 && n <= PLANES.length) { selectPlane(n - 1); return; }
+    startGame(); return;
+  }
 
   // A prompt is up: the same key again confirms, anything else cancels and
   // then does its usual job, so cancelling never costs you a control input.
@@ -2236,8 +2336,10 @@ function startGame() {
   const near = rings.length ? nearestPoint(rings[0].mesh.position.x, rings[0].mesh.position.z) : null;
   atcToPlayer(`${PLAYER_CS}, Skyward Center, radar contact. Cleared for the gate course, ${RING_COUNT} gates, first gate ${near ? near.point.name : 'ahead'}.`);
 }
-startEl.addEventListener('click', startGame);
-setTimeout(startGame, 1200);
+startEl.addEventListener('click', (e) => {
+  if (e.target && e.target.closest && e.target.closest('.pp-card')) return;
+  startGame();
+});
 
 // ---------------------------------------------------------------------------
 // Camera
@@ -2275,7 +2377,7 @@ function updateCamera(dt, fwd, up) {
     camera.lookAt(lookAt);
   }
   const baseFov = cameraMode === 2 ? 68 : cameraMode === 1 ? 46 : 60;
-  const targetFov = baseFov + (state.speed / MAX_SPEED) * 16;
+  const targetFov = baseFov + (state.speed / spec.maxSpeed) * 16;
   camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-4 * dt));
   camera.updateProjectionMatrix();
 }
@@ -3391,14 +3493,14 @@ function updateFlight(dt) {
   // so deliberate inverted flight still holds.
   if (rollIn === 0) rollIn = -right.y * Math.max(0, up.y) * 0.85;
 
-  tmpE.set(pitchIn * PITCH_RATE * auth * dt,
-           yawIn   * YAW_RATE   * auth * dt,
-           rollIn  * ROLL_RATE  * auth * dt, 'XYZ');
+  tmpE.set(pitchIn * spec.pitch * auth * dt,
+           yawIn   * spec.yaw   * auth * dt,
+           rollIn  * spec.roll  * auth * dt, 'XYZ');
   plane.quaternion.multiply(tmpQ.setFromEuler(tmpE));
 
   // Banking turns the nose — the thing that makes arcade flight feel right.
   axes();
-  plane.rotateOnWorldAxis(WORLD_UP, right.y * BANK_TURN * auth * dt);
+  plane.rotateOnWorldAxis(WORLD_UP, right.y * spec.bank * auth * dt);
 
   // ---- throttle
   if (keys.has('ArrowUp'))   state.throttle = Math.min(1, state.throttle + 0.55 * dt);
@@ -3406,16 +3508,16 @@ function updateFlight(dt) {
 
   // ---- speed: engine thrust, drag, and the gravity/energy trade
   axes();
-  const target = MIN_SPEED + state.throttle * (MAX_SPEED - MIN_SPEED);
-  state.speed += (target - state.speed) * THRUST_K * dt;
-  state.speed -= fwd.y * GRAVITY * dt;
-  state.speed = Math.max(0, Math.min(MAX_SPEED * 1.25, state.speed));
+  const target = spec.minSpeed + state.throttle * (spec.maxSpeed - spec.minSpeed);
+  state.speed += (target - state.speed) * spec.thrustK * dt;
+  state.speed -= fwd.y * spec.gravity * dt;
+  state.speed = Math.max(0, Math.min(spec.maxSpeed * 1.25, state.speed));
 
   // ---- stall: below flying speed the nose drops and the plane sinks
   let sink = 0;
   let warning = '';
-  if (state.speed < STALL_SPEED) {
-    const s = (STALL_SPEED - state.speed) / STALL_SPEED;
+  if (state.speed < spec.stallSpeed) {
+    const s = (spec.stallSpeed - state.speed) / spec.stallSpeed;
     sink = s * 130;
     plane.rotateOnWorldAxis(right.clone().setY(0).normalize(), -s * 1.6 * dt);
     warning = 'STALL';
@@ -3539,8 +3641,6 @@ function updateHud() {
 // ---------------------------------------------------------------------------
 // Landings
 // ---------------------------------------------------------------------------
-const TAKEOFF_SPEED = 95;
-
 // Which runway, if any, is directly underneath — with the position expressed in
 // runway-local units: u along the strip, v across it.
 function runwayAt(pos) {
@@ -3880,7 +3980,7 @@ function updateGroundRoll(dt) {
   const drag = braking ? 42 : (state.throttle < 0.15 ? 14 : 5);
   // Accelerate far more gently than in the air, so a takeoff run actually uses
   // a few hundred metres of strip instead of snapping to flying speed.
-  state.speed += (state.throttle * MAX_SPEED - state.speed) * 0.07 * dt - drag * dt;
+  state.speed += (state.throttle * spec.maxSpeed - state.speed) * 0.07 * dt - drag * dt;
   state.speed = Math.max(0, state.speed);
 
   axes();
@@ -3889,7 +3989,7 @@ function updateGroundRoll(dt) {
   state.vel.set(fwd.x * state.speed, 0, fwd.z * state.speed);
 
   // Rotate: the player has to pull back, it does not happen on its own.
-  if (state.speed > TAKEOFF_SPEED && held('KeyS')) {
+  if (state.speed > spec.takeoff && held('KeyS')) {
     state.onGround = false;
     state.stopped = false;
     plane.rotateX(0.14);
