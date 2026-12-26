@@ -7025,6 +7025,134 @@
                 p.enterHidden = true;
                 fadeTransition(a.then);
             }
+        } else if (a.type === 'arrest') {
+            a.u = u;
+            if (!a.done) {
+                var _as = function (x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+                var tt = a.t;
+                var T1 = 0.55, T2 = 0.85, T3 = 1.2, T4 = 1.3, T5 = 1.62, T6 = 2.28, T7 = 2.34, T8 = 2.66, T9 = 2.68, T10 = 2.86;
+                var C = a.car;
+                C.siren += dt * 1.7;
+                // police car door: cops get out first, then the rear door opens for the player
+                if (tt < 0.5) C.doorOpen = _as(tt / 0.12) * (1 - _as((tt - 0.32) / 0.14));
+                else if (tt < T9) C.doorOpen = _as((tt - 2.24) / 0.14);
+                else if (tt < T10) C.doorOpen = 1 - _as((tt - T9) / (T10 - T9));
+                else C.doorOpen = 0;
+                if (a.pCar) {
+                    a.pCar.doorOpen = tt < 0.36 ? _as(tt / 0.16) : 1 - _as((tt - 0.36) / 0.22);
+                    if (tt > 0.6) a.pCar.doorOpen = 0;
+                }
+                // player facing: hands up at first, spun around, then walked to the car
+                var ang;
+                if (tt < T2) ang = a.startAng + norm(a.faceCop - a.startAng) * _as(tt / 0.42);
+                else if (tt < T3) ang = a.faceCop + Math.PI * _as((tt - T2) / (T3 - T2));
+                else if (tt < T5) ang = a.faceAway;
+                else if (tt < T5 + 0.3) ang = a.faceAway + norm(a.endAng - a.faceAway) * _as((tt - T5) / 0.3);
+                else ang = a.endAng;
+                p.angle = ang;
+                p.aim = ang;
+                p.arrestPose = tt < T2 + 0.12 ? 2 : 1;
+                var pxp, pyp;
+                if (tt < T5) {
+                    var ex = a.fromCar ? _as((tt - 0.06) / 0.44) : 1;
+                    pxp = a.fromCar ? a.pStartX + (a.p0x - a.pStartX) * ex : a.p0x;
+                    pyp = a.fromCar ? a.pStartY + (a.p0y - a.pStartY) * ex : a.p0y;
+                    if (a.fromCar && ex > 0 && ex < 1) { pyp += Math.sin(ex * Math.PI) * 2.5; p.footAnim += dt * 14; }
+                    else if (!a.fromCar) p.footAnim += dt * 2;
+                    if (tt >= T4) {
+                        var tug = 1 - clamp((tt - T4) / (T5 - T4), 0, 1);
+                        pxp += Math.cos(ang + Math.PI * 0.5) * Math.sin((tt - T4) * 26) * 1.6 * tug;
+                        pyp += Math.sin(ang + Math.PI * 0.5) * Math.sin((tt - T4) * 26) * 1.6 * tug;
+                    }
+                } else if (tt < T7) {
+                    var es = _as((tt - T5) / (T6 - T5));
+                    pxp = a.p0x + (a.endX - a.p0x) * es;
+                    pyp = a.p0y + (a.endY - a.p0y) * es;
+                    if (es < 1) p.footAnim += dt * 14;
+                } else if (tt < T8) {
+                    var en = _as((tt - T7) / (T8 - T7));
+                    pxp = a.endX + (C.x - a.endX) * en;
+                    pyp = a.endY + (C.y - a.endY) * en;
+                    p.arrestHide = clamp((tt - T7) / (T8 - T7), 0, 1);
+                } else {
+                    pxp = C.x; pyp = C.y;
+                    p.arrestHide = 0;
+                    p.enterHidden = true;
+                    p.arrestPose = 0;
+                }
+                p.x = pxp; p.y = pyp;
+                // handcuff click
+                if (!a.cuffDone && tt >= T4) {
+                    a.cuffDone = true;
+                    a.hx = p.x - Math.cos(ang) * 7.4;
+                    a.hy = p.y - Math.sin(ang) * 7.4;
+                    for (var _ci = 0; _ci < 8; _ci++) part(a.hx, a.hy, rnd(-80, 80), rnd(-80, 80), rnd(0.14, 0.34), rnd(1, 2.2), '#e6f4ff', 'spark');
+                    part(a.hx, a.hy, 0, 0, 0.32, 6, '#cfe6ff', 'shock');
+                    playSfx('gun_reload', 0.34, 1.5, 0.2);
+                    S.crashShake = Math.max(S.crashShake || 0, 0.1);
+                }
+                // police car door shut
+                if (!a.thumpDone && tt >= T10) {
+                    a.thumpDone = true;
+                    var tdx = C.x + a.nx * ((C.h || 24) * 0.5 + 8), tdy = C.y + a.ny * ((C.h || 24) * 0.5 + 8);
+                    for (var _di = 0; _di < 6; _di++) part(tdx + rnd(-4, 4), tdy + rnd(-4, 4), a.nx * rnd(10, 50) + rnd(-20, 20), a.ny * rnd(10, 50) + rnd(-20, 20), rnd(0.35, 0.7), rnd(4, 7), 'rgba(190,200,210,.55)', 'smoke');
+                    part(tdx, tdy, 0, 0, 0.28, 6, '#ffd166', 'shock');
+                    playSfx('door', 0.6, 0.92, 0.4);
+                    S.crashShake = Math.max(S.crashShake || 0, 0.16);
+                }
+                // lead officer and second officer
+                var leadRun = _as(tt / T1);
+                var lx, ly, gx, gy;
+                if (tt < T1) {
+                    lx = a.c1x + (a.standX - a.c1x) * leadRun;
+                    ly = a.c1y + (a.standY - a.c1y) * leadRun;
+                } else if (tt < T5) {
+                    lx = a.standX; ly = a.standY;
+                } else if (tt < T6) {
+                    var es2 = _as((tt - T5) / (T6 - T5));
+                    lx = a.standX + (a.copEndX - a.standX) * es2;
+                    ly = a.standY + (a.copEndY - a.standY) * es2;
+                } else {
+                    lx = a.copEndX; ly = a.copEndY;
+                }
+                if (tt >= T8 && tt < T9) {
+                    var inC = _as((tt - T8) / (T9 - T8));
+                    lx = lx + (a.doorX - lx) * inC;
+                    ly = ly + (a.doorY - ly) * inC;
+                }
+                var gStart = _as((tt - 0.08) / (T1 - 0.08));
+                if (tt < T1) {
+                    gx = a.c2x + (a.guardX - a.c2x) * gStart;
+                    gy = a.c2y + (a.guardY - a.c2y) * gStart;
+                } else if (tt < T5) {
+                    gx = a.guardX; gy = a.guardY;
+                } else if (tt < T6) {
+                    var es3 = _as((tt - T5) / (T6 - T5));
+                    gx = a.guardX + (a.guardEndX - a.guardX) * es3;
+                    gy = a.guardY + (a.guardEndY - a.guardY) * es3;
+                } else {
+                    gx = a.guardEndX; gy = a.guardEndY;
+                }
+                if (tt >= T8 && tt < T9) {
+                    var inG = _as((tt - T8) / (T9 - T8));
+                    gx = gx + (a.doorX - gx) * inG;
+                    gy = gy + (a.doorY - gy) * inG;
+                }
+                a.lx = lx; a.ly = ly;
+                a.gx = gx; a.gy = gy;
+                var ltx = tt < T8 ? p.x : a.doorX, lty = tt < T8 ? p.y : a.doorY;
+                a.lang = Math.atan2(lty - ly, ltx - lx);
+                a.gang = Math.atan2(lty - gy, ltx - gx);
+                var lMove = tt < T1 || (tt > T5 && tt < T6) || tt >= T8;
+                a.lanim += dt * (lMove ? 17 : 2);
+                a.ganim += dt * (lMove ? 17 : 2);
+                a.showLead = tt < T9;
+                a.showGuard = tt < T9;
+            }
+            if (u >= 1 && !a.done) {
+                a.done = true;
+                fadeTransition(busted);
+            }
         } else {
             p.x = a.fromX + (a.toX - a.fromX) * e;
             p.y = a.fromY + (a.toY - a.fromY) * e;
@@ -7822,7 +7950,7 @@
         S.roadblockTimer = 3;
         S.footCops = [];
         S.helis = [];
-        S.cars = S.cars.filter(function (c) { return !c.police || c === mine || c.garage; });
+        S.cars = S.cars.filter(function (c) { return !c.police || c === mine || c.garage || c.keepForArrest; });
     }
 
     function updateHide() {
@@ -9418,6 +9546,7 @@
             var car = S.cars[i];
             if (!car.police || car.dead || car.boat) continue;
             if (car === S.player.car) continue;
+            if (car.keepForArrest) continue;
             if (S.tornado && !car.heli) {
                 var _tdp2 = len(car.x - S.tornado.x, car.y - S.tornado.y);
                 if (_tdp2 < (S.tornado.radius || 3000)) { tornadoSuckCar(car, S.tornado, dt); continue; }
@@ -9511,8 +9640,85 @@
         }
     }
 
+    function startArrest() {
+        var p = S.player;
+        if (!p || S.jailed || S.over) return;
+        var C = null, bd = 340;
+        for (var i = 0; i < S.cars.length; i++) {
+            var c = S.cars[i];
+            if (!c.police || c.dead || c.tank || c.remove || c === p.car) continue;
+            var d = len(c.x - p.x, c.y - p.y);
+            if (d < bd) { bd = d; C = c; }
+        }
+        if (!C) { busted(); return; }
+        S.arrestT = 0;
+        S.wanted = 0;
+        S.wantedCool = 0;
+        S.wantedReason = '';
+        C.keepForArrest = true;
+        C.vx = C.vy = 0; C.speed = 0; C.driver = 'none'; C.shootCd = 999; C.doorOpen = 0;
+        S.footCops = [];
+        S.helis = [];
+        for (var j = 0; j < S.cars.length; j++) {
+            if (S.cars[j] !== C && S.cars[j].police) S.cars[j].remove = true;
+        }
+        var a = {
+            type: 'arrest', t: 0, dur: 3.0, u: 0, car: C,
+            pCar: null, fromCar: false,
+            lanim: 0, ganim: 0, showLead: false, showGuard: false,
+            cuffDone: false, thumpDone: false
+        };
+        p.enterHidden = false;
+        p.arrestHide = 0;
+        p.arrestPose = 2;
+        var p0x = p.x, p0y = p.y;
+        a.startAng = p.angle || 0;
+        if (p.car) {
+            var pc = p.car;
+            a.pCar = pc;
+            a.fromCar = true;
+            a.pStartX = p.x; a.pStartY = p.y;
+            pc.vx = pc.vy = 0; pc.speed = 0; pc.driver = 'none'; pc.shootCd = 999;
+            if (pc.kind === 'player') pc.kind = 'parked';
+            p.car = null;
+            var poff = (pc.h || 24) * 0.5 + 16;
+            var pf = pushCircle(pc.x + (-Math.sin(pc.angle)) * poff, pc.y + Math.cos(pc.angle) * poff, 11);
+            p0x = pf.x; p0y = pf.y;
+            a.startAng = pc.angle + Math.PI / 2;
+            p.angle = a.startAng; p.aim = a.startAng;
+        }
+        a.p0x = p0x; a.p0y = p0y;
+        p.x = p0x; p.y = p0y;
+        var nx = -Math.sin(C.angle), ny = Math.cos(C.angle);
+        var fx = Math.cos(C.angle), fy = Math.sin(C.angle);
+        var doorOff = (C.h || 24) * 0.5 + 12;
+        var doorX = C.x + nx * doorOff, doorY = C.y + ny * doorOff;
+        a.nx = nx; a.ny = ny; a.doorX = doorX; a.doorY = doorY;
+        a.c1x = doorX + fx * 10; a.c1y = doorY + fy * 10;
+        a.c2x = doorX - fx * 8; a.c2y = doorY - fy * 8;
+        var tdx = doorX - p0x, tdy = doorY - p0y, tdist = len(tdx, tdy) || 1;
+        var tux = tdx / tdist, tuy = tdy / tdist;
+        a.faceCop = Math.atan2(tuy, tux);
+        a.faceAway = a.faceCop + Math.PI;
+        var standD = Math.min(15.5, Math.max(6, tdist - 6));
+        a.standX = p0x + tux * standD; a.standY = p0y + tuy * standD;
+        a.guardX = p0x - tuy * 16 + tux * 3; a.guardY = p0y + tux * 16 + tuy * 3;
+        var eoff = doorOff + 14;
+        var endX = C.x + nx * eoff, endY = C.y + ny * eoff;
+        a.endX = endX; a.endY = endY;
+        a.endAng = Math.atan2(-ny, -nx);
+        a.copEndX = endX + fx * 9; a.copEndY = endY + fy * 9;
+        a.guardEndX = endX - fx * 12; a.guardEndY = endY - fy * 12;
+        a.lx = a.c1x; a.ly = a.c1y; a.lang = a.faceCop;
+        a.gx = a.c2x; a.gy = a.c2y; a.gang = a.faceCop;
+        S.anim = a;
+        playSfx('door', 0.45, 1.05, 0.35);
+        vib([30, 30, 30]);
+    }
+
     function updateArrest(dt) {
         if (S.jailed || S.scene !== 'city' || S.over) return;
+        if (S.anim && S.anim.type === 'arrest') { S.arrestT = 0; return; }
         var p = S.player;
         var level = Math.ceil(S.wanted);
         if (level < 1 || level > 2) { S.arrestT = 0; return; }
@@ -9528,7 +9734,7 @@
         }
         if (near) {
             S.arrestT += dt;
-            if (S.arrestT >= 2.4) { busted(); return; }
+            if (S.arrestT >= 2.4) { startArrest(); return; }
         } else {
             S.arrestT = Math.max(0, S.arrestT - dt * 2.2);
         }
@@ -9537,6 +9743,10 @@
     function busted() {
         if (S.jailed || S.over) return;
         var p = S.player;
+        S.anim = null;
+        p.enterHidden = false;
+        p.arrestPose = 0;
+        p.arrestHide = 0;
         S.jailed = true;
         S.jailT = 20;
         vib([80, 40, 80]);
@@ -11590,6 +11800,7 @@
     function hurtPlayer(amount, srcX, srcY) {
         var p = S.player;
         if (!p || !(amount > 0)) return;
+        if (S.anim && S.anim.type === 'arrest') return;
         if (S.godHealth) { p.hp = p.maxHp || 100; return; }
         var before = p.hp || 0;
         p.hp = Math.max(0, before - amount);
@@ -14057,6 +14268,7 @@
 
         // player on foot (a passenger is inside someone else's car)
         if (!S.player.car && !cityMp.rideId && !S.trainRide && !_playerOccluded && !_enterInCar) drawPlayerFoot();
+        if (S.anim && S.anim.type === 'arrest') drawArrestAnim(S.anim);
 
         // bullets (only near the camera)
         for (i = 0; i < S.bullets.length; i++) {
@@ -14968,6 +15180,40 @@
         ctx.restore();
     }
 
+    function drawArrestAnim(a) {
+        if (!a) return;
+        var C = a.car;
+        if (!C) return;
+        var tt = a.t;
+        var T4 = 1.3, T10 = 2.86;
+        if (a.showGuard) drawFootCop({ x: a.gx, y: a.gy, angle: a.gang, anim: a.ganim, swat: false });
+        if (a.showLead) drawFootCop({ x: a.lx, y: a.ly, angle: a.lang, anim: a.lanim, swat: false });
+        // handcuff click flash
+        if (tt >= T4 && tt < T4 + 0.34 && !a.thumpDone) {
+            var k = (tt - T4) / 0.34;
+            drawGlow(a.hx, a.hy, 34 * (0.6 + k * 0.6), '#cfe6ff', 0.55 * (1 - k));
+            ctx.save();
+            ctx.translate(a.hx, a.hy);
+            ctx.strokeStyle = 'rgba(225,242,255,' + (0.85 * (1 - k)).toFixed(2) + ')';
+            ctx.lineWidth = 1.6 * (1 - k * 0.5);
+            ctx.beginPath();
+            ctx.arc(0, 0, 3 + k * 15, 0, TAU);
+            ctx.stroke();
+            ctx.restore();
+        }
+        // door shut thump
+        if (tt >= T10 && tt < T10 + 0.34) {
+            var k2 = (tt - T10) / 0.34;
+            var dxr = C.x + a.nx * ((C.h || 24) * 0.5 + 8), dyr = C.y + a.ny * ((C.h || 24) * 0.5 + 8);
+            drawGlow(dxr, dyr, 40 * (0.6 + k2), '#ffd166', 0.3 * (1 - k2));
+            ctx.strokeStyle = 'rgba(255,220,150,' + (0.55 * (1 - k2)).toFixed(2) + ')';
+            ctx.lineWidth = 1.8 * (1 - k2 * 0.5);
+            ctx.beginPath();
+            ctx.arc(dxr, dyr, 3 + k2 * 18, 0, TAU);
+            ctx.stroke();
+        }
+    }
+
     function drawMuzzleFlash(scale) {
         var p = S.player;
         var mt = p && p.muzzleT || 0;
@@ -15027,10 +15273,15 @@
         var _enterP = (S.anim && S.anim.type === 'enter' && S.anim.phase === 2) ? clamp((S.anim.u - 0.55) / 0.45, 0, 1) : 0;
         var _bEnterP = (S.anim && S.anim.type === 'enterBuilding' && S.anim.phase === 2) ? clamp((S.anim.u - 0.62) / 0.38, 0, 1) : 0;
         var _hurt = p.hurtT > 0 ? clamp(p.hurtT / 0.38, 0, 1) : 0;
+        var _arrestHide = p.arrestHide || 0;
         ctx.save();
         ctx.translate(p.x + Math.sin(S.time * 92) * _hurt * 1.5, p.y + Math.cos(S.time * 71) * _hurt * 1.1);
         if (_enterP > 0) ctx.scale(1 - _enterP * 0.16, 1 - _enterP * 0.16);
         else if (_bEnterP > 0) ctx.scale(1 - _bEnterP * 0.22, 1 - _bEnterP * 0.22);
+        else if (_arrestHide > 0) {
+            ctx.globalAlpha = 1 - _arrestHide * 0.9;
+            ctx.scale(1 - _arrestHide * 0.34, 1 - _arrestHide * 0.34);
+        }
         if (_hurt > 0) {
             ctx.rotate((p.hurtAng || 0) * _hurt);
             ctx.scale(1 + _hurt * 0.1, 1 - _hurt * 0.06);
@@ -15086,6 +15337,67 @@
         ctx.beginPath();
         ctx.arc(4.1, 0, 1.5, 0, TAU);
         ctx.fill();
+        if (p.arrestPose === 1) {
+            // cuffed arms behind the back
+            var _cuffGl = 0.5 + Math.sin(S.time * 9) * 0.5;
+            ctx.strokeStyle = o.jacket;
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0.4, 4.2);
+            ctx.lineTo(-3.8, 5.5);
+            ctx.lineTo(-7.1, 1.7);
+            ctx.moveTo(0.4, -4.2);
+            ctx.lineTo(-3.8, -5.5);
+            ctx.lineTo(-7.1, -1.7);
+            ctx.stroke();
+            ctx.fillStyle = sc;
+            ctx.beginPath();
+            ctx.arc(-7.4, 1.5, 1.45, 0, TAU);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(-7.4, -1.5, 1.45, 0, TAU);
+            ctx.fill();
+            ctx.strokeStyle = '#c9d6e4';
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.arc(-7.35, 1.4, 1.9, 0, TAU);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(-7.35, -1.4, 1.9, 0, TAU);
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(240,250,255,' + (0.45 + _cuffGl * 0.55).toFixed(2) + ')';
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            ctx.moveTo(-6.3, 0.4);
+            ctx.lineTo(-6.3, -0.4);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,' + (0.35 + _cuffGl * 0.65).toFixed(2) + ')';
+            ctx.beginPath();
+            ctx.arc(-8.9 + _cuffGl * 0.8, -2.9, 0.7, 0, TAU);
+            ctx.fill();
+        } else if (p.arrestPose === 2) {
+            // hands raised
+            var _upWob = Math.sin(S.time * 11) * 0.5;
+            ctx.strokeStyle = o.jacket;
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0.5, 4.2);
+            ctx.lineTo(4.4 + _upWob, 6.2);
+            ctx.lineTo(6.4 + _upWob, 4.4);
+            ctx.moveTo(0.5, -4.2);
+            ctx.lineTo(4.4 - _upWob, -6.2);
+            ctx.lineTo(6.4 - _upWob, -4.4);
+            ctx.stroke();
+            ctx.fillStyle = sc;
+            ctx.beginPath();
+            ctx.arc(6.7 + _upWob, 4.1, 1.45, 0, TAU);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(6.7 - _upWob, -4.1, 1.45, 0, TAU);
+            ctx.fill();
+        } else {
         // left arm (comes forward to support the gun while firing)
         var gunKick = p.fireKick || 0;
         var sup = clamp(gunKick * 1.05, 0, 1);
@@ -15141,6 +15453,7 @@
         drawMuzzleFlash(1);
         ctx.restore();
         ctx.restore();
+        }
         // head with dark hair
         ctx.fillStyle = sc;
         ctx.beginPath();
