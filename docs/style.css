@@ -14266,8 +14266,9 @@ body.battery-saver .site-snow{display:none}
 
 .ch-phone-lock {
     position:absolute; inset:0; z-index:2;
-    display:none; flex-direction:column; align-items:center; justify-content:center;
-    gap:4px; color:#fff; text-align:center;
+    background-size:cover; background-position:center;
+    display:none; flex-direction:column; align-items:center; justify-content:flex-end;
+    gap:4px; color:#fff; text-align:center; padding-bottom:46px;
     background:linear-gradient(180deg, rgba(0,0,0,.15), rgba(0,0,0,.35));
 }
 .ch-phone-lock.is-on { display:flex; }

@@ -5478,6 +5478,8 @@
         if (scr) scr.style.backgroundImage = 'url("wallpapers/wallpaper' + idx + '.jpg")';
         var home = document.getElementById('chPhoneHome');
         if (home) home.style.backgroundImage = 'url("wallpapers/wallpaper' + idx + '.jpg")';
+        var lock = document.getElementById('chPhoneLock');
+        if (lock) lock.style.backgroundImage = 'url("wallpapers/wallpaper' + idx + '.jpg")';
         var wp = document.getElementById('chPhoneWallpaper');
         if (wp) wp.style.backgroundImage = 'url("wallpapers/wallpaper' + idx + '.jpg")';
         var idxEl = document.getElementById('chPhoneWallpaperIndex');
