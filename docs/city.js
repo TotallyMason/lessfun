@@ -2517,9 +2517,14 @@
         S.crashShake = 0;
         S.recoilX = 0;
         S.recoilY = 0;
+        S.hurtFlash = 0;
+        S.hurtDir = 0;
+        S.hurtDirT = 0;
+        S.hpLag = 100;
         S.player = {
             x: CELL * 0.5, y: CELL * 0.5 + 54, angle: 0, aim: 0,
             hp: 100, maxHp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0, fireKick: 0, muzzleT: 0, muzzleSeed: 0, recoilHeat: 0, enterHidden: false,
+            hurtT: 0, hurtAng: 0, hurtDirX: 0, hurtDirY: 0, pushVx: 0, pushVy: 0,
             footAnim: 0, sprint: false, lastShot: 0, infYen: false, phoneModel: 'iphone18pro', outfit: loadOutfit(), skin: loadSkin(), hair: loadHair()
         };
         S.cam.x = S.player.x;
@@ -7617,6 +7622,11 @@
         if (S.missionCool > 0) S.missionCool -= dt;
         if (S.heistCool > 0) S.heistCool -= dt;
         if (S.player && S.player.hp !== S._hpLast) { S._hpLast = S.player.hp; S.saveT = 0.1; }
+        if (S.player) {
+            if (S.hpLag == null) S.hpLag = S.player.hp;
+            if (S.hpLag > S.player.hp) S.hpLag = Math.max(S.player.hp, S.hpLag - dt * (10 + (S.hpLag - S.player.hp) * 2.2));
+            else S.hpLag = S.player.hp;
+        }
         if (S.saveT > 0) { S.saveT -= dt; if (S.saveT <= 0) writeSave(); }
 
         // stream the city in chunks: generate ahead, discard what is behind
@@ -7633,6 +7643,11 @@
         if (p.fireKick > 0) p.fireKick = Math.max(0, p.fireKick - dt * 13);
         if (p.muzzleT > 0) p.muzzleT = Math.max(0, p.muzzleT - dt);
         if (p.recoilHeat > 0) p.recoilHeat = Math.max(0, p.recoilHeat - dt * 1.3);
+        if (p.hurtT > 0) { p.hurtT = Math.max(0, p.hurtT - dt); if (p.hurtT === 0) p.hurtAng = 0; }
+        if (p.pushVx) { p.pushVx *= Math.max(0, 1 - 7 * dt); if (Math.abs(p.pushVx) < 4) p.pushVx = 0; }
+        if (p.pushVy) { p.pushVy *= Math.max(0, 1 - 7 * dt); if (Math.abs(p.pushVy) < 4) p.pushVy = 0; }
+        if (S.hurtFlash > 0) S.hurtFlash = Math.max(0, S.hurtFlash - dt * 2.2);
+        if (S.hurtDirT > 0) S.hurtDirT = Math.max(0, S.hurtDirT - dt);
         if (p.reload > 0) {
             p.reload -= dt;
             if (p.reload <= 0) { p.reload = 0; p.ammo = 12; }
@@ -8057,6 +8072,10 @@
         } else {
             p.footAnim += dt * 2;
         }
+        if (p.pushVx || p.pushVy) {
+            p.x += p.pushVx * dt;
+            p.y += p.pushVy * dt;
+        }
         var fixed = pushCircle(p.x, p.y, 11);
         p.x = clamp(fixed.x, WORLD_MIN, WORLD_MAX);
         p.y = clamp(fixed.y, WORLD_MIN, WORLD_MAX);
@@ -8316,9 +8335,9 @@
         if (!car.heli) {
             for (var i = 0; i < S.peds.length; i++) {
                 var ped = S.peds[i];
-                if (ped.state === 'down') continue;
+                if (ped.state === 'down' || ped.state === 'thrown') continue;
                 if (len(ped.x - car.x, ped.y - car.y) < 26 && car.speed > 65) {
-                    knockPed(ped, false);
+                    knockPed(ped, false, car.vx, car.vy);
                     car.vx *= 0.94; car.vy *= 0.94;
                 }
             }
@@ -8972,7 +8991,7 @@
             toast('EARTHQUAKE \u00b7 M' + q.mag.toFixed(1), '#ff9d5c');
             if (S.player && S.scene !== 'wh') {
                 var _loss = Math.round(q.mag * 10);
-                if (!S.godHealth) { S.player.hp = Math.max(0, (S.player.hp || 0) - _loss); }
+                if (!S.godHealth) { hurtPlayer(_loss, null, null); }
                 else { S.player.hp = S.player.maxHp || 100; }
                 toast('Not in shelter \u00b7 -' + _loss + ' HP', '#ff6f91');
                 if (!S.godHealth && S.player.hp <= 0) { S.killReason = 'The earthquake got you.'; gameOver(); }
@@ -9015,7 +9034,7 @@
                 else playSfx('crash', 0.6, 0.4, 0, 0);
                 if (S.player && S.scene !== 'wh') {
                     var loss = Math.round(cur.mag * 10);
-                    S.player.hp = Math.max(0, (S.player.hp || 0) - loss);
+                    if (S.godHealth) S.player.hp = Math.max(0, (S.player.hp || 0) - loss); else hurtPlayer(loss, null, null);
                     toast('Not in shelter \u00b7 -' + loss + ' HP', '#ff6f91');
                                          if (!S.godHealth && S.player.hp <= 0) { S.killReason = 'The earthquake got you.'; gameOver(); }
                 }
@@ -11496,6 +11515,24 @@
         for (var i = 0; i < S.cars.length; i++) {
             var car = S.cars[i];
             if (car.hitCd > 0) car.hitCd -= dt;
+            if (car.hitT > 0) car.hitT = Math.max(0, car.hitT - dt);
+            if (car.hitShake > 0) car.hitShake = Math.max(0, car.hitShake - dt * 1.8);
+            if (!car.dead && !car.remove && !car.heli && car.health != null) {
+                var _maxCarHp = carHealth(car.style) || 140;
+                var _carHpFrac = car.health / _maxCarHp;
+                if (car.hitT > 0 || _carHpFrac < 0.45) {
+                    if (Math.random() < dt * (car.hitT > 0 ? 20 : (_carHpFrac < 0.2 ? 13 : 4.5))) {
+                        var _smx = car.x - Math.cos(car.angle || 0) * (car.w || 46) * 0.34 + rnd(-4, 4);
+                        var _smy = car.y - Math.sin(car.angle || 0) * (car.w || 46) * 0.34 + rnd(-4, 4);
+                        part(_smx, _smy, rnd(-10, 10), rnd(-26, -7), rnd(0.55, 1.3), rnd(4, 9), '#7a8088', 'smoke');
+                    }
+                }
+                if (_carHpFrac < 0.18 && Math.random() < dt * 9) {
+                    var _ffx = car.x + Math.cos(car.angle || 0) * (car.w || 46) * 0.22 + rnd(-5, 5);
+                    var _ffy = car.y + Math.sin(car.angle || 0) * (car.w || 46) * 0.22 + rnd(-4, 4);
+                    part(_ffx, _ffy, rnd(-16, 16), rnd(-34, -10), rnd(0.3, 0.6), rnd(4, 8), '#ff8a3d', 'fire');
+                }
+            }
             if (car.av) {
                 car.angle += car.av * dt;
                 car.av *= Math.max(0, 1 - 2.2 * dt);
@@ -11545,9 +11582,10 @@
             if (car.hitCd <= 0) {
                 car.hitCd = 0.2;
                 if (rel > 55) {
-                    damageCar(car, rel * 0.016);
+                    var _cmx = (car.x + other.x) / 2, _cmy = (car.y + other.y) / 2;
+                    damageCar(car, rel * 0.016, _cmx, _cmy);
                     other.playerHit = true;
-                    damageCar(other, rel * 0.026);
+                    damageCar(other, rel * 0.026, _cmx, _cmy);
                     if (rel > 130 && sound.crashCd <= 0) {
                         playSfx('crash', clamp(rel / 620, 0.18, 0.7), rnd(0.82, 1.08), 0.55);
                         sound.crashCd = 0.3;
@@ -11608,7 +11646,7 @@
             if (car.dead || car.speed < 110) continue;
             if (car.kind !== 'traffic' && car.kind !== 'police') continue;
             if (len(car.x - p.x, car.y - p.y) < 24) {
-                                 if (!S.godHealth) p.hp -= 26; else p.hp = (p.maxHp || 100); vib(40);
+                                                 hurtPlayer(26, car.x, car.y); vib(40);
 
                 var nx = p.x - car.x, ny = p.y - car.y, m = len(nx, ny) || 1;
                 p.x += nx / m * 28; p.y += ny / m * 28;
@@ -11619,10 +11657,75 @@
         }
     }
 
-    function damageCar(car, amount) {
+    function hurtPlayer(amount, srcX, srcY) {
+        var p = S.player;
+        if (!p || !(amount > 0)) return;
+        if (S.godHealth) { p.hp = p.maxHp || 100; return; }
+        var before = p.hp || 0;
+        p.hp = Math.max(0, before - amount);
+        if (p.hp >= before) return;
+        var dx = 0, dy = 0;
+        if (srcX != null && srcY != null) {
+            dx = p.x - srcX; dy = p.y - srcY;
+            var d = len(dx, dy);
+            if (d > 0.001) { dx /= d; dy /= d; }
+            else { dx = -Math.cos(p.angle || 0); dy = -Math.sin(p.angle || 0); }
+        } else {
+            var ra = (p.angle || 0) + Math.PI + rnd(-0.9, 0.9);
+            dx = Math.cos(ra); dy = Math.sin(ra);
+        }
+        p.hurtT = Math.max(p.hurtT || 0, 0.38);
+        p.hurtAng = (p.hurtAng || 0) + (Math.random() < 0.5 ? -1 : 1) * Math.min(0.55, 0.14 + amount * 0.011);
+        p.hurtDirX = dx; p.hurtDirY = dy;
+        if (!p.car) {
+            var kb = 26 + Math.min(96, amount * 2.4);
+            p.pushVx = (p.pushVx || 0) + dx * kb;
+            p.pushVy = (p.pushVy || 0) + dy * kb;
+        }
+        S.hurtFlash = Math.min(1, (S.hurtFlash || 0) + 0.34 + Math.min(0.66, amount / 55));
+        S.hurtDir = Math.atan2(dy, dx);
+        S.hurtDirT = 0.85;
+        S.crashShake = Math.min(0.42, Math.max(S.crashShake || 0, 0.06 + Math.min(0.22, amount / 180)));
+        var kick = Math.min(18, 4 + amount * 0.45);
+        S.recoilX = clamp((S.recoilX || 0) + dx * kick, -30, 30);
+        S.recoilY = clamp((S.recoilY || 0) + dy * kick, -30, 30);
+        var n = Math.min(12, 4 + Math.floor(amount / 10));
+        var ha = Math.atan2(dy, dx);
+        for (var i = 0; i < n; i++) {
+            var sa = ha + rnd(-0.95, 0.95), sp = rnd(45, 185);
+            part(p.x + dx * 4, p.y + dy * 4, Math.cos(sa) * sp + dx * 45, Math.sin(sa) * sp + dy * 45,
+                rnd(0.22, 0.5), rnd(1.4, 3.1), '#ff4d6d', i % 3 === 0 ? 'spark' : 'blood');
+        }
+        var dstack = 0;
+        for (var dsi = 0; dsi < S.parts.length; dsi++) {
+            if (S.parts[dsi].kind === 'dmgtext' && S.parts[dsi].life > 0.55) dstack++;
+        }
+        S.parts.push({ x: p.x + rnd(-6, 6), y: p.y - 24 - Math.min(3, dstack) * 17, vx: rnd(-10, 10), vy: -54, life: 0.95, max: 0.95, size: 1, color: amount >= 20 ? '#ff5c6c' : '#ffb0bb', kind: 'dmgtext', text: '-' + Math.round(amount) });
+        if (p.car) p.car.hitT = Math.max(p.car.hitT || 0, 0.28);
+        S.saveT = 0.1;
+    }
+
+    function damageCar(car, amount, hitX, hitY) {
         if (!car || car.dead) return;
         if (S.godHealth && car === S.player.car) { car.health = car.health || 9999; if (car.health < 9999) car.health = 9999; return; }
-        car.health -= Math.max(0, amount);
+        amount = Math.max(0, amount);
+        car.health -= amount;
+        if (amount > 0) {
+            car.hitT = Math.max(car.hitT || 0, 0.26);
+            car.hitShake = Math.max(car.hitShake || 0, Math.min(0.28, 0.08 + amount * 0.004));
+            car.hitSeed = Math.random();
+            if (hitX != null && hitY != null) {
+                var hdx = hitX - car.x, hdy = hitY - car.y;
+                var ca = Math.cos(car.angle || 0), sa2 = Math.sin(car.angle || 0);
+                car.hitLx = clamp(hdx * ca + hdy * sa2, -(car.w || 46) * 0.5, (car.w || 46) * 0.5);
+                car.hitLy = clamp(-hdx * sa2 + hdy * ca, -(car.h || 24) * 0.5, (car.h || 24) * 0.5);
+            } else {
+                car.hitLx = rnd(-(car.w || 46) * 0.3, (car.w || 46) * 0.3);
+                car.hitLy = rnd(-(car.h || 24) * 0.3, (car.h || 24) * 0.3);
+            }
+            car.dents = car.dents || [];
+            if (car.dents.length < 8) car.dents.push({ x: car.hitLx, y: car.hitLy, s: rnd(2.2, 4.2) });
+        }
         if (car.health <= 0) explodeCar(car);
     }
 
@@ -11633,9 +11736,25 @@
         car.kind = car === S.player.car ? 'wreck' : 'wreck';
         car.driver = 'none';
         car.vx = car.vy = 0;
-        for (var i = 0; i < 26; i++) {
-            part(car.x + rnd(-16, 16), car.y + rnd(-12, 12), rnd(-190, 190), rnd(-190, 190),
-                rnd(0.25, 0.9), rnd(4, 12), i < 12 ? '#ffb347' : (i < 20 ? '#ff6b35' : '#3a3f47'), i < 20 ? 'fire' : 'smoke');
+        S.crashShake = Math.min(0.55, Math.max(S.crashShake || 0, 0.34));
+        part(car.x, car.y, 0, 0, 0.45, 10, '#ffd166', 'shock');
+        part(car.x, car.y, 0, 0, 0.32, 5, '#fff2cf', 'shock');
+        for (var i = 0; i < 38; i++) {
+            part(car.x + rnd(-18, 18), car.y + rnd(-14, 14), rnd(-230, 230), rnd(-230, 230),
+                rnd(0.25, 1), rnd(4, 13), i < 8 ? '#fff2c4' : (i < 22 ? '#ff8a3d' : (i < 30 ? '#4a4f57' : '#2a2e35')), i < 22 ? 'fire' : 'smoke');
+        }
+        for (var gs = 0; gs < 10; gs++) part(car.x + rnd(-10, 10), car.y + rnd(-8, 8), rnd(-260, 260), rnd(-260, 260), rnd(0.3, 0.7), rnd(1, 2.5), '#dff3ff', 'spark');
+        for (var ec = 0; ec < S.cars.length; ec++) {
+            var eo = S.cars[ec];
+            if (!eo || eo === car || eo.dead || eo.removed) continue;
+            var edx = eo.x - car.x, edy = eo.y - car.y, ed = len(edx, edy);
+            if (ed > 0.1 && ed < 130) {
+                var ef = 1 - ed / 130;
+                eo.vx = (eo.vx || 0) + edx / ed * 150 * ef;
+                eo.vy = (eo.vy || 0) + edy / ed * 150 * ef;
+                eo.av = (eo.av || 0) + (edx > 0 ? 1 : -1) * 1.8 * ef;
+                eo.hitT = Math.max(eo.hitT || 0, 0.22);
+            }
         }
         if (S.player.car === car) {
             S.player.car = null;
@@ -11643,7 +11762,7 @@
             S.player.y = car.y + Math.cos(car.angle) * 32;
             var fixed = pushCircle(S.player.x, S.player.y, 11);
             S.player.x = fixed.x; S.player.y = fixed.y;
-                         if (!S.godHealth) S.player.hp -= 34; else S.player.hp = (S.player.maxHp || 100); vib(60);
+                                     hurtPlayer(34, car.x, car.y); vib(60);
 
             toast('Your car is wrecked', '#ff6f91');
             if (!S.godHealth && S.player.hp <= 0) { S.killReason = S.drunk ? 'Driving under the influence.' : 'Your car blew up with you in it.'; gameOver(); }
@@ -11651,11 +11770,21 @@
         if (car.police && car.playerHit) crime(0.25, 'destroying a police car');
     }
 
-    function knockPed(ped, shot) {
-        if (!ped || ped.state === 'down') return;
-        ped.state = 'down';
+    function knockPed(ped, shot, hitVx, hitVy) {
+        if (!ped || ped.state === 'down' || ped.state === 'thrown') return;
+        ped.state = 'thrown';
         ped.dead = true;
+        if (ped.roadRage) { ped.roadRage = false; if (S.roadRagePed === ped) S.roadRagePed = null; }
+        ped.throwT = shot ? 0.42 : 0.62;
         ped.down = 6;
+        var hv = len(hitVx || 0, hitVy || 0);
+        if (hv < 0.001) { hitVx = ped.x - playerX(); hitVy = ped.y - playerY(); hv = len(hitVx, hitVy) || 1; }
+        var hsp = shot ? 170 : 260;
+        ped.vx = (hitVx / hv) * hsp + rnd(-30, 30);
+        ped.vy = (hitVy / hv) * hsp + rnd(-30, 30);
+        ped.spin = rnd(-11, 11);
+        ped.angle = Math.atan2(ped.vy, ped.vx) + rnd(-0.4, 0.4);
+        for (var bi = 0; bi < 6; bi++) part(ped.x, ped.y, rnd(-110, 110), rnd(-110, 110), rnd(0.22, 0.5), rnd(1.2, 2.6), '#ff4d6d', bi % 2 ? 'spark' : 'blood');
         dispatchPedAmbulance(ped);
         crime(shot ? 1.1 : 0.85, shot ? 'shooting people' : 'attacking people');
         // camera zooms in slightly on the kill, then back
@@ -11736,7 +11865,7 @@
                 ped.shootT -= dt;
                 if (ped.shootT <= 0 && _dd < 700) {
                     ped.shootT = 1.2;
-                    if (!S.godHealth) _pp.hp -= 8; else _pp.hp = (_pp.maxHp || 100);
+                    hurtPlayer(8, ped.x, ped.y);
                     vib(30);
                     toast('Shot! -8 HP', '#ff6f91');
                     if (!S.godHealth && _pp.hp <= 0) { S.killReason = 'A road rager shot you.'; gameOver(); }
@@ -11925,7 +12054,7 @@
             if (!hit && b.from === 'player') {
                 for (var j = 0; j < S.peds.length; j++) {
                     var ped = S.peds[j];
-                    if (ped.state !== 'down' && len(ped.x - b.x, ped.y - b.y) < 13) { knockPed(ped, true); hit = true; break; }
+                    if (ped.state !== 'down' && ped.state !== 'thrown' && len(ped.x - b.x, ped.y - b.y) < 13) { knockPed(ped, true, b.vx, b.vy); hit = true; break; }
                 }
             }
             // gas station interior: cashier, vending machines, alert
@@ -11998,7 +12127,7 @@
                     if (b.from !== 'player' && (car.kind === 'police' || car.tank)) continue;
                     if (len(car.x - b.x, car.y - b.y) < (b.shell ? 31 : 21)) {
                         if (b.from === 'player') car.playerHit = true;
-                        damageCar(car, b.from === 'player' ? (b.shell ? 34 : 15) : (b.shell ? 75 : 7));
+                        damageCar(car, b.from === 'player' ? (b.shell ? 34 : 15) : (b.shell ? 75 : 7), b.x, b.y);
                         if (b.from === 'player' && (car.kind === 'police' || car.tank)) crime(0.35, 'shooting at police');
                         for (var s2 = 0; s2 < (b.shell ? 12 : 5); s2++) part(b.x, b.y, rnd(-130, 130), rnd(-130, 130), rnd(0.1, 0.35), rnd(1, b.shell ? 4 : 2.4), b.shell ? '#ffb347' : '#ffe6a8', b.shell && s2 < 4 ? 'fire' : 'spark');
                         if (b.shell) playSfx('crash', 0.5, 0.95, 0.5);
@@ -12013,8 +12142,8 @@
                     var shell = b.shell;
                     var air = b.from === 'heli';
                     if (p.car && len(p.car.x - b.x, p.car.y - b.y) < (shell ? 34 : 24)) {
-                        damageCar(p.car, shell ? 30 : 8);
-                                                 if (!S.godHealth) p.hp -= shell ? 16 : 2; else p.hp = (p.maxHp || 100); vib(shell ? 30 : 8);
+                        damageCar(p.car, shell ? 30 : 8, b.x, b.y);
+                        hurtPlayer(shell ? 16 : 2, b.x, b.y); vib(shell ? 30 : 8);
 
                         if (shell) toast('Tank shell!', '#ff6f91');
                         if (!S.godHealth && p.hp <= 0) {
@@ -12024,7 +12153,7 @@
                         }
                         hit = true;
                     } else if (!p.car && len(p.x - b.x, p.y - b.y) < (shell ? 20 : 11)) {
-                                                 if (!S.godHealth) p.hp -= shell ? 34 : 9; else p.hp = (p.maxHp || 100); vib(shell ? 50 : 12);
+                        hurtPlayer(shell ? 34 : 9, b.x, b.y); vib(shell ? 50 : 12);
 
                         toast(shell ? 'Tank shell!' : (air ? 'Chopper fire!' : 'Taking fire'), '#ff6f91');
                         hit = true;
@@ -12144,6 +12273,15 @@
                 p.vx *= Math.max(0, 1 - 2.8 * dt);
                 p.vy *= Math.max(0, 1 - 2.8 * dt);
                 p.rot = (p.rot || 0) + (p.spin || 0) * dt;
+            } else if (p.kind === 'blood') {
+                p.vx *= Math.max(0, 1 - 2.8 * dt);
+                p.vy = (p.vy || 0) * Math.max(0, 1 - 2.8 * dt) + 30 * dt;
+            } else if (p.kind === 'shock') {
+                p.vx = 0; p.vy = 0;
+                p.size += 190 * dt;
+            } else if (p.kind === 'dmgtext') {
+                p.vx *= Math.max(0, 1 - 2 * dt);
+                p.vy *= Math.max(0, 1 - 1.5 * dt);
             } else if (p.kind === 'snow') {
                 p.vy = Math.min(p.vy + 16 * dt, 36);                     // gentle terminal fall
                 p.vx += Math.sin(S.time * 1.6 + p.x * 0.02) * 24 * dt;    // sway in the breeze
@@ -14034,7 +14172,7 @@
             if (pa.x < view.l - 60 || pa.x > view.r + 60 || pa.y < view.t - 60 || pa.y > view.b + 60) continue;
             var a = Math.max(0, pa.life / pa.max);
             if (pa.kind === 'smoke') {
-                ctx.fillStyle = 'rgba(56,60,68,' + (a * 0.32).toFixed(3) + ')';
+                ctx.fillStyle = hexRgba(pa.color || '#5a6068', a * 0.42);
                 ctx.beginPath();
                 ctx.arc(pa.x, pa.y, pa.size, 0, TAU);
                 ctx.fill();
@@ -14053,6 +14191,28 @@
                 ctx.fillStyle = 'rgba(255,246,205,.85)';
                 ctx.fillRect(-pa.size * 0.6, -pa.size * 0.36, pa.size * 0.55, pa.size * 0.3);
                 ctx.restore();
+            } else if (pa.kind === 'blood') {
+                ctx.fillStyle = 'rgba(255,58,82,' + (a * 0.9).toFixed(3) + ')';
+                ctx.beginPath();
+                ctx.ellipse(pa.x, pa.y, pa.size * 1.25, pa.size * 0.72, Math.atan2(pa.vy, pa.vx), 0, TAU);
+                ctx.fill();
+            } else if (pa.kind === 'shock') {
+                ctx.strokeStyle = hexRgba(pa.color || '#ffd166', a * 0.72);
+                ctx.lineWidth = Math.max(1, 4 * a);
+                ctx.beginPath();
+                ctx.arc(pa.x, pa.y, pa.size, 0, TAU);
+                ctx.stroke();
+            } else if (pa.kind === 'dmgtext') {
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, a * 2.2);
+                ctx.font = '800 ' + (16 + (1 - a) * 6).toFixed(1) + 'px ' + FONT;
+                ctx.textAlign = 'center';
+                ctx.lineWidth = 5;
+                ctx.strokeStyle = 'rgba(20,4,8,.9)';
+                ctx.strokeText(pa.text, pa.x, pa.y);
+                ctx.fillStyle = pa.color || '#ff8a9a';
+                ctx.fillText(pa.text, pa.x, pa.y);
+                ctx.restore();
             } else if (pa.kind === 'snow') {
                 // tumbling snowflake
                 ctx.save();
@@ -14070,7 +14230,7 @@
                 }
                 ctx.restore();
             } else {
-                ctx.strokeStyle = hexRgba('#ffe6a8', a * 0.9);
+                ctx.strokeStyle = hexRgba(pa.color || '#ffe6a8', a * 0.9);
                 ctx.lineWidth = pa.size;
                 ctx.beginPath();
                 ctx.moveTo(pa.x, pa.y);
@@ -14798,10 +14958,15 @@
         if (!inView(p.x, p.y, 40)) return;
         var _enterP = (S.anim && S.anim.type === 'enter' && S.anim.phase === 2) ? clamp((S.anim.u - 0.55) / 0.45, 0, 1) : 0;
         var _bEnterP = (S.anim && S.anim.type === 'enterBuilding' && S.anim.phase === 2) ? clamp((S.anim.u - 0.62) / 0.38, 0, 1) : 0;
+        var _hurt = p.hurtT > 0 ? clamp(p.hurtT / 0.38, 0, 1) : 0;
         ctx.save();
-        ctx.translate(p.x, p.y);
+        ctx.translate(p.x + Math.sin(S.time * 92) * _hurt * 1.5, p.y + Math.cos(S.time * 71) * _hurt * 1.1);
         if (_enterP > 0) ctx.scale(1 - _enterP * 0.16, 1 - _enterP * 0.16);
         else if (_bEnterP > 0) ctx.scale(1 - _bEnterP * 0.22, 1 - _bEnterP * 0.22);
+        if (_hurt > 0) {
+            ctx.rotate((p.hurtAng || 0) * _hurt);
+            ctx.scale(1 + _hurt * 0.1, 1 - _hurt * 0.06);
+        }
         ctx.fillStyle = 'rgba(0,0,0,.44)';
         ctx.beginPath();
         ctx.ellipse(2, 4.4, 8.6, 5.2, 0, 0, TAU);
@@ -14943,6 +15108,23 @@
         ctx.arc(7.1, -1.1, 0.95, 0, TAU);
         ctx.fill();
         ctx.restore();
+        if (_hurt > 0) {
+            var _hfx = p.x - (p.hurtDirX || 0) * 7, _hfy = p.y - (p.hurtDirY || 0) * 7;
+            drawGlow(_hfx, _hfy, 44, '#ff4d6d', 0.42 * _hurt);
+            ctx.save();
+            ctx.translate(_hfx, _hfy);
+            ctx.rotate(Math.atan2(-(p.hurtDirY || 0), -(p.hurtDirX || 0)));
+            ctx.globalAlpha = _hurt * 0.9;
+            ctx.strokeStyle = '#fff0f2';
+            ctx.lineWidth = 2.2;
+            var _fl = 9 + (1 - _hurt) * 16;
+            ctx.beginPath();
+            ctx.moveTo(0, 0); ctx.lineTo(_fl, 0);
+            ctx.moveTo(0, 0); ctx.lineTo(-_fl * 0.45, -_fl * 0.5);
+            ctx.moveTo(0, 0); ctx.lineTo(-_fl * 0.45, _fl * 0.5);
+            ctx.stroke();
+            ctx.restore();
+        }
     }
 
     function drawTrafficLight(x, y, state) {
@@ -15286,10 +15468,19 @@
                 var aflash = Math.sin(S.time * 14) > 0;
                 drawGlow(car.x, car.y, 62, aflash ? '#ff5a5a' : '#f4f7fa', 0.38);
             }
+            var _glowMaxHp = carHealth(car.style) || 140;
+            if (car.health != null && car.health < _glowMaxHp * 0.45) {
+                var _flick = 0.65 + 0.35 * Math.sin(S.time * 17 + (car.hitSeed || 0) * 9);
+                drawGlow(car.x + hfx * 8, car.y + hfy * 8, 34, '#ff7a35', (car.health < _glowMaxHp * 0.18 ? 0.34 : 0.14) * _flick);
+            }
         }
+        var _carHit = car.hitT > 0 ? clamp(car.hitT / 0.26, 0, 1) : 0;
+        var _carShake = Math.min(1, (car.hitShake || 0) * 4);
+        var _carJx = _carHit > 0 ? Math.sin(S.time * 105 + (car.hitSeed || 0) * 6) * (1.2 + _carShake * 2.2) : 0;
+        var _carJy = _carHit > 0 ? Math.cos(S.time * 88 + (car.hitSeed || 0) * 5) * (1 + _carShake * 1.8) : 0;
         ctx.save();
-        ctx.translate(car.x, car.y);
-        ctx.rotate(car.angle);
+        ctx.translate(car.x + _carJx, car.y + _carJy);
+        ctx.rotate(car.angle + (_carHit > 0 ? Math.sin(S.time * 70 + (car.hitSeed || 0) * 9) * _carHit * 0.035 : 0));
         var L = car.w, Wd = car.h;
         var style = car.style || 'sedan';
         ctx.fillStyle = 'rgba(0,0,0,.4)';
@@ -16000,6 +16191,76 @@
             drawMuzzleFlash(car.tank ? 1.8 : 0.9);
             ctx.restore();
         }
+        var _dmgFrac = clamp(1 - (car.health == null ? 1 : car.health / (carHealth(style) || 140)), 0, 1);
+        if (car.health != null && car.health < (carHealth(style) || 140) * 0.45) {
+            var _wreckF = clamp(1 - car.health / ((carHealth(style) || 140) * 0.45), 0, 1);
+            ctx.save();
+            for (var _sp = 0; _sp < 3; _sp++) {
+                var _st = ((S.time * (0.32 + _sp * 0.07) + _sp * 0.37 + (car.hitSeed || 0)) % 1);
+                var _smx2 = -L * 0.34 - _st * 26, _smy2 = -2 + Math.sin((S.time + _sp) * 4) * 3 - _st * 7;
+                ctx.fillStyle = 'rgba(150,156,164,' + ((1 - _st) * (0.16 + _wreckF * 0.2)).toFixed(3) + ')';
+                ctx.beginPath(); ctx.arc(_smx2, _smy2, 4 + _st * 13, 0, TAU); ctx.fill();
+            }
+            if (car.health < (carHealth(style) || 140) * 0.18) {
+                var _flk = 0.7 + 0.3 * Math.sin(S.time * 21 + (car.hitSeed || 0) * 8);
+                drawGlow(L * 0.18, 0, 26, '#ff8a3d', 0.42 * _flk);
+                ctx.fillStyle = 'rgba(255,140,50,' + (0.78 * _flk).toFixed(3) + ')';
+                ctx.beginPath();
+                ctx.moveTo(L * 0.12, 0);
+                ctx.quadraticCurveTo(L * 0.18, -8 * _flk, L * 0.24, -1.5);
+                ctx.quadraticCurveTo(L * 0.28, 2, L * 0.20, 5 * _flk);
+                ctx.quadraticCurveTo(L * 0.15, 2, L * 0.12, 0);
+                ctx.fill();
+                ctx.fillStyle = 'rgba(255,225,150,' + (0.85 * _flk).toFixed(3) + ')';
+                ctx.beginPath();
+                ctx.moveTo(L * 0.14, 0);
+                ctx.quadraticCurveTo(L * 0.18, -4 * _flk, L * 0.21, 0);
+                ctx.quadraticCurveTo(L * 0.18, 2.5, L * 0.14, 0);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+        if (_dmgFrac > 0.25 || _carHit > 0) {
+            if (car.dents && car.dents.length) {
+                for (var _di = 0; _di < car.dents.length; _di++) {
+                    var _dn = car.dents[_di];
+                    ctx.fillStyle = 'rgba(8,10,13,' + (0.28 + _dmgFrac * 0.34).toFixed(3) + ')';
+                    ctx.beginPath();
+                    ctx.ellipse(_dn.x, _dn.y, _dn.s * 1.35, _dn.s * 0.85, 0.4, 0, TAU);
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(230,240,250,.25)';
+                    ctx.lineWidth = 0.7;
+                    ctx.beginPath();
+                    ctx.moveTo(_dn.x - _dn.s, _dn.y - _dn.s * 0.3);
+                    ctx.lineTo(_dn.x + _dn.s * 0.2, _dn.y + _dn.s * 0.2);
+                    ctx.lineTo(_dn.x + _dn.s, _dn.y - _dn.s * 0.4);
+                    ctx.stroke();
+                }
+            }
+            if (_dmgFrac > 0.5) {
+                ctx.strokeStyle = 'rgba(225,240,255,' + (0.25 + _dmgFrac * 0.3).toFixed(3) + ')';
+                ctx.lineWidth = 0.7;
+                var _gx = cab.front - 2, _gy = -Wd * 0.18;
+                ctx.beginPath();
+                ctx.moveTo(_gx, _gy);
+                ctx.lineTo(_gx - 4, _gy + 3);
+                ctx.lineTo(_gx - 2, _gy + 7);
+                ctx.moveTo(_gx - 4, _gy + 3);
+                ctx.lineTo(_gx - 7, _gy + 1);
+                ctx.stroke();
+                ctx.fillStyle = 'rgba(16,18,22,' + (0.34 * _dmgFrac).toFixed(3) + ')';
+                ctx.beginPath();
+                ctx.ellipse(L * 0.24, 1, L * 0.18, Wd * 0.32, 0.25, 0, TAU);
+                ctx.fill();
+            }
+            if (_carHit > 0) {
+                ctx.globalAlpha = _carHit * 0.55;
+                ctx.fillStyle = '#fff2e2';
+                carBodyPath(L, Wd);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
         ctx.restore();
     }
 
@@ -16141,8 +16402,15 @@
         roundPath(ctx, healthX, healthBarY, 84, 7, 4);
         ctx.fill();
         var hp = clamp(p.hp / 100, 0, 1);
-        ctx.fillStyle = hp > 0.5 ? '#7dffb0' : (hp > 0.25 ? '#ffd166' : '#ff6f91');
-        roundPath(ctx, healthX, healthBarY, Math.max(2, 84 * hp), 7, 4);
+        var hpLag = clamp((S.hpLag != null ? S.hpLag : p.hp) / 100, 0, 1);
+        if (hpLag > hp) {
+            ctx.fillStyle = 'rgba(255,235,235,.85)';
+            roundPath(ctx, healthX, healthBarY, Math.max(2, 84 * hpLag), 7, 4);
+            ctx.fill();
+        }
+        var _hpJit = S.hurtFlash > 0 ? Math.sin(S.time * 95) * Math.min(2.5, S.hurtFlash * 3) : 0;
+        ctx.fillStyle = S.hurtFlash > 0.15 ? '#ffdbe0' : (hp > 0.5 ? '#7dffb0' : (hp > 0.25 ? '#ffd166' : '#ff6f91'));
+        roundPath(ctx, healthX + _hpJit, healthBarY, Math.max(2, 84 * hp), 7, 4);
         ctx.fill();
         ctx.fillStyle = '#dceaf5';
         ctx.font = '700 10px ' + FONT;
@@ -17719,6 +17987,36 @@
                 var _fx = ((_fi * 97 + Math.floor(S.time * 60)) % W);
                 var _fy = ((_fi * 53 + Math.floor(S.time * 40)) % H);
                 ctx.fillRect(_fx, _fy, 2.5, 2.5);
+            }
+        }
+        // damage flash and directional hit marker
+        if (S.started && S.hurtFlash > 0) {
+            var _hf = clamp(S.hurtFlash, 0, 1);
+            var _hgr = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * (0.18 + (1 - _hf) * 0.12), W / 2, H / 2, Math.hypot(W, H) * 0.62);
+            _hgr.addColorStop(0, 'rgba(255,40,70,0)');
+            _hgr.addColorStop(0.62, 'rgba(255,36,64,' + (_hf * 0.3).toFixed(3) + ')');
+            _hgr.addColorStop(1, 'rgba(220,10,40,' + (_hf * 0.82).toFixed(3) + ')');
+            ctx.fillStyle = _hgr;
+            ctx.fillRect(0, 0, W, H);
+            if (S.hurtDirT > 0) {
+                var _ha3 = clamp(S.hurtDirT / 0.85, 0, 1);
+                var _dirTo = S.hurtDir + Math.PI;
+                var _dax = W / 2 + Math.cos(_dirTo) * Math.min(W, H) * 0.33;
+                var _day = H / 2 + Math.sin(_dirTo) * Math.min(W, H) * 0.33;
+                ctx.save();
+                ctx.translate(_dax, _day);
+                ctx.rotate(_dirTo);
+                ctx.globalAlpha = _ha3 * 0.85;
+                ctx.strokeStyle = '#ffd6dc';
+                ctx.lineWidth = 4;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.arc(0, 0, 18, Math.PI * 0.72, Math.PI * 1.28);
+                ctx.stroke();
+                ctx.fillStyle = '#ff4d6d';
+                ctx.beginPath();
+                ctx.moveTo(10, 0); ctx.lineTo(23, -7); ctx.lineTo(23, 7); ctx.closePath(); ctx.fill();
+                ctx.restore();
             }
         }
         // low-health dim and vignette — you are about to faint
