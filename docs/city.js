@@ -4125,7 +4125,8 @@
         }
         // closing an app: zoom it back into its home icon, then set home
         if (app === 'home' && chPhoneApp !== 'home' && !chPhoneClosing) {
-            var _closeIdMap = { taxi:'chPhoneTaxi', jobs:'chPhoneJobs', garage:'chPhoneGarage', settings:'chPhoneSettings', battery:'chPhoneBatteryView', alerts:'chPhoneAlerts', display:'chPhoneDisplay', venmo:'chPhoneVenmo', venmosettings:'chPhoneVenmoSettings', phonesettings:'chPhonePhoneSettings', wallpaper:'chPhoneWallpaper', sugoimed:'chPhoneSugoiMed', stocks:'chPhoneStocks', weather:'chPhoneWeather', lessfun:'chPhoneLessFun', phone:'chPhonePhone' };
+            var _closeIdMap = { taxi:'chPhoneTaxi', jobs:'chPhoneJobs', garage:'chPhoneGarage', settings:'chPhoneSettings', battery:'chPhoneBatteryView', alerts:'chPhoneAlerts', display:'chPhoneDisplay', venmo:'chPhoneVenmo', venmosettings:'chPhoneVenmoSettings', phonesettings:'chPhonePhoneSettings', wallpaper:'chPhoneWallpaper', sugoimed:'chPhoneSugoiMed', stocks:'chPhoneStocks', weather:'chPhoneWeather', lessfun:'chPhoneLessFun', phone:'chPhonePhone', music:'chPhoneMusic' };
+            if (chPhoneApp === 'music') try { cityMusicStop(); } catch (e) {}
             var _homeEl = document.getElementById('chPhoneHome');
             var _closeEl = document.getElementById(_closeIdMap[chPhoneApp] || '');
             var _closeIcon = null;
@@ -4178,7 +4179,7 @@
                 return;
             }
         }
-        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'weather' || app === 'lessfun' || app === 'phone' || app === 'phonesettings' || app === 'wallpaper') ? app : 'home';
+        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'weather' || app === 'lessfun' || app === 'phone' || app === 'phonesettings' || app === 'wallpaper' || app === 'music') ? app : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
@@ -4223,6 +4224,8 @@
             phoneDial = '';
             cityPhoneUpdateDial();
         }
+        var music = document.getElementById('chPhoneMusic');
+        if (music) music.classList.toggle('is-app-open', chPhoneApp === 'music');
         if (chPhoneApp === 'battery') updatePhoneBatteryUi();
         if (chPhoneApp === 'alerts') updatePhoneAlertsUi();
         if (chPhoneApp === 'display') updatePhoneDisplayUi();
@@ -4231,6 +4234,7 @@
         if (chPhoneApp === 'phonesettings') updatePhonePhoneSettingsUi();
         if (chPhoneApp === 'wallpaper') { cityPhoneApplyWallpaper(); updatePhonePhoneSettingsUi(); }
         if (chPhoneApp === 'phone') updateWhatsAppUi();
+        if (chPhoneApp === 'music') updateMusicUi();
         if (chPhoneApp === 'sugoimed') updatePhoneSugoiMedUi();
         if (chPhoneApp === 'stocks') updatePhoneStocksUi();
         if (chPhoneApp === 'weather') updatePhoneWeatherUi();
@@ -4258,6 +4262,7 @@
             chPhoneApp === 'weather' ? weather :
             chPhoneApp === 'lessfun' ? lessfun :
             chPhoneApp === 'phone' ? phone :
+            chPhoneApp === 'music' ? music :
             null;
         if (targetEl) {
             if (_openIconRect && targetEl.animate) {
@@ -9316,6 +9321,117 @@
         if (chatEl._qh !== mhtml) { chatEl.innerHTML = mhtml; chatEl._qh = mhtml; }
         // auto select first contact
         if (!waSelected && ids.length) { waSelected = ids[0]; updateWhatsAppUi(); }
+    }
+
+    /* ------------------------- Music app (Jamendo) ------------------------- */
+    var CH_MUSIC_CLIENT_ID = '';
+    var chMusicResults = [];
+    var chMusicAudio = null;
+    var chMusicIndex = -1;
+    var chMusicLoading = false;
+    var chMusicError = '';
+    function cityMusicEsc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+        });
+    }
+    function cityMusicFmt(sec) {
+        sec = Math.max(0, Math.floor(sec || 0));
+        var m = Math.floor(sec / 60), s = sec % 60;
+        return m + ':' + (s < 10 ? '0' : '') + s;
+    }
+    function cityMusicSearch() {
+        var input = document.getElementById('chMusicQuery');
+        var q = input ? input.value.trim() : '';
+        if (!CH_MUSIC_CLIENT_ID) {
+            chMusicResults = [];
+            chMusicIndex = -1;
+            chMusicError = 'Add your Jamendo API key to search and play music.';
+            updateMusicUi();
+            return;
+        }
+        if (!q) { chMusicError = 'Type a song or artist to search.'; chMusicResults = []; updateMusicUi(); return; }
+        chMusicLoading = true;
+        chMusicError = '';
+        updateMusicUi();
+        var url = 'https://api.jamendo.com/v3.0/tracks/?client_id=' + encodeURIComponent(CH_MUSIC_CLIENT_ID) +
+            '&format=json&limit=20&search=' + encodeURIComponent(q) + '&audioformat=mp3';
+        fetch(url).then(function (r) { return r.json(); }).then(function (data) {
+            chMusicLoading = false;
+            var list = (data && data.results) || [];
+            chMusicResults = list.map(function (t) {
+                return { id: t.id, name: t.name || 'Unknown', artist: t.artist_name || 'Unknown', audio: t.audio || '', duration: t.duration || 0 };
+            });
+            if (!chMusicResults.length) chMusicError = 'No tracks found.';
+            updateMusicUi();
+        }).catch(function () {
+            chMusicLoading = false;
+            chMusicError = 'Search failed. Check your connection.';
+            updateMusicUi();
+        });
+    }
+    function cityMusicPlay(i) {
+        var t = chMusicResults[i];
+        if (!t) return;
+        if (!t.audio) { chMusicError = 'This track cannot be played.'; updateMusicUi(); return; }
+        if (chMusicAudio) { try { chMusicAudio.pause(); } catch (e) {} }
+        chMusicIndex = i;
+        chMusicError = '';
+        chMusicAudio = new Audio(t.audio);
+        chMusicAudio.onended = function () { cityMusicNext(); };
+        chMusicAudio.onerror = function () { chMusicError = 'Could not play this track.'; updateMusicUi(); };
+        chMusicAudio.onplay = function () { updateMusicUi(); };
+        chMusicAudio.onpause = function () { updateMusicUi(); };
+        var p = chMusicAudio.play();
+        if (p && p.catch) p.catch(function () { chMusicError = 'Could not play this track.'; updateMusicUi(); });
+        updateMusicUi();
+    }
+    function cityMusicNext() {
+        if (!chMusicResults.length) return;
+        var next = (chMusicIndex + 1) % chMusicResults.length;
+        cityMusicPlay(next);
+    }
+    function cityMusicToggle() {
+        if (!chMusicAudio) {
+            if (chMusicResults.length) cityMusicPlay(chMusicIndex < 0 ? 0 : chMusicIndex);
+            return;
+        }
+        if (chMusicAudio.paused) {
+            var p = chMusicAudio.play();
+            if (p && p.catch) p.catch(function () {});
+        } else {
+            chMusicAudio.pause();
+        }
+        updateMusicUi();
+    }
+    function cityMusicStop() {
+        if (chMusicAudio) { try { chMusicAudio.pause(); chMusicAudio.currentTime = 0; } catch (e) {} }
+        updateMusicUi();
+    }
+    function updateMusicUi() {
+        var list = document.getElementById('chMusicList');
+        if (!list) return;
+        var nowTitle = document.getElementById('chMusicNowTitle');
+        var playBtn = document.getElementById('chMusicPlayBtn');
+        var cur = chMusicIndex >= 0 ? chMusicResults[chMusicIndex] : null;
+        var playing = !!chMusicAudio && !chMusicAudio.paused;
+        if (nowTitle) nowTitle.textContent = cur ? (cur.name + ' \u00b7 ' + cur.artist) : 'Nothing playing';
+        if (playBtn) playBtn.textContent = playing ? 'PAUSE' : 'PLAY';
+        var html = '';
+        if (chMusicLoading) html += '<div class="ch-job-empty">Searching\u2026</div>';
+        else if (chMusicError) html += '<div class="ch-job-empty">' + cityMusicEsc(chMusicError) + '</div>';
+        else if (!chMusicResults.length) html += '<div class="ch-job-empty">Search Jamendo for free music.</div>';
+        for (var i = 0; i < chMusicResults.length; i++) {
+            var t = chMusicResults[i];
+            var sel = i === chMusicIndex ? ' is-sel' : '';
+            var label = (i === chMusicIndex && playing) ? 'PLAYING' : 'PLAY';
+            html += '<div class="ch-job-card ch-music-track' + sel + '">' +
+                '<div class="ch-job-name">' + cityMusicEsc(t.name) + '</div>' +
+                '<div class="ch-job-sub">' + cityMusicEsc(t.artist) + (t.duration ? ' \u00b7 ' + cityMusicFmt(t.duration) : '') + '</div>' +
+                '<div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityMusicPlay(' + i + ')">' + label + '</button></div>' +
+            '</div>';
+        }
+        if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
     }
 
     function triggerQuakeCheat(shouldBroadcast) {
@@ -20505,6 +20621,10 @@
                                         '<span class="ch-home-app-icon"><img src="icons/whatsapp-app.png" alt="WhatsApp"></span>' +
                                         '<span class="ch-home-app-name">WhatsApp</span>' +
                                     '</button>' +
+                                    '<button type="button" class="ch-home-app" data-app="music" onpointerdown="event.preventDefault();cityPhoneSetApp(\'music\')">' +
+                                        '<span class="ch-home-app-icon ch-music-app-icon"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M14 26V10l14-3v16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10.5" cy="26" r="4" fill="#fff"/><circle cx="24.5" cy="23" r="4" fill="#fff"/></svg></span>' +
+                                        '<span class="ch-home-app-name">Music</span>' +
+                                    '</button>' +
                                 '</div>' +
                                 '<div class="ch-home-hint">Q Search</div>' +
                             '</div>' +
@@ -20649,6 +20769,21 @@
                                     '<div class="ch-wa-contacts" id="chWaContacts"></div>' +
                                     '<div class="ch-wa-chat" id="chWaChat"></div>' +
                                 '</div>' +
+                            '</div>' +
+                            '<div class="ch-phone-jobs" id="chPhoneMusic">' +
+                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Music</span><span class="ch-jobs-count" id="chMusicCount">JAMENDO</span></div>' +
+                                '<div class="ch-music-search-row">' +
+                                    '<input id="chMusicQuery" class="ch-music-input" type="search" placeholder="Search music" autocomplete="off" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cityMusicSearch();}">' +
+                                    '<button type="button" class="ch-music-btn" onpointerdown="event.preventDefault();cityMusicSearch()">SEARCH</button>' +
+                                '</div>' +
+                                '<div class="ch-music-now" id="chMusicNow">' +
+                                    '<div class="ch-music-now-title" id="chMusicNowTitle">Nothing playing</div>' +
+                                    '<div class="ch-music-now-controls">' +
+                                        '<button type="button" class="ch-music-btn" id="chMusicPlayBtn" onpointerdown="event.preventDefault();cityMusicToggle()">PLAY</button>' +
+                                        '<button type="button" class="ch-music-btn" onpointerdown="event.preventDefault();cityMusicStop()">STOP</button>' +
+                                    '</div>' +
+                                '</div>' +
+                                '<div class="ch-jobs-list" id="chMusicList"></div>' +
                             '</div>' +
                             '<div class="ch-phone-search" id="chPhoneSearch" aria-hidden="true">' +
                                 '<div class="ch-search-bar">' +
@@ -21109,6 +21244,10 @@
     window.cityWaTestSound = cityWaTestSound;
     window.cityWaSelect = cityWaSelect;
     window.cityWaSend = cityWaSend;
+    window.cityMusicSearch = cityMusicSearch;
+    window.cityMusicPlay = cityMusicPlay;
+    window.cityMusicToggle = cityMusicToggle;
+    window.cityMusicStop = cityMusicStop;
     window.cityMpHangupCall = cityMpHangupCall;
     window.triggerIncomingCall = triggerIncomingCall;
     window.cityPhoneCallPickup = cityPhoneCallPickup;
