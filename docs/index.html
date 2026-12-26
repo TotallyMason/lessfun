@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="description" content="LessFun is a free online browser arcade by TotallyMason: New Vespera, Redline GT, Snow Rush, Draw & Guess, Lucky Spin, Tranq Arena and more. No download, play instantly.">
-    <meta name="keywords" content="LessFun, TotallyMason, free online games, browser arcade, New Vespera, Redline GT, Snow Rush, Draw and Guess, Lucky Spin, Tranq Arena, HTML5 games">
+    <meta name="description" content="LessFun is a free online browser arcade by TotallyMason: New Vespera, Redline GT, New Year Rush, Draw & Guess, Lucky Spin, Tranq Arena and more. No download, play instantly.">
+    <meta name="keywords" content="LessFun, TotallyMason, free online games, browser arcade, New Vespera, Redline GT, New Year Rush, Draw and Guess, Lucky Spin, Tranq Arena, HTML5 games">
     <meta name="author" content="TotallyMason">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://totallymason.github.io/lessfun/">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="LessFun">
     <meta property="og:title" content="LessFun — Free Browser Arcade Games by TotallyMason">
-    <meta property="og:description" content="Play free browser games: New Vespera, Redline GT, Snow Rush, Draw & Guess and more. Built by TotallyMason. No download required.">
+    <meta property="og:description" content="Play free browser games: New Vespera, Redline GT, New Year Rush, Draw & Guess and more. Built by TotallyMason. No download required.">
     <meta property="og:url" content="https://totallymason.github.io/lessfun/">
     <meta property="og:image" content="https://totallymason.github.io/lessfun/og-image.jpg">
     <meta property="og:image:width" content="1392">
@@ -19,7 +19,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="https://totallymason.github.io/lessfun/og-image.jpg">
     <meta name="twitter:title" content="LessFun — Free Browser Arcade Games by TotallyMason">
-    <meta name="twitter:description" content="Play free browser games: New Vespera, Redline GT, Snow Rush, Draw & Guess and more. Built by TotallyMason.">
+    <meta name="twitter:description" content="Play free browser games: New Vespera, Redline GT, New Year Rush, Draw & Guess and more. Built by TotallyMason.">
     <script type="application/ld+json">
     {"@context":"https://schema.org","@type":"WebSite","name":"LessFun","url":"https://totallymason.github.io/lessfun/","author":{"@type":"Person","name":"TotallyMason"},"description":"Free online browser arcade games by TotallyMason."}
     </script>
@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.703" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.703" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.703" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.704" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.704" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.704" as="script" data-lessfun-app>
     <script>
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') document.documentElement.classList.add('is-cursed'); } catch (e) {}
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') { document.title = ''; var _fl = document.querySelectorAll('link[rel*="icon"]'); for (var _i = 0; _i < _fl.length; _i++) { if (_fl[_i].parentNode) _fl[_i].parentNode.removeChild(_fl[_i]); } } } catch (e) {}
@@ -235,7 +235,7 @@
                         <a class="topbar-dropdown-link" href="#" onclick="openGame(2); return false;">Tunnel Rush</a>
                         <a class="topbar-dropdown-link" href="#" onclick="openGame(3); return false;">Cube Stack</a>
                         <a class="topbar-dropdown-link" href="#" onclick="openGame(6); return false;">Funtutu Test</a>
-                        <a class="topbar-dropdown-link" href="#" onclick="openGame(7); return false;">Snow Rush</a>
+                        <a class="topbar-dropdown-link" href="#" onclick="openGame(7); return false;">New Year Rush</a>
                         <a class="topbar-dropdown-link" href="#" onclick="openGame(8); return false;">Draw &amp; Guess</a>
                         <a class="topbar-dropdown-link" href="#" onclick="openGame(9); return false;">Lucky Spin</a>
                         <a class="topbar-dropdown-link" href="#" onclick="openGame(13); return false;">Boeing Landing</a>
@@ -360,12 +360,12 @@
                 </div>
                 <section class="snow-event-compact" id="snowEvent">
                     <div class="snow-event-copy">
-                        <span>christmas event</span>
-                        <h2>❄ snow rush</h2>
+                        <span>new year event</span>
+                        <h2>🎆 new year rush</h2>
                         <div class="snow-event-links">
-                            <a class="snow-event-link" href="#" onclick="openGame(7); return false;">Play Snow Rush ↗</a>
-                            <a class="snow-event-link" href="#" onclick="startSnowStorm(); return false;">Snowstorm Mode ↗</a>
-                            <a class="snow-event-link" href="#" onclick="openAdvent(); return false;">Advent Calendar ↗</a>
+                            <a class="snow-event-link" href="#" onclick="openGame(7); return false;">Play New Year Rush ↗</a>
+                            <a class="snow-event-link" href="#" onclick="startSnowStorm(); return false;">Midnight Mode ↗</a>
+                            <a class="snow-event-link" href="#" onclick="openCountdown(); return false;">Countdown Calendar ↗</a>
                         </div>
                     </div>
                 </section>
@@ -462,15 +462,15 @@
             </div>
             <div class="cookie-shop" id="cookieShop">
                 <div class="cookie-shop-head">
-                    <div><span>christmas currency</span><h2>🍪 cookies</h2><p>Earned in games during the holiday event. Spend them on Coins, Arcade Cash or a mystery cosmetic.</p></div>
-                    <div class="cookie-balance">🍪 <b id="cookieBalance">0</b></div>
+                    <div><span>new year currency</span><h2>🎊 confetti</h2><p>Earned in games during the New Year event. Spend them on Coins, Arcade Cash or a mystery cosmetic.</p></div>
+                    <div class="cookie-balance">🎊 <b id="cookieBalance">0</b></div>
                 </div>
                 <div class="cookie-actions">
-                    <button type="button" onclick="exchangeCookies(10, 250)">10 🍪 → 250 Coins</button>
-                    <button type="button" onclick="exchangeCookies(25, 750)">25 🍪 → 750 Coins</button>
-                    <button type="button" onclick="exchangeCookies(50, 2000)">50 🍪 → 2,000 Coins</button>
-                    <button type="button" onclick="exchangeCookiesForArcade(15, 1000)">15 🍪 → 1,000 Arcade Cash</button>
-                    <button type="button" onclick="buyCookieBox(25)">25 🍪 → Mystery Cosmetic</button>
+                    <button type="button" onclick="exchangeConfetti(10, 250)">10 🎊 → 250 Coins</button>
+                    <button type="button" onclick="exchangeConfetti(25, 750)">25 🎊 → 750 Coins</button>
+                    <button type="button" onclick="exchangeConfetti(50, 2000)">50 🎊 → 2,000 Coins</button>
+                    <button type="button" onclick="exchangeConfettiForArcade(15, 1000)">15 🎊 → 1,000 Arcade Cash</button>
+                    <button type="button" onclick="buyCookieBox(25)">25 🎊 → Mystery Cosmetic</button>
                 </div>
             </div>
             <p class="store-guest-note" id="storeGuestNote" style="display:none;">Playing as a guest — Coins are saved on this device only. <button type="button" onclick="openAuthModal()">Sign in</button> to keep them across devices.</p>
@@ -1353,20 +1353,20 @@
                 <div class="settings-group">
                     <h2>Account</h2>
                     <details class="settings-details">
-                        <summary>Christmas Secrets</summary>
+                        <summary>New Year Secrets</summary>
                     <div class="secrets-card">
                         <p class="secrets-intro">Little surprises are hidden all over LessFun. Here is the full list.</p>
                         <ul class="secrets-list">
-                            <li><span>🎅</span><div><b>Type “santa” or “xmas”</b><small>Santa does a sleigh flyby with a burst of snow.</small></div></li>
-                            <li><span>🎶</span><div><b>Type “ho ho ho”</b><small>A Ho Ho Ho toast and an extra flurry of snow.</small></div></li>
-                            <li><span>🎄</span><div><b>Type “grinch”</b><small>A quick green flash — the snow is safe.</small></div></li>
-                            <li><span>❄</span><div><b>Click the LessFun logo 5 times</b><small>A snowstorm burst and another sleigh flyby.</small></div></li>
-                            <li><span>🎁</span><div><b>Double-click the “❄ Snow Rush” heading</b><small>A shower of gifts and confetti.</small></div></li>
-                            <li><span>☃</span><div><b>Find the tiny snowman</b><small>Hidden in the bottom-left corner of the site. Click it for a snow day.</small></div></li>
-                            <li><span>🛷</span><div><b>Fly Santa’s Sleigh</b><small>Press Space in Redline GT to fly for 2 seconds. It needs a 5-second cooldown.</small></div></li>
-                            <li><span>✨</span><div><b>Keep watching</b><small>Snow gusts, gift sparkles and a soft aurora appear randomly during the holiday event.</small></div></li>
+                            <li><span>🎆</span><div><b>Type “newyear” or “fireworks”</b><small>A firework flyby with a burst of confetti.</small></div></li>
+                            <li><span>🥂</span><div><b>Type “party”</b><small>A celebration toast and an extra flurry of confetti.</small></div></li>
+                            <li><span>🕛</span><div><b>Type “midnight”</b><small>A bright midnight flash — Happy New Year!</small></div></li>
+                            <li><span>✨</span><div><b>Click the LessFun logo 5 times</b><small>A confetti storm and another firework flyby.</small></div></li>
+                            <li><span>🎊</span><div><b>Double-click the “🎆 New Year Rush” heading</b><small>A shower of confetti and fireworks.</small></div></li>
+                            <li><span>🕛</span><div><b>Find the tiny clock</b><small>Hidden in the bottom-left corner of the site. Click it for a countdown burst.</small></div></li>
+                            <li><span>🥂</span><div><b>Fly the Midnight Sleigh</b><small>Press Space in Redline GT to fly for 2 seconds. It needs a 5-second cooldown.</small></div></li>
+                            <li><span>✨</span><div><b>Keep watching</b><small>Confetti gusts, firework sparkles and a soft glow appear randomly during the New Year event.</small></div></li>
                         </ul>
-                        <p class="secrets-note">Christmas touches also appear in the games: Santa’s Sleigh, red-and-green tunnel rings, holiday cube colours, Tranq trees, runway lights, Draw &amp; Guess words, Lucky Spin symbols and falling snow.</p>
+                        <p class="secrets-note">New Year touches also appear in the games: the Midnight Sleigh, gold-and-purple tunnel rings, holiday cube colours, Tranq fireworks, runway lights, Draw &amp; Guess words, Lucky Spin symbols and falling confetti.</p>
                     </div>
                     </details>
                     <div class="settings-item">
@@ -1469,10 +1469,10 @@
                             <li><strong>1.32.50</strong> — Faster radio buffering, WhatsApp list/chat view with back button, and Close Messages button removed.</li>
                             <li><strong>1.32.51</strong> — Help tab and tutorial removed. Logo now returns home, navigation scrolls to the top on every view change, and the top bar is cleaner.</li>
                             <li><strong>1.32.52</strong> — Class 95 removed from radio. Car customization removed: Garage now only buys and equips cars, the Showroom button is gone, and owned cars are kept.</li>
-                            <li><strong>1.32.53</strong> — Radio can move to any corner; shorter drifts and quicker dodging; F1 open cockpit with halo rings; new Christmas game Snow Rush.</li>
+                            <li><strong>1.32.53</strong> — Radio can move to any corner; shorter drifts and quicker dodging; F1 open cockpit with halo rings; new New Year game New Year Rush.</li>
                             <li><strong>1.32.55</strong> — Star Dodger removed from the game list.</li>
                             <li><strong>1.32.56</strong> — Tunnel Rush gets energy orbs, shields, combos and near-miss bonuses. Cube Stack gets perfect-placement bonuses, gold blocks, combos, particle bursts and a score HUD.</li>
-                            <li><strong>1.32.57</strong> — Christmas event: Snow Rush gets candy-cane boost gates, snowstorms, the Grinch boss, a gift leaderboard, a home event banner with countdown, and Christmas cosmetics.</li>
+                            <li><strong>1.32.57</strong> — New Year event: New Year Rush gets golden boost gates, confetti storms, the Midnight boss, a gift leaderboard, a home event banner with countdown, and New Year cosmetics.</li>
                             <li><strong>1.32.58</strong> — New horror game Lorong 7: HDB corridor, three testimonies, a crying flat, phone light, radio static, a chasing shadow and a lift escape.</li>
                             <li><strong>1.32.59</strong> — Mouse pointer lock added for Lorong 7 on-foot aiming, with mouse-look movement support.</li>
                             <li><strong>1.32.60</strong> — Mouse-look sensitivity reduced and clamped so pointer lock no longer spins wildly.</li>
@@ -1485,7 +1485,7 @@
                             <li><strong>1.32.67</strong> — Draw &amp; Guess shows a clear drawer banner and timer, and the host can choose who draws next.</li>
                             <li><strong>1.32.68</strong> — Draw &amp; Guess picks a random drawer each round and keeps only the latest 5 guesses on screen.</li>
                             <li><strong>1.32.69</strong> — Beach Racer garage expanded from 200 to 500 cars across 60+ real brands.</li>
-                            <li><strong>1.32.70</strong> — The Christmas Event Snow Rush banner moved to the top of the Games page.</li>
+                            <li><strong>1.32.70</strong> — The New Year Event New Year Rush banner moved to the top of the Games page.</li>
                             <li><strong>1.32.71</strong> — New Lucky Spin virtual-coin slot machine: choose a bet, spin the reels and chase jackpots. Virtual Coins only.</li>
                             <li><strong>1.32.72</strong> — New Changi Approach landing simulator: manage throttle, pitch, gear and flaps to land in rain, fog and crosswind.</li>
                             <li><strong>1.32.73</strong> — Levels and achievements removed. Changi Approach gets a detailed airliner, terminal, runway lights, PAPI and windsock, plus a real throttle bar, speedbrake, wheel brakes and reverse thrust.</li>
@@ -1523,16 +1523,16 @@
                             <li><strong>1.33.05</strong> — Added liquid-glass loading overlays for Community, Friends, Store, Garage and game loading, with hover preloading for faster game starts.</li>
                             <li><strong>1.33.06</strong> — Performance pass: Community now loads 10 posts at a time with Load More, and Draw & Guess plus Lucky Spin are lazy-loaded game modules.</li>
                             <li><strong>1.33.07</strong> — Beach Racer gets a node-beam soft-body chassis: chassis nodes are connected by spring beams that flex under load and impacts.</li>
-                            <li><strong>1.33.08</strong> — Christmas update: Advent Calendar with 24 daily doors, Snowstorm Mode for Snow Rush, site-wide snow and festive navigation lights.</li>
-                            <li><strong>1.33.09</strong> — Added an original synthesized Christmas jingle that starts automatically during the holiday event, with a Jingle On/Off button.</li>
+                            <li><strong>1.33.08</strong> — New Year update: Countdown Calendar with 24 daily doors, Midnight Mode for New Year Rush, site-wide confetti and festive navigation lights.</li>
+                            <li><strong>1.33.09</strong> — Added an original synthesized New Year jingle that starts automatically during the holiday event, with a Jingle On/Off button.</li>
                             <li><strong>1.33.10</strong> — The jingle is now an upbeat Jingle Bells arrangement with brass, bass, sleigh bells, kick and snare, mixed louder.</li>
                             <li><strong>1.33.11</strong> — The jingle keeps playing in the background when the tab is hidden, with no ads.</li>
-                            <li><strong>1.33.12</strong> — The jingle is now “Christmas” by Tunetank from Pixabay, played as a no-ads background loop.</li>
+                            <li><strong>1.33.12</strong> — The jingle is now “New Year” by Tunetank from Pixabay, played as a no-ads background loop.</li>
                             <li><strong>1.33.13</strong> — The jingle starts automatically and its on/off toggle moved into Settings.</li>
-                            <li><strong>1.33.14</strong> — Added hidden Christmas easter eggs: typed secrets, logo clicks, a tiny reindeer and random festive moments.</li>
-                            <li><strong>1.33.15</strong> — Santa's Sleigh joins Beach Racer for free, with a 2-second flight and a 10-second cooldown.</li>
-                            <li><strong>1.33.16</strong> — Christmas touches across the games, a Christmas Secrets list in Settings, a smaller nav reindeer, Space-only sleigh flight that goes higher, and game preloading that waits for 1 second of hover.</li>
-                            <li><strong>1.33.17</strong> — Gift Run mode in Beach Racer, 12 Christmas cosmetics, and a snowy holiday garage and showroom.</li>
+                            <li><strong>1.33.14</strong> — Added hidden New Year easter eggs: typed secrets, logo clicks, a tiny reindeer and random festive moments.</li>
+                            <li><strong>1.33.15</strong> — New Year Sleigh joins Beach Racer for free, with a 2-second flight and a 10-second cooldown.</li>
+                            <li><strong>1.33.16</strong> — New Year touches across the games, a New Year Secrets list in Settings, a smaller nav reindeer, Space-only sleigh flight that goes higher, and game preloading that waits for 1 second of hover.</li>
+                            <li><strong>1.33.17</strong> — Gift Run mode in Beach Racer, 12 New Year cosmetics, and a midnight holiday garage and showroom.</li>
                             <li><strong>1.33.18</strong> — Arcade Tycoon: build your own LessFun arcade, earn Arcade Cash while away, and unlock milestone Coins.</li>
                             <li><strong>1.33.19</strong> — Arcade Tycoon cash refreshes every second with live build buttons, and Beach Racer bumps under 30 km/h relative speed are now minor contact instead of a full crash.</li>
                             <li><strong>1.33.20</strong> — Arcade Tycoon gets a snack bar, prize counter, marketing blitz, daily bonus and tournaments; loading screens play their full animation; minor-crash particles now fade; km/h readout is scaled down.</li>
@@ -1559,15 +1559,15 @@
                             <li><strong>1.33.41</strong> — Fixed the post-load freeze by removing the AI startup prefetch, speeding up its index build, lazy-loading avatars and freeing view caches.</li>
                             <li><strong>1.33.42</strong> — Added an AI loading animation and releases its index when closed. Heavy 3D games are capped at 60 FPS, use fewer clouds, and drop quality automatically if they overheat.</li>
                             <li><strong>1.33.43</strong> — Browser Back now closes the game, single-player games work offline through a service worker, and Settings is grouped into Visuals, Audio, Gameplay and Account. Daily Gift stays one tap.</li>
-                            <li><strong>1.33.44</strong> — Added Cookies, a Christmas currency earned from games, Daily Gifts and Advent doors and exchanged for Coins. Fixed stopped-gear display and protected update checks from the offline cache.</li>
-                            <li><strong>1.33.45</strong> — Loading screens now show what is actually happening, the nav reindeer is gone, Advent only gives Cookies, and Cookies can buy Arcade Cash or mystery cosmetics in the Store.</li>
+                            <li><strong>1.33.44</strong> — Added Confetti, a New Year currency earned from games, Daily Gifts and Countdown doors and exchanged for Coins. Fixed stopped-gear display and protected update checks from the offline cache.</li>
+                            <li><strong>1.33.45</strong> — Loading screens now show what is actually happening, the nav reindeer is gone, Countdown only gives Confetti, and Confetti can buy Arcade Cash or mystery cosmetics in the Store.</li>
                             <li><strong>1.33.46</strong> — Removed engine heat from Beach Racer. Engines no longer build temperature, overheat or blow, so the temperature bar and HOT light are gone. Crash damage still works.</li>
-                            <li><strong>1.33.47</strong> — Advent Calendar Cookie rewards are 5× bigger. Day 1 now gives 25 Cookies and Day 24 gives 250.</li>
+                            <li><strong>1.33.47</strong> — Countdown Calendar Confetti rewards are 5× bigger. Day 1 now gives 25 Confetti and Day 24 gives 250.</li>
                             <li><strong>1.33.48</strong> — Game files now load fresh from the network first, so old cached builds cannot keep showing removed features. Open tabs reload automatically after an update.</li>
-                            <li><strong>1.33.49</strong> — The assistant answers account deletion, owner contact, Cookies, Advent, Christmas event, Daily Gift Cookies and best-car questions correctly, understands short acknowledgements, and gives better follow-up hints.</li>
+                            <li><strong>1.33.49</strong> — The assistant answers account deletion, owner contact, Confetti, Countdown, New Year event, Daily Gift Confetti and best-car questions correctly, understands short acknowledgements, and gives better follow-up hints.</li>
                             <li><strong>1.33.50</strong> — Assistant improvements: capabilities, “this game”, turning the assistant off, settings contents, discontinued games, deleted-account consequences, clarification replies and direct navigation requests. Owner tabs now also follow version updates.</li>
                             <li><strong>1.33.51</strong> — Added a general chat pack generated from 5,000 conversations (50,000 messages): small talk, jokes, riddles, fun facts, science, geography, animals, technology, food, travel, history, study, work, wellbeing and advice. Also fixed tokenizer word corruption and quick time/date/math answers.</li>
-                            <li><strong>1.33.52</strong> — The Christmas jingle now stops automatically while LessFun Radio is playing, and stays quiet in Radio Off mode so you can listen to your own music.</li>
+                            <li><strong>1.33.52</strong> — The New Year jingle now stops automatically while LessFun Radio is playing, and stays quiet in Radio Off mode so you can listen to your own music.</li>
                             <li><strong>1.33.53</strong> — The jingle now tries to autoplay immediately on load. Added Focus Mode: press Esc twice (or Ctrl/Cmd+Shift+X) to mute everything, pause games and radio, and cover the screen instantly. Press Esc or click Resume to return.</li>
                             <li><strong>1.33.54</strong> — Chromebook/Celeron tuning: low-power devices default to Medium graphics with adaptive resolution, 30 FPS heavy-game cap, lighter snow, and no expensive backdrop blur. Existing low-power profiles migrate once.</li>
                             <li><strong>1.33.55</strong> — Restored the 60 FPS target everywhere, including low-power devices. Adaptive resolution still lowers quality when needed, but games and snow are never capped at 30 FPS.</li>
@@ -1578,7 +1578,7 @@
                             <li><strong>1.33.60</strong> — FSD predicts its own lane change and nearby traffic before choosing a lane. The target lane is now a solid, non-transparent strip with no arrows, mini-map lane dividers are fixed, and km/h now shows the true speed (FSD reads 300 km/h).</li>
                             <li><strong>1.33.61</strong> — More efficient games: lower-rate gauge and FSD panel updates, fewer low-power traffic/cloud/scenery objects, smaller showroom pages, and rendering skipped while the tab is hidden. FSD now waits 1 second between normal lane changes and animates the target lane strip across lanes; emergency swerves bypass the wait.</li>
                             <li><strong>1.33.62</strong> — New private messages now play a ding and show a notification that opens Messages. Restored the arcade km/h display scale (divided by 3).</li>
-                            <li><strong>1.33.63</strong> — Whole-site speed pass: version checks run every 10 seconds instead of every second, background presence and the Snow Rush leaderboard wait until after first paint, snow renders at 1.5× density instead of 2×, and off-screen cards use content-visibility. No features removed.</li>
+                            <li><strong>1.33.63</strong> — Whole-site speed pass: version checks run every 10 seconds instead of every second, background presence and the New Year Rush leaderboard wait until after first paint, snow renders at 1.5× density instead of 2×, and off-screen cards use content-visibility. No features removed.</li>
                             <li><strong>1.33.64</strong> — Completed the speed pass by actually applying the 10-second version poll and deferred presence startup.</li>
                             <li><strong>1.33.65</strong> — Coins moved out of the top bar and remain visible in the Store. Assistant expanded to a 100,000+ answer engine with more general knowledge, periodic-table facts, US state facts, unit conversions, percentages, roots and powers. RAM use cut by removing 10,000 duplicate command variants and building the general index only when needed.</li>
                             <li><strong>1.33.66</strong> — Fixed the page sometimes reloading when a game was tapped. Service-worker updates now notify the page instead of force-reloading it; the normal Refresh prompt appears only when a new build is actually available.</li>
@@ -1606,7 +1606,7 @@
                             <li><strong>1.33.88</strong> — Traffic now bounces you instead of ending the run. Q/E shifts P/R/N/D with an automatic 8-speed, acceleration is doubled, Garage top speeds are honoured, N/P revving makes exhaust smoke, and multiplayer ghost racers now appear.</li>
                             <li><strong>1.33.89</strong> — Anti-wheelie pitch control, stronger rising rev smoke, solid traffic and multiplayer car colliders with sparks and camera shake, and live multiplayer position/standings.</li>
                             <li><strong>1.33.90</strong> — Camera rumble under throttle, nitrous and revving, stronger visual anti-wheelie, and wider, denser rising exhaust smoke.</li>
-                            <li><strong>1.33.91</strong> — Equipped sports cars use a real GLB car model, Santa's Sleigh can fly for 2 seconds with a 5-second cooldown, drifting has tyre smoke, Beach Racer always runs motion blur, physical speed is doubled while the gauge keeps the same mph/km/h reading, and the AUTO 1/8 status text is gone.</li>
+                            <li><strong>1.33.91</strong> — Equipped sports cars use a real GLB car model, New Year Sleigh can fly for 2 seconds with a 5-second cooldown, drifting has tyre smoke, Beach Racer always runs motion blur, physical speed is doubled while the gauge keeps the same mph/km/h reading, and the AUTO 1/8 status text is gone.</li>
                             <li><strong>1.33.92</strong> — Throttle shake is now applied directly to the camera instead of being smoothed away, so pressing W visibly shakes the screen.</li>
                             <li><strong>1.33.93</strong> — Throttle camera shake now ramps in gradually and eases off smoothly when you lift.</li>
                             <li><strong>1.33.94</strong> — Traffic now cruises at 50–70 km/h, and throttle camera shake is reduced to a subtler rumble.</li>
@@ -1704,7 +1704,7 @@
                             <li><strong>27.2.244</strong> — New Vespera: cash is now yen — every price, fare, payout, toast and the HUD dashboard show ¥ instead of $, and all dialogue says "yen".</li>
                             <li><strong>27.2.243</strong> — New Vespera: six new vehicle types on the road — kei cars, drift racers, ambulances (with flashing beacon), fire trucks, concrete mixers, and yatai food stalls — each with its own handling, plus remote players' helicopters now render correctly in multiplayer.</li>
                             <li><strong>27.2.242</strong> — New Vespera: Tokyo Station ambience now plays alongside the "arrived at New Vespera" announcement when you start the game.</li>
-                            <li><strong>27.2.241</strong> — Removed the Christmas jingle: christmas.js, the Tunetank track, and the Settings toggle are gone.</li>
+                            <li><strong>27.2.241</strong> — Removed the old holiday jingle script, the Tunetank track, and the Settings toggle are gone.</li>
                             <li><strong>27.2.240</strong> — New Vespera: the JR-East "arrived at New Vespera" station announcement now plays when you start the game.</li>
                             <li><strong>27.2.239</strong> — New Vespera mobile joystick enlarged on small screens (96→132px and 88→120px bases, bigger knobs); touch radius scales with the element automatically.</li>
                             <li><strong>27.2.238</strong> — New Vespera is now capped at 45 FPS (frame-skip in the main loop; simulation dt stays accurate).</li>
@@ -1759,7 +1759,7 @@
                             <li><strong>27.2.98</strong> — City Heat: the phone now hits a 90.09% screen-to-body ratio, and the in-game controls line shows P for the phone.</li>
                             <li><strong>27.2.97</strong> — City Heat: press P on desktop to open the phone, and the phone panel is now a true 19.5:9 squircle screen.</li>
                             <li><strong>27.2.96</strong> — City Heat gains a PHONE button on the touch controls: tap it and a small phone opens beside the buttons showing the current job, contact, distance, timer and payout, updating as you drive.</li>
-                            <li><strong>27.2.95</strong> — Cosmetic and car ownership is now stored on the server. Buying and selling check a server price list, a player cannot grant themselves items by editing the page, and existing garages were imported automatically. Cookie boxes still unlock cosmetics.</li>
+                            <li><strong>27.2.95</strong> — Cosmetic and car ownership is now stored on the server. Buying and selling check a server price list, a player cannot grant themselves items by editing the page, and existing garages were imported automatically. Confetti boxes still unlock cosmetics.</li>
                             <li><strong>27.2.94</strong> — Coins and scores are now awarded by the server. The browser can only ask for a reward: Coins have per-source caps, cooldowns and a daily limit, scores are checked against per-game limits, and gifts are transferred atomically. Selling items still pays out, and buying still deducts, as before.</li>
                             <li><strong>27.2.93</strong> — Security hardening. Passwords are now stored as bcrypt hashes in a private table the browser cannot read, sign-in uses short server sessions instead of trusting the page, and account, Coins and score writes are locked to the signed-in user. Everyone signs in once more with their existing password. Owner tools remain TotallyMason-only.</li>
                             <li><strong>27.2.92</strong> — The Vespera Beltway is now a true ring road with no cross traffic: cars turn back at its edge instead of crossing, and no pedestrians spawn or walk on the beltway.</li>
@@ -1778,7 +1778,7 @@
                             <li><strong>27.2.78</strong> — New City Heat: a fast top-down open-city crime sandbox. Steal and drive cars, take phone jobs, collect cash, dodge traffic and outrun a five-star police chase. Canvas 2D, original city generated fresh every run, keyboard and touch controls.</li>
                             <li><strong>27.2.77</strong> — LessFun is now a PWA. Added a web app manifest, home-screen icons, an Install button in Settings (and the top bar when available), iOS Add to Home Screen instructions, and offline caching for the app shell, icons and game covers.</li>
                             <li><strong>27.2.76</strong> — Game cards now use real renders captured from each game instead of CSS art. The CSS covers remain as a fallback if an image fails to load.</li>
-                            <li><strong>27.2.75</strong> — Every game card now has its own cover art: Redline GT, Tunnel Rush, Cube Stack, Funtutu, Snow Rush, Draw &amp; Guess, Lucky Spin, Boeing Landing, Tranq Arena, Arcade Tycoon and 2048.</li>
+                            <li><strong>27.2.75</strong> — Every game card now has its own cover art: Redline GT, Tunnel Rush, Cube Stack, Funtutu, New Year Rush, Draw &amp; Guess, Lucky Spin, Boeing Landing, Tranq Arena, Arcade Tycoon and 2048.</li>
                             <li><strong>27.2.74</strong> — Coin gifts now show in a dedicated Friends section instead of Notifications. The notification bell and the Log Out button were removed from the top bar; account controls live in Settings.</li>
                             <li><strong>27.2.73</strong> — Account controls moved to the top of Settings: see the signed-in username and use Sign In / Log Out without opening the profile menu.</li>
                             <li><strong>27.2.72</strong> — Big bug-fix pass: 2048 close/reset/touch races, audio-when-closing, service-station trigger zones and toll overlap, garage model reload/orientation, roadwork avoidance for AS and traffic, real high-beam telltale, and fixed 60/30 fps rendering.</li>
@@ -2078,22 +2078,22 @@
     </div>
 
     <div id="adventModal" class="modal" style="display: none;">
-        <div class="modal-backdrop" onclick="closeAdvent()"></div>
+        <div class="modal-backdrop" onclick="closeCountdown()"></div>
         <div class="modal-content advent-modal" style="max-width: 660px; margin: auto;">
             <div class="modal-header">
-                <h2>Advent Calendar</h2>
-                <button class="modal-close" onclick="closeAdvent()">
+                <h2>Countdown Calendar</h2>
+                <button class="modal-close" onclick="closeCountdown()">
                     <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                 </button>
             </div>
             <div class="modal-body advent-body" style="display: block; padding: 18px 20px 22px;">
                 <div class="advent-head">
-                    <div><span class="advent-kicker">DECEMBER</span><h3 id="adventToday">December</h3></div>
+                    <div><span class="advent-kicker">NEW YEAR</span><h3 id="adventToday">December</h3></div>
                     <div class="advent-balance" id="adventBalance">— Coins</div>
                 </div>
                 <p class="advent-status" id="adventStatus"></p>
                 <div class="advent-grid" id="adventGrid"></div>
-                <button type="button" class="advent-claim" id="adventClaim" onclick="claimAdvent()">Open door</button>
+                <button type="button" class="advent-claim" id="adventClaim" onclick="claimCountdown()">Open door</button>
             </div>
         </div>
     </div>
@@ -2257,10 +2257,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.703"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.703" data-lessfun-app></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.704"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.704" data-lessfun-app></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.703" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.704" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {

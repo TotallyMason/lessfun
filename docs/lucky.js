@@ -3,9 +3,9 @@
    Lucky Spin — virtual-coin slot machine
    ============================================================ */
 const LUCKY_SYMBOLS = ['🍒', '🍒', '🍒', '🍋', '🍋', '🔔', '🔔', '⭐', '💎', '7️⃣'];
-const LUCKY_PAYOUTS = { '🍒': 4, '🍋': 6, '🔔': 10, '⭐': 16, '💎': 35, '7️⃣': 60, '🎁': 12, '🎄': 20 };
+const LUCKY_PAYOUTS = { '🍒': 4, '🍋': 6, '🔔': 10, '⭐': 16, '💎': 35, '7️⃣': 60, '🎆': 12, '🎊': 20 };
 if (document.documentElement.classList.contains('is-holiday')) {
-    LUCKY_SYMBOLS.push('🎁', '🎄');
+    LUCKY_SYMBOLS.push('🎆', '🎊');
 }
 let luckySpin = { spinning: false, bet: 50, timer: 0, tones: null };
 
@@ -154,7 +154,7 @@ function openLuckySpinGame() {
             '</div>' +
             '<button type="button" class="ls-spin" id="lsSpinBtn" onclick="luckySpinSpin()">SPIN · 50</button>' +
             '<div class="ls-paytable">' +
-                '<span>🍒 x4</span><span>🍋 x6</span><span>🔔 x10</span><span>⭐ x16</span><span>💎 x35</span><span>7️⃣ x60</span>' +
+                '<span>🍒 x4</span><span>🍋 x6</span><span>🔔 x10</span><span>⭐ x16</span><span>💎 x35</span><span>7️⃣ x60</span><span>🎆 x12</span><span>🎊 x20</span>' +
             '</div>' +
             '<p class="ls-disclaimer">Virtual Coins only. No real-money value, purchases, or withdrawals.</p>' +
         '</div>';

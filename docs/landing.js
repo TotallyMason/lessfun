@@ -959,13 +959,13 @@
         ctx.lineTo(x1, y + 0.5);
         ctx.stroke();
 
-        // Infinite runway edge lights, red and green for the holidays.
+        // Infinite runway edge lights, gold and purple for the New Year event.
         var e0 = Math.floor(left / 60) * 60;
         for (var ex = e0; ex <= right; ex += 60) {
             var px = sx(ex);
             if (HOLIDAY) {
                 var festive = Math.round(ex / 60) % 2 === 0;
-                ctx.fillStyle = festive ? 'rgba(255, 78, 92, 0.8)' : 'rgba(90, 255, 160, 0.75)';
+                ctx.fillStyle = festive ? 'rgba(255, 209, 102, 0.85)' : 'rgba(180, 120, 255, 0.8)';
             } else {
                 ctx.fillStyle = 'rgba(255, 214, 120, 0.55)';
             }
@@ -1033,23 +1033,20 @@
     function drawHolidayPine(px, baseY, size) {
         if (px < -30 || px > W + 30) return;
         ctx.save();
-        ctx.globalAlpha = 0.5;
-        ctx.fillStyle = '#4a3220';
-        ctx.fillRect(px - size * 0.05, baseY, Math.max(1, size * 0.1), size * 0.18);
-        ctx.fillStyle = '#2a7a4a';
-        for (var i = 0; i < 2; i++) {
-            var w = size * (0.8 - i * 0.2);
-            var yy = baseY - size * (0.1 + i * 0.22);
+        ctx.globalAlpha = 0.65;
+        var cols = ['#ffd166', '#ff6fd0', '#6fdcff', '#c9a0ff'];
+        for (var i = 0; i < 8; i++) {
+            var a = i / 8 * Math.PI * 2;
+            ctx.strokeStyle = cols[i % cols.length];
+            ctx.lineWidth = Math.max(1, size * 0.06);
             ctx.beginPath();
-            ctx.moveTo(px, yy - size * 0.32);
-            ctx.lineTo(px - w / 2, yy);
-            ctx.lineTo(px + w / 2, yy);
-            ctx.closePath();
-            ctx.fill();
+            ctx.moveTo(px + Math.cos(a) * size * 0.16, baseY - size * 0.5 + Math.sin(a) * size * 0.16);
+            ctx.lineTo(px + Math.cos(a) * size * 0.55, baseY - size * 0.5 + Math.sin(a) * size * 0.55);
+            ctx.stroke();
         }
-        ctx.fillStyle = 'rgba(255, 209, 102, 0.8)';
+        ctx.fillStyle = '#ffe6a8';
         ctx.beginPath();
-        ctx.arc(px, baseY - size * 0.62, Math.max(0.8, size * 0.05), 0, Math.PI * 2);
+        ctx.arc(px, baseY - size * 0.5, size * 0.09, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
     }

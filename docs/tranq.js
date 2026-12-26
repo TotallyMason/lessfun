@@ -862,39 +862,32 @@
 
     function drawHolidayTree(x, y, size) {
         ctx.save();
-        ctx.globalAlpha = 0.55;
-        ctx.fillStyle = '#6b4a2b';
-        ctx.fillRect(x - size * 0.07, y - size * 0.16, size * 0.14, size * 0.2);
-        ctx.fillStyle = '#2a7a4a';
-        for (var i = 0; i < 3; i++) {
-            var w = size * (0.92 - i * 0.22);
-            var yy = y - size * (0.12 + i * 0.24);
+        ctx.globalAlpha = 0.7;
+        var cols = ['#ffd166', '#ff6fd0', '#6fdcff', '#c9a0ff'];
+        for (var i = 0; i < 10; i++) {
+            var a = i / 10 * Math.PI * 2;
+            ctx.strokeStyle = cols[i % cols.length];
+            ctx.lineWidth = Math.max(1, size * 0.05);
             ctx.beginPath();
-            ctx.moveTo(x, yy - size * 0.38);
-            ctx.lineTo(x - w / 2, yy);
-            ctx.lineTo(x + w / 2, yy);
-            ctx.closePath();
-            ctx.fill();
+            ctx.moveTo(x + Math.cos(a) * size * 0.18, y - size * 0.55 + Math.sin(a) * size * 0.18);
+            ctx.lineTo(x + Math.cos(a) * size * 0.62, y - size * 0.55 + Math.sin(a) * size * 0.62);
+            ctx.stroke();
         }
-        ctx.fillStyle = '#ffd166';
+        ctx.fillStyle = '#ffe6a8';
         ctx.beginPath();
-        ctx.arc(x, y - size * 0.88, size * 0.08, 0, Math.PI * 2);
+        ctx.arc(x, y - size * 0.55, size * 0.1, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = 'rgba(255, 90, 110, 0.85)';
-        ctx.beginPath(); ctx.arc(x - size * 0.16, y - size * 0.4, size * 0.045, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(120, 220, 255, 0.85)';
-        ctx.beginPath(); ctx.arc(x + size * 0.15, y - size * 0.6, size * 0.045, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
     }
 
     function drawHolidayGift(x, y, size) {
         ctx.save();
-        ctx.fillStyle = '#c1121f';
+        ctx.fillStyle = '#9b5cff';
         ctx.fillRect(x - size / 2, y - size / 2, size, size);
         ctx.fillStyle = '#ffd166';
         ctx.fillRect(x - size * 0.07, y - size / 2, size * 0.14, size);
         ctx.fillRect(x - size / 2, y - size * 0.07, size, size * 0.14);
-        ctx.fillStyle = 'rgba(255, 209, 102, 0.85)';
+        ctx.fillStyle = 'rgba(255, 120, 200, 0.9)';
         ctx.beginPath(); ctx.arc(x, y - size * 0.62, size * 0.12, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
     }

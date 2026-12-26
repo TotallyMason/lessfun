@@ -2485,10 +2485,10 @@
 
         function decorateSleigh(car) {
             var gold = new THREE.MeshStandardMaterial({ color: 0xffd166, metalness: 0.85, roughness: 0.25, emissive: 0x5a3a00, emissiveIntensity: 0.25 });
-            var red = new THREE.MeshStandardMaterial({ color: 0xb1121f, metalness: 0.4, roughness: 0.4, emissive: 0x3a0508, emissiveIntensity: 0.2 });
-            var green = new THREE.MeshStandardMaterial({ color: 0x1f7a3d, metalness: 0.3, roughness: 0.5 });
-            var white = new THREE.MeshStandardMaterial({ color: 0xf8f4e8, metalness: 0.1, roughness: 0.7 });
-            var brown = new THREE.MeshStandardMaterial({ color: 0x8a5a2b, roughness: 0.8 });
+            var red = new THREE.MeshStandardMaterial({ color: 0x6a35c0, metalness: 0.4, roughness: 0.4, emissive: 0x2a0a4a, emissiveIntensity: 0.2 });
+            var green = new THREE.MeshStandardMaterial({ color: 0xffb347, metalness: 0.3, roughness: 0.5 });
+            var white = new THREE.MeshStandardMaterial({ color: 0xffe6a8, metalness: 0.1, roughness: 0.7 });
+            var brown = new THREE.MeshStandardMaterial({ color: 0x9b5cff, roughness: 0.8 });
             var wheels = car.userData.wheels || [];
             for (var w = 0; w < wheels.length; w++) wheels[w].visible = false;
             var bodyGroup = car.userData.bodyGroup || car;
@@ -2532,8 +2532,8 @@
         function addHolidayWreath(car) {
             var spec = car.userData.spec || {};
             var group = car.userData.bodyGroup || car;
-            var green = new THREE.MeshStandardMaterial({ color: 0x1f7a3d, metalness: 0.3, roughness: 0.5 });
-            var red = new THREE.MeshStandardMaterial({ color: 0xc1121f, roughness: 0.5 });
+            var green = new THREE.MeshStandardMaterial({ color: 0xffb347, metalness: 0.3, roughness: 0.5 });
+            var red = new THREE.MeshStandardMaterial({ color: 0x9b5cff, roughness: 0.5 });
             var wreath = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.055, 8, 16), green);
             wreath.position.set(0, (spec.ride || 0.6) + 0.28, -((spec.len || 3.6) * 0.5) - 0.06);
             group.add(wreath);
@@ -5111,7 +5111,7 @@
                     if (engineOn && gearMode === 'D' && flyTime <= 0 && flyCooldown <= 0) {
                         flyTime = FLY_DURATION;
                         flySparkT = 0;
-                        racerBanner('SANTA FLY');
+                        racerBanner('NEW YEAR FLY');
                         tone(560, 0.18, 'triangle', 0.06, 1040);
                     }
                 }
@@ -6173,8 +6173,8 @@
 
         var R = 3.0, orbitR = 1.9;
         var ringMat = neon(0x2ff6ff, 1.5);
-        var ringRed = neon(0xff3b4f, 1.5);
-        var ringGreen = neon(0x54ff9f, 1.5);
+        var ringRed = neon(0xffb347, 1.5);
+        var ringGreen = neon(0x9b5cff, 1.5);
         var rings = [];
         var RING_COUNT = isMobileDevice ? 24 : 32, RING_SPACING = 5;
         for (var i = 0; i < RING_COUNT; i++) {
@@ -6389,7 +6389,7 @@
         var towerY = 0, width = SIZE, placed = 0;
         var prev = { x: 0, w: SIZE };
 
-        var holidayBlocks = [0xc1121f, 0x2a9d8f, 0xffd166, 0xf1faee, 0x9b2226];
+        var holidayBlocks = [0xffb347, 0x9b5cff, 0x2ff6ff, 0xff6fd0, 0xffe6a8];
         function makeBox(w, x, y, color, emissive) {
             var geo = new THREE.BoxGeometry(w, H, SIZE);
             var hue = ((y * 0.07) % 1 + 1) % 1;
@@ -6893,19 +6893,19 @@
         };
     }
 
-    /* ---------------- Snow Rush (Christmas) ---------------- */
+    /* ---------------- New Year Rush ---------------- */
     function createSnowRush(ctx) {
         var scene = ctx.scene, camera = ctx.camera;
-        scene.background = new THREE.Color(0x0a1630);
-        scene.fog = new THREE.FogExp2(0x0d1d3a, 0.014);
+        scene.background = new THREE.Color(0x120a2a);
+        scene.fog = new THREE.FogExp2(0x1a0f3a, 0.014);
         camera.position.set(0, 3.2, 8);
         camera.lookAt(0, 1, -12);
 
-        scene.add(new THREE.AmbientLight(0x9fc8ff, 1.1));
+        scene.add(new THREE.AmbientLight(0xc9b8ff, 1.1));
         var moonLight = new THREE.DirectionalLight(0xcfe6ff, 1.4);
         moonLight.position.set(-8, 16, 8);
         scene.add(moonLight);
-        var redGlow = new THREE.PointLight(0xff3b5c, 2.2, 50);
+        var redGlow = new THREE.PointLight(0xffb347, 2.2, 50);
         redGlow.position.set(1, 3, 2);
         scene.add(redGlow);
 
@@ -6930,29 +6930,33 @@
         for (var sni = 0; sni < SNOW_COUNT; sni++) snowPos.push((Math.random() - 0.5) * 70, Math.random() * 40 - 6, -Math.random() * 130 + 8);
         var snowGeo = new THREE.BufferGeometry();
         snowGeo.setAttribute('position', new THREE.Float32BufferAttribute(snowPos, 3));
-        var snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.22, transparent: true, opacity: 0.85, depthWrite: false }));
+        var snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffd166, size: 0.24, transparent: true, opacity: 0.9, depthWrite: false }));
         scene.add(snow);
 
         // Snow banks.
-        var bankMat = new THREE.MeshStandardMaterial({ color: 0xdfeaff, roughness: 0.94, metalness: 0.02 });
+        var bankMat = new THREE.MeshStandardMaterial({ color: 0x2a1a52, roughness: 0.9, metalness: 0.05 });
         [-1, 1].forEach(function (side) {
             var bank = box(18, 6, 320, bankMat);
             bank.position.set(side * 24, -3, -140);
             scene.add(bank);
         });
 
-        // Christmas trees along the banks.
+        // Midnight light towers along the banks.
         var trees = [];
         function makeTree() {
             var g = new THREE.Group();
-            var trunk = box(0.4, 2, 0.4, new THREE.MeshStandardMaterial({ color: 0x4a2f1e }));
-            trunk.position.y = 1; g.add(trunk);
-            for (var t = 0; t < 3; t++) {
-                var cone = new THREE.Mesh(new THREE.ConeGeometry(2.4 - t * 0.55, 3.2 - t * 0.5, 7), new THREE.MeshStandardMaterial({ color: 0x1f6b3c, roughness: 0.9 }));
-                cone.position.y = 2.4 + t * 1.6; g.add(cone);
+            var pole = box(0.22, 6.2, 0.22, new THREE.MeshStandardMaterial({ color: 0x2a1a52, metalness: 0.5, roughness: 0.4 }));
+            pole.position.y = 3.1; g.add(pole);
+            var core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 0), neon(0xff6fd0, 1.4));
+            core.position.y = 6.8; g.add(core);
+            var cols = [0xffd166, 0x6fdcff, 0xc9a0ff];
+            for (var k = 0; k < 9; k++) {
+                var a = k / 9 * Math.PI * 2;
+                var ray = box(0.09, 2.4, 0.09, neon(cols[k % cols.length], 1.3));
+                ray.position.set(Math.cos(a) * 1.3, 6.8 + Math.sin(a) * 1.3, 0);
+                ray.rotation.z = a - Math.PI / 2;
+                g.add(ray);
             }
-            var star = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), neon(0xffd166, 1.6));
-            star.position.y = 7.2; g.add(star);
             return g;
         }
         for (var ti = 0; ti < 14; ti++) {
@@ -6965,12 +6969,12 @@
 
         // Sleigh.
         var sleigh = new THREE.Group();
-        var sleighMat = new THREE.MeshStandardMaterial({ color: 0xc0392b, metalness: 0.45, roughness: 0.3, emissive: 0x3a0505, emissiveIntensity: 0.2 });
+        var sleighMat = new THREE.MeshStandardMaterial({ color: 0x6a35c0, metalness: 0.45, roughness: 0.3, emissive: 0x2a0a4a, emissiveIntensity: 0.25 });
         var body = box(2.2, 0.8, 3.4, sleighMat); body.position.y = 0.8; sleigh.add(body);
-        var seat = box(1.9, 0.35, 1.1, new THREE.MeshStandardMaterial({ color: 0x5a1f1f })); seat.position.set(0, 1.3, 0.3); sleigh.add(seat);
-        var sack = new THREE.Mesh(new THREE.SphereGeometry(0.85, 12, 10), new THREE.MeshStandardMaterial({ color: 0x8b1e2d, roughness: 0.8 }));
+        var seat = box(1.9, 0.35, 1.1, new THREE.MeshStandardMaterial({ color: 0x2a1a4a })); seat.position.set(0, 1.3, 0.3); sleigh.add(seat);
+        var sack = new THREE.Mesh(new THREE.SphereGeometry(0.85, 12, 10), new THREE.MeshStandardMaterial({ color: 0xffb347, roughness: 0.8 }));
         sack.scale.set(1, 1.1, 0.9); sack.position.set(0, 1.5, 1.0); sleigh.add(sack);
-        var runnerMat = new THREE.MeshStandardMaterial({ color: 0xd9e2ec, metalness: 0.8, roughness: 0.25 });
+        var runnerMat = new THREE.MeshStandardMaterial({ color: 0xffd166, metalness: 0.8, roughness: 0.25 });
         [-1, 1].forEach(function (side) {
             var runner = box(0.12, 0.12, 3.8, runnerMat);
             runner.position.set(side * 1.05, 0.25, 0);
@@ -6986,7 +6990,7 @@
 
         var obstacles = [], gifts = [], sparks = [];
         var iceMat = new THREE.MeshStandardMaterial({ color: 0x8fdcff, emissive: 0x2a6b8a, emissiveIntensity: 0.8, metalness: 0.45, roughness: 0.25, transparent: true, opacity: 0.9 });
-        var giftMats = [0xc0392b, 0x2e86c1, 0x27ae60, 0xf1c40f];
+        var giftMats = [0xffb347, 0x9b5cff, 0x2ff6ff, 0xff6fd0];
 
         function spawnIce() {
             var m = new THREE.Mesh(new THREE.OctahedronGeometry(0.7 + Math.random() * 1.1, 0), iceMat);
@@ -6998,10 +7002,10 @@
         function spawnGift() {
             var g = new THREE.Group();
             var col = giftMats[Math.floor(Math.random() * giftMats.length)];
-            var b = box(0.8, 0.8, 0.8, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.25, metalness: 0.3 }));
-            g.add(b);
-            var ribbon = box(0.18, 0.84, 0.84, neon(0xffd166, 0.9)); g.add(ribbon);
-            var ribbon2 = box(0.84, 0.84, 0.18, neon(0xffd166, 0.9)); g.add(ribbon2);
+            var core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 0), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.7, metalness: 0.3 }));
+            g.add(core);
+            var ring = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.08, 6, 18), neon(0xffd166, 1.1));
+            ring.rotation.x = Math.PI / 2; g.add(ring);
             g.position.set((Math.random() - 0.5) * 15, (Math.random() - 0.5) * 7 + 2.5, -95 - Math.random() * 60);
             scene.add(g); gifts.push(g);
         }
@@ -7021,8 +7025,8 @@
 
         function spawnCandyGate() {
             var g = new THREE.Group();
-            var white = new THREE.MeshStandardMaterial({ color: 0xf5f5f0, roughness: 0.4 });
-            var red = new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.45 });
+            var white = new THREE.MeshStandardMaterial({ color: 0xffe6a8, roughness: 0.4 });
+            var red = new THREE.MeshStandardMaterial({ color: 0x8a4bd6, roughness: 0.45 });
             [-2.2, 2.2].forEach(function (side) {
                 var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 6, 8), white);
                 pole.position.set(side, 3, 0); g.add(pole);
@@ -7043,16 +7047,16 @@
 
         function spawnGrinchBoss() {
             var g = new THREE.Group();
-            var green = new THREE.MeshStandardMaterial({ color: 0x2e6b35, emissive: 0x0a2a10, emissiveIntensity: 0.5, roughness: 0.6 });
+            var green = new THREE.MeshStandardMaterial({ color: 0x4a2a8a, emissive: 0x1a0a3a, emissiveIntensity: 0.5, roughness: 0.6 });
             var sled = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.8, 2.2), new THREE.MeshStandardMaterial({ color: 0x4a1a1a, metalness: 0.4, roughness: 0.4 }));
             sled.position.y = 1; g.add(sled);
             var body = new THREE.Mesh(new THREE.SphereGeometry(1.0, 12, 10), green);
             body.scale.set(1, 1.15, 0.85); body.position.set(0, 2.1, 0); g.add(body);
             var head = new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 10), green);
             head.position.set(0, 3.2, -0.2); g.add(head);
-            var hat = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.1, 8), new THREE.MeshStandardMaterial({ color: 0xc0392b }));
+            var hat = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.1, 8), new THREE.MeshStandardMaterial({ color: 0xffd166 }));
             hat.position.set(0, 3.9, -0.2); g.add(hat);
-            var sack = new THREE.Mesh(new THREE.SphereGeometry(1.0, 10, 8), new THREE.MeshStandardMaterial({ color: 0x8b1e2d }));
+            var sack = new THREE.Mesh(new THREE.SphereGeometry(1.0, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffb347 }));
             sack.position.set(-1.2, 1.8, 0.4); g.add(sack);
             var eyeMat = new THREE.MeshBasicMaterial({ color: 0xffe066 });
             [-0.24, 0.24].forEach(function (ex) {
@@ -7219,11 +7223,11 @@
             camera.position.x += (sleigh.position.x * 0.55 - camera.position.x) * Math.min(1, dt * 4);
             camera.position.y += (sleigh.position.y * 0.4 + 3.4 - camera.position.y) * Math.min(1, dt * 4);
             camera.lookAt(sleigh.position.x * 0.45, sleigh.position.y * 0.5 + 1.2, -14);
-            var snowStatus = 'SNOW RUSH · ' + Math.round(score) + ' PTS · x' + combo.toFixed(1);
+            var snowStatus = 'NEW YEAR RUSH · ' + Math.round(score) + ' PTS · x' + combo.toFixed(1);
             if (boostT > 0) snowStatus += ' · BOOST';
-            if (stormActive > 0) snowStatus += ' · SNOWSTORM';
-            if (bossActive) snowStatus += ' · GRINCH ' + Math.ceil(bossT) + 's';
-            if (snowStorm) snowStatus += ' · SNOWSTORM MODE ×1.5';
+            if (stormActive > 0) snowStatus += ' · CONFETTI STORM';
+            if (bossActive) snowStatus += ' · MIDNIGHT ' + Math.ceil(bossT) + 's';
+            if (snowStorm) snowStatus += ' · MIDNIGHT MODE ×1.5';
             setHud(Math.round(score), snowStatus);
         }
 

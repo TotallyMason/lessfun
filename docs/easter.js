@@ -1,15 +1,15 @@
 /* ============================================================
-   LessFun Christmas Easter Eggs
-   Typed secrets, logo clicks, hidden reindeer and a few
-   random festive moments. Nothing here affects gameplay.
+   LessFun New Year Easter Eggs
+   Typed secrets, logo clicks, a hidden clock and a few
+   random celebration moments. Nothing here affects gameplay.
    ============================================================ */
 (function () {
     'use strict';
 
     if (!document.documentElement.classList.contains('is-holiday')) return;
 
-    var SPARKLES = ['❄', '✦', '🎁', '⭐', '🍬', '🔔', '❅'];
-    var GIFTS = ['🎁', '🍬', '⭐', '🔔', '❄', '✦'];
+    var SPARKLES = ['🎆', '🎇', '✨', '🎊', '⭐', '🪩', '✦'];
+    var GIFTS = ['🎊', '🎆', '🎇', '✨', '🥂', '⭐'];
     var lastEgg = 0;
     var buffer = '';
 
@@ -74,7 +74,7 @@
         for (var i = 0; i < flakes; i++) {
             var p = document.createElement('span');
             p.className = 'xmas-burst';
-            p.textContent = '❀';
+            p.textContent = '✦';
             p.style.left = (Math.random() * window.innerWidth) + 'px';
             p.style.top = '-20px';
             p.style.fontSize = (8 + Math.random() * 18) + 'px';
@@ -95,7 +95,7 @@
         var now = Date.now();
         if (now - lastEgg < 4000) return;
         lastEgg = now;
-        toast('🎅 Ho ho ho! Merry Christmas from LessFun.');
+        toast('🎆 Happy New Year from LessFun!');
         spawnBurst(window.innerWidth / 2, Math.max(120, window.innerHeight * 0.3), 34, 1.15);
         extraSnow(20);
     }
@@ -110,7 +110,7 @@
             document.body.appendChild(flash);
             setTimeout(function () { if (flash.parentNode) flash.parentNode.removeChild(flash); }, 1500);
         }
-        toast('🎄 The Grinch peeked in… the snow is safe.');
+        toast('🕛 The clock struck midnight — Happy New Year!');
     }
 
     function sleighFlyby() {
@@ -118,26 +118,26 @@
         if (now - lastEgg < 6000) return;
         lastEgg = now;
         if (reduceMotion()) {
-            toast('🎅 Santa is doing a flyby!');
+            toast('🎆 Fireworks are lighting up the sky!');
             return;
         }
         var sleigh = document.createElement('div');
         sleigh.className = 'xmas-sleigh';
-        sleigh.innerHTML = '<span class="xmas-sleigh-team">🦌🦌</span><span class="xmas-sleigh-body">🎅🛷</span>';
+        sleigh.innerHTML = '<span class="xmas-sleigh-team">✨✨</span><span class="xmas-sleigh-body">🎆🎇</span>';
         sleigh.style.top = (8 + Math.random() * 28) + 'vh';
         document.body.appendChild(sleigh);
         setTimeout(function () { if (sleigh.parentNode) sleigh.parentNode.removeChild(sleigh); }, 7600);
-        toast('🎅 Santa is doing a flyby!');
+        toast('🎆 Fireworks are lighting up the sky!');
     }
 
     function logoStorm(x, y) {
-        toast('❄ Five clicks! The snowstorm is here.');
+        toast('✨ Five clicks! The confetti storm is here.');
         spawnBurst(x || window.innerWidth / 2, y || window.innerHeight * 0.35, 64, 2.1);
         extraSnow(40);
     }
 
     function giftShower(x, y) {
-        toast('🎁 A shower of Christmas gifts!');
+        toast('🎊 A shower of New Year confetti!');
         spawnBurst(x || window.innerWidth / 2, y || window.innerHeight * 0.4, 48, 1.5, GIFTS);
     }
 
@@ -146,10 +146,10 @@
             ? window.LessFunJingle.boost()
             : false;
         if (ok) {
-            toast('🦌 Rudolph turned up the jingle!');
+            toast('🥂 The celebration is getting louder!');
             spawnBurst(x || window.innerWidth - 90, y || 70, 22, 0.8);
         } else {
-            toast('🦌 Rudolph is resting — the jingle is off in Settings.');
+            toast('🥂 Ready for the countdown!');
         }
     }
 
@@ -157,7 +157,7 @@
         var now = Date.now();
         if (now - lastEgg < 2500) return;
         lastEgg = now;
-        toast('☃ You found the hidden snowman! Snow day!');
+        toast('🕛 You found the hidden clock! Happy New Year!');
         extraSnow(40);
     }
 
@@ -165,9 +165,9 @@
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'xmas-snowman';
-        btn.setAttribute('aria-label', 'Hidden snowman');
-        btn.title = 'The snow is watching…';
-        btn.textContent = '☃';
+        btn.setAttribute('aria-label', 'Hidden clock');
+        btn.title = 'The countdown is watching…';
+        btn.textContent = '🕛';
         btn.addEventListener('click', snowDay);
         document.body.appendChild(btn);
     }
@@ -243,18 +243,18 @@
             return;
         }
         buffer = (buffer + key.toLowerCase()).slice(-12);
-        if (buffer.slice(-6) === 'hohoho') {
+        if (buffer.slice(-5) === 'party') {
             buffer = '';
             hoHoHo();
-        } else if (buffer.slice(-5) === 'santa') {
+        } else if (buffer.slice(-7) === 'newyear') {
             buffer = '';
             sleighFlyby();
             spawnBurst(window.innerWidth / 2, window.innerHeight * 0.35, 28, 1.1);
-        } else if (buffer.slice(-4) === 'xmas') {
+        } else if (buffer.slice(-9) === 'fireworks') {
             buffer = '';
             sleighFlyby();
             spawnBurst(window.innerWidth / 2, window.innerHeight * 0.35, 28, 1.1);
-        } else if (buffer.slice(-6) === 'grinch') {
+        } else if (buffer.slice(-8) === 'midnight') {
             buffer = '';
             grinch();
         }
@@ -276,7 +276,7 @@
         snow.className = 'game-holiday-snow';
         for (var i = 0; i < 24; i++) {
             var flake = document.createElement('i');
-            flake.textContent = '❀';
+            flake.textContent = '✦';
             flake.style.left = (Math.random() * 100) + '%';
             flake.style.animationDelay = (-Math.random() * 8) + 's';
             flake.style.animationDuration = (6 + Math.random() * 7) + 's';
@@ -287,7 +287,7 @@
         layer.appendChild(snow);
         var corner = document.createElement('span');
         corner.className = 'game-holiday-corner';
-        corner.textContent = '🎄';
+        corner.textContent = '🎆';
         layer.appendChild(corner);
         body.appendChild(layer);
         if (!gameLayerObserver && window.MutationObserver) {

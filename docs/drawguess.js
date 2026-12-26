@@ -15,7 +15,7 @@ const DG_WORDS = [
     'key', 'lock', 'door', 'bridge', 'fountain', 'garden', 'playground', 'swings', 'balloon', 'kite'
 ];
 if (document.documentElement.classList.contains('is-holiday')) {
-    DG_WORDS.push('santa', 'reindeer', 'sleigh', 'snowflake', 'wreath', 'gingerbread', 'stocking', 'ornament', 'nutcracker', 'candy cane');
+    DG_WORDS.push('fireworks', 'countdown', 'confetti', 'party hat', 'champagne', 'balloon', 'clock', 'midnight', 'sparkler', 'new year');
 }
 /* Additional concrete nouns that are quick to recognise and practical to
    draw. Append without reassigning DG_WORDS: it is intentionally const. */

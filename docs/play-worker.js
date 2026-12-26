@@ -1,7 +1,7 @@
 var MILO_API_URL = 'https://milo-proxy.masonwongyijie-c99.workers.dev';
 
 var GAME_GUIDES = {
-    'Redline GT': 'HOW TO PLAY Redline GT: You drive a supercar on a multi-lane highway. Goal: go as far as possible, collect coins, avoid crashing into traffic. Use throttle to accelerate, brake to slow, steer left/right. Shift gears (P/R/N/D) with Q/E, nitro with Shift, drift with X, change camera with C, high beams with L. Press F to toggle full self-driving (autopilot). In Santa mode you can fly with Space. Watch speed, gear, rpm, distance, coins and traffic count in the state. Avoid hitting cars; use nitro on straights; brake before tight traffic.',
+    'Redline GT': 'HOW TO PLAY Redline GT: You drive a supercar on a multi-lane highway. Goal: go as far as possible, collect coins, avoid crashing into traffic. Use throttle to accelerate, brake to slow, steer left/right. Shift gears (P/R/N/D) with Q/E, nitro with Shift, drift with X, change camera with C, high beams with L. Press F to toggle full self-driving (autopilot). In New Year mode you can fly with Space. Watch speed, gear, rpm, distance, coins and traffic count in the state. Avoid hitting cars; use nitro on straights; brake before tight traffic.',
     'New Vespera': 'HOW TO PLAY New Vespera: Open-city crime sandbox. Walk (WASD) or drive cars you steal (E to enter/exit, choppers too). Earn cash via jobs from the phone, heists, taxi. Wanted level rises when you commit crimes; cops chase and arrest you (jail). F to shoot, M for city map, N to clear route, Shift to sprint. Steal fast cars, do missions, escape cops, avoid jail. Track wanted, cash, hp, car health, mission stage, cops count.'
 };
 

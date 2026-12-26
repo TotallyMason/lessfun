@@ -10339,7 +10339,7 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
     .radio-dock.radio-tr, .radio-dock.radio-br { right: 8px; }
 }
 
-/* Snow Rush Christmas event */
+/* New Year Rush event */
 .snow-event {
     display: flex;
     gap: 16px;
@@ -10347,14 +10347,14 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
     margin: 18px 0 8px;
     padding: 18px;
     border-radius: 16px;
-    border: 1px solid rgba(140, 210, 255, 0.22);
+    border: 1px solid rgba(255, 209, 102, 0.24);
     background:
-        radial-gradient(circle at 18% 20%, rgba(140, 210, 255, 0.16), transparent 42%),
-        linear-gradient(150deg, rgba(12, 30, 55, 0.96), rgba(22, 10, 18, 0.96));
+        radial-gradient(circle at 18% 20%, rgba(255, 209, 102, 0.16), transparent 42%),
+        linear-gradient(150deg, rgba(24, 14, 52, 0.96), rgba(12, 8, 26, 0.96));
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
 }
 .snow-event-copy { flex: 1; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
-.snow-event-copy > span { color: #8fd6ff; font-size: 9px; font-weight: 800; letter-spacing: 0.18em; }
+.snow-event-copy > span { color: #ffd166; font-size: 9px; font-weight: 800; letter-spacing: 0.18em; }
 .snow-event-copy h2 { margin: 2px 0 2px; font-size: 24px; color: #eafaff; }
 .snow-event-copy p { margin: 0; color: rgba(220, 245, 255, 0.6); font-size: 11px; line-height: 1.45; max-width: 520px; }
 .snow-event-copy .snow-countdown { color: #ffd166; font-weight: 700; font-size: 10px; margin-top: 2px; }
@@ -10366,9 +10366,9 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
     border: 1px solid rgba(255, 255, 255, 0.1);
     background: rgba(4, 12, 22, 0.55);
 }
-.snow-leaderboard h3 { margin: 0 0 7px; color: #eafaff; font-size: 12px; }
+.snow-leaderboard h3 { margin: 0 0 7px; color: #fff1c9; font-size: 12px; }
 .snow-score-row { display: flex; align-items: center; gap: 7px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
-.snow-score-row span { width: 16px; color: #8fd6ff; font-size: 10px; font-weight: 800; }
+.snow-score-row span { width: 16px; color: #ffd166; font-size: 10px; font-weight: 800; }
 .snow-score-row b { flex: 1; color: rgba(234, 250, 255, 0.8); font-size: 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .snow-score-row strong { color: #ffd166; font-size: 10px; }
 .snow-empty { margin: 0; color: rgba(220,245,255,0.45); font-size: 10px; }
@@ -10845,7 +10845,7 @@ body.reduce-motion *::after {
 .lsim-top { position: absolute; top: 12px; left: 14px; right: 14px; display: flex; align-items: center; gap: 12px; pointer-events: none; }
 .lsim-brand { display: flex; flex-direction: column; gap: 2px; padding: 7px 12px; border-radius: 10px; background: rgba(6, 16, 24, 0.62); border: 1px solid rgba(120, 220, 255, 0.16); backdrop-filter: blur(10px); }
 .lsim-tag { color: rgba(140, 220, 250, 0.6); font-size: 7px; font-weight: 800; letter-spacing: 0.18em; }
-.lsim-brand strong { color: #eafaff; font-size: 12px; font-weight: 700; letter-spacing: 0.02em; }
+.lsim-brand strong { color: #fff1c9; font-size: 12px; font-weight: 700; letter-spacing: 0.02em; }
 .lsim-state { margin-left: auto; padding: 7px 14px; border-radius: 999px; background: rgba(6, 18, 26, 0.72); border: 1px solid rgba(120, 220, 255, 0.22); color: #9feaff; font-size: 9px; font-weight: 800; letter-spacing: 0.16em; }
 .lsim-state.is-warn { border-color: rgba(255, 120, 90, 0.6); color: #ffb08a; }
 .lsim-score-pill { display: flex; align-items: baseline; gap: 7px; padding: 7px 12px; border-radius: 10px; background: rgba(6, 16, 24, 0.62); border: 1px solid rgba(255, 209, 120, 0.22); }
@@ -10961,7 +10961,7 @@ body.reduce-motion *::after {
 .daily-gift-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .daily-gift-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 3px 7px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.035); text-align: center; }
 .daily-gift-tile span { color: rgba(220, 240, 250, 0.42); font-size: 6px; font-weight: 900; letter-spacing: 0.08em; }
-.daily-gift-tile strong { color: #eafaff; font-size: 12px; font-weight: 900; }
+.daily-gift-tile strong { color: #fff1c9; font-size: 12px; font-weight: 900; }
 .daily-gift-tile small { color: rgba(220, 240, 250, 0.36); font-size: 6px; font-weight: 700; }
 .daily-gift-tile i { min-height: 11px; color: #7dffb0; font-size: 9px; font-style: normal; }
 .daily-gift-tile.is-claimed { border-color: rgba(125, 255, 176, 0.26); background: rgba(125, 255, 176, 0.08); }
@@ -11459,7 +11459,7 @@ body {
 .tq-top { position: absolute; top: 12px; left: 14px; right: 14px; display: flex; align-items: center; gap: 10px; pointer-events: none; }
 .tq-brand { display: flex; flex-direction: column; gap: 2px; padding: 7px 12px; border-radius: 10px; background: rgba(6, 16, 24, 0.68); border: 1px solid rgba(120, 220, 255, 0.18); backdrop-filter: blur(10px); }
 .tq-brand span { color: rgba(140, 220, 250, 0.6); font-size: 7px; font-weight: 800; letter-spacing: 0.18em; }
-.tq-brand strong { color: #eafaff; font-size: 12px; font-weight: 700; }
+.tq-brand strong { color: #fff1c9; font-size: 12px; font-weight: 700; }
 .tq-alive { margin-left: auto; padding: 7px 14px; border-radius: 999px; background: rgba(6, 18, 26, 0.72); border: 1px solid rgba(120, 220, 255, 0.24); color: #9feaff; font-size: 9px; font-weight: 800; letter-spacing: 0.14em; }
 .tq-score-pill { display: flex; align-items: baseline; gap: 7px; padding: 7px 12px; border-radius: 10px; background: rgba(6, 16, 24, 0.68); border: 1px solid rgba(255, 209, 120, 0.22); }
 .tq-score-pill small { color: rgba(255, 220, 160, 0.5); font-size: 7px; font-weight: 800; letter-spacing: 0.14em; }
@@ -11494,7 +11494,7 @@ body {
 .tq-over-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 10px; }
 .tq-over-stats div { padding: 8px 4px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.06); }
 .tq-over-stats small { display: block; color: rgba(170, 220, 240, 0.45); font-size: 6px; font-weight: 800; letter-spacing: 0.1em; }
-.tq-over-stats strong { display: block; margin-top: 3px; color: #eafaff; font-size: 12px; font-weight: 800; }
+.tq-over-stats strong { display: block; margin-top: 3px; color: #fff1c9; font-size: 12px; font-weight: 800; }
 .tq-over-coins { display: flex; justify-content: center; gap: 8px; margin-bottom: 14px; }
 .tq-over-coins span { padding: 5px 11px; border-radius: 999px; background: rgba(255, 209, 102, 0.08); border: 1px solid rgba(255, 209, 102, 0.24); color: #ffe2a0; font-size: 9px; font-weight: 800; }
 .tq-over-actions { display: flex; gap: 7px; justify-content: center; }
@@ -11710,7 +11710,7 @@ html.is-loading, html.is-loading body { overflow: hidden; }
 }
 
 /* ============================================================
-   Christmas atmosphere
+   New Year atmosphere
    ============================================================ */
 .site-snow { position: fixed; inset: 0; z-index: 0; pointer-events: none; display: none; }
 .is-holiday .site-snow { display: block; }
@@ -11724,10 +11724,10 @@ html.is-loading, html.is-loading body { overflow: hidden; }
     height: 8px;
     pointer-events: none;
     background-image:
-        radial-gradient(circle, rgba(255, 92, 102, 0.95) 0 1.7px, transparent 2.2px),
-        radial-gradient(circle, rgba(125, 255, 176, 0.9) 0 1.5px, transparent 2px),
+        radial-gradient(circle, rgba(255, 209, 102, 0.95) 0 1.7px, transparent 2.2px),
+        radial-gradient(circle, rgba(255, 120, 200, 0.9) 0 1.5px, transparent 2px),
         radial-gradient(circle, rgba(255, 214, 102, 0.95) 0 1.7px, transparent 2.2px),
-        radial-gradient(circle, rgba(120, 200, 255, 0.9) 0 1.5px, transparent 2px);
+        radial-gradient(circle, rgba(190, 140, 255, 0.9) 0 1.5px, transparent 2px);
     background-size: 34px 8px, 34px 8px, 34px 8px, 34px 8px;
     background-position: 0 2px, 8.5px 3px, 17px 2px, 25.5px 4px;
     background-repeat: repeat-x;
@@ -11744,14 +11744,14 @@ body.in-game .site-snow { display: none !important; }
 #jingleBtn { margin-top: 0; }
 
 /* ============================================================
-   Christmas easter eggs
+   New Year easter eggs
    ============================================================ */
 .xmas-burst {
     position: fixed;
     z-index: 9998;
     pointer-events: none;
-    color: #e8f6ff;
-    text-shadow: 0 0 8px rgba(160, 220, 255, 0.75);
+    color: #ffe6a8;
+    text-shadow: 0 0 8px rgba(255, 200, 110, 0.75);
     animation: xmasBurst 1.5s cubic-bezier(0.16, 0.7, 0.36, 1) forwards;
 }
 @keyframes xmasBurst {
@@ -11817,8 +11817,8 @@ body.in-game .xmas-snowman { display: none; }
     z-index: 9996;
     pointer-events: none;
     background:
-        radial-gradient(circle at 50% 45%, rgba(110, 255, 150, 0.28), transparent 55%),
-        radial-gradient(circle at 18% 80%, rgba(60, 200, 110, 0.2), transparent 45%);
+        radial-gradient(circle at 50% 45%, rgba(180, 120, 255, 0.28), transparent 55%),
+        radial-gradient(circle at 18% 80%, rgba(255, 200, 90, 0.22), transparent 45%);
     animation: xmasGrinch 1.4s ease-out forwards;
 }
 @keyframes xmasGrinch {
@@ -11841,9 +11841,9 @@ body.in-game .xmas-snowman { display: none; }
     z-index: 2;
     pointer-events: none;
     background:
-        radial-gradient(120% 100% at 50% 0%, rgba(90, 255, 190, 0.16), transparent 68%),
-        radial-gradient(80% 80% at 30% 0%, rgba(120, 190, 255, 0.14), transparent 70%),
-        linear-gradient(180deg, rgba(110, 255, 200, 0.12), transparent 85%);
+        radial-gradient(120% 100% at 50% 0%, rgba(255, 200, 90, 0.16), transparent 68%),
+        radial-gradient(80% 80% at 30% 0%, rgba(180, 120, 255, 0.14), transparent 70%),
+        linear-gradient(180deg, rgba(255, 180, 90, 0.12), transparent 85%);
     filter: blur(14px);
     mix-blend-mode: screen;
     animation: xmasAurora 7s ease-in-out forwards;
@@ -11858,7 +11858,7 @@ body.in-game .xmas-snowman { display: none; }
 
 
 /* ============================================================
-   Christmas secrets settings + in-game decorations
+   New Year secrets settings + in-game decorations
    ============================================================ */
 .secrets-card {
     padding: 14px 16px 16px;
@@ -11930,9 +11930,9 @@ body.in-game .xmas-snowman { display: none; }
     top: 0;
     height: 9px;
     background-image:
-        radial-gradient(circle, rgba(255, 78, 92, 0.75) 0 1.5px, transparent 2.1px),
-        radial-gradient(circle, rgba(92, 255, 160, 0.68) 0 1.4px, transparent 2px),
-        radial-gradient(circle, rgba(255, 209, 102, 0.8) 0 1.5px, transparent 2.1px);
+        radial-gradient(circle, rgba(255, 209, 102, 0.75) 0 1.5px, transparent 2.1px),
+        radial-gradient(circle, rgba(255, 120, 200, 0.68) 0 1.4px, transparent 2px),
+        radial-gradient(circle, rgba(120, 220, 255, 0.8) 0 1.5px, transparent 2.1px);
     background-size: 30px 9px, 30px 9px, 30px 9px;
     background-position: 0 2px, 10px 4px, 20px 2px;
     background-repeat: repeat-x;
@@ -11946,9 +11946,9 @@ body.in-game .xmas-snowman { display: none; }
 .game-holiday-snow i {
     position: absolute;
     top: -12px;
-    color: #ffb7c9;
+    color: #ffd166;
     font-style: normal;
-    text-shadow: 0 0 6px rgba(255, 150, 180, 0.55);
+    text-shadow: 0 0 6px rgba(255, 190, 100, 0.55);
     animation: gameHolidaySnow linear infinite;
 }
 @keyframes gameHolidaySnow {
@@ -11961,7 +11961,7 @@ body.in-game .xmas-snowman { display: none; }
     bottom: 12px;
     font-size: 17px;
     opacity: 0.34;
-    filter: drop-shadow(0 0 6px rgba(120, 255, 180, 0.4));
+    filter: drop-shadow(0 0 6px rgba(255, 190, 100, 0.45));
 }
 @media (prefers-reduced-motion: reduce) {
     .game-holiday-snow i { animation: none; display: none; }
@@ -11972,17 +11972,17 @@ body.in-game .xmas-snowman { display: none; }
 /* Holiday garage, showroom and Gift Run */
 .game3d-mp-secondary.is-gift-run {
     border-color: rgba(255, 209, 102, 0.45);
-    background: linear-gradient(145deg, rgba(193, 18, 31, 0.55), rgba(42, 157, 143, 0.35));
+    background: linear-gradient(145deg, rgba(120, 50, 190, 0.55), rgba(255, 170, 60, 0.35));
     color: #ffe2a0;
 }
 .is-holiday .game3d-garage {
     background:
-        radial-gradient(circle at 78% 22%, rgba(255, 209, 102, 0.12), transparent 34%),
-        radial-gradient(circle at 18% 82%, rgba(80, 220, 160, 0.1), transparent 30%),
+        radial-gradient(circle at 78% 22%, rgba(255, 209, 102, 0.14), transparent 34%),
+        radial-gradient(circle at 18% 82%, rgba(180, 120, 255, 0.12), transparent 30%),
         linear-gradient(90deg, rgba(4, 6, 12, 0.88) 0%, rgba(4, 6, 12, 0.5) 42%, rgba(4, 6, 12, 0) 70%);
 }
 .is-holiday .game3d-garage::before {
-    content: '🎄';
+    content: '🎆';
     position: absolute;
     right: 7%;
     bottom: 4%;
@@ -11990,10 +11990,10 @@ body.in-game .xmas-snowman { display: none; }
     font-size: clamp(58px, 9vw, 118px);
     opacity: 0.28;
     pointer-events: none;
-    filter: drop-shadow(0 0 18px rgba(80, 220, 160, 0.35));
+    filter: drop-shadow(0 0 18px rgba(255, 190, 100, 0.4));
 }
 .is-holiday .game3d-garage::after {
-    content: '🎁  ❄  🎁';
+    content: '🎆  🎊  🎇';
     position: absolute;
     right: 6%;
     bottom: 2%;
@@ -12005,12 +12005,12 @@ body.in-game .xmas-snowman { display: none; }
 .is-holiday .game3d-garage-card { position: relative; z-index: 2; }
 .is-holiday .game3d-showroom {
     background:
-        radial-gradient(circle at 12% 10%, rgba(255, 209, 102, 0.12), transparent 30%),
-        radial-gradient(circle at 88% 90%, rgba(80, 220, 160, 0.12), transparent 32%),
-        radial-gradient(circle at 50% 0%, rgba(8, 44, 40, 0.95), rgba(2, 7, 12, 0.98) 72%);
+        radial-gradient(circle at 12% 10%, rgba(255, 209, 102, 0.14), transparent 30%),
+        radial-gradient(circle at 88% 90%, rgba(180, 120, 255, 0.14), transparent 32%),
+        radial-gradient(circle at 50% 0%, rgba(26, 16, 48, 0.95), rgba(4, 4, 14, 0.98) 72%);
 }
 .is-holiday .game3d-showroom::before {
-    content: '🎄';
+    content: '🎆';
     position: absolute;
     left: 3%;
     bottom: 2%;
@@ -12018,10 +12018,10 @@ body.in-game .xmas-snowman { display: none; }
     font-size: clamp(50px, 8vw, 110px);
     opacity: 0.22;
     pointer-events: none;
-    filter: drop-shadow(0 0 16px rgba(80, 220, 160, 0.32));
+    filter: drop-shadow(0 0 16px rgba(255, 190, 100, 0.38));
 }
 .is-holiday .game3d-showroom::after {
-    content: '🎁';
+    content: '🎊';
     position: absolute;
     right: 3%;
     bottom: 2%;
@@ -14175,7 +14175,7 @@ body.battery-saver .site-snow{display:none}
 .ch-phone-signal span:nth-child(4) { height:7px; }
 .ch-phone-wifi { font-size:9px; line-height:1; }
 .ch-phone-dot { width:5px; height:5px; border-radius:50%; background:#ffb3cd; box-shadow:0 0 8px rgba(255,150,190,.85); flex:0 0 auto; }
-.ch-phone-clock { color:#fff; font-size:10px; font-weight:700; letter-spacing:.02em; margin-left:10px; margin-top:14px; }
+.ch-phone-clock { color:#fff; font-size:10px; font-weight:700; letter-spacing:.02em; margin-left:10px; margin-top:4px; }
 /* Screen covers 90.09% of the body: 92% wide x 97.92% tall (0.92 * 0.9792 = 0.9009). */
 .ch-phone-screen {
     background-size:cover; background-position:center; background-repeat:no-repeat;

@@ -5944,7 +5944,6 @@
     }
     function cityPhonePowerToggle() {
         var wasLocked = phoneLocked;
-        if (!phoneLocked && chPhoneApp !== 'home') cityPhoneSetApp('home');
         phoneLocked = !phoneLocked;
         phonePoweredOff = phoneLocked;
         if (wasLocked && !phoneLocked) {
@@ -5956,10 +5955,18 @@
             }
             if (lockEl && lockEl.animate) {
                 var outAnim = lockEl.animate([{ opacity: 1, transform: 'translateY(0) scale(1)' }, { opacity: 0, transform: 'translateY(-10px) scale(1.03)' }], { duration: 300, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
-                outAnim.onfinish = function() { lockEl.classList.remove('is-on'); lockEl.style.transform = ''; lockEl.style.opacity = ''; };
+                outAnim.onfinish = function() {
+                    if (phoneLocked) return;
+                    lockEl.classList.remove('is-on'); lockEl.style.transform = ''; lockEl.style.opacity = '';
+                };
             } else if (lockEl) lockEl.classList.remove('is-on');
             cityPhonePowerApply();
             return;
+        }
+        if (chPhoneApp !== 'home') {
+            chPhoneApp = 'home';
+            chPhoneClosing = false;
+            cityPhoneSetApp('home');
         }
         cityPhoneLockApply();
         cityPhonePowerApply();

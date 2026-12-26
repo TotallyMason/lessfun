@@ -4510,7 +4510,7 @@
                 if (flyTime <= 0) {
                     flyCooldown = 5;
                     chassis.setGravityScale(1, true);
-                    showToast('SANTA LANDED · FLY CD 5s');
+                    showToast('NEW YEAR LANDED · FLY CD 5s');
                 }
             } else {
                 if (flyCooldown > 0) flyCooldown = Math.max(0, flyCooldown - dt);
@@ -6443,7 +6443,7 @@
         var v = chassis.linvel();
         chassis.setLinvel({ x: v.x, y: Math.max(v.y, 3.6), z: v.z }, true);
         playTone(660, 0.18, 'triangle', 0.06, 1180);
-        showToast('SANTA FLY · 2s');
+        showToast('NEW YEAR FLY · 2s');
     }
 
     function toggleFsd() {}
