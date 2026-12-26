@@ -14263,6 +14263,17 @@ body.battery-saver .site-snow{display:none}
     color:#fff;
 }
 .ch-phone-home.is-on { display:flex; }
+
+.ch-phone-lock {
+    position:absolute; inset:0; z-index:2;
+    display:none; flex-direction:column; align-items:center; justify-content:center;
+    gap:4px; color:#fff; text-align:center;
+    background:linear-gradient(180deg, rgba(0,0,0,.15), rgba(0,0,0,.35));
+}
+.ch-phone-lock.is-on { display:flex; }
+.ch-lock-clock { font-size:46px; font-weight:200; letter-spacing:-.02em; line-height:1; }
+.ch-lock-date { font-size:12px; font-weight:500; opacity:.85; }
+.ch-lock-hint { margin-top:auto; margin-bottom:20px; font-size:8px; opacity:.6; }
 .ch-phone-home::before { display:none; }
 .ch-home-clock, .ch-home-date { display:none; }
 .ch-home-hint {

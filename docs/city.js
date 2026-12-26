@@ -4101,7 +4101,7 @@
 
     /* ------------------------- phone panel ------------------------- */
 
-    var chPhoneOpen = false, chPhoneT = 0, phonePoweredOff = false;
+    var chPhoneOpen = false, chPhoneT = 0, phonePoweredOff = false, phoneLocked = false;
     var chPhoneDrag = null, chPhoneOff = { x: 0, y: 0 };
     var chPhoneUserTouched = false;   // set when the player opens the phone themselves
          var chPhoneApp = 'home';
@@ -5548,6 +5548,10 @@
         if (hClock) hClock.textContent = timeText;
         var hDate = document.getElementById('chHomeDate');
         if (hDate) hDate.textContent = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][now.getDay()] + ' \u00b7 ' + (now.getMonth() + 1) + '/' + now.getDate();
+        var lClock = document.getElementById('chLockClock');
+        if (lClock) lClock.textContent = timeText;
+        var lDate = document.getElementById('chLockDate');
+        if (lDate) lDate.textContent = ['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'][now.getDay()] + ', ' + (now.getMonth() + 1) + '/' + now.getDate();
         updatePhoneTaxiUi();
         updatePhoneJobsUi();
         updatePhoneGarageUi();
@@ -5937,9 +5941,17 @@
         if (next) { cityPhoneSetApp('home'); cityPhoneUpdateBatteryState(); cityPhoneApplyWallpaper(); cityPhonePowerApply(); }
     }
     function cityPhonePowerToggle() {
-        if (!phonePoweredOff && chPhoneApp !== 'home') cityPhoneSetApp('home');
-        phonePoweredOff = !phonePoweredOff;
+        if (!phoneLocked && chPhoneApp !== 'home') cityPhoneSetApp('home');
+        phoneLocked = !phoneLocked;
+        phonePoweredOff = phoneLocked;
+        cityPhoneLockApply();
         cityPhonePowerApply();
+    }
+    function cityPhoneLockApply() {
+        var lock = document.getElementById('chPhoneLock');
+        var home = document.getElementById('chPhoneHome');
+        if (lock) lock.classList.toggle('is-on', phoneLocked);
+        if (home) home.classList.toggle('is-on', !phoneLocked && chPhoneApp === 'home');
     }
     function cityPhonePowerApply() {
         var el = document.getElementById('chPhoneBlackout');
@@ -20049,6 +20061,11 @@
                             '<canvas class="ch-phone-map" id="chPhoneMap"></canvas>' +
                             '<div class="ch-phone-island" id="chPhoneIsland" onpointerdown="cityPhoneIslandPress()"><div class="ch-island-content" id="chPhoneIslandContent"></div></div>' +
                             '<div class="ch-phone-blackout" id="chPhoneBlackout"></div>' +
+                            '<div class="ch-phone-lock" id="chPhoneLock">' +
+                                '<div class="ch-lock-clock" id="chLockClock">--:--</div>' +
+                                '<div class="ch-lock-date" id="chLockDate"></div>' +
+                                '<div class="ch-lock-hint">Press power to unlock</div>' +
+                            '</div>' +
                             '<div class="ch-phone-top"><span class="ch-phone-clock" id="chPhoneClock">--:--</span><span class="ch-phone-status-right"><span class="ch-phone-signal" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span class="ch-phone-wifi" aria-hidden="true"><svg viewBox="0 0 16 16" width="9" height="9" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5.5C4.5 2 11.5 2 15 5.5"/><path d="M3.5 8C6 5.5 10 5.5 12.5 8"/><path d="M6 10.5C7.1 9.4 8.9 9.4 10 10.5"/><circle cx="8" cy="13" r="0.9" fill="#fff" stroke="none"/></svg></span><span id="chPhoneBattery">' + cityBattery + '%</span></span></div>' +
                             '<div class="ch-phone-home is-on" id="chPhoneHome">' +
                                 '<div class="ch-home-clock" id="chHomeClock">--:--</div>' +
