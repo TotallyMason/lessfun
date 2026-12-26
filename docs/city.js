@@ -4158,7 +4158,7 @@
         var battery = document.getElementById('chPhoneBatteryView');
         var alerts = document.getElementById('chPhoneAlerts');
         var display = document.getElementById('chPhoneDisplay');
-        if (home) home.classList.toggle('is-on', chPhoneApp === 'home');
+        if (home) home.classList.add('is-on');
         if (taxi) taxi.classList.toggle('is-app-open', chPhoneApp === 'taxi');
         if (jobs) jobs.classList.toggle('is-app-open', chPhoneApp === 'jobs');
         if (garage) garage.classList.toggle('is-app-open', chPhoneApp === 'garage');
@@ -12913,12 +12913,14 @@
         part(ped.x, ped.y, 0, 0, 0.22, shot ? 4 : 6, shot ? '#ffe7b0' : '#fff4dc', 'shock');
         dispatchPedAmbulance(ped);
         crime(shot ? 1.1 : 0.85, shot ? 'shooting people' : 'attacking people');
-        // camera zooms in slightly on the kill, then back
-        S.cam.killZoomT = 0.2;
-        S.cam.zoom = clamp(Math.min(W / 1180, H / 760), 0.6, 1.35) * 1.5 * 1.25;
-        S.cam.killCamT = 5;
-        S.cam.killX = ped.x;
-        S.cam.killY = ped.y;
+        // camera zooms in slightly on the kill, then back (desktop only)
+        if (!cityIsMobile()) {
+            S.cam.killZoomT = 0.2;
+            S.cam.zoom = clamp(Math.min(W / 1180, H / 760), 0.6, 1.35) * 1.5 * 1.25;
+            S.cam.killCamT = 5;
+            S.cam.killX = ped.x;
+            S.cam.killY = ped.y;
+        }
         // npc drops a bag with cash that you can pick up
         var amt = 10000 + Math.floor(Math.random() * 25001);
         S.pickups.push({ x: ped.x, y: ped.y, kind: 'bag', t: 0, cash: amt, drop: true });
