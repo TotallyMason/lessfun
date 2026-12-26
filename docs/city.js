@@ -19971,6 +19971,7 @@
     var cityFpsFrames = 0;
     var cityFpsStart = 0;
     var cityLastFps = 0;
+    var cityLastFrameMs = 0;
     var cityFpsEl = null;
     var cityAdvancedStatsEl = null;
     var cityShowFps = true;
@@ -19996,6 +19997,7 @@
         lastFrame = ts;
         var dt = lastRender ? Math.min(0.05, (ts - lastRender) / 1000) : 0;
         lastRender = ts;
+        cityLastFrameMs = dt * 1000;
         if (!cityFpsStart) cityFpsStart = ts;
         cityFpsFrames++;
         if (ts - cityFpsStart >= 1000) {
@@ -20010,14 +20012,16 @@
                 if (!cityAdvancedStatsEl._t || ts - cityAdvancedStatsEl._t >= 250) {
                     cityAdvancedStatsEl._t = ts;
                     var _p = S.player || {};
+                    var _cam = S.cam || {};
                     var _lines = [];
-                    _lines.push('X ' + Math.round(_p.x || 0) + '  Y ' + Math.round(_p.y || 0));
-                    _lines.push('HP ' + (_p.hp || 0) + '/' + (_p.maxHp || 100));
-                    _lines.push('Cash ' + (_p.cash || 0).toLocaleString());
-                    _lines.push('Wanted ' + (S.wanted || 0) + '  Crimes ' + (S.crimes || 0));
-                    _lines.push('Missions ' + (S.missionsDone || 0));
-                    _lines.push('Temp ' + (S.temp != null ? S.temp : '--'));
-                    _lines.push('FPS ' + Math.round(cityLastFps));
+                    _lines.push('FPS ' + Math.round(cityLastFps) + '  (' + cityLastFrameMs.toFixed(1) + ' ms/frame)');
+                    _lines.push('Player X ' + Math.round(_p.x || 0) + '  Y ' + Math.round(_p.y || 0));
+                    _lines.push('HP ' + (_p.hp || 0) + '/' + (_p.maxHp || 100) + '  Cash ' + (_p.cash || 0).toLocaleString());
+                    _lines.push('Wanted ' + (S.wanted || 0) + '  Crimes ' + (S.crimes || 0) + '  Missions ' + (S.missionsDone || 0));
+                    _lines.push('Temp ' + (S.temp != null ? S.temp : '--') + '  Scene ' + (S.scene || '-'));
+                    _lines.push('Cam X ' + Math.round(_cam.x || 0) + '  Y ' + Math.round(_cam.y || 0) + '  Zoom ' + Number(_cam.zoom || 1).toFixed(2));
+                    _lines.push('Entities peds ' + ((S.peds && S.peds.length) || 0) + '  props ' + ((S.props && S.props.length) || 0) + '  cars ' + ((S.cars && S.cars.length) || 0));
+                    if (window.performance && performance.memory) _lines.push('Heap ' + Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB');
                     cityAdvancedStatsEl.textContent = _lines.join('\n');
                 }
             } else {
