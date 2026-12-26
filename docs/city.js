@@ -4565,11 +4565,15 @@
         if (remote && remote.venmoAccept === 'none') { toast('This user does not accept payments.', '#ff9aa8'); return; }
         p.cash -= amt;
         S.saveT = 0.1;
+        var msgEl = document.getElementById('chVenmoMsg');
+        var msg = msgEl ? String(msgEl.value || '').trim().slice(0, 60) : '';
+        if (remote && remote.venmoMessages === false) msg = '';
         if (cityMp && cityMp.active && cityMp.channel && cityMp.channel.send) {
             try {
-                cityMp.channel.send({ type: 'broadcast', event: 'city-atm-gift', payload: { from: cityMp.id, fromName: cityMp.name, to: toId, amount: recv, message: '' } });
+                cityMp.channel.send({ type: 'broadcast', event: 'city-atm-gift', payload: { from: cityMp.id, fromName: cityMp.name, to: toId, amount: recv, message: msg } });
             } catch (e) {}
         }
+        if (msgEl) msgEl.value = '';
         var status = document.getElementById('chVenmoStatus');
         if (status) status.textContent = 'Sent \u00a5' + recv.toLocaleString() + ' (fee \u00a5' + fee.toLocaleString() + ')';
         toast('Venmo sent \u00a5' + recv.toLocaleString() + ' · fee \u00a5' + fee.toLocaleString(), '#7dffb0');
@@ -20158,6 +20162,7 @@
                                     '</div>' +
                                     '<div style="display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #eee;"><span>Fee</span><span id="chVenmoFee">\u00a50</span></div>' +
                                     '<div style="padding:8px 0;border-top:1px solid #eee;"><span>Transfer to</span><select id="chVenmoTo" style="width:100%;padding:6px;margin-top:4px;" onchange="cityPhoneVenmoRecipientChanged()"></select></div>' +
+                                    '<div style="padding:8px 0;border-top:1px solid #eee;"><span>Message</span><input id="chVenmoMsg" type="text" maxlength="60" placeholder="What\'s it for?" style="width:100%;padding:6px;margin-top:4px;box-sizing:border-box;"></div>' +
                                     '<div style="font-size:11px;color:#666;padding:8px 0;">Transfer speed depends on your bank and could take up to 30 minutes.</div>' +
                                     '<button type="button" style="width:100%;padding:12px;border:0;border-radius:10px;background:#2ecc71;color:#fff;font-weight:700;" onclick="cityPhoneVenmoSend()">Transfer</button>' +
                                     '<div id="chVenmoStatus" style="font-size:12px;opacity:.8;padding:4px 0;"></div>' +
