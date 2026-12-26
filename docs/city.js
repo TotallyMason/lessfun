@@ -7893,7 +7893,8 @@
                 if (_lat > 12) continue;
                 if (_fwd < _leadGap) { _leadGap = _fwd; _lead = _oc; }
             }
-            var _cruiseMph = 100;
+            S.adasLeadGap = _lead ? Math.round(_leadGap) : null;
+            var _cruiseMph = 80;
             var _turning = keys['a'] || keys['d'] || keys['arrowleft'] || keys['arrowright'];
             if (_turning) { if (!S.adasTurnT) S.adasTurnT = 0; S.adasTurnT += dt; }
             else S.adasTurnT = 0;
@@ -7910,6 +7911,23 @@
                 var _leadSpeed = _lead.speed || 0;
                 if (_leadGap < 200 && _leadSpeed < _targetSpeed) _targetSpeed = _leadSpeed;
                 if (_leadGap < 80) _targetSpeed = Math.min(_targetSpeed, _leadSpeed);
+            }
+            // keep safe gap to car behind
+            var _behind = null, _behindGap = Infinity;
+            for (var _bi = 0; _bi < _cars2.length; _bi++) {
+                var _bc = _cars2[_bi];
+                if (!_bc || _bc.dead || _bc.remove || _bc === car) continue;
+                var _brx = _bc.x - car.x, _bry = _bc.y - car.y;
+                var _bfwd = fx * _brx + fy * _bry;
+                if (_bfwd >= 0) continue;
+                var _blat = Math.abs(fx * _bry - fy * _brx);
+                if (_blat > 12) continue;
+                var _bgap = -_bfwd;
+                if (_bgap < _behindGap) { _behindGap = _bgap; _behind = _bc; }
+            }
+            if (_behind && _behindGap < 60) {
+                var _bspeed = _behind.speed || 0;
+                if (_bspeed > vl) _targetSpeed = Math.max(_targetSpeed, _bspeed);
             }
             // slow for pedestrians ahead
             var _peds = S.peds || [];
@@ -7936,7 +7954,7 @@
             else { throttle = false; brake = false; }
             // steer to stay in lane (keep current, no active steering change)
         }
-        if (!S.adas) { S.adasTargetMph = 0; S.adasSmoothSpeed = undefined; }
+        if (!S.adas) { S.adasTargetMph = 0; S.adasSmoothSpeed = undefined; S.adasLeadGap = null; }
         // Emergency avoidance: predict pedestrian collisions up to 5s ahead.
         var _emerg = false;
         var _avoidDir = 0;
@@ -15651,7 +15669,8 @@
             ctx.textAlign = 'center';
             ctx.fillStyle = '#9feaff';
             ctx.font = '800 13px ' + FONT;
-            ctx.fillText('ADAS  ' + (S.adasTargetMph || 0) + ' mph', W / 2, 28);
+            var _gapTxt = S.adasLeadGap != null ? ('  gap ' + S.adasLeadGap) : '';
+            ctx.fillText('ADAS  ' + (S.adasTargetMph || 0) + ' mph' + _gapTxt, W / 2, 28);
             ctx.textAlign = 'left';
         }
         var healthX = compactHud ? hudX + 16 : hudX + 150;
