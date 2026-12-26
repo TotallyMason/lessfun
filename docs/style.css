@@ -14132,6 +14132,9 @@ body.battery-saver .site-snow{display:none}
 }
 .ch-phone-island.is-music .ch-island-stop { display:flex; }
 .ch-phone-island.is-music .ch-island-content { flex:1 1 auto; min-width:0; text-align:left; }
+.ch-phone-island.is-expanded.is-music { width:56%; height:24px; padding:0 8px; transform:translateX(-50%) scale(1); }
+.ch-phone-island.is-expanded.is-music .ch-island-content { font-size:7.5px; font-weight:600; }
+.ch-phone-island.is-music .ch-island-stop { width:16px; height:16px; margin-left:6px; }
 .ch-phone-island.is-bump { animation:chIslandBump .2s cubic-bezier(.22,1,.36,1); transform-origin:50% 50%; }
 .ch-phone-island.is-expanded.is-bump { animation-name:chIslandBumpOpen; }
 @keyframes chIslandBump {
