@@ -10246,8 +10246,9 @@
             S.whSave = { x: jb.x + jb.w / 2, y: jb.y + jb.h + 70 };
             S.scene = 'wh';
             S.wh = buildPlaceInterior(jb);
-            p.x = 0;
-            p.y = -40;
+            var _cell = (S.wh && Array.isArray(S.wh.cells) && S.wh.cells[0]) ? S.wh.cells[0] : null;
+            p.x = _cell ? _cell.x : 0;
+            p.y = _cell ? _cell.y : -40;
             p.angle = -Math.PI / 2;
             p.aim = -Math.PI / 2;
             p.footAnim = 0;
@@ -11519,6 +11520,7 @@
 
     function updatePlayerIndoor(dt) {
         var p = S.player;
+        if (S.jailed) return;
         var dx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
         var dy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
         p.sprint = !!keys.shift;
