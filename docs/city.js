@@ -18066,7 +18066,7 @@
                                                     '<button type="button" class="ch-phone-power" id="chPhonePower" aria-label="Power" onpointerdown="event.preventDefault();cityPhonePowerToggle()"></button>' +
                                                     '<div class="ch-phone-screen">' +
                             '<canvas class="ch-phone-map" id="chPhoneMap"></canvas>' +
-                            '<div class="ch-phone-island" id="chPhoneIsland"><div class="ch-island-content" id="chPhoneIslandContent"></div></div>' +
+                            '<div class="ch-phone-island" id="chPhoneIsland" onpointerdown="cityPhoneIslandPress()"><div class="ch-island-content" id="chPhoneIslandContent"></div></div>' +
                             '<div class="ch-phone-blackout" id="chPhoneBlackout"></div>' +
                             '<div class="ch-phone-top"><span class="ch-phone-clock" id="chPhoneClock">--:--</span><span class="ch-phone-status-right"><span class="ch-phone-signal" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span class="ch-phone-wifi" aria-hidden="true"><svg viewBox="0 0 16 16" width="9" height="9" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5.5C4.5 2 11.5 2 15 5.5"/><path d="M3.5 8C6 5.5 10 5.5 12.5 8"/><path d="M6 10.5C7.1 9.4 8.9 9.4 10 10.5"/><circle cx="8" cy="13" r="0.9" fill="#fff" stroke="none"/></svg></span><span id="chPhoneBattery">' + cityBattery + '%</span></span></div>' +
                             '<div class="ch-phone-home is-on" id="chPhoneHome">' +
@@ -18564,7 +18564,21 @@
     window.citySetMuted = citySetMuted;
     window.cityFixBlack = cityFixBlack;
     var cityPhoneIslandTimer = null;
+    var cityPhoneIslandBumpTimer = null;
     var cityPhoneIslandTap = null;
+    function cityPhoneIslandPress() {
+        var el = document.getElementById('chPhoneIsland');
+        if (!el || el.classList.contains('is-tappable')) return;
+        el.classList.remove('is-bump', 'is-pulse');
+        void el.offsetWidth;
+        el.classList.add('is-bump');
+        if (cityPhoneIslandBumpTimer) clearTimeout(cityPhoneIslandBumpTimer);
+        cityPhoneIslandBumpTimer = setTimeout(function () {
+            var e2 = document.getElementById('chPhoneIsland');
+            if (e2) e2.classList.remove('is-bump');
+            cityPhoneIslandBumpTimer = null;
+        }, 700);
+    }
     function cityPhoneIslandApplyTap(el, onTap) {
         cityPhoneIslandTap = typeof onTap === 'function' ? onTap : null;
         if (!el) return;
@@ -18579,9 +18593,10 @@
     function cityPhoneIslandCollapse() {
         var e2 = document.getElementById('chPhoneIsland');
         if (e2) {
-            e2.classList.remove('is-expanded', 'is-pulse', 'is-tappable');
+            e2.classList.remove('is-expanded', 'is-pulse', 'is-tappable', 'is-bump');
             e2.onclick = null;
         }
+        if (cityPhoneIslandBumpTimer) { clearTimeout(cityPhoneIslandBumpTimer); cityPhoneIslandBumpTimer = null; }
         cityPhoneIslandTap = null;
         cityPhoneIslandTimer = null;
     }
@@ -18606,7 +18621,8 @@
         if (!el) return;
         if (content) content.textContent = (icon ? icon + '  ' : '') + (text || '');
         cityPhoneIslandApplyTap(el, onTap);
-        el.classList.remove('is-pulse');
+        el.classList.remove('is-pulse', 'is-bump');
+        if (cityPhoneIslandBumpTimer) { clearTimeout(cityPhoneIslandBumpTimer); cityPhoneIslandBumpTimer = null; }
         void el.offsetWidth;
         el.classList.add('is-expanded', 'is-pulse');
         if (cityPhoneIslandTimer) clearTimeout(cityPhoneIslandTimer);
@@ -18615,15 +18631,17 @@
     function cityPhoneIslandHide() {
         var el = document.getElementById('chPhoneIsland');
         if (el) {
-            el.classList.remove('is-expanded', 'is-pulse', 'is-tappable');
+            el.classList.remove('is-expanded', 'is-pulse', 'is-tappable', 'is-bump');
             el.onclick = null;
         }
+        if (cityPhoneIslandBumpTimer) { clearTimeout(cityPhoneIslandBumpTimer); cityPhoneIslandBumpTimer = null; }
         cityPhoneIslandTap = null;
         if (cityPhoneIslandTimer) { clearTimeout(cityPhoneIslandTimer); cityPhoneIslandTimer = null; }
     }
     window.cityPhoneSetApp = cityPhoneSetApp;
     window.cityPhonePowerToggle = cityPhonePowerToggle;
     window.cityPhoneIslandShow = cityPhoneIslandShow;
+    window.cityPhoneIslandPress = cityPhoneIslandPress;
     window.cityPhoneWallpaperPrev = cityPhoneWallpaperPrev;
     window.cityPhoneWallpaperNext = cityPhoneWallpaperNext;
     window.cityWaAccept = cityWaAccept;
