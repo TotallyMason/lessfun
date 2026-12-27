@@ -5993,6 +5993,12 @@
         if (btn) btn.classList.toggle('is-on', next);
         if (next) { cityPhoneSetApp('home'); cityPhoneUpdateBatteryState(); cityPhoneApplyWallpaper(); cityPhonePowerApply(); }
     }
+    function cityPhoneAODTap(e) {
+        if (!phonePoweredOff) return;
+        if (e && e.target && (e.target.id === 'chPhonePower' || (e.target.closest && e.target.closest('#chPhonePower')))) return;
+        if (e) { try { e.preventDefault(); e.stopPropagation(); } catch (err) {} }
+        cityPhonePowerToggle();
+    }
     function cityPhonePowerToggle() {
         var wasLocked = phoneLocked;
         phoneLocked = !phoneLocked;
@@ -24521,7 +24527,7 @@
                             (isIloveTornadosCity() ? '<button type="button" class="is-tornado" onpointerdown="event.preventDefault();citySpawnTornado()">TORNADO</button>' : '') +
                         '</div>' +
                     '</div>' +
-                    '<div class="ch-phone" id="chPhone" aria-hidden="true">' +
+                                         '<div class="ch-phone" id="chPhone" aria-hidden="true" onpointerdown="cityPhoneAODTap(event)">' +
                                                     '<button type="button" class="ch-phone-power" id="chPhonePower" aria-label="Power" onpointerdown="event.preventDefault();cityPhonePowerToggle()"></button>' +
                                                     '<div class="ch-phone-screen">' +
                             '<canvas class="ch-phone-map" id="chPhoneMap"></canvas>' +
@@ -25245,6 +25251,7 @@
     }
     window.cityPhoneSetApp = cityPhoneSetApp;
     window.cityPhonePowerToggle = cityPhonePowerToggle;
+    window.cityPhoneAODTap = cityPhoneAODTap;
     window.cityPhoneIslandShow = cityPhoneIslandShow;
     window.cityPhoneIslandPress = cityPhoneIslandPress;
     window.cityPhoneWallpaperPrev = cityPhoneWallpaperPrev;
