@@ -60,6 +60,7 @@
     var ONSEN_I = -52, ONSEN_J = 30;       // Tamagawa Onsen, a real building in the suburbs
     var BANK_I = -24, BANK_J = 10;         // Mizuho Bank, left of spawn
     var RANGE_I = 1, RANGE_J = 0;          // Vespera Shooting Range, by the spawn roads
+    var TS_I = 0, TS_J = 8;              // Times Square, downtown plaza
     var YEN_INFL = 160;                    // hyperinflation: every yen amount in the city is 160x
     function y(n) { return n * YEN_INFL; } // inflate a base-yen amount (prices, fares, payouts, pay)
     var QUAKE_SLOT = 150;                  // wall-clock seconds per schedule slot — quakes hit everyone at once
@@ -1361,6 +1362,7 @@
         ['Kabukicho Casino Vault', 'casino', 0, 17],
         ['Port Armored Truck', 'docks', 58, 64],
         ['Hotel Sakura', 'downtown', 7, -7], ['Shibuya Crossing', 'downtown', 12, 4],
+        ['Times Square', 'downtown', TS_I, TS_J],
         ['Golden Gai Tenements', 'apartments', 34, 10], ['Sentaku Rooftop', 'apartments', 40, -22],
         ['Konbini Corner', 'apartments', 46, 30],
         ['Cinema Shinjuku', 'city', 62, 14], ['Park Garage', 'city', -62, 30],
@@ -1728,11 +1730,36 @@
         }
     }
 
+    function genTimesSquare(cx, cy, seed) {
+        // wide intersection plaza with giant animated billboards on all sides
+        // four megaboards on the corners (facing inward)
+        var boards = [
+            { x: cx - HALF * 0.55, y: cy - HALF * 0.55, w: 150, h: 90, a: 0.35 },
+            { x: cx + HALF * 0.55, y: cy - HALF * 0.55, w: 150, h: 90, a: -0.35 },
+            { x: cx - HALF * 0.55, y: cy + HALF * 0.55, w: 150, h: 90, a: 2.8 },
+            { x: cx + HALF * 0.55, y: cy + HALF * 0.55, w: 150, h: 90, a: -2.8 }
+        ];
+        for (var b = 0; b < boards.length; b++) {
+            var bd = boards[b];
+            S.props.push({ x: bd.x, y: bd.y, w: bd.w, h: bd.h, a: bd.a, kind: 'megaboard' });
+        }
+        // smaller neon signs along the edges
+        for (var n = 0; n < 8; n++) {
+            var side = n % 4;
+            var along = (n < 4 ? -1 : 1) * (40 + (n % 2) * 60);
+            var nx = side < 2 ? cx + (side === 0 ? -HALF + 10 : HALF - 10) : cx + along;
+            var ny = side < 2 ? cy + along : cy + (side === 2 ? -HALF + 10 : HALF - 10);
+            S.props.push({ x: nx, y: ny, w: 54, h: 16, a: side < 2 ? Math.PI / 2 : 0, kind: 'neonsign', label: ['OPEN', 'SALE', '24H', 'NEON'][n % 4] });
+        }
+        S.pois.push({ name: 'Times Square', district: 'downtown', x: cx, y: cy });
+    }
+
     function genBlock(bl) {
         var seed = bl.seed * 100;
         if (bl.type === 'hwy') return;
         genFlavor(bl, seed);
         if (bl.type === 'bank') { genBank(bl.cx, bl.cy, seed); return; }
+        if (bl.type === 'timessquare') { genTimesSquare(bl.cx, bl.cy, seed); return; }
         if (bl.type === 'warehouse') { genWarehouse(bl.cx, bl.cy, seed); return; }
         if (bl.type === 'gasstation') { genGasStation(bl.cx, bl.cy, seed); return; }
         if (bl.district === 'airport') { genAirport(bl.cx, bl.cy, seed); return; }
@@ -1816,7 +1843,8 @@
                 var type = 'city';
                 if (i === JAIL_I && j === JAIL_J) type = 'jail';
                 else if (i === ONSEN_I && j === ONSEN_J) type = 'onsen';
-                else if (i === BANK_I && j === BANK_J) type = 'bank';
+                else                 if (i === BANK_I && j === BANK_J) type = 'bank';
+                else if (i === TS_I && j === TS_J) type = 'timessquare';
                 else if (i === RANGE_I && j === RANGE_J) type = 'shooting';
                 else if ((i === 70 && j === 0) || (i === -70 && j === 0) || (i === 0 && j === 60) || (i === 0 && j === -60) || (i === 40 && j === 20)) type = 'gasstation';
                 else if (d === 'loop' || d === 'beltway') type = 'hwy';
@@ -20090,6 +20118,49 @@
                 ctx.fillStyle = '#ffd166';
                 for (var _bb = 0; _bb < 4; _bb++) ctx.fillRect(-pr.w / 2 + 6 + _bb * (pr.w - 16) / 3, pr.h / 2 - 3, 2.5, 2);
                 drawGlow(0, 0, Math.max(pr.w, 90), '#ffd166', 0.18);
+            } else if (pr.kind === 'megaboard') {
+                // giant animated LED screen (Times Square style)
+                ctx.fillStyle = 'rgba(0,0,0,.45)';
+                ctx.fillRect(-pr.w / 2 + 4, -pr.h / 2 + 6, pr.w, pr.h + 8);
+                ctx.fillStyle = '#0a0d12';
+                ctx.fillRect(-pr.w / 2 - 4, -pr.h / 2 - 4, pr.w + 8, pr.h + 8);
+                var _mbt = (S.time || 0) * 0.6 + pr.x * 0.01;
+                var _mbc = ['#ff3b6b', '#3bd9ff', '#ffd166', '#7dffb0', '#b388ff'][Math.floor((_mbt * 2) % 5)];
+                ctx.fillStyle = _mbc;
+                ctx.fillRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
+                // scanlines
+                ctx.fillStyle = 'rgba(0,0,0,.18)';
+                for (var _sl = 0; _sl < pr.h; _sl += 4) ctx.fillRect(-pr.w / 2, -pr.h / 2 + _sl, pr.w, 1);
+                // animated band
+                ctx.fillStyle = 'rgba(255,255,255,.35)';
+                var _band = ((_mbt * 40) % (pr.w + 40)) - 20;
+                ctx.fillRect(_band - 12, -pr.h / 2, 24, pr.h);
+                ctx.strokeStyle = 'rgba(255,255,255,.6)';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(-pr.w / 2 + 1, -pr.h / 2 + 1, pr.w - 2, pr.h - 2);
+                // text lines
+                ctx.fillStyle = 'rgba(255,255,255,.85)';
+                ctx.font = '900 ' + Math.max(10, Math.floor(pr.h * 0.22)) + 'px ' + FONT;
+                ctx.textAlign = 'center';
+                ctx.fillText('VESPERA', 0, -pr.h * 0.12);
+                ctx.font = '700 ' + Math.max(8, Math.floor(pr.h * 0.14)) + 'px ' + FONT;
+                ctx.fillText('LIVE', 0, pr.h * 0.18);
+                ctx.textAlign = 'left';
+                drawGlow(0, 0, Math.max(pr.w, 120), _mbc, 0.32);
+            } else if (pr.kind === 'neonsign') {
+                ctx.fillStyle = '#10151c';
+                ctx.fillRect(-pr.w / 2 - 2, -pr.h / 2 - 2, pr.w + 4, pr.h + 4);
+                var _nc = ['#ff3b6b', '#3bd9ff', '#ffd166', '#7dffb0'][Math.floor(hash(pr.x, pr.y) * 4) % 4];
+                ctx.strokeStyle = _nc;
+                ctx.lineWidth = 2;
+                ctx.strokeRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
+                ctx.fillStyle = _nc;
+                ctx.font = '800 ' + Math.max(8, Math.floor(pr.h * 0.7)) + 'px ' + FONT;
+                ctx.textAlign = 'center';
+                ctx.fillText(pr.label || 'OPEN', 0, pr.h * 0.28);
+                ctx.textAlign = 'left';
+                var _na = 0.18 + Math.sin((S.time || 0) * 3 + pr.x) * 0.08;
+                drawGlow(0, 0, Math.max(pr.w, 40), _nc, _na);
             } else if (pr.kind === 'target_sign') {
                 // red bullseye sign in front of the shooting range door
                 ctx.fillStyle = '#3a1010';
