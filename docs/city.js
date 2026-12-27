@@ -9205,7 +9205,7 @@
     }
     function tornadoWarnTick(secLeft, ef) {
         if (!document.getElementById('chPhone')) return;
-        cityPhoneIslandSet('Activating in ' + Math.max(1, Math.ceil(secLeft)) + 's', '\ud83c\udf2a\ufe0f', null, 'tornado');
+        cityPhoneIslandSet('in ' + Math.max(1, Math.ceil(secLeft)) + 's', '\ud83c\udf2a\ufe0f', null, 'tornado');
     }
     function tornadoWarnHide() {
         try { cityPhoneIslandHide(); } catch (e) {}
@@ -9214,7 +9214,7 @@
     }
     function tsunamiWarnTick(secLeft) {
         if (!document.getElementById('chPhone')) return;
-        cityPhoneIslandSet('Arriving in ' + Math.max(1, Math.ceil(secLeft)) + 's', '\ud83c\udf0a', null, 'compact');
+        cityPhoneIslandSet('in ' + Math.max(1, Math.ceil(secLeft)) + 's', '\ud83c\udf0a', null, 'compact');
     }
     function tsunamiWarnHide() {
         try { cityPhoneIslandHide(); } catch (e) {}
