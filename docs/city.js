@@ -2412,10 +2412,28 @@
     }
 
     function spawnPedNear(x, y) {
-        var blk = safePedBlock(x, y);
-        var bi = blk.i, bj = blk.j;
-        var ped = makePed(bi, bj);
-        var pt = pedPoint(ped);
+        var ped = null, pt = null;
+        for (var tries = 0; tries < 30; tries++) {
+            var blk = safePedBlock(x, y);
+            ped = makePed(blk.i, blk.j);
+            pt = pedPoint(ped);
+            if (!inView(pt.x, pt.y, 80)) break;
+        }
+        if (inView(pt.x, pt.y, 80)) {
+            for (var ft = 0; ft < 12; ft++) {
+                var _camZ = S.cam.zoom || 1;
+                var rad = Math.max(W / _camZ, H / _camZ) / 2 + 260 + Math.random() * 360;
+                var ang = Math.random() * TAU;
+                var bx = clamp(Math.round((S.cam.x + Math.cos(ang) * rad) / CELL), -GRID, GRID);
+                var by = clamp(Math.round((S.cam.y + Math.sin(ang) * rad) / CELL), -GRID, GRID);
+                if (!isLandBlock(bx, by) || onBeltway(bx * CELL, by * CELL)) continue;
+                var p2 = makePed(bx, by);
+                var pt2 = pedPoint(p2);
+                if (inView(pt2.x, pt2.y, 80)) continue;
+                ped = p2; pt = pt2;
+                break;
+            }
+        }
         ped.x = pt.x; ped.y = pt.y;
         S.peds.push(ped);
         return ped;
@@ -2430,11 +2448,12 @@
         var p = S.player || { x: 0, y: 0 };
         // rolled per client (not seed-locked); the MP host syncs real positions every 0.5s
         var axis = 'x', sign = 1, off = 900, x = p.x + 60, y = p.y, ok = false;
-        for (var tryN = 0; tryN < 14 && !ok; tryN++) {
+        var _visHalf = Math.max(W, H) / (S.cam.zoom || 1) / 2;
+        for (var tryN = 0; tryN < 16 && !ok; tryN++) {
             var h1 = Math.random(), h2 = Math.random(), h3 = Math.random();
             axis = h1 < 0.5 ? 'x' : 'y';
             sign = h2 < 0.5 ? 1 : -1;
-            off = tryN < 10 ? 320 + h3 * 380 : 140 + h3 * 260;
+            off = tryN < 12 ? _visHalf + 130 + h3 * 380 : _visHalf + 60 + h3 * 220;
             if (axis === 'x') {
                 var k = clamp(Math.round(p.y / CELL - 0.5), -GRID, GRID - 1);
                 var roadY = (k + 0.5) * CELL;
@@ -2447,6 +2466,14 @@
                 x = roadX + (sign > 0 ? -34 : 34);
             }
             ok = isLandPos(x, y) && !isCoastBlock(Math.round(x / CELL), Math.round(y / CELL));
+            if (ok && inView(x, y, 100)) ok = false;
+            if (ok) {
+                for (var _si = 0; _si < S.cars.length; _si++) {
+                    var _sc = S.cars[_si];
+                    if (_sc === car || _sc.dead || _sc.remove) continue;
+                    if (Math.abs(_sc.x - x) < 120 && Math.abs(_sc.y - y) < 120) { ok = false; break; }
+                }
+            }
         }
         if (!ok) {
             axis = 'x'; sign = 1;
@@ -8593,9 +8620,17 @@
     function spawnFootCop(swat) {
         var ang = Math.random() * TAU;
         var off = rnd(620, 980);
+        var fx = clamp(playerX() + Math.cos(ang) * off, WORLD_MIN + 40, WORLD_MAX - 40);
+        var fy = clamp(playerY() + Math.sin(ang) * off, WORLD_MIN + 40, WORLD_MAX - 40);
+        for (var ft = 0; ft < 10; ft++) {
+            if (!inView(fx, fy, 100)) break;
+            ang = Math.random() * TAU;
+            off = rnd(620, 980);
+            fx = clamp(playerX() + Math.cos(ang) * off, WORLD_MIN + 40, WORLD_MAX - 40);
+            fy = clamp(playerY() + Math.sin(ang) * off, WORLD_MIN + 40, WORLD_MAX - 40);
+        }
         S.footCops.push({
-            x: clamp(playerX() + Math.cos(ang) * off, WORLD_MIN + 40, WORLD_MAX - 40),
-            y: clamp(playerY() + Math.sin(ang) * off, WORLD_MIN + 40, WORLD_MAX - 40),
+            x: fx, y: fy,
             angle: Math.random() * TAU, anim: Math.random() * 6,
             shootCd: swat ? rnd(0.6, 1.2) : rnd(0.8, 1.8),
             hp: swat ? 170 : 68, offT: 0, swat: !!swat
@@ -10119,9 +10154,27 @@
             if (blocked) {
                 car.speed = 0; car.brake = true; nx = car.x; ny = car.y;
                 if (!ai.laneChangeCd || ai.laneChangeCd <= 0) {
-                    if (ai.lane > 0) ai.lane -= 1;
-                    else if (ai.lane < 2) ai.lane += 1;
-                    ai.laneChangeCd = 2.5;
+                    var _tryLanes = [];
+                    if (ai.lane > 0) _tryLanes.push(ai.lane - 1);
+                    if (ai.lane < 2) _tryLanes.push(ai.lane + 1);
+                    var _switched = false;
+                    for (var _li = 0; _li < _tryLanes.length && !_switched; _li++) {
+                        var _candLane = _tryLanes[_li];
+                        var _candTarget = _laneCenter + _laneOffsets[_candLane];
+                        var _laneClear = true;
+                        var _nearLC = trafNearInto(car, trafScratch);
+                        for (var _lj = 0; _lj < _nearLC.length; _lj++) {
+                            var _oc = _nearLC[_lj];
+                            if (!_oc || _oc === car || _oc.dead || _oc.remove) continue;
+                            if (ai.axis === 'x') {
+                                if (Math.abs(_oc.y - _candTarget) < 46 && Math.abs(_oc.x - car.x) < 120) { _laneClear = false; break; }
+                            } else {
+                                if (Math.abs(_oc.x - _candTarget) < 46 && Math.abs(_oc.y - car.y) < 120) { _laneClear = false; break; }
+                            }
+                        }
+                        if (_laneClear) { ai.lane = _candLane; ai.laneChangeCd = 4; _switched = true; }
+                    }
+                    if (!_switched) ai.laneChangeCd = 0.8;
                 }
             }
             if (ai.laneChangeCd > 0) ai.laneChangeCd -= dt;
@@ -10153,13 +10206,19 @@
         var off = rnd(820, 1120);
         var ang = Math.random() * TAU;
         var test = { x: playerX() + Math.cos(ang) * off, y: playerY() + Math.sin(ang) * off };
-        // snap to the nearest road corridor
-        if (Math.abs(Math.cos(ang)) > Math.abs(Math.sin(ang))) {
-            var k = clamp(Math.round(test.y / CELL - 0.5), -GRID, GRID - 1);
-            test.y = (k + 0.5) * CELL;
-        } else {
-            var k2 = clamp(Math.round(test.x / CELL - 0.5), -GRID, GRID - 1);
-            test.x = (k2 + 0.5) * CELL;
+        for (var ct = 0; ct < 10; ct++) {
+            off = rnd(820, 1120);
+            ang = Math.random() * TAU;
+            test = { x: playerX() + Math.cos(ang) * off, y: playerY() + Math.sin(ang) * off };
+            // snap to the nearest road corridor
+            if (Math.abs(Math.cos(ang)) > Math.abs(Math.sin(ang))) {
+                var k = clamp(Math.round(test.y / CELL - 0.5), -GRID, GRID - 1);
+                test.y = (k + 0.5) * CELL;
+            } else {
+                var k2 = clamp(Math.round(test.x / CELL - 0.5), -GRID, GRID - 1);
+                test.x = (k2 + 0.5) * CELL;
+            }
+            if (!inView(test.x, test.y, 120)) break;
         }
         var cop = addCar(test.x, test.y, Math.atan2(playerY() - test.y, playerX() - test.x), '#e9eef6', 'police');
         cop.health = 250;
@@ -10174,6 +10233,7 @@
 
     function spawnTank() {
         var pt = randomRoadPoint(1150, 1650);
+        for (var tt = 0; tt < 8 && inView(pt.x, pt.y, 140); tt++) pt = randomRoadPoint(1150, 1650);
         var tank = addCar(pt.x, pt.y, Math.atan2(playerY() - pt.y, playerX() - pt.x), '#68714d', 'tank');
         tank.w = 72;
         tank.h = 38;
@@ -10190,7 +10250,11 @@
 
     function spawnHeli() {
         var ang = Math.random() * TAU;
-        var d = 1050;
+        var d = rnd(950, 1250);
+        for (var ht = 0; ht < 8 && inView(playerX() + Math.cos(ang) * d, playerY() + Math.sin(ang) * d, 160); ht++) {
+            ang = Math.random() * TAU;
+            d = rnd(950, 1250);
+        }
         S.helis.push({
             x: playerX() + Math.cos(ang) * d,
             y: playerY() + Math.sin(ang) * d,
