@@ -206,7 +206,7 @@
         mission: null, missionsDone: 0, missionCool: 0,
         wanted: 0, wantedCool: 0, wantedFlash: 0, crimes: 0,
         toast: '', toastColor: '#eaf6ff', toastT: 0,
-        hintT: 0, trafficTimer: 0, copTimer: 0, trafficTarget: 36, garageSpawned: false,
+        hintT: 0, trafficTimer: 0, copTimer: 0, trafficTarget: 18, garageSpawned: false,
         carSeq: 0,
         nav: { points: [], old: null, mix: 1, key: '', t: 0, px: 0, py: 0, goalX: 0, goalY: 0, dist: 0 },
         anim: null, tankTimer: 0, fade: null,
@@ -2434,7 +2434,7 @@
             var h1 = Math.random(), h2 = Math.random(), h3 = Math.random();
             axis = h1 < 0.5 ? 'x' : 'y';
             sign = h2 < 0.5 ? 1 : -1;
-            off = tryN < 8 ? 820 + h3 * 580 : 160 + h3 * 320;
+            off = tryN < 10 ? 320 + h3 * 380 : 140 + h3 * 260;
             if (axis === 'x') {
                 var k = clamp(Math.round(p.y / CELL - 0.5), -GRID, GRID - 1);
                 var roadY = (k + 0.5) * CELL;
@@ -10137,7 +10137,7 @@
             }
             car.x = clamp(car.x, WORLD_MIN, WORLD_MAX);
             car.y = clamp(car.y, WORLD_MIN, WORLD_MAX);
-            if (car.x <= WORLD_MIN + 10 || car.x >= WORLD_MAX - 10 || car.y <= WORLD_MIN + 10 || car.y >= WORLD_MAX - 10 || !isLandPos(car.x, car.y) || distToPlayer(car.x, car.y) > 3000) {
+            if (car.x <= WORLD_MIN + 10 || car.x >= WORLD_MAX - 10 || car.y <= WORLD_MIN + 10 || car.y >= WORLD_MAX - 10 || !isLandPos(car.x, car.y) || distToPlayer(car.x, car.y) > 1600) {
                 placeTraffic(car);
             }
         }
