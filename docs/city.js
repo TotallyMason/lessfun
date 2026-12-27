@@ -30910,11 +30910,23 @@
         if (!p) { toast('No player', '#ffd166'); return; }
         if (p.car) { toast('Get out of the car first', '#ffd166'); return; }
         if (S.scene === 'wh') { toast('You are already inside', '#ffd166'); return; }
+        var _px = p.x, _py = p.y;
         p.x = S.home.x; p.y = S.home.y;
         try { streamWorld(true); } catch (e) {}
         var b = cityHomeFindBuilding();
-        if (!b) { toast('Home is not loaded', '#ffd166'); return; }
-        try { enterPlace(b); } catch (e) { toast('Could not enter home', '#ffd166'); }
+        if (!b) { p.x = _px; p.y = _py; toast('Home is not loaded', '#ffd166'); return; }
+        try {
+            fadeTransition(function () {
+                S.whSave = { x: _px, y: _py };
+                S.scene = 'wh';
+                S.wh = buildPlaceInterior(b);
+                p.x = 0; p.y = S.wh.h / 2 - 120;
+                p.angle = -Math.PI / 2; p.aim = -Math.PI / 2; p.footAnim = 0;
+                S.cam.x = p.x; S.cam.y = p.y;
+                S.talk = null;
+                toast(S.wh.name + ' \u00b7 walk up to somebody and press E', '#7dffb0');
+            });
+        } catch (e) { toast('Could not enter home', '#ffd166'); }
     }
     window.cityHomeAppToggleLights = cityHomeAppToggleLights;
     window.cityHomeAppGarageDoor = cityHomeAppGarageDoor;
