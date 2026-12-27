@@ -5762,7 +5762,12 @@
         if (chPhoneApp === 'venmosettings') updatePhoneVenmoSettingsUi();
         if (chPhoneApp === 'weather') updatePhoneWeatherUi();
         var batEl = document.getElementById('chPhoneBattery');
-        if (batEl) { batEl.textContent = cityBattery + '%'; batEl.style.color = cityBattery <= 20 ? '#ff6f91' : ''; }
+        if (batEl) {
+            var batFill = document.getElementById('chPhoneBatteryFill');
+            var batPct = Math.max(0, Math.min(100, cityBattery));
+            if (batFill) { batFill.setAttribute('width', (14.2 * batPct / 100).toFixed(2)); batFill.style.fill = cityBattery <= 20 ? '#ff6f91' : '#fff'; }
+            batEl.setAttribute('aria-label', cityBattery + '%');
+        }
         cityPhoneUpdateBatteryState();
         var w = rect.width, h = rect.height;
         var px = playerX(), py = playerY();
@@ -25510,7 +25515,7 @@
                                     '<input id="chLockPassInput" class="ch-lock-pass-input" type="tel" inputmode="numeric" maxlength="6" autocomplete="off" readonly>' +
                                 '</div>' +
                             '</div>' +
-                            '<div class="ch-phone-top"><span class="ch-phone-clock" id="chPhoneClock">--:--</span><span class="ch-phone-status-right"><span class="ch-phone-signal" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span class="ch-phone-wifi" aria-hidden="true"><svg viewBox="0 0 16 16" width="9" height="9" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5.5C4.5 2 11.5 2 15 5.5"/><path d="M3.5 8C6 5.5 10 5.5 12.5 8"/><path d="M6 10.5C7.1 9.4 8.9 9.4 10 10.5"/><circle cx="8" cy="13" r="0.9" fill="#fff" stroke="none"/></svg></span><span id="chPhoneBattery">' + cityBattery + '%</span></span></div>' +
+                            '<div class="ch-phone-top"><span class="ch-phone-clock" id="chPhoneClock">--:--</span><span class="ch-phone-status-right"><span class="ch-phone-signal" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span class="ch-phone-wifi" aria-hidden="true"><svg viewBox="0 0 16 16" width="9" height="9" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5.5C4.5 2 11.5 2 15 5.5"/><path d="M3.5 8C6 5.5 10 5.5 12.5 8"/><path d="M6 10.5C7.1 9.4 8.9 9.4 10 10.5"/><circle cx="8" cy="13" r="0.9" fill="#fff" stroke="none"/></svg></span><span id="chPhoneBattery" class="ch-phone-battery" aria-label="' + cityBattery + '%"><svg viewBox="0 0 20 10" width="18" height="9" fill="none" aria-hidden="true"><rect x="0.5" y="1" width="16" height="8" rx="2.4" fill="rgba(255,255,255,.35)"/><rect id="chPhoneBatteryFill" x="1.4" y="1.9" width="' + (14.2 * Math.max(0, Math.min(100, cityBattery)) / 100).toFixed(2) + '" height="6.2" rx="1.7" fill="#fff"/><rect x="17.3" y="3.3" width="1.8" height="3.4" rx="0.9" fill="#fff"/></svg></span></span></div>' +
                             '<div class="ch-phone-home is-on" id="chPhoneHome">' +
                                 '<div class="ch-home-clock" id="chHomeClock">--:--</div>' +
                                 '<div class="ch-home-date" id="chHomeDate"></div>' +
