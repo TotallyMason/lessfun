@@ -55,6 +55,32 @@
     var cityBatteryUsage = loadBatteryUsage();
     var cityBatteryUsageT = 0;
     var cityBatteryLast = cityBattery;
+    var BATTERY_STATS_KEY = 'lessfun_city_battery_stats';
+    var cityBatteryScreenT = 0;
+    function cityBatteryDateKey(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+    function loadBatteryStats() {
+        var today = cityBatteryDateKey(new Date());
+        var out = { days: {}, apps: {} };
+        try {
+            var raw = localStorage.getItem(BATTERY_STATS_KEY);
+            var o = raw ? JSON.parse(raw) : null;
+            if (o && typeof o === 'object') {
+                if (o.days && typeof o.days === 'object') out.days = o.days;
+                if (o.apps && typeof o.apps === 'object') out.apps = o.apps;
+            }
+        } catch (e) {}
+        return out;
+    }
+    var cityBatteryStats = loadBatteryStats();
+    function saveBatteryStats() { try { localStorage.setItem(BATTERY_STATS_KEY, JSON.stringify(cityBatteryStats)); } catch (e) {} }
+    function recordBatteryDrain(app) {
+        var today = cityBatteryDateKey(new Date());
+        cityBatteryStats.days[today] = (Number(cityBatteryStats.days[today]) || 0) + 1;
+        var key = app || 'home';
+        if (!cityBatteryStats.apps[key]) cityBatteryStats.apps[key] = { drain: 0, screen: 0 };
+        cityBatteryStats.apps[key].drain = (Number(cityBatteryStats.apps[key].drain) || 0) + 1;
+        saveBatteryStats();
+    }
     var LOOP_R = 21, BELT_R = 38;          // ring highways, measured in blocks from the centre
     var JAIL_I = -15, JAIL_J = 14;         // Vespera Police jail, a real building downtown
     var ONSEN_I = -52, ONSEN_J = 30;       // Tamagawa Onsen, a real building in the suburbs
@@ -5300,83 +5326,99 @@
             fill.style.width = Math.max(0, Math.min(100, cityBattery)) + '%';
             fill.style.background = low ? '#ff3b30' : '#34c759';
         }
-        var total = 0, count = 0;
-        for (var j = 0; j < cityBatteryUsage.length; j++) {
-            if (cityBatteryUsage[j] > 0) { total += cityBatteryUsage[j]; count++; }
-        }
+        var secsLeft = cityBattery * cityBatteryDrainInterval;
         var est = '--';
-        if (count > 0) {
-            var avg = total / count;
-            if (avg > 0) {
-                var mins = cityBattery / avg;
-                var m = Math.floor(mins);
-                est = m >= 60 ? (Math.floor(m / 60) + 'h ' + (m % 60) + 'm') : (m + 'm');
-            }
+        if (secsLeft > 0) {
+            var mins = Math.floor(secsLeft / 60);
+            est = mins >= 60 ? (Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm') : (mins + 'm');
         }
         var estEl = document.getElementById('chBatteryEst');
         if (estEl) estEl.textContent = est;
-        var todayPct = Math.max(0, Math.min(100, Math.round((100 - cityBattery) / 2)));
-        var avgPct = Math.min(100, todayPct + 5);
-        var todayEl = document.getElementById('chBatteryToday');
-        if (todayEl) todayEl.textContent = todayPct + '%';
-        var avgEl = document.getElementById('chBatteryAvg');
-        if (avgEl) avgEl.textContent = avgPct + '%';
+        var stats = cityBatteryStats;
         var now = new Date();
         var hh = now.getHours(), mm = now.getMinutes();
         var ampm = hh >= 12 ? 'PM' : 'AM';
         var h12 = hh % 12; if (h12 === 0) h12 = 12;
         var timeLabel = h12 + ':' + (mm < 10 ? '0' + mm : mm) + ' ' + ampm;
-        var legendEl = document.getElementById('chBatteryLegendTime');
-        if (legendEl) legendEl.textContent = timeLabel;
+        var todayKey = cityBatteryDateKey(now);
+        var todayPct = Number(stats.days[todayKey]) || 0;
+        var vals = [], labels = [];
+        var pastSum = 0, pastCount = 0;
+        for (var i = 7; i >= 0; i--) {
+            var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+            var key = cityBatteryDateKey(d);
+            var v = i === 0 ? todayPct : (Number(stats.days[key]) || 0);
+            vals.push(v);
+            labels.push(['S','M','T','W','T','F','S'][d.getDay()]);
+            if (i > 0 && stats.days[key] !== undefined) { pastSum += Number(stats.days[key]) || 0; pastCount++; }
+        }
+        var avgPct = pastCount > 0 ? pastSum / pastCount : null;
+        var todayEl = document.getElementById('chBatteryToday');
+        if (todayEl) todayEl.textContent = todayPct + '%';
+        var avgEl = document.getElementById('chBatteryAvg');
+        if (avgEl) avgEl.textContent = avgPct === null ? '--' : Math.round(avgPct) + '%';
         var sentEl = document.getElementById('chBatterySentence');
-        if (sentEl) sentEl.textContent = (todayPct <= avgPct ? 'You\'re using less battery today than you usually do by ' : 'You\'re using more battery today than you usually do by ') + timeLabel + '.';
+        if (sentEl) {
+            if (avgPct === null) sentEl.textContent = 'You\'ve used ' + todayPct + '% battery today.';
+            else if (todayPct < avgPct) sentEl.textContent = 'You\'re using less battery today than you usually do by ' + timeLabel + '.';
+            else if (todayPct > avgPct) sentEl.textContent = 'You\'re using more battery today than you usually do by ' + timeLabel + '.';
+            else sentEl.textContent = 'You\'re using the same battery today as usual by ' + timeLabel + '.';
+        }
         var lpSwitch = document.getElementById('chBatteryLowPowerSwitch');
         if (lpSwitch) lpSwitch.classList.toggle('is-on', !!cityLowPower);
         var lpBtn = document.getElementById('chBatteryLowPowerBtn');
         if (lpBtn) lpBtn.setAttribute('aria-pressed', cityLowPower ? 'true' : 'false');
+        var actEl = document.getElementById('chBatteryActivity');
+        if (actEl) {
+            var appNames = { home:'Home & Lock Screen', taxi:'GO', jobs:'Yolo', garage:'Garage', settings:'Settings', battery:'Battery', alerts:'Alerts', display:'Display', venmo:'Venmo', venmosettings:'Venmo Settings', phonesettings:'Phone Settings', wallpaper:'Wallpaper', password:'Password', sugoimed:'Sugi Med', stocks:'TradingView', weather:'Weather', lessfun:'LessFun', phone:'Phone', music:'Music' };
+            var rows = [];
+            for (var appKey in stats.apps) {
+                if (!Object.prototype.hasOwnProperty.call(stats.apps, appKey)) continue;
+                var appData = stats.apps[appKey] || {};
+                var dr = Number(appData.drain) || 0;
+                var sc = Number(appData.screen) || 0;
+                if (dr <= 0 && sc <= 0) continue;
+                rows.push({ key: appKey, drain: dr, screen: sc });
+            }
+            rows.sort(function (x, y) { return (y.drain - x.drain) || (y.screen - x.screen); });
+            var actHtml = '';
+            if (!rows.length) actHtml = '<div class="ch-battery-empty">No battery activity recorded yet.</div>';
+            for (var r = 0; r < rows.length && r < 8; r++) {
+                var row = rows[r];
+                var rowName = appNames[row.key] || row.key;
+                var rowMins = row.screen / 60;
+                var rowTime = rowMins >= 60 ? (Math.floor(rowMins / 60) + 'h ' + Math.floor(rowMins % 60) + 'm') : (rowMins >= 1 ? Math.floor(rowMins) + 'm' : Math.floor(row.screen) + 's');
+                var initial = rowName.charAt(0).toUpperCase();
+                actHtml += '<div class="ch-battery-app-row"><span class="ch-battery-app-icon">' + initial + '</span><div class="ch-battery-app-text"><div class="ch-battery-app-name">' + rowName + '</div><div class="ch-battery-app-sub">On Screen: ' + rowTime + '</div></div><span class="ch-battery-app-pct">' + row.drain + '%</span></div>';
+            }
+            actEl.innerHTML = actHtml;
+        }
         var cv = document.getElementById('chBatteryChart');
         if (!cv) return;
         var g = cv.getContext('2d');
         if (!g) return;
         var w = cv.width, h = cv.height;
         g.clearRect(0, 0, w, h);
-        var labels = ['W','T','F','S','S','M','T','W'];
-        var vals = [];
-        var hasData = false;
-        for (var k = 0; k < 5; k++) if ((cityBatteryUsage[k] || 0) > 0) hasData = true;
-        if (hasData) {
-            for (var k2 = 0; k2 < 7; k2++) vals.push(Math.max(0.1, cityBatteryUsage[k2 % 5] || 0.4));
-            vals.push(Math.max(0.1, cityBatteryUsage[4] || 0.4));
-        } else {
-            vals = [0.42, 0.55, 0.52, 0.72, 0.42, 0.52, 0.68, 0.18];
-        }
         var maxV = 0.01;
-        for (var v = 0; v < vals.length; v++) if (vals[v] > maxV) maxV = vals[v];
+        for (var v2 = 0; v2 < vals.length; v2++) if (vals[v2] > maxV) maxV = vals[v2];
+        if (avgPct !== null && avgPct > maxV) maxV = avgPct;
         var baseY = h - 18;
         var left = 14, right = w - 42;
         var gap = 8;
         var barW = (right - left - gap * 7) / 8;
-        var avgVal = 0;
-        for (var a = 0; a < vals.length; a++) avgVal += vals[a];
-        avgVal /= vals.length;
-        var avgY = baseY - (avgVal / maxV) * 68;
-        g.strokeStyle = '#c7c7cc'; g.lineWidth = 1;
-        g.beginPath(); g.moveTo(left, avgY); g.lineTo(right + 4, avgY); g.stroke();
-        g.fillStyle = '#8e8e93'; g.font = '8px -apple-system,BlinkMacSystemFont,sans-serif'; g.textAlign = 'left';
-        g.fillText('Average', right + 8, avgY + 3);
+        if (avgPct !== null) {
+            var avgY = baseY - (avgPct / maxV) * 68;
+            g.strokeStyle = '#c7c7cc'; g.lineWidth = 1;
+            g.beginPath(); g.moveTo(left, avgY); g.lineTo(right + 4, avgY); g.stroke();
+            g.fillStyle = '#8e8e93'; g.font = '8px -apple-system,BlinkMacSystemFont,sans-serif'; g.textAlign = 'left';
+            g.fillText('Average', right + 8, avgY + 3);
+        }
         for (var b = 0; b < 8; b++) {
             var x = left + b * (barW + gap);
-            var bh = Math.max(3, (vals[b] / maxV) * 68);
-            var y = baseY - bh;
-            if (b === 7) {
-                g.fillStyle = '#0a84ff';
-                g.fillRect(x, y, barW, bh);
-            } else {
-                g.fillStyle = '#e5e5ea';
-                g.fillRect(x, y, barW, bh);
-                var darkH = Math.max(3, bh * 0.34);
-                g.fillStyle = '#c7c7cc';
-                g.fillRect(x, baseY - darkH, barW, darkH);
+            var bh = (vals[b] / maxV) * 68;
+            if (bh > 0) {
+                g.fillStyle = b === 7 ? '#0a84ff' : '#e5e5ea';
+                g.fillRect(x, baseY - bh, barW, bh);
             }
             g.fillStyle = b === 7 ? '#0a84ff' : '#8e8e93';
             g.font = '8px -apple-system,BlinkMacSystemFont,sans-serif';
@@ -8239,6 +8281,15 @@
                 S.sugoiUiT = (S.sugoiUiT || 0) - dt;
                 if (S.sugoiUiT <= 0) { S.sugoiUiT = 0.25; updatePhoneSugoiMedUi(); }
             }
+            if (chPhoneApp === 'battery') {
+                S.batteryUiT = (S.batteryUiT || 0) - dt;
+                if (S.batteryUiT <= 0) { S.batteryUiT = 1; updatePhoneBatteryUi(); }
+            }
+            var _batAppKey = chPhoneApp || 'home';
+            if (!cityBatteryStats.apps[_batAppKey]) cityBatteryStats.apps[_batAppKey] = { drain: 0, screen: 0 };
+            cityBatteryStats.apps[_batAppKey].screen = (Number(cityBatteryStats.apps[_batAppKey].screen) || 0) + dt;
+            cityBatteryScreenT += dt;
+            if (cityBatteryScreenT >= 10) { cityBatteryScreenT = 0; saveBatteryStats(); }
             var interval = cityLowPower ? (chPhoneApp === 'home' ? 60 : 10) : (chPhoneApp === 'home' ? 10 : 3);
             var displayFactor = (cityDisplaySize / 100) * (cityDisplayBrightness / 100);
             if (displayFactor < 0.01) displayFactor = 0.01;
@@ -8251,7 +8302,7 @@
             cityBatteryDrainT += dt;
             if (cityBatteryDrainT >= interval) {
                 cityBatteryDrainT -= interval;
-                if (cityBattery > 0) { cityBattery -= 1; saveBattery(); }
+                if (cityBattery > 0) { cityBattery -= 1; recordBatteryDrain(chPhoneApp || 'home'); saveBattery(); }
                 cityPhoneUpdateBatteryState();
             }
         }
@@ -25674,16 +25725,12 @@
                                     '</div>' +
                                     '<div class="ch-battery-card ch-battery-usage">' +
                                         '<div class="ch-battery-card-title">Daily Usage</div>' +
-                                        '<div class="ch-battery-sentence" id="chBatterySentence">You\'re using less battery today than you usually do by 9:18 AM.</div>' +
-                                        '<div class="ch-battery-stats"><div class="ch-battery-stat"><span class="ch-battery-stat-label">Average</span><span class="ch-battery-stat-val" id="chBatteryAvg">15%</span></div><div class="ch-battery-stat"><span class="ch-battery-stat-label is-blue">Today</span><span class="ch-battery-stat-val is-blue" id="chBatteryToday">10%</span></div></div>' +
+                                        '<div class="ch-battery-sentence" id="chBatterySentence">Battery usage today: --</div>' +
+                                        '<div class="ch-battery-stats"><div class="ch-battery-stat"><span class="ch-battery-stat-label">Average</span><span class="ch-battery-stat-val" id="chBatteryAvg">--</span></div><div class="ch-battery-stat"><span class="ch-battery-stat-label is-blue">Today</span><span class="ch-battery-stat-val is-blue" id="chBatteryToday">--</span></div></div>' +
                                         '<canvas id="chBatteryChart" width="280" height="112"></canvas>' +
-                                        '<div class="ch-battery-legend"><span class="ch-battery-dot is-all"></span>All Day <span class="ch-battery-dot is-daily"></span>Daily by <span id="chBatteryLegendTime">9:18 AM</span></div>' +
+                                        '<div class="ch-battery-legend"><span class="ch-battery-dot is-all"></span>Daily <span class="ch-battery-dot is-today"></span>Today</div>' +
                                         '<div class="ch-battery-card-title ch-battery-activity-title">App and System Activity</div>' +
-                                        '<div class="ch-battery-activity">' +
-                                            '<div class="ch-battery-app-row"><span class="ch-battery-app-icon is-yt">\u25b6</span><div class="ch-battery-app-text"><div class="ch-battery-app-name">YouTube Music</div><div class="ch-battery-app-sub">On Screen: 1m<br>Background: 2h 59m</div></div><span class="ch-battery-app-pct">7%</span><span class="ch-battery-chev">\u203a</span></div>' +
-                                            '<div class="ch-battery-app-row"><span class="ch-battery-app-icon is-home">\u2302</span><div class="ch-battery-app-text"><div class="ch-battery-app-name">Home &amp; Lock Screen</div><div class="ch-battery-app-sub">On Screen: 3m</div></div><span class="ch-battery-app-pct">1%</span><span class="ch-battery-chev">\u203a</span></div>' +
-                                            '<div class="ch-battery-app-row"><span class="ch-battery-app-icon is-find">\u25ce</span><div class="ch-battery-app-text"><div class="ch-battery-app-name">Find My</div></div><span class="ch-battery-app-pct">1%</span><span class="ch-battery-chev">\u203a</span></div>' +
-                                        '</div>' +
+                                        '<div class="ch-battery-activity" id="chBatteryActivity"></div>' +
                                         '<button type="button" class="ch-battery-lowpower" id="chBatteryLowPowerBtn" aria-pressed="' + (cityLowPower ? 'true' : 'false') + '" onpointerdown="event.preventDefault();cityToggleLowPower()"><span class="ch-battery-app-name">Low Power Mode</span><span class="ch-battery-switch' + (cityLowPower ? ' is-on' : '') + '" id="chBatteryLowPowerSwitch"></span></button>' +
                                         '<div class="ch-battery-more"><span>View All Battery Usage</span><span class="ch-battery-chev">\u203a</span></div>' +
                                     '</div>' +

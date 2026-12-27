@@ -13937,7 +13937,8 @@ body.battery-saver .site-snow{display:none}
 .ch-battery-legend { display:flex; align-items:center; gap:4px; font-size:7.5px; color:#8e8e93; margin-top:2px; }
 .ch-battery-dot { width:5px; height:5px; border-radius:50%; display:inline-block; }
 .ch-battery-dot.is-all { background:#e5e5ea; }
-.ch-battery-dot.is-daily { background:#8e8e93; margin-left:6px; }
+.ch-battery-dot.is-today { background:#0a84ff; margin-left:6px; }
+.ch-battery-empty { font-size:8px; color:#8e8e93; padding:4px 0; }
 .ch-battery-activity-title { margin-top:10px; padding-top:8px; border-top:1px solid #e5e5ea; }
 .ch-battery-activity { display:flex; flex-direction:column; }
 .ch-battery-app-row { display:flex; align-items:center; gap:7px; padding:5px 0; border-top:1px solid #e5e5ea; }
