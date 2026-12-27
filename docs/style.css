@@ -13917,6 +13917,16 @@ body.battery-saver .site-snow{display:none}
 .ch-phone:has(#chPhoneDisplay.is-app-open) .ch-phone-battery .ch-battery-track { fill:#c7c7cc !important; }
 .ch-phone:has(#chPhoneDisplay.is-app-open) .ch-phone-battery #chPhoneBatteryFill { fill:#000 !important; }
 .ch-phone:has(#chPhoneDisplay.is-app-open) .ch-phone-battery .ch-battery-nub { fill:#c7c7cc !important; }
+.ch-phone:has(:is(#chPhoneAlerts,#chPhoneVenmoSettings,#chPhonePassword,#chPhonePhoneSettings,#chPhoneWallpaper).is-app-open) .ch-phone-top { background:#f2f2f7; color:#000; }
+.ch-phone:has(:is(#chPhoneAlerts,#chPhoneVenmoSettings,#chPhonePassword,#chPhonePhoneSettings,#chPhoneWallpaper).is-app-open) .ch-phone-signal span { background:#c7c7cc; }
+.ch-phone:has(:is(#chPhoneAlerts,#chPhoneVenmoSettings,#chPhonePassword,#chPhonePhoneSettings,#chPhoneWallpaper).is-app-open) .ch-phone-signal span:first-child { background:#000; }
+.ch-phone:has(:is(#chPhoneAlerts,#chPhoneVenmoSettings,#chPhonePassword,#chPhonePhoneSettings,#chPhoneWallpaper).is-app-open) .ch-phone-clock { color:#000; }
+.ch-phone:has(:is(#chPhoneAlerts,#chPhoneVenmoSettings,#chPhonePassword,#chPhonePhoneSettings,#chPhoneWallpaper).is-app-open) .ch-phone-wifi svg { stroke:#000; }
+.ch-phone:has(:is(#chPhoneAlerts,#chPhoneVenmoSettings,#chPhonePassword,#chPhonePhoneSettings,#chPhoneWallpaper).is-app-open) .ch-phone-wifi svg circle { fill:#000; }
+.ch-phone:has(:is(#chPhoneAlerts,#chPhoneVenmoSettings,#chPhonePassword,#chPhonePhoneSettings,#chPhoneWallpaper).is-app-open) .ch-phone-battery .ch-battery-track { fill:#c7c7cc !important; }
+.ch-phone:has(:is(#chPhoneAlerts,#chPhoneVenmoSettings,#chPhonePassword,#chPhonePhoneSettings,#chPhoneWallpaper).is-app-open) .ch-phone-battery #chPhoneBatteryFill { fill:#000 !important; }
+.ch-phone:has(:is(#chPhoneAlerts,#chPhoneVenmoSettings,#chPhonePassword,#chPhonePhoneSettings,#chPhoneWallpaper).is-app-open) .ch-phone-battery .ch-battery-nub { fill:#c7c7cc !important; }
+.ch-phone-jobs.ch-ios-page { background:#f2f2f7; color:#000; padding:0; gap:0; }
 #chPhoneDisplay { background:#f2f2f7; color:#000; padding:0; gap:0; }
 .ch-display-nav { flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; padding:34px 10px 6px; }
 .ch-display-back { width:24px; height:24px; border:0; border-radius:50%; background:#fff; color:#000; font-size:20px; line-height:1; padding:0; box-shadow:0 1px 3px rgba(0,0,0,.08); cursor:pointer; touch-action:manipulation; }
@@ -13950,6 +13960,14 @@ button.ch-display-row:active { background:#ececf1; }
 .ch-display-size-row { flex-direction:column; align-items:stretch; gap:4px; padding:8px 10px; }
 .ch-display-size-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .ch-display-size-head .ch-display-row-label { flex:1 1 auto; }
+.ch-display-row-label.is-blue { color:#0a84ff; }
+.ch-display-row-label.is-danger { color:#ff3b30; }
+.ch-display-choice .ch-display-check { flex:0 0 auto; font-size:12px; font-weight:700; color:#0a84ff; opacity:0; }
+.ch-display-choice.ch-job-take .ch-display-check { opacity:1; }
+.ch-display-input { flex:0 0 62px; width:62px; border:0; background:transparent; color:#000; font:inherit; font-size:11px; font-weight:600; letter-spacing:.12em; text-align:right; outline:none; }
+.ch-display-input::placeholder { color:#c7c7cc; font-weight:400; }
+.ch-display-wallpaper-preview { display:block; width:74px; height:148px; margin:10px auto 4px; border-radius:12px; object-fit:cover; box-shadow:0 4px 12px rgba(0,0,0,.16); border:1px solid rgba(0,0,0,.06); background:#e5e5ea; }
+.ch-display-wallpaper-caption { text-align:center; font-size:9px; color:#8e8e93; padding-bottom:8px; }
 #chPhoneBatteryView { background:#f2f2f7; color:#000; padding:0; gap:0; }
 .ch-battery-nav { flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; padding:34px 10px 6px; }
 .ch-battery-back { width:24px; height:24px; border:0; border-radius:50%; background:#fff; color:#007aff; font-size:20px; line-height:1; padding:0; box-shadow:0 1px 2px rgba(0,0,0,.08); cursor:pointer; touch-action:manipulation; }
@@ -14346,8 +14364,7 @@ button.ch-display-row:active { background:#ececf1; }
     overflow:hidden;
 }
 .ch-phone-home { background-size:cover; background-position:center; background-repeat:no-repeat; }
-#chPhoneWallpaper { background:transparent; background-size:cover; background-position:center; background-repeat:no-repeat; }
-#chPhoneWallpaper .ch-job-card { background:rgba(10,16,24,.55); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+#chPhoneWallpaper { background:#f2f2f7 !important; background-image:none !important; }
 .ch-phone-map { position:absolute; inset:0; width:100%; height:100%; display:block; }
 .ch-phone-screen::after {
     content:""; position:absolute; inset:0; pointer-events:none; z-index:1;

@@ -5477,7 +5477,7 @@
     function cityDisplayTrueToneToggle() { cityTrueTone = !cityTrueTone; saveTrueTone(cityTrueTone); applyDisplaySettings(); updatePhoneDisplayUi(); toast(cityTrueTone ? 'True Tone on' : 'True Tone off', '#7dffb0'); }
     function cityDisplayNightShiftCycle() { cityNightShift = cityNightShift === 'off' ? 'warm' : (cityNightShift === 'warm' ? 'more' : 'off'); saveNightShift(cityNightShift); applyDisplaySettings(); updatePhoneDisplayUi(); toast('Night Shift: ' + cityNightShiftLabel(), '#ffd166'); }
     function cityDisplayAutoLockCycle() { cityAutoLock = cityAutoLock === 30 ? 60 : (cityAutoLock === 60 ? 300 : (cityAutoLock === 300 ? 0 : 30)); saveAutoLock(cityAutoLock); updatePhoneDisplayUi(); toast('Auto-Lock: ' + cityAutoLockLabel(), '#9feaff'); }
-    function cityAlertVolume(v) { alertSettings.volume = Number(v); saveAlertSettings(alertSettings); updatePhoneAlertsUi(); }
+    function cityAlertVolume(v) { alertSettings.volume = Number(v); saveAlertSettings(alertSettings); var sl = document.getElementById('chAlertVolumeSlider'); if (sl) sl.style.setProperty('--pct', alertSettings.volume + '%'); var vl = document.getElementById('chAlertVolumeVal'); if (vl) vl.textContent = alertSettings.volume + '%'; }
     function cityAlertMute() { alertSettings.muted = !alertSettings.muted; saveAlertSettings(alertSettings); updatePhoneAlertsUi(); }
     function cityAlertTone(t) { alertSettings.tone = t; saveAlertSettings(alertSettings); updatePhoneAlertsUi(); }
     function playAlertTone(tone, vol) {
@@ -5508,16 +5508,27 @@
         var vol = alertSettings.volume;
         var muted = alertSettings.muted;
         var tone = alertSettings.tone;
-        var html = '';
-        html += '<div class="ch-job-card"><div class="ch-job-name">Volume</div><div class="ch-job-sub">' + vol + '%</div><div class="ch-job-row"><input type="range" min="0" max="100" value="' + vol + '" oninput="cityAlertVolume(this.value)" style="width:100%;"></div></div>';
-        html += '<div class="ch-job-card"><div class="ch-job-name">Mute</div><div class="ch-job-sub">' + (muted ? 'Muted' : 'On') + '</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityAlertMute()">' + (muted ? 'UNMUTE' : 'MUTE') + '</button></div></div>';
-        html += '<div class="ch-job-card"><div class="ch-job-name">Tone</div><div class="ch-job-sub">' + tone + '</div><div class="ch-job-row">' +
-            '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityAlertTone(\'ding\')">DING</button>' +
-            '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityAlertTone(\'chime\')">CHIME</button>' +
-            '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityAlertTone(\'beep\')">BEEP</button>' +
-        '</div></div>';
-        html += '<div class="ch-job-card"><div class="ch-job-name">Test</div><div class="ch-job-sub">Play selected tone</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityAlertTest()">TEST</button></div></div>';
-        if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
+        var html = '<div class="ch-display-card">' +
+            '<div class="ch-display-row ch-display-size-row"><div class="ch-display-size-head"><span class="ch-display-row-label">Volume</span><span class="ch-display-row-value" id="chAlertVolumeVal">' + vol + '%</span></div><input type="range" id="chAlertVolumeSlider" class="ch-display-slider" min="0" max="100" value="' + vol + '" style="--pct:' + vol + '%" oninput="cityAlertVolume(this.value)"></div>' +
+        '</div>' +
+        '<div class="ch-display-card"><button type="button" class="ch-display-row ch-display-link-row" aria-pressed="' + (muted ? 'true' : 'false') + '" onpointerdown="event.preventDefault();cityAlertMute()"><span class="ch-display-row-label">Mute Alerts</span><span class="ch-display-switch' + (muted ? ' is-on' : '') + '"></span></button></div>' +
+        '<div class="ch-display-label">Alert Tone</div>' +
+        '<div class="ch-display-card">';
+        var tones = [['ding', 'Ding'], ['chime', 'Chime'], ['beep', 'Beep']];
+        for (var i = 0; i < tones.length; i++) {
+            if (i) html += '<div class="ch-display-sep"></div>';
+            html += '<button type="button" class="ch-display-row ch-display-link-row ch-display-choice' + (tone === tones[i][0] ? ' ch-job-take' : '') + '" onpointerdown="event.preventDefault();cityAlertTone(\'' + tones[i][0] + '\')"><span class="ch-display-row-label">' + tones[i][1] + '</span><span class="ch-display-check">\u2713</span></button>';
+        }
+        html += '</div>' +
+            '<div class="ch-display-card"><button type="button" class="ch-display-row ch-display-link-row" onpointerdown="event.preventDefault();cityAlertTest()"><span class="ch-display-row-label is-blue">Test Alert</span><span class="ch-display-chev" aria-hidden="true">\u203a</span></button></div>';
+        var key = muted + '|' + tone;
+        if (list._key !== key) { list._key = key; list.innerHTML = html; list._qh = html; }
+        else {
+            var sl = document.getElementById('chAlertVolumeSlider');
+            if (sl) { sl.value = vol; sl.style.setProperty('--pct', vol + '%'); }
+            var vl = document.getElementById('chAlertVolumeVal');
+            if (vl) vl.textContent = vol + '%';
+        }
     }
     function updatePhoneStocksUi() {
         var list = document.getElementById('chStocksList');
@@ -5795,6 +5806,8 @@
         if (idxEl) idxEl.textContent = idx + '/50';
         var idxEl2 = document.getElementById('chPhoneWallpaperIndex2');
         if (idxEl2) idxEl2.textContent = idx + '/50';
+        var preview = document.getElementById('chPhoneWallpaperPreview');
+        if (preview) preview.src = 'wallpapers/wallpaper' + idx + '.jpg';
     }
 
     function cityPhoneWallpaperPrev() {
@@ -5824,8 +5837,8 @@
         if (home) home.style.backgroundImage = 'url("wallpapers/wallpaper' + idx + '.jpg")';
         var lock = document.getElementById('chPhoneLock');
         if (lock) lock.style.backgroundImage = 'url("wallpapers/wallpaper' + idx + '.jpg")';
-        var wp = document.getElementById('chPhoneWallpaper');
-        if (wp) wp.style.backgroundImage = 'url("wallpapers/wallpaper' + idx + '.jpg")';
+        var preview = document.getElementById('chPhoneWallpaperPreview');
+        if (preview) preview.src = 'wallpapers/wallpaper' + idx + '.jpg';
         var idxEl = document.getElementById('chPhoneWallpaperIndex');
         if (idxEl) idxEl.textContent = idx + '/50';
         var idxEl2 = document.getElementById('chPhoneWallpaperIndex2');
@@ -5985,16 +5998,27 @@
         var vol = alertSettings.volume;
         var muted = alertSettings.muted;
         var tone = alertSettings.tone;
-        var html = '';
-        html += '<div class="ch-job-card"><div class="ch-job-name">Volume</div><div class="ch-job-sub">' + vol + '%</div><div class="ch-job-row"><input type="range" min="0" max="100" value="' + vol + '" oninput="cityAlertVolume(this.value)" style="width:100%;"></div></div>';
-        html += '<div class="ch-job-card"><div class="ch-job-name">Mute</div><div class="ch-job-sub">' + (muted ? 'Muted' : 'On') + '</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityAlertMute()">' + (muted ? 'UNMUTE' : 'MUTE') + '</button></div></div>';
-        html += '<div class="ch-job-card"><div class="ch-job-name">Tone</div><div class="ch-job-sub">' + tone + '</div><div class="ch-job-row">' +
-            '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityAlertTone(\'ding\')">DING</button>' +
-            '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityAlertTone(\'chime\')">CHIME</button>' +
-            '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityAlertTone(\'beep\')">BEEP</button>' +
-        '</div></div>';
-        html += '<div class="ch-job-card"><div class="ch-job-name">Test</div><div class="ch-job-sub">Play selected tone</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityAlertTest()">TEST</button></div></div>';
-        if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
+        var html = '<div class="ch-display-card">' +
+            '<div class="ch-display-row ch-display-size-row"><div class="ch-display-size-head"><span class="ch-display-row-label">Volume</span><span class="ch-display-row-value" id="chAlertVolumeVal">' + vol + '%</span></div><input type="range" id="chAlertVolumeSlider" class="ch-display-slider" min="0" max="100" value="' + vol + '" style="--pct:' + vol + '%" oninput="cityAlertVolume(this.value)"></div>' +
+        '</div>' +
+        '<div class="ch-display-card"><button type="button" class="ch-display-row ch-display-link-row" aria-pressed="' + (muted ? 'true' : 'false') + '" onpointerdown="event.preventDefault();cityAlertMute()"><span class="ch-display-row-label">Mute Alerts</span><span class="ch-display-switch' + (muted ? ' is-on' : '') + '"></span></button></div>' +
+        '<div class="ch-display-label">Alert Tone</div>' +
+        '<div class="ch-display-card">';
+        var tones = [['ding', 'Ding'], ['chime', 'Chime'], ['beep', 'Beep']];
+        for (var i = 0; i < tones.length; i++) {
+            if (i) html += '<div class="ch-display-sep"></div>';
+            html += '<button type="button" class="ch-display-row ch-display-link-row ch-display-choice' + (tone === tones[i][0] ? ' ch-job-take' : '') + '" onpointerdown="event.preventDefault();cityAlertTone(\'' + tones[i][0] + '\')"><span class="ch-display-row-label">' + tones[i][1] + '</span><span class="ch-display-check">\u2713</span></button>';
+        }
+        html += '</div>' +
+            '<div class="ch-display-card"><button type="button" class="ch-display-row ch-display-link-row" onpointerdown="event.preventDefault();cityAlertTest()"><span class="ch-display-row-label is-blue">Test Alert</span><span class="ch-display-chev" aria-hidden="true">\u203a</span></button></div>';
+        var key = muted + '|' + tone;
+        if (list._key !== key) { list._key = key; list.innerHTML = html; list._qh = html; }
+        else {
+            var sl = document.getElementById('chAlertVolumeSlider');
+            if (sl) { sl.value = vol; sl.style.setProperty('--pct', vol + '%'); }
+            var vl = document.getElementById('chAlertVolumeVal');
+            if (vl) vl.textContent = vol + '%';
+        }
     }
 
     function cityPhoneJobRoute(kind) {
@@ -26041,9 +26065,9 @@
                                     '</div>' +
                                 '</div>' +
                             '</div>' +
-                            '<div class="ch-phone-jobs" id="chPhoneAlerts">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Alerts</span><span class="ch-jobs-count" id="chAlertsCount">SETTINGS</span></div>' +
-                                '<div class="ch-jobs-list" id="chAlertsList"></div>' +
+                            '<div class="ch-phone-jobs ch-ios-page" id="chPhoneAlerts">' +
+                                '<div class="ch-display-nav"><button type="button" class="ch-display-back" aria-label="Settings" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-display-nav-title">Alerts</span><span class="ch-display-nav-spacer"></span></div>' +
+                                '<div class="ch-display-scroll" id="chAlertsList"></div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneStocks">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">TradingView</span><span class="ch-jobs-count" id="chStocksCount">MARKET</span></div>' +
@@ -26075,50 +26099,74 @@
                                     '</div>' +
                                 '</div>' +
                             '</div>' +
-                            '<div class="ch-phone-jobs" id="chPhoneVenmoSettings">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Venmo</span><span class="ch-jobs-count" id="chVenmoSettingsCount">SETTINGS</span></div>' +
-                                '<div class="ch-jobs-list" style="padding:8px;">' +
-                                    '<div class="ch-job-card"><div class="ch-job-name">Payments</div><div class="ch-job-sub">Choose who can pay you</div><div class="ch-job-row">' +
-                                        '<button type="button" class="ch-job-route" id="chVenmoAcceptAllBtn" onpointerdown="event.preventDefault();cityVenmoSetAccept(\'all\')">Accept All</button>' +
-                                        '<button type="button" class="ch-job-route" id="chVenmoDeclineAllBtn" onpointerdown="event.preventDefault();cityVenmoSetAccept(\'none\')">Decline All</button>' +
-                                        '<button type="button" class="ch-job-route" id="chVenmoFriendsBtn" onpointerdown="event.preventDefault();cityVenmoSetAccept(\'friends\')">Accept from Friends</button>' +
-                                    '</div></div>' +
-                                    '<div class="ch-job-card"><div class="ch-job-name">Messages</div><div class="ch-job-sub">Choose who can message you</div><div class="ch-job-row">' +
-                                        '<button type="button" class="ch-job-route" id="chVenmoAcceptMsgBtn" onpointerdown="event.preventDefault();cityVenmoSetMessages(true)">Accept Messages</button>' +
-                                        '<button type="button" class="ch-job-route" id="chVenmoDeclineMsgBtn" onpointerdown="event.preventDefault();cityVenmoSetMessages(false)">Decline Messages</button>' +
-                                    '</div></div>' +
+                            '<div class="ch-phone-jobs ch-ios-page" id="chPhoneVenmoSettings">' +
+                                '<div class="ch-display-nav"><button type="button" class="ch-display-back" aria-label="Settings" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-display-nav-title">Venmo</span><span class="ch-display-nav-spacer"></span></div>' +
+                                '<div class="ch-display-scroll">' +
+                                    '<div class="ch-display-label">Payments</div>' +
+                                    '<div class="ch-display-card">' +
+                                        '<button type="button" class="ch-display-row ch-display-link-row ch-display-choice" id="chVenmoAcceptAllBtn" onpointerdown="event.preventDefault();cityVenmoSetAccept(\'all\')"><span class="ch-display-row-label">Accept All</span><span class="ch-display-check">\u2713</span></button>' +
+                                        '<div class="ch-display-sep"></div>' +
+                                        '<button type="button" class="ch-display-row ch-display-link-row ch-display-choice" id="chVenmoDeclineAllBtn" onpointerdown="event.preventDefault();cityVenmoSetAccept(\'none\')"><span class="ch-display-row-label">Decline All</span><span class="ch-display-check">\u2713</span></button>' +
+                                        '<div class="ch-display-sep"></div>' +
+                                        '<button type="button" class="ch-display-row ch-display-link-row ch-display-choice" id="chVenmoFriendsBtn" onpointerdown="event.preventDefault();cityVenmoSetAccept(\'friends\')"><span class="ch-display-row-label">Accept from Friends</span><span class="ch-display-check">\u2713</span></button>' +
+                                    '</div>' +
+                                    '<div class="ch-display-footnote">Choose who can pay you.</div>' +
+                                    '<div class="ch-display-label">Messages</div>' +
+                                    '<div class="ch-display-card">' +
+                                        '<button type="button" class="ch-display-row ch-display-link-row ch-display-choice" id="chVenmoAcceptMsgBtn" onpointerdown="event.preventDefault();cityVenmoSetMessages(true)"><span class="ch-display-row-label">Accept Messages</span><span class="ch-display-check">\u2713</span></button>' +
+                                        '<div class="ch-display-sep"></div>' +
+                                        '<button type="button" class="ch-display-row ch-display-link-row ch-display-choice" id="chVenmoDeclineMsgBtn" onpointerdown="event.preventDefault();cityVenmoSetMessages(false)"><span class="ch-display-row-label">Decline Messages</span><span class="ch-display-check">\u2713</span></button>' +
+                                    '</div>' +
+                                    '<div class="ch-display-footnote">Choose who can message you.</div>' +
                                 '</div>' +
                             '</div>' +
-                            '<div class="ch-phone-jobs" id="chPhonePhoneSettings">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">WhatsApp</span><span class="ch-jobs-count">MESSAGES</span></div>' +
-                                '<div class="ch-jobs-list" style="padding:8px;">' +
-                                    '<div class="ch-job-card"><div class="ch-job-name">Messages</div><div class="ch-job-sub">Choose who can message you</div><div class="ch-job-row">' +
-                                        '<button type="button" class="ch-job-route" id="chWaAcceptAllBtn" onpointerdown="event.preventDefault();cityWaAccept(\'all\')">Accept All</button>' +
-                                        '<button type="button" class="ch-job-route" id="chWaDeclineAllBtn" onpointerdown="event.preventDefault();cityWaAccept(\'none\')">Decline All</button>' +
-                                        '<button type="button" class="ch-job-route" id="chWaFriendsBtn" onpointerdown="event.preventDefault();cityWaAccept(\'friends\')">Accept from Friends</button>' +
-                                    '</div></div>' +
-                                    '<div class="ch-job-card"><div class="ch-job-name">Message sound</div><div class="ch-job-sub">Choose a tone</div><div class="ch-job-row">' +
-                                        '<button type="button" class="ch-job-route" id="chWaSoundDingBtn" onpointerdown="event.preventDefault();cityWaSound(\'ding\')">DING</button>' +
-                                        '<button type="button" class="ch-job-route" id="chWaSoundChimeBtn" onpointerdown="event.preventDefault();cityWaSound(\'chime\')">CHIME</button>' +
-                                        '<button type="button" class="ch-job-route" id="chWaSoundBeepBtn" onpointerdown="event.preventDefault();cityWaSound(\'beep\')">BEEP</button>' +
-                                    '</div></div>' +
-                                    '<div class="ch-job-card"><div class="ch-job-name">Test</div><div class="ch-job-sub">Play selected tone</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityWaTestSound()">TEST</button></div></div>' +
+                            '<div class="ch-phone-jobs ch-ios-page" id="chPhonePhoneSettings">' +
+                                '<div class="ch-display-nav"><button type="button" class="ch-display-back" aria-label="Settings" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-display-nav-title">WhatsApp</span><span class="ch-display-nav-spacer"></span></div>' +
+                                '<div class="ch-display-scroll">' +
+                                    '<div class="ch-display-label">Messages</div>' +
+                                    '<div class="ch-display-card">' +
+                                        '<button type="button" class="ch-display-row ch-display-link-row ch-display-choice" id="chWaAcceptAllBtn" onpointerdown="event.preventDefault();cityWaAccept(\'all\')"><span class="ch-display-row-label">Accept All</span><span class="ch-display-check">\u2713</span></button>' +
+                                        '<div class="ch-display-sep"></div>' +
+                                        '<button type="button" class="ch-display-row ch-display-link-row ch-display-choice" id="chWaDeclineAllBtn" onpointerdown="event.preventDefault();cityWaAccept(\'none\')"><span class="ch-display-row-label">Decline All</span><span class="ch-display-check">\u2713</span></button>' +
+                                        '<div class="ch-display-sep"></div>' +
+                                        '<button type="button" class="ch-display-row ch-display-link-row ch-display-choice" id="chWaFriendsBtn" onpointerdown="event.preventDefault();cityWaAccept(\'friends\')"><span class="ch-display-row-label">Accept from Friends</span><span class="ch-display-check">\u2713</span></button>' +
+                                    '</div>' +
+                                    '<div class="ch-display-footnote">Choose who can message you.</div>' +
+                                    '<div class="ch-display-label">Message Sound</div>' +
+                                    '<div class="ch-display-card">' +
+                                        '<button type="button" class="ch-display-row ch-display-link-row ch-display-choice" id="chWaSoundDingBtn" onpointerdown="event.preventDefault();cityWaSound(\'ding\')"><span class="ch-display-row-label">Ding</span><span class="ch-display-check">\u2713</span></button>' +
+                                        '<div class="ch-display-sep"></div>' +
+                                        '<button type="button" class="ch-display-row ch-display-link-row ch-display-choice" id="chWaSoundChimeBtn" onpointerdown="event.preventDefault();cityWaSound(\'chime\')"><span class="ch-display-row-label">Chime</span><span class="ch-display-check">\u2713</span></button>' +
+                                        '<div class="ch-display-sep"></div>' +
+                                        '<button type="button" class="ch-display-row ch-display-link-row ch-display-choice" id="chWaSoundBeepBtn" onpointerdown="event.preventDefault();cityWaSound(\'beep\')"><span class="ch-display-row-label">Beep</span><span class="ch-display-check">\u2713</span></button>' +
+                                    '</div>' +
+                                    '<div class="ch-display-card"><button type="button" class="ch-display-row ch-display-link-row" onpointerdown="event.preventDefault();cityWaTestSound()"><span class="ch-display-row-label is-blue">Test Sound</span><span class="ch-display-chev" aria-hidden="true">\u203a</span></button></div>' +
                                 '</div>' +
                             '</div>' +
-                            '<div class="ch-phone-jobs" id="chPhoneWallpaper">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Wallpaper</span><span class="ch-jobs-count" id="chPhoneWallpaperIndex">1/50</span></div>' +
-                                '<div class="ch-jobs-list" style="padding:8px;">' +
-                                    '<div class="ch-job-card"><div class="ch-job-name">Wallpaper</div><div class="ch-job-sub">Choose phone wallpaper</div><div class="ch-job-row">' +
-                                        '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneWallpaperPrev()">\u2039</button>' +
-                                        '<span id="chPhoneWallpaperIndex2" class="ch-job-sub" style="margin:0 8px;">1/50</span>' +
-                                        '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneWallpaperNext()">\u203a</button>' +
-                                    '</div></div>' +
+                            '<div class="ch-phone-jobs ch-ios-page" id="chPhoneWallpaper">' +
+                                '<div class="ch-display-nav"><button type="button" class="ch-display-back" aria-label="Settings" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-display-nav-title">Wallpaper</span><span class="ch-display-nav-spacer"></span></div>' +
+                                '<div class="ch-display-scroll">' +
+                                    '<div class="ch-display-card"><img id="chPhoneWallpaperPreview" class="ch-display-wallpaper-preview" src="wallpapers/wallpaper1.jpg" alt="Wallpaper preview"><div class="ch-display-wallpaper-caption">Wallpaper <span id="chPhoneWallpaperIndex">1/50</span></div></div>' +
+                                    '<div class="ch-display-card">' +
+                                        '<button type="button" class="ch-display-row ch-display-link-row" onpointerdown="event.preventDefault();cityPhoneWallpaperPrev()"><span class="ch-display-row-label is-blue">Previous Wallpaper</span><span class="ch-display-chev" aria-hidden="true">\u2039</span></button>' +
+                                        '<div class="ch-display-sep"></div>' +
+                                        '<button type="button" class="ch-display-row ch-display-link-row" onpointerdown="event.preventDefault();cityPhoneWallpaperNext()"><span class="ch-display-row-label is-blue">Next Wallpaper</span><span class="ch-display-chev" aria-hidden="true">\u203a</span></button>' +
+                                    '</div>' +
+                                    '<div class="ch-display-footnote">Choose phone wallpaper.</div>' +
                                 '</div>' +
                             '</div>' +
-                            '<div class="ch-phone-jobs" id="chPhonePassword">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Password</span><span class="ch-jobs-count">LOCK</span></div>' +
-                                '<div class="ch-jobs-list" style="padding:8px;">' +
-                                    '<div class="ch-job-card"><div class="ch-job-name">Set password</div><div class="ch-job-sub">Used to unlock the phone (6 digits)</div><div class="ch-job-row"><input id="chPhonePasswordInput" type="tel" inputmode="numeric" maxlength="6" placeholder="000000" style="width:100%;padding:6px;box-sizing:border-box;"></div><div class="ch-job-row" style="margin-top:6px;"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhonePasswordSet()">SAVE</button><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhonePasswordClear()">CLEAR</button></div><div id="chPhonePasswordStatus" style="font-size:12px;opacity:.8;padding:4px 0;"></div></div>' +
+                            '<div class="ch-phone-jobs ch-ios-page" id="chPhonePassword">' +
+                                '<div class="ch-display-nav"><button type="button" class="ch-display-back" aria-label="Settings" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-display-nav-title">Password</span><span class="ch-display-nav-spacer"></span></div>' +
+                                '<div class="ch-display-scroll">' +
+                                    '<div class="ch-display-label">Passcode</div>' +
+                                    '<div class="ch-display-card">' +
+                                        '<div class="ch-display-row"><span class="ch-display-row-label">New Passcode</span><input id="chPhonePasswordInput" class="ch-display-input" type="tel" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off"></div>' +
+                                        '<div class="ch-display-sep"></div>' +
+                                        '<button type="button" class="ch-display-row ch-display-link-row" onpointerdown="event.preventDefault();cityPhonePasswordSet()"><span class="ch-display-row-label is-blue">Save Passcode</span><span class="ch-display-chev" aria-hidden="true">\u203a</span></button>' +
+                                        '<div class="ch-display-sep"></div>' +
+                                        '<button type="button" class="ch-display-row ch-display-link-row" onpointerdown="event.preventDefault();cityPhonePasswordClear()"><span class="ch-display-row-label is-danger">Clear Passcode</span><span class="ch-display-chev" aria-hidden="true">\u203a</span></button>' +
+                                    '</div>' +
+                                    '<div class="ch-display-footnote" id="chPhonePasswordStatus">Used to unlock the phone (6 digits).</div>' +
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneGarage">' +
