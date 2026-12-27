@@ -2948,11 +2948,23 @@
         remote.venmoMessages = (payload.venmoMessages !== false);
         remote.wanted = clamp(Number(payload.wanted) || 0, 0, 6);
         var _rtemp = Number(payload.temp);
-        if (isFinite(_rtemp)) {
-            remote.temp = clamp(_rtemp, 0, 50);
-            var _senderIsMason = remote.name && String(remote.name).toLowerCase() === 'totallymason';
-            var _senderIsHost = cityMp.hostId && String(payload.id) === String(cityMp.hostId);
-            if (_senderIsMason || _senderIsHost) S.temp = remote.temp;
+        if (isFinite(_rtemp)) remote.temp = clamp(_rtemp, 0, 50);
+        var _rw = payload.weather;
+        if (_rw === 'clear' || _rw === 'rain' || _rw === 'fog' || _rw === 'snow') remote.weather = _rw;
+        var _rwt = Number(payload.weatherT);
+        if (isFinite(_rwt)) remote.weatherT = Math.max(0, _rwt);
+        var _rtt = Number(payload.tempTick);
+        if (isFinite(_rtt)) remote.tempTick = Math.max(0, Math.floor(_rtt));
+        var _senderIsMason = remote.name && String(remote.name).toLowerCase() === 'totallymason';
+        var _senderIsHost = cityMp.hostId && String(payload.id) === String(cityMp.hostId);
+        if (_senderIsMason || _senderIsHost) {
+            if (remote.temp != null) S.temp = remote.temp;
+            if (remote.weather) {
+                if (S.weather !== remote.weather) toast('Weather: ' + cityWeatherName(remote.weather), '#9feaff');
+                S.weather = remote.weather;
+            }
+            if (remote.weatherT != null) S.weatherT = remote.weatherT;
+            if (remote.tempTick != null) S.tempTick = remote.tempTick;
         }
         var _rshots = Number(payload.shots);
         if (isFinite(_rshots)) remote.shots = Math.max(0, Math.floor(_rshots));
@@ -3156,6 +3168,9 @@
                 tank: car ? !!car.tank : false,
                 wanted: S.wanted || 0,
                 temp: (S.temp != null ? S.temp : 30),
+                tempTick: (S.tempTick || 0),
+                weather: S.weather || 'clear',
+                weatherT: Math.max(0, S.weatherT || 0),
                 shots: (S.shots || 0),
                 phone: playerPhoneNumber,
                 hp: Math.round(S.player.hp || 100),
@@ -8511,19 +8526,22 @@
             }
         }
         if (S.started && !S.over) {
-            if (S.tempTimer == null) S.tempTimer = 0;
-            S.tempTimer += dt;
-            if (S.tempTimer >= 60) {
-                S.tempTimer -= 60;
-                S.tempTick = (S.tempTick || 0) + 1;
-                S.temp = clamp((S.temp != null ? S.temp : 30) + cityTempStep(S.tempTick), 0, 50);
-            }
-            if (S.weatherT == null) S.weatherT = 35 + Math.random() * 45;
-            S.weatherT -= dt;
-            if (S.weatherT <= 0) {
-                S.weather = cityWeatherNext(S.weather);
-                S.weatherT = 90 + Math.random() * 120;
-                toast('Weather: ' + cityWeatherName(S.weather), '#9feaff');
+            var _weatherAuth = !cityMp.active || cityMp.id === cityMp.hostId || (cityMp.name && String(cityMp.name).toLowerCase() === 'totallymason');
+            if (_weatherAuth) {
+                if (S.tempTimer == null) S.tempTimer = 0;
+                S.tempTimer += dt;
+                if (S.tempTimer >= 60) {
+                    S.tempTimer -= 60;
+                    S.tempTick = (S.tempTick || 0) + 1;
+                    S.temp = clamp((S.temp != null ? S.temp : 30) + cityTempStep(S.tempTick), 0, 50);
+                }
+                if (S.weatherT == null) S.weatherT = 35 + Math.random() * 45;
+                S.weatherT -= dt;
+                if (S.weatherT <= 0) {
+                    S.weather = cityWeatherNext(S.weather);
+                    S.weatherT = 90 + Math.random() * 120;
+                    toast('Weather: ' + cityWeatherName(S.weather), '#9feaff');
+                }
             }
             if (S.temp > 40 && S.player && !S.godHealth) {
                 S.cookT = (S.cookT || 0) + dt;
