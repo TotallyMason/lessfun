@@ -9204,7 +9204,7 @@
     }
     function tornadoWarnTick(secLeft, ef) {
         if (!document.getElementById('chPhone')) return;
-        cityPhoneIslandSet('Activating in ' + Math.max(1, Math.ceil(secLeft)) + 's', '\ud83c\udf2a\ufe0f');
+        cityPhoneIslandSet('Activating in ' + Math.max(1, Math.ceil(secLeft)) + 's', '\ud83c\udf2a\ufe0f', null, true);
     }
     function tornadoWarnHide() {
         try { cityPhoneIslandHide(); } catch (e) {}
@@ -9213,7 +9213,7 @@
     }
     function tsunamiWarnTick(secLeft) {
         if (!document.getElementById('chPhone')) return;
-        cityPhoneIslandSet('Arriving in ' + Math.max(1, Math.ceil(secLeft)) + 's', '\ud83c\udf0a');
+        cityPhoneIslandSet('Arriving in ' + Math.max(1, Math.ceil(secLeft)) + 's', '\ud83c\udf0a', null, true);
     }
     function tsunamiWarnHide() {
         try { cityPhoneIslandHide(); } catch (e) {}
@@ -26128,7 +26128,7 @@
     function cityPhoneIslandCollapse() {
         var e2 = document.getElementById('chPhoneIsland');
         if (e2) {
-            e2.classList.remove('is-expanded', 'is-pulse', 'is-tappable', 'is-bump', 'is-music');
+            e2.classList.remove('is-expanded', 'is-pulse', 'is-tappable', 'is-bump', 'is-music', 'is-compact');
             e2.onclick = null;
         }
         if (cityPhoneIslandBumpTimer) { clearTimeout(cityPhoneIslandBumpTimer); cityPhoneIslandBumpTimer = null; }
@@ -26139,29 +26139,31 @@
             cityPhoneIslandMusicSync();
         }
     }
-    function cityPhoneIslandSet(text, icon, onTap) {
+    function cityPhoneIslandSet(text, icon, onTap, compact) {
         var el = document.getElementById('chPhoneIsland');
         var content = document.getElementById('chPhoneIslandContent');
         if (!el) return;
         cityPhoneIslandMode = 'alert';
         el.classList.remove('is-music');
+        el.classList.toggle('is-compact', !!compact);
         var full = (icon ? icon + '  ' : '') + (text || '');
         var changed = !content || content.textContent !== full;
         if (changed && content) content.textContent = full;
         if (!el.classList.contains('is-expanded')) {
-            cityPhoneIslandShow(text, icon, onTap);
+            cityPhoneIslandShow(text, icon, onTap, compact);
             return;
         }
         cityPhoneIslandApplyTap(el, onTap);
         if (cityPhoneIslandTimer) clearTimeout(cityPhoneIslandTimer);
         cityPhoneIslandTimer = setTimeout(cityPhoneIslandCollapse, 3500);
     }
-    function cityPhoneIslandShow(text, icon, onTap) {
+    function cityPhoneIslandShow(text, icon, onTap, compact) {
         var el = document.getElementById('chPhoneIsland');
         var content = document.getElementById('chPhoneIslandContent');
         if (!el) return;
         cityPhoneIslandMode = 'alert';
         el.classList.remove('is-music');
+        el.classList.toggle('is-compact', !!compact);
         if (content) content.textContent = (icon ? icon + '  ' : '') + (text || '');
         cityPhoneIslandApplyTap(el, onTap);
         el.classList.remove('is-pulse', 'is-bump');
