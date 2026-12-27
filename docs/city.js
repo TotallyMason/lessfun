@@ -6026,19 +6026,19 @@
                         var cy = (r.top + r.height / 2) - srect.top;
                         var fromX = cx < srect.width / 2 ? -srect.width : srect.width;
                         var fromY = cy < srect.height / 2 ? -srect.height : srect.height;
-                        var delay = Math.min(260, Math.round((Math.abs(cx - srect.width / 2) + Math.abs(cy - srect.height / 2)) * 0.35));
+                        var delay = Math.min(320, Math.round((Math.abs(cx - srect.width / 2) + Math.abs(cy - srect.height / 2)) * 0.6));
                         var anim = app.animate([
-                            { offset: 0, transform: 'translate(' + fromX + 'px,' + fromY + 'px) scale(2.6)', opacity: 0 },
-                            { offset: 0.2, transform: 'translate(0,0) scale(2.0)', opacity: 0.9 },
-                            { offset: 0.45, transform: 'translate(0,0) scale(1.15)', opacity: 1 },
+                            { offset: 0, transform: 'translate(' + fromX + 'px,' + fromY + 'px) scale(4.5)', opacity: 0 },
+                            { offset: 0.3, transform: 'translate(0,0) scale(3.0)', opacity: 0.95 },
+                            { offset: 0.6, transform: 'translate(0,0) scale(1.35)', opacity: 1 },
                             { offset: 1, transform: 'translate(0,0) scale(1)', opacity: 1 }
-                        ], { duration: 700, delay: delay, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' });
+                        ], { duration: 800, delay: delay, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' });
                         (function(a) {
                             if (a && a.onfinish) a.onfinish = function() { a.cancel(); app.style.transform = ''; app.style.opacity = ''; };
                         })(anim);
                     }
                 });
-                setTimeout(function() { if (screenEl) screenEl.style.overflow = ''; }, 1000);
+                setTimeout(function() { if (screenEl) screenEl.style.overflow = ''; }, 1200);
             })();
             if (lockEl && lockEl.animate) {
                 lockEl.classList.add('is-unlocking');
