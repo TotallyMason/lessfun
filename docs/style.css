@@ -14304,15 +14304,26 @@ body.battery-saver .site-snow{display:none}
 .ch-lock-clock { font-size:46px; font-weight:200; letter-spacing:-.02em; line-height:1; color:#fff; text-shadow:0 0 22px rgba(255,255,255,.35); }
 .ch-lock-date { font-size:12px; font-weight:500; opacity:.92; color:#fff; }
 .ch-lock-hint { margin-top:auto; margin-bottom:20px; font-size:8px; opacity:.32; }
-.ch-lock-pass { width:80%; margin-top:18px; display:flex; flex-direction:column; gap:8px; transform:translateY(-120%); opacity:0; transition:transform .35s ease, opacity .35s ease; pointer-events:none; position:relative; }
-.ch-lock-pass.is-open { transform:translateY(0); opacity:1; pointer-events:auto; }
-.ch-lock-pass input { padding:8px 10px; border-radius:10px; border:1px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff; font-size:13px; }
-.ch-lock-pass button { padding:8px 10px; border-radius:10px; border:0; background:#0a84ff; color:#fff; font-weight:700; cursor:pointer; }
-.ch-lock-pass #chLockPassMsg { font-size:11px; opacity:.85; min-height:14px; }
-.ch-lock-dots { display:flex; gap:12px; justify-content:center; margin:6px 0; }
-.ch-lock-dots span { width:14px; height:14px; border-radius:50%; border:2px solid #fff; background:transparent; box-sizing:border-box; transition:background .15s ease; }
+.ch-lock-pass { position:absolute; inset:0; z-index:2; display:flex; flex-direction:column; align-items:center; box-sizing:border-box; padding:60px 10px 14px; color:#fff; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif; opacity:0; transition:opacity .25s ease; pointer-events:none; }
+.ch-lock-pass.is-open { opacity:1; pointer-events:auto; }
+.ch-phone-lock:has(.ch-lock-pass.is-open) .ch-lock-clock,
+.ch-phone-lock:has(.ch-lock-pass.is-open) .ch-lock-date,
+.ch-phone-lock:has(.ch-lock-pass.is-open) .ch-lock-hint { display:none; }
+.ch-phone-lock:has(.ch-lock-pass.is-open)::after { content:""; position:absolute; inset:0; z-index:0; background:rgba(0,0,0,.6); }
+.ch-lock-pass-title { font-size:13px; font-weight:500; letter-spacing:.01em; margin-bottom:12px; }
+.ch-lock-dots { display:flex; gap:11px; justify-content:center; margin:0 0 2px; }
+.ch-lock-dots span { width:10px; height:10px; border-radius:50%; border:1.3px solid rgba(255,255,255,.9); background:transparent; box-sizing:border-box; transition:background .15s ease; }
 .ch-lock-dots span.is-filled { background:#fff; }
-.ch-lock-pass-input { position:absolute; inset:0; opacity:0; width:100%; height:100%; pointer-events:auto; }
+.ch-lock-pass #chLockPassMsg { font-size:9px; opacity:.85; min-height:12px; }
+.ch-lock-keys { display:grid; grid-template-columns:repeat(3, 52px); gap:9px 12px; justify-content:center; margin-top:10px; }
+.ch-lock-key { width:52px; height:52px; border-radius:50%; border:0; padding:0; background:rgba(255,255,255,.09); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font:inherit; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+.ch-lock-key:active { background:rgba(255,255,255,.22); }
+.ch-lock-key.is-zero { grid-column:2; }
+.ch-lock-key-num { font-size:22px; font-weight:400; line-height:1; }
+.ch-lock-key-sub { font-size:6px; font-weight:600; letter-spacing:.12em; }
+.ch-lock-pass-foot { margin-top:auto; width:100%; display:flex; justify-content:space-between; align-items:center; padding:0 8px; box-sizing:border-box; }
+.ch-lock-link { background:none; border:0; color:#fff; font:500 11px -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif; padding:6px 4px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.ch-lock-pass-input { position:absolute; inset:0; opacity:0; width:100%; height:100%; pointer-events:none; }
 .ch-phone-home::before { display:none; }
 .ch-home-clock, .ch-home-date { display:none; }
 .ch-home-hint {

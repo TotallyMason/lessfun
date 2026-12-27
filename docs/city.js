@@ -5589,6 +5589,23 @@
         var el = document.getElementById('chLockPass');
         if (el) el.classList.remove('is-open');
     }
+    function cityLockKey(d) {
+        var input = document.getElementById('chLockPassInput');
+        if (!input) return;
+        var v = String(input.value || '');
+        if (v.length >= 6) return;
+        input.value = v + d;
+        cityPhonePasswordDots();
+        cityPhonePasswordMaybeSubmit();
+    }
+    function cityLockCancel() {
+        var input = document.getElementById('chLockPassInput');
+        if (input) input.value = '';
+        cityPhonePasswordDots();
+        var msg = document.getElementById('chLockPassMsg');
+        if (msg) msg.textContent = '';
+        cityPhonePasswordPromptHide();
+    }
     function cityPhonePasswordSubmit() {
         var input = document.getElementById('chLockPassInput');
         var val = input ? String(input.value || '') : '';
@@ -24661,9 +24678,26 @@
                                 '<div class="ch-lock-date" id="chLockDate"></div>' +
                                 '<div class="ch-lock-hint">Press power to unlock</div>' +
                                 '<div class="ch-lock-pass" id="chLockPass">' +
+                                    '<div class="ch-lock-pass-title">Enter Passcode</div>' +
                                     '<div class="ch-lock-dots" id="chLockDots"><span></span><span></span><span></span><span></span><span></span><span></span></div>' +
-                                    '<input id="chLockPassInput" class="ch-lock-pass-input" type="tel" inputmode="numeric" maxlength="6" autocomplete="off" oninput="cityPhonePasswordDots(); cityPhonePasswordMaybeSubmit();" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cityPhonePasswordSubmit();}">' +
                                     '<div id="chLockPassMsg"></div>' +
+                                    '<div class="ch-lock-keys">' +
+                                        '<button type="button" class="ch-lock-key" onpointerdown="event.preventDefault();cityLockKey(\'1\')"><span class="ch-lock-key-num">1</span></button>' +
+                                        '<button type="button" class="ch-lock-key" onpointerdown="event.preventDefault();cityLockKey(\'2\')"><span class="ch-lock-key-num">2</span><span class="ch-lock-key-sub">ABC</span></button>' +
+                                        '<button type="button" class="ch-lock-key" onpointerdown="event.preventDefault();cityLockKey(\'3\')"><span class="ch-lock-key-num">3</span><span class="ch-lock-key-sub">DEF</span></button>' +
+                                        '<button type="button" class="ch-lock-key" onpointerdown="event.preventDefault();cityLockKey(\'4\')"><span class="ch-lock-key-num">4</span><span class="ch-lock-key-sub">GHI</span></button>' +
+                                        '<button type="button" class="ch-lock-key" onpointerdown="event.preventDefault();cityLockKey(\'5\')"><span class="ch-lock-key-num">5</span><span class="ch-lock-key-sub">JKL</span></button>' +
+                                        '<button type="button" class="ch-lock-key" onpointerdown="event.preventDefault();cityLockKey(\'6\')"><span class="ch-lock-key-num">6</span><span class="ch-lock-key-sub">MNO</span></button>' +
+                                        '<button type="button" class="ch-lock-key" onpointerdown="event.preventDefault();cityLockKey(\'7\')"><span class="ch-lock-key-num">7</span><span class="ch-lock-key-sub">PQRS</span></button>' +
+                                        '<button type="button" class="ch-lock-key" onpointerdown="event.preventDefault();cityLockKey(\'8\')"><span class="ch-lock-key-num">8</span><span class="ch-lock-key-sub">TUV</span></button>' +
+                                        '<button type="button" class="ch-lock-key" onpointerdown="event.preventDefault();cityLockKey(\'9\')"><span class="ch-lock-key-num">9</span><span class="ch-lock-key-sub">WXYZ</span></button>' +
+                                        '<button type="button" class="ch-lock-key is-zero" onpointerdown="event.preventDefault();cityLockKey(\'0\')"><span class="ch-lock-key-num">0</span></button>' +
+                                    '</div>' +
+                                    '<div class="ch-lock-pass-foot">' +
+                                        '<button type="button" class="ch-lock-link" onpointerdown="event.preventDefault()">Emergency</button>' +
+                                        '<button type="button" class="ch-lock-link" onpointerdown="event.preventDefault();cityLockCancel()">Cancel</button>' +
+                                    '</div>' +
+                                    '<input id="chLockPassInput" class="ch-lock-pass-input" type="tel" inputmode="numeric" maxlength="6" autocomplete="off" oninput="cityPhonePasswordDots(); cityPhonePasswordMaybeSubmit();" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cityPhonePasswordSubmit();}">' +
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-top"><span class="ch-phone-clock" id="chPhoneClock">--:--</span><span class="ch-phone-status-right"><span class="ch-phone-signal" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span class="ch-phone-wifi" aria-hidden="true"><svg viewBox="0 0 16 16" width="9" height="9" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5.5C4.5 2 11.5 2 15 5.5"/><path d="M3.5 8C6 5.5 10 5.5 12.5 8"/><path d="M6 10.5C7.1 9.4 8.9 9.4 10 10.5"/><circle cx="8" cy="13" r="0.9" fill="#fff" stroke="none"/></svg></span><span id="chPhoneBattery">' + cityBattery + '%</span></span></div>' +
@@ -25390,6 +25424,8 @@
     window.cityPhonePasswordSubmit = cityPhonePasswordSubmit;
     window.cityPhonePasswordDots = cityPhonePasswordDots;
     window.cityPhonePasswordMaybeSubmit = cityPhonePasswordMaybeSubmit;
+    window.cityLockKey = cityLockKey;
+    window.cityLockCancel = cityLockCancel;
     window.cityPhoneAODTap = cityPhoneAODTap;
     window.cityPhoneIslandShow = cityPhoneIslandShow;
     window.cityPhoneIslandPress = cityPhoneIslandPress;
