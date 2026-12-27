@@ -6013,10 +6013,11 @@
             if (lockEl && lockEl.animate) {
                 lockEl.classList.add('is-unlocking');
                 var outAnim = lockEl.animate([
-                    { opacity: 1, transform: 'translateY(0) scale(1)', filter: 'blur(0px)' },
-                    { opacity: 0.9, transform: 'translateY(0) scale(1)', filter: 'blur(10px)' },
-                    { opacity: 0, transform: 'translateY(-100%) scale(1)', filter: 'blur(16px)' }
-                ], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
+                    { offset: 0, opacity: 1, transform: 'translateY(0) scale(1)', filter: 'blur(0px)' },
+                    { offset: 0.22, opacity: 0.9, transform: 'translateY(0) scale(1)', filter: 'blur(10px)' },
+                    { offset: 0.48, opacity: 0.85, transform: 'translateY(0) scale(1)', filter: 'blur(14px)' },
+                    { offset: 1, opacity: 0, transform: 'translateY(-100%) scale(1)', filter: 'blur(18px)' }
+                ], { duration: 720, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
                 outAnim.onfinish = function() {
                     if (!phoneLocked) {
                         lockEl.classList.remove('is-on');
