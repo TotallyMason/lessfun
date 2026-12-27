@@ -9184,8 +9184,9 @@
     // emergency alerts now use only the Dynamic Island
     function quakeWarnTick(secLeft, mag, active) {
         if (!document.getElementById('chPhone')) return;
-        var _isl = active ? ('Shaking now \u00b7 M' + mag.toFixed(1)) : (secLeft <= 0 ? 'Shaking now' : ('Shaking in ' + Math.max(1, Math.min(10, Math.ceil(secLeft))) + 's'));
-        cityPhoneIslandSet(_isl, '\u26a0\ufe0f');
+        var _active = active || secLeft <= 0;
+        var _isl = _active ? ('Shaking now' + (mag ? (' \u00b7 M' + mag.toFixed(1)) : '')) : ('Shaking in ' + Math.max(1, Math.min(10, Math.ceil(secLeft))) + 's');
+        cityPhoneIslandSet(_isl, '\u26a0\ufe0f', null, _active ? null : 'quake');
         var q = S.quake;
         if (q) q.alertOn = true;
     }
@@ -26128,7 +26129,7 @@
     function cityPhoneIslandCollapse() {
         var e2 = document.getElementById('chPhoneIsland');
         if (e2) {
-            e2.classList.remove('is-expanded', 'is-pulse', 'is-tappable', 'is-bump', 'is-music', 'is-compact', 'is-tornado');
+            e2.classList.remove('is-expanded', 'is-pulse', 'is-tappable', 'is-bump', 'is-music', 'is-compact', 'is-tornado', 'is-quake');
             e2.onclick = null;
         }
         if (cityPhoneIslandBumpTimer) { clearTimeout(cityPhoneIslandBumpTimer); cityPhoneIslandBumpTimer = null; }
@@ -26144,9 +26145,10 @@
         var content = document.getElementById('chPhoneIslandContent');
         if (!el) return;
         cityPhoneIslandMode = 'alert';
-        el.classList.remove('is-music', 'is-compact', 'is-tornado');
+        el.classList.remove('is-music', 'is-compact', 'is-tornado', 'is-quake');
         if (variant === 'compact') el.classList.add('is-compact');
         if (variant === 'tornado') el.classList.add('is-tornado');
+        if (variant === 'quake') el.classList.add('is-quake');
         var full = (icon ? icon + '  ' : '') + (text || '');
         var changed = !content || content.textContent !== full;
         if (changed && content) content.textContent = full;
@@ -26163,7 +26165,7 @@
         var content = document.getElementById('chPhoneIslandContent');
         if (!el) return;
         cityPhoneIslandMode = 'alert';
-        el.classList.remove('is-music', 'is-compact', 'is-tornado');
+        el.classList.remove('is-music', 'is-compact', 'is-tornado', 'is-quake');
         if (variant === 'compact') el.classList.add('is-compact');
         if (variant === 'tornado') el.classList.add('is-tornado');
         if (content) content.textContent = (icon ? icon + '  ' : '') + (text || '');
@@ -26178,7 +26180,7 @@
     function cityPhoneIslandHide() {
         var el = document.getElementById('chPhoneIsland');
         if (el) {
-            el.classList.remove('is-expanded', 'is-pulse', 'is-tappable', 'is-bump', 'is-music', 'is-compact', 'is-tornado');
+            el.classList.remove('is-expanded', 'is-pulse', 'is-tappable', 'is-bump', 'is-music', 'is-compact', 'is-tornado', 'is-quake');
             el.onclick = null;
         }
         if (cityPhoneIslandBumpTimer) { clearTimeout(cityPhoneIslandBumpTimer); cityPhoneIslandBumpTimer = null; }

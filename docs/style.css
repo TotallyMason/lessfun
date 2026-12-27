@@ -14131,6 +14131,10 @@ body.battery-saver .site-snow{display:none}
     width:56%; height:28px; padding:0 8px;
     transform:translateX(-50%) scale(1);
 }
+.ch-phone-island.is-expanded.is-quake {
+    width:62%; height:30px; padding:0 8px;
+    transform:translateX(-50%) scale(1);
+}
 .ch-phone-island.is-pulse { animation:chIslandPulse .62s cubic-bezier(.22,1,.36,1); }
 .ch-phone-island.is-tappable { cursor:pointer; }
 .ch-island-stop {
