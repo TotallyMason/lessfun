@@ -25365,6 +25365,9 @@
     }
     window.cityPhoneSetApp = cityPhoneSetApp;
     window.cityPhonePowerToggle = cityPhonePowerToggle;
+    window.cityPhonePasswordSet = cityPhonePasswordSet;
+    window.cityPhonePasswordClear = cityPhonePasswordClear;
+    window.cityPhonePasswordSubmit = cityPhonePasswordSubmit;
     window.cityPhoneAODTap = cityPhoneAODTap;
     window.cityPhoneIslandShow = cityPhoneIslandShow;
     window.cityPhoneIslandPress = cityPhoneIslandPress;
