@@ -30936,6 +30936,8 @@
         try { cityHomeEnsureLoaded(); } catch (e) { try { streamWorld(true); } catch (e2) {} }
         var b = cityHomeFindBuilding();
         if (!b) { p.x = _px; p.y = _py; toast('Home is not loaded', '#ffd166'); return; }
+        var _hd = Math.round(Math.hypot((b.x + b.w / 2) - S.home.x, (b.y + b.h / 2) - S.home.y));
+        toast('Home ' + (S.home.name || '?') + ' -> ' + b.kind + ' dist ' + _hd, '#ffd166');
         try {
             fadeTransition(function () {
                 S.whSave = { x: _px, y: _py };
