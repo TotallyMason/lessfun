@@ -14278,12 +14278,15 @@ body.battery-saver .site-snow{display:none}
 
 .ch-phone-lock {
     position:absolute; inset:0; z-index:6;
-    display:none; flex-direction:column; align-items:center; justify-content:flex-start;
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
     gap:4px; color:#fff; text-align:center; padding-top:58px; padding-bottom:20px;
     background:linear-gradient(180deg, rgba(0,0,0,.15), rgba(0,0,0,.35));
     background-size:cover; background-position:center;
+    opacity:0; visibility:hidden; pointer-events:none;
+    transform:scale(1.02);
+    transition:opacity .4s ease, visibility .4s ease, transform .4s ease;
 }
-.ch-phone-lock.is-on { display:flex; }
+.ch-phone-lock.is-on { opacity:1; visibility:visible; pointer-events:auto; transform:scale(1); }
 .ch-phone:has(.ch-phone-lock.is-on) .ch-phone-top { display:none; }
 .ch-phone:has(.ch-phone-blackout.is-on) .ch-phone-lock { z-index:11; background-color:#000; }
 .ch-phone:has(.ch-phone-blackout.is-on) .ch-phone-lock::before {
