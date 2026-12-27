@@ -6082,6 +6082,9 @@
     function cityPhoneAODTap(e) {
         if (!phonePoweredOff || phoneUnlocking) return;
         if (e && e.target && (e.target.id === 'chPhonePower' || (e.target.closest && e.target.closest('#chPhonePower')))) return;
+        if (e && e.target && e.target.closest && e.target.closest('#chLockPass')) return;
+        var passOpen = document.getElementById('chLockPass');
+        if (passOpen && passOpen.classList.contains('is-open')) return;
         if (e) { try { e.preventDefault(); e.stopPropagation(); } catch (err) {} }
         cityPhonePowerToggle();
     }
