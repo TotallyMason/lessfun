@@ -15915,7 +15915,7 @@
         var price = wh.homePrice;
         if (p.cash < price) { toast('Need \u00a5' + price.toLocaleString() + ' for this place', '#ff9aa8'); return; }
         p.cash -= price;
-        S.home = { name: wh.name, x: b ? (b.x + b.w / 2) : wh.b.x + wh.b.w / 2, y: b ? (b.y + b.h / 2) : wh.b.y + wh.b.h / 2, price: price };
+        S.home = { name: wh.name, kind: wh.kind, x: b ? (b.x + b.w / 2) : wh.b.x + wh.b.w / 2, y: b ? (b.y + b.h / 2) : wh.b.y + wh.b.h / 2, price: price };
         if (S.wh === wh) cityHomeAddStations(wh);
         S.totalEarned += 0;
         writeSave();
@@ -30932,17 +30932,14 @@
         if (p.car) { toast('Get out of the car first', '#ffd166'); return; }
         if (S.scene === 'wh') { toast('You are already inside', '#ffd166'); return; }
         var _px = p.x, _py = p.y;
-        p.x = S.home.x; p.y = S.home.y;
-        try { cityHomeEnsureLoaded(); } catch (e) { try { streamWorld(true); } catch (e2) {} }
-        var b = cityHomeFindBuilding();
-        if (!b) { p.x = _px; p.y = _py; toast('Home is not loaded', '#ffd166'); return; }
-        var _hd = Math.round(Math.hypot((b.x + b.w / 2) - S.home.x, (b.y + b.h / 2) - S.home.y));
-        toast('Home ' + (S.home.name || '?') + ' -> ' + b.kind + ' dist ' + _hd, '#ffd166');
+        var _kind = S.home.kind || 'house';
+        var b = { kind: _kind, x: S.home.x - 400, y: S.home.y - 300, w: 800, h: 600, seed: 1 };
         try {
             fadeTransition(function () {
                 S.whSave = { x: _px, y: _py };
                 S.scene = 'wh';
                 S.wh = buildPlaceInterior(b);
+                if (S.home.name) S.wh.name = S.home.name;
                 p.x = 0; p.y = S.wh.h / 2 - 120;
                 p.angle = -Math.PI / 2; p.aim = -Math.PI / 2; p.footAnim = 0;
                 S.cam.x = p.x; S.cam.y = p.y;
