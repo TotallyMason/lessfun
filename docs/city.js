@@ -2535,7 +2535,6 @@
         S.seed = 2187; // fixed seed: the map is prebuilt, the same city every run
         S.over = false;
         S.started = false;
-        S.dayT = 24;
         S.wanted = 0; S.wantedCool = 0; S.wantedFlash = 0; S.crimes = 0; S.temp = 21 + Math.floor(Math.random() * 14);
         S.missionsDone = 0; S.missionCool = 0;
         S.anim = null; S.tankTimer = 0; S.fade = null;
@@ -10062,31 +10061,34 @@
                         ai.signalT = 0;
                         var _pt = ai.pendingTurn;
                         ai.pendingTurn = null;
-                        if (_pt && !_noTurn) {
-                            var _roadCenter = Math.round((ai.axis === 'x' ? car.y : car.x) / CELL - 0.5);
-                            _roadCenter = (_roadCenter + 0.5) * CELL;
-                            var _icx = ai.axis === 'x' ? _nextPos : _roadCenter;
-                            var _icy = ai.axis === 'x' ? _roadCenter : _nextPos;
-                            var _laneX = _icx + (_pt.sign > 0 ? -34 : 34);
-                            var _laneY = _icy + (_pt.sign > 0 ? 34 : -34);
-                            ai.turning = true;
-                            ai.turnTimer = 0.7;
-                            ai.turnDur = 0.7;
-                            ai.oldAxis = ai.axis;
-                            ai.oldSign = ai.sign;
-                            ai.turnTargetAxis = _pt.axis;
-                            ai.turnTargetSign = _pt.sign;
-                            ai.turnSX = car.x; ai.turnSY = car.y;
-                            if (_pt.axis === 'y') {
-                                ai.turnEX = _laneX;
-                                ai.turnEY = _icy + _pt.sign * 90;
-                                ai.turnCX = _laneX;
-                                ai.turnCY = car.y;
+                        if (_pt && !_noTurn && _pt.ix != null) {
+                            var _icx = _pt.ix;
+                            var _icy = _pt.iy;
+                            var _rem = ((ai.axis === 'x' ? _icx - car.x : _icy - car.y)) * ai.sign;
+                            if (_rem > -50 && _rem < 130) {
+                                var _laneX = _icx + (_pt.sign > 0 ? -34 : 34);
+                                var _laneY = _icy + (_pt.sign > 0 ? 34 : -34);
+                                ai.turning = true;
+                                ai.turnTimer = 0.7;
+                                ai.turnDur = 0.7;
+                                ai.oldAxis = ai.axis;
+                                ai.oldSign = ai.sign;
+                                ai.turnTargetAxis = _pt.axis;
+                                ai.turnTargetSign = _pt.sign;
+                                ai.turnSX = car.x; ai.turnSY = car.y;
+                                if (_pt.axis === 'y') {
+                                    ai.turnEX = _laneX;
+                                    ai.turnEY = _icy + _pt.sign * 90;
+                                    ai.turnCX = _laneX;
+                                    ai.turnCY = car.y;
+                                } else {
+                                    ai.turnEX = _icx + _pt.sign * 90;
+                                    ai.turnEY = _laneY;
+                                    ai.turnCX = car.x;
+                                    ai.turnCY = _laneY;
+                                }
                             } else {
-                                ai.turnEX = _icx + _pt.sign * 90;
-                                ai.turnEY = _laneY;
-                                ai.turnCX = car.x;
-                                ai.turnCY = _laneY;
+                                ai.turnCooldown = 2;
                             }
                         }
                     }
@@ -10094,8 +10096,10 @@
                     if (Math.random() < 0.02) {
                         var _tA = ai.axis === 'x' ? 'y' : 'x';
                         var _tS = ai.axis === 'x' ? ai.sign : -ai.sign;
+                        var _rcNow = Math.round((ai.axis === 'x' ? car.y : car.x) / CELL - 0.5);
+                        _rcNow = (_rcNow + 0.5) * CELL;
                         ai.signalT = Math.max(0.25, _distNext / _speedNow);
-                        ai.pendingTurn = { axis: _tA, sign: _tS };
+                        ai.pendingTurn = { axis: _tA, sign: _tS, ix: ai.axis === 'x' ? _nextPos : _rcNow, iy: ai.axis === 'x' ? _rcNow : _nextPos };
                         ai.turnCooldown = 60 + Math.random() * 60;
                         var _hx = ai.axis === 'x' ? ai.sign : 0, _hy = ai.axis === 'y' ? ai.sign : 0;
                         var _nxh = _tA === 'x' ? _tS : 0, _nyh = _tA === 'y' ? _tS : 0;
@@ -17960,20 +17964,6 @@
         return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
     }
 
-    function mixHex(a, b, t) {
-        if (t <= 0) return a;
-        if (t >= 1) return b;
-        var na = parseInt(a.slice(1), 16), nb = parseInt(b.slice(1), 16);
-        var r = Math.round(((na >> 16) & 255) * (1 - t) + ((nb >> 16) & 255) * t);
-        var g = Math.round(((na >> 8) & 255) * (1 - t) + ((nb >> 8) & 255) * t);
-        var bl = Math.round((na & 255) * (1 - t) + (nb & 255) * t);
-        return '#' + ((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1);
-    }
-
-    var DAY_LEN = 300;      // seconds for one full day/night cycle
-    var cityDayLevel = 0;   // 0 = night, 1 = full day
-    var cityDusk = 0;       // 0..1 sunrise/sunset tint
-
     function glowSprite(color) {
         if (glowCache[color]) return glowCache[color];
         var c = document.createElement('canvas');
@@ -18002,7 +17992,7 @@
     function drawGlow(x, y, r, color, alpha) {
         if (!glowVisible(x, y, r)) return;
         var g = glowSprite(color);
-        ctx.globalAlpha = alpha * (1 - cityDayLevel * 0.85);
+        ctx.globalAlpha = alpha;
         ctx.globalCompositeOperation = 'lighter';
         ctx.drawImage(g, x - r, y - r, r * 2, r * 2);
         ctx.globalCompositeOperation = 'source-over';
@@ -18015,7 +18005,7 @@
             var _gl = list[_gi];
             if (!glowVisible(_gl[0], _gl[1], _gl[2])) continue;
             if (!any) { ctx.globalCompositeOperation = 'lighter'; any = true; }
-            ctx.globalAlpha = _gl[4] * (1 - cityDayLevel * 0.85);
+            ctx.globalAlpha = _gl[4];
             var _gg = glowSprite(_gl[3]);
             ctx.drawImage(_gg, _gl[0] - _gl[2], _gl[1] - _gl[2], _gl[2] * 2, _gl[2] * 2);
         }
@@ -19104,9 +19094,9 @@
         
         // Night sky: deep navy gradient with fixed stars and a moon
         var skyGrad = ctx.createLinearGradient(0, 0, 0, H / 2);
-        skyGrad.addColorStop(0, mixHex(mixHex('#04060c', '#2f6fb5', cityDayLevel), '#d9793f', cityDusk * 0.45));
-        skyGrad.addColorStop(0.5, mixHex(mixHex('#0a1020', '#7db8ea', cityDayLevel), '#f0a25e', cityDusk * 0.5));
-        skyGrad.addColorStop(1, mixHex(mixHex('#05070c', '#c9e2f5', cityDayLevel), '#ffbe78', cityDusk * 0.55));
+        skyGrad.addColorStop(0, '#04060c');
+        skyGrad.addColorStop(0.5, '#0a1020');
+        skyGrad.addColorStop(1, '#05070c');
         ctx.fillStyle = skyGrad;
         ctx.fillRect(view.l - 4, view.t - 4, vw + 8, vh + 8);
         var sg = 190;
@@ -19114,8 +19104,8 @@
         for (var sx = sx0; sx < view.r + sg; sx += sg) {
             for (var sy = sy0; sy < view.b + sg; sy += sg) {
                 var sh = hash(sx, sy);
-                if (sh > 0.42 || cityDayLevel > 0.92) continue;
-                ctx.globalAlpha = (0.2 + sh * 0.65) * (1 - cityDayLevel);
+                if (sh > 0.42) continue;
+                ctx.globalAlpha = 0.2 + sh * 0.65;
                 ctx.fillStyle = '#dceaff';
                 ctx.fillRect(sx + sh * sg * 0.8, sy + hash(sx + 9, sy + 3) * sg * 0.8, 0.6 + hash(sy, sx) * 1.1, 0.6 + hash(sy, sx) * 1.1);
             }
@@ -24584,7 +24574,6 @@
         }
         cityAudioT += dt;
         if (cityAudioT >= 0.05) { updateAudio(cityAudioT); cityAudioT = 0; }
-        S.dayT = ((S.dayT || 0) + dt) % DAY_LEN;
         var _ren0 = performance.now();
         render();
         cityRenderMs = performance.now() - _ren0;
@@ -24593,10 +24582,6 @@
 
     function render() {
         if (!ctx) return;
-        var _todRaw = Math.cos((((S.dayT || 0) % DAY_LEN) / DAY_LEN) * TAU);
-        cityDayLevel = clamp((_todRaw + 0.15) / 0.55, 0, 1);
-        cityDayLevel = cityDayLevel * cityDayLevel * (3 - 2 * cityDayLevel);
-        cityDusk = clamp(1 - Math.abs(_todRaw) / 0.42, 0, 1);
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
         ctx.clearRect(0, 0, W, H);
         if (!S.started && cityHudDrawn && hudCtx && hudCanvas) {
@@ -24639,23 +24624,6 @@
         if (S.scene === 'wh') drawWarehouseScene();
         else drawWorld();
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-        // day/night ambient light overlay
-        if (S.scene !== 'wh') {
-            if (cityDayLevel > 0.01) {
-                ctx.globalCompositeOperation = 'screen';
-                ctx.fillStyle = 'rgba(126,162,204,' + (cityDayLevel * 0.5).toFixed(3) + ')';
-                ctx.fillRect(0, 0, W, H);
-                ctx.globalCompositeOperation = 'source-over';
-                ctx.fillStyle = 'rgba(255,236,196,' + (cityDayLevel * 0.05).toFixed(3) + ')';
-                ctx.fillRect(0, 0, W, H);
-            }
-            if (cityDusk > 0.02) {
-                ctx.globalCompositeOperation = 'screen';
-                ctx.fillStyle = 'rgba(255,124,58,' + (cityDusk * 0.2).toFixed(3) + ')';
-                ctx.fillRect(0, 0, W, H);
-                ctx.globalCompositeOperation = 'source-over';
-            }
-        }
         drawRemoteTags();
         // cold shimmer (wavy air) when temp <= 15
         if (S.started && S.temp != null && S.temp <= 15) {
