@@ -1917,6 +1917,9 @@
 
     function streamTick() {
         if (!S.chunkQ.length) return;
+        var _nowCh = performance.now();
+        if (streamTick._next && _nowCh < streamTick._next) return;
+        streamTick._next = _nowCh + 120;
         var key = S.chunkQ.shift();
         var parts = key.split(',');
         if (buildChunk(Number(parts[0]), Number(parts[1]))) rebuildWorldArrays();
@@ -3844,6 +3847,8 @@
     }
 
     var padHeld = {};
+    var PAD_KEYS = ['w', 'a', 's', 'd', ' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
+    var padWant = {};
     function pollGamepad() {
         if (!navigator.getGamepads) return;
         var gp = null;
@@ -3851,7 +3856,8 @@
             var pads = navigator.getGamepads();
             for (var i = 0; i < pads.length; i++) { if (pads[i] && pads[i].connected) { gp = pads[i]; break; } }
         } catch (e) { return; }
-        var want = {};
+        var want = padWant;
+        for (var wi = 0; wi < PAD_KEYS.length; wi++) want[PAD_KEYS[wi]] = false;
         if (gp && S.started && !S.over) {
             var tgt = document.activeElement;
             var typing = tgt && tgt.tagName && /^(input|textarea|select)$/i.test(tgt.tagName);
@@ -3874,19 +3880,17 @@
                 if (b[7] && b[7].value > 0.1) want.w = true;
                 if (b[6] && b[6].value > 0.1) want.s = true;
                 if (b[4] && b[4].pressed) want[' '] = true;
-                var edge = function (idx) { return b[idx] && b[idx].pressed && !padHeld['b' + idx]; };
-                if (edge(0)) interact();
-                if (edge(1)) startReload();
-                if (edge(2)) firePlayer();
-                if (edge(3)) cityTogglePhone();
-                if (edge(8)) cityTogglePhone();
-                if (edge(9)) { S.mapOpen = !S.mapOpen; S.mapHits = []; }
+                if (b[0] && b[0].pressed && !padHeld.b0) interact();
+                if (b[1] && b[1].pressed && !padHeld.b1) startReload();
+                if (b[2] && b[2].pressed && !padHeld.b2) firePlayer();
+                if (b[3] && b[3].pressed && !padHeld.b3) cityTogglePhone();
+                if (b[8] && b[8].pressed && !padHeld.b8) cityTogglePhone();
+                if (b[9] && b[9].pressed && !padHeld.b9) { S.mapOpen = !S.mapOpen; S.mapHits = []; }
             }
         }
         if (gp && gp.buttons) for (var bi = 0; bi < gp.buttons.length; bi++) padHeld['b' + bi] = !!(gp.buttons[bi] && gp.buttons[bi].pressed);
-        var all = ['w', 'a', 's', 'd', ' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
-        for (var k = 0; k < all.length; k++) {
-            var key = all[k];
+        for (var k = 0; k < PAD_KEYS.length; k++) {
+            var key = PAD_KEYS[k];
             if (want[key]) { keys[key] = true; padHeld[key] = true; }
             else if (padHeld[key]) { keys[key] = false; padHeld[key] = false; }
         }
@@ -5667,16 +5671,7 @@
 
     /* The phone is a live city map. It is always centred on the player, so it
        re-centres itself as you drive or run. */
-    function drawPhoneMap() {
-        var cv = document.getElementById('chPhoneMap');
-        if (!cv || !S.player) return;
-        var rect = cv.getBoundingClientRect();
-        if (rect.width < 8 || rect.height < 8) return;
-        var dpr = Math.min(2, window.devicePixelRatio || 1);
-        var cw = Math.round(rect.width * dpr), ch = Math.round(rect.height * dpr);
-        if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
-        var g = cv.getContext('2d');
-        if (!g) return;
+    function cityPhoneUpdateClocks() {
         var now = new Date();
         var timeText = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
         var clock = document.getElementById('chPhoneClock');
@@ -5689,6 +5684,18 @@
         if (lClock) lClock.textContent = timeText;
         var lDate = document.getElementById('chLockDate');
         if (lDate) lDate.textContent = ['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'][now.getDay()] + ', ' + (now.getMonth() + 1) + '/' + now.getDate();
+    }
+    function drawPhoneMap() {
+        var cv = document.getElementById('chPhoneMap');
+        if (!cv || !S.player) return;
+        var rect = cv.getBoundingClientRect();
+        if (rect.width < 8 || rect.height < 8) return;
+        var dpr = Math.min(2, window.devicePixelRatio || 1);
+        var cw = Math.round(rect.width * dpr), ch = Math.round(rect.height * dpr);
+        if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+        var g = cv.getContext('2d');
+        if (!g) return;
+        cityPhoneUpdateClocks();
         updatePhoneTaxiUi();
         updatePhoneJobsUi();
         updatePhoneGarageUi();
@@ -9851,38 +9858,43 @@
         car.angle += norm(tang - car.angle) * Math.min(1, dt * 9);
     }
 
+    var trafGrid = {}, trafGridTick = 0, trafNearPeds = [], trafScratch = [];
+    function trafNearInto(c, out) {
+        out.length = 0;
+        var gx = Math.floor(c.x / 200), gy = Math.floor(c.y / 200);
+        for (var xx = gx - 1; xx <= gx + 1; xx++) {
+            for (var yy = gy - 1; yy <= gy + 1; yy++) {
+                var arr = trafGrid[xx * 100003 + yy];
+                if (arr) { for (var z = 0; z < arr.length; z++) out.push(arr[z]); }
+            }
+        }
+        return out;
+    }
     function updateTraffic(dt) {
         S.trafficTimer -= dt;
         var live = 0;
         S._slowFrame = (S._slowFrame || 0) + 1;
         var _slowTick = (S._slowFrame % 6) === 0;
         var _pxT = playerX(), _pyT = playerY();
-        var _nearPeds = [];
-        if (S.peds) {
-            for (var _npi = 0; _npi < S.peds.length; _npi++) {
-                var _np = S.peds[_npi];
-                if (_np && !_np.dead && Math.abs(_np.x - _pxT) < 1600 && Math.abs(_np.y - _pyT) < 1600) _nearPeds.push(_np);
-            }
-        }
         var _viewRT = Math.max(W, H) / (S.cam.zoom || 1) * 0.75 + 500;
-        var _tgrid = {}, _tcell = 200;
-        for (var _gi = 0; _gi < S.cars.length; _gi++) {
-            var _gc = S.cars[_gi];
-            if (!_gc || _gc.dead || _gc.remove) continue;
-            var _gk = Math.floor(_gc.x / _tcell) + ':' + Math.floor(_gc.y / _tcell);
-            (_tgrid[_gk] || (_tgrid[_gk] = [])).push(_gc);
-        }
-        function _tnear(c) {
-            var out = [];
-            var gx = Math.floor(c.x / _tcell), gy = Math.floor(c.y / _tcell);
-            for (var xx = gx - 1; xx <= gx + 1; xx++) {
-                for (var yy = gy - 1; yy <= gy + 1; yy++) {
-                    var arr = _tgrid[xx + ':' + yy];
-                    if (arr) { for (var z = 0; z < arr.length; z++) out.push(arr[z]); }
+        trafGridTick = (trafGridTick + 1) % 4;
+        if (trafGridTick === 0) {
+            trafNearPeds = [];
+            if (S.peds) {
+                for (var _npi = 0; _npi < S.peds.length; _npi++) {
+                    var _np = S.peds[_npi];
+                    if (_np && !_np.dead && Math.abs(_np.x - _pxT) < 1600 && Math.abs(_np.y - _pyT) < 1600) trafNearPeds.push(_np);
                 }
             }
-            return out;
+            trafGrid = {};
+            for (var _gi = 0; _gi < S.cars.length; _gi++) {
+                var _gc = S.cars[_gi];
+                if (!_gc || _gc.dead || _gc.remove) continue;
+                var _gk = Math.floor(_gc.x / 200) * 100003 + Math.floor(_gc.y / 200);
+                (trafGrid[_gk] || (trafGrid[_gk] = [])).push(_gc);
+            }
         }
+        var _nearPeds = trafNearPeds;
         for (var i = 0; i < S.cars.length; i++) {
             var car = S.cars[i];
             if (car.kind !== 'traffic' || car.boat || car.driver !== 'ai' || car.dead) continue;
@@ -9935,7 +9947,7 @@
             // brake for other cars / obstacles ahead on the same lane
             var leadCar = null, leadGap = Infinity;
             if (!_aiFar) {
-                var _nearT = _tnear(car);
+                var _nearT = trafNearInto(car, trafScratch);
                 for (var j = 0; j < _nearT.length; j++) {
                     var o = _nearT[j];
                     if (o === car || o.dead || o.remove) continue;
@@ -10091,7 +10103,7 @@
             var blocked = false;
             var _rbNear = len(car.x - RB_X, car.y - RB_Y) < RB_OUTER + 95;
             if (!ai.turning && car.speed > 0 && !_aiFar && !_rbNear) {
-                var _nearT2 = _tnear(car);
+                var _nearT2 = trafNearInto(car, trafScratch);
                 for (var k = 0; k < _nearT2.length; k++) {
                     var oc = _nearT2[k];
                     if (oc === car || oc.dead || oc.remove) continue;
@@ -24168,6 +24180,7 @@
     }
 
     var lastRender = 0;
+    var cityAudioT = 0;
     var cityHudLastDraw = 0, cityHudDrawn = false;
     var cityFpsFrames = 0;
     var cityFpsStart = 0;
@@ -24257,9 +24270,13 @@
         }
         if (chPhoneOpen) {
             chPhoneT += dt;
-            if (chPhoneT >= 0.05) { chPhoneT = 0; drawPhoneMap(); }
+            if (chPhoneT >= 0.05) {
+                chPhoneT = 0;
+                if (phonePoweredOff) cityPhoneUpdateClocks(); else drawPhoneMap();
+            }
         }
-        updateAudio(dt);
+        cityAudioT += dt;
+        if (cityAudioT >= 0.05) { updateAudio(cityAudioT); cityAudioT = 0; }
         var _ren0 = performance.now();
         render();
         cityRenderMs = performance.now() - _ren0;
@@ -24319,10 +24336,11 @@
             if (!S.heatBuf) S.heatBuf = document.createElement('canvas');
             var _cb = S.heatBuf;
             if (_cb.width !== _csw || _cb.height !== _csh) { _cb.width = _csw; _cb.height = _csh; }
-            var _cctx = _cb.getContext('2d');
+            if (!_cb._hctx) _cb._hctx = _cb.getContext('2d');
+            var _cctx = _cb._hctx;
             _cctx.clearRect(0, 0, _csw, _csh);
             _cctx.drawImage(ctx.canvas, 0, 0);
-            var _ctile = Math.max(8, Math.round(72 * _cs));
+            var _ctile = Math.max(8, Math.round(96 * _cs));
             var _cpad = Math.max(1, Math.round(2 * _cs));
             ctx.save();
             ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -24353,7 +24371,8 @@
             if (!S.heatBuf) S.heatBuf = document.createElement('canvas');
             var _hb = S.heatBuf;
             if (_hb.width !== _hsw || _hb.height !== _hsh) { _hb.width = _hsw; _hb.height = _hsh; }
-            var _hctx = _hb.getContext('2d');
+            if (!_hb._hctx) _hb._hctx = _hb.getContext('2d');
+            var _hctx = _hb._hctx;
             _hctx.clearRect(0, 0, _hsw, _hsh);
             _hctx.drawImage(ctx.canvas, 0, 0);
             ctx.save();
@@ -24365,7 +24384,7 @@
             ctx.clip();
             // two layers of rising hot-air columns
             var _t = S.time;
-            var _tile = Math.max(8, Math.round(72 * _hs));
+            var _tile = Math.max(8, Math.round(96 * _hs));
             var _hpad = Math.max(1, Math.round(2 * _hs));
             for (var _ly = 0; _ly < 2; _ly++) {
                 var _ls = _ly === 0 ? 1 : -0.8;
