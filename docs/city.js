@@ -6011,7 +6011,7 @@
                 homeEl.animate([{ opacity: 0, transform: 'scale(0.96)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 360, easing: 'cubic-bezier(.22,1,.36,1)' });
             }
             if (lockEl && lockEl.animate) {
-                var outAnim = lockEl.animate([{ opacity: 1, transform: 'translateY(0) scale(1)' }, { opacity: 0, transform: 'translateY(-10px) scale(1.03)' }], { duration: 300, easing: 'cubic-bezier(.22,1,.36,1)' });
+                var outAnim = lockEl.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 1, transform: 'translateY(-100%)' }], { duration: 360, easing: 'cubic-bezier(.22,1,.36,1)' });
                 outAnim.onfinish = function() {
                     if (!phoneLocked) {
                         lockEl.classList.remove('is-on');
