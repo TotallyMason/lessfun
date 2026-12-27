@@ -148,7 +148,7 @@
     var PED_PANTS = ['#1a202b', '#252d3a', '#3b3028', '#2c293c', '#444b52', '#5b4a3a'];
     var PED_HAIR = ['#15110d', '#2b1d13', '#4a3323', '#6b4c31', '#9a7a51', '#c1ad8b'];
     var CAR_COLORS = ['#d94f4f', '#4f7fd9', '#d9c04f', '#e6ebf2', '#333a44', '#7a4fd9', '#4fd9a7', '#c46a2e'];
-    var CAR_STYLES = ['sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'pickup', 'suv', 'taxi', 'tssc', 'sports', 'electric_sedan', 'limo', 'truck', 'bus', 'motorcycle', 'kei', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai'];
+    var CAR_STYLES = ['sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'pickup', 'suv', 'taxi', 'tssc', 'sports', 'electric_sedan', 'limo', 'truck', 'bus', 'motorcycle', 'kei', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai', 'bmw'];
     var PED_ROLES = ['local', 'local', 'business', 'tourist', 'worker', 'courier', 'jogger', 'elder', 'student', 'schoolgirl', 'salaryman', 'vendor'];
     var PED_HATS = ['', '#f0c96a', '#e8eef5', '#d94f4f', '#5fe7ff', '#242b36'];
 
@@ -177,6 +177,7 @@
         if (style === 'yatai') return { w: 50, h: 25 };
         if (style === 'wagon') return { w: 50, h: 24 };
         if (style === 'sports') return { w: 47, h: 22 };
+        if (style === 'bmw') return { w: 48, h: 23 };
         if (style === 'electric_sedan') return { w: 48, h: 24 };
         if (style === 'drift') return { w: 47, h: 22 };
         if (style === 'coupe') return { w: 45, h: 22 };
@@ -211,6 +212,7 @@
     function pickCarStyle(kind, tid) {
         if (kind === 'police') return 'cruiser';
         if (kind === 'tank') return 'tank';
+        if (kind === 'traffic' && Math.random() < 0.05) return 'bmw';
         var parked = ['sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'motorcycle', 'kei', 'kei', 'yatai', 'roadster', 'minivan', 'compact', 'sedan_lux', 'ute', 'coupe_gt', 'bus', 'bus', 'bus', 'panel', 'cabrio', 'wagon_x'];
         var traffic = ['sedan', 'sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'limo', 'truck', 'bus', 'bus', 'bus', 'bus', 'motorcycle', 'motorcycle', 'kei', 'kei', 'kei', 'drift', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai', 'roadster', 'minivan', 'compact', 'sedan_lux', 'ute', 'coupe_gt', 'bus', 'panel', 'cabrio', 'wagon_x'];
         var pool = kind === 'parked' ? parked : traffic;
@@ -1519,6 +1521,10 @@
         if (kind === 'traffic' && tid >= 0) {
             color = CAR_COLORS[Math.floor(hash(S.seed, tid * 13.1 + 3.7) * CAR_COLORS.length) % CAR_COLORS.length];
         }
+        if (style === 'bmw') {
+            var _bmwCols = ['#121418', '#7b8189', '#c0392b', '#f3f5f7'];
+            color = _bmwCols[Math.floor(hash(S.seed, tid * 17.3 + 9.1) * _bmwCols.length) % _bmwCols.length];
+        }
         var car = {
             x: x, y: y, angle: angle, vx: 0, vy: 0, speed: 0, steer: 0,
             tid: tid, places: 0,
@@ -1531,6 +1537,7 @@
         };
         // per-style handling so vehicles feel different
         if (car.tank) { car.maxFwd = 380; car.accel = 300; car.reverseAccel = 240; car.turnRate = 2.05; car.brakeDecel = 900; }
+        else if (style === 'bmw') { car.maxFwd = 536.4; car.accel = 650; car.reverseAccel = 440; car.turnRate = 3.6; car.brakeDecel = 1500; }
         else if (style === 'sports' || style === 'motorcycle') { car.maxFwd = 640; car.accel = 580; car.reverseAccel = 420; car.turnRate = 3.7; car.brakeDecel = 1400; }
         else if (style === 'drift') { car.maxFwd = 665; car.accel = 610; car.reverseAccel = 430; car.turnRate = 3.9; car.brakeDecel = 1450; }
         else if (style === 'kei') { car.maxFwd = 450; car.accel = 480; car.reverseAccel = 330; car.turnRate = 3.6; car.brakeDecel = 1300; }
@@ -2549,7 +2556,7 @@
             y = (k3 + 0.5) * CELL; x = p.x + 50;
         }
         // heavier / slower vehicle types cruise slower; still deterministic per tid
-        var mph0 = 50 + Math.floor(Math.random() * 9) * 5;
+        var mph0 = car.style === 'bmw' ? 120 : 50 + Math.floor(Math.random() * 9) * 5;
         var spd = mph0 * 4.47;
         car.x = x; car.y = y;
         if (axis === 'x') car.angle = sign > 0 ? 0 : Math.PI;
@@ -2559,6 +2566,7 @@
         car.vx = 0; car.vy = 0;
         car.dead = false;
         car.health = carHealth(car.style);
+        car.turnSignal = 0;
         car.idleT = 0;
         avoidBeltway(car);
     }
@@ -3792,6 +3800,7 @@
         if (tank) { car.police = false; car.tank = true; crime(1.3, 'stealing a tank'); }
         if (heli) { car.police = false; car.heli = true; crime(1.0, 'stealing a helicopter'); }
         if (tank) { car.maxFwd = 380; car.accel = 300; car.reverseAccel = 240; car.turnRate = 2.05; car.brakeDecel = 900; }
+        if (style === 'bmw' && !tank && !heli) { car.maxFwd = 536.4; car.accel = 650; car.reverseAccel = 440; car.turnRate = 3.6; car.brakeDecel = 1500; }
         S.player.car = car;
         S.player.x = car.x;
         S.player.y = car.y;
@@ -10293,6 +10302,31 @@
         }
         return out;
     }
+    function bmwTryOvertake(car, ai) {
+        if (!ai || (ai.laneChangeCd || 0) > 0) return false;
+        var laneCenter = (Math.round((ai.axis === 'x' ? car.y : car.x) / CELL - 0.5) + 0.5) * CELL;
+        var laneOffsets = ai.axis === 'x' ? (ai.sign > 0 ? [40, 90, 140] : [-40, -90, -140]) : (ai.sign > 0 ? [-40, -90, -140] : [40, 90, 140]);
+        var tryLanes = [];
+        if ((ai.lane || 0) > 0) tryLanes.push(ai.lane - 1);
+        if ((ai.lane || 0) < 2) tryLanes.push(ai.lane + 1);
+        var near = trafNearInto(car, []);
+        for (var li = 0; li < tryLanes.length; li++) {
+            var cand = tryLanes[li];
+            var target = laneCenter + laneOffsets[cand];
+            var clear = true;
+            for (var j = 0; j < near.length; j++) {
+                var oc = near[j];
+                if (!oc || oc === car || oc.dead || oc.remove) continue;
+                if (ai.axis === 'x') {
+                    if (Math.abs(oc.y - target) < 46 && Math.abs(oc.x - car.x) < 145) { clear = false; break; }
+                } else {
+                    if (Math.abs(oc.x - target) < 46 && Math.abs(oc.y - car.y) < 145) { clear = false; break; }
+                }
+            }
+            if (clear) { ai.lane = cand; ai.laneChangeCd = 1.4; return true; }
+        }
+        return false;
+    }
     function updateTraffic(dt) {
         S.trafficTimer -= dt;
         var live = 0;
@@ -10335,9 +10369,14 @@
             if (ai.speedTimer != null) {
                 ai.speedTimer -= dt;
                 if (ai.speedTimer <= 0) {
-                    var _delta = Math.random() < 0.5 ? -5 : 5;
-                    ai.speedMph = Math.max(50, Math.min(90, (ai.speedMph || 70) + _delta));
-                    ai.speed = ai.speedMph * 4.47;
+                    if (car.style === 'bmw') {
+                        ai.speedMph = 120;
+                        ai.speed = 120 * 4.47;
+                    } else {
+                        var _delta = Math.random() < 0.5 ? -5 : 5;
+                        ai.speedMph = Math.max(50, Math.min(90, (ai.speedMph || 70) + _delta));
+                        ai.speed = ai.speedMph * 4.47;
+                    }
                     ai.speedTimer = 5;
                 }
             }
@@ -10388,7 +10427,12 @@
             var braking = false;
             if (leadCar) {
                 var safe = (car.w + leadCar.w) * 0.5 + 22;
-                if (leadGap <= safe + 6) { want = 0; braking = true; }
+                if (car.style === 'bmw' && leadGap < safe + 210) {
+                    bmwTryOvertake(car, ai);
+                }
+                if (car.style === 'bmw' && (ai.laneChangeCd || 0) > 0 && leadGap > safe + 4) {
+                    braking = false;
+                } else if (leadGap <= safe + 6) { want = 0; braking = true; }
                 else if (leadGap < safe + 150) {
                     var t = (leadGap - safe) / 150;
                     if (t < 0) t = 0; if (t > 1) t = 1;
@@ -10436,7 +10480,7 @@
                 }
             }
             // Turn at intersections occasionally: signal ~2s before arrival, then take a smooth curve
-            if (!onBeltway(nx, ny) && !ai.turning) {
+            if (car.style !== 'bmw' && !onBeltway(nx, ny) && !ai.turning) {
                 var _step = ai.sign > 0 ? 1 : -1;
                 var _apos = ai.axis === 'x' ? car.x : car.y;
                 var _nextK = ai.sign > 0 ? Math.ceil(_apos / CELL - 0.5) : Math.floor(_apos / CELL - 0.5);
@@ -22788,6 +22832,8 @@
         var back, front, inset;
         if (style === 'coupe') {
             back = -L * 0.29; front = L * 0.10; inset = 4.4;
+        } else if (style === 'bmw') {
+            back = -L * 0.29; front = L * 0.07; inset = 4.6;
         } else if (style === 'hatch') {
             back = -L * 0.35; front = L * 0.20; inset = 4.0;
         } else if (style === 'wagon') {
@@ -22842,6 +22888,19 @@
             back = -L * 0.23; front = L * 0.16; inset = 4.2;
         }
         return { back: back, front: front, inset: inset };
+    }
+
+    function drawBmwRoundel(x, y, r) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = '#0b0e12';
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#f4f7fa';
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.76, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#1c69d4';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r * 0.76, Math.PI, Math.PI * 1.5); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r * 0.76, 0, Math.PI * 0.5); ctx.closePath(); ctx.fill();
+        ctx.restore();
     }
 
     function carBodyPath(L, Wd) {
@@ -23413,6 +23472,45 @@
                 ctx.fillRect(-L * 0.39 + tc * 6, -Wd / 2 + 1.1, 3, 1.3);
                 ctx.fillRect(-L * 0.39 + tc * 6, Wd / 2 - 2.4, 3, 1.3);
             }
+        } else if (style === 'bmw') {
+            // black roof panel, kidney grille, dark headlight housings and roundels
+            ctx.fillStyle = '#0c1015';
+            roundPath(ctx, roofBack + 0.8, -Wd / 2 + cab.inset + 2.3, roofFront - roofBack - 1.6, Wd - cab.inset * 2 - 4.6, 2.2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(225,235,245,.16)';
+            ctx.lineWidth = 0.7;
+            ctx.stroke();
+            ctx.fillStyle = '#101419';
+            roundPath(ctx, L / 2 - 6.4, -Wd / 2 + 2.6, 4.8, 5.2, 1.4);
+            ctx.fill();
+            roundPath(ctx, L / 2 - 6.4, Wd / 2 - 7.8, 4.8, 5.2, 1.4);
+            ctx.fill();
+            ctx.fillStyle = '#07090c';
+            roundPath(ctx, L / 2 - 6.8, -5.4, 3.6, 4.6, 1.5);
+            ctx.fill();
+            roundPath(ctx, L / 2 - 6.8, 0.8, 3.6, 4.6, 1.5);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(225,232,240,.6)';
+            ctx.lineWidth = 0.6;
+            roundPath(ctx, L / 2 - 6.8, -5.4, 3.6, 4.6, 1.5);
+            ctx.stroke();
+            roundPath(ctx, L / 2 - 6.8, 0.8, 3.6, 4.6, 1.5);
+            ctx.stroke();
+            ctx.fillStyle = '#1a1e24';
+            for (var bg = 0; bg < 4; bg++) {
+                ctx.fillRect(L / 2 - 6.3, -4.7 + bg * 1.05, 2.6, 0.45);
+                ctx.fillRect(L / 2 - 6.3, 1.5 + bg * 1.05, 2.6, 0.45);
+            }
+            ctx.fillStyle = '#11151a';
+            roundPath(ctx, -L / 2 - 0.3, -Wd / 2 + 2.6, 2.4, Wd - 5.2, 1.1);
+            ctx.fill();
+            ctx.fillStyle = '#aab4be';
+            ctx.fillRect(-L / 2 + 0.4, -5.4, 2, 1.5);
+            ctx.fillRect(-L / 2 + 0.4, -2.8, 2, 1.5);
+            ctx.fillRect(-L / 2 + 0.4, 1.3, 2, 1.5);
+            ctx.fillRect(-L / 2 + 0.4, 3.9, 2, 1.5);
+            drawBmwRoundel(L * 0.27, 0, 2.0);
+            drawBmwRoundel(-L * 0.39, 0, 1.7);
         } else if (style === 'sports') {
             ctx.fillStyle = '#141b22';
             roundPath(ctx, -L / 2 - 1, -Wd / 2 + 3, 3.4, Wd - 6, 1);
