@@ -13890,15 +13890,73 @@ body.battery-saver .site-snow{display:none}
 #chPhoneSettings {
     background:#f2f2f7; color:#000; padding:36px 10px 10px; gap:7px;
 }
-.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-top { background:#f2f2f7; color:#000; }
-.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-signal span { background:#c7c7cc; }
-.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-signal span:first-child { background:#000; }
-.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-clock { color:#000; }
-.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-wifi svg { stroke:#000; }
-.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-wifi svg circle { fill:#000; }
-.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-battery .ch-battery-track { fill:#c7c7cc !important; }
-.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-battery #chPhoneBatteryFill { fill:#000 !important; }
-.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-battery .ch-battery-nub { fill:#c7c7cc !important; }
+.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-top,
+.ch-phone:has(#chPhoneBatteryView.is-app-open) .ch-phone-top { background:#f2f2f7; color:#000; }
+.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-signal span,
+.ch-phone:has(#chPhoneBatteryView.is-app-open) .ch-phone-signal span { background:#c7c7cc; }
+.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-signal span:first-child,
+.ch-phone:has(#chPhoneBatteryView.is-app-open) .ch-phone-signal span:first-child { background:#000; }
+.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-clock,
+.ch-phone:has(#chPhoneBatteryView.is-app-open) .ch-phone-clock { color:#000; }
+.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-wifi svg,
+.ch-phone:has(#chPhoneBatteryView.is-app-open) .ch-phone-wifi svg { stroke:#000; }
+.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-wifi svg circle,
+.ch-phone:has(#chPhoneBatteryView.is-app-open) .ch-phone-wifi svg circle { fill:#000; }
+.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-battery .ch-battery-track,
+.ch-phone:has(#chPhoneBatteryView.is-app-open) .ch-phone-battery .ch-battery-track { fill:#c7c7cc !important; }
+.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-battery #chPhoneBatteryFill,
+.ch-phone:has(#chPhoneBatteryView.is-app-open) .ch-phone-battery #chPhoneBatteryFill { fill:#000 !important; }
+.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-battery .ch-battery-nub,
+.ch-phone:has(#chPhoneBatteryView.is-app-open) .ch-phone-battery .ch-battery-nub { fill:#c7c7cc !important; }
+#chPhoneBatteryView { background:#f2f2f7; color:#000; padding:0; gap:0; }
+.ch-battery-nav { flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; padding:34px 10px 6px; }
+.ch-battery-back { width:24px; height:24px; border:0; border-radius:50%; background:#fff; color:#007aff; font-size:20px; line-height:1; padding:0; box-shadow:0 1px 2px rgba(0,0,0,.08); cursor:pointer; touch-action:manipulation; }
+.ch-battery-nav-title { font-size:14px; font-weight:700; color:#000; }
+.ch-battery-nav-spacer { width:24px; }
+.ch-battery-scroll { flex:1 1 auto; min-height:0; overflow-y:auto; padding:0 8px 10px; display:flex; flex-direction:column; gap:10px; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; touch-action:pan-y; }
+.ch-battery-card { background:#fff; border-radius:12px; padding:10px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+.ch-battery-top-row { display:flex; align-items:flex-start; justify-content:space-between; }
+.ch-battery-big { font-size:28px; font-weight:700; line-height:1; color:#000; letter-spacing:-.03em; }
+.ch-battery-pct-sign { font-size:15px; font-weight:600; margin-left:1px; }
+.ch-battery-info { width:14px; height:14px; border-radius:50%; background:#c7c7cc; color:#fff; font-size:9px; font-weight:700; display:grid; place-items:center; }
+.ch-battery-status-row { display:flex; align-items:center; justify-content:space-between; margin-top:8px; }
+.ch-battery-status { font-size:10px; font-weight:600; color:#34c759; }
+.ch-battery-limit { font-size:9px; color:#8e8e93; }
+.ch-battery-bar { height:6px; border-radius:3px; background:#e5e5ea; margin-top:4px; overflow:hidden; }
+.ch-battery-bar-fill { height:100%; width:50%; border-radius:3px; background:#34c759; transition:width .3s ease; }
+.ch-battery-est { text-align:right; font-size:8px; color:#8e8e93; margin-top:2px; min-height:10px; }
+.ch-battery-card-title { font-size:9px; font-weight:600; color:#8e8e93; margin-bottom:3px; }
+.ch-battery-sentence { font-size:10px; font-weight:600; color:#000; line-height:1.3; margin-bottom:8px; }
+.ch-battery-stats { display:flex; gap:18px; margin-bottom:4px; }
+.ch-battery-stat { display:flex; flex-direction:column; gap:1px; }
+.ch-battery-stat-label { font-size:8px; color:#8e8e93; }
+.ch-battery-stat-label.is-blue { color:#0a84ff; }
+.ch-battery-stat-val { font-size:13px; font-weight:700; color:#8e8e93; }
+.ch-battery-stat-val.is-blue { color:#0a84ff; }
+#chBatteryChart { width:100%; height:auto; display:block; margin-top:2px; }
+.ch-battery-legend { display:flex; align-items:center; gap:4px; font-size:7.5px; color:#8e8e93; margin-top:2px; }
+.ch-battery-dot { width:5px; height:5px; border-radius:50%; display:inline-block; }
+.ch-battery-dot.is-all { background:#e5e5ea; }
+.ch-battery-dot.is-daily { background:#8e8e93; margin-left:6px; }
+.ch-battery-activity-title { margin-top:10px; padding-top:8px; border-top:1px solid #e5e5ea; }
+.ch-battery-activity { display:flex; flex-direction:column; }
+.ch-battery-app-row { display:flex; align-items:center; gap:7px; padding:5px 0; border-top:1px solid #e5e5ea; }
+.ch-battery-app-row:first-child { border-top:0; }
+.ch-battery-app-icon { width:18px; height:18px; flex:0 0 18px; border-radius:50%; display:grid; place-items:center; color:#fff; font-size:9px; font-weight:700; }
+.ch-battery-app-icon.is-yt { background:#ff0033; }
+.ch-battery-app-icon.is-home { background:#0a84ff; border-radius:5px; }
+.ch-battery-app-icon.is-find { background:#34c759; }
+.ch-battery-app-text { flex:1 1 auto; min-width:0; }
+.ch-battery-app-name { font-size:9px; font-weight:600; color:#000; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ch-battery-app-sub { font-size:7.5px; color:#8e8e93; line-height:1.25; }
+.ch-battery-app-pct { font-size:9px; color:#8e8e93; }
+.ch-battery-chev { font-size:13px; color:#c7c7cc; line-height:1; }
+.ch-battery-lowpower { display:flex; align-items:center; justify-content:space-between; width:100%; padding:7px 0; border:0; border-top:1px solid #e5e5ea; background:transparent; color:#000; font:inherit; cursor:pointer; touch-action:manipulation; }
+.ch-battery-switch { width:26px; height:15px; border-radius:999px; background:#e5e5ea; position:relative; transition:background .2s; }
+.ch-battery-switch::after { content:""; position:absolute; top:1.5px; left:1.5px; width:12px; height:12px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.2); transition:transform .2s; }
+.ch-battery-switch.is-on { background:#34c759; }
+.ch-battery-switch.is-on::after { transform:translateX(11px); }
+.ch-battery-more { display:flex; align-items:center; justify-content:space-between; width:100%; padding:7px 0 2px; border-top:1px solid #e5e5ea; color:#000; font-size:9px; }
 #chPhoneSettings .ch-jobs-head { position:relative; align-items:flex-end; padding:0 2px; min-height:24px; }
 #chPhoneSettings .ch-taxi-home {
     position:absolute; right:0; top:-2px; width:22px; height:22px; margin:0; border-radius:50%;

@@ -5287,26 +5287,19 @@
         if (search) citySettingsSearchFilter(search.value);
     }
     function updatePhoneBatteryUi() {
-        var cv = document.getElementById('chBatteryChart');
-        if (!cv) return;
-        var g = cv.getContext('2d');
-        if (!g) return;
-        var w = cv.width, h = cv.height;
-        g.clearRect(0, 0, w, h);
-        g.fillStyle = '#0a2233';
-        g.fillRect(0, 0, w, h);
-        var max = 1;
-        for (var i = 0; i < cityBatteryUsage.length; i++) if (cityBatteryUsage[i] > max) max = cityBatteryUsage[i];
-        var bw = w / 5;
-        var chartH = h - 8;
-        for (var i = 0; i < 5; i++) {
-            var val = cityBatteryUsage[i] || 0;
-            var bh = (val / max) * chartH;
-            var x = i * bw;
-            g.fillStyle = '#7dffb0';
-            g.fillRect(x + 4, h - bh, bw - 8, bh);
+        var pctEl = document.getElementById('chBatteryPct');
+        if (pctEl) pctEl.textContent = cityBattery;
+        var low = cityBattery <= 20;
+        var statusEl = document.getElementById('chBatteryStatus');
+        if (statusEl) {
+            statusEl.textContent = low ? 'Low Battery' : (cityLowPower ? 'Low Power Mode' : 'On Battery');
+            statusEl.style.color = low ? '#ff3b30' : '#34c759';
         }
-        // estimated time remaining
+        var fill = document.getElementById('chBatteryBarFill');
+        if (fill) {
+            fill.style.width = Math.max(0, Math.min(100, cityBattery)) + '%';
+            fill.style.background = low ? '#ff3b30' : '#34c759';
+        }
         var total = 0, count = 0;
         for (var j = 0; j < cityBatteryUsage.length; j++) {
             if (cityBatteryUsage[j] > 0) { total += cityBatteryUsage[j]; count++; }
@@ -5317,15 +5310,79 @@
             if (avg > 0) {
                 var mins = cityBattery / avg;
                 var m = Math.floor(mins);
-                var s = Math.round((mins - m) * 60);
-                if (s === 60) { m++; s = 0; }
-                est = m + 'M' + (s < 10 ? '0' + s : s) + 'S';
+                est = m >= 60 ? (Math.floor(m / 60) + 'h ' + (m % 60) + 'm') : (m + 'm');
             }
         }
         var estEl = document.getElementById('chBatteryEst');
-        if (estEl) estEl.textContent = 'Estimated time remaining: ' + est;
+        if (estEl) estEl.textContent = est;
+        var todayPct = Math.max(0, Math.min(100, Math.round((100 - cityBattery) / 2)));
+        var avgPct = Math.min(100, todayPct + 5);
+        var todayEl = document.getElementById('chBatteryToday');
+        if (todayEl) todayEl.textContent = todayPct + '%';
+        var avgEl = document.getElementById('chBatteryAvg');
+        if (avgEl) avgEl.textContent = avgPct + '%';
+        var now = new Date();
+        var hh = now.getHours(), mm = now.getMinutes();
+        var ampm = hh >= 12 ? 'PM' : 'AM';
+        var h12 = hh % 12; if (h12 === 0) h12 = 12;
+        var timeLabel = h12 + ':' + (mm < 10 ? '0' + mm : mm) + ' ' + ampm;
+        var legendEl = document.getElementById('chBatteryLegendTime');
+        if (legendEl) legendEl.textContent = timeLabel;
+        var sentEl = document.getElementById('chBatterySentence');
+        if (sentEl) sentEl.textContent = (todayPct <= avgPct ? 'You\'re using less battery today than you usually do by ' : 'You\'re using more battery today than you usually do by ') + timeLabel + '.';
+        var lpSwitch = document.getElementById('chBatteryLowPowerSwitch');
+        if (lpSwitch) lpSwitch.classList.toggle('is-on', !!cityLowPower);
         var lpBtn = document.getElementById('chBatteryLowPowerBtn');
-        if (lpBtn) lpBtn.textContent = 'LOW POWER: ' + (cityLowPower ? 'ON' : 'OFF');
+        if (lpBtn) lpBtn.setAttribute('aria-pressed', cityLowPower ? 'true' : 'false');
+        var cv = document.getElementById('chBatteryChart');
+        if (!cv) return;
+        var g = cv.getContext('2d');
+        if (!g) return;
+        var w = cv.width, h = cv.height;
+        g.clearRect(0, 0, w, h);
+        var labels = ['W','T','F','S','S','M','T','W'];
+        var vals = [];
+        var hasData = false;
+        for (var k = 0; k < 5; k++) if ((cityBatteryUsage[k] || 0) > 0) hasData = true;
+        if (hasData) {
+            for (var k2 = 0; k2 < 7; k2++) vals.push(Math.max(0.1, cityBatteryUsage[k2 % 5] || 0.4));
+            vals.push(Math.max(0.1, cityBatteryUsage[4] || 0.4));
+        } else {
+            vals = [0.42, 0.55, 0.52, 0.72, 0.42, 0.52, 0.68, 0.18];
+        }
+        var maxV = 0.01;
+        for (var v = 0; v < vals.length; v++) if (vals[v] > maxV) maxV = vals[v];
+        var baseY = h - 18;
+        var left = 14, right = w - 42;
+        var gap = 8;
+        var barW = (right - left - gap * 7) / 8;
+        var avgVal = 0;
+        for (var a = 0; a < vals.length; a++) avgVal += vals[a];
+        avgVal /= vals.length;
+        var avgY = baseY - (avgVal / maxV) * 68;
+        g.strokeStyle = '#c7c7cc'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(left, avgY); g.lineTo(right + 4, avgY); g.stroke();
+        g.fillStyle = '#8e8e93'; g.font = '8px -apple-system,BlinkMacSystemFont,sans-serif'; g.textAlign = 'left';
+        g.fillText('Average', right + 8, avgY + 3);
+        for (var b = 0; b < 8; b++) {
+            var x = left + b * (barW + gap);
+            var bh = Math.max(3, (vals[b] / maxV) * 68);
+            var y = baseY - bh;
+            if (b === 7) {
+                g.fillStyle = '#0a84ff';
+                g.fillRect(x, y, barW, bh);
+            } else {
+                g.fillStyle = '#e5e5ea';
+                g.fillRect(x, y, barW, bh);
+                var darkH = Math.max(3, bh * 0.34);
+                g.fillStyle = '#c7c7cc';
+                g.fillRect(x, baseY - darkH, barW, darkH);
+            }
+            g.fillStyle = b === 7 ? '#0a84ff' : '#8e8e93';
+            g.font = '8px -apple-system,BlinkMacSystemFont,sans-serif';
+            g.textAlign = 'center';
+            g.fillText(labels[b], x + barW / 2, h - 4);
+        }
     }
     function applyDisplaySettings() { chPhoneApplyTransform(); }
     function updatePhoneDisplayUi() {
@@ -25606,9 +25663,31 @@
                                 '<div class="ch-settings-search-wrap"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="m10.5 10.5 3.5 3.5"/></svg><input id="chSettingsSearch" class="ch-settings-search" type="search" placeholder="Search" autocomplete="off" oninput="citySettingsSearchFilter(this.value)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="5.5" y="2.5" width="5" height="8" rx="2.5"/><path d="M3.5 8a4.5 4.5 0 0 0 9 0M8 12.5V14M6 14h4"/></svg></div>' +
                                 '<div class="ch-jobs-list" id="chSettingsList"></div>' +
                             '</div>' +
-                            '<div class="ch-phone-jobs" id="chPhoneBatteryView">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Battery</span><span class="ch-jobs-count" id="chBatteryCount">USAGE</span></div>' +
-                                '<div class="ch-jobs-list" style="padding:8px;"><canvas id="chBatteryChart" width="280" height="180" style="width:100%;height:180px;"></canvas><div id="chBatteryEst" style="text-align:center;font-size:11px;color:#9fb3c8;padding-top:6px;">Estimated time remaining: --</div><div style="text-align:center;padding-top:8px;"><button type="button" class="ch-job-route" id="chBatteryLowPowerBtn" onpointerdown="event.preventDefault();cityToggleLowPower()">LOW POWER: ' + (cityLowPower ? 'ON' : 'OFF') + '</button></div></div>' +
+                            '<div class="ch-phone-jobs ch-battery-app" id="chPhoneBatteryView">' +
+                                '<div class="ch-battery-nav"><button type="button" class="ch-battery-back" aria-label="Settings" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-battery-nav-title">Battery</span><span class="ch-battery-nav-spacer"></span></div>' +
+                                '<div class="ch-battery-scroll">' +
+                                    '<div class="ch-battery-card ch-battery-top">' +
+                                        '<div class="ch-battery-top-row"><div class="ch-battery-big"><span id="chBatteryPct">' + cityBattery + '</span><span class="ch-battery-pct-sign">%</span></div><span class="ch-battery-info">i</span></div>' +
+                                        '<div class="ch-battery-status-row"><span class="ch-battery-status" id="chBatteryStatus">On Battery</span><span class="ch-battery-limit">100%</span></div>' +
+                                        '<div class="ch-battery-bar"><div class="ch-battery-bar-fill" id="chBatteryBarFill"></div></div>' +
+                                        '<div class="ch-battery-est" id="chBatteryEst">--</div>' +
+                                    '</div>' +
+                                    '<div class="ch-battery-card ch-battery-usage">' +
+                                        '<div class="ch-battery-card-title">Daily Usage</div>' +
+                                        '<div class="ch-battery-sentence" id="chBatterySentence">You\'re using less battery today than you usually do by 9:18 AM.</div>' +
+                                        '<div class="ch-battery-stats"><div class="ch-battery-stat"><span class="ch-battery-stat-label">Average</span><span class="ch-battery-stat-val" id="chBatteryAvg">15%</span></div><div class="ch-battery-stat"><span class="ch-battery-stat-label is-blue">Today</span><span class="ch-battery-stat-val is-blue" id="chBatteryToday">10%</span></div></div>' +
+                                        '<canvas id="chBatteryChart" width="280" height="112"></canvas>' +
+                                        '<div class="ch-battery-legend"><span class="ch-battery-dot is-all"></span>All Day <span class="ch-battery-dot is-daily"></span>Daily by <span id="chBatteryLegendTime">9:18 AM</span></div>' +
+                                        '<div class="ch-battery-card-title ch-battery-activity-title">App and System Activity</div>' +
+                                        '<div class="ch-battery-activity">' +
+                                            '<div class="ch-battery-app-row"><span class="ch-battery-app-icon is-yt">\u25b6</span><div class="ch-battery-app-text"><div class="ch-battery-app-name">YouTube Music</div><div class="ch-battery-app-sub">On Screen: 1m<br>Background: 2h 59m</div></div><span class="ch-battery-app-pct">7%</span><span class="ch-battery-chev">\u203a</span></div>' +
+                                            '<div class="ch-battery-app-row"><span class="ch-battery-app-icon is-home">\u2302</span><div class="ch-battery-app-text"><div class="ch-battery-app-name">Home &amp; Lock Screen</div><div class="ch-battery-app-sub">On Screen: 3m</div></div><span class="ch-battery-app-pct">1%</span><span class="ch-battery-chev">\u203a</span></div>' +
+                                            '<div class="ch-battery-app-row"><span class="ch-battery-app-icon is-find">\u25ce</span><div class="ch-battery-app-text"><div class="ch-battery-app-name">Find My</div></div><span class="ch-battery-app-pct">1%</span><span class="ch-battery-chev">\u203a</span></div>' +
+                                        '</div>' +
+                                        '<button type="button" class="ch-battery-lowpower" id="chBatteryLowPowerBtn" aria-pressed="' + (cityLowPower ? 'true' : 'false') + '" onpointerdown="event.preventDefault();cityToggleLowPower()"><span class="ch-battery-app-name">Low Power Mode</span><span class="ch-battery-switch' + (cityLowPower ? ' is-on' : '') + '" id="chBatteryLowPowerSwitch"></span></button>' +
+                                        '<div class="ch-battery-more"><span>View All Battery Usage</span><span class="ch-battery-chev">\u203a</span></div>' +
+                                    '</div>' +
+                                '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneAlerts">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Alerts</span><span class="ch-jobs-count" id="chAlertsCount">SETTINGS</span></div>' +
