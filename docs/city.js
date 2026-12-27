@@ -4395,7 +4395,8 @@
             chPhoneApp === 'music' ? music :
             null;
         if (targetEl) {
-            if (_openIconRect && targetEl.animate) {
+            var _openIconValid = _openIconRect && _openIconRect.width > 2 && _openIconRect.height > 2;
+            if (_openIconValid && targetEl.animate) {
                 var ir = _openIconRect, er = targetEl.getBoundingClientRect();
                 var _osx = ir.width / er.width, _osy = ir.height / er.height;
                 var _odx = ir.left - er.left, _ody = ir.top - er.top;
@@ -4439,6 +4440,19 @@
                         _homeOpen.style.opacity = '';
                     };
                 }
+            } else if (app !== 'home' && targetEl.animate) {
+                if (targetEl._zoomAnim) { try { targetEl._zoomAnim.cancel(); } catch (e) {} targetEl._zoomAnim = null; }
+                targetEl.style.transform = ''; targetEl.style.opacity = ''; targetEl.style.borderRadius = ''; targetEl.style.filter = ''; targetEl.style.transformOrigin = '';
+                var _navAnim = targetEl.animate([
+                    { opacity: 0.15, transform: 'translateY(14px) scale(0.975)', filter: 'blur(3px)' },
+                    { opacity: 0.92, transform: 'translateY(-2px) scale(1.006)', filter: 'blur(0px)', offset: 0.72 },
+                    { opacity: 1, transform: 'translateY(0) scale(1)', filter: 'blur(0px)' }
+                ], { duration: 360, easing: 'cubic-bezier(.22,1,.36,1)' });
+                targetEl._zoomAnim = _navAnim;
+                _navAnim.onfinish = function() {
+                    if (targetEl._zoomAnim === _navAnim) targetEl._zoomAnim = null;
+                    targetEl.style.transform = ''; targetEl.style.opacity = ''; targetEl.style.filter = ''; targetEl.style.transformOrigin = '';
+                };
             }
         }
         updatePhoneTaxiUi();
