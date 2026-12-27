@@ -14172,9 +14172,13 @@ body.battery-saver .site-snow{display:none}
     max-width:100%; overflow:hidden; text-overflow:ellipsis;
 }
 .ch-phone-island.is-expanded .ch-island-content {
+    display:flex; align-items:center; justify-content:space-between;
+    width:100%; padding:0 14%; box-sizing:border-box;
     opacity:1; transform:translateY(0) scale(1); filter:blur(0);
     transition: opacity .26s ease .08s, transform .46s cubic-bezier(.22,1,.36,1) .06s, filter .26s ease .08s;
 }
+.ch-phone-island.is-expanded.is-music .ch-island-content { justify-content:center; padding:0 8px; }
+.ch-island-icon, .ch-island-text { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:48%; }
 .ch-phone.is-iphone13 .ch-phone-island {
     width: 78px; height: 22px; border-radius: 0 0 16px 16px;
 }

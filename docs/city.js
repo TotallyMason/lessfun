@@ -26149,9 +26149,19 @@
         if (variant === 'compact') el.classList.add('is-compact');
         if (variant === 'tornado') el.classList.add('is-tornado');
         if (variant === 'quake') el.classList.add('is-quake');
-        var full = (icon ? icon + '  ' : '') + (text || '');
-        var changed = !content || content.textContent !== full;
-        if (changed && content) content.textContent = full;
+        if (content) {
+            content.textContent = '';
+            if (icon) {
+                var _ic = document.createElement('span');
+                _ic.className = 'ch-island-icon';
+                _ic.textContent = icon;
+                content.appendChild(_ic);
+            }
+            var _tx = document.createElement('span');
+            _tx.className = 'ch-island-text';
+            _tx.textContent = text || '';
+            content.appendChild(_tx);
+        }
         if (!el.classList.contains('is-expanded')) {
             cityPhoneIslandShow(text, icon, onTap, variant);
             return;
@@ -26168,7 +26178,20 @@
         el.classList.remove('is-music', 'is-compact', 'is-tornado', 'is-quake');
         if (variant === 'compact') el.classList.add('is-compact');
         if (variant === 'tornado') el.classList.add('is-tornado');
-        if (content) content.textContent = (icon ? icon + '  ' : '') + (text || '');
+        if (variant === 'quake') el.classList.add('is-quake');
+        if (content) {
+            content.textContent = '';
+            if (icon) {
+                var _ic3 = document.createElement('span');
+                _ic3.className = 'ch-island-icon';
+                _ic3.textContent = icon;
+                content.appendChild(_ic3);
+            }
+            var _tx3 = document.createElement('span');
+            _tx3.className = 'ch-island-text';
+            _tx3.textContent = text || '';
+            content.appendChild(_tx3);
+        }
         cityPhoneIslandApplyTap(el, onTap);
         el.classList.remove('is-pulse', 'is-bump');
         if (cityPhoneIslandBumpTimer) { clearTimeout(cityPhoneIslandBumpTimer); cityPhoneIslandBumpTimer = null; }
@@ -26201,7 +26224,13 @@
         var text = cityPhoneIslandMusicText();
         if (!el || !text) return;
         cityPhoneIslandMode = 'music';
-        if (content) content.textContent = text;
+        if (content) {
+            content.textContent = '';
+            var _mt = document.createElement('span');
+            _mt.className = 'ch-island-text';
+            _mt.textContent = text;
+            content.appendChild(_mt);
+        }
         if (cityPhoneIslandTimer) { clearTimeout(cityPhoneIslandTimer); cityPhoneIslandTimer = null; }
         cityPhoneIslandApplyTap(el, function () { cityPhoneSetApp('music'); });
         el.classList.remove('is-pulse', 'is-bump');
