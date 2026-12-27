@@ -6011,11 +6011,17 @@
                 homeEl.animate([{ opacity: 0, transform: 'scale(0.96)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 360, easing: 'cubic-bezier(.22,1,.36,1)' });
             }
             if (lockEl && lockEl.animate) {
-                var outAnim = lockEl.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 1, transform: 'translateY(-100%)' }], { duration: 360, easing: 'cubic-bezier(.22,1,.36,1)' });
+                lockEl.classList.add('is-unlocking');
+                var outAnim = lockEl.animate([
+                    { opacity: 1, transform: 'translateY(0) scale(1)', filter: 'blur(0px)' },
+                    { opacity: 0.9, transform: 'translateY(0) scale(1)', filter: 'blur(10px)' },
+                    { opacity: 0, transform: 'translateY(-100%) scale(1)', filter: 'blur(16px)' }
+                ], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
                 outAnim.onfinish = function() {
                     if (!phoneLocked) {
                         lockEl.classList.remove('is-on');
-                        lockEl.style.transform = ''; lockEl.style.opacity = '';
+                        lockEl.classList.remove('is-unlocking');
+                        lockEl.style.transform = ''; lockEl.style.opacity = ''; lockEl.style.filter = '';
                     }
                     try { outAnim.cancel(); } catch (e) {}
                 };
