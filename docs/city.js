@@ -112,7 +112,7 @@
     var _hudFxState = 0, hudGlass = null, _hudGlassKey = '';
     var raf = 0, running = false, lastFrame = 0;
     var W = 1200, H = 720, DPR = 1;
-    var RES_SCALE = 0.22; // render at 22% of the screen's real resolution, upscaled pixelated (retro)
+    var RES_SCALE = 0.20; // render at 20% of the screen's real resolution, upscaled pixelated (retro)
     var keys = {};
     var cityAvoidDebug = true;
     var cheatBuf = '';
@@ -25068,7 +25068,7 @@
         var rect = stage.getBoundingClientRect();
         W = Math.max(340, Math.round(rect.width));
         H = Math.max(260, Math.round(rect.height));
-        DPR = Math.min(2, window.devicePixelRatio || 1) * RES_SCALE; // low-res backing store: 22% of real device pixels
+        DPR = Math.min(2, window.devicePixelRatio || 1) * RES_SCALE; // low-res backing store: 20% of real device pixels
         canvas.width = Math.max(2, Math.round(W * DPR));
         canvas.height = Math.max(2, Math.round(H * DPR));
         if (hudCanvas) {
