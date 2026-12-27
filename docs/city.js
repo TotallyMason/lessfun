@@ -18894,12 +18894,24 @@
     function drawRoundabout(view) {
         if (RB_X + RB_OUTER + 24 < view.l || RB_X - RB_OUTER - 24 > view.r || RB_Y + RB_OUTER + 24 < view.t || RB_Y - RB_OUTER - 24 > view.b) return;
         var cx = RB_X, cy = RB_Y;
+        var rt = S.time || 0;
         ctx.beginPath();
         ctx.arc(cx, cy, RB_OUTER, 0, TAU);
         ctx.fillStyle = '#0b0f16';
         ctx.fill();
         ctx.strokeStyle = 'rgba(225,234,246,.32)';
         ctx.lineWidth = 4;
+        ctx.stroke();
+        // grand gold inlay rings on the carriageway
+        ctx.beginPath();
+        ctx.arc(cx, cy, RB_OUTER - 8, 0, TAU);
+        ctx.strokeStyle = 'rgba(240,205,120,.42)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, cy, RB_OUTER - 13, 0, TAU);
+        ctx.strokeStyle = 'rgba(240,205,120,.16)';
+        ctx.lineWidth = 1.5;
         ctx.stroke();
         ctx.save();
         ctx.strokeStyle = 'rgba(222,204,150,.28)';
@@ -18942,31 +18954,132 @@
             }
         }
         ctx.restore();
-        ctx.beginPath(); ctx.arc(cx, cy, RB_ISLAND + 3, 0, TAU);
-        ctx.fillStyle = '#2b3440'; ctx.fill();
-        ctx.strokeStyle = '#4b5768'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.beginPath(); ctx.arc(cx, cy, RB_ISLAND - 2, 0, TAU);
-        ctx.fillStyle = '#1a212b'; ctx.fill();
-        ctx.strokeStyle = 'rgba(190,205,225,.12)'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.arc(cx, cy, RB_ISLAND - 12, 0, TAU); ctx.stroke();
-        ctx.beginPath(); ctx.arc(cx, cy, 27, 0, TAU);
-        ctx.fillStyle = '#10261a'; ctx.fill();
-        ctx.strokeStyle = '#2c4a36'; ctx.lineWidth = 3; ctx.stroke();
-        for (var f = 0; f < 12; f++) {
-            var fa = f * TAU / 12 + 0.2;
-            var fr = 20 + (f % 3) * 2.5;
-            ctx.fillStyle = f % 2 ? '#e8b86b' : '#d96a7a';
-            ctx.beginPath(); ctx.arc(cx + Math.cos(fa) * fr, cy + Math.sin(fa) * fr, 1.8, 0, TAU); ctx.fill();
+        // warm curb reflectors around the outer edge
+        for (var rc = 0; rc < 24; rc++) {
+            var rca = rc * TAU / 24;
+            ctx.fillStyle = rc % 2 ? 'rgba(255,214,120,.75)' : 'rgba(255,255,255,.4)';
+            ctx.beginPath();
+            ctx.arc(cx + Math.cos(rca) * (RB_OUTER - 3), cy + Math.sin(rca) * (RB_OUTER - 3), 1.6, 0, TAU);
+            ctx.fill();
         }
-        ctx.beginPath(); ctx.arc(cx, cy, 17, 0, TAU);
-        ctx.fillStyle = '#26394d'; ctx.fill();
-        ctx.strokeStyle = '#5d7891'; ctx.lineWidth = 2.5; ctx.stroke();
-        ctx.beginPath(); ctx.arc(cx, cy, 11.5, 0, TAU);
-        ctx.fillStyle = '#1f5f80'; ctx.fill();
-        ctx.strokeStyle = 'rgba(150,225,255,.4)'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.arc(cx - 2, cy - 2, 7, Math.PI * 1.05, Math.PI * 1.75); ctx.stroke();
-        ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, TAU);
-        ctx.fillStyle = '#93a9bf'; ctx.fill();
+        // island drop shadow and stepped stone kerb
+        ctx.beginPath(); ctx.arc(cx + 5, cy + 7, RB_ISLAND + 5, 0, TAU);
+        ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, RB_ISLAND + 3, 0, TAU);
+        ctx.fillStyle = '#3c4654'; ctx.fill();
+        ctx.strokeStyle = '#7d8ea3'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, RB_ISLAND - 1, 0, TAU);
+        ctx.fillStyle = '#242d39'; ctx.fill();
+        // radial paving wedges
+        for (var pw = 0; pw < 16; pw++) {
+            var pa0 = pw * TAU / 16, pa1 = pa0 + TAU / 16;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 55, pa0, pa1);
+            ctx.arc(cx, cy, 29, pa1, pa0, true);
+            ctx.closePath();
+            ctx.fillStyle = pw % 2 ? 'rgba(255,255,255,.045)' : 'rgba(0,0,0,.16)';
+            ctx.fill();
+        }
+        // gold trim rings
+        ctx.strokeStyle = 'rgba(236,200,124,.55)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(cx, cy, 55, 0, TAU); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, 29, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = 'rgba(190,205,225,.16)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(cx, cy, RB_ISLAND - 6, 0, TAU); ctx.stroke();
+        // flower beds around the plaza
+        var bedA = [0.2, 0.985, 1.77, 2.556, 3.34, 4.127, 4.91, 5.7];
+        for (var bd = 0; bd < 8; bd++) {
+            var ba = bedA[bd];
+            var bx = cx + Math.cos(ba) * 43, by = cy + Math.sin(ba) * 43;
+            ctx.fillStyle = '#16301f';
+            ctx.beginPath(); ctx.ellipse(bx, by, 8.5, 5.2, ba, 0, TAU); ctx.fill();
+            ctx.strokeStyle = 'rgba(60,110,72,.55)'; ctx.lineWidth = 1; ctx.stroke();
+            for (var fl = 0; fl < 5; fl++) {
+                var fa2 = ba + (fl - 2) * 0.11;
+                var fx2 = bx + Math.cos(fa2) * 4.2 - Math.sin(ba) * ((fl % 2) - 0.5) * 3;
+                var fy2 = by + Math.sin(fa2) * 4.2 + Math.cos(ba) * ((fl % 2) - 0.5) * 3;
+                ctx.fillStyle = ['#f2c66d', '#e87d90', '#f5e6c8', '#c78bf0'][(bd + fl) % 4];
+                ctx.beginPath(); ctx.arc(fx2, fy2, 1.5, 0, TAU); ctx.fill();
+            }
+        }
+        // colourful flag poles ringing the plaza
+        var flagCols = ['#5fe7ff', '#ff6f91', '#ffd166', '#7dffb0'];
+        for (var fp = 0; fp < 16; fp++) {
+            var fpa = fp * TAU / 16 + 0.19;
+            var fpx = cx + Math.cos(fpa) * 51, fpy = cy + Math.sin(fpa) * 51;
+            ctx.fillStyle = 'rgba(0,0,0,.35)';
+            ctx.beginPath(); ctx.ellipse(fpx + 1.5, fpy + 2, 2.6, 1.6, 0, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#cdd7e3';
+            ctx.beginPath(); ctx.arc(fpx, fpy, 1.7, 0, TAU); ctx.fill();
+            var fw = 0.7 + Math.sin(rt * 4 + fp) * 0.35;
+            ctx.fillStyle = flagCols[fp % flagCols.length];
+            ctx.beginPath();
+            ctx.moveTo(fpx, fpy);
+            ctx.lineTo(fpx - Math.sin(fpa) * 6 * fw, fpy + Math.cos(fpa) * 6 * fw);
+            ctx.lineTo(fpx - Math.sin(fpa) * 5 * fw - Math.cos(fpa) * 3, fpy + Math.cos(fpa) * 5 * fw - Math.sin(fpa) * 3);
+            ctx.closePath(); ctx.fill();
+        }
+        // raised fountain basin with animated water
+        ctx.beginPath(); ctx.arc(cx, cy, 27, 0, TAU);
+        ctx.fillStyle = '#31445c'; ctx.fill();
+        ctx.strokeStyle = '#e2be7a'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, 22.5, 0, TAU);
+        ctx.fillStyle = '#123a55'; ctx.fill();
+        for (var wr = 0; wr < 3; wr++) {
+            var wa = (rt * 0.55 + wr / 3) % 1;
+            ctx.beginPath(); ctx.arc(cx, cy, 4 + wa * 17, 0, TAU);
+            ctx.strokeStyle = 'rgba(150,225,255,' + (0.4 * (1 - wa)).toFixed(2) + ')';
+            ctx.lineWidth = 1.3; ctx.stroke();
+        }
+        for (var jt = 0; jt < 8; jt++) {
+            var ja = jt * TAU / 8 + rt * 0.25;
+            var jr = 9 + ((rt * 12 + jt * 3) % 11);
+            ctx.strokeStyle = 'rgba(190,240,255,.5)'; ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(ja) * 5, cy + Math.sin(ja) * 5);
+            ctx.lineTo(cx + Math.cos(ja) * jr, cy + Math.sin(ja) * jr);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(220,248,255,.75)';
+            ctx.beginPath(); ctx.arc(cx + Math.cos(ja) * jr, cy + Math.sin(ja) * jr, 1.1, 0, TAU); ctx.fill();
+        }
+        // towering golden monument, lifted up-screen like the buildings
+        var lift = 44;
+        ctx.fillStyle = 'rgba(0,0,0,.4)';
+        ctx.beginPath(); ctx.ellipse(cx + 3, cy + 3, 12, 8, 0, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, 12, 0, TAU); ctx.fillStyle = '#2b3644'; ctx.fill();
+        ctx.strokeStyle = '#d9b775'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, 8, 0, TAU); ctx.fillStyle = '#3b4a5c'; ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(cx - 6, cy - 4);
+        ctx.lineTo(cx - 3.5, cy - lift);
+        ctx.lineTo(cx + 3.5, cy - lift);
+        ctx.lineTo(cx + 6, cy - 4);
+        ctx.closePath();
+        ctx.fillStyle = '#9fb2c6'; ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,.28)';
+        ctx.beginPath();
+        ctx.moveTo(cx + 1.5, cy - 4);
+        ctx.lineTo(cx + 1, cy - lift);
+        ctx.lineTo(cx + 3.5, cy - lift);
+        ctx.lineTo(cx + 6, cy - 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(245,210,130,.9)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(cx - 4.6, cy - lift * 0.35); ctx.lineTo(cx + 4.6, cy - lift * 0.35); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - 3.8, cy - lift * 0.72); ctx.lineTo(cx + 3.8, cy - lift * 0.72); ctx.stroke();
+        ctx.fillStyle = '#e6c684';
+        ctx.beginPath(); ctx.arc(cx, cy - lift, 5, 0, TAU); ctx.fill();
+        var pulse = 0.75 + Math.sin(rt * 2.2) * 0.25;
+        ctx.fillStyle = 'rgba(255,236,170,' + (0.55 + pulse * 0.4).toFixed(2) + ')';
+        ctx.beginPath(); ctx.arc(cx, cy - lift - 5, 3.6, 0, TAU); ctx.fill();
+        // pulsing gold ring and light glows make the spawn plaza glow at night
+        ctx.beginPath(); ctx.arc(cx, cy, 31 + Math.sin(rt * 2.2) * 2, 0, TAU);
+        ctx.strokeStyle = 'rgba(255,224,150,' + (0.18 + pulse * 0.16).toFixed(2) + ')';
+        ctx.lineWidth = 1.5; ctx.stroke();
+        drawGlow(cx, cy - lift - 5, 95, '#ffd166', 0.3 * pulse);
+        drawGlow(cx, cy, 215, '#ffd9a0', 0.14 + pulse * 0.05);
+        drawGlow(cx - 34, cy + 10, 70, '#5fe7ff', 0.13);
+        drawGlow(cx + 34, cy + 10, 70, '#ff6f91', 0.13);
     }
 
     function drawWorld() {
