@@ -26213,7 +26213,6 @@
                                 '<div class="ch-home-hint">Q Search</div>' +
                             '</div>' +
                             '<div class="ch-weather" id="chPhoneWeather">' +
-                                '<button type="button" class="ch-weather-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button>' +
                                 '<div class="ch-weather-scroll">' +
                                     '<div class="ch-weather-top">' +
                                         '<div class="ch-weather-kicker">MY LOCATION</div>' +
@@ -26233,7 +26232,7 @@
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-taxi" id="chPhoneTaxi">' +
-                                '<div class="ch-taxi-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-taxi-badge">GO</span><span class="ch-taxi-count" id="chTaxiCount">-- DRIVERS</span></div>' +
+                                '<div class="ch-taxi-head"><span class="ch-taxi-badge">GO</span><span class="ch-taxi-count" id="chTaxiCount">-- DRIVERS</span></div>' +
                                 '<div class="ch-taxi-title" id="chTaxiTitle">No taxi booked</div>' +
                                 '<div class="ch-taxi-sub" id="chTaxiSub">Tap SEARCH to book a ride</div>' +
                                 '<div class="ch-taxi-actions">' +
@@ -26243,16 +26242,16 @@
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneJobs">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Yolo</span><span class="ch-jobs-count" id="chJobsCount">0 ACTIVE</span></div>' +
+                                '<div class="ch-jobs-head"><span class="ch-jobs-title">Yolo</span><span class="ch-jobs-count" id="chJobsCount">0 ACTIVE</span></div>' +
                                 '<div class="ch-jobs-list" id="chJobsList"></div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneSettings">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Settings</span><span class="ch-jobs-count" id="chSettingsCount">WALLPAPER</span></div>' +
+                                '<div class="ch-jobs-head"><span class="ch-jobs-title">Settings</span><span class="ch-jobs-count" id="chSettingsCount">WALLPAPER</span></div>' +
                                 '<div class="ch-settings-search-wrap"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="m10.5 10.5 3.5 3.5"/></svg><input id="chSettingsSearch" class="ch-settings-search" type="search" placeholder="Search" autocomplete="off" oninput="citySettingsSearchFilter(this.value)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="5.5" y="2.5" width="5" height="8" rx="2.5"/><path d="M3.5 8a4.5 4.5 0 0 0 9 0M8 12.5V14M6 14h4"/></svg></div>' +
                                 '<div class="ch-jobs-list" id="chSettingsList"></div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs ch-battery-app" id="chPhoneBatteryView">' +
-                                '<div class="ch-battery-nav"><button type="button" class="ch-battery-back" aria-label="Settings" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-battery-nav-title">Battery</span><span class="ch-battery-nav-spacer"></span></div>' +
+                                '<div class="ch-battery-nav"><span class="ch-battery-nav-title">Battery</span><span class="ch-battery-nav-spacer"></span></div>' +
                                 '<div class="ch-battery-scroll">' +
                                     '<div class="ch-battery-card ch-battery-top">' +
                                         '<div class="ch-battery-top-row"><div class="ch-battery-big"><span id="chBatteryPct">' + cityBattery + '</span><span class="ch-battery-pct-sign">%</span></div><span class="ch-battery-info">i</span></div>' +
@@ -26274,15 +26273,15 @@
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs ch-ios-page" id="chPhoneAlerts">' +
-                                '<div class="ch-display-nav"><button type="button" class="ch-display-back" aria-label="Settings" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-display-nav-title">Alerts</span><span class="ch-display-nav-spacer"></span></div>' +
+                                '<div class="ch-display-nav"><span class="ch-display-nav-title">Alerts</span><span class="ch-display-nav-spacer"></span></div>' +
                                 '<div class="ch-display-scroll" id="chAlertsList"></div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneStocks">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">TradingView</span><span class="ch-jobs-count" id="chStocksCount">MARKET</span></div>' +
+                                '<div class="ch-jobs-head"><span class="ch-jobs-title">TradingView</span><span class="ch-jobs-count" id="chStocksCount">MARKET</span></div>' +
                                 '<div class="ch-jobs-list" id="chStocksList"></div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs ch-display-app" id="chPhoneDisplay">' +
-                                '<div class="ch-display-nav"><button type="button" class="ch-display-back" aria-label="Settings" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-display-nav-title">Display &amp; Brightness</span><span class="ch-display-nav-spacer"></span></div>' +
+                                '<div class="ch-display-nav"><span class="ch-display-nav-title">Display &amp; Brightness</span><span class="ch-display-nav-spacer"></span></div>' +
                                 '<div class="ch-display-scroll">' +
                                     '<div class="ch-display-label">Brightness</div>' +
                                     '<div class="ch-display-card">' +
@@ -26308,7 +26307,7 @@
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs ch-ios-page" id="chPhoneVenmoSettings">' +
-                                '<div class="ch-display-nav"><button type="button" class="ch-display-back" aria-label="Settings" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-display-nav-title">Venmo</span><span class="ch-display-nav-spacer"></span></div>' +
+                                '<div class="ch-display-nav"><span class="ch-display-nav-title">Venmo</span><span class="ch-display-nav-spacer"></span></div>' +
                                 '<div class="ch-display-scroll">' +
                                     '<div class="ch-display-label">Payments</div>' +
                                     '<div class="ch-display-card">' +
@@ -26329,7 +26328,7 @@
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs ch-ios-page" id="chPhonePhoneSettings">' +
-                                '<div class="ch-display-nav"><button type="button" class="ch-display-back" aria-label="Settings" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-display-nav-title">WhatsApp</span><span class="ch-display-nav-spacer"></span></div>' +
+                                '<div class="ch-display-nav"><span class="ch-display-nav-title">WhatsApp</span><span class="ch-display-nav-spacer"></span></div>' +
                                 '<div class="ch-display-scroll">' +
                                     '<div class="ch-display-label">Messages</div>' +
                                     '<div class="ch-display-card">' +
@@ -26352,7 +26351,7 @@
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs ch-ios-page" id="chPhoneWallpaper">' +
-                                '<div class="ch-display-nav"><button type="button" class="ch-display-back" aria-label="Settings" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-display-nav-title">Wallpaper</span><span class="ch-display-nav-spacer"></span></div>' +
+                                '<div class="ch-display-nav"><span class="ch-display-nav-title">Wallpaper</span><span class="ch-display-nav-spacer"></span></div>' +
                                 '<div class="ch-display-scroll">' +
                                     '<div class="ch-display-card"><img id="chPhoneWallpaperPreview" class="ch-display-wallpaper-preview" src="wallpapers/wallpaper1.jpg" alt="Wallpaper preview"><div class="ch-display-wallpaper-caption">Wallpaper <span id="chPhoneWallpaperIndex">1/50</span></div></div>' +
                                     '<div class="ch-display-card">' +
@@ -26364,7 +26363,7 @@
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs ch-ios-page" id="chPhonePassword">' +
-                                '<div class="ch-display-nav"><button type="button" class="ch-display-back" aria-label="Settings" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-display-nav-title">Password</span><span class="ch-display-nav-spacer"></span></div>' +
+                                '<div class="ch-display-nav"><span class="ch-display-nav-title">Password</span><span class="ch-display-nav-spacer"></span></div>' +
                                 '<div class="ch-display-scroll">' +
                                     '<div class="ch-display-label">Passcode</div>' +
                                     '<div class="ch-display-card">' +
@@ -26378,14 +26377,14 @@
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneGarage">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Garage</span><span class="ch-jobs-count" id="chGarageCount">0 SAVED</span></div>' +
+                                '<div class="ch-jobs-head"><span class="ch-jobs-title">Garage</span><span class="ch-jobs-count" id="chGarageCount">0 SAVED</span></div>' +
                                 '<div class="ch-jobs-list" id="chGarageList"></div>' +
                                 '<div class="ch-taxi-actions" style="padding:8px 10px;">' +
                                     '<button type="button" class="ch-taxi-btn" id="chGarageSaveBtn" onpointerdown="event.preventDefault();cityPhoneGarageSave()">SAVE CURRENT</button>' +
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneVenmo">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-count" id="chVenmoCount">VENMO</span></div>' +
+                                '<div class="ch-jobs-head"><span class="ch-jobs-count" id="chVenmoCount">VENMO</span></div>' +
                                 '<div class="ch-jobs-list" style="padding:0;background:#fff;color:#000;">' +
                                     '<div style="text-align:center;padding:12px 0;"><div style="font-size:28px;font-weight:800;" id="chVenmoAmt">\u00a50</div><div style="font-size:12px;color:#666;">Your Venmo balance is <span id="chVenmoBal">\u00a50</span></div><input id="chVenmoAmtInput" type="number" min="1" placeholder="Amount" style="width:80%;padding:6px;margin-top:8px;" oninput="cityPhoneVenmoPreview()"></div>' +
                                     '<div style="display:flex;gap:8px;padding:8px 0;">' +
@@ -26401,7 +26400,7 @@
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneSugoiMed">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">SugoiMed</span><span class="ch-jobs-count" id="chSugoiHealth">--% HP</span></div>' +
+                                '<div class="ch-jobs-head"><span class="ch-jobs-title">SugoiMed</span><span class="ch-jobs-count" id="chSugoiHealth">--% HP</span></div>' +
                                 '<div class="ch-jobs-list" style="padding:8px;">' +
                                     '<div class="ch-job-card"><div class="ch-job-name">Health: <b id="chSugoiHealthVal">--%</b></div><div class="ch-job-sub">Cash: <span id="chSugoiCash">\u00a50</span></div></div>' +
                                     '<div class="ch-job-card"><div class="ch-job-name">Buy health</div><div class="ch-job-sub">1% for \u00a5100</div><div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();citySugoiBuyHealth()">BUY +1% \u00b7 \u00a5100</button></div></div>' +
@@ -26411,11 +26410,11 @@
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneLessFun">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">LessFun</span><span class="ch-jobs-count">LIVE</span></div>' +
+                                '<div class="ch-jobs-head"><span class="ch-jobs-title">LessFun</span><span class="ch-jobs-count">LIVE</span></div>' +
                                 '<div class="ch-lessfun-wrap" id="chLessFunWrap"><iframe id="chLessFunFrame" class="ch-lessfun-frame" title="LessFun" src="about:blank"></iframe></div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhonePhone">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">WhatsApp</span><span class="ch-jobs-count" id="chWaCount">CHATS</span></div>' +
+                                '<div class="ch-jobs-head"><span class="ch-jobs-title">WhatsApp</span><span class="ch-jobs-count" id="chWaCount">CHATS</span></div>' +
                                 '<div class="ch-wa-wrap">' +
                                     '<div class="ch-wa-contacts" id="chWaContacts"></div>' +
                                     '<div class="ch-wa-chat" id="chWaChat"></div>' +
@@ -26488,8 +26487,7 @@
                             '</div>' +
                             '<div class="ch-taxi-confirm" id="chTaxiConfirm" aria-hidden="true">' +
                                 '<div class="ch-confirm-head">' +
-                                    '<button type="button" class="ch-confirm-back" aria-label="Back" onpointerdown="event.preventDefault();cityTaxiConfirmBack()">\u2039</button>' +
-                                    '<span>Confirm details</span>' +
+                                        '<span>Confirm details</span>' +
                                 '</div>' +
                                 '<div class="ch-confirm-car">' +
                                     '<svg viewBox="0 0 120 60" aria-hidden="true">' +
