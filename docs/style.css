@@ -14284,9 +14284,15 @@ body.battery-saver .site-snow{display:none}
 }
 .ch-phone-lock.is-on { display:flex; }
 .ch-phone:has(.ch-phone-lock.is-on) .ch-phone-top { display:none; }
-.ch-lock-clock { font-size:46px; font-weight:200; letter-spacing:-.02em; line-height:1; }
-.ch-lock-date { font-size:12px; font-weight:500; opacity:.85; }
-.ch-lock-hint { margin-top:auto; margin-bottom:20px; font-size:8px; opacity:.6; }
+.ch-phone:has(.ch-phone-blackout.is-on) .ch-phone-lock { z-index:11; background-color:#000; }
+.ch-phone:has(.ch-phone-blackout.is-on) .ch-phone-lock::before {
+    content:""; position:absolute; inset:0; z-index:0;
+    background:rgba(0,0,0,.66);
+}
+.ch-phone-lock > * { position:relative; z-index:1; }
+.ch-lock-clock { font-size:46px; font-weight:200; letter-spacing:-.02em; line-height:1; color:#fff; text-shadow:0 0 22px rgba(255,255,255,.35); }
+.ch-lock-date { font-size:12px; font-weight:500; opacity:.92; color:#fff; }
+.ch-lock-hint { margin-top:auto; margin-bottom:20px; font-size:8px; opacity:.32; }
 .ch-phone-home::before { display:none; }
 .ch-home-clock, .ch-home-date { display:none; }
 .ch-home-hint {
