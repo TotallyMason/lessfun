@@ -14199,15 +14199,16 @@ body.battery-saver .site-snow{display:none}
 .ch-phone-signal span:nth-child(4) { height:7px; }
 .ch-phone-wifi { font-size:9px; line-height:1; }
 .ch-phone-dot { width:5px; height:5px; border-radius:50%; background:#ffb3cd; box-shadow:0 0 8px rgba(255,150,190,.85); flex:0 0 auto; }
-.ch-phone-clock { color:#fff; font-size:10px; font-weight:700; letter-spacing:.02em; margin-left:10px; margin-top:4px; }
+.ch-phone-clock { color:#fff; font-size:10px; font-weight:700; letter-spacing:.02em; margin-left:10px; margin-top:4px; transition: font-size .42s cubic-bezier(.4,0,.2,1), margin .42s cubic-bezier(.4,0,.2,1), transform .42s cubic-bezier(.4,0,.2,1); transform-origin:left center; }
+.ch-phone-status-right { transition: font-size .42s cubic-bezier(.4,0,.2,1), margin .42s cubic-bezier(.4,0,.2,1), transform .42s cubic-bezier(.4,0,.2,1); transform-origin:right center; }
 .ch-phone:has(.ch-phone-island.is-expanded.is-compact) .ch-phone-clock,
 .ch-phone:has(.ch-phone-island.is-expanded.is-tornado) .ch-phone-clock,
 .ch-phone:has(.ch-phone-island.is-expanded.is-quake) .ch-phone-clock,
-.ch-phone:has(.ch-phone-island.is-expanded.is-music) .ch-phone-clock { font-size:8px; margin-left:4px; margin-top:2px; }
+.ch-phone:has(.ch-phone-island.is-expanded.is-music) .ch-phone-clock { font-size:8px; margin-left:4px; margin-top:2px; transform:scale(.82) translateX(-4px); }
 .ch-phone:has(.ch-phone-island.is-expanded.is-compact) .ch-phone-status-right,
 .ch-phone:has(.ch-phone-island.is-expanded.is-tornado) .ch-phone-status-right,
 .ch-phone:has(.ch-phone-island.is-expanded.is-quake) .ch-phone-status-right,
-.ch-phone:has(.ch-phone-island.is-expanded.is-music) .ch-phone-status-right { font-size:7px; gap:1px; margin-right:4px; }
+.ch-phone:has(.ch-phone-island.is-expanded.is-music) .ch-phone-status-right { font-size:7px; gap:1px; margin-right:4px; transform:scale(.82) translateX(4px); }
 /* Screen covers 90.09% of the body: 92% wide x 97.92% tall (0.92 * 0.9792 = 0.9009). */
 .ch-phone-screen {
     background-size:cover; background-position:center; background-repeat:no-repeat;
