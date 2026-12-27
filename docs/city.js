@@ -126,6 +126,8 @@
     var W = 1200, H = 720, DPR = 1;
     var RES_SCALE = 0.20; // render at 20% of the screen's real resolution, upscaled pixelated (retro)
     var keys = {};
+    var cityPaused = false;
+    var cityPauseRestorePending = false;
     var cityAvoidDebug = true;
     var cheatBuf = '';
     var pointer = { x: 0, y: 0, wx: 0, wy: 0, active: false };
@@ -232,7 +234,7 @@
     var VEND_GLOWS = ['#ff9d8a', '#fff3d6', '#9fdcff', '#c9d6e2'];
 
     var cityMp = {
-        active: false, ready: false, channel: null, id: '', name: '',
+        active: false, ready: false, channel: null, id: '', name: '', useSupabase: false,
         players: [], remotes: {}, lastSend: 0, status: '', joinedAt: 0,
         rideId: '', rideDist: 0, rideTaxi: false, rideHost: '',
         lastCabX: 0, lastCabY: 0, hostId: '', lastWorldSend: 0, tempInit: false,
@@ -2741,7 +2743,7 @@
 
     function cityMpClient() {
         try {
-            if (typeof nasWs !== 'undefined' && nasWs && nasWs.enabled) return nasWs;
+            if (!cityMp.useSupabase && typeof nasWs !== 'undefined' && nasWs && nasWs.enabled) return nasWs;
             return (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : null;
         } catch (e) {
             return null;
@@ -2857,6 +2859,16 @@
                 cityMpSync();
             } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
                 cityMp.ready = false;
+                var _backup = null;
+                if (!cityMp.useSupabase) {
+                    try { _backup = (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : null; } catch (e) {}
+                }
+                if (_backup && _backup !== client) {
+                    cityMpLeave(true);
+                    cityMp.useSupabase = true;
+                    cityMpJoin();
+                    return;
+                }
                 toast('Public city could not connect · driving solo', '#ff9aa8');
                 cityMpLeave(true);
             }
@@ -3884,6 +3896,10 @@
         if (tgt && tgt.tagName && /^(input|textarea|select)$/i.test(tgt.tagName)) return;
         initAudio();
         var k = String(e.key || '').toLowerCase();
+        if (cityPaused) {
+            if (k === 'escape') { citySetPaused(false); e.preventDefault(); }
+            return;
+        }
         if (S.npcChat) {
             if (k === 'escape') { S.npcChat = null; e.preventDefault(); return; }
             if (k === 'enter') {
@@ -3935,6 +3951,7 @@
         if (k.length === 1 && ((k >= 'a' && k <= 'z') || (k >= '0' && k <= '9'))) cheatBuf = (cheatBuf + k).slice(-16);
         if (k === 'm') { S.mapOpen = !S.mapOpen; S.mapHits = []; return; }
         if (k === 'escape' && S.mapOpen) { S.mapOpen = false; S.teleportMode = false; return; }
+        if (k === 'escape') { citySetPaused(true); e.preventDefault(); return; }
         if (k === 'n') {
             if (S.waypoint) { S.waypoint = null; S.nav.key = ''; toast('Route cleared'); }
             return;
@@ -4654,13 +4671,14 @@
     var chHomePage = 0, chHomePages = 1;
     var chHomeGesture = null, chHomeDragGhost = null;
     var chHomeLongTimer = 0;
+    var chHomeEditMode = false;
     var chHomeWheelAcc = 0, chHomeWheelLast = 0, chHomeWheelLockUntil = 0, chHomeWheelAxis = 0, chHomeWheelAxisUntil = 0;
 
     function cityHomeLoadOrder() {
         if (Array.isArray(chHomeOrder)) return;
         try {
             var saved = JSON.parse(localStorage.getItem(CH_HOME_ORDER_KEY) || '[]');
-            chHomeOrder = Array.isArray(saved) ? saved.filter(function (x) { return typeof x === 'string'; }) : [];
+            chHomeOrder = Array.isArray(saved) ? saved.filter(function (x) { return typeof x === 'string' || x === null; }) : [];
         } catch (e) { chHomeOrder = []; }
     }
     function cityHomeSaveOrder() {
@@ -4677,15 +4695,19 @@
         for (var i = 0; i < chStoreInstalled.length; i++) allowed['store:' + chStoreInstalled[i]] = true;
         var out = [], seen = {};
         chHomeOrder.forEach(function (key) {
+            if (key === null) { out.push(null); return; }
             if (typeof key === 'string' && allowed[key] && !seen[key]) { out.push(key); seen[key] = true; }
+            else out.push(null);
         });
-        chHomeStaticOrder.forEach(function (key) {
-            if (allowed[key] && !seen[key]) { out.push(key); seen[key] = true; }
-        });
-        chStoreInstalled.forEach(function (id) {
-            var key = 'store:' + id;
-            if (allowed[key] && !seen[key]) { out.push(key); seen[key] = true; }
-        });
+        function put(key) {
+            if (!allowed[key] || seen[key]) return;
+            var empty = out.indexOf(null);
+            if (empty >= 0) out[empty] = key; else out.push(key);
+            seen[key] = true;
+        }
+        chHomeStaticOrder.forEach(put);
+        chStoreInstalled.forEach(function (id) { put('store:' + id); });
+        while (out.length && out[out.length - 1] === null) out.pop();
         chHomeOrder = out;
     }
     function cityHomeButtonFor(key) {
@@ -4740,10 +4762,16 @@
             var grid = document.createElement('div');
             grid.className = 'ch-home-apps';
             var start = p * CH_HOME_PAGE_SIZE;
-            var end = Math.min(total, start + CH_HOME_PAGE_SIZE);
-            for (var i = start; i < end; i++) {
-                var btn = cityHomeButtonFor(chHomeOrder[i]);
+            for (var i = start; i < start + CH_HOME_PAGE_SIZE; i++) {
+                var key = chHomeOrder[i];
+                var btn = key ? cityHomeButtonFor(key) : null;
                 if (btn) grid.appendChild(btn);
+                else {
+                    var slot = document.createElement('span');
+                    slot.className = 'ch-home-slot';
+                    slot.setAttribute('aria-hidden', 'true');
+                    grid.appendChild(slot);
+                }
             }
             pageEl.appendChild(grid);
             track.appendChild(pageEl);
@@ -4760,6 +4788,77 @@
     function cityHomeClearReady() {
         var ready = document.querySelectorAll('.ch-home-app.is-uninstall-ready, .ch-home-app.is-drag-ready');
         for (var i = 0; i < ready.length; i++) ready[i].classList.remove('is-uninstall-ready', 'is-drag-ready');
+    }
+    function cityHomeSetEditMode(on) {
+        chHomeEditMode = !!on;
+        var root = cityHomeRoot();
+        if (root) {
+            if (chHomeEditMode) root.classList.add('is-home-edit');
+            else root.classList.remove('is-home-edit');
+        }
+        if (!chHomeEditMode) {
+            if (chStoreUninstallTimer) { clearTimeout(chStoreUninstallTimer); chStoreUninstallTimer = 0; }
+            cityHomeClearReady();
+        }
+    }
+    function cityHomeSlotAt(x, y, page) {
+        var pageEl = document.querySelector('#chHomeTrack .ch-home-page[data-page="' + page + '"]');
+        var grid = pageEl ? pageEl.querySelector('.ch-home-apps') : null;
+        if (!grid) return page * CH_HOME_PAGE_SIZE;
+        var gr = grid.getBoundingClientRect();
+        var colGap = 6, rowGap = 8;
+        try {
+            var cs = window.getComputedStyle(grid);
+            colGap = parseFloat(cs.columnGap || cs.gap || '6') || 6;
+            rowGap = parseFloat(cs.rowGap || cs.gap || '8') || 8;
+        } catch (e) {}
+        var cellW = (gr.width - colGap * 3) / 4;
+        var cellH = (gr.height - rowGap * 2) / 3;
+        if (!(cellW > 0)) cellW = 1;
+        if (!(cellH > 0)) cellH = 48;
+        var col = Math.floor((x - gr.left) / (cellW + colGap));
+        var row = Math.floor((y - gr.top) / (cellH + rowGap));
+        if (col < 0) col = 0; if (col > 3) col = 3;
+        if (row < 0) row = 0; if (row > 2) row = 2;
+        return page * CH_HOME_PAGE_SIZE + row * 4 + col;
+    }
+    function cityHomeRectMap() {
+        var map = {};
+        var btns = document.querySelectorAll('#chHomeTrack .ch-home-app');
+        for (var i = 0; i < btns.length; i++) {
+            var key = btns[i].getAttribute('data-app');
+            if (key) map[key] = btns[i].getBoundingClientRect();
+        }
+        return map;
+    }
+    function cityHomeApplySnap(oldRects, ghostPos, ghostKey) {
+        var btns = document.querySelectorAll('#chHomeTrack .ch-home-app');
+        for (var i = 0; i < btns.length; i++) {
+            var btn = btns[i];
+            var key = btn.getAttribute('data-app') || '';
+            var pg = btn.closest ? btn.closest('.ch-home-page') : null;
+            if (pg && pg.getAttribute('data-page') !== String(chHomePage)) continue;
+            var nr = btn.getBoundingClientRect();
+            var dx = 0, dy = 0, lift = false;
+            if (key === ghostKey && ghostPos) {
+                dx = ghostPos.x - (nr.left + nr.width / 2);
+                dy = ghostPos.y - (nr.top + nr.height / 2);
+                lift = true;
+            } else if (oldRects && oldRects[key]) {
+                var or = oldRects[key];
+                dx = (or.left + or.width / 2) - (nr.left + nr.width / 2);
+                dy = (or.top + or.height / 2) - (nr.top + nr.height / 2);
+            }
+            if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && !lift) continue;
+            btn.style.transition = 'none';
+            btn.style.transform = 'translate(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px)' + (lift ? ' scale(1.12)' : '');
+            void btn.offsetWidth;
+            btn.style.transition = 'transform .24s cubic-bezier(.22,.82,.25,1)';
+            btn.style.transform = '';
+            (function (el) {
+                setTimeout(function () { el.style.transition = ''; el.style.transform = ''; }, 280);
+            })(btn);
+        }
     }
     function cityHomePagerWidth() {
         var track = document.getElementById('chHomeTrack');
@@ -4786,6 +4885,8 @@
         chHomeDragGhost = ghost;
         g.edgeDir = -1;
         g.edgeSince = 0;
+        g.fromSlot = chHomeOrder.indexOf(g.key);
+        g.targetSlot = g.fromSlot;
     }
     function cityHomeDragMove(g, x, y) {
         if (!chHomeDragGhost) return;
@@ -4805,46 +4906,32 @@
                 cityHomeSetPage(want, false);
             }
         } else { g.edgeDir = -1; g.edgeSince = 0; }
-        var pageEl = document.querySelector('#chHomeTrack .ch-home-page[data-page="' + chHomePage + '"]');
-        var grid = pageEl ? pageEl.querySelector('.ch-home-apps') : null;
-        if (!grid) return;
-        var gr = grid.getBoundingClientRect();
-        var first = grid.querySelector('.ch-home-app');
-        var colGap = 8, rowGap = 8;
-        try {
-            var cs = window.getComputedStyle(grid);
-            colGap = parseFloat(cs.columnGap || cs.gap || '8') || 8;
-            rowGap = parseFloat(cs.rowGap || cs.gap || '8') || 8;
-        } catch (e) {}
-        var fr = first ? first.getBoundingClientRect() : null;
-        var colStep = fr ? fr.width + colGap : gr.width / 4;
-        var rowStep = fr ? fr.height + rowGap : 48;
-        var col = fr ? Math.round((x - (fr.left + fr.width / 2)) / Math.max(1, colStep)) : 0;
-        var row = fr ? Math.round((y - (fr.top + fr.height / 2)) / Math.max(1, rowStep)) : 0;
-        if (col < 0) col = 0; if (col > 3) col = 3;
-        if (row < 0) row = 0; if (row > 2) row = 2;
-        var target = chHomePage * CH_HOME_PAGE_SIZE + row * 4 + col;
-        var max = chHomeOrder.length - 1;
-        if (target > max) target = max;
-        if (target < 0) target = 0;
-        var cur = chHomeOrder.indexOf(g.key);
-        if (cur < 0 || target === cur) return;
-        chHomeOrder.splice(cur, 1);
-        chHomeOrder.splice(target, 0, g.key);
-        cityHomeSaveOrder();
-        cityHomeRender(false);
-        var newBtn = document.querySelector('#chHomeTrack .ch-home-app[data-app="' + g.key + '"]');
-        if (newBtn) newBtn.classList.add('is-drag-source');
-        g.btn = newBtn || g.btn;
+        g.targetSlot = cityHomeSlotAt(x, y, chHomePage);
     }
-    function cityHomeEndDrag(g) {
+    function cityHomeEndDrag(g, x, y) {
         cityHomeClearLong();
+        var ghost = chHomeDragGhost;
+        var ghostPos = ghost ? { x: parseFloat(ghost.style.left) || 0, y: parseFloat(ghost.style.top) || 0 } : null;
         if (g && g.btn) g.btn.classList.remove('is-drag-source', 'is-drag-ready', 'is-uninstall-ready');
-        if (chHomeDragGhost && chHomeDragGhost.parentNode) chHomeDragGhost.parentNode.removeChild(chHomeDragGhost);
+        if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
         chHomeDragGhost = null;
         if (g && g.mode === 'drag') {
-            cityHomeSaveOrder();
+            var oldRects = cityHomeRectMap();
+            var changed = false;
+            if (x != null && y != null && g.key) {
+                var target = cityHomeSlotAt(x, y, chHomePage);
+                var from = chHomeOrder.indexOf(g.key);
+                if (from >= 0 && target !== from) {
+                    while (chHomeOrder.length <= target) chHomeOrder.push(null);
+                    var over = chHomeOrder[target];
+                    chHomeOrder[target] = g.key;
+                    chHomeOrder[from] = (typeof over === 'string' && over !== g.key) ? over : null;
+                    changed = true;
+                }
+            }
+            if (changed) cityHomeSaveOrder();
             cityHomeRender(false);
+            if (g.key) cityHomeApplySnap(oldRects, ghostPos, g.key);
         }
         cityHomeApplyTransform(false);
     }
@@ -4901,12 +4988,22 @@
         chHomeGesture = g;
         try { root.setPointerCapture(e.pointerId); } catch (err) {}
         if (g.btn && g.key) {
+            if (!chHomeEditMode) {
+                chHomeLongTimer = setTimeout(function () {
+                    chHomeLongTimer = 0;
+                    if (chHomeGesture !== g || g.mode !== 'pending') return;
+                    g.mode = 'dragready';
+                    g.btn.classList.add('is-drag-ready');
+                    if (g.key.indexOf('store:') === 0) cityStoreShowUninstall(g.btn);
+                    try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) {}
+                }, 520);
+            }
+        } else if (!chHomeEditMode) {
             chHomeLongTimer = setTimeout(function () {
                 chHomeLongTimer = 0;
                 if (chHomeGesture !== g || g.mode !== 'pending') return;
-                g.mode = 'dragready';
-                g.btn.classList.add('is-drag-ready');
-                if (g.key.indexOf('store:') === 0) cityStoreShowUninstall(g.btn);
+                g.mode = 'editlong';
+                cityHomeSetEditMode(true);
                 try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) {}
             }, 520);
         }
@@ -4917,6 +5014,14 @@
         var dx = e.clientX - g.startX;
         var dy = e.clientY - g.startY;
         if (g.mode === 'pending') {
+            if (chHomeEditMode && g.btn && g.key && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+                e.preventDefault();
+                cityHomeClearLong();
+                g.mode = 'drag';
+                cityHomeStartDrag(g, e.clientX, e.clientY);
+                cityHomeDragMove(g, e.clientX, e.clientY);
+                return;
+            }
             if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
                 cityHomeClearLong();
                 if (Math.abs(dx) > Math.abs(dy) * 1.15) {
@@ -4969,6 +5074,9 @@
         if (root) { try { root.releasePointerCapture(e.pointerId); } catch (err) {} }
         if (g.mode === 'pending') {
             if (g.key && g.btn) cityPhoneSetApp(g.key);
+            else if (!g.btn && chHomeEditMode) cityHomeSetEditMode(false);
+        } else if (g.mode === 'editlong') {
+            // keep edit mode active until the next press on empty space
         } else if (g.mode === 'swipe') {
             var w = cityHomePagerWidth();
             var dx = g.dragPx || 0;
@@ -4979,7 +5087,7 @@
             else if (dx > threshold || (dx > 10 && vel > 0.35)) target = chHomePage - 1;
             cityHomeSetPage(target, true);
         } else if (g.mode === 'drag') {
-            cityHomeEndDrag(g);
+            cityHomeEndDrag(g, e.clientX, e.clientY);
         } else if (g.mode === 'dragready') {
             if (g.btn) g.btn.classList.remove('is-drag-ready');
         } else {
@@ -29010,11 +29118,29 @@
     }
     window.citySetShowFps = citySetShowFps;
     window.citySetAdvancedStats = citySetAdvancedStats;
+    function citySetPaused(on) {
+        if (!S.started || S.over) return;
+        cityPaused = !!on;
+        var el = document.getElementById('chPause');
+        if (el) el.classList.toggle('is-on', cityPaused);
+        if (cityPaused) {
+            keys = {};
+        } else {
+            lastRender = performance.now();
+        }
+    }
+
     function frame(ts) {
         if (!running) return;
         raf = requestAnimationFrame(frame);
         if (!lastFrame) { lastFrame = ts; lastRender = ts; }
         lastFrame = ts;
+        if (cityPaused) {
+            lastRender = ts;
+            render();
+            drawMinimapCanvas();
+            return;
+        }
         var dt = lastRender ? Math.min(0.05, (ts - lastRender) / 1000) : 0;
         lastRender = ts;
         cityLastFrameMs = dt * 1000;
@@ -29383,6 +29509,12 @@
     function cityStart() {
         var menu = document.getElementById('chMenu');
         if (menu) menu.classList.remove('is-on');
+        if (!cityPauseRestorePending) {
+            cityPaused = false;
+            var _pz = document.getElementById('chPause');
+            if (_pz) _pz.classList.remove('is-on');
+        }
+        cityPauseRestorePending = false;
         initAudio();
         playArrivalJingle(0);
 
@@ -29397,6 +29529,10 @@
     function cityRestart() {
         var over = document.getElementById('chOver');
         if (over) over.classList.remove('is-on');
+        cityPaused = false;
+        cityPauseRestorePending = false;
+        var _pz = document.getElementById('chPause');
+        if (_pz) _pz.classList.remove('is-on');
         initAudio();
         resetGame();
         updateBestDom();
@@ -29434,6 +29570,7 @@
                                     '<div><b>F</b><span>shoot / drive-by</span></div>' +
                                     '<div><b>P</b><span>phone (or PHONE button)</span></div>' +
                                     '<div><b>SHIFT</b><span>sprint</span></div>' +
+                                    '<div><b>ESC</b><span>pause</span></div>' +
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-menu-right">' +
@@ -29455,6 +29592,16 @@
                                 '<div><small>JOBS</small><b id="chOverJobs">0</b></div>' +
                             '</div>' +
                             '<button type="button" class="ch-play" onclick="cityRestart()">Run it again</button>' +
+                            '<button type="button" class="ch-back" onclick="closeGame()">Back to Games</button>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="ch-over ch-pause" id="chPause" role="dialog" aria-modal="true" aria-label="Game paused">' +
+                        '<div class="ch-over-card">' +
+                            '<span class="ch-kicker">PAUSED</span>' +
+                            '<h2>Game paused</h2>' +
+                            '<p class="ch-over-reason" style="margin-bottom:16px">Take a break. The city waits for you.</p>' +
+                            '<button type="button" class="ch-play" onclick="citySetPaused(false)">Resume</button>' +
+                            '<button type="button" class="ch-back" onclick="cityRestart()">Restart run</button>' +
                             '<button type="button" class="ch-back" onclick="closeGame()">Back to Games</button>' +
                         '</div>' +
                     '</div>' +
@@ -29965,11 +30112,13 @@
             resizeObs.observe(stage);
         }
         resetGame();
+        var _updateExtras = null;
         try {
             var _raw = sessionStorage.getItem('lessfun_update_state');
             if (_raw) {
                 var _snap = JSON.parse(_raw);
                 var _saved = _snap && _snap.state ? _snap.state : _snap;
+                _updateExtras = _snap && _snap.extras ? _snap.extras : null;
                 for (var _k in _saved) {
                     if (_k === 'mapCanvas' || _k === 'heatBuf') continue;
                     S[_k] = _saved[_k];
@@ -29979,6 +30128,16 @@
                 } else if (S.player) {
                     S.player.car = null;
                 }
+                var _refs = _snap && _snap.refs ? _snap.refs : null;
+                if (_refs && Array.isArray(S.cars)) {
+                    if (typeof _refs.followCar === 'number' && _refs.followCar >= 0 && _refs.followCar < S.cars.length) S.followCar = S.cars[_refs.followCar]; else if (S.followCar) S.followCar = null;
+                    if (typeof _refs.roadRageTarget === 'number' && _refs.roadRageTarget >= 0 && _refs.roadRageTarget < S.cars.length) S.roadRageTarget = S.cars[_refs.roadRageTarget]; else if (S.roadRageTarget) S.roadRageTarget = null;
+                    if (S.taxi && typeof _refs.taxiCar === 'number' && _refs.taxiCar >= 0 && _refs.taxiCar < S.cars.length) S.taxi.car = S.cars[_refs.taxiCar]; else if (S.taxi && S.taxi.car) S.taxi.car = null;
+                }
+                if (_refs && Array.isArray(S.peds)) {
+                    if (typeof _refs.roadRagePed === 'number' && _refs.roadRagePed >= 0 && _refs.roadRagePed < S.peds.length) S.roadRagePed = S.peds[_refs.roadRagePed]; else if (S.roadRagePed) S.roadRagePed = null;
+                }
+                if (_updateExtras && _updateExtras.infCash && S.player) S.player.cash = Infinity;
                 S.mapCanvas = (typeof mapCanvas !== 'undefined' ? mapCanvas : null);
                 S.heatBuf = null;
                 S.started = true;
@@ -30010,6 +30169,51 @@
         chPhoneResetOffset();
         bindPhoneDrag();
         bindInput();
+        if (_updateExtras) {
+            try {
+                if (S.player && _updateExtras.infCash) S.player.cash = Infinity;
+                if (_updateExtras.paused) {
+                    cityPaused = true;
+                    cityPauseRestorePending = true;
+                    var _pzEl = document.getElementById('chPause');
+                    if (_pzEl) _pzEl.classList.add('is-on');
+                }
+                if (Array.isArray(_updateExtras.stocks)) {
+                    for (var _si = 0; _si < chStocks.length && _si < _updateExtras.stocks.length; _si++) {
+                        var _ss = _updateExtras.stocks[_si];
+                        if (_ss && isFinite(Number(_ss.price))) chStocks[_si].price = Number(_ss.price);
+                        if (_ss && isFinite(Number(_ss.shares))) chStocks[_si].shares = Math.max(0, Number(_ss.shares));
+                    }
+                }
+                if (typeof _updateExtras.stocksT === 'number' && isFinite(_updateExtras.stocksT)) chStocksT = _updateExtras.stocksT;
+                if (_updateExtras.phoneOff) {
+                    chPhoneOff.x = Number(_updateExtras.phoneOff.x) || 0;
+                    chPhoneOff.y = Number(_updateExtras.phoneOff.y) || 0;
+                }
+                chPhoneUserTouched = !!_updateExtras.phoneUserTouched;
+                if (typeof _updateExtras.signalBars === 'number') citySignalBars = Math.max(0, Math.min(4, Math.round(_updateExtras.signalBars)));
+                if (typeof _updateExtras.signalT === 'number') citySignalT = _updateExtras.signalT;
+                if (typeof _updateExtras.phoneDial === 'string') phoneDial = _updateExtras.phoneDial;
+                if (typeof _updateExtras.storeFilterCat === 'string') chStoreFilterCat = _updateExtras.storeFilterCat;
+                if (_updateExtras.storeActiveId === null || typeof _updateExtras.storeActiveId === 'string') chStoreActiveId = _updateExtras.storeActiveId;
+                if (Array.isArray(_updateExtras.storeInstalled)) chStoreInstalled = _updateExtras.storeInstalled.filter(function (x) { return typeof x === 'string'; });
+                if (_updateExtras.phoneOpen) {
+                    cityTogglePhone(true);
+                    chPhoneOff.x = Number(_updateExtras.phoneOff && _updateExtras.phoneOff.x) || 0;
+                    chPhoneOff.y = Number(_updateExtras.phoneOff && _updateExtras.phoneOff.y) || 0;
+                    chPhoneApplyTransform();
+                    phoneLocked = !!_updateExtras.phoneLocked;
+                    phonePoweredOff = !!_updateExtras.phonePoweredOff;
+                    phoneUnlocking = false;
+                    cityPhoneLockApply();
+                    cityPhonePowerApply();
+                    cityPhoneUpdateSignal();
+                    if (!phoneLocked) cityPhoneSetApp(_updateExtras.phoneApp || 'home');
+                } else {
+                    chPhoneApplyTransform();
+                }
+            } catch (e) {}
+        }
         running = true;
         lastFrame = 0;
         cityFpsFrames = 0;
@@ -30021,6 +30225,8 @@
 
     function cleanup() {
         running = false;
+        cityPaused = false;
+        cityPauseRestorePending = false;
         chPhoneOpen = false;
         cityTogglePhone(false);
         cityMpLeave(true);
@@ -30173,8 +30379,27 @@
             running = false;
             if (raf) { cancelAnimationFrame(raf); raf = 0; }
             var carIndex = -1;
-            if (S.player && S.player.car && Array.isArray(S.cars)) carIndex = S.cars.indexOf(S.player.car);
-            var payload = { state: S, carIndex: carIndex, savedAt: Date.now(), mpActive: !!(typeof cityMp !== 'undefined' && cityMp && cityMp.active) };
+            var refs = { followCar: -1, roadRageTarget: -1, roadRagePed: -1, taxiCar: -1 };
+            if (Array.isArray(S.cars)) {
+                if (S.player && S.player.car) carIndex = S.cars.indexOf(S.player.car);
+                if (S.followCar) refs.followCar = S.cars.indexOf(S.followCar);
+                if (S.roadRageTarget) refs.roadRageTarget = S.cars.indexOf(S.roadRageTarget);
+                if (S.taxi && S.taxi.car) refs.taxiCar = S.cars.indexOf(S.taxi.car);
+            }
+            if (Array.isArray(S.peds) && S.roadRagePed) refs.roadRagePed = S.peds.indexOf(S.roadRagePed);
+            var extras = {
+                infCash: !!(S.player && S.player.infYen),
+                phoneOpen: chPhoneOpen, phoneLocked: phoneLocked, phonePoweredOff: phonePoweredOff,
+                phoneApp: chPhoneApp, phoneDial: phoneDial,
+                phoneOff: { x: chPhoneOff.x, y: chPhoneOff.y },
+                phoneUserTouched: chPhoneUserTouched,
+                signalBars: citySignalBars, signalT: citySignalT,
+                stocks: chStocks.map(function (st) { return { price: st.price, shares: st.shares }; }), stocksT: chStocksT,
+                storeFilterCat: chStoreFilterCat, storeActiveId: chStoreActiveId,
+                storeInstalled: chStoreInstalled.slice(),
+                paused: cityPaused
+            };
+            var payload = { state: S, carIndex: carIndex, refs: refs, extras: extras, savedAt: Date.now(), mpActive: !!(typeof cityMp !== 'undefined' && cityMp && cityMp.active) };
             sessionStorage.setItem('lessfun_update_state', JSON.stringify(payload));
             return true;
         } catch (e) {
@@ -30239,6 +30464,7 @@
     window.cityStart = cityStart;
     window.cityStartMultiplayer = cityStartMultiplayer;
     window.cityRestart = cityRestart;
+    window.citySetPaused = citySetPaused;
     window.citySetSkin = citySetSkin;
     window.citySetHair = citySetHair;
     window.cityTouch = cityTouch;
