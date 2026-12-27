@@ -18350,6 +18350,18 @@
         ctx.fillRect(X, Y + h - lift, fx2 - X, lift + 1);
         ctx.fillStyle = 'rgba(255,255,255,.05)';
         ctx.fillRect(X, Y + h - lift, fx2 - X, 3);
+        // soft facade shading, trim pillars and floor bands
+        var _wg = ctx.createLinearGradient(X, Y + h - lift, X, Y + h);
+        _wg.addColorStop(0, 'rgba(255,255,255,.12)');
+        _wg.addColorStop(0.55, 'rgba(255,255,255,.03)');
+        _wg.addColorStop(1, 'rgba(0,0,0,.2)');
+        ctx.fillStyle = _wg;
+        ctx.fillRect(X, Y + h - lift, fx2 - X, lift + 1);
+        ctx.fillStyle = hexRgba(b.trim, 0.4);
+        ctx.fillRect(X, Y + h - lift, 2, lift);
+        ctx.fillRect(fx2 - 2, Y + h - lift, 2, lift);
+        ctx.fillStyle = 'rgba(0,0,0,.2)';
+        for (var _wb = Y + h - lift + 22; _wb < Y + h - 10; _wb += 22) ctx.fillRect(X + 3, _wb, fx2 - X - 6, 1.4);
         // Don Don Donki facade: blue sign band with bold yellow letters + blue base stripe + penguin
         var sbY = Y + h - lift - 15;
         ctx.fillStyle = '#1d4fa0';
@@ -18389,22 +18401,61 @@
             ctx.fill();
             ctx.fillStyle = 'rgba(0,0,0,.24)';
             ctx.fill();
-            // one lit window on the diagonal face
-            if (hash(b.seed || 1, 71) > 0.3) {
-                ctx.fillStyle = 'rgba(255,224,150,.75)';
-                var wx = b.wedge.corner === 0 ? X + w - c * 0.62 : X + c * 0.62;
-                ctx.fillRect(wx - 5, Y + h - lift * 0.5 - 4, 10, 8);
+            // framed windows on the diagonal face, lit and unlit
+            var _dwX = b.wedge.corner === 0 ? X + w - c * 0.62 : X + c * 0.62;
+            for (var _dwi = 0; _dwi < 2; _dwi++) {
+                var _dwy = Y + h - lift * (0.35 + _dwi * 0.42) - 4;
+                ctx.fillStyle = 'rgba(6,10,16,.78)';
+                ctx.fillRect(_dwX - 6.5, _dwy - 1.5, 13, 10);
+                if (hash((b.seed || 1) + _dwi * 7.3, 71) > 0.35) {
+                    ctx.fillStyle = 'rgba(255,214,140,.15)';
+                    ctx.fillRect(_dwX - 9, _dwy - 4, 18, 15);
+                    ctx.fillStyle = 'rgba(255,224,150,.85)';
+                } else {
+                    ctx.fillStyle = 'rgba(24,36,52,.95)';
+                }
+                ctx.fillRect(_dwX - 5, _dwy, 10, 7);
             }
         }
-        // lit windows along the front facade
+        // windows along the front facade: frames, lit panes with halo, dark glass otherwise
         if (lift > 12) {
-            var wcols = Math.max(2, Math.floor((fx2 - X) / 64));
-            for (var wc = 0; wc < wcols; wc++) {
-                var lit = hash((b.seed || 1) + wc * 17.3, (b.antX || 1) * 0.13) > 0.35;
-                if (!lit) continue;
-                ctx.fillStyle = 'rgba(255,224,150,' + (0.5 + hash(wc, b.seed || 3) * 0.45).toFixed(2) + ')';
-                ctx.fillRect(X + 12 + wc * (fx2 - X - 24) / wcols, Y + h - lift + 8, 10, 7);
+            var _fwW = fx2 - X;
+            var wcols = Math.max(2, Math.floor((_fwW - 28) / 42));
+            var wrows = Math.max(1, Math.floor((lift - 30) / 26));
+            var _cellW = (_fwW - 28) / wcols;
+            var _cellH = (lift - 32) / Math.max(1, wrows);
+            var _paneW = Math.max(6, Math.min(18, _cellW * 0.52));
+            var _paneH = Math.max(5, Math.min(12, _cellH * 0.52));
+            for (var wr2 = 0; wr2 < wrows; wr2++) {
+                for (var wc = 0; wc < wcols; wc++) {
+                    var wx = X + 14 + wc * _cellW + (_cellW - _paneW) / 2;
+                    var wy = Y + h - lift + 8 + wr2 * _cellH + (_cellH - _paneH) / 2;
+                    ctx.fillStyle = 'rgba(6,10,16,.8)';
+                    ctx.fillRect(wx - 1.5, wy - 1.5, _paneW + 3, _paneH + 3);
+                    var lit = hash((b.seed || 1) + wc * 17.3, (b.antX || 1) * 0.13 + wr2 * 9.1) > 0.36;
+                    if (lit) {
+                        ctx.fillStyle = 'rgba(255,214,140,.12)';
+                        ctx.fillRect(wx - 4, wy - 4, _paneW + 8, _paneH + 8);
+                        ctx.fillStyle = 'rgba(255,224,150,' + (0.55 + hash(wc + wr2, b.seed || 3) * 0.4).toFixed(2) + ')';
+                        ctx.fillRect(wx, wy, _paneW, _paneH);
+                    } else {
+                        ctx.fillStyle = 'rgba(24,36,52,.95)';
+                        ctx.fillRect(wx, wy, _paneW, _paneH);
+                        ctx.fillStyle = 'rgba(150,190,235,.16)';
+                        ctx.fillRect(wx, wy, _paneW, Math.max(1, _paneH * 0.32));
+                    }
+                }
             }
+            // glass entrance doors at the base
+            var _ddX = X + _fwW * 0.5, _ddH = Math.min(lift - 2, 18);
+            ctx.fillStyle = 'rgba(8,12,18,.85)';
+            ctx.fillRect(_ddX - 11, Y + h - _ddH, 22, _ddH);
+            ctx.strokeStyle = hexRgba(b.trim, 0.8);
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(_ddX - 11, Y + h - _ddH, 22, _ddH);
+            ctx.fillStyle = 'rgba(255,214,140,.5)';
+            ctx.fillRect(_ddX - 8, Y + h - _ddH + 3, 7, Math.max(0, _ddH - 5));
+            ctx.fillRect(_ddX + 1, Y + h - _ddH + 3, 7, Math.max(0, _ddH - 5));
         }
         // roof slab: chamfered polygon lifted up-screen
         ctx.fillStyle = b.roof;
@@ -18420,6 +18471,11 @@
         ctx.save();
         wedgePoly(X, Y - lift, w, h, b.wedge.corner, c);
         ctx.clip();
+        var _wrg = ctx.createLinearGradient(X, Y - lift, X, Y - lift + h);
+        _wrg.addColorStop(0, 'rgba(255,255,255,.05)');
+        _wrg.addColorStop(1, 'rgba(0,0,0,.22)');
+        ctx.fillStyle = _wrg;
+        ctx.fillRect(X, Y - lift, w, h);
         for (var u = 0; u < b.units.length; u++) {
             var un = b.units[u];
             ctx.fillStyle = 'rgba(0,0,0,.3)';
@@ -18428,8 +18484,28 @@
             ctx.fillRect(un.x, un.y - lift, un.w, un.h);
             ctx.fillStyle = 'rgba(255,255,255,.09)';
             ctx.fillRect(un.x, un.y - lift, un.w, 2);
+            ctx.fillStyle = 'rgba(0,0,0,.28)';
+            ctx.fillRect(un.x + 3, un.y - lift + un.h - 3, un.w - 6, 2);
+            ctx.strokeStyle = 'rgba(255,255,255,.08)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(un.x + 0.5, un.y - lift + 0.5, un.w - 1, un.h - 1);
+        }
+        // roof vents
+        for (var _wv = 0; _wv < 3; _wv++) {
+            var _wvx = X + 18 + hash((b.seed || 1) + _wv * 6.1, 33) * Math.max(4, w - 44);
+            var _wvy = Y - lift + 16 + hash((b.seed || 1) + _wv * 8.7, 39) * Math.max(4, h - 44);
+            ctx.fillStyle = 'rgba(0,0,0,.28)';
+            ctx.fillRect(_wvx + 1, _wvy + 2, 10, 8);
+            ctx.fillStyle = '#4b545e';
+            ctx.fillRect(_wvx, _wvy, 10, 8);
+            ctx.fillStyle = 'rgba(255,255,255,.12)';
+            ctx.fillRect(_wvx, _wvy, 10, 1.5);
         }
         ctx.restore();
+        ctx.strokeStyle = 'rgba(255,255,255,.07)';
+        ctx.lineWidth = 1.5;
+        wedgePoly(X + 5, Y - lift + 5, w - 10, h - 10, b.wedge.corner, Math.max(4, c - 5));
+        ctx.stroke();
         // antenna
         if (b.ant) {
             var on = (Math.sin(S.time * 2.4 + b.antX) > 0);
@@ -18704,16 +18780,65 @@
                 ctx.stroke();
             }
         }
+        // fine ripples and shimmering glints layered over the swell
+        ctx.strokeStyle = 'rgba(170,225,245,.08)';
+        ctx.lineWidth = 1.4;
+        var st2 = 76;
+        var gx0 = Math.floor(view.l / st2) * st2, gy0 = Math.floor(view.t / st2) * st2;
+        for (var gx = gx0; gx < view.r + st2; gx += st2) {
+            for (var gy = gy0; gy < view.b + st2; gy += st2) {
+                var gp = Math.sin(S.time * 1.3 + gx * 0.017 + gy * 0.021);
+                ctx.beginPath();
+                ctx.moveTo(gx - 13 + gp * 5, gy + 24);
+                ctx.quadraticCurveTo(gx, gy + 20 + gp * 3, gx + 13 + gp * 5, gy + 24);
+                ctx.stroke();
+            }
+        }
+        var gt = 210;
+        var tx0 = Math.floor(view.l / gt) * gt, ty0 = Math.floor(view.t / gt) * gt;
+        ctx.save();
+        ctx.fillStyle = 'rgba(200,240,255,.5)';
+        for (var tx = tx0; tx < view.r + gt; tx += gt) {
+            for (var ty = ty0; ty < view.b + gt; ty += gt) {
+                var gh = hash(tx * 0.013, ty * 0.017);
+                if (gh < 0.62) continue;
+                var tw = Math.max(0, Math.sin(S.time * 1.8 + gh * 40));
+                if (tw < 0.15) continue;
+                ctx.globalAlpha = tw * 0.55;
+                var gpx = tx + hash(tx + 3, ty) * gt * 0.7;
+                var gpy = ty + hash(tx, ty + 5) * gt * 0.7;
+                ctx.beginPath();
+                ctx.ellipse(gpx, gpy, 7, 1.4, 0, 0, TAU);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(gpx + 12, gpy + 5, 3, 1, 0, 0, TAU);
+                ctx.fill();
+            }
+        }
+        ctx.restore();
     }
 
     function drawShoreline() {
         traceIslandPath(ctx);
+        ctx.strokeStyle = 'rgba(120,170,190,.16)';
+        ctx.lineWidth = 28;
+        ctx.stroke();
         ctx.strokeStyle = 'rgba(226,205,150,.38)';
         ctx.lineWidth = 16;
         ctx.stroke();
+        // animated foam around the coast
         ctx.strokeStyle = 'rgba(170,230,250,.55)';
         ctx.lineWidth = 4;
+        ctx.setLineDash([28, 36]);
+        ctx.lineDashOffset = -((S.time * 30) % 64);
         ctx.stroke();
+        ctx.strokeStyle = 'rgba(220,245,255,.35)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([12, 52]);
+        ctx.lineDashOffset = ((S.time * 22) % 64);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.lineDashOffset = 0;
     }
 
     function drawBoats(view) {
@@ -19158,10 +19283,35 @@
             ctx.strokeStyle = hexRgba(DISTRICT_ACCENT[bl.district] || '#96aabe', 0.2);
             ctx.lineWidth = 1;
             ctx.strokeRect(bl.cx - HALF + 0.5, bl.cy - HALF + 0.5, HALF * 2 - 1, HALF * 2 - 1);
+            // rounded kerb corners at junctions
+            var _cr = 14;
+            ctx.fillStyle = 'rgba(6,9,14,.96)';
+            for (var _cn = 0; _cn < 4; _cn++) {
+                var _cl = _cn === 0 || _cn === 2;
+                var _ct = _cn < 2;
+                var _ccx = bl.cx + (_cl ? -HALF : HALF);
+                var _ccy = bl.cy + (_ct ? -HALF : HALF);
+                var _cix = _ccx + (_cl ? _cr : -_cr);
+                var _ciy = _ccy + (_ct ? _cr : -_cr);
+                ctx.beginPath();
+                ctx.moveTo(_ccx, _ccy);
+                ctx.lineTo(_cix, _ccy);
+                var _a0 = _ct ? -Math.PI / 2 : Math.PI / 2;
+                var _a1 = _cl ? Math.PI : 0;
+                ctx.arc(_cix, _ciy, _cr, _a0, _a1, _cl === _ct);
+                ctx.lineTo(_ccx, _ccy);
+                ctx.closePath();
+                ctx.fill();
+            }
             // interior
             if (bl.type === 'park') {
                 ctx.fillStyle = '#0c1811';
                 ctx.fillRect(bl.cx - inner, bl.cy - inner, inner * 2, inner * 2);
+                // subtle mowing stripes on the lawn
+                ctx.fillStyle = 'rgba(255,255,255,.025)';
+                for (var _psx = bl.cx - inner + 14; _psx < bl.cx + inner - 10; _psx += 28) {
+                    ctx.fillRect(_psx, bl.cy - inner, 14, inner * 2);
+                }
                 ctx.fillStyle = '#191713';
                 ctx.fillRect(bl.cx - 13, bl.cy - inner, 26, inner * 2);
                 ctx.fillRect(bl.cx - inner, bl.cy - 13, inner * 2, 26);
@@ -19173,6 +19323,25 @@
                     ctx.strokeStyle = 'rgba(120,200,230,.16)';
                     ctx.lineWidth = 2;
                     ctx.stroke();
+                    // gentle pond ripples
+                    ctx.strokeStyle = 'rgba(160,220,240,.15)';
+                    ctx.lineWidth = 1.5;
+                    for (var _pwi = 0; _pwi < 2; _pwi++) {
+                        var _prr = 9 + _pwi * 10 + Math.sin(S.time * 1.6 + _pwi) * 2;
+                        ctx.beginPath();
+                        ctx.ellipse(bl.cx + 62, bl.cy - 46, _prr, _prr * 0.62, -0.3, 0, TAU);
+                        ctx.stroke();
+                    }
+                }
+                // flower clusters in the park grass
+                for (var _pfI = 0; _pfI < 14; _pfI++) {
+                    var _pfx = bl.cx + (hash(bl.seed + _pfI * 2.7, 61) - 0.5) * (inner * 1.8);
+                    var _pfy = bl.cy + (hash(bl.seed + _pfI * 3.9, 67) - 0.5) * (inner * 1.8);
+                    if (Math.abs(_pfx - bl.cx) < 16 || Math.abs(_pfy - bl.cy) < 16) continue;
+                    ctx.fillStyle = ['#e87d90', '#f2c66d', '#c78bf0', '#f5e6c8'][_pfI % 4];
+                    ctx.beginPath(); ctx.arc(_pfx, _pfy, 1.6, 0, TAU); ctx.fill();
+                    ctx.fillStyle = 'rgba(60,120,70,.5)';
+                    ctx.beginPath(); ctx.arc(_pfx + 2.2, _pfy + 1.2, 1.1, 0, TAU); ctx.fill();
                 }
             } else if (bl.type === 'lot') {
                 ctx.fillStyle = '#0e1116';
@@ -19211,6 +19380,25 @@
                 ctx.strokeStyle = hexRgba(DISTRICT_ACCENT[bl.district] || '#96aabe', 0.16);
                 ctx.lineWidth = 3;
                 ctx.strokeRect(bl.cx - inner + 2, bl.cy - inner + 2, inner * 2 - 4, inner * 2 - 4);
+                // street trees along the sidewalk kerb
+                for (var _stI = 0; _stI < 6; _stI++) {
+                    if (hash(bl.seed * 31.7 + _stI * 3.3, 17.1) > 0.55) continue;
+                    var _tside = _stI % 4;
+                    var _tal = (hash(bl.seed + _stI * 1.9, 23.7) - 0.5) * (HALF * 2 - 60);
+                    var _tx, _ty;
+                    if (_tside === 0) { _tx = bl.cx + _tal; _ty = bl.cy - HALF + 8; }
+                    else if (_tside === 1) { _tx = bl.cx + _tal; _ty = bl.cy + HALF - 8; }
+                    else if (_tside === 2) { _tx = bl.cx - HALF + 8; _ty = bl.cy + _tal; }
+                    else { _tx = bl.cx + HALF - 8; _ty = bl.cy + _tal; }
+                    ctx.fillStyle = 'rgba(0,0,0,.32)';
+                    ctx.beginPath(); ctx.ellipse(_tx + 2, _ty + 2.5, 6.4, 5, 0, 0, TAU); ctx.fill();
+                    ctx.fillStyle = '#1d4229';
+                    ctx.beginPath(); ctx.arc(_tx, _ty, 6.4, 0, TAU); ctx.fill();
+                    ctx.fillStyle = '#25573a';
+                    ctx.beginPath(); ctx.arc(_tx - 1.4, _ty - 1.2, 4.6, 0, TAU); ctx.fill();
+                    ctx.fillStyle = 'rgba(160,220,160,.16)';
+                    ctx.beginPath(); ctx.arc(_tx - 2.2, _ty - 2.2, 2.2, 0, TAU); ctx.fill();
+                }
             }
         }
 
@@ -19246,8 +19434,61 @@
         }
         ctx.setLineDash([]);
 
+        // manhole covers on the asphalt
+        for (var mxi = k0; mxi <= k1; mxi++) {
+            for (var myi = j0; myi <= j1; myi++) {
+                var mh1 = hash(mxi * 5.1 + 3.7, myi * 7.3 + 1.9);
+                if (mh1 > 0.5) continue;
+                var mhx, mhy;
+                if (hash(mxi * 2.3, myi * 4.9) < 0.5) {
+                    mhx = (mxi + 0.5) * CELL + (hash(mxi + 1, myi + 2) - 0.5) * 240;
+                    mhy = myi * CELL + hash(mxi + 6, myi + 8) * CELL;
+                } else {
+                    mhy = (myi + 0.5) * CELL + (hash(mxi + 4, myi + 3) - 0.5) * 240;
+                    mhx = mxi * CELL + hash(mxi + 9, myi + 5) * CELL;
+                }
+                if (!isLandPos(mhx, mhy)) continue;
+                if (len(mhx - RB_X, mhy - RB_Y) < RB_OUTER + 30) continue;
+                ctx.beginPath();
+                ctx.arc(mhx, mhy, 5, 0, TAU);
+                ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill();
+                ctx.strokeStyle = 'rgba(160,175,195,.18)'; ctx.lineWidth = 1; ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(mhx, mhy, 2.2, 0, TAU);
+                ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 1; ctx.stroke();
+            }
+        }
+
+        // darker asphalt repair patches
+        for (var pxi = k0; pxi <= k1; pxi++) {
+            for (var pyi = j0; pyi <= j1; pyi++) {
+                var ph2 = hash(pxi * 4.7 + 9.1, pyi * 6.3 + 2.7);
+                if (ph2 > 0.34) continue;
+                var pvx, pvy;
+                if (hash(pxi * 1.9, pyi * 3.1) < 0.5) {
+                    pvx = (pxi + 0.5) * CELL + (hash(pxi + 3, pyi + 7) - 0.5) * 220;
+                    pvy = pyi * CELL + hash(pxi + 8, pyi + 1) * CELL;
+                } else {
+                    pvy = (pyi + 0.5) * CELL + (hash(pxi + 3, pyi + 7) - 0.5) * 220;
+                    pvx = pxi * CELL + hash(pxi + 8, pyi + 1) * CELL;
+                }
+                if (!isLandPos(pvx, pvy)) continue;
+                if (len(pvx - RB_X, pvy - RB_Y) < RB_OUTER + 40) continue;
+                ctx.save();
+                ctx.translate(pvx, pvy);
+                ctx.rotate(hash(pxi + 5, pyi + 4) * Math.PI);
+                ctx.fillStyle = 'rgba(0,0,0,.2)';
+                roundPath(ctx, -22, -9, 44, 18, 6);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(130,145,165,.08)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
         // crosswalks
-        ctx.fillStyle = 'rgba(235,240,245,.13)';
+        ctx.fillStyle = 'rgba(235,240,245,.2)';
         for (var ix = k0; ix <= k1; ix++) {
             for (var iy = j0; iy <= j1; iy++) {
                 var cx = (ix + 0.5) * CELL, cy = (iy + 0.5) * CELL;
@@ -19260,6 +19501,12 @@
                     ctx.fillRect(cx - ROAD / 2 + 6, cy + off, 8, 11);
                     ctx.fillRect(cx + ROAD / 2 - 14, cy + off, 8, 11);
                 }
+                // stop bars on each approach
+                ctx.fillStyle = 'rgba(235,240,245,.16)';
+                ctx.fillRect(cx - ROAD / 2 + 6, cy - 4, 12, 8);
+                ctx.fillRect(cx + ROAD / 2 - 18, cy - 4, 12, 8);
+                ctx.fillRect(cx - 4, cy - ROAD / 2 + 6, 8, 12);
+                ctx.fillRect(cx - 4, cy + ROAD / 2 - 18, 8, 12);
             }
         }
 
@@ -19272,7 +19519,7 @@
             for (var ly = j0; ly <= j1; ly++) {
                 var gx = (lx + 0.5) * CELL, gy = (ly + 0.5) * CELL;
                 if (gx < view.l - 260 || gx > view.r + 260 || gy < view.t - 260 || gy > view.b + 260) continue;
-                _slGlows.push([gx, gy, 200, '#ffd9a0', 0.3]);
+                _slGlows.push([gx, gy, 200, '#ffd9a0', 0.29 + Math.sin(S.time * 0.9 + lx * 1.7 + ly * 2.3) * 0.03]);
             }
         }
         if (_slGlows.length) drawGlowBatch(_slGlows);
@@ -19296,6 +19543,46 @@
                     var shx = cx - CELL / 2 + hash(cbx + sb * 3.1, cby + sb * 1.7) * CELL;
                     var shy = cy - CELL / 2 + hash(cbx + sb * 5.3, cby + sb * 2.9) * CELL;
                     ctx.fillRect(shx, shy, 3, 2);
+                }
+                // beach umbrellas, towels and palm trees
+                for (var bi2 = 0; bi2 < 4; bi2++) {
+                    var bh2 = hash(cbx * 3.7 + bi2 * 2.3, cby * 4.1 + bi2 * 1.9);
+                    var bxx = cx - CELL / 2 + hash(cbx + bi2 * 5.1, cby + bi2 * 2.7) * CELL;
+                    var byy = cy - CELL / 2 + hash(cbx + bi2 * 3.3, cby + bi2 * 6.1) * CELL;
+                    if (bh2 < 0.45) {
+                        ctx.fillStyle = 'rgba(0,0,0,.28)';
+                        ctx.beginPath(); ctx.ellipse(bxx + 2, byy + 3, 9, 6, 0, 0, TAU); ctx.fill();
+                        ctx.fillStyle = ['#e2574c', '#2f8fd9', '#f0c14b', '#3fa06a', '#d66aa8'][bi2 % 5];
+                        ctx.beginPath(); ctx.arc(bxx, byy, 8, 0, TAU); ctx.fill();
+                        ctx.fillStyle = 'rgba(255,255,255,.75)';
+                        for (var us = 0; us < 4; us++) {
+                            var ua0 = us * TAU / 4 + 0.4, ua1 = ua0 + TAU / 8;
+                            ctx.beginPath(); ctx.moveTo(bxx, byy); ctx.arc(bxx, byy, 8, ua0, ua1); ctx.closePath(); ctx.fill();
+                        }
+                        ctx.fillStyle = '#6b5a45';
+                        ctx.beginPath(); ctx.arc(bxx, byy, 1.4, 0, TAU); ctx.fill();
+                    } else if (bh2 < 0.75) {
+                        ctx.save(); ctx.translate(bxx, byy); ctx.rotate((bh2 - 0.5) * 3);
+                        ctx.fillStyle = ['#e2574c', '#2f8fd9', '#f0c14b', '#3fa06a'][bi2 % 4];
+                        ctx.fillRect(-8, -4, 16, 8);
+                        ctx.fillStyle = 'rgba(255,255,255,.55)';
+                        ctx.fillRect(-8, -1.2, 16, 2.4);
+                        ctx.restore();
+                    } else {
+                        ctx.fillStyle = 'rgba(0,0,0,.3)';
+                        ctx.beginPath(); ctx.ellipse(bxx + 4, byy + 4, 12, 8, 0, 0, TAU); ctx.fill();
+                        ctx.fillStyle = '#6b5a3f';
+                        ctx.beginPath(); ctx.arc(bxx, byy, 2.6, 0, TAU); ctx.fill();
+                        ctx.fillStyle = '#1f5a35';
+                        for (var pf = 0; pf < 6; pf++) {
+                            var pfa = pf * TAU / 6 + bh2 * 3;
+                            ctx.beginPath();
+                            ctx.ellipse(bxx + Math.cos(pfa) * 9, byy + Math.sin(pfa) * 9, 9, 3.4, pfa, 0, TAU);
+                            ctx.fill();
+                        }
+                        ctx.fillStyle = '#2c7a48';
+                        ctx.beginPath(); ctx.arc(bxx, byy, 5, 0, TAU); ctx.fill();
+                    }
                 }
             }
         }
@@ -19349,6 +19636,15 @@
             ctx.fill();
             ctx.fillStyle = 'rgba(255,255,255,.08)';
             ctx.fillRect(b.x + b.w, b.y + b.h - lift, 1.5, lift);
+            // tiny lit windows on the side face
+            if (lift > 24) {
+                for (var _sr = 0; _sr < 3; _sr++) {
+                    if (hash((b.seed || 1) + _sr * 4.7, 59) < 0.45) continue;
+                    var _sy = b.y - lift + 14 + _sr * (lift - 20) / 3;
+                    ctx.fillStyle = 'rgba(255,224,150,.55)';
+                    ctx.fillRect(b.x + b.w + 2, _sy, 4, 3.4);
+                }
+            }
             // front facade with vertical gradient
             ctx.fillStyle = b.wall;
             ctx.fillRect(b.x, b.y + b.h - lift, b.w, lift + 1);
@@ -19432,6 +19728,8 @@
                         ctx.fillStyle = 'rgba(0,0,0,.25)';
                         ctx.fillRect(win.x + win.w / 2 - 0.5, win.y, 1, win.h);
                     }
+                    ctx.fillStyle = 'rgba(60,40,20,.28)';
+                    ctx.fillRect(win.x, win.y, win.w, 1.8);
                 } else if (win.c) {
                     ctx.fillStyle = win.c;
                     ctx.fillRect(win.x, win.y, win.w, win.h);
@@ -19440,6 +19738,12 @@
                     ctx.fillRect(win.x, win.y, win.w, win.h);
                     ctx.fillStyle = 'rgba(150,190,235,.16)';
                     ctx.fillRect(win.x, win.y, win.w, Math.max(1, win.h * 0.32));
+                    ctx.strokeStyle = 'rgba(170,205,235,.18)';
+                    ctx.lineWidth = 0.8;
+                    ctx.beginPath();
+                    ctx.moveTo(win.x + 1, win.y + win.h * 0.62);
+                    ctx.lineTo(win.x + win.w * 0.55, win.y + 1);
+                    ctx.stroke();
                 }
             }
             // entrance door
@@ -19452,12 +19756,43 @@
                 ctx.fillRect(_eDoorX - 8, b.y + b.h - _eDoorH - 2, 16, 2);
                 ctx.fillStyle = 'rgba(255,214,140,.5)';
                 ctx.fillRect(_eDoorX - 4, b.y + b.h - _eDoorH + 3, 8, Math.max(0, _eDoorH - 5));
+                ctx.fillStyle = 'rgba(255,236,190,.9)';
+                ctx.beginPath(); ctx.arc(_eDoorX, b.y + b.h - _eDoorH - 4, 1.6, 0, TAU); ctx.fill();
+                ctx.fillStyle = 'rgba(255,220,150,.16)';
+                ctx.beginPath(); ctx.arc(_eDoorX, b.y + b.h - _eDoorH - 4, 5, 0, TAU); ctx.fill();
             } else if (lift > 10 && b.kind === 'house') {
                 var _eHouseX = b.x + b.w * (0.3 + hash((b.seed || 1) + 2.7, 53) * 0.4);
                 ctx.fillStyle = 'rgba(8,12,18,.85)';
                 ctx.fillRect(_eHouseX - 5, b.y + b.h - 16, 10, 16);
                 ctx.fillStyle = hexRgba(b.trim, 0.6);
                 ctx.fillRect(_eHouseX - 6, b.y + b.h - 17, 12, 2);
+                ctx.fillStyle = 'rgba(255,236,190,.95)';
+                ctx.beginPath(); ctx.arc(_eHouseX + 8, b.y + b.h - 11, 1.7, 0, TAU); ctx.fill();
+                ctx.fillStyle = 'rgba(255,214,140,.35)';
+                ctx.beginPath(); ctx.arc(_eHouseX + 8, b.y + b.h - 11, 3.4, 0, TAU); ctx.fill();
+            }
+            // glowing shopfront display windows beside the door
+            if (lift > 26 && (b.kind === 'shop' || b.kind === 'restaurant' || b.kind === 'casino' || b.kind === 'bar')) {
+                var _swW = Math.min(34, (b.w - 34) / 3);
+                var _swH = Math.min(lift - 6, 16);
+                var _swY = b.y + b.h - Math.min(lift, 22) + 2;
+                var _swXs = [b.x + 6, b.x + b.w - 6 - _swW];
+                for (var _swi = 0; _swi < 2; _swi++) {
+                    ctx.fillStyle = 'rgba(8,14,20,.85)';
+                    ctx.fillRect(_swXs[_swi] - 1.5, _swY - 1.5, _swW + 3, _swH + 3);
+                    ctx.fillStyle = 'rgba(255,224,150,' + (0.52 + Math.sin(S.time * 1.1 + b.seed * 20) * 0.05).toFixed(2) + ')';
+                    ctx.fillRect(_swXs[_swi], _swY, _swW, _swH);
+                    ctx.fillStyle = 'rgba(255,255,255,.25)';
+                    ctx.fillRect(_swXs[_swi] + 2, _swY + 2, _swW * 0.35, 2);
+                }
+                for (var _swi2 = 0; _swi2 < 2; _swi2++) {
+                    var _sxg = _swXs[_swi2] + _swW / 2, _syg = b.y + b.h + 6;
+                    var _swg = ctx.createRadialGradient(_sxg, _syg, 0, _sxg, _syg, 34);
+                    _swg.addColorStop(0, 'rgba(255,214,140,.16)');
+                    _swg.addColorStop(1, 'rgba(255,214,140,0)');
+                    ctx.fillStyle = _swg;
+                    ctx.fillRect(_sxg - 36, _syg - 26, 72, 52);
+                }
             }
             // neon sign above the storefront
             if (b.neon && lift > 40) {
@@ -19519,6 +19854,38 @@
                 ctx.fillStyle = 'rgba(0,0,0,.35)';
                 ctx.fillRect(_vx + 2, _vy + 3, 6, 2);
             }
+            if (b.w > 90 && b.h > 90 && hash((b.seed || 1) + 7.7, 43) > 0.55) {
+                var _wtx = b.x + 20 + hash((b.seed || 1) + 2.3, 47) * (b.w - 40);
+                var _wty = b.y - lift + 20 + hash((b.seed || 1) + 5.1, 53) * (b.h - 40);
+                ctx.fillStyle = 'rgba(0,0,0,.32)';
+                ctx.beginPath(); ctx.ellipse(_wtx + 3, _wty + 4, 10, 7, 0, 0, TAU); ctx.fill();
+                ctx.fillStyle = '#5d6b78';
+                ctx.beginPath(); ctx.arc(_wtx, _wty, 9, 0, TAU); ctx.fill();
+                ctx.fillStyle = '#7d8c99';
+                ctx.beginPath(); ctx.arc(_wtx - 1, _wty - 1, 6.2, 0, TAU); ctx.fill();
+                ctx.fillStyle = '#3e4854';
+                ctx.beginPath(); ctx.arc(_wtx, _wty, 2.4, 0, TAU); ctx.fill();
+                ctx.strokeStyle = 'rgba(10,16,22,.5)'; ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.arc(_wtx, _wty, 9, 0, TAU); ctx.stroke();
+            }
+            if (b.w > 70 && b.h > 70 && hash((b.seed || 1) + 11.3, 71) > 0.6) {
+                var _pgx = b.x + 14, _pgy = b.y - lift + 12;
+                var _pgw = Math.min(38, b.w - 28);
+                ctx.fillStyle = '#3b2f26';
+                ctx.fillRect(_pgx, _pgy, _pgw, 12);
+                ctx.fillStyle = '#2e6b3f';
+                for (var _pgi = 0; _pgi < 5; _pgi++) {
+                    ctx.beginPath();
+                    ctx.arc(_pgx + 4 + _pgi * (_pgw - 8) / 4, _pgy + 6, 4.2, 0, TAU);
+                    ctx.fill();
+                }
+                ctx.fillStyle = 'rgba(160,220,160,.18)';
+                for (var _pgj = 0; _pgj < 3; _pgj++) {
+                    ctx.beginPath();
+                    ctx.arc(_pgx + 7 + _pgj * (_pgw - 14) / 2, _pgy + 4.4, 1.6, 0, TAU);
+                    ctx.fill();
+                }
+            }
             if (b.ant) {
                 var on = (Math.sin(S.time * 2.4 + b.antX) > 0);
                 ctx.fillStyle = on ? '#ff5a5a' : '#5b2222';
@@ -19555,14 +19922,30 @@
             ctx.beginPath();
             ctx.ellipse(tr.x + 5, tr.y + 6, tr.r * 0.9, tr.r * 0.7, 0, 0, TAU);
             ctx.fill();
-            ctx.fillStyle = tr.shade > 0.5 ? '#245233' : '#1f472c';
+            ctx.fillStyle = tr.shade > 0.5 ? '#1d4229' : '#193b26';
             ctx.beginPath();
             ctx.arc(tr.x, tr.y, tr.r, 0, TAU);
+            ctx.fill();
+            // leafy lobes in the canopy
+            ctx.fillStyle = tr.shade > 0.5 ? '#245233' : '#1f472c';
+            ctx.beginPath();
+            ctx.arc(tr.x - tr.r * 0.22, tr.y - tr.r * 0.18, tr.r * 0.72, 0, TAU);
+            ctx.arc(tr.x + tr.r * 0.26, tr.y - tr.r * 0.08, tr.r * 0.6, 0, TAU);
+            ctx.arc(tr.x - tr.r * 0.04, tr.y + tr.r * 0.26, tr.r * 0.58, 0, TAU);
             ctx.fill();
             ctx.fillStyle = 'rgba(120,200,130,.16)';
             ctx.beginPath();
             ctx.arc(tr.x - tr.r * 0.25, tr.y - tr.r * 0.25, tr.r * 0.62, 0, TAU);
             ctx.fill();
+            ctx.fillStyle = 'rgba(190,240,190,.14)';
+            ctx.beginPath();
+            ctx.arc(tr.x - tr.r * 0.34, tr.y - tr.r * 0.36, tr.r * 0.3, 0, TAU);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(8,22,14,.45)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(tr.x, tr.y, tr.r - 0.6, 0, TAU);
+            ctx.stroke();
         }
         for (i = 0; i < S.props.length; i++) {
             var pr = S.props[i];
@@ -19688,12 +20071,24 @@
                 ctx.arc(0, 0, pr.w * 0.34, 0, TAU);
                 ctx.fill();
             } else if (pr.kind === 'billboard') {
-                ctx.fillStyle = '#1a2029';
+                ctx.fillStyle = 'rgba(0,0,0,.35)';
+                ctx.fillRect(-pr.w / 2 + 3, -pr.h / 2 + 4, pr.w, pr.h + 6);
+                ctx.fillStyle = '#10151c';
+                ctx.fillRect(-pr.w / 2 - 3, -pr.h / 2 - 3, pr.w + 6, pr.h + 6);
+                ctx.fillStyle = '#232c38';
                 ctx.fillRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
-                ctx.fillStyle = 'rgba(255,209,102,.75)';
-                ctx.fillRect(-pr.w / 2 + 6, -pr.h / 2 + 5, pr.w - 12, 5);
-                ctx.fillStyle = 'rgba(95,231,255,.55)';
-                ctx.fillRect(-pr.w / 2 + 6, pr.h / 2 - 10, pr.w * 0.55, 4);
+                ctx.strokeStyle = 'rgba(255,209,102,.55)';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(-pr.w / 2 + 1, -pr.h / 2 + 1, pr.w - 2, pr.h - 2);
+                ctx.fillStyle = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0'][Math.floor(hash(pr.x * 0.013, pr.y * 0.017) * 4) % 4];
+                ctx.fillRect(-pr.w / 2 + 6, -pr.h / 2 + 5, pr.w * 0.6, 7);
+                ctx.fillStyle = 'rgba(255,255,255,.55)';
+                ctx.fillRect(-pr.w / 2 + 6, -pr.h / 2 + 15, pr.w - 12, 3);
+                ctx.fillStyle = 'rgba(95,231,255,.5)';
+                ctx.fillRect(-pr.w / 2 + 6, pr.h / 2 - 9, pr.w * 0.45, 3);
+                ctx.fillStyle = '#ffd166';
+                for (var _bb = 0; _bb < 4; _bb++) ctx.fillRect(-pr.w / 2 + 6 + _bb * (pr.w - 16) / 3, pr.h / 2 - 3, 2.5, 2);
+                drawGlow(0, 0, Math.max(pr.w, 90), '#ffd166', 0.18);
             } else if (pr.kind === 'target_sign') {
                 // red bullseye sign in front of the shooting range door
                 ctx.fillStyle = '#3a1010';
@@ -22040,6 +22435,9 @@
             if (!(car.kind === 'parked' && car.driver !== 'ai')) {
                 _carGlows.push([car.x + hfx * (car.w / 2 + 8), car.y + hfy * (car.w / 2 + 8), 62, '#ffe6b8', car === S.player.car ? 0.3 : 0.15]);
                 _carGlows.push([car.x - hfx * (car.w / 2 + 4), car.y - hfy * (car.w / 2 + 4), 34, '#ff5a45', 0.12]);
+                if (car.brake && Math.abs(car.speed || 0) > 8) {
+                    _carGlows.push([car.x - hfx * (car.w / 2 + 5), car.y - hfy * (car.w / 2 + 5), 48, '#ff3a2a', 0.3]);
+                }
             }
             if (car.turnSignal) {
                 var _tblink = Math.sin(S.time * 12) > 0;
@@ -22140,6 +22538,24 @@
             ctx.fill();
             ctx.restore();
             return;
+        }
+        // soft headlight cones on the road
+        if (!car.tank && style !== 'motorcycle' && !(car.kind === 'parked' && car.driver !== 'ai')) {
+            var _bm = car._beamGrad;
+            if (!_bm) {
+                _bm = car._beamGrad = ctx.createLinearGradient(L / 2, 0, L / 2 + 98, 0);
+                _bm.addColorStop(0, 'rgba(255,236,190,.3)');
+                _bm.addColorStop(0.45, 'rgba(255,236,190,.12)');
+                _bm.addColorStop(1, 'rgba(255,236,190,0)');
+            }
+            ctx.fillStyle = _bm;
+            ctx.beginPath();
+            ctx.moveTo(L / 2 - 1, -Wd / 2 + 3);
+            ctx.lineTo(L / 2 + 98, -Wd / 2 - 16);
+            ctx.lineTo(L / 2 + 98, Wd / 2 + 16);
+            ctx.lineTo(L / 2 - 1, Wd / 2 - 3);
+            ctx.closePath();
+            ctx.fill();
         }
         if (car.tank) {
             // track units with visible road wheels
