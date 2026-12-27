@@ -10009,6 +10009,28 @@
         var m = Math.floor(sec / 60), s = sec % 60;
         return m + ':' + (s < 10 ? '0' : '') + s;
     }
+    function cityMusicSetTab(tab) {
+        var root = document.getElementById('chPhoneMusic');
+        if (!root) return;
+        var searching = tab === 'search';
+        root.classList.toggle('is-searching', searching);
+        var lt = document.getElementById('chMusicLibraryTab');
+        var st = document.getElementById('chMusicSearchTab');
+        if (lt) lt.classList.toggle('is-on', !searching);
+        if (st) st.classList.toggle('is-on', searching);
+        if (searching) {
+            setTimeout(function () {
+                var inp = document.getElementById('chMusicQuery');
+                if (inp && document.activeElement !== inp) { try { inp.focus(); } catch (e) {} }
+            }, 40);
+        }
+    }
+    function cityMusicShowSearch(q) {
+        var input = document.getElementById('chMusicQuery');
+        cityMusicSetTab('search');
+        if (input && q != null) input.value = q;
+        if (input && q) cityMusicSearch();
+    }
     function cityMusicSearch() {
         var input = document.getElementById('chMusicQuery');
         var q = input ? input.value.trim() : '';
@@ -10081,23 +10103,29 @@
         var list = document.getElementById('chMusicList');
         if (!list) return;
         var nowTitle = document.getElementById('chMusicNowTitle');
+        var nowArtist = document.getElementById('chMusicNowArtist');
         var playBtn = document.getElementById('chMusicPlayBtn');
         var cur = chMusicIndex >= 0 ? chMusicResults[chMusicIndex] : null;
         var playing = !!chMusicAudio && !chMusicAudio.paused;
-        if (nowTitle) nowTitle.textContent = cur ? (cur.name + ' \u00b7 ' + cur.artist) : 'Nothing playing';
-        if (playBtn) playBtn.textContent = playing ? 'PAUSE' : 'PLAY';
+        if (nowTitle) nowTitle.textContent = cur ? cur.name : 'Cruel World';
+        if (nowArtist) nowArtist.textContent = cur ? cur.artist : 'Holly Humberstone';
+        if (playBtn) {
+            playBtn.innerHTML = playing
+                ? '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="3" height="10" rx="0.8" fill="currentColor"/><rect x="9" y="3" width="3" height="10" rx="0.8" fill="currentColor"/></svg>'
+                : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3l8 5-8 5V3z" fill="currentColor"/></svg>';
+        }
         var html = '';
-        if (chMusicLoading) html += '<div class="ch-job-empty">Searching\u2026</div>';
-        else if (chMusicError) html += '<div class="ch-job-empty">' + cityMusicEsc(chMusicError) + '</div>';
-        else if (!chMusicResults.length) html += '<div class="ch-job-empty">Search Jamendo for free music.</div>';
+        if (chMusicLoading) html += '<div class="ch-music-empty">Searching\u2026</div>';
+        else if (chMusicError) html += '<div class="ch-music-empty">' + cityMusicEsc(chMusicError) + '</div>';
+        else if (!chMusicResults.length) html += '<div class="ch-music-empty">Search Jamendo for free music.</div>';
         for (var i = 0; i < chMusicResults.length; i++) {
             var t = chMusicResults[i];
             var sel = i === chMusicIndex ? ' is-sel' : '';
-            var label = (i === chMusicIndex && playing) ? 'PLAYING' : 'PLAY';
-            html += '<div class="ch-job-card ch-music-track' + sel + '">' +
-                '<div class="ch-job-name">' + cityMusicEsc(t.name) + '</div>' +
-                '<div class="ch-job-sub">' + cityMusicEsc(t.artist) + (t.duration ? ' \u00b7 ' + cityMusicFmt(t.duration) : '') + '</div>' +
-                '<div class="ch-job-row"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityMusicPlay(' + i + ')">' + label + '</button></div>' +
+            var label = (i === chMusicIndex && playing) ? 'Pause' : 'Play';
+            html += '<div class="ch-music-result ch-music-track' + sel + '">' +
+                '<span class="ch-music-result-art"></span>' +
+                '<div class="ch-music-result-info"><div class="ch-music-result-name">' + cityMusicEsc(t.name) + '</div><div class="ch-music-result-artist">' + cityMusicEsc(t.artist) + (t.duration ? ' \u00b7 ' + cityMusicFmt(t.duration) : '') + '</div></div>' +
+                '<button type="button" class="ch-music-result-play" aria-label="' + label + '" onpointerdown="event.preventDefault();cityMusicPlay(' + i + ')">' + (i === chMusicIndex && playing ? '\u275a\u275a' : '\u25b6') + '</button>' +
             '</div>';
         }
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
@@ -26393,20 +26421,63 @@
                                     '<div class="ch-wa-chat" id="chWaChat"></div>' +
                                 '</div>' +
                             '</div>' +
-                            '<div class="ch-phone-jobs" id="chPhoneMusic">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">Music</span><span class="ch-jobs-count" id="chMusicCount">JAMENDO</span></div>' +
-                                '<div class="ch-music-search-row">' +
-                                    '<input id="chMusicQuery" class="ch-music-input" type="search" placeholder="Search music" autocomplete="off" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cityMusicSearch();}">' +
-                                    '<button type="button" class="ch-music-btn" onpointerdown="event.preventDefault();cityMusicSearch()">SEARCH</button>' +
-                                '</div>' +
-                                '<div class="ch-music-now" id="chMusicNow">' +
-                                    '<div class="ch-music-now-title" id="chMusicNowTitle">Nothing playing</div>' +
-                                    '<div class="ch-music-now-controls">' +
-                                        '<button type="button" class="ch-music-btn" id="chMusicPlayBtn" onpointerdown="event.preventDefault();cityMusicToggle()">PLAY</button>' +
-                                        '<button type="button" class="ch-music-btn" onpointerdown="event.preventDefault();cityMusicStop()">STOP</button>' +
+                            '<div class="ch-phone-jobs ch-music-page" id="chPhoneMusic">' +
+                                '<div class="ch-music-scroll">' +
+                                    '<div class="ch-music-head">' +
+                                        '<span class="ch-music-title">Library</span>' +
+                                        '<div class="ch-music-head-actions">' +
+                                            '<button type="button" class="ch-music-pill" aria-label="Sort" onpointerdown="event.preventDefault();cityMusicSetTab(\'search\')"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 8h7M2.5 12h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>' +
+                                            '<button type="button" class="ch-music-pill" aria-label="More" onpointerdown="event.preventDefault();cityMusicSetTab(\'search\')"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="12.5" cy="8" r="1.2" fill="currentColor"/></svg></button>' +
+                                            '<button type="button" class="ch-music-avatar" aria-label="Profile" onpointerdown="event.preventDefault()"></button>' +
+                                        '</div>' +
+                                    '</div>' +
+                                    '<div class="ch-music-shelf">' +
+                                        '<button type="button" class="ch-music-shelf-item" onpointerdown="event.preventDefault();cityMusicShowSearch(\'The Romantic\')">' +
+                                            '<span class="ch-music-art ch-music-art-romantic"><span class="ch-music-art-label">THE ROMANTIC</span></span>' +
+                                            '<span class="ch-music-shelf-title">The Romantic</span>' +
+                                        '</button>' +
+                                        '<button type="button" class="ch-music-shelf-item" onpointerdown="event.preventDefault();cityMusicShowSearch(\'Cruel World\')">' +
+                                            '<span class="ch-music-art ch-music-art-cruel"></span>' +
+                                            '<span class="ch-music-shelf-title">Cruel World</span>' +
+                                        '</button>' +
+                                        '<button type="button" class="ch-music-shelf-item" onpointerdown="event.preventDefault();cityMusicShowSearch(\'Dungeon Lane\')">' +
+                                            '<span class="ch-music-art ch-music-art-dungeon"><span class="ch-music-art-label">DUNGEON<br>LANE 2</span></span>' +
+                                            '<span class="ch-music-shelf-title">The Boys of Dun\u2026</span>' +
+                                        '</button>' +
+                                        '<button type="button" class="ch-music-shelf-item" onpointerdown="event.preventDefault();cityMusicShowSearch(\'Work focus\')">' +
+                                            '<span class="ch-music-art ch-music-art-work"><span class="ch-music-art-label">Work focus</span></span>' +
+                                            '<span class="ch-music-shelf-title">Work focus</span>' +
+                                        '</button>' +
+                                    '</div>' +
+                                    '<div class="ch-music-menu">' +
+                                        '<button type="button" class="ch-music-menu-row" onpointerdown="event.preventDefault();cityMusicSetTab(\'search\')"><span class="ch-music-menu-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h7M3 8h5M3 12h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M9.5 11.5V5l4-1v6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.5" cy="11.5" r="1.4" fill="currentColor"/></svg></span><span>Playlists</span><span class="ch-music-chev">\u203a</span></button>' +
+                                        '<button type="button" class="ch-music-menu-row" onpointerdown="event.preventDefault();cityMusicSetTab(\'search\')"><span class="ch-music-menu-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="2.5" width="5" height="8" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3.5 8.5a4.5 4.5 0 0 0 9 0M8 13v2M5.5 15h5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span><span>Artists</span><span class="ch-music-chev">\u203a</span></button>' +
+                                        '<button type="button" class="ch-music-menu-row" onpointerdown="event.preventDefault();cityMusicSetTab(\'search\')"><span class="ch-music-menu-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="2.4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span><span>Albums</span><span class="ch-music-chev">\u203a</span></button>' +
+                                        '<button type="button" class="ch-music-menu-row" onpointerdown="event.preventDefault();cityMusicSetTab(\'search\')"><span class="ch-music-menu-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 12V4l7-1.5v7.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4.8" cy="12" r="1.6" fill="currentColor"/><circle cx="11.8" cy="10" r="1.6" fill="currentColor"/></svg></span><span>Songs</span><span class="ch-music-chev">\u203a</span></button>' +
+                                        '<button type="button" class="ch-music-menu-row" onpointerdown="event.preventDefault();cityMusicSetTab(\'search\')"><span class="ch-music-menu-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.8 7.5 8 10.7l3.2-3.2M3 13h10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Downloaded</span><span class="ch-music-chev">\u203a</span></button>' +
                                     '</div>' +
                                 '</div>' +
-                                '<div class="ch-jobs-list" id="chMusicList"></div>' +
+                                '<div class="ch-music-search-view" id="chMusicSearchView">' +
+                                    '<div class="ch-music-search-head"><span class="ch-music-title">Search</span><button type="button" class="ch-music-cancel" onpointerdown="event.preventDefault();cityMusicSetTab(\'library\')">Cancel</button></div>' +
+                                    '<div class="ch-music-search-row">' +
+                                        '<input id="chMusicQuery" class="ch-music-input" type="search" placeholder="Artists, songs, albums" autocomplete="off" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cityMusicSearch();}">' +
+                                        '<button type="button" class="ch-music-btn" onpointerdown="event.preventDefault();cityMusicSearch()">Search</button>' +
+                                    '</div>' +
+                                    '<div class="ch-music-results" id="chMusicList"></div>' +
+                                '</div>' +
+                                '<div class="ch-music-mini" id="chMusicNow">' +
+                                    '<span class="ch-music-mini-art" id="chMusicMiniArt"></span>' +
+                                    '<div class="ch-music-mini-text"><b id="chMusicNowTitle">Cruel World</b><span id="chMusicNowArtist">Holly Humberstone</span></div>' +
+                                    '<button type="button" class="ch-music-ctrl" id="chMusicPlayBtn" aria-label="Play or pause" onpointerdown="event.preventDefault();cityMusicToggle()"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3l8 5-8 5V3z" fill="currentColor"/></svg></button>' +
+                                    '<button type="button" class="ch-music-ctrl" aria-label="Next track" onpointerdown="event.preventDefault();cityMusicNext()"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3l6 5-6 5V3z" fill="currentColor"/><rect x="11" y="3" width="1.6" height="10" fill="currentColor"/></svg></button>' +
+                                '</div>' +
+                                '<div class="ch-music-tabs">' +
+                                    '<button type="button" class="ch-music-tab" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 7.5 8 2.7l5.5 4.8M4 7v6h8V7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Home</span></button>' +
+                                    '<button type="button" class="ch-music-tab" onpointerdown="event.preventDefault();cityMusicShowSearch(\'new\')"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1" fill="currentColor"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1" fill="currentColor"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1" fill="currentColor"/><rect x="9" y="9" width="4.5" height="4.5" rx="1" fill="currentColor"/></svg><span>New</span></button>' +
+                                    '<button type="button" class="ch-music-tab" onpointerdown="event.preventDefault();cityMusicShowSearch(\'radio\')"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="1.7" fill="currentColor"/><path d="M5 5a4.3 4.3 0 0 0 0 6M11 5a4.3 4.3 0 0 1 0 6M3.2 3.2a6.8 6.8 0 0 0 0 9.6M12.8 3.2a6.8 6.8 0 0 1 0 9.6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span>Radio</span></button>' +
+                                    '<button type="button" class="ch-music-tab is-on" id="chMusicLibraryTab" onpointerdown="event.preventDefault();cityMusicSetTab(\'library\')"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2.4" fill="currentColor"/><path d="M6.8 11V5.3l4-0.8v5.2" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.9" cy="11" r="1.1" fill="#fff"/><circle cx="9.9" cy="10.2" r="1.1" fill="#fff"/></svg><span>Library</span></button>' +
+                                    '<button type="button" class="ch-music-tab" id="chMusicSearchTab" onpointerdown="event.preventDefault();cityMusicSetTab(\'search\')"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.2 10.2 13.5 13.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Search</span></button>' +
+                                '</div>' +
                             '</div>' +
                             '<div class="ch-phone-search" id="chPhoneSearch" aria-hidden="true">' +
                                 '<div class="ch-search-bar">' +
