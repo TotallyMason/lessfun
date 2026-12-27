@@ -4502,53 +4502,366 @@
         if (chPhoneApp === 'appstore') cityStoreRenderStore();
         try { if (app) toast('Uninstalled ' + app.name, '#ff9f0a'); } catch (e) {}
     }
-    function cityStoreBindHomeIcon(btn, id) {
-        var timer = 0, longFired = false;
-        function clear() { if (timer) { clearTimeout(timer); timer = 0; } }
-        btn.addEventListener('pointerdown', function (e) {
-            var x = e.target && e.target.closest ? e.target.closest('.ch-home-app-x') : null;
-            if (x) {
-                e.preventDefault(); e.stopPropagation();
-                cityStoreUninstall(id);
-                return;
-            }
-            if (e.button && e.button !== 0) return;
-            e.preventDefault(); e.stopPropagation();
-            longFired = false;
-            clear();
-            timer = setTimeout(function () {
-                timer = 0; longFired = true;
-                cityStoreShowUninstall(btn);
-            }, 520);
-        });
-        btn.addEventListener('pointerup', function (e) {
-            var x = e.target && e.target.closest ? e.target.closest('.ch-home-app-x') : null;
-            if (x) { e.preventDefault(); e.stopPropagation(); return; }
-            e.preventDefault(); e.stopPropagation();
-            clear();
-            if (longFired) { longFired = false; return; }
-            cityPhoneSetApp('store:' + id);
-        });
-        btn.addEventListener('pointercancel', clear);
-        btn.addEventListener('pointerleave', clear);
-        btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    var CH_HOME_ORDER_KEY = 'cityHomeOrderV1';
+    var CH_HOME_PAGE_SIZE = 12;
+    var chHomeOrder = null;
+    var chHomeStaticButtons = null;
+    var chHomeStaticOrder = [];
+    var chHomePage = 0, chHomePages = 1;
+    var chHomeGesture = null, chHomeDragGhost = null;
+    var chHomeLongTimer = 0;
+    var chHomeWheelAcc = 0, chHomeWheelLast = 0, chHomeWheelLockUntil = 0;
+
+    function cityHomeLoadOrder() {
+        if (Array.isArray(chHomeOrder)) return;
+        try {
+            var saved = JSON.parse(localStorage.getItem(CH_HOME_ORDER_KEY) || '[]');
+            chHomeOrder = Array.isArray(saved) ? saved.filter(function (x) { return typeof x === 'string'; }) : [];
+        } catch (e) { chHomeOrder = []; }
     }
-    function cityStoreRenderHomeApps() {
-        var wrap = document.getElementById('chHomeApps');
-        if (!wrap) return;
-        var old = wrap.querySelectorAll('.ch-home-app.is-store');
-        for (var i = 0; i < old.length; i++) old[i].parentNode.removeChild(old[i]);
-        for (var j = 0; j < chStoreInstalled.length; j++) {
-            var app = cityStoreAppById(chStoreInstalled[j]);
-            if (!app) continue;
+    function cityHomeSaveOrder() {
+        try { localStorage.setItem(CH_HOME_ORDER_KEY, JSON.stringify(chHomeOrder || [])); } catch (e) {}
+    }
+    function cityHomeNormalizeOrder() {
+        if (!Array.isArray(chHomeOrder)) chHomeOrder = [];
+        var allowed = {};
+        if (chHomeStaticButtons) {
+            for (var k in chHomeStaticButtons) {
+                if (Object.prototype.hasOwnProperty.call(chHomeStaticButtons, k)) allowed[k] = true;
+            }
+        }
+        for (var i = 0; i < chStoreInstalled.length; i++) allowed['store:' + chStoreInstalled[i]] = true;
+        var out = [], seen = {};
+        chHomeOrder.forEach(function (key) {
+            if (typeof key === 'string' && allowed[key] && !seen[key]) { out.push(key); seen[key] = true; }
+        });
+        chHomeStaticOrder.forEach(function (key) {
+            if (allowed[key] && !seen[key]) { out.push(key); seen[key] = true; }
+        });
+        chStoreInstalled.forEach(function (id) {
+            var key = 'store:' + id;
+            if (allowed[key] && !seen[key]) { out.push(key); seen[key] = true; }
+        });
+        chHomeOrder = out;
+    }
+    function cityHomeButtonFor(key) {
+        if (!key) return null;
+        if (key.indexOf('store:') === 0) {
+            var id = key.slice(6);
+            if (!cityStoreIsInstalled(id)) return null;
+            var app = cityStoreAppById(id);
+            if (!app) return null;
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'ch-home-app is-store';
-            btn.setAttribute('data-app', 'store:' + app.id);
+            btn.setAttribute('data-app', key);
             btn.innerHTML = `<span class='ch-home-app-icon-wrap'><span class='ch-home-app-icon' style='background:${app.color}'>${cityStoreEsc(app.icon)}</span><span class='ch-home-app-x' role='button' aria-label='Uninstall'>×</span></span><span class='ch-home-app-name'>${cityStoreEsc(app.name)}</span>`;
-            cityStoreBindHomeIcon(btn, app.id);
-            wrap.appendChild(btn);
+            return btn;
         }
+        var staticBtn = chHomeStaticButtons ? chHomeStaticButtons[key] : null;
+        if (!staticBtn) return null;
+        staticBtn.classList.remove('is-drag-source', 'is-uninstall-ready');
+        staticBtn.style.opacity = '';
+        return staticBtn;
+    }
+    function cityHomeApplyTransform(animate) {
+        var track = document.getElementById('chHomeTrack');
+        if (!track) return;
+        track.style.transition = animate ? 'transform .28s cubic-bezier(.22,1,.36,1)' : 'none';
+        track.style.transform = 'translateX(' + (-chHomePage * 100) + '%)';
+    }
+    function cityHomeRenderDots() {
+        var dots = document.getElementById('chHomeDots');
+        if (!dots) return;
+        if (chHomePages <= 1) { dots.style.display = 'none'; dots.innerHTML = ''; return; }
+        dots.style.display = 'flex';
+        var html = '';
+        for (var i = 0; i < chHomePages; i++) html += `<span class='ch-home-dot${i === chHomePage ? ' is-on' : ''}'></span>`;
+        dots.innerHTML = html;
+    }
+    function cityHomeRender(animate) {
+        var track = document.getElementById('chHomeTrack');
+        if (!track || !chHomeStaticButtons) return;
+        cityHomeNormalizeOrder();
+        cityHomeSaveOrder();
+        var total = chHomeOrder.length;
+        chHomePages = Math.max(1, Math.ceil(total / CH_HOME_PAGE_SIZE));
+        if (chHomePage >= chHomePages) chHomePage = chHomePages - 1;
+        if (chHomePage < 0) chHomePage = 0;
+        track.innerHTML = '';
+        for (var p = 0; p < chHomePages; p++) {
+            var pageEl = document.createElement('div');
+            pageEl.className = 'ch-home-page';
+            pageEl.setAttribute('data-page', String(p));
+            var grid = document.createElement('div');
+            grid.className = 'ch-home-apps';
+            var start = p * CH_HOME_PAGE_SIZE;
+            var end = Math.min(total, start + CH_HOME_PAGE_SIZE);
+            for (var i = start; i < end; i++) {
+                var btn = cityHomeButtonFor(chHomeOrder[i]);
+                if (btn) grid.appendChild(btn);
+            }
+            pageEl.appendChild(grid);
+            track.appendChild(pageEl);
+        }
+        cityHomeApplyTransform(!!animate);
+        cityHomeRenderDots();
+    }
+    function cityHomeSetPage(page, animate) {
+        chHomePage = Math.max(0, Math.min(chHomePages - 1, page));
+        cityHomeApplyTransform(animate !== false);
+        cityHomeRenderDots();
+        var ready = document.querySelectorAll('.ch-home-app.is-uninstall-ready');
+        for (var i = 0; i < ready.length; i++) ready[i].classList.remove('is-uninstall-ready');
+    }
+    function cityHomePagerWidth() {
+        var track = document.getElementById('chHomeTrack');
+        var pager = document.getElementById('chHomePager');
+        var w = track ? track.getBoundingClientRect().width : (pager ? pager.getBoundingClientRect().width : 0);
+        return w > 0 ? w : 1;
+    }
+    function cityHomeClearLong() {
+        if (chHomeLongTimer) { clearTimeout(chHomeLongTimer); chHomeLongTimer = 0; }
+    }
+    function cityHomeStartDrag(g, x, y) {
+        if (!g || !g.btn) return;
+        g.btn.classList.remove('is-uninstall-ready');
+        g.btn.classList.add('is-drag-source');
+        var ghost = g.btn.cloneNode(true);
+        ghost.classList.remove('is-uninstall-ready', 'is-drag-source');
+        ghost.removeAttribute('onpointerdown');
+        var gx = ghost.querySelector('.ch-home-app-x');
+        if (gx && gx.parentNode) gx.parentNode.removeChild(gx);
+        ghost.classList.add('ch-home-drag-ghost');
+        ghost.style.left = x + 'px';
+        ghost.style.top = y + 'px';
+        document.body.appendChild(ghost);
+        chHomeDragGhost = ghost;
+        g.edgeDir = -1;
+        g.edgeSince = 0;
+    }
+    function cityHomeDragMove(g, x, y) {
+        if (!chHomeDragGhost) return;
+        chHomeDragGhost.style.left = x + 'px';
+        chHomeDragGhost.style.top = y + 'px';
+        var pager = document.getElementById('chHomePager');
+        if (!pager) return;
+        var pr = pager.getBoundingClientRect();
+        var edge = 24;
+        var want = chHomePage;
+        if (x < pr.left + edge) want = chHomePage - 1;
+        else if (x > pr.right - edge) want = chHomePage + 1;
+        if (want !== chHomePage && want >= 0 && want < chHomePages) {
+            if (g.edgeDir !== want) { g.edgeDir = want; g.edgeSince = Date.now(); }
+            else if (Date.now() - g.edgeSince > 450) {
+                g.edgeSince = Date.now();
+                cityHomeSetPage(want, false);
+            }
+        } else { g.edgeDir = -1; g.edgeSince = 0; }
+        var pageEl = document.querySelector('#chHomeTrack .ch-home-page[data-page="' + chHomePage + '"]');
+        var grid = pageEl ? pageEl.querySelector('.ch-home-apps') : null;
+        if (!grid) return;
+        var gr = grid.getBoundingClientRect();
+        var first = grid.querySelector('.ch-home-app');
+        var gap = 8;
+        try { var cs = window.getComputedStyle(grid); gap = parseFloat(cs.rowGap || cs.gap || '8') || 8; } catch (e) {}
+        var rowH = (first ? first.getBoundingClientRect().height : 48) + gap;
+        var col = Math.floor((x - gr.left) / Math.max(1, gr.width / 4));
+        var row = Math.floor((y - gr.top) / Math.max(1, rowH));
+        if (col < 0) col = 0; if (col > 3) col = 3;
+        if (row < 0) row = 0; if (row > 2) row = 2;
+        var target = chHomePage * CH_HOME_PAGE_SIZE + row * 4 + col;
+        var max = chHomeOrder.length - 1;
+        if (target > max) target = max;
+        if (target < 0) target = 0;
+        var cur = chHomeOrder.indexOf(g.key);
+        if (cur < 0 || target === cur) return;
+        chHomeOrder.splice(cur, 1);
+        chHomeOrder.splice(target, 0, g.key);
+        cityHomeSaveOrder();
+        cityHomeRender(false);
+        var newBtn = document.querySelector('#chHomeTrack .ch-home-app[data-app="' + g.key + '"]');
+        if (newBtn) newBtn.classList.add('is-drag-source');
+        g.btn = newBtn || g.btn;
+    }
+    function cityHomeEndDrag(g) {
+        cityHomeClearLong();
+        if (chHomeDragGhost && chHomeDragGhost.parentNode) chHomeDragGhost.parentNode.removeChild(chHomeDragGhost);
+        chHomeDragGhost = null;
+        if (g && g.mode === 'drag') {
+            cityHomeSaveOrder();
+            cityHomeRender(false);
+        }
+        cityHomeApplyTransform(false);
+    }
+    function cityHomeRoot() {
+        return document.getElementById('chPhoneHome') || document.getElementById('chHomePager');
+    }
+    function cityHomeBindPager() {
+        var root = cityHomeRoot();
+        if (!root || root.dataset.chHomeBound === '1') return;
+        root.dataset.chHomeBound = '1';
+        root.addEventListener('pointerdown', cityHomePointerDown);
+        root.addEventListener('pointermove', cityHomePointerMove);
+        root.addEventListener('pointerup', cityHomePointerUp);
+        root.addEventListener('pointercancel', cityHomePointerCancel);
+        root.addEventListener('wheel', cityHomeWheel, { passive: false });
+        root.addEventListener('contextmenu', function (e) {
+            var t = e.target;
+            if (t && t.closest && (t.closest('.ch-home-app') || t.closest('#chHomePager'))) e.preventDefault();
+        });
+    }
+    function cityHomePointerDown(e) {
+        if (chPhoneApp !== 'home' || chHomeGesture) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        var target = e.target;
+        var xBtn = target && target.closest ? target.closest('.ch-home-app-x') : null;
+        var btn = target && target.closest ? target.closest('.ch-home-app') : null;
+        if (xBtn && btn) {
+            var xKey = btn.getAttribute('data-app') || '';
+            if (xKey.indexOf('store:') === 0) {
+                e.preventDefault(); e.stopPropagation();
+                cityStoreUninstall(xKey.slice(6));
+            }
+            return;
+        }
+        var root = cityHomeRoot();
+        if (!root) return;
+        e.preventDefault(); e.stopPropagation();
+        cityHomeClearLong();
+        var g = {
+            id: e.pointerId,
+            startX: e.clientX, startY: e.clientY, startT: Date.now(),
+            btn: btn, key: btn ? (btn.getAttribute('data-app') || '') : '',
+            mode: 'pending', dragPx: 0, edgeDir: -1, edgeSince: 0
+        };
+        chHomeGesture = g;
+        try { root.setPointerCapture(e.pointerId); } catch (err) {}
+        if (g.btn && g.key) {
+            chHomeLongTimer = setTimeout(function () {
+                chHomeLongTimer = 0;
+                if (chHomeGesture !== g || g.mode !== 'pending') return;
+                g.mode = 'dragready';
+                cityStoreShowUninstall(g.btn);
+                try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) {}
+            }, 520);
+        }
+    }
+    function cityHomePointerMove(e) {
+        var g = chHomeGesture;
+        if (!g || e.pointerId !== g.id) return;
+        var dx = e.clientX - g.startX;
+        var dy = e.clientY - g.startY;
+        if (g.mode === 'pending') {
+            if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 0.5) {
+                cityHomeClearLong();
+                g.mode = 'swipe';
+            } else if (Math.abs(dy) > 12) {
+                cityHomeClearLong();
+                g.mode = 'cancelled';
+                return;
+            }
+        }
+        if (g.mode === 'dragready') {
+            if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+                g.mode = 'drag';
+                cityHomeStartDrag(g, e.clientX, e.clientY);
+                cityHomeDragMove(g, e.clientX, e.clientY);
+            }
+            return;
+        }
+        if (g.mode === 'swipe') {
+            e.preventDefault();
+            var track = document.getElementById('chHomeTrack');
+            if (!track) return;
+            var w = cityHomePagerWidth();
+            var px = dx;
+            if ((chHomePage <= 0 && px > 0) || (chHomePage >= chHomePages - 1 && px < 0)) px *= 0.35;
+            g.dragPx = px;
+            track.style.transition = 'none';
+            track.style.transform = 'translateX(' + ((-chHomePage * 100) + (px / w) * 100).toFixed(2) + '%)';
+            return;
+        }
+        if (g.mode === 'drag') {
+            e.preventDefault();
+            cityHomeDragMove(g, e.clientX, e.clientY);
+        }
+    }
+    function cityHomePointerUp(e) {
+        var g = chHomeGesture;
+        if (!g || (e.pointerId != null && e.pointerId !== g.id)) return;
+        e.preventDefault(); e.stopPropagation();
+        cityHomeClearLong();
+        chHomeGesture = null;
+        var root = cityHomeRoot();
+        if (root) { try { root.releasePointerCapture(e.pointerId); } catch (err) {} }
+        if (g.mode === 'pending') {
+            if (g.key && g.btn) cityPhoneSetApp(g.key);
+        } else if (g.mode === 'swipe') {
+            var w = cityHomePagerWidth();
+            var dx = g.dragPx || 0;
+            var dt = Math.max(1, Date.now() - g.startT);
+            var vel = Math.abs(dx) / dt;
+            var threshold = w * 0.18;
+            var target = chHomePage;
+            if (dx < -threshold || (dx < -12 && vel > 0.45)) target = chHomePage + 1;
+            else if (dx > threshold || (dx > 12 && vel > 0.45)) target = chHomePage - 1;
+            cityHomeSetPage(target, true);
+        } else if (g.mode === 'drag') {
+            cityHomeEndDrag(g);
+        } else if (g.mode === 'dragready') {
+            // keep the uninstall X visible after a long press without movement
+        } else {
+            cityHomeApplyTransform(true);
+        }
+    }
+    function cityHomePointerCancel(e) {
+        var g = chHomeGesture;
+        if (!g || (e.pointerId != null && e.pointerId !== g.id)) return;
+        cityHomeClearLong();
+        chHomeGesture = null;
+        if (g.mode === 'drag') cityHomeEndDrag(g);
+        else cityHomeApplyTransform(true);
+    }
+    function cityHomeWheel(e) {
+        if (chPhoneApp !== 'home' || chHomePages <= 1) return;
+        var dx = Number(e.deltaX) || 0;
+        var dy = Number(e.deltaY) || 0;
+        var d = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+        if (!d) return;
+        e.preventDefault();
+        e.stopPropagation();
+        var now = Date.now();
+        if (now < chHomeWheelLockUntil) return;
+        if (now - chHomeWheelLast > 260) chHomeWheelAcc = 0;
+        chHomeWheelLast = now;
+        chHomeWheelAcc += d;
+        if (Math.abs(chHomeWheelAcc) < 36) return;
+        var dir = chHomeWheelAcc > 0 ? 1 : -1;
+        chHomeWheelAcc = 0;
+        chHomeWheelLockUntil = now + 480;
+        cityHomeSetPage(chHomePage + dir, true);
+    }
+    function cityHomeInit() {
+        var wrap = document.getElementById('chHomeApps');
+        if (!wrap || chHomeStaticButtons) return;
+        chHomeStaticButtons = {};
+        chHomeStaticOrder = [];
+        var btns = wrap.querySelectorAll('.ch-home-app');
+        for (var i = 0; i < btns.length; i++) {
+            var key = btns[i].getAttribute('data-app');
+            if (!key || key.indexOf('store:') === 0) continue;
+            btns[i].removeAttribute('onpointerdown');
+            chHomeStaticButtons[key] = btns[i];
+            chHomeStaticOrder.push(key);
+        }
+        cityHomeLoadOrder();
+        cityHomeBindPager();
+        cityHomeRender(false);
+    }
+    function cityStoreRenderHomeApps() {
+        if (!chHomeStaticButtons) { cityHomeInit(); return; }
+        cityHomeRender(false);
     }
     function cityStoreRenderStore() {
         var listEl = document.getElementById('chStoreList');
@@ -27025,6 +27338,9 @@
                             '<div class="ch-phone-home is-on" id="chPhoneHome">' +
                                 '<div class="ch-home-clock" id="chHomeClock">--:--</div>' +
                                 '<div class="ch-home-date" id="chHomeDate"></div>' +
+                                '<div class="ch-home-pager" id="chHomePager">' +
+                                    '<div class="ch-home-track" id="chHomeTrack">' +
+                                        '<div class="ch-home-page">' +
                                 '<div class="ch-home-apps" id="chHomeApps">' +
                                     '<button type="button" class="ch-home-app" data-app="taxi" onpointerdown="event.preventDefault();cityPhoneSetApp(\'taxi\')">' +
                                         '<span class="ch-home-app-icon"><img src="icons/taxi-app.png" alt="Taxi"></span>' +
@@ -27075,6 +27391,10 @@
                                         '<span class="ch-home-app-name">App Store</span>' +
                                     '</button>' +
                                 '</div>' +
+                                        '</div>' +
+                                    '</div>' +
+                                '</div>' +
+                                '<div class="ch-home-dots" id="chHomeDots"></div>' +
                                 '<div class="ch-home-hint">Q Search</div>' +
                             '</div>' +
                             '<div class="ch-weather" id="chPhoneWeather">' +

@@ -15407,8 +15407,17 @@ input, textarea, button, select, option {
 .ch-phone:has(:is(#chPhoneAppStore,#chPhoneStoreApp).is-app-open) .ch-phone-battery #chPhoneBatteryFill { fill:#000 !important; }
 .ch-phone:has(:is(#chPhoneAppStore,#chPhoneStoreApp).is-app-open) .ch-phone-battery .ch-battery-nub { fill:#c7c7cc !important; }
 .ch-phone:has(:is(#chPhoneAppStore,#chPhoneStoreApp).is-app-open) .ch-phone-battery.is-full .ch-battery-nub { fill:#000 !important; }
-.ch-home-apps { max-height:calc(100% - 86px); overflow-y:auto; min-height:0; padding-bottom:4px; scrollbar-width:none; }
-.ch-home-apps::-webkit-scrollbar { display:none; }
+.ch-home-pager { position:relative; width:100%; margin-top:12px; padding:6px 6px 0; box-sizing:border-box; overflow:hidden; touch-action:none; flex:0 0 auto; }
+.ch-home-track { display:flex; width:100%; transition:transform .28s cubic-bezier(.22,1,.36,1); will-change:transform; }
+.ch-home-page { flex:0 0 100%; width:100%; box-sizing:border-box; }
+.ch-home-page .ch-home-apps { margin-top:0; max-height:none; overflow:visible; padding-bottom:0; }
+.ch-home-dots { display:none; justify-content:center; align-items:center; gap:5px; margin-top:6px; flex:0 0 auto; }
+.ch-home-dot { width:5px; height:5px; border-radius:50%; background:rgba(255,255,255,.35); transition:background .2s ease, transform .2s ease; }
+.ch-home-dot.is-on { background:#fff; transform:scale(1.15); }
+.ch-home-app.is-drag-source { opacity:.25; }
+.ch-home-drag-ghost { position:fixed; z-index:9999; pointer-events:none; margin:0; border:0; background:transparent; color:#fff; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif; transform:translate(-50%,-50%) scale(1.12); opacity:.95; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.ch-home-drag-ghost .ch-home-app-x { display:none !important; }
+.ch-home-drag-ghost .ch-home-app-icon { box-shadow:0 10px 24px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.28); }
 .ch-home-app-icon-wrap { position:relative; display:inline-flex; }
 .ch-home-app-x { position:absolute; top:-4px; left:-4px; width:14px; height:14px; border-radius:50%; background:#fff; color:#111; font-size:11px; font-weight:800; line-height:1; display:none; place-items:center; box-shadow:0 1px 3px rgba(0,0,0,.35); cursor:pointer; z-index:2; }
 .ch-home-app.is-uninstall-ready .ch-home-app-x { display:grid; }
