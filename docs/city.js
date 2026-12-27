@@ -9185,7 +9185,7 @@
     function quakeWarnTick(secLeft, mag, active) {
         if (!document.getElementById('chPhone')) return;
         var _active = active || secLeft <= 0;
-        var _isl = _active ? ('Shaking now' + (mag ? (' \u00b7 M' + mag.toFixed(1)) : '')) : ('Shaking in ' + Math.max(1, Math.min(10, Math.ceil(secLeft))) + 's');
+        var _isl = _active ? (mag ? ('M' + mag.toFixed(1)) : 'now') : ('in ' + Math.max(1, Math.min(10, Math.ceil(secLeft))) + 's');
         cityPhoneIslandSet(_isl, '\u26a0\ufe0f', null, _active ? null : 'quake');
         var q = S.quake;
         if (q) q.alertOn = true;
