@@ -30910,8 +30910,10 @@
         if (!p) { toast('No player', '#ffd166'); return; }
         if (p.car) { toast('Get out of the car first', '#ffd166'); return; }
         if (S.scene === 'wh') { toast('You are already inside', '#ffd166'); return; }
+        p.x = S.home.x; p.y = S.home.y;
+        try { streamWorld(true); } catch (e) {}
         var b = cityHomeFindBuilding();
-        if (!b) { toast('Home is not loaded nearby', '#ffd166'); return; }
+        if (!b) { toast('Home is not loaded', '#ffd166'); return; }
         try { enterPlace(b); } catch (e) { toast('Could not enter home', '#ffd166'); }
     }
     window.cityHomeAppToggleLights = cityHomeAppToggleLights;
