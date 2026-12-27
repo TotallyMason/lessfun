@@ -7206,6 +7206,7 @@
         if (p.car) { toggleCar(); return; }
         if (heistInteract()) return;
         if (trainInteract()) return;
+        if (nearestCar()) { toggleCar(); return; }
         var vm = nearestVending();
         if (vm) { vendDrink(vm); return; }
         var stl = nearestStall();
@@ -23720,7 +23721,7 @@
         }
 
         // enterable place prompt
-        if (!S.player.car) {
+        if (!S.player.car && !nearestCar()) {
             var place = nearestPlace();
             if (place) {
                 var placeName = place.kind === 'apartment' || place.kind === 'house'
@@ -23738,7 +23739,7 @@
             }
         }
         // warehouse entry prompt
-        if (!S.player.car) {
+        if (!S.player.car && !nearestCar()) {
             for (var wb = 0; wb < S.buildings.length; wb++) {
                 var wbl = S.buildings[wb];
                 if (!wbl.bay) continue;
@@ -23790,7 +23791,7 @@
         }
 
         // vending machine prompt
-        if (!S.player.car) {
+        if (!S.player.car && !nearestCar()) {
             var vmp = nearestVending();
             if (vmp) {
                 var vtxt = vmp.smashed ? 'smashed \u00b7 nothing left' : 'E \u00b7 drink \u00a5' + y(30) + ' \u00b7 +15 HP';
@@ -23806,7 +23807,7 @@
         }
 
         // yatai stall (battery pack) prompt
-        if (!S.player.car) {
+        if (!S.player.car && !nearestCar()) {
             var stlp = nearestStall();
             if (stlp) {
                 var stxt = 'E \u00b7 charge \u00a550000 \u00b7 100%';
