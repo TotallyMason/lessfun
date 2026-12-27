@@ -14124,11 +14124,11 @@ body.battery-saver .site-snow{display:none}
     box-shadow:0 4px 16px rgba(0,0,0,.72), 0 0 0 1px rgba(255,255,255,.09);
 }
 .ch-phone-island.is-expanded.is-compact {
-    width:40%; height:28px; padding:0 8px;
+    width:30%; height:28px; padding:0 8px;
     transform:translateX(-50%) scale(1);
 }
 .ch-phone-island.is-expanded.is-tornado {
-    width:50%; height:28px; padding:0 8px;
+    width:30%; height:28px; padding:0 8px;
     transform:translateX(-50%) scale(1);
 }
 .ch-phone-island.is-expanded.is-quake {
