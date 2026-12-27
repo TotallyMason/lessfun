@@ -4102,7 +4102,7 @@
 
     /* ------------------------- phone panel ------------------------- */
 
-    var chPhoneOpen = false, chPhoneT = 0, phonePoweredOff = false, phoneLocked = false;
+    var chPhoneOpen = false, chPhoneT = 0, phonePoweredOff = false, phoneLocked = false, phoneUnlocking = false;
     var chPhoneDrag = null, chPhoneOff = { x: 0, y: 0 };
     var chPhoneUserTouched = false;   // set when the player opens the phone themselves
          var chPhoneApp = 'home';
@@ -5994,12 +5994,13 @@
         if (next) { cityPhoneSetApp('home'); cityPhoneUpdateBatteryState(); cityPhoneApplyWallpaper(); cityPhonePowerApply(); }
     }
     function cityPhoneAODTap(e) {
-        if (!phonePoweredOff) return;
+        if (!phonePoweredOff || phoneUnlocking) return;
         if (e && e.target && (e.target.id === 'chPhonePower' || (e.target.closest && e.target.closest('#chPhonePower')))) return;
         if (e) { try { e.preventDefault(); e.stopPropagation(); } catch (err) {} }
         cityPhonePowerToggle();
     }
     function cityPhonePowerToggle() {
+        if (phoneLocked && phoneUnlocking) return;
         var wasLocked = phoneLocked;
         phoneLocked = !phoneLocked;
         phonePoweredOff = phoneLocked;
@@ -6041,6 +6042,7 @@
                 setTimeout(function() { if (screenEl) screenEl.style.overflow = ''; }, 1200);
             })();
             if (lockEl && lockEl.animate) {
+                phoneUnlocking = true;
                 lockEl.classList.add('is-unlocking');
                 var outAnim = lockEl.animate([
                     { offset: 0, opacity: 1, transform: 'translateY(0) scale(1)', filter: 'blur(0px)' },
@@ -6053,10 +6055,21 @@
                         lockEl.classList.remove('is-on');
                         lockEl.classList.remove('is-unlocking');
                         lockEl.style.transform = ''; lockEl.style.opacity = ''; lockEl.style.filter = '';
+                        phoneUnlocking = false;
                     }
                     try { outAnim.cancel(); } catch (e) {}
                 };
-            } else if (lockEl) lockEl.classList.remove('is-on');
+                outAnim.oncancel = function() {
+                    lockEl.classList.remove('is-on');
+                    lockEl.classList.remove('is-unlocking');
+                    lockEl.style.transform = ''; lockEl.style.opacity = ''; lockEl.style.filter = '';
+                    phoneUnlocking = false;
+                };
+            } else if (lockEl) {
+                lockEl.classList.remove('is-on');
+                lockEl.classList.remove('is-unlocking');
+                phoneUnlocking = false;
+            }
             cityPhonePowerApply();
             return;
         }
