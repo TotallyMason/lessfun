@@ -27037,8 +27037,11 @@
     window.cityWaSend = cityWaSend;
     window.cityMusicSearch = cityMusicSearch;
     window.cityMusicPlay = cityMusicPlay;
+    window.cityMusicNext = cityMusicNext;
     window.cityMusicToggle = cityMusicToggle;
     window.cityMusicStop = cityMusicStop;
+    window.cityMusicSetTab = cityMusicSetTab;
+    window.cityMusicShowSearch = cityMusicShowSearch;
     window.cityMpHangupCall = cityMpHangupCall;
     window.triggerIncomingCall = triggerIncomingCall;
     window.cityPhoneCallPickup = cityPhoneCallPickup;
