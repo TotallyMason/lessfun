@@ -14025,6 +14025,7 @@ button.ch-display-row:active { background:#ececf1; }
 .ch-settings-icon.is-battery { background:#34c759; }
 .ch-settings-icon.is-alerts { background:#ff3b30; }
 .ch-settings-icon.is-display { background:#0a84ff; }
+.ch-settings-icon.is-password { background:#8e8e93; }
 .ch-settings-icon.is-wallpaper { background:#af52de; }
 .ch-settings-icon.is-venmo { background:#007aff; }
 .ch-settings-icon.is-whatsapp { background:#25d366; }
@@ -14151,7 +14152,7 @@ button.ch-display-row:active { background:#ececf1; }
     width:208px; aspect-ratio: 9 / 19.5; box-sizing:border-box;
     padding:0; display:block;
     border-radius: 38px;
-    corner-shape: squircle;
+    corner-shape: round;
     background: #000;
     box-shadow:
         0 24px 52px rgba(0,0,0,.62),
@@ -14309,7 +14310,10 @@ button.ch-display-row:active { background:#ececf1; }
 .ch-phone-signal span:nth-child(2) { height:3px; }
 .ch-phone-signal span:nth-child(3) { height:5px; }
 .ch-phone-signal span:nth-child(4) { height:7px; }
+.ch-phone-signal span.is-off { opacity:.25; }
 .ch-phone-wifi { font-size:9px; line-height:1; }
+.ch-phone-wifi svg path { opacity:0; }
+.ch-phone-wifi svg circle { opacity:.55; }
 .ch-phone-battery { display:inline-flex; align-items:center; }
 .ch-phone-dot { width:5px; height:5px; border-radius:50%; background:#ffb3cd; box-shadow:0 0 8px rgba(255,150,190,.85); flex:0 0 auto; }
 .ch-phone-clock { color:#fff; font-size:10px; font-weight:700; letter-spacing:.02em; margin-left:10px; margin-top:4px; transition: font-size .42s cubic-bezier(.4,0,.2,1), margin .42s cubic-bezier(.4,0,.2,1), transform .42s cubic-bezier(.4,0,.2,1); transform-origin:left center; }
@@ -14335,7 +14339,7 @@ button.ch-display-row:active { background:#ececf1; }
     background-size:cover; background-position:center; background-repeat:no-repeat;
     position:absolute;     inset: 3.5px;
     border-radius:34px;
-    corner-shape:squircle;
+    corner-shape:round;
     background:#080d13;
     box-shadow: inset 0 0 0 1px rgba(255,186,210,.16), inset 0 0 22px rgba(20,6,12,.5);
     box-sizing:border-box;

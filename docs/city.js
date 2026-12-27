@@ -4206,10 +4206,18 @@
     var chPhoneOpen = false, chPhoneT = 0, phonePoweredOff = false, phoneLocked = false, phoneUnlocking = false;
     var phonePassword = '';
     var phonePasswordBypass = false;
+    var phonePassResetStage = 0, phonePassResetFirst = '';
     try { phonePassword = localStorage.getItem('lessfun_phone_password') || ''; } catch (e) { phonePassword = ''; }
     var chPhoneDrag = null, chPhoneOff = { x: 0, y: 0 };
     var chPhoneUserTouched = false;   // set when the player opens the phone themselves
     var chPhoneLastTouchAt = 0;
+    var citySignalBars = 4, citySignalT = 0;
+    function cityPhoneUpdateSignal() {
+        var sig = document.querySelector('.ch-phone-signal');
+        if (!sig) return;
+        var spans = sig.querySelectorAll('span');
+        for (var i = 0; i < spans.length; i++) spans[i].classList.toggle('is-off', i >= citySignalBars);
+    }
          var chPhoneApp = 'home';
     var chPhoneClosing = false;
     var chPhoneLastOpenIconRect = null;
@@ -5842,8 +5850,48 @@
     }
     function cityPhonePasswordMaybeSubmit() {
         var input = document.getElementById('chLockPassInput');
-        if (!input || !phonePassword) return;
-        if (String(input.value || '').length === String(phonePassword).length) cityPhonePasswordSubmit();
+        if (!input) return;
+        var val = String(input.value || '');
+        var msg = document.getElementById('chLockPassMsg');
+        var title = document.getElementById('chLockPassTitle');
+        if (phonePassResetStage === 1) {
+            if (val.length === 6) {
+                phonePassResetFirst = val;
+                phonePassResetStage = 2;
+                input.value = '';
+                cityPhonePasswordDots();
+                if (title) title.textContent = 'Confirm New Passcode';
+                if (msg) msg.textContent = 'Enter it again.';
+            }
+            return;
+        }
+        if (phonePassResetStage === 2) {
+            if (val.length === 6) {
+                if (val === phonePassResetFirst) {
+                    phonePassword = val;
+                    try { localStorage.setItem('lessfun_phone_password', val); } catch (e) {}
+                    phonePassResetStage = 0; phonePassResetFirst = '';
+                    input.value = '';
+                    cityPhonePasswordDots();
+                    if (title) title.textContent = 'Enter Passcode';
+                    if (msg) msg.textContent = 'Password reset.';
+                    cityPhonePasswordPromptHide();
+                    phonePasswordBypass = true;
+                    phoneLocked = true;
+                    cityPhonePowerToggle();
+                    phonePasswordBypass = false;
+                } else {
+                    phonePassResetStage = 1; phonePassResetFirst = '';
+                    input.value = '';
+                    cityPhonePasswordDots();
+                    if (title) title.textContent = 'New Passcode';
+                    if (msg) msg.textContent = 'Passcodes do not match. Enter a new one.';
+                }
+            }
+            return;
+        }
+        if (!phonePassword) return;
+        if (val.length === String(phonePassword).length) cityPhonePasswordSubmit();
     }
     function cityPhonePasswordDots() {
         var input = document.getElementById('chLockPassInput');
@@ -5857,13 +5905,26 @@
         }
     }
     function cityPhonePasswordPromptShow() {
+        phonePassResetStage = 0; phonePassResetFirst = '';
         var el = document.getElementById('chLockPass');
         if (el) el.classList.add('is-open');
+        var title = document.getElementById('chLockPassTitle');
+        if (title) title.textContent = 'Enter Passcode';
         var input = document.getElementById('chLockPassInput');
         if (input) input.value = '';
         cityPhonePasswordDots();
         var msg = document.getElementById('chLockPassMsg');
         if (msg) msg.textContent = '';
+    }
+    function cityPhonePasswordForgot() {
+        phonePassResetStage = 1; phonePassResetFirst = '';
+        var input = document.getElementById('chLockPassInput');
+        if (input) input.value = '';
+        cityPhonePasswordDots();
+        var title = document.getElementById('chLockPassTitle');
+        if (title) title.textContent = 'New Passcode';
+        var msg = document.getElementById('chLockPassMsg');
+        if (msg) msg.textContent = 'Enter a new 6-digit passcode.';
     }
     function cityPhonePasswordPromptHide() {
         var el = document.getElementById('chLockPass');
@@ -5879,9 +5940,12 @@
         cityPhonePasswordMaybeSubmit();
     }
     function cityLockCancel() {
+        phonePassResetStage = 0; phonePassResetFirst = '';
         var input = document.getElementById('chLockPassInput');
         if (input) input.value = '';
         cityPhonePasswordDots();
+        var title = document.getElementById('chLockPassTitle');
+        if (title) title.textContent = 'Enter Passcode';
         var msg = document.getElementById('chLockPassMsg');
         if (msg) msg.textContent = '';
         cityPhonePasswordPromptHide();
@@ -6364,7 +6428,7 @@
         }
         var btn = document.getElementById('chPhoneBtn');
         if (btn) btn.classList.toggle('is-on', next);
-        if (next) { chPhoneLastTouchAt = nowMs(); phoneLocked = true; phonePoweredOff = true; phoneUnlocking = false; cityPhoneSetApp('home'); cityPhoneUpdateBatteryState(); cityPhoneApplyWallpaper(); cityPhoneLockApply(); cityPhonePowerApply(); }
+        if (next) { chPhoneLastTouchAt = nowMs(); citySignalBars = Math.floor(Math.random() * 5); citySignalT = 1.5 + Math.random() * 3.5; cityPhoneUpdateSignal(); phoneLocked = true; phonePoweredOff = true; phoneUnlocking = false; cityPhoneSetApp('home'); cityPhoneUpdateBatteryState(); cityPhoneApplyWallpaper(); cityPhoneLockApply(); cityPhonePowerApply(); }
     }
     function cityPhoneAutoLock() {
         chPhoneApp = 'home'; chPhoneClosing = false;
@@ -8340,6 +8404,14 @@
         S.time += dt;
         if (S.started && !S.over && chPhoneOpen && !phoneLocked && !phonePoweredOff && cityAutoLock > 0 && chPhoneLastTouchAt > 0 && nowMs() - chPhoneLastTouchAt > cityAutoLock * 1000) {
             cityPhoneAutoLock();
+        }
+        if (S.started && !S.over) {
+            citySignalT -= dt;
+            if (citySignalT <= 0) {
+                citySignalT = 1.5 + Math.random() * 3.5;
+                citySignalBars = Math.floor(Math.random() * 5);
+                cityPhoneUpdateSignal();
+            }
         }
         // automatic tornado timer (moved up so it always runs)
         if (S.started && !S.over && (!cityMp.active || isTotallyMasonCity()) && !S.tornado && !S.tornadoPending) {
@@ -25834,7 +25906,7 @@
                                 '<div class="ch-lock-date" id="chLockDate"></div>' +
                                 '<div class="ch-lock-hint">Press power to unlock</div>' +
                                 '<div class="ch-lock-pass" id="chLockPass">' +
-                                    '<div class="ch-lock-pass-title">Enter Passcode</div>' +
+                                    '<div class="ch-lock-pass-title" id="chLockPassTitle">Enter Passcode</div>' +
                                     '<div class="ch-lock-dots" id="chLockDots"><span></span><span></span><span></span><span></span><span></span><span></span></div>' +
                                     '<div id="chLockPassMsg"></div>' +
                                     '<div class="ch-lock-keys">' +
@@ -25850,7 +25922,7 @@
                                         '<button type="button" class="ch-lock-key is-zero" onpointerdown="event.preventDefault();cityLockKey(\'0\')"><span class="ch-lock-key-num">0</span></button>' +
                                     '</div>' +
                                     '<div class="ch-lock-pass-foot">' +
-                                        '<button type="button" class="ch-lock-link" onpointerdown="event.preventDefault()">Emergency</button>' +
+                                        '<button type="button" class="ch-lock-link" onpointerdown="event.preventDefault();cityPhonePasswordForgot()">Forgot Password?</button>' +
                                         '<button type="button" class="ch-lock-link" onpointerdown="event.preventDefault();cityLockCancel()">Cancel</button>' +
                                     '</div>' +
                                     '<input id="chLockPassInput" class="ch-lock-pass-input" type="tel" inputmode="numeric" maxlength="6" autocomplete="off" readonly>' +
@@ -26652,6 +26724,7 @@
     window.cityPhonePasswordDots = cityPhonePasswordDots;
     window.cityPhonePasswordMaybeSubmit = cityPhonePasswordMaybeSubmit;
     window.cityLockKey = cityLockKey;
+    window.cityPhonePasswordForgot = cityPhonePasswordForgot;
     window.cityLockCancel = cityLockCancel;
     window.cityPhoneAODTap = cityPhoneAODTap;
     window.cityPhoneIslandShow = cityPhoneIslandShow;
