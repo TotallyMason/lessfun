@@ -14104,6 +14104,7 @@ body.battery-saver .site-snow{display:none}
     backdrop-filter: blur(0.5px); -webkit-backdrop-filter: blur(0.5px);
 }
 .ch-phone-blackout.is-on { opacity:1; pointer-events:auto; }
+.ch-phone.is-powered-off .ch-phone-island { z-index:12; }
 .ch-phone-island {
     position:absolute; left:50%; top:12px; transform:translateX(-50%) scale(1);
     transform-origin:50% 0;
