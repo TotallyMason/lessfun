@@ -26533,6 +26533,7 @@
                                 '</button>' +
                                 '<button type="button" class="ch-confirm-start" onpointerdown="event.preventDefault();cityTaxiBegin()">Start ride</button>' +
                             '</div>' +
+                            '<button type="button" class="ch-phone-home-bar" aria-label="Go home" onpointerdown="event.preventDefault();event.stopPropagation();cityPhoneSetApp(\'home\')"></button>' +
                         '</div>' +
                     '</div>' +
                 '</div>' +
