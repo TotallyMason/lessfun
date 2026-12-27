@@ -5548,7 +5548,7 @@
         var input = document.getElementById('chPhonePasswordInput');
         var v = input ? String(input.value || '').trim() : '';
         var status = document.getElementById('chPhonePasswordStatus');
-        if (!v) { if (status) status.textContent = 'Enter a password.'; return; }
+        if (!/^\d{6}$/.test(v)) { if (status) status.textContent = 'Enter exactly 6 digits.'; return; }
         phonePassword = v;
         try { localStorage.setItem('lessfun_phone_password', v); } catch (e) {}
         if (input) input.value = '';
@@ -5560,11 +5560,23 @@
         var status = document.getElementById('chPhonePasswordStatus');
         if (status) status.textContent = 'Password cleared.';
     }
+    function cityPhonePasswordDots() {
+        var input = document.getElementById('chLockPassInput');
+        var dots = document.getElementById('chLockDots');
+        if (!dots) return;
+        var len = input ? String(input.value || '').length : 0;
+        var spans = dots.querySelectorAll('span');
+        for (var i = 0; i < spans.length; i++) {
+            if (i < len) spans[i].classList.add('is-filled');
+            else spans[i].classList.remove('is-filled');
+        }
+    }
     function cityPhonePasswordPromptShow() {
         var el = document.getElementById('chLockPass');
         if (el) el.classList.add('is-open');
         var input = document.getElementById('chLockPassInput');
         if (input) { input.value = ''; try { input.focus(); } catch (e) {} }
+        cityPhonePasswordDots();
         var msg = document.getElementById('chLockPassMsg');
         if (msg) msg.textContent = '';
     }
@@ -5584,6 +5596,9 @@
             phonePasswordBypass = false;
         } else {
             if (msg) msg.textContent = 'Wrong password.';
+            var input2 = document.getElementById('chLockPassInput');
+            if (input2) input2.value = '';
+            cityPhonePasswordDots();
         }
     }
 
@@ -24641,8 +24656,8 @@
                                 '<div class="ch-lock-date" id="chLockDate"></div>' +
                                 '<div class="ch-lock-hint">Press power to unlock</div>' +
                                 '<div class="ch-lock-pass" id="chLockPass">' +
-                                    '<input id="chLockPassInput" type="password" placeholder="Password" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cityPhonePasswordSubmit();}">' +
-                                    '<button type="button" onpointerdown="event.preventDefault();cityPhonePasswordSubmit()">Unlock</button>' +
+                                    '<div class="ch-lock-dots" id="chLockDots"><span></span><span></span><span></span><span></span><span></span><span></span></div>' +
+                                    '<input id="chLockPassInput" class="ch-lock-pass-input" type="tel" inputmode="numeric" maxlength="6" autocomplete="off" oninput="cityPhonePasswordDots(); if(this.value.length===6)cityPhonePasswordSubmit();" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cityPhonePasswordSubmit();}">' +
                                     '<div id="chLockPassMsg"></div>' +
                                 '</div>' +
                             '</div>' +
@@ -24799,7 +24814,7 @@
                             '<div class="ch-phone-jobs" id="chPhonePassword">' +
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Password</span><span class="ch-jobs-count">LOCK</span></div>' +
                                 '<div class="ch-jobs-list" style="padding:8px;">' +
-                                    '<div class="ch-job-card"><div class="ch-job-name">Set password</div><div class="ch-job-sub">Used to unlock the phone</div><div class="ch-job-row"><input id="chPhonePasswordInput" type="password" placeholder="New password" style="width:100%;padding:6px;box-sizing:border-box;"></div><div class="ch-job-row" style="margin-top:6px;"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhonePasswordSet()">SAVE</button><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhonePasswordClear()">CLEAR</button></div><div id="chPhonePasswordStatus" style="font-size:12px;opacity:.8;padding:4px 0;"></div></div>' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">Set password</div><div class="ch-job-sub">Used to unlock the phone (6 digits)</div><div class="ch-job-row"><input id="chPhonePasswordInput" type="tel" inputmode="numeric" maxlength="6" placeholder="000000" style="width:100%;padding:6px;box-sizing:border-box;"></div><div class="ch-job-row" style="margin-top:6px;"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhonePasswordSet()">SAVE</button><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhonePasswordClear()">CLEAR</button></div><div id="chPhonePasswordStatus" style="font-size:12px;opacity:.8;padding:4px 0;"></div></div>' +
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneGarage">' +
@@ -25368,6 +25383,7 @@
     window.cityPhonePasswordSet = cityPhonePasswordSet;
     window.cityPhonePasswordClear = cityPhonePasswordClear;
     window.cityPhonePasswordSubmit = cityPhonePasswordSubmit;
+    window.cityPhonePasswordDots = cityPhonePasswordDots;
     window.cityPhoneAODTap = cityPhoneAODTap;
     window.cityPhoneIslandShow = cityPhoneIslandShow;
     window.cityPhoneIslandPress = cityPhoneIslandPress;
