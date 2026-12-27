@@ -26113,7 +26113,7 @@
             var e2 = document.getElementById('chPhoneIsland');
             if (e2) e2.classList.remove('is-bump');
             cityPhoneIslandBumpTimer = null;
-        }, 200);
+        }, 400);
     }
     function cityPhoneIslandApplyTap(el, onTap) {
         cityPhoneIslandTap = typeof onTap === 'function' ? onTap : null;
