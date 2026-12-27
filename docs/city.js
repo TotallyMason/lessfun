@@ -2615,6 +2615,8 @@
         S.tornadoAutoT = 100 + Math.random() * 60;
         S.tempTimer = 0;
         S.tempTick = 0;
+        S.weather = 'clear';
+        S.weatherT = 35 + Math.random() * 45;
         S.cookT = 0;
         S.drinkBoostT = 0;
         S.drunkT = 0;
@@ -5518,7 +5520,29 @@
     function cityTempStep(tick) {
         return hash(17.3, tick * 1.91 + 4) < 0.5 ? 1 : -1;
     }
+    function cityWeatherNext(cur) {
+        var opts = ['clear', 'rain', 'fog', 'snow'];
+        var pick = cur || 'clear';
+        while (pick === (cur || 'clear')) pick = opts[Math.floor(Math.random() * opts.length)];
+        return pick;
+    }
+    function cityWeatherName(kind) {
+        return kind === 'rain' ? 'Rain' : kind === 'snow' ? 'Snow' : kind === 'fog' ? 'Fog' : 'Clear';
+    }
+    function cityWeatherBad() {
+        return S.weather === 'rain' || S.weather === 'snow' || S.weather === 'fog';
+    }
+    function cityWeatherGrip() {
+        if (S.weather === 'rain') return 0.7;
+        if (S.weather === 'snow') return 0.45;
+        if (S.weather === 'fog') return 0.85;
+        return 1;
+    }
     function cityWeatherKind(temp) {
+        if (S.weather === 'rain') return 'rain';
+        if (S.weather === 'snow') return 'snow';
+        if (S.weather === 'fog') return 'fog';
+        if (S.weather === 'clear') return temp >= 34 ? 'sunny' : 'clear';
         if (temp >= 34) return 'sunny';
         if (temp >= 16) return 'partly';
         if (temp >= 6) return 'cloudy';
@@ -5535,7 +5559,73 @@
         if (kind === 'partly') {
             return '<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="24" cy="12" r="5.5" fill="#ffd447"/>' + cloud + '</svg>';
         }
+        if (kind === 'rain') {
+            return '<svg viewBox="0 0 36 36" aria-hidden="true">' + cloud + '<g stroke="#6fc8ff" stroke-width="2" stroke-linecap="round"><path d="M12 30l-2 3M18 30l-2 3M24 30l-2 3"/></g></svg>';
+        }
+        if (kind === 'snow') {
+            return '<svg viewBox="0 0 36 36" aria-hidden="true">' + cloud + '<g fill="#e8f7ff"><circle cx="12" cy="31" r="1.6"/><circle cx="18" cy="33" r="1.6"/><circle cx="24" cy="30" r="1.6"/></g></svg>';
+        }
+        if (kind === 'fog') {
+            return '<svg viewBox="0 0 36 36" aria-hidden="true">' + cloud + '<g stroke="#c8d8e4" stroke-width="2" stroke-linecap="round"><path d="M9 29h18M12 33h13"/></g></svg>';
+        }
         return '<svg viewBox="0 0 36 36" aria-hidden="true">' + cloud + '</svg>';
+    }
+    function drawWeatherOverlay() {
+        var w = W, h = H;
+        if (S.weather === 'fog') {
+            ctx.save();
+            var fg = ctx.createLinearGradient(0, 0, 0, h);
+            fg.addColorStop(0, 'rgba(205,220,230,.22)');
+            fg.addColorStop(0.5, 'rgba(215,228,236,.12)');
+            fg.addColorStop(1, 'rgba(205,220,230,.22)');
+            ctx.fillStyle = fg;
+            ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = 'rgba(230,240,248,.05)';
+            for (var f = 0; f < 18; f++) {
+                var fx = ((((f * 211 + S.time * 14 + S.cam.x * 0.08) % (w + 260)) + (w + 260)) % (w + 260)) - 130;
+                var fy = ((f * 97 + Math.sin(S.time * 0.25 + f * 1.7) * 24) % (h + 120)) - 60;
+                ctx.beginPath();
+                ctx.arc(fx, fy, 95 + (f % 3) * 20, 0, TAU);
+                ctx.fill();
+            }
+            ctx.restore();
+            return;
+        }
+        if (S.weather === 'rain') {
+            ctx.save();
+            ctx.fillStyle = 'rgba(70,100,130,.10)';
+            ctx.fillRect(0, 0, w, h);
+            var n = Math.floor(clamp(w / 8, 80, 220));
+            ctx.strokeStyle = 'rgba(185,220,250,.38)';
+            ctx.lineWidth = 1.1;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            for (var i = 0; i < n; i++) {
+                var rx = ((((i * 131.7 + S.time * 520 + S.cam.x * 0.25) % (w + 140)) + (w + 140)) % (w + 140)) - 70;
+                var ry = ((((i * 73.9 + S.time * 980 + S.cam.y * 0.35) % (h + 140)) + (h + 140)) % (h + 140)) - 70;
+                ctx.moveTo(rx, ry);
+                ctx.lineTo(rx - 5, ry + 24);
+            }
+            ctx.stroke();
+            ctx.restore();
+            return;
+        }
+        if (S.weather === 'snow') {
+            ctx.save();
+            ctx.fillStyle = 'rgba(220,235,250,.12)';
+            ctx.fillRect(0, 0, w, h);
+            var sn = Math.floor(clamp(w / 10, 70, 180));
+            ctx.fillStyle = 'rgba(255,255,255,.8)';
+            for (var j = 0; j < sn; j++) {
+                var sx = ((((j * 97.3 + S.time * 28 + S.cam.x * 0.15) % (w + 40)) + (w + 40)) % (w + 40)) - 20 + Math.sin(S.time * 0.9 + j * 1.3) * 14;
+                var sy = ((((j * 59.1 + S.time * 78 + S.cam.y * 0.22) % (h + 40)) + (h + 40)) % (h + 40)) - 20;
+                ctx.beginPath();
+                ctx.arc(sx, sy, 1.4 + (j % 3) * 0.5, 0, TAU);
+                ctx.fill();
+            }
+            ctx.restore();
+            return;
+        }
     }
     function cityWeatherReport() {
         var base = Number(S.temp);
@@ -5549,7 +5639,7 @@
             hourly.push(Math.round(sim));
         }
         var kind = cityWeatherKind(base);
-        var cond = kind === 'sunny' ? 'Sunny & Hot' : (kind === 'partly' ? 'Partly Cloudy' : (kind === 'cloudy' ? 'Cool & Cloudy' : 'Cold & Clear'));
+        var cond = kind === 'rain' ? 'Rain' : (kind === 'snow' ? 'Snow' : (kind === 'fog' ? 'Fog' : (kind === 'sunny' ? 'Sunny & Hot' : (kind === 'partly' ? 'Partly Cloudy' : (kind === 'cloudy' ? 'Cool & Cloudy' : 'Clear')))));
         var minutes = [];
         for (var m = 1; m <= 6; m++) {
             var mt = hourly[m];
@@ -8289,6 +8379,13 @@
                 S.tempTick = (S.tempTick || 0) + 1;
                 S.temp = clamp((S.temp != null ? S.temp : 30) + cityTempStep(S.tempTick), 0, 50);
             }
+            if (S.weatherT == null) S.weatherT = 35 + Math.random() * 45;
+            S.weatherT -= dt;
+            if (S.weatherT <= 0) {
+                S.weather = cityWeatherNext(S.weather);
+                S.weatherT = 90 + Math.random() * 120;
+                toast('Weather: ' + cityWeatherName(S.weather), '#9feaff');
+            }
             if (S.temp > 40 && S.player && !S.godHealth) {
                 S.cookT = (S.cookT || 0) + dt;
                 while (S.cookT >= 1 && !S.over) {
@@ -8894,6 +8991,7 @@
             else if (hand) grip = car.style === 'drift' ? 0.8 : 1.05;
             else if (driftT > 0) grip = throttle ? 2.4 : 3.6;
             else grip = car.style === 'drift' ? 5.6 : 7.2;
+            grip *= cityWeatherGrip();
         } else {
             grip = hand ? 1.9 : (car.tank ? 6.4 : 8.8);
         }
@@ -19955,6 +20053,19 @@
             ctx.strokeStyle = 'rgba(255,255,255,.07)';
             ctx.lineWidth = 1;
             ctx.strokeRect(b.x + 5.5, b.y - lift + 5.5, b.w - 11, b.h - 11);
+            if (S.weather === 'rain' && hash((b.seed || 1) + 9.3, 71) < 0.22) {
+                var _spx = b.x + b.w * 0.5, _spy = b.y - lift + b.h * 0.5;
+                ctx.save();
+                ctx.strokeStyle = 'rgba(190,225,250,.35)';
+                ctx.lineWidth = 1;
+                for (var _spr = 0; _spr < 4; _spr++) {
+                    var _ang = S.time * 2 + _spr * Math.PI / 2;
+                    ctx.beginPath();
+                    ctx.arc(_spx, _spy, 8 + (_spr % 2) * 4, _ang, _ang + 0.9);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
             if (b.kind === 'house') {
                 ctx.fillStyle = 'rgba(255,255,255,.06)';
                 ctx.fillRect(b.x + 3, b.y - lift + b.h / 2 - 1, b.w - 6, 2);
@@ -22616,8 +22727,10 @@
             if (car === S.player.car) {
                 var fx = Math.cos(car.angle), fy = Math.sin(car.angle);
                 var rx = -fy, ry = fx;
-                _carGlows.push([car.x + fx * 30 + rx * 8, car.y + fy * 30 + ry * 8, 95, '#ffe6b8', 0.32]);
-                _carGlows.push([car.x + fx * 30 - rx * 8, car.y + fy * 30 - ry * 8, 95, '#ffe6b8', 0.32]);
+                var _beamGlowR = cityWeatherBad() ? 125 : 95;
+                var _beamGlowA = cityWeatherBad() ? 0.45 : 0.32;
+                _carGlows.push([car.x + fx * 30 + rx * 8, car.y + fy * 30 + ry * 8, _beamGlowR, '#ffe6b8', _beamGlowA]);
+                _carGlows.push([car.x + fx * 30 - rx * 8, car.y + fy * 30 - ry * 8, _beamGlowR, '#ffe6b8', _beamGlowA]);
                 if (keys[' '] && car.speed > 40) {
                     _carGlows.push([car.x - fx * 26, car.y - fy * 26, 50, '#ff5a45', 0.22]);
                 }
@@ -22702,9 +22815,11 @@
         }
         // soft headlight cones on the road
         if (!car.tank && style !== 'motorcycle' && !(car.kind === 'parked' && car.driver !== 'ai')) {
+            var _beamLen = cityWeatherBad() ? 150 : 98;
             var _bm = car._beamGrad;
-            if (!_bm) {
-                _bm = car._beamGrad = ctx.createLinearGradient(L / 2, 0, L / 2 + 98, 0);
+            if (!_bm || _bm._len !== _beamLen) {
+                _bm = car._beamGrad = ctx.createLinearGradient(L / 2, 0, L / 2 + _beamLen, 0);
+                _bm._len = _beamLen;
                 _bm.addColorStop(0, 'rgba(255,236,190,.3)');
                 _bm.addColorStop(0.45, 'rgba(255,236,190,.12)');
                 _bm.addColorStop(1, 'rgba(255,236,190,0)');
@@ -22712,8 +22827,8 @@
             ctx.fillStyle = _bm;
             ctx.beginPath();
             ctx.moveTo(L / 2 - 1, -Wd / 2 + 3);
-            ctx.lineTo(L / 2 + 98, -Wd / 2 - 16);
-            ctx.lineTo(L / 2 + 98, Wd / 2 + 16);
+            ctx.lineTo(L / 2 + _beamLen, -Wd / 2 - 16);
+            ctx.lineTo(L / 2 + _beamLen, Wd / 2 + 16);
             ctx.lineTo(L / 2 - 1, Wd / 2 - 3);
             ctx.closePath();
             ctx.fill();
@@ -23019,6 +23134,15 @@
         ctx.fillStyle = 'rgba(142,205,235,.24)';
         roundPath(ctx, roofFront + 0.3, -Wd / 2 + cab.inset + 1.6, 1.8, Wd - cab.inset * 2 - 3.2, 0.8);
         ctx.fill();
+        if (car === S.player.car && cityWeatherBad()) {
+            var _ws = 0.5 + 0.5 * Math.sin(S.time * 9);
+            ctx.strokeStyle = 'rgba(10,16,22,.72)';
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(roofFront + 0.8, -Wd / 2 + cab.inset + 3.2);
+            ctx.lineTo(roofFront + 0.8, -Wd / 2 + cab.inset + 3.2 + (Wd - cab.inset * 2 - 6.4) * (0.15 + 0.7 * _ws));
+            ctx.stroke();
+        }
         if (style === 'sedan' || style === 'coupe' || style === 'hatch') {
             var sunX = (roofBack + roofFront) / 2;
             ctx.fillStyle = 'rgba(4,12,18,.5)';
@@ -25422,6 +25546,7 @@
                 ctx.fillRect(_fx, _fy, 2.5, 2.5);
             }
         }
+        if (S.started && S.scene !== 'wh' && cityWeatherBad()) drawWeatherOverlay();
         // damage flash and directional hit marker
         if (S.started && S.hurtFlash > 0) {
             var _hf = clamp(S.hurtFlash, 0, 1);
