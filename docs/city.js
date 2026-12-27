@@ -2537,6 +2537,7 @@
         S.crashShake = 0;
         S.recoilX = 0;
         S.recoilY = 0;
+        S.recoilRot = 0;
         S.hurtFlash = 0;
         S.hurtDir = 0;
         S.hurtDirT = 0;
@@ -7520,6 +7521,7 @@
         if (!p || p.car || S.anim) return;
         if (p.reload > 0 || p.ammo >= 12) return;
         p.reload = 0.95;
+        p.reloadStage = 0;
         playSfx('gun_reload', 0.5, 1, 0.42);
     }
 
@@ -7550,8 +7552,8 @@
             p.ammo -= 1;
         }
         p.fireCd = inTank ? 0.4 : 0.145;
-        p.fireKick = 1.15;
-        p.muzzleT = 0.11;
+        p.fireKick = inTank ? 1.5 : 1.32;
+        p.muzzleT = 0.12;
         p.muzzleSeed = Math.random();
         p.recoilHeat = Math.min(1, (p.recoilHeat || 0) + (inTank ? 0.45 : 0.32));
         var ang, ox, oy;
@@ -7565,16 +7567,18 @@
             ox = p.x + Math.cos(ang) * 13;
             oy = p.y + Math.sin(ang) * 13;
         }
-        var _rkick = inTank ? 18 : 7.5;
-        S.recoilX = clamp((S.recoilX || 0) - Math.cos(ang) * _rkick, -36, 36);
-        S.recoilY = clamp((S.recoilY || 0) - Math.sin(ang) * _rkick, -36, 36);
+        var _rkick = inTank ? 22 : 9.5;
+        var _rperp = inTank ? rnd(-6, 6) : rnd(-2.4, 2.4);
+        S.recoilX = clamp((S.recoilX || 0) - Math.cos(ang) * _rkick - Math.sin(ang) * _rperp, -38, 38);
+        S.recoilY = clamp((S.recoilY || 0) - Math.sin(ang) * _rkick + Math.cos(ang) * _rperp, -38, 38);
+        S.recoilRot = clamp((S.recoilRot || 0) + rnd(-1, 1) * (inTank ? 0.016 : 0.007), -0.03, 0.03);
         if (p.car) {
             var _cpush = inTank ? 9 : 2.2;
             p.car.vx -= Math.cos(ang) * _cpush;
             p.car.vy -= Math.sin(ang) * _cpush;
         } else {
-            p.x -= Math.cos(ang) * 1.15;
-            p.y -= Math.sin(ang) * 1.15;
+            p.x -= Math.cos(ang) * 1.9;
+            p.y -= Math.sin(ang) * 1.9;
         }
         var _spread = inTank ? 0.02 : (0.012 + (p.recoilHeat || 0) * 0.05);
         if (inTank) {
@@ -7587,16 +7591,22 @@
             vib(6);
             playSfx('gun', 0.62, rnd(0.94, 1.06), 0.36);
         }
-        var _puffs = inTank ? 6 : 3;
-        var _sparks = inTank ? 8 : 5;
+        var _puffs = inTank ? 8 : 4;
+        var _sparks = inTank ? 12 : 8;
         for (var i = 0; i < _sparks; i++) {
-            part(ox, oy, Math.cos(ang) * rnd(40, 190) + rnd(-50, 50), Math.sin(ang) * rnd(40, 190) + rnd(-50, 50), rnd(0.08, 0.2), rnd(1, 2.4), '#ffe6a8', 'spark');
+            part(ox, oy, Math.cos(ang) * rnd(50, 230) + rnd(-60, 60), Math.sin(ang) * rnd(50, 230) + rnd(-60, 60), rnd(0.08, 0.24), rnd(1, 2.6), '#ffe6a8', 'spark');
+        }
+        for (var ff = 0; ff < (inTank ? 7 : 3); ff++) {
+            part(ox + Math.cos(ang) * rnd(2, 12), oy + Math.sin(ang) * rnd(2, 12),
+                Math.cos(ang) * rnd(70, 230) + rnd(-36, 36), Math.sin(ang) * rnd(70, 230) + rnd(-36, 36),
+                rnd(0.05, 0.12), inTank ? rnd(3, 5.5) : rnd(1.6, 3.2), '#ffb347', 'fire');
         }
         for (var sm = 0; sm < _puffs; sm++) {
-            part(ox + Math.cos(ang) * rnd(2, 10), oy + Math.sin(ang) * rnd(2, 10),
-                Math.cos(ang) * rnd(18, 70) + rnd(-14, 14), Math.sin(ang) * rnd(18, 70) + rnd(-14, 14),
-                rnd(0.28, 0.5), inTank ? rnd(3.5, 6) : rnd(2.2, 4.2), '#9aa3ad', 'smoke');
+            part(ox + Math.cos(ang) * rnd(2, 12), oy + Math.sin(ang) * rnd(2, 12),
+                Math.cos(ang) * rnd(18, 90) + rnd(-22, 22), Math.sin(ang) * rnd(18, 90) + rnd(-22, 22),
+                rnd(0.3, 0.62), inTank ? rnd(4, 7.5) : rnd(2.4, 4.8), '#9aa3ad', 'smoke');
         }
+        part(ox, oy, 0, 0, inTank ? 0.18 : 0.11, inTank ? 4 : 2, '#ffe0a0', 'shock');
         if (!inTank) {
             var _ejx = -Math.sin(ang), _ejy = Math.cos(ang);
             var _cl = rnd(0.45, 0.7);
@@ -7604,8 +7614,11 @@
                 x: ox - Math.cos(ang) * 7, y: oy - Math.sin(ang) * 7,
                 vx: _ejx * rnd(50, 105) - Math.cos(ang) * rnd(10, 45),
                 vy: _ejy * rnd(50, 105) - Math.sin(ang) * rnd(10, 45),
-                life: _cl, max: _cl, size: rnd(1.3, 1.8), color: '#f2c15a', kind: 'casing', spin: rnd(10, 18), rot: rnd(0, TAU)
+                life: _cl, max: _cl, size: rnd(1.4, 1.9), color: '#f2c15a', kind: 'casing', spin: rnd(14, 24), rot: rnd(0, TAU)
             });
+            part(ox - Math.cos(ang) * 7, oy - Math.sin(ang) * 7,
+                _ejx * rnd(16, 40) - Math.cos(ang) * 8, _ejy * rnd(16, 40) - Math.sin(ang) * 8,
+                rnd(0.22, 0.4), rnd(1.4, 2.4), '#9aa3ad', 'smoke');
         }
         if (!inTank && p.ammo <= 0) startReload();
         if (!inRange) {
@@ -7936,6 +7949,7 @@
         if (S.crashShake > 0) { S.crashShake -= dt; if (S.crashShake < 0) S.crashShake = 0; }
         if (S.recoilX) S.recoilX += (0 - S.recoilX) * Math.min(1, dt * 16);
         if (S.recoilY) S.recoilY += (0 - S.recoilY) * Math.min(1, dt * 16);
+        if (S.recoilRot) { S.recoilRot += (0 - S.recoilRot) * Math.min(1, dt * 15); if (Math.abs(S.recoilRot) < 0.0001) S.recoilRot = 0; }
         var _fxState = S.drunk ? 2 : (S.slightlyDrunk ? 1 : 0);
         if (canvas && (_fxState !== _hudFxState || _fxState > 0)) {
             _hudFxState = _fxState;
@@ -8073,6 +8087,19 @@
         if (S.hurtDirT > 0) S.hurtDirT = Math.max(0, S.hurtDirT - dt);
         if (p.reload > 0) {
             p.reload -= dt;
+            if (p.reloadStage !== 1 && p.reload <= 0.36 && p.reload > 0) {
+                p.reloadStage = 1;
+                var _ra = p.aim || 0;
+                var _rx = p.x + Math.cos(_ra) * 10 - Math.sin(_ra) * 5, _ry = p.y + Math.sin(_ra) * 10 + Math.cos(_ra) * 5;
+                var _rcl = rnd(0.45, 0.7);
+                S.parts.push({
+                    x: _rx, y: _ry,
+                    vx: -Math.sin(_ra) * rnd(45, 85) + Math.cos(_ra) * rnd(-30, -5),
+                    vy: Math.cos(_ra) * rnd(45, 85) + Math.sin(_ra) * rnd(-30, -5),
+                    life: _rcl, max: _rcl, size: rnd(1.4, 1.9), color: '#f2c15a', kind: 'casing', spin: rnd(14, 24), rot: rnd(0, TAU)
+                });
+                part(_rx, _ry, Math.cos(_ra) * 18, Math.sin(_ra) * 18, rnd(0.18, 0.3), rnd(1.4, 2.2), '#9aa3ad', 'smoke');
+            }
             if (p.reload <= 0) { p.reload = 0; p.ammo = 12; }
         }
         if (S.redCd > 0) S.redCd -= dt;
@@ -8491,6 +8518,7 @@
         var dy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
         p.sprint = !!(keys.shift);
         var speed = (p.sprint ? 188 : 122) * (S.drinkBoostT > 0 ? 2 : 1);
+        var _moving = !!(dx || dy);
         if (dx || dy) {
             var m = len(dx, dy);
             dx /= m; dy /= m;
@@ -8501,6 +8529,8 @@
         } else {
             p.footAnim += dt * 2;
         }
+        p.moveBlend = clamp((p.moveBlend || 0) + (_moving ? dt * 8 : -dt * 8), 0, 1);
+        p.runBlend = clamp((p.runBlend || 0) + ((_moving && p.sprint) ? dt * 6 : -dt * 6), 0, 1);
         if (p.pushVx || p.pushVy) {
             p.x += p.pushVx * dt;
             p.y += p.pushVy * dt;
@@ -11653,6 +11683,7 @@
         var dy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
         p.sprint = !!keys.shift;
         var speed = (p.sprint ? 176 : 128) * (S.drinkBoostT > 0 ? 2 : 1);
+        var _moving = !!(dx || dy);
         if (dx || dy) {
             var m = len(dx, dy);
             dx /= m; dy /= m;
@@ -11663,6 +11694,8 @@
         } else {
             p.footAnim += dt * 2;
         }
+        p.moveBlend = clamp((p.moveBlend || 0) + (_moving ? dt * 8 : -dt * 8), 0, 1);
+        p.runBlend = clamp((p.runBlend || 0) + ((_moving && p.sprint) ? dt * 6 : -dt * 6), 0, 1);
         var fixed = whPush(p.x, p.y, 12);
         p.x = fixed.x;
         p.y = fixed.y;
@@ -12610,6 +12643,9 @@
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
             ctx.lineCap = 'round';
+            ctx.strokeStyle = 'rgba(255,180,90,.12)';
+            ctx.lineWidth = 17;
+            ctx.beginPath(); ctx.moveTo(bu.x, bu.y); ctx.lineTo(tx, ty); ctx.stroke();
             var g = ctx.createLinearGradient(tx, ty, bu.x, bu.y);
             g.addColorStop(0, 'rgba(255,160,60,0)');
             g.addColorStop(0.55, 'rgba(255,190,85,.28)');
@@ -12621,6 +12657,7 @@
             ctx.globalCompositeOperation = 'source-over';
             ctx.fillStyle = '#fffdf0';
             ctx.beginPath(); ctx.arc(bu.x, bu.y, 1.9, 0, TAU); ctx.fill();
+            drawGlow(bu.x, bu.y, 14, '#ffd88a', 0.55);
             ctx.restore();
         }
         // muzzle smoke, casings, sparks and hit effects
@@ -13186,11 +13223,13 @@
                 // visual feedback on heavy hits
                 if (vn > 80) {
                     var hx = (car.x + other.x) / 2, hy = (car.y + other.y) / 2;
-                    var n = Math.min(14, Math.floor(vn / 18));
+                    var n = Math.min(18, Math.floor(vn / 14));
                     for (var g = 0; g < n; g++) {
-                        part(hx + rnd(-10, 10), hy + rnd(-10, 10), rnd(-180, 180), rnd(-180, 180), rnd(0.15, 0.45), rnd(1.5, 3.5), g < n / 2 ? '#dff3ff' : '#ffe6a8', g < n / 2 ? 'spark' : 'spark');
+                        part(hx + rnd(-10, 10), hy + rnd(-10, 10), rnd(-180, 180), rnd(-180, 180), rnd(0.15, 0.45), rnd(1.5, 3.5), g < n / 2 ? '#dff3ff' : '#ffe6a8', 'spark');
                     }
-                    S.crashShake = Math.min(0.35, 0.06 + vn / 1600);
+                    carCrashDebris(car, hx, hy, vn * 0.8, nx, ny);
+                    carCrashDebris(other, hx, hy, vn * 0.8, -nx, -ny);
+                    S.crashShake = Math.min(0.42, 0.08 + vn / 1300);
                 }
             }
         }
@@ -13264,6 +13303,44 @@
         S.saveT = 0.1;
     }
 
+    function carCrashDebris(car, x, y, power, nx, ny) {
+        if (!car || !(power > 0)) return;
+        var baseAng = (nx || ny) ? Math.atan2(ny || 0, nx || 0) : Math.atan2(car.vy || 0, car.vx || 0);
+        var shards = Math.min(14, 3 + Math.floor(power / 45));
+        for (var g = 0; g < shards; g++) {
+            var ga = baseAng + rnd(-1.6, 1.6);
+            var gsp = rnd(60, 150 + power * 0.5);
+            var gl = rnd(0.35, 0.85);
+            S.parts.push({
+                x: x + rnd(-10, 10), y: y + rnd(-8, 8),
+                vx: Math.cos(ga) * gsp + (car.vx || 0) * 0.22, vy: Math.sin(ga) * gsp + (car.vy || 0) * 0.22,
+                life: gl, max: gl, size: rnd(1.5, 3.4),
+                color: g % 3 === 0 ? 'rgba(228,248,255,.95)' : 'rgba(160,220,250,.9)',
+                kind: 'glass', spin: rnd(-16, 16), rot: rnd(0, TAU)
+            });
+        }
+        var scraps = Math.min(10, 2 + Math.floor(power / 60));
+        for (var d = 0; d < scraps; d++) {
+            var da = baseAng + rnd(-1.9, 1.9);
+            var dsp = rnd(45, 110 + power * 0.38);
+            var dl = rnd(0.45, 1.05);
+            S.parts.push({
+                x: x + rnd(-8, 8), y: y + rnd(-8, 8),
+                vx: Math.cos(da) * dsp, vy: Math.sin(da) * dsp,
+                life: dl, max: dl, size: rnd(1.6, 3.8),
+                color: d % 4 === 0 ? '#c9ced6' : (car.color || '#7d838c'),
+                kind: 'scrap', spin: rnd(-13, 13), rot: rnd(0, TAU)
+            });
+        }
+        for (var sm = 0; sm < 3; sm++) {
+            part(x + rnd(-8, 8), y + rnd(-6, 6),
+                rnd(-45, 45) + (car.vx || 0) * 0.15, rnd(-45, 45) + (car.vy || 0) * 0.15,
+                rnd(0.3, 0.62), rnd(3, 5.5), '#8f959d', 'smoke');
+        }
+        if (power > 90) part(x, y, 0, 0, 0.14, 3, '#ffe6b0', 'shock');
+        if (power > 120) car.glassBroken = Math.min(3, (car.glassBroken || 0) + 1);
+    }
+
     function damageCar(car, amount, hitX, hitY) {
         if (!car || car.dead) return;
         if (S.godHealth && car === S.player.car) { car.health = car.health || 9999; if (car.health < 9999) car.health = 9999; return; }
@@ -13283,7 +13360,12 @@
                 car.hitLy = rnd(-(car.h || 24) * 0.3, (car.h || 24) * 0.3);
             }
             car.dents = car.dents || [];
-            if (car.dents.length < 8) car.dents.push({ x: car.hitLx, y: car.hitLy, s: rnd(2.2, 4.2) });
+            if (car.dents.length < 12) car.dents.push({ x: car.hitLx, y: car.hitLy, s: rnd(2.2, 3.2) + Math.min(1.8, amount * 0.03) });
+            if (Math.abs(car.hitLx) > (car.w || 46) * 0.24) {
+                var _bumpA = Math.min(0.3, 0.03 + amount * 0.007);
+                if (car.hitLx > 0) car.crumpleF = Math.min(1, (car.crumpleF || 0) + _bumpA);
+                else car.crumpleR = Math.min(1, (car.crumpleR || 0) + _bumpA);
+            }
         }
         if (car.health <= 0) explodeCar(car);
     }
@@ -13303,6 +13385,7 @@
                 rnd(0.25, 1), rnd(4, 13), i < 8 ? '#fff2c4' : (i < 22 ? '#ff8a3d' : (i < 30 ? '#4a4f57' : '#2a2e35')), i < 22 ? 'fire' : 'smoke');
         }
         for (var gs = 0; gs < 10; gs++) part(car.x + rnd(-10, 10), car.y + rnd(-8, 8), rnd(-260, 260), rnd(-260, 260), rnd(0.3, 0.7), rnd(1, 2.5), '#dff3ff', 'spark');
+        carCrashDebris(car, car.x, car.y, 520, 0, 0);
         for (var ec = 0; ec < S.cars.length; ec++) {
             var eo = S.cars[ec];
             if (!eo || eo === car || eo.dead || eo.removed) continue;
@@ -13735,7 +13818,13 @@
                     }
                 }
             }
-            if (hit) S.bullets.splice(i, 1);
+            if (hit) {
+                if (b.from === 'player') {
+                    part(b.x, b.y, 0, 0, b.shell ? 0.2 : 0.11, b.shell ? 5 : 2, b.shell ? '#ffb347' : '#ffe0a0', 'shock');
+                    part(b.x, b.y, rnd(-10, 10), rnd(-10, 10), rnd(0.32, 0.55), b.shell ? rnd(5, 8) : rnd(2, 3.4), '#8e96a0', 'smoke');
+                }
+                S.bullets.splice(i, 1);
+            }
         }
     }
 
@@ -13896,6 +13985,14 @@
                 p.vx *= Math.max(0, 1 - 2.8 * dt);
                 p.vy *= Math.max(0, 1 - 2.8 * dt);
                 p.rot = (p.rot || 0) + (p.spin || 0) * dt;
+            } else if (p.kind === 'glass') {
+                p.vx *= Math.max(0, 1 - 2.2 * dt);
+                p.vy *= Math.max(0, 1 - 1.6 * dt);
+                p.rot = (p.rot || 0) + (p.spin || 0) * dt;
+            } else if (p.kind === 'scrap') {
+                p.vx *= Math.max(0, 1 - 2.6 * dt);
+                p.vy *= Math.max(0, 1 - 2.6 * dt);
+                p.rot = (p.rot || 0) + (p.spin || 0) * dt;
             } else if (p.kind === 'blood') {
                 p.vx *= Math.max(0, 1 - 2.8 * dt);
                 p.vy = (p.vy || 0) * Math.max(0, 1 - 2.8 * dt) + 30 * dt;
@@ -13994,10 +14091,13 @@
             car.vy -= vn * ny * 1.35;
             var impact = -vn;
             if (impact > 140) {
-                damageCar(car, impact * 0.05);
-                for (var i = 0; i < 7; i++) {
-                    part(car.x + nx * 14, car.y + ny * 14, rnd(-140, 140) + nx * 100, rnd(-140, 140) + ny * 100, rnd(0.12, 0.35), rnd(1, 2.6), '#ffe6a8', 'spark');
+                var _wx = car.x - nx * (car.w || 46) * 0.34, _wy = car.y - ny * (car.w || 46) * 0.34;
+                damageCar(car, impact * 0.05, _wx, _wy);
+                carCrashDebris(car, _wx, _wy, impact * 0.7, nx, ny);
+                for (var i = 0; i < 10; i++) {
+                    part(_wx, _wy, rnd(-150, 150) + nx * 110, rnd(-150, 150) + ny * 110, rnd(0.12, 0.4), rnd(1, 2.8), '#ffe6a8', 'spark');
                 }
+                S.crashShake = Math.min(0.32, Math.max(S.crashShake || 0, 0.04 + impact / 1800));
             }
         }
         var speed = len(car.vx, car.vy);
@@ -16075,6 +16175,12 @@
                 ctx.save();
                 ctx.globalCompositeOperation = 'lighter';
                 ctx.lineCap = 'round';
+                ctx.strokeStyle = _isCop ? 'rgba(255,110,80,.10)' : 'rgba(255,180,90,.12)';
+                ctx.lineWidth = 17;
+                ctx.beginPath();
+                ctx.moveTo(bu.x, bu.y);
+                ctx.lineTo(_btx, _bty);
+                ctx.stroke();
                 var _tg = ctx.createLinearGradient(_btx, _bty, bu.x, bu.y);
                 _tg.addColorStop(0, _isCop ? 'rgba(255,90,70,0)' : 'rgba(255,160,60,0)');
                 _tg.addColorStop(0.55, _isCop ? 'rgba(255,110,85,.24)' : 'rgba(255,190,85,.28)');
@@ -16106,7 +16212,7 @@
                 ctx.beginPath();
                 ctx.arc(bu.x, bu.y, 1.9, 0, TAU);
                 ctx.fill();
-                drawGlow(bu.x, bu.y, 10, _isCop ? '#ff9a85' : '#ffd88a', 0.48);
+                drawGlow(bu.x, bu.y, 14, _isCop ? '#ff9a85' : '#ffd88a', 0.55);
                 ctx.restore();
             }
         }
@@ -16135,6 +16241,39 @@
                 ctx.fillRect(-pa.size, -pa.size * 0.42, pa.size * 2, pa.size * 0.84);
                 ctx.fillStyle = 'rgba(255,246,205,.85)';
                 ctx.fillRect(-pa.size * 0.6, -pa.size * 0.36, pa.size * 0.55, pa.size * 0.3);
+                ctx.restore();
+            } else if (pa.kind === 'glass') {
+                ctx.save();
+                ctx.translate(pa.x, pa.y);
+                ctx.rotate(pa.rot || 0);
+                ctx.globalAlpha = Math.min(1, a * 2.4);
+                ctx.fillStyle = pa.color || 'rgba(190,232,255,.92)';
+                ctx.beginPath();
+                ctx.moveTo(pa.size, 0);
+                ctx.lineTo(-pa.size * 0.75, pa.size * 0.62);
+                ctx.lineTo(-pa.size * 0.42, -pa.size * 0.58);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255,255,255,.85)';
+                ctx.lineWidth = 0.65;
+                ctx.beginPath();
+                ctx.moveTo(-pa.size * 0.3, 0);
+                ctx.lineTo(pa.size * 0.7, -pa.size * 0.15);
+                ctx.stroke();
+                ctx.restore();
+            } else if (pa.kind === 'scrap') {
+                ctx.save();
+                ctx.translate(pa.x, pa.y);
+                ctx.rotate(pa.rot || 0);
+                ctx.globalAlpha = Math.min(1, a * 2.2);
+                ctx.fillStyle = pa.color || '#7d838c';
+                roundPath(ctx, -pa.size, -pa.size * 0.55, pa.size * 2, pa.size * 1.1, Math.min(1.2, pa.size * 0.35));
+                ctx.fill();
+                ctx.fillStyle = 'rgba(255,255,255,.22)';
+                ctx.fillRect(-pa.size * 0.7, -pa.size * 0.42, pa.size * 1.1, pa.size * 0.25);
+                ctx.strokeStyle = 'rgba(10,12,15,.65)';
+                ctx.lineWidth = 0.6;
+                ctx.stroke();
                 ctx.restore();
             } else if (pa.kind === 'blood') {
                 ctx.fillStyle = 'rgba(255,58,82,' + (a * 0.9).toFixed(3) + ')';
@@ -17032,50 +17171,80 @@
         var p = S.player;
         var mt = p && p.muzzleT || 0;
         if (mt <= 0) return;
-        var k = clamp(mt / 0.11, 0, 1);
-        var sc = (scale || 1) * (0.78 + 0.3 * k);
+        var k = clamp(mt / 0.12, 0, 1);
+        var sc = (scale || 1) * (0.62 + 0.68 * k);
         var seed = p.muzzleSeed || 0;
-        var skew = (seed - 0.5) * 0.8;
+        var seed2 = (seed * 7.13) % 1;
+        var skew = (seed - 0.5) * 0.85;
         ctx.save();
         ctx.rotate(skew);
-        drawGlow(10 * sc, 0, 44 * sc, '#ff9b3d', 0.28 * k);
-        drawGlow(6 * sc, 0, 25 * sc, '#ffd27a', 0.46 * k);
-        drawGlow(2 * sc, 0, 14 * sc, '#fff8dc', 0.62 * k);
+        drawGlow(10 * sc, 0, 60 * sc, '#ff6a1c', 0.26 * k);
+        drawGlow(7 * sc, 0, 36 * sc, '#ff9b3d', 0.44 * k);
+        drawGlow(4 * sc, 0, 20 * sc, '#ffd27a', 0.56 * k);
+        drawGlow(1.5 * sc, 0, 12 * sc, '#fffbe8', 0.78 * k);
         ctx.globalCompositeOperation = 'lighter';
         ctx.globalAlpha = 1;
-        var fl = 32 * sc * (0.78 + 0.32 * k) * (0.86 + seed * 0.28);
-        var side = (7.2 + seed * 3.4) * sc;
-        var side2 = (6.6 + (1 - seed) * 3.2) * sc;
-        ctx.fillStyle = 'rgba(255,164,54,' + (0.92 * k).toFixed(2) + ')';
+        var fl = 44 * sc * (0.72 + 0.4 * k) * (0.82 + seed * 0.4);
+        var side = (8.6 + seed * 4.2) * sc;
+        var side2 = (7.4 + (1 - seed) * 3.8) * sc;
+        ctx.fillStyle = 'rgba(255,140,40,' + (0.88 * k).toFixed(2) + ')';
         ctx.beginPath();
         ctx.moveTo(-2 * sc, 0);
-        ctx.lineTo(fl * 0.2, -side * 0.7);
-        ctx.lineTo(fl * 0.58, -side2 * 0.45);
+        ctx.lineTo(fl * 0.16, -side * 0.78);
+        ctx.lineTo(fl * 0.52, -side2 * 0.5);
         ctx.lineTo(fl, 0);
-        ctx.lineTo(fl * 0.54, side2 * 0.52);
-        ctx.lineTo(fl * 0.22, side * 0.78);
+        ctx.lineTo(fl * 0.5, side2 * 0.56);
+        ctx.lineTo(fl * 0.18, side * 0.86);
         ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = 'rgba(255,248,214,' + (0.96 * k).toFixed(2) + ')';
+        ctx.fillStyle = 'rgba(255,244,200,' + (0.95 * k).toFixed(2) + ')';
         ctx.beginPath();
         ctx.moveTo(-1 * sc, 0);
-        ctx.lineTo(fl * 0.24, -side * 0.33);
-        ctx.lineTo(fl * 0.64, 0);
-        ctx.lineTo(fl * 0.24, side * 0.33);
+        ctx.lineTo(fl * 0.2, -side * 0.36);
+        ctx.lineTo(fl * 0.7, 0);
+        ctx.lineTo(fl * 0.2, side * 0.36);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255,214,120,' + (0.85 * k).toFixed(2) + ')';
+        var spikes = 5;
+        ctx.fillStyle = 'rgba(255,176,66,' + (0.8 * k).toFixed(2) + ')';
+        for (var si = 0; si < spikes; si++) {
+            var sa = (si - (spikes - 1) / 2) * 0.32 + (seed2 - 0.5) * 0.18;
+            var sl = (12 + ((si * 37 + seed * 91) % 13) * 1.7) * sc;
+            var sw = (2.2 + seed2 * 1.4) * sc;
+            ctx.beginPath();
+            ctx.moveTo(1 * sc, 0);
+            ctx.lineTo(Math.cos(sa) * sl * 0.62 - Math.sin(sa) * sw, Math.sin(sa) * sl * 0.62 + Math.cos(sa) * sw);
+            ctx.lineTo(Math.cos(sa) * sl, Math.sin(sa) * sl);
+            ctx.lineTo(Math.cos(sa) * sl * 0.62 + Math.sin(sa) * sw, Math.sin(sa) * sl * 0.62 - Math.cos(sa) * sw);
+            ctx.closePath();
+            ctx.fill();
+        }
+        for (var bs = -1; bs <= 1; bs += 2) {
+            var bl = (13 + (bs > 0 ? seed : seed2) * 9) * sc;
+            ctx.fillStyle = 'rgba(255,190,95,' + (0.82 * k).toFixed(2) + ')';
+            ctx.beginPath();
+            ctx.moveTo(2 * sc, bs * 1.6 * sc);
+            ctx.lineTo(bl * 0.5, bs * (5.2 + seed * 2.2) * sc);
+            ctx.lineTo(bl, bs * (7.4 + seed2 * 2.4) * sc);
+            ctx.lineTo(bl * 0.55, bs * 2.1 * sc);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(255,225,150,' + (0.85 * k).toFixed(2) + ')';
         ctx.lineCap = 'round';
-        ctx.lineWidth = 1.5 * sc;
+        ctx.lineWidth = 1.4 * sc;
+        for (var em = 0; em < 3; em++) {
+            var ea = (em - 1) * 0.38 + (seed - 0.5) * 0.5;
+            var el0 = fl * 0.55 + (seed2 + em * 0.23) * 12 * sc;
+            var el1 = el0 + (9 + seed * 8) * sc;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ea) * el0, Math.sin(ea) * el0);
+            ctx.lineTo(Math.cos(ea) * el1, Math.sin(ea) * el1);
+            ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(255,255,244,' + (0.95 * k).toFixed(2) + ')';
         ctx.beginPath();
-        ctx.moveTo(3 * sc, -side * 0.42);
-        ctx.lineTo(11 * sc + seed * 9 * sc, -side * 1.4);
-        ctx.moveTo(3 * sc, side * 0.42);
-        ctx.lineTo(10 * sc + (1 - seed) * 9 * sc, side * 1.3);
-        ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,240,' + (0.92 * k).toFixed(2) + ')';
-        ctx.beginPath();
-        ctx.ellipse(fl * 0.15, 0, fl * 0.14, Math.max(1.1, side * 0.3), 0, 0, TAU);
+        ctx.ellipse(fl * 0.14, 0, Math.max(2 * sc, fl * 0.16), Math.max(1.4 * sc, side * 0.34), 0, 0, TAU);
         ctx.fill();
         ctx.restore();
     }
@@ -17119,7 +17288,10 @@
         var o = playerOutfit();
         var sc = playerSkin();
         var hh = playerHair();
-        var stride = Math.sin(p.footAnim) * 4;
+        var _mv = p.moveBlend || 0;
+        var _run = p.runBlend || 0;
+        var _legMv = Math.max(_mv, S.anim ? 1 : 0);
+        var stride = Math.sin(p.footAnim) * (4 + _run * 1.7) * _legMv;
         // legs and boots
         ctx.strokeStyle = o.pants;
         ctx.lineWidth = 3;
@@ -17138,6 +17310,9 @@
         ctx.moveTo(-2.8 - stride, 6);
         ctx.lineTo(-0.6 - stride, 6);
         ctx.stroke();
+        // body bob and sprint lean (torso, arms and head move over the planted legs)
+        ctx.save();
+        ctx.translate(_run * 1.9 + Math.sin(p.footAnim * 2) * _mv * 0.7, Math.sin(p.footAnim) * _mv * (0.55 + _run * 0.45));
         // jacket
         ctx.fillStyle = o.jacket;
         roundPath(ctx, -6.4, -4.8, 11.8, 9.6, 3.4);
@@ -17264,25 +17439,34 @@
                 }
             }
         } else {
-        // left arm (comes forward to support the gun while firing)
+        // left arm (comes forward to support the gun while firing, swings while walking)
         var gunKick = p.fireKick || 0;
         var sup = clamp(gunKick * 1.05, 0, 1);
-        var lhx = 2.6 - stride * 0.4 + sup * 3.8;
-        var lhy = 6.4 - sup * 7.7;
-        ctx.strokeStyle = o.jacket;
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(0.5, 4.2);
-        ctx.lineTo(lhx, lhy);
-        ctx.stroke();
-        ctx.fillStyle = sc;
-        ctx.beginPath();
-        ctx.arc(lhx + 0.1, lhy + 0.1, 1.4, 0, TAU);
-        ctx.fill();
-        // gun arm with recoil and reload pose
         var reloadP = p.reload > 0 ? clamp(1 - p.reload / 0.95, 0, 1) : 0;
-        var gunBack = gunKick * 3.4;
-        var gunRot = -gunKick * 0.24 + (reloadP > 0 ? Math.sin(reloadP * Math.PI) * 0.55 : 0);
+        var _rTilt = reloadP > 0 ? Math.sin(clamp((reloadP - 0.04) / 0.9, 0, 1) * Math.PI) : 0;
+        var _rRackT = clamp((reloadP - 0.58) / 0.24, 0, 1);
+        var _rRack = (_rRackT > 0 && _rRackT < 1) ? Math.sin(_rRackT * Math.PI) : 0;
+        var _magOff = 0;
+        if (reloadP > 0.12 && reloadP < 0.34) { var _mp = clamp((reloadP - 0.12) / 0.22, 0, 1); _magOff = _mp * _mp * 5.6; }
+        else if (reloadP > 0.38 && reloadP < 0.62) { var _mi = clamp((reloadP - 0.38) / 0.22, 0, 1); _magOff = (1 - _mi) * 5.6; }
+        var _swing = Math.sin(p.footAnim) * _mv * (1.1 + _run * 1.5);
+        if (_rTilt <= 0.02) {
+            var lhx = 2.6 - stride * (0.58 + _run * 0.35) + sup * 3.8;
+            var lhy = 6.4 - sup * 7.7;
+            ctx.strokeStyle = o.jacket;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(0.5, 4.2);
+            ctx.lineTo(lhx, lhy);
+            ctx.stroke();
+            ctx.fillStyle = sc;
+            ctx.beginPath();
+            ctx.arc(lhx + 0.1, lhy + 0.1, 1.4, 0, TAU);
+            ctx.fill();
+        }
+        // gun arm with recoil, walk swing and reload pose
+        var gunBack = gunKick * 4.4 - _swing * 0.7;
+        var gunRot = -gunKick * 0.34 - _rTilt * 0.74;
         ctx.save();
         ctx.translate(1, -3.7);
         ctx.rotate(gunRot);
@@ -17308,17 +17492,64 @@
         ctx.stroke();
         ctx.fillStyle = '#aebbc8';
         ctx.fillRect(5.5, 0.4, 1.5, 1.9);
-        if (reloadP > 0.2 && reloadP < 0.75) {
-            var _magT = (reloadP - 0.2) / 0.55;
-            ctx.fillStyle = '#202733';
-            ctx.fillRect(1.9, 3.2 + Math.sin(_magT * Math.PI) * 3.8, 2.1, 4.6);
-            ctx.fillStyle = '#0a0e14';
-            ctx.fillRect(2.35, 3.7 + Math.sin(_magT * Math.PI) * 3.8, 0.8, 3.1);
+        var _slide = Math.max(clamp(gunKick, 0, 1), _rRack);
+        if (_slide > 0.05) {
+            var _slideOff = Math.max(clamp(gunKick, 0, 1) * 1.6, _rRack * 2.9);
+            ctx.fillStyle = '#2d3846';
+            roundPath(ctx, 1.4 - _slideOff, -0.35, 3.8, 1.15, 0.35);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255,190,90,' + (0.9 * (gunKick > 0.05 ? clamp(gunKick, 0, 1) : _rRack * 0.75)).toFixed(2) + ')';
+            ctx.fillRect(2.0 - _slideOff, 0.05, 1.5, 0.55);
+        }
+        if (reloadP > 0.12 && reloadP < 0.62) {
+            var _magA = 1;
+            if (reloadP < 0.34) _magA = 1 - clamp((reloadP - 0.12) / 0.22, 0, 1) * 0.55;
+            else if (reloadP > 0.38) _magA = 0.45 + clamp((reloadP - 0.38) / 0.22, 0, 1) * 0.55;
+            else _magA = 0;
+            if (_magA > 0) {
+                ctx.save();
+                ctx.globalAlpha *= _magA;
+                ctx.fillStyle = '#202733';
+                ctx.fillRect(1.9, 3.2 + _magOff, 2.1, 4.6);
+                ctx.fillStyle = '#0a0e14';
+                ctx.fillRect(2.35, 3.7 + _magOff, 0.8, 3.1);
+                ctx.fillStyle = '#e3b34a';
+                ctx.fillRect(2.5, 7.3 + _magOff, 0.9, 0.55);
+                ctx.restore();
+            } else {
+                ctx.fillStyle = 'rgba(6,8,12,.85)';
+                ctx.fillRect(1.9, 3.2, 2.1, 1.8);
+            }
         }
         ctx.translate(7.2, 1.35);
         drawMuzzleFlash(1);
         ctx.restore();
         ctx.restore();
+        if (_rTilt > 0.02) {
+            var _lsx = Math.cos(gunRot) * (0.5 - 1) - Math.sin(gunRot) * (4.2 + 3.7) + 1;
+            var _lsy = Math.sin(gunRot) * (0.5 - 1) + Math.cos(gunRot) * (4.2 + 3.7) - 3.7;
+            var _rackW = clamp((reloadP - 0.54) / 0.08, 0, 1) * clamp((0.9 - reloadP) / 0.08, 0, 1);
+            var _mhX = 10.6 + _magOff * 0.5;
+            var _mhY = 2.0 + _magOff * 0.62;
+            var _rhX = _mhX * (1 - _rackW) + (9.4 - _rRack * 2.6) * _rackW;
+            var _rhY = _mhY * (1 - _rackW) + (-3.4) * _rackW;
+            ctx.save();
+            ctx.translate(1, -3.7);
+            ctx.rotate(gunRot);
+            ctx.translate(-1, 3.7);
+            ctx.strokeStyle = o.jacket;
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(_lsx, _lsy);
+            ctx.lineTo(_rhX, _rhY);
+            ctx.stroke();
+            ctx.fillStyle = sc;
+            ctx.beginPath();
+            ctx.arc(_rhX + 0.1, _rhY + 0.1, 1.45, 0, TAU);
+            ctx.fill();
+            ctx.restore();
+        }
         }
         // head with dark hair
         ctx.fillStyle = sc;
@@ -17358,6 +17589,7 @@
         ctx.beginPath();
         ctx.arc(7.1, -1.1, 0.95, 0, TAU);
         ctx.fill();
+        ctx.restore();
         ctx.restore();
         if (_hurt > 0) {
             var _hfx = p.x - (p.hurtDirX || 0) * 7, _hfy = p.y - (p.hurtDirY || 0) * 7;
@@ -18541,7 +18773,7 @@
             }
             ctx.restore();
         }
-        if (_dmgFrac > 0.25 || _carHit > 0) {
+        if (_dmgFrac > 0.25 || _carHit > 0 || car.crumpleF > 0.01 || car.crumpleR > 0.01 || car.glassBroken) {
             if (car.dents && car.dents.length) {
                 for (var _di = 0; _di < car.dents.length; _di++) {
                     var _dn = car.dents[_di];
@@ -18556,6 +18788,54 @@
                     ctx.lineTo(_dn.x + _dn.s * 0.2, _dn.y + _dn.s * 0.2);
                     ctx.lineTo(_dn.x + _dn.s, _dn.y - _dn.s * 0.4);
                     ctx.stroke();
+                }
+            }
+            if (car.glassBroken) {
+                var _gb = Math.min(3, car.glassBroken);
+                ctx.save();
+                ctx.strokeStyle = 'rgba(225,242,255,.55)';
+                ctx.lineWidth = 0.75;
+                var _gn = 3 + _gb * 2;
+                for (var _gi = 0; _gi < _gn; _gi++) {
+                    var _gy = -Wd / 2 + cab.inset + 4 + (_gi / Math.max(1, _gn - 1)) * (Wd - cab.inset * 2 - 8);
+                    ctx.beginPath();
+                    ctx.moveTo(roofFront + 0.5, _gy);
+                    ctx.lineTo(roofFront + 1.7, _gy + 1.3);
+                    ctx.lineTo(cab.front - 0.6, _gy - 0.8);
+                    ctx.stroke();
+                }
+                ctx.fillStyle = 'rgba(8,14,20,' + (0.28 + _gb * 0.12).toFixed(2) + ')';
+                roundPath(ctx, roofFront + 0.3, -Wd / 2 + cab.inset + 1.6, 1.8, Wd - cab.inset * 2 - 3.2, 0.8);
+                ctx.fill();
+                ctx.restore();
+            }
+            if (car.crumpleF > 0.01 || car.crumpleR > 0.01) {
+                for (var _be = 0; _be < 2; _be++) {
+                    var _bend = _be === 0 ? (car.crumpleF || 0) : (car.crumpleR || 0);
+                    if (_bend < 0.01) continue;
+                    var _bf = _be === 0 ? 1 : -1;
+                    var _bendC = clamp(_bend, 0, 1);
+                    ctx.save();
+                    ctx.translate(_bf * (L / 2 - 1.4 - _bendC * 2.4), 0);
+                    ctx.rotate((_be === 0 ? 1 : -1) * _bendC * 0.16 * Math.sin((car.hitSeed || 0) * 31 + 1.3));
+                    ctx.fillStyle = 'rgba(30,34,40,' + (0.75 + _bendC * 0.2).toFixed(2) + ')';
+                    roundPath(ctx, -1.4, -Wd / 2 + 3, 3.2, Wd - 6, 1.4);
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(220,228,238,.5)';
+                    ctx.lineWidth = 0.8;
+                    ctx.beginPath();
+                    ctx.moveTo(0.2, -Wd / 2 + 5.4);
+                    ctx.lineTo(-0.7 - _bendC * 1.5, -Wd * 0.14);
+                    ctx.lineTo(0.3, Wd * 0.1);
+                    ctx.lineTo(-0.2, Wd / 2 - 5.6);
+                    ctx.stroke();
+                    if (_bendC > 0.4) {
+                        ctx.fillStyle = 'rgba(8,10,13,.78)';
+                        ctx.beginPath();
+                        ctx.ellipse(-0.8, -Wd * 0.17, 2.1 + _bendC * 1.5, 1.9 + _bendC * 1.1, 0.4, 0, TAU);
+                        ctx.fill();
+                    }
+                    ctx.restore();
                 }
             }
             if (_dmgFrac > 0.5) {
@@ -20280,7 +20560,7 @@
             shx += S.recoilX || 0;
             shy += S.recoilY || 0;
         }
-        var _rot = S.cam.rot || 0;
+        var _rot = (S.cam.rot || 0) + (S.recoilRot || 0);
         var _cos = Math.cos(_rot), _sin = Math.sin(_rot);
         ctx.setTransform(DPR * z * _cos, DPR * z * _sin, -DPR * z * _sin, DPR * z * _cos, DPR * (W / 2) + DPR * shx - DPR * z * (S.cam.x * _cos - S.cam.y * _sin), DPR * (H / 2) + DPR * shy - DPR * z * (S.cam.x * _sin + S.cam.y * _cos));
         if (S.scene === 'wh') drawWarehouseScene();
