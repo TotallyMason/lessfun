@@ -39,6 +39,18 @@
     function saveDisplayBright(v) { try { localStorage.setItem(DISPLAY_BRIGHT_KEY, String(v)); } catch (e) {} }
     var cityDisplaySize = loadDisplaySize();
     var cityDisplayBrightness = loadDisplayBright();
+    var TRUETONE_KEY = 'lessfun_city_truetone';
+    var NIGHTSHIFT_KEY = 'lessfun_city_nightshift';
+    var AUTOLOCK_KEY = 'lessfun_city_autolock';
+    function loadTrueTone() { try { return localStorage.getItem(TRUETONE_KEY) === '1'; } catch (e) { return false; } }
+    function loadNightShift() { try { var v = localStorage.getItem(NIGHTSHIFT_KEY); return (v === 'warm' || v === 'more') ? v : 'off'; } catch (e) { return 'off'; } }
+    function loadAutoLock() { try { var v = Number(localStorage.getItem(AUTOLOCK_KEY)); return (v === 30 || v === 60 || v === 300 || v === 0) ? v : 30; } catch (e) { return 30; } }
+    function saveTrueTone(v) { try { localStorage.setItem(TRUETONE_KEY, v ? '1' : '0'); } catch (e) {} }
+    function saveNightShift(v) { try { localStorage.setItem(NIGHTSHIFT_KEY, v); } catch (e) {} }
+    function saveAutoLock(v) { try { localStorage.setItem(AUTOLOCK_KEY, String(v)); } catch (e) {} }
+    var cityTrueTone = loadTrueTone();
+    var cityNightShift = loadNightShift();
+    var cityAutoLock = loadAutoLock();
     var BATTERY_USAGE_KEY = 'lessfun_city_battery_usage';
     var BATTERY_USAGE_TIME_KEY = 'lessfun_city_battery_usage_time';
     function loadBatteryUsage() {
@@ -4197,6 +4209,7 @@
     try { phonePassword = localStorage.getItem('lessfun_phone_password') || ''; } catch (e) { phonePassword = ''; }
     var chPhoneDrag = null, chPhoneOff = { x: 0, y: 0 };
     var chPhoneUserTouched = false;   // set when the player opens the phone themselves
+    var chPhoneLastTouchAt = 0;
          var chPhoneApp = 'home';
     var chPhoneClosing = false;
     var chPhoneLastOpenIconRect = null;
@@ -5310,7 +5323,7 @@
         }
         var avatar = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17.5" fill="none" stroke="#0a84ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 7.4"/><circle cx="20" cy="20" r="10" fill="#0a84ff"/><circle cx="20" cy="17" r="3.3" fill="#fff"/><path d="M13.9 28c1.7-4.4 10.5-4.4 12.2 0" fill="#fff"/></svg>';
         var html = '<div class="ch-settings-group"><button type="button" class="ch-settings-row ch-settings-account" onclick="cityOpenVesperaStats()"><span class="ch-settings-avatar">' + avatar + '</span><span class="ch-settings-text"><span class="ch-settings-name">' + uname + '</span><span class="ch-settings-sub">LessFun Account</span></span><span class="ch-settings-chevron">\u203a</span></button></div>';
-        html += '<div class="ch-settings-group">' + row('battery', 'battery', 'Battery') + row('alerts', 'alerts', 'Alerts') + row('display', 'display', 'Display') + '</div>';
+        html += '<div class="ch-settings-group">' + row('battery', 'battery', 'Battery') + row('alerts', 'alerts', 'Alerts') + row('display', 'display', 'Display & Brightness') + '</div>';
         html += '<div class="ch-settings-group">' + row('wallpaper', 'wallpaper', 'Wallpaper') + row('password', 'password', 'Password') + row('venmosettings', 'venmo', 'Venmo') + row('phonesettings', 'whatsapp', 'WhatsApp') + '</div>';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
         var search = document.getElementById('chSettingsSearch');
@@ -5374,7 +5387,7 @@
         if (lpBtn) lpBtn.setAttribute('aria-pressed', cityLowPower ? 'true' : 'false');
         var actEl = document.getElementById('chBatteryActivity');
         if (actEl) {
-            var appNames = { home:'Home & Lock Screen', taxi:'GO', jobs:'Yolo', garage:'Garage', settings:'Settings', battery:'Battery', alerts:'Alerts', display:'Display', venmo:'Venmo', venmosettings:'Venmo Settings', phonesettings:'Phone Settings', wallpaper:'Wallpaper', password:'Password', sugoimed:'Sugi Med', stocks:'TradingView', weather:'Weather', lessfun:'LessFun', phone:'Phone', music:'Music' };
+            var appNames = { home:'Home & Lock Screen', taxi:'GO', jobs:'Yolo', garage:'Garage', settings:'Settings', battery:'Battery', alerts:'Alerts', display:'Display & Brightness', venmo:'Venmo', venmosettings:'Venmo Settings', phonesettings:'Phone Settings', wallpaper:'Wallpaper', password:'Password', sugoimed:'Sugi Med', stocks:'TradingView', weather:'Weather', lessfun:'LessFun', phone:'Phone', music:'Music' };
             var rows = [];
             for (var appKey in stats.apps) {
                 if (!Object.prototype.hasOwnProperty.call(stats.apps, appKey)) continue;
@@ -5431,14 +5444,31 @@
         }
     }
     function applyDisplaySettings() { chPhoneApplyTransform(); }
+    function cityNightShiftLabel() { return cityNightShift === 'warm' ? 'Warm' : (cityNightShift === 'more' ? 'More Warm' : 'Off'); }
+    function cityAutoLockLabel() { return cityAutoLock === 60 ? '1 minute' : (cityAutoLock === 300 ? '5 minutes' : (cityAutoLock === 0 ? 'Never' : '30 seconds')); }
     function updatePhoneDisplayUi() {
         var sv = document.getElementById('chDisplaySizeVal');
         if (sv) sv.textContent = cityDisplaySize + '%';
         var bv = document.getElementById('chDisplayBrightVal');
         if (bv) bv.textContent = cityDisplayBrightness + '%';
+        var bs = document.getElementById('chDisplayBrightSlider');
+        if (bs) { bs.value = cityDisplayBrightness; bs.style.setProperty('--pct', ((cityDisplayBrightness - 1) / 99 * 100).toFixed(2) + '%'); }
+        var ss = document.getElementById('chDisplaySizeSlider');
+        if (ss) { ss.value = cityDisplaySize; ss.style.setProperty('--pct', (cityDisplaySize - 50) + '%'); }
+        var tt = document.getElementById('chDisplayTrueToneSwitch');
+        if (tt) tt.classList.toggle('is-on', cityTrueTone);
+        var ttb = document.getElementById('chDisplayTrueToneBtn');
+        if (ttb) ttb.setAttribute('aria-pressed', cityTrueTone ? 'true' : 'false');
+        var ns = document.getElementById('chDisplayNightShiftVal');
+        if (ns) ns.textContent = cityNightShiftLabel();
+        var al = document.getElementById('chDisplayAutoLockVal');
+        if (al) al.textContent = cityAutoLockLabel();
     }
-    function cityDisplaySizeSet(v) { cityDisplaySize = Number(v); saveDisplaySize(cityDisplaySize); var sv = document.getElementById('chDisplaySizeVal'); if (sv) sv.textContent = cityDisplaySize + '%'; applyDisplaySettings(); }
-    function cityDisplayBrightSet(v) { cityDisplayBrightness = Number(v); saveDisplayBright(cityDisplayBrightness); var bv = document.getElementById('chDisplayBrightVal'); if (bv) bv.textContent = cityDisplayBrightness + '%'; applyDisplaySettings(); }
+    function cityDisplaySizeSet(v) { cityDisplaySize = Math.max(50, Math.min(150, Number(v) || 100)); saveDisplaySize(cityDisplaySize); var sv = document.getElementById('chDisplaySizeVal'); if (sv) sv.textContent = cityDisplaySize + '%'; var ss = document.getElementById('chDisplaySizeSlider'); if (ss) ss.style.setProperty('--pct', (cityDisplaySize - 50) + '%'); applyDisplaySettings(); }
+    function cityDisplayBrightSet(v) { cityDisplayBrightness = Math.max(1, Math.min(100, Number(v) || 100)); saveDisplayBright(cityDisplayBrightness); var bv = document.getElementById('chDisplayBrightVal'); if (bv) bv.textContent = cityDisplayBrightness + '%'; var bs = document.getElementById('chDisplayBrightSlider'); if (bs) bs.style.setProperty('--pct', ((cityDisplayBrightness - 1) / 99 * 100).toFixed(2) + '%'); applyDisplaySettings(); }
+    function cityDisplayTrueToneToggle() { cityTrueTone = !cityTrueTone; saveTrueTone(cityTrueTone); applyDisplaySettings(); updatePhoneDisplayUi(); toast(cityTrueTone ? 'True Tone on' : 'True Tone off', '#7dffb0'); }
+    function cityDisplayNightShiftCycle() { cityNightShift = cityNightShift === 'off' ? 'warm' : (cityNightShift === 'warm' ? 'more' : 'off'); saveNightShift(cityNightShift); applyDisplaySettings(); updatePhoneDisplayUi(); toast('Night Shift: ' + cityNightShiftLabel(), '#ffd166'); }
+    function cityDisplayAutoLockCycle() { cityAutoLock = cityAutoLock === 30 ? 60 : (cityAutoLock === 60 ? 300 : (cityAutoLock === 300 ? 0 : 30)); saveAutoLock(cityAutoLock); updatePhoneDisplayUi(); toast('Auto-Lock: ' + cityAutoLockLabel(), '#9feaff'); }
     function cityAlertVolume(v) { alertSettings.volume = Number(v); saveAlertSettings(alertSettings); updatePhoneAlertsUi(); }
     function cityAlertMute() { alertSettings.muted = !alertSettings.muted; saveAlertSettings(alertSettings); updatePhoneAlertsUi(); }
     function cityAlertTone(t) { alertSettings.tone = t; saveAlertSettings(alertSettings); updatePhoneAlertsUi(); }
@@ -6329,12 +6359,18 @@
             applyDisplaySettings();
             if (next && !el._hapticBound) {
                 el._hapticBound = true;
-                el.addEventListener('pointerdown', function () { if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {} }, { passive: true });
+                el.addEventListener('pointerdown', function () { chPhoneLastTouchAt = nowMs(); if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {} }, { passive: true });
             }
         }
         var btn = document.getElementById('chPhoneBtn');
         if (btn) btn.classList.toggle('is-on', next);
-        if (next) { phoneLocked = true; phonePoweredOff = true; phoneUnlocking = false; cityPhoneSetApp('home'); cityPhoneUpdateBatteryState(); cityPhoneApplyWallpaper(); cityPhoneLockApply(); cityPhonePowerApply(); }
+        if (next) { chPhoneLastTouchAt = nowMs(); phoneLocked = true; phonePoweredOff = true; phoneUnlocking = false; cityPhoneSetApp('home'); cityPhoneUpdateBatteryState(); cityPhoneApplyWallpaper(); cityPhoneLockApply(); cityPhonePowerApply(); }
+    }
+    function cityPhoneAutoLock() {
+        chPhoneApp = 'home'; chPhoneClosing = false;
+        cityPhoneSetApp('home');
+        phoneLocked = true; phonePoweredOff = true; phoneUnlocking = false;
+        cityPhoneLockApply(); cityPhonePowerApply();
     }
     function cityPhoneAODTap(e) {
         if (!phonePoweredOff || phoneUnlocking) return;
@@ -6352,6 +6388,7 @@
             cityPhonePasswordPromptShow();
             return;
         }
+        chPhoneLastTouchAt = nowMs();
         phoneLocked = !phoneLocked;
         phonePoweredOff = phoneLocked;
         if (wasLocked && !phoneLocked) {
@@ -6461,6 +6498,9 @@
         el.style.setProperty('--phone-scale', String(cityDisplaySize / 100));
         el.style.transformOrigin = 'center center';
         var filter = 'brightness(' + (cityDisplayBrightness / 100) + ')';
+        if (cityTrueTone) filter += ' sepia(0.10) saturate(1.06)';
+        if (cityNightShift === 'warm') filter += ' sepia(0.20) saturate(1.15) hue-rotate(-8deg)';
+        else if (cityNightShift === 'more') filter += ' sepia(0.35) saturate(1.25) hue-rotate(-15deg)';
         if (cityLowPower) filter += ' brightness(0.55)';
         el.style.filter = filter;
     }
@@ -8298,6 +8338,9 @@
         if (!S.player) return;
         if (S.player.infYen) S.player.cash = Infinity;   // TotallyMason: yen stays infinite
         S.time += dt;
+        if (S.started && !S.over && chPhoneOpen && !phoneLocked && !phonePoweredOff && cityAutoLock > 0 && chPhoneLastTouchAt > 0 && nowMs() - chPhoneLastTouchAt > cityAutoLock * 1000) {
+            cityPhoneAutoLock();
+        }
         // automatic tornado timer (moved up so it always runs)
         if (S.started && !S.over && (!cityMp.active || isTotallyMasonCity()) && !S.tornado && !S.tornadoPending) {
             if (!S.tornadoAutoT || S.tornadoAutoT <= 0) S.tornadoAutoT = 100 + Math.random() * 60;
@@ -25934,11 +25977,30 @@
                                 '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'home\')">\u2039</button><span class="ch-jobs-title">TradingView</span><span class="ch-jobs-count" id="chStocksCount">MARKET</span></div>' +
                                 '<div class="ch-jobs-list" id="chStocksList"></div>' +
                             '</div>' +
-                            '<div class="ch-phone-jobs" id="chPhoneDisplay">' +
-                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Display</span><span class="ch-jobs-count" id="chDisplayCount">SETTINGS</span></div>' +
-                                '<div class="ch-jobs-list" style="padding:8px;">' +
-                                    '<div class="ch-job-card"><div class="ch-job-name">Size</div><div class="ch-job-sub"><span id="chDisplaySizeVal">' + cityDisplaySize + '%</span></div><div class="ch-job-row"><input type="range" min="50" max="150" value="' + cityDisplaySize + '" oninput="cityDisplaySizeSet(this.value)" style="width:100%;"></div></div>' +
-                                    '<div class="ch-job-card"><div class="ch-job-name">Brightness</div><div class="ch-job-sub"><span id="chDisplayBrightVal">' + cityDisplayBrightness + '%</span></div><div class="ch-job-row"><input type="range" min="1" max="100" value="' + cityDisplayBrightness + '" oninput="cityDisplayBrightSet(this.value)" style="width:100%;"></div></div>' +
+                            '<div class="ch-phone-jobs ch-display-app" id="chPhoneDisplay">' +
+                                '<div class="ch-display-nav"><button type="button" class="ch-display-back" aria-label="Settings" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-display-nav-title">Display &amp; Brightness</span><span class="ch-display-nav-spacer"></span></div>' +
+                                '<div class="ch-display-scroll">' +
+                                    '<div class="ch-display-label">Brightness</div>' +
+                                    '<div class="ch-display-card">' +
+                                        '<div class="ch-display-row ch-display-bright-row">' +
+                                            '<span class="ch-display-sun is-sm" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.2" fill="#8e8e93"/><g stroke="#8e8e93" stroke-width="1.4" stroke-linecap="round"><path d="M10 2.2v2M10 15.8v2M2.2 10h2M15.8 10h2M4.5 4.5l1.4 1.4M14.1 14.1l1.4 1.4M15.5 4.5l-1.4 1.4M5.9 14.1l-1.4 1.4"/></g></svg></span>' +
+                                            '<input type="range" id="chDisplayBrightSlider" class="ch-display-slider" min="1" max="100" value="' + cityDisplayBrightness + '" style="--pct:' + ((cityDisplayBrightness - 1) / 99 * 100).toFixed(1) + '%" oninput="cityDisplayBrightSet(this.value)">' +
+                                            '<span class="ch-display-sun is-lg" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.2" fill="#8e8e93"/><g stroke="#8e8e93" stroke-width="1.4" stroke-linecap="round"><path d="M10 2.2v2M10 15.8v2M2.2 10h2M15.8 10h2M4.5 4.5l1.4 1.4M14.1 14.1l1.4 1.4M15.5 4.5l-1.4 1.4M5.9 14.1l-1.4 1.4"/></g></svg></span>' +
+                                        '</div>' +
+                                        '<div class="ch-display-sep"></div>' +
+                                        '<button type="button" class="ch-display-row ch-display-link-row" id="chDisplayTrueToneBtn" aria-pressed="' + (cityTrueTone ? 'true' : 'false') + '" onpointerdown="event.preventDefault();cityDisplayTrueToneToggle()"><span class="ch-display-row-label">True Tone</span><span class="ch-display-switch' + (cityTrueTone ? ' is-on' : '') + '" id="chDisplayTrueToneSwitch"></span></button>' +
+                                    '</div>' +
+                                    '<div class="ch-display-footnote">Automatically adapt iPhone display based on ambient lighting conditions to make colors appear consistent in different environments.</div>' +
+                                    '<div class="ch-display-card">' +
+                                        '<button type="button" class="ch-display-row ch-display-link-row" onpointerdown="event.preventDefault();cityDisplayNightShiftCycle()"><span class="ch-display-row-label">Night Shift</span><span class="ch-display-row-value" id="chDisplayNightShiftVal">' + cityNightShiftLabel() + '</span><span class="ch-display-chev" aria-hidden="true">\u203a</span></button>' +
+                                    '</div>' +
+                                    '<div class="ch-display-card">' +
+                                        '<button type="button" class="ch-display-row ch-display-link-row" onpointerdown="event.preventDefault();cityDisplayAutoLockCycle()"><span class="ch-display-row-label">Auto-Lock</span><span class="ch-display-row-value" id="chDisplayAutoLockVal">' + cityAutoLockLabel() + '</span><span class="ch-display-chev" aria-hidden="true">\u203a</span></button>' +
+                                    '</div>' +
+                                    '<div class="ch-display-label">Display Size</div>' +
+                                    '<div class="ch-display-card">' +
+                                        '<div class="ch-display-row ch-display-size-row"><div class="ch-display-size-head"><span class="ch-display-row-label">Size</span><span class="ch-display-row-value" id="chDisplaySizeVal">' + cityDisplaySize + '%</span></div><input type="range" id="chDisplaySizeSlider" class="ch-display-slider" min="50" max="150" value="' + cityDisplaySize + '" style="--pct:' + (cityDisplaySize - 50) + '%" oninput="cityDisplaySizeSet(this.value)"></div>' +
+                                    '</div>' +
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneVenmoSettings">' +
@@ -26639,6 +26701,9 @@
     window.cityToggleLowPower = cityToggleLowPower;
     window.cityDisplaySizeSet = cityDisplaySizeSet;
     window.cityDisplayBrightSet = cityDisplayBrightSet;
+    window.cityDisplayTrueToneToggle = cityDisplayTrueToneToggle;
+    window.cityDisplayNightShiftCycle = cityDisplayNightShiftCycle;
+    window.cityDisplayAutoLockCycle = cityDisplayAutoLockCycle;
     window.cityPhoneSearch = cityPhoneSearch;
     window.cityPhoneSearchFilter = cityPhoneSearchFilter;
     window.cityTaxiCancel = cityTaxiCancel;
