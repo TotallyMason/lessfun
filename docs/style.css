@@ -13926,6 +13926,10 @@ body.battery-saver .site-snow{display:none}
 .ch-phone:has(:is(#chPhoneAlerts,#chPhoneVenmoSettings,#chPhonePassword,#chPhonePhoneSettings,#chPhoneWallpaper).is-app-open) .ch-phone-battery .ch-battery-track { fill:#c7c7cc !important; }
 .ch-phone:has(:is(#chPhoneAlerts,#chPhoneVenmoSettings,#chPhonePassword,#chPhonePhoneSettings,#chPhoneWallpaper).is-app-open) .ch-phone-battery #chPhoneBatteryFill { fill:#000 !important; }
 .ch-phone:has(:is(#chPhoneAlerts,#chPhoneVenmoSettings,#chPhonePassword,#chPhonePhoneSettings,#chPhoneWallpaper).is-app-open) .ch-phone-battery .ch-battery-nub { fill:#c7c7cc !important; }
+.ch-phone:has(#chPhoneSettings.is-app-open) .ch-phone-battery.is-full .ch-battery-nub,
+.ch-phone:has(#chPhoneBatteryView.is-app-open) .ch-phone-battery.is-full .ch-battery-nub,
+.ch-phone:has(#chPhoneDisplay.is-app-open) .ch-phone-battery.is-full .ch-battery-nub,
+.ch-phone:has(:is(#chPhoneAlerts,#chPhoneVenmoSettings,#chPhonePassword,#chPhonePhoneSettings,#chPhoneWallpaper).is-app-open) .ch-phone-battery.is-full .ch-battery-nub { fill:#000 !important; }
 .ch-phone-jobs.ch-ios-page { background:#f2f2f7; color:#000; padding:0; gap:0; }
 #chPhoneDisplay { background:#f2f2f7; color:#000; padding:0; gap:0; }
 .ch-display-nav { flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; padding:34px 10px 6px; }
@@ -14341,6 +14345,8 @@ button.ch-display-row:active { background:#ececf1; }
 .ch-phone-wifi svg path { opacity:1; }
 .ch-phone-wifi svg circle { opacity:1; }
 .ch-phone-battery { display:inline-flex; align-items:center; }
+.ch-phone-battery .ch-battery-nub { fill:rgba(255,255,255,.35); transition:fill .2s ease; }
+.ch-phone-battery.is-full .ch-battery-nub { fill:#fff; }
 .ch-phone-dot { width:5px; height:5px; border-radius:50%; background:#ffb3cd; box-shadow:0 0 8px rgba(255,150,190,.85); flex:0 0 auto; }
 .ch-phone-clock { color:#fff; font-size:10px; font-weight:700; letter-spacing:.02em; margin-left:10px; margin-top:4px; transition: font-size .42s cubic-bezier(.4,0,.2,1), margin .42s cubic-bezier(.4,0,.2,1), transform .42s cubic-bezier(.4,0,.2,1); transform-origin:left center; }
 .ch-phone-status-right { transition: font-size .42s cubic-bezier(.4,0,.2,1), margin .42s cubic-bezier(.4,0,.2,1), transform .42s cubic-bezier(.4,0,.2,1); transform-origin:right center; }

@@ -6105,6 +6105,7 @@
             var batPct = Math.max(0, Math.min(100, cityBattery));
             if (batFill) { batFill.setAttribute('width', (16 * batPct / 100).toFixed(2)); batFill.style.fill = cityBattery <= 20 ? '#ff6f91' : '#fff'; }
             batEl.setAttribute('aria-label', cityBattery + '%');
+            batEl.classList.toggle('is-full', cityBattery >= 100);
         }
         cityPhoneUpdateBatteryState();
         var w = rect.width, h = rect.height;
