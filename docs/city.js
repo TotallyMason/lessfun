@@ -4326,24 +4326,20 @@
             map[id] = app;
         }
         var weatherCities = [
-            ['Tokyo', 35.6762, 139.6503], ['London', 51.5072, -0.1276], ['New York', 40.7128, -74.006], ['Paris', 48.8566, 2.3522], ['Sydney', -33.8688, 151.2093],
-            ['Los Angeles', 34.0522, -118.2437], ['Toronto', 43.6532, -79.3832], ['Berlin', 52.52, 13.405], ['Rome', 41.9028, 12.4964], ['Madrid', 40.4168, -3.7038],
-            ['Seoul', 37.5665, 126.978], ['Singapore', 1.3521, 103.8198], ['Dubai', 25.2048, 55.2708], ['Mumbai', 19.076, 72.8777], ['Sao Paulo', -23.5505, -46.6333],
-            ['Mexico City', 19.4326, -99.1332], ['Cairo', 30.0444, 31.2357], ['Moscow', 55.7558, 37.6173], ['Beijing', 39.9042, 116.4074], ['Shanghai', 31.2304, 121.4737]
+            ['Tokyo', 35.6762, 139.6503], ['London', 51.5072, -0.1276], ['New York', 40.7128, -74.006], ['Paris', 48.8566, 2.3522],
+            ['Sydney', -33.8688, 151.2093], ['Los Angeles', 34.0522, -118.2437], ['Toronto', 43.6532, -79.3832], ['Berlin', 52.52, 13.405]
         ];
         weatherCities.forEach(function (c) {
             add('weather-' + cityStoreSlug(c[0]), 'Weather ' + c[0], 'Weather', 'weather', { city: c[0], lat: c[1], lon: c[2] }, '🌤️', 'Live conditions, hourly trend and 5-day forecast for ' + c[0] + '.', '#2b8fe6', 'Open-Meteo');
         });
         var airCities = [
-            ['Tokyo', 35.6762, 139.6503], ['London', 51.5072, -0.1276], ['New York', 40.7128, -74.006], ['Paris', 48.8566, 2.3522],
-            ['Delhi', 28.6139, 77.209], ['Beijing', 39.9042, 116.4074], ['Los Angeles', 34.0522, -118.2437], ['Seoul', 37.5665, 126.978]
+            ['Tokyo', 35.6762, 139.6503], ['Delhi', 28.6139, 77.209], ['Beijing', 39.9042, 116.4074], ['Los Angeles', 34.0522, -118.2437]
         ];
         airCities.forEach(function (c) {
             add('air-' + cityStoreSlug(c[0]), 'Air Quality ' + c[0], 'Air Quality', 'air', { city: c[0], lat: c[1], lon: c[2] }, '🌫️', 'Live AQI and pollutant levels for ' + c[0] + '.', '#5ac8fa', 'Open-Meteo Air Quality');
         });
         var uvCities = [
-            ['Tokyo', 35.6762, 139.6503], ['Sydney', -33.8688, 151.2093], ['Los Angeles', 34.0522, -118.2437],
-            ['Cairo', 30.0444, 31.2357], ['Singapore', 1.3521, 103.8198], ['London', 51.5072, -0.1276]
+            ['Sydney', -33.8688, 151.2093], ['Cairo', 30.0444, 31.2357], ['Singapore', 1.3521, 103.8198], ['Los Angeles', 34.0522, -118.2437]
         ];
         uvCities.forEach(function (c) {
             add('uv-' + cityStoreSlug(c[0]), 'UV Index ' + c[0], 'UV Index', 'uv', { city: c[0], lat: c[1], lon: c[2] }, '☀️', 'UV index, sunrise and sunset for ' + c[0] + '.', '#ff9500', 'Open-Meteo');
@@ -4359,15 +4355,9 @@
         });
         var jokeGroups = [
             ['Programming', 'twopart', 'Programming Jokes', 'Setup and punchline programming jokes.'],
-            ['Programming', 'single', 'Programming One-Liners', 'Short programming jokes.'],
-            ['Misc', 'twopart', 'Mixed Jokes', 'Random setup and punchline jokes.'],
-            ['Misc', 'single', 'Mixed One-Liners', 'Short random jokes.'],
             ['Pun', 'twopart', 'Pun Jokes', 'Wordplay jokes with a punchline.'],
-            ['Pun', 'single', 'Pun One-Liners', 'Quick puns.'],
             ['Spooky', 'twopart', 'Spooky Jokes', 'Ghost and monster jokes.'],
-            ['Spooky', 'twopart', 'Ghost Jokes', 'More spooky jokes with a punchline.'],
             ['Christmas', 'twopart', 'Christmas Jokes', 'Holiday jokes.'],
-            ['Christmas', 'twopart', 'Holiday Jokes', 'More holiday jokes with a punchline.'],
             ['Any', 'twopart', 'Random Jokes', 'Any safe-mode joke with a punchline.'],
             ['Any', 'single', 'Random One-Liners', 'Short random safe-mode jokes.']
         ];
@@ -4375,81 +4365,235 @@
             add('joke-' + (i + 1) + '-' + cityStoreSlug(j[0]) + '-' + j[1], j[2], 'Jokes', 'joke', { cat: j[0], type: j[1] }, '😂', j[3], '#ffb300', 'JokeAPI');
         });
         var currencies = [
-            ['USD', 'US Dollar'], ['EUR', 'Euro'], ['GBP', 'British Pound'], ['JPY', 'Japanese Yen'], ['AUD', 'Australian Dollar'], ['CAD', 'Canadian Dollar'], ['CHF', 'Swiss Franc'], ['CNY', 'Chinese Yuan'],
-            ['INR', 'Indian Rupee'], ['NZD', 'New Zealand Dollar'], ['SEK', 'Swedish Krona'], ['NOK', 'Norwegian Krone'], ['DKK', 'Danish Krone'], ['PLN', 'Polish Zloty'], ['CZK', 'Czech Koruna'], ['HUF', 'Hungarian Forint']
+            ['USD', 'US Dollar'], ['EUR', 'Euro'], ['GBP', 'British Pound'], ['JPY', 'Japanese Yen']
         ];
         currencies.forEach(function (c) {
             add('currency-' + c[0].toLowerCase(), c[0] + ' Converter', 'Currency', 'currency', { base: c[0], label: c[1] }, '💱', 'Convert ' + c[0] + ' to 15 currencies with live rates.', '#34c759', 'Frankfurter');
         });
         var cryptos = [
-            ['bitcoin', 'Bitcoin', 'BTC'], ['ethereum', 'Ethereum', 'ETH'], ['solana', 'Solana', 'SOL'], ['cardano', 'Cardano', 'ADA'], ['dogecoin', 'Dogecoin', 'DOGE'], ['ripple', 'XRP', 'XRP'], ['polkadot', 'Polkadot', 'DOT'], ['litecoin', 'Litecoin', 'LTC'], ['chainlink', 'Chainlink', 'LINK'], ['stellar', 'Stellar', 'XLM'],
-            ['monero', 'Monero', 'XMR'], ['tron', 'TRON', 'TRX'], ['avalanche-2', 'Avalanche', 'AVAX'], ['matic-network', 'Polygon', 'MATIC'], ['uniswap', 'Uniswap', 'UNI'], ['shiba-inu', 'Shiba Inu', 'SHIB'], ['the-open-network', 'Toncoin', 'TON'], ['cosmos', 'Cosmos', 'ATOM'], ['aptos', 'Aptos', 'APT'], ['near', 'NEAR Protocol', 'NEAR']
+            ['bitcoin', 'Bitcoin', 'BTC'], ['ethereum', 'Ethereum', 'ETH'], ['solana', 'Solana', 'SOL'], ['cardano', 'Cardano', 'ADA'], ['dogecoin', 'Dogecoin', 'DOGE'], ['ripple', 'XRP', 'XRP'], ['polkadot', 'Polkadot', 'DOT'], ['litecoin', 'Litecoin', 'LTC'], ['avalanche-2', 'Avalanche', 'AVAX'], ['the-open-network', 'Toncoin', 'TON']
         ];
         cryptos.forEach(function (c) {
             add('crypto-' + c[0], c[1] + ' Tracker', 'Crypto', 'crypto', { coin: c[0], symbol: c[2] }, '🪙', 'Live price, 24h change, market cap and 7-day chart.', '#f7931a', 'CoinGecko');
         });
         var wikiTopics = [
-            ['Artificial intelligence', 'AI Encyclopedia'], ['Space exploration', 'Space Encyclopedia'], ['Quantum mechanics', 'Quantum Encyclopedia'], ['Climate change', 'Climate Encyclopedia'], ['History of Japan', 'Japan History'], ['Roman Empire', 'Roman Empire'], ['Ancient Egypt', 'Ancient Egypt'], ['Astronomy', 'Astronomy'], ['Biology', 'Biology'], ['Chemistry', 'Chemistry'], ['Physics', 'Physics'],
-            ['Mathematics', 'Mathematics'], ['Computer science', 'Computer Science'], ['Video game', 'Video Games'], ['Music', 'Music'], ['Film', 'Film'], ['Association football', 'Football'], ['Basketball', 'Basketball'], ['Cooking', 'Cooking'], ['Photography', 'Photography'], ['Architecture', 'Architecture'], ['New York City', 'New York City']
+            ['Artificial intelligence', 'AI Encyclopedia'], ['Space exploration', 'Space Encyclopedia'], ['Quantum mechanics', 'Quantum Encyclopedia'], ['History of Japan', 'Japan History'], ['Roman Empire', 'Roman Empire'], ['Ancient Egypt', 'Ancient Egypt'], ['Biology', 'Biology'], ['Video game', 'Video Games']
         ];
         wikiTopics.forEach(function (w) {
             add('wiki-' + cityStoreSlug(w[0]), w[1] + ' Wiki', 'Wikipedia', 'wiki', { topic: w[0] }, '📚', 'Search Wikipedia articles about ' + w[0] + '.', '#8e8e93', 'Wikipedia');
         });
         var pokemonTypes = [
-            ['normal', 'Normal', '⚪', '#a8a878'], ['fire', 'Fire', '🔥', '#f08030'], ['water', 'Water', '💧', '#6890f0'], ['electric', 'Electric', '⚡', '#f8d030'], ['grass', 'Grass', '🌿', '#78c850'], ['ice', 'Ice', '❄️', '#98d8d8'], ['fighting', 'Fighting', '🥊', '#c03028'], ['poison', 'Poison', '☠️', '#a040a0'], ['ground', 'Ground', '⛰️', '#e0c068'],
-            ['flying', 'Flying', '🕊️', '#a890f0'], ['psychic', 'Psychic', '🔮', '#f85888'], ['bug', 'Bug', '🐛', '#a8b820'], ['rock', 'Rock', '🪨', '#b8a038'], ['ghost', 'Ghost', '👻', '#705898'], ['dragon', 'Dragon', '🐉', '#7038f8'], ['dark', 'Dark', '🌑', '#705848'], ['steel', 'Steel', '⚙️', '#b8b8d0'], ['fairy', 'Fairy', '✨', '#ee99ac']
+            ['fire', 'Fire', '🔥', '#f08030'], ['water', 'Water', '💧', '#6890f0'], ['electric', 'Electric', '⚡', '#f8d030'], ['grass', 'Grass', '🌿', '#78c850'], ['psychic', 'Psychic', '🔮', '#f85888'], ['ghost', 'Ghost', '👻', '#705898'], ['dragon', 'Dragon', '🐉', '#7038f8'], ['fairy', 'Fairy', '✨', '#ee99ac']
         ];
         pokemonTypes.forEach(function (p) {
             add('pokemon-' + p[0], 'Pokémon: ' + p[1], 'Pokémon', 'pokemon', { type: p[0], label: p[1] }, p[2], 'Random ' + p[1] + '-type Pokémon with stats and abilities.', p[3], 'PokéAPI');
         });
         var dogBreeds = [
-            ['beagle', 'Beagle'], ['boxer', 'Boxer'], ['corgi', 'Corgi'], ['husky', 'Husky'], ['pug', 'Pug'], ['dalmatian', 'Dalmatian'], ['dachshund', 'Dachshund'], ['greyhound', 'Greyhound'], ['bulldog', 'Bulldog'], ['chihuahua', 'Chihuahua'], ['poodle', 'Poodle'],
-            ['rottweiler', 'Rottweiler'], ['shiba', 'Shiba Inu'], ['samoyed', 'Samoyed'], ['akita', 'Akita'], ['labrador', 'Labrador'], ['collie', 'Collie'], ['mastiff', 'Mastiff'], ['chow', 'Chow Chow'], ['doberman', 'Doberman'], ['maltese', 'Maltese'], ['papillon', 'Papillon']
+            ['corgi', 'Corgi'], ['husky', 'Husky'], ['pug', 'Pug'], ['shiba', 'Shiba Inu'], ['beagle', 'Beagle'], ['dalmatian', 'Dalmatian'], ['dachshund', 'Dachshund'], ['samoyed', 'Samoyed']
         ];
         dogBreeds.forEach(function (d) {
             add('dog-' + d[0], d[1] + ' Gallery', 'Dogs', 'dog', { breed: d[0], label: d[1] }, '🐶', 'Random ' + d[1] + ' photos from the Dog CEO API.', '#c08457', 'Dog CEO');
         });
         var bookSubjects = [
-            ['science', 'Science'], ['fiction', 'Fiction'], ['biography', 'Biography'], ['history', 'History'], ['romance', 'Romance'], ['fantasy', 'Fantasy'], ['mystery', 'Mystery'], ['poetry', 'Poetry'], ['psychology', 'Psychology'], ['philosophy', 'Philosophy'],
-            ['art', 'Art'], ['music', 'Music'], ['travel', 'Travel'], ['cooking', 'Cooking'], ['technology', 'Technology'], ['business', 'Business'], ['mathematics', 'Mathematics'], ['children', 'Children']
+            ['science', 'Science'], ['fiction', 'Fiction'], ['history', 'History'], ['fantasy', 'Fantasy'], ['mystery', 'Mystery'], ['technology', 'Technology']
         ];
         bookSubjects.forEach(function (b) {
             add('book-' + b[0], b[1] + ' Books', 'Books', 'book', { subject: b[0] }, '📖', 'Browse popular ' + b[1] + ' books with covers and authors.', '#af52de', 'Open Library');
         });
-        var mealCats = ['Beef', 'Chicken', 'Dessert', 'Lamb', 'Pasta', 'Pork', 'Seafood', 'Side', 'Starter', 'Vegan', 'Vegetarian', 'Breakfast'];
+        var mealCats = ['Beef', 'Chicken', 'Dessert', 'Pasta', 'Seafood', 'Vegetarian'];
         mealCats.forEach(function (m) {
             add('meal-' + cityStoreSlug(m), 'Recipes: ' + m, 'Meals', 'meal', { cat: m }, '🍽️', 'Browse ' + m + ' recipes and view ingredients and steps.', '#ff6b35', 'TheMealDB');
         });
-        var cocktailCats = ['Cocktail', 'Ordinary Drink', 'Shake', 'Other/Unknown', 'Cocoa', 'Shot', 'Coffee / Tea', 'Homemade Liqueur', 'Punch / Party Drink', 'Beer'];
+        var cocktailCats = ['Cocktail', 'Coffee / Tea', 'Beer'];
         cocktailCats.forEach(function (c) {
             add('cocktail-' + cityStoreSlug(c), 'Drinks: ' + c, 'Cocktails', 'cocktail', { cat: c }, '🍸', 'Browse ' + c + ' recipes with ingredients and mixing steps.', '#ff375f', 'TheCocktailDB');
         });
-        var countries = [['Japan', 'JPN'], ['France', 'FRA'], ['Brazil', 'BRA'], ['Canada', 'CAN'], ['Australia', 'AUS'], ['India', 'IND'], ['Italy', 'ITA'], ['Germany', 'DEU'], ['Mexico', 'MEX'], ['South Korea', 'KOR'], ['Egypt', 'EGY'], ['Kenya', 'KEN'], ['Norway', 'NOR'], ['New Zealand', 'NZL']];
+        var countries = [['Japan', 'JPN'], ['France', 'FRA'], ['Brazil', 'BRA'], ['Canada', 'CAN'], ['Italy', 'ITA'], ['Australia', 'AUS']];
         countries.forEach(function (c) {
             add('country-' + cityStoreSlug(c[0]), c[0] + ' Country Guide', 'Countries', 'country', { country: c[0], iso: c[1] }, '🌍', 'Capital, population, area, region, income level and flag.', '#32ade6', 'World Bank');
         });
         var artTopics = [
-            ['impressionism', 'Impressionism'], ['landscape', 'Landscape'], ['portrait', 'Portrait'], ['cats', 'Cats'], ['flowers', 'Flowers'], ['abstract', 'Abstract'], ['modern', 'Modern'], ['sculpture', 'Sculpture'], ['Islamic art', 'Islamic Art'], ['Japanese prints', 'Japanese Prints']
+            ['impressionism', 'Impressionism'], ['landscape', 'Landscape'], ['portrait', 'Portrait'], ['flowers', 'Flowers']
         ];
         artTopics.forEach(function (a) {
             add('art-' + cityStoreSlug(a[0]), 'Art: ' + a[1], 'Art', 'art', { query: a[0] }, '🎨', 'Explore ' + a[1] + ' artworks from the Cleveland Museum of Art.', '#5856d6', 'Cleveland Museum of Art');
         });
         var earthquakeFeeds = [
-            ['all_hour', 'All · Past Hour'], ['all_day', 'All · Past Day'], ['all_week', 'All · Past Week'], ['2.5_day', 'M2.5+ · Past Day'], ['4.5_week', 'M4.5+ · Past Week'], ['1.0_day', 'M1.0+ · Past Day']
+            ['all_hour', 'All · Past Hour'], ['all_day', 'All · Past Day'], ['4.5_week', 'M4.5+ · Past Week']
         ];
         earthquakeFeeds.forEach(function (e) {
             add('quake-' + e[0], 'Earthquakes: ' + e[1], 'Earthquakes', 'earthquake', { feed: e[0] }, '🌋', 'Latest ' + e[1].toLowerCase() + ' seismic events with magnitude and location.', '#ff3b30', 'USGS');
         });
         var factApps = [
-            ['cat', 'Cat Facts', 'Random cat facts with history.', '🐱', 'Cat Facts API'], ['cat', 'Kitty Facts', 'More random cat facts.', '🐱', 'Cat Facts API'], ['cat', 'Cat Facts Daily', 'A fresh cat fact each time.', '🐱', 'Cat Facts API'], ['cat', 'Feline Facts', 'Cat facts for cat lovers.', '🐱', 'Cat Facts API'],
-            ['useless', 'Useless Facts', 'Random useless facts worth knowing.', '💡', 'Useless Facts API'], ['useless', 'Random Facts', 'Surprise facts from around the world.', '💡', 'Useless Facts API'], ['useless', 'Trivia Bits', 'Short facts to fill your brain.', '💡', 'Useless Facts API'], ['useless', 'Fun Facts', 'Fun random facts with history.', '💡', 'Useless Facts API'],
-            ['advice', 'Daily Advice', 'Random advice for the day.', '🗣️', 'Advice Slip API'], ['advice', 'Advice Slip', 'A quick piece of advice.', '🗣️', 'Advice Slip API'], ['advice', 'Life Tips', 'Short life tips and advice.', '🗣️', 'Advice Slip API'], ['advice', 'Wise Words', 'Random wise words.', '🗣️', 'Advice Slip API']
+            ['cat', 'Cat Facts', 'Random cat facts with history.', '🐱', 'Cat Facts API'], ['useless', 'Useless Facts', 'Random useless facts worth knowing.', '💡', 'Useless Facts API'], ['advice', 'Daily Advice', 'Random advice for the day.', '🗣️', 'Advice Slip API']
         ];
         factApps.forEach(function (f) {
             add('fact-' + cityStoreSlug(f[1]), f[1], 'Facts', 'fact', { source: f[0] }, f[3], f[2], '#ffcc00', f[4]);
         });
+        var rainCities = [
+            ['London', 51.5072, -0.1276], ['Tokyo', 35.6762, 139.6503], ['Singapore', 1.3521, 103.8198], ['Mumbai', 19.076, 72.8777]
+        ];
+        rainCities.forEach(function (c) {
+            add('rain-' + cityStoreSlug(c[0]), 'Rain ' + c[0], 'Weather', 'rain', { city: c[0], lat: c[1], lon: c[2] }, '🌧️', 'Hourly rain chance and expected rainfall for ' + c[0] + '.', '#3478c8', 'Open-Meteo');
+        });
+        var windCities = [
+            ['New York', 40.7128, -74.006], ['Sydney', -33.8688, 151.2093], ['Berlin', 52.52, 13.405], ['Dubai', 25.2048, 55.2708]
+        ];
+        windCities.forEach(function (c) {
+            add('wind-' + cityStoreSlug(c[0]), 'Wind ' + c[0], 'Weather', 'wind', { city: c[0], lat: c[1], lon: c[2] }, '💨', 'Current wind, gusts and direction for ' + c[0] + '.', '#5ac8fa', 'Open-Meteo');
+        });
+        var sunCities = [
+            ['Tokyo', 35.6762, 139.6503], ['London', 51.5072, -0.1276], ['New York', 40.7128, -74.006], ['Cairo', 30.0444, 31.2357]
+        ];
+        sunCities.forEach(function (c) {
+            add('sun-' + cityStoreSlug(c[0]), 'Sunrise ' + c[0], 'Weather', 'sun', { city: c[0], lat: c[1], lon: c[2] }, '🌅', 'Sunrise, sunset and daylight hours for ' + c[0] + '.', '#ff9500', 'Open-Meteo');
+        });
+        var waveCities = [['Lisbon', 38.7223, -9.1393], ['Sydney', -33.8688, 151.2093]];
+        waveCities.forEach(function (c) {
+            add('waves-' + cityStoreSlug(c[0]), 'Surf ' + c[0], 'Environment', 'waves', { city: c[0], lat: c[1], lon: c[2] }, '🌊', 'Wave height, period and swell direction for ' + c[0] + '.', '#32ade6', 'Open-Meteo');
+        });
+        add('moon-phase', 'Moon Phase', 'Space', 'moon', {}, '🌙', 'Current moon phase, illumination and moon age.', '#5e5ce6', 'Built-in');
+        add('periodic-table', 'Periodic Table', 'Learning', 'periodic', {}, '⚗️', 'Browse chemical elements with symbols and atomic data.', '#5856d6', 'Built-in');
+        add('crypto-global', 'Crypto Market Overview', 'Finance', 'cryptoglobal', {}, '🌐', 'Total crypto market cap, volume and Bitcoin dominance.', '#2c7be5', 'CoinGecko');
+        add('crypto-trending', 'Trending Coins', 'Finance', 'trending', {}, '📈', 'Coins with the most search interest right now.', '#34c759', 'CoinGecko');
+        add('fear-greed', 'Fear & Greed Index', 'Finance', 'feargreed', {}, '😨', 'Crypto market sentiment score with recent history.', '#ff9500', 'Alternative.me');
+        var hnFeeds = [
+            ['top', 'Hacker News Top', '🔥', 'Top stories from Hacker News.'], ['new', 'Hacker News New', '🆕', 'Newest stories from Hacker News.'], ['ask', 'Hacker News Ask', '❓', 'Ask HN questions from the community.'],
+            ['show', 'Hacker News Show', '🚀', 'Show HN projects and launches.'], ['jobs', 'Hacker News Jobs', '💼', 'Latest Hacker News job posts.']
+        ];
+        hnFeeds.forEach(function (f) {
+            add('hn-' + f[0], f[1], 'News', 'hn', { feed: f[0] }, f[2], f[3], '#ff6600', 'Hacker News');
+        });
+        add('github-user', 'GitHub User Finder', 'Tech', 'githubuser', {}, '🐙', 'Look up a GitHub profile, followers and repositories.', '#24292f', 'GitHub');
+        add('github-repos', 'GitHub Repo Search', 'Tech', 'githubrepo', {}, '🔎', 'Search GitHub repositories by name or topic.', '#24292f', 'GitHub');
+        add('iss-tracker', 'ISS Tracker', 'Space', 'iss', {}, '🛰️', 'Live position, altitude and speed of the space station.', '#0a84ff', 'Where the ISS at');
+        add('random-user', 'Random Person', 'People', 'randomuser', {}, '🧑', 'Generate a random person profile with photo and details.', '#32ade6', 'Random User');
+        var clockCities = [
+            ['New York', 'America/New_York'], ['London', 'Europe/London'], ['Tokyo', 'Asia/Tokyo'], ['Sydney', 'Australia/Sydney'], ['Paris', 'Europe/Paris'],
+            ['Dubai', 'Asia/Dubai'], ['Singapore', 'Asia/Singapore'], ['Los Angeles', 'America/Los_Angeles'], ['Berlin', 'Europe/Berlin'], ['Mumbai', 'Asia/Kolkata']
+        ];
+        clockCities.forEach(function (c) {
+            add('clock-' + cityStoreSlug(c[0]), c[0] + ' Clock', 'Travel', 'clock', { city: c[0], tz: c[1] }, '🕒', 'Live local time, date and time zone for ' + c[0] + '.', '#0a84ff', 'Device clock');
+        });
+        add('timezone-converter', 'Timezone Converter', 'Travel', 'tzconv', {}, '🌐', 'Convert a date and time between two time zones.', '#5856d6', 'Built-in');
+        var holidayCountries = [['US', 'United States'], ['GB', 'United Kingdom'], ['CA', 'Canada'], ['AU', 'Australia']];
+        holidayCountries.forEach(function (c) {
+            add('holidays-' + c[0].toLowerCase(), c[1] + ' Holidays', 'Travel', 'holidays', { code: c[0], country: c[1] }, '📅', 'Public holiday dates for ' + c[1] + ' this year.', '#ff9500', 'Nager.Date');
+        });
+        add('ip-lookup', 'IP Lookup', 'Travel', 'ip', {}, '📡', 'Find your public IP, location and internet provider.', '#32ade6', 'ipwho.is');
+        add('zip-lookup', 'ZIP Code Lookup', 'Travel', 'zip', {}, '🏷️', 'Find cities, state and coordinates from a US ZIP code.', '#af52de', 'Zippopotam.us');
+        add('name-origin', 'Name Origin Guesser', 'People', 'nameguess', { mode: 'origin' }, '🌍', 'Guess the likely origin countries for a first name.', '#34c759', 'Nationalize.io');
+        add('name-age', 'Name Age Guesser', 'People', 'nameguess', { mode: 'age' }, '🎂', 'Estimate the average age for a first name.', '#ff9500', 'Agify.io');
+        add('name-gender', 'Name Gender Guesser', 'People', 'nameguess', { mode: 'gender' }, '🪪', 'Guess the likely gender for a first name.', '#ff375f', 'Genderize.io');
+        add('city-coordinates', 'City Coordinates', 'Travel', 'geocoords', {}, '📍', 'Find latitude, longitude and population for any city.', '#ff3b30', 'Open-Meteo');
+        add('uk-carbon', 'UK Carbon Intensity', 'Environment', 'carbon', {}, '⚡', 'Current UK electricity carbon intensity and mix forecast.', '#34c759', 'National Grid ESO');
+        add('random-wikipedia', 'Random Wikipedia', 'Books', 'randomwiki', {}, '🎲', 'Open a random Wikipedia summary and discover something new.', '#8e8e93', 'Wikipedia');
+        add('dictionary', 'Dictionary', 'Books', 'dictionary', {}, '📕', 'Look up word meanings, phonetics and example sentences.', '#ff375f', 'dictionaryapi.dev');
+        add('thesaurus', 'Thesaurus', 'Books', 'datamuse', { mode: 'syn' }, '📝', 'Find synonyms for a word.', '#5856d6', 'Datamuse');
+        add('rhyme-finder', 'Rhyme Finder', 'Books', 'datamuse', { mode: 'rhyme' }, '🎵', 'Find words that rhyme with a word.', '#af52de', 'Datamuse');
+        add('word-association', 'Word Association', 'Books', 'datamuse', { mode: 'assoc' }, '🔗', 'Find words strongly linked to a topic.', '#34c759', 'Datamuse');
+        add('daily-quotes', 'Random Quotes', 'Books', 'quote', {}, '💬', 'Read random quotes from famous authors.', '#8e8e93', 'DummyJSON');
+        add('poetry-finder', 'Poetry Finder', 'Books', 'poetry', {}, '🪶', 'Browse poems by author from PoetryDB.', '#af52de', 'PoetryDB');
+        add('book-search', 'Book Search', 'Books', 'openlibsearch', {}, '🔎', 'Search Open Library for books, authors and covers.', '#af52de', 'Open Library');
+        add('lyrics-search', 'Lyrics Search', 'Music', 'lyrics', {}, '🎤', 'Find song lyrics by artist and title.', '#ff2d55', 'Lyrics.ovh');
+        add('bible-verses', 'Bible Verse Lookup', 'Books', 'bible', {}, '✝️', 'Read Bible verses by reference such as John 3:16.', '#5856d6', 'bible-api.com');
+        add('research-papers', 'Research Papers', 'Learning', 'research', {}, '🔬', 'Search scholarly papers, authors and journals.', '#007aff', 'Crossref');
+        add('recipe-finder', 'Recipe Finder', 'Food', 'recipesearch', {}, '🍳', 'Search meal recipes by name and view ingredients.', '#ff6b35', 'TheMealDB');
+        add('cocktail-finder', 'Cocktail Finder', 'Food', 'cocktailsearch', {}, '🍹', 'Search cocktail recipes by name and view steps.', '#ff375f', 'TheCocktailDB');
+        add('random-meal', 'Random Meal', 'Food', 'randommeal', {}, '🍲', 'Get a random meal recipe with ingredients and steps.', '#ff6b35', 'TheMealDB');
+        add('random-cocktail', 'Random Cocktail', 'Food', 'randomcocktail', {}, '🍸', 'Get a random cocktail recipe with ingredients and steps.', '#ff375f', 'TheCocktailDB');
+        add('ingredient-list', 'Ingredient List', 'Food', 'ingredients', {}, '🥕', 'Browse and filter common cooking ingredients.', '#34c759', 'TheMealDB');
+        add('fox-photos', 'Fox Photos', 'Photos', 'fox', {}, '🦊', 'View random fox photos from RandomFox.', '#ff9500', 'randomfox.ca');
+        add('nasa-images', 'NASA Image Search', 'Space', 'nasaimages', {}, '🛰️', 'Search NASA images of space, Earth and missions.', '#0a84ff', 'NASA');
+        add('tv-guide', 'TV Show Guide', 'Media', 'tv', {}, '📺', 'Search TV shows with ratings, genres and summaries.', '#5856d6', 'TVMaze');
+        add('rick-and-morty', 'Rick & Morty Characters', 'Media', 'rickmorty', {}, '🧪', 'Browse characters with photos, species and status.', '#34c759', 'rickandmortyapi.com');
+        add('star-wars', 'Star Wars Characters', 'Media', 'starwars', {}, '⭐', 'Browse Star Wars characters with physical details.', '#ffcc00', 'swapi.info');
+        add('harry-potter', 'Harry Potter Characters', 'Media', 'harrypotter', {}, '⚡', 'Browse Harry Potter characters, houses and actors.', '#af52de', 'hp-api');
+        add('avatar-maker', 'Avatar Maker', 'Photos', 'avatar', {}, '🧑‍🎨', 'Create a random cartoon avatar image from a name.', '#5e5ce6', 'DiceBear');
+        add('fact-dog-facts', 'Dog Facts', 'Facts', 'fact', { source: 'dog' }, '🐶', 'Random dog facts with history.', '#c08457', 'Dog API');
+        var toolApps = [
+            ['loan', 'Loan Calculator', 'Finance', '🏦', 'Estimate monthly payments and total interest for a loan.', '#34c759'],
+            ['savings', 'Savings Goal Planner', 'Finance', '🐷', 'See how much to save each month to reach a goal.', '#34c759'],
+            ['compound', 'Compound Interest', 'Finance', '📈', 'Project investment growth with monthly contributions.', '#2c7be5'],
+            ['tip', 'Tip Split', 'Finance', '🧾', 'Split a bill and add a tip between friends.', '#ff9500'],
+            ['discount', 'Discount Calculator', 'Finance', '🏷️', 'Find sale price and money saved.', '#ff375f'],
+            ['fuelcost', 'Fuel Cost Calculator', 'Finance', '⛽', 'Estimate trip fuel cost from distance and efficiency.', '#ff9500'],
+            ['gpa', 'GPA Calculator', 'Finance', '🎓', 'Estimate weighted GPA from course grades and credits.', '#5856d6'],
+            ['multtable', 'Multiplication Table', 'Learning', '✖️', 'Practice and view times tables up to 12.', '#ff9f0a'],
+            ['tictactoe', 'Tic Tac Toe', 'Games', '❌', 'Play Tic Tac Toe against a simple computer.', '#0a84ff'],
+            ['rps', 'Rock Paper Scissors', 'Games', '✂️', 'Play Rock Paper Scissors against the computer.', '#34c759'],
+            ['memory', 'Memory Match', 'Games', '🃏', 'Find matching pairs in a memory card game.', '#af52de'],
+            ['guess', 'Number Guess', 'Games', '🔢', 'Guess a secret number with high or low hints.', '#ff9500'],
+            ['dice', 'Dice Roller', 'Games', '🎲', 'Roll one or two dice and see the total.', '#8e8e93'],
+            ['coinflip', 'Coin Flip', 'Games', '🪙', 'Flip a coin and track heads and tails.', '#ffcc00'],
+            ['scramble', 'Word Scramble', 'Games', '🔤', 'Unscramble a random word against the clock.', '#5856d6'],
+            ['reaction', 'Reaction Test', 'Games', '⚡', 'Measure your reaction time in milliseconds.', '#ff3b30'],
+            ['mathquiz', 'Math Quiz', 'Games', '➕', 'Answer quick arithmetic questions.', '#0a84ff'],
+            ['typingtest', 'Typing Test', 'Games', '⌨️', 'Check your typing speed and accuracy.', '#32ade6'],
+            ['hangman', 'Hangman', 'Games', '🪢', 'Guess the hidden word one letter at a time.', '#af52de'],
+            ['magic8', 'Magic 8 Ball', 'Games', '🎱', 'Ask a question and get a random answer.', '#5e5ce6'],
+            ['calculator', 'Calculator', 'Utilities', '🧮', 'Do quick arithmetic with a simple calculator.', '#ff9500'],
+            ['percentage', 'Percentage Calculator', 'Utilities', '％', 'Calculate percentages, increases and decreases.', '#0a84ff'],
+            ['age', 'Age Calculator', 'Utilities', '🎈', 'Find exact age and days until the next birthday.', '#ff375f'],
+            ['datediff', 'Date Difference', 'Utilities', '📆', 'Count days, weeks and months between two dates.', '#5856d6'],
+            ['timeduration', 'Time Duration Calculator', 'Utilities', '⏱️', 'Add or subtract hours and minutes.', '#32ade6'],
+            ['countdown', 'Countdown Timer', 'Utilities', '⏳', 'Run a countdown timer with an alarm message.', '#ff3b30'],
+            ['stopwatch', 'Stopwatch', 'Utilities', '🟢', 'Time an activity with start, pause and reset.', '#34c759'],
+            ['pomodoro', 'Pomodoro Timer', 'Utilities', '🍅', 'Work in focus sessions with short breaks.', '#ff6b35'],
+            ['water', 'Water Intake Tracker', 'Utilities', '💧', 'Estimate daily water intake from weight and activity.', '#32ade6'],
+            ['sleep', 'Sleep Calculator', 'Utilities', '😴', 'Find good bedtimes from wake-up time and sleep cycles.', '#5e5ce6'],
+            ['calorie', 'Calorie Calculator', 'Utilities', '🍎', 'Estimate daily calories from age, size and activity.', '#ff9500'],
+            ['bmi', 'BMI Calculator', 'Utilities', '⚖️', 'Calculate body mass index from height and weight.', '#34c759'],
+            ['pace', 'Running Pace Calculator', 'Utilities', '🏃', 'Convert distance and time into running pace.', '#ff3b30'],
+            ['length', 'Length Converter', 'Utilities', '📏', 'Convert between meters, feet, miles and more.', '#0a84ff'],
+            ['temp', 'Temperature Converter', 'Utilities', '🌡️', 'Convert Celsius, Fahrenheit and Kelvin.', '#ff9500'],
+            ['weight', 'Weight Converter', 'Utilities', '🏋️', 'Convert kilograms, pounds, ounces and stones.', '#8e8e93'],
+            ['volume', 'Volume Converter', 'Utilities', '🧪', 'Convert liters, gallons, cups and milliliters.', '#32ade6'],
+            ['speed', 'Speed Converter', 'Utilities', '🚀', 'Convert km/h, mph, knots and m/s.', '#ff375f'],
+            ['datasize', 'Data Size Converter', 'Utilities', '💾', 'Convert bytes, KB, MB, GB and TB.', '#5856d6'],
+            ['roman', 'Roman Numeral Converter', 'Utilities', '🏛️', 'Convert numbers to and from Roman numerals.', '#af52de'],
+            ['binary', 'Binary and Hex Converter', 'Utilities', '💻', 'Convert numbers between decimal, binary and hex.', '#0a84ff'],
+            ['base64', 'Base64 Encoder', 'Utilities', '🔐', 'Encode or decode Base64 text.', '#8e8e93'],
+            ['urlenc', 'URL Encoder', 'Utilities', '🔗', 'Encode or decode URL text.', '#32ade6'],
+            ['wordcount', 'Word Counter', 'Utilities', '📄', 'Count words, characters, sentences and reading time.', '#34c759'],
+            ['caseconv', 'Case Converter', 'Utilities', '🔠', 'Change text to upper, lower, title or sentence case.', '#ff9500'],
+            ['lorem', 'Lorem Ipsum Generator', 'Utilities', '📝', 'Create placeholder paragraphs for design work.', '#8e8e93'],
+            ['password', 'Password Generator', 'Utilities', '🔑', 'Create strong random passwords with options.', '#ff3b30'],
+            ['randomnum', 'Random Number Generator', 'Utilities', '🎯', 'Pick a random number in any range.', '#5e5ce6'],
+            ['picker', 'Random Picker', 'Utilities', '🎰', 'Choose a random item from your own list.', '#34c759'],
+            ['todo', 'To-Do List', 'Utilities', '✅', 'Keep a simple checklist that saves on this device.', '#0a84ff'],
+            ['notes', 'Quick Notes', 'Utilities', '🗒️', 'Write quick notes that save on this device.', '#ffcc00'],
+            ['shopping', 'Shopping List', 'Utilities', '🛒', 'Make a shopping list with checkboxes that saves.', '#34c759'],
+            ['color', 'Color Converter', 'Utilities', '🎨', 'Convert colors between HEX, RGB and HSL.', '#ff375f'],
+            ['morse', 'Morse Code Translator', 'Utilities', '📻', 'Translate text to and from Morse code.', '#5856d6'],
+            ['fraction', 'Fraction Calculator', 'Utilities', '➗', 'Add, subtract, multiply and divide fractions.', '#8e8e93'],
+            ['zodiac', 'Zodiac Sign Finder', 'Utilities', '♈', 'Find a zodiac sign from a birth date.', '#af52de'],
+            ['calendar', 'Monthly Calendar', 'Utilities', '📅', 'View a month calendar and today\'s date.', '#ff3b30'],
+            ['aspect', 'Aspect Ratio Calculator', 'Utilities', '🖥️', 'Find missing width or height for a screen size.', '#0a84ff'],
+            ['unitprice', 'Unit Price Calculator', 'Utilities', '🛍️', 'Compare products by price per unit.', '#34c759'],
+            ['sha256', 'SHA-256 Hash', 'Utilities', '🔒', 'Create a SHA-256 hash from text.', '#5856d6'],
+            ['tally', 'Tally Counter', 'Utilities', '🔢', 'Count things with a simple tap counter.', '#ff9500']
+        ];
+        toolApps.forEach(function (t) {
+            add('tool-' + t[0], t[1], t[2], 'tool', { tool: t[0] }, t[3], t[4], t[5], 'Built-in');
+        });
+        var buckets = [], bucketIndex = {};
+        out.forEach(function (app) {
+            if (!Object.prototype.hasOwnProperty.call(bucketIndex, app.category)) {
+                bucketIndex[app.category] = buckets.length;
+                buckets.push([]);
+            }
+            buckets[bucketIndex[app.category]].push(app);
+        });
+        var mixed = [], more = true;
+        while (more) {
+            more = false;
+            for (var bi = 0; bi < buckets.length; bi++) {
+                if (buckets[bi].length) { mixed.push(buckets[bi].shift()); more = true; }
+            }
+        }
         chStoreCatalogById = map;
-        chStoreCatalogCache = out.slice(0, 250);
+        chStoreCatalogCache = mixed.slice(0, 250);
         return chStoreCatalogCache;
     }
     function cityStoreAppById(id) {
@@ -5408,11 +5552,13 @@
         function urlFor() {
             if (source === 'cat') return 'https://catfact.ninja/fact';
             if (source === 'advice') return 'https://api.adviceslip.com/advice';
+            if (source === 'dog') return 'https://dogapi.dog/api/v2/facts?limit=1';
             return 'https://uselessfacts.jsph.pl/api/v2/facts/random?language=en';
         }
         function textFrom(d) {
             if (source === 'cat') return d && d.fact;
             if (source === 'advice') return d && d.slip && d.slip.advice;
+            if (source === 'dog') return d && d.data && d.data[0] && d.data[0].attributes ? d.data[0].attributes.body : '';
             return d && d.text;
         }
         function load() {
@@ -5430,6 +5576,1977 @@
             });
         }
         load();
+    }
+    function cityStoreWindDir(deg) {
+        var d = ((Number(deg) || 0) % 360 + 360) % 360;
+        return ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(d / 45) % 8];
+    }
+    function cityStoreStripHtml(s) {
+        return String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    function cityStoreFlagEmoji(code) {
+        code = String(code || '').toUpperCase();
+        if (code.length !== 2) return '';
+        return String.fromCodePoint(127397 + code.charCodeAt(0), 127397 + code.charCodeAt(1));
+    }
+    function cityStoreRenderRain(app) {
+        var p = app.param;
+        var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + p.lat + '&longitude=' + p.lon + '&current=temperature_2m,precipitation,weather_code&hourly=precipitation_probability,precipitation&timezone=auto&forecast_days=1';
+        cityStoreFetch(url, function (err, d) {
+            if (err) return cityStoreAppError(err);
+            try {
+                var cur = d.current || {}, hourly = d.hourly || {};
+                var times = hourly.time || [], probs = hourly.precipitation_probability || [], rain = hourly.precipitation || [];
+                var hi = 0;
+                for (var i = 0; i < times.length; i++) { if (times[i] >= (cur.time || '')) { hi = i; break; } }
+                var maxProb = 0, total = 0, hours = '';
+                for (var j = hi; j < Math.min(hi + 12, times.length); j++) {
+                    var pr = Number(probs[j]) || 0;
+                    var mm = Number(rain[j]) || 0;
+                    if (pr > maxProb) maxProb = pr;
+                    total += mm;
+                    hours += `<div class='ch-store-hour'><span>${times[j].slice(11, 16)}</span><b>${Math.round(pr)}%</b><small>${mm.toFixed(1)} mm</small></div>`;
+                }
+                var html = `<div class='ch-store-card ch-store-hero'><div class='ch-store-hero-city'>${cityStoreEsc(p.city)}</div><div class='ch-store-temp'>${Math.round(Number(cur.temperature_2m) || 0)}°</div><div class='ch-store-cond'>${cityStoreWeatherLabel(cur.weather_code)} · Rain forecast</div><div class='ch-store-metrics'><div><b>${Math.round(maxProb)}%</b><span>max chance</span></div><div><b>${total.toFixed(1)} mm</b><span>next 12h</span></div><div><b>${cur.precipitation != null ? Number(cur.precipitation).toFixed(1) : '0.0'} mm</b><span>rain now</span></div><div><b>${cityStoreWeatherLabel(cur.weather_code)}</b><span>conditions</span></div></div></div><div class='ch-store-card'><div class='ch-store-card-title'>Rain chance next 12 hours</div><div class='ch-store-hours'>${hours}</div></div>`;
+                cityStoreSetBody(html);
+            } catch (e) { cityStoreAppError('Bad rain data'); }
+        });
+    }
+    function cityStoreRenderWind(app) {
+        var p = app.param;
+        var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + p.lat + '&longitude=' + p.lon + '&current=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m&hourly=wind_speed_10m,wind_gusts_10m&timezone=auto&forecast_days=1';
+        cityStoreFetch(url, function (err, d) {
+            if (err) return cityStoreAppError(err);
+            try {
+                var cur = d.current || {}, hourly = d.hourly || {};
+                var times = hourly.time || [], speeds = hourly.wind_speed_10m || [], gusts = hourly.wind_gusts_10m || [];
+                var hi = 0;
+                for (var i = 0; i < times.length; i++) { if (times[i] >= (cur.time || '')) { hi = i; break; } }
+                var hours = '';
+                for (var j = hi; j < Math.min(hi + 8, times.length); j++) {
+                    hours += `<div class='ch-store-hour'><span>${times[j].slice(11, 16)}</span><b>${Math.round(Number(speeds[j]) || 0)} km/h</b><small>gust ${Math.round(Number(gusts[j]) || 0)}</small></div>`;
+                }
+                var html = `<div class='ch-store-card ch-store-hero'><div class='ch-store-hero-city'>${cityStoreEsc(p.city)}</div><div class='ch-store-temp'>${Math.round(Number(cur.wind_speed_10m) || 0)}<span style='font-size:10px;font-weight:600'> km/h</span></div><div class='ch-store-cond'>Wind ${cityStoreWindDir(cur.wind_direction_10m)} · Gusts ${Math.round(Number(cur.wind_gusts_10m) || 0)} km/h</div><div class='ch-store-metrics'><div><b>${cityStoreWindDir(cur.wind_direction_10m)}</b><span>direction</span></div><div><b>${Math.round(Number(cur.wind_gusts_10m) || 0)} km/h</b><span>gusts</span></div><div><b>${Math.round(Number(cur.wind_direction_10m) || 0)}°</b><span>bearing</span></div><div><b>${Math.round(Number(cur.temperature_2m) || 0)}°</b><span>temperature</span></div></div></div><div class='ch-store-card'><div class='ch-store-card-title'>Wind next 8 hours</div><div class='ch-store-hours'>${hours}</div></div>`;
+                cityStoreSetBody(html);
+            } catch (e) { cityStoreAppError('Bad wind data'); }
+        });
+    }
+    function cityStoreRenderSun(app) {
+        var p = app.param;
+        var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + p.lat + '&longitude=' + p.lon + '&current=temperature_2m,weather_code&daily=sunrise,sunset,daylight_duration&timezone=auto&forecast_days=4';
+        cityStoreFetch(url, function (err, d) {
+            if (err) return cityStoreAppError(err);
+            try {
+                var cur = d.current || {}, daily = d.daily || {};
+                var rise = daily.sunrise || [], set = daily.sunset || [], day = daily.daylight_duration || [];
+                var hours = day[0] != null ? (Number(day[0]) / 3600).toFixed(1) : '--';
+                var rows = '';
+                for (var i = 0; i < rise.length; i++) {
+                    rows += `<div class='ch-store-day'><span>${daily.time[i].slice(5)}</span><span>${rise[i].slice(11, 16)} · ${set[i].slice(11, 16)}</span><b>${day[i] != null ? (Number(day[i]) / 3600).toFixed(1) + ' h' : ''}</b></div>`;
+                }
+                var html = `<div class='ch-store-card ch-store-hero'><div class='ch-store-hero-city'>${cityStoreEsc(p.city)}</div><div class='ch-store-temp'>${rise[0].slice(11, 16)}</div><div class='ch-store-cond'>Sunrise today · ${cityStoreWeatherLabel(cur.weather_code)}</div><div class='ch-store-metrics'><div><b>${rise[0].slice(11, 16)}</b><span>sunrise</span></div><div><b>${set[0].slice(11, 16)}</b><span>sunset</span></div><div><b>${hours} h</b><span>daylight</span></div><div><b>${Math.round(Number(cur.temperature_2m) || 0)}°</b><span>temperature</span></div></div></div><div class='ch-store-card'><div class='ch-store-card-title'>Next 4 days</div>${rows}</div>`;
+                cityStoreSetBody(html);
+            } catch (e) { cityStoreAppError('Bad sun data'); }
+        });
+    }
+    function cityStoreRenderWaves(app) {
+        var p = app.param;
+        var url = 'https://marine-api.open-meteo.com/v1/marine?latitude=' + p.lat + '&longitude=' + p.lon + '&current=wave_height,wave_period,wave_direction&hourly=wave_height,wave_period&timezone=auto&forecast_days=1';
+        cityStoreFetch(url, function (err, d) {
+            if (err) return cityStoreAppError(err);
+            try {
+                var cur = d.current || {}, hourly = d.hourly || {};
+                var times = hourly.time || [], heights = hourly.wave_height || [], periods = hourly.wave_period || [];
+                var hi = 0;
+                for (var i = 0; i < times.length; i++) { if (times[i] >= (cur.time || '')) { hi = i; break; } }
+                var hours = '';
+                for (var j = hi; j < Math.min(hi + 8, times.length); j++) {
+                    if (heights[j] == null) continue;
+                    hours += `<div class='ch-store-hour'><span>${times[j].slice(11, 16)}</span><b>${Number(heights[j]).toFixed(1)} m</b><small>${periods[j] != null ? Number(periods[j]).toFixed(0) + ' s' : ''}</small></div>`;
+                }
+                var html = `<div class='ch-store-card ch-store-hero'><div class='ch-store-hero-city'>${cityStoreEsc(p.city)}</div><div class='ch-store-temp'>${Number(cur.wave_height || 0).toFixed(1)}<span style='font-size:10px;font-weight:600'> m</span></div><div class='ch-store-cond'>${cityStoreWindDir(cur.wave_direction)} swell · ${Number(cur.wave_period || 0).toFixed(0)} s period</div><div class='ch-store-metrics is-three'><div><b>${Number(cur.wave_height || 0).toFixed(1)} m</b><span>wave height</span></div><div><b>${Number(cur.wave_period || 0).toFixed(0)} s</b><span>period</span></div><div><b>${cityStoreWindDir(cur.wave_direction)}</b><span>swell direction</span></div></div></div><div class='ch-store-card'><div class='ch-store-card-title'>Wave trend</div><div class='ch-store-hours'>${hours || `<div class='ch-store-muted'>No hourly wave data.</div>`}</div></div>`;
+                cityStoreSetBody(html);
+            } catch (e) { cityStoreAppError('Bad wave data'); }
+        });
+    }
+    function cityStoreRenderMoon() {
+        var now = new Date();
+        var syn = 29.530588853;
+        var ref = Date.UTC(2000, 0, 6, 18, 14);
+        var age = ((now.getTime() - ref) / 86400000) % syn;
+        if (age < 0) age += syn;
+        var phase = age / syn;
+        var names = ['New Moon', 'Waxing Crescent', 'First Quarter', 'Waxing Gibbous', 'Full Moon', 'Waning Gibbous', 'Last Quarter', 'Waning Crescent'];
+        var idx = Math.floor((age + syn / 16) / (syn / 8)) % 8;
+        var icons = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'];
+        var illum = ((1 - Math.cos(2 * Math.PI * phase)) / 2) * 100;
+        var toFull = (phase <= 0.5 ? 0.5 - phase : 1.5 - phase) * syn;
+        var toNew = (1 - phase) * syn;
+        var html = `<div class='ch-store-card ch-store-hero' style='text-align:center'><div style='font-size:56px;line-height:1'>${icons[idx]}</div><div class='ch-store-hero-city'>${names[idx]}</div><div class='ch-store-cond'>${now.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</div><div class='ch-store-metrics'><div><b>${illum.toFixed(0)}%</b><span>illuminated</span></div><div><b>${age.toFixed(1)} d</b><span>moon age</span></div><div><b>${toFull.toFixed(1)} d</b><span>to full moon</span></div><div><b>${toNew.toFixed(1)} d</b><span>to new moon</span></div></div></div><div class='ch-store-card'><div class='ch-store-muted'>Moon phase is calculated on this device from the lunar cycle.</div></div>`;
+        cityStoreSetBody(html);
+    }
+    function cityStoreRenderCryptoGlobal() {
+        cityStoreFetch('https://api.coingecko.com/api/v3/global', function (err, d) {
+            if (err) return cityStoreAppError(err);
+            var g = d && d.data ? d.data : {};
+            var mcap = g.total_market_cap ? g.total_market_cap.usd : 0;
+            var vol = g.total_volume ? g.total_volume.usd : 0;
+            var btc = g.market_cap_percentage ? g.market_cap_percentage.btc : 0;
+            var eth = g.market_cap_percentage ? g.market_cap_percentage.eth : 0;
+            var chg = Number(g.market_cap_change_percentage_24h_usd) || 0;
+            var html = `<div class='ch-store-card ch-store-hero'><div class='ch-store-hero-city'>Global Crypto Market</div><div class='ch-store-price'>$${cityStoreCompact(mcap)}</div><div class='ch-store-cond'>Total market cap <span class='ch-store-change ${chg >= 0 ? 'is-up' : 'is-down'}'>${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%</span> in 24h</div><div class='ch-store-metrics'><div><b>$${cityStoreCompact(vol)}</b><span>24h volume</span></div><div><b>${Number(btc).toFixed(1)}%</b><span>BTC dominance</span></div><div><b>${Number(eth).toFixed(1)}%</b><span>ETH dominance</span></div><div><b>${Number(g.active_cryptocurrencies || 0).toLocaleString()}</b><span>coins</span></div></div></div><div class='ch-store-card'><div class='ch-store-muted'>Updated ${g.updated_at ? new Date(g.updated_at * 1000).toLocaleString() : 'now'} · CoinGecko</div></div>`;
+            cityStoreSetBody(html);
+        });
+    }
+    function cityStoreRenderTrending() {
+        cityStoreFetch('https://api.coingecko.com/api/v3/search/trending', function (err, d) {
+            if (err) return cityStoreAppError(err);
+            var arr = d && d.coins ? d.coins : [];
+            if (!arr.length) return cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-muted'>No trending coins right now.</div></div>`);
+            var rows = arr.map(function (c) {
+                var it = c.item || {};
+                var price = it.data && it.data.price != null ? it.data.price : null;
+                var chg = it.data && it.data.price_change_percentage_24h && it.data.price_change_percentage_24h.usd;
+                return `<div class='ch-store-trend-row'><span class='ch-store-trend-rank'>#${it.market_cap_rank || '—'}</span>${it.thumb ? `<img src='${cityStoreAttr(it.thumb)}' alt=''>` : ''}<div class='ch-store-trend-info'><b>${cityStoreEsc(it.name || '')}</b><span>${cityStoreEsc((it.symbol || '').toUpperCase())}</span></div><div class='ch-store-trend-price'><b>${price != null ? '$' + Number(price).toLocaleString(undefined, { maximumFractionDigits: 6 }) : '—'}</b>${chg != null ? `<span class='ch-store-change ${Number(chg) >= 0 ? 'is-up' : 'is-down'}'>${Number(chg) >= 0 ? '+' : ''}${Number(chg).toFixed(1)}%</span>` : ''}</div></div>`;
+            }).join('');
+            cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>Trending on CoinGecko</div>${rows}</div>`);
+        });
+    }
+    function cityStoreRenderFearGreed() {
+        cityStoreFetch('https://api.alternative.me/fng/?limit=7', function (err, d) {
+            if (err) return cityStoreAppError(err);
+            var arr = d && d.data ? d.data : [];
+            if (!arr.length) return cityStoreAppError('No sentiment data');
+            var cur = arr[0];
+            var val = Number(cur.value) || 0;
+            var rows = arr.map(function (x) {
+                var when = x.timestamp ? new Date(Number(x.timestamp) * 1000).toLocaleDateString() : '';
+                return `<div class='ch-store-day'><span>${when}</span><span>${cityStoreEsc(x.value_classification || '')}</span><b>${x.value}</b></div>`;
+            }).join('');
+            var html = `<div class='ch-store-card ch-store-hero'><div class='ch-store-hero-city'>Fear & Greed Index</div><div class='ch-store-temp'>${val}</div><div class='ch-store-cond'>${cityStoreEsc(cur.value_classification || '')}</div><div class='ch-store-bar'><span style='width:${Math.max(2, Math.min(100, val))}%;background:${val < 25 ? '#ff3b30' : val < 45 ? '#ff9500' : val < 55 ? '#ffcc00' : val < 75 ? '#8ecf3d' : '#34c759'}'></span></div></div><div class='ch-store-card'><div class='ch-store-card-title'>Last 7 days</div>${rows}</div>`;
+            cityStoreSetBody(html);
+        });
+    }
+    function cityStoreRenderHN(app) {
+        var feed = app.param.feed;
+        var endpoint = feed === 'ask' ? 'askstories' : feed === 'show' ? 'showstories' : feed === 'jobs' ? 'jobstories' : feed === 'new' ? 'newstories' : 'topstories';
+        cityStoreFetch('https://hacker-news.firebaseio.com/v0/' + endpoint + '.json', function (err, ids) {
+            if (err) return cityStoreAppError(err);
+            if (!Array.isArray(ids) || !ids.length) return cityStoreAppError('No stories found');
+            var picks = ids.slice(0, 10), items = [], left = picks.length;
+            picks.forEach(function (id, i) {
+                cityStoreFetch('https://hacker-news.firebaseio.com/v0/item/' + id + '.json', function (e, d) {
+                    items[i] = d;
+                    if (--left === 0) draw();
+                });
+            });
+            function draw() {
+                var rows = items.filter(Boolean).map(function (it) {
+                    var host = '';
+                    if (it.url) { try { host = new URL(it.url).hostname.replace(/^www\./, ''); } catch (e) {} }
+                    return `<div class='ch-store-hn-item'><b>${cityStoreEsc(it.title || 'Untitled')}</b><small>${it.score || 0} points · by ${cityStoreEsc(it.by || '')} · ${it.descendants || 0} comments${host ? ' · ' + cityStoreEsc(host) : ''}</small></div>`;
+                }).join('');
+                cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>${cityStoreEsc(app.name)}</div>${rows}</div>`);
+            }
+        });
+    }
+    function cityStoreRenderGithubUser() {
+        cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>GitHub User Finder</div><div class='ch-store-searchbar'><input id='chStoreGhUser' class='ch-store-input' type='search' value='torvalds' placeholder='GitHub username'><button type='button' class='ch-store-btn' id='chStoreGhUserGo' style='align-self:auto'>Find</button></div></div><div id='chStoreGhUserOut'></div>`);
+        function go() {
+            var inp = document.getElementById('chStoreGhUser');
+            var u = inp ? inp.value.trim() : '';
+            var out = document.getElementById('chStoreGhUserOut');
+            if (!u || !out) return;
+            out.innerHTML = `<div class='ch-store-loading'>Looking up ${cityStoreEsc(u)}...</div>`;
+            cityStoreFetch('https://api.github.com/users/' + encodeURIComponent(u), function (err, d) {
+                if (!document.getElementById('chStoreGhUserOut')) return;
+                if (err) { out.innerHTML = `<div class='ch-store-card ch-store-error'><b>User not found</b><span>${cityStoreEsc(err)}</span></div>`; return; }
+                var html = `<div class='ch-store-card ch-store-hero'><div class='ch-store-gh-head'>${d.avatar_url ? `<img class='ch-store-avatar' src='${cityStoreAttr(d.avatar_url)}' alt=''>` : ''}<div><div class='ch-store-hero-city'>${cityStoreEsc(d.name || d.login || u)}</div><div class='ch-store-muted'>@${cityStoreEsc(d.login || u)}</div></div></div>${d.bio ? `<div class='ch-store-cond'>${cityStoreEsc(d.bio)}</div>` : ''}<div class='ch-store-metrics'><div><b>${d.public_repos || 0}</b><span>repos</span></div><div><b>${d.followers || 0}</b><span>followers</span></div><div><b>${d.following || 0}</b><span>following</span></div><div><b>${cityStoreEsc(d.location || '—')}</b><span>location</span></div></div></div><div class='ch-store-card tr' id='chStoreGhRepos'><div class='ch-store-muted'>Loading repositories...</div></div>`;
+                out.innerHTML = html;
+                cityStoreFetch('https://api.github.com/users/' + encodeURIComponent(u) + '/repos?sort=updated&per_page=5', function (e2, repos) {
+                    var wrap = document.getElementById('chStoreGhRepos');
+                    if (!wrap) return;
+                    if (e2 || !Array.isArray(repos) || !repos.length) { wrap.innerHTML = `<div class='ch-store-muted'>No public repositories.</div>`; return; }
+                    wrap.innerHTML = `<div class='ch-store-card-title'>Recent repositories</div>` + repos.map(function (r) {
+                        return `<div class='ch-store-repo-row'><b>${cityStoreEsc(r.name || '')}</b><span>${cityStoreEsc(r.description || '')}</span><small>★ ${r.stargazers_count || 0} · ${cityStoreEsc(r.language || 'Unknown')}</small></div>`;
+                    }).join('');
+                });
+            });
+        }
+        var b = document.getElementById('chStoreGhUserGo');
+        if (b) b.addEventListener('click', function (e) { e.preventDefault(); go(); });
+        var inp2 = document.getElementById('chStoreGhUser');
+        if (inp2) inp2.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+        go();
+    }
+    function cityStoreRenderGithubRepo() {
+        cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>GitHub Repo Search</div><div class='ch-store-searchbar'><input id='chStoreGhRepo' class='ch-store-input' type='search' value='weather app' placeholder='Search repositories'><button type='button' class='ch-store-btn' id='chStoreGhRepoGo' style='align-self:auto'>Search</button></div></div><div id='chStoreGhRepoOut'></div>`);
+        function go() {
+            var inp = document.getElementById('chStoreGhRepo');
+            var q = inp ? inp.value.trim() : '';
+            var out = document.getElementById('chStoreGhRepoOut');
+            if (!q || !out) return;
+            out.innerHTML = `<div class='ch-store-loading'>Searching repositories...</div>`;
+            cityStoreFetch('https://api.github.com/search/repositories?q=' + encodeURIComponent(q) + '&sort=stars&order=desc&per_page=8', function (err, d) {
+                if (!document.getElementById('chStoreGhRepoOut')) return;
+                if (err) { out.innerHTML = `<div class='ch-store-card ch-store-error'><b>Search failed</b><span>${cityStoreEsc(err)}</span></div>`; return; }
+                var arr = d && d.items ? d.items : [];
+                if (!arr.length) { out.innerHTML = `<div class='ch-store-card'><div class='ch-store-muted'>No repositories found.</div></div>`; return; }
+                out.innerHTML = `<div class='ch-store-card'><div class='ch-store-card-title'>${arr.length} repositories</div>` + arr.map(function (r) {
+                    return `<div class='ch-store-repo-row'><b>${cityStoreEsc(r.full_name || r.name || '')}</b><span>${cityStoreEsc(r.description || '')}</span><small>★ ${r.stargazers_count || 0} · forks ${r.forks_count || 0} · ${cityStoreEsc(r.language || 'Unknown')}</small></div>`;
+                }).join('') + `</div>`;
+            });
+        }
+        var b = document.getElementById('chStoreGhRepoGo');
+        if (b) b.addEventListener('click', function (e) { e.preventDefault(); go(); });
+        var inp2 = document.getElementById('chStoreGhRepo');
+        if (inp2) inp2.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+        go();
+    }
+    function cityStoreRenderISS() {
+        function load() {
+            cityStoreSetBody(`<div class='ch-store-loading'>Locating the ISS...</div>`);
+            cityStoreFetch('https://api.wheretheiss.at/v1/satellites/25544', function (err, d) {
+                if (err) return cityStoreAppError(err);
+                var when = d.timestamp ? new Date(d.timestamp * 1000).toLocaleString() : 'now';
+                var html = `<div class='ch-store-card ch-store-hero'><div class='ch-store-hero-city'>International Space Station</div><div class='ch-store-temp'>${Number(d.latitude || 0).toFixed(2)}°<span style='font-size:10px;font-weight:600'> lat</span></div><div class='ch-store-cond'>${Number(d.longitude || 0).toFixed(2)}° longitude · ${cityStoreEsc(d.visibility || 'unknown')}</div><div class='ch-store-metrics'><div><b>${Math.round(Number(d.altitude) || 0)} km</b><span>altitude</span></div><div><b>${Math.round(Number(d.velocity) || 0).toLocaleString()} km/h</b><span>velocity</span></div><div><b>${Number(d.latitude || 0).toFixed(1)}°</b><span>latitude</span></div><div><b>${Number(d.longitude || 0).toFixed(1)}°</b><span>longitude</span></div></div></div><div class='ch-store-card'><div class='ch-store-muted'>Updated ${cityStoreEsc(when)}</div></div><button type='button' class='ch-store-btn' id='chStoreIssRefresh'>Refresh position</button>`;
+                cityStoreSetBody(html);
+                var b = document.getElementById('chStoreIssRefresh');
+                if (b) b.addEventListener('click', function (e) { e.preventDefault(); load(); });
+            });
+        }
+        load();
+    }
+    function cityStoreRenderRandomUser() {
+        function load() {
+            cityStoreSetBody(`<div class='ch-store-loading'>Finding a random person...</div>`);
+            cityStoreFetch('https://randomuser.me/api/', function (err, d) {
+                if (err) return cityStoreAppError(err);
+                var u = d && d.results && d.results[0];
+                if (!u) return cityStoreAppError('No person found');
+                var name = (u.name.first || '') + ' ' + (u.name.last || '');
+                var loc = [u.location && u.location.city, u.location && u.location.state, u.location && u.location.country].filter(Boolean).join(', ');
+                var html = `<div class='ch-store-card ch-store-hero'><div class='ch-store-gh-head'><img class='ch-store-avatar' src='${cityStoreAttr(u.picture && u.picture.large ? u.picture.large : '')}' alt=''><div><div class='ch-store-hero-city'>${cityStoreEsc(name.trim())}</div><div class='ch-store-muted'>${cityStoreEsc(u.email || '')}</div></div></div><div class='ch-store-metrics'><div><b>${u.dob ? u.dob.age : '—'}</b><span>age</span></div><div><b>${cityStoreEsc(u.gender || '—')}</b><span>gender</span></div><div><b>${cityStoreEsc(u.nat || '—')}</b><span>country code</span></div><div><b>${cityStoreEsc(u.location && u.location.timezone ? u.location.timezone.offset : '—')}</b><span>UTC offset</span></div></div></div><div class='ch-store-card'><div class='ch-store-card-title'>Contact</div><div class='ch-store-day'><span>Phone</span><b>${cityStoreEsc(u.phone || '—')}</b></div><div class='ch-store-day'><span>Location</span><b>${cityStoreEsc(loc || '—')}</b></div><div class='ch-store-day'><span>Street</span><b>${cityStoreEsc(u.location && u.location.street ? (u.location.street.number || '') + ' ' + (u.location.street.name || '') : '—')}</b></div></div><button type='button' class='ch-store-btn' id='chStoreUserNext'>New person</button>`;
+                cityStoreSetBody(html);
+                var b = document.getElementById('chStoreUserNext');
+                if (b) b.addEventListener('click', function (e) { e.preventDefault(); load(); });
+            });
+        }
+        load();
+    }
+    function cityStoreRenderClock(app) {
+        var p = app.param;
+        cityStoreSetBody(`<div class='ch-store-card ch-store-hero'><div class='ch-store-hero-city'>${cityStoreEsc(p.city)}</div><div class='ch-store-temp' id='chStoreClockTime'>--:--:--</div><div class='ch-store-cond' id='chStoreClockDate'>Loading...</div></div><div class='ch-store-card'><div class='ch-store-card-title'>Time zone</div><div class='ch-store-day'><span>Zone</span><b>${cityStoreEsc(p.tz)}</b></div><div class='ch-store-day'><span>Your time</span><b id='chStoreClockLocal'>--:--</b></div></div>`);
+        function tick() {
+            var tEl = document.getElementById('chStoreClockTime');
+            if (!tEl) return;
+            var now = new Date();
+            try {
+                tEl.textContent = now.toLocaleTimeString([], { timeZone: p.tz, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                var dEl = document.getElementById('chStoreClockDate');
+                if (dEl) dEl.textContent = now.toLocaleDateString([], { timeZone: p.tz, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                var lEl = document.getElementById('chStoreClockLocal');
+                if (lEl) lEl.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            } catch (e) { tEl.textContent = 'Unsupported time zone'; }
+            setTimeout(tick, 1000);
+        }
+        tick();
+    }
+    function cityStoreTimezoneOffset(ts, tz) {
+        var dtf = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+        var o = {};
+        dtf.formatToParts(new Date(ts)).forEach(function (p) { if (p.type !== 'literal') o[p.type] = p.value; });
+        var asUTC = Date.UTC(Number(o.year), Number(o.month) - 1, Number(o.day), Number(o.hour) % 24, Number(o.minute), Number(o.second));
+        return asUTC - ts;
+    }
+    function cityStoreZonedToUtc(dateStr, timeStr, tz) {
+        var dp = dateStr.split('-'), tp = timeStr.split(':');
+        var guess = Date.UTC(Number(dp[0]), Number(dp[1]) - 1, Number(dp[2]), Number(tp[0]) || 0, Number(tp[1]) || 0, 0);
+        var off = cityStoreTimezoneOffset(guess, tz);
+        var utc = guess - off;
+        var off2 = cityStoreTimezoneOffset(utc, tz);
+        if (off2 !== off) utc = guess - off2;
+        return utc;
+    }
+    function cityStoreRenderTzConv() {
+        var zones = [['UTC', 'UTC'], ['America/New_York', 'New York'], ['Europe/London', 'London'], ['Europe/Paris', 'Paris'], ['Europe/Berlin', 'Berlin'], ['Asia/Dubai', 'Dubai'], ['Asia/Kolkata', 'Mumbai'], ['Asia/Singapore', 'Singapore'], ['Asia/Tokyo', 'Tokyo'], ['Australia/Sydney', 'Sydney'], ['America/Los_Angeles', 'Los Angeles']];
+        var now = new Date();
+        var dateDef = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        var timeDef = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+        var opts = zones.map(function (z) { return [z[0], z[1] + ' (' + z[0] + ')']; });
+        var run = cityStoreToolForm([
+            { id: 'date', label: 'Date', type: 'date', value: dateDef },
+            { id: 'time', label: 'Time', type: 'time', value: timeDef },
+            { id: 'from', label: 'From time zone', type: 'select', value: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', options: opts },
+            { id: 'to', label: 'To time zone', type: 'select', value: 'Asia/Tokyo', options: opts }
+        ], 'Convert time', function (v) {
+            var out = document.getElementById('chStoreToolResult');
+            if (!out) return;
+            try {
+                var utc = cityStoreZonedToUtc(v.date, v.time, v.from);
+                var res = new Date(utc).toLocaleString([], { timeZone: v.to, weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+                var fromRes = new Date(utc).toLocaleString([], { timeZone: v.from, weekday: 'short', hour: '2-digit', minute: '2-digit' });
+                out.innerHTML = `<div class='ch-store-result-big'>${cityStoreEsc(res)}</div><div class='ch-store-muted'>${cityStoreEsc(fromRes)} in source zone</div>`;
+            } catch (e) { out.innerHTML = `<div class='ch-store-muted'>Could not convert this time.</div>`; }
+        });
+        run();
+    }
+    function cityStoreRenderHolidays(app) {
+        var code = app.param.code;
+        var year = new Date().getFullYear();
+        cityStoreFetch('https://date.nager.at/api/v3/PublicHolidays/' + year + '/' + code, function (err, d) {
+            if (err) return cityStoreAppError(err);
+            if (!Array.isArray(d)) return cityStoreAppError('No holidays found');
+            var today = new Date().toISOString().slice(0, 10);
+            var arr = d.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+            var rows = arr.map(function (h) {
+                var dt = new Date(h.date + 'T12:00:00');
+                var wd = dt.toLocaleDateString([], { weekday: 'short' });
+                var upcoming = h.date >= today;
+                return `<div class='ch-store-day'${upcoming ? '' : ' style="opacity:.55"'}><span>${h.date.slice(5)} · ${wd}</span><span>${cityStoreEsc(h.localName || h.name || '')}</span></div>`;
+            }).join('');
+            cityStoreSetBody(`<div class='ch-store-card ch-store-hero'><div class='ch-store-hero-city'>${cityStoreEsc(app.param.country)}</div><div class='ch-store-cond'>${arr.length} public holidays in ${year}</div></div><div class='ch-store-card'><div class='ch-store-card-title'>Holiday calendar</div>${rows}</div>`);
+        });
+    }
+    function cityStoreRenderIP() {
+        cityStoreFetch('https://ipwho.is/', function (err, d) {
+            if (err) return cityStoreAppError(err);
+            if (!d || d.success === false) return cityStoreAppError(d && d.message ? d.message : 'Lookup failed');
+            var loc = [d.city, d.region, d.country].filter(Boolean).join(', ');
+            var html = `<div class='ch-store-card ch-store-hero'><div class='ch-store-hero-city'>${cityStoreEsc(d.ip || '')}</div><div class='ch-store-cond'>${cityStoreEsc((d.flag && d.flag.emoji) || cityStoreFlagEmoji(d.country_code))} ${cityStoreEsc(loc || 'Unknown location')}</div><div class='ch-store-metrics'><div><b>${cityStoreEsc(d.country_code || '—')}</b><span>country</span></div><div><b>${cityStoreEsc(d.postal || '—')}</b><span>postal</span></div><div><b>${cityStoreEsc(d.timezone && d.timezone.id ? d.timezone.id : '—')}</b><span>time zone</span></div><div><b>${cityStoreEsc(d.connection && d.connection.isp ? d.connection.isp : '—')}</b><span>provider</span></div></div></div><div class='ch-store-card'><div class='ch-store-card-title'>Location</div><div class='ch-store-day'><span>Latitude</span><b>${Number(d.latitude || 0).toFixed(4)}</b></div><div class='ch-store-day'><span>Longitude</span><b>${Number(d.longitude || 0).toFixed(4)}</b></div><div class='ch-store-day'><span>Continent</span><b>${cityStoreEsc(d.continent || '—')}</b></div></div>`;
+            cityStoreSetBody(html);
+        });
+    }
+    function cityStoreRenderZip() {
+        cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>US ZIP Code Lookup</div><div class='ch-store-searchbar'><input id='chStoreZip' class='ch-store-input' type='text' inputmode='numeric' value='90210' placeholder='ZIP code'><button type='button' class='ch-store-btn' id='chStoreZipGo' style='align-self:auto'>Lookup</button></div></div><div id='chStoreZipOut'></div>`);
+        function go() {
+            var inp = document.getElementById('chStoreZip');
+            var zip = inp ? inp.value.replace(/\D/g, '').slice(0, 5) : '';
+            var out = document.getElementById('chStoreZipOut');
+            if (!zip || !out) return;
+            out.innerHTML = `<div class='ch-store-loading'>Looking up ${zip}...</div>`;
+            cityStoreFetch('https://api.zippopotam.us/us/' + zip, function (err, d) {
+                if (!document.getElementById('chStoreZipOut')) return;
+                if (err) { out.innerHTML = `<div class='ch-store-card ch-store-error'><b>ZIP code not found</b><span>${cityStoreEsc(err)}</span></div>`; return; }
+                var places = d && d.places ? d.places : [];
+                if (!places.length) { out.innerHTML = `<div class='ch-store-card'><div class='ch-store-muted'>No places found.</div></div>`; return; }
+                var rows = places.map(function (p) {
+                    return `<div class='ch-store-card'><div class='ch-store-card-title'>${cityStoreEsc(p['place name'] || '')}, ${cityStoreEsc(p['state abbreviation'] || '')}</div><div class='ch-store-muted'>${cityStoreEsc(p.state || '')} · ${p.latitude}°, ${p.longitude}°</div></div>`;
+                }).join('');
+                out.innerHTML = rows;
+            });
+        }
+        var b = document.getElementById('chStoreZipGo');
+        if (b) b.addEventListener('click', function (e) { e.preventDefault(); go(); });
+        var inp2 = document.getElementById('chStoreZip');
+        if (inp2) inp2.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+        go();
+    }
+    function cityStoreRenderNameGuess(app) {
+        var mode = app.param.mode;
+        cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>${cityStoreEsc(app.name)}</div><div class='ch-store-searchbar'><input id='chStoreName' class='ch-store-input' type='text' value='Mason' placeholder='First name'><button type='button' class='ch-store-btn' id='chStoreNameGo' style='align-self:auto'>Guess</button></div></div><div id='chStoreNameOut'></div>`);
+        function go() {
+            var inp = document.getElementById('chStoreName');
+            var name = inp ? inp.value.trim() : '';
+            var out = document.getElementById('chStoreNameOut');
+            if (!name || !out) return;
+            var url = mode === 'origin' ? 'https://api.nationalize.io?name=' + encodeURIComponent(name) : mode === 'age' ? 'https://api.agify.io?name=' + encodeURIComponent(name) : 'https://api.genderize.io?name=' + encodeURIComponent(name);
+            out.innerHTML = `<div class='ch-store-loading'>Guessing...</div>`;
+            cityStoreFetch(url, function (err, d) {
+                if (!document.getElementById('chStoreNameOut')) return;
+                if (err) { out.innerHTML = `<div class='ch-store-card ch-store-error'><b>Lookup failed</b><span>${cityStoreEsc(err)}</span></div>`; return; }
+                var html = '';
+                if (mode === 'origin') {
+                    var arr = d && d.country ? d.country.slice(0, 5) : [];
+                    html = arr.length ? `<div class='ch-store-card'><div class='ch-store-card-title'>Likely origins</div>${arr.map(function (c) { return `<div class='ch-store-day'><span>${cityStoreFlagEmoji(c.country_id)} ${cityStoreEsc(c.country_id)}</span><b>${(Number(c.probability) * 100).toFixed(1)}%</b></div>`; }).join('')}<div class='ch-store-muted' style='margin-top:6px'>Based on ${d.count || 0} samples.</div></div>` : `<div class='ch-store-card'><div class='ch-store-muted'>No origin data for that name.</div></div>`;
+                } else if (mode === 'age') {
+                    html = d && d.age != null ? `<div class='ch-store-card ch-store-hero'><div class='ch-store-hero-city'>${cityStoreEsc(d.name || name)}</div><div class='ch-store-temp'>${d.age}</div><div class='ch-store-cond'>estimated average age · ${d.count || 0} samples</div></div>` : `<div class='ch-store-card'><div class='ch-store-muted'>No age data for that name.</div></div>`;
+                } else {
+                    html = d && d.gender ? `<div class='ch-store-card ch-store-hero'><div class='ch-store-hero-city'>${cityStoreEsc(d.name || name)}</div><div class='ch-store-temp'>${cityStoreEsc(d.gender)}</div><div class='ch-store-cond'>${(Number(d.probability) * 100).toFixed(1)}% confidence · ${d.count || 0} samples</div></div>` : `<div class='ch-store-card'><div class='ch-store-muted'>No gender data for that name.</div></div>`;
+                }
+                out.innerHTML = html;
+            });
+        }
+        var b = document.getElementById('chStoreNameGo');
+        if (b) b.addEventListener('click', function (e) { e.preventDefault(); go(); });
+        var inp2 = document.getElementById('chStoreName');
+        if (inp2) inp2.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+        go();
+    }
+    function cityStoreRenderGeo() {
+        cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>City Coordinates</div><div class='ch-store-searchbar'><input id='chStoreGeo' class='ch-store-input' type='search' value='Paris' placeholder='City name'><button type='button' class='ch-store-btn' id='chStoreGeoGo' style='align-self:auto'>Search</button></div></div><div id='chStoreGeoOut'></div>`);
+        function go() {
+            var inp = document.getElementById('chStoreGeo');
+            var q = inp ? inp.value.trim() : '';
+            var out = document.getElementById('chStoreGeoOut');
+            if (!q || !out) return;
+            out.innerHTML = `<div class='ch-store-loading'>Searching cities...</div>`;
+            cityStoreFetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(q) + '&count=6&language=en&format=json', function (err, d) {
+                if (!document.getElementById('chStoreGeoOut')) return;
+                if (err) { out.innerHTML = `<div class='ch-store-card ch-store-error'><b>Search failed</b><span>${cityStoreEsc(err)}</span></div>`; return; }
+                var arr = d && d.results ? d.results : [];
+                if (!arr.length) { out.innerHTML = `<div class='ch-store-card'><div class='ch-store-muted'>No cities found.</div></div>`; return; }
+                out.innerHTML = arr.map(function (c) {
+                    return `<div class='ch-store-card'><div class='ch-store-card-title'>${cityStoreEsc(c.name || '')}${c.admin1 ? ', ' + cityStoreEsc(c.admin1) : ''}</div><div class='ch-store-muted'>${cityStoreEsc(c.country || '')}${c.country_code ? ' ' + cityStoreFlagEmoji(c.country_code) : ''}</div><div class='ch-store-metrics'><div><b>${Number(c.latitude).toFixed(3)}°</b><span>latitude</span></div><div><b>${Number(c.longitude).toFixed(3)}°</b><span>longitude</span></div><div><b>${c.population ? Number(c.population).toLocaleString() : '—'}</b><span>population</span></div><div><b>${cityStoreEsc(c.timezone || '—')}</b><span>time zone</span></div></div></div>`;
+                }).join('');
+            });
+        }
+        var b = document.getElementById('chStoreGeoGo');
+        if (b) b.addEventListener('click', function (e) { e.preventDefault(); go(); });
+        var inp2 = document.getElementById('chStoreGeo');
+        if (inp2) inp2.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+        go();
+    }
+    function cityStoreRenderCarbon() {
+        cityStoreFetch('https://api.carbonintensity.org.uk/intensity/date', function (err, d) {
+            if (err) return cityStoreAppError(err);
+            var arr = d && d.data ? d.data : [];
+            if (!arr.length) return cityStoreAppError('No carbon data');
+            var now = Date.now();
+            var start = 0;
+            for (var i = 0; i < arr.length; i++) { if (Date.parse(arr[i].from) >= now) { start = i; break; } }
+            var cur = arr[start] || arr[0];
+            var val = cur.intensity ? (cur.intensity.actual != null ? cur.intensity.actual : cur.intensity.forecast) : 0;
+            var idx = cur.intensity ? cur.intensity.index : '';
+            var rows = arr.slice(start, start + 10).map(function (x) {
+                var v = x.intensity ? (x.intensity.actual != null ? x.intensity.actual : x.intensity.forecast) : 0;
+                return `<div class='ch-store-hour'><span>${new Date(x.from).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span><b>${v}</b><small>gCO₂</small></div>`;
+            }).join('');
+            var html = `<div class='ch-store-card ch-store-hero'><div class='ch-store-hero-city'>UK Grid Carbon Intensity</div><div class='ch-store-temp'>${val != null ? val : '--'}<span style='font-size:10px;font-weight:600'> gCO₂/kWh</span></div><div class='ch-store-cond'>${cityStoreEsc(String(idx || ''))} intensity right now</div></div><div class='ch-store-card'><div class='ch-store-card-title'>Next hours</div><div class='ch-store-hours'>${rows}</div></div>`;
+            cityStoreSetBody(html);
+        });
+    }
+    function cityStoreRenderRandomWiki() {
+        function load() {
+            cityStoreSetBody(`<div class='ch-store-loading'>Finding a random article...</div>`);
+            cityStoreFetch('https://en.wikipedia.org/api/rest_v1/page/random/summary', function (err, d) {
+                if (err || !d) return cityStoreAppError(err || 'No article found');
+                var img = d.thumbnail && d.thumbnail.source ? `<img class='ch-store-recipe-img' src='${cityStoreAttr(d.thumbnail.source)}' alt=''>` : '';
+                var html = `<div class='ch-store-card'>${img}<div class='ch-store-card-title'>${cityStoreEsc(d.title || 'Random Wikipedia')}</div><div class='ch-store-muted'>${cityStoreEsc(d.description || '')}</div><div class='ch-store-steps'>${cityStoreEsc(d.extract || 'No summary available.')}</div></div><button type='button' class='ch-store-btn' id='chStoreWikiRandomNext'>Another article</button>`;
+                cityStoreSetBody(html);
+                var b = document.getElementById('chStoreWikiRandomNext');
+                if (b) b.addEventListener('click', function (e) { e.preventDefault(); load(); });
+            });
+        }
+        load();
+    }
+    function cityStoreRenderDictionary() {
+        cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>Dictionary</div><div class='ch-store-searchbar'><input id='chStoreDictWord' class='ch-store-input' type='search' value='hello' placeholder='Type a word'><button type='button' class='ch-store-btn' id='chStoreDictGo' style='align-self:auto'>Look up</button></div></div><div id='chStoreDictOut'></div>`);
+        function go() {
+            var inp = document.getElementById('chStoreDictWord');
+            var word = inp ? inp.value.trim() : '';
+            var out = document.getElementById('chStoreDictOut');
+            if (!word || !out) return;
+            out.innerHTML = `<div class='ch-store-loading'>Looking up ${cityStoreEsc(word)}...</div>`;
+            cityStoreFetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(word), function (err, d) {
+                if (!document.getElementById('chStoreDictOut')) return;
+                if (err || !Array.isArray(d) || !d.length) { out.innerHTML = `<div class='ch-store-card ch-store-error'><b>Word not found</b><span>${cityStoreEsc(err || 'Try another spelling')}</span></div>`; return; }
+                var entry = d[0];
+                var phonetic = entry.phonetic || (entry.phonetics || []).map(function (p) { return p.text; }).filter(Boolean)[0] || '';
+                var meanings = (entry.meanings || []).slice(0, 3).map(function (m) {
+                    var defs = (m.definitions || []).slice(0, 3).map(function (def, i) {
+                        return `<div class='ch-store-def'><b>${i + 1}. ${cityStoreEsc(def.definition || '')}</b>${def.example ? `<span>Example: ${cityStoreEsc(def.example)}</span>` : ''}</div>`;
+                    }).join('');
+                    var syns = (m.synonyms || []).slice(0, 6).map(function (s) { return `<span class='ch-store-chip'>${cityStoreEsc(s)}</span>`; }).join(' ');
+                    return `<div class='ch-store-card'><div class='ch-store-card-title'>${cityStoreEsc(m.partOfSpeech || '')}</div>${defs}${syns ? `<div class='ch-store-syns'>${syns}</div>` : ''}</div>`;
+                }).join('');
+                out.innerHTML = `<div class='ch-store-card ch-store-hero'><div class='ch-store-hero-city'>${cityStoreEsc(entry.word || word)}</div>${phonetic ? `<div class='ch-store-cond'>${cityStoreEsc(phonetic)}</div>` : ''}</div>${meanings}`;
+            });
+        }
+        var b = document.getElementById('chStoreDictGo');
+        if (b) b.addEventListener('click', function (e) { e.preventDefault(); go(); });
+        var inp2 = document.getElementById('chStoreDictWord');
+        if (inp2) inp2.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+        go();
+    }
+    function cityStoreRenderDatamuse(app) {
+        var mode = app.param.mode;
+        var cfg = mode === 'syn' ? ['rel_syn', 'Synonyms', 'happy'] : mode === 'rhyme' ? ['rel_rhy', 'Rhymes', 'world'] : ['rel_trg', 'Associations', 'space'];
+        cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>${cityStoreEsc(cfg[1])}</div><div class='ch-store-searchbar'><input id='chStoreDmWord' class='ch-store-input' type='search' value='${cfg[2]}' placeholder='Enter a word'><button type='button' class='ch-store-btn' id='chStoreDmGo' style='align-self:auto'>Find</button></div></div><div id='chStoreDmOut'></div>`);
+        function go() {
+            var inp = document.getElementById('chStoreDmWord');
+            var word = inp ? inp.value.trim() : '';
+            var out = document.getElementById('chStoreDmOut');
+            if (!word || !out) return;
+            out.innerHTML = `<div class='ch-store-loading'>Finding words...</div>`;
+            cityStoreFetch('https://api.datamuse.com/words?' + cfg[0] + '=' + encodeURIComponent(word) + '&max=30', function (err, d) {
+                if (!document.getElementById('chStoreDmOut')) return;
+                if (err) { out.innerHTML = `<div class='ch-store-card ch-store-error'><b>Lookup failed</b><span>${cityStoreEsc(err)}</span></div>`; return; }
+                var arr = Array.isArray(d) ? d : [];
+                if (!arr.length) { out.innerHTML = `<div class='ch-store-card'><div class='ch-store-muted'>No words found.</div></div>`; return; }
+                out.innerHTML = `<div class='ch-store-card'><div class='ch-store-chip-wrap'>${arr.map(function (w) { return `<span class='ch-store-word-chip'>${cityStoreEsc(w.word || '')}</span>`; }).join('')}</div></div>`;
+            });
+        }
+        var b = document.getElementById('chStoreDmGo');
+        if (b) b.addEventListener('click', function (e) { e.preventDefault(); go(); });
+        var inp2 = document.getElementById('chStoreDmWord');
+        if (inp2) inp2.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+        go();
+    }
+    function cityStoreRenderQuote() {
+        function load() {
+            cityStoreSetBody(`<div class='ch-store-loading'>Loading a quote...</div>`);
+            cityStoreFetch('https://dummyjson.com/quotes/random', function (err, d) {
+                if (err || !d) return cityStoreAppError(err || 'No quote found');
+                cityStoreSetBody(`<div class='ch-store-card ch-store-fact-card'><div class='ch-store-fact'>“${cityStoreEsc(d.quote || '')}”</div><div class='ch-store-muted' style='margin-top:8px'>— ${cityStoreEsc(d.author || 'Unknown')}</div></div><button type='button' class='ch-store-btn' id='chStoreQuoteNext'>Another quote</button>`);
+                var b = document.getElementById('chStoreQuoteNext');
+                if (b) b.addEventListener('click', function (e) { e.preventDefault(); load(); });
+            });
+        }
+        load();
+    }
+    function cityStoreRenderPoetry() {
+        cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>Poetry Finder</div><div class='ch-store-searchbar'><input id='chStorePoet' class='ch-store-input' type='search' value='Emily Dickinson' placeholder='Author name'><button type='button' class='ch-store-btn' id='chStorePoetGo' style='align-self:auto'>Find</button></div></div><div id='chStorePoetOut'></div>`);
+        var poems = [];
+        function show() {
+            var out = document.getElementById('chStorePoetOut');
+            if (!out) return;
+            if (!poems.length) { out.innerHTML = `<div class='ch-store-card'><div class='ch-store-muted'>No poems found for that author.</div></div>`; return; }
+            var picks = poems.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3);
+            out.innerHTML = picks.map(function (p) {
+                var lines = (p.lines || []).slice(0, 14).join('\n');
+                return `<div class='ch-store-card'><div class='ch-store-card-title'>${cityStoreEsc(p.title || 'Untitled')}</div><div class='ch-store-muted' style='margin-bottom:5px'>${cityStoreEsc(p.author || '')}</div><div class='ch-store-poem'>${cityStoreEsc(lines)}</div></div>`;
+            }).join('') + `<button type='button' class='ch-store-btn' id='chStorePoetMore'>More poems</button>`;
+            var b = document.getElementById('chStorePoetMore');
+            if (b) b.addEventListener('click', function (e) { e.preventDefault(); show(); });
+        }
+        function go() {
+            var inp = document.getElementById('chStorePoet');
+            var author = inp ? inp.value.trim() : '';
+            var out = document.getElementById('chStorePoetOut');
+            if (!author || !out) return;
+            out.innerHTML = `<div class='ch-store-loading'>Finding poems...</div>`;
+            cityStoreFetch('https://poetrydb.org/author/' + encodeURIComponent(author), function (err, d) {
+                if (!document.getElementById('chStorePoetOut')) return;
+                if (err) { out.innerHTML = `<div class='ch-store-card ch-store-error'><b>Lookup failed</b><span>${cityStoreEsc(err)}</span></div>`; return; }
+                poems = Array.isArray(d) ? d.filter(function (p) { return p && p.lines; }) : [];
+                show();
+            });
+        }
+        var b = document.getElementById('chStorePoetGo');
+        if (b) b.addEventListener('click', function (e) { e.preventDefault(); go(); });
+        var inp2 = document.getElementById('chStorePoet');
+        if (inp2) inp2.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+        go();
+    }
+    function cityStoreRenderOpenLibSearch() {
+        cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>Book Search</div><div class='ch-store-searchbar'><input id='chStoreBlQuery' class='ch-store-input' type='search' value='space' placeholder='Title, author or topic'><button type='button' class='ch-store-btn' id='chStoreBlGo' style='align-self:auto'>Search</button></div></div><div id='chStoreBlOut'></div>`);
+        function go() {
+            var inp = document.getElementById('chStoreBlQuery');
+            var q = inp ? inp.value.trim() : '';
+            var out = document.getElementById('chStoreBlOut');
+            if (!q || !out) return;
+            out.innerHTML = `<div class='ch-store-loading'>Searching books...</div>`;
+            cityStoreFetch('https://openlibrary.org/search.json?q=' + encodeURIComponent(q) + '&limit=10', function (err, d) {
+                if (!document.getElementById('chStoreBlOut')) return;
+                if (err) { out.innerHTML = `<div class='ch-store-card ch-store-error'><b>Search failed</b><span>${cityStoreEsc(err)}</span></div>`; return; }
+                var arr = d && d.docs ? d.docs.slice(0, 10) : [];
+                if (!arr.length) { out.innerHTML = `<div class='ch-store-card'><div class='ch-store-muted'>No books found.</div></div>`; return; }
+                var cards = arr.map(function (w) {
+                    var cover = w.cover_i ? 'https://covers.openlibrary.org/b/id/' + w.cover_i + '-M.jpg' : '';
+                    return `<div class='ch-store-book'><div class='ch-store-book-cover'>${cover ? `<img src='${cityStoreAttr(cover)}' alt='' loading='lazy'>` : `<span>${cityStoreEsc((w.title || '?').slice(0, 1))}</span>`}</div><div class='ch-store-book-info'><b>${cityStoreEsc(w.title || 'Untitled')}</b><span>${cityStoreEsc((w.author_name || []).slice(0, 2).join(', ') || 'Unknown author')}</span><small>${w.first_publish_year || 'Year unknown'}</small></div></div>`;
+                }).join('');
+                out.innerHTML = `<div class='ch-store-card'><div class='ch-store-card-title'>${arr.length} results</div>${cards}</div>`;
+            });
+        }
+        var b = document.getElementById('chStoreBlGo');
+        if (b) b.addEventListener('click', function (e) { e.preventDefault(); go(); });
+        var inp2 = document.getElementById('chStoreBlQuery');
+        if (inp2) inp2.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+        go();
+    }
+    function cityStoreRenderLyrics() {
+        cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>Lyrics Search</div><div class='ch-store-searchbar'><input id='chStoreLyArtist' class='ch-store-input' type='search' value='Coldplay' placeholder='Artist'><input id='chStoreLyTitle' class='ch-store-input' type='search' value='Yellow' placeholder='Song title'></div><button type='button' class='ch-store-btn' id='chStoreLyGo'>Find lyrics</button></div><div id='chStoreLyOut'></div>`);
+        function go() {
+            var a = document.getElementById('chStoreLyArtist'), t = document.getElementById('chStoreLyTitle'), out = document.getElementById('chStoreLyOut');
+            var artist = a ? a.value.trim() : '', title = t ? t.value.trim() : '';
+            if (!artist || !title || !out) return;
+            out.innerHTML = `<div class='ch-store-loading'>Searching lyrics...</div>`;
+            cityStoreFetch('https://api.lyrics.ovh/v1/' + encodeURIComponent(artist) + '/' + encodeURIComponent(title), function (err, d) {
+                if (!document.getElementById('chStoreLyOut')) return;
+                if (err || !d || !d.lyrics) { out.innerHTML = `<div class='ch-store-card ch-store-error'><b>Lyrics not found</b><span>${cityStoreEsc(err || 'Try another song')}</span></div>`; return; }
+                out.innerHTML = `<div class='ch-store-card'><div class='ch-store-card-title'>${cityStoreEsc(title)} — ${cityStoreEsc(artist)}</div><div class='ch-store-lyrics'>${cityStoreEsc(d.lyrics.trim())}</div></div>`;
+            });
+        }
+        var b = document.getElementById('chStoreLyGo');
+        if (b) b.addEventListener('click', function (e) { e.preventDefault(); go(); });
+        go();
+    }
+    function cityStoreRenderBible() {
+        cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>Bible Verse Lookup</div><div class='ch-store-searchbar'><input id='chStoreBibleRef' class='ch-store-input' type='text' value='John 3:16' placeholder='e.g. John 3:16'><button type='button' class='ch-store-btn' id='chStoreBibleGo' style='align-self:auto'>Read</button></div></div><div id='chStoreBibleOut'></div>`);
+        function go() {
+            var inp = document.getElementById('chStoreBibleRef');
+            var ref = inp ? inp.value.trim() : '';
+            var out = document.getElementById('chStoreBibleOut');
+            if (!ref || !out) return;
+            out.innerHTML = `<div class='ch-store-loading'>Loading verse...</div>`;
+            cityStoreFetch('https://bible-api.com/' + encodeURIComponent(ref), function (err, d) {
+                if (!document.getElementById('chStoreBibleOut')) return;
+                if (err || !d) { out.innerHTML = `<div class='ch-store-card ch-store-error'><b>Verse not found</b><span>${cityStoreEsc(err || 'Check the reference')}</span></div>`; return; }
+                out.innerHTML = `<div class='ch-store-card ch-store-fact-card'><div class='ch-store-muted'>${cityStoreEsc(d.reference || ref)} · ${cityStoreEsc(d.translation_name || '')}</div><div class='ch-store-fact' style='margin-top:6px'>${cityStoreEsc(d.text || '')}</div></div>`;
+            });
+        }
+        var b = document.getElementById('chStoreBibleGo');
+        if (b) b.addEventListener('click', function (e) { e.preventDefault(); go(); });
+        var inp2 = document.getElementById('chStoreBibleRef');
+        if (inp2) inp2.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+        go();
+    }
+    function cityStoreRenderResearch() {
+        cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>Research Papers</div><div class='ch-store-searchbar'><input id='chStorePaperQ' class='ch-store-input' type='search' value='artificial intelligence' placeholder='Topic or keyword'><button type='button' class='ch-store-btn' id='chStorePaperGo' style='align-self:auto'>Search</button></div></div><div id='chStorePaperOut'></div>`);
+        function go() {
+            var inp = document.getElementById('chStorePaperQ');
+            var q = inp ? inp.value.trim() : '';
+            var out = document.getElementById('chStorePaperOut');
+            if (!q || !out) return;
+            out.innerHTML = `<div class='ch-store-loading'>Searching papers...</div>`;
+            cityStoreFetch('https://api.crossref.org/works?query=' + encodeURIComponent(q) + '&rows=8&select=title,author,issued,container-title,DOI,is-referenced-by-count', function (err, d) {
+                if (!document.getElementById('chStorePaperOut')) return;
+                if (err) { out.innerHTML = `<div class='ch-store-card ch-store-error'><b>Search failed</b><span>${cityStoreEsc(err)}</span></div>`; return; }
+                var arr = d && d.message && d.message.items ? d.message.items : [];
+                if (!arr.length) { out.innerHTML = `<div class='ch-store-card'><div class='ch-store-muted'>No papers found.</div></div>`; return; }
+                var rows = arr.map(function (p) {
+                    var title = p.title && p.title[0] ? p.title[0] : 'Untitled paper';
+                    var authors = (p.author || []).slice(0, 3).map(function (a) { return ((a.given || '') + ' ' + (a.family || '')).trim(); }).filter(Boolean).join(', ');
+                    var year = p.issued && p.issued['date-parts'] && p.issued['date-parts'][0] ? p.issued['date-parts'][0][0] : '';
+                    var journal = p['container-title'] && p['container-title'][0] ? p['container-title'][0] : '';
+                    return `<div class='ch-store-repo-row'><b>${cityStoreEsc(title)}</b><span>${cityStoreEsc(authors)}${journal ? ' · ' + cityStoreEsc(journal) : ''}</span><small>${year || 'Year unknown'} · cited ${p['is-referenced-by-count'] || 0} times · DOI ${cityStoreEsc(p.DOI || '—')}</small></div>`;
+                }).join('');
+                out.innerHTML = `<div class='ch-store-card'><div class='ch-store-card-title'>${arr.length} papers</div>${rows}</div>`;
+            });
+        }
+        var b = document.getElementById('chStorePaperGo');
+        if (b) b.addEventListener('click', function (e) { e.preventDefault(); go(); });
+        var inp2 = document.getElementById('chStorePaperQ');
+        if (inp2) inp2.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+        go();
+    }
+    function cityStoreRecipeDetailHtml(item, isCocktail) {
+        var name = isCocktail ? item.strDrink : item.strMeal;
+        var thumb = isCocktail ? item.strDrinkThumb : item.strMealThumb;
+        var meta = isCocktail ? [item.strCategory, item.strAlcoholic, item.strGlass].filter(Boolean).join(' · ') : [item.strCategory, item.strArea].filter(Boolean).join(' · ');
+        var ing = '';
+        for (var n = 1; n <= 15; n++) {
+            var ig = item['strIngredient' + n], ms = item['strMeasure' + n];
+            if (ig && String(ig).trim()) ing += `<li><span>${cityStoreEsc(ms || '')}</span>${cityStoreEsc(ig)}</li>`;
+        }
+        return `<div class='ch-store-card'>${thumb ? `<img class='ch-store-recipe-img' src='${cityStoreAttr(thumb)}' alt=''>` : ''}<div class='ch-store-card-title'>${cityStoreEsc(name || '')}</div><div class='ch-store-muted'>${cityStoreEsc(meta)}</div><ul class='ch-store-ing'>${ing}</ul><div class='ch-store-steps'>${cityStoreEsc(item.strInstructions || '')}</div></div>`;
+    }
+    function cityStoreRecipeLookup(id, isCocktail, cb) {
+        var url = isCocktail ? 'https://www.thecocktaildb.com/api/json/v1/1/lookup.php?i=' + encodeURIComponent(id) : 'https://www.themealdb.com/api/json/v1/1/lookup.php?i=' + encodeURIComponent(id);
+        cityStoreFetch(url, function (err, d) {
+            var item = isCocktail ? (d && d.drinks && d.drinks[0]) : (d && d.meals && d.meals[0]);
+            cb(err, item);
+        });
+    }
+    function cityStoreRenderRecipeSearch(app, isCocktail) {
+        var label = isCocktail ? 'Cocktail Finder' : 'Recipe Finder';
+        var def = isCocktail ? 'margarita' : 'chicken';
+        cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>${label}</div><div class='ch-store-searchbar'><input id='chStoreRecipeQuery' class='ch-store-input' type='search' value='${def}' placeholder='Search by name'><button type='button' class='ch-store-btn' id='chStoreRecipeGo' style='align-self:auto'>Search</button></div></div><div id='chStoreRecipeOut'></div>`);
+        function go() {
+            var inp = document.getElementById('chStoreRecipeQuery');
+            var q = inp ? inp.value.trim() : '';
+            var out = document.getElementById('chStoreRecipeOut');
+            if (!q || !out) return;
+            out.innerHTML = `<div class='ch-store-loading'>Searching...</div>`;
+            var url = isCocktail ? 'https://www.thecocktaildb.com/api/json/v1/1/search.php?s=' + encodeURIComponent(q) : 'https://www.themealdb.com/api/json/v1/1/search.php?s=' + encodeURIComponent(q);
+            cityStoreFetch(url, function (err, d) {
+                if (!document.getElementById('chStoreRecipeOut')) return;
+                if (err) { out.innerHTML = `<div class='ch-store-card ch-store-error'><b>Search failed</b><span>${cityStoreEsc(err)}</span></div>`; return; }
+                var arr = isCocktail ? (d && d.drinks) : (d && d.meals);
+                if (!arr || !arr.length) { out.innerHTML = `<div class='ch-store-card'><div class='ch-store-muted'>No results for that name.</div></div>`; return; }
+                var cards = arr.slice(0, 18).map(function (it) {
+                    var id = isCocktail ? it.idDrink : it.idMeal;
+                    var name = isCocktail ? it.strDrink : it.strMeal;
+                    var thumb = isCocktail ? it.strDrinkThumb : it.strMealThumb;
+                    return `<button type='button' class='ch-store-media-card' data-id='${cityStoreAttr(id)}'><img src='${cityStoreAttr(thumb)}' alt='' loading='lazy'><span>${cityStoreEsc(name)}</span></button>`;
+                }).join('');
+                out.innerHTML = `<div class='ch-store-grid'>${cards}</div>`;
+                var btns = out.querySelectorAll('.ch-store-media-card');
+                for (var i = 0; i < btns.length; i++) btns[i].addEventListener('click', function () {
+                    var id = this.getAttribute('data-id');
+                    var o = document.getElementById('chStoreRecipeOut');
+                    if (o) o.innerHTML = `<div class='ch-store-loading'>Loading recipe...</div>`;
+                    cityStoreRecipeLookup(id, isCocktail, function (e2, item) {
+                        var o2 = document.getElementById('chStoreRecipeOut');
+                        if (!o2) return;
+                        if (e2 || !item) { o2.innerHTML = `<div class='ch-store-card ch-store-error'><b>Could not load recipe</b></div>`; return; }
+                        o2.innerHTML = cityStoreRecipeDetailHtml(item, isCocktail) + `<button type='button' class='ch-store-btn' id='chStoreRecipeBack'>Back to results</button>`;
+                        var back = document.getElementById('chStoreRecipeBack');
+                        if (back) back.addEventListener('click', function (e) { e.preventDefault(); go(); });
+                        var body = document.getElementById('chStoreAppBody');
+                        if (body) body.scrollTop = 0;
+                    });
+                });
+            });
+        }
+        var b = document.getElementById('chStoreRecipeGo');
+        if (b) b.addEventListener('click', function (e) { e.preventDefault(); go(); });
+        var inp2 = document.getElementById('chStoreRecipeQuery');
+        if (inp2) inp2.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+        go();
+    }
+    function cityStoreRenderRandomRecipe(isCocktail) {
+        function load() {
+            cityStoreSetBody(`<div class='ch-store-loading'>Loading a random recipe...</div>`);
+            var url = isCocktail ? 'https://www.thecocktaildb.com/api/json/v1/1/random.php' : 'https://www.themealdb.com/api/json/v1/1/random.php';
+            cityStoreFetch(url, function (err, d) {
+                if (err) return cityStoreAppError(err);
+                var item = isCocktail ? (d && d.drinks && d.drinks[0]) : (d && d.meals && d.meals[0]);
+                if (!item) return cityStoreAppError('No recipe found');
+                cityStoreSetBody(cityStoreRecipeDetailHtml(item, isCocktail) + `<button type='button' class='ch-store-btn' id='chStoreRandomRecipeNext'>Another recipe</button>`);
+                var b = document.getElementById('chStoreRandomRecipeNext');
+                if (b) b.addEventListener('click', function (e) { e.preventDefault(); load(); });
+            });
+        }
+        load();
+    }
+    function cityStoreRenderIngredients() {
+        cityStoreFetch('https://www.themealdb.com/api/json/v1/1/list.php?i=list', function (err, d) {
+            if (err) return cityStoreAppError(err);
+            var arr = d && d.meals ? d.meals.map(function (m) { return m.strIngredient; }).filter(Boolean) : [];
+            if (!arr.length) return cityStoreAppError('No ingredients found');
+            cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>Ingredient List</div><div class='ch-store-searchbar'><input id='chStoreIngFilter' class='ch-store-input' type='search' placeholder='Filter ingredients'></div><div id='chStoreIngOut' class='ch-store-chip-wrap'></div></div>`);
+            function draw() {
+                var inp = document.getElementById('chStoreIngFilter'), out = document.getElementById('chStoreIngOut');
+                if (!out) return;
+                var q = inp ? inp.value.trim().toLowerCase() : '';
+                var list = arr.filter(function (x) { return !q || String(x).toLowerCase().indexOf(q) >= 0; }).slice(0, 120);
+                out.innerHTML = list.map(function (x) { return `<span class='ch-store-word-chip'>${cityStoreEsc(x)}</span>`; }).join('') || `<div class='ch-store-muted'>No ingredients found.</div>`;
+            }
+            var inp = document.getElementById('chStoreIngFilter');
+            if (inp) inp.addEventListener('input', draw);
+            draw();
+        });
+    }
+    function cityStoreRenderFox() {
+        function load() {
+            cityStoreSetBody(`<div class='ch-store-loading'>Finding a fox...</div>`);
+            cityStoreFetch('https://randomfox.ca/floof/', function (err, d) {
+                if (err || !d || !d.image) return cityStoreAppError(err || 'No photo found');
+                cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>Fox Photos</div><img class='ch-store-recipe-img' src='${cityStoreAttr(d.image)}' alt='Fox' loading='lazy'></div><button type='button' class='ch-store-btn' id='chStoreFoxNext'>New fox</button>`);
+                var b = document.getElementById('chStoreFoxNext');
+                if (b) b.addEventListener('click', function (e) { e.preventDefault(); load(); });
+            });
+        }
+        load();
+    }
+    function cityStoreRenderNasaImages() {
+        cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>NASA Image Search</div><div class='ch-store-searchbar'><input id='chStoreNasaQuery' class='ch-store-input' type='search' value='earth' placeholder='Search NASA images'><button type='button' class='ch-store-btn' id='chStoreNasaGo' style='align-self:auto'>Search</button></div></div><div id='chStoreNasaDetail'></div><div id='chStoreNasaOut'></div>`);
+        function go() {
+            var inp = document.getElementById('chStoreNasaQuery');
+            var q = inp ? inp.value.trim() : '';
+            var out = document.getElementById('chStoreNasaOut'), detail = document.getElementById('chStoreNasaDetail');
+            if (!q || !out) return;
+            if (detail) detail.innerHTML = '';
+            out.innerHTML = `<div class='ch-store-loading'>Searching NASA images...</div>`;
+            cityStoreFetch('https://images-api.nasa.gov/search?q=' + encodeURIComponent(q) + '&media_type=image&page_size=9', function (err, d) {
+                if (!document.getElementById('chStoreNasaOut')) return;
+                if (err) { out.innerHTML = `<div class='ch-store-card ch-store-error'><b>Search failed</b><span>${cityStoreEsc(err)}</span></div>`; return; }
+                var items = d && d.collection && d.collection.items ? d.collection.items : [];
+                if (!items.length) { out.innerHTML = `<div class='ch-store-card'><div class='ch-store-muted'>No images found.</div></div>`; return; }
+                var cards = items.map(function (it, idx) {
+                    var meta = it.data && it.data[0] ? it.data[0] : {};
+                    var link = (it.links || []).filter(function (l) { return l.href; })[0];
+                    return `<button type='button' class='ch-store-media-card' data-idx='${idx}'><img src='${cityStoreAttr(link ? link.href : '')}' alt='' loading='lazy'><span>${cityStoreEsc(meta.title || 'NASA image')}</span></button>`;
+                }).join('');
+                out.innerHTML = `<div class='ch-store-grid'>${cards}</div>`;
+                var btns = out.querySelectorAll('.ch-store-media-card');
+                for (var i = 0; i < btns.length; i++) btns[i].addEventListener('click', function () {
+                    var it = items[Number(this.getAttribute('data-idx'))];
+                    if (!it) return;
+                    var meta = it.data && it.data[0] ? it.data[0] : {};
+                    var link = (it.links || []).filter(function (l) { return l.href; })[0];
+                    var det = document.getElementById('chStoreNasaDetail');
+                    if (det) det.innerHTML = `<div class='ch-store-card'><img class='ch-store-recipe-img' src='${cityStoreAttr(link ? link.href : '')}' alt=''><div class='ch-store-card-title'>${cityStoreEsc(meta.title || '')}</div><div class='ch-store-muted'>${cityStoreEsc(meta.date_created ? String(meta.date_created).slice(0, 10) : '')}</div><div class='ch-store-steps' style='margin-top:5px'>${cityStoreEsc(meta.description || '')}</div></div>`;
+                    var body = document.getElementById('chStoreAppBody');
+                    if (body) body.scrollTop = 0;
+                });
+            });
+        }
+        var b = document.getElementById('chStoreNasaGo');
+        if (b) b.addEventListener('click', function (e) { e.preventDefault(); go(); });
+        var inp2 = document.getElementById('chStoreNasaQuery');
+        if (inp2) inp2.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+        go();
+    }
+    function cityStoreRenderTV() {
+        cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>TV Show Guide</div><div class='ch-store-searchbar'><input id='chStoreTvQuery' class='ch-store-input' type='search' value='office' placeholder='Search TV shows'><button type='button' class='ch-store-btn' id='chStoreTvGo' style='align-self:auto'>Search</button></div></div><div id='chStoreTvOut'></div>`);
+        function go() {
+            var inp = document.getElementById('chStoreTvQuery');
+            var q = inp ? inp.value.trim() : '';
+            var out = document.getElementById('chStoreTvOut');
+            if (!q || !out) return;
+            out.innerHTML = `<div class='ch-store-loading'>Searching shows...</div>`;
+            cityStoreFetch('https://api.tvmaze.com/search/shows?q=' + encodeURIComponent(q), function (err, d) {
+                if (!document.getElementById('chStoreTvOut')) return;
+                if (err) { out.innerHTML = `<div class='ch-store-card ch-store-error'><b>Search failed</b><span>${cityStoreEsc(err)}</span></div>`; return; }
+                var arr = Array.isArray(d) ? d.slice(0, 8) : [];
+                if (!arr.length) { out.innerHTML = `<div class='ch-store-card'><div class='ch-store-muted'>No shows found.</div></div>`; return; }
+                out.innerHTML = arr.map(function (r) {
+                    var s = r.show || {};
+                    var img = s.image && s.image.medium ? s.image.medium : '';
+                    var rating = s.rating && s.rating.average ? s.rating.average : '—';
+                    return `<div class='ch-store-card ch-store-tv-row'>${img ? `<img src='${cityStoreAttr(img)}' alt='' loading='lazy'>` : ''}<div><div class='ch-store-card-title'>${cityStoreEsc(s.name || '')}</div><div class='ch-store-muted'>${cityStoreEsc((s.genres || []).join(', ') || 'Unknown genre')} · ★ ${rating} · ${cityStoreEsc(s.status || '')}</div><div class='ch-store-steps' style='margin-top:4px'>${cityStoreEsc(cityStoreStripHtml(s.summary || 'No summary available.'))}</div></div></div>`;
+                }).join('');
+            });
+        }
+        var b = document.getElementById('chStoreTvGo');
+        if (b) b.addEventListener('click', function (e) { e.preventDefault(); go(); });
+        var inp2 = document.getElementById('chStoreTvQuery');
+        if (inp2) inp2.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+        go();
+    }
+    function cityStoreRenderRickMorty() {
+        function load() {
+            cityStoreSetBody(`<div class='ch-store-loading'>Loading characters...</div>`);
+            var page = 1 + Math.floor(Math.random() * 42);
+            cityStoreFetch('https://rickandmortyapi.com/api/character?page=' + page, function (err, d) {
+                if (err) return cityStoreAppError(err);
+                var arr = d && d.results ? d.results.slice(0, 6) : [];
+                if (!arr.length) return cityStoreAppError('No characters found');
+                var cards = arr.map(function (c) {
+                    return `<div class='ch-store-card ch-store-char-row'><img src='${cityStoreAttr(c.image || '')}' alt='' loading='lazy'><div><div class='ch-store-card-title'>${cityStoreEsc(c.name || '')}</div><div class='ch-store-muted'>${cityStoreEsc(c.species || '')} · ${cityStoreEsc(c.status || '')} · ${cityStoreEsc(c.gender || '')}</div><div class='ch-store-muted'>${cityStoreEsc(c.origin && c.origin.name ? c.origin.name : '')}</div></div></div>`;
+                }).join('');
+                cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>Rick & Morty Characters</div>${cards}</div><button type='button' class='ch-store-btn' id='chStoreRmNext'>More characters</button>`);
+                var b = document.getElementById('chStoreRmNext');
+                if (b) b.addEventListener('click', function (e) { e.preventDefault(); load(); });
+            });
+        }
+        load();
+    }
+    function cityStoreRenderStarWars() {
+        cityStoreSetBody(`<div class='ch-store-loading'>Loading Star Wars characters...</div>`);
+        cityStoreFetch('https://swapi.info/api/people', function (err, d) {
+            if (err) return cityStoreAppError(err);
+            var arr = Array.isArray(d) ? d : [];
+            if (!arr.length) return cityStoreAppError('No characters found');
+            var start = Math.floor(Math.random() * Math.max(1, arr.length - 7));
+            var cards = arr.slice(start, start + 8).map(function (c) {
+                return `<div class='ch-store-card'><div class='ch-store-card-title'>${cityStoreEsc(c.name || '')}</div><div class='ch-store-muted'>${cityStoreEsc(c.height || '?')} cm · ${cityStoreEsc(c.mass || '?')} kg · born ${cityStoreEsc(c.birth_year || '?')}</div><div class='ch-store-muted'>${cityStoreEsc(c.gender || '')} · hair ${cityStoreEsc(c.hair_color || '?')} · eyes ${cityStoreEsc(c.eye_color || '?')}</div></div>`;
+            }).join('');
+            cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>Star Wars Characters</div>${cards}</div><button type='button' class='ch-store-btn' id='chStoreSwNext'>More characters</button>`);
+            var b = document.getElementById('chStoreSwNext');
+            if (b) b.addEventListener('click', function (e) { e.preventDefault(); cityStoreRenderStarWars(); });
+        });
+    }
+    function cityStoreRenderHarryPotter() {
+        function load() {
+            cityStoreSetBody(`<div class='ch-store-loading'>Loading characters...</div>`);
+            cityStoreFetch('https://hp-api.onrender.com/api/characters', function (err, d) {
+                if (err) return cityStoreAppError(err);
+                var arr = Array.isArray(d) ? d.filter(function (c) { return c.image; }) : [];
+                if (!arr.length) return cityStoreAppError('No characters found');
+                var picks = arr.sort(function () { return Math.random() - 0.5; }).slice(0, 6);
+                var cards = picks.map(function (c) {
+                    return `<div class='ch-store-card ch-store-char-row'><img src='${cityStoreAttr(c.image)}' alt='' loading='lazy'><div><div class='ch-store-card-title'>${cityStoreEsc(c.name || '')}</div><div class='ch-store-muted'>${cityStoreEsc(c.house || 'No house')} · ${cityStoreEsc(c.ancestry || 'unknown ancestry')}</div><div class='ch-store-muted'>Patronus: ${cityStoreEsc(c.patronus || '—')} · Actor: ${cityStoreEsc(c.actor || '—')}</div></div></div>`;
+                }).join('');
+                cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>Harry Potter Characters</div>${cards}</div><button type='button' class='ch-store-btn' id='chStoreHpNext'>More characters</button>`);
+                var b = document.getElementById('chStoreHpNext');
+                if (b) b.addEventListener('click', function (e) { e.preventDefault(); load(); });
+            });
+        }
+        load();
+    }
+    function cityStoreRenderAvatar() {
+        cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>Avatar Maker</div><div class='ch-store-tool'><label class='ch-store-field'><span>Name or seed</span><input id='chStoreAvatarSeed' class='ch-store-input' type='text' value='Mason'></label><label class='ch-store-field'><span>Style</span><select id='chStoreAvatarStyle' class='ch-store-select'><option value='adventurer'>Adventurer</option><option value='bottts'>Robot</option><option value='identicon'>Pattern</option><option value='fun-emoji'>Emoji</option></select></label><button type='button' class='ch-store-btn' id='chStoreAvatarGo'>Make Avatar</button><div id='chStoreAvatarOut' class='ch-store-avatar-out'></div></div></div>`);
+        function draw() {
+            var seed = document.getElementById('chStoreAvatarSeed'), style = document.getElementById('chStoreAvatarStyle'), out = document.getElementById('chStoreAvatarOut');
+            if (!out) return;
+            var s = seed ? seed.value.trim() || 'Mason' : 'Mason';
+            var st = style ? style.value : 'adventurer';
+            out.innerHTML = `<img class='ch-store-avatar-big' src='https://api.dicebear.com/9.x/${st}/svg?seed=${encodeURIComponent(s)}' alt='Avatar'>`;
+        }
+        var b = document.getElementById('chStoreAvatarGo');
+        if (b) b.addEventListener('click', function (e) { e.preventDefault(); draw(); });
+        draw();
+    }
+    function cityStoreNum(v, def) {
+        var n = parseFloat(v);
+        return isFinite(n) ? n : (def == null ? 0 : def);
+    }
+    function cityStoreFmt(n, dp) {
+        if (!isFinite(n)) return '—';
+        return Number(n).toLocaleString(undefined, { maximumFractionDigits: dp == null ? 2 : dp });
+    }
+    function cityStoreMoney(n) {
+        if (!isFinite(n)) return '—';
+        return '$' + Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function cityStoreToolField(f) {
+        var id = 'chStoreTool_' + f.id;
+        var label = cityStoreEsc(f.label);
+        if (f.type === 'select') {
+            return `<label class='ch-store-field'><span>${label}</span><select id='${id}' class='ch-store-select'>${(f.options || []).map(function (o) {
+                var val = Array.isArray(o) ? o[0] : o;
+                var tx = Array.isArray(o) ? o[1] : o;
+                return `<option value='${cityStoreAttr(val)}'${String(val) === String(f.value) ? ' selected' : ''}>${cityStoreEsc(tx)}</option>`;
+            }).join('')}</select></label>`;
+        }
+        if (f.type === 'checkbox') {
+            return `<label class='ch-store-check'><input id='${id}' type='checkbox'${f.value ? ' checked' : ''}><span>${label}</span></label>`;
+        }
+        if (f.type === 'textarea') {
+            return `<label class='ch-store-field'><span>${label}</span><textarea id='${id}' class='ch-store-textarea' rows='4' placeholder='${cityStoreAttr(f.placeholder || '')}'>${cityStoreEsc(f.value == null ? '' : f.value)}</textarea></label>`;
+        }
+        var type = f.type || 'number';
+        var attrs = `type='${type}' value='${cityStoreAttr(f.value == null ? '' : f.value)}' placeholder='${cityStoreAttr(f.placeholder || '')}'`;
+        if (type === 'number') attrs += ` inputmode='decimal' step='${f.step || 'any'}'`;
+        if (f.min != null) attrs += ` min='${f.min}'`;
+        if (f.max != null) attrs += ` max='${f.max}'`;
+        return `<label class='ch-store-field'><span>${label}</span><input id='${id}' class='ch-store-input' ${attrs}></label>`;
+    }
+    function cityStoreToolForm(fields, btnText, onSubmit, opts) {
+        var html = `<div class='ch-store-card ch-store-tool'>` + fields.map(cityStoreToolField).join('') + `<button type='button' class='ch-store-btn' id='chStoreToolGo'>${cityStoreEsc(btnText || 'Calculate')}</button><div id='chStoreToolResult' class='ch-store-tool-result'></div></div>`;
+        cityStoreSetBody(html);
+        function run() {
+            var vals = {};
+            fields.forEach(function (f) {
+                var el = document.getElementById('chStoreTool_' + f.id);
+                if (!el) return;
+                vals[f.id] = f.type === 'checkbox' ? el.checked : el.value;
+            });
+            try { onSubmit(vals); } catch (e) { cityStoreToolOut(`<div class='ch-store-tool-sub'>Could not calculate that.</div>`); }
+        }
+        var b = document.getElementById('chStoreToolGo');
+        if (b) b.addEventListener('click', function (e) { e.preventDefault(); run(); });
+        fields.forEach(function (f) {
+            var el = document.getElementById('chStoreTool_' + f.id);
+            if (el && f.type !== 'textarea') el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); run(); } });
+        });
+        if (!opts || opts.auto !== false) run();
+        return run;
+    }
+    function cityStoreToolOut(html) {
+        var el = document.getElementById('chStoreToolResult');
+        if (el) el.innerHTML = html;
+    }
+    function cityStoreToolMain(main, sub) {
+        return `<div class='ch-store-tool-main'>${main}</div>${sub ? `<div class='ch-store-tool-sub'>${sub}</div>` : ''}`;
+    }
+    function cityStoreToolMetrics(items) {
+        return `<div class='ch-store-tool-metrics'>` + items.map(function (it) { return `<div><b>${it[1]}</b><span>${cityStoreEsc(it[0])}</span></div>`; }).join('') + `</div>`;
+    }
+    function cityStoreRenderUnitTool(kind) {
+        var defs = {
+            length: { def: 1, from: 'm', to: 'ft', units: [['m', 'Meters', 1], ['km', 'Kilometers', 1000], ['cm', 'Centimeters', 0.01], ['mm', 'Millimeters', 0.001], ['ft', 'Feet', 0.3048], ['in', 'Inches', 0.0254], ['yd', 'Yards', 0.9144], ['mi', 'Miles', 1609.344]] },
+            weight: { def: 1, from: 'kg', to: 'lb', units: [['kg', 'Kilograms', 1], ['g', 'Grams', 0.001], ['mg', 'Milligrams', 0.000001], ['lb', 'Pounds', 0.45359237], ['oz', 'Ounces', 0.028349523], ['st', 'Stones', 6.35029318]] },
+            volume: { def: 1, from: 'L', to: 'gal', units: [['L', 'Liters', 1], ['mL', 'Milliliters', 0.001], ['gal', 'US Gallons', 3.785411784], ['qt', 'US Quarts', 0.946352946], ['cup', 'US Cups', 0.2365882365], ['floz', 'US Fluid Ounces', 0.0295735296], ['m3', 'Cubic Meters', 1000]] },
+            speed: { def: 100, from: 'kmh', to: 'mph', units: [['kmh', 'Kilometers per hour', 0.277777778], ['ms', 'Meters per second', 1], ['mph', 'Miles per hour', 0.44704], ['knot', 'Knots', 0.514444444], ['fts', 'Feet per second', 0.3048]] },
+            datasize: { def: 1, from: 'MB', to: 'GB', units: [['B', 'Bytes', 1], ['KB', 'Kilobytes', 1024], ['MB', 'Megabytes', 1048576], ['GB', 'Gigabytes', 1073741824], ['TB', 'Terabytes', 1099511627776]] }
+        };
+        if (kind === 'temp') {
+            cityStoreToolForm([
+                { id: 'val', label: 'Temperature', value: 20 },
+                { id: 'from', label: 'From', type: 'select', value: 'C', options: [['C', 'Celsius (°C)'], ['F', 'Fahrenheit (°F)'], ['K', 'Kelvin (K)']] },
+                { id: 'to', label: 'To', type: 'select', value: 'F', options: [['C', 'Celsius (°C)'], ['F', 'Fahrenheit (°F)'], ['K', 'Kelvin (K)']] }
+            ], 'Convert temperature', function (v) {
+                var x = cityStoreNum(v.val);
+                var c = v.from === 'F' ? (x - 32) * 5 / 9 : v.from === 'K' ? x - 273.15 : x;
+                var out = v.to === 'F' ? c * 9 / 5 + 32 : v.to === 'K' ? c + 273.15 : c;
+                var sym = v.to === 'F' ? '°F' : v.to === 'K' ? 'K' : '°C';
+                cityStoreToolOut(cityStoreToolMain(cityStoreFmt(out, 2) + ' ' + sym, `${cityStoreFmt(x, 2)} ${v.from === 'F' ? '°F' : v.from === 'K' ? 'K' : '°C'} converted`) + cityStoreToolMetrics([['Celsius', cityStoreFmt(c, 2) + ' °C'], ['Fahrenheit', cityStoreFmt(c * 9 / 5 + 32, 2) + ' °F'], ['Kelvin', cityStoreFmt(c + 273.15, 2) + ' K']]));
+            });
+            return;
+        }
+        var cfg = defs[kind] || defs.length;
+        var opts = cfg.units.map(function (u) { return [u[0], u[1]]; });
+        cityStoreToolForm([
+            { id: 'val', label: 'Value', value: cfg.def },
+            { id: 'from', label: 'From', type: 'select', value: cfg.from, options: opts },
+            { id: 'to', label: 'To', type: 'select', value: cfg.to, options: opts }
+        ], 'Convert units', function (v) {
+            var x = cityStoreNum(v.val);
+            function factor(code) { var f = 1; cfg.units.forEach(function (u) { if (u[0] === code) f = u[2]; }); return f; }
+            var base = x * factor(v.from);
+            var out = base / factor(v.to);
+            var toInfo = cfg.units.filter(function (u) { return u[0] === v.to; })[0];
+            var rows = cfg.units.map(function (u) { return `<div class='ch-store-day'><span>${cityStoreEsc(u[1])}</span><b>${cityStoreFmt(base / u[2], 6)} ${cityStoreEsc(u[0])}</b></div>`; }).join('');
+            cityStoreToolOut(cityStoreToolMain(cityStoreFmt(out, 6) + ' ' + cityStoreEsc((toInfo && toInfo[0]) || v.to), `${cityStoreFmt(x, 4)} ${cityStoreEsc(v.from)} converted`) + `<div class='ch-store-tool-sub'>All units</div>` + rows);
+        });
+    }
+    function cityStoreRenderTool(app) {
+        var t = app.param.tool;
+        var run;
+        if (t === 'loan') {
+            cityStoreToolForm([
+                { id: 'amount', label: 'Loan amount ($)', value: 25000 },
+                { id: 'rate', label: 'Annual interest rate (%)', value: 6.5 },
+                { id: 'years', label: 'Loan term (years)', value: 5 }
+            ], 'Calculate payment', function (v) {
+                var p = Math.max(0, cityStoreNum(v.amount)), r = Math.max(0, cityStoreNum(v.rate)) / 1200, n = Math.max(1, Math.round(cityStoreNum(v.years) * 12));
+                var pay = r === 0 ? p / n : p * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+                var total = pay * n;
+                cityStoreToolOut(cityStoreToolMain(cityStoreMoney(pay) + ' / month', `${n} payments over ${cityStoreFmt(n / 12, 1)} years`) + cityStoreToolMetrics([['Total paid', cityStoreMoney(total)], ['Total interest', cityStoreMoney(total - p)], ['Loan principal', cityStoreMoney(p)]]));
+            });
+        } else if (t === 'savings') {
+            cityStoreToolForm([
+                { id: 'goal', label: 'Savings goal ($)', value: 10000 },
+                { id: 'saved', label: 'Already saved ($)', value: 1500 },
+                { id: 'months', label: 'Months to reach goal', value: 12 }
+            ], 'Calculate monthly saving', function (v) {
+                var goal = Math.max(0, cityStoreNum(v.goal)), saved = Math.max(0, cityStoreNum(v.saved)), months = Math.max(1, Math.round(cityStoreNum(v.months)));
+                var need = goal - saved;
+                if (need <= 0) { cityStoreToolOut(cityStoreToolMain('Goal reached!', 'You already have enough saved.')); return; }
+                var monthly = need / months;
+                cityStoreToolOut(cityStoreToolMain(cityStoreMoney(monthly) + ' / month', `for ${months} months to reach ${cityStoreMoney(goal)}`) + cityStoreToolMetrics([['Still needed', cityStoreMoney(need)], ['Total you add', cityStoreMoney(monthly * months)]]));
+            });
+        } else if (t === 'compound') {
+            cityStoreToolForm([
+                { id: 'principal', label: 'Starting amount ($)', value: 5000 },
+                { id: 'rate', label: 'Annual return (%)', value: 7 },
+                { id: 'years', label: 'Years', value: 10 },
+                { id: 'monthly', label: 'Monthly contribution ($)', value: 100 }
+            ], 'Project growth', function (v) {
+                var p = Math.max(0, cityStoreNum(v.principal)), r = Math.max(0, cityStoreNum(v.rate)) / 1200, years = Math.max(0, cityStoreNum(v.years)), m = Math.max(0, cityStoreNum(v.monthly)), n = Math.round(years * 12);
+                var fv = p * Math.pow(1 + r, n) + (r === 0 ? m * n : m * ((Math.pow(1 + r, n) - 1) / r));
+                var contributed = p + m * n;
+                cityStoreToolOut(cityStoreToolMain(cityStoreMoney(fv), `after ${cityStoreFmt(years, 1)} years`) + cityStoreToolMetrics([['Total contributed', cityStoreMoney(contributed)], ['Interest earned', cityStoreMoney(fv - contributed)], ['Monthly rate', cityStoreFmt(r * 100, 3) + '%']]));
+            });
+        } else if (t === 'tip') {
+            cityStoreToolForm([
+                { id: 'bill', label: 'Bill amount ($)', value: 50 },
+                { id: 'tip', label: 'Tip (%)', value: 18 },
+                { id: 'people', label: 'Split between', value: 2, min: 1 }
+            ], 'Split bill', function (v) {
+                var bill = Math.max(0, cityStoreNum(v.bill)), pct = Math.max(0, cityStoreNum(v.tip)), people = Math.max(1, Math.round(cityStoreNum(v.people, 1)));
+                var tip = bill * pct / 100, total = bill + tip;
+                cityStoreToolOut(cityStoreToolMain(cityStoreMoney(total / people) + ' each', `${people} ${people === 1 ? 'person' : 'people'} · total ${cityStoreMoney(total)}`) + cityStoreToolMetrics([['Tip', cityStoreMoney(tip)], ['Bill', cityStoreMoney(bill)], ['Total', cityStoreMoney(total)]]));
+            });
+        } else if (t === 'discount') {
+            cityStoreToolForm([
+                { id: 'price', label: 'Original price ($)', value: 100 },
+                { id: 'discount', label: 'Discount (%)', value: 20 }
+            ], 'Find sale price', function (v) {
+                var price = Math.max(0, cityStoreNum(v.price)), pct = Math.min(100, Math.max(0, cityStoreNum(v.discount)));
+                var saved = price * pct / 100, sale = price - saved;
+                cityStoreToolOut(cityStoreToolMain(cityStoreMoney(sale), `you save ${cityStoreMoney(saved)} (${pct}% off)`));
+            });
+        } else if (t === 'fuelcost') {
+            cityStoreToolForm([
+                { id: 'distance', label: 'Trip distance (km)', value: 300 },
+                { id: 'efficiency', label: 'Fuel efficiency (km per liter)', value: 15 },
+                { id: 'price', label: 'Fuel price ($ per liter)', value: 1.8 }
+            ], 'Estimate fuel cost', function (v) {
+                var d = Math.max(0, cityStoreNum(v.distance)), e = Math.max(0.1, cityStoreNum(v.efficiency, 1)), price = Math.max(0, cityStoreNum(v.price));
+                var liters = d / e, cost = liters * price;
+                cityStoreToolOut(cityStoreToolMain(cityStoreMoney(cost), `uses about ${cityStoreFmt(liters, 1)} liters of fuel`) + cityStoreToolMetrics([['Distance', cityStoreFmt(d, 0) + ' km'], ['Fuel needed', cityStoreFmt(liters, 2) + ' L'], ['Cost per 100 km', cityStoreMoney(d > 0 ? cost / d * 100 : 0)]]));
+            });
+        } else if (t === 'gpa') {
+            var grades = [[4, 'A (4.0)'], [3.7, 'A- (3.7)'], [3.3, 'B+ (3.3)'], [3, 'B (3.0)'], [2.7, 'B- (2.7)'], [2.3, 'C+ (2.3)'], [2, 'C (2.0)'], [1, 'D (1.0)'], [0, 'F (0.0)']];
+            cityStoreToolForm([
+                { id: 'c1', label: 'Course 1 credits', value: 3 }, { id: 'g1', label: 'Course 1 grade', type: 'select', value: 4, options: grades },
+                { id: 'c2', label: 'Course 2 credits', value: 3 }, { id: 'g2', label: 'Course 2 grade', type: 'select', value: 3.3, options: grades },
+                { id: 'c3', label: 'Course 3 credits', value: 3 }, { id: 'g3', label: 'Course 3 grade', type: 'select', value: 3, options: grades }
+            ], 'Calculate GPA', function (v) {
+                var credits = 0, points = 0, rows = '';
+                [1, 2, 3].forEach(function (i) {
+                    var c = Math.max(0, cityStoreNum(v['c' + i])), g = cityStoreNum(v['g' + i]);
+                    credits += c; points += c * g;
+                    rows += `<div class='ch-store-day'><span>Course ${i}</span><span>${c} credits · ${g.toFixed(1)}</span></div>`;
+                });
+                cityStoreToolOut(cityStoreToolMain(credits > 0 ? cityStoreFmt(points / credits, 2) : '—', 'weighted GPA') + rows);
+            });
+        } else if (t === 'multtable') {
+            cityStoreToolForm([{ id: 'n', label: 'Times table (1–12)', type: 'number', value: 7, min: 1, max: 12 }], 'Show table', function (v) {
+                var n = Math.min(12, Math.max(1, Math.round(cityStoreNum(v.n, 1))));
+                var rows = '';
+                for (var i = 1; i <= 12; i++) rows += `<div class='ch-store-day'><span>${n} × ${i}</span><b>${n * i}</b></div>`;
+                cityStoreToolOut(`<div class='ch-store-tool-sub'>Times table for ${n}</div>${rows}`);
+            });
+        } else if (t === 'length' || t === 'temp' || t === 'weight' || t === 'volume' || t === 'speed' || t === 'datasize') {
+            cityStoreRenderUnitTool(t);
+        } else if (t === 'percentage') {
+            cityStoreToolForm([
+                { id: 'value', label: 'Number', value: 200 },
+                { id: 'percent', label: 'Percent (%)', value: 15 }
+            ], 'Calculate', function (v) {
+                var n = cityStoreNum(v.value), p = cityStoreNum(v.percent);
+                var res = n * p / 100;
+                cityStoreToolOut(cityStoreToolMain(cityStoreFmt(res, 2), `${p}% of ${cityStoreFmt(n, 2)}`) + cityStoreToolMetrics([['Increased by ' + p + '%', cityStoreFmt(n + res, 2)], ['Decreased by ' + p + '%', cityStoreFmt(n - res, 2)], ['Ratio', p + '% = ' + cityStoreFmt(p / 100, 4)]]));
+            });
+        } else if (t === 'age') {
+            cityStoreToolForm([{ id: 'birth', label: 'Date of birth', type: 'date', value: '2000-01-01' }], 'Calculate age', function (v) {
+                var parts = String(v.birth || '').split('-');
+                if (parts.length !== 3) { cityStoreToolOut(`<div class='ch-store-tool-sub'>Enter a birth date.</div>`); return; }
+                var b = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+                if (isNaN(b.getTime())) { cityStoreToolOut(`<div class='ch-store-tool-sub'>Invalid date.</div>`); return; }
+                var now = new Date();
+                var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                if (b > today) { cityStoreToolOut(cityStoreToolMain('—', 'That date is in the future.')); return; }
+                var y = today.getFullYear() - b.getFullYear(), m = today.getMonth() - b.getMonth(), d = today.getDate() - b.getDate();
+                if (d < 0) { m--; d += new Date(today.getFullYear(), today.getMonth(), 0).getDate(); }
+                if (m < 0) { y--; m += 12; }
+                var next = new Date(today.getFullYear(), b.getMonth(), b.getDate());
+                if (next < today) next = new Date(today.getFullYear() + 1, b.getMonth(), b.getDate());
+                var days = Math.ceil((next - today) / 86400000);
+                cityStoreToolOut(cityStoreToolMain(y + ' years old', `${m} months and ${d} days`) + cityStoreToolMetrics([['Next birthday', days === 0 ? 'Today!' : 'in ' + days + ' days'], ['Born', b.toLocaleDateString()], ['Day of week', b.toLocaleDateString(undefined, { weekday: 'long' })]]));
+            });
+        } else if (t === 'datediff') {
+            var nowDate = new Date();
+            var defToday = nowDate.getFullYear() + '-' + String(nowDate.getMonth() + 1).padStart(2, '0') + '-' + String(nowDate.getDate()).padStart(2, '0');
+            cityStoreToolForm([
+                { id: 'd1', label: 'First date', type: 'date', value: defToday },
+                { id: 'd2', label: 'Second date', type: 'date', value: '2027-01-01' }
+            ], 'Count days', function (v) {
+                var a = new Date(String(v.d1) + 'T00:00:00'), b = new Date(String(v.d2) + 'T00:00:00');
+                if (isNaN(a.getTime()) || isNaN(b.getTime())) { cityStoreToolOut(`<div class='ch-store-tool-sub'>Choose two valid dates.</div>`); return; }
+                var days = Math.abs(Math.round((b - a) / 86400000));
+                cityStoreToolOut(cityStoreToolMain(days + (days === 1 ? ' day' : ' days'), 'between the two dates') + cityStoreToolMetrics([['Weeks', cityStoreFmt(days / 7, 2)], ['Months (approx.)', cityStoreFmt(days / 30.44, 2)], ['Hours', cityStoreFmt(days * 24, 0)]]));
+            });
+        } else if (t === 'timeduration') {
+            cityStoreToolForm([
+                { id: 'h1', label: 'First: hours', value: 1 }, { id: 'm1', label: 'First: minutes', value: 30 },
+                { id: 'h2', label: 'Second: hours', value: 0 }, { id: 'm2', label: 'Second: minutes', value: 45 },
+                { id: 'op', label: 'Operation', type: 'select', value: 'add', options: [['add', 'Add'], ['sub', 'Subtract']] }
+            ], 'Calculate duration', function (v) {
+                var a = Math.max(0, cityStoreNum(v.h1)) * 60 + Math.max(0, cityStoreNum(v.m1));
+                var b = Math.max(0, cityStoreNum(v.h2)) * 60 + Math.max(0, cityStoreNum(v.m2));
+                var total = v.op === 'sub' ? a - b : a + b;
+                if (total < 0) { cityStoreToolOut(cityStoreToolMain('—', 'The second time is later than the first.')); return; }
+                var h = Math.floor(total / 60), m = Math.round(total % 60);
+                cityStoreToolOut(cityStoreToolMain(h + ' h ' + m + ' min', `equals ${cityStoreFmt(total, 0)} minutes`));
+            });
+        } else if (t === 'water') {
+            cityStoreToolForm([
+                { id: 'weight', label: 'Weight (kg)', value: 70 },
+                { id: 'activity', label: 'Exercise (minutes per day)', value: 30 }
+            ], 'Estimate water', function (v) {
+                var w = Math.max(0, cityStoreNum(v.weight)), a = Math.max(0, cityStoreNum(v.activity));
+                var liters = w * 0.033 + (a / 30) * 0.35;
+                cityStoreToolOut(cityStoreToolMain(cityStoreFmt(liters, 2) + ' liters', `about ${cityStoreFmt(liters * 4.22675, 1)} cups per day`) + cityStoreToolMetrics([['Glasses (250 ml)', cityStoreFmt(liters * 4, 1)], ['Exercise extra', cityStoreFmt((a / 30) * 0.35, 2) + ' L'], ['Weight based', cityStoreFmt(w * 0.033, 2) + ' L']]));
+            });
+        } else if (t === 'sleep') {
+            cityStoreToolForm([
+                { id: 'wake', label: 'Wake-up time', type: 'time', value: '07:00' },
+                { id: 'cycles', label: 'Sleep cycles', type: 'select', value: '5', options: [['4', '4 cycles (6 hours)'], ['5', '5 cycles (7.5 hours)'], ['6', '6 cycles (9 hours)']] }
+            ], 'Find bedtime', function (v) {
+                var tp = String(v.wake || '07:00').split(':'), wakeM = (Number(tp[0]) || 0) * 60 + (Number(tp[1]) || 0);
+                var rows = '';
+                [6, 5, 4].forEach(function (c) {
+                    var bed = ((wakeM - (c * 90 + 15)) % 1440 + 1440) % 1440;
+                    var label = String(Math.floor(bed / 60)).padStart(2, '0') + ':' + String(bed % 60).padStart(2, '0');
+                    rows += `<div class='ch-store-day'><span>${c} cycles · ${cityStoreFmt(c * 1.5, 1)} h sleep</span><b>${label}${c === Math.round(cityStoreNum(v.cycles, 5)) ? ' ★' : ''}</b></div>`;
+                });
+                cityStoreToolOut(`<div class='ch-store-tool-sub'>Bedtimes for a ${cityStoreEsc(v.wake || '')} wake-up (includes 15 min to fall asleep)</div>${rows}`);
+            });
+        } else if (t === 'calorie') {
+            cityStoreToolForm([
+                { id: 'age', label: 'Age (years)', value: 30 },
+                { id: 'sex', label: 'Sex', type: 'select', value: 'male', options: [['male', 'Male'], ['female', 'Female']] },
+                { id: 'height', label: 'Height (cm)', value: 175 },
+                { id: 'weight', label: 'Weight (kg)', value: 70 },
+                { id: 'activity', label: 'Activity level', type: 'select', value: '1.55', options: [['1.2', 'Sedentary'], ['1.375', 'Light exercise'], ['1.55', 'Moderate exercise'], ['1.725', 'Very active'], ['1.9', 'Athlete']] }
+            ], 'Calculate calories', function (v) {
+                var age = Math.max(0, cityStoreNum(v.age)), h = Math.max(0, cityStoreNum(v.height)), w = Math.max(0, cityStoreNum(v.weight)), act = cityStoreNum(v.activity, 1.55);
+                var bmr = 10 * w + 6.25 * h - 5 * age + (v.sex === 'female' ? -161 : 5);
+                var tdee = bmr * act;
+                cityStoreToolOut(cityStoreToolMain(cityStoreFmt(tdee, 0) + ' kcal / day', 'estimated maintenance calories') + cityStoreToolMetrics([['BMR', cityStoreFmt(bmr, 0) + ' kcal'], ['Mild weight loss', cityStoreFmt(tdee - 500, 0) + ' kcal'], ['Mild weight gain', cityStoreFmt(tdee + 300, 0) + ' kcal']]));
+            });
+        } else if (t === 'bmi') {
+            cityStoreToolForm([
+                { id: 'height', label: 'Height (cm)', value: 175 },
+                { id: 'weight', label: 'Weight (kg)', value: 70 }
+            ], 'Calculate BMI', function (v) {
+                var h = Math.max(1, cityStoreNum(v.height, 175)) / 100, w = Math.max(0, cityStoreNum(v.weight));
+                var bmi = w / (h * h);
+                var cat = bmi < 18.5 ? 'Underweight' : bmi < 25 ? 'Normal weight' : bmi < 30 ? 'Overweight' : 'Obese';
+                cityStoreToolOut(cityStoreToolMain(cityStoreFmt(bmi, 1), cat) + cityStoreToolMetrics([['Healthy range', '18.5 – 24.9'], ['Height', cityStoreFmt(h * 100, 0) + ' cm'], ['Weight', cityStoreFmt(w, 1) + ' kg']]));
+            });
+        } else if (t === 'pace') {
+            cityStoreToolForm([
+                { id: 'distance', label: 'Distance (km)', value: 5 },
+                { id: 'hours', label: 'Hours', value: 0 },
+                { id: 'minutes', label: 'Minutes', value: 25 },
+                { id: 'seconds', label: 'Seconds', value: 0 }
+            ], 'Calculate pace', function (v) {
+                var dist = cityStoreNum(v.distance), secs = Math.max(0, cityStoreNum(v.hours)) * 3600 + Math.max(0, cityStoreNum(v.minutes)) * 60 + Math.max(0, cityStoreNum(v.seconds));
+                if (dist <= 0 || secs <= 0) { cityStoreToolOut(`<div class='ch-store-tool-sub'>Enter a distance and time above zero.</div>`); return; }
+                var pace = secs / dist;
+                var pm = Math.floor(pace / 60), ps = Math.round(pace % 60);
+                if (ps === 60) { pm++; ps = 0; }
+                cityStoreToolOut(cityStoreToolMain(pm + ':' + String(ps).padStart(2, '0') + ' /km', `average speed ${cityStoreFmt(dist / (secs / 3600), 2)} km/h`) + cityStoreToolMetrics([['Total time', cityStoreFmt(secs / 60, 2) + ' min'], ['Distance', cityStoreFmt(dist, 2) + ' km'], ['Speed', cityStoreFmt(dist / (secs / 3600), 2) + ' km/h']]));
+            });
+        } else if (t === 'roman') {
+            cityStoreToolForm([{ id: 'val', label: 'Number (1–3999) or Roman numeral', type: 'text', value: '2024' }], 'Convert', function (v) {
+                var s = String(v.val || '').trim().toUpperCase();
+                var map = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+                if (/^\d+$/.test(s)) {
+                    var n = parseInt(s, 10);
+                    if (n < 1 || n > 3999) { cityStoreToolOut(`<div class='ch-store-tool-sub'>Use a number from 1 to 3999.</div>`); return; }
+                    var vals = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+                    var out = '';
+                    vals.forEach(function (p) { while (n >= p[0]) { out += p[1]; n -= p[0]; } });
+                    cityStoreToolOut(cityStoreToolMain(out, `decimal ${cityStoreEsc(s)}`));
+                } else if (/^[IVXLCDM]+$/.test(s)) {
+                    var total = 0;
+                    for (var i = 0; i < s.length; i++) { var cur = map[s[i]], next = map[s[i + 1]] || 0; total += cur < next ? -cur : cur; }
+                    cityStoreToolOut(cityStoreToolMain(String(total), `Roman numeral ${s}`));
+                } else cityStoreToolOut(`<div class='ch-store-tool-sub'>Enter digits or a Roman numeral.</div>`);
+            });
+        } else if (t === 'binary') {
+            cityStoreToolForm([
+                { id: 'val', label: 'Value', type: 'text', value: '255' },
+                { id: 'from', label: 'Input base', type: 'select', value: '10', options: [['10', 'Decimal'], ['2', 'Binary'], ['16', 'Hexadecimal'], ['8', 'Octal']] }
+            ], 'Convert base', function (v) {
+                var s = String(v.val || '').trim().toLowerCase();
+                var n = parseInt(s, Number(v.from));
+                if (!isFinite(n) || n < 0) { cityStoreToolOut(`<div class='ch-store-tool-sub'>Enter a valid non-negative value.</div>`); return; }
+                cityStoreToolOut(cityStoreToolMain(n.toString(2), 'binary') + cityStoreToolMetrics([['Decimal', String(n)], ['Hexadecimal', n.toString(16).toUpperCase()], ['Octal', n.toString(8)]]));
+            });
+        } else if (t === 'fraction') {
+            cityStoreToolForm([
+                { id: 'n1', label: 'First numerator', value: 1 }, { id: 'd1', label: 'First denominator', value: 2 },
+                { id: 'n2', label: 'Second numerator', value: 1 }, { id: 'd2', label: 'Second denominator', value: 3 },
+                { id: 'op', label: 'Operation', type: 'select', value: '+', options: ['+', '-', '×', '÷'] }
+            ], 'Calculate fraction', function (v) {
+                var a = Math.round(cityStoreNum(v.n1)), b = Math.round(cityStoreNum(v.d1, 1)), c = Math.round(cityStoreNum(v.n2)), d = Math.round(cityStoreNum(v.d2, 1));
+                if (b === 0 || d === 0 || ((v.op === '÷') && c === 0)) { cityStoreToolOut(`<div class='ch-store-tool-sub'>Cannot divide by zero.</div>`); return; }
+                var num, den;
+                if (v.op === '+') { num = a * d + c * b; den = b * d; }
+                else if (v.op === '-') { num = a * d - c * b; den = b * d; }
+                else if (v.op === '×') { num = a * c; den = b * d; }
+                else { num = a * d; den = b * c; }
+                if (den < 0) { num = -num; den = -den; }
+                function gcd(x, y) { x = Math.abs(x); y = Math.abs(y); while (y) { var z = x % y; x = y; y = z; } return x || 1; }
+                var g = gcd(num, den);
+                var rn = num / g, rd = den / g;
+                cityStoreToolOut(cityStoreToolMain((rd === 1 ? rn : rn + '/' + rd), `decimal ${cityStoreFmt(num / den, 4)}`) + `<div class='ch-store-tool-sub'>${a}/${b} ${v.op} ${c}/${d} = ${rn}/${rd}</div>`);
+            });
+        } else if (t === 'zodiac') {
+            cityStoreToolForm([{ id: 'birth', label: 'Birth date', type: 'date', value: '1995-08-15' }], 'Find sign', function (v) {
+                var p = String(v.birth || '').split('-');
+                if (p.length !== 3) { cityStoreToolOut(`<div class='ch-store-tool-sub'>Choose a birth date.</div>`); return; }
+                var m = Number(p[1]), d = Number(p[2]);
+                var signs = [[1, 20, 'Aquarius', 'Jan 20 – Feb 18'], [2, 19, 'Pisces', 'Feb 19 – Mar 20'], [3, 21, 'Aries', 'Mar 21 – Apr 19'], [4, 20, 'Taurus', 'Apr 20 – May 20'], [5, 21, 'Gemini', 'May 21 – Jun 20'], [6, 21, 'Cancer', 'Jun 21 – Jul 22'], [7, 23, 'Leo', 'Jul 23 – Aug 22'], [8, 23, 'Virgo', 'Aug 23 – Sep 22'], [9, 23, 'Libra', 'Sep 23 – Oct 22'], [10, 23, 'Scorpio', 'Oct 23 – Nov 21'], [11, 22, 'Sagittarius', 'Nov 22 – Dec 21'], [12, 22, 'Capricorn', 'Dec 22 – Jan 19']];
+                var found = ['Capricorn', 'Dec 22 – Jan 19'];
+                for (var i = 0; i < signs.length; i++) { if (m > signs[i][0] || (m === signs[i][0] && d >= signs[i][1])) found = [signs[i][2], signs[i][3]]; }
+                cityStoreToolOut(cityStoreToolMain(found[0], found[1]));
+            });
+        } else if (t === 'aspect') {
+            cityStoreToolForm([
+                { id: 'mode', label: 'I know the…', type: 'select', value: 'width', options: [['width', 'Width — find height'], ['height', 'Height — find width']] },
+                { id: 'ratio', label: 'Aspect ratio', type: 'select', value: '16:9', options: ['16:9', '4:3', '1:1', '21:9', '3:2', '9:16'] },
+                { id: 'size', label: 'Known size (px)', value: 1920 }
+            ], 'Find size', function (v) {
+                var rp = String(v.ratio || '16:9').split(':'), r = (Number(rp[0]) || 16) / (Number(rp[1]) || 9), s = Math.max(0, cityStoreNum(v.size));
+                var w = v.mode === 'width' ? s : s * r, h = v.mode === 'width' ? s / r : s;
+                cityStoreToolOut(cityStoreToolMain(Math.round(w) + ' × ' + Math.round(h) + ' px', `${v.ratio} ratio`));
+            });
+        } else if (t === 'unitprice') {
+            cityStoreToolForm([
+                { id: 'p1', label: 'Product A price ($)', value: 3.99 }, { id: 'q1', label: 'Product A amount', value: 500 },
+                { id: 'p2', label: 'Product B price ($)', value: 6.49 }, { id: 'q2', label: 'Product B amount', value: 1000 },
+                { id: 'unit', label: 'Unit', type: 'select', value: 'g', options: ['g', 'ml', 'oz', 'count'] }
+            ], 'Compare prices', function (v) {
+                var p1 = Math.max(0, cityStoreNum(v.p1)), q1 = Math.max(0, cityStoreNum(v.q1)), p2 = Math.max(0, cityStoreNum(v.p2)), q2 = Math.max(0, cityStoreNum(v.q2)), u = v.unit || 'g';
+                if (q1 <= 0 || q2 <= 0) { cityStoreToolOut(`<div class='ch-store-tool-sub'>Amounts must be above zero.</div>`); return; }
+                var u1 = p1 / q1, u2 = p2 / q2;
+                var best = u1 < u2 ? 'Product A is the better deal' : u2 < u1 ? 'Product B is the better deal' : 'Both have the same unit price';
+                cityStoreToolOut(cityStoreToolMain(best, `A costs $${cityStoreFmt(u1, 4)} per ${u} · B costs $${cityStoreFmt(u2, 4)} per ${u}`) + cityStoreToolMetrics([['Product A total', cityStoreMoney(p1)], ['Product B total', cityStoreMoney(p2)], ['Difference', cityStoreMoney(Math.abs(p1 - p2))]]));
+            });
+        } else if (t === 'randomnum') {
+            cityStoreToolForm([
+                { id: 'min', label: 'Minimum', value: 1 },
+                { id: 'max', label: 'Maximum', value: 100 }
+            ], 'Pick random number', function (v) {
+                var lo = Math.ceil(cityStoreNum(v.min)), hi = Math.floor(cityStoreNum(v.max, 100));
+                if (hi < lo) { var tmp = lo; lo = hi; hi = tmp; }
+                var span = hi - lo + 1;
+                var rnd = Math.floor(Math.random() * span);
+                if (window.crypto && window.crypto.getRandomValues && span > 0) {
+                    var arr = new Uint32Array(1);
+                    window.crypto.getRandomValues(arr);
+                    rnd = arr[0] % span;
+                }
+                cityStoreToolOut(cityStoreToolMain(String(lo + rnd), `random number from ${lo} to ${hi}`));
+            });
+        } else if (t === 'color') {
+            cityStoreToolForm([{ id: 'hex', label: 'HEX color', type: 'text', value: '#0a84ff' }], 'Convert color', function (v) {
+                var hex = String(v.hex || '').trim().replace(/^#/, '');
+                if (/^[0-9a-fA-F]{3}$/.test(hex)) hex = hex.split('').map(function (c) { return c + c; }).join('');
+                if (!/^[0-9a-fA-F]{6}$/.test(hex)) { cityStoreToolOut(`<div class='ch-store-tool-sub'>Enter a HEX color like #0a84ff.</div>`); return; }
+                var r = parseInt(hex.slice(0, 2), 16), g = parseInt(hex.slice(2, 4), 16), b = parseInt(hex.slice(4, 6), 16);
+                var rn = r / 255, gn = g / 255, bn = b / 255;
+                var max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn), l = (max + min) / 2, h = 0, s = 0;
+                if (max !== min) {
+                    var diff = max - min;
+                    s = l > 0.5 ? diff / (2 - max - min) : diff / (max + min);
+                    if (max === rn) h = (gn - bn) / diff + (gn < bn ? 6 : 0);
+                    else if (max === gn) h = (bn - rn) / diff + 2;
+                    else h = (rn - gn) / diff + 4;
+                    h = Math.round(h * 60);
+                }
+                cityStoreToolOut(`<div class='ch-store-color-swatch' style='background:#${hex}'></div>` + cityStoreToolMain('#' + hex.toUpperCase(), `rgb(${r}, ${g}, ${b}) · hsl(${h}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%)`));
+            });
+        } else {
+            cityStoreRenderToolCustom(app);
+        }
+    }
+    function cityStoreB64Enc(str) {
+        var bytes = new TextEncoder().encode(str), bin = '';
+        for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+    }
+    function cityStoreB64Dec(str) {
+        var bin = atob(str), bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder().decode(bytes);
+    }
+    function cityStoreStorageGet(key, def) {
+        try { var v = localStorage.getItem(key); return v == null ? def : v; } catch (e) { return def; }
+    }
+    function cityStoreStorageSet(key, val) {
+        try { localStorage.setItem(key, val); } catch (e) {}
+    }
+    function cityStoreRenderListApp(app, key, placeholder, emptyMsg) {
+        var items = [];
+        try { items = JSON.parse(cityStoreStorageGet(key, '[]')); } catch (e) { items = []; }
+        if (!Array.isArray(items)) items = [];
+        cityStoreSetBody(`<div class='ch-store-card ch-store-tool'><div class='ch-store-card-title'>${cityStoreEsc(app.name)}</div><div class='ch-store-searchbar'><input id='chStoreListInput' class='ch-store-input' type='text' placeholder='${cityStoreAttr(placeholder)}'><button type='button' class='ch-store-btn' id='chStoreListAdd' style='align-self:auto'>Add</button></div><div id='chStoreListRows' class='ch-store-list'></div><div class='ch-store-muted' id='chStoreListCount'></div></div>`);
+        function save() { cityStoreStorageSet(key, JSON.stringify(items)); }
+        function draw() {
+            var rowsEl = document.getElementById('chStoreListRows'), cnt = document.getElementById('chStoreListCount');
+            if (!rowsEl) return;
+            if (!items.length) { rowsEl.innerHTML = `<div class='ch-store-muted'>${cityStoreEsc(emptyMsg)}</div>`; }
+            else {
+                rowsEl.innerHTML = items.map(function (it, i) {
+                    return `<div class='ch-store-list-row'><label class='ch-store-list-check'><input type='checkbox' data-i='${i}'${it.done ? ' checked' : ''}><span class='${it.done ? 'is-done' : ''}'>${cityStoreEsc(it.text)}</span></label><button type='button' class='ch-store-list-del' data-del='${i}' aria-label='Remove'>×</button></div>`;
+                }).join('');
+                var cbs = rowsEl.querySelectorAll('input[type=checkbox]');
+                for (var i = 0; i < cbs.length; i++) cbs[i].addEventListener('change', function () {
+                    var idx = Number(this.getAttribute('data-i'));
+                    if (items[idx]) { items[idx].done = this.checked; save(); draw(); }
+                });
+                var dels = rowsEl.querySelectorAll('.ch-store-list-del');
+                for (var j = 0; j < dels.length; j++) dels[j].addEventListener('click', function () {
+                    var idx = Number(this.getAttribute('data-del'));
+                    items.splice(idx, 1); save(); draw();
+                });
+            }
+            if (cnt) {
+                var done = items.filter(function (it) { return it.done; }).length;
+                cnt.textContent = items.length ? `${done} of ${items.length} done` : '';
+            }
+        }
+        function add() {
+            var inp = document.getElementById('chStoreListInput');
+            if (!inp) return;
+            var text = inp.value.trim();
+            if (!text) return;
+            items.push({ text: text, done: false });
+            inp.value = '';
+            save(); draw();
+            inp.focus();
+        }
+        var addBtn = document.getElementById('chStoreListAdd');
+        if (addBtn) addBtn.addEventListener('click', function (e) { e.preventDefault(); add(); });
+        var input = document.getElementById('chStoreListInput');
+        if (input) input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+        draw();
+    }
+    function cityStoreRenderCalendar() {
+        var view = new Date();
+        view.setDate(1);
+        function draw() {
+            var y = view.getFullYear(), m = view.getMonth();
+            var today = new Date();
+            var first = new Date(y, m, 1).getDay();
+            var days = new Date(y, m + 1, 0).getDate();
+            var cells = '';
+            for (var b = 0; b < first; b++) cells += `<span class='ch-store-cal-cell is-empty'></span>`;
+            for (var d = 1; d <= days; d++) {
+                var isToday = d === today.getDate() && m === today.getMonth() && y === today.getFullYear();
+                cells += `<span class='ch-store-cal-cell${isToday ? ' is-today' : ''}'>${d}</span>`;
+            }
+            var title = view.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+            cityStoreSetBody(`<div class='ch-store-card ch-store-tool'><div class='ch-store-cal-head'><button type='button' class='ch-store-cal-nav' id='chStoreCalPrev'>‹</button><div class='ch-store-card-title' style='margin:0'>${cityStoreEsc(title)}</div><button type='button' class='ch-store-cal-nav' id='chStoreCalNext'>›</button></div><div class='ch-store-cal-grid'><span class='ch-store-cal-dow'>Sun</span><span class='ch-store-cal-dow'>Mon</span><span class='ch-store-cal-dow'>Tue</span><span class='ch-store-cal-dow'>Wed</span><span class='ch-store-cal-dow'>Thu</span><span class='ch-store-cal-dow'>Fri</span><span class='ch-store-cal-dow'>Sat</span>${cells}</div><button type='button' class='ch-store-btn' id='chStoreCalToday'>Go to today</button></div>`);
+            function bind(id, fn) { var b = document.getElementById(id); if (b) b.addEventListener('click', function (e) { e.preventDefault(); fn(); }); }
+            bind('chStoreCalPrev', function () { view.setMonth(view.getMonth() - 1); draw(); });
+            bind('chStoreCalNext', function () { view.setMonth(view.getMonth() + 1); draw(); });
+            bind('chStoreCalToday', function () { view = new Date(); view.setDate(1); draw(); });
+        }
+        draw();
+    }
+    function cityStoreRenderToolCustom(app) {
+        var t = app.param.tool;
+        if (t === 'base64') {
+            cityStoreToolForm([
+                { id: 'text', label: 'Text', type: 'textarea', value: 'Hello world' },
+                { id: 'mode', label: 'Mode', type: 'select', value: 'encode', options: [['encode', 'Encode to Base64'], ['decode', 'Decode from Base64']] }
+            ], 'Convert Base64', function (v) {
+                try {
+                    var s = String(v.text || '');
+                    var res = v.mode === 'decode' ? cityStoreB64Dec(s.trim()) : cityStoreB64Enc(s);
+                    cityStoreToolOut(`<div class='ch-store-tool-sub'>Result</div><div class='ch-store-tool-text'>${cityStoreEsc(res)}</div>`);
+                } catch (e) { cityStoreToolOut(`<div class='ch-store-tool-sub'>Invalid Base64 text.</div>`); }
+            });
+        } else if (t === 'urlenc') {
+            cityStoreToolForm([
+                { id: 'text', label: 'Text', type: 'textarea', value: 'hello world & more' },
+                { id: 'mode', label: 'Mode', type: 'select', value: 'encode', options: [['encode', 'Encode for URL'], ['decode', 'Decode from URL']] }
+            ], 'Convert URL text', function (v) {
+                try {
+                    var s = String(v.text || '');
+                    var res = v.mode === 'decode' ? decodeURIComponent(s) : encodeURIComponent(s);
+                    cityStoreToolOut(`<div class='ch-store-tool-sub'>Result</div><div class='ch-store-tool-text'>${cityStoreEsc(res)}</div>`);
+                } catch (e) { cityStoreToolOut(`<div class='ch-store-tool-sub'>Invalid URL text.</div>`); }
+            });
+        } else if (t === 'wordcount') {
+            cityStoreSetBody(`<div class='ch-store-card ch-store-tool'><label class='ch-store-field'><span>Text</span><textarea id='chStoreWcText' class='ch-store-textarea' rows='6' placeholder='Type or paste text here'>The quick brown fox jumps over the lazy dog. Write more to see the counts change.</textarea></label><div id='chStoreWcStats' class='ch-store-tool-result'></div></div>`);
+            function upd() {
+                var ta = document.getElementById('chStoreWcText'), out = document.getElementById('chStoreWcStats');
+                if (!ta || !out) return;
+                var text = ta.value;
+                var words = text.trim() ? text.trim().split(/\s+/).length : 0;
+                var sentences = text.trim() ? text.split(/[.!?]+/).filter(function (s) { return s.trim().length; }).length : 0;
+                var read = words / 200;
+                out.innerHTML = cityStoreToolMetrics([['Words', String(words)], ['Characters', String(text.length)], ['No spaces', String(text.replace(/\s/g, '').length)], ['Sentences', String(sentences)]] ) + `<div class='ch-store-tool-sub'>Reading time: ${read < 1 ? 'under 1 minute' : Math.ceil(read) + ' min'}</div>`;
+            }
+            var ta = document.getElementById('chStoreWcText');
+            if (ta) ta.addEventListener('input', upd);
+            upd();
+        } else if (t === 'caseconv') {
+            cityStoreToolForm([
+                { id: 'text', label: 'Text', type: 'textarea', value: 'hello world. this is a test.' },
+                { id: 'mode', label: 'Case', type: 'select', value: 'title', options: [['upper', 'UPPER CASE'], ['lower', 'lower case'], ['title', 'Title Case'], ['sentence', 'Sentence case']] }
+            ], 'Change case', function (v) {
+                var s = String(v.text || ''), res = s;
+                if (v.mode === 'upper') res = s.toUpperCase();
+                else if (v.mode === 'lower') res = s.toLowerCase();
+                else if (v.mode === 'title') res = s.toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+                else res = s.toLowerCase().replace(/(^\s*\w|[.!?]\s+\w)/g, function (c) { return c.toUpperCase(); });
+                cityStoreToolOut(`<div class='ch-store-tool-sub'>Result</div><div class='ch-store-tool-text'>${cityStoreEsc(res)}</div>`);
+            });
+        } else if (t === 'lorem') {
+            var bank = ['lorem', 'ipsum', 'dolor', 'sit', 'amet', 'consectetur', 'adipiscing', 'elit', 'sed', 'do', 'eiusmod', 'tempor', 'incididunt', 'ut', 'labore', 'et', 'dolore', 'magna', 'aliqua', 'enim', 'ad', 'minim', 'veniam', 'quis', 'nostrud', 'exercitation', 'ullamco', 'laboris', 'nisi', 'aliquip', 'ex', 'ea', 'commodo', 'consequat', 'duis', 'aute', 'irure', 'in', 'reprehenderit', 'voluptate', 'velit', 'esse', 'cillum', 'dolore', 'eu', 'fugiat', 'nulla', 'pariatur'];
+            cityStoreToolForm([
+                { id: 'paras', label: 'Paragraphs', value: 2, min: 1, max: 8 },
+                { id: 'sentences', label: 'Sentences per paragraph', value: 4, min: 1, max: 10 }
+            ], 'Generate text', function (v) {
+                var paras = Math.min(8, Math.max(1, Math.round(cityStoreNum(v.paras, 2)))), sents = Math.min(10, Math.max(1, Math.round(cityStoreNum(v.sentences, 4))));
+                var html = '';
+                for (var p = 0; p < paras; p++) {
+                    var parts = [];
+                    for (var s = 0; s < sents; s++) {
+                        if (p === 0 && s === 0) { parts.push('Lorem ipsum dolor sit amet, consectetur adipiscing elit.'); continue; }
+                        var len = 8 + Math.floor(Math.random() * 8), words = [];
+                        for (var w = 0; w < len; w++) words.push(bank[Math.floor(Math.random() * bank.length)]);
+                        var sentence = words.join(' ');
+                        sentence = sentence.charAt(0).toUpperCase() + sentence.slice(1) + '.';
+                        parts.push(sentence);
+                    }
+                    html += `<p class='ch-store-lorem'>${cityStoreEsc(parts.join(' '))}</p>`;
+                }
+                cityStoreToolOut(html);
+            });
+        } else if (t === 'password') {
+            cityStoreToolForm([
+                { id: 'length', label: 'Password length', value: 16, min: 4, max: 64 },
+                { id: 'upper', label: 'Include uppercase letters', type: 'checkbox', value: true },
+                { id: 'numbers', label: 'Include numbers', type: 'checkbox', value: true },
+                { id: 'symbols', label: 'Include symbols', type: 'checkbox', value: true }
+            ], 'Generate password', function (v) {
+                var len = Math.min(64, Math.max(4, Math.round(cityStoreNum(v.length, 16))));
+                var lower = 'abcdefghijklmnopqrstuvwxyz', upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', nums = '0123456789', syms = '!@#$%^&*()-_=+[]{}?';
+                var pools = [lower];
+                if (v.upper) pools.push(upper);
+                if (v.numbers) pools.push(nums);
+                if (v.symbols) pools.push(syms);
+                var all = pools.join('');
+                var chars = [];
+                pools.forEach(function (p) { if (chars.length < len) chars.push(p[Math.floor(Math.random() * p.length)]); });
+                while (chars.length < len) chars.push(all[Math.floor(Math.random() * all.length)]);
+                for (var i = chars.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var tmp = chars[i]; chars[i] = chars[j]; chars[j] = tmp; }
+                var pw = chars.join('');
+                var strength = len >= 16 ? 'Strong' : len >= 12 ? 'Good' : 'Short';
+                cityStoreToolOut(cityStoreToolMain(strength, `${len} characters`) + `<div class='ch-store-password'>${cityStoreEsc(pw)}</div>`);
+            });
+        } else if (t === 'morse') {
+            var morseMap = { A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---', K: '-.-', L: '.-..', M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..', 0: '-----', 1: '.----', 2: '..---', 3: '...--', 4: '....-', 5: '.....', 6: '-....', 7: '--...', 8: '---..', 9: '----.' };
+            var revMap = {};
+            Object.keys(morseMap).forEach(function (k) { revMap[morseMap[k]] = k; });
+            cityStoreToolForm([
+                { id: 'text', label: 'Text', type: 'textarea', value: 'SOS' },
+                { id: 'mode', label: 'Mode', type: 'select', value: 'encode', options: [['encode', 'Text to Morse'], ['decode', 'Morse to text']] }
+            ], 'Translate Morse', function (v) {
+                var s = String(v.text || '').trim(), res = '';
+                if (v.mode === 'encode') {
+                    res = s.toUpperCase().split('').map(function (c) { return c === ' ' ? '/' : (morseMap[c] || ''); }).filter(Boolean).join(' ');
+                    cityStoreToolOut(`<div class='ch-store-tool-sub'>Morse code</div><div class='ch-store-tool-text'>${cityStoreEsc(res)}</div>`);
+                } else {
+                    res = s.split(/\s+/).map(function (code) { if (code === '/') return ' '; return revMap[code] || '?'; }).join('');
+                    cityStoreToolOut(`<div class='ch-store-tool-sub'>Decoded text</div><div class='ch-store-tool-text'>${cityStoreEsc(res)}</div>`);
+                }
+            });
+        } else if (t === 'picker') {
+            cityStoreToolForm([{ id: 'options', label: 'Options (one per line)', type: 'textarea', value: 'Pizza\nTacos\nSushi\nPasta' }], 'Pick one', function (v) {
+                var lines = String(v.options || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+                if (!lines.length) { cityStoreToolOut(`<div class='ch-store-tool-sub'>Add at least one option.</div>`); return; }
+                var pick = lines[Math.floor(Math.random() * lines.length)];
+                cityStoreToolOut(cityStoreToolMain(cityStoreEsc(pick), `picked from ${lines.length} options`));
+            }, { auto: false });
+        } else if (t === 'calendar') {
+            cityStoreRenderCalendar();
+        } else if (t === 'sha256') {
+            cityStoreToolForm([{ id: 'text', label: 'Text', type: 'textarea', value: 'hello' }], 'Create hash', function (v) {
+                var text = String(v.text || '');
+                if (!window.crypto || !window.crypto.subtle) { cityStoreToolOut(`<div class='ch-store-tool-sub'>SHA-256 is not available in this browser.</div>`); return; }
+                cityStoreToolOut(`<div class='ch-store-tool-sub'>Hashing...</div>`);
+                window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(function (buf) {
+                    var bytes = new Uint8Array(buf), hex = '';
+                    for (var i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, '0');
+                    cityStoreToolOut(`<div class='ch-store-tool-sub'>SHA-256 hash</div><div class='ch-store-hash'>${hex}</div>`);
+                }).catch(function () { cityStoreToolOut(`<div class='ch-store-tool-sub'>Could not create a hash.</div>`); });
+            });
+        } else if (t === 'todo') {
+            cityStoreRenderListApp(app, 'chStoreTodoV1', 'Add a task', 'No tasks yet. Add one above.');
+        } else if (t === 'shopping') {
+            cityStoreRenderListApp(app, 'chStoreShopV1', 'Add an item', 'Your shopping list is empty.');
+        } else if (t === 'notes') {
+            cityStoreSetBody(`<div class='ch-store-card ch-store-tool'><label class='ch-store-field'><span>Notes</span><textarea id='chStoreNotesText' class='ch-store-textarea' rows='10' placeholder='Write anything...'></textarea></label><div class='ch-store-muted' id='chStoreNotesStatus'>Saved on this device</div></div>`);
+            var nta = document.getElementById('chStoreNotesText');
+            if (nta) {
+                nta.value = cityStoreStorageGet('chStoreNotesV1', '');
+                var tmr = null;
+                nta.addEventListener('input', function () {
+                    var val = nta.value;
+                    cityStoreStorageSet('chStoreNotesV1', val);
+                    var st = document.getElementById('chStoreNotesStatus');
+                    if (st) { st.textContent = 'Saving...'; clearTimeout(tmr); tmr = setTimeout(function () { var s2 = document.getElementById('chStoreNotesStatus'); if (s2) s2.textContent = 'Saved on this device'; }, 400); }
+                });
+            }
+        } else if (t === 'tally') {
+            var count = parseInt(cityStoreStorageGet('chStoreTallyV1', '0'), 10) || 0;
+            cityStoreSetBody(`<div class='ch-store-card ch-store-tool ch-store-tally'><div class='ch-store-card-title'>${cityStoreEsc(app.name)}</div><div class='ch-store-tally-num' id='chStoreTallyNum'>${count}</div><div class='ch-store-tally-btns'><button type='button' class='ch-store-btn' id='chStoreTallyMinus'>−1</button><button type='button' class='ch-store-btn' id='chStoreTallyPlus'>+1</button></div><button type='button' class='ch-store-btn ch-store-btn-ghost' id='chStoreTallyReset'>Reset</button></div>`);
+            function setCount(n) {
+                count = n;
+                cityStoreStorageSet('chStoreTallyV1', String(count));
+                var el = document.getElementById('chStoreTallyNum');
+                if (el) el.textContent = String(count);
+            }
+            function bind(id, fn) { var b = document.getElementById(id); if (b) b.addEventListener('click', function (e) { e.preventDefault(); fn(); }); }
+            bind('chStoreTallyPlus', function () { setCount(count + 1); });
+            bind('chStoreTallyMinus', function () { setCount(count - 1); });
+            bind('chStoreTallyReset', function () { setCount(0); });
+        } else if (t === 'calculator') {
+            cityStoreSetBody(`<div class='ch-store-card ch-store-tool'><div class='ch-store-card-title'>Calculator</div><input id='chStoreCalcInput' class='ch-store-calc-screen' type='text' inputmode='decimal' value='0' aria-label='Calculator display'><div class='ch-store-calc-grid'>${['C', '⌫', '(', ')', '7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '0', '.', '=', '+'].map(function (k) { return `<button type='button' class='ch-store-calc-key${k === '=' ? ' is-eq' : (k === 'C' || k === '⌫' || k === '÷' || k === '×' || k === '−' || k === '+' || k === '(' || k === ')' ? ' is-op' : '')}' data-k='${cityStoreAttr(k)}'>${cityStoreEsc(k)}</button>`; }).join('')}</div><div id='chStoreCalcHist' class='ch-store-calc-hist'></div></div>`);
+            var calcInp = document.getElementById('chStoreCalcInput');
+            var hist = document.getElementById('chStoreCalcHist');
+            function calcReset() { if (calcInp) calcInp.value = '0'; }
+            function calcAppend(k) {
+                if (!calcInp) return;
+                var cur = calcInp.value;
+                if (cur === '0' && /[0-9.]/.test(k)) cur = '';
+                calcInp.value = cur + k;
+            }
+            function calcEval() {
+                if (!calcInp) return;
+                var expr = calcInp.value.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+                if (!/^[0-9+\-*/.() ]+$/.test(expr)) { calcInp.value = 'Error'; return; }
+                try {
+                    var val = Function('"use strict"; return (' + expr + ')')();
+                    if (typeof val !== 'number' || !isFinite(val)) { calcInp.value = 'Error'; return; }
+                    var rounded = Math.round(val * 1e10) / 1e10;
+                    if (hist) hist.innerHTML = `<div>${cityStoreEsc(calcInp.value)} = ${cityStoreEsc(String(rounded))}</div>` + hist.innerHTML;
+                    calcInp.value = String(rounded);
+                } catch (e) { calcInp.value = 'Error'; }
+            }
+            var keys = document.querySelectorAll('.ch-store-calc-key');
+            for (var ki = 0; ki < keys.length; ki++) keys[ki].addEventListener('click', function () {
+                var k = this.getAttribute('data-k');
+                if (k === 'C') calcReset();
+                else if (k === '⌫') { if (calcInp) calcInp.value = calcInp.value.length > 1 ? calcInp.value.slice(0, -1) : '0'; }
+                else if (k === '=') calcEval();
+                else calcAppend(k);
+            });
+        } else if (t === 'countdown') {
+            var cRem = 300, cEnd = 0, cRun = false, cTimer = null;
+            cityStoreSetBody(`<div class='ch-store-card ch-store-tool'><div class='ch-store-card-title'>Countdown Timer</div><div class='ch-store-tool-metrics'><div><label class='ch-store-field'><span>Minutes</span><input id='chStoreCdMin' class='ch-store-input' type='number' min='0' max='99' value='5'></label></div><div><label class='ch-store-field'><span>Seconds</span><input id='chStoreCdSec' class='ch-store-input' type='number' min='0' max='59' value='0'></label></div></div><div class='ch-store-tool-main' style='text-align:center;font-size:34px' id='chStoreCdDisp'>05:00</div><div class='ch-store-tool-result' id='chStoreCdMsg'></div><div class='ch-store-tally-btns'><button type='button' class='ch-store-btn' id='chStoreCdStart'>Start</button><button type='button' class='ch-store-btn ch-store-btn-ghost' id='chStoreCdPause'>Pause</button></div><button type='button' class='ch-store-btn ch-store-btn-ghost' id='chStoreCdReset'>Reset</button></div>`);
+            function cFmt(sec) { var m = Math.floor(sec / 60), s = sec % 60; return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); }
+            function cUpd() { var d = document.getElementById('chStoreCdDisp'); if (d) d.textContent = cFmt(Math.max(0, cRem)); }
+            function cRead() {
+                var mi = document.getElementById('chStoreCdMin'), se = document.getElementById('chStoreCdSec');
+                var m = mi ? Math.max(0, Math.min(99, Math.round(cityStoreNum(mi.value)))) : 5;
+                var s = se ? Math.max(0, Math.min(59, Math.round(cityStoreNum(se.value)))) : 0;
+                return m * 60 + s;
+            }
+            function cBind(id, fn) { var b = document.getElementById(id); if (b) b.addEventListener('click', function (e) { e.preventDefault(); fn(); }); }
+            function cTick() {
+                if (!document.getElementById('chStoreCdDisp')) { clearInterval(cTimer); return; }
+                var r = Math.max(0, Math.ceil((cEnd - Date.now()) / 1000)); cRem = r; cUpd();
+                if (r <= 0) { cRun = false; clearInterval(cTimer); var msg = document.getElementById('chStoreCdMsg'); if (msg) msg.textContent = 'Time is up!'; }
+            }
+            var cMin = document.getElementById('chStoreCdMin'), cSec = document.getElementById('chStoreCdSec');
+            function cSync() { if (cRun) return; clearInterval(cTimer); cRem = cRead(); cUpd(); }
+            if (cMin) cMin.addEventListener('input', cSync);
+            if (cSec) cSec.addEventListener('input', cSync);
+            cBind('chStoreCdStart', function () {
+                if (cRun) return;
+                if (cRem <= 0) cRem = cRead();
+                if (cRem <= 0) return;
+                var msg = document.getElementById('chStoreCdMsg'); if (msg) msg.textContent = '';
+                cRun = true; cEnd = Date.now() + cRem * 1000; clearInterval(cTimer); cTimer = setInterval(cTick, 200); cTick();
+            });
+            cBind('chStoreCdPause', function () { if (!cRun) return; cRem = Math.max(0, Math.ceil((cEnd - Date.now()) / 1000)); cRun = false; clearInterval(cTimer); cUpd(); });
+            cBind('chStoreCdReset', function () {
+                cRun = false; clearInterval(cTimer);
+                if (cMin) cMin.value = '5'; if (cSec) cSec.value = '0';
+                cRem = 300; cUpd(); var msg = document.getElementById('chStoreCdMsg'); if (msg) msg.textContent = '';
+            });
+        } else if (t === 'stopwatch') {
+            var sElapsed = 0, sStart = 0, sRun = false, sTimer = null;
+            cityStoreSetBody(`<div class='ch-store-card ch-store-tool'><div class='ch-store-card-title'>Stopwatch</div><div class='ch-store-tool-main' style='text-align:center;font-size:34px' id='chStoreSwDisp'>00:00.00</div><div class='ch-store-tally-btns'><button type='button' class='ch-store-btn' id='chStoreSwStart'>Start</button><button type='button' class='ch-store-btn ch-store-btn-ghost' id='chStoreSwPause'>Pause</button></div><button type='button' class='ch-store-btn ch-store-btn-ghost' id='chStoreSwReset'>Reset</button></div>`);
+            function sFmt(ms) { var m = Math.floor(ms / 60000), s = Math.floor(ms % 60000 / 1000), cs = Math.floor(ms % 1000 / 10); return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + '.' + String(cs).padStart(2, '0'); }
+            function sTick() { var d = document.getElementById('chStoreSwDisp'); if (!d) { clearInterval(sTimer); return; } var ms = sRun ? Date.now() - sStart : sElapsed; d.textContent = sFmt(ms); }
+            function sBind(id, fn) { var b = document.getElementById(id); if (b) b.addEventListener('click', function (e) { e.preventDefault(); fn(); }); }
+            sBind('chStoreSwStart', function () { if (sRun) return; sRun = true; sStart = Date.now() - sElapsed; clearInterval(sTimer); sTimer = setInterval(sTick, 30); sTick(); });
+            sBind('chStoreSwPause', function () { if (!sRun) return; sElapsed = Date.now() - sStart; sRun = false; clearInterval(sTimer); sTick(); });
+            sBind('chStoreSwReset', function () { sRun = false; clearInterval(sTimer); sElapsed = 0; sTick(); });
+        } else if (t === 'pomodoro') {
+            var pTimes = { focus: 1500, break: 300 }, pMode = 'focus', pRem = 1500, pEnd = 0, pRun = false, pTimer = null;
+            cityStoreSetBody(`<div class='ch-store-card ch-store-tool'><div class='ch-store-card-title'>Pomodoro Timer</div><div class='ch-store-tool-sub' style='text-align:center' id='chStorePomoMode'>Focus session</div><div class='ch-store-tool-main' style='text-align:center;font-size:38px' id='chStorePomoDisp'>25:00</div><div class='ch-store-tool-result' id='chStorePomoMsg'></div><div class='ch-store-tally-btns'><button type='button' class='ch-store-btn' id='chStorePomoStart'>Start</button><button type='button' class='ch-store-btn ch-store-btn-ghost' id='chStorePomoPause'>Pause</button></div><div class='ch-store-tally-btns'><button type='button' class='ch-store-btn ch-store-btn-ghost' data-pmode='focus'>Focus 25</button><button type='button' class='ch-store-btn ch-store-btn-ghost' data-pmode='break'>Break 5</button></div><button type='button' class='ch-store-btn ch-store-btn-ghost' id='chStorePomoReset'>Reset</button></div>`);
+            function pFmt(sec) { var m = Math.floor(sec / 60), s = sec % 60; return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); }
+            function pUpd() { var d = document.getElementById('chStorePomoDisp'), md = document.getElementById('chStorePomoMode'); if (d) d.textContent = pFmt(Math.max(0, pRem)); if (md) md.textContent = pMode === 'focus' ? 'Focus session' : 'Short break'; }
+            function pSetMsg(txt) { var m = document.getElementById('chStorePomoMsg'); if (m) m.textContent = txt; }
+            function pBind(id, fn) { var b = document.getElementById(id); if (b) b.addEventListener('click', function (e) { e.preventDefault(); fn(); }); }
+            function pSwitch(mode) { pRun = false; clearInterval(pTimer); pMode = mode; pRem = pTimes[mode]; pSetMsg(''); pUpd(); }
+            function pTick() {
+                if (!document.getElementById('chStorePomoDisp')) { clearInterval(pTimer); return; }
+                var r = Math.max(0, Math.ceil((pEnd - Date.now()) / 1000)); pRem = r; pUpd();
+                if (r <= 0) { pRun = false; clearInterval(pTimer); pSetMsg(pMode === 'focus' ? 'Focus session complete! Take a break.' : 'Break is over! Ready to focus.'); }
+            }
+            pBind('chStorePomoStart', function () {
+                if (pRun) return; if (pRem <= 0) pRem = pTimes[pMode];
+                pRun = true; pEnd = Date.now() + pRem * 1000; pSetMsg(''); clearInterval(pTimer); pTimer = setInterval(pTick, 200); pTick();
+            });
+            pBind('chStorePomoPause', function () { if (!pRun) return; pRem = Math.max(0, Math.ceil((pEnd - Date.now()) / 1000)); pRun = false; clearInterval(pTimer); pUpd(); });
+            pBind('chStorePomoReset', function () { pRun = false; clearInterval(pTimer); pRem = pTimes[pMode]; pSetMsg(''); pUpd(); });
+            var pModeBtns = document.querySelectorAll('[data-pmode]');
+            for (var pi = 0; pi < pModeBtns.length; pi++) pModeBtns[pi].addEventListener('click', function (e) { e.preventDefault(); pSwitch(this.getAttribute('data-pmode')); });
+        } else {
+            cityStoreRenderGameTool(t);
+        }
+    }
+    function cityStoreRenderGameTool(t) {
+        if (t === 'dice') {
+            var faces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+            cityStoreSetBody(`<div class='ch-store-card ch-store-tool'><div class='ch-store-card-title'>Dice Roller</div><label class='ch-store-field'><span>Number of dice</span><select id='chStoreDiceCount' class='ch-store-select'><option value='1'>1 die</option><option value='2' selected>2 dice</option><option value='3'>3 dice</option><option value='4'>4 dice</option></select></label><div id='chStoreDiceOut' class='ch-store-dice'></div><button type='button' class='ch-store-btn' id='chStoreDiceRoll'>Roll dice</button></div>`);
+            function roll() {
+                var sel = document.getElementById('chStoreDiceCount'), out = document.getElementById('chStoreDiceOut');
+                if (!out) return;
+                var n = sel ? parseInt(sel.value, 10) || 2 : 2, total = 0, html = '';
+                for (var i = 0; i < n; i++) { var r = 1 + Math.floor(Math.random() * 6); total += r; html += `<span class='ch-store-die'>${faces[r - 1]}</span>`; }
+                out.innerHTML = html + `<div class='ch-store-tool-sub'>Total: ${total}</div>`;
+            }
+            var dr = document.getElementById('chStoreDiceRoll');
+            if (dr) dr.addEventListener('click', function (e) { e.preventDefault(); roll(); });
+            roll();
+        } else if (t === 'coinflip') {
+            var heads = 0, tails = 0, result = 'Tap to flip';
+            function drawCoin() {
+                cityStoreSetBody(`<div class='ch-store-card ch-store-tool ch-store-coin'><div class='ch-store-card-title'>Coin Flip</div><div class='ch-store-coin-result' id='chStoreCoinResult'>${cityStoreEsc(result)}</div><div class='ch-store-tool-sub' id='chStoreCoinCounts'>Heads: ${heads} · Tails: ${tails}</div><button type='button' class='ch-store-btn' id='chStoreCoinGo'>Flip coin</button></div>`);
+                var b = document.getElementById('chStoreCoinGo');
+                if (b) b.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    if (Math.random() < 0.5) { heads++; result = 'Heads'; } else { tails++; result = 'Tails'; }
+                    drawCoin();
+                });
+            }
+            drawCoin();
+        } else if (t === 'guess') {
+            var secret = 1 + Math.floor(Math.random() * 100), tries = 0, gmsg = 'Pick a number from 1 to 100.';
+            function drawGuess() {
+                cityStoreSetBody(`<div class='ch-store-card ch-store-tool'><div class='ch-store-card-title'>Number Guess</div><div class='ch-store-muted'>${cityStoreEsc(gmsg)}</div><div class='ch-store-searchbar'><input id='chStoreGuessInput' class='ch-store-input' type='number' inputmode='numeric' min='1' max='100' placeholder='1–100'><button type='button' class='ch-store-btn' id='chStoreGuessGo' style='align-self:auto'>Guess</button></div><div class='ch-store-muted' id='chStoreGuessTries'>Guesses: ${tries}</div><button type='button' class='ch-store-btn ch-store-btn-ghost' id='chStoreGuessReset'>New game</button></div>`);
+                var inp = document.getElementById('chStoreGuessInput'), btn = document.getElementById('chStoreGuessGo'), rst = document.getElementById('chStoreGuessReset');
+                function submit() {
+                    if (!inp) return;
+                    var g = parseInt(inp.value, 10);
+                    if (!isFinite(g) || g < 1 || g > 100) { gmsg = 'Enter a number from 1 to 100.'; drawGuess(); return; }
+                    tries++;
+                    if (g === secret) gmsg = `Correct! ${secret} was the number. You used ${tries} ${tries === 1 ? 'guess' : 'guesses'}.`;
+                    else if (g < secret) gmsg = `${g} is too low. Try a higher number.`;
+                    else gmsg = `${g} is too high. Try a lower number.`;
+                    drawGuess();
+                    var i2 = document.getElementById('chStoreGuessInput'); if (i2) i2.focus();
+                }
+                if (btn) btn.addEventListener('click', function (e) { e.preventDefault(); submit(); });
+                if (inp) inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+                if (rst) rst.addEventListener('click', function (e) { e.preventDefault(); secret = 1 + Math.floor(Math.random() * 100); tries = 0; gmsg = 'Pick a number from 1 to 100.'; drawGuess(); });
+            }
+            drawGuess();
+        } else if (t === 'magic8') {
+            var answers = ['Yes, definitely.', 'It is certain.', 'Without a doubt.', 'Most likely yes.', 'Signs point to yes.', 'Yes.', 'Reply hazy — try again.', 'Ask again later.', 'Better not tell you now.', 'Cannot predict now.', 'Concentrate and ask again.', 'Do not count on it.', 'My reply is no.', 'Very doubtful.', 'Outlook not so good.'];
+            cityStoreToolForm([{ id: 'question', label: 'Your question', type: 'text', value: 'Will today be a good day?' }], 'Ask the 8 Ball', function (v) {
+                var q = String(v.question || '').trim();
+                if (!q) { cityStoreToolOut(`<div class='ch-store-tool-sub'>Ask a question first.</div>`); return; }
+                var a = answers[Math.floor(Math.random() * answers.length)];
+                cityStoreToolOut(`<div class='ch-store-tool-sub'>${cityStoreEsc(q)}</div>` + cityStoreToolMain(cityStoreEsc(a), 'The Magic 8 Ball says…'));
+            }, { auto: false });
+        } else if (t === 'scramble') {
+            var sw = [['planet', 'A world that orbits a star'], ['garden', 'Place where plants grow'], ['bridge', 'Structure that crosses a river'], ['silver', 'Shiny gray metal'], ['planet', 'A world in space'], ['camera', 'Device that takes photos'], ['forest', 'Land full of trees'], ['pencil', 'Tool for writing'], ['castle', 'Large stone home for a king'], ['rocket', 'Vehicle that flies to space'], ['island', 'Land surrounded by water'], ['dragon', 'Fire-breathing story creature']];
+            var scur = null, sscore = 0, smsg = '';
+            function scrambleWord(w) { var a = w.split(''); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t2 = a[i]; a[i] = a[j]; a[j] = t2; } var out = a.join(''); return out === w ? scrambleWord(w) : out; }
+            function drawScramble() {
+                if (!scur) { var pick = sw[Math.floor(Math.random() * sw.length)]; scur = { word: pick[0], hint: pick[1], scrambled: scrambleWord(pick[0]).toUpperCase() }; smsg = ''; }
+                cityStoreSetBody(`<div class='ch-store-card ch-store-tool'><div class='ch-store-card-title'>Word Scramble</div><div class='ch-store-muted'>Score: <span id='chStoreScrScore'>${sscore}</span></div><div class='ch-store-scramble-word'>${scur.scrambled}</div><div class='ch-store-muted'>Hint: ${cityStoreEsc(scur.hint)}</div><div class='ch-store-searchbar'><input id='chStoreScrInput' class='ch-store-input' type='text' placeholder='Your answer' autocomplete='off'><button type='button' class='ch-store-btn' id='chStoreScrCheck' style='align-self:auto'>Check</button></div><div class='ch-store-tool-result'>${cityStoreEsc(smsg)}</div><button type='button' class='ch-store-btn ch-store-btn-ghost' id='chStoreScrNext'>Next word</button></div>`);
+                var inp = document.getElementById('chStoreScrInput'), chk = document.getElementById('chStoreScrCheck'), nxt = document.getElementById('chStoreScrNext');
+                function check() {
+                    if (!inp) return;
+                    var val = inp.value.trim().toLowerCase();
+                    if (!val) return;
+                    if (val === scur.word) { sscore++; smsg = `Correct! ${scur.word} is right.`; }
+                    else smsg = 'Not quite. Try again.';
+                    drawScramble();
+                    var i2 = document.getElementById('chStoreScrInput'); if (i2) i2.focus();
+                }
+                if (chk) chk.addEventListener('click', function (e) { e.preventDefault(); check(); });
+                if (inp) inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); check(); } });
+                if (nxt) nxt.addEventListener('click', function (e) { e.preventDefault(); scur = null; drawScramble(); });
+            }
+            drawScramble();
+        } else if (t === 'rps') {
+            var rw = 0, rl = 0, rd = 0, rmsg = 'Choose your move.';
+            function drawRps() {
+                cityStoreSetBody(`<div class='ch-store-card ch-store-tool'><div class='ch-store-card-title'>Rock Paper Scissors</div><div class='ch-store-tool-sub'>${cityStoreEsc(rmsg)}</div><div class='ch-store-rps-btns'><button type='button' class='ch-store-btn' data-move='Rock'>🪨 Rock</button><button type='button' class='ch-store-btn' data-move='Paper'>📄 Paper</button><button type='button' class='ch-store-btn' data-move='Scissors'>✂️ Scissors</button></div><div class='ch-store-tool-sub'>Wins: ${rw} · Losses: ${rl} · Draws: ${rd}</div></div>`);
+                var btns = document.querySelectorAll('.ch-store-rps-btns button');
+                for (var i = 0; i < btns.length; i++) btns[i].addEventListener('click', function () {
+                    var you = this.getAttribute('data-move'), opts = ['Rock', 'Paper', 'Scissors'], cpu = opts[Math.floor(Math.random() * 3)];
+                    if (you === cpu) { rd++; rmsg = `Draw! Both chose ${you}.`; }
+                    else if ((you === 'Rock' && cpu === 'Scissors') || (you === 'Paper' && cpu === 'Rock') || (you === 'Scissors' && cpu === 'Paper')) { rw++; rmsg = `You win! ${you} beats ${cpu}.`; }
+                    else { rl++; rmsg = `You lose! ${cpu} beats ${you}.`; }
+                    drawRps();
+                });
+            }
+            drawRps();
+        } else if (t === 'reaction') {
+            var rstate = 'idle', rt0 = 0, rlast = 0, rbest = null, rtimer = null;
+            function drawReaction() {
+                var title = rstate === 'idle' ? 'Tap to start' : rstate === 'waiting' ? 'Wait for green…' : rstate === 'ready' ? 'Tap now!' : rstate === 'early' ? 'Too early!' : (rlast + ' ms');
+                var sub = rstate === 'idle' ? 'Wait for the pad to turn green, then tap fast.' : rstate === 'waiting' ? 'Wait…' : rstate === 'ready' ? 'Green light!' : rstate === 'early' ? 'Tap to try again.' : `Best: ${rbest} ms · Tap to try again.`;
+                var cls = rstate === 'waiting' ? 'is-waiting' : rstate === 'ready' ? 'is-ready' : rstate === 'result' ? 'is-result' : '';
+                cityStoreSetBody(`<div class='ch-store-card ch-store-tool ch-store-react'><div class='ch-store-card-title'>Reaction Test</div><button type='button' class='ch-store-react-pad ${cls}' id='chStoreReactPad'><b>${cityStoreEsc(title)}</b><span>${cityStoreEsc(sub)}</span></button></div>`);
+                var pad = document.getElementById('chStoreReactPad');
+                if (pad) pad.addEventListener('click', function () {
+                    if (rstate === 'idle') {
+                        rstate = 'waiting'; drawReaction();
+                        var delay = 1200 + Math.random() * 1800;
+                        rtimer = setTimeout(function () {
+                            if (!document.getElementById('chStoreReactPad')) return;
+                            rstate = 'ready'; rt0 = performance.now(); drawReaction();
+                        }, delay);
+                    } else if (rstate === 'waiting') {
+                        clearTimeout(rtimer); rstate = 'early'; drawReaction();
+                    } else if (rstate === 'ready') {
+                        rlast = Math.round(performance.now() - rt0);
+                        if (rbest == null || rlast < rbest) rbest = rlast;
+                        rstate = 'result'; drawReaction();
+                    } else {
+                        rstate = 'idle'; drawReaction();
+                    }
+                });
+            }
+            drawReaction();
+        } else {
+            cityStoreRenderGameMore(t);
+        }
+    }
+    function cityStoreRenderGameMore(t) {
+        if (t === 'mathquiz') {
+            var mqA = 0, mqB = 0, mqOp = '+', mqAns = 0, mqScore = 0, mqStreak = 0, mqAnswered = false, mqMsg = '';
+            function mqGen() {
+                var ops = ['+', '-', '×']; mqOp = ops[Math.floor(Math.random() * ops.length)];
+                if (mqOp === '+') { mqA = 1 + Math.floor(Math.random() * 20); mqB = 1 + Math.floor(Math.random() * 20); mqAns = mqA + mqB; }
+                else if (mqOp === '-') { mqA = 2 + Math.floor(Math.random() * 20); mqB = 1 + Math.floor(Math.random() * mqA); mqAns = mqA - mqB; }
+                else { mqA = 1 + Math.floor(Math.random() * 12); mqB = 1 + Math.floor(Math.random() * 12); mqAns = mqA * mqB; }
+                mqAnswered = false; mqMsg = '';
+            }
+            function drawMQ() {
+                cityStoreSetBody(`<div class='ch-store-card ch-store-tool'><div class='ch-store-card-title'>Math Quiz</div><div class='ch-store-muted'>Score: ${mqScore} · Streak: ${mqStreak}</div><div class='ch-store-quiz-q'>${mqA} ${mqOp} ${mqB} = ?</div><div class='ch-store-searchbar'><input id='chStoreMqInput' class='ch-store-input' type='number' inputmode='numeric' placeholder='Answer'${mqAnswered ? ' disabled' : ''}><button type='button' class='ch-store-btn' id='chStoreMqBtn' style='align-self:auto'>${mqAnswered ? 'Next question' : 'Check answer'}</button></div><div class='ch-store-tool-result'>${cityStoreEsc(mqMsg)}</div></div>`);
+                var inp = document.getElementById('chStoreMqInput'), btn = document.getElementById('chStoreMqBtn');
+                function act() {
+                    if (mqAnswered) { mqGen(); drawMQ(); var i2 = document.getElementById('chStoreMqInput'); if (i2) i2.focus(); return; }
+                    if (!inp) return;
+                    var val = parseInt(inp.value, 10);
+                    if (!isFinite(val)) { mqMsg = 'Type a number first.'; drawMQ(); return; }
+                    if (val === mqAns) { mqScore++; mqStreak++; mqMsg = `Correct! ${mqA} ${mqOp} ${mqB} = ${mqAns}`; }
+                    else { mqStreak = 0; mqMsg = `Not quite — the answer is ${mqAns}.`; }
+                    mqAnswered = true; drawMQ();
+                }
+                if (btn) btn.addEventListener('click', function (e) { e.preventDefault(); act(); });
+                if (inp) inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); act(); } });
+            }
+            mqGen(); drawMQ();
+        } else if (t === 'typingtest') {
+            var ttLines = ['The quick brown fox jumps over the lazy dog.', 'Small steps every day lead to big changes.', 'A calm mind helps you solve hard problems.', 'Practice makes your typing faster and more accurate.'];
+            var ttTarget = '', ttStart = null, ttTimer = null, ttDone = false;
+            function ttPick() {
+                clearInterval(ttTimer); ttTimer = null; ttStart = null; ttDone = false;
+                ttTarget = ttLines[Math.floor(Math.random() * ttLines.length)];
+            }
+            function ttDraw() {
+                cityStoreSetBody(`<div class='ch-store-card ch-store-tool'><div class='ch-store-card-title'>Typing Test</div><div class='ch-store-typing-text'>${cityStoreEsc(ttTarget)}</div><div class='ch-store-tool-metrics'><div><b id='chStoreTtWpm'>0</b><span>WPM</span></div><div><b id='chStoreTtAcc'>100%</b><span>accuracy</span></div><div><b id='chStoreTtTime'>0.0s</b><span>time</span></div></div><input id='chStoreTtInput' class='ch-store-input' type='text' placeholder='Type the sentence here…' autocomplete='off' autocapitalize='off' spellcheck='false'><div class='ch-store-tool-sub' id='chStoreTtMsg'>Start typing to begin.</div><button type='button' class='ch-store-btn ch-store-btn-ghost' id='chStoreTtReset'>New sentence</button></div>`);
+                var inp = document.getElementById('chStoreTtInput'), rst = document.getElementById('chStoreTtReset');
+                function upd() {
+                    var el = document.getElementById('chStoreTtInput');
+                    if (!el) { clearInterval(ttTimer); return; }
+                    var val = el.value;
+                    if (!ttStart && val.length) ttStart = Date.now();
+                    var elapsed = ttStart ? (Date.now() - ttStart) / 1000 : 0;
+                    var wpm = elapsed > 0 ? Math.round((val.length / 5) / (elapsed / 60)) : 0;
+                    var correct = 0;
+                    for (var i = 0; i < val.length; i++) if (val[i] === ttTarget[i]) correct++;
+                    var acc = val.length ? Math.round(correct / val.length * 100) : 100;
+                    var wEl = document.getElementById('chStoreTtWpm'), aEl = document.getElementById('chStoreTtAcc'), tmEl = document.getElementById('chStoreTtTime');
+                    if (wEl) wEl.textContent = String(wpm);
+                    if (aEl) aEl.textContent = acc + '%';
+                    if (tmEl) tmEl.textContent = elapsed.toFixed(1) + 's';
+                    if (!ttDone && val === ttTarget) {
+                        ttDone = true; clearInterval(ttTimer);
+                        var mEl = document.getElementById('chStoreTtMsg');
+                        if (mEl) mEl.textContent = `Done! ${wpm} WPM with ${acc}% accuracy in ${elapsed.toFixed(1)} seconds.`;
+                        el.readOnly = true;
+                    }
+                }
+                if (inp) {
+                    inp.addEventListener('input', function () {
+                        if (!ttStart && inp.value.length) { ttStart = Date.now(); ttTimer = setInterval(upd, 250); }
+                        upd();
+                    });
+                }
+                if (rst) rst.addEventListener('click', function (e) { e.preventDefault(); ttPick(); ttDraw(); var i2 = document.getElementById('chStoreTtInput'); if (i2) i2.focus(); });
+            }
+            ttPick(); ttDraw();
+        } else if (t === 'hangman') {
+            var hw = [['JAVASCRIPT', 'Programming language'], ['ELEPHANT', 'Large animal with a trunk'], ['MOUNTAIN', 'Very tall landform'], ['KEYBOARD', 'Device for typing'], ['CHOCOLATE', 'Sweet brown treat'], ['TELESCOPE', 'Tool for viewing stars'], ['PINEAPPLE', 'Tropical fruit with spikes'], ['GUITAR', 'Stringed instrument'], ['VOLCANO', 'Mountain that can erupt'], ['DOLPHIN', 'Smart sea mammal']];
+            var hword = '', hhint = '', hguessed = {}, hwrong = 0, hmax = 6, hover = false, hmsg = '';
+            function hNew() { var p = hw[Math.floor(Math.random() * hw.length)]; hword = p[0]; hhint = p[1]; hguessed = {}; hwrong = 0; hover = false; hmsg = ''; }
+            function hDraw() {
+                var shown = hword.split('').map(function (c) { return hguessed[c] ? c : '_'; }).join(' ');
+                var keys = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(function (c) {
+                    return `<button type='button' class='ch-store-hang-letter' data-l='${c}'${(hguessed[c] || hover) ? ' disabled' : ''}>${c}</button>`;
+                }).join('');
+                cityStoreSetBody(`<div class='ch-store-card ch-store-tool'><div class='ch-store-card-title'>Hangman</div><div class='ch-store-muted'>Hint: ${cityStoreEsc(hhint)}</div><div class='ch-store-hang-word'>${shown}</div><div class='ch-store-muted'>Wrong guesses: ${hwrong} / ${hmax}</div><div class='ch-store-hang-keys'>${keys}</div><div class='ch-store-tool-result'>${cityStoreEsc(hmsg)}</div><button type='button' class='ch-store-btn' id='chStoreHangNew'>New word</button></div>`);
+                var btns = document.querySelectorAll('.ch-store-hang-letter');
+                for (var i = 0; i < btns.length; i++) btns[i].addEventListener('click', function () {
+                    if (hover) return;
+                    var c = this.getAttribute('data-l');
+                    if (hguessed[c]) return;
+                    hguessed[c] = true;
+                    if (hword.indexOf(c) >= 0) {
+                        var won = hword.split('').every(function (ch) { return hguessed[ch]; });
+                        if (won) { hover = true; hmsg = `You won! The word was ${hword}.`; }
+                    } else {
+                        hwrong++;
+                        if (hwrong >= hmax) { hover = true; hmsg = `Out of tries. The word was ${hword}.`; }
+                    }
+                    hDraw();
+                });
+                var nb = document.getElementById('chStoreHangNew');
+                if (nb) nb.addEventListener('click', function (e) { e.preventDefault(); hNew(); hDraw(); });
+            }
+            hNew(); hDraw();
+        } else if (t === 'tictactoe') {
+            var tb = ['', '', '', '', '', '', '', '', ''], tover = false, tstatus = 'Your turn (X)';
+            var tlines = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+            function tWinner(b) {
+                for (var i = 0; i < tlines.length; i++) { var a = tlines[i][0], c = tlines[i][1], d = tlines[i][2]; if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a]; }
+                return b.every(Boolean) ? 'draw' : null;
+            }
+            function tCheck() {
+                var w = tWinner(tb);
+                if (!w) return false;
+                tover = true;
+                tstatus = w === 'draw' ? 'Draw game!' : (w === 'X' ? 'You win!' : 'Computer wins!');
+                return true;
+            }
+            function tDraw() {
+                var cells = tb.map(function (v, i) { return `<button type='button' class='ch-store-ttt-cell' data-i='${i}'>${v}</button>`; }).join('');
+                cityStoreSetBody(`<div class='ch-store-card ch-store-tool'><div class='ch-store-card-title'>Tic Tac Toe</div><div class='ch-store-tool-sub' id='chStoreTttStatus'>${cityStoreEsc(tstatus)}</div><div class='ch-store-ttt-grid'>${cells}</div><button type='button' class='ch-store-btn ch-store-btn-ghost' id='chStoreTttReset'>Reset game</button></div>`);
+                var btns = document.querySelectorAll('.ch-store-ttt-cell');
+                for (var i = 0; i < btns.length; i++) btns[i].addEventListener('click', function () {
+                    if (tover) return;
+                    var idx = Number(this.getAttribute('data-i'));
+                    if (tb[idx]) return;
+                    tb[idx] = 'X';
+                    if (!tCheck()) { tCpu(); tCheck(); }
+                    tDraw();
+                });
+                var rst = document.getElementById('chStoreTttReset');
+                if (rst) rst.addEventListener('click', function (e) { e.preventDefault(); tb = ['', '', '', '', '', '', '', '', '']; tover = false; tstatus = 'Your turn (X)'; tDraw(); });
+            }
+            function tCpu() {
+                var empty = [];
+                for (var i = 0; i < 9; i++) if (!tb[i]) empty.push(i);
+                if (!empty.length) return;
+                var pickIdx = null;
+                for (var s = 0; s < 2 && pickIdx == null; s++) {
+                    var mark = s === 0 ? 'O' : 'X';
+                    for (var e = 0; e < empty.length; e++) {
+                        var copy = tb.slice(); copy[empty[e]] = mark;
+                        if (tWinner(copy) === mark) { pickIdx = empty[e]; break; }
+                    }
+                }
+                if (pickIdx == null && !tb[4]) pickIdx = 4;
+                if (pickIdx == null) pickIdx = empty[Math.floor(Math.random() * empty.length)];
+                tb[pickIdx] = 'O';
+            }
+            tDraw();
+        } else if (t === 'memory') {
+            var me = ['🍎', '🚀', '🌙', '🐙', '⚡', '🎸'], mcards = [], mmoves = 0, mlock = false, mfirst = -1, mmsg = 'Find all matching pairs.', mgen = 0;
+            function mNew() {
+                mgen++;
+                mcards = [];
+                me.concat(me).forEach(function (v) { mcards.push({ v: v, open: false, matched: false }); });
+                for (var i = mcards.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var tmp = mcards[i]; mcards[i] = mcards[j]; mcards[j] = tmp; }
+                mmoves = 0; mlock = false; mfirst = -1; mmsg = 'Find all matching pairs.';
+            }
+            function mDraw() {
+                var cells = mcards.map(function (c, i) {
+                    var cls = c.matched ? ' is-matched' : (c.open ? ' is-open' : '');
+                    return `<button type='button' class='ch-store-mem-cell${cls}' data-i='${i}'>${c.open || c.matched ? c.v : ''}</button>`;
+                }).join('');
+                cityStoreSetBody(`<div class='ch-store-card ch-store-tool'><div class='ch-store-card-title'>Memory Match</div><div class='ch-store-muted'>Moves: ${mmoves} · ${cityStoreEsc(mmsg)}</div><div class='ch-store-mem-grid' id='chStoreMemGrid'>${cells}</div><button type='button' class='ch-store-btn ch-store-btn-ghost' id='chStoreMemReset'>New game</button></div>`);
+                var btns = document.querySelectorAll('.ch-store-mem-cell');
+                for (var i = 0; i < btns.length; i++) btns[i].addEventListener('click', function () {
+                    var idx = Number(this.getAttribute('data-i'));
+                    if (mlock || mcards[idx].open || mcards[idx].matched) return;
+                    mcards[idx].open = true;
+                    if (mfirst < 0) { mfirst = idx; mDraw(); return; }
+                    var a = mfirst, b = idx; mfirst = -1; mmoves++;
+                    if (mcards[a].v === mcards[b].v) {
+                        mcards[a].matched = true; mcards[b].matched = true;
+                        if (mcards.every(function (c) { return c.matched; })) mmsg = `You matched all pairs in ${mmoves} moves!`;
+                        mDraw();
+                    } else {
+                        mlock = true; mDraw();
+                        var mg = mgen;
+                        setTimeout(function () {
+                            if (!document.getElementById('chStoreMemGrid') || mg !== mgen) return;
+                            mcards[a].open = false; mcards[b].open = false; mlock = false; mDraw();
+                        }, 650);
+                    }
+                });
+                var rst = document.getElementById('chStoreMemReset');
+                if (rst) rst.addEventListener('click', function (e) { e.preventDefault(); mNew(); mDraw(); });
+            }
+            mNew(); mDraw();
+        }
+    }
+    function cityStoreRenderPeriodic() {
+        var raw = ['1|H|Hydrogen|1.008', '2|He|Helium|4.0026', '3|Li|Lithium|6.94', '4|Be|Beryllium|9.0122', '5|B|Boron|10.81', '6|C|Carbon|12.011', '7|N|Nitrogen|14.007', '8|O|Oxygen|15.999', '9|F|Fluorine|18.998', '10|Ne|Neon|20.180', '11|Na|Sodium|22.990', '12|Mg|Magnesium|24.305', '13|Al|Aluminium|26.982', '14|Si|Silicon|28.085', '15|P|Phosphorus|30.974', '16|S|Sulfur|32.06', '17|Cl|Chlorine|35.45', '18|Ar|Argon|39.948', '19|K|Potassium|39.098', '20|Ca|Calcium|40.078', '21|Sc|Scandium|44.956', '22|Ti|Titanium|47.867', '23|V|Vanadium|50.942', '24|Cr|Chromium|51.996', '25|Mn|Manganese|54.938', '26|Fe|Iron|55.845', '27|Co|Cobalt|58.933', '28|Ni|Nickel|58.693', '29|Cu|Copper|63.546', '30|Zn|Zinc|65.38', '31|Ga|Gallium|69.723', '32|Ge|Germanium|72.630', '33|As|Arsenic|74.922', '34|Se|Selenium|78.971', '35|Br|Bromine|79.904', '36|Kr|Krypton|83.798'];
+        var els = raw.map(function (s) { var p = s.split('|'); return { n: p[0], sym: p[1], name: p[2], mass: p[3] }; });
+        cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>Periodic Table</div><div class='ch-store-searchbar'><input id='chStorePeriodicFilter' class='ch-store-input' type='search' placeholder='Search name, symbol or number'></div><div id='chStorePeriodicOut' class='ch-store-periodic-grid'></div><div class='ch-store-muted' style='margin-top:6px'>Elements 1–36 with atomic number, symbol and atomic mass.</div></div>`);
+        function draw() {
+            var inp = document.getElementById('chStorePeriodicFilter'), out = document.getElementById('chStorePeriodicOut');
+            if (!out) return;
+            var q = inp ? inp.value.trim().toLowerCase() : '';
+            var list = els.filter(function (e) { return !q || e.name.toLowerCase().indexOf(q) >= 0 || e.sym.toLowerCase().indexOf(q) >= 0 || e.n === q; });
+            out.innerHTML = list.map(function (e) { return `<div class='ch-store-element'><span class='ch-store-element-num'>${e.n}</span><b>${e.sym}</b><span>${e.name}</span><small>${e.mass}</small></div>`; }).join('') || `<div class='ch-store-muted'>No elements found.</div>`;
+        }
+        var inp = document.getElementById('chStorePeriodicFilter');
+        if (inp) inp.addEventListener('input', draw);
+        draw();
     }
     function cityStoreRenderApp(id) {
         var app = cityStoreAppById(id);
@@ -5462,6 +7579,50 @@
         else if (app.kind === 'art') cityStoreRenderArt(app);
         else if (app.kind === 'earthquake') cityStoreRenderQuake(app);
         else if (app.kind === 'fact') cityStoreRenderFact(app);
+        else if (app.kind === 'rain') cityStoreRenderRain(app);
+        else if (app.kind === 'wind') cityStoreRenderWind(app);
+        else if (app.kind === 'sun') cityStoreRenderSun(app);
+        else if (app.kind === 'waves') cityStoreRenderWaves(app);
+        else if (app.kind === 'moon') cityStoreRenderMoon();
+        else if (app.kind === 'periodic') cityStoreRenderPeriodic();
+        else if (app.kind === 'cryptoglobal') cityStoreRenderCryptoGlobal();
+        else if (app.kind === 'trending') cityStoreRenderTrending();
+        else if (app.kind === 'feargreed') cityStoreRenderFearGreed();
+        else if (app.kind === 'hn') cityStoreRenderHN(app);
+        else if (app.kind === 'githubuser') cityStoreRenderGithubUser();
+        else if (app.kind === 'githubrepo') cityStoreRenderGithubRepo();
+        else if (app.kind === 'iss') cityStoreRenderISS();
+        else if (app.kind === 'randomuser') cityStoreRenderRandomUser();
+        else if (app.kind === 'clock') cityStoreRenderClock(app);
+        else if (app.kind === 'tzconv') cityStoreRenderTzConv();
+        else if (app.kind === 'holidays') cityStoreRenderHolidays(app);
+        else if (app.kind === 'ip') cityStoreRenderIP();
+        else if (app.kind === 'zip') cityStoreRenderZip();
+        else if (app.kind === 'nameguess') cityStoreRenderNameGuess(app);
+        else if (app.kind === 'geocoords') cityStoreRenderGeo();
+        else if (app.kind === 'carbon') cityStoreRenderCarbon();
+        else if (app.kind === 'randomwiki') cityStoreRenderRandomWiki();
+        else if (app.kind === 'dictionary') cityStoreRenderDictionary();
+        else if (app.kind === 'datamuse') cityStoreRenderDatamuse(app);
+        else if (app.kind === 'quote') cityStoreRenderQuote();
+        else if (app.kind === 'poetry') cityStoreRenderPoetry();
+        else if (app.kind === 'openlibsearch') cityStoreRenderOpenLibSearch();
+        else if (app.kind === 'lyrics') cityStoreRenderLyrics();
+        else if (app.kind === 'bible') cityStoreRenderBible();
+        else if (app.kind === 'research') cityStoreRenderResearch();
+        else if (app.kind === 'recipesearch') cityStoreRenderRecipeSearch(app, false);
+        else if (app.kind === 'cocktailsearch') cityStoreRenderRecipeSearch(app, true);
+        else if (app.kind === 'randommeal') cityStoreRenderRandomRecipe(false);
+        else if (app.kind === 'randomcocktail') cityStoreRenderRandomRecipe(true);
+        else if (app.kind === 'ingredients') cityStoreRenderIngredients();
+        else if (app.kind === 'fox') cityStoreRenderFox();
+        else if (app.kind === 'nasaimages') cityStoreRenderNasaImages();
+        else if (app.kind === 'tv') cityStoreRenderTV();
+        else if (app.kind === 'rickmorty') cityStoreRenderRickMorty();
+        else if (app.kind === 'starwars') cityStoreRenderStarWars();
+        else if (app.kind === 'harrypotter') cityStoreRenderHarryPotter();
+        else if (app.kind === 'avatar') cityStoreRenderAvatar();
+        else if (app.kind === 'tool') cityStoreRenderTool(app);
         else cityStoreAppError('App type not supported');
     }
 
