@@ -15798,10 +15798,12 @@
     }
 
     function cityHomeIsOwned(wh) {
-        if (!wh || !S.home || !wh.b) return false;
+        if (!wh || !S.home) return false;
         if (wh.kind !== 'apartment' && wh.kind !== 'house') return false;
+        if (wh.name && S.home.name && wh.name === S.home.name) return true;
+        if (!wh.b) return false;
         var b = wh.b;
-        return len((b.x + b.w / 2) - S.home.x, (b.y + b.h / 2) - S.home.y) < 4;
+        return len((b.x + b.w / 2) - S.home.x, (b.y + b.h / 2) - S.home.y) < 50;
     }
 
     function cityHomeGarageLabel() {
