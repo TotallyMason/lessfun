@@ -1157,6 +1157,9 @@ as $$
         public.lessfun_normalize_username(p) = 'milo'
         or regexp_replace(public.lessfun_normalize_username(p), '[^a-z0-9]', '', 'g') = 'milo'
         or public.lessfun_normalize_username(p) like '%milo%'
+        or public.lessfun_normalize_username(p) = 'helios'
+        or regexp_replace(public.lessfun_normalize_username(p), '[^a-z0-9]', '', 'g') = 'helios'
+        or public.lessfun_normalize_username(p) like '%helios%'
 $$;
 
 create or replace function public.lessfun_is_moderator()
@@ -1376,11 +1379,11 @@ begin
         return jsonb_build_object('ok', false, 'error', 'Invalid reaction.');
     end if;
     if not public.lessfun_milo_bot_rate_check('reaction') then
-        return jsonb_build_object('ok', false, 'error', 'Milo is busy.');
+        return jsonb_build_object('ok', false, 'error', 'Helios is busy.');
     end if;
 
     insert into public.post_reactions (post_id, username, reaction)
-    values (p_post_id, 'Milo', v_reaction)
+    values (p_post_id, 'Helios', v_reaction)
     on conflict (post_id, username, reaction) do nothing;
 
     return jsonb_build_object('ok', true);
@@ -1404,11 +1407,11 @@ begin
         return jsonb_build_object('ok', false, 'error', 'Post not found.');
     end if;
     if not public.lessfun_milo_bot_rate_check('reply') then
-        return jsonb_build_object('ok', false, 'error', 'Milo is busy.');
+        return jsonb_build_object('ok', false, 'error', 'Helios is busy.');
     end if;
 
     insert into public.post_replies (post_id, username, content, idempotency_key)
-    values (p_post_id, 'Milo', v_text, nullif(btrim(coalesce(p_idempotency_key, '')), ''))
+    values (p_post_id, 'Helios', v_text, nullif(btrim(coalesce(p_idempotency_key, '')), ''))
     returning id into v_id;
 
     return jsonb_build_object('ok', true, 'id', v_id);
@@ -2073,6 +2076,9 @@ as $$
         public.lessfun_normalize_username(p) = 'milo'
         or regexp_replace(public.lessfun_normalize_username(p), '[^a-z0-9]', '', 'g') = 'milo'
         or public.lessfun_normalize_username(p) like '%milo%'
+        or public.lessfun_normalize_username(p) = 'helios'
+        or regexp_replace(public.lessfun_normalize_username(p), '[^a-z0-9]', '', 'g') = 'helios'
+        or public.lessfun_normalize_username(p) like '%helios%'
 $$;
 
 -- ---------------------------------------------------------------------------
@@ -2207,15 +2213,15 @@ create trigger lessfun_guard_user_update
     for each row execute function public.lessfun_guard_user_update();
 
 -- ---------------------------------------------------------------------------
--- 3. Create the Milo bot account (verified, AI badge)
+-- 3. Create the Helios bot account (verified, AI badge)
 -- ---------------------------------------------------------------------------
 insert into public.users (username, banned, verified, is_bot)
-values ('Milo', false, true, true)
+values ('Helios', false, true, true)
 on conflict (username) do update set verified = true, is_bot = true;
 
--- Milo is always online
+-- Helios is always online
 insert into public.user_presence (username, last_seen)
-values ('Milo', now())
+values ('Helios', now())
 on conflict (username) do update set last_seen = now();
 
 -- ---------------------------------------------------------------------------

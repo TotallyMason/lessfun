@@ -11172,6 +11172,7 @@
             if (car.heli && insideBuildingRaw(px, py)) { toast("Can't set down on a roof — find open ground", '#ff9d5c'); return; }
             car.vx = car.vy = 0; car.speed = 0; car.driver = 'none';
             if (car.kind === 'player') car.kind = 'parked';
+            car.lastPlayer = true;
             if (!car.boat) snapToCurb(car);
             p.car = null;
             p.x = car.x; p.y = car.y;
@@ -15172,6 +15173,7 @@
             wh.stations.push({ x: 0, y: -40, type: 'phonecase', label: 'PHONE CASE \u00b7 \u00a55000' });
         }
         wh.homePrice = kind === 'house' ? y(6500) : y(3200);
+        if (kind === 'apartment' || kind === 'house') cityHomeAddStations(wh);
         return wh;
     }
 
@@ -15543,6 +15545,9 @@
     function runStation(st) {
         var p = S.player, wh = S.wh;
         var clerk = wh.npcs && wh.npcs[0] ? wh.npcs[0].name : 'Staff';
+        if (st.type === 'sleep') { cityHomeSleep(); return; }
+        if (st.type === 'wardrobe') { cityHomeWardrobe(); return; }
+        if (st.type === 'homegarage') { cityHomeGarageInteract(wh); return; }
         if (st.type === 'vault') { heistVaultInteract(); return; }
         if (st.type === 'atm') { cityAtmOpen(); return; }
         if (st.type === 'job') {
@@ -15788,6 +15793,116 @@
         cityAtmRefresh();
     }
 
+    function cityHomeIsOwned(wh) {
+        if (!wh || !S.home || !wh.b) return false;
+        if (wh.kind !== 'apartment' && wh.kind !== 'house') return false;
+        var b = wh.b;
+        return len((b.x + b.w / 2) - S.home.x, (b.y + b.h / 2) - S.home.y) < 4;
+    }
+
+    function cityHomeGarageLabel() {
+        var g = S.home && S.home.garage;
+        return g ? ('HOME GARAGE \u00b7 TAKE ' + String(g.style || 'car').toUpperCase()) : 'HOME GARAGE \u00b7 PARK CAR NEARBY';
+    }
+
+    function cityHomeSetGarageLabel(wh) {
+        if (!wh || !wh.stations) return;
+        for (var i = 0; i < wh.stations.length; i++) {
+            if (wh.stations[i].type === 'homegarage') wh.stations[i].label = cityHomeGarageLabel();
+        }
+    }
+
+    function cityHomeAddStations(wh) {
+        if (!cityHomeIsOwned(wh) || wh.homeStations) return;
+        wh.homeStations = true;
+        wh.subtitle = 'YOUR HOME \u00b7 BED \u00b7 WARDROBE \u00b7 GARAGE';
+        wh.stations.push({ x: 380, y: 190, type: 'sleep', label: 'SLEEP \u00b7 REST & SAVE' });
+        wh.stations.push({ x: 680, y: 280, type: 'wardrobe', label: 'WARDROBE \u00b7 CHANGE OUTFIT' });
+        wh.stations.push({ x: 0, y: 310, type: 'homegarage', label: cityHomeGarageLabel() });
+        wh.furn.push({ x: 680, y: 280, w: 70, h: 140, type: 'wardrobe' });
+    }
+
+    function cityHomeWardrobe() {
+        var p = S.player;
+        if (!p) return;
+        var nextO = ((Number(p.outfit) || 0) + 1) % OUTFITS.length;
+        p.outfit = nextO;
+        saveOutfit();
+        S.saveT = 0.1;
+        playSfx('door', 0.35, 1.35, 0.6);
+        toast('Wardrobe \u00b7 outfit: ' + OUTFITS[nextO].name, '#7dffb0');
+    }
+
+    function cityHomeSleep() {
+        var p = S.player;
+        if (!p || !S.home) return;
+        if (S.heist && S.heist.stage === 'escape') {
+            toast('No time to sleep \u00b7 get to ' + S.heist.dropName, '#ffd166');
+            return;
+        }
+        playSfx('door', 0.35, 0.65, 0.9);
+        fadeTransition(function () {
+            p.hp = p.maxHp || 100;
+            S.drunkT = 0; S.drunk = false;
+            clearPolice();
+            S.home.day = (S.home.day || 1) + 1;
+            S.saveT = 0.1;
+            writeSave();
+            toast('Morning at home \u00b7 HP full \u00b7 wanted cleared \u00b7 saved', '#7dffb0');
+        });
+    }
+
+    function cityHomeGarageInteract(wh) {
+        var p = S.player;
+        if (!p || !S.home) return;
+        if (S.home.garage) {
+            var data = S.home.garage;
+            var b = wh && wh.b;
+            var gx, gy;
+            if (S.whSave && len(S.whSave.x - S.home.x, S.whSave.y - S.home.y) < 650) {
+                gx = S.whSave.x + 48; gy = S.whSave.y + 28;
+            } else if (b) {
+                gx = b.x + b.w / 2; gy = b.y + b.h + 64;
+            } else {
+                gx = S.home.x; gy = S.home.y + 150;
+            }
+            var fixed = pushCircle(gx, gy, 28, false);
+            var car = addCar(fixed.x, fixed.y, 0, data.color || '#888', 'parked');
+            car.style = data.style || 'sedan';
+            var dims = carDims(car.style);
+            car.w = dims.w; car.h = dims.h;
+            car.health = data.health || carHealth(car.style);
+            car.color = data.color || car.color;
+            car.driver = 'none'; car.dead = false; car.garage = true; car.lastPlayer = true;
+            S.home.garage = null;
+            writeSave();
+            cityHomeSetGarageLabel(wh);
+            playSfx('door', 0.45, 1.05, 0.7);
+            toast('Took ' + car.style + ' out \u00b7 parked outside home', '#7dffb0');
+            return;
+        }
+        var best = null, bd = 520;
+        for (var i = 0; i < S.cars.length; i++) {
+            var c = S.cars[i];
+            if (!c || c === p.car || c.dead || c.remove || c.removed) continue;
+            if (c.boat || c.heli || c.tank || c.npcAmb) continue;
+            if (c.kind === 'police' || c.kind === 'taxi' || c.kind === 'ambulance' || c.kind === 'roadblock') continue;
+            if (c.driver === 'ai' || c.kind === 'traffic') continue;
+            var d = len(c.x - S.home.x, c.y - S.home.y);
+            if (d > 520) continue;
+            var score = d - (c.lastPlayer ? 180 : 0);
+            if (score < bd) { bd = score; best = c; }
+        }
+        if (!best) { toast('No parked car near home \u00b7 drive one here first', '#ffd166'); return; }
+        S.home.garage = { style: best.style || 'sedan', color: best.color || '#888', health: best.health || 0 };
+        best.remove = true; best.removed = true;
+        best.vx = 0; best.vy = 0; best.speed = 0; best.driver = 'none';
+        writeSave();
+        cityHomeSetGarageLabel(wh);
+        playSfx('door', 0.45, 0.82, 0.8);
+        toast('Parked ' + String(S.home.garage.style) + ' at home', '#7dffb0');
+    }
+
     function buyHome(wh, b) {
         var p = S.player;
         if (S.home) { toast('You already own ' + S.home.name, '#ffd166'); return; }
@@ -15795,6 +15910,7 @@
         if (p.cash < price) { toast('Need \u00a5' + price.toLocaleString() + ' for this place', '#ff9aa8'); return; }
         p.cash -= price;
         S.home = { name: wh.name, x: b ? (b.x + b.w / 2) : wh.b.x + wh.b.w / 2, y: b ? (b.y + b.h / 2) : wh.b.y + wh.b.h / 2, price: price };
+        if (S.wh === wh) cityHomeAddStations(wh);
         S.totalEarned += 0;
         writeSave();
         toast('Bought ' + wh.name + ' \u00b7 pinned on the map', '#7dffb0');
@@ -20613,6 +20729,16 @@
                     }
                     ctx.stroke();
                 }
+            } else if (fu.type === 'wardrobe') {
+                ctx.strokeStyle = 'rgba(226,196,131,.45)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(fu.x, fu.y - fu.h / 2 + 4);
+                ctx.lineTo(fu.x, fu.y + fu.h / 2 - 4);
+                ctx.stroke();
+                ctx.fillStyle = 'rgba(255,255,255,.3)';
+                ctx.fillRect(fu.x - 12, fu.y - 2, 4, 12);
+                ctx.fillRect(fu.x + 8, fu.y - 2, 4, 12);
             }
         }
         // gas station interior props
