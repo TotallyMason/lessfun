@@ -14204,11 +14204,19 @@ body.battery-saver .site-snow{display:none}
 .ch-phone:has(.ch-phone-island.is-expanded.is-compact) .ch-phone-clock,
 .ch-phone:has(.ch-phone-island.is-expanded.is-tornado) .ch-phone-clock,
 .ch-phone:has(.ch-phone-island.is-expanded.is-quake) .ch-phone-clock,
-.ch-phone:has(.ch-phone-island.is-expanded.is-music) .ch-phone-clock { font-size:8px; margin-left:4px; margin-top:2px; transform:scale(.82) translateX(-4px); }
+.ch-phone:has(.ch-phone-island.is-expanded.is-music) .ch-phone-clock { font-size:10px; margin-left:2px; margin-top:4px; transform:none; }
 .ch-phone:has(.ch-phone-island.is-expanded.is-compact) .ch-phone-status-right,
 .ch-phone:has(.ch-phone-island.is-expanded.is-tornado) .ch-phone-status-right,
 .ch-phone:has(.ch-phone-island.is-expanded.is-quake) .ch-phone-status-right,
-.ch-phone:has(.ch-phone-island.is-expanded.is-music) .ch-phone-status-right { font-size:7px; gap:1px; margin-right:4px; transform:scale(.82) translateX(4px); }
+.ch-phone:has(.ch-phone-island.is-expanded.is-music) .ch-phone-status-right { font-size:9px; gap:2px; margin-right:2px; transform:none; }
+.ch-phone:has(.ch-phone-island.is-expanded.is-compact) .ch-phone-signal,
+.ch-phone:has(.ch-phone-island.is-expanded.is-tornado) .ch-phone-signal,
+.ch-phone:has(.ch-phone-island.is-expanded.is-quake) .ch-phone-signal,
+.ch-phone:has(.ch-phone-island.is-expanded.is-music) .ch-phone-signal,
+.ch-phone:has(.ch-phone-island.is-expanded.is-compact) .ch-phone-wifi,
+.ch-phone:has(.ch-phone-island.is-expanded.is-tornado) .ch-phone-wifi,
+.ch-phone:has(.ch-phone-island.is-expanded.is-quake) .ch-phone-wifi,
+.ch-phone:has(.ch-phone-island.is-expanded.is-music) .ch-phone-wifi { display:none; }
 /* Screen covers 90.09% of the body: 92% wide x 97.92% tall (0.92 * 0.9792 = 0.9009). */
 .ch-phone-screen {
     background-size:cover; background-position:center; background-repeat:no-repeat;
