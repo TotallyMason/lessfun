@@ -9204,7 +9204,7 @@
     }
     function tornadoWarnTick(secLeft, ef) {
         if (!document.getElementById('chPhone')) return;
-        cityPhoneIslandSet('Activating in ' + Math.max(1, Math.ceil(secLeft)) + 's', '\ud83c\udf2a\ufe0f', null, true);
+        cityPhoneIslandSet('Activating in ' + Math.max(1, Math.ceil(secLeft)) + 's', '\ud83c\udf2a\ufe0f', null, 'tornado');
     }
     function tornadoWarnHide() {
         try { cityPhoneIslandHide(); } catch (e) {}
@@ -9213,7 +9213,7 @@
     }
     function tsunamiWarnTick(secLeft) {
         if (!document.getElementById('chPhone')) return;
-        cityPhoneIslandSet('Arriving in ' + Math.max(1, Math.ceil(secLeft)) + 's', '\ud83c\udf0a', null, true);
+        cityPhoneIslandSet('Arriving in ' + Math.max(1, Math.ceil(secLeft)) + 's', '\ud83c\udf0a', null, 'compact');
     }
     function tsunamiWarnHide() {
         try { cityPhoneIslandHide(); } catch (e) {}
@@ -26128,7 +26128,7 @@
     function cityPhoneIslandCollapse() {
         var e2 = document.getElementById('chPhoneIsland');
         if (e2) {
-            e2.classList.remove('is-expanded', 'is-pulse', 'is-tappable', 'is-bump', 'is-music', 'is-compact');
+            e2.classList.remove('is-expanded', 'is-pulse', 'is-tappable', 'is-bump', 'is-music', 'is-compact', 'is-tornado');
             e2.onclick = null;
         }
         if (cityPhoneIslandBumpTimer) { clearTimeout(cityPhoneIslandBumpTimer); cityPhoneIslandBumpTimer = null; }
@@ -26139,31 +26139,33 @@
             cityPhoneIslandMusicSync();
         }
     }
-    function cityPhoneIslandSet(text, icon, onTap, compact) {
+    function cityPhoneIslandSet(text, icon, onTap, variant) {
         var el = document.getElementById('chPhoneIsland');
         var content = document.getElementById('chPhoneIslandContent');
         if (!el) return;
         cityPhoneIslandMode = 'alert';
-        el.classList.remove('is-music');
-        el.classList.toggle('is-compact', !!compact);
+        el.classList.remove('is-music', 'is-compact', 'is-tornado');
+        if (variant === 'compact') el.classList.add('is-compact');
+        if (variant === 'tornado') el.classList.add('is-tornado');
         var full = (icon ? icon + '  ' : '') + (text || '');
         var changed = !content || content.textContent !== full;
         if (changed && content) content.textContent = full;
         if (!el.classList.contains('is-expanded')) {
-            cityPhoneIslandShow(text, icon, onTap, compact);
+            cityPhoneIslandShow(text, icon, onTap, variant);
             return;
         }
         cityPhoneIslandApplyTap(el, onTap);
         if (cityPhoneIslandTimer) clearTimeout(cityPhoneIslandTimer);
         cityPhoneIslandTimer = setTimeout(cityPhoneIslandCollapse, 3500);
     }
-    function cityPhoneIslandShow(text, icon, onTap, compact) {
+    function cityPhoneIslandShow(text, icon, onTap, variant) {
         var el = document.getElementById('chPhoneIsland');
         var content = document.getElementById('chPhoneIslandContent');
         if (!el) return;
         cityPhoneIslandMode = 'alert';
-        el.classList.remove('is-music');
-        el.classList.toggle('is-compact', !!compact);
+        el.classList.remove('is-music', 'is-compact', 'is-tornado');
+        if (variant === 'compact') el.classList.add('is-compact');
+        if (variant === 'tornado') el.classList.add('is-tornado');
         if (content) content.textContent = (icon ? icon + '  ' : '') + (text || '');
         cityPhoneIslandApplyTap(el, onTap);
         el.classList.remove('is-pulse', 'is-bump');
@@ -26176,7 +26178,7 @@
     function cityPhoneIslandHide() {
         var el = document.getElementById('chPhoneIsland');
         if (el) {
-            el.classList.remove('is-expanded', 'is-pulse', 'is-tappable', 'is-bump', 'is-music');
+            el.classList.remove('is-expanded', 'is-pulse', 'is-tappable', 'is-bump', 'is-music', 'is-compact', 'is-tornado');
             el.onclick = null;
         }
         if (cityPhoneIslandBumpTimer) { clearTimeout(cityPhoneIslandBumpTimer); cityPhoneIslandBumpTimer = null; }
