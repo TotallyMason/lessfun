@@ -26158,7 +26158,7 @@
                                         '<span class="ch-home-app-name">Venmo</span>' +
                                     '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="weather" onpointerdown="event.preventDefault();cityPhoneSetApp(\'weather\')">' +
-                                        '<span class="ch-home-app-icon ch-weather-app-icon"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="24" cy="12" r="6" fill="#ffd447"/><path d="M7 28h21a6 6 0 0 0 1-11.8 8.8 8.8 0 0 0-16.8-2.3A6.5 6.5 0 0 0 7 28Z" fill="#fff"/></svg></span>' +
+                                        '<span class="ch-home-app-icon"><img src="icons/weather-app.png" alt="Weather"></span>' +
                                         '<span class="ch-home-app-name">Weather</span>' +
                                     '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="sugoimed" onpointerdown="event.preventDefault();cityPhoneSetApp(\'sugoimed\')">' +
@@ -26178,7 +26178,7 @@
                                         '<span class="ch-home-app-name">WhatsApp</span>' +
                                     '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="music" onpointerdown="event.preventDefault();cityPhoneSetApp(\'music\')">' +
-                                        '<span class="ch-home-app-icon ch-music-app-icon"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M14 26V10l14-3v16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10.5" cy="26" r="4" fill="#fff"/><circle cx="24.5" cy="23" r="4" fill="#fff"/></svg></span>' +
+                                        '<span class="ch-home-app-icon"><img src="icons/music-app.png" alt="Music"></span>' +
                                         '<span class="ch-home-app-name">Music</span>' +
                                     '</button>' +
                                 '</div>' +
