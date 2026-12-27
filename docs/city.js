@@ -30892,17 +30892,36 @@
         if (!S.home) { toast('Buy a home first', '#ffd166'); return; }
         try { cityHomeWardrobe(); } catch (e) { toast('Could not change outfit', '#ffd166'); }
     }
+    function cityHomeEnsureLoaded() {
+        if (!S.home) return;
+        var ci = chunkCoord(S.home.x), cj = chunkCoord(S.home.y);
+        for (var di = -CHUNK_CACHE; di <= CHUNK_CACHE; di++) {
+            for (var dj = -CHUNK_CACHE; dj <= CHUNK_CACHE; dj++) {
+                queueChunk(ci + di, cj + dj);
+            }
+        }
+        var key = chunkKeyOf(ci, cj);
+        if (!S.chunks[key]) buildChunk(ci, cj);
+        while (S.chunkQ.length) {
+            var qk = S.chunkQ.shift();
+            var qp = qk.split(',');
+            buildChunk(Number(qp[0]), Number(qp[1]));
+        }
+        rebuildWorldArrays();
+    }
     function cityHomeFindBuilding() {
         if (!S.home) return null;
         var list = S.buildings || [];
+        var best = null, bd = 200;
         for (var i = 0; i < list.length; i++) {
             var b = list[i];
             if (!b) continue;
             if (b.kind !== 'apartment' && b.kind !== 'house') continue;
             var cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-            if (Math.hypot(cx - S.home.x, cy - S.home.y) < 4) return b;
+            var d = Math.hypot(cx - S.home.x, cy - S.home.y);
+            if (d < bd) { bd = d; best = b; }
         }
-        return null;
+        return best;
     }
     function cityHomeAppTeleport() {
         if (!S.home) { toast('Buy a home first', '#ffd166'); return; }
@@ -30912,7 +30931,7 @@
         if (S.scene === 'wh') { toast('You are already inside', '#ffd166'); return; }
         var _px = p.x, _py = p.y;
         p.x = S.home.x; p.y = S.home.y;
-        try { streamWorld(true); } catch (e) {}
+        try { cityHomeEnsureLoaded(); } catch (e) { try { streamWorld(true); } catch (e2) {} }
         var b = cityHomeFindBuilding();
         if (!b) { p.x = _px; p.y = _py; toast('Home is not loaded', '#ffd166'); return; }
         try {
