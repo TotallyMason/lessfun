@@ -2535,6 +2535,7 @@
         S.seed = 2187; // fixed seed: the map is prebuilt, the same city every run
         S.over = false;
         S.started = false;
+        S.dayT = 24;
         S.wanted = 0; S.wantedCool = 0; S.wantedFlash = 0; S.crimes = 0; S.temp = 21 + Math.floor(Math.random() * 14);
         S.missionsDone = 0; S.missionCool = 0;
         S.anim = null; S.tankTimer = 0; S.fade = null;
@@ -17959,6 +17960,20 @@
         return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
     }
 
+    function mixHex(a, b, t) {
+        if (t <= 0) return a;
+        if (t >= 1) return b;
+        var na = parseInt(a.slice(1), 16), nb = parseInt(b.slice(1), 16);
+        var r = Math.round(((na >> 16) & 255) * (1 - t) + ((nb >> 16) & 255) * t);
+        var g = Math.round(((na >> 8) & 255) * (1 - t) + ((nb >> 8) & 255) * t);
+        var bl = Math.round((na & 255) * (1 - t) + (nb & 255) * t);
+        return '#' + ((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1);
+    }
+
+    var DAY_LEN = 300;      // seconds for one full day/night cycle
+    var cityDayLevel = 0;   // 0 = night, 1 = full day
+    var cityDusk = 0;       // 0..1 sunrise/sunset tint
+
     function glowSprite(color) {
         if (glowCache[color]) return glowCache[color];
         var c = document.createElement('canvas');
@@ -17987,7 +18002,7 @@
     function drawGlow(x, y, r, color, alpha) {
         if (!glowVisible(x, y, r)) return;
         var g = glowSprite(color);
-        ctx.globalAlpha = alpha;
+        ctx.globalAlpha = alpha * (1 - cityDayLevel * 0.85);
         ctx.globalCompositeOperation = 'lighter';
         ctx.drawImage(g, x - r, y - r, r * 2, r * 2);
         ctx.globalCompositeOperation = 'source-over';
@@ -18000,7 +18015,7 @@
             var _gl = list[_gi];
             if (!glowVisible(_gl[0], _gl[1], _gl[2])) continue;
             if (!any) { ctx.globalCompositeOperation = 'lighter'; any = true; }
-            ctx.globalAlpha = _gl[4];
+            ctx.globalAlpha = _gl[4] * (1 - cityDayLevel * 0.85);
             var _gg = glowSprite(_gl[3]);
             ctx.drawImage(_gg, _gl[0] - _gl[2], _gl[1] - _gl[2], _gl[2] * 2, _gl[2] * 2);
         }
@@ -19089,9 +19104,9 @@
         
         // Night sky: deep navy gradient with fixed stars and a moon
         var skyGrad = ctx.createLinearGradient(0, 0, 0, H / 2);
-        skyGrad.addColorStop(0, '#04060c');
-        skyGrad.addColorStop(0.5, '#0a1020');
-        skyGrad.addColorStop(1, '#05070c');
+        skyGrad.addColorStop(0, mixHex(mixHex('#04060c', '#2f6fb5', cityDayLevel), '#d9793f', cityDusk * 0.45));
+        skyGrad.addColorStop(0.5, mixHex(mixHex('#0a1020', '#7db8ea', cityDayLevel), '#f0a25e', cityDusk * 0.5));
+        skyGrad.addColorStop(1, mixHex(mixHex('#05070c', '#c9e2f5', cityDayLevel), '#ffbe78', cityDusk * 0.55));
         ctx.fillStyle = skyGrad;
         ctx.fillRect(view.l - 4, view.t - 4, vw + 8, vh + 8);
         var sg = 190;
@@ -19099,8 +19114,8 @@
         for (var sx = sx0; sx < view.r + sg; sx += sg) {
             for (var sy = sy0; sy < view.b + sg; sy += sg) {
                 var sh = hash(sx, sy);
-                if (sh > 0.42) continue;
-                ctx.globalAlpha = 0.2 + sh * 0.65;
+                if (sh > 0.42 || cityDayLevel > 0.92) continue;
+                ctx.globalAlpha = (0.2 + sh * 0.65) * (1 - cityDayLevel);
                 ctx.fillStyle = '#dceaff';
                 ctx.fillRect(sx + sh * sg * 0.8, sy + hash(sx + 9, sy + 3) * sg * 0.8, 0.6 + hash(sy, sx) * 1.1, 0.6 + hash(sy, sx) * 1.1);
             }
@@ -24569,6 +24584,7 @@
         }
         cityAudioT += dt;
         if (cityAudioT >= 0.05) { updateAudio(cityAudioT); cityAudioT = 0; }
+        S.dayT = ((S.dayT || 0) + dt) % DAY_LEN;
         var _ren0 = performance.now();
         render();
         cityRenderMs = performance.now() - _ren0;
@@ -24577,6 +24593,10 @@
 
     function render() {
         if (!ctx) return;
+        var _todRaw = Math.cos((((S.dayT || 0) % DAY_LEN) / DAY_LEN) * TAU);
+        cityDayLevel = clamp((_todRaw + 0.15) / 0.55, 0, 1);
+        cityDayLevel = cityDayLevel * cityDayLevel * (3 - 2 * cityDayLevel);
+        cityDusk = clamp(1 - Math.abs(_todRaw) / 0.42, 0, 1);
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
         ctx.clearRect(0, 0, W, H);
         if (!S.started && cityHudDrawn && hudCtx && hudCanvas) {
@@ -24619,6 +24639,23 @@
         if (S.scene === 'wh') drawWarehouseScene();
         else drawWorld();
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        // day/night ambient light overlay
+        if (S.scene !== 'wh') {
+            if (cityDayLevel > 0.01) {
+                ctx.globalCompositeOperation = 'screen';
+                ctx.fillStyle = 'rgba(126,162,204,' + (cityDayLevel * 0.5).toFixed(3) + ')';
+                ctx.fillRect(0, 0, W, H);
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.fillStyle = 'rgba(255,236,196,' + (cityDayLevel * 0.05).toFixed(3) + ')';
+                ctx.fillRect(0, 0, W, H);
+            }
+            if (cityDusk > 0.02) {
+                ctx.globalCompositeOperation = 'screen';
+                ctx.fillStyle = 'rgba(255,124,58,' + (cityDusk * 0.2).toFixed(3) + ')';
+                ctx.fillRect(0, 0, W, H);
+                ctx.globalCompositeOperation = 'source-over';
+            }
+        }
         drawRemoteTags();
         // cold shimmer (wavy air) when temp <= 15
         if (S.started && S.temp != null && S.temp <= 15) {
