@@ -5560,6 +5560,11 @@
         var status = document.getElementById('chPhonePasswordStatus');
         if (status) status.textContent = 'Password cleared.';
     }
+    function cityPhonePasswordMaybeSubmit() {
+        var input = document.getElementById('chLockPassInput');
+        if (!input || !phonePassword) return;
+        if (String(input.value || '').length === String(phonePassword).length) cityPhonePasswordSubmit();
+    }
     function cityPhonePasswordDots() {
         var input = document.getElementById('chLockPassInput');
         var dots = document.getElementById('chLockDots');
@@ -24657,7 +24662,7 @@
                                 '<div class="ch-lock-hint">Press power to unlock</div>' +
                                 '<div class="ch-lock-pass" id="chLockPass">' +
                                     '<div class="ch-lock-dots" id="chLockDots"><span></span><span></span><span></span><span></span><span></span><span></span></div>' +
-                                    '<input id="chLockPassInput" class="ch-lock-pass-input" type="tel" inputmode="numeric" maxlength="6" autocomplete="off" oninput="cityPhonePasswordDots(); if(phonePassword && this.value.length===phonePassword.length)cityPhonePasswordSubmit();" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cityPhonePasswordSubmit();}">' +
+                                    '<input id="chLockPassInput" class="ch-lock-pass-input" type="tel" inputmode="numeric" maxlength="6" autocomplete="off" oninput="cityPhonePasswordDots(); cityPhonePasswordMaybeSubmit();" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cityPhonePasswordSubmit();}">' +
                                     '<div id="chLockPassMsg"></div>' +
                                 '</div>' +
                             '</div>' +
@@ -25384,6 +25389,7 @@
     window.cityPhonePasswordClear = cityPhonePasswordClear;
     window.cityPhonePasswordSubmit = cityPhonePasswordSubmit;
     window.cityPhonePasswordDots = cityPhonePasswordDots;
+    window.cityPhonePasswordMaybeSubmit = cityPhonePasswordMaybeSubmit;
     window.cityPhoneAODTap = cityPhoneAODTap;
     window.cityPhoneIslandShow = cityPhoneIslandShow;
     window.cityPhoneIslandPress = cityPhoneIslandPress;
