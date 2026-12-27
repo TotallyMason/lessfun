@@ -136,7 +136,7 @@
     var PED_PANTS = ['#1a202b', '#252d3a', '#3b3028', '#2c293c', '#444b52', '#5b4a3a'];
     var PED_HAIR = ['#15110d', '#2b1d13', '#4a3323', '#6b4c31', '#9a7a51', '#c1ad8b'];
     var CAR_COLORS = ['#d94f4f', '#4f7fd9', '#d9c04f', '#e6ebf2', '#333a44', '#7a4fd9', '#4fd9a7', '#c46a2e'];
-    var CAR_STYLES = ['sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'pickup', 'suv', 'taxi', 'sports', 'electric_sedan', 'limo', 'truck', 'bus', 'motorcycle', 'kei', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai'];
+    var CAR_STYLES = ['sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'pickup', 'suv', 'taxi', 'tssc', 'sports', 'electric_sedan', 'limo', 'truck', 'bus', 'motorcycle', 'kei', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai'];
     var PED_ROLES = ['local', 'local', 'business', 'tourist', 'worker', 'courier', 'jogger', 'elder', 'student', 'schoolgirl', 'salaryman', 'vendor'];
     var PED_HATS = ['', '#f0c96a', '#e8eef5', '#d94f4f', '#5fe7ff', '#242b36'];
 
@@ -150,6 +150,7 @@
     }
 
     function carDims(style) {
+        if (style === 'tssc') return { w: 82, h: 24 };
         if (style === 'motorcycle') return { w: 34, h: 12 };
         if (style === 'bus') return { w: 96, h: 32 };
         if (style === 'truck') return { w: 64, h: 27 };
@@ -184,6 +185,7 @@
     }
 
     function carHealth(style) {
+        if (style === 'tssc') return 260;
         if (style === 'kei') return 100;
         if (style === 'drift' || style === 'yatai') return 120;
         if (style === 'coupe_rt') return 150;
@@ -6629,7 +6631,7 @@
             sv.setAttribute('aria-checked', !d.priority ? 'true' : 'false');
         }
         // class chips
-        ['standard','luxury','van','heli'].forEach(function(c){
+        ['standard','luxury','van','tssc'].forEach(function(c){
             var btn = document.getElementById('chTaxiClass-' + c);
             if (btn) {
                 btn.classList.toggle('is-on', d.class === c);
@@ -6683,7 +6685,7 @@
         var classSurcharge = cls === 'luxury' ? y(8) : cls === 'van' ? y(4) : 0;
         // Super taxi gets 10x speed multiplier for cruise control
         var classCruiseMult = cls === 'van' ? 0.82 : cls === 'luxury' ? 0.96 : 0.9;
-        var fareMult = cls === 'heli' ? 1.5 : 1;
+        var fareMult = cls === 'tssc' ? 1.5 : 1;
         var isStoryTaxi = cls === 'story';
         if (isStoryTaxi) {
             classSurcharge = y(15);
@@ -6697,7 +6699,7 @@
             // saver hunts the fleet for a while; priority jumps the queue
             dispatchT: priority ? rnd(2.5, 5) : rnd(10, 25),
             route: [], idx: 1,
-            cruise: cls === 'heli' ? 375 * 4.47 : (priority ? 555 + driver.skill * 90 : 430 + driver.skill * 90) * classCruiseMult,
+            cruise: cls === 'tssc' ? 3411 : (priority ? 555 + driver.skill * 90 : 430 + driver.skill * 90) * classCruiseMult,
             trip: 0, fare: 0, waitT: 0, parkT: 0,
             talkT: 1.8, saidStart: false, nearSaid: false, lastLine: '',
             retargetT: 0.8, chaseCd: 0, routeGoalX: playerX(), routeGoalY: playerY(), uiT: 0,
@@ -6706,7 +6708,7 @@
         taxiDraft = null;
         var panel = document.getElementById('chTaxiConfirm');
         if (panel) { panel.classList.remove('is-on'); panel.setAttribute('aria-hidden', 'true'); }
-        toast(cls === 'heli' ? (priority ? 'Priority helicopter requested \u00b7 finding a pilot' : 'Finding a helicopter near you\u2026') : (priority ? 'Priority taxi requested \u00b7 finding a driver' : 'Finding a taxi near you\u2026'), '#ffd166');
+        toast(cls === 'tssc' ? (priority ? 'Priority TSSC requested \u00b7 finding a driver' : 'Finding a TSSC near you\u2026') : (priority ? 'Priority taxi requested \u00b7 finding a driver' : 'Finding a taxi near you\u2026'), '#ffd166');
         updatePhoneTaxiUi();
     }
 
@@ -6721,9 +6723,13 @@
         var start = nodePoint(ni, nj);
         var cls = t.class || 'standard';
         var car;
-        if (cls === 'heli') {
-            car = addHeli(start.x, start.y, 0, 'taxi');
+        if (cls === 'tssc') {
+            car = addCar(start.x, start.y, 0, '#181a1e', 'taxi');
             car.kind = 'taxi';
+            car.style = 'tssc';
+            car.w = 82; car.h = 24;
+            car.health = 260;
+            car.maxFwd = 3411; car.accel = 1600; car.turnRate = 1.6; car.brakeDecel = 900;
         } else {
             var carColor = cls === 'luxury' ? '#1a1a2e' : cls === 'van' ? '#e8c450' : '#e7c84f';
             var carW = cls === 'van' ? 56 : 48;
@@ -6744,12 +6750,12 @@
         car.angle = Math.atan2(playerY() - start.y, playerX() - start.x);
         t.car = car;
         t.state = 'coming';
-        t.route = cls === 'heli' ? [] : computeRoute(start.x, start.y, playerX(), playerY());
+        t.route = computeRoute(start.x, start.y, playerX(), playerY());
         t.idx = 1;
         t.routeGoalX = playerX();
         t.routeGoalY = playerY();
         t.retargetT = 0.8;
-        toast((cls === 'heli' ? 'Helicopter booked' : 'Taxi booked') + ' \u00b7 ' + t.driver.name + ' \u00b7 ' + formatMeters(len(car.x - playerX(), car.y - playerY())) + ' away', '#ffd166');
+        toast((cls === 'tssc' ? 'TSSC booked' : 'Taxi booked') + ' \u00b7 ' + t.driver.name + ' \u00b7 ' + formatMeters(len(car.x - playerX(), car.y - playerY())) + ' away', '#ffd166');
         updatePhoneTaxiUi();
     }
 
@@ -6815,7 +6821,7 @@
         var meters = Math.round(t.trip);
         var surcharge = t.priority ? y(10) : 0;
         var classSurcharge = t.classSurcharge || (t.class === 'luxury' ? y(8) : t.class === 'van' ? y(4) : 0);
-        var fareMult = t.fareMult || (t.class === 'heli' ? 1.5 : 1);
+        var fareMult = t.fareMult || (t.class === 'tssc' ? 1.5 : 1);
         var fare = Math.min((taxiFareFor(meters) + surcharge + classSurcharge) * fareMult, Math.max(0, p.cash));
         p.cash = Math.round((p.cash - fare) * 100) / 100;
         p.car = null;
@@ -6830,7 +6836,7 @@
         var extra = [];
         if (surcharge) extra.push('priority +\u00a5' + y(10));
         if (classSurcharge) extra.push((t.class === 'luxury' ? 'luxury +\u00a5' + y(8) : 'van +\u00a5' + y(4)));
-        if (t.class === 'heli') extra.push('helicopter +50%');
+        if (t.class === 'tssc') extra.push('TSSC +50%');
         toast('Fare \u00a5' + fare.toFixed(2) + (extra.length ? ' \u00b7 ' + extra.join(' \u00b7 ') : '') + ' \u00b7 ' + formatMeters(meters), '#7dffb0');
         updatePhoneTaxiUi();
     }
@@ -6870,41 +6876,8 @@
         }
         if (t.state !== 'coming' && t.state !== 'riding') return;
 
-        if (t.class === 'heli') {
-            var hgx = t.state === 'riding' ? t.dest.x : playerX();
-            var hgy = t.state === 'riding' ? t.dest.y : playerY();
-            var hgd = len(hgx - car.x, hgy - car.y);
-            if (t.state === 'coming' && hgd < 95) { taxiArrive(); return; }
-            if (t.state === 'riding' && hgd < 120) { taxiArrive(); return; }
-            var hWant = Math.atan2(hgy - car.y, hgx - car.x);
-            var hDiff = norm(hWant - car.angle);
-            var hTurn = 2.6 * (t.driver.skill || 0.95);
-            car.angle = norm(car.angle + clamp(hDiff, -hTurn * dt, hTurn * dt));
-            var hCap = t.cruise * clamp(1 - Math.abs(hDiff) * 0.45, 0.35, 1);
-            car.speed += (hCap - car.speed) * Math.min(1, dt * 1.8);
-            car.vx = Math.cos(car.angle) * car.speed;
-            car.vy = Math.sin(car.angle) * car.speed;
-            car.x += car.vx * dt;
-            car.y += car.vy * dt;
-            car.x = clamp(car.x, WORLD_MIN, WORLD_MAX);
-            car.y = clamp(car.y, WORLD_MIN, WORLD_MAX);
-            car.rotor = (car.rotor || 0) + dt * 26;
-            if (t.state === 'riding') {
-                t.trip += car.speed * dt;
-                S.player.x = car.x; S.player.y = car.y;
-                S.player.aim = car.angle;
-                t.talkT -= dt;
-                if (t.talkT <= 0) {
-                    if (!t.saidStart) { t.saidStart = true; taxiSay(t, t.priority ? 'priority' : 'start'); }
-                    else taxiSay(t, 'ride');
-                    t.talkT = rnd(9, 15);
-                }
-            }
-            return;
-        }
-
         // keep a light phone-map route for the cab; only while the phone is up
-        if (chPhoneOpen && t.class !== 'heli') {
+        if (chPhoneOpen) {
             t.mapT = (t.mapT || 0) - dt;
             if (t.mapT <= 0) {
                 t.mapT = 0.5;
@@ -22898,6 +22871,89 @@
             ctx.restore();
             return;
         }
+        if (style === 'tssc') {
+            ctx.fillStyle = '#07090c';
+            for (var tside = -1; tside <= 1; tside += 2) {
+                for (var taxle = 0; taxle < 2; taxle++) {
+                    var twx = taxle ? L * 0.28 : -L * 0.30;
+                    ctx.beginPath();
+                    ctx.ellipse(twx, tside * (Wd / 2 + 1.1), taxle ? 8.5 : 6.4, 3.4, 0, 0, TAU);
+                    ctx.fill();
+                }
+            }
+            ctx.fillStyle = '#111418';
+            for (var tfin = -1; tfin <= 1; tfin += 2) {
+                ctx.beginPath();
+                ctx.moveTo(-L * 0.30, tfin * (Wd / 2 - 2));
+                ctx.lineTo(-L * 0.47, tfin * (Wd / 2 + 5));
+                ctx.lineTo(-L * 0.42, tfin * (Wd / 2 - 1));
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.fillStyle = car.color;
+            ctx.beginPath();
+            ctx.moveTo(L * 0.5, 0);
+            ctx.quadraticCurveTo(L * 0.30, -Wd * 0.22, L * 0.08, -Wd * 0.34);
+            ctx.quadraticCurveTo(-L * 0.28, -Wd * 0.40, -L * 0.47, -Wd * 0.32);
+            ctx.quadraticCurveTo(-L * 0.50, 0, -L * 0.47, Wd * 0.32);
+            ctx.quadraticCurveTo(-L * 0.28, Wd * 0.40, L * 0.08, Wd * 0.34);
+            ctx.quadraticCurveTo(L * 0.30, Wd * 0.22, L * 0.5, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(205,225,245,.35)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(225,238,250,.65)';
+            roundPath(ctx, -L * 0.42, -1.1, L * 0.74, 2.2, 1);
+            ctx.fill();
+            ctx.fillStyle = '#08121b';
+            roundPath(ctx, L * 0.02, -Wd * 0.22, L * 0.20, Wd * 0.44, 3.4);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(125,210,240,.55)';
+            ctx.lineWidth = 0.9;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(140,210,240,.32)';
+            roundPath(ctx, L * 0.09, -Wd * 0.15, L * 0.09, Wd * 0.30, 2.2);
+            ctx.fill();
+            for (var tjet = -1; tjet <= 1; tjet += 2) {
+                ctx.fillStyle = '#2b3138';
+                roundPath(ctx, -L * 0.44, tjet * Wd * 0.22 - Wd * 0.13, L * 0.34, Wd * 0.26, 2.2);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(5,8,11,.85)';
+                ctx.lineWidth = 0.8;
+                ctx.stroke();
+                ctx.fillStyle = '#0e1216';
+                ctx.beginPath();
+                ctx.arc(-L * 0.455, tjet * Wd * 0.22, Wd * 0.105, 0, TAU);
+                ctx.fill();
+                ctx.fillStyle = (car.speed || 0) > 120 ? '#ffb347' : '#3a4654';
+                ctx.beginPath();
+                ctx.arc(-L * 0.465, tjet * Wd * 0.22, Wd * 0.06, 0, TAU);
+                ctx.fill();
+            }
+            if (Math.abs(car.speed || 0) > 120) {
+                ctx.fillStyle = 'rgba(255,150,60,.55)';
+                for (var tfl = -1; tfl <= 1; tfl += 2) {
+                    ctx.beginPath();
+                    ctx.moveTo(-L * 0.46, tfl * Wd * 0.22 - 2);
+                    ctx.lineTo(-L * 0.62 - Math.min(18, Math.abs(car.speed) * 0.006), tfl * Wd * 0.22);
+                    ctx.lineTo(-L * 0.46, tfl * Wd * 0.22 + 2);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            }
+            ctx.fillStyle = '#ffeab5';
+            ctx.beginPath();
+            ctx.ellipse(L * 0.42, 0, 2.4, 1.4, 0, 0, TAU);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255,68,62,.9)';
+            roundPath(ctx, -L * 0.455, -Wd * 0.16, 1.6, 3, 0.6);
+            ctx.fill();
+            roundPath(ctx, -L * 0.455, Wd * 0.16 - 3, 1.6, 3, 0.6);
+            ctx.fill();
+            ctx.restore();
+            return;
+        }
         // tyres at the corners, partly hidden by the shell
         var _wheelTurn = (car === S.player.car) ? (car.steer || 0) * 0.55 : 0;
         for (var side = -1; side <= 1; side += 2) {
@@ -25902,7 +25958,7 @@
                                         '<button type="button" class="ch-confirm-chip is-on" id="chTaxiClass-standard" role="radio" aria-checked="true" onpointerdown="event.preventDefault();cityTaxiSetClass(\'standard\')"><b>Standard</b><small>+\u00a5' + y(0) + ' · 90% speed</small></button>' +
                                         '<button type="button" class="ch-confirm-chip" id="chTaxiClass-luxury" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'luxury\')"><b>Luxury</b><small>+\u00a5' + y(8) + ' · 96% speed · black</small></button>' +
                                         '<button type="button" class="ch-confirm-chip" id="chTaxiClass-van" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'van\')"><b>Van</b><small>+\u00a5' + y(4) + ' · 6 seats · 82% speed</small></button>' +
-                                        '<button type="button" class="ch-confirm-chip" id="chTaxiClass-heli" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'heli\')"><b>Helicopter</b><small>+50% fare · 375 mph · 4 seats</small></button>' +
+                                        '<button type="button" class="ch-confirm-chip" id="chTaxiClass-tssc" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetClass(\'tssc\')"><b>TSSC</b><small>+50% fare · 1228 km/h · 4 seats</small></button>' +
                                     '</div>' +
                                 '</div>' +
                                 '<button type="button" class="ch-confirm-opt" id="chConfirmPriority" role="radio" aria-checked="false" onpointerdown="event.preventDefault();cityTaxiSetPriority(true)">' +
