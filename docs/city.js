@@ -6060,7 +6060,7 @@
         }
         var btn = document.getElementById('chPhoneBtn');
         if (btn) btn.classList.toggle('is-on', next);
-        if (next) { cityPhoneSetApp('home'); cityPhoneUpdateBatteryState(); cityPhoneApplyWallpaper(); cityPhonePowerApply(); }
+        if (next) { phoneLocked = true; phonePoweredOff = true; phoneUnlocking = false; cityPhoneSetApp('home'); cityPhoneUpdateBatteryState(); cityPhoneApplyWallpaper(); cityPhoneLockApply(); cityPhonePowerApply(); }
     }
     function cityPhoneAODTap(e) {
         if (!phonePoweredOff || phoneUnlocking) return;
