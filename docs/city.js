@@ -19229,6 +19229,8 @@
             ctx.lineTo(b.x + b.w, b.y + b.h);
             ctx.closePath();
             ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.08)';
+            ctx.fillRect(b.x + b.w, b.y + b.h - lift, 1.5, lift);
             // front facade with vertical gradient
             ctx.fillStyle = b.wall;
             ctx.fillRect(b.x, b.y + b.h - lift, b.w, lift + 1);
@@ -19238,33 +19240,120 @@
             ctx.fillRect(b.x, b.y + b.h - lift, b.w, 3);
             ctx.fillStyle = 'rgba(0,0,0,.18)';
             ctx.fillRect(b.x, b.y + b.h - 4, b.w, 4);
-            // lit windows on the facade, with soft glow
-            if (lift > 26 && b.kind !== 'house') {
-                var wins = b._wins;
-                if (!wins) {
-                    wins = b._wins = [];
-                    var wcols = Math.max(1, Math.floor(b.w / 58));
-                    var wrows = Math.max(1, Math.floor(lift / 42));
-                    for (var wr = 0; wr < wrows; wr++) {
-                        for (var wc = 0; wc < wcols; wc++) {
-                            var lit = hash((b.seed || 1) + wc * 17.3, (b.antX || 1) * 0.13 + wr * 9.1) > 0.3;
-                            if (!lit) continue;
-                            wins.push({
-                                x: b.x + 12 + wc * (b.w - 24) / wcols,
-                                y: b.y + b.h - lift + 10 + wr * (lift - 14) / wrows,
-                                c: 'rgba(255,224,150,' + (0.55 + hash(wc + wr, b.seed || 3) * 0.4).toFixed(2) + ')'
+            // facade trim pillars and cached facade layout
+            ctx.fillStyle = hexRgba(b.trim, 0.35);
+            ctx.fillRect(b.x, b.y + b.h - lift, 2, lift);
+            ctx.fillRect(b.x + b.w - 2, b.y + b.h - lift, 2, lift);
+            var fx = b._fx;
+            if (!fx) {
+                fx = b._fx = { wins: [], bands: [] };
+                var _isHouse = b.kind === 'house';
+                var _isInd = b.kind === 'warehouse' || b.kind === 'hangar';
+                var _hasStore = !!b.neon && lift > 40;
+                if (lift > 20) {
+                    if (_isHouse || _isInd) {
+                        var _nW = _isHouse ? Math.max(1, Math.floor((b.w - 20) / 58)) : Math.max(1, Math.floor((b.w - 20) / 92));
+                        for (var _hw = 0; _hw < _nW; _hw++) {
+                            var _hx = b.x + 14 + _hw * (b.w - 28) / _nW;
+                            var _hwW = _isHouse ? 15 : 36;
+                            var _hwH = _isHouse ? 12 : 16;
+                            fx.wins.push({
+                                x: _hx, y: b.y + b.h - lift + 10, w: _hwW, h: _hwH,
+                                lit: hash(_hw * 4.3 + 1, b.seed || 2) > 0.42,
+                                c: _isHouse ? 'rgba(255,214,140,.72)' : 'rgba(130,190,220,.30)'
                             });
+                        }
+                    } else {
+                        var _wAreaH = lift - (_hasStore ? 42 : 10);
+                        if (_wAreaH > 12) {
+                            var _wcols = Math.max(1, Math.floor((b.w - 18) / 38));
+                            var _wrows = Math.max(1, Math.floor(_wAreaH / 24));
+                            var _cellW = (b.w - 18) / _wcols;
+                            var _cellH = _wAreaH / _wrows;
+                            var _winW = Math.max(6, Math.min(18, _cellW * 0.5));
+                            var _winH = Math.max(5, Math.min(12, _cellH * 0.5));
+                            for (var _wr = 0; _wr < _wrows; _wr++) {
+                                for (var _wc = 0; _wc < _wcols; _wc++) {
+                                    var _lit = hash((b.seed || 1) + _wc * 17.3, (b.antX || 1) * 0.13 + _wr * 9.1) > 0.34;
+                                    var _cool = hash(_wc * 3.1 + _wr, b.seed || 1) < 0.2;
+                                    fx.wins.push({
+                                        x: b.x + 9 + _wc * _cellW + (_cellW - _winW) / 2,
+                                        y: b.y + b.h - lift + 5 + _wr * _cellH + (_cellH - _winH) / 2,
+                                        w: _winW, h: _winH, lit: _lit,
+                                        c: _lit ? (_cool ? 'rgba(150,220,255,' + (0.5 + hash(_wc + _wr, b.seed || 3) * 0.35).toFixed(2) + ')' : 'rgba(255,224,150,' + (0.55 + hash(_wc + _wr, b.seed || 3) * 0.4).toFixed(2) + ')') : null
+                                    });
+                                }
+                                fx.bands.push(b.y + b.h - lift + 5 + (_wr + 1) * _cellH - 1.5);
+                            }
                         }
                     }
                 }
-                ctx.shadowColor = 'rgba(255,224,150,.55)';
-                ctx.shadowBlur = 6;
-                for (var wi = 0; wi < wins.length; wi++) {
-                    var win = wins[wi];
+            }
+            if (fx.bands.length) {
+                ctx.fillStyle = 'rgba(0,0,0,.22)';
+                for (var _bi2 = 0; _bi2 < fx.bands.length; _bi2++) ctx.fillRect(b.x + 3, fx.bands[_bi2], b.w - 6, 1.5);
+            }
+            if (b.kind === 'warehouse' || b.kind === 'hangar') {
+                ctx.fillStyle = 'rgba(0,0,0,.16)';
+                for (var _stripeX = b.x + 10; _stripeX < b.x + b.w - 8; _stripeX += 14) ctx.fillRect(_stripeX, b.y + b.h - lift + 4, 2, Math.max(0, lift - 8));
+            } else if (b.kind === 'house') {
+                ctx.fillStyle = 'rgba(0,0,0,.14)';
+                for (var _sidingY = b.y + b.h - lift + 12; _sidingY < b.y + b.h - 8; _sidingY += 9) ctx.fillRect(b.x + 2, _sidingY, b.w - 4, 1);
+            }
+            // windows: dark frames, lit panes with soft halo, dark glass for unlit rooms
+            for (var wi = 0; wi < fx.wins.length; wi++) {
+                var win = fx.wins[wi];
+                ctx.fillStyle = 'rgba(6,10,16,.8)';
+                ctx.fillRect(win.x - 1.5, win.y - 1.5, win.w + 3, win.h + 3);
+                if (win.lit) {
+                    ctx.fillStyle = 'rgba(255,214,140,.12)';
+                    ctx.fillRect(win.x - 4, win.y - 4, win.w + 8, win.h + 8);
                     ctx.fillStyle = win.c;
-                    ctx.fillRect(win.x, win.y, 11, 9);
+                    ctx.fillRect(win.x, win.y, win.w, win.h);
+                    if (win.w > 9) {
+                        ctx.fillStyle = 'rgba(0,0,0,.25)';
+                        ctx.fillRect(win.x + win.w / 2 - 0.5, win.y, 1, win.h);
+                    }
+                } else if (win.c) {
+                    ctx.fillStyle = win.c;
+                    ctx.fillRect(win.x, win.y, win.w, win.h);
+                } else {
+                    ctx.fillStyle = 'rgba(24,36,52,.95)';
+                    ctx.fillRect(win.x, win.y, win.w, win.h);
+                    ctx.fillStyle = 'rgba(150,190,235,.16)';
+                    ctx.fillRect(win.x, win.y, win.w, Math.max(1, win.h * 0.32));
                 }
-                ctx.shadowBlur = 0;
+            }
+            // entrance door
+            if (lift > 10 && b.kind !== 'house') {
+                var _eDoorH = Math.min(lift - 2, 20);
+                var _eDoorX = b.x + b.w * (0.34 + hash((b.seed || 1) + 3.1, 51) * 0.32);
+                ctx.fillStyle = 'rgba(8,12,18,.85)';
+                ctx.fillRect(_eDoorX - 7, b.y + b.h - _eDoorH, 14, _eDoorH);
+                ctx.fillStyle = hexRgba(b.trim, 0.75);
+                ctx.fillRect(_eDoorX - 8, b.y + b.h - _eDoorH - 2, 16, 2);
+                ctx.fillStyle = 'rgba(255,214,140,.5)';
+                ctx.fillRect(_eDoorX - 4, b.y + b.h - _eDoorH + 3, 8, Math.max(0, _eDoorH - 5));
+            } else if (lift > 10 && b.kind === 'house') {
+                var _eHouseX = b.x + b.w * (0.3 + hash((b.seed || 1) + 2.7, 53) * 0.4);
+                ctx.fillStyle = 'rgba(8,12,18,.85)';
+                ctx.fillRect(_eHouseX - 5, b.y + b.h - 16, 10, 16);
+                ctx.fillStyle = hexRgba(b.trim, 0.6);
+                ctx.fillRect(_eHouseX - 6, b.y + b.h - 17, 12, 2);
+            }
+            // neon sign above the storefront
+            if (b.neon && lift > 40) {
+                var _nw = Math.min(b.w - 24, 62);
+                var _nx2 = b.x + (b.w - _nw) / 2;
+                var _ny2 = b.y + b.h - 36;
+                ctx.fillStyle = 'rgba(10,8,16,.82)';
+                ctx.fillRect(_nx2, _ny2, _nw, 10);
+                ctx.strokeStyle = hexRgba(b.neon, 0.95);
+                ctx.lineWidth = 1.4;
+                ctx.strokeRect(_nx2 + 1, _ny2 + 1, _nw - 2, 8);
+                ctx.fillStyle = hexRgba(b.neon, 0.9);
+                ctx.fillRect(_nx2 + 4, _ny2 + 4, _nw - 8, 2);
+                drawGlow(_nx2 + _nw / 2, _ny2 + 5, Math.min(100, _nw * 1.5), b.neon, 0.24);
             }
             // roof slab, lifted up the screen
             ctx.fillStyle = b.roof;
@@ -19285,6 +19374,32 @@
                 ctx.fillRect(un.x, un.y - lift, un.w, un.h);
                 ctx.fillStyle = 'rgba(255,255,255,.09)';
                 ctx.fillRect(un.x, un.y - lift, un.w, 2);
+                ctx.fillStyle = 'rgba(0,0,0,.28)';
+                ctx.fillRect(un.x + 3, un.y - lift + un.h - 3, un.w - 6, 2);
+                ctx.strokeStyle = 'rgba(255,255,255,.08)';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(un.x + 0.5, un.y - lift + 0.5, un.w - 1, un.h - 1);
+            }
+            // roof parapet, ridge and vents
+            ctx.strokeStyle = 'rgba(255,255,255,.07)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(b.x + 5.5, b.y - lift + 5.5, b.w - 11, b.h - 11);
+            if (b.kind === 'house') {
+                ctx.fillStyle = 'rgba(255,255,255,.06)';
+                ctx.fillRect(b.x + 3, b.y - lift + b.h / 2 - 1, b.w - 6, 2);
+            }
+            var _ventN = Math.min(4, Math.floor((b.w * b.h) / 26000));
+            for (var _ventI = 0; _ventI < _ventN; _ventI++) {
+                var _vx = b.x + 14 + hash((b.seed || 1) + _ventI * 5.7, 31) * Math.max(4, b.w - 36);
+                var _vy = b.y - lift + 14 + hash((b.seed || 1) + _ventI * 9.3, 37) * Math.max(4, b.h - 36);
+                ctx.fillStyle = 'rgba(0,0,0,.28)';
+                ctx.fillRect(_vx + 1, _vy + 2, 10, 8);
+                ctx.fillStyle = '#4b545e';
+                ctx.fillRect(_vx, _vy, 10, 8);
+                ctx.fillStyle = 'rgba(255,255,255,.12)';
+                ctx.fillRect(_vx, _vy, 10, 1.5);
+                ctx.fillStyle = 'rgba(0,0,0,.35)';
+                ctx.fillRect(_vx + 2, _vy + 3, 6, 2);
             }
             if (b.ant) {
                 var on = (Math.sin(S.time * 2.4 + b.antX) > 0);
