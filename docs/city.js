@@ -25184,6 +25184,13 @@
 
     function render() {
         if (!ctx) return;
+        var _nativeDpr = Math.min(2, window.devicePixelRatio || 1);
+        var _wantDpr = S.mapOpen ? _nativeDpr : _nativeDpr * RES_SCALE;
+        if (Math.abs(DPR - _wantDpr) > 0.0001) {
+            DPR = _wantDpr;
+            canvas.width = Math.max(2, Math.round(W * DPR));
+            canvas.height = Math.max(2, Math.round(H * DPR));
+        }
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
         ctx.clearRect(0, 0, W, H);
         if (!S.started && cityHudDrawn && hudCtx && hudCanvas) {
