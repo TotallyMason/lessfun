@@ -6875,6 +6875,8 @@
             return;
         }
         if (t.state !== 'coming' && t.state !== 'riding') return;
+        var _isTssc = t.class === 'tssc';
+        var _arriveR = _isTssc ? 260 : 95;
 
         // keep a light phone-map route for the cab; only while the phone is up
         if (chPhoneOpen) {
@@ -6888,12 +6890,12 @@
         if (t.state === 'coming') {
             // Normal taxi behavior - chasing is allowed for regular taxis
             var shouldChase = true;
-            if (len(playerX() - car.x, playerY() - car.y) < 95) { taxiArrive(); return; }
+            if (len(playerX() - car.x, playerY() - car.y) < _arriveR) { taxiArrive(); return; }
             t.retargetT -= dt;
             t.chaseCd = Math.max(0, (t.chaseCd || 0) - dt);
             if (t.retargetT <= 0) {
                 t.retargetT = shouldChase ? 0.9 : 2.0;
-                if (len(playerX() - car.x, playerY() - car.y) < 95) { taxiArrive(); return; }
+                if (len(playerX() - car.x, playerY() - car.y) < _arriveR) { taxiArrive(); return; }
                 if (shouldChase && t.chaseCd <= 0 && len(playerX() - t.routeGoalX, playerY() - t.routeGoalY) > 320) {
                     t.chaseCd = 1.6;
                     t.route = computeRoute(car.x, car.y, playerX(), playerY());
@@ -6924,7 +6926,7 @@
         var target = route[t.idx];
         var d = len(target.x - car.x, target.y - car.y);
         // Skip waypoints if we're very close (but not too aggressive at high speeds)
-        if (d < 26 + Math.min(car.speed * 0.05, 2500)) {
+        if (d < (_isTssc ? 26 + Math.min(car.speed * 0.09, 340) : 26 + Math.min(car.speed * 0.05, 2500))) {
             t.idx++;
             if (t.idx >= route.length) { taxiArrive(); return; }
             target = route[t.idx];
@@ -6950,14 +6952,14 @@
         var want = Math.atan2(aimY - car.y, aimX - car.x);
         var diff = norm(want - car.angle);
         // turn harder at low speed so the cab can pivot out of a dead end
-        var turnRate = (t.state === 'riding' ? 2.9 : 3.5) * (t.driver.skill || 0.95);
+        var turnRate = (t.state === 'riding' ? 2.9 : 3.5) * (t.driver.skill || 0.95) * (_isTssc ? 8.5 : 1);
         if (Math.abs(diff) > 1.2) turnRate *= 1.5;
         
         car.angle = norm(car.angle + clamp(diff, -turnRate * dt, turnRate * dt));
         var corner = clamp(1 - Math.abs(diff) * 1.1, 0.2, 1);
         var cap = t.cruise * corner;
         if (Math.abs(diff) > 1.2) cap = Math.min(cap, t.cruise * 0.3);
-        if (t.state === 'riding') cap *= 1.08;
+        if (t.state === 'riding' && !_isTssc) cap *= 1.08;
         var response = cap < car.speed ? 3.4 : 1.35;
         car.speed += (cap - car.speed) * Math.min(1, dt * response);
         if (car.speed < 6) car.speed = 0;
