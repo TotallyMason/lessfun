@@ -5584,7 +5584,7 @@
         var el = document.getElementById('chLockPass');
         if (el) el.classList.add('is-open');
         var input = document.getElementById('chLockPassInput');
-        if (input) { input.value = ''; try { input.focus(); } catch (e) {} }
+        if (input) input.value = '';
         cityPhonePasswordDots();
         var msg = document.getElementById('chLockPassMsg');
         if (msg) msg.textContent = '';
@@ -24721,7 +24721,7 @@
                                         '<button type="button" class="ch-lock-link" onpointerdown="event.preventDefault()">Emergency</button>' +
                                         '<button type="button" class="ch-lock-link" onpointerdown="event.preventDefault();cityLockCancel()">Cancel</button>' +
                                     '</div>' +
-                                    '<input id="chLockPassInput" class="ch-lock-pass-input" type="tel" inputmode="numeric" maxlength="6" autocomplete="off" oninput="cityPhonePasswordDots(); cityPhonePasswordMaybeSubmit();" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cityPhonePasswordSubmit();}">' +
+                                    '<input id="chLockPassInput" class="ch-lock-pass-input" type="tel" inputmode="numeric" maxlength="6" autocomplete="off" readonly>' +
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-top"><span class="ch-phone-clock" id="chPhoneClock">--:--</span><span class="ch-phone-status-right"><span class="ch-phone-signal" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span class="ch-phone-wifi" aria-hidden="true"><svg viewBox="0 0 16 16" width="9" height="9" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5.5C4.5 2 11.5 2 15 5.5"/><path d="M3.5 8C6 5.5 10 5.5 12.5 8"/><path d="M6 10.5C7.1 9.4 8.9 9.4 10 10.5"/><circle cx="8" cy="13" r="0.9" fill="#fff" stroke="none"/></svg></span><span id="chPhoneBattery">' + cityBattery + '%</span></span></div>' +
