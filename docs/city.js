@@ -4259,6 +4259,858 @@
     ];
     var chStocksT = 0;
 
+    var CH_STORE_KEY = 'cityAppStoreInstalledV1';
+    var chStoreCatalogCache = null;
+    var chStoreCatalogById = null;
+    var chStoreInstalled = (function () {
+        try {
+            var a = JSON.parse(localStorage.getItem(CH_STORE_KEY) || '[]');
+            return Array.isArray(a) ? a.filter(function (x) { return typeof x === 'string'; }) : [];
+        } catch (e) { return []; }
+    })();
+    var chStoreActiveId = null;
+    var chStoreUninstallTimer = 0;
+    var chStoreFilterCat = 'All';
+    var chStoreFilterQuery = '';
+
+    function cityStoreEsc(s) {
+        var d = document.createElement('div');
+        d.textContent = String(s == null ? '' : s);
+        return d.innerHTML;
+    }
+    function cityStoreAttr(s) {
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+    }
+    function cityStoreDecode(s) {
+        try {
+            var t = document.createElement('textarea');
+            t.innerHTML = String(s == null ? '' : s);
+            return t.value;
+        } catch (e) { return String(s == null ? '' : s); }
+    }
+    function cityStoreSlug(s) {
+        return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    }
+    function cityStoreCompact(n) {
+        var v = Number(n);
+        if (!isFinite(v)) return '--';
+        if (Math.abs(v) >= 1e12) return (v / 1e12).toFixed(2) + 'T';
+        if (Math.abs(v) >= 1e9) return (v / 1e9).toFixed(2) + 'B';
+        if (Math.abs(v) >= 1e6) return (v / 1e6).toFixed(2) + 'M';
+        if (Math.abs(v) >= 1e3) return (v / 1e3).toFixed(1) + 'K';
+        return v.toFixed(v < 1 ? 4 : 2);
+    }
+    function cityStoreFetch(url, cb) {
+        var done = false;
+        function finish(err, data) {
+            if (done) return;
+            done = true;
+            cb(err, data);
+        }
+        try {
+            fetch(url, { headers: { Accept: 'application/json' } }).then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            }).then(function (d) { finish(null, d); }).catch(function (e) {
+                finish(e && e.message ? e.message : 'Network error');
+            });
+        } catch (e) { finish('Network error'); }
+    }
+    function cityStoreGetCatalog() {
+        if (chStoreCatalogCache) return chStoreCatalogCache;
+        var out = [];
+        var map = {};
+        function add(id, name, category, kind, param, icon, desc, color, provider) {
+            var app = { id: id, name: name, category: category, kind: kind, param: param, icon: icon, desc: desc, color: color || '#0a84ff', provider: provider || 'freepublicapis.dev' };
+            out.push(app);
+            map[id] = app;
+        }
+        var weatherCities = [
+            ['Tokyo', 35.6762, 139.6503], ['London', 51.5072, -0.1276], ['New York', 40.7128, -74.006], ['Paris', 48.8566, 2.3522], ['Sydney', -33.8688, 151.2093],
+            ['Los Angeles', 34.0522, -118.2437], ['Toronto', 43.6532, -79.3832], ['Berlin', 52.52, 13.405], ['Rome', 41.9028, 12.4964], ['Madrid', 40.4168, -3.7038],
+            ['Seoul', 37.5665, 126.978], ['Singapore', 1.3521, 103.8198], ['Dubai', 25.2048, 55.2708], ['Mumbai', 19.076, 72.8777], ['Sao Paulo', -23.5505, -46.6333],
+            ['Mexico City', 19.4326, -99.1332], ['Cairo', 30.0444, 31.2357], ['Moscow', 55.7558, 37.6173], ['Beijing', 39.9042, 116.4074], ['Shanghai', 31.2304, 121.4737]
+        ];
+        weatherCities.forEach(function (c) {
+            add('weather-' + cityStoreSlug(c[0]), 'Weather ' + c[0], 'Weather', 'weather', { city: c[0], lat: c[1], lon: c[2] }, '🌤️', 'Live conditions, hourly trend and 5-day forecast for ' + c[0] + '.', '#2b8fe6', 'Open-Meteo');
+        });
+        var airCities = [
+            ['Tokyo', 35.6762, 139.6503], ['London', 51.5072, -0.1276], ['New York', 40.7128, -74.006], ['Paris', 48.8566, 2.3522],
+            ['Delhi', 28.6139, 77.209], ['Beijing', 39.9042, 116.4074], ['Los Angeles', 34.0522, -118.2437], ['Seoul', 37.5665, 126.978]
+        ];
+        airCities.forEach(function (c) {
+            add('air-' + cityStoreSlug(c[0]), 'Air Quality ' + c[0], 'Air Quality', 'air', { city: c[0], lat: c[1], lon: c[2] }, '🌫️', 'Live AQI and pollutant levels for ' + c[0] + '.', '#5ac8fa', 'Open-Meteo Air Quality');
+        });
+        var uvCities = [
+            ['Tokyo', 35.6762, 139.6503], ['Sydney', -33.8688, 151.2093], ['Los Angeles', 34.0522, -118.2437],
+            ['Cairo', 30.0444, 31.2357], ['Singapore', 1.3521, 103.8198], ['London', 51.5072, -0.1276]
+        ];
+        uvCities.forEach(function (c) {
+            add('uv-' + cityStoreSlug(c[0]), 'UV Index ' + c[0], 'UV Index', 'uv', { city: c[0], lat: c[1], lon: c[2] }, '☀️', 'UV index, sunrise and sunset for ' + c[0] + '.', '#ff9500', 'Open-Meteo');
+        });
+        var triviaCats = [
+            ['9', 'General Knowledge'], ['10', 'Books'], ['11', 'Film'], ['12', 'Music'], ['13', 'Musicals & Theatres'], ['14', 'Television'], ['15', 'Video Games'], ['16', 'Board Games'],
+            ['17', 'Science & Nature'], ['18', 'Computers'], ['19', 'Mathematics'], ['20', 'Mythology'], ['21', 'Sports'], ['22', 'Geography'], ['23', 'History'], ['24', 'Politics'],
+            ['25', 'Art'], ['26', 'Celebrities'], ['27', 'Animals'], ['28', 'Vehicles'], ['29', 'Comics'], ['30', 'Gadgets'], ['31', 'Anime & Manga'], ['32', 'Cartoons & Animation']
+        ];
+        triviaCats.forEach(function (c, i) {
+            var diff = i < 8 ? 'easy' : i < 16 ? 'medium' : 'hard';
+            add('trivia-' + cityStoreSlug(c[1]), c[1] + ' Quiz', 'Trivia', 'trivia', { category: Number(c[0]), difficulty: diff }, '🧠', 'Multiple-choice trivia on ' + c[1] + ' · ' + diff + ' difficulty.', '#ff9f0a', 'Open Trivia DB');
+        });
+        var jokeGroups = [
+            ['Programming', 'twopart', 'Programming Jokes', 'Setup and punchline programming jokes.'],
+            ['Programming', 'single', 'Programming One-Liners', 'Short programming jokes.'],
+            ['Misc', 'twopart', 'Mixed Jokes', 'Random setup and punchline jokes.'],
+            ['Misc', 'single', 'Mixed One-Liners', 'Short random jokes.'],
+            ['Pun', 'twopart', 'Pun Jokes', 'Wordplay jokes with a punchline.'],
+            ['Pun', 'single', 'Pun One-Liners', 'Quick puns.'],
+            ['Spooky', 'twopart', 'Spooky Jokes', 'Ghost and monster jokes.'],
+            ['Spooky', 'twopart', 'Ghost Jokes', 'More spooky jokes with a punchline.'],
+            ['Christmas', 'twopart', 'Christmas Jokes', 'Holiday jokes.'],
+            ['Christmas', 'twopart', 'Holiday Jokes', 'More holiday jokes with a punchline.'],
+            ['Any', 'twopart', 'Random Jokes', 'Any safe-mode joke with a punchline.'],
+            ['Any', 'single', 'Random One-Liners', 'Short random safe-mode jokes.']
+        ];
+        jokeGroups.forEach(function (j, i) {
+            add('joke-' + (i + 1) + '-' + cityStoreSlug(j[0]) + '-' + j[1], j[2], 'Jokes', 'joke', { cat: j[0], type: j[1] }, '😂', j[3], '#ffb300', 'JokeAPI');
+        });
+        var currencies = [
+            ['USD', 'US Dollar'], ['EUR', 'Euro'], ['GBP', 'British Pound'], ['JPY', 'Japanese Yen'], ['AUD', 'Australian Dollar'], ['CAD', 'Canadian Dollar'], ['CHF', 'Swiss Franc'], ['CNY', 'Chinese Yuan'],
+            ['INR', 'Indian Rupee'], ['NZD', 'New Zealand Dollar'], ['SEK', 'Swedish Krona'], ['NOK', 'Norwegian Krone'], ['DKK', 'Danish Krone'], ['PLN', 'Polish Zloty'], ['CZK', 'Czech Koruna'], ['HUF', 'Hungarian Forint']
+        ];
+        currencies.forEach(function (c) {
+            add('currency-' + c[0].toLowerCase(), c[0] + ' Converter', 'Currency', 'currency', { base: c[0], label: c[1] }, '💱', 'Convert ' + c[0] + ' to 15 currencies with live rates.', '#34c759', 'Frankfurter');
+        });
+        var cryptos = [
+            ['bitcoin', 'Bitcoin', 'BTC'], ['ethereum', 'Ethereum', 'ETH'], ['solana', 'Solana', 'SOL'], ['cardano', 'Cardano', 'ADA'], ['dogecoin', 'Dogecoin', 'DOGE'], ['ripple', 'XRP', 'XRP'], ['polkadot', 'Polkadot', 'DOT'], ['litecoin', 'Litecoin', 'LTC'], ['chainlink', 'Chainlink', 'LINK'], ['stellar', 'Stellar', 'XLM'],
+            ['monero', 'Monero', 'XMR'], ['tron', 'TRON', 'TRX'], ['avalanche-2', 'Avalanche', 'AVAX'], ['matic-network', 'Polygon', 'MATIC'], ['uniswap', 'Uniswap', 'UNI'], ['shiba-inu', 'Shiba Inu', 'SHIB'], ['the-open-network', 'Toncoin', 'TON'], ['cosmos', 'Cosmos', 'ATOM'], ['aptos', 'Aptos', 'APT'], ['near', 'NEAR Protocol', 'NEAR']
+        ];
+        cryptos.forEach(function (c) {
+            add('crypto-' + c[0], c[1] + ' Tracker', 'Crypto', 'crypto', { coin: c[0], symbol: c[2] }, '🪙', 'Live price, 24h change, market cap and 7-day chart.', '#f7931a', 'CoinGecko');
+        });
+        var wikiTopics = [
+            ['Artificial intelligence', 'AI Encyclopedia'], ['Space exploration', 'Space Encyclopedia'], ['Quantum mechanics', 'Quantum Encyclopedia'], ['Climate change', 'Climate Encyclopedia'], ['History of Japan', 'Japan History'], ['Roman Empire', 'Roman Empire'], ['Ancient Egypt', 'Ancient Egypt'], ['Astronomy', 'Astronomy'], ['Biology', 'Biology'], ['Chemistry', 'Chemistry'], ['Physics', 'Physics'],
+            ['Mathematics', 'Mathematics'], ['Computer science', 'Computer Science'], ['Video game', 'Video Games'], ['Music', 'Music'], ['Film', 'Film'], ['Association football', 'Football'], ['Basketball', 'Basketball'], ['Cooking', 'Cooking'], ['Photography', 'Photography'], ['Architecture', 'Architecture'], ['New York City', 'New York City']
+        ];
+        wikiTopics.forEach(function (w) {
+            add('wiki-' + cityStoreSlug(w[0]), w[1] + ' Wiki', 'Wikipedia', 'wiki', { topic: w[0] }, '📚', 'Search Wikipedia articles about ' + w[0] + '.', '#8e8e93', 'Wikipedia');
+        });
+        var pokemonTypes = [
+            ['normal', 'Normal', '⚪', '#a8a878'], ['fire', 'Fire', '🔥', '#f08030'], ['water', 'Water', '💧', '#6890f0'], ['electric', 'Electric', '⚡', '#f8d030'], ['grass', 'Grass', '🌿', '#78c850'], ['ice', 'Ice', '❄️', '#98d8d8'], ['fighting', 'Fighting', '🥊', '#c03028'], ['poison', 'Poison', '☠️', '#a040a0'], ['ground', 'Ground', '⛰️', '#e0c068'],
+            ['flying', 'Flying', '🕊️', '#a890f0'], ['psychic', 'Psychic', '🔮', '#f85888'], ['bug', 'Bug', '🐛', '#a8b820'], ['rock', 'Rock', '🪨', '#b8a038'], ['ghost', 'Ghost', '👻', '#705898'], ['dragon', 'Dragon', '🐉', '#7038f8'], ['dark', 'Dark', '🌑', '#705848'], ['steel', 'Steel', '⚙️', '#b8b8d0'], ['fairy', 'Fairy', '✨', '#ee99ac']
+        ];
+        pokemonTypes.forEach(function (p) {
+            add('pokemon-' + p[0], 'Pokémon: ' + p[1], 'Pokémon', 'pokemon', { type: p[0], label: p[1] }, p[2], 'Random ' + p[1] + '-type Pokémon with stats and abilities.', p[3], 'PokéAPI');
+        });
+        var dogBreeds = [
+            ['beagle', 'Beagle'], ['boxer', 'Boxer'], ['corgi', 'Corgi'], ['husky', 'Husky'], ['pug', 'Pug'], ['dalmatian', 'Dalmatian'], ['dachshund', 'Dachshund'], ['greyhound', 'Greyhound'], ['bulldog', 'Bulldog'], ['chihuahua', 'Chihuahua'], ['poodle', 'Poodle'],
+            ['rottweiler', 'Rottweiler'], ['shiba', 'Shiba Inu'], ['samoyed', 'Samoyed'], ['akita', 'Akita'], ['labrador', 'Labrador'], ['collie', 'Collie'], ['mastiff', 'Mastiff'], ['chow', 'Chow Chow'], ['doberman', 'Doberman'], ['maltese', 'Maltese'], ['papillon', 'Papillon']
+        ];
+        dogBreeds.forEach(function (d) {
+            add('dog-' + d[0], d[1] + ' Gallery', 'Dogs', 'dog', { breed: d[0], label: d[1] }, '🐶', 'Random ' + d[1] + ' photos from the Dog CEO API.', '#c08457', 'Dog CEO');
+        });
+        var bookSubjects = [
+            ['science', 'Science'], ['fiction', 'Fiction'], ['biography', 'Biography'], ['history', 'History'], ['romance', 'Romance'], ['fantasy', 'Fantasy'], ['mystery', 'Mystery'], ['poetry', 'Poetry'], ['psychology', 'Psychology'], ['philosophy', 'Philosophy'],
+            ['art', 'Art'], ['music', 'Music'], ['travel', 'Travel'], ['cooking', 'Cooking'], ['technology', 'Technology'], ['business', 'Business'], ['mathematics', 'Mathematics'], ['children', 'Children']
+        ];
+        bookSubjects.forEach(function (b) {
+            add('book-' + b[0], b[1] + ' Books', 'Books', 'book', { subject: b[0] }, '📖', 'Browse popular ' + b[1] + ' books with covers and authors.', '#af52de', 'Open Library');
+        });
+        var mealCats = ['Beef', 'Chicken', 'Dessert', 'Lamb', 'Pasta', 'Pork', 'Seafood', 'Side', 'Starter', 'Vegan', 'Vegetarian', 'Breakfast'];
+        mealCats.forEach(function (m) {
+            add('meal-' + cityStoreSlug(m), 'Recipes: ' + m, 'Meals', 'meal', { cat: m }, '🍽️', 'Browse ' + m + ' recipes and view ingredients and steps.', '#ff6b35', 'TheMealDB');
+        });
+        var cocktailCats = ['Cocktail', 'Ordinary Drink', 'Shake', 'Other/Unknown', 'Cocoa', 'Shot', 'Coffee / Tea', 'Homemade Liqueur', 'Punch / Party Drink', 'Beer'];
+        cocktailCats.forEach(function (c) {
+            add('cocktail-' + cityStoreSlug(c), 'Drinks: ' + c, 'Cocktails', 'cocktail', { cat: c }, '🍸', 'Browse ' + c + ' recipes with ingredients and mixing steps.', '#ff375f', 'TheCocktailDB');
+        });
+        var countries = [['Japan', 'JPN'], ['France', 'FRA'], ['Brazil', 'BRA'], ['Canada', 'CAN'], ['Australia', 'AUS'], ['India', 'IND'], ['Italy', 'ITA'], ['Germany', 'DEU'], ['Mexico', 'MEX'], ['South Korea', 'KOR'], ['Egypt', 'EGY'], ['Kenya', 'KEN'], ['Norway', 'NOR'], ['New Zealand', 'NZL']];
+        countries.forEach(function (c) {
+            add('country-' + cityStoreSlug(c[0]), c[0] + ' Country Guide', 'Countries', 'country', { country: c[0], iso: c[1] }, '🌍', 'Capital, population, area, region, income level and flag.', '#32ade6', 'World Bank');
+        });
+        var artTopics = [
+            ['impressionism', 'Impressionism'], ['landscape', 'Landscape'], ['portrait', 'Portrait'], ['cats', 'Cats'], ['flowers', 'Flowers'], ['abstract', 'Abstract'], ['modern', 'Modern'], ['sculpture', 'Sculpture'], ['Islamic art', 'Islamic Art'], ['Japanese prints', 'Japanese Prints']
+        ];
+        artTopics.forEach(function (a) {
+            add('art-' + cityStoreSlug(a[0]), 'Art: ' + a[1], 'Art', 'art', { query: a[0] }, '🎨', 'Explore ' + a[1] + ' artworks from the Cleveland Museum of Art.', '#5856d6', 'Cleveland Museum of Art');
+        });
+        var earthquakeFeeds = [
+            ['all_hour', 'All · Past Hour'], ['all_day', 'All · Past Day'], ['all_week', 'All · Past Week'], ['2.5_day', 'M2.5+ · Past Day'], ['4.5_week', 'M4.5+ · Past Week'], ['1.0_day', 'M1.0+ · Past Day']
+        ];
+        earthquakeFeeds.forEach(function (e) {
+            add('quake-' + e[0], 'Earthquakes: ' + e[1], 'Earthquakes', 'earthquake', { feed: e[0] }, '🌋', 'Latest ' + e[1].toLowerCase() + ' seismic events with magnitude and location.', '#ff3b30', 'USGS');
+        });
+        var factApps = [
+            ['cat', 'Cat Facts', 'Random cat facts with history.', '🐱', 'Cat Facts API'], ['cat', 'Kitty Facts', 'More random cat facts.', '🐱', 'Cat Facts API'], ['cat', 'Cat Facts Daily', 'A fresh cat fact each time.', '🐱', 'Cat Facts API'], ['cat', 'Feline Facts', 'Cat facts for cat lovers.', '🐱', 'Cat Facts API'],
+            ['useless', 'Useless Facts', 'Random useless facts worth knowing.', '💡', 'Useless Facts API'], ['useless', 'Random Facts', 'Surprise facts from around the world.', '💡', 'Useless Facts API'], ['useless', 'Trivia Bits', 'Short facts to fill your brain.', '💡', 'Useless Facts API'], ['useless', 'Fun Facts', 'Fun random facts with history.', '💡', 'Useless Facts API'],
+            ['advice', 'Daily Advice', 'Random advice for the day.', '🗣️', 'Advice Slip API'], ['advice', 'Advice Slip', 'A quick piece of advice.', '🗣️', 'Advice Slip API'], ['advice', 'Life Tips', 'Short life tips and advice.', '🗣️', 'Advice Slip API'], ['advice', 'Wise Words', 'Random wise words.', '🗣️', 'Advice Slip API']
+        ];
+        factApps.forEach(function (f) {
+            add('fact-' + cityStoreSlug(f[1]), f[1], 'Facts', 'fact', { source: f[0] }, f[3], f[2], '#ffcc00', f[4]);
+        });
+        chStoreCatalogById = map;
+        chStoreCatalogCache = out.slice(0, 250);
+        return chStoreCatalogCache;
+    }
+    function cityStoreAppById(id) {
+        cityStoreGetCatalog();
+        return chStoreCatalogById[id] || null;
+    }
+    function cityStoreIsInstalled(id) {
+        return chStoreInstalled.indexOf(id) >= 0;
+    }
+    function cityStoreSaveInstalled() {
+        try { localStorage.setItem(CH_STORE_KEY, JSON.stringify(chStoreInstalled)); } catch (e) {}
+    }
+    function cityStoreRefreshApp() {
+        if (chStoreActiveId) cityStoreRenderApp(chStoreActiveId);
+    }
+    function cityStoreSetBody(html) {
+        var body = document.getElementById('chStoreAppBody');
+        if (body) body.innerHTML = html;
+    }
+    function cityStoreAppError(msg) {
+        var text = String(msg || 'Network error');
+        cityStoreSetBody(`<div class='ch-store-card ch-store-error'><b>Could not load data</b><span>${cityStoreEsc(text)}</span><button type='button' class='ch-store-btn' id='chStoreRetryBtn'>Try again</button></div>`);
+        var b = document.getElementById('chStoreRetryBtn');
+        if (b) b.addEventListener('click', function (e) { e.preventDefault(); cityStoreRefreshApp(); });
+    }
+    function cityStoreShowUninstall(btn) {
+        var all = document.querySelectorAll('.ch-home-app.is-uninstall-ready');
+        for (var i = 0; i < all.length; i++) all[i].classList.remove('is-uninstall-ready');
+        if (btn) btn.classList.add('is-uninstall-ready');
+        if (chStoreUninstallTimer) clearTimeout(chStoreUninstallTimer);
+        chStoreUninstallTimer = setTimeout(function () {
+            var cur = document.querySelectorAll('.ch-home-app.is-uninstall-ready');
+            for (var j = 0; j < cur.length; j++) cur[j].classList.remove('is-uninstall-ready');
+        }, 6000);
+    }
+    function cityStoreInstall(id) {
+        var app = cityStoreAppById(id);
+        if (!app || cityStoreIsInstalled(id)) return;
+        chStoreInstalled.push(id);
+        cityStoreSaveInstalled();
+        cityStoreRenderHomeApps();
+        cityStoreRenderStore();
+        try { toast('Installed ' + app.name, '#34c759'); } catch (e) {}
+    }
+    function cityStoreUninstall(id) {
+        var app = cityStoreAppById(id);
+        chStoreInstalled = chStoreInstalled.filter(function (x) { return x !== id; });
+        cityStoreSaveInstalled();
+        cityStoreRenderHomeApps();
+        if (chPhoneApp === 'appstore') cityStoreRenderStore();
+        try { if (app) toast('Uninstalled ' + app.name, '#ff9f0a'); } catch (e) {}
+    }
+    function cityStoreBindHomeIcon(btn, id) {
+        var timer = 0, longFired = false;
+        function clear() { if (timer) { clearTimeout(timer); timer = 0; } }
+        btn.addEventListener('pointerdown', function (e) {
+            var x = e.target && e.target.closest ? e.target.closest('.ch-home-app-x') : null;
+            if (x) {
+                e.preventDefault(); e.stopPropagation();
+                cityStoreUninstall(id);
+                return;
+            }
+            if (e.button && e.button !== 0) return;
+            e.preventDefault(); e.stopPropagation();
+            longFired = false;
+            clear();
+            timer = setTimeout(function () {
+                timer = 0; longFired = true;
+                cityStoreShowUninstall(btn);
+            }, 520);
+        });
+        btn.addEventListener('pointerup', function (e) {
+            var x = e.target && e.target.closest ? e.target.closest('.ch-home-app-x') : null;
+            if (x) { e.preventDefault(); e.stopPropagation(); return; }
+            e.preventDefault(); e.stopPropagation();
+            clear();
+            if (longFired) { longFired = false; return; }
+            cityPhoneSetApp('store:' + id);
+        });
+        btn.addEventListener('pointercancel', clear);
+        btn.addEventListener('pointerleave', clear);
+        btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    }
+    function cityStoreRenderHomeApps() {
+        var wrap = document.getElementById('chHomeApps');
+        if (!wrap) return;
+        var old = wrap.querySelectorAll('.ch-home-app.is-store');
+        for (var i = 0; i < old.length; i++) old[i].parentNode.removeChild(old[i]);
+        for (var j = 0; j < chStoreInstalled.length; j++) {
+            var app = cityStoreAppById(chStoreInstalled[j]);
+            if (!app) continue;
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'ch-home-app is-store';
+            btn.setAttribute('data-app', 'store:' + app.id);
+            btn.innerHTML = `<span class='ch-home-app-icon-wrap'><span class='ch-home-app-icon' style='background:${app.color}'>${cityStoreEsc(app.icon)}</span><span class='ch-home-app-x' role='button' aria-label='Uninstall'>×</span></span><span class='ch-home-app-name'>${cityStoreEsc(app.name)}</span>`;
+            cityStoreBindHomeIcon(btn, app.id);
+            wrap.appendChild(btn);
+        }
+    }
+    function cityStoreRenderStore() {
+        var listEl = document.getElementById('chStoreList');
+        var catsEl = document.getElementById('chStoreCats');
+        if (!listEl) return;
+        var catalog = cityStoreGetCatalog();
+        if (catsEl) {
+            var cats = ['All'];
+            catalog.forEach(function (a) { if (cats.indexOf(a.category) < 0) cats.push(a.category); });
+            catsEl.innerHTML = cats.map(function (c) {
+                return `<button type='button' class='ch-store-cat${c === chStoreFilterCat ? ' is-on' : ''}' data-cat='${cityStoreAttr(c)}'>${cityStoreEsc(c)}</button>`;
+            }).join('');
+            var catBtns = catsEl.querySelectorAll('.ch-store-cat');
+            for (var i = 0; i < catBtns.length; i++) {
+                catBtns[i].addEventListener('pointerdown', function (e) {
+                    e.preventDefault(); e.stopPropagation();
+                    chStoreFilterCat = this.getAttribute('data-cat') || 'All';
+                    cityStoreRenderStore();
+                });
+            }
+        }
+        var q = chStoreFilterQuery.trim().toLowerCase();
+        var items = catalog.filter(function (a) {
+            if (chStoreFilterCat !== 'All' && a.category !== chStoreFilterCat) return false;
+            if (!q) return true;
+            return (a.name + ' ' + a.category + ' ' + a.desc + ' ' + a.provider).toLowerCase().indexOf(q) >= 0;
+        });
+        var countEl = document.getElementById('chStoreCount');
+        if (countEl) countEl.textContent = items.length + ' of ' + catalog.length + ' apps';
+        if (!items.length) {
+            listEl.innerHTML = `<div class='ch-store-empty'>No apps match your search.</div>`;
+            return;
+        }
+        listEl.innerHTML = items.map(function (a) {
+            var ins = cityStoreIsInstalled(a.id);
+            return `<div class='ch-store-row'><span class='ch-store-row-icon' style='background:${a.color}'>${cityStoreEsc(a.icon)}</span><div class='ch-store-row-info'><b>${cityStoreEsc(a.name)}</b><small>${cityStoreEsc(a.category)} · ${cityStoreEsc(a.desc)}</small></div><button type='button' class='ch-store-get${ins ? ' is-installed' : ''}' data-id='${cityStoreAttr(a.id)}'>${ins ? 'OPEN' : 'GET'}</button></div>`;
+        }).join('');
+        var getBtns = listEl.querySelectorAll('.ch-store-get');
+        for (var j = 0; j < getBtns.length; j++) {
+            getBtns[j].addEventListener('pointerdown', function (e) {
+                e.preventDefault(); e.stopPropagation();
+                var id = this.getAttribute('data-id');
+                if (cityStoreIsInstalled(id)) cityPhoneSetApp('store:' + id);
+                else cityStoreInstall(id);
+            });
+        }
+    }
+    function cityStoreInit() {
+        cityStoreRenderHomeApps();
+        var search = document.getElementById('chStoreSearch');
+        if (search) search.addEventListener('input', function () { chStoreFilterQuery = this.value || ''; cityStoreRenderStore(); });
+        var refresh = document.getElementById('chStoreAppRefresh');
+        if (refresh) refresh.addEventListener('click', function (e) { e.preventDefault(); cityStoreRefreshApp(); });
+    }
+
+    function cityStoreWeatherLabel(c) {
+        if (c === 0) return 'Clear';
+        if (c <= 2) return 'Partly cloudy';
+        if (c === 3) return 'Overcast';
+        if (c === 45 || c === 48) return 'Fog';
+        if (c >= 51 && c <= 57) return 'Drizzle';
+        if (c >= 61 && c <= 67) return 'Rain';
+        if (c >= 71 && c <= 77) return 'Snow';
+        if (c >= 80 && c <= 82) return 'Showers';
+        if (c >= 85 && c <= 86) return 'Snow showers';
+        if (c >= 95) return 'Thunderstorm';
+        return 'Weather';
+    }
+    function cityStoreAqiLabel(v) {
+        var n = Number(v);
+        if (!isFinite(n)) return 'Unknown';
+        if (n <= 20) return 'Good';
+        if (n <= 40) return 'Fair';
+        if (n <= 60) return 'Moderate';
+        if (n <= 80) return 'Poor';
+        if (n <= 100) return 'Very poor';
+        return 'Extremely poor';
+    }
+    function cityStoreUvLabel(v) {
+        var n = Number(v) || 0;
+        if (n < 3) return 'Low';
+        if (n < 6) return 'Moderate';
+        if (n < 8) return 'High';
+        if (n < 11) return 'Very high';
+        return 'Extreme';
+    }
+    function cityStoreMetricBar(label, value, max, unit) {
+        var v = Number(value) || 0;
+        var pct = Math.max(4, Math.min(100, (v / max) * 100));
+        return `<div class='ch-store-pollutant'><div class='ch-store-pollutant-top'><span>${cityStoreEsc(label)}</span><b>${v.toFixed(1)} ${cityStoreEsc(unit)}</b></div><div class='ch-store-bar'><span style='width:${pct.toFixed(1)}%'></span></div></div>`;
+    }
+    function cityStoreSparkline(vals, w, h) {
+        if (!vals || !vals.length) return '';
+        var min = vals[0], max = vals[0];
+        for (var i = 1; i < vals.length; i++) { if (vals[i] < min) min = vals[i]; if (vals[i] > max) max = vals[i]; }
+        if (max === min) max = min + 1;
+        var pts = vals.map(function (v, i) {
+            var x = (i / Math.max(1, vals.length - 1)) * w;
+            var y = h - ((v - min) / (max - min)) * h;
+            return x.toFixed(1) + ',' + y.toFixed(1);
+        }).join(' ');
+        return `<svg class='ch-store-spark' viewBox='0 0 ${w} ${h}' preserveAspectRatio='none'><polyline points='${pts}' fill='none' stroke='#0a84ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>`;
+    }
+    function cityStoreRenderWeather(app) {
+        var p = app.param;
+        var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + p.lat + '&longitude=' + p.lon + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=5';
+        cityStoreFetch(url, function (err, d) {
+            if (err) return cityStoreAppError(err);
+            try {
+                var cur = d.current, daily = d.daily, hourly = d.hourly;
+                var now = cur.time || '';
+                var hi = 0;
+                for (var i = 0; i < hourly.time.length; i++) { if (hourly.time[i] >= now) { hi = i; break; } }
+                var hours = '';
+                for (var j = hi; j < Math.min(hi + 8, hourly.time.length); j++) {
+                    hours += `<div class='ch-store-hour'><span>${hourly.time[j].slice(11, 16)}</span><b>${Math.round(hourly.temperature_2m[j])}°</b></div>`;
+                }
+                var days = '';
+                for (var k = 0; k < daily.time.length; k++) {
+                    days += `<div class='ch-store-day'><span>${daily.time[k].slice(5)}</span><span>${cityStoreWeatherLabel(daily.weather_code[k])}</span><b>${Math.round(daily.temperature_2m_max[k])}° / ${Math.round(daily.temperature_2m_min[k])}°</b></div>`;
+                }
+                var html = `<div class='ch-store-card ch-store-hero'><div class='ch-store-hero-city'>${cityStoreEsc(p.city)}</div><div class='ch-store-temp'>${Math.round(cur.temperature_2m)}°</div><div class='ch-store-cond'>${cityStoreWeatherLabel(cur.weather_code)} · Feels like ${Math.round(cur.apparent_temperature)}°</div><div class='ch-store-metrics'><div><b>${Math.round(cur.wind_speed_10m)}</b><span>km/h wind</span></div><div><b>${Math.round(cur.relative_humidity_2m)}%</b><span>humidity</span></div><div><b>${Math.round(daily.temperature_2m_max[0])}°</b><span>high</span></div><div><b>${Math.round(daily.temperature_2m_min[0])}°</b><span>low</span></div></div></div><div class='ch-store-card'><div class='ch-store-card-title'>Next hours</div><div class='ch-store-hours'>${hours}</div></div><div class='ch-store-card'><div class='ch-store-card-title'>5-day forecast</div>${days}</div>`;
+                cityStoreSetBody(html);
+            } catch (e) { cityStoreAppError('Bad weather data'); }
+        });
+    }
+    function cityStoreRenderAir(app) {
+        var p = app.param;
+        var url = 'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' + p.lat + '&longitude=' + p.lon + '&current=european_aqi,us_aqi,pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,ozone&timezone=auto';
+        cityStoreFetch(url, function (err, d) {
+            if (err) return cityStoreAppError(err);
+            var cur = d && d.current ? d.current : {};
+            var aqi = cur.european_aqi != null ? cur.european_aqi : cur.us_aqi;
+            var label = cityStoreAqiLabel(aqi);
+            var html = `<div class='ch-store-card ch-store-hero'><div class='ch-store-hero-city'>${cityStoreEsc(p.city)}</div><div class='ch-store-temp'>${aqi != null ? Math.round(aqi) : '--'}</div><div class='ch-store-cond'>${cityStoreEsc(label)} · Air Quality Index</div></div><div class='ch-store-card'><div class='ch-store-card-title'>Pollutants</div>${cityStoreMetricBar('PM10', cur.pm10, 100, 'µg/m³')}${cityStoreMetricBar('PM2.5', cur.pm2_5, 50, 'µg/m³')}${cityStoreMetricBar('CO', cur.carbon_monoxide, 1000, 'µg/m³')}${cityStoreMetricBar('NO₂', cur.nitrogen_dioxide, 100, 'µg/m³')}${cityStoreMetricBar('Ozone', cur.ozone, 150, 'µg/m³')}</div><div class='ch-store-card'><div class='ch-store-muted'>Data from the Open-Meteo air quality API.</div></div>`;
+            cityStoreSetBody(html);
+        });
+    }
+    function cityStoreRenderUv(app) {
+        var p = app.param;
+        var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + p.lat + '&longitude=' + p.lon + '&current=temperature_2m,weather_code&daily=uv_index_max,sunrise,sunset&timezone=auto&forecast_days=4';
+        cityStoreFetch(url, function (err, d) {
+            if (err) return cityStoreAppError(err);
+            try {
+                var cur = d.current, daily = d.daily;
+                var uv = daily.uv_index_max[0];
+                var rows = '';
+                for (var i = 0; i < daily.time.length; i++) {
+                    rows += `<div class='ch-store-day'><span>${daily.time[i].slice(5)}</span><span>${cityStoreUvLabel(daily.uv_index_max[i])}</span><b>${Number(daily.uv_index_max[i]).toFixed(1)}</b></div>`;
+                }
+                var html = `<div class='ch-store-card ch-store-hero'><div class='ch-store-hero-city'>${cityStoreEsc(p.city)}</div><div class='ch-store-temp'>${Number(uv).toFixed(1)}</div><div class='ch-store-cond'>UV Index · ${cityStoreUvLabel(uv)}</div><div class='ch-store-metrics'><div><b>${cityStoreWeatherLabel(cur.weather_code)}</b><span>now</span></div><div><b>${Math.round(cur.temperature_2m)}°</b><span>temperature</span></div></div></div><div class='ch-store-card'><div class='ch-store-card-title'>Today</div><div class='ch-store-day'><span>Sunrise</span><b>${daily.sunrise[0].slice(11, 16)}</b></div><div class='ch-store-day'><span>Sunset</span><b>${daily.sunset[0].slice(11, 16)}</b></div></div><div class='ch-store-card'><div class='ch-store-card-title'>4-day UV forecast</div>${rows}</div>`;
+                cityStoreSetBody(html);
+            } catch (e) { cityStoreAppError('Bad UV data'); }
+        });
+    }
+    function cityStoreRenderTrivia(app) {
+        var score = 0, count = 0;
+        function load() {
+            var url = 'https://opentdb.com/api.php?amount=1&type=multiple&category=' + app.param.category + '&difficulty=' + app.param.difficulty;
+            cityStoreFetch(url, function (err, d) {
+                if (err) return cityStoreAppError(err);
+                var q = d && d.results ? d.results[0] : null;
+                if (!q) return cityStoreAppError('No question available');
+                var question = cityStoreDecode(q.question);
+                var correct = cityStoreDecode(q.correct_answer);
+                var answers = q.incorrect_answers.map(cityStoreDecode);
+                answers.push(correct);
+                answers.sort(function () { return Math.random() - 0.5; });
+                var opts = answers.map(function (a) { return `<button type='button' class='ch-store-opt'>${cityStoreEsc(a)}</button>`; }).join('');
+                cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-row-between'><span class='ch-store-chip'>${cityStoreEsc(cityStoreDecode(q.category))}</span><span class='ch-store-chip'>${cityStoreEsc(q.difficulty)}</span><span class='ch-store-score'>Score ${score}/${count}</span></div><div class='ch-store-question'>${cityStoreEsc(question)}</div><div class='ch-store-opts'>${opts}</div><div class='ch-store-feedback' id='chStoreFeedback'></div><button type='button' class='ch-store-btn' id='chStoreNextBtn' style='display:none'>Next question</button></div>`);
+                var body = document.getElementById('chStoreAppBody');
+                var btns = body ? body.querySelectorAll('.ch-store-opt') : [];
+                var done = false;
+                for (var i = 0; i < btns.length; i++) {
+                    btns[i].addEventListener('click', function () {
+                        if (done) return;
+                        done = true;
+                        count++;
+                        var ok = this.textContent === correct;
+                        if (ok) score++;
+                        this.classList.add(ok ? 'is-good' : 'is-bad');
+                        if (!ok) {
+                            for (var j = 0; j < btns.length; j++) if (btns[j].textContent === correct) btns[j].classList.add('is-good');
+                        }
+                        var fb = document.getElementById('chStoreFeedback');
+                        if (fb) fb.textContent = ok ? 'Correct!' : 'Answer: ' + correct;
+                        var nb = document.getElementById('chStoreNextBtn');
+                        if (nb) nb.style.display = '';
+                    });
+                }
+                var next = document.getElementById('chStoreNextBtn');
+                if (next) next.addEventListener('click', function (e) { e.preventDefault(); load(); });
+            });
+        }
+        load();
+    }
+    function cityStoreRenderJoke(app) {
+        var p = app.param;
+        function load() {
+            var url = 'https://v2.jokeapi.dev/joke/' + p.cat + '?safe-mode&type=' + p.type;
+            cityStoreFetch(url, function (err, d) {
+                if (err) return cityStoreAppError(err);
+                if (!d || d.error) return cityStoreAppError('No joke available');
+                var html = `<div class='ch-store-card ch-store-joke-card'>`;
+                if (p.type === 'twopart') {
+                    html += `<div class='ch-store-joke-setup'>${cityStoreEsc(d.setup || '')}</div><div class='ch-store-joke-punch' id='chStoreJokePunch' style='display:none'>${cityStoreEsc(d.delivery || '')}</div><button type='button' class='ch-store-btn' id='chStoreJokeReveal'>Reveal punchline</button>`;
+                } else {
+                    html += `<div class='ch-store-joke-setup'>${cityStoreEsc(d.joke || '')}</div>`;
+                }
+                html += `</div><button type='button' class='ch-store-btn' id='chStoreJokeNext'>Another joke</button>`;
+                cityStoreSetBody(html);
+                var reveal = document.getElementById('chStoreJokeReveal');
+                if (reveal) reveal.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    var punch = document.getElementById('chStoreJokePunch');
+                    if (punch) punch.style.display = '';
+                    reveal.style.display = 'none';
+                });
+                var next = document.getElementById('chStoreJokeNext');
+                if (next) next.addEventListener('click', function (e) { e.preventDefault(); load(); });
+            });
+        }
+        load();
+    }
+    function cityStoreRenderCurrency(app) {
+        var base = app.param.base;
+        var codes = ['USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CAD', 'CHF', 'CNY', 'INR', 'NZD', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HUF'].filter(function (c) { return c !== base; });
+        var url = 'https://api.frankfurter.dev/v1/latest?base=' + base + '&symbols=' + codes.join(',');
+        cityStoreFetch(url, function (err, d) {
+            if (err) return cityStoreAppError(err);
+            var rates = d && d.rates ? d.rates : {};
+            var rows = codes.filter(function (c) { return rates[c] != null; }).map(function (c) {
+                return `<div class='ch-store-rate'><span>${cityStoreEsc(c)}</span><b class='ch-store-rate-val' data-rate='${rates[c]}' data-code='${c}'>${Number(rates[c]).toFixed(4)} ${c}</b></div>`;
+            }).join('');
+            var html = `<div class='ch-store-card'><div class='ch-store-card-title'>${base} Converter</div><div class='ch-store-muted'>${cityStoreEsc(app.param.label)} · rates updated ${cityStoreEsc(d.date || 'today')}</div><div class='ch-store-currency-input'><input id='chStoreCurrencyAmt' type='number' min='0' step='0.01' value='1'><span>${base}</span></div></div><div class='ch-store-card'><div class='ch-store-card-title'>Exchange rates</div><div id='chStoreRates'>${rows}</div></div>`;
+            cityStoreSetBody(html);
+            var inp = document.getElementById('chStoreCurrencyAmt');
+            if (inp) inp.addEventListener('input', function () {
+                var amt = parseFloat(this.value) || 0;
+                var vals = document.querySelectorAll('.ch-store-rate-val');
+                for (var i = 0; i < vals.length; i++) {
+                    var rate = parseFloat(vals[i].getAttribute('data-rate')) || 0;
+                    var code = vals[i].getAttribute('data-code') || '';
+                    vals[i].textContent = (amt * rate).toFixed(2) + ' ' + code;
+                }
+            });
+        });
+    }
+    function cityStoreRenderCrypto(app) {
+        var id = app.param.coin, sym = app.param.symbol;
+        var priceUrl = 'https://api.coingecko.com/api/v3/simple/price?ids=' + id + '&vs_currencies=usd&include_24hr_change=true&include_market_cap=true&include_24hr_vol=true';
+        cityStoreFetch(priceUrl, function (err, d) {
+            if (err) return cityStoreAppError(err);
+            var q = d && d[id] ? d[id] : null;
+            if (!q) return cityStoreAppError('Coin not found');
+            var change = Number(q.usd_24h_change) || 0;
+            var html = `<div class='ch-store-card'><div class='ch-store-row-between'><span class='ch-store-muted'>${cityStoreEsc(sym)} / USD</span><span class='ch-store-change ${change >= 0 ? 'is-up' : 'is-down'}'>${change >= 0 ? '+' : ''}${change.toFixed(2)}%</span></div><div class='ch-store-price'>$${Number(q.usd).toLocaleString(undefined, { maximumFractionDigits: 6 })}</div><div class='ch-store-metrics'><div><b>$${cityStoreCompact(q.usd_market_cap)}</b><span>market cap</span></div><div><b>$${cityStoreCompact(q.usd_24h_vol)}</b><span>24h volume</span></div></div><div id='chStoreSparkWrap' class='ch-store-spark-wrap'><span class='ch-store-muted'>Loading 7-day chart...</span></div></div>`;
+            cityStoreSetBody(html);
+            cityStoreFetch('https://api.coingecko.com/api/v3/coins/' + id + '/market_chart?vs_currency=usd&days=7', function (e2, d2) {
+                var wrap = document.getElementById('chStoreSparkWrap');
+                if (!wrap) return;
+                if (e2 || !d2 || !d2.prices) { wrap.innerHTML = `<span class='ch-store-muted'>Chart unavailable</span>`; return; }
+                var vals = d2.prices.map(function (p) { return p[1]; });
+                var first = vals[0], last = vals[vals.length - 1];
+                var pct = first ? ((last - first) / first) * 100 : 0;
+                wrap.innerHTML = `<div class='ch-store-row-between'><span class='ch-store-muted'>7-day trend</span><span class='ch-store-change ${pct >= 0 ? 'is-up' : 'is-down'}'>${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</span></div>${cityStoreSparkline(vals, 180, 56)}`;
+            });
+        });
+    }
+    function cityStoreRenderWiki(app) {
+        function bindBar() {
+            var inp = document.getElementById('chStoreWikiInput');
+            var go = document.getElementById('chStoreWikiGo');
+            if (go) go.addEventListener('pointerdown', function (e) {
+                e.preventDefault(); e.stopPropagation();
+                search((inp && inp.value) || '');
+            });
+            if (inp) inp.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') { e.preventDefault(); search(inp.value); }
+            });
+        }
+        function search(q) {
+            if (!q) return;
+            cityStoreSetBody(`<div class='ch-store-searchbar'><input id='chStoreWikiInput' class='ch-store-input' type='search' placeholder='Search Wikipedia' value='${cityStoreAttr(q)}'><button type='button' class='ch-store-btn' id='chStoreWikiGo'>Go</button></div><div id='chStoreWikiResults'><div class='ch-store-loading'>Searching...</div></div>`);
+            bindBar();
+            var url = 'https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=' + encodeURIComponent(q) + '&format=json&origin=*&srlimit=8';
+            cityStoreFetch(url, function (err, d) {
+                var resEl = document.getElementById('chStoreWikiResults');
+                if (!resEl) return;
+                if (err) { resEl.innerHTML = `<div class='ch-store-card ch-store-error'><b>Could not search Wikipedia</b><span>${cityStoreEsc(err)}</span></div>`; return; }
+                var res = d && d.query && d.query.search ? d.query.search : [];
+                if (!res.length) { resEl.innerHTML = `<div class='ch-store-card'><span class='ch-store-muted'>No articles found.</span></div>`; return; }
+                resEl.innerHTML = `<div class='ch-store-card'><div class='ch-store-card-title'>${cityStoreEsc(q)}</div>${res.map(function (r) { return `<button type='button' class='ch-store-list-btn' data-title='${cityStoreAttr(r.title)}'><b>${cityStoreEsc(r.title)}</b><span>${cityStoreEsc(cityStoreDecode(r.snippet || ''))}</span></button>`; }).join('')}</div>`;
+                var btns = resEl.querySelectorAll('.ch-store-list-btn');
+                for (var i = 0; i < btns.length; i++) {
+                    btns[i].addEventListener('click', function () { article(this.getAttribute('data-title')); });
+                }
+            });
+        }
+        function article(title) {
+            var resEl = document.getElementById('chStoreWikiResults');
+            if (resEl) resEl.innerHTML = `<div class='ch-store-loading'>Loading article...</div>`;
+            cityStoreFetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title), function (err, d) {
+                var out = document.getElementById('chStoreWikiResults');
+                if (!out) return;
+                if (err || !d) { out.innerHTML = `<div class='ch-store-card ch-store-error'><b>Could not load article</b></div>`; return; }
+                var img = d.thumbnail && d.thumbnail.source ? `<img class='ch-store-recipe-img' src='${cityStoreAttr(d.thumbnail.source)}' alt=''>` : '';
+                out.innerHTML = `<div class='ch-store-card'>${img}<div class='ch-store-card-title'>${cityStoreEsc(d.title || title)}</div><div class='ch-store-muted'>${cityStoreEsc(d.description || '')}</div><div class='ch-store-steps'>${cityStoreEsc(d.extract || 'No summary available.')}</div></div>`;
+                var inp = document.getElementById('chStoreWikiInput');
+                if (inp) inp.value = title;
+            });
+        }
+        search(app.param.topic);
+    }
+    function cityStoreRenderPokemon(app) {
+        var p = app.param;
+        function roll() {
+            cityStoreSetBody(`<div class='ch-store-loading'>Finding a ${cityStoreEsc(p.label)}-type Pokémon...</div>`);
+            cityStoreFetch('https://pokeapi.co/api/v2/type/' + p.type, function (err, d) {
+                if (err) return cityStoreAppError(err);
+                var arr = d && d.pokemon ? d.pokemon : [];
+                if (!arr.length) return cityStoreAppError('No Pokémon found');
+                var pick = arr[Math.floor(Math.random() * arr.length)].pokemon.name;
+                cityStoreFetch('https://pokeapi.co/api/v2/pokemon/' + pick, function (e2, d2) {
+                    if (e2) return cityStoreAppError(e2);
+                    var types = (d2.types || []).map(function (t) { return t.type.name; }).join(', ');
+                    var abilities = (d2.abilities || []).map(function (a) { return a.ability.name; }).join(', ');
+                    var stats = (d2.stats || []).map(function (s) {
+                        var pct = Math.min(100, (s.base_stat / 200) * 100);
+                        return `<div class='ch-store-stat'><span>${cityStoreEsc(s.stat.name)}</span><div class='ch-store-bar'><span style='width:${pct.toFixed(1)}%'></span></div><b>${s.base_stat}</b></div>`;
+                    }).join('');
+                    var img = d2.sprites && d2.sprites.other && d2.sprites.other['official-artwork'] ? d2.sprites.other['official-artwork'].front_default : (d2.sprites ? d2.sprites.front_default : '');
+                    var html = `<div class='ch-store-card ch-store-hero'><img class='ch-store-poke-img' src='${cityStoreAttr(img || '')}' alt=''><div class='ch-store-hero-city'>${cityStoreEsc(d2.name || '')}</div><div class='ch-store-muted'>${cityStoreEsc(types)} · ${(Number(d2.height) / 10).toFixed(1)} m · ${(Number(d2.weight) / 10).toFixed(1)} kg</div></div><div class='ch-store-card'><div class='ch-store-card-title'>Base stats</div>${stats}</div><div class='ch-store-card'><div class='ch-store-card-title'>Abilities</div><div class='ch-store-muted'>${cityStoreEsc(abilities || 'None')}</div></div><button type='button' class='ch-store-btn' id='chStorePokeNext'>Next Pokémon</button>`;
+                    cityStoreSetBody(html);
+                    var nb = document.getElementById('chStorePokeNext');
+                    if (nb) nb.addEventListener('click', function (e) { e.preventDefault(); roll(); });
+                });
+            });
+        }
+        roll();
+    }
+    function cityStoreRenderDog(app) {
+        var p = app.param;
+        function load() {
+            cityStoreSetBody(`<div class='ch-store-loading'>Loading ${cityStoreEsc(p.label)} photos...</div>`);
+            cityStoreFetch('https://dog.ceo/api/breed/' + p.breed + '/images/random/6', function (err, d) {
+                if (err) return cityStoreAppError(err);
+                if (!d || d.status !== 'success' || !d.message || !d.message.length) return cityStoreAppError('No photos found');
+                var imgs = d.message.map(function (u) { return `<img class='ch-store-dog-img' src='${cityStoreAttr(u)}' alt='' loading='lazy'>`; }).join('');
+                cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>${cityStoreEsc(p.label)}</div><div class='ch-store-photo-grid'>${imgs}</div></div><button type='button' class='ch-store-btn' id='chStoreDogMore'>More photos</button>`);
+                var b = document.getElementById('chStoreDogMore');
+                if (b) b.addEventListener('click', function (e) { e.preventDefault(); load(); });
+            });
+        }
+        load();
+    }
+    function cityStoreRenderBook(app) {
+        var p = app.param;
+        cityStoreFetch('https://openlibrary.org/subjects/' + p.subject + '.json?limit=12', function (err, d) {
+            if (err) return cityStoreAppError(err);
+            var works = d && d.works ? d.works : [];
+            if (!works.length) return cityStoreAppError('No books found');
+            var cards = works.map(function (w) {
+                var cover = w.cover_id ? 'https://covers.openlibrary.org/b/id/' + w.cover_id + '-M.jpg' : '';
+                var authors = (w.authors || []).map(function (a) { return a.name; }).join(', ');
+                return `<div class='ch-store-book'><div class='ch-store-book-cover'>${cover ? `<img src='${cityStoreAttr(cover)}' alt='' loading='lazy'>` : `<span>${cityStoreEsc((w.title || '?').slice(0, 1))}</span>`}</div><div class='ch-store-book-info'><b>${cityStoreEsc(w.title || 'Untitled')}</b><span>${cityStoreEsc(authors || 'Unknown author')}</span><small>${w.first_publish_year || 'Year unknown'} · ${w.edition_count || 0} editions</small></div></div>`;
+            }).join('');
+            cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-card-title'>${cityStoreEsc(p.subject)} books</div>${cards}</div>`);
+        });
+    }
+    function cityStoreRenderRecipe(app, isCocktail) {
+        var p = app.param;
+        var listUrl = isCocktail ? 'https://www.thecocktaildb.com/api/json/v1/1/filter.php?c=' + encodeURIComponent(p.cat) : 'https://www.themealdb.com/api/json/v1/1/filter.php?c=' + encodeURIComponent(p.cat);
+        cityStoreFetch(listUrl, function (err, d) {
+            if (err) return cityStoreAppError(err);
+            var arr = isCocktail ? (d && d.drinks) : (d && d.meals);
+            if (!arr || !arr.length) return cityStoreAppError('No recipes found');
+            var cards = arr.slice(0, 24).map(function (it) {
+                var id = isCocktail ? it.idDrink : it.idMeal;
+                var name = isCocktail ? it.strDrink : it.strMeal;
+                var thumb = isCocktail ? it.strDrinkThumb : it.strMealThumb;
+                return `<button type='button' class='ch-store-media-card' data-id='${cityStoreAttr(id)}'><img src='${cityStoreAttr(thumb)}' alt='' loading='lazy'><span>${cityStoreEsc(name)}</span></button>`;
+            }).join('');
+            cityStoreSetBody(`<div id='chStoreRecipeDetail'></div><div class='ch-store-grid'>${cards}</div>`);
+            var body = document.getElementById('chStoreAppBody');
+            var btns = body ? body.querySelectorAll('.ch-store-media-card') : [];
+            for (var i = 0; i < btns.length; i++) {
+                btns[i].addEventListener('click', function () {
+                    var id = this.getAttribute('data-id');
+                    var detail = document.getElementById('chStoreRecipeDetail');
+                    if (detail) detail.innerHTML = `<div class='ch-store-loading'>Loading recipe...</div>`;
+                    var lookupUrl = isCocktail ? 'https://www.thecocktaildb.com/api/json/v1/1/lookup.php?i=' + encodeURIComponent(id) : 'https://www.themealdb.com/api/json/v1/1/lookup.php?i=' + encodeURIComponent(id);
+                    cityStoreFetch(lookupUrl, function (e2, d2) {
+                        var item = isCocktail ? (d2 && d2.drinks && d2.drinks[0]) : (d2 && d2.meals && d2.meals[0]);
+                        if (!detail) return;
+                        if (e2 || !item) { detail.innerHTML = `<div class='ch-store-card ch-store-error'><b>Could not load recipe</b></div>`; return; }
+                        var name = isCocktail ? item.strDrink : item.strMeal;
+                        var thumb = isCocktail ? item.strDrinkThumb : item.strMealThumb;
+                        var meta = isCocktail ? [item.strCategory, item.strAlcoholic, item.strGlass].filter(Boolean).join(' · ') : [item.strCategory, item.strArea].filter(Boolean).join(' · ');
+                        var ing = '';
+                        for (var n = 1; n <= 15; n++) {
+                            var ig = item['strIngredient' + n];
+                            var ms = item['strMeasure' + n];
+                            if (ig && String(ig).trim()) ing += `<li><span>${cityStoreEsc(ms || '')}</span>${cityStoreEsc(ig)}</li>`;
+                        }
+                        detail.innerHTML = `<div class='ch-store-card'><img class='ch-store-recipe-img' src='${cityStoreAttr(thumb || '')}' alt=''><div class='ch-store-card-title'>${cityStoreEsc(name)}</div><div class='ch-store-muted'>${cityStoreEsc(meta)}</div><ul class='ch-store-ing'>${ing}</ul><div class='ch-store-steps'>${cityStoreEsc(item.strInstructions || '')}</div></div>`;
+                        var body2 = document.getElementById('chStoreAppBody');
+                        if (body2) body2.scrollTop = 0;
+                    });
+                });
+            }
+        });
+    }
+    function cityStoreRenderCountry(app) {
+        var iso = app.param.iso;
+        cityStoreFetch('https://api.worldbank.org/v2/country/' + iso + '?format=json', function (err, d) {
+            if (err) return cityStoreAppError(err);
+            var c = Array.isArray(d) && Array.isArray(d[1]) ? d[1][0] : null;
+            if (!c || !c.id) return cityStoreAppError('Country not found');
+            var state = { pop: null, popYear: '', area: null, areaYear: '' };
+            var pending = 3;
+            function done() {
+                if (--pending > 0) return;
+                if (!document.getElementById('chStoreAppBody')) return;
+                var iso2 = (c.iso2Code || '').toLowerCase();
+                var flag = iso2 ? 'https://flagcdn.com/w160/' + iso2 + '.png' : '';
+                var region = c.region ? c.region.value : '';
+                var income = c.incomeLevel ? c.incomeLevel.value : '';
+                var pop = state.pop != null ? Number(state.pop).toLocaleString() : '—';
+                var area = state.area != null ? Number(state.area).toLocaleString(undefined, { maximumFractionDigits: 1 }) + ' km²' : '—';
+                var coords = (c.latitude != null && c.longitude != null) ? Number(c.latitude).toFixed(2) + ', ' + Number(c.longitude).toFixed(2) : '—';
+                var html = `<div class='ch-store-card ch-store-hero'>${flag ? `<img class='ch-store-flag' src='${cityStoreAttr(flag)}' alt=''>` : ''}<div class='ch-store-hero-city'>${cityStoreEsc(c.name || app.param.country)}</div><div class='ch-store-muted'>${cityStoreEsc(c.id || '')} · World Bank country profile</div></div><div class='ch-store-card'><div class='ch-store-country-grid'><div><b>${cityStoreEsc(c.capitalCity || '—')}</b><span>Capital</span></div><div><b>${cityStoreEsc(pop)}</b><span>Population${state.popYear ? ' · ' + cityStoreEsc(state.popYear) : ''}</span></div><div><b>${cityStoreEsc(area)}</b><span>Area${state.areaYear ? ' · ' + cityStoreEsc(state.areaYear) : ''}</span></div><div><b>${cityStoreEsc(region || '—')}</b><span>Region</span></div><div><b>${cityStoreEsc(income || '—')}</b><span>Income level</span></div><div><b>${cityStoreEsc(coords)}</b><span>Coordinates</span></div></div></div>`;
+                cityStoreSetBody(html);
+            }
+            cityStoreFetch('https://api.worldbank.org/v2/country/' + iso + '/indicator/SP.POP.TOTL?format=json&per_page=10', function (e1, d1) {
+                if (!e1 && d1 && Array.isArray(d1[1])) {
+                    for (var i = 0; i < d1[1].length; i++) {
+                        if (d1[1][i].value != null) { state.pop = d1[1][i].value; state.popYear = d1[1][i].date; break; }
+                    }
+                }
+                done();
+            });
+            cityStoreFetch('https://api.worldbank.org/v2/country/' + iso + '/indicator/AG.SRF.TOTL.K2?format=json&per_page=10', function (e2, d2) {
+                if (!e2 && d2 && Array.isArray(d2[1])) {
+                    for (var j = 0; j < d2[1].length; j++) {
+                        if (d2[1][j].value != null) { state.area = d2[1][j].value; state.areaYear = d2[1][j].date; break; }
+                    }
+                }
+                done();
+            });
+            done();
+        });
+    }
+    function cityStoreRenderArt(app) {
+        var q = app.param.query;
+        cityStoreFetch('https://openaccess-api.clevelandart.org/api/artworks/?q=' + encodeURIComponent(q) + '&limit=10&has_image=1', function (err, d) {
+            if (err) return cityStoreAppError(err);
+            var arr = d && d.data ? d.data : [];
+            if (!arr.length) return cityStoreAppError('No artworks found');
+            var cards = arr.map(function (a) {
+                var img = a.images && a.images.web ? a.images.web.url : '';
+                return `<button type='button' class='ch-store-art-card' data-idx='${a.id}'><img src='${cityStoreAttr(img)}' alt='' loading='lazy'><span>${cityStoreEsc(a.title || 'Untitled')}</span></button>`;
+            }).join('');
+            cityStoreSetBody(`<div id='chStoreArtDetail'></div><div class='ch-store-grid'>${cards}</div>`);
+            var body = document.getElementById('chStoreAppBody');
+            var btns = body ? body.querySelectorAll('.ch-store-art-card') : [];
+            for (var i = 0; i < btns.length; i++) {
+                btns[i].addEventListener('click', function () {
+                    var id = this.getAttribute('data-idx');
+                    var item = arr.filter(function (x) { return String(x.id) === String(id); })[0];
+                    if (!item) return;
+                    var detail = document.getElementById('chStoreArtDetail');
+                    var img = item.images && item.images.web ? item.images.web.url : '';
+                    var creator = (item.creators || []).map(function (c) { return c.description || c.name || ''; }).join(', ');
+                    if (detail) detail.innerHTML = `<div class='ch-store-card'><img class='ch-store-recipe-img' src='${cityStoreAttr(img)}' alt=''><div class='ch-store-card-title'>${cityStoreEsc(item.title || 'Untitled')}</div><div class='ch-store-muted'>${cityStoreEsc(creator || 'Unknown artist')} · ${cityStoreEsc(item.creation_date || '')}</div><div class='ch-store-muted'>${cityStoreEsc(item.department || '')}</div></div>`;
+                    var body2 = document.getElementById('chStoreAppBody');
+                    if (body2) body2.scrollTop = 0;
+                });
+            }
+        });
+    }
+    function cityStoreRenderQuake(app) {
+        var feed = app.param.feed;
+        cityStoreFetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/' + feed + '.geojson', function (err, d) {
+            if (err) return cityStoreAppError(err);
+            var arr = d && d.features ? d.features.slice() : [];
+            arr.sort(function (a, b) { return (b.properties.time || 0) - (a.properties.time || 0); });
+            var maxMag = 0;
+            arr.forEach(function (f) { var m = Number(f.properties.mag) || 0; if (m > maxMag) maxMag = m; });
+            var rows = arr.slice(0, 12).map(function (f) {
+                var p = f.properties || {};
+                var mag = Number(p.mag) || 0;
+                var depth = f.geometry && f.geometry.coordinates ? f.geometry.coordinates[2] : null;
+                var when = p.time ? new Date(p.time).toLocaleString() : '—';
+                return `<div class='ch-store-quake'><span class='ch-store-mag ${mag >= 5 ? 'is-high' : mag >= 3 ? 'is-mid' : ''}'>${mag.toFixed(1)}</span><div class='ch-store-quake-info'><b>${cityStoreEsc(p.place || 'Unknown location')}</b><small>${cityStoreEsc(when)}${depth != null ? ' · ' + Number(depth).toFixed(1) + ' km deep' : ''}</small></div></div>`;
+            }).join('');
+            cityStoreSetBody(`<div class='ch-store-card'><div class='ch-store-row-between'><div><b style='font-size:16px'>${maxMag.toFixed(1)}</b><div class='ch-store-muted'>largest magnitude</div></div><div><b style='font-size:16px'>${arr.length}</b><div class='ch-store-muted'>events</div></div></div></div><div class='ch-store-card'><div class='ch-store-card-title'>Recent earthquakes</div>${rows || `<div class='ch-store-muted'>No events in this window.</div>`}</div>`);
+        });
+    }
+    function cityStoreRenderFact(app) {
+        var source = app.param.source;
+        var history = [];
+        function urlFor() {
+            if (source === 'cat') return 'https://catfact.ninja/fact';
+            if (source === 'advice') return 'https://api.adviceslip.com/advice';
+            return 'https://uselessfacts.jsph.pl/api/v2/facts/random?language=en';
+        }
+        function textFrom(d) {
+            if (source === 'cat') return d && d.fact;
+            if (source === 'advice') return d && d.slip && d.slip.advice;
+            return d && d.text;
+        }
+        function load() {
+            cityStoreSetBody(`<div class='ch-store-loading'>Loading...</div>`);
+            cityStoreFetch(urlFor(), function (err, d) {
+                if (err) return cityStoreAppError(err);
+                var text = textFrom(d);
+                if (!text) return cityStoreAppError('No fact found');
+                history.unshift(text);
+                if (history.length > 6) history.pop();
+                var hist = history.slice(1).map(function (h) { return `<div class='ch-store-history-item'>${cityStoreEsc(h)}</div>`; }).join('');
+                cityStoreSetBody(`<div class='ch-store-card ch-store-fact-card'><div class='ch-store-fact'>${cityStoreEsc(text)}</div></div><button type='button' class='ch-store-btn' id='chStoreFactNext'>New fact</button>${hist ? `<div class='ch-store-card'><div class='ch-store-card-title'>History</div>${hist}</div>` : ''}`);
+                var nb = document.getElementById('chStoreFactNext');
+                if (nb) nb.addEventListener('click', function (e) { e.preventDefault(); load(); });
+            });
+        }
+        load();
+    }
+    function cityStoreRenderApp(id) {
+        var app = cityStoreAppById(id);
+        var body = document.getElementById('chStoreAppBody');
+        if (!body) return;
+        if (!app) { body.innerHTML = `<div class='ch-store-card ch-store-error'><b>App not found</b></div>`; return; }
+        chStoreActiveId = id;
+        var iconEl = document.getElementById('chStoreAppIcon');
+        if (iconEl) { iconEl.textContent = app.icon; iconEl.style.background = app.color; }
+        var titleEl = document.getElementById('chStoreAppTitle');
+        if (titleEl) titleEl.textContent = app.name;
+        var subEl = document.getElementById('chStoreAppSub');
+        if (subEl) subEl.textContent = app.category + ' · ' + app.provider;
+        body.scrollTop = 0;
+        body.innerHTML = `<div class='ch-store-loading'>Loading...</div>`;
+        if (app.kind === 'weather') cityStoreRenderWeather(app);
+        else if (app.kind === 'air') cityStoreRenderAir(app);
+        else if (app.kind === 'uv') cityStoreRenderUv(app);
+        else if (app.kind === 'trivia') cityStoreRenderTrivia(app);
+        else if (app.kind === 'joke') cityStoreRenderJoke(app);
+        else if (app.kind === 'currency') cityStoreRenderCurrency(app);
+        else if (app.kind === 'crypto') cityStoreRenderCrypto(app);
+        else if (app.kind === 'wiki') cityStoreRenderWiki(app);
+        else if (app.kind === 'pokemon') cityStoreRenderPokemon(app);
+        else if (app.kind === 'dog') cityStoreRenderDog(app);
+        else if (app.kind === 'book') cityStoreRenderBook(app);
+        else if (app.kind === 'meal') cityStoreRenderRecipe(app, false);
+        else if (app.kind === 'cocktail') cityStoreRenderRecipe(app, true);
+        else if (app.kind === 'country') cityStoreRenderCountry(app);
+        else if (app.kind === 'art') cityStoreRenderArt(app);
+        else if (app.kind === 'earthquake') cityStoreRenderQuake(app);
+        else if (app.kind === 'fact') cityStoreRenderFact(app);
+        else cityStoreAppError('App type not supported');
+    }
+
     function cityPhoneSetApp(app) {
         // capture the icon rect before the home screen is hidden
         var _openIconRect = null;
@@ -4268,9 +5120,9 @@
         }
         // closing an app: zoom it back into its home icon, then set home
         if (app === 'home' && chPhoneApp !== 'home' && !chPhoneClosing) {
-            var _closeIdMap = { taxi:'chPhoneTaxi', jobs:'chPhoneJobs', garage:'chPhoneGarage', settings:'chPhoneSettings', battery:'chPhoneBatteryView', alerts:'chPhoneAlerts', display:'chPhoneDisplay', venmo:'chPhoneVenmo', venmosettings:'chPhoneVenmoSettings', phonesettings:'chPhonePhoneSettings', wallpaper:'chPhoneWallpaper', password:'chPhonePassword', sugoimed:'chPhoneSugoiMed', stocks:'chPhoneStocks', weather:'chPhoneWeather', lessfun:'chPhoneLessFun', phone:'chPhonePhone', music:'chPhoneMusic' };
+            var _closeIdMap = { taxi:'chPhoneTaxi', jobs:'chPhoneJobs', garage:'chPhoneGarage', settings:'chPhoneSettings', battery:'chPhoneBatteryView', alerts:'chPhoneAlerts', display:'chPhoneDisplay', venmo:'chPhoneVenmo', venmosettings:'chPhoneVenmoSettings', phonesettings:'chPhonePhoneSettings', wallpaper:'chPhoneWallpaper', password:'chPhonePassword', sugoimed:'chPhoneSugoiMed', stocks:'chPhoneStocks', weather:'chPhoneWeather', lessfun:'chPhoneLessFun', phone:'chPhonePhone', music:'chPhoneMusic', appstore:'chPhoneAppStore' };
             var _homeEl = document.getElementById('chPhoneHome');
-            var _closeEl = document.getElementById(_closeIdMap[chPhoneApp] || '');
+            var _closeEl = document.getElementById(_closeIdMap[chPhoneApp] || (chPhoneApp.indexOf('store:') === 0 ? 'chPhoneStoreApp' : ''));
             var _closeIcon = null;
             var _closeRect = chPhoneLastOpenIconRect;
             if (_homeEl) _homeEl.classList.add('is-on');
@@ -4321,7 +5173,8 @@
                 return;
             }
         }
-        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'weather' || app === 'lessfun' || app === 'phone' || app === 'phonesettings' || app === 'wallpaper' || app === 'password' || app === 'music') ? app : 'home';
+        var _storeAppKey = (typeof app === 'string' && app.indexOf('store:') === 0) ? app : '';
+        chPhoneApp = (_storeAppKey || (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'weather' || app === 'lessfun' || app === 'phone' || app === 'phonesettings' || app === 'wallpaper' || app === 'password' || app === 'music' || app === 'appstore')) ? (_storeAppKey || app) : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
@@ -4370,6 +5223,10 @@
         }
         var music = document.getElementById('chPhoneMusic');
         if (music) music.classList.toggle('is-app-open', chPhoneApp === 'music');
+        var appstore = document.getElementById('chPhoneAppStore');
+        if (appstore) appstore.classList.toggle('is-app-open', chPhoneApp === 'appstore');
+        var storeApp = document.getElementById('chPhoneStoreApp');
+        if (storeApp) storeApp.classList.toggle('is-app-open', chPhoneApp.indexOf('store:') === 0);
         if (chPhoneApp === 'battery') updatePhoneBatteryUi();
         if (chPhoneApp === 'alerts') updatePhoneAlertsUi();
         if (chPhoneApp === 'display') updatePhoneDisplayUi();
@@ -4379,6 +5236,8 @@
         if (chPhoneApp === 'wallpaper') { cityPhoneApplyWallpaper(); updatePhonePhoneSettingsUi(); }
         if (chPhoneApp === 'phone') updateWhatsAppUi();
         if (chPhoneApp === 'music') updateMusicUi();
+        if (chPhoneApp === 'appstore') cityStoreRenderStore();
+        if (chPhoneApp.indexOf('store:') === 0) cityStoreRenderApp(chPhoneApp.slice(6));
         if (chPhoneApp === 'sugoimed') updatePhoneSugoiMedUi();
         if (chPhoneApp === 'stocks') updatePhoneStocksUi();
         if (chPhoneApp === 'weather') updatePhoneWeatherUi();
@@ -4407,6 +5266,8 @@
             chPhoneApp === 'lessfun' ? lessfun :
             chPhoneApp === 'phone' ? phone :
             chPhoneApp === 'music' ? music :
+            chPhoneApp === 'appstore' ? appstore :
+            chPhoneApp.indexOf('store:') === 0 ? storeApp :
             null;
         if (targetEl) {
             var _openIconValid = _openIconRect && _openIconRect.width > 2 && _openIconRect.height > 2;
@@ -26164,7 +27025,7 @@
                             '<div class="ch-phone-home is-on" id="chPhoneHome">' +
                                 '<div class="ch-home-clock" id="chHomeClock">--:--</div>' +
                                 '<div class="ch-home-date" id="chHomeDate"></div>' +
-                                '<div class="ch-home-apps">' +
+                                '<div class="ch-home-apps" id="chHomeApps">' +
                                     '<button type="button" class="ch-home-app" data-app="taxi" onpointerdown="event.preventDefault();cityPhoneSetApp(\'taxi\')">' +
                                         '<span class="ch-home-app-icon"><img src="icons/taxi-app.png" alt="Taxi"></span>' +
                                         '<span class="ch-home-app-name">GO</span>' +
@@ -26208,6 +27069,10 @@
                                     '<button type="button" class="ch-home-app" data-app="music" onpointerdown="event.preventDefault();cityPhoneSetApp(\'music\')">' +
                                         '<span class="ch-home-app-icon"><img src="icons/music-app.png" alt="Music"></span>' +
                                         '<span class="ch-home-app-name">Music</span>' +
+                                    '</button>' +
+                                    '<button type="button" class="ch-home-app" data-app="appstore" onpointerdown="event.preventDefault();cityPhoneSetApp(\'appstore\')">' +
+                                        '<span class="ch-home-app-icon ch-appstore-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8z" fill="#fff"/><path d="M9 8a3 3 0 0 1 6 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>' +
+                                        '<span class="ch-home-app-name">App Store</span>' +
                                     '</button>' +
                                 '</div>' +
                                 '<div class="ch-home-hint">Q Search</div>' +
@@ -26531,6 +27396,23 @@
                                 '</button>' +
                                 '<button type="button" class="ch-confirm-start" onpointerdown="event.preventDefault();cityTaxiBegin()">Start ride</button>' +
                             '</div>' +
+                            '<div class="ch-phone-jobs ch-store-page" id="chPhoneAppStore">' +
+                                '<div class="ch-store-head">' +
+                                    '<div class="ch-store-title">App Store</div>' +
+                                    '<div class="ch-store-sub" id="chStoreCount">250 apps · powered by freepublicapis.dev</div>' +
+                                    '<div class="ch-store-searchbar"><input id="chStoreSearch" class="ch-store-input" type="search" placeholder="Search 250 apps" autocomplete="off"></div>' +
+                                '</div>' +
+                                '<div class="ch-store-cats" id="chStoreCats"></div>' +
+                                '<div class="ch-store-list" id="chStoreList"></div>' +
+                            '</div>' +
+                            '<div class="ch-phone-jobs ch-store-app" id="chPhoneStoreApp">' +
+                                '<div class="ch-store-app-head">' +
+                                    '<span class="ch-store-app-icon" id="chStoreAppIcon"></span>' +
+                                    '<div class="ch-store-app-headtext"><div class="ch-store-app-title" id="chStoreAppTitle"></div><div class="ch-store-app-sub" id="chStoreAppSub"></div></div>' +
+                                    '<button type="button" class="ch-store-refresh" id="chStoreAppRefresh" aria-label="Refresh">↻</button>' +
+                                '</div>' +
+                                '<div class="ch-store-app-body" id="chStoreAppBody"></div>' +
+                            '</div>' +
                             '<button type="button" class="ch-phone-home-bar" aria-label="Go home" onpointerdown="event.preventDefault();event.stopPropagation();cityPhoneSetApp(\'home\')"></button>' +
                         '</div>' +
                     '</div>' +
@@ -26552,6 +27434,7 @@
         if (cityAdvancedStatsEl) cityAdvancedStatsEl.style.display = cityAdvancedStats ? '' : 'none';
         if (!ctx) { alert('New Vespera could not start on this browser.'); return; }
         cityPhoneEnsureDeadOverlay();
+        cityStoreInit();
         cityPhoneUpdateBatteryState();
         buildAsphalt();
         resize();
