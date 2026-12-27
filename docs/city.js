@@ -7743,7 +7743,7 @@
         }
         // closing an app: zoom it back into its home icon, then set home
         if (app === 'home' && chPhoneApp !== 'home' && !chPhoneClosing) {
-            var _closeIdMap = { taxi:'chPhoneTaxi', jobs:'chPhoneJobs', garage:'chPhoneGarage', settings:'chPhoneSettings', battery:'chPhoneBatteryView', alerts:'chPhoneAlerts', display:'chPhoneDisplay', venmo:'chPhoneVenmo', venmosettings:'chPhoneVenmoSettings', phonesettings:'chPhonePhoneSettings', wallpaper:'chPhoneWallpaper', password:'chPhonePassword', sugoimed:'chPhoneSugoiMed', stocks:'chPhoneStocks', weather:'chPhoneWeather', lessfun:'chPhoneLessFun', phone:'chPhonePhone', music:'chPhoneMusic', appstore:'chPhoneAppStore' };
+            var _closeIdMap = { taxi:'chPhoneTaxi', jobs:'chPhoneJobs', garage:'chPhoneGarage', settings:'chPhoneSettings', battery:'chPhoneBatteryView', alerts:'chPhoneAlerts', display:'chPhoneDisplay', venmo:'chPhoneVenmo', venmosettings:'chPhoneVenmoSettings', phonesettings:'chPhonePhoneSettings', wallpaper:'chPhoneWallpaper', password:'chPhonePassword', sugoimed:'chPhoneSugoiMed', stocks:'chPhoneStocks', weather:'chPhoneWeather', lessfun:'chPhoneLessFun', phone:'chPhonePhone', music:'chPhoneMusic', appstore:'chPhoneAppStore', homeapp:'chPhoneHomeApp' };
             var _homeEl = document.getElementById('chPhoneHome');
             var _closeEl = document.getElementById(_closeIdMap[chPhoneApp] || (chPhoneApp.indexOf('store:') === 0 ? 'chPhoneStoreApp' : ''));
             var _closeIcon = null;
@@ -7797,7 +7797,7 @@
             }
         }
         var _storeAppKey = (typeof app === 'string' && app.indexOf('store:') === 0) ? app : '';
-        chPhoneApp = (_storeAppKey || (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'weather' || app === 'lessfun' || app === 'phone' || app === 'phonesettings' || app === 'wallpaper' || app === 'password' || app === 'music' || app === 'appstore')) ? (_storeAppKey || app) : 'home';
+        chPhoneApp = (_storeAppKey || (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'weather' || app === 'lessfun' || app === 'phone' || app === 'phonesettings' || app === 'wallpaper' || app === 'password' || app === 'music' || app === 'appstore' || app === 'homeapp')) ? (_storeAppKey || app) : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
@@ -7845,7 +7845,9 @@
             cityPhoneUpdateDial();
         }
         var music = document.getElementById('chPhoneMusic');
+        var homeapp = document.getElementById('chPhoneHomeApp');
         if (music) music.classList.toggle('is-app-open', chPhoneApp === 'music');
+        if (homeapp) homeapp.classList.toggle('is-app-open', chPhoneApp === 'homeapp');
         var appstore = document.getElementById('chPhoneAppStore');
         if (appstore) appstore.classList.toggle('is-app-open', chPhoneApp === 'appstore');
         var storeApp = document.getElementById('chPhoneStoreApp');
@@ -7859,6 +7861,7 @@
         if (chPhoneApp === 'wallpaper') { cityPhoneApplyWallpaper(); updatePhonePhoneSettingsUi(); }
         if (chPhoneApp === 'phone') updateWhatsAppUi();
         if (chPhoneApp === 'music') updateMusicUi();
+        if (chPhoneApp === 'homeapp') updatePhoneHomeAppUi();
         if (chPhoneApp === 'appstore') cityStoreRenderStore();
         if (chPhoneApp.indexOf('store:') === 0) cityStoreRenderApp(chPhoneApp.slice(6));
         if (chPhoneApp === 'sugoimed') updatePhoneSugoiMedUi();
@@ -7889,6 +7892,7 @@
             chPhoneApp === 'lessfun' ? lessfun :
             chPhoneApp === 'phone' ? phone :
             chPhoneApp === 'music' ? music :
+            chPhoneApp === 'homeapp' ? homeapp :
             chPhoneApp === 'appstore' ? appstore :
             chPhoneApp.indexOf('store:') === 0 ? storeApp :
             null;
@@ -29853,6 +29857,10 @@
                                         '<span class="ch-home-app-icon"><img src="icons/favicon-32.png" alt="LessFun"></span>' +
                                         '<span class="ch-home-app-name">LessFun</span>' +
                                     '</button>' +
+                                    '<button type="button" class="ch-home-app" data-app="homeapp" onpointerdown="event.preventDefault();cityPhoneSetApp(\'homeapp\')">' +
+                                        '<span class="ch-home-app-icon">&#127968;</span>' +
+                                        '<span class="ch-home-app-name">Home</span>' +
+                                    '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="phone" onpointerdown="event.preventDefault();cityPhoneSetApp(\'phone\')">' +
                                         '<span class="ch-home-app-icon"><img src="icons/whatsapp-app.png" alt="WhatsApp"></span>' +
                                         '<span class="ch-home-app-name">WhatsApp</span>' +
@@ -30072,6 +30080,16 @@
                             '<div class="ch-phone-jobs" id="chPhoneLessFun">' +
                                 '<div class="ch-jobs-head"><span class="ch-jobs-title">LessFun</span><span class="ch-jobs-count">LIVE</span></div>' +
                                 '<div class="ch-lessfun-wrap" id="chLessFunWrap"><iframe id="chLessFunFrame" class="ch-lessfun-frame" title="LessFun" src="about:blank"></iframe></div>' +
+                            '</div>' +
+                            '<div class="ch-phone-jobs" id="chPhoneHomeApp">' +
+                                '<div class="ch-jobs-head"><span class="ch-jobs-title">Home</span><span class="ch-jobs-count" id="chHomeAppCount">CONTROLS</span></div>' +
+                                '<div class="ch-jobs-list">' +
+                                    '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityHomeAppToggleLights()">Lights: <span id="chHomeLightsState">Off</span></button>' +
+                                    '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityHomeAppGarageDoor()">Garage door: <span id="chHomeGarageState">Closed</span></button>' +
+                                    '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityHomeAppSleep()">Sleep Until Morning</button>' +
+                                    '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityHomeAppWardrobe()">Change Outfit</button>' +
+                                    '<button type="button" class="ch-taxi-btn ch-taxi-start" onpointerdown="event.preventDefault();cityHomeAppTeleport()">Teleport Inside</button>' +
+                                '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhonePhone">' +
                                 '<div class="ch-jobs-head"><span class="ch-jobs-title">WhatsApp</span><span class="ch-jobs-count" id="chWaCount">CHATS</span></div>' +
@@ -30844,6 +30862,64 @@
     window.cityTaxiSetPriority = cityTaxiSetPriority;
     window.cityTaxiConfirmBack = cityTaxiConfirmBack;
     window.cityTaxiBegin = cityTaxiBegin;
+    function updatePhoneHomeAppUi() {
+        try {
+            var lights = (S.home && S.home.lights) ? 'On' : 'Off';
+            var el = document.getElementById('chHomeLightsState'); if (el) el.textContent = lights;
+            var garage = (S.home && S.home.garageDoor) ? 'Open' : 'Closed';
+            var gel = document.getElementById('chHomeGarageState'); if (gel) gel.textContent = garage;
+        } catch (e) {}
+    }
+    function cityHomeAppToggleLights() {
+        if (!S.home) { toast('Buy a home first', '#ffd166'); return; }
+        S.home.lights = !S.home.lights;
+        updatePhoneHomeAppUi();
+        toast('Home lights ' + (S.home.lights ? 'on' : 'off'), '#7dffb0');
+        try { writeSave(); } catch (e) {}
+    }
+    function cityHomeAppGarageDoor() {
+        if (!S.home) { toast('Buy a home first', '#ffd166'); return; }
+        S.home.garageDoor = !S.home.garageDoor;
+        updatePhoneHomeAppUi();
+        toast('Garage door ' + (S.home.garageDoor ? 'open' : 'closed'), '#7dffb0');
+        try { writeSave(); } catch (e) {}
+    }
+    function cityHomeAppSleep() {
+        if (!S.home) { toast('Buy a home first', '#ffd166'); return; }
+        try { cityHomeSleep(); } catch (e) { toast('Could not sleep', '#ffd166'); }
+    }
+    function cityHomeAppWardrobe() {
+        if (!S.home) { toast('Buy a home first', '#ffd166'); return; }
+        try { cityHomeWardrobe(); } catch (e) { toast('Could not change outfit', '#ffd166'); }
+    }
+    function cityHomeFindBuilding() {
+        if (!S.home) return null;
+        var list = S.buildings || [];
+        for (var i = 0; i < list.length; i++) {
+            var b = list[i];
+            if (!b) continue;
+            if (b.kind !== 'apartment' && b.kind !== 'house') continue;
+            var cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+            if (Math.hypot(cx - S.home.x, cy - S.home.y) < 4) return b;
+        }
+        return null;
+    }
+    function cityHomeAppTeleport() {
+        if (!S.home) { toast('Buy a home first', '#ffd166'); return; }
+        var p = S.player;
+        if (!p) { toast('No player', '#ffd166'); return; }
+        if (p.car) { toast('Get out of the car first', '#ffd166'); return; }
+        if (S.scene === 'wh') { toast('You are already inside', '#ffd166'); return; }
+        var b = cityHomeFindBuilding();
+        if (!b) { toast('Home is not loaded nearby', '#ffd166'); return; }
+        try { enterPlace(b); } catch (e) { toast('Could not enter home', '#ffd166'); }
+    }
+    window.cityHomeAppToggleLights = cityHomeAppToggleLights;
+    window.cityHomeAppGarageDoor = cityHomeAppGarageDoor;
+    window.cityHomeAppSleep = cityHomeAppSleep;
+    window.cityHomeAppWardrobe = cityHomeAppWardrobe;
+    window.cityHomeAppTeleport = cityHomeAppTeleport;
+    window.updatePhoneHomeAppUi = updatePhoneHomeAppUi;
     window.cityTaxiGoNow = cityTaxiGoNow;
     window.cityAtmOpen = cityAtmOpen;
     window.cityAtmClose = cityAtmClose;
