@@ -270,7 +270,7 @@
     var PHONE_CASE_KEY = 'lessfun_phone_case';
     var PHONE_CASES = ['#ff4d6d', '#4da6ff', '#ffd166', '#7dffb0', '#ffffff', '#000000', '#b388ff'];
     function loadPhoneCase() {
-        try { var c = localStorage.getItem(PHONE_CASE_KEY); if (PHONE_CASES.indexOf(c) >= 0) return c; } catch (e) {}
+        try { var c = localStorage.getItem(PHONE_CASE_KEY); if (c && /^#[0-9a-fA-F]{6}$/.test(c)) return c; } catch (e) {}
         return null;
     }
     function savePhoneCase(c) {
