@@ -2636,6 +2636,7 @@
         S.tempTimer = 0;
         S.tempTick = 0;
         S.weather = 'clear';
+        S.weatherSeq = 0;
         S.weatherT = 35 + Math.random() * 45;
         S.cookT = 0;
         S.drinkBoostT = 0;
@@ -2961,6 +2962,8 @@
         if (_rw === 'clear' || _rw === 'rain' || _rw === 'fog' || _rw === 'snow') remote.weather = _rw;
         var _rwt = Number(payload.weatherT);
         if (isFinite(_rwt)) remote.weatherT = Math.max(0, _rwt);
+        var _rws = Number(payload.weatherSeq);
+        if (isFinite(_rws)) remote.weatherSeq = Math.max(0, Math.floor(_rws));
         var _rtt = Number(payload.tempTick);
         if (isFinite(_rtt)) remote.tempTick = Math.max(0, Math.floor(_rtt));
         var _senderIsMason = remote.name && String(remote.name).toLowerCase() === 'totallymason';
@@ -2972,6 +2975,7 @@
                 S.weather = remote.weather;
             }
             if (remote.weatherT != null) S.weatherT = remote.weatherT;
+            if (remote.weatherSeq != null) S.weatherSeq = remote.weatherSeq;
             if (remote.tempTick != null) S.tempTick = remote.tempTick;
         }
         var _rshots = Number(payload.shots);
@@ -3179,6 +3183,7 @@
                 tempTick: (S.tempTick || 0),
                 weather: S.weather || 'clear',
                 weatherT: Math.max(0, S.weatherT || 0),
+                weatherSeq: Math.max(0, S.weatherSeq || 0),
                 shots: (S.shots || 0),
                 phone: playerPhoneNumber,
                 hp: Math.round(S.player.hp || 100),
@@ -5607,11 +5612,47 @@
     function cityTempStep(tick) {
         return hash(17.3, tick * 1.91 + 4) < 0.5 ? 1 : -1;
     }
-    function cityWeatherNext(cur) {
+    function cityWeatherNext(cur, seq) {
         var opts = ['clear', 'rain', 'fog', 'snow'];
         var pick = cur || 'clear';
-        while (pick === (cur || 'clear')) pick = opts[Math.floor(Math.random() * opts.length)];
-        return pick;
+        var step = seq == null ? 0 : seq;
+        var idx = Math.floor(hash(19.7, step * 4.13 + 2.9) * opts.length) % opts.length;
+        if (opts[idx] === pick) {
+            idx = (idx + 1 + Math.floor(hash(23.9, step * 1.57 + 6.1) * (opts.length - 1))) % opts.length;
+        }
+        return opts[idx];
+    }
+    function cityWeatherSpan(seq) {
+        var step = seq == null ? 1 : seq;
+        return 90 + hash(29.3, step * 2.71 + 4.7) * 120;
+    }
+    function cityWeatherWrongNext(cur, seq) {
+        var actual = cityWeatherNext(cur, seq);
+        var opts = [];
+        var all = ['clear', 'rain', 'fog', 'snow'];
+        for (var i = 0; i < all.length; i++) if (all[i] !== actual) opts.push(all[i]);
+        return opts[Math.floor(hash(71.3, (seq || 0) * 3.77 + 8.9) * opts.length) % opts.length];
+    }
+    function cityWeatherForecastSchedule() {
+        var seq = S.weatherSeq || 0;
+        var remain = Number(S.weatherT);
+        if (!isFinite(remain) || remain < 0) remain = 0;
+        return {
+            weather: S.weather || 'clear',
+            seq: seq,
+            remain: remain,
+            good: ((seq + 1) % 10) !== 0
+        };
+    }
+    function cityWeatherForecastAt(sched, seconds) {
+        var w = sched.weather, seq = sched.seq, remain = sched.remain, t = seconds, guard = 0;
+        while (remain <= t && guard++ < 12) {
+            t -= remain;
+            seq += 1;
+            w = sched.good ? cityWeatherNext(w, seq) : cityWeatherWrongNext(w, seq);
+            remain = cityWeatherSpan(seq);
+        }
+        return w;
     }
     function cityWeatherName(kind) {
         return kind === 'rain' ? 'Rain' : kind === 'snow' ? 'Snow' : kind === 'fog' ? 'Fog' : 'Clear';
@@ -5625,15 +5666,18 @@
         if (S.weather === 'fog') return 0.85;
         return 1;
     }
-    function cityWeatherKind(temp) {
-        if (S.weather === 'rain') return 'rain';
-        if (S.weather === 'snow') return 'snow';
-        if (S.weather === 'fog') return 'fog';
-        if (S.weather === 'clear') return temp >= 34 ? 'sunny' : 'clear';
+    function cityWeatherKindAt(weather, temp) {
+        if (weather === 'rain') return 'rain';
+        if (weather === 'snow') return 'snow';
+        if (weather === 'fog') return 'fog';
+        if (weather === 'clear') return temp >= 34 ? 'sunny' : 'clear';
         if (temp >= 34) return 'sunny';
         if (temp >= 16) return 'partly';
         if (temp >= 6) return 'cloudy';
         return 'clear';
+    }
+    function cityWeatherKind(temp) {
+        return cityWeatherKindAt(S.weather || 'clear', temp);
     }
     function weatherIconSvg(kind) {
         var cloud = '<path d="M10 27h17a5.5 5.5 0 0 0 1-10.9 8 8 0 0 0-15.6-1.9A6.2 6.2 0 0 0 10 27Z" fill="#fff"/>';
@@ -5725,15 +5769,18 @@
             sim = clamp(sim + cityTempStep(tick + i), 0, 50);
             hourly.push(Math.round(sim));
         }
-        var kind = cityWeatherKind(base);
+        var sched = cityWeatherForecastSchedule();
+        var reportWeather = [sched.weather];
+        for (var wm = 1; wm <= 6; wm++) reportWeather.push(cityWeatherForecastAt(sched, wm * 60));
+        var kind = cityWeatherKindAt(reportWeather[0], base);
         var cond = kind === 'rain' ? 'Rain' : (kind === 'snow' ? 'Snow' : (kind === 'fog' ? 'Fog' : (kind === 'sunny' ? 'Sunny & Hot' : (kind === 'partly' ? 'Partly Cloudy' : (kind === 'cloudy' ? 'Cool & Cloudy' : 'Clear')))));
         var minutes = [];
         for (var m = 1; m <= 6; m++) {
             var mt = hourly[m];
-            minutes.push({ label: '+' + m + 'm', temp: mt, kind: cityWeatherKind(mt), pct: Math.round(clamp(mt / 50, 0, 1) * 100) });
+            minutes.push({ label: '+' + m + 'm', temp: mt, kind: cityWeatherKindAt(reportWeather[m], mt), weather: reportWeather[m], pct: Math.round(clamp(mt / 50, 0, 1) * 100) });
         }
         var futureTemps = hourly.slice(1);
-        return { base: base, now: Math.round(base), kind: kind, cond: cond, hourly: hourly, minutes: minutes, hi: Math.max.apply(null, futureTemps), lo: Math.min.apply(null, futureTemps), key: hourly.join(',') + '|' + cond + '|' + kind };
+        return { base: base, now: Math.round(base), kind: kind, cond: cond, hourly: hourly, weather: reportWeather, minutes: minutes, hi: Math.max.apply(null, futureTemps), lo: Math.min.apply(null, futureTemps), key: hourly.join(',') + '|' + reportWeather.join(',') + '|' + cond + '|' + kind };
     }
     function updatePhoneWeatherUi() {
         var root = document.getElementById('chPhoneWeather');
@@ -5754,14 +5801,14 @@
             var labels = ['Now', '+1m', '+2m', '+3m', '+4m', '+5m'];
             var hh = '';
             for (var i = 0; i < 6; i++) {
-                var hk = cityWeatherKind(r.hourly[i]);
+                var hk = cityWeatherKindAt(r.weather[i], r.hourly[i]);
                 hh += '<div class="ch-weather-hour"><span class="ch-weather-hour-label">' + labels[i] + '</span><span class="ch-weather-hour-icon">' + weatherIconSvg(hk) + '</span><span class="ch-weather-hour-temp">' + r.hourly[i] + '\u00b0</span></div>';
             }
             hoursEl.innerHTML = hh;
         }
         var daysEl = document.getElementById('chWeatherDays');
         if (daysEl) {
-            var dh = '<div class="ch-weather-days-head"><div class="ch-weather-card-title">Estimated next 6 min</div><span class="ch-weather-card-sub">Temperature (\u00b0C) \u00b7 bar scale 0\u201350\u00b0C</span></div>';
+            var dh = '<div class="ch-weather-days-head"><div class="ch-weather-card-title">Next 6 min forecast</div><span class="ch-weather-card-sub">90% accurate \u00b7 Temperature (\u00b0C) \u00b7 bar scale 0\u201350\u00b0C</span></div>';
             for (var j = 0; j < r.minutes.length; j++) {
                 var mn = r.minutes[j];
                 dh += '<div class="ch-weather-day"><span class="ch-weather-day-name">' + mn.label + '</span><span class="ch-weather-day-icon">' + weatherIconSvg(mn.kind) + '</span><span class="ch-weather-day-temp">' + mn.temp + '\u00b0</span><span class="ch-weather-day-bar"><i style="width:' + mn.pct + '%"></i></span></div>';
@@ -8560,10 +8607,12 @@
                     S.temp = clamp((S.temp != null ? S.temp : 30) + cityTempStep(S.tempTick), 0, 50);
                 }
                 if (S.weatherT == null) S.weatherT = 35 + Math.random() * 45;
+                if (S.weatherSeq == null) S.weatherSeq = 0;
                 S.weatherT -= dt;
                 if (S.weatherT <= 0) {
-                    S.weather = cityWeatherNext(S.weather);
-                    S.weatherT = 90 + Math.random() * 120;
+                    S.weatherSeq += 1;
+                    S.weather = cityWeatherNext(S.weather, S.weatherSeq);
+                    S.weatherT = cityWeatherSpan(S.weatherSeq);
                     toast('Weather: ' + cityWeatherName(S.weather), '#9feaff');
                 }
             }
