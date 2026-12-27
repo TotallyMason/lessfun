@@ -14304,6 +14304,11 @@ body.battery-saver .site-snow{display:none}
 .ch-lock-clock { font-size:46px; font-weight:200; letter-spacing:-.02em; line-height:1; color:#fff; text-shadow:0 0 22px rgba(255,255,255,.35); }
 .ch-lock-date { font-size:12px; font-weight:500; opacity:.92; color:#fff; }
 .ch-lock-hint { margin-top:auto; margin-bottom:20px; font-size:8px; opacity:.32; }
+.ch-lock-pass { width:80%; margin-top:18px; display:flex; flex-direction:column; gap:8px; transform:translateY(-120%); opacity:0; transition:transform .35s ease, opacity .35s ease; pointer-events:none; }
+.ch-lock-pass.is-open { transform:translateY(0); opacity:1; pointer-events:auto; }
+.ch-lock-pass input { padding:8px 10px; border-radius:10px; border:1px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff; font-size:13px; }
+.ch-lock-pass button { padding:8px 10px; border-radius:10px; border:0; background:#0a84ff; color:#fff; font-weight:700; cursor:pointer; }
+.ch-lock-pass #chLockPassMsg { font-size:11px; opacity:.85; min-height:14px; }
 .ch-phone-home::before { display:none; }
 .ch-home-clock, .ch-home-date { display:none; }
 .ch-home-hint {

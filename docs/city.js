@@ -4103,6 +4103,9 @@
     /* ------------------------- phone panel ------------------------- */
 
     var chPhoneOpen = false, chPhoneT = 0, phonePoweredOff = false, phoneLocked = false, phoneUnlocking = false;
+    var phonePassword = '';
+    var phonePasswordBypass = false;
+    try { phonePassword = localStorage.getItem('lessfun_phone_password') || ''; } catch (e) { phonePassword = ''; }
     var chPhoneDrag = null, chPhoneOff = { x: 0, y: 0 };
     var chPhoneUserTouched = false;   // set when the player opens the phone themselves
          var chPhoneApp = 'home';
@@ -4126,7 +4129,7 @@
         }
         // closing an app: zoom it back into its home icon, then set home
         if (app === 'home' && chPhoneApp !== 'home' && !chPhoneClosing) {
-            var _closeIdMap = { taxi:'chPhoneTaxi', jobs:'chPhoneJobs', garage:'chPhoneGarage', settings:'chPhoneSettings', battery:'chPhoneBatteryView', alerts:'chPhoneAlerts', display:'chPhoneDisplay', venmo:'chPhoneVenmo', venmosettings:'chPhoneVenmoSettings', phonesettings:'chPhonePhoneSettings', wallpaper:'chPhoneWallpaper', sugoimed:'chPhoneSugoiMed', stocks:'chPhoneStocks', weather:'chPhoneWeather', lessfun:'chPhoneLessFun', phone:'chPhonePhone', music:'chPhoneMusic' };
+            var _closeIdMap = { taxi:'chPhoneTaxi', jobs:'chPhoneJobs', garage:'chPhoneGarage', settings:'chPhoneSettings', battery:'chPhoneBatteryView', alerts:'chPhoneAlerts', display:'chPhoneDisplay', venmo:'chPhoneVenmo', venmosettings:'chPhoneVenmoSettings', phonesettings:'chPhonePhoneSettings', wallpaper:'chPhoneWallpaper', password:'chPhonePassword', sugoimed:'chPhoneSugoiMed', stocks:'chPhoneStocks', weather:'chPhoneWeather', lessfun:'chPhoneLessFun', phone:'chPhonePhone', music:'chPhoneMusic' };
             var _homeEl = document.getElementById('chPhoneHome');
             var _closeEl = document.getElementById(_closeIdMap[chPhoneApp] || '');
             var _closeIcon = null;
@@ -4179,7 +4182,7 @@
                 return;
             }
         }
-        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'weather' || app === 'lessfun' || app === 'phone' || app === 'phonesettings' || app === 'wallpaper' || app === 'music') ? app : 'home';
+        chPhoneApp = (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'weather' || app === 'lessfun' || app === 'phone' || app === 'phonesettings' || app === 'wallpaper' || app === 'password' || app === 'music') ? app : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
@@ -4204,6 +4207,8 @@
         if (phonesettings) phonesettings.classList.toggle('is-app-open', chPhoneApp === 'phonesettings');
         var wallpaper = document.getElementById('chPhoneWallpaper');
         if (wallpaper) wallpaper.classList.toggle('is-app-open', chPhoneApp === 'wallpaper');
+        var passwordView = document.getElementById('chPhonePassword');
+        if (passwordView) passwordView.classList.toggle('is-app-open', chPhoneApp === 'password');
         var sugoimed = document.getElementById('chPhoneSugoiMed');
         if (sugoimed) sugoimed.classList.toggle('is-app-open', chPhoneApp === 'sugoimed');
         var stocks = document.getElementById('chPhoneStocks');
@@ -5187,6 +5192,7 @@
         if (kind === 'alerts') return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.8 12h8.4l-1.1-1.6V7a3.1 3.1 0 0 0-6.2 0v3.4L3.8 12Z" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/><path d="M6.6 13.3a1.4 1.4 0 0 0 2.8 0" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>';
         if (kind === 'display') return '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="#fff"/><g stroke="#fff" stroke-width="1.4" stroke-linecap="round"><path d="M8 1.8v1.5M8 12.7v1.5M1.8 8h1.5M12.7 8h1.5M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1"/></g></svg>';
         if (kind === 'wallpaper') return '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2" fill="none" stroke="#fff" stroke-width="1.4"/><circle cx="10.5" cy="6.2" r="1.2" fill="#fff"/><path d="m2.8 11.2 3.1-3.1 2.4 2.4 2.1-2.1 2.9 2.8" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+        if (kind === 'password') return '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.2" y="7" width="9.6" height="7" rx="1.6" fill="none" stroke="#fff" stroke-width="1.4"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>';
         if (kind === 'venmo') return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 4.3h3.1l1.8 5.2 3.6-5.2h2.9l-4.1 8.2H7.3L3.2 4.3Z" fill="#fff"/></svg>';
         return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.3a5.4 5.4 0 0 0-4.7 8.1L2.5 13.5l3.4-.8A5.4 5.4 0 1 0 8 2.3Z" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.6 6.2c.2.8.8 1.9 1.4 2.5.6.6 1.7 1.2 2.5 1.4" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>';
     }
@@ -5216,7 +5222,7 @@
         var avatar = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17.5" fill="none" stroke="#0a84ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 7.4"/><circle cx="20" cy="20" r="10" fill="#0a84ff"/><circle cx="20" cy="17" r="3.3" fill="#fff"/><path d="M13.9 28c1.7-4.4 10.5-4.4 12.2 0" fill="#fff"/></svg>';
         var html = '<div class="ch-settings-group"><button type="button" class="ch-settings-row ch-settings-account" onclick="cityOpenVesperaStats()"><span class="ch-settings-avatar">' + avatar + '</span><span class="ch-settings-text"><span class="ch-settings-name">' + uname + '</span><span class="ch-settings-sub">LessFun Account</span></span><span class="ch-settings-chevron">\u203a</span></button></div>';
         html += '<div class="ch-settings-group">' + row('battery', 'battery', 'Battery') + row('alerts', 'alerts', 'Alerts') + row('display', 'display', 'Display') + '</div>';
-        html += '<div class="ch-settings-group">' + row('wallpaper', 'wallpaper', 'Wallpaper') + row('venmosettings', 'venmo', 'Venmo') + row('phonesettings', 'whatsapp', 'WhatsApp') + '</div>';
+        html += '<div class="ch-settings-group">' + row('wallpaper', 'wallpaper', 'Wallpaper') + row('password', 'password', 'Password') + row('venmosettings', 'venmo', 'Venmo') + row('phonesettings', 'whatsapp', 'WhatsApp') + '</div>';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
         var search = document.getElementById('chSettingsSearch');
         if (search) citySettingsSearchFilter(search.value);
@@ -5536,6 +5542,49 @@
         if (idxEl) idxEl.textContent = idx + '/50';
         var idxEl2 = document.getElementById('chPhoneWallpaperIndex2');
         if (idxEl2) idxEl2.textContent = idx + '/50';
+    }
+
+    function cityPhonePasswordSet() {
+        var input = document.getElementById('chPhonePasswordInput');
+        var v = input ? String(input.value || '').trim() : '';
+        var status = document.getElementById('chPhonePasswordStatus');
+        if (!v) { if (status) status.textContent = 'Enter a password.'; return; }
+        phonePassword = v;
+        try { localStorage.setItem('lessfun_phone_password', v); } catch (e) {}
+        if (input) input.value = '';
+        if (status) status.textContent = 'Password set.';
+    }
+    function cityPhonePasswordClear() {
+        phonePassword = '';
+        try { localStorage.removeItem('lessfun_phone_password'); } catch (e) {}
+        var status = document.getElementById('chPhonePasswordStatus');
+        if (status) status.textContent = 'Password cleared.';
+    }
+    function cityPhonePasswordPromptShow() {
+        var el = document.getElementById('chLockPass');
+        if (el) el.classList.add('is-open');
+        var input = document.getElementById('chLockPassInput');
+        if (input) { input.value = ''; try { input.focus(); } catch (e) {} }
+        var msg = document.getElementById('chLockPassMsg');
+        if (msg) msg.textContent = '';
+    }
+    function cityPhonePasswordPromptHide() {
+        var el = document.getElementById('chLockPass');
+        if (el) el.classList.remove('is-open');
+    }
+    function cityPhonePasswordSubmit() {
+        var input = document.getElementById('chLockPassInput');
+        var val = input ? String(input.value || '') : '';
+        var msg = document.getElementById('chLockPassMsg');
+        if (val === phonePassword) {
+            cityPhonePasswordPromptHide();
+            phonePasswordBypass = true;
+            phoneLocked = true;
+            cityPhonePowerToggle();
+            phonePasswordBypass = false;
+        } else {
+            if (msg) msg.textContent = 'Wrong password.';
+        }
     }
 
     function cityVenmoSetMessages(on) {
@@ -6002,6 +6051,10 @@
     function cityPhonePowerToggle() {
         if (phoneLocked && phoneUnlocking) return;
         var wasLocked = phoneLocked;
+        if (wasLocked && phonePassword && !phonePasswordBypass) {
+            cityPhonePasswordPromptShow();
+            return;
+        }
         phoneLocked = !phoneLocked;
         phonePoweredOff = phoneLocked;
         if (wasLocked && !phoneLocked) {
@@ -24587,6 +24640,11 @@
                                 '<div class="ch-lock-clock" id="chLockClock">--:--</div>' +
                                 '<div class="ch-lock-date" id="chLockDate"></div>' +
                                 '<div class="ch-lock-hint">Press power to unlock</div>' +
+                                '<div class="ch-lock-pass" id="chLockPass">' +
+                                    '<input id="chLockPassInput" type="password" placeholder="Password" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cityPhonePasswordSubmit();}">' +
+                                    '<button type="button" onpointerdown="event.preventDefault();cityPhonePasswordSubmit()">Unlock</button>' +
+                                    '<div id="chLockPassMsg"></div>' +
+                                '</div>' +
                             '</div>' +
                             '<div class="ch-phone-top"><span class="ch-phone-clock" id="chPhoneClock">--:--</span><span class="ch-phone-status-right"><span class="ch-phone-signal" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span class="ch-phone-wifi" aria-hidden="true"><svg viewBox="0 0 16 16" width="9" height="9" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5.5C4.5 2 11.5 2 15 5.5"/><path d="M3.5 8C6 5.5 10 5.5 12.5 8"/><path d="M6 10.5C7.1 9.4 8.9 9.4 10 10.5"/><circle cx="8" cy="13" r="0.9" fill="#fff" stroke="none"/></svg></span><span id="chPhoneBattery">' + cityBattery + '%</span></span></div>' +
                             '<div class="ch-phone-home is-on" id="chPhoneHome">' +
@@ -24736,6 +24794,12 @@
                                         '<span id="chPhoneWallpaperIndex2" class="ch-job-sub" style="margin:0 8px;">1/50</span>' +
                                         '<button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneWallpaperNext()">\u203a</button>' +
                                     '</div></div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="ch-phone-jobs" id="chPhonePassword">' +
+                                '<div class="ch-jobs-head"><button type="button" class="ch-taxi-home" aria-label="Home" onpointerdown="event.preventDefault();cityPhoneSetApp(\'settings\')">\u2039</button><span class="ch-jobs-title">Password</span><span class="ch-jobs-count">LOCK</span></div>' +
+                                '<div class="ch-jobs-list" style="padding:8px;">' +
+                                    '<div class="ch-job-card"><div class="ch-job-name">Set password</div><div class="ch-job-sub">Used to unlock the phone</div><div class="ch-job-row"><input id="chPhonePasswordInput" type="password" placeholder="New password" style="width:100%;padding:6px;box-sizing:border-box;"></div><div class="ch-job-row" style="margin-top:6px;"><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhonePasswordSet()">SAVE</button><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhonePasswordClear()">CLEAR</button></div><div id="chPhonePasswordStatus" style="font-size:12px;opacity:.8;padding:4px 0;"></div></div>' +
                                 '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneGarage">' +
