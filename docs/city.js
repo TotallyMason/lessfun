@@ -5611,7 +5611,6 @@
         var val = input ? String(input.value || '') : '';
         var msg = document.getElementById('chLockPassMsg');
         if (val === phonePassword) {
-            cityPhonePasswordPromptHide();
             phonePasswordBypass = true;
             phoneLocked = true;
             cityPhonePowerToggle();
@@ -6149,6 +6148,7 @@
                         lockEl.classList.remove('is-unlocking');
                         lockEl.style.transform = ''; lockEl.style.opacity = ''; lockEl.style.filter = '';
                         phoneUnlocking = false;
+                        cityPhonePasswordPromptHide();
                     }
                     try { outAnim.cancel(); } catch (e) {}
                 };
@@ -6157,11 +6157,13 @@
                     lockEl.classList.remove('is-unlocking');
                     lockEl.style.transform = ''; lockEl.style.opacity = ''; lockEl.style.filter = '';
                     phoneUnlocking = false;
+                    cityPhonePasswordPromptHide();
                 };
             } else if (lockEl) {
                 lockEl.classList.remove('is-on');
                 lockEl.classList.remove('is-unlocking');
                 phoneUnlocking = false;
+                cityPhonePasswordPromptHide();
             }
             cityPhonePowerApply();
             return;

@@ -14304,11 +14304,12 @@ body.battery-saver .site-snow{display:none}
 .ch-lock-clock { font-size:46px; font-weight:200; letter-spacing:-.02em; line-height:1; color:#fff; text-shadow:0 0 22px rgba(255,255,255,.35); }
 .ch-lock-date { font-size:12px; font-weight:500; opacity:.92; color:#fff; }
 .ch-lock-hint { margin-top:auto; margin-bottom:20px; font-size:8px; opacity:.32; }
-.ch-lock-pass { position:absolute; inset:0; z-index:2; display:flex; flex-direction:column; align-items:center; box-sizing:border-box; padding:60px 10px 14px; color:#fff; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif; opacity:0; transition:opacity .25s ease; pointer-events:none; }
-.ch-lock-pass.is-open { opacity:1; pointer-events:auto; }
+.ch-lock-pass { position:absolute; inset:0; z-index:2; display:flex; flex-direction:column; align-items:center; box-sizing:border-box; padding:60px 10px 14px; color:#fff; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif; transform:translateY(100%); opacity:0; transition:transform .34s cubic-bezier(.22,1,.36,1), opacity .25s ease; pointer-events:none; }
+.ch-lock-pass.is-open { transform:translateY(0); opacity:1; pointer-events:auto; }
+.ch-lock-clock, .ch-lock-date, .ch-lock-hint { transition:transform .34s cubic-bezier(.22,1,.36,1), opacity .34s ease; }
 .ch-phone-lock:has(.ch-lock-pass.is-open) .ch-lock-clock,
 .ch-phone-lock:has(.ch-lock-pass.is-open) .ch-lock-date,
-.ch-phone-lock:has(.ch-lock-pass.is-open) .ch-lock-hint { display:none; }
+.ch-phone-lock:has(.ch-lock-pass.is-open) .ch-lock-hint { transform:translateY(-40px); opacity:0; pointer-events:none; }
 .ch-phone-lock:has(.ch-lock-pass.is-open)::after { content:""; position:absolute; inset:0; z-index:0; background:rgba(0,0,0,.6); }
 .ch-lock-pass-title { font-size:13px; font-weight:500; letter-spacing:.01em; margin-bottom:12px; }
 .ch-lock-dots { display:flex; gap:11px; justify-content:center; margin:0 0 2px; }
