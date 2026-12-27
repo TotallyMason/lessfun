@@ -6010,6 +6010,34 @@
             if (homeEl && homeEl.animate) {
                 homeEl.animate([{ opacity: 0, transform: 'scale(0.96)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 360, easing: 'cubic-bezier(.22,1,.36,1)' });
             }
+            // app icons fly in from the closest screen corner
+            (function() {
+                if (!homeEl) return;
+                var phoneEl = document.getElementById('chPhone');
+                var screenEl = phoneEl ? phoneEl.querySelector('.ch-phone-screen') : null;
+                if (screenEl) screenEl.style.overflow = 'visible';
+                requestAnimationFrame(function() {
+                    var srect = screenEl ? screenEl.getBoundingClientRect() : homeEl.getBoundingClientRect();
+                    var apps = homeEl.querySelectorAll('.ch-home-app');
+                    for (var i = 0; i < apps.length; i++) {
+                        var app = apps[i];
+                        var r = app.getBoundingClientRect();
+                        var cx = (r.left + r.width / 2) - srect.left;
+                        var cy = (r.top + r.height / 2) - srect.top;
+                        var fromX = cx < srect.width / 2 ? -srect.width : srect.width;
+                        var fromY = cy < srect.height / 2 ? -srect.height : srect.height;
+                        var delay = Math.min(220, Math.round(Math.hypot(fromX, fromY) * 0.12));
+                        var anim = app.animate([
+                            { transform: 'translate(' + fromX + 'px,' + fromY + 'px) scale(0.55)', opacity: 0 },
+                            { transform: 'translate(0,0) scale(1)', opacity: 1 }
+                        ], { duration: 700, delay: delay, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' });
+                        (function(a) {
+                            if (a && a.onfinish) a.onfinish = function() { a.cancel(); app.style.transform = ''; app.style.opacity = ''; };
+                        })(anim);
+                    }
+                });
+                setTimeout(function() { if (screenEl) screenEl.style.overflow = ''; }, 1000);
+            })();
             if (lockEl && lockEl.animate) {
                 lockEl.classList.add('is-unlocking');
                 var outAnim = lockEl.animate([
