@@ -4510,7 +4510,7 @@
     var chHomePage = 0, chHomePages = 1;
     var chHomeGesture = null, chHomeDragGhost = null;
     var chHomeLongTimer = 0;
-    var chHomeWheelAcc = 0, chHomeWheelLast = 0, chHomeWheelLockUntil = 0;
+    var chHomeWheelAcc = 0, chHomeWheelLast = 0, chHomeWheelLockUntil = 0, chHomeWheelAxis = 0, chHomeWheelAxisUntil = 0;
 
     function cityHomeLoadOrder() {
         if (Array.isArray(chHomeOrder)) return;
@@ -4560,14 +4560,14 @@
         }
         var staticBtn = chHomeStaticButtons ? chHomeStaticButtons[key] : null;
         if (!staticBtn) return null;
-        staticBtn.classList.remove('is-drag-source', 'is-uninstall-ready');
+        staticBtn.classList.remove('is-drag-source', 'is-drag-ready', 'is-uninstall-ready');
         staticBtn.style.opacity = '';
         return staticBtn;
     }
     function cityHomeApplyTransform(animate) {
         var track = document.getElementById('chHomeTrack');
         if (!track) return;
-        track.style.transition = animate ? 'transform .28s cubic-bezier(.22,1,.36,1)' : 'none';
+        track.style.transition = animate ? 'transform .34s cubic-bezier(.22,.68,.24,1)' : 'none';
         track.style.transform = 'translateX(' + (-chHomePage * 100) + '%)';
     }
     function cityHomeRenderDots() {
@@ -4576,7 +4576,7 @@
         if (chHomePages <= 1) { dots.style.display = 'none'; dots.innerHTML = ''; return; }
         dots.style.display = 'flex';
         var html = '';
-        for (var i = 0; i < chHomePages; i++) html += `<span class='ch-home-dot${i === chHomePage ? ' is-on' : ''}'></span>`;
+        for (var i = 0; i < chHomePages; i++) html += `<span class='ch-home-dot${i === chHomePage ? ' is-on' : ''}' data-page='${i}'></span>`;
         dots.innerHTML = html;
     }
     function cityHomeRender(animate) {
@@ -4611,8 +4611,11 @@
         chHomePage = Math.max(0, Math.min(chHomePages - 1, page));
         cityHomeApplyTransform(animate !== false);
         cityHomeRenderDots();
-        var ready = document.querySelectorAll('.ch-home-app.is-uninstall-ready');
-        for (var i = 0; i < ready.length; i++) ready[i].classList.remove('is-uninstall-ready');
+        cityHomeClearReady();
+    }
+    function cityHomeClearReady() {
+        var ready = document.querySelectorAll('.ch-home-app.is-uninstall-ready, .ch-home-app.is-drag-ready');
+        for (var i = 0; i < ready.length; i++) ready[i].classList.remove('is-uninstall-ready', 'is-drag-ready');
     }
     function cityHomePagerWidth() {
         var track = document.getElementById('chHomeTrack');
@@ -4625,7 +4628,7 @@
     }
     function cityHomeStartDrag(g, x, y) {
         if (!g || !g.btn) return;
-        g.btn.classList.remove('is-uninstall-ready');
+        g.btn.classList.remove('is-drag-ready', 'is-uninstall-ready');
         g.btn.classList.add('is-drag-source');
         var ghost = g.btn.cloneNode(true);
         ghost.classList.remove('is-uninstall-ready', 'is-drag-source');
@@ -4653,7 +4656,7 @@
         else if (x > pr.right - edge) want = chHomePage + 1;
         if (want !== chHomePage && want >= 0 && want < chHomePages) {
             if (g.edgeDir !== want) { g.edgeDir = want; g.edgeSince = Date.now(); }
-            else if (Date.now() - g.edgeSince > 450) {
+            else if (Date.now() - g.edgeSince > 420) {
                 g.edgeSince = Date.now();
                 cityHomeSetPage(want, false);
             }
@@ -4663,11 +4666,17 @@
         if (!grid) return;
         var gr = grid.getBoundingClientRect();
         var first = grid.querySelector('.ch-home-app');
-        var gap = 8;
-        try { var cs = window.getComputedStyle(grid); gap = parseFloat(cs.rowGap || cs.gap || '8') || 8; } catch (e) {}
-        var rowH = (first ? first.getBoundingClientRect().height : 48) + gap;
-        var col = Math.floor((x - gr.left) / Math.max(1, gr.width / 4));
-        var row = Math.floor((y - gr.top) / Math.max(1, rowH));
+        var colGap = 8, rowGap = 8;
+        try {
+            var cs = window.getComputedStyle(grid);
+            colGap = parseFloat(cs.columnGap || cs.gap || '8') || 8;
+            rowGap = parseFloat(cs.rowGap || cs.gap || '8') || 8;
+        } catch (e) {}
+        var fr = first ? first.getBoundingClientRect() : null;
+        var colStep = fr ? fr.width + colGap : gr.width / 4;
+        var rowStep = fr ? fr.height + rowGap : 48;
+        var col = fr ? Math.round((x - (fr.left + fr.width / 2)) / Math.max(1, colStep)) : 0;
+        var row = fr ? Math.round((y - (fr.top + fr.height / 2)) / Math.max(1, rowStep)) : 0;
         if (col < 0) col = 0; if (col > 3) col = 3;
         if (row < 0) row = 0; if (row > 2) row = 2;
         var target = chHomePage * CH_HOME_PAGE_SIZE + row * 4 + col;
@@ -4686,6 +4695,7 @@
     }
     function cityHomeEndDrag(g) {
         cityHomeClearLong();
+        if (g && g.btn) g.btn.classList.remove('is-drag-source', 'is-drag-ready', 'is-uninstall-ready');
         if (chHomeDragGhost && chHomeDragGhost.parentNode) chHomeDragGhost.parentNode.removeChild(chHomeDragGhost);
         chHomeDragGhost = null;
         if (g && g.mode === 'drag') {
@@ -4725,13 +4735,22 @@
             }
             return;
         }
+        var dot = target && target.closest ? target.closest('.ch-home-dot') : null;
+        if (dot) {
+            e.preventDefault(); e.stopPropagation();
+            var dotPage = parseInt(dot.getAttribute('data-page'), 10);
+            if (!isNaN(dotPage)) cityHomeSetPage(dotPage, true);
+            return;
+        }
         var root = cityHomeRoot();
         if (!root) return;
         e.preventDefault(); e.stopPropagation();
         cityHomeClearLong();
+        cityHomeClearReady();
         var g = {
             id: e.pointerId,
             startX: e.clientX, startY: e.clientY, startT: Date.now(),
+            lastMoveX: e.clientX, lastMoveT: Date.now(), velX: 0,
             btn: btn, key: btn ? (btn.getAttribute('data-app') || '') : '',
             mode: 'pending', dragPx: 0, edgeDir: -1, edgeSince: 0
         };
@@ -4742,7 +4761,8 @@
                 chHomeLongTimer = 0;
                 if (chHomeGesture !== g || g.mode !== 'pending') return;
                 g.mode = 'dragready';
-                cityStoreShowUninstall(g.btn);
+                g.btn.classList.add('is-drag-ready');
+                if (g.key.indexOf('store:') === 0) cityStoreShowUninstall(g.btn);
                 try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) {}
             }, 520);
         }
@@ -4753,13 +4773,14 @@
         var dx = e.clientX - g.startX;
         var dy = e.clientY - g.startY;
         if (g.mode === 'pending') {
-            if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 0.5) {
+            if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
                 cityHomeClearLong();
-                g.mode = 'swipe';
-            } else if (Math.abs(dy) > 12) {
-                cityHomeClearLong();
-                g.mode = 'cancelled';
-                return;
+                if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+                    g.mode = 'swipe';
+                } else if (Math.abs(dy) > Math.abs(dx) * 1.15 || Math.abs(dx) > 14 || Math.abs(dy) > 14) {
+                    g.mode = 'cancelled';
+                    return;
+                }
             }
         }
         if (g.mode === 'dragready') {
@@ -4775,8 +4796,15 @@
             var track = document.getElementById('chHomeTrack');
             if (!track) return;
             var w = cityHomePagerWidth();
+            var now = Date.now();
+            var lastX = g.lastMoveX != null ? g.lastMoveX : g.startX;
+            var lastT = g.lastMoveT || g.startT;
+            var dtm = now - lastT;
+            if (dtm > 0) g.velX = (e.clientX - lastX) / dtm;
+            g.lastMoveX = e.clientX;
+            g.lastMoveT = now;
             var px = dx;
-            if ((chHomePage <= 0 && px > 0) || (chHomePage >= chHomePages - 1 && px < 0)) px *= 0.35;
+            if ((chHomePage <= 0 && px > 0) || (chHomePage >= chHomePages - 1 && px < 0)) px *= 0.28;
             g.dragPx = px;
             track.style.transition = 'none';
             track.style.transform = 'translateX(' + ((-chHomePage * 100) + (px / w) * 100).toFixed(2) + '%)';
@@ -4800,17 +4828,16 @@
         } else if (g.mode === 'swipe') {
             var w = cityHomePagerWidth();
             var dx = g.dragPx || 0;
-            var dt = Math.max(1, Date.now() - g.startT);
-            var vel = Math.abs(dx) / dt;
-            var threshold = w * 0.18;
+            var vel = g.velX || 0;
+            var threshold = Math.min(46, Math.max(28, w * 0.2));
             var target = chHomePage;
-            if (dx < -threshold || (dx < -12 && vel > 0.45)) target = chHomePage + 1;
-            else if (dx > threshold || (dx > 12 && vel > 0.45)) target = chHomePage - 1;
+            if (dx < -threshold || (dx < -10 && vel < -0.35)) target = chHomePage + 1;
+            else if (dx > threshold || (dx > 10 && vel > 0.35)) target = chHomePage - 1;
             cityHomeSetPage(target, true);
         } else if (g.mode === 'drag') {
             cityHomeEndDrag(g);
         } else if (g.mode === 'dragready') {
-            // keep the uninstall X visible after a long press without movement
+            if (g.btn) g.btn.classList.remove('is-drag-ready');
         } else {
             cityHomeApplyTransform(true);
         }
@@ -4820,26 +4847,40 @@
         if (!g || (e.pointerId != null && e.pointerId !== g.id)) return;
         cityHomeClearLong();
         chHomeGesture = null;
+        var root = cityHomeRoot();
+        if (root) { try { root.releasePointerCapture(e.pointerId); } catch (err) {} }
+        cityHomeClearReady();
         if (g.mode === 'drag') cityHomeEndDrag(g);
         else cityHomeApplyTransform(true);
     }
     function cityHomeWheel(e) {
-        if (chPhoneApp !== 'home' || chHomePages <= 1) return;
+        if (chPhoneApp !== 'home' || chHomePages <= 1 || chHomeGesture) return;
         var dx = Number(e.deltaX) || 0;
         var dy = Number(e.deltaY) || 0;
-        var d = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+        if (e.deltaMode === 1) { dx *= 16; dy *= 16; }
+        else if (e.deltaMode === 2) {
+            var unit = Math.max(1, cityHomePagerWidth());
+            dx *= unit; dy *= unit;
+        }
+        var now = Date.now();
+        if (now > chHomeWheelAxisUntil) chHomeWheelAxis = 0;
+        if (!chHomeWheelAxis) {
+            if (Math.abs(dx) > Math.abs(dy) * 1.2) chHomeWheelAxis = 1;
+            else if (Math.abs(dy) > Math.abs(dx) * 1.2) chHomeWheelAxis = 2;
+        }
+        var d = chHomeWheelAxis === 1 ? dx : (chHomeWheelAxis === 2 ? dy : (Math.abs(dx) > Math.abs(dy) ? dx : dy));
         if (!d) return;
         e.preventDefault();
         e.stopPropagation();
-        var now = Date.now();
+        if (chHomeWheelAxis) chHomeWheelAxisUntil = now + 180;
         if (now < chHomeWheelLockUntil) return;
-        if (now - chHomeWheelLast > 260) chHomeWheelAcc = 0;
+        if (now - chHomeWheelLast > 220) chHomeWheelAcc = 0;
         chHomeWheelLast = now;
         chHomeWheelAcc += d;
-        if (Math.abs(chHomeWheelAcc) < 36) return;
+        if (Math.abs(chHomeWheelAcc) < 28) return;
         var dir = chHomeWheelAcc > 0 ? 1 : -1;
         chHomeWheelAcc = 0;
-        chHomeWheelLockUntil = now + 480;
+        chHomeWheelLockUntil = now + 380;
         cityHomeSetPage(chHomePage + dir, true);
     }
     function cityHomeInit() {

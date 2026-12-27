@@ -15408,16 +15408,20 @@ input, textarea, button, select, option {
 .ch-phone:has(:is(#chPhoneAppStore,#chPhoneStoreApp).is-app-open) .ch-phone-battery .ch-battery-nub { fill:#c7c7cc !important; }
 .ch-phone:has(:is(#chPhoneAppStore,#chPhoneStoreApp).is-app-open) .ch-phone-battery.is-full .ch-battery-nub { fill:#000 !important; }
 .ch-home-pager { position:relative; width:100%; margin-top:12px; padding:6px 6px 0; box-sizing:border-box; overflow:hidden; touch-action:none; flex:0 0 auto; }
-.ch-home-track { display:flex; width:100%; transition:transform .28s cubic-bezier(.22,1,.36,1); will-change:transform; }
+.ch-home-track { display:flex; width:100%; transition:transform .34s cubic-bezier(.22,.68,.24,1); will-change:transform; }
 .ch-home-page { flex:0 0 100%; width:100%; box-sizing:border-box; }
 .ch-home-page .ch-home-apps { margin-top:0; max-height:none; overflow:visible; padding-bottom:0; }
-.ch-home-dots { display:none; justify-content:center; align-items:center; gap:5px; margin-top:6px; flex:0 0 auto; }
-.ch-home-dot { width:5px; height:5px; border-radius:50%; background:rgba(255,255,255,.35); transition:background .2s ease, transform .2s ease; }
-.ch-home-dot.is-on { background:#fff; transform:scale(1.15); }
-.ch-home-app.is-drag-source { opacity:.25; }
-.ch-home-drag-ghost { position:fixed; z-index:9999; pointer-events:none; margin:0; border:0; background:transparent; color:#fff; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif; transform:translate(-50%,-50%) scale(1.12); opacity:.95; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.ch-home-dots { display:none; justify-content:center; align-items:center; flex-wrap:wrap; gap:4px 6px; margin-top:7px; padding:0 8px; flex:0 0 auto; }
+.ch-home-dot { position:relative; width:5px; height:5px; border-radius:999px; background:rgba(255,255,255,.32); transition:width .26s cubic-bezier(.22,.68,.24,1), background .2s ease; }
+.ch-home-dot::after { content:""; position:absolute; inset:-6px; border-radius:999px; }
+.ch-home-dot.is-on { width:14px; background:rgba(255,255,255,.95); }
+.ch-home-app.is-drag-ready .ch-home-app-icon { transform:scale(.9); filter:brightness(.9); }
+.ch-home-app.is-drag-source { opacity:.22; }
+.ch-home-app.is-drag-source .ch-home-app-icon { transform:scale(.86); filter:saturate(.7); }
+.ch-home-drag-ghost { position:fixed; z-index:9999; pointer-events:none; margin:0; border:0; background:transparent; color:#fff; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif; transform:translate(-50%,-50%) scale(1.14); opacity:.96; display:flex; flex-direction:column; align-items:center; gap:4px; will-change:left,top; }
 .ch-home-drag-ghost .ch-home-app-x { display:none !important; }
-.ch-home-drag-ghost .ch-home-app-icon { box-shadow:0 10px 24px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.28); }
+.ch-home-drag-ghost .ch-home-app-icon { box-shadow:0 14px 30px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.3); }
+.ch-home-drag-ghost .ch-home-app-name { color:#fff; text-shadow:0 2px 8px rgba(0,0,0,.8); }
 .ch-home-app-icon-wrap { position:relative; display:inline-flex; }
 .ch-home-app-x { position:absolute; top:-4px; left:-4px; width:14px; height:14px; border-radius:50%; background:#fff; color:#111; font-size:11px; font-weight:800; line-height:1; display:none; place-items:center; box-shadow:0 1px 3px rgba(0,0,0,.35); cursor:pointer; z-index:2; }
 .ch-home-app.is-uninstall-ready .ch-home-app-x { display:grid; }
