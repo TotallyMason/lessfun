@@ -142,9 +142,14 @@
         heartbeat: 'heartbeat.mp3', gun_reload: 'gun_reload.mp3',
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
         earthquake: 'earthquake.wav', familymart: 'familymart.mp3',
-        dontdontdonki: 'YTSave.to_YouTube_Media_BlvadQCsAps_DONKI-日文主題曲_008_vbr.mp3'
+        dontdontdonki: 'YTSave.to_YouTube_Media_BlvadQCsAps_DONKI-日文主題曲_008_vbr.mp3',
+        noise: 'noise.mp3', building: 'building.mp3', rain: 'rain.mp3',
+        voice_local_01: 'npc/local_01.mp3', voice_local_02: 'npc/local_02.mp3', voice_local_03: 'npc/local_03.mp3',
+        voice_local_04: 'npc/local_04.mp3', voice_local_05: 'npc/local_05.mp3', voice_local_06: 'npc/local_06.mp3',
+        voice_local_07: 'npc/local_07.mp3', voice_local_08: 'npc/local_08.mp3', voice_local_09: 'npc/local_09.mp3',
+        voice_local_10: 'npc/local_10.mp3', voice_local_11: 'npc/local_11.mp3', voice_local_12: 'npc/local_12.mp3'
     };
-    var AUDIO_VER = '20261581';
+    var AUDIO_VER = '20261228';
 
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
@@ -654,6 +659,9 @@
     function pedRoleLines(role) {
         return PED_ROLE_LINES[role] || PED_ROLE_LINES.local;
     }
+    var NPC_VOICE_LINES = {
+        local: ['voice_local_01', 'voice_local_02', 'voice_local_03', 'voice_local_04', 'voice_local_05', 'voice_local_06', 'voice_local_07', 'voice_local_08', 'voice_local_09', 'voice_local_10', 'voice_local_11', 'voice_local_12']
+    };
     var PED_URGENT_LINES = [
         'Somebody call the cops!',
         'Please, do not do this!',
@@ -817,6 +825,25 @@
         if (dur && dur > 0) { try { src.stop(t + dur); } catch (e) {} }
     }
 
+    function playNpcVoice(role, idx) {
+        var map = NPC_VOICE_LINES[role];
+        if (!map || !sound.ctx || !sound.master || !sound.buffers) return;
+        var key = map[((idx % map.length) + map.length) % map.length];
+        if (!key || !sound.buffers[key]) return;
+        if (sound.npcVoice) {
+            try { sound.npcVoice.stop(); } catch (e) {}
+            sound.npcVoice = null;
+        }
+        var src = sound.ctx.createBufferSource();
+        src.buffer = sound.buffers[key];
+        var gain = sound.ctx.createGain();
+        gain.gain.value = 0.95;
+        src.connect(gain);
+        gain.connect(sound.master);
+        src.onended = function () { if (sound.npcVoice === src) sound.npcVoice = null; };
+        try { src.start(0); sound.npcVoice = src; } catch (e) {}
+    }
+
     function stopAudioLoop(name) {
         var loop = sound.loops[name];
         if (!loop) return;
@@ -936,6 +963,8 @@
         sound.loops = {};
         sound.screech = null;
         sound.driftSmooth = null;
+        sound.ambience = null;
+        sound.npcVoice = null;
         sound.loading = false;
     }
 
@@ -1078,6 +1107,25 @@
             setAudioLoop('sirenCop', 'siren', 0, 1, 0);
             setAudioLoop('radio', 'siren', 0, 0.95, 0);
         }
+
+        // City ambience: street noise outside, building music in interiors (not home), rain during rain.
+        var amb = sound.ambience || (sound.ambience = { noise: 0, building: 0, rain: 0 });
+        var ambNoiseT = 0, ambBuildingT = 0, ambRainT = 0;
+        if (S.started && !S.over) {
+            if (S.scene === 'wh' && S.wh) {
+                if (S.wh.kind !== 'home') ambBuildingT = 0.46;
+            } else if (S.scene === 'city') {
+                if (S.weather === 'rain') ambRainT = 0.55;
+                else ambNoiseT = 0.4;
+            }
+        }
+        var ambK = 1 - Math.exp(-dt * 1.15);
+        amb.noise += (ambNoiseT - amb.noise) * ambK;
+        amb.building += (ambBuildingT - amb.building) * ambK;
+        amb.rain += (ambRainT - amb.rain) * ambK;
+        setAudioLoop('ambNoise', 'noise', amb.noise, 1, 0);
+        setAudioLoop('ambBuilding', 'building', amb.building, 1, 0);
+        setAudioLoop('ambRain', 'rain', amb.rain, 1, 0);
     }
 
     /* ------------------------- world ------------------------- */
@@ -9641,19 +9689,56 @@
         if (S.weather === 'fog') {
             ctx.save();
             var fg = ctx.createLinearGradient(0, 0, 0, h);
-            fg.addColorStop(0, 'rgba(205,220,230,.22)');
-            fg.addColorStop(0.5, 'rgba(215,228,236,.12)');
-            fg.addColorStop(1, 'rgba(205,220,230,.22)');
+            fg.addColorStop(0, 'rgba(158,184,202,0.26)');
+            fg.addColorStop(0.45, 'rgba(190,212,226,0.13)');
+            fg.addColorStop(1, 'rgba(126,156,178,0.28)');
             ctx.fillStyle = fg;
             ctx.fillRect(0, 0, w, h);
-            ctx.fillStyle = 'rgba(230,240,248,.05)';
-            for (var f = 0; f < 18; f++) {
-                var fx = ((((f * 211 + S.time * 14 + S.cam.x * 0.08) % (w + 260)) + (w + 260)) % (w + 260)) - 130;
-                var fy = ((f * 97 + Math.sin(S.time * 0.25 + f * 1.7) * 24) % (h + 120)) - 60;
-                ctx.beginPath();
-                ctx.arc(fx, fy, 95 + (f % 3) * 20, 0, TAU);
-                ctx.fill();
+            if (!drawWeatherOverlay.fogSprite) {
+                var fc = document.createElement('canvas');
+                fc.width = fc.height = 256;
+                var fgx = fc.getContext('2d');
+                var frg = fgx.createRadialGradient(128, 128, 10, 128, 128, 128);
+                frg.addColorStop(0, 'rgba(228,240,248,0.62)');
+                frg.addColorStop(0.4, 'rgba(216,232,242,0.34)');
+                frg.addColorStop(0.75, 'rgba(202,220,234,0.10)');
+                frg.addColorStop(1, 'rgba(200,220,235,0)');
+                fgx.fillStyle = frg;
+                fgx.fillRect(0, 0, 256, 256);
+                drawWeatherOverlay.fogSprite = fc;
             }
+            var fogSprite = drawWeatherOverlay.fogSprite;
+            var puffCount = 18;
+            for (var f = 0; f < puffCount; f++) {
+                var layer = f % 3;
+                var spanX = w + 760;
+                var speed = 9 + layer * 7;
+                var rawX = f * 211.7 + S.time * speed + S.cam.x * (0.05 + layer * 0.05);
+                var fx = ((rawX % spanX) + spanX) % spanX - 380;
+                var spanY = h + 520;
+                var rawY = f * 149.3 + Math.sin(S.time * 0.13 + f * 1.9) * 42 + S.cam.y * (0.04 + layer * 0.03);
+                var fy = ((rawY % spanY) + spanY) % spanY - 260;
+                var pw = 520 + (f % 4) * 170 + layer * 90;
+                var ph = 210 + (f % 3) * 90 + layer * 60;
+                ctx.globalAlpha = 0.16 + layer * 0.07;
+                ctx.drawImage(fogSprite, fx - pw * 0.5, fy - ph * 0.5, pw, ph);
+            }
+            ctx.globalAlpha = 1;
+            for (var fb = 0; fb < 3; fb++) {
+                var by = h * (0.26 + fb * 0.27) + Math.sin(S.time * 0.19 + fb * 2.1) * 34 + S.cam.y * 0.04;
+                var bx = Math.sin(S.time * 0.06 + fb * 1.7) * w * 0.22 + S.cam.x * 0.04;
+                var bw = w * 1.5;
+                var bh = h * (0.30 + (fb % 2) * 0.08);
+                ctx.globalAlpha = 0.22 - fb * 0.03;
+                ctx.drawImage(fogSprite, w * 0.5 + bx - bw * 0.5, by - bh * 0.5, bw, bh);
+            }
+            ctx.globalAlpha = 1;
+            var vgf = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.16, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.6);
+            vgf.addColorStop(0, 'rgba(10,16,24,0)');
+            vgf.addColorStop(0.68, 'rgba(10,16,24,0.10)');
+            vgf.addColorStop(1, 'rgba(6,10,16,0.46)');
+            ctx.fillStyle = vgf;
+            ctx.fillRect(0, 0, w, h);
             ctx.restore();
             return;
         }
@@ -11583,6 +11668,7 @@
             var _pls = (ped.lines && ped.lines.length) ? ped.lines : pedRoleLines(ped.role || 'local');
             ped.talkIdx = ped.talkIdx == null ? 0 : (ped.talkIdx + 1) % _pls.length;
             speak(ped.name || 'Local', _pls[ped.talkIdx]);
+            playNpcVoice(ped.role || 'local', ped.talkIdx);
             playSfx('door', 0.25, 1.5, 0.2);
             return;
         }
