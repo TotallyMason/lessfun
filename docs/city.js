@@ -3124,6 +3124,7 @@
         var inflMigrated = Number(sv.infl) === 1;
         if (!inflMigrated) S.best *= YEN_INFL;
         S.home = sv.home || null;
+        cityHomeMigrate();
         var _svHp = Number(sv.hp);
         if (!isFinite(_svHp) || _svHp <= 0) _svHp = 100;
         S.player.hp = Math.max(1, Math.min(S.player.maxHp || 100, _svHp));
@@ -3395,6 +3396,19 @@
             if (remote.weatherSeq != null) S.weatherSeq = remote.weatherSeq;
             if (remote.tempTick != null) S.tempTick = remote.tempTick;
         }
+        remote.home = null;
+        if (payload.home && typeof payload.home === 'object') {
+            var _rhx = Number(payload.home.x), _rhy = Number(payload.home.y);
+            if (isFinite(_rhx) && isFinite(_rhy)) {
+                remote.home = {
+                    x: clamp(_rhx, WORLD_MIN, WORLD_MAX), y: clamp(_rhy, WORLD_MIN, WORLD_MAX),
+                    key: String(payload.home.key || '').slice(0, 48),
+                    kind: payload.home.kind === 'apartment' ? 'apartment' : 'house',
+                    locked: !!payload.home.locked,
+                    name: String(payload.home.name || '').slice(0, 48)
+                };
+            }
+        }
         var _rshots = Number(payload.shots);
         if (isFinite(_rshots)) remote.shots = Math.max(0, Math.floor(_rshots));
         if (cityMp.id === cityMp.hostId) cityShotsHeatCheck();
@@ -3601,6 +3615,7 @@
                 weather: S.weather || 'clear',
                 weatherT: Math.max(0, S.weatherT || 0),
                 weatherSeq: Math.max(0, S.weatherSeq || 0),
+                home: S.home ? { x: S.home.x, y: S.home.y, key: S.home.key || '', kind: S.home.kind || 'house', locked: !!S.home.locked, name: S.home.name || '' } : null,
                 shots: (S.shots || 0),
                 phone: playerPhoneNumber,
                 hp: Math.round(S.player.hp || 100),
@@ -16614,13 +16629,9 @@
 
     function buildPlaceInterior(b) {
         var idx = S.buildings.indexOf(b);
-        var _isHome = !!(b && b.home);
-        if (!_isHome && b && S.home && (b.kind === 'apartment' || b.kind === 'house')) {
-            var _bcx = b.x + b.w / 2, _bcy = b.y + b.h / 2;
-            if (len(_bcx - S.home.x, _bcy - S.home.y) < 50) _isHome = true;
-            else if (S.home.name && placeTitle(b.kind, idx + 1) === S.home.name) _isHome = true;
-        }
-        if (_isHome) return buildOwnedHomeInterior(b, idx);
+        var _homeInfo = (b && (b.kind === 'apartment' || b.kind === 'house')) ? cityHomeInfoForBuilding(b) : null;
+        var _isHome = !!(b && b.home) || !!(_homeInfo && _homeInfo.owned);
+        if (_isHome) return buildOwnedHomeInterior(b, idx, _homeInfo);
         var wh = buildWarehouseInterior(b, idx);
         var kind = b.kind === 'house' ? 'house' : b.kind;
         wh.kind = kind;
@@ -17185,10 +17196,14 @@
             toast('No time to hide \u00b7 get to ' + S.heist.dropName, '#ffd166');
             return;
         }
-        if (S.home && S.home.locked && (b.kind === 'apartment' || b.kind === 'house')) {
-            var _hcx = b.x + b.w / 2, _hcy = b.y + b.h / 2;
-            if (len(_hcx - S.home.x, _hcy - S.home.y) < 50) {
-                toast('Home is locked \u00b7 unlock it in the Home app', '#ffd166');
+        if (b.kind === 'apartment' || b.kind === 'house') {
+            var _hi = cityHomeInfoForBuilding(b);
+            if (!_hi.owned) {
+                cityHomeBuyFromDoor(b);
+                return;
+            }
+            if (_hi.locked) {
+                toast(_hi.mine ? 'Home is locked \u00b7 unlock it in the Home app' : 'Owner has locked this house', '#ffd166');
                 return;
             }
         }
@@ -17751,12 +17766,69 @@
         cityAtmRefresh();
     }
 
+    function cityHomeBuildingKey(b) {
+        if (!b) return '';
+        return (b.kind === 'apartment' ? 'apartment' : 'house') + ':' + Math.round(b.x + b.w / 2) + ',' + Math.round(b.y + b.h / 2);
+    }
+    function cityHomePriceForBuilding(b) {
+        return (b && b.kind === 'house') ? y(6500) : y(3200);
+    }
+    function cityHomeMatchBuilding(home, b) {
+        if (!home || !b) return false;
+        if (b.kind !== 'apartment' && b.kind !== 'house') return false;
+        if (home.key && home.key === cityHomeBuildingKey(b)) return true;
+        return len((b.x + b.w / 2) - home.x, (b.y + b.h / 2) - home.y) < 50;
+    }
+    function cityHomeInfoForBuilding(b) {
+        if (!b || (b.kind !== 'apartment' && b.kind !== 'house')) return null;
+        if (S.home && cityHomeMatchBuilding(S.home, b)) {
+            return { owned: true, mine: true, locked: !!S.home.locked, name: S.home.name || 'Your Home', owner: '' };
+        }
+        if (cityMp && cityMp.active && cityMp.remotes) {
+            for (var id in cityMp.remotes) {
+                var r = cityMp.remotes[id];
+                if (!r || !r.home) continue;
+                if (cityHomeMatchBuilding(r.home, b)) {
+                    return { owned: true, mine: false, locked: !!r.home.locked, name: r.home.name || 'Home', owner: r.name || 'Another player' };
+                }
+            }
+        }
+        return { owned: false, mine: false, locked: true, name: '', owner: '' };
+    }
+    function cityHomeMigrate() {
+        if (!S.home) return;
+        if (S.home.locked == null) S.home.locked = false;
+        if (!S.home.kind) S.home.kind = 'house';
+        if (!S.home.key) S.home.key = S.home.kind + ':' + Math.round(S.home.x) + ',' + Math.round(S.home.y);
+    }
+    function cityHomeBuyFromDoor(b) {
+        var p = S.player;
+        if (!p || !b) return;
+        if (S.home) { toast('You already own ' + (S.home.name || 'a home'), '#ffd166'); return; }
+        var price = cityHomePriceForBuilding(b);
+        var key = cityHomeBuildingKey(b);
+        var offer = S.homeBuyOffer || (S.homeBuyOffer = { key: '', until: 0 });
+        if (offer.key !== key || Date.now() > offer.until) {
+            offer.key = key; offer.until = Date.now() + 5000;
+            toast('This house is locked \u00b7 for sale \u00a5' + price.toLocaleString() + ' \u00b7 press E again to buy', '#ffd166');
+            return;
+        }
+        if (p.cash < price) { toast('Need \u00a5' + price.toLocaleString() + ' for this house', '#ff9aa8'); return; }
+        p.cash -= price;
+        var idx = S.buildings.indexOf(b);
+        var name = placeTitle(b.kind, idx + 1);
+        S.home = { name: name, kind: b.kind, lights: true, locked: false, garageDoor: false, x: b.x + b.w / 2, y: b.y + b.h / 2, price: price, key: key };
+        offer.key = ''; offer.until = 0;
+        writeSave();
+        toast('Bought ' + name + ' \u00b7 pinned on the map', '#7dffb0');
+    }
     function cityHomeIsOwned(wh) {
         if (!wh || !S.home) return false;
         if (wh.kind !== 'apartment' && wh.kind !== 'house' && wh.kind !== 'home') return false;
         if (wh.name && S.home.name && wh.name === S.home.name) return true;
         if (!wh.b) return false;
         var b = wh.b;
+        if (S.home.key && cityHomeBuildingKey(b) === S.home.key) return true;
         return len((b.x + b.w / 2) - S.home.x, (b.y + b.h / 2) - S.home.y) < 50;
     }
 
@@ -17772,11 +17844,12 @@
         }
     }
 
-    function buildOwnedHomeInterior(b, idx) {
+    function buildOwnedHomeInterior(b, idx, info) {
         var wh = buildWarehouseInterior(b, idx);
+        var _mine = !info || info.mine !== false;
         wh.kind = 'home';
-        wh.name = (S.home && S.home.name) || 'YOUR HOME';
-        wh.subtitle = 'YOUR HOME \u00b7 BED \u00b7 KITCHEN \u00b7 SHOWER \u00b7 GARAGE';
+        wh.name = (_mine && S.home && S.home.name) || (info && info.name) || 'YOUR HOME';
+        wh.subtitle = _mine ? 'YOUR HOME \u00b7 BED \u00b7 KITCHEN \u00b7 SHOWER \u00b7 GARAGE' : ('HOME OF ' + String((info && info.owner) || 'ANOTHER PLAYER').toUpperCase() + ' \u00b7 VISITING');
         wh.crates = [];
         wh.npcs = [];
         wh.furn = [
@@ -17786,15 +17859,16 @@
             { x: 0, y: 130, w: 110, h: 110, type: 'table' },
             { x: -520, y: 170, w: 70, h: 70, type: 'table' }
         ];
-        wh.stations = [
+        wh.stations = _mine ? [
             { x: 380, y: 190, type: 'sleep', label: 'SLEEP \u00b7 +25 HP & SAVE' },
             { x: 680, y: 280, type: 'wardrobe', label: 'WARDROBE \u00b7 CHANGE OUTFIT' },
             { x: 0, y: 310, type: 'homegarage', label: cityHomeGarageLabel() },
             { x: -430, y: -380, type: 'cook', label: 'KITCHEN \u00b7 COOK FOOD +50 HP' },
             { x: 630, y: 420, type: 'shower', label: 'SHOWER \u00b7 CLEAN UP' }
-        ];
+        ] : [];
         wh.door = { x: 0, y: wh.h / 2 - 30, w: 170, h: 60 };
-        wh.homeStations = true;
+        wh.homeStations = _mine;
+        if (!_mine) wh.visitor = true;
         return wh;
     }
 
@@ -17967,7 +18041,7 @@
         var price = wh.homePrice;
         if (p.cash < price) { toast('Need \u00a5' + price.toLocaleString() + ' for this place', '#ff9aa8'); return; }
         p.cash -= price;
-        S.home = { name: wh.name, kind: wh.kind, lights: true, locked: false, garageDoor: false, x: b ? (b.x + b.w / 2) : wh.b.x + wh.b.w / 2, y: b ? (b.y + b.h / 2) : wh.b.y + wh.b.h / 2, price: price };
+        S.home = { name: wh.name, kind: wh.kind, lights: true, locked: false, garageDoor: false, x: b ? (b.x + b.w / 2) : wh.b.x + wh.b.w / 2, y: b ? (b.y + b.h / 2) : wh.b.y + wh.b.h / 2, price: price, key: b ? cityHomeBuildingKey(b) : '' };
         if (S.wh === wh) cityHomeAddStations(wh);
         S.totalEarned += 0;
         writeSave();
@@ -31676,11 +31750,19 @@
         if (!S.player.car && !nearestCar()) {
             var place = nearestPlace();
             if (place) {
-                var placeName = place.kind === 'apartment' || place.kind === 'house'
-                    ? placeTitle(place.kind, S.buildings.indexOf(place) + 1)
-                    : placeTitle(place.kind, S.buildings.indexOf(place) + 1);
+                var placeName = placeTitle(place.kind, S.buildings.indexOf(place) + 1);
                 ctx.font = '800 10px ' + FONT;
                 var ptxt = 'E · enter ' + placeName;
+                if (place.kind === 'apartment' || place.kind === 'house') {
+                    var _phi = cityHomeInfoForBuilding(place);
+                    if (!_phi.owned) {
+                        ptxt = 'LOCKED · for sale ¥' + cityHomePriceForBuilding(place).toLocaleString();
+                    } else if (_phi.locked) {
+                        ptxt = _phi.mine ? 'LOCKED · unlock in the Home app' : 'Owner has locked this house';
+                    } else {
+                        ptxt = 'E · enter ' + (_phi.name || placeName);
+                    }
+                }
                 var pwid = ctx.measureText(ptxt).width + 34;
                 var pxx = (W - pwid) / 2;
                 glass(pxx, H - 118, pwid, 30, 15);
