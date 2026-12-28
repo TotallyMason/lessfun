@@ -3038,6 +3038,7 @@
         S.garageSpawned = false;
         S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, warnThreshold: 0, warnedFor: 0, slot: -1, autoPhone: false, alertOn: false };
         S.enteredCar = false;
+        S.carExitT = 0;
         S.tornadoAutoT = 100 + Math.random() * 60;
         S.tempTimer = 0;
         S.tempTick = 0;
@@ -12511,6 +12512,15 @@
         if (p.car) { toggleCar(); return; }
         if (heistInteract()) return;
         if (trainInteract()) return;
+        if (S.carExitT > 0) {
+            for (var _bld = 0; _bld < S.buildings.length; _bld++) {
+                var _bl = S.buildings[_bld];
+                if (!_bl.bay) continue;
+                if (nearBayDoor(_bl, p.x, p.y)) { enterWarehouse(_bl); return; }
+            }
+            var _priorityPlace = nearestPlace();
+            if (_priorityPlace) { enterPlace(_priorityPlace); return; }
+        }
         if (nearestCar()) { toggleCar(); return; }
         var vm = nearestVending();
         if (vm) { vendDrink(vm); return; }
@@ -12584,9 +12594,10 @@
             p.enterHidden = true;
             p.exitHop = 0; p.exitSpin = 0; p.exitScale = 1;
             var _esx = -Math.sin(car.angle), _esy = Math.cos(car.angle);
+            var _sideOff = (car.h || 24) * 0.45;
             S.anim = {
-                type: 'exit', t: 0, dur: 0.86, car: car,
-                fromX: car.x, fromY: car.y, toX: px, toY: py,
+                type: 'exit', t: 0, dur: 0.92, car: car,
+                fromX: car.x + _esx * _sideOff, fromY: car.y + _esy * _sideOff, toX: px, toY: py,
                 sideX: _esx, sideY: _esy,
                 angle: Math.atan2(py - car.y, px - car.x),
                 phase: 0, landed: false, slamDone: false
@@ -12602,12 +12613,12 @@
         var doorOff = (car.h || 24) * 0.5 + 14;
         car.vx = car.vy = 0; car.speed = 0; car.driver = 'none'; car.ai = null;
         S.anim = {
-            type: 'enter', t: 0, dur: stolen ? 1.05 : 0.78, car: car,
+            type: 'enter', t: 0, dur: stolen ? 1.12 : 0.9, car: car,
             fromX: p.x, fromY: p.y, toX: car.x, toY: car.y,
             doorX: car.x + dirX * doorOff, doorY: car.y + dirY * doorOff,
             fromAngle: p.angle || p.aim || car.angle,
             stolen: stolen, sideX: dirX, sideY: dirY, phase: 1, u: 0,
-            enterT: stolen ? 0.4 : 0.48, slamDone: false, driverSpawned: false,
+            enterT: stolen ? 0.42 : 0.5, slamDone: false, driverSpawned: false,
             driverColor: PED_COLORS[Math.floor(Math.random() * PED_COLORS.length) % PED_COLORS.length],
             toastText: car.boat ? 'Boat commandeered' : (car.heli ? 'Chopper commandeered' : (car.tank ? 'Tank stolen' : (stolen ? 'Carjacked' : '')))
         };
@@ -12673,6 +12684,7 @@
                 p.footAnim += dt * 8;
                 p.enterHop = Math.sin(_s2 * Math.PI) * (a.stolen ? 30 : 20);
                 p.enterSpin = _s2 * _s2 * (a.stolen ? 3.4 : 1.9);
+                a.car.animDip = Math.sin(_s2 * Math.PI) * (a.stolen ? 1 : 0.65);
                 var _closeStart = 0.72;
                 if (u < _closeStart) a.car.doorOpen = 1 + Math.sin((u - _enterT) / (_closeStart - _enterT) * Math.PI) * 0.05;
                 else {
@@ -12692,6 +12704,7 @@
                 car.driver = 'player';
                 car.speed = 0;
                 car.doorOpen = 0;
+                car.animDip = 0;
                 p.enterHop = 0; p.enterSpin = 0;
                 if (car.police) { car.police = false; crime(0.4, car.boat ? 'stealing a police boat' : 'stealing a police car'); }
                 p.car = car;
@@ -13134,19 +13147,24 @@
                 p.y = a.fromY + (a.toY - a.fromY) * _ss;
                 p.angle += norm(a.angle - p.angle) * Math.min(1, dt * 13);
                 p.aim = p.angle;
-                p.exitHop = Math.sin(_ss * Math.PI) * 26;
-                p.exitSpin = -(1 - _ss) * _ss * 2.6;
-                p.exitScale = 0.52 + _ss * 0.48;
+                p.exitHop = Math.sin(_ss * Math.PI) * 22;
+                p.exitSpin = -(1 - _ss) * _ss * 2.2;
+                p.exitScale = 0.52 + _ss * 0.48 + Math.sin(_ss * Math.PI) * 0.06;
                 p.footAnim += dt * 6;
+                a.car.animDip = Math.sin(_ss * Math.PI) * 0.55;
                 a.car.doorOpen = _ss < 0.7 ? 1 + Math.sin(_ss * Math.PI) * 0.04 : 1;
                 if (_ss >= 0.88 && !a.landed) {
                     a.landed = true;
                     playSfx('door', 0.3, 1.2, 0.24);
+                    for (var _ld = 0; _ld < 4; _ld++) part(a.toX + rnd(-6, 6), a.toY + rnd(-4, 4), rnd(-22, 22), rnd(-18, 2), rnd(0.25, 0.45), rnd(2, 3.6), 'rgba(200,210,220,.30)', 'smoke');
                 }
             }
             if (u >= _slamAt) {
                 var _dc = clamp((u - _slamAt) / 0.08, 0, 1);
                 a.car.doorOpen = 1 - _dc * _dc * (3 - 2 * _dc);
+                var _settle = clamp((u - _slamAt) / 0.12, 0, 1);
+                p.exitHop = Math.sin(_settle * Math.PI) * 3.5;
+                p.exitScale = 1 - Math.sin(_settle * Math.PI) * 0.05;
                 if (!a.slamDone && _dc >= 0.6) {
                     a.slamDone = true;
                     a.car.doorOpen = 0;
@@ -13159,6 +13177,8 @@
                 p.enterHidden = false;
                 p.exitHop = 0; p.exitSpin = 0; p.exitScale = 1;
                 a.car.doorOpen = 0;
+                a.car.animDip = 0;
+                S.carExitT = 3;
                 toast('On foot', '#9feaff');
                 S.anim = null;
             }
@@ -13748,6 +13768,7 @@
             else S.hpLag = S.player.hp;
         }
         if (S.saveT > 0) { S.saveT -= dt; if (S.saveT <= 0) writeSave(); }
+        if (S.carExitT > 0) S.carExitT = Math.max(0, S.carExitT - dt);
 
         // stream the city in chunks: generate ahead, discard what is behind
         streamWorld(false);
@@ -30435,6 +30456,8 @@
         ctx.save();
         ctx.translate(car.x + _carJx, car.y + _carJy);
         ctx.rotate(car.angle + (_carHit > 0 ? Math.sin(S.time * 70 + (car.hitSeed || 0) * 9) * _carHit * 0.035 : 0));
+        var _animDip = car.animDip || 0;
+        if (_animDip > 0.001) ctx.scale(1 + _animDip * 0.02, 1 - _animDip * 0.03);
         var L = car.w, Wd = car.h;
         var style = car.style || 'sedan';
         ctx.fillStyle = 'rgba(0,0,0,.4)';
