@@ -2103,7 +2103,9 @@
 
     function cityConsoleEveryFrame(code) {
         try {
-            var fn = eval('(function(){ ' + String(code || '') + ' })');
+            var fn;
+            if (typeof code === 'function') fn = code;
+            else fn = eval('(function(){ ' + String(code || '') + ' })');
             if (typeof fn !== 'function') return 'Could not compile.';
             cityConsoleFrameFns.push(fn);
             return 'Hooked. ' + cityConsoleFrameFns.length + ' active. Use cityConsoleClearFrames() to stop.';
