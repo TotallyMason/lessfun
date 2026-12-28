@@ -8472,6 +8472,17 @@
             }
         }
         var _storeAppKey = (typeof app === 'string' && app.indexOf('store:') === 0) ? app : '';
+        // Clear any stale app panels so they cannot stack on top of the new one.
+        try {
+            var _stale = document.querySelectorAll('.ch-phone-jobs, .ch-phone-home');
+            for (var _si = 0; _si < _stale.length; _si++) {
+                _stale[_si].classList.remove('is-app-open', 'is-on');
+                _stale[_si].style.transform = '';
+                _stale[_si].style.opacity = '';
+                _stale[_si].style.filter = '';
+                _stale[_si].style.transformOrigin = '';
+            }
+        } catch (e) {}
         chPhoneApp = (_storeAppKey || (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'weather' || app === 'lessfun' || app === 'phone' || app === 'phonesettings' || app === 'wallpaper' || app === 'password' || app === 'music' || app === 'appstore' || app === 'homeapp' || app === 'maps' || app === 'chatgpt')) ? (_storeAppKey || app) : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
