@@ -15638,6 +15638,13 @@
             toast('No time to hide \u00b7 get to ' + S.heist.dropName, '#ffd166');
             return;
         }
+        if (S.home && S.home.locked && (b.kind === 'apartment' || b.kind === 'house')) {
+            var _hcx = b.x + b.w / 2, _hcy = b.y + b.h / 2;
+            if (len(_hcx - S.home.x, _hcy - S.home.y) < 50) {
+                toast('Home is locked \u00b7 unlock it in the Home app', '#ffd166');
+                return;
+            }
+        }
         playSfx('door', 0.6, 0.92, 1.2);
         // Play Don Don Donki store music instantly
         if (b.kind === 'shop') {
@@ -16285,6 +16292,7 @@
     function cityHomeGarageInteract(wh) {
         var p = S.player;
         if (!p || !S.home) return;
+        if (!S.home.garageDoor) { toast('Garage door is closed \u00b7 open it in the Home app', '#ffd166'); return; }
         if (p.car) { toast('Get out of the car first', '#ff9aa8'); return; }
         if (S.home.garage) {
             var data = S.home.garage;
@@ -16340,7 +16348,7 @@
         var price = wh.homePrice;
         if (p.cash < price) { toast('Need \u00a5' + price.toLocaleString() + ' for this place', '#ff9aa8'); return; }
         p.cash -= price;
-        S.home = { name: wh.name, kind: wh.kind, lights: true, x: b ? (b.x + b.w / 2) : wh.b.x + wh.b.w / 2, y: b ? (b.y + b.h / 2) : wh.b.y + wh.b.h / 2, price: price };
+        S.home = { name: wh.name, kind: wh.kind, lights: true, locked: false, garageDoor: false, x: b ? (b.x + b.w / 2) : wh.b.x + wh.b.w / 2, y: b ? (b.y + b.h / 2) : wh.b.y + wh.b.h / 2, price: price };
         if (S.wh === wh) cityHomeAddStations(wh);
         S.totalEarned += 0;
         writeSave();
@@ -30885,10 +30893,12 @@
                                 '<div class="ch-lessfun-wrap" id="chLessFunWrap"><iframe id="chLessFunFrame" class="ch-lessfun-frame" title="LessFun" src="about:blank"></iframe></div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs" id="chPhoneHomeApp">' +
-                                '<div class="ch-jobs-head"><span class="ch-jobs-title">Home</span><span class="ch-jobs-count" id="chHomeAppCount">CONTROLS</span></div>' +
+                                '<div class="ch-jobs-head"><span class="ch-jobs-title">Home</span><span class="ch-jobs-count" id="chHomeAppCount">NO HOME</span></div>' +
                                 '<div class="ch-jobs-list">' +
+                                    '<div class="ch-job-card" id="chHomeStatusCard"><div class="ch-job-name" id="chHomeStatusName">No home owned</div><div class="ch-job-sub" id="chHomeStatusLine">Buy a house or apartment to control it here.</div><div class="ch-job-sub" id="chHomeGarageLine"></div></div>' +
                                     '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityHomeAppToggleLights()">Lights: <span id="chHomeLightsState">On</span></button>' +
                                     '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityHomeAppGarageDoor()">Garage door: <span id="chHomeGarageState">Closed</span></button>' +
+                                    '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityHomeAppToggleLock()">Door lock: <span id="chHomeLockState">Unlocked</span></button>' +
                                     '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityHomeAppSleep()">Sleep Until Morning</button>' +
                                     '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityHomeAppWardrobe()">Change Outfit</button>' +
                                     '<button type="button" class="ch-taxi-btn ch-taxi-start" onpointerdown="event.preventDefault();cityHomeAppTeleport()">Teleport Inside</button>' +
@@ -31667,10 +31677,27 @@
     window.cityTaxiBegin = cityTaxiBegin;
     function updatePhoneHomeAppUi() {
         try {
-            var lights = (S.home && S.home.lights !== false) ? 'On' : 'Off';
+            var owned = !!S.home;
+            var lights = (owned && S.home.lights !== false) ? 'On' : 'Off';
             var el = document.getElementById('chHomeLightsState'); if (el) el.textContent = lights;
-            var garage = (S.home && S.home.garageDoor) ? 'Open' : 'Closed';
+            var garage = (owned && S.home.garageDoor) ? 'Open' : 'Closed';
             var gel = document.getElementById('chHomeGarageState'); if (gel) gel.textContent = garage;
+            var locked = !!(owned && S.home.locked);
+            var lel = document.getElementById('chHomeLockState'); if (lel) lel.textContent = locked ? 'Locked' : 'Unlocked';
+            var count = document.getElementById('chHomeAppCount'); if (count) count.textContent = owned ? 'OWNED' : 'NO HOME';
+            var name = document.getElementById('chHomeStatusName');
+            var line = document.getElementById('chHomeStatusLine');
+            var car = document.getElementById('chHomeGarageLine');
+            if (!owned) {
+                if (name) name.textContent = 'No home owned';
+                if (line) line.textContent = 'Buy a house or apartment to control it here.';
+                if (car) car.textContent = '';
+                return;
+            }
+            if (name) name.textContent = S.home.name || 'Your Home';
+            var inside = !!(S.scene === 'wh' && S.wh && S.wh.kind === 'home');
+            if (line) line.textContent = 'Door ' + (locked ? 'locked' : 'unlocked') + ' \u00b7 Lights ' + lights.toLowerCase() + ' \u00b7 Garage ' + garage.toLowerCase();
+            if (car) car.textContent = (S.home.garage ? ('Car stored: ' + String(S.home.garage.style || 'car')) : 'Garage empty') + (inside ? ' \u00b7 You are inside' : ' \u00b7 You are away');
         } catch (e) {}
     }
     function cityHomeAppToggleLights() {
@@ -31685,6 +31712,13 @@
         S.home.garageDoor = !S.home.garageDoor;
         updatePhoneHomeAppUi();
         toast('Garage door ' + (S.home.garageDoor ? 'open' : 'closed'), '#7dffb0');
+        try { writeSave(); } catch (e) {}
+    }
+    function cityHomeAppToggleLock() {
+        if (!S.home) { toast('Buy a home first', '#ffd166'); return; }
+        S.home.locked = !S.home.locked;
+        updatePhoneHomeAppUi();
+        toast('Home door ' + (S.home.locked ? 'locked' : 'unlocked'), '#7dffb0');
         try { writeSave(); } catch (e) {}
     }
     function cityHomeAppSleep() {
@@ -31732,6 +31766,7 @@
         if (!p) { toast('No player', '#ffd166'); return; }
         if (p.car) { toast('Get out of the car first', '#ffd166'); return; }
         if (S.scene === 'wh') { toast('You are already inside', '#ffd166'); return; }
+        if (S.home.locked) { toast('Home is locked \u00b7 unlock it first', '#ffd166'); return; }
         var _px = p.x, _py = p.y;
         var _kind = S.home.kind || 'house';
         var b = { kind: _kind, home: true, x: S.home.x - 400, y: S.home.y - 300, w: 800, h: 600, seed: 1 };
@@ -31751,6 +31786,7 @@
     }
     window.cityHomeAppToggleLights = cityHomeAppToggleLights;
     window.cityHomeAppGarageDoor = cityHomeAppGarageDoor;
+    window.cityHomeAppToggleLock = cityHomeAppToggleLock;
     window.cityHomeAppSleep = cityHomeAppSleep;
     window.cityHomeAppWardrobe = cityHomeAppWardrobe;
     window.cityHomeAppTeleport = cityHomeAppTeleport;
