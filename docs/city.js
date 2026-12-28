@@ -2114,6 +2114,7 @@
     function cityConsoleClearFrames() {
         var n = cityConsoleFrameFns.length;
         cityConsoleFrameFns = [];
+        if (S.player) S.player.flying = false;
         return 'Cleared ' + n + ' hooks.';
     }
     window.cityConsoleEveryFrame = cityConsoleEveryFrame;
