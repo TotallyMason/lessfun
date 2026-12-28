@@ -690,10 +690,14 @@
             var ctx = sound.ctx;
             var gain = ctx.createGain();
             gain.gain.value = 0;
-            var filter = ctx.createBiquadFilter();
-            filter.type = 'bandpass';
-            filter.frequency.value = 1350;
-            filter.Q.value = 1.6;
+            var shaper = ctx.createWaveShaper();
+            var curve = new Float32Array(256);
+            for (var c = 0; c < 256; c++) {
+                var x = c / 128 - 1;
+                curve[c] = Math.tanh(x * 2.4);
+            }
+            shaper.curve = curve;
+            shaper.oversample = '2x';
             var len = Math.floor(ctx.sampleRate * 1.5);
             var buf = ctx.createBuffer(1, len, ctx.sampleRate);
             var data = buf.getChannelData(0);
@@ -701,33 +705,61 @@
             var noise = ctx.createBufferSource();
             noise.buffer = buf;
             noise.loop = true;
+            var noiseFilter = ctx.createBiquadFilter();
+            noiseFilter.type = 'bandpass';
+            noiseFilter.frequency.value = 1750;
+            noiseFilter.Q.value = 0.7;
             var noiseGain = ctx.createGain();
-            noiseGain.gain.value = 0.7;
-            noise.connect(noiseGain);
-            noiseGain.connect(filter);
+            noiseGain.gain.value = 0.5;
+            noise.connect(noiseFilter);
+            noiseFilter.connect(noiseGain);
+            noiseGain.connect(shaper);
             var o1 = ctx.createOscillator();
             o1.type = 'sawtooth';
-            o1.frequency.value = 1040;
+            o1.frequency.value = 760;
             var o2 = ctx.createOscillator();
             o2.type = 'triangle';
-            o2.frequency.value = 1280;
-            var oscGain = ctx.createGain();
-            oscGain.gain.value = 0.13;
+            o2.frequency.value = 1140;
+            var o3 = ctx.createOscillator();
+            o3.type = 'sawtooth';
+            o3.frequency.value = 1520;
+            var toneFilter = ctx.createBiquadFilter();
+            toneFilter.type = 'bandpass';
+            toneFilter.frequency.value = 1200;
+            toneFilter.Q.value = 2.2;
+            var toneGain = ctx.createGain();
+            toneGain.gain.value = 0.1;
+            o1.connect(toneFilter);
+            o2.connect(toneFilter);
+            o3.connect(toneFilter);
+            toneFilter.connect(toneGain);
+            toneGain.connect(shaper);
             var lfo = ctx.createOscillator();
             lfo.type = 'sine';
-            lfo.frequency.value = 8.5;
+            lfo.frequency.value = 6.4;
             var lfoGain = ctx.createGain();
-            lfoGain.gain.value = 70;
+            lfoGain.gain.value = 45;
             lfo.connect(lfoGain);
             lfoGain.connect(o1.frequency);
             lfoGain.connect(o2.frequency);
-            o1.connect(oscGain);
-            o2.connect(oscGain);
-            oscGain.connect(filter);
-            filter.connect(gain);
+            var lfo2 = ctx.createOscillator();
+            lfo2.type = 'sine';
+            lfo2.frequency.value = 0.9;
+            var lfo2Gain = ctx.createGain();
+            lfo2Gain.gain.value = 180;
+            lfo2.connect(lfo2Gain);
+            lfo2Gain.connect(noiseFilter.frequency);
+            var rumble = ctx.createOscillator();
+            rumble.type = 'sine';
+            rumble.frequency.value = 74;
+            var rumbleGain = ctx.createGain();
+            rumbleGain.gain.value = 0.14;
+            rumble.connect(rumbleGain);
+            rumbleGain.connect(shaper);
+            shaper.connect(gain);
             gain.connect(sound.master);
-            try { noise.start(0); o1.start(0); o2.start(0); lfo.start(0); } catch (e) {}
-            sound.screech = { gain: gain, filter: filter, o1: o1, o2: o2, lfo: lfo, noise: noise };
+            try { noise.start(0); o1.start(0); o2.start(0); o3.start(0); lfo.start(0); lfo2.start(0); rumble.start(0); } catch (e) {}
+            sound.screech = { gain: gain, filter: noiseFilter, toneFilter: toneFilter, o1: o1, o2: o2, o3: o3, rumble: rumble, lfo: lfo, lfo2: lfo2, noise: noise };
         } catch (e) { sound.screech = null; }
         return sound.screech;
     }
@@ -738,11 +770,16 @@
         var sc = startScreech();
         if (!sc) return;
         var t = sound.ctx.currentTime;
-        sc.gain.gain.setTargetAtTime(Math.max(0, vol), t, 0.06);
-        if (sc.o1 && pitch) {
-            sc.o1.frequency.setTargetAtTime(1040 * pitch, t, 0.08);
-            sc.o2.frequency.setTargetAtTime(1280 * pitch, t, 0.08);
-            sc.filter.frequency.setTargetAtTime(1350 * pitch, t, 0.08);
+        var jitter = 1 + (Math.random() - 0.5) * 0.05;
+        sc.gain.gain.setTargetAtTime(Math.max(0, vol), t, 0.055);
+        if (pitch) {
+            var p = pitch * jitter;
+            if (sc.o1) sc.o1.frequency.setTargetAtTime(760 * p, t, 0.07);
+            if (sc.o2) sc.o2.frequency.setTargetAtTime(1140 * p, t, 0.07);
+            if (sc.o3) sc.o3.frequency.setTargetAtTime(1520 * p, t, 0.07);
+            if (sc.filter) sc.filter.frequency.setTargetAtTime(1750 * p, t, 0.09);
+            if (sc.toneFilter) sc.toneFilter.frequency.setTargetAtTime(1200 * p, t, 0.09);
+            if (sc.rumble) sc.rumble.frequency.setTargetAtTime(74 * p, t, 0.1);
         }
     }
 
