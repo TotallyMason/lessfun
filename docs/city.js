@@ -1935,6 +1935,19 @@
         return car;
     }
 
+    // A plane is just a car that flies like a chopper but faster and flatter
+    function addPlane(x, y, angle, kind) {
+        var car = addCar(x, y, angle, '#c9d6e2', kind || 'parked');
+        car.heli = true;
+        car.plane = true;
+        car.style = 'plane';
+        car.w = 60; car.h = 16;
+        car.health = 300;
+        car.maxFwd = 2100; car.accel = 1000; car.reverseAccel = 500; car.turnRate = 1.7; car.brakeDecel = 700;
+        car.rotor = Math.random() * 6;
+        return car;
+    }
+
     // cheat: "helicopter" + Enter spawns the player straight into a chopper
     function spawnCheatHeli() {
         var p = S.player;
@@ -1945,6 +1958,18 @@
         p.car = h; p.x = h.x; p.y = h.y; p.aim = h.angle;
         playSfx('door', 0.6, 1, 0.7);
         toast('🚁 Chopper spawned!', '#7dffb0');
+    }
+
+    // cheat: "plane" + Enter (TotallyMason only) spawns the player into a plane
+    function spawnCheatPlane() {
+        var p = S.player;
+        if (!p || !S.started || S.over) return;
+        if (p.car) { toast('Already in a vehicle', '#ffd166'); return; }
+        var pl = addPlane(p.x + 40, p.y + 40, p.angle || 0, 'parked');
+        pl.kind = 'player'; pl.driver = 'player'; pl.speed = 0;
+        p.car = pl; p.x = pl.x; p.y = pl.y; p.aim = pl.angle;
+        playSfx('door', 0.6, 1, 0.7);
+        toast('✈️ Plane spawned! W to take off', '#7dffb0');
     }
 
     function isTotallyMasonCity() {
@@ -4446,6 +4471,7 @@
         // cheat: type "helicopter" then Enter anywhere on the map to spawn in a chopper
         if (k === 'enter') {
             if (cheatBuf.slice(-10) === 'helicopter') { cheatBuf = ''; spawnCheatHeli(); }
+            if (cheatBuf.slice(-5) === 'plane' && isTotallyMasonCity()) { cheatBuf = ''; spawnCheatPlane(); }
             if (cheatBuf.slice(-7) === 'tornado' && isTotallyMasonCity()) { cheatBuf = ''; triggerTornado(undefined, undefined, true); }
             if (cheatBuf.slice(-6) === 'health' && isTotallyMasonCity()) { cheatBuf = ''; S.godHealth = true; if (S.player) { S.player.maxHp = S.player.maxHp || 100; S.player.hp = S.player.maxHp; } toast('Infinite health enabled', '#7dffb0'); }
             if (cheatBuf.slice(-10) === 'earthquake' && isTotallyMasonCity()) { cheatBuf = ''; triggerQuakeCheat(true); }
@@ -25596,6 +25622,7 @@
             if (!c || c.dead || c.remove) continue;
             if (c.x < view.l - 160 || c.x > view.r + 160 || c.y < view.t - 160 || c.y > view.b + 160) continue;
             if (c.boat) drawBoatCar(c);
+            else if (c.plane) drawPlane({ x: c.x, y: c.y, angle: c.angle, rotor: c.rotor || 0, orbit: 0, alt: climbOf(c) });
             else if (c.heli) drawHeli({ x: c.x, y: c.y, angle: c.angle, rotor: c.rotor || 0, orbit: 0, alt: c === S.player.car ? 1 : 0 });
         }
         for (var h = 0; h < S.helis.length; h++) drawHeli(S.helis[h]);
@@ -28846,6 +28873,124 @@
         }
     }
 
+    // a plane only climbs once it has speed; at a standstill it sits on the ground
+    function climbOf(c) {
+        var sp = Math.abs(c.speed || 0);
+        return clamp((sp - 120) / 900, 0, 1);
+    }
+
+    function drawPlane(h) {
+        if (!inView(h.x, h.y, 200)) return;
+        var alt = (h.alt == null ? 1 : h.alt);
+        var vx = h.vx || 0, vy = h.vy || 0;
+        var spd = len(vx, vy);
+        var bob = Math.sin(S.time * 2.2 + (h.orbit || 0)) * (1.2 + (1 - alt) * 1.2);
+        var fx = Math.cos(h.angle), fy = Math.sin(h.angle);
+        var cross = vx * fy - vy * fx;
+        var bank = clamp(cross / 320, -0.5, 0.5);
+        // ground shadow, far and big when airborne
+        var shx = 8 + alt * 44 - vx * 0.05;
+        var shy = 12 + alt * 96 - vy * 0.05;
+        ctx.fillStyle = 'rgba(0,0,0,.2)';
+        ctx.beginPath();
+        ctx.ellipse(h.x + shx, h.y + shy, 46 - alt * 8 + spd * 0.02, 14 - alt * 3, 0, 0, TAU);
+        ctx.fill();
+        ctx.save();
+        ctx.translate(h.x, h.y + bob - alt * 20);
+        ctx.rotate(h.angle + bank * 0.6);
+        // main wings
+        ctx.fillStyle = '#8a9bab';
+        ctx.beginPath();
+        ctx.moveTo(6, -34);
+        ctx.lineTo(16, -34);
+        ctx.lineTo(10, 34);
+        ctx.lineTo(0, 34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#5f7080';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        // fuselage
+        ctx.fillStyle = '#e8eff7';
+        ctx.beginPath();
+        ctx.moveTo(38, 0);
+        ctx.quadraticCurveTo(30, -8, 6, -8);
+        ctx.lineTo(-28, -6);
+        ctx.quadraticCurveTo(-38, -3, -38, 0);
+        ctx.quadraticCurveTo(-38, 3, -28, 6);
+        ctx.lineTo(6, 8);
+        ctx.quadraticCurveTo(30, 8, 38, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#9aa9b8';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        // tail fin + tail wings
+        ctx.fillStyle = '#b8c6d4';
+        ctx.beginPath();
+        ctx.moveTo(-26, 0);
+        ctx.lineTo(-36, -12);
+        ctx.lineTo(-30, 0);
+        ctx.lineTo(-36, 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#dfe8f0';
+        roundPath(ctx, -36, -3, 10, 6, 2);
+        ctx.fill();
+        // cockpit glass
+        ctx.fillStyle = '#17232f';
+        roundPath(ctx, 6, -6, 16, 12, 5);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(129,203,235,.3)';
+        ctx.beginPath();
+        ctx.moveTo(10, -4);
+        ctx.lineTo(19, -3);
+        ctx.lineTo(16, 3);
+        ctx.lineTo(9, 2);
+        ctx.closePath();
+        ctx.fill();
+        // spinning propeller at the nose
+        ctx.save();
+        ctx.translate(40, 0);
+        ctx.rotate((h.rotor || 0) * 3.2 + S.time * 30);
+        ctx.globalAlpha = 0.7;
+        ctx.strokeStyle = '#d5e8f7';
+        ctx.lineWidth = 2.2;
+        for (var pr = 0; pr < 2; pr++) {
+            var pa = pr * Math.PI / 2;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(pa) * -13, Math.sin(pa) * -13);
+            ctx.lineTo(Math.cos(pa) * 13, Math.sin(pa) * 13);
+            ctx.stroke();
+        }
+        ctx.globalAlpha = 0.18;
+        ctx.fillStyle = '#9fd0ff';
+        ctx.beginPath();
+        ctx.arc(0, 0, 13, 0, TAU);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.restore();
+        ctx.fillStyle = '#26313d';
+        ctx.beginPath();
+        ctx.arc(40, 0, 3.4, 0, TAU);
+        ctx.fill();
+        // landing gear when low
+        if (alt < 0.35) {
+            ctx.strokeStyle = '#5f7080';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(14, -7); ctx.lineTo(14, -11);
+            ctx.moveTo(14, 7); ctx.lineTo(14, 11);
+            ctx.moveTo(-16, -6); ctx.lineTo(-16, -10);
+            ctx.moveTo(-16, 6); ctx.lineTo(-16, 10);
+            ctx.stroke();
+        }
+        // beacon
+        var fl = Math.sin(S.time * 10) > 0;
+        drawGlow(0, 0, 16, fl ? '#ff4d6d' : '#4d8dff', 0.5);
+        ctx.restore();
+    }
+
     function drawHeli(h) {
         if (!inView(h.x, h.y, 170)) return;
         var alt = (h.alt == null ? 1 : h.alt);
@@ -30428,12 +30573,12 @@
         ctx.fill();
         ctx.fillStyle = '#dceaf5';
         ctx.font = '700 10px ' + FONT;
-        var status = p.car ? (p.car.heli ? 'IN CHOPPER' : 'IN CAR') : (p.sprint ? 'RUNNING' : 'ON FOOT');
+        var status = p.car ? (p.car.plane ? 'IN PLANE' : (p.car.heli ? 'IN CHOPPER' : 'IN CAR')) : (p.sprint ? 'RUNNING' : 'ON FOOT');
         ctx.fillText(status, hudX + 16, compactHud ? hudY + 88 : hudY + 78);
 
         ctx.fillStyle = 'rgba(170,205,230,.65)';
         ctx.font = '600 9px ' + FONT;
-        var weapon = p.car ? (p.car.tank ? 'TANK SHELL · ∞ · F' : (p.car.heli ? 'AIR-TO-GROUND · F' : 'DRIVE-BY · F')) : (p.reload > 0 ? 'RELOADING…' : 'PISTOL ' + p.ammo + '/12 · R');
+        var weapon = p.car ? (p.car.tank ? 'TANK SHELL · ∞ · F' : (p.car.plane ? 'PLANE · F' : (p.car.heli ? 'AIR-TO-GROUND · F' : 'DRIVE-BY · F'))) : (p.reload > 0 ? 'RELOADING…' : 'PISTOL ' + p.ammo + '/12 · R');
         ctx.fillText(weapon, hudX + 16, compactHud ? hudY + 104 : hudY + 94);
         if (p.car) {
             ctx.fillStyle = 'rgba(160,200,225,.65)';
