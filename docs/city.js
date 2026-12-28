@@ -134,7 +134,7 @@
     var joy = { active: false, id: -1, x: 0, y: 0, cx: 0, cy: 0, r: 54, dx: 0, dy: 0 };
     var asphalt = null;
     var glowCache = {};
-    var sound = { ctx: null, master: null, buffers: {}, loops: {}, loading: false, crashCd: 0, unlockT: 0 };
+    var sound = { ctx: null, master: null, buffers: {}, loops: {}, loading: false, crashCd: 0, unlockT: 0, screech: null };
     var AUDIO_FILES = {
         engine: 'engine.wav', gun: 'gun_shot.mp3', siren: 'siren.mp3',
         door: 'door.m4a', tank: 'tank.m4a', crash: 'crash.m4a', radio: 'siren.mp3',
@@ -683,6 +683,69 @@
         delete sound.loops[name];
     }
 
+    function startScreech() {
+        if (!sound.ctx || !sound.master) return null;
+        if (sound.screech) return sound.screech;
+        try {
+            var ctx = sound.ctx;
+            var gain = ctx.createGain();
+            gain.gain.value = 0;
+            var filter = ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = 1350;
+            filter.Q.value = 1.6;
+            var len = Math.floor(ctx.sampleRate * 1.5);
+            var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+            var data = buf.getChannelData(0);
+            for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+            var noise = ctx.createBufferSource();
+            noise.buffer = buf;
+            noise.loop = true;
+            var noiseGain = ctx.createGain();
+            noiseGain.gain.value = 0.7;
+            noise.connect(noiseGain);
+            noiseGain.connect(filter);
+            var o1 = ctx.createOscillator();
+            o1.type = 'sawtooth';
+            o1.frequency.value = 1040;
+            var o2 = ctx.createOscillator();
+            o2.type = 'triangle';
+            o2.frequency.value = 1280;
+            var oscGain = ctx.createGain();
+            oscGain.gain.value = 0.13;
+            var lfo = ctx.createOscillator();
+            lfo.type = 'sine';
+            lfo.frequency.value = 8.5;
+            var lfoGain = ctx.createGain();
+            lfoGain.gain.value = 70;
+            lfo.connect(lfoGain);
+            lfoGain.connect(o1.frequency);
+            lfoGain.connect(o2.frequency);
+            o1.connect(oscGain);
+            o2.connect(oscGain);
+            oscGain.connect(filter);
+            filter.connect(gain);
+            gain.connect(sound.master);
+            try { noise.start(0); o1.start(0); o2.start(0); lfo.start(0); } catch (e) {}
+            sound.screech = { gain: gain, filter: filter, o1: o1, o2: o2, lfo: lfo, noise: noise };
+        } catch (e) { sound.screech = null; }
+        return sound.screech;
+    }
+
+    function setScreech(vol, pitch) {
+        if (!sound.ctx) return;
+        if (vol <= 0.001 && !sound.screech) return;
+        var sc = startScreech();
+        if (!sc) return;
+        var t = sound.ctx.currentTime;
+        sc.gain.gain.setTargetAtTime(Math.max(0, vol), t, 0.06);
+        if (sc.o1 && pitch) {
+            sc.o1.frequency.setTargetAtTime(1040 * pitch, t, 0.08);
+            sc.o2.frequency.setTargetAtTime(1280 * pitch, t, 0.08);
+            sc.filter.frequency.setTargetAtTime(1350 * pitch, t, 0.08);
+        }
+    }
+
     function stopAllAudio() {
         Object.keys(sound.loops).forEach(stopAudioLoop);
         if (sound.ctx) {
@@ -692,6 +755,7 @@
         sound.master = null;
         sound.buffers = {};
         sound.loops = {};
+        sound.screech = null;
         sound.loading = false;
     }
 
@@ -723,6 +787,22 @@
         } else {
             setAudioLoop('engine', 'engine', 0, 1, 0);
         }
+
+        var squealVol = 0, squealPitch = 1;
+        if (live && car && !car.tank && !car.heli && !car.boat) {
+            var ssp = len(car.vx, car.vy);
+            var sfx = Math.cos(car.angle), sfy = Math.sin(car.angle);
+            var sfwd = car.vx * sfx + car.vy * sfy;
+            var slat = Math.abs(-car.vx * sfy + car.vy * sfx);
+            var sHand = !!keys[' '];
+            var sBrake = keys.s || keys.arrowdown;
+            var tireFx = (sHand && ssp > 110) || (sBrake && sfwd > 0 && ssp > 140) || (slat > 78 && ssp > 150);
+            if (tireFx) {
+                squealVol = clamp((ssp - 110) / 320, 0.16, 0.62) * clamp(0.5 + slat / 140, 0.5, 1.15);
+                squealPitch = 0.9 + clamp(slat / 400, 0, 0.3) + clamp((ssp - 120) / 1600, 0, 0.12);
+            }
+        }
+        setScreech(squealVol, squealPitch);
 
         if (live && car && car.tank) {
             var tsp = len(car.vx, car.vy);
@@ -13230,7 +13310,7 @@
             resolveCarWorld(car);
             checkRedLight(car);
         }
-        // rubber marks from the rear wheels
+        // rubber marks and tire smoke from the rear wheels
         if (!car.heli && ((hand && car.speed > 110) || (playerBrake && vl > 0 && car.speed > 140) || (Math.abs(vt) > 78 && car.speed > 150))) {
             car.skid -= dt;
             if (car.skid <= 0) {
@@ -13239,6 +13319,19 @@
                 var segLen = Math.max(6, Math.min(26, car.speed * 0.05));
                 S.skids.push({ x1: bx + rx * 8, y1: by + ry * 8, x2: bx + rx * 8 + fx * segLen, y2: by + ry * 8 + fy * segLen, t: S.time });
                 S.skids.push({ x1: bx - rx * 8, y1: by - ry * 8, x2: bx - rx * 8 + fx * segLen, y2: by - ry * 8 + fy * segLen, t: S.time });
+            }
+            car.tireSmoke = (car.tireSmoke || 0) - dt;
+            if (car.tireSmoke <= 0) {
+                car.tireSmoke = 0.045;
+                var smx = car.x - fx * 16, smy = car.y - fy * 16;
+                var smokeStrength = clamp((car.speed - 100) / 300, 0.4, 1.15) * clamp(0.55 + Math.abs(vt) / 140, 0.55, 1.3);
+                for (var smi = 0; smi < 2; smi++) {
+                    var side = smi === 0 ? 8 : -8;
+                    part(smx + rx * side + rnd(-2, 2), smy + ry * side + rnd(-2, 2),
+                        -fx * rnd(8, 36) + rx * side * rnd(5, 14) + rnd(-14, 14),
+                        -fy * rnd(8, 36) + ry * side * rnd(5, 14) + rnd(-14, 14),
+                        rnd(0.35, 0.7), rnd(3.2, 5.4) * smokeStrength + 1.0, '#e6e2da', 'smoke');
+                }
             }
         }
         p.x = car.x; p.y = car.y;
