@@ -2046,6 +2046,59 @@
         } catch (e) {}
     }
 
+    function cityOpenConsole() {
+        if (!isTotallyMasonCity()) return;
+        var el = document.getElementById('chConsole');
+        if (el) el.style.display = 'flex';
+        var inp = document.getElementById('chConsoleIn');
+        if (inp) { try { inp.focus(); } catch (e) {} }
+        if (S) S.consoleOpen = true;
+    }
+    function cityCloseConsole() {
+        var el = document.getElementById('chConsole');
+        if (el) el.style.display = 'none';
+        if (S) S.consoleOpen = false;
+    }
+    function cityClearConsole() {
+        var out = document.getElementById('chConsoleOut');
+        if (out) out.textContent = '';
+    }
+    function cityAppendConsole(text, isError) {
+        var out = document.getElementById('chConsoleOut');
+        if (!out) return;
+        var line = document.createElement('div');
+        line.style.color = isError ? '#ff9aa8' : '#9feaff';
+        line.style.whiteSpace = 'pre-wrap';
+        line.textContent = String(text == null ? '' : text);
+        out.appendChild(line);
+        out.scrollTop = out.scrollHeight;
+    }
+    function cityRunConsole() {
+        if (!isTotallyMasonCity()) return;
+        var inp = document.getElementById('chConsoleIn');
+        if (!inp) return;
+        var code = String(inp.value || '');
+        if (!code.trim()) return;
+        cityAppendConsole('> ' + code, false);
+        var _log = console.log, _warn = console.warn, _error = console.error;
+        var captured = [];
+        function capture() { captured.push(Array.prototype.slice.call(arguments).map(function (a) { try { return (typeof a === 'object' && a !== null) ? JSON.stringify(a) : String(a); } catch (e) { return String(a); } }).join(' ')); }
+        console.log = function () { capture.apply(null, arguments); };
+        console.warn = function () { capture.apply(null, arguments); };
+        console.error = function () { capture.apply(null, arguments); };
+        try {
+            var result = eval(code);
+            if (captured.length) cityAppendConsole(captured.join('\n'), false);
+            if (result !== undefined) cityAppendConsole('=> ' + ((typeof result === 'object' && result !== null) ? (function () { try { return JSON.stringify(result); } catch (e) { return String(result); } })() : String(result)), false);
+            if (!captured.length && result === undefined) cityAppendConsole('(undefined)', false);
+        } catch (e) {
+            if (captured.length) cityAppendConsole(captured.join('\n'), false);
+            cityAppendConsole('Error: ' + (e && e.stack ? e.stack : e), true);
+        } finally {
+            console.log = _log; console.warn = _warn; console.error = _error;
+        }
+    }
+
     function cityShotsHeatCheck() {
         try {
             var total = S.shots || 0;
@@ -4490,11 +4543,17 @@
 
     function keyDown(e) {
         if (!isGame() || !S.started || S.over) return;
-        // typing in the phone's place search must not drive or shoot
         var tgt = e.target;
+        var k = String(e.key || '').toLowerCase();
+        if (S.consoleOpen) {
+            if (k === 'escape') { cityCloseConsole(); e.preventDefault(); return; }
+            if (tgt && /^(input|textarea|select)$/i.test(tgt.tagName || '')) return;
+            return;
+        }
+        // typing in the phone's place search must not drive or shoot
         if (tgt && tgt.tagName && /^(input|textarea|select)$/i.test(tgt.tagName)) return;
         initAudio();
-        var k = String(e.key || '').toLowerCase();
+        if (k === '`' && isTotallyMasonCity()) { cityOpenConsole(); e.preventDefault(); return; }
         if (cityPaused) {
             if (k === 'escape') { citySetPaused(false); e.preventDefault(); }
             return;
@@ -4546,6 +4605,7 @@
             if (cheatBuf.slice(-2) === 'cs' && isTotallyMasonCity()) { cheatBuf = ''; cityClearAllStars(); }
             if (cheatBuf === 'n' && isTotallyMasonCity()) { cheatBuf = ''; cityAvoidDebug = !cityAvoidDebug; toast(cityAvoidDebug ? 'Avoid vision ON' : 'Avoid vision OFF', '#9feaff'); }
             if (cheatBuf.slice(-4) === 'call' && isTotallyMasonCity()) { cheatBuf = ''; triggerIncomingCall('Unknown Caller', true); }
+            if (cheatBuf.slice(-7) === 'console' && isTotallyMasonCity()) { cheatBuf = ''; cityOpenConsole(); }
             return;
         }
         if (k.length === 1 && ((k >= 'a' && k <= 'z') || (k >= '0' && k <= '9'))) cheatBuf = (cheatBuf + k).slice(-16);
@@ -35424,6 +35484,18 @@
                             '<button type="button" class="ch-phone-store-close" onpointerdown="event.preventDefault();cityCloseVesperaStats()">Close</button>' +
                         '</div>' +
                     '</div>' +
+                    '<div id="chConsole" style="position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.78);backdrop-filter:blur(6px);">' +
+                        '<div style="width:min(760px,96vw);max-height:82vh;display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:12px;background:linear-gradient(160deg,rgba(20,28,44,.98),rgba(6,8,12,.99));border:1px solid rgba(120,200,255,.28);color:#eaf6ff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;box-shadow:0 20px 60px rgba(0,0,0,.6);">' +
+                            '<div style="font-weight:800;font-size:14px;letter-spacing:.04em;">NEW VESPERA CONSOLE <span style="opacity:.5;font-size:11px;">(TotallyMason)</span></div>' +
+                            '<pre id="chConsoleOut" style="flex:1;min-height:140px;max-height:42vh;overflow:auto;margin:0;padding:10px;border-radius:8px;background:rgba(0,0,0,.55);white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.45;"></pre>' +
+                            '<textarea id="chConsoleIn" rows="7" spellcheck="false" placeholder="Type JavaScript and press Run (or Ctrl+Enter)..." onkeydown="if(event.ctrlKey&&event.key===\'Enter\'){event.preventDefault();cityRunConsole();}" style="width:100%;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;padding:10px;border-radius:8px;border:1px solid rgba(120,200,255,.22);background:rgba(0,0,0,.6);color:#eaf6ff;resize:vertical;"></textarea>' +
+                            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                                '<button type="button" onpointerdown="event.preventDefault();cityRunConsole()" style="padding:6px 14px;border-radius:8px;border:1px solid rgba(120,200,255,.35);background:rgba(40,90,140,.6);color:#eaf6ff;font-weight:700;cursor:pointer;">Run</button>' +
+                                '<button type="button" onpointerdown="event.preventDefault();cityClearConsole()" style="padding:6px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#eaf6ff;cursor:pointer;">Clear</button>' +
+                                '<button type="button" onpointerdown="event.preventDefault();cityCloseConsole()" style="padding:6px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#eaf6ff;cursor:pointer;">Close (Esc)</button>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
                     '<div class="ch-touch" id="chTouch">' +
                         '<div class="ch-joy" id="chJoy">' +
                             '<canvas class="ch-joy-canvas" id="chJoyCanvas" width="108" height="108"></canvas>' +
@@ -36362,6 +36434,10 @@
     window.cityClosePhoneStore = cityClosePhoneStore;
     window.cityOpenVesperaStats = cityOpenVesperaStats;
     window.cityCloseVesperaStats = cityCloseVesperaStats;
+    window.cityOpenConsole = cityOpenConsole;
+    window.cityCloseConsole = cityCloseConsole;
+    window.cityClearConsole = cityClearConsole;
+    window.cityRunConsole = cityRunConsole;
     window.cityOpenPhoneCase = cityOpenPhoneCase;
     window.cityConfirmPhoneCase = cityConfirmPhoneCase;
     window.cityCancelPhoneCase = cityCancelPhoneCase;
