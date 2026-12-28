@@ -2221,7 +2221,7 @@
         if (!req) return;
         out.textContent = 'Starting...\n';
         var messages = [
-            { role: 'system', content: 'You are a code assistant for the New Vespera browser game. You can read and search the source code using read_file and search_code tools. Files: city.js (the game), app.js (the site). Player movement is in updatePlayerFoot (around line 14733). Player state is S.player with x, y, vx, vy, angle. To make the player fly over buildings, ignore building collision and move freely; use cityConsoleEveryFrame (accepts a function or code string) for continuous effects. When the user asks you to make a script, output the final JavaScript in a fenced code block (```js ... ```). Only output code in the final block. Do not run it.' },
+            { role: 'system', content: 'You are a code assistant for the New Vespera browser game. You can read and search the source code using read_file and search_code tools. Files: city.js (the game), app.js (the site). Player movement is in updatePlayerFoot (around line 14733). Player state is S.player with x, y, vx, vy, angle. Set S.player.flying = true to disable normal movement and collision; updatePlayerFoot respects this flag. Use cityConsoleEveryFrame (accepts a function or code string) for continuous movement. You can also override functions by reassigning them. When the user asks you to make a script, output the final JavaScript in a fenced code block (```js ... ```). Only output code in the final block. Do not run it.' },
             { role: 'user', content: req }
         ];
         var content = '';
@@ -14382,6 +14382,7 @@
         } else if (!p.car) {
             S.carCondSaveT = 0;
         }
+        for (var _cfi = 0; _cfi < cityConsoleFrameFns.length; _cfi++) { try { cityConsoleFrameFns[_cfi](dt); } catch (e) {} }
         updateHide();
         updateArrest(dt);
         checkWhJob(dt);
@@ -14742,6 +14743,10 @@
 
     function updatePlayerFoot(dt) {
         var p = S.player;
+        if (p && p.flying) {
+            if (pointer.active) p.aim = aimAngle(); else p.aim = p.angle;
+            return;
+        }
         if (S.adas) cityFsdStop();
         if (S.tornado) {
             var tn = S.tornado;
@@ -35173,7 +35178,6 @@
 
     function frame(ts) {
         if (!running) return;
-        for (var _cfi = 0; _cfi < cityConsoleFrameFns.length; _cfi++) { try { cityConsoleFrameFns[_cfi](); } catch (e) {} }
         raf = requestAnimationFrame(frame);
         if (!lastFrame) { lastFrame = ts; lastRender = ts; }
         lastFrame = ts;
