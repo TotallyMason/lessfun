@@ -3543,9 +3543,11 @@
                 return;
             }
             var k = Math.min(1, dt * 9);
+            var _roldX = remote.x, _roldY = remote.y;
             remote.x += (remote.tx - remote.x) * k;
             remote.y += (remote.ty - remote.y) * k;
             remote.angle += norm(remote.tAngle - remote.angle) * k;
+            if (dt > 0) remote.speed = len(remote.x - _roldX, remote.y - _roldY) / dt;
             // smooth the shared taxi too
             if (remote.taxi) {
                 if (remote.taxiX == null) { remote.taxiX = remote.taxi.tx; remote.taxiY = remote.taxi.ty; }
@@ -22120,6 +22122,18 @@
         var _slowPed = ((S._slowFrame || 0) % 6) === 0;
         var _pxP = playerX(), _pyP = playerY();
         var _viewRP = Math.max(W, H) / (S.cam.zoom || 1) * 0.75 + 400;
+        var _carThreats = [];
+        if (p && p.car && !p.car.heli && !p.car.boat && !p.car.dead && p.car.kind !== 'wreck') {
+            var _pcSp = Math.max(Math.abs(p.car.speed || 0), len(p.car.vx || 0, p.car.vy || 0));
+            if (_pcSp > 15) _carThreats.push({ x: p.car.x, y: p.car.y, a: p.car.angle || 0, sp: _pcSp, w: p.car.w || 46 });
+        }
+        if (cityMp.active && cityMp.id === cityMp.hostId && cityMp.remotes) {
+            for (var _rId in cityMp.remotes) {
+                var _rCar = cityMp.remotes[_rId];
+                if (!_rCar || !_rCar.car || _rCar.mode === 'interior' || (_rCar.speed || 0) <= 15) continue;
+                _carThreats.push({ x: _rCar.x, y: _rCar.y, a: _rCar.angle || 0, sp: _rCar.speed || 0, w: 46 });
+            }
+        }
         for (var i = 0; i < S.peds.length; i++) {
             var ped = S.peds[i];
             if (ped.mpWorld && cityMp.active && cityMp.id !== cityMp.hostId) {
@@ -22227,8 +22241,41 @@
                 ped.state = 'down'; ped.down = 1.6 + Math.random() * 2.6;
                 continue;
             }
-            ped.anim += dt * (ped.flee > 0 ? 15 : (ped.scooter ? 3 : 7));
-            if (ped.flee > 0) {
+            if (_carThreats.length && ped.state === 'walk') {
+                for (var _cti = 0; _cti < _carThreats.length; _cti++) {
+                    var _ct = _carThreats[_cti];
+                    var _rdx = ped.x - _ct.x, _rdy = ped.y - _ct.y;
+                    var _ctFx = Math.cos(_ct.a), _ctFy = Math.sin(_ct.a);
+                    var _fwd = _rdx * _ctFx + _rdy * _ctFy;
+                    if (_fwd < -8) continue;
+                    var _reach = Math.min(340, 155 + _ct.sp * 0.42);
+                    if (_fwd > _reach) continue;
+                    var _halfW = (_ct.w || 46) * 0.5 + 18 + Math.max(0, _fwd) * 0.3;
+                    var _lat = _rdx * -_ctFy + _rdy * _ctFx;
+                    if (Math.abs(_lat) > _halfW) continue;
+                    var _side = _lat > 0 ? 1 : (_lat < 0 ? -1 : (((ped.id || 0) % 2) ? 1 : -1));
+                    var _dvx = -_ctFy * _side + _ctFx * 0.35, _dvy = _ctFx * _side + _ctFy * 0.35;
+                    var _dl = len(_dvx, _dvy) || 1;
+                    ped.dodgeX = _dvx / _dl;
+                    ped.dodgeY = _dvy / _dl;
+                    ped.dodge = Math.max(ped.dodge || 0, 0.75);
+                    ped.dodgeSpeed = Math.max(115, Math.min(240, _ct.sp * 0.85 + 70));
+                    ped.free = true;
+                    ped.cross = null;
+                    break;
+                }
+            }
+            ped.anim += dt * (ped.dodge > 0 ? 16 : (ped.flee > 0 ? 15 : (ped.scooter ? 3 : 7)));
+            if (ped.dodge > 0) {
+                ped.dodge -= dt;
+                if (ped.dodge <= 0) ped.dodge = 0;
+                ped.angle = Math.atan2(ped.dodgeY || 0, ped.dodgeX || 1);
+                var _dsp = ped.dodgeSpeed || 130;
+                ped.x += (ped.dodgeX || 0) * _dsp * dt;
+                ped.y += (ped.dodgeY || 0) * _dsp * dt;
+                var _df = pushCircle(ped.x, ped.y, 7);
+                ped.x = _df.x; ped.y = _df.y;
+            } else if (ped.flee > 0) {
                 ped.flee -= dt;
                 var ax = ped.x - (ped.fleeX || p.x), ay = ped.y - (ped.fleeY || p.y);
                 var m = len(ax, ay) || 1;
