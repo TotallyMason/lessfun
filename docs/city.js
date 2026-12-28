@@ -14949,6 +14949,13 @@
 
     function buildPlaceInterior(b) {
         var idx = S.buildings.indexOf(b);
+        var _isHome = !!(b && b.home);
+        if (!_isHome && b && S.home && (b.kind === 'apartment' || b.kind === 'house')) {
+            var _bcx = b.x + b.w / 2, _bcy = b.y + b.h / 2;
+            if (len(_bcx - S.home.x, _bcy - S.home.y) < 50) _isHome = true;
+            else if (S.home.name && placeTitle(b.kind, idx + 1) === S.home.name) _isHome = true;
+        }
+        if (_isHome) return buildOwnedHomeInterior(b, idx);
         var wh = buildWarehouseInterior(b, idx);
         var kind = b.kind === 'house' ? 'house' : b.kind;
         wh.kind = kind;
@@ -15799,7 +15806,7 @@
 
     function cityHomeIsOwned(wh) {
         if (!wh || !S.home) return false;
-        if (wh.kind !== 'apartment' && wh.kind !== 'house') return false;
+        if (wh.kind !== 'apartment' && wh.kind !== 'house' && wh.kind !== 'home') return false;
         if (wh.name && S.home.name && wh.name === S.home.name) return true;
         if (!wh.b) return false;
         var b = wh.b;
@@ -15818,14 +15825,49 @@
         }
     }
 
+    function buildOwnedHomeInterior(b, idx) {
+        var wh = buildWarehouseInterior(b, idx);
+        wh.kind = 'home';
+        wh.name = (S.home && S.home.name) || 'YOUR HOME';
+        wh.subtitle = 'YOUR HOME \u00b7 BED \u00b7 WARDROBE \u00b7 GARAGE';
+        wh.crates = [];
+        wh.npcs = [];
+        wh.furn = [
+            { x: -420, y: 160, w: 220, h: 90, type: 'sofa' },
+            { x: 380, y: 190, w: 150, h: 110, type: 'bed' },
+            { x: 680, y: 280, w: 70, h: 140, type: 'wardrobe' },
+            { x: 0, y: 130, w: 110, h: 110, type: 'table' },
+            { x: -520, y: 170, w: 70, h: 70, type: 'table' }
+        ];
+        wh.stations = [
+            { x: 380, y: 190, type: 'sleep', label: 'SLEEP \u00b7 REST & SAVE' },
+            { x: 680, y: 280, type: 'wardrobe', label: 'WARDROBE \u00b7 CHANGE OUTFIT' },
+            { x: 0, y: 310, type: 'homegarage', label: cityHomeGarageLabel() }
+        ];
+        wh.door = { x: 0, y: wh.h / 2 - 30, w: 170, h: 60 };
+        wh.homeStations = true;
+        return wh;
+    }
+
     function cityHomeAddStations(wh) {
         if (!cityHomeIsOwned(wh) || wh.homeStations) return;
         wh.homeStations = true;
+        wh.kind = 'home';
         wh.subtitle = 'YOUR HOME \u00b7 BED \u00b7 WARDROBE \u00b7 GARAGE';
-        wh.stations.push({ x: 380, y: 190, type: 'sleep', label: 'SLEEP \u00b7 REST & SAVE' });
-        wh.stations.push({ x: 680, y: 280, type: 'wardrobe', label: 'WARDROBE \u00b7 CHANGE OUTFIT' });
-        wh.stations.push({ x: 0, y: 310, type: 'homegarage', label: cityHomeGarageLabel() });
-        wh.furn.push({ x: 680, y: 280, w: 70, h: 140, type: 'wardrobe' });
+        wh.crates = [];
+        wh.npcs = [];
+        wh.furn = [
+            { x: -420, y: 160, w: 220, h: 90, type: 'sofa' },
+            { x: 380, y: 190, w: 150, h: 110, type: 'bed' },
+            { x: 680, y: 280, w: 70, h: 140, type: 'wardrobe' },
+            { x: 0, y: 130, w: 110, h: 110, type: 'table' },
+            { x: -520, y: 170, w: 70, h: 70, type: 'table' }
+        ];
+        wh.stations = [
+            { x: 380, y: 190, type: 'sleep', label: 'SLEEP \u00b7 REST & SAVE' },
+            { x: 680, y: 280, type: 'wardrobe', label: 'WARDROBE \u00b7 CHANGE OUTFIT' },
+            { x: 0, y: 310, type: 'homegarage', label: cityHomeGarageLabel() }
+        ];
     }
 
     function cityHomeWardrobe() {
@@ -18992,7 +19034,7 @@
         ctx.restore();
     }
     function drawThemeLamp(kind, x, y, t) {
-        var cols = { casino: '#ffd166', restaurant: '#ffb46a', apartment: '#ffe1b0', house: '#ffe1b0', shop: '#bfe9ff', hospital: '#e8f8ff', onsen: '#ffd7a0', wedge: '#fff0a8', gasstation: '#eafcff', barber: '#ffd9a0', phonecase: '#c9b8ff' };
+        var cols = { casino: '#ffd166', restaurant: '#ffb46a', apartment: '#ffe1b0', house: '#ffe1b0', home: '#ffe1b0', shop: '#bfe9ff', hospital: '#e8f8ff', onsen: '#ffd7a0', wedge: '#fff0a8', gasstation: '#eafcff', barber: '#ffd9a0', phonecase: '#c9b8ff' };
         var col = cols[kind] || '#ffe6b8';
         ctx.save();
         ctx.fillStyle = 'rgba(0,0,0,.28)';
@@ -19461,6 +19503,112 @@
             interiorPlant(600, -230, 1.0);
             interiorPlant(-600, -210, 0.8);
         }
+        ctx.restore();
+    }
+
+    function drawOwnedHomeInterior(wh, hw, hh) {
+        var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
+        var t = S.time || 0;
+        ctx.save();
+        interiorPlankFloor(x0, y0, x1, y1, 36, ['#b98f5f', '#c9a274', '#a97f50', '#d1ac80']);
+        ctx.fillStyle = '#26303c';
+        ctx.fillRect(-hw, -hh, wh.w, 46);
+        ctx.fillRect(-hw, hh - 46, wh.w, 46);
+        ctx.fillRect(-hw, -hh, 46, wh.h);
+        ctx.fillRect(hw - 46, -hh, 46, wh.h);
+        ctx.fillStyle = '#e7edf2';
+        ctx.fillRect(-hw + 46, y1 - 18, wh.w - 92, 18);
+        ctx.fillRect(-hw + 46, y0, wh.w - 92, 4);
+        ctx.fillRect(x0, -hh + 46, 4, wh.h - 92);
+        ctx.fillRect(x1 - 4, -hh + 46, 4, wh.h - 92);
+        var winX = -80, winW = 500;
+        ctx.fillStyle = '#0f1720';
+        roundPath(ctx, winX, -hh + 1, winW, 42, 3); ctx.fill();
+        var wg = ctx.createLinearGradient(0, -hh + 6, 0, -hh + 38);
+        wg.addColorStop(0, '#5f8fbd');
+        wg.addColorStop(0.55, '#b7d8f2');
+        wg.addColorStop(1, '#e7f2fb');
+        ctx.fillStyle = wg;
+        roundPath(ctx, winX + 5, -hh + 6, winW - 10, 32, 2); ctx.fill();
+        ctx.fillStyle = 'rgba(30,50,70,.5)';
+        for (var sb = 0; sb < 8; sb++) {
+            var sh = 8 + hash(sb * 2.3, 9.1) * 14;
+            ctx.fillRect(winX + 18 + sb * 60, -hh + 38 - sh, 36, sh);
+        }
+        ctx.fillStyle = 'rgba(255,220,150,.65)';
+        for (var wl = 0; wl < 12; wl++) ctx.fillRect(winX + 20 + wl * 40, -hh + 22 + (wl % 2) * 5, 5, 4);
+        ctx.strokeStyle = '#26303c'; ctx.lineWidth = 4;
+        for (var wm = 1; wm < 4; wm++) {
+            ctx.beginPath(); ctx.moveTo(winX + wm * winW / 4, -hh + 4); ctx.lineTo(winX + wm * winW / 4, -hh + 40); ctx.stroke();
+        }
+        ctx.fillStyle = '#2b3745';
+        ctx.fillRect(-700, -hh + 6, 520, 36);
+        ctx.strokeStyle = 'rgba(200,225,240,.18)'; ctx.lineWidth = 1.5;
+        for (var uc = 0; uc < 4; uc++) ctx.strokeRect(-694 + uc * 128, -hh + 10, 120, 28);
+        ctx.fillStyle = '#33414f';
+        roundPath(ctx, -700, -hh + 50, 520, 46, 4); ctx.fill();
+        ctx.fillStyle = '#d9c7a3';
+        roundPath(ctx, -700, -hh + 50, 520, 10, 3); ctx.fill();
+        ctx.fillStyle = '#1b232b';
+        roundPath(ctx, -610, -hh + 58, 105, 26, 3); ctx.fill();
+        ctx.fillStyle = '#7f929e';
+        ctx.beginPath(); ctx.arc(-557, -hh + 71, 7, 0, TAU); ctx.fill();
+        for (var hb = 0; hb < 3; hb++) {
+            ctx.fillStyle = '#1b232b';
+            roundPath(ctx, -430 + hb * 58, -hh + 58, 46, 26, 3); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,200,140,.35)'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(-407 + hb * 58, -hh + 71, 8, 0, TAU); ctx.stroke();
+        }
+        ctx.fillStyle = '#1b222b';
+        roundPath(ctx, -hw + 52, 30, 54, 330, 4); ctx.fill();
+        ctx.strokeStyle = 'rgba(125,255,176,.35)'; ctx.lineWidth = 2;
+        for (var gd = 0; gd < 9; gd++) ctx.strokeRect(-hw + 58, 40 + gd * 36, 42, 28);
+        ctx.fillStyle = 'rgba(125,255,176,.6)';
+        ctx.beginPath(); ctx.arc(-hw + 79, 36, 5, 0, TAU); ctx.fill();
+        interiorRug(-420, 160, 300, 180, '#1f5965', '#f2cf7a', 16);
+        ctx.fillStyle = '#3a4a58';
+        roundPath(ctx, 650, -180, 76, 250, 4); ctx.fill();
+        ctx.fillStyle = '#0c1218';
+        roundPath(ctx, 662, -166, 52, 140, 3); ctx.fill();
+        var tv = ctx.createLinearGradient(662, 0, 714, 0);
+        tv.addColorStop(0, 'rgba(110,190,255,.45)');
+        tv.addColorStop(1, 'rgba(60,110,150,.25)');
+        ctx.fillStyle = tv;
+        roundPath(ctx, 667, -161, 42, 130, 2); ctx.fill();
+        ctx.fillStyle = '#4b5d6d';
+        ctx.fillRect(650, 90, 76, 8);
+        ctx.fillRect(650, 116, 76, 8);
+        ctx.fillStyle = '#d2a85e';
+        ctx.fillRect(660, 78, 22, 12);
+        ctx.fillStyle = '#a9c4d6';
+        ctx.fillRect(688, 104, 26, 12);
+        interiorRug(380, 190, 250, 150, '#5a3a2e', '#e2c483', 12);
+        ctx.fillStyle = '#e8dcc8';
+        roundPath(ctx, 450, -hh + 52, 130, 38, 3); ctx.fill();
+        ctx.fillStyle = '#3f6b57';
+        ctx.fillRect(460, -hh + 60, 110, 22);
+        ctx.fillStyle = '#f2ead8';
+        ctx.beginPath(); ctx.arc(640, -hh + 71, 12, 0, TAU); ctx.fill();
+        ctx.strokeStyle = '#3a3a3a'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(640, -hh + 71); ctx.lineTo(640, -hh + 64); ctx.moveTo(640, -hh + 71); ctx.lineTo(645, -hh + 74); ctx.stroke();
+        ctx.fillStyle = '#4a382a';
+        roundPath(ctx, 474, 130, 42, 42, 3); ctx.fill();
+        ctx.fillStyle = '#ffe2ac';
+        ctx.beginPath(); ctx.arc(495, 151, 10, 0, TAU); ctx.fill();
+        drawGlow(495, 151, 80, '#ffe2ac', 0.28);
+        ctx.fillStyle = '#31424f';
+        roundPath(ctx, -90, 355, 180, 86, 10); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,214,102,.35)'; ctx.lineWidth = 2;
+        roundPath(ctx, -76, 369, 152, 58, 8); ctx.stroke();
+        interiorPlant(-610, 380, 1.15);
+        interiorPlant(600, -230, 1.0);
+        interiorPlant(-620, -210, 0.8);
+        var pulse = 0.7 + 0.3 * Math.sin(t * 3);
+        ctx.fillStyle = 'rgba(255,214,102,' + pulse.toFixed(2) + ')';
+        ctx.beginPath(); ctx.arc(-220, -hh + 2, 8, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(220, -hh + 2, 8, 0, TAU); ctx.fill();
+        drawGlow(-220, -hh + 2, 110, '#ffd166', 0.16);
+        drawGlow(220, -hh + 2, 110, '#ffd166', 0.16);
         ctx.restore();
     }
 
@@ -20669,6 +20817,7 @@
         if (kind === 'casino') drawCasinoInterior(wh, hw, hh);
         if (kind === 'restaurant') drawRestaurantInterior(wh, hw, hh);
         if (kind === 'apartment' || kind === 'house') drawHomeInterior(wh, hw, hh, kind);
+        if (kind === 'home') drawOwnedHomeInterior(wh, hw, hh);
         if (kind === 'shop') drawShopInterior(wh, hw, hh);
         if (kind === 'hospital') drawHospitalInterior(wh, hw, hh);
         if (kind === 'onsen') drawOnsenInterior(wh, hw, hh);
@@ -20871,7 +21020,7 @@
                 for (var ly = -hh + 240; ly < hh; ly += 380) {
                     if (kind === 'warehouse') drawWarehouseBayLamp(lx, ly, S.time);
                     if (kind === 'tailor') drawTailorLamp(lx, ly, S.time);
-                    if (kind === 'casino' || kind === 'restaurant' || kind === 'apartment' || kind === 'house' || kind === 'shop' || kind === 'hospital' || kind === 'onsen' || kind === 'wedge' || kind === 'gasstation' || kind === 'barber' || kind === 'phonecase') drawThemeLamp(kind, lx, ly, S.time);
+                    if (kind === 'casino' || kind === 'restaurant' || kind === 'apartment' || kind === 'house' || kind === 'home' || kind === 'shop' || kind === 'hospital' || kind === 'onsen' || kind === 'wedge' || kind === 'gasstation' || kind === 'barber' || kind === 'phonecase') drawThemeLamp(kind, lx, ly, S.time);
                     drawGlow(lx, ly, 300, '#ffe6b8', 0.07);
                 }
             }
@@ -30933,7 +31082,7 @@
         if (S.scene === 'wh') { toast('You are already inside', '#ffd166'); return; }
         var _px = p.x, _py = p.y;
         var _kind = S.home.kind || 'house';
-        var b = { kind: _kind, x: S.home.x - 400, y: S.home.y - 300, w: 800, h: 600, seed: 1 };
+        var b = { kind: _kind, home: true, x: S.home.x - 400, y: S.home.y - 300, w: 800, h: 600, seed: 1 };
         try {
             fadeTransition(function () {
                 S.whSave = { x: _px, y: _py };
