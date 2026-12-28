@@ -16706,28 +16706,137 @@
             maxHealth: max, sfxT: 0.4, sparkT: 0.1, sparkSeed: Math.random() * 100
         };
     }
+    function cityRepairCarNow(car, max) {
+        if (!car || car.dead || car.removed || car.remove) return;
+        car.health = max;
+        car.dents = [];
+        car.crumpleF = 0; car.crumpleR = 0; car.glassBroken = 0;
+        car.hitT = 0; car.hitShake = 0;
+    }
     function repairShopApply(tgt, style) {
         if (!tgt) return;
         var max = carHealth(style || tgt.style);
         if (tgt.kind === 'world' && tgt.car) {
-            if (!tgt.car.dead && !tgt.car.removed && !tgt.car.remove) {
-                tgt.car.health = max;
-                tgt.car.lastPlayer = true;
-            }
+            cityRepairCarNow(tgt.car, max);
+            tgt.car.lastPlayer = true;
         }
-        if (S.home && S.home.garage && S.home.garage.style === style) {
+        if (tgt.kind === 'home' || (S.home && S.home.garage && S.home.garage.style === style)) {
             S.home.garage.health = max;
             writeSave();
         }
         var list = loadGarage(), changed = false;
-        for (var i = 0; i < list.length; i++) {
-            var it = list[i];
-            if (it && it.style === style) { it.health = max; changed = true; }
+        if (tgt.kind === 'phone' && tgt.slot != null && list[tgt.slot] && list[tgt.slot].style === style) {
+            list[tgt.slot].health = max;
+            changed = true;
+        } else {
+            for (var i = 0; i < list.length; i++) {
+                var it = list[i];
+                if (it && it.style === style) { it.health = max; changed = true; }
+            }
         }
-        if (changed) saveGarage(list);
+        if (changed) saveGarage(list.slice(0, 3));
+        // also repair a spawned copy of this garage car if it is out in the city
+        if (tgt.kind !== 'world' && S.cars) {
+            for (var ci = 0; ci < S.cars.length; ci++) {
+                var cc = S.cars[ci];
+                if (!cc || cc === (S.player && S.player.car) || cc.boat || cc.heli || cc.tank) continue;
+                if (cc.style !== style) continue;
+                if (tgt.kind === 'phone' && tgt.slot != null && cc.garageSlot !== tgt.slot && cc.garageSlot != null) continue;
+                if (cc.garage || cc.garageSlot != null) cityRepairCarNow(cc, max);
+            }
+        }
         saveCarCond(style, max);
         try { localStorage.setItem(CAR_LAST_KEY, style); } catch (e) {}
+        try { updatePhoneGarageUi(); } catch (e) {}
         S.saveT = 0.1;
+    }
+    function cityRepairCandidates(wh) {
+        var out = [], p = S.player, c = repairShopNearCenter(wh);
+        var list = loadGarage();
+        for (var g = 0; g < 3; g++) {
+            var it = list[g];
+            if (!it || !it.style) continue;
+            var st = it.style;
+            var h = it.health != null && it.health > 0 ? it.health : savedCarHealth(st);
+            var cd = cityGarageCondition({ style: st, health: h });
+            out.push({ kind: 'phone', slot: g, style: st, color: it.color || '#d94f4f', health: h, maxHealth: carHealth(st), label: 'Phone Garage \u00b7 slot ' + (g + 1) + ' \u00b7 ' + st, pct: cd.pct, cond: cd.label });
+        }
+        if (S.home && S.home.garage) {
+            var hg = S.home.garage, hs = hg.style || 'sedan';
+            var hh = hg.health != null && hg.health > 0 ? hg.health : savedCarHealth(hs);
+            var hc = cityGarageCondition({ style: hs, health: hh });
+            out.push({ kind: 'home', style: hs, color: hg.color || '#d94f4f', health: hh, maxHealth: carHealth(hs), label: 'Home Garage \u00b7 ' + hs, pct: hc.pct, cond: hc.label });
+        }
+        if (S.cars) {
+            for (var i = 0; i < S.cars.length; i++) {
+                var car = S.cars[i];
+                if (!car || (p && car === p.car) || car.dead || car.removed || car.remove || car.boat || car.heli || car.tank || car.npcAmb) continue;
+                if (car.kind === 'police' || car.kind === 'taxi' || car.kind === 'ambulance' || car.kind === 'roadblock' || car.kind === 'traffic') continue;
+                if (car.driver === 'ai') continue;
+                if (!(car.lastPlayer || car.garage || car.kind === 'player')) continue;
+                if (len(car.x - c.x, car.y - c.y) > 1900) continue;
+                var ws = car.style || 'sedan';
+                var whp = car.health != null ? car.health : savedCarHealth(ws);
+                var wc = cityGarageCondition({ style: ws, health: whp });
+                out.push({ kind: 'world', car: car, style: ws, color: car.color || '#d94f4f', health: whp, maxHealth: carHealth(ws), label: 'Parked outside \u00b7 ' + ws, pct: wc.pct, cond: wc.label });
+            }
+        }
+        return out;
+    }
+    function cityRepairClose() {
+        var el = document.getElementById('chRepairPick');
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+        if (S) S.repairChoices = null;
+    }
+    function cityRepairChoose(idx) {
+        var tgt = S.repairChoices && S.repairChoices[idx];
+        var wh = S.wh;
+        if (!tgt || !wh || wh.kind !== 'repairshop') { cityRepairClose(); return; }
+        var p = S.player;
+        if (!p) { cityRepairClose(); return; }
+        if (wh.repair && wh.repair.active) { toast('Repair already in progress', '#ffd166'); cityRepairClose(); return; }
+        if (tgt.health >= tgt.maxHealth - 0.5) { toast('This car is already in top condition', '#ffd166'); cityRepairClose(); return; }
+        if (p.cash < 20000) { toast('Need \u00a520000 for a full car repair', '#ff9aa8'); cityRepairClose(); return; }
+        p.cash -= 20000;
+        S.saveT = 0.1;
+        repairShopStart(wh, tgt);
+        if (wh.repair) wh.repair.fromFrac = Math.max(0.06, Math.min(1, tgt.health / tgt.maxHealth));
+        var stRepair = wh.stations && wh.stations[0];
+        if (stRepair) stRepair.label = 'REPAIRING \u00b7 0%';
+        cityRepairClose();
+        playSfx('door', 0.4, 0.55, 1.0);
+        toast('Repair started \u00b7 \u00a520000 \u00b7 ' + tgt.label, '#ffd166');
+    }
+    function cityRepairOpenChooser(wh) {
+        if (wh && wh.repair && wh.repair.active) { toast('Repair already in progress', '#ffd166'); return; }
+        var list = cityRepairCandidates(wh);
+        if (!list.length) { toast('No owned car found \u00b7 save a car in the Garage first', '#ff9aa8'); return; }
+        cityRepairClose();
+        S.repairChoices = list;
+        var box = document.createElement('div');
+        box.id = 'chRepairPick';
+        box.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,8,14,.66);font-family:system-ui,-apple-system,sans-serif;';
+        var html = '<div style="width:min(360px,100%);max-height:80vh;overflow:auto;padding:16px;border-radius:18px;border:1px solid rgba(255,255,255,.14);background:#121821;color:#eaf4ff;box-shadow:0 18px 60px rgba(0,0,0,.55);">';
+        html += '<div style="font-size:16px;font-weight:800;margin-bottom:4px;">Repair a car</div>';
+        html += '<div style="font-size:12px;color:#9fb3c8;margin-bottom:12px;">Choose a car \u00b7 \u00a520000 for a full repair</div>';
+        for (var i = 0; i < list.length; i++) {
+            var c = list[i];
+            var ready = c.health >= c.maxHealth - 0.5;
+            html += '<button type="button" data-repair-idx="' + i + '" style="display:block;width:100%;margin:0 0 8px;padding:10px 12px;text-align:left;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#eaf4ff;font-size:13px;cursor:pointer;">';
+            html += '<b>' + c.label + '</b><br><span style="font-size:11px;color:' + (ready ? '#7dffb0' : '#ffd166') + ';">' + (ready ? 'Already in top condition' : (c.cond + ' \u00b7 ' + c.pct + '%')) + '</span>';
+            html += '</button>';
+        }
+        html += '<button type="button" id="chRepairPickClose" style="display:block;width:100%;margin-top:4px;padding:10px 12px;text-align:center;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:transparent;color:#9fb3c8;font-size:13px;cursor:pointer;">Cancel</button>';
+        html += '</div>';
+        box.innerHTML = html;
+        document.body.appendChild(box);
+        var btns = box.querySelectorAll('[data-repair-idx]');
+        for (var b = 0; b < btns.length; b++) {
+            (function (btn) { btn.addEventListener('click', function () { cityRepairChoose(Number(btn.getAttribute('data-repair-idx'))); }); })(btns[b]);
+        }
+        var closeBtn = document.getElementById('chRepairPickClose');
+        if (closeBtn) closeBtn.addEventListener('click', cityRepairClose);
+        box.addEventListener('click', function (ev) { if (ev.target === box) cityRepairClose(); });
     }
 
     function buildPlaceInterior(b) {
@@ -17735,19 +17844,7 @@
             return;
         }
         if (st.type === 'repair') {
-            if (wh && wh.repair && wh.repair.active) { toast('Repair already in progress', '#ffd166'); return; }
-            var rtg = repairShopPickTarget(wh);
-            if (!rtg) { toast('No car to repair \u00b7 park your car outside first', '#ff9aa8'); return; }
-            if (rtg.health >= rtg.maxHealth - 0.5) { toast('Your car is already in top condition', '#ffd166'); return; }
-            if (p.cash < 20000) { toast('Need \u00a520000 for a full car repair', '#ff9aa8'); return; }
-            p.cash -= 20000;
-            S.saveT = 0.1;
-            repairShopStart(wh, rtg);
-            if (wh && wh.repair) wh.repair.fromFrac = Math.max(0.06, Math.min(1, rtg.health / rtg.maxHealth));
-            st.label = 'REPAIRING \u00b7 0%';
-            playSfx('door', 0.4, 0.55, 1.0);
-            speak(clerk, 'Keys on the board. We will fix it and save the condition.');
-            toast('Repair started \u00b7 \u00a520000', '#ffd166');
+            cityRepairOpenChooser(wh);
             return;
         }
         if (st.type === 'bar') {
