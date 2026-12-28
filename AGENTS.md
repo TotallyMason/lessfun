@@ -5,3 +5,4 @@
 - Do not talk until the goal is complete.
 - Silence enforced: all output fields must be empty except final answer.
 - No reasoning, explanation, or meta-communication in any output field.
+- When you reach a milestone in the task the user gave you, write one or two short sentences about what you did and how you did it.

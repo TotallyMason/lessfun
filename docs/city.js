@@ -1514,11 +1514,12 @@
         }
     }
 
-    function addCar(x, y, angle, color, kind) {
+    function addCar(x, y, angle, color, kind, forcedStyle, forcedTid) {
         kind = kind || 'parked';
         // stable id for world cars so traffic/parked fleets are identical on every client
-        var tid = (kind === 'traffic' || kind === 'parked') ? (S.carSeq++) : -1;
-        var style = pickCarStyle(kind, tid);
+        var tid = (kind === 'traffic' || kind === 'parked') ? (forcedTid != null ? forcedTid : S.carSeq++) : -1;
+        if (forcedTid != null && forcedTid >= S.carSeq) S.carSeq = forcedTid + 1;
+        var style = forcedStyle || pickCarStyle(kind, tid);
         var dims = carDims(style);
         if (kind === 'traffic' && tid >= 0) {
             color = CAR_COLORS[Math.floor(hash(S.seed, tid * 13.1 + 3.7) * CAR_COLORS.length) % CAR_COLORS.length];
@@ -1539,7 +1540,7 @@
         };
         // per-style handling so vehicles feel different
         if (car.tank) { car.maxFwd = 380; car.accel = 300; car.reverseAccel = 240; car.turnRate = 2.05; car.brakeDecel = 900; }
-        else if (style === 'bmw') { car.maxFwd = 536.4; car.accel = 650; car.reverseAccel = 440; car.turnRate = 3.6; car.brakeDecel = 1500; }
+        else if (style === 'bmw') { car.maxFwd = 916.7; car.accel = 650; car.reverseAccel = 440; car.turnRate = 3.6; car.brakeDecel = 1500; }
         else if (style === 'sports' || style === 'motorcycle') { car.maxFwd = 640; car.accel = 580; car.reverseAccel = 420; car.turnRate = 3.7; car.brakeDecel = 1400; }
         else if (style === 'drift') { car.maxFwd = 665; car.accel = 610; car.reverseAccel = 430; car.turnRate = 3.9; car.brakeDecel = 1450; }
         else if (style === 'kei') { car.maxFwd = 450; car.accel = 480; car.reverseAccel = 330; car.turnRate = 3.6; car.brakeDecel = 1300; }
@@ -2558,7 +2559,8 @@
             y = (k3 + 0.5) * CELL; x = p.x + 50;
         }
         // heavier / slower vehicle types cruise slower; still deterministic per tid
-        var mph0 = car.style === 'bmw' ? 120 : 50 + Math.floor(Math.random() * 9) * 5;
+        var _btid = car.tid != null ? car.tid : 0;
+        var mph0 = car.style === 'bmw' ? 110 + Math.floor(hash(S.seed, _btid * 19.7 + 4.2) * 81) : 50 + Math.floor(Math.random() * 9) * 5;
         var spd = mph0 * 4.47;
         car.x = x; car.y = y;
         if (axis === 'x') car.angle = sign > 0 ? 0 : Math.PI;
@@ -2922,7 +2924,9 @@
         cityMp.players = players;
         // host = lowest player id; the host's traffic/pedestrian world is authoritative
         var ids = players.map(function (pl) { return pl.id; }).sort();
+        var prevHost = cityMp.hostId;
         cityMp.hostId = ids[0] || cityMp.id;
+        if (prevHost && prevHost !== cityMp.id && cityMp.hostId === cityMp.id) cityMpTakeHost();
         Object.keys(cityMp.remotes).forEach(function (id) {
             if (!seen[id]) delete cityMp.remotes[id];
         });
@@ -3223,14 +3227,26 @@
         var cars = [];
         for (var i = 0; i < S.cars.length && cars.length < 90; i++) {
             var c = S.cars[i];
-            if (!c || c.dead || c.remove || c.police || c.tank || c.heli || c.boat || c.tid == null || c.tid < 0) continue;
-            cars.push([c.tid, Math.round(c.x), Math.round(c.y), Math.round((c.angle || 0) * 100) / 100]);
+            if (!c || c.dead || c.remove || c.kind !== 'traffic' || c.police || c.tank || c.heli || c.boat || c.tid == null || c.tid < 0) continue;
+            var _ai = c.ai || {};
+            cars.push([
+                c.tid, Math.round(c.x), Math.round(c.y), Math.round((c.angle || 0) * 100) / 100,
+                c.style || 'sedan', c.color || '#d94f4f',
+                _ai.axis === 'y' ? 1 : 0, _ai.sign < 0 ? -1 : 1,
+                Math.round((_ai.speed != null ? _ai.speed : (c.speed || 0)) * 10) / 10,
+                Math.round(_ai.lane || 0)
+            ]);
         }
         var peds = [];
-        for (var j = 0; j < S.peds.length && peds.length < 120; j++) {
+        for (var j = 0; j < S.peds.length && peds.length < 160; j++) {
             var p = S.peds[j];
             if (!p || p.id == null) continue;
-            peds.push([p.id, Math.round(p.x), Math.round(p.y)]);
+            peds.push([
+                p.id, Math.round(p.x), Math.round(p.y), Math.round((p.angle || 0) * 100) / 100,
+                p.color || '#ffd166', p.skin || '#d8a67c', p.pants || '#161b23', p.hair || '#2a1d15',
+                p.role || 'local', p.hat || '', p.scooter ? 1 : 0, p.bag ? 1 : 0, p.bagType || 'regular',
+                p.state || 'walk', Math.round((p.z || 0) * 10) / 10
+            ]);
         }
         var sent = cityMp.channel.send({
             type: 'broadcast',
@@ -3240,32 +3256,149 @@
         if (sent && sent.catch) sent.catch(function () {});
     }
 
+    // when the host leaves, the next host replaces mirrored traffic/peds with local ones
+    function cityMpTakeHost() {
+        if (!S || !S.player) return;
+        if (Array.isArray(S.peds)) {
+            for (var i = S.peds.length - 1; i >= 0; i--) {
+                if (S.peds[i] && S.peds[i].mpWorld) {
+                    if (S.peds[i] === S.roadRagePed) S.roadRagePed = null;
+                    S.peds.splice(i, 1);
+                }
+            }
+            var pedGuard = 0;
+            while (S.started && S.peds.length < 84 && pedGuard++ < 84) spawnPedNear(S.player.x, S.player.y);
+        }
+        if (Array.isArray(S.cars)) {
+            var live = 0;
+            for (var j = S.cars.length - 1; j >= 0; j--) {
+                var c = S.cars[j];
+                if (c && c.mpWorld) {
+                    if (S.player.car === c) { S.player.x = c.x; S.player.y = c.y; S.player.car = null; }
+                    S.cars.splice(j, 1);
+                } else if (c && c.kind === 'traffic' && !c.dead && !c.remove) {
+                    live++;
+                }
+            }
+            var carGuard = 0;
+            while (S.started && live < S.trafficTarget && carGuard++ < S.trafficTarget) {
+                var nc = addCar(0, 0, 0, CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)], 'traffic');
+                placeTraffic(nc);
+                live++;
+            }
+        }
+        S.trafficTimer = 0;
+    }
+
+    function cityMpMakeWorldCar(w) {
+        var tid = Number(w[0]), x = Number(w[1]), y = Number(w[2]), angle = Number(w[3]) || 0;
+        if (!isFinite(tid) || tid < 0 || !isFinite(x) || !isFinite(y)) return null;
+        var style = String(w[4] || 'sedan');
+        if (!/^[a-z_]{2,16}$/.test(style)) style = 'sedan';
+        var color = String(w[5] || '#d94f4f');
+        if (!/^#[0-9a-f]{6}$/i.test(color)) color = '#d94f4f';
+        var axis = Number(w[6]) === 1 ? 'y' : 'x';
+        var sign = Number(w[7]) < 0 ? -1 : 1;
+        var speed = Number(w[8]);
+        if (!isFinite(speed) || speed < 0) speed = 200;
+        var lane = clamp(Math.round(Number(w[9]) || 0), 0, 2);
+        var car = addCar(x, y, angle, color, 'traffic', style, tid);
+        car.color = color;
+        car.mpWorld = true;
+        car.ai = { axis: axis, sign: sign, speed: speed, speedMph: Math.round(speed / 4.47), speedTimer: 5, lane: lane, laneChangeCd: 0 };
+        car.sx = x; car.sy = y; car.sa = angle;
+        car.tx = x; car.ty = y; car.ta = angle;
+        car.syncT = 0.5;
+        return car;
+    }
+
+    function cityMpMakeWorldPed(pw) {
+        var id = Number(pw[0]), x = Number(pw[1]), y = Number(pw[2]), angle = Number(pw[3]) || 0;
+        if (!isFinite(id) || !isFinite(x) || !isFinite(y)) return null;
+        var ped = {
+            id: id, bi: clamp(Math.round(x / CELL), -GRID, GRID), bj: clamp(Math.round(y / CELL), -GRID, GRID), s: 0, dir: 1, speed: 0,
+            x: x, y: y, angle: angle,
+            color: String(pw[4] || '#ffd166'), skin: String(pw[5] || '#d8a67c'), pants: String(pw[6] || '#161b23'), hair: String(pw[7] || '#2a1d15'),
+            role: String(pw[8] || 'local'), hat: pw[9] ? String(pw[9]) : '',
+            scooter: !!Number(pw[10]), bag: !!Number(pw[11]), bagType: String(pw[12] || 'regular'),
+            state: String(pw[13] || 'walk'), down: 0, flee: 0, free: false, cross: null, anim: Math.random() * 6,
+            z: Number(pw[14]) || 0, mpWorld: true,
+            sx: x, sy: y, sa: angle, tx: x, ty: y, ta: angle, syncT: 0.5
+        };
+        if (id >= (S.pedSeq || 0)) S.pedSeq = id + 1;
+        S.peds.push(ped);
+        return ped;
+    }
+
     function cityMpReceiveWorld(payload) {
         if (!cityMp.active || !payload || String(payload.id) === cityMp.id) return;
         if (cityMp.id === cityMp.hostId) return;   // only the host's world is authoritative
+        if (!cityMp.hostId || String(payload.id) !== String(cityMp.hostId)) return;
         if (Array.isArray(payload.cars)) {
+            // non-host clients do not keep their own traffic; they only mirror the host list
+            for (var ci = S.cars.length - 1; ci >= 0; ci--) {
+                var lc = S.cars[ci];
+                if (lc && lc.kind === 'traffic' && !lc.mpWorld && !(S.anim && S.anim.car === lc)) S.cars.splice(ci, 1);
+            }
+            var seenCars = {};
             for (var i = 0; i < payload.cars.length; i++) {
                 var w = payload.cars[i];
-                if (!w || w.length < 4) continue;
+                if (!w || w.length < 5) continue;
+                var tid = Number(w[0]);
+                if (!isFinite(tid) || tid < 0) continue;
+                seenCars[tid] = true;
+                var c = null;
                 for (var j = 0; j < S.cars.length; j++) {
-                    var c = S.cars[j];
-                    if (c && c.tid === w[0] && !c.police && !c.tank && !c.heli && !c.boat && !c.dead) {
-                        c.tx = w[1]; c.ty = w[2]; c.ta = w[3]; c.sync = true;
-                        break;
-                    }
+                    if (S.cars[j] && S.cars[j].mpWorld && S.cars[j].tid === tid) { c = S.cars[j]; break; }
+                }
+                if (!c) c = cityMpMakeWorldCar(w);
+                if (!c) continue;
+                var cx = Number(w[1]), cy = Number(w[2]), ca = Number(w[3]) || 0;
+                if (!isFinite(cx) || !isFinite(cy)) continue;
+                if (Math.abs(cx - c.x) + Math.abs(cy - c.y) > 900) { c.x = cx; c.y = cy; c.angle = ca; }
+                c.sx = c.x; c.sy = c.y; c.sa = c.angle;
+                c.tx = cx; c.ty = cy; c.ta = ca; c.syncT = 0.5;
+                if (c.ai) {
+                    if (w[6] != null) c.ai.axis = Number(w[6]) === 1 ? 'y' : 'x';
+                    if (w[7] != null) c.ai.sign = Number(w[7]) < 0 ? -1 : 1;
+                    if (w[8] != null && isFinite(Number(w[8]))) c.ai.speed = Math.max(0, Number(w[8]));
+                    if (w[9] != null) c.ai.lane = clamp(Math.round(Number(w[9]) || 0), 0, 2);
+                }
+            }
+            for (var cj = S.cars.length - 1; cj >= 0; cj--) {
+                var rc = S.cars[cj];
+                if (rc && rc.mpWorld && !seenCars[rc.tid]) {
+                    if (S.player && S.player.car === rc) { S.player.x = rc.x; S.player.y = rc.y; S.player.car = null; }
+                    S.cars.splice(cj, 1);
                 }
             }
         }
         if (Array.isArray(payload.peds)) {
+            var seenPeds = {};
             for (var k = 0; k < payload.peds.length; k++) {
                 var pw = payload.peds[k];
                 if (!pw || pw.length < 3) continue;
+                var pid = Number(pw[0]);
+                var px = Number(pw[1]), py = Number(pw[2]), pa = Number(pw[3]) || 0;
+                if (!isFinite(pid) || !isFinite(px) || !isFinite(py)) continue;
+                seenPeds[pid] = true;
+                var pd = null;
                 for (var m = 0; m < S.peds.length; m++) {
-                    var pd = S.peds[m];
-                    if (pd && pd.id === pw[0]) {
-                        pd.tx = pw[1]; pd.ty = pw[2]; pd.sync = true;
-                        break;
-                    }
+                    if (S.peds[m] && S.peds[m].mpWorld && S.peds[m].id === pid) { pd = S.peds[m]; break; }
+                }
+                if (!pd) pd = cityMpMakeWorldPed(pw);
+                if (!pd) continue;
+                if (Math.abs(px - pd.x) + Math.abs(py - pd.y) > 700) { pd.x = px; pd.y = py; pd.angle = pa; }
+                pd.sx = pd.x; pd.sy = pd.y; pd.sa = pd.angle;
+                pd.tx = px; pd.ty = py; pd.ta = pa; pd.syncT = 0.5;
+                if (pw.length > 13) pd.state = String(pw[13] || 'walk');
+                if (pw.length > 14) pd.z = Number(pw[14]) || 0;
+            }
+            for (var pk = S.peds.length - 1; pk >= 0; pk--) {
+                var q = S.peds[pk];
+                if (!q || !q.mpWorld || !seenPeds[q.id]) {
+                    if (q === S.roadRagePed) S.roadRagePed = null;
+                    S.peds.splice(pk, 1);
                 }
             }
         }
@@ -3816,7 +3949,7 @@
         if (tank) { car.police = false; car.tank = true; crime(1.3, 'stealing a tank'); }
         if (heli) { car.police = false; car.heli = true; crime(1.0, 'stealing a helicopter'); }
         if (tank) { car.maxFwd = 380; car.accel = 300; car.reverseAccel = 240; car.turnRate = 2.05; car.brakeDecel = 900; }
-        if (style === 'bmw' && !tank && !heli) { car.maxFwd = 536.4; car.accel = 650; car.reverseAccel = 440; car.turnRate = 3.6; car.brakeDecel = 1500; }
+        if (style === 'bmw' && !tank && !heli) { car.maxFwd = 916.7; car.accel = 650; car.reverseAccel = 440; car.turnRate = 3.6; car.brakeDecel = 1500; }
         S.player.car = car;
         S.player.x = car.x;
         S.player.y = car.y;
@@ -14086,6 +14219,27 @@
             var car = S.cars[i];
             if (car.kind !== 'traffic' || car.boat || car.driver !== 'ai' || car.dead) continue;
             live++;
+            if (car.mpWorld && cityMp.active && cityMp.id !== cityMp.hostId) {
+                car.syncT = Math.max(0, (car.syncT != null ? car.syncT : 0) - dt);
+                var _mu = 1 - Math.min(1, car.syncT / 0.5);
+                var _msx = car.sx != null ? car.sx : car.x, _msy = car.sy != null ? car.sy : car.y, _msa = car.sa != null ? car.sa : (car.angle || 0);
+                var _mtx = car.tx != null ? car.tx : car.x, _mty = car.ty != null ? car.ty : car.y, _mta = car.ta != null ? car.ta : _msa;
+                var _mox = car.x, _moy = car.y;
+                car.x = _msx + (_mtx - _msx) * _mu;
+                car.y = _msy + (_mty - _msy) * _mu;
+                car.angle = _msa + norm(_mta - _msa) * _mu;
+                if (dt > 0) {
+                    car.vx = (car.x - _mox) / dt;
+                    car.vy = (car.y - _moy) / dt;
+                    car.speed = len(car.vx, car.vy);
+                }
+                if (car.ai) {
+                    if (Math.abs(Math.cos(car.angle)) >= Math.abs(Math.sin(car.angle))) { car.ai.axis = 'x'; car.ai.sign = Math.cos(car.angle) >= 0 ? 1 : -1; }
+                    else { car.ai.axis = 'y'; car.ai.sign = Math.sin(car.angle) >= 0 ? 1 : -1; }
+                }
+                car.idleT = 0;
+                continue;
+            }
             if (S.tornado && !car.heli) {
                 var _tdt = len(car.x - S.tornado.x, car.y - S.tornado.y);
                 if (_tdt < (S.tornado.radius || 3000)) { tornadoSuckCar(car, S.tornado, dt); continue; }
@@ -14100,8 +14254,8 @@
                 ai.speedTimer -= dt;
                 if (ai.speedTimer <= 0) {
                     if (car.style === 'bmw') {
-                        ai.speedMph = 120;
-                        ai.speed = 120 * 4.47;
+                        ai.speedMph = 110 + Math.floor(Math.random() * 81);
+                        ai.speed = ai.speedMph * 4.47;
                     } else {
                         var _delta = Math.random() < 0.5 ? -5 : 5;
                         ai.speedMph = Math.max(50, Math.min(90, (ai.speedMph || 70) + _delta));
@@ -14361,7 +14515,7 @@
                 placeTraffic(car);
             }
         }
-        if (live < S.trafficTarget && S.trafficTimer <= 0) {
+        if (live < S.trafficTarget && S.trafficTimer <= 0 && (!cityMp.active || cityMp.id === cityMp.hostId)) {
             var car2 = addCar(0, 0, 0, CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)], 'traffic');
             placeTraffic(car2);
             S.trafficTimer = 0.6;
@@ -21624,7 +21778,7 @@
                 if (Math.abs(car.av) < 0.01) car.av = 0;
             }
             // any unoccupied AI car stuck in place for 10 s is swapped for a moving one
-            if (!car.dead && !car.remove && car.driver === 'ai' && car !== S.player.car && !car.boat) {
+            if (!car.dead && !car.remove && car.driver === 'ai' && car !== S.player.car && !car.boat && !(car.mpWorld && cityMp.active && cityMp.id !== cityMp.hostId)) {
                 var moving = Math.abs(car.speed || 0) > 10 || len(car.vx || 0, car.vy || 0) > 10;
                 car.idleT = moving ? 0 : (car.idleT || 0) + dt;
                 if (car.idleT >= 10) respawnIdleCar(car);
@@ -21968,6 +22122,20 @@
         var _viewRP = Math.max(W, H) / (S.cam.zoom || 1) * 0.75 + 400;
         for (var i = 0; i < S.peds.length; i++) {
             var ped = S.peds[i];
+            if (ped.mpWorld && cityMp.active && cityMp.id !== cityMp.hostId) {
+                if (ped.tx != null) {
+                    ped.syncT = Math.max(0, (ped.syncT != null ? ped.syncT : 0) - dt);
+                    var _pu = 1 - Math.min(1, ped.syncT / 0.5);
+                    var _psx = ped.sx != null ? ped.sx : ped.x, _psy = ped.sy != null ? ped.sy : ped.y, _psa = ped.sa != null ? ped.sa : (ped.angle || 0);
+                    var _pnx = _psx + (ped.tx - _psx) * _pu, _pny = _psy + (ped.ty - _psy) * _pu;
+                    var _pox = ped.x, _poy = ped.y;
+                    ped.x = _pnx; ped.y = _pny;
+                    ped.angle = _psa + norm((ped.ta != null ? ped.ta : _psa) - _psa) * _pu;
+                    if (dt > 0) { ped.vx = (ped.x - _pox) / dt; ped.vy = (ped.y - _poy) / dt; }
+                    if (ped.state === 'walk' && (Math.abs(ped.vx || 0) > 0.5 || Math.abs(ped.vy || 0) > 0.5)) ped.anim += dt * (ped.scooter ? 3 : 7);
+                }
+                continue;
+            }
             if (len(ped.x - _pxP, ped.y - _pyP) > _viewRP && !_slowPed) continue;
             if (S.tornado) {
                 var _tn = S.tornado;
