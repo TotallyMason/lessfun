@@ -4797,7 +4797,7 @@
         if (chPhoneApp === 'appstore') cityStoreRenderStore();
         try { if (app) toast('Uninstalled ' + app.name, '#ff9f0a'); } catch (e) {}
     }
-    var CH_HOME_ORDER_KEY = 'cityHomeOrderV1';
+    var CH_HOME_ORDER_KEY = 'cityHomeOrderV2';
     var CH_HOME_PAGE_SIZE = 12;
     var chHomeOrder = null;
     var chHomeStaticButtons = null;
@@ -30624,6 +30624,10 @@
                                     '<div class="ch-home-track" id="chHomeTrack">' +
                                         '<div class="ch-home-page">' +
                                 '<div class="ch-home-apps" id="chHomeApps">' +
+                                    '<button type="button" class="ch-home-app" data-app="homeapp" onpointerdown="event.preventDefault();cityPhoneSetApp(\'homeapp\')">' +
+                                        '<span class="ch-home-app-icon"><img src="icons/home-app.png" alt="Home"></span>' +
+                                        '<span class="ch-home-app-name">Home</span>' +
+                                    '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="taxi" onpointerdown="event.preventDefault();cityPhoneSetApp(\'taxi\')">' +
                                         '<span class="ch-home-app-icon"><img src="icons/taxi-app.png" alt="Taxi"></span>' +
                                         '<span class="ch-home-app-name">GO</span>' +
@@ -30660,10 +30664,6 @@
                                         '<span class="ch-home-app-icon"><img src="icons/favicon-32.png" alt="LessFun"></span>' +
                                         '<span class="ch-home-app-name">LessFun</span>' +
                                     '</button>' +
-                                    '<button type="button" class="ch-home-app" data-app="homeapp" onpointerdown="event.preventDefault();cityPhoneSetApp(\'homeapp\')">' +
-                                        '<span class="ch-home-app-icon">&#127968;</span>' +
-                                        '<span class="ch-home-app-name">Home</span>' +
-                                    '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="phone" onpointerdown="event.preventDefault();cityPhoneSetApp(\'phone\')">' +
                                         '<span class="ch-home-app-icon"><img src="icons/whatsapp-app.png" alt="WhatsApp"></span>' +
                                         '<span class="ch-home-app-name">WhatsApp</span>' +
@@ -30673,7 +30673,7 @@
                                         '<span class="ch-home-app-name">Music</span>' +
                                     '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="appstore" onpointerdown="event.preventDefault();cityPhoneSetApp(\'appstore\')">' +
-                                        '<span class="ch-home-app-icon ch-appstore-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8z" fill="#fff"/><path d="M9 8a3 3 0 0 1 6 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>' +
+                                        '<span class="ch-home-app-icon"><img src="icons/appstore-app.png" alt="App Store"></span>' +
                                         '<span class="ch-home-app-name">App Store</span>' +
                                     '</button>' +
                                 '</div>' +
