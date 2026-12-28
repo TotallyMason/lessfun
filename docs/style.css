@@ -15123,6 +15123,69 @@ input, textarea, button, select, option {
         0 4px 12px rgba(0,0,0,0.5);
 }
 
+/* ChatGPT phone app */
+.ch-phone:has(#chPhoneChatGPT.is-app-open) .ch-phone-top { background:#fff; color:#000; }
+.ch-phone:has(#chPhoneChatGPT.is-app-open) .ch-phone-signal span { background:#c7c7cc; }
+.ch-phone:has(#chPhoneChatGPT.is-app-open) .ch-phone-signal span:first-child { background:#000; }
+.ch-phone:has(#chPhoneChatGPT.is-app-open) .ch-phone-clock { color:#000; }
+.ch-phone:has(#chPhoneChatGPT.is-app-open) .ch-phone-wifi svg { stroke:#000; }
+.ch-phone:has(#chPhoneChatGPT.is-app-open) .ch-phone-wifi svg circle { fill:#000; }
+.ch-phone:has(#chPhoneChatGPT.is-app-open) .ch-phone-battery .ch-battery-track { fill:#c7c7cc !important; }
+.ch-phone:has(#chPhoneChatGPT.is-app-open) .ch-phone-battery #chPhoneBatteryFill { fill:#000 !important; }
+.ch-phone:has(#chPhoneChatGPT.is-app-open) .ch-phone-battery .ch-battery-nub { fill:#c7c7cc !important; }
+.ch-phone:has(#chPhoneChatGPT.is-app-open) .ch-phone-battery.is-full .ch-battery-nub { fill:#000 !important; }
+.ch-phone-jobs.chgpt { background:#fff; color:#000; padding:0; gap:0; overflow:hidden; }
+.chgpt .chgpt-welcome { position:absolute; inset:0; display:none; flex-direction:column; padding:44px 15px 15px; box-sizing:border-box; background:#fff; }
+.chgpt.is-welcome .chgpt-welcome { display:flex; }
+.chgpt.is-welcome .chgpt-chat { display:none; }
+.chgpt-welcome-title { font-size:20px; line-height:1.08; font-weight:700; letter-spacing:-.03em; color:#000; margin-bottom:11px; }
+.chgpt-welcome-sub { font-size:8.5px; line-height:1.45; color:#6b6b70; margin-bottom:16px; }
+.chgpt-info { display:flex; flex-direction:column; gap:12px; }
+.chgpt-info-row { display:flex; gap:8px; align-items:flex-start; }
+.chgpt-info-svg { width:14px; height:14px; flex:0 0 14px; margin-top:1px; }
+.chgpt-info-svg.is-green { color:#2fb55a; }
+.chgpt-info-svg.is-purple { color:#a855e8; }
+.chgpt-info-svg.is-gray { color:#8e8e93; }
+.chgpt-info-row b { display:block; font-size:9px; font-weight:700; color:#000; margin-bottom:2px; }
+.chgpt-info-row span { display:block; font-size:8px; line-height:1.4; color:#6b6b70; }
+.chgpt-continue { margin-top:auto; width:100%; height:30px; flex:0 0 auto; border:0; border-radius:10px; background:#1c5cf5; color:#fff; font:inherit; font-size:9.5px; font-weight:600; cursor:pointer; touch-action:manipulation; }
+.chgpt .chgpt-chat { position:absolute; inset:0; display:flex; flex-direction:column; background:#fff; padding-top:32px; box-sizing:border-box; }
+.chgpt-bar { flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; padding:3px 9px 5px; }
+.chgpt-bar-btn { width:22px; height:22px; padding:0; border:1px solid #e5e5ea; border-radius:50%; background:#fff; color:#000; display:grid; place-items:center; cursor:pointer; touch-action:manipulation; }
+.chgpt-bar-btn svg { width:12px; height:12px; display:block; }
+.chgpt-title { font-size:9.5px; font-weight:600; color:#000; letter-spacing:-.01em; }
+.chgpt-chev { color:#8e8e93; font-size:11px; }
+.chgpt-body { flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding:6px 10px 4px; scrollbar-width:none; }
+.chgpt-body::-webkit-scrollbar { display:none; }
+.chgpt-empty { margin-top:auto; display:flex; flex-direction:column; gap:9px; padding:0 2px 4px; }
+.chgpt-sugg { display:flex; align-items:center; gap:7px; padding:3px 0; border:0; background:transparent; color:#000; font:inherit; font-size:8.5px; font-weight:500; text-align:left; cursor:pointer; touch-action:manipulation; }
+.chgpt-sugg svg { width:12px; height:12px; flex:0 0 12px; color:#000; }
+.chgpt-msg { max-width:88%; font-size:8.5px; line-height:1.4; white-space:pre-wrap; word-break:break-word; }
+.chgpt-msg.is-user { align-self:flex-end; background:#f2f2f7; color:#000; padding:6px 9px; border-radius:14px; }
+.chgpt-msg.is-bot { align-self:flex-start; color:#000; padding:2px 0; }
+.chgpt-msg.is-err { align-self:flex-start; color:#d93025; padding:2px 0; }
+.chgpt-typing { align-self:flex-start; padding:2px 0; font-size:8.5px; color:#8e8e93; }
+.chgpt-inputbar { flex:0 0 auto; display:flex; align-items:center; gap:5px; margin:0 8px 8px; padding:3px 4px 3px 3px; border:1px solid #e5e5ea; border-radius:18px; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.05); }
+.chgpt-plus { width:22px; height:22px; flex:0 0 22px; padding:0; border:0; border-radius:50%; background:#f2f2f7; color:#000; display:grid; place-items:center; cursor:pointer; touch-action:manipulation; }
+.chgpt-plus svg { width:11px; height:11px; display:block; }
+.chgpt-input { flex:1 1 auto; min-width:0; height:22px; border:0; outline:none; background:transparent; color:#000; font:inherit; font-size:8.5px; padding:0; }
+.chgpt-input::placeholder { color:#8e8e93; }
+.chgpt-mic { width:20px; height:20px; flex:0 0 20px; padding:0; border:0; background:transparent; color:#111; display:grid; place-items:center; cursor:pointer; touch-action:manipulation; }
+.chgpt-mic svg { width:12px; height:12px; display:block; }
+.chgpt-send { width:22px; height:22px; flex:0 0 22px; padding:0; border:0; border-radius:50%; background:#0a84ff; color:#fff; display:grid; place-items:center; cursor:pointer; touch-action:manipulation; }
+.chgpt-send svg { width:11px; height:11px; display:block; }
+.chgpt-send .chgpt-send-arrow { display:none; }
+.chgpt.has-text .chgpt-send { background:#000; }
+.chgpt.has-text .chgpt-send-voice { display:none; }
+.chgpt.has-text .chgpt-send-arrow { display:block; }
+.chgpt-plus-menu { position:absolute; left:10px; bottom:42px; width:118px; z-index:6; display:none; flex-direction:column; padding:4px 0; border-radius:14px; background:rgba(255,255,255,.97); box-shadow:0 6px 22px rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.05); }
+.chgpt.is-plus-open .chgpt-plus-menu { display:flex; }
+.chgpt-plus-row { display:flex; align-items:center; gap:7px; width:100%; padding:6px 10px; border:0; background:transparent; color:#000; font:inherit; font-size:8.5px; font-weight:500; text-align:left; cursor:pointer; touch-action:manipulation; }
+.chgpt-plus-row svg { width:12px; height:12px; flex:0 0 12px; }
+.chgpt-plus-row.is-think { color:#0a84ff; }
+.chgpt-plus-check { margin-left:auto; color:#0a84ff; font-size:9px; display:none; }
+.chgpt.think-hard .chgpt-plus-row.is-think .chgpt-plus-check { display:inline; }
+
 /* Milo typing indicator */
 #miloTypingIndicator {
     display: inline-flex;
