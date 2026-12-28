@@ -793,6 +793,7 @@
         sound.buffers = {};
         sound.loops = {};
         sound.screech = null;
+        sound.driftSmooth = null;
         sound.loading = false;
     }
 
@@ -825,7 +826,7 @@
             setAudioLoop('engine', 'engine', 0, 1, 0);
         }
 
-        var squealVol = 0, squealPitch = 1;
+        var driftVolTarget = 0, driftRateTarget = 1;
         if (live && car && !car.tank && !car.heli && !car.boat) {
             var ssp = len(car.vx, car.vy);
             var sfx = Math.cos(car.angle), sfy = Math.sin(car.angle);
@@ -835,11 +836,23 @@
             var sBrake = keys.s || keys.arrowdown;
             var tireFx = (sHand && ssp > 110) || (sBrake && sfwd > 0 && ssp > 140) || (slat > 78 && ssp > 150);
             if (tireFx) {
-                squealVol = clamp((ssp - 110) / 320, 0.16, 0.62) * clamp(0.5 + slat / 140, 0.5, 1.15);
-                squealPitch = 0.9 + clamp(slat / 400, 0, 0.3) + clamp((ssp - 120) / 1600, 0, 0.12);
+                var slip = Math.atan2(slat, Math.max(50, Math.abs(sfwd)));
+                var slipN = clamp(slip / 0.75, 0, 1.35);
+                var speedN = clamp((ssp - 100) / 420, 0, 1);
+                var paved = onRoad(car.x, car.y);
+                var steer = Math.min(1, Math.abs(car.steer || 0));
+                driftVolTarget = clamp(0.14 + 0.5 * slipN + 0.24 * speedN + (sHand ? 0.1 : 0) + 0.08 * steer, 0.12, 0.8);
+                if (!paved) driftVolTarget *= 0.62;
+                driftVolTarget *= 0.9 + 0.1 * Math.sin(S.time * 15 + slip * 6);
+                driftRateTarget = 0.84 + 0.26 * speedN + 0.1 * slipN - (sHand ? 0.05 : 0) + 0.025 * Math.sin(S.time * 5.3 + slip * 3);
+                if (!paved) driftRateTarget = 0.62 + 0.16 * speedN;
+                driftRateTarget = clamp(driftRateTarget, 0.55, 1.35);
             }
         }
-        if (squealVol > 0.001 || sound.loops.drift) setAudioLoop('drift', 'drift', clamp(squealVol * 1.2, 0, 0.8), squealPitch, 0);
+        var _ds = sound.driftSmooth || (sound.driftSmooth = { vol: 0, rate: 1 });
+        _ds.vol += (driftVolTarget - _ds.vol) * Math.min(1, dt * 9);
+        _ds.rate += (driftRateTarget - _ds.rate) * Math.min(1, dt * 5);
+        if (_ds.vol > 0.001 || sound.loops.drift) setAudioLoop('drift', 'drift', _ds.vol, _ds.rate, 0);
 
         if (live && car && car.tank) {
             var tsp = len(car.vx, car.vy);
