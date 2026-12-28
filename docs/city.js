@@ -35677,7 +35677,7 @@
                                 '<button type="button" onpointerdown="event.preventDefault();cityCloseConsole()" style="padding:6px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#eaf6ff;cursor:pointer;">Close (Esc)</button>' +
                             '</div>' +
                             '<div style="margin-top:10px;border-top:1px solid rgba(120,200,255,.18);padding-top:8px;">' +
-                                '<div style="font-size:11px;margin-bottom:4px;opacity:.75;">AI (Nemotron Ultra) — describe what to make:</div>' +
+                                '<div style="font-size:11px;margin-bottom:4px;opacity:.75;">AI (Nemotron) — describe what to make:</div>' +
                                 '<textarea id="chConsoleAIIn" rows="3" spellcheck="false" placeholder="e.g. a script to spawn a plane and fly over buildings" onkeydown="if(event.ctrlKey&&event.key===\'Enter\'){event.preventDefault();cityConsoleAIRun();}" style="width:100%;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;padding:8px;border-radius:8px;border:1px solid rgba(120,200,255,.22);background:rgba(0,0,0,.6);color:#eaf6ff;resize:vertical;"></textarea>' +
                                 '<div style="display:flex;gap:8px;margin-top:6px;">' +
                                     '<button type="button" onpointerdown="event.preventDefault();cityConsoleAIRun()" style="padding:6px 14px;border-radius:8px;border:1px solid rgba(150,120,255,.4);background:rgba(90,60,160,.6);color:#eaf6ff;font-weight:700;cursor:pointer;">Generate</button>' +
