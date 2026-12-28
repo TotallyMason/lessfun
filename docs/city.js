@@ -151,7 +151,22 @@
         voice_business_01: 'npc/business_01.mp3', voice_business_02: 'npc/business_02.mp3', voice_business_03: 'npc/business_03.mp3',
         voice_business_04: 'npc/business_04.mp3', voice_business_05: 'npc/business_05.mp3', voice_business_06: 'npc/business_06.mp3',
         voice_business_07: 'npc/business_07.mp3', voice_business_08: 'npc/business_08.mp3', voice_business_09: 'npc/business_09.mp3',
-        voice_business_10: 'npc/business_10.mp3', voice_business_11: 'npc/business_11.mp3', voice_business_12: 'npc/business_12.mp3'
+        voice_business_10: 'npc/business_10.mp3', voice_business_11: 'npc/business_11.mp3', voice_business_12: 'npc/business_12.mp3',
+        voice_tourist_01: 'npc/tourist_01.mp3', voice_tourist_02: 'npc/tourist_02.mp3', voice_tourist_03: 'npc/tourist_03.mp3',
+        voice_tourist_04: 'npc/tourist_04.mp3', voice_tourist_05: 'npc/tourist_05.mp3', voice_tourist_06: 'npc/tourist_06.mp3',
+        voice_tourist_07: 'npc/tourist_07.mp3', voice_tourist_08: 'npc/tourist_08.mp3', voice_tourist_09: 'npc/tourist_09.mp3',
+        voice_tourist_10: 'npc/tourist_10.mp3', voice_tourist_11: 'npc/tourist_11.mp3', voice_tourist_12: 'npc/tourist_12.mp3',
+        voice_worker_01: 'npc/worker_01.mp3', voice_worker_02: 'npc/worker_02.mp3', voice_worker_03: 'npc/worker_03.mp3',
+        voice_worker_04: 'npc/worker_04.mp3', voice_worker_05: 'npc/worker_05.mp3', voice_worker_06: 'npc/worker_06.mp3',
+        voice_worker_07: 'npc/worker_07.mp3', voice_worker_08: 'npc/worker_08.mp3', voice_worker_09: 'npc/worker_09.mp3',
+        voice_worker_10: 'npc/worker_10.mp3', voice_worker_11: 'npc/worker_11.mp3', voice_worker_12: 'npc/worker_12.mp3',
+        voice_courier_01: 'npc/courier_01.mp3', voice_courier_02: 'npc/courier_02.mp3', voice_courier_03: 'npc/courier_03.mp3',
+        voice_courier_04: 'npc/courier_04.mp3', voice_courier_05: 'npc/courier_05.mp3', voice_courier_06: 'npc/courier_06.mp3',
+        voice_courier_07: 'npc/courier_07.mp3', voice_courier_08: 'npc/courier_08.mp3', voice_courier_09: 'npc/courier_09.mp3',
+        voice_courier_10: 'npc/courier_10.mp3', voice_courier_11: 'npc/courier_11.mp3', voice_courier_12: 'npc/courier_12.mp3',
+        voice_jogger_01: 'npc/jogger_01.mp3', voice_jogger_02: 'npc/jogger_02.mp3', voice_jogger_03: 'npc/jogger_03.mp3',
+        voice_jogger_04: 'npc/jogger_04.mp3', voice_jogger_05: 'npc/jogger_05.mp3', voice_jogger_06: 'npc/jogger_06.mp3',
+        voice_jogger_07: 'npc/jogger_07.mp3', voice_jogger_08: 'npc/jogger_08.mp3'
     };
     var AUDIO_VER = '20261228';
 
@@ -506,7 +521,7 @@
     var PED_NAMES = ['Aiko', 'Ren', 'Mika', 'Haru', 'Sora', 'Yuki', 'Kaito', 'Emi', 'Taro', 'Hana', 'Jin', 'Nori', 'Kei', 'Rina', 'Daichi', 'Mio', 'Shun', 'Ayaka', 'Riku', 'Mei', 'Koji', 'Saki', 'Tetsu', 'Yuna', 'Goro', 'Nami', 'Isamu', 'Chika', 'Ryo', 'Ami', 'Ken', 'Fumi'];
     var PED_ROLE_LINES = {
         local: [
-            'Beautiful day to get robbed in Vespera.',
+            'Beautiful day to get robbed in New Vespera.',
             'You look new here. Keep your wallet close.',
             'The beltway is fast if you can dodge the trucks.',
             'The city never sleeps. Neither do the cops.',
@@ -535,7 +550,7 @@
         ],
         tourist: [
             'Wow, the lights are so bright here!',
-            'Is this the famous Vespera skyline?',
+            'Is this the famous New Vespera skyline?',
             'I came for the food and stayed for the neon.',
             'Can you believe the size of this city?',
             'Where is the best ramen around here?',
@@ -545,7 +560,7 @@
             'I want to see the docks before sunset.',
             'Someone said the arcade here is free. Is it?',
             'I am lost. That is part of the fun.',
-            'Vespera is louder than I expected.'
+            'New Vespera is louder than I expected.'
         ],
         worker: [
             'Long shift today. Long shift every day.',
@@ -665,7 +680,11 @@
     }
     var NPC_VOICE_LINES = {
         local: ['voice_local_01', 'voice_local_02', 'voice_local_03', 'voice_local_04', 'voice_local_05', 'voice_local_06', 'voice_local_07', 'voice_local_08', 'voice_local_09', 'voice_local_10', 'voice_local_11', 'voice_local_12'],
-        business: ['voice_business_01', 'voice_business_02', 'voice_business_03', 'voice_business_04', 'voice_business_05', 'voice_business_06', 'voice_business_07', 'voice_business_08', 'voice_business_09', 'voice_business_10', 'voice_business_11', 'voice_business_12']
+        business: ['voice_business_01', 'voice_business_02', 'voice_business_03', 'voice_business_04', 'voice_business_05', 'voice_business_06', 'voice_business_07', 'voice_business_08', 'voice_business_09', 'voice_business_10', 'voice_business_11', 'voice_business_12'],
+        tourist: ['voice_tourist_01', 'voice_tourist_02', 'voice_tourist_03', 'voice_tourist_04', 'voice_tourist_05', 'voice_tourist_06', 'voice_tourist_07', 'voice_tourist_08', 'voice_tourist_09', 'voice_tourist_10', 'voice_tourist_11', 'voice_tourist_12'],
+        worker: ['voice_worker_01', 'voice_worker_02', 'voice_worker_03', 'voice_worker_04', 'voice_worker_05', 'voice_worker_06', 'voice_worker_07', 'voice_worker_08', 'voice_worker_09', 'voice_worker_10', 'voice_worker_11', 'voice_worker_12'],
+        courier: ['voice_courier_01', 'voice_courier_02', 'voice_courier_03', 'voice_courier_04', 'voice_courier_05', 'voice_courier_06', 'voice_courier_07', 'voice_courier_08', 'voice_courier_09', 'voice_courier_10', 'voice_courier_11', 'voice_courier_12'],
+        jogger: ['voice_jogger_01', 'voice_jogger_02', 'voice_jogger_03', 'voice_jogger_04', 'voice_jogger_05', 'voice_jogger_06', 'voice_jogger_07', 'voice_jogger_08', 'voice_jogger_09', 'voice_jogger_10', 'voice_jogger_11', 'voice_jogger_12']
     };
     var PED_URGENT_LINES = [
         'Somebody call the cops!',
@@ -10773,11 +10792,11 @@
     
     /* ------------------------- Story Mode ------------------------- */
     var STORY_LINES = [
-        'You wake up in a cheap motel, a burner phone ringing in your pocket. Your contact said the job would be at the old pier, but who knows what you\'ll find in Vespera.',
-        'The city hums with secrets. Every building has a story, every street hides a deal. You\'ve got skills, but Vespera doesn\'t give second chances.',
+        'You wake up in a cheap motel, a burner phone ringing in your pocket. Your contact said the job would be at the old pier, but who knows what you\'ll find in New Vespera.',
+        'The city hums with secrets. Every building has a story, every street hides a deal. You\'ve got skills, but New Vespera doesn\'t give second chances.',
         'They say the Mizuho Bank job was the last of its kind. They’re wrong. The money is still out there, buried in warehouse districts you shouldn\'t visit after dark.',
-        'Your heat is up. Cops, rivals, now the city itself. One wrong move and you\'re another name on the wall at Vespera Police jail.',
-        'There’s a way out. A car you haven\'t driven, a route you haven\'t taken. In Vespera, survival isn\'t about being the best—it\'s about being the last one standing.',
+        'Your heat is up. Cops, rivals, now the city itself. One wrong move and you\'re another name on the wall at New Vespera Police jail.',
+        'There’s a way out. A car you haven\'t driven, a route you haven\'t taken. In New Vespera, survival isn\'t about being the best—it\'s about being the last one standing.',
         'The story you choose right now will determine how this city remembers you. Good ending, bad ending, or something in between.'
     ];
     
@@ -10863,7 +10882,7 @@
         ride: [
             'This city changes every block. You blink, another tower.',
             'See that corner? Used to be a diner. Now it is a parking lot.',
-            'Everybody in Vespera is running from something.',
+            'Everybody in New Vespera is running from something.',
             'If the light is yellow, that means go. Legally, I mean.',
             'My cousin drives the night bus. Slower than me, better stories.',
             'The casino strip looks better from a distance. Everything does.',
