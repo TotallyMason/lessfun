@@ -11549,6 +11549,169 @@
                 p.vendReach = 0; p.vendSip = 0; p.vendCan = 0;
                 S.anim = null;
             }
+        } else if (a.type === 'homeAction') {
+            a.u = u;
+            var _act = a.action;
+            var _walk = clamp(u / 0.28, 0, 1);
+            var _walkE = _walk * _walk * (3 - 2 * _walk);
+            if (_walk < 1) {
+                p.x = a.fromX + (a.toX - a.fromX) * _walkE;
+                p.y = a.fromY + (a.toY - a.fromY) * _walkE;
+                p.footAnim += dt * 14;
+            } else {
+                p.x = a.toX; p.y = a.toY;
+            }
+            if (_act === 'sleep') {
+                var _lie = clamp((u - 0.28) / 0.22, 0, 1);
+                var _lieE = _lie * _lie * (3 - 2 * _lie);
+                p.angle += norm(a.face - p.angle) * Math.min(1, dt * 10);
+                if (_lie > 0) {
+                    p.angle = a.face;
+                    p.x = a.toX;
+                    p.y = a.toY + Math.sin(S.time * 2.2) * 0.6 * _lieE;
+                }
+                p.aim = p.angle;
+                if (!a.pillow && u >= 0.32) {
+                    a.pillow = true;
+                    playSfx('door', 0.32, 0.75, 0.5);
+                }
+                if (!a.sleepFx && u >= 0.56) {
+                    a.sleepFx = true;
+                    fadeTransition(function () {
+                        var _mx = p.maxHp || 100;
+                        var _bh = p.hp || 0;
+                        p.hp = Math.min(_mx, _bh + 25);
+                        S.drunkT = 0; S.drunk = false; S.slightlyDrunk = false;
+                        clearPolice();
+                        if (S.home) S.home.day = (S.home.day || 1) + 1;
+                        S.saveT = 0.1;
+                        writeSave();
+                        toast('Morning at home \u00b7 +' + Math.round(p.hp - _bh) + ' HP \u00b7 wanted cleared \u00b7 saved', '#7dffb0');
+                    });
+                }
+                if (u >= 1 && !a.done) {
+                    a.done = true;
+                    p.x = a.fromX; p.y = a.fromY;
+                    p.angle = a.startAngle; p.aim = p.angle;
+                    S.anim = null;
+                }
+            } else if (_act === 'wardrobe') {
+                if (u < 0.32) {
+                    p.angle += norm(a.face - p.angle) * Math.min(1, dt * 14);
+                    p.aim = p.angle;
+                } else {
+                    var _spinP = clamp((u - 0.36) / 0.34, 0, 1);
+                    if (_spinP > 0 && _spinP < 1) {
+                        var _spinE = _spinP * _spinP * (3 - 2 * _spinP);
+                        p.angle = a.face + _spinE * TAU;
+                        p.aim = p.angle;
+                    } else {
+                        p.angle += norm(a.face - p.angle) * Math.min(1, dt * 14);
+                        p.aim = p.angle;
+                    }
+                    if (!a.spinSfx && u >= 0.38) {
+                        a.spinSfx = true;
+                        playSfx('door', 0.4, 1.35, 0.7);
+                    }
+                    var _oi = a.outfitStart;
+                    if (u >= 0.44 && u < 0.52) p.outfit = (_oi + 2) % OUTFITS.length;
+                    else if (u >= 0.52 && u < 0.62) p.outfit = (_oi + 3) % OUTFITS.length;
+                    else if (u >= 0.62 && u < 0.72) p.outfit = (_oi + 4) % OUTFITS.length;
+                    else if (u >= 0.72) p.outfit = a.outfitFinal;
+                }
+                if (!a.sparks && u >= 0.66) {
+                    a.sparks = true;
+                    for (var _ws = 0; _ws < 18; _ws++) {
+                        var _wa = rnd(0, TAU), _wsp = rnd(35, 110);
+                        part(p.x, p.y - 6, Math.cos(_wa) * _wsp, Math.sin(_wa) * _wsp, rnd(0.35, 0.8), rnd(1.5, 3.4), _ws % 2 ? '#ffd166' : OUTFITS[a.outfitFinal].jacket, 'spark');
+                    }
+                    part(p.x, p.y - 6, 0, 0, 0.45, 8, '#ffd166', 'shock');
+                    playSfx('gun_reload', 0.35, 1.55, 0.3);
+                }
+                if (u >= 1 && !a.done) {
+                    a.done = true;
+                    p.outfit = a.outfitFinal;
+                    saveOutfit();
+                    p.angle = a.face; p.aim = a.face;
+                    S.saveT = 0.1;
+                    playSfx('door', 0.35, 1.35, 0.6);
+                    toast('Wardrobe \u00b7 outfit: ' + OUTFITS[a.outfitFinal].name, '#7dffb0');
+                    S.anim = null;
+                }
+            } else if (_act === 'shower') {
+                if (u < 0.3) p.angle += norm(a.face - p.angle) * Math.min(1, dt * 14);
+                p.aim = p.angle;
+                if (u >= 0.3 && u < 0.9) {
+                    p.x = a.toX + Math.sin(S.time * 30) * 0.8;
+                    p.y = a.toY + Math.cos(S.time * 26) * 0.8;
+                }
+                if (!a.waterSfx && u >= 0.3) {
+                    a.waterSfx = true;
+                    playSfx('door', 0.3, 1.6, 0.8);
+                }
+                if (!a.clean && u >= 0.72) {
+                    a.clean = true;
+                    p.bloody = false;
+                    S.drunkT = 0; S.drunk = false; S.slightlyDrunk = false;
+                    S.wanted = 0; S.wantedCool = 0; S.wantedFlash = 0;
+                    S.wantedReason = '';
+                    clearPolice();
+                    S.saveT = 0.1;
+                    for (var _sb = 0; _sb < 16; _sb++) {
+                        var _sa = rnd(0, TAU), _ssp = rnd(25, 90);
+                        part(p.x, p.y - 8, Math.cos(_sa) * _ssp, Math.sin(_sa) * _ssp - 30, rnd(0.35, 0.75), rnd(1.4, 3), _sb % 2 ? '#bfeaff' : '#7dffb0', 'spark');
+                    }
+                    part(p.x, p.y - 8, 0, 0, 0.45, 8, '#bfeaff', 'shock');
+                    playSfx('gun_reload', 0.3, 1.7, 0.35);
+                }
+                if (u >= 1 && !a.done) {
+                    a.done = true;
+                    p.x = a.toX; p.y = a.toY;
+                    p.angle = a.face; p.aim = a.face;
+                    toast('Shower \u00b7 clean, sober, heat cleared', '#7dffb0');
+                    S.anim = null;
+                }
+            } else if (_act === 'cook') {
+                if (u < 0.3) p.angle += norm(a.face - p.angle) * Math.min(1, dt * 14);
+                p.aim = p.angle;
+                if (!a.sizzle && u >= 0.3) {
+                    a.sizzle = true;
+                    playSfx('crash', 0.18, 1.75, 0.4);
+                }
+                if (!a.flip && u >= 0.56) {
+                    a.flip = true;
+                    for (var _cf = 0; _cf < 10; _cf++) {
+                        part(p.x + rnd(-14, 14), p.y - 34 + rnd(-6, 6), rnd(-50, 50), rnd(-130, -50), rnd(0.35, 0.7), rnd(1.5, 3), _cf % 2 ? '#ffd166' : '#ff9c4a', 'spark');
+                    }
+                    part(p.x, p.y - 34, 0, 0, 0.35, 6, '#ffd166', 'shock');
+                    playSfx('gun_reload', 0.32, 1.45, 0.3);
+                }
+                if (!a.cooked && u >= 0.82) {
+                    a.cooked = true;
+                    var _mx2 = p.maxHp || 100;
+                    var _bh2 = p.hp || 0;
+                    if (_bh2 >= _mx2) {
+                        a.healed = 0;
+                    } else {
+                        p.hp = Math.min(_mx2, _bh2 + 50);
+                        a.healed = Math.round(p.hp - _bh2);
+                    }
+                    S.saveT = 0.1;
+                    playSfx('door', 0.3, 0.85, 0.6);
+                    for (var _cg = 0; _cg < 14; _cg++) {
+                        part(p.x + rnd(-10, 10), p.y - 20 + rnd(-8, 8), rnd(-50, 50), rnd(-90, -20), rnd(0.35, 0.7), rnd(1.4, 3), '#7dffb0', 'spark');
+                    }
+                    part(p.x, p.y - 20, 0, 0, 0.45, 8, '#7dffb0', 'shock');
+                }
+                if (u >= 1 && !a.done) {
+                    a.done = true;
+                    p.x = a.toX; p.y = a.toY;
+                    p.angle = a.face; p.aim = a.face;
+                    if (a.healed > 0) toast('Cooked a meal \u00b7 +' + a.healed + ' HP', '#7dffb0');
+                    else toast('Cooked a meal \u00b7 already at full health', '#9fb3c8');
+                    S.anim = null;
+                }
+            }
         } else {
             a.u = u;
             var _exitT = 0.34, _slamAt = 0.82;
@@ -12237,7 +12400,7 @@
             return;
         }
         if (S.scene === 'wh') {
-            updatePlayerIndoor(dt);
+            if (!updateAnim(dt)) updatePlayerIndoor(dt);
             updateWhScene(dt);
             cityMpUpdate(dt);
             if (S.wh && S.wh.kind === 'shooting') {
@@ -15877,9 +16040,32 @@
         ];
     }
 
+    function startHomeAction(action) {
+        var p = S.player;
+        if (!p || S.anim || S.fade) return false;
+        var spec = {
+            sleep: { x: 380, y: 190, face: Math.PI, dur: 3.2 },
+            wardrobe: { x: 610, y: 280, face: 0, dur: 2.8 },
+            shower: { x: 630, y: 420, face: -Math.PI / 2, dur: 3.2 },
+            cook: { x: -430, y: -395, face: -Math.PI / 2, dur: 3.0 }
+        }[action];
+        if (!spec) return false;
+        S.anim = {
+            type: 'homeAction', action: action, t: 0, dur: spec.dur, u: 0,
+            fromX: p.x, fromY: p.y, toX: spec.x, toY: spec.y,
+            face: spec.face, startAngle: p.angle || 0,
+            outfitStart: Number(p.outfit) || 0,
+            outfitFinal: ((Number(p.outfit) || 0) + 1) % OUTFITS.length,
+            done: false
+        };
+        return true;
+    }
+
     function cityHomeWardrobe() {
         var p = S.player;
         if (!p) return;
+        if (S.anim || S.fade) return;
+        if (S.scene === 'wh' && S.wh && S.wh.kind === 'home' && startHomeAction('wardrobe')) return;
         var nextO = ((Number(p.outfit) || 0) + 1) % OUTFITS.length;
         p.outfit = nextO;
         saveOutfit();
@@ -15891,6 +16077,8 @@
     function cityHomeShower() {
         var p = S.player;
         if (!p) return;
+        if (S.anim || S.fade) return;
+        if (S.scene === 'wh' && S.wh && S.wh.kind === 'home' && startHomeAction('shower')) return;
         p.bloody = false;
         S.drunkT = 0; S.drunk = false; S.slightlyDrunk = false;
         S.wanted = 0; S.wantedCool = 0; S.wantedFlash = 0;
@@ -15904,6 +16092,8 @@
     function cityHomeCook() {
         var p = S.player;
         if (!p) return;
+        if (S.anim || S.fade) return;
+        if (S.scene === 'wh' && S.wh && S.wh.kind === 'home' && startHomeAction('cook')) return;
         var maxHp = p.maxHp || 100;
         if (p.hp >= maxHp) { toast('Already at full health', '#9fb3c8'); return; }
         var before = p.hp || 0;
@@ -15920,6 +16110,8 @@
             toast('No time to sleep \u00b7 get to ' + S.heist.dropName, '#ffd166');
             return;
         }
+        if (S.anim || S.fade) return;
+        if (S.scene === 'wh' && S.wh && S.wh.kind === 'home' && startHomeAction('sleep')) return;
         playSfx('door', 0.35, 0.65, 0.9);
         fadeTransition(function () {
             var maxHp = p.maxHp || 100;
@@ -16241,6 +16433,7 @@
     function whInteract() {
         var wh = S.wh;
         if (!wh) return;
+        if (S.anim) return;
         if (wh.kind === 'gasstation') { gasStationInteract(); return; }
         if (nearWhDoor()) {
             if (wh.kind === 'jail' && S.jailed && S.jailT > 0) {
@@ -19664,6 +19857,134 @@
         ctx.restore();
     }
 
+    function drawHomeActionFx(a, p) {
+        if (!a || !p) return;
+        var u = a.u || 0;
+        var t = S.time || 0;
+        ctx.save();
+        if (a.action === 'sleep') {
+            var lie = clamp((u - 0.28) / 0.24, 0, 1);
+            if (lie > 0.05) {
+                var bx = 380, by = 190;
+                ctx.globalAlpha = lie;
+                ctx.fillStyle = '#f1eadb';
+                roundPath(ctx, bx - 68, by - 38, 46, 76, 10); ctx.fill();
+                ctx.strokeStyle = 'rgba(160,150,130,.35)'; ctx.lineWidth = 1.5;
+                roundPath(ctx, bx - 62, by - 32, 34, 64, 8); ctx.stroke();
+                var bg = ctx.createLinearGradient(bx - 28, 0, bx + 84, 0);
+                bg.addColorStop(0, '#3a6b8a');
+                bg.addColorStop(1, '#24475f');
+                ctx.fillStyle = bg;
+                roundPath(ctx, bx - 28, by - 52, 112, 104, 12); ctx.fill();
+                ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2;
+                roundPath(ctx, bx - 22, by - 46, 100, 92, 10); ctx.stroke();
+                ctx.fillStyle = '#d9edf7';
+                roundPath(ctx, bx - 28, by - 42, 18, 84, 4); ctx.fill();
+                ctx.textAlign = 'center';
+                for (var zi = 0; zi < 4; zi++) {
+                    var zt = ((t * 0.45 + zi * 0.25) % 1);
+                    var zx = bx - 58 - zt * 22 + Math.sin(zt * 6 + zi) * 5;
+                    var zy = by - 24 - zt * 52;
+                    ctx.globalAlpha = (1 - zt) * lie;
+                    ctx.fillStyle = '#dff4ff';
+                    ctx.font = '800 ' + (9 + zi * 2) + 'px ' + FONT;
+                    ctx.fillText('Z', zx, zy);
+                }
+                ctx.textAlign = 'left';
+                ctx.globalAlpha = 1;
+            }
+        } else if (a.action === 'wardrobe') {
+            var open = clamp((u - 0.26) / 0.14, 0, 1);
+            if (u > 0.78) open *= 1 - clamp((u - 0.78) / 0.16, 0, 1);
+            var wx = 680, wy = 280;
+            if (open > 0.02) {
+                drawGlow(wx, wy, 150, '#ffe2a8', 0.32 * open);
+                ctx.fillStyle = 'rgba(12,16,22,' + (0.65 * open).toFixed(2) + ')';
+                roundPath(ctx, wx - 30, wy - 62, 60, 124, 4); ctx.fill();
+                ctx.strokeStyle = 'rgba(255,214,138,' + (0.55 * open).toFixed(2) + ')';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(wx - 26, wy - 44); ctx.lineTo(wx + 26, wy - 44); ctx.stroke();
+                var cols = ['#5fe7ff', '#ff6f91', '#ffd166', '#7dffb0', '#c084fc'];
+                for (var ci = 0; ci < 5; ci++) {
+                    ctx.fillStyle = cols[ci];
+                    ctx.globalAlpha = open;
+                    roundPath(ctx, wx - 24 + ci * 10, wy - 42 + (ci % 2) * 4, 8, 48 + (ci % 3) * 8, 3); ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = 'rgba(78,94,110,' + (0.92 * open).toFixed(2) + ')';
+                var shift = open * 22;
+                roundPath(ctx, wx - 42 - shift, wy - 70, 18, 140, 3); ctx.fill();
+                roundPath(ctx, wx + 24 + shift, wy - 70, 18, 140, 3); ctx.fill();
+            }
+            var spin = clamp((u - 0.38) / 0.36, 0, 1);
+            if (spin > 0 && spin < 1) {
+                var o = OUTFITS[clamp(Number(p.outfit) || 0, 0, OUTFITS.length - 1)];
+                for (var si = 0; si < 14; si++) {
+                    var ang = t * 5 + si * TAU / 14;
+                    var rad = 26 + Math.sin(t * 7 + si) * 6;
+                    ctx.fillStyle = si % 3 === 0 ? '#ffd166' : o.jacket;
+                    ctx.globalAlpha = Math.sin(spin * Math.PI);
+                    ctx.beginPath(); ctx.arc(p.x + Math.cos(ang) * rad, p.y + Math.sin(ang) * rad, 2 + (si % 3), 0, TAU); ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+            }
+        } else if (a.action === 'shower') {
+            var on = clamp((u - 0.26) / 0.12, 0, 1) * (1 - clamp((u - 0.9) / 0.08, 0, 1));
+            if (on > 0) {
+                ctx.fillStyle = 'rgba(150,215,240,' + (0.14 * on).toFixed(2) + ')';
+                roundPath(ctx, 550, 370, 160, 100, 8); ctx.fill();
+                ctx.strokeStyle = 'rgba(185,235,255,' + (0.75 * on).toFixed(2) + ')';
+                ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+                for (var wi = 0; wi < 12; wi++) {
+                    var wtx = 594 + (wi % 6) * 8 + Math.sin(t * 3 + wi) * 2;
+                    var wty = 390 + ((t * 240 + wi * 23) % 82);
+                    ctx.beginPath(); ctx.moveTo(wtx, wty); ctx.lineTo(wtx, wty + 10); ctx.stroke();
+                }
+                for (var st = 0; st < 7; st++) {
+                    var stt = ((t * 0.4 + st * 0.19) % 1);
+                    ctx.fillStyle = 'rgba(230,245,255,' + ((1 - stt) * 0.22 * on).toFixed(2) + ')';
+                    ctx.beginPath(); ctx.arc(570 + st * 22 + Math.sin(t + st) * 8, 440 - stt * 60, 14 + stt * 10, 0, TAU); ctx.fill();
+                }
+                for (var bi = 0; bi < 8; bi++) {
+                    var bt = ((t * 0.5 + bi * 0.13) % 1);
+                    ctx.strokeStyle = 'rgba(215,245,255,' + ((1 - bt) * 0.6 * on).toFixed(2) + ')';
+                    ctx.lineWidth = 1.2;
+                    ctx.beginPath(); ctx.arc(590 + Math.sin(bi * 2.4 + t) * 30, 450 - bt * 70, 2 + (bi % 3), 0, TAU); ctx.stroke();
+                }
+            }
+        } else if (a.action === 'cook') {
+            var cook = clamp((u - 0.26) / 0.1, 0, 1) * (1 - clamp((u - 0.86) / 0.08, 0, 1));
+            if (cook > 0) {
+                var px = -430, py = -418;
+                drawGlow(px, py, 90, '#ff9c4a', 0.22 * cook);
+                ctx.fillStyle = '#1c222b';
+                roundPath(ctx, px - 34, py - 20, 68, 40, 12); ctx.fill();
+                ctx.strokeStyle = 'rgba(255,214,138,.45)'; ctx.lineWidth = 2;
+                roundPath(ctx, px - 34, py - 20, 68, 40, 12); ctx.stroke();
+                ctx.fillStyle = '#2b3440';
+                ctx.fillRect(px - 60, py - 4, 28, 8);
+                var jig = Math.sin(t * 16) * 2;
+                ctx.fillStyle = '#f2c15a';
+                for (var fi = 0; fi < 5; fi++) {
+                    var fx = px - 18 + fi * 9 + Math.sin(t * 8 + fi) * 2;
+                    var fy = py - 8 + (fi % 2) * 8 + jig;
+                    ctx.beginPath(); ctx.arc(fx, fy, 2.5 + (fi % 2), 0, TAU); ctx.fill();
+                }
+                for (var cs = 0; cs < 5; cs++) {
+                    var ct = ((t * 0.55 + cs * 0.2) % 1);
+                    ctx.fillStyle = 'rgba(255,245,225,' + ((1 - ct) * 0.25 * cook).toFixed(2) + ')';
+                    ctx.beginPath(); ctx.arc(px - 20 + cs * 10 + Math.sin(t * 2 + cs) * 6, py - 16 - ct * 44, 6 + ct * 6, 0, TAU); ctx.fill();
+                }
+                ctx.fillStyle = 'rgba(255,140,50,' + (0.5 * cook).toFixed(2) + ')';
+                for (var fl = 0; fl < 4; fl++) {
+                    var fh = 8 + Math.sin(t * 14 + fl * 1.7) * 4;
+                    ctx.beginPath(); ctx.moveTo(px - 18 + fl * 12, py + 20); ctx.lineTo(px - 14 + fl * 12, py + 20 + fh); ctx.lineTo(px - 10 + fl * 12, py + 20); ctx.closePath(); ctx.fill();
+                }
+            }
+        }
+        ctx.restore();
+    }
+
     function drawShopInterior(wh, hw, hh) {
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
         var t = S.time || 0;
@@ -21065,6 +21386,7 @@
         if (wh.b) drawRemoteRangePlayers(Math.round(wh.b.x) + ',' + Math.round(wh.b.y));
         // player
         drawPlayerFoot();
+        if (kind === 'home' && S.anim && S.anim.type === 'homeAction') drawHomeActionFx(S.anim, S.player);
         if (kind === 'shooting') drawRangeFx();
         // overhead lamps
         if (kind !== 'jail') {
@@ -26120,6 +26442,10 @@
         ctx.ellipse(2, 4.4, 8.6, 5.2, 0, 0, TAU);
         ctx.fill();
         ctx.rotate(p.aim);
+        if (S.anim && S.anim.type === 'homeAction' && S.anim.action === 'sleep') {
+            var _slp = clamp((S.anim.u - 0.28) / 0.22, 0, 1);
+            ctx.scale(1, 1 - _slp * 0.28);
+        }
         var o = playerOutfit();
         var sc = playerSkin();
         var hh = playerHair();
@@ -26232,6 +26558,53 @@
             ctx.beginPath();
             ctx.arc(6.7 - _upWob, -4.1, 1.45, 0, TAU);
             ctx.fill();
+        } else if (S.anim && S.anim.type === 'homeAction') {
+            var _ha = S.anim;
+            var _hu = _ha.u || 0;
+            var _hact = _ha.action;
+            ctx.strokeStyle = o.jacket;
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = 'round';
+            if (_hact === 'sleep') {
+                // arms tucked under the blanket
+            } else if (_hact === 'wardrobe') {
+                var _wl = Math.sin(clamp(_hu / 0.8, 0, 1) * Math.PI);
+                var _whx = 2.5 + _wl * 2.2;
+                var _why = 7.2 + _wl * 2.4;
+                ctx.beginPath();
+                ctx.moveTo(0.5, 4.2); ctx.lineTo(_whx, _why);
+                ctx.moveTo(0.5, -4.2); ctx.lineTo(_whx, -_why);
+                ctx.stroke();
+                ctx.fillStyle = sc;
+                ctx.beginPath(); ctx.arc(_whx + 0.4, _why + 0.3, 1.4, 0, TAU); ctx.fill();
+                ctx.beginPath(); ctx.arc(_whx + 0.4, -_why - 0.3, 1.4, 0, TAU); ctx.fill();
+            } else if (_hact === 'shower') {
+                var _sw = _hu * TAU * 3.5;
+                var _lx = 3.2 + Math.sin(_sw) * 2.6;
+                var _ly = -3.0 + Math.cos(_sw) * 2.4;
+                var _rx = 3.4 + Math.sin(_sw + Math.PI) * 2.6;
+                var _ry = 3.0 + Math.cos(_sw + Math.PI) * 2.4;
+                ctx.beginPath();
+                ctx.moveTo(0.5, 4.2); ctx.lineTo(_rx, _ry);
+                ctx.moveTo(0.5, -4.2); ctx.lineTo(_lx, _ly);
+                ctx.stroke();
+                ctx.fillStyle = sc;
+                ctx.beginPath(); ctx.arc(_rx + 0.3, _ry + 0.2, 1.4, 0, TAU); ctx.fill();
+                ctx.beginPath(); ctx.arc(_lx + 0.3, _ly - 0.2, 1.4, 0, TAU); ctx.fill();
+            } else if (_hact === 'cook') {
+                var _st = Math.sin(S.time * 9);
+                var _chx = 6.4 + _st * 0.8;
+                var _chy = 2.4 + Math.cos(S.time * 9) * 1.2;
+                ctx.beginPath();
+                ctx.moveTo(0.5, 4.2); ctx.lineTo(5.8, 3.4);
+                ctx.moveTo(0.5, -4.2); ctx.lineTo(_chx, _chy);
+                ctx.stroke();
+                ctx.fillStyle = sc;
+                ctx.beginPath(); ctx.arc(5.9, 3.3, 1.4, 0, TAU); ctx.fill();
+                ctx.beginPath(); ctx.arc(_chx + 0.3, _chy + 0.2, 1.4, 0, TAU); ctx.fill();
+                ctx.strokeStyle = '#c9a250'; ctx.lineWidth = 1.4;
+                ctx.beginPath(); ctx.moveTo(_chx, _chy); ctx.lineTo(_chx + 3.4, _chy - 1.4); ctx.stroke();
+            }
         } else if (S.anim && S.anim.type === 'vendDrink') {
             var _vr = p.vendReach || 0, _vs = p.vendSip || 0, _vc = p.vendCan || 0;
             var _hx = 3 + _vr * 12.5 + _vs * 2.2;
