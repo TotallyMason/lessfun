@@ -15135,7 +15135,7 @@ input, textarea, button, select, option {
 .ch-phone:has(#chPhoneChatGPT.is-app-open) .ch-phone-battery .ch-battery-nub { fill:#c7c7cc !important; }
 .ch-phone:has(#chPhoneChatGPT.is-app-open) .ch-phone-battery.is-full .ch-battery-nub { fill:#000 !important; }
 .ch-phone-jobs.chgpt { background:#fff; color:#000; padding:0; gap:0; overflow:hidden; }
-.chgpt .chgpt-welcome { position:absolute; inset:0; display:none; flex-direction:column; padding:44px 15px 15px; box-sizing:border-box; background:#fff; }
+.chgpt .chgpt-welcome { position:absolute; inset:0; display:none; flex-direction:column; padding:44px 15px 15px; box-sizing:border-box; background:#fff; overflow-y:auto; -webkit-overflow-scrolling:touch; }
 .chgpt.is-welcome .chgpt-welcome { display:flex; }
 .chgpt.is-welcome .chgpt-chat { display:none; }
 .chgpt-welcome-title { font-size:20px; line-height:1.08; font-weight:700; letter-spacing:-.03em; color:#000; margin-bottom:11px; }
