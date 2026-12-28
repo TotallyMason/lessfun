@@ -2656,7 +2656,7 @@
         S.player = {
             x: RB_X, y: RB_Y + 42, angle: 0, aim: 0,
             hp: 100, maxHp: 100, car: null, cash: 0, ammo: 12, reload: 0, fireCd: 0, fireKick: 0, muzzleT: 0, muzzleSeed: 0, recoilHeat: 0, enterHidden: false,
-            hurtT: 0, hurtAng: 0, hurtDirX: 0, hurtDirY: 0, pushVx: 0, pushVy: 0,
+            hurtT: 0, hurtAng: 0, hurtDirX: 0, hurtDirY: 0, pushVx: 0, pushVy: 0, bloody: false,
             footAnim: 0, sprint: false, lastShot: 0, infYen: false, phoneModel: 'iphone18pro', outfit: loadOutfit(), skin: loadSkin(), hair: loadHair()
         };
         S.cam.x = S.player.x;
@@ -15559,6 +15559,8 @@
         if (st.type === 'sleep') { cityHomeSleep(); return; }
         if (st.type === 'wardrobe') { cityHomeWardrobe(); return; }
         if (st.type === 'homegarage') { cityHomeGarageInteract(wh); return; }
+        if (st.type === 'cook') { cityHomeCook(); return; }
+        if (st.type === 'shower') { cityHomeShower(); return; }
         if (st.type === 'vault') { heistVaultInteract(); return; }
         if (st.type === 'atm') { cityAtmOpen(); return; }
         if (st.type === 'job') {
@@ -15829,7 +15831,7 @@
         var wh = buildWarehouseInterior(b, idx);
         wh.kind = 'home';
         wh.name = (S.home && S.home.name) || 'YOUR HOME';
-        wh.subtitle = 'YOUR HOME \u00b7 BED \u00b7 WARDROBE \u00b7 GARAGE';
+        wh.subtitle = 'YOUR HOME \u00b7 BED \u00b7 KITCHEN \u00b7 SHOWER \u00b7 GARAGE';
         wh.crates = [];
         wh.npcs = [];
         wh.furn = [
@@ -15840,9 +15842,11 @@
             { x: -520, y: 170, w: 70, h: 70, type: 'table' }
         ];
         wh.stations = [
-            { x: 380, y: 190, type: 'sleep', label: 'SLEEP \u00b7 REST & SAVE' },
+            { x: 380, y: 190, type: 'sleep', label: 'SLEEP \u00b7 +25 HP & SAVE' },
             { x: 680, y: 280, type: 'wardrobe', label: 'WARDROBE \u00b7 CHANGE OUTFIT' },
-            { x: 0, y: 310, type: 'homegarage', label: cityHomeGarageLabel() }
+            { x: 0, y: 310, type: 'homegarage', label: cityHomeGarageLabel() },
+            { x: -430, y: -380, type: 'cook', label: 'KITCHEN \u00b7 COOK FOOD +50 HP' },
+            { x: 630, y: 420, type: 'shower', label: 'SHOWER \u00b7 CLEAN UP' }
         ];
         wh.door = { x: 0, y: wh.h / 2 - 30, w: 170, h: 60 };
         wh.homeStations = true;
@@ -15853,7 +15857,7 @@
         if (!cityHomeIsOwned(wh) || wh.homeStations) return;
         wh.homeStations = true;
         wh.kind = 'home';
-        wh.subtitle = 'YOUR HOME \u00b7 BED \u00b7 WARDROBE \u00b7 GARAGE';
+        wh.subtitle = 'YOUR HOME \u00b7 BED \u00b7 KITCHEN \u00b7 SHOWER \u00b7 GARAGE';
         wh.crates = [];
         wh.npcs = [];
         wh.furn = [
@@ -15864,9 +15868,11 @@
             { x: -520, y: 170, w: 70, h: 70, type: 'table' }
         ];
         wh.stations = [
-            { x: 380, y: 190, type: 'sleep', label: 'SLEEP \u00b7 REST & SAVE' },
+            { x: 380, y: 190, type: 'sleep', label: 'SLEEP \u00b7 +25 HP & SAVE' },
             { x: 680, y: 280, type: 'wardrobe', label: 'WARDROBE \u00b7 CHANGE OUTFIT' },
-            { x: 0, y: 310, type: 'homegarage', label: cityHomeGarageLabel() }
+            { x: 0, y: 310, type: 'homegarage', label: cityHomeGarageLabel() },
+            { x: -430, y: -380, type: 'cook', label: 'KITCHEN \u00b7 COOK FOOD +50 HP' },
+            { x: 630, y: 420, type: 'shower', label: 'SHOWER \u00b7 CLEAN UP' }
         ];
     }
 
@@ -15881,6 +15887,31 @@
         toast('Wardrobe \u00b7 outfit: ' + OUTFITS[nextO].name, '#7dffb0');
     }
 
+    function cityHomeShower() {
+        var p = S.player;
+        if (!p) return;
+        p.bloody = false;
+        S.drunkT = 0; S.drunk = false; S.slightlyDrunk = false;
+        S.wanted = 0; S.wantedCool = 0; S.wantedFlash = 0;
+        S.wantedReason = '';
+        clearPolice();
+        S.saveT = 0.1;
+        playSfx('door', 0.35, 1.15, 0.8);
+        toast('Shower \u00b7 clean, sober, heat cleared', '#7dffb0');
+    }
+
+    function cityHomeCook() {
+        var p = S.player;
+        if (!p) return;
+        var maxHp = p.maxHp || 100;
+        if (p.hp >= maxHp) { toast('Already at full health', '#9fb3c8'); return; }
+        var before = p.hp || 0;
+        p.hp = Math.min(maxHp, before + 50);
+        S.saveT = 0.1;
+        playSfx('door', 0.3, 0.85, 0.6);
+        toast('Cooked a meal \u00b7 +' + Math.round(p.hp - before) + ' HP', '#7dffb0');
+    }
+
     function cityHomeSleep() {
         var p = S.player;
         if (!p || !S.home) return;
@@ -15890,13 +15921,15 @@
         }
         playSfx('door', 0.35, 0.65, 0.9);
         fadeTransition(function () {
-            p.hp = p.maxHp || 100;
+            var maxHp = p.maxHp || 100;
+            var before = p.hp || 0;
+            p.hp = Math.min(maxHp, before + 25);
             S.drunkT = 0; S.drunk = false;
             clearPolice();
             S.home.day = (S.home.day || 1) + 1;
             S.saveT = 0.1;
             writeSave();
-            toast('Morning at home \u00b7 HP full \u00b7 wanted cleared \u00b7 saved', '#7dffb0');
+            toast('Morning at home \u00b7 +' + Math.round(p.hp - before) + ' HP \u00b7 wanted cleared \u00b7 saved', '#7dffb0');
         });
     }
 
@@ -19603,6 +19636,23 @@
         interiorPlant(-610, 380, 1.15);
         interiorPlant(600, -230, 1.0);
         interiorPlant(-620, -210, 0.8);
+        ctx.fillStyle = '#31424f';
+        roundPath(ctx, 550, 370, 160, 100, 8); ctx.fill();
+        ctx.fillStyle = 'rgba(150,210,235,.22)';
+        roundPath(ctx, 550, 370, 56, 100, 8); ctx.fill();
+        ctx.strokeStyle = 'rgba(160,220,255,.35)'; ctx.lineWidth = 2;
+        roundPath(ctx, 556, 376, 148, 88, 6); ctx.stroke();
+        ctx.fillStyle = '#9fb6c5';
+        ctx.beginPath(); ctx.arc(612, 382, 6, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(180,235,255,.5)'; ctx.lineWidth = 1.5;
+        for (var sw = 0; sw < 5; sw++) {
+            ctx.beginPath();
+            ctx.moveTo(604 + sw * 4, 390);
+            ctx.lineTo(602 + sw * 4 + Math.sin(t * 5 + sw) * 2, 435);
+            ctx.stroke();
+        }
+        ctx.fillStyle = '#1b222b';
+        ctx.beginPath(); ctx.arc(650, 448, 6, 0, TAU); ctx.fill();
         var pulse = 0.7 + 0.3 * Math.sin(t * 3);
         ctx.fillStyle = 'rgba(255,214,102,' + pulse.toFixed(2) + ')';
         ctx.beginPath(); ctx.arc(-220, -hh + 2, 8, 0, TAU); ctx.fill();
@@ -21374,6 +21424,7 @@
         var before = p.hp || 0;
         p.hp = Math.max(0, before - amount);
         if (p.hp >= before) return;
+        p.bloody = true;
         var dx = 0, dy = 0;
         if (srcX != null && srcY != null) {
             dx = p.x - srcX; dy = p.y - srcY;
@@ -26367,6 +26418,13 @@
         ctx.beginPath();
         ctx.arc(7.1, -1.1, 0.95, 0, TAU);
         ctx.fill();
+        if (p.bloody) {
+            ctx.fillStyle = 'rgba(165,20,35,.8)';
+            ctx.beginPath(); ctx.arc(-1.6, -1.9, 1.3, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(0.6, 2.1, 1.1, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(-3.1, 1.3, 0.9, 0, TAU); ctx.fill();
+            ctx.fillRect(2.0, -0.8, 2.3, 0.8);
+        }
         ctx.restore();
         ctx.restore();
         if (_hurt > 0) {
