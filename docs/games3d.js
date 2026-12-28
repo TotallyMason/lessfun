@@ -7108,7 +7108,7 @@
 
         /* ---------- vehicles ---------- */
         var CAR_COLORS = [0xf5f7fb, 0x223344, 0xb91c1c, 0x2d6a4f, 0xd4a373, 0x6b7280, 0xe7c84f, 0x1a1a1a, 0x4f8fd9];
-        var STYLES = ['sedan', 'coupe', 'hatch', 'wagon', 'van', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'limo', 'truck', 'bus', 'motorcycle', 'kei', 'drift', 'ambulance', 'firetruck'];
+        var STYLES = ['sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'pickup', 'suv', 'taxi', 'tssc', 'sports', 'electric_sedan', 'limo', 'truck', 'bus', 'motorcycle', 'kei', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai', 'bmw', 'roadster', 'minivan', 'compact', 'sedan_lux', 'ute', 'coupe_gt', 'panel', 'cabrio', 'wagon_x'];
         function buildCarMesh(color, style) {
             var g = new THREE.Group();
             var long = (style === 'bus' || style === 'truck' || style === 'limo') ? 6.4 : (style === 'motorcycle' || style === 'kei') ? 2.8 : 4.2;
@@ -7164,6 +7164,13 @@
         var tail = box(0.5, 0.5, 2, standard(0x2b3140)); tail.position.set(0, 1.7, 2.4); heli.add(tail);
         heli.position.set(60, 0, 60); scene.add(heli);
         var heliState = { x: 60, z: 60, y: 0, heading: 0, speed: 0 };
+        // tank at max wanted (like the 2D version)
+        var tankMesh = buildCarMesh(0x4a5240, 'tank');
+        tankMesh.visible = false; scene.add(tankMesh);
+        var tankState = { x: 0, z: 0, heading: 0, speed: 0, active: false };
+        // headlight beam for the player car at night
+        var headlight = new THREE.SpotLight(0xfff3c4, 0, 60, 0.5, 0.5);
+        scene.add(headlight); scene.add(headlight.target);
         // boats
         var boats = [];
         for (var cb = 0; cb < 3; cb++) {
@@ -7318,14 +7325,49 @@
         var phoneEl = ui.querySelector('#v3dPhone'), mapEl = ui.querySelector('#v3dMap'), toastEl = ui.querySelector('#v3dToast');
         var phoneOpen = false, mapOpen = false;
         var mapCv = mapEl.getContext('2d');
+        var installedApps = save.installedApps || [];
+        var STORE_APPS = [
+            { id: 'weather', name: 'Weather', desc: 'City temp and daylight' },
+            { id: 'zip', name: 'ZIP Lookup', desc: 'Look up a ZIP area' },
+            { id: 'name', name: 'Name Guess', desc: 'Guess a first name' },
+            { id: 'bible', name: 'Bible Verse', desc: 'John 3:16 and more' },
+            { id: 'map', name: 'City Map', desc: 'Open the mini map' }
+        ];
         function setPhoneApp(app) {
             var body = ui.querySelector('#v3dPhoneBody');
             if (!body) return;
+            body.innerHTML = '';
             if (app === 'taxi') { body.textContent = 'Taxi: press J for a job, or wait for a request.'; }
-            else if (app === 'shop') { body.textContent = 'Shop: E at a stall / vending machine / ATM.'; }
+            else if (app === 'shop') {
+                body.textContent = 'Store apps (tap to install):';
+                STORE_APPS.forEach(function (sa) {
+                    var b2 = document.createElement('button');
+                    b2.style.cssText = 'display:block;width:100%;margin:4px 0;text-align:left';
+                    b2.textContent = (installedApps.indexOf(sa.id) >= 0 ? '[x] ' : '[ ] ') + sa.name + ' — ' + sa.desc;
+                    b2.addEventListener('click', function () {
+                        var i = installedApps.indexOf(sa.id);
+                        if (i >= 0) installedApps.splice(i, 1); else installedApps.push(sa.id);
+                        save.installedApps = installedApps; persist();
+                        setPhoneApp('shop');
+                    });
+                    body.appendChild(b2);
+                });
+                var row = document.createElement('div');
+                row.style.marginTop = '6px'; row.textContent = 'Installed: ' + (installedApps.join(', ') || 'none');
+                body.appendChild(row);
+            }
             else if (app === 'note') { body.textContent = 'Notes: steal cars, run jobs, outrun the heat.'; }
             else if (app === 'text') { body.textContent = S.mission ? 'Job: ' + S.mission.type + ' — reach the green marker.' : 'No new texts.'; }
             else if (app === 'games') { body.textContent = 'Games: keep playing New Vespera 3D!'; }
+            else if (app.indexOf('store:') === 0) {
+                var id = app.slice(6);
+                if (id === 'weather') body.textContent = 'New Vespera: ' + Math.round(22 + daylight * 12) + 'C, day ' + Math.round(daylight * 100) + '%';
+                else if (id === 'zip') body.textContent = 'ZIP 90210: Beverly Hills area';
+                else if (id === 'name') body.textContent = 'Guess: Mason?';
+                else if (id === 'bible') body.textContent = 'John 3:16 — For God so loved the world...';
+                else if (id === 'map') { mapOpen = !mapOpen; mapEl.style.display = mapOpen ? 'block' : 'none'; body.textContent = 'Map toggled'; }
+                else body.textContent = 'Home screen';
+            }
             else { body.textContent = 'Home screen'; }
             phoneEl.style.borderColor = save.caseColor;
         }
@@ -7461,6 +7503,8 @@
                 if (P.vy !== 0 || P.y > 0) { P.y += P.vy * dt; P.vy -= 22 * dt; if (P.y <= 0) { P.y = 0; P.vy = 0; } }
                 playerMesh.position.set(P.x, P.y, P.z);
                 playerMesh.rotation.y = P.heading;
+                if (S.hopT > 0) { S.hopT -= dt; var hs = 1 + Math.sin((0.35 - S.hopT) / 0.35 * Math.PI) * 0.25; playerMesh.scale.set(hs, hs, hs); }
+                else playerMesh.scale.set(1, 1, 1);
                 playerMesh.visible = true;
             } else {
                 playerMesh.visible = false;
@@ -7605,6 +7649,27 @@
                 fc.mesh.position.set(fc.x, 0, fc.z);
                 if (d < 2 && Math.abs(P.speed) < 2) { S.arrestT = (S.arrestT || 0) + dt; if (S.arrestT > 1.5) { S.arrestT = 0; fc.active = false; jailTime(); } }
             });
+            // tank at max wanted
+            var tankActive = wantLevel >= 5 && !S.jailed && !S.inInterior;
+            tankMesh.visible = tankActive;
+            if (tankActive) {
+                if (!tankState.active) { tankState.x = P.x + rnd(-50, 50); tankState.z = P.z + rnd(-50, 50); tankState.active = true; }
+                var td = dist2(tankState.x, tankState.z, P.x, P.z);
+                if (td > 6) {
+                    tankState.heading = Math.atan2(-(P.x - tankState.x), -(P.z - tankState.z));
+                    tankState.speed = clamp(tankState.speed + 8 * dt, 0, 16);
+                    tankState.x += -Math.sin(tankState.heading) * tankState.speed * dt;
+                    tankState.z += -Math.cos(tankState.heading) * tankState.speed * dt;
+                } else tankState.speed = 0;
+                tankMesh.position.set(tankState.x, 0, tankState.z);
+                tankMesh.rotation.y = tankState.heading;
+            } else tankState.active = false;
+            // headlight at night
+            if (P.inCar && daylight < 0.45) {
+                headlight.intensity = 3;
+                headlight.position.set(P.x, 1.5, P.z);
+                headlight.target.position.set(P.x - Math.sin(P.heading) * 20, 0, P.z - Math.cos(P.heading) * 20);
+            } else headlight.intensity = 0;
             // heli follows at high wanted
             if (wantLevel >= 3 && !P.inHeli && !S.inInterior) {
                 heli.visible = true;
@@ -7663,7 +7728,7 @@
                         else if (prop.kind === 'atm') { S.atmHold = 1.5; toast('Robbing ATM...', 1.5); }
                     }
                     else if (carNear) {
-                        P.inCar = carNear; carNear.speed = 0;
+                        P.inCar = carNear; carNear.speed = 0; S.hopT = 0.35;
                         addCrime(0.5, 'car theft');
                         if (!save.carCond[carNear.style]) save.carCond[carNear.style] = carNear.cond;
                         carNear.cond = save.carCond[carNear.style] || 100;
@@ -7675,6 +7740,7 @@
                         if (bb) { P.inBoat = bb; toast('Boat ride', 2); }
                     }
                 } else if (P.inCar) {
+                    S.hopT = 0.35;
                     var rp = nearestProp(P.x, P.z, 7);
                     if (rp && rp.kind === 'repair') { if (S.money >= 60) { S.money -= 60; P.inCar.cond = 100; save.carCond[P.inCar.style] = 100; persist(); toast('Car repaired', 2); } else toast('Need $60', 2); return; }
                     var c = P.inCar; P.inCar = null; P.x = c.x + 2; P.z = c.z; save.carCond[c.style] = c.cond; persist(); toast('Exited car', 1.5);
@@ -7803,7 +7869,7 @@
             if (hudT <= 0) { hudT = 0.1; updateHUD(); }
         }
 
-        return {
+        var api = {
             over: false,
             update: update,
             getCoins: function () { return S.earned; },
@@ -7812,6 +7878,8 @@
             },
             debug: function () { return { S: S, P: P, cars: cars, buildings: buildings, peds: peds, start: function () {}, phoneToggle: function () { phoneOpen = !phoneOpen; phoneEl.style.display = phoneOpen ? 'block' : 'none'; } }; }
         };
+        try { window.Vespera3DDebug = api.debug; } catch (e) {}
+        return api;
     }
 
     /* ---------------- New Year Rush ---------------- */
