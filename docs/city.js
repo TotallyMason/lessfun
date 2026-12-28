@@ -12996,6 +12996,7 @@
         var vt = car.vx * rx + car.vy * ry;
         var throttle = keys.w || keys.arrowup;
         var brake = keys.s || keys.arrowdown;
+        var playerBrake = brake;
         var hand = !!keys[' '];
         var maxFwd = car.maxFwd || (car.tank ? 380 : 520);
         var accel = car.accel || (car.tank ? 300 : 450);
@@ -13005,12 +13006,14 @@
         var grounded = !car.heli && !car.boat;
         var driftT = car.driftT || 0;
         if (grounded && hand && Math.abs(vl) > 80) driftT = Math.max(driftT, 1.2);
+        else if (grounded && playerBrake && vl > 80) driftT = Math.max(driftT, 1.2);
         else if (driftT > 0) driftT = Math.max(0, driftT - dt);
         car.driftT = driftT;
         var grip;
         if (grounded) {
             if (car.tank) grip = hand ? 2.2 : 6.4;
             else if (hand) grip = car.style === 'drift' ? 0.8 : 1.05;
+            else if (playerBrake && vl > 25) grip = car.style === 'drift' ? 0.8 : 1.15;
             else if (driftT > 0) grip = throttle ? 2.4 : 3.6;
             else grip = car.style === 'drift' ? 5.6 : 7.2;
             grip *= cityWeatherGrip();
@@ -13228,13 +13231,14 @@
             checkRedLight(car);
         }
         // rubber marks from the rear wheels
-        if (!car.heli && ((hand && car.speed > 110) || (Math.abs(vt) > 78 && car.speed > 150))) {
+        if (!car.heli && ((hand && car.speed > 110) || (playerBrake && vl > 0 && car.speed > 140) || (Math.abs(vt) > 78 && car.speed > 150))) {
             car.skid -= dt;
             if (car.skid <= 0) {
                 car.skid = 0.035;
                 var bx = car.x - fx * 15, by = car.y - fy * 15;
-                S.skids.push({ x1: bx + rx * 8, y1: by + ry * 8, x2: bx + rx * 8 + fx * 6, y2: by + ry * 8 + fy * 6, t: S.time });
-                S.skids.push({ x1: bx - rx * 8, y1: by - ry * 8, x2: bx - rx * 8 + fx * 6, y2: by - ry * 8 + fy * 6, t: S.time });
+                var segLen = Math.max(6, Math.min(26, car.speed * 0.05));
+                S.skids.push({ x1: bx + rx * 8, y1: by + ry * 8, x2: bx + rx * 8 + fx * segLen, y2: by + ry * 8 + fy * segLen, t: S.time });
+                S.skids.push({ x1: bx - rx * 8, y1: by - ry * 8, x2: bx - rx * 8 + fx * segLen, y2: by - ry * 8 + fy * segLen, t: S.time });
             }
         }
         p.x = car.x; p.y = car.y;
