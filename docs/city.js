@@ -2221,7 +2221,7 @@
         if (!req) return;
         out.textContent = 'Starting...\n';
         var messages = [
-            { role: 'system', content: 'You are a code assistant for the New Vespera browser game. You can read and search the source code using read_file and search_code tools. Files: city.js (the game), app.js (the site). Player movement is in updatePlayerFoot (around line 14733). Player state is S.player with x, y, vx, vy, angle. To make the player fly over buildings, ignore building collision and move freely; use cityConsoleEveryFrame for continuous effects. When the user asks you to make a script, output the final JavaScript in a fenced code block (```js ... ```). Only output code in the final block. Do not run it.' },
+            { role: 'system', content: 'You are a code assistant for the New Vespera browser game. You can read and search the source code using read_file and search_code tools. Files: city.js (the game), app.js (the site). Player movement is in updatePlayerFoot (around line 14733). Player state is S.player with x, y, vx, vy, angle. To make the player fly over buildings, ignore building collision and move freely; use cityConsoleEveryFrame (accepts a function or code string) for continuous effects. When the user asks you to make a script, output the final JavaScript in a fenced code block (```js ... ```). Only output code in the final block. Do not run it.' },
             { role: 'user', content: req }
         ];
         var content = '';
