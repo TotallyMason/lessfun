@@ -4557,13 +4557,27 @@
             return;
         }
         if (k === 'j') {
-            S.adas = !S.adas;
-            toast(S.adas ? 'ADAS on' : 'ADAS off', '#9feaff');
+            if (S.adas) {
+                cityFsdStop();
+                toast('FSD off', '#9feaff');
+                return;
+            }
+            var _fsdCar = S.player && S.player.car;
+            if (!_fsdCar || _fsdCar.heli || _fsdCar.boat || _fsdCar.tank || _fsdCar.plane) {
+                toast('Get in a car first', '#ff9aa8');
+                return;
+            }
+            S.adas = true;
+            S.fsdGoal = null; S.fsdRoute = null; S.fsdRouteKey = ''; S.fsdPauseT = 0; S.fsdStuckT = 0;
+            S.adasSmoothSpeed = undefined; S.adasTargetMph = 0; S.adasLeadGap = null;
+            _fsdCar._fsdPrevAngle = null;
+            var _fsdNav0 = navTarget();
+            toast(_fsdNav0 ? 'FSD on \u00b7 ' + _fsdNav0.label : 'FSD on \u00b7 random drive', '#9feaff');
             return;
         }
-        if ((k === 'w' || k === 's') && S.adas) {
-            S.adas = false;
-            toast('ADAS off', '#9feaff');
+        if ((k === 'w' || k === 's' || k === 'a' || k === 'd' || k === 'arrowup' || k === 'arrowdown' || k === 'arrowleft' || k === 'arrowright' || k === ' ') && S.adas) {
+            cityFsdStop();
+            toast('FSD off', '#9feaff');
         }
         if (k === 'p') {
             if (!S.player || !S.player.phoneModel) {
@@ -13592,6 +13606,167 @@
         return routeScore(merged, sx, sy, h) < routeScore(best, sx, sy, h) ? merged : best;
     }
 
+    function cityFsdStop() {
+        S.adas = false;
+        S.adasTargetMph = 0;
+        S.adasSmoothSpeed = undefined;
+        S.adasLeadGap = null;
+        S.fsdGoal = null;
+        S.fsdRoute = null;
+        S.fsdRouteKey = '';
+        S.fsdPauseT = 0;
+        S.fsdStuckT = 0;
+        if (S.player && S.player.car) S.player.car._fsdPrevAngle = null;
+    }
+
+    function cityFsdRandomGoal(car) {
+        var pois = S.pois || [];
+        if (pois.length) {
+            for (var t = 0; t < 48; t++) {
+                var p = pois[Math.floor(Math.random() * pois.length)];
+                if (!p) continue;
+                var d = len(p.x - car.x, p.y - car.y);
+                if (d < 1000 || d > 5200) continue;
+                if (!isLandPos(p.x, p.y)) continue;
+                return { x: p.x, y: p.y, name: p.name || 'Random stop' };
+            }
+        }
+        var pt = randomRoadPoint(900, 2800);
+        return { x: pt.x, y: pt.y, name: 'Random drive' };
+    }
+
+    function cityFsdPickRandom(car) {
+        var g = cityFsdRandomGoal(car);
+        S.waypoint = { x: g.x, y: g.y, name: g.name };
+        S.fsdGoal = { x: g.x, y: g.y, name: g.name, key: 'w|' + Math.round(g.x) + '|' + Math.round(g.y), random: true };
+        S.fsdRoute = null;
+        S.fsdRouteKey = '';
+        S.fsdPauseT = 0;
+        S.fsdStuckT = 0;
+        if (car) car._fsdPrevAngle = null;
+        return S.fsdGoal;
+    }
+
+    function cityFsdBuildRoute(car, gx, gy) {
+        var ang = car.angle || 0;
+        var roadX = (Math.round(car.x / CELL - 0.5) + 0.5) * CELL;
+        var roadY = (Math.round(car.y / CELL - 0.5) + 0.5) * CELL;
+        var pX = car.x, pY = car.y;
+        if (Math.abs(Math.cos(ang)) >= Math.abs(Math.sin(ang))) pY = roadY;
+        else pX = roadX;
+        if (!isLandPos(pX, pY)) { pX = car.x; pY = car.y; }
+        var na = nodeAt(car.x, car.y);
+        var nb = nodeAt(car.x + Math.cos(ang) * CELL * 0.72, car.y + Math.sin(ang) * CELL * 0.72);
+        var starts = [nodePoint(na.i, na.j)];
+        var sb = nodePoint(nb.i, nb.j);
+        if (Math.abs(sb.x - starts[0].x) > 1 || Math.abs(sb.y - starts[0].y) > 1) starts.push(sb);
+        var best = null, bestScore = Infinity;
+        for (var si = 0; si < starts.length; si++) {
+            var st = starts[si];
+            var rt = computeRoute(st.x, st.y, gx, gy);
+            if (!rt || rt.length < 1) continue;
+            var inX = st.x - pX, inY = st.y - pY;
+            var inLen = len(inX, inY);
+            var pts;
+            if (inLen > 8) {
+                if (rt.length > 1) {
+                    var outX = rt[1].x - st.x, outY = rt[1].y - st.y;
+                    var outLen = len(outX, outY);
+                    if (outLen > 0.001) {
+                        var dot = (inX * outX + inY * outY) / (inLen * outLen);
+                        if (dot < -0.55) continue;
+                    }
+                }
+                pts = [{ x: pX, y: pY }].concat(rt);
+            } else {
+                pts = rt.slice();
+                pts[0] = { x: pX, y: pY };
+            }
+            var clean = [pts[0]];
+            for (var pi = 1; pi < pts.length; pi++) {
+                var lastP = clean[clean.length - 1];
+                if (len(pts[pi].x - lastP.x, pts[pi].y - lastP.y) > 4) clean.push(pts[pi]);
+            }
+            if (clean.length < 2) clean.push({ x: gx, y: gy });
+            var sc = routeScore(clean, car.x, car.y, ang);
+            if (sc < bestScore) { bestScore = sc; best = clean; }
+        }
+        if (!best) return routeForPlayer(gx, gy);
+        return best;
+    }
+
+    function cityFsdRouteInfo(route, car, laneOff) {
+        if (!route || route.length < 2) return null;
+        var n = route.length, cx = car.x, cy = car.y;
+        var bestSeg = 0, bestT = 0, bestD2 = Infinity;
+        for (var i = 0; i < n - 1; i++) {
+            var ax = route[i].x, ay = route[i].y;
+            var bx = route[i + 1].x, by = route[i + 1].y;
+            var sx = bx - ax, sy = by - ay;
+            var l2 = sx * sx + sy * sy;
+            var t = l2 > 0.0001 ? ((cx - ax) * sx + (cy - ay) * sy) / l2 : 0;
+            t = clamp(t, 0, 1);
+            var qx = ax + sx * t, qy = ay + sy * t;
+            var ddx = cx - qx, ddy = cy - qy;
+            var d2 = ddx * ddx + ddy * ddy;
+            if (d2 < bestD2) { bestD2 = d2; bestSeg = i; bestT = t; }
+        }
+        var p0 = route[bestSeg], p1 = route[bestSeg + 1];
+        var segLen0 = len(p1.x - p0.x, p1.y - p0.y);
+        var rem = segLen0 * (1 - bestT);
+        for (var rj = bestSeg + 1; rj < n - 1; rj++) rem += len(route[rj + 1].x - route[rj].x, route[rj + 1].y - route[rj].y);
+        var lastX = segLen0 > 0.001 ? (p1.x - p0.x) / segLen0 : 1;
+        var lastY = segLen0 > 0.001 ? (p1.y - p0.y) / segLen0 : 0;
+        var look = clamp(92 + (car.speed || 0) * 0.42, 105, 190);
+        var px = null, py = null, dx = lastX, dy = lastY;
+        var avail = segLen0 * (1 - bestT);
+        if (look <= avail || bestSeg >= n - 2) {
+            var f0 = segLen0 > 0.001 ? Math.min(1, (bestT * segLen0 + look) / segLen0) : 1;
+            px = p0.x + (p1.x - p0.x) * f0;
+            py = p0.y + (p1.y - p0.y) * f0;
+        } else {
+            var remainLook = look - avail;
+            for (var li = bestSeg + 1; li < n - 1; li++) {
+                var la = route[li], lb = route[li + 1];
+                var ll = len(lb.x - la.x, lb.y - la.y);
+                var ux = ll > 0.001 ? (lb.x - la.x) / ll : lastX;
+                var uy = ll > 0.001 ? (lb.y - la.y) / ll : lastY;
+                dx = ux; dy = uy;
+                if (remainLook <= ll || li === n - 2) {
+                    var f1 = ll > 0.001 ? Math.min(1, remainLook / ll) : 1;
+                    px = la.x + (lb.x - la.x) * f1;
+                    py = la.y + (lb.y - la.y) * f1;
+                    break;
+                }
+                remainLook -= ll;
+            }
+            if (px == null) { px = route[n - 1].x; py = route[n - 1].y; }
+        }
+        var turnDist = Infinity, turnAngle = 0;
+        var distTo = segLen0 * (1 - bestT);
+        for (var vi = bestSeg + 1; vi < n - 1; vi++) {
+            var va = route[vi - 1], vb = route[vi], vc = route[vi + 1];
+            var vax = vb.x - va.x, vay = vb.y - va.y;
+            var vbx = vc.x - vb.x, vby = vc.y - vb.y;
+            var vla = len(vax, vay), vlb = len(vbx, vby);
+            if (vla > 0.001 && vlb > 0.001) {
+                var vang = Math.acos(clamp((vax * vbx + vay * vby) / (vla * vlb), -1, 1));
+                if (vang > 0.14 && distTo < turnDist) { turnDist = distTo; turnAngle = vang; }
+            }
+            distTo += len(vc.x - vb.x, vc.y - vb.y);
+        }
+        var laneFade = clamp((rem - 26) / 130, 0, 1);
+        var off = (laneOff || 0) * laneFade;
+        return {
+            aimX: px - dy * off,
+            aimY: py + dx * off,
+            offRoute: Math.sqrt(bestD2),
+            remaining: rem,
+            turnDist: turnDist,
+            turnAngle: turnAngle
+        };
+    }
+
     function updateNav(dt) {
         var n = S.nav, p = S.player;
         if (!p) return;
@@ -14313,6 +14488,7 @@
 
     function updatePlayerFoot(dt) {
         var p = S.player;
+        if (S.adas) cityFsdStop();
         if (S.tornado) {
             var tn = S.tornado;
             var cx = tn.x, cy = tn.y, R = tn.radius || 3000;
@@ -14434,83 +14610,177 @@
         } else {
             grip = hand ? 1.9 : (car.tank ? 6.4 : 8.8);
         }
-        // ADAS: adaptive cruise control
-        var adasTargetMph = 0;
-        if (S.adas && S.player && S.player.car === car) {
-            var _lead = null, _leadGap = Infinity;
-            var _cars2 = S.cars || [];
-            for (var _ai = 0; _ai < _cars2.length; _ai++) {
-                var _oc = _cars2[_ai];
-                if (!_oc || _oc.dead || _oc.remove || _oc === car) continue;
-                var _crx = _oc.x - car.x, _cry = _oc.y - car.y;
-                var _fwd = fx * _crx + fy * _cry;
-                if (_fwd < 0) continue;
-                var _lat = Math.abs(fx * _cry - fy * _crx);
-                if (_lat > 12) continue;
-                if (_fwd < _leadGap) { _leadGap = _fwd; _lead = _oc; }
+        // FSD: full self-drive to the GPS destination, or a random destination
+        var _fsdActive = false;
+        var _fsdSteerCmd = 0;
+        if (S.adas && S.player && S.player.car === car && !car.heli && !car.boat && !car.tank && !car.plane && !car.dead) {
+            _fsdActive = true;
+            var _fsdNav = navTarget();
+            var _fsdGoal = S.fsdGoal;
+            if (_fsdNav) {
+                var _fsdNavKey = (_fsdNav.waypoint ? 'w' : 'm') + '|' + Math.round(_fsdNav.x) + '|' + Math.round(_fsdNav.y);
+                var _fsdOldWpReached = false;
+                if (_fsdGoal && _fsdGoal.key.charAt(0) === 'w' && _fsdGoal.key !== _fsdNavKey) {
+                    var _fsdStillWp = S.waypoint && Math.abs(S.waypoint.x - _fsdGoal.x) < 5 && Math.abs(S.waypoint.y - _fsdGoal.y) < 5;
+                    _fsdOldWpReached = !_fsdStillWp && len(_fsdGoal.x - car.x, _fsdGoal.y - car.y) < 145;
+                }
+                if (!_fsdOldWpReached && (!_fsdGoal || _fsdGoal.key !== _fsdNavKey)) {
+                    S.fsdGoal = { x: _fsdNav.x, y: _fsdNav.y, name: _fsdNav.label || 'Destination', key: _fsdNavKey, random: false };
+                    _fsdGoal = S.fsdGoal;
+                    S.fsdRoute = null; S.fsdRouteKey = ''; S.fsdPauseT = 0; S.fsdStuckT = 0;
+                    car._fsdPrevAngle = null;
+                }
+            } else if (!_fsdGoal) {
+                _fsdGoal = cityFsdPickRandom(car);
+            } else if (len(_fsdGoal.x - car.x, _fsdGoal.y - car.y) >= 135) {
+                _fsdGoal = cityFsdPickRandom(car);
             }
-            S.adasLeadGap = _lead ? Math.round(_leadGap) : null;
-            var _cruiseMph = 80;
-            var _turning = keys['a'] || keys['d'] || keys['arrowleft'] || keys['arrowright'];
-            if (_turning) { if (!S.adasTurnT) S.adasTurnT = 0; S.adasTurnT += dt; }
-            else S.adasTurnT = 0;
-            // detect intersection: near a road crossing
-            var _nearIntersect = (Math.abs(car.x % CELL) < 100 || Math.abs(car.x % CELL) > CELL - 100) && (Math.abs(car.y % CELL) < 100 || Math.abs(car.y % CELL) > CELL - 100);
-            if (S.adasTurnT >= 1) _cruiseMph = 50;
-            else if (S.adasTurnT >= 0.5) _cruiseMph = 75;
-            else if (S.adasTurnT >= 0.3) _cruiseMph = 90;
-            if (_nearIntersect) _cruiseMph = Math.min(_cruiseMph, 80);
-            var _veryClose = (Math.abs(car.x % CELL) < 40 || Math.abs(car.x % CELL) > CELL - 40) && (Math.abs(car.y % CELL) < 40 || Math.abs(car.y % CELL) > CELL - 40);
-            if (_veryClose) _cruiseMph = Math.min(_cruiseMph, 50);
-            var _targetSpeed = _cruiseMph * 4.47;
-            if (_lead) {
-                var _leadSpeed = _lead.speed || 0;
-                if (_leadGap < 200 && _leadSpeed < _targetSpeed) _targetSpeed = _leadSpeed;
-                if (_leadGap < 80) _targetSpeed = Math.min(_targetSpeed, _leadSpeed);
+            if (!_fsdGoal) _fsdGoal = cityFsdPickRandom(car);
+            var _fsdDist = len(_fsdGoal.x - car.x, _fsdGoal.y - car.y);
+            var _fsdSkip = false;
+            if (S.fsdPauseT > 0) {
+                S.fsdPauseT -= dt;
+                throttle = false; brake = false; hand = true;
+                if (vl > 0) vl *= Math.max(0, 1 - 3.5 * dt);
+                S.adasTargetMph = 0; S.adasLeadGap = null; S.adasSmoothSpeed = 0;
+                if (S.fsdPauseT > 0) {
+                    _fsdSkip = true;
+                    car._fsdPrevAngle = car.angle;
+                } else {
+                    _fsdGoal = cityFsdPickRandom(car);
+                    _fsdDist = len(_fsdGoal.x - car.x, _fsdGoal.y - car.y);
+                }
             }
-            // keep safe gap to car behind
-            var _behind = null, _behindGap = Infinity;
-            for (var _bi = 0; _bi < _cars2.length; _bi++) {
-                var _bc = _cars2[_bi];
-                if (!_bc || _bc.dead || _bc.remove || _bc === car) continue;
-                var _brx = _bc.x - car.x, _bry = _bc.y - car.y;
-                var _bfwd = fx * _brx + fy * _bry;
-                if (_bfwd >= 0) continue;
-                var _blat = Math.abs(fx * _bry - fy * _brx);
-                if (_blat > 12) continue;
-                var _bgap = -_bfwd;
-                if (_bgap < _behindGap) { _behindGap = _bgap; _behind = _bc; }
+            if (!_fsdSkip) {
+                if (!S.fsdRoute || S.fsdRoute.length < 2 || S.fsdRouteKey !== _fsdGoal.key) {
+                    S.fsdRoute = cityFsdBuildRoute(car, _fsdGoal.x, _fsdGoal.y);
+                    S.fsdRouteKey = _fsdGoal.key;
+                    S.fsdStuckT = 0;
+                }
+                var _fsdInfo = cityFsdRouteInfo(S.fsdRoute, car, 38);
+                if (_fsdInfo && _fsdInfo.offRoute > 210) {
+                    S.fsdRoute = cityFsdBuildRoute(car, _fsdGoal.x, _fsdGoal.y);
+                    S.fsdRouteKey = _fsdGoal.key;
+                    _fsdInfo = cityFsdRouteInfo(S.fsdRoute, car, 38);
+                }
+                var _fsdArrive = false;
+                if (_fsdGoal.key.charAt(0) === 'w') {
+                    if (_fsdDist < 76) _fsdArrive = true;
+                } else if (!_fsdNav && _fsdDist < 135) _fsdArrive = true;
+                else if (_fsdDist < 82) _fsdArrive = true;
+                if (_fsdInfo && _fsdInfo.remaining < 26 && _fsdDist > 90) _fsdArrive = true;
+                var _fsdTarget = 235 * (grounded ? cityWeatherSpeedFactor() : 1);
+                _fsdTarget = Math.min(_fsdTarget, Math.max(80, maxFwd - 18));
+                var _fsdLeadGap = null;
+                if (!_fsdArrive && _fsdInfo) {
+                    if (_fsdInfo.turnAngle > 0.14 && isFinite(_fsdInfo.turnDist)) {
+                        var _fsdCorner = _fsdTarget * clamp(1 - _fsdInfo.turnAngle / 2.35, 0.34, 0.95);
+                        var _fsdVTurn = Math.sqrt(_fsdCorner * _fsdCorner + 440 * Math.max(0, _fsdInfo.turnDist - 42));
+                        if (_fsdVTurn < _fsdTarget) _fsdTarget = _fsdVTurn;
+                    }
+                    var _fsdIxm = ((car.x - CELL * 0.5) % CELL + CELL) % CELL;
+                    var _fsdIym = ((car.y - CELL * 0.5) % CELL + CELL) % CELL;
+                    if (Math.min(_fsdIxm, CELL - _fsdIxm) < ROAD * 0.5 && Math.min(_fsdIym, CELL - _fsdIym) < ROAD * 0.5) {
+                        _fsdTarget = Math.min(_fsdTarget, 150);
+                    }
+                    _fsdTarget = Math.min(_fsdTarget, Math.max(0, (_fsdDist - 48) * 1.55));
+                    var _fsdCars = S.cars || [];
+                    for (var _fsdCi = 0; _fsdCi < _fsdCars.length; _fsdCi++) {
+                        var _fsdOc = _fsdCars[_fsdCi];
+                        if (!_fsdOc || _fsdOc === car || _fsdOc.dead || _fsdOc.remove || _fsdOc.removed) continue;
+                        var _fsdOx = _fsdOc.x - car.x, _fsdOy = _fsdOc.y - car.y;
+                        var _fsdFwd = _fsdOx * fx + _fsdOy * fy;
+                        if (_fsdFwd <= 0 || _fsdFwd > 235) continue;
+                        var _fsdLat = _fsdOx * rx + _fsdOy * ry;
+                        if (Math.abs(_fsdLat) > 27 + Math.max(0, (_fsdOc.h || 24) - 24) * 0.3) continue;
+                        var _fsdLeadV = Math.max(0, (_fsdOc.vx || 0) * fx + (_fsdOc.vy || 0) * fy);
+                        var _fsdMinGap = 50 + Math.max(0, ((_fsdOc.w || 46) - 46) * 0.3);
+                        var _fsdGapM = _fsdFwd - _fsdMinGap;
+                        var _fsdAllowed = 0;
+                        if (_fsdGapM > 2) {
+                            _fsdAllowed = Math.min(_fsdLeadV + _fsdGapM / 0.9, _fsdLeadV + Math.sqrt(2 * 520 * _fsdGapM));
+                        }
+                        if (_fsdLeadGap == null || _fsdGapM < _fsdLeadGap) _fsdLeadGap = Math.max(0, Math.round(_fsdGapM));
+                        if (_fsdAllowed < _fsdTarget) _fsdTarget = _fsdAllowed;
+                    }
+                    var _fsdPeds = S.peds || [];
+                    for (var _fsdPi = 0; _fsdPi < _fsdPeds.length; _fsdPi++) {
+                        var _fsdPed = _fsdPeds[_fsdPi];
+                        if (!_fsdPed || _fsdPed.dead || _fsdPed.state === 'down' || _fsdPed.state === 'thrown') continue;
+                        var _fsdPx = _fsdPed.x - car.x, _fsdPy = _fsdPed.y - car.y;
+                        var _fsdPfwd = _fsdPx * fx + _fsdPy * fy;
+                        if (_fsdPfwd <= 0 || _fsdPfwd > 135) continue;
+                        if (Math.abs(_fsdPx * rx + _fsdPy * ry) > 26) continue;
+                        var _fsdPAllowed = _fsdPfwd < 48 ? 0 : Math.max(0, (_fsdPfwd - 34) * 1.9);
+                        if (_fsdPAllowed < _fsdTarget) _fsdTarget = _fsdPAllowed;
+                    }
+                    if (_fsdTarget > 30 && Math.abs(vl) < 10) S.fsdStuckT = (S.fsdStuckT || 0) + dt;
+                    else S.fsdStuckT = Math.max(0, (S.fsdStuckT || 0) - dt * 2);
+                    if (S.fsdStuckT > 2.4) {
+                        S.fsdStuckT = 0;
+                        if (_fsdDist < 420) {
+                            _fsdArrive = true;
+                        } else {
+                            S.fsdRoute = cityFsdBuildRoute(car, _fsdGoal.x, _fsdGoal.y);
+                            S.fsdRouteKey = _fsdGoal.key;
+                            _fsdInfo = cityFsdRouteInfo(S.fsdRoute, car, 38);
+                        }
+                    }
+                }
+                if (_fsdArrive) {
+                    if (_fsdGoal.key.charAt(0) === 'w' && S.waypoint && Math.abs(S.waypoint.x - _fsdGoal.x) < 6 && Math.abs(S.waypoint.y - _fsdGoal.y) < 6) {
+                        S.waypoint = null;
+                        S.nav.key = '';
+                    }
+                    throttle = false; brake = false; hand = true;
+                    if (vl > 0) vl *= Math.max(0, 1 - 3.5 * dt);
+                    S.adasTargetMph = 0; S.adasLeadGap = null;
+                    if (Math.abs(vl) < 16) {
+                        car.speed = 0; car.vx = 0; car.vy = 0; vl = 0;
+                        if (_fsdGoal.random) {
+                            if (S.fsdPauseT <= 0) { S.fsdPauseT = 0.7; S.adasSmoothSpeed = 0; }
+                        } else {
+                            var _fsdDoneName = _fsdGoal.name;
+                            cityFsdStop();
+                            toast('FSD arrived \u00b7 ' + _fsdDoneName, '#9feaff');
+                        }
+                    }
+                    car._fsdPrevAngle = car.angle;
+                } else {
+                    var _fsdDesired = Math.max(0, _fsdTarget);
+                    S.adasSmoothSpeed = _fsdDesired;
+                    S.adasTargetMph = Math.round(_fsdDesired / 4.47);
+                    S.adasLeadGap = _fsdLeadGap;
+                    throttle = false; brake = false; hand = false;
+                    if (vl < _fsdDesired - 2) {
+                        throttle = true;
+                    } else if (vl > _fsdDesired) {
+                        var _fsdDecel = _fsdDesired <= 2 ? 700 : 520;
+                        vl = Math.max(_fsdDesired, vl - _fsdDecel * dt);
+                    }
+                    if (_fsdDesired <= 1.2 && vl < 24) {
+                        hand = true;
+                        if (vl > 0) vl *= Math.max(0, 1 - 3.0 * dt);
+                    }
+                    if (_fsdInfo) {
+                        var _fsdWant = Math.atan2(_fsdInfo.aimY - car.y, _fsdInfo.aimX - car.x);
+                        var _fsdDiff = norm(_fsdWant - car.angle);
+                        var _fsdYaw = 0;
+                        if (car._fsdPrevAngle != null && dt > 0.0001) _fsdYaw = norm(car.angle - car._fsdPrevAngle) / dt;
+                        _fsdSteerCmd = clamp(_fsdDiff * 2.35 - _fsdYaw * 0.16, -1, 1);
+                        if (Math.abs(vl) < 4) _fsdSteerCmd = 0;
+                    } else {
+                        _fsdSteerCmd = 0;
+                    }
+                    car._fsdPrevAngle = car.angle;
+                }
             }
-            if (_behind && _behindGap < 60) {
-                var _bspeed = _behind.speed || 0;
-                if (_bspeed > vl) _targetSpeed = Math.max(_targetSpeed, _bspeed);
-            }
-            // slow for pedestrians ahead
-            var _peds = S.peds || [];
-            for (var _pi = 0; _pi < _peds.length; _pi++) {
-                var _ped = _peds[_pi];
-                if (!_ped) continue;
-                var _prx = _ped.x - car.x, _pry = _ped.y - car.y;
-                var _pfwd = fx * _prx + fy * _pry;
-                if (_pfwd < 0 || _pfwd > 120) continue;
-                var _plat = Math.abs(fx * _pry - fy * _prx);
-                if (_plat > 8) continue;
-                if (_pfwd < 40) _targetSpeed = 0;
-                else _targetSpeed = Math.min(_targetSpeed, 20 * 4.47);
-            }
-            // smooth target speed
-            if (S.adasSmoothSpeed === undefined) S.adasSmoothSpeed = vl;
-            S.adasSmoothSpeed += (_targetSpeed - S.adasSmoothSpeed) * Math.min(1, dt * 1.5);
-            var _smoothTarget = S.adasSmoothSpeed;
-            adasTargetMph = Math.round(_smoothTarget / 4.47);
-            S.adasTargetMph = adasTargetMph;
-            // apply control
-            if (vl < _smoothTarget - 3) { throttle = true; brake = false; }
-            else if (vl > _smoothTarget + 3) { throttle = false; brake = true; }
-            else { throttle = false; brake = false; }
-            // steer to stay in lane (keep current, no active steering change)
+        } else {
+            if (S.adas) cityFsdStop();
+            S.adasTargetMph = 0;
+            S.adasSmoothSpeed = undefined;
+            S.adasLeadGap = null;
         }
-        if (!S.adas) { S.adasTargetMph = 0; S.adasSmoothSpeed = undefined; S.adasLeadGap = null; }
         // Emergency avoidance: predict pedestrian collisions up to 5s ahead.
         var _emerg = false;
         var _avoidDir = 0;
@@ -14577,7 +14847,7 @@
         }
         if (!throttle && !brake) vl *= Math.max(0, 1 - 0.6 * dt);
         vt *= Math.exp(-grip * dt);
-        var steer = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+        var steer = _fsdActive ? _fsdSteerCmd : ((keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0));
         if (car._emergSteer && (S.time || 0) < (car._swerveUntil || 0)) { steer = car._emergSteer; car.steer = car._emergSteer; }
         else { car._emergSteer = 0; car.steer += (steer - car.steer) * Math.min(1, dt * 8); }
         var absVl = Math.abs(vl);
@@ -33184,8 +33454,9 @@
             ctx.textAlign = 'center';
             ctx.fillStyle = '#9feaff';
             ctx.font = '800 13px ' + FONT;
-            var _gapTxt = S.adasLeadGap != null ? ('  gap ' + S.adasLeadGap) : '';
-            ctx.fillText('ADAS  ' + (S.adasTargetMph || 0) + ' mph' + _gapTxt, W / 2, 28);
+            var _fsdGapTxt = S.adasLeadGap != null ? ('  gap ' + S.adasLeadGap) : '';
+            var _fsdDestTxt = S.fsdGoal ? ('  \u00b7  ' + String(S.fsdGoal.name).slice(0, 24)) : '';
+            ctx.fillText('FSD  ' + (S.adasTargetMph || 0) + ' mph' + _fsdGapTxt + _fsdDestTxt, W / 2, 28);
             ctx.textAlign = 'left';
         }
         ctx.fillStyle = 'rgba(255,255,255,.1)';
