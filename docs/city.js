@@ -30700,7 +30700,7 @@
                                 '<div class="ch-home-hint">Q Search</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs ch-maps" id="chPhoneMaps">' +
-                                '<div class="ch-maps-head"><span class="ch-maps-title">Maps</span><span class="ch-maps-status" id="chMapsStatus">New Vespera</span></div>' +
+                                '<div class="ch-maps-head"><span class="ch-maps-title">Maps</span></div>' +
                                 '<div class="ch-settings-search-wrap" style="margin:0 0 6px;"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="m10.5 10.5 3.5 3.5"/></svg><input id="chMapsQuery" class="ch-settings-search" type="search" placeholder="Search places" autocomplete="off" oninput="cityMapsSearchFilter(this.value)"></div>' +
                                 '<div class="ch-maps-list" id="chMapsList" style="flex:0 0 auto;max-height:120px;overflow-y:auto;margin:0 0 6px;"></div>' +
                                 '<div class="ch-maps-canvas-wrap" style="flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 0;"><canvas id="chPhoneMapsCanvas" class="ch-maps-canvas" style="width:100%;max-width:280px;aspect-ratio:1/1;border-radius:12px;background:#070b11;" onpointerdown="event.preventDefault();cityMapsTap(event)"></canvas></div>' +
@@ -31885,6 +31885,7 @@
         var list = document.getElementById('chMapsList');
         if (!list) return;
         var needle = String(q || '').trim().toLowerCase();
+        if (!needle) { list.innerHTML = ''; return; }
         var items = [];
         if (S.pois) {
             for (var i = 0; i < S.pois.length; i++) {
