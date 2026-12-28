@@ -7998,7 +7998,7 @@
         if (chPhoneApp === 'phone') updateWhatsAppUi();
         if (chPhoneApp === 'music') updateMusicUi();
         if (chPhoneApp === 'homeapp') updatePhoneHomeAppUi();
-        if (chPhoneApp === 'maps') updatePhoneMapsUi();
+        if (chPhoneApp === 'maps') { updatePhoneMapsUi(); cityMapsSearchFilter(''); }
         if (chPhoneApp === 'appstore') cityStoreRenderStore();
         if (chPhoneApp.indexOf('store:') === 0) cityStoreRenderApp(chPhoneApp.slice(6));
         if (chPhoneApp === 'sugoimed') updatePhoneSugoiMedUi();
@@ -30701,13 +30701,14 @@
                             '</div>' +
                             '<div class="ch-phone-jobs ch-maps" id="chPhoneMaps">' +
                                 '<div class="ch-maps-head"><span class="ch-maps-title">Maps</span><span class="ch-maps-status" id="chMapsStatus">New Vespera</span></div>' +
+                                '<div class="ch-settings-search-wrap" style="margin:0 0 6px;"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="m10.5 10.5 3.5 3.5"/></svg><input id="chMapsQuery" class="ch-settings-search" type="search" placeholder="Search places" autocomplete="off" oninput="cityMapsSearchFilter(this.value)"></div>' +
+                                '<div class="ch-maps-list" id="chMapsList" style="flex:0 0 auto;max-height:120px;overflow-y:auto;margin:0 0 6px;"></div>' +
                                 '<div class="ch-maps-canvas-wrap" style="flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 0;"><canvas id="chPhoneMapsCanvas" class="ch-maps-canvas" style="width:100%;max-width:280px;aspect-ratio:1/1;border-radius:12px;background:#070b11;" onpointerdown="event.preventDefault();cityMapsTap(event)"></canvas></div>' +
                                 '<div class="ch-maps-actions">' +
                                     '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityMapsOpenFull()">Open full map</button>' +
                                     '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityMapsRouteHome()">Route to Home</button>' +
                                     '<button type="button" class="ch-taxi-btn ch-taxi-cancel" onpointerdown="event.preventDefault();cityMapsClearRoute()">Clear route</button>' +
                                 '</div>' +
-                                '<div class="ch-maps-hint">Tap the map to set a route.</div>' +
                             '</div>' +
                             '<div class="ch-weather" id="chPhoneWeather">' +
                                 '<div class="ch-weather-scroll">' +
@@ -31880,11 +31881,68 @@
         updatePhoneMapsUi();
         toast('Route cleared', '#9feaff');
     }
+    function cityMapsSearchFilter(q) {
+        var list = document.getElementById('chMapsList');
+        if (!list) return;
+        var needle = String(q || '').trim().toLowerCase();
+        var items = [];
+        if (S.pois) {
+            for (var i = 0; i < S.pois.length; i++) {
+                var poi = S.pois[i];
+                if (needle && poi.name.toLowerCase().indexOf(needle) < 0) continue;
+                items.push({ poi: poi, d: len(poi.x - playerX(), poi.y - playerY()) });
+            }
+        }
+        if (S.buildings) {
+            for (var i = 0; i < S.buildings.length; i++) {
+                var b = S.buildings[i];
+                if (b.kind !== 'hospital' && b.kind !== 'phonecase' && b.kind !== 'bar' && b.kind !== 'shooting') continue;
+                var name = b.name || (b.kind === 'shooting' ? 'Vespera Shooting Range' : 'Hospital');
+                if (needle && name.toLowerCase().indexOf(needle) < 0) continue;
+                var destX = b.x + b.w / 2, destY = b.kind === 'shooting' ? b.y + b.h + 26 : b.y + b.h / 2;
+                items.push({ poi: { name: name, x: destX, y: destY }, d: len(destX - playerX(), destY - playerY()) });
+            }
+        }
+        items.sort(function (a, b) { return a.d - b.d; });
+        list.innerHTML = '';
+        if (!items.length) {
+            var empty = document.createElement('div');
+            empty.className = 'ch-search-empty';
+            empty.textContent = 'No place matches that name.';
+            list.appendChild(empty);
+            return;
+        }
+        var max = Math.min(items.length, 12);
+        for (var k = 0; k < max; k++) {
+            (function (it) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'ch-search-item';
+                btn.style.cssText = 'display:flex;justify-content:space-between;width:100%;padding:6px 8px;border:0;background:transparent;color:#eef4fb;cursor:pointer;text-align:left;';
+                var nm = document.createElement('span');
+                nm.className = 'ch-search-name';
+                nm.textContent = it.poi.name;
+                var dd = document.createElement('span');
+                dd.className = 'ch-search-dist';
+                dd.textContent = formatMeters(it.d);
+                dd.style.opacity = '.7';
+                btn.appendChild(nm);
+                btn.appendChild(dd);
+                btn.addEventListener('click', function () {
+                    setWaypointAt(it.poi.x, it.poi.y, it.poi.name);
+                    updatePhoneMapsUi();
+                    toast('Route set \u00b7 ' + it.poi.name, '#ffd166');
+                });
+                list.appendChild(btn);
+            })(items[k]);
+        }
+    }
     window.updatePhoneMapsUi = updatePhoneMapsUi;
     window.cityMapsTap = cityMapsTap;
     window.cityMapsOpenFull = cityMapsOpenFull;
     window.cityMapsRouteHome = cityMapsRouteHome;
     window.cityMapsClearRoute = cityMapsClearRoute;
+    window.cityMapsSearchFilter = cityMapsSearchFilter;
     window.cityTaxiGoNow = cityTaxiGoNow;
     window.cityAtmOpen = cityAtmOpen;
     window.cityAtmClose = cityAtmClose;
