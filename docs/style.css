@@ -15806,3 +15806,6 @@ input, textarea, button, select, option {
 .ch-store-element small { font-size:5px; color:#8e8e93; }
 html:has(body.in-game), body.in-game { overflow:hidden; scrollbar-width:none; }
 html:has(body.in-game)::-webkit-scrollbar, body.in-game::-webkit-scrollbar { display:none; width:0; height:0; }
+
+/* Prevent text selection while scrolling ChatGPT welcome */
+.chgpt-welcome, .chgpt-welcome * { -webkit-user-select: none; user-select: none; }
