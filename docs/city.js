@@ -98,6 +98,7 @@
     var ONSEN_I = -52, ONSEN_J = 30;       // Tamagawa Onsen, a real building in the suburbs
     var BANK_I = -24, BANK_J = 10;         // Mizuho Bank, left of spawn
     var RANGE_I = 1, RANGE_J = 0;          // Vespera Shooting Range, by the spawn roads
+    var REPAIR_I = -1, REPAIR_J = 0;       // Vespera Car Repair, one block west of spawn
     var TS_I = 0, TS_J = 8;              // Times Square, downtown plaza
     var YEN_INFL = 160;                    // hyperinflation: every yen amount in the city is 160x
     function y(n) { return n * YEN_INFL; } // inflate a base-yen amount (prices, fares, payouts, pay)
@@ -209,6 +210,22 @@
         if (style === 'mixer') return 200;
         if (style === 'firetruck') return 220;
         return 140;
+    }
+
+    var CAR_COND_KEY = 'lessfun_city_car_cond';
+    var CAR_LAST_KEY = 'lessfun_city_last_car_style';
+    function loadCarCond() {
+        try { return JSON.parse(localStorage.getItem(CAR_COND_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+    function saveCarCond(style, hp) {
+        var m = loadCarCond();
+        m[style] = hp;
+        try { localStorage.setItem(CAR_COND_KEY, JSON.stringify(m)); } catch (e) {}
+    }
+    function savedCarHealth(style) {
+        var m = loadCarCond(), mx = carHealth(style), h = Number(m[style]);
+        if (!isFinite(h) || h <= 0) return mx;
+        return Math.max(1, Math.min(mx, h));
     }
 
     function pickCarStyle(kind, tid) {
@@ -440,73 +457,14 @@
         return Promise.resolve(false);
     }
     
-    // Generate NPC dialogue through the Cloudflare Worker, with a local fallback.
+    // All NPCs use premade dialogue. No AI worker calls.
     async function generateNpdialogue(npc, context) {
-        var role = (npc && npc.role) || 'local';
-        var name = (npc && npc.name) || role;
-        var activity = (context && context.activity) || 'walking around the city';
-        var situation = (context && context.situation) || 'general';
-        var dist = (context && context.distance != null) ? context.distance : null;
-        var distText = dist != null ? ' The player is about ' + Math.round(dist) + ' units away from you.' : '';
-        var systemPrompt = 'You are ' + name + ', a ' + role + ' in the cyberpunk city of Vespera. ' +
-            'You are currently ' + activity + '.' + distText + ' The player is talking to you. ' +
-            'Reply with one short, natural line in character. Stay under 120 characters. ' +
-            'Do not mention being an AI or a language model.';
-        var userMessage = (context && context.message) ? String(context.message) : 'Hello. What are you up to?';
-        var userPrompt = 'Player: ' + userMessage;
-        try {
-            var res = await fetch('https://milo-proxy.masonwongyijie-c99.workers.dev', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    model: 'nemotron-3.5-super-vl-120b-a12b',
-                    messages: [
-                        { role: 'system', content: systemPrompt },
-                        { role: 'user', content: userPrompt }
-                    ],
-                    temperature: 0.9,
-                    max_tokens: 100,
-                    stream: false,
-                    chat_template_kwargs: { enable_thinking: false }
-                })
-            });
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            var data = await res.json();
-            var content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-            if (content) return String(content).trim().replace(/^["']|["']$/g, '').slice(0, 160);
-        } catch (e) {
-            console.log('NPC dialogue failed, using fallback:', e.message);
-        }
-        return generateFallbackDialogue(npc, context);
+        return premadePedLine(npc, context, true);
     }
 
     // Fallback dialogue generator for when LLM isn't ready
     function generateFallbackDialogue(npc, context) {
-        var cityThemes = [
-            'The neon signs never go out in Vespera.',
-            'I used to work the night shift at the casino.',
-            'The docks have been quiet lately - too quiet.',
-            'Keep your distance from the cops on the beltway.',
-            'There\'s a hidden entrance to the city from the subway.',
-            'I heard the mayor is taking bribes from the casino.',
-            'The water taste funny since the dam update.',
-            'Never trust the ambulance drivers at night.',
-            'There\'s a stash of yen behind the old mural.',
-            'The street cats have taken over the alleyways.'
-        ];
-        
-        var baseLine = cityThemes[Math.floor(Math.random() * cityThemes.length)];
-        
-        // Add context-specific variations
-        if (context.situation === 'police') {
-            baseLine += ' Keep your head down.';
-        } else if (context.situation === 'urgent') {
-            baseLine += ' You don\'t have much time.';
-        } else if (context.situation === 'safe') {
-            baseLine += ' It\'s quiet tonight.';
-        }
-        
-        return baseLine;
+        return premadePedLine(npc, true);
     }
 
     // Simple random fallback for timeout/error cases
@@ -536,18 +494,191 @@
         }
     }
 
-    var PED_LINES = [
-        'Beautiful day to get robbed in Vespera.',
-        'You look like you need a job. Try the casino or the diner.',
-        'The beltway is fast if you can dodge the trucks.',
-        'I heard the jail only takes your yen. Not your guns.',
-        'Buy a place in the suburbs. Trust me.',
-        'The Commercial District has everything. Even a realty desk.',
-        'Do not swim in the docks. Just do not.',
-        'My cousin deals cards at the Golden Ace.',
-        'Keep your head down around the cops.',
-        'If you find a yellow phone, pick it up.'
+    var PED_NAMES = ['Aiko', 'Ren', 'Mika', 'Haru', 'Sora', 'Yuki', 'Kaito', 'Emi', 'Taro', 'Hana', 'Jin', 'Nori', 'Kei', 'Rina', 'Daichi', 'Mio', 'Shun', 'Ayaka', 'Riku', 'Mei', 'Koji', 'Saki', 'Tetsu', 'Yuna', 'Goro', 'Nami', 'Isamu', 'Chika', 'Ryo', 'Ami', 'Ken', 'Fumi'];
+    var PED_ROLE_LINES = {
+        local: [
+            'Beautiful day to get robbed in Vespera.',
+            'You look new here. Keep your wallet close.',
+            'The beltway is fast if you can dodge the trucks.',
+            'The city never sleeps. Neither do the cops.',
+            'Buy a place in the suburbs. Trust me.',
+            'The Commercial District has everything.',
+            'Do not swim in the docks. Just do not.',
+            'My cousin deals cards at the Golden Ace.',
+            'Keep your head down around the cops.',
+            'If you find a yellow phone, pick it up.',
+            'The neon looks pretty until the rain hits.',
+            'Rent goes up every month. So does the crime.'
+        ],
+        business: [
+            'The market opens early and closes late.',
+            'You want a deal? Meet me at the coffee stand.',
+            'This district runs on handshakes and yen.',
+            'A good suit opens more doors than a key.',
+            'Everyone here has a plan. Most are bad.',
+            'Keep your paperwork clean and your friends clean.',
+            'The bank is busy today. Must be payday.',
+            'I move numbers, not boxes.',
+            'You can tell a lot from a person\'s shoes.',
+            'Time is money. So is silence.',
+            'The real estate desk is always looking for help.',
+            'If the deal smells sweet, check the fine print.'
+        ],
+        tourist: [
+            'Wow, the lights are so bright here!',
+            'Is this the famous Vespera skyline?',
+            'I came for the food and stayed for the neon.',
+            'Can you believe the size of this city?',
+            'Where is the best ramen around here?',
+            'I took a hundred photos of one tower.',
+            'The taxi rides are wild. I loved it.',
+            'This place feels like a movie set.',
+            'I want to see the docks before sunset.',
+            'Someone said the arcade here is free. Is it?',
+            'I am lost. That is part of the fun.',
+            'Vespera is louder than I expected.'
+        ],
+        worker: [
+            'Long shift today. Long shift every day.',
+            'The crane broke again near the docks.',
+            'Watch your step. I just fixed that.',
+            'New roads mean new traffic. Always.',
+            'The city builds fast and forgets faster.',
+            'I have been on this site since sunrise.',
+            'Tools first, questions later.',
+            'The hospital fixed my back last month.',
+            'You do not want to know what is in this pipe.',
+            'Safety vest is not fashion. It is survival.',
+            'Bring me a cold drink and I will share tips.',
+            'The real money is in overtime.'
+        ],
+        courier: [
+            'Got a package with your name on it?',
+            'Three drops left before my break.',
+            'The scooter is faster than any cab.',
+            'Never ask what is inside the box.',
+            'Late delivery is worse than rain.',
+            'Someone in the suburbs ordered noodles. Again.',
+            'I know every alley in this city.',
+            'Mind the road. I am coming through.',
+            'This bag weighs more than me.',
+            'A good courier is never seen twice.',
+            'The docks have the longest routes.',
+            'If I stop, the whole city waits.'
+        ],
+        jogger: [
+            'Morning run. Best way to see the city.',
+            'The air is cleaner by the coast road.',
+            'I run a full loop around the beltway every day.',
+            'The stairs near the onsen are brutal.',
+            'Watch the traffic. Drivers never look.',
+            'Keep moving. That is my only rule.',
+            'Rain makes the run harder and better.',
+            'I saw a police chopper on my last lap.',
+            'One more mile, then breakfast.',
+            'You look tired. Maybe run with me?',
+            'The city is quiet at dawn. Only me and the cats.',
+            'Stay hydrated, especially in this sun.'
+        ],
+        elder: [
+            'I remember when this road was dirt.',
+            'Slow down, young one. The city keeps score.',
+            'The old pier had the best fish. Now it has trucks.',
+            'I was a guard at the jail long ago.',
+            'Never trust a cheap car or a cheap promise.',
+            'The onsen still uses the same water.',
+            'My scooter is slow, but it never breaks.',
+            'Back then the cops had one car. One!',
+            'Save your yen. One day you will need it.',
+            'A kind word can open a locked door.',
+            'I have seen every ending this city offers.',
+            'The skyline keeps growing, so do the secrets.'
+        ],
+        student: [
+            'Exam tomorrow. I barely studied.',
+            'The library closes too early.',
+            'I need part-time work. Any ideas?',
+            'The bus is late and I am later.',
+            'Do you know a cheap place to eat?',
+            'The arcade near campus has a new machine.',
+            'I want to design cars one day.',
+            'My teacher says the city is our classroom.',
+            'Coffee, books, repeat.',
+            'The hospital has an internship for nurses.',
+            'Group project again. Somehow I do all of it.',
+            'After class I just watch the traffic.'
+        ],
+        schoolgirl: [
+            'School was so long today!',
+            'Did you see the new shop on Main Street?',
+            'My friend says the crepe stand is amazing.',
+            'I want to visit the big mall after class.',
+            'The train was packed this morning.',
+            'Do you like the city lights too?',
+            'I got a new notebook with cats on it.',
+            'My phone battery is almost gone!',
+            'The park is nice when it is not raining.',
+            'Group photo time. You can be in it!',
+            'I hope I do not miss my bus.',
+            'Smile! The city is prettier that way.'
+        ],
+        salaryman: [
+            'The train was delayed again this morning.',
+            'Five meetings and still no lunch.',
+            'My boss says overtime is a lifestyle.',
+            'The office coffee is a crime itself.',
+            'I only remember the weekend. Barely.',
+            'This briefcase has nothing but papers.',
+            'The hospital is open late. Wish me luck.',
+            'One more report and I can go home.',
+            'I should have taken the beltway. I did not.',
+            'The casino is right there every night.',
+            'If you see me on the train, wake me up.',
+            'I keep the city running. Mostly on coffee.'
+        ],
+        vendor: [
+            'Fresh food, hot drinks, cold yen!',
+            'Best deal in the district. Ask anyone.',
+            'I sold forty bowls before noon.',
+            'You look hungry. I can help with that.',
+            'The stall never runs on time. Except mine.',
+            'Spicy or mild? Choose carefully.',
+            'The market is full of deals.',
+            'I have been at this corner for ten years.',
+            'Try the tea. It wakes you up.',
+            'Watch your wallet! The pickpockets are fast.',
+            'Good food makes a long day short.',
+            'Tell your friends. Tell everyone!'
+        ]
+    };
+    function pedRoleLines(role) {
+        return PED_ROLE_LINES[role] || PED_ROLE_LINES.local;
+    }
+    var PED_URGENT_LINES = [
+        'Somebody call the cops!',
+        'Please, do not do this!',
+        'Take the money and go!',
+        'Help! Somebody help me!',
+        'Stay back! I am calling the police!',
+        'Not again. Why is it always my shop?',
+        'Just leave. I saw nothing.',
+        'Stop! Put that away!'
     ];
+    function premadePedLine(npc, context, advance) {
+        npc = npc || {};
+        if (context && context.situation === 'urgent') {
+            npc._urgentIdx = npc._urgentIdx == null ? Math.floor(Math.random() * PED_URGENT_LINES.length) : (npc._urgentIdx + 1) % PED_URGENT_LINES.length;
+            return PED_URGENT_LINES[npc._urgentIdx];
+        }
+        var lines = (npc && npc.lines && npc.lines.length) ? npc.lines : pedRoleLines((npc && npc.role) || 'local');
+        if (!lines || !lines.length) return '...';
+        if (advance) {
+            npc.talkIdx = ((npc.talkIdx || 0) + 1) % lines.length;
+            return lines[npc.talkIdx];
+        }
+        if (npc.talkIdx == null) npc.talkIdx = Math.floor(Math.random() * lines.length);
+        return lines[npc.talkIdx % lines.length];
+    }
 
     function toast(text, color) {
         S.toast = text;
@@ -964,6 +1095,7 @@
         if (kind === 'shop') return 24 + t * 30;
         if (kind === 'jail') return 54 + t * 20;
         if (kind === 'shooting') return 78 + t * 18;
+        if (kind === 'repairshop') return 46 + t * 16;
         return 26 + t * 38;
     }
 
@@ -980,7 +1112,8 @@
             shop: { roof: '#3c2c40', wall: '#2a1f2e', trim: '#8a5f9c' },
             jail: { roof: '#2c3b4d', wall: '#1d2a38', trim: '#587a9c' },
             hospital: { roof: '#1a3a3a', wall: '#122a2a', trim: '#4affdd' },
-            shooting: { roof: '#7a1c1c', wall: '#4a1111', trim: '#ff5a4d' }
+            shooting: { roof: '#7a1c1c', wall: '#4a1111', trim: '#ff5a4d' },
+            repairshop: { roof: '#2b3038', wall: '#252b33', trim: '#ff9d3d' }
         }[kind];
         return pal || BUILDINGS[Math.floor(hash(seed, 2) * BUILDINGS.length) % BUILDINGS.length];
     }
@@ -1190,6 +1323,17 @@
         b.name = placeTitle('shooting', seed);
         b.neon = '#ff5a4d';
         S.props.push({ x: cx, y: cy + h / 2 + 18, w: 30, h: 30, a: 0, kind: 'target_sign' });
+    }
+
+    function genRepairShop(cx, cy, seed) {
+        var inner = HALF - WALK - 6;
+        var w = inner * 1.12, h = inner * 0.88;
+        addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 0.7, cx, cy, 'repairshop');
+        var b = S.buildings[S.buildings.length - 1];
+        b.name = placeTitle('repairshop', seed);
+        b.neon = null;
+        b.bay = null; b.warehouse = false;
+        b.ant = false;
     }
 
     function genAirport(cx, cy, seed) {
@@ -1578,6 +1722,7 @@
         ['Seicomart', 'commercial', 30, 0], ['Fudosan Realty', 'commercial', 20, -8],
         ['Keishicho Jail', 'jail', JAIL_I, JAIL_J],
         ['Tokyo General Hospital', 'hospital', 0, -12], ['Meiji Memorial', 'hospital', -14, 16], ['Sakura Medical Center', 'hospital', 18, -18],
+        ['Vespera Car Repair', 'downtown', REPAIR_I, REPAIR_J],
         ['Gas Station', 'suburbs', 70, 0], ['Gas Station', 'suburbs', -70, 0], ['Gas Station', 'outskirts', 0, 60], ['Gas Station', 'outskirts', 0, -60], ['Gas Station', 'commercial', 40, 20]
     ];
 
@@ -1585,6 +1730,10 @@
         var out = [];
         for (var i = 0; i < POI_DEFS.length; i++) {
             var d = POI_DEFS[i];
+            if (d[0] === 'Vespera Car Repair') {
+                out.push({ name: d[0], district: d[1], x: REPAIR_I * CELL, y: REPAIR_J * CELL + HALF * 0.72 });
+                continue;
+            }
             out.push({
                 name: d[0], district: d[1],
                 x: (d[2] + 0.5) * CELL, y: (d[3] + 0.5) * CELL
@@ -2009,6 +2158,10 @@
             genShooting(bl.cx, bl.cy, seed);
             return;
         }
+        if (bl.type === 'repairshop') {
+            genRepairShop(bl.cx, bl.cy, seed);
+            return;
+        }
 
         if (bl.type === 'hospital') {
             genHospital(bl.cx, bl.cy, seed);
@@ -2044,6 +2197,7 @@
                 else                 if (i === BANK_I && j === BANK_J) type = 'bank';
                 else if (i === TS_I && j === TS_J) type = 'timessquare';
                 else if (i === RANGE_I && j === RANGE_J) type = 'shooting';
+                else if (i === REPAIR_I && j === REPAIR_J) type = 'repairshop';
                 else if ((i === 70 && j === 0) || (i === -70 && j === 0) || (i === 0 && j === 60) || (i === 0 && j === -60) || (i === 40 && j === 20)) type = 'gasstation';
                 else if (d === 'loop' || d === 'beltway') type = 'hwy';
                 else if (d === 'outskirts') type = roll < 0.58 ? 'lot' : 'warehouse';
@@ -2524,8 +2678,11 @@
         var perimeter = h * 8;
         var role = PED_ROLES[Math.floor(Math.random() * PED_ROLES.length) % PED_ROLES.length];
         var scooter = role === 'elder' ? Math.random() < 0.6 : Math.random() < 0.09;
+        var pedName = PED_NAMES[Math.floor(Math.random() * PED_NAMES.length) % PED_NAMES.length];
+        var pedLines = pedRoleLines(role).slice();
         return {
             id: (S.pedSeq = (S.pedSeq || 0) + 1),   // stable id so MP world sync can match peds
+            name: pedName, lines: pedLines,
             bi: bx, bj: bj, s: s == null ? Math.random() * perimeter : s,
             dir: Math.random() < 0.5 ? 1 : -1, speed: scooter ? rnd(14, 23) : rnd(28, 52),
             x: 0, y: 0, angle: 0, color: PED_COLORS[Math.floor(Math.random() * PED_COLORS.length) % PED_COLORS.length],
@@ -3468,6 +3625,7 @@
             x: x, y: y, angle: angle,
             color: String(pw[4] || '#ffd166'), skin: String(pw[5] || '#d8a67c'), pants: String(pw[6] || '#161b23'), hair: String(pw[7] || '#2a1d15'),
             role: String(pw[8] || 'local'), hat: pw[9] ? String(pw[9]) : '',
+            name: PED_NAMES[Math.abs(Number(pw[0]) || 0) % PED_NAMES.length], lines: pedRoleLines(String(pw[8] || 'local')).slice(),
             scooter: !!Number(pw[10]), bag: !!Number(pw[11]), bagType: String(pw[12] || 'regular'),
             state: String(pw[13] || 'walk'), down: 0, flee: 0, free: false, cross: null, anim: Math.random() * 6,
             z: Number(pw[14]) || 0, mpWorld: true,
@@ -8386,7 +8544,7 @@
         if (!car) { toast('Get in a car first', '#ff6f91'); return; }
         var list = loadGarage();
         while (list.length < 3) list.push(null);
-        list[chGarageSel] = { style: car.style, color: car.color };
+        list[chGarageSel] = { style: car.style, color: car.color, health: car.health != null ? car.health : carHealth(car.style) };
         saveGarage(list.slice(0, 3));
         updatePhoneGarageUi();
         toast('Car saved to slot ' + (chGarageSel + 1), '#7dffb0');
@@ -8417,6 +8575,8 @@
             car.dead = false; car.remove = false; car.removed = false;
             if (car.kind === 'player') car.kind = 'parked';
             if (it.color) car.color = it.color;
+            car.health = it.health != null && it.health > 0 ? Math.min(carHealth(car.style), it.health) : savedCarHealth(car.style);
+            try { localStorage.setItem(CAR_LAST_KEY, car.style || 'sedan'); } catch (e) {}
             car.garage = true;
             toast('Moved ' + car.style + ' to you', '#7dffb0');
         } else if (targetStyle === 'heli') {
@@ -8440,7 +8600,8 @@
             if (car.style === 'cruiser') car.police = true;
             var dims = (typeof carDims === 'function') ? carDims(car.style) : { w: car.w, h: car.h };
             car.w = dims.w; car.h = dims.h;
-            car.health = (typeof carHealth === 'function') ? carHealth(car.style) : car.health;
+            car.health = it.health != null && it.health > 0 ? Math.min(carHealth(car.style), it.health) : savedCarHealth(car.style);
+            try { localStorage.setItem(CAR_LAST_KEY, car.style || 'sedan'); } catch (e) {}
             car.color = it.color || car.color;
             car.driver = 'none'; car.dead = false; car.garage = true;
             toast('Spawned ' + car.style, '#7dffb0');
@@ -11419,18 +11580,9 @@
         if (place) { enterPlace(place); return; }
         var ped = nearestCityPed();
         if (ped) {
-            var role = ped.role || 'local';
-            var activity = ped.scooter ? 'riding a scooter' : (ped.state === 'walk' ? 'walking along the street' : (ped.state || 'standing around'));
-            if (ped.bagType === 'courier') activity += ' with a courier bag';
-            else if (ped.bagType === 'school') activity += ' with a school bag';
-            else if (ped.bagType === 'briefcase') activity += ' with a briefcase';
-            var _dist = len(ped.x - p.x, ped.y - p.y);
-            if (Math.random() < 0.5) {
-                speak(ped.name || 'Local', (['Not now.', 'Busy.', 'Move along.', 'I do not have time.', '...'][Math.floor(Math.random()*5)]));
-                playSfx('door', 0.25, 1.5, 0.2);
-                return;
-            }
-            S.npcChat = { ped: ped, text: '', activity: activity, busy: false, distance: _dist };
+            var _pls = (ped.lines && ped.lines.length) ? ped.lines : pedRoleLines(ped.role || 'local');
+            ped.talkIdx = ped.talkIdx == null ? 0 : (ped.talkIdx + 1) % _pls.length;
+            speak(ped.name || 'Local', _pls[ped.talkIdx]);
             playSfx('door', 0.25, 1.5, 0.2);
             return;
         }
@@ -11464,6 +11616,8 @@
             car.vx = car.vy = 0; car.speed = 0; car.driver = 'none';
             if (car.kind === 'player') car.kind = 'parked';
             car.lastPlayer = true;
+            try { localStorage.setItem(CAR_LAST_KEY, car.style || 'sedan'); } catch (e) {}
+            if (car.style) saveCarCond(car.style, car.health != null && car.health > 0 ? car.health : carHealth(car.style));
             if (!car.boat) snapToCurb(car);
             p.car = null;
             p.x = car.x; p.y = car.y;
@@ -12875,7 +13029,7 @@
         }
         var _partCap = (window.innerWidth < 700 || window.innerHeight < 520) ? 140 : 240;
         if (S.parts.length > _partCap) S.parts.splice(0, S.parts.length - _partCap);
-        if (S.skids.length > 300) S.skids.splice(0, S.skids.length - 300);
+        if (S.skids.length > 900) S.skids.splice(0, S.skids.length - 900);
     }
 
     function coolHeatIndoors(dt) {
@@ -13379,15 +13533,24 @@
             checkRedLight(car);
         }
         // rubber marks and tire smoke from the rear wheels
-        if (!car.heli && ((hand && car.speed > 110) || (playerBrake && vl > 0 && car.speed > 140) || (Math.abs(vt) > 78 && car.speed > 150))) {
-            car.skid -= dt;
-            if (car.skid <= 0) {
-                car.skid = 0.035;
-                var bx = car.x - fx * 15, by = car.y - fy * 15;
-                var segLen = Math.max(6, Math.min(26, car.speed * 0.05));
-                var skW = clamp(3.4 + car.speed / 190, 3.6, 6.4);
-                S.skids.push({ x1: bx + rx * 8, y1: by + ry * 8, x2: bx + rx * 8 + fx * segLen, y2: by + ry * 8 + fy * segLen, t: S.time, w: skW });
-                S.skids.push({ x1: bx - rx * 8, y1: by - ry * 8, x2: bx - rx * 8 + fx * segLen, y2: by - ry * 8 + fy * segLen, t: S.time, w: skW });
+        var _skidding = !car.heli && ((hand && car.speed > 110) || (playerBrake && vl > 0 && car.speed > 140) || (Math.abs(vt) > 78 && car.speed > 150));
+        if (_skidding) {
+            var bx = car.x - fx * 15, by = car.y - fy * 15;
+            var skW = clamp(3.0 + car.speed / 240, 3.2, 5.2);
+            var _wlx = bx + rx * 8, _wly = by + ry * 8;
+            var _wrx = bx - rx * 8, _wry = by - ry * 8;
+            var _trail = car.skidTrail;
+            if (!_trail) {
+                car.skidTrail = { x1: _wlx, y1: _wly, x2: _wrx, y2: _wry };
+            } else {
+                var _gapL = len(_wlx - _trail.x1, _wly - _trail.y1);
+                if (_gapL >= 90) {
+                    car.skidTrail = { x1: _wlx, y1: _wly, x2: _wrx, y2: _wry };
+                } else if (_gapL > 0.8) {
+                    S.skids.push({ x1: _trail.x1, y1: _trail.y1, x2: _wlx, y2: _wly, t: S.time, w: skW });
+                    S.skids.push({ x1: _trail.x2, y1: _trail.y2, x2: _wrx, y2: _wry, t: S.time, w: skW });
+                    car.skidTrail = { x1: _wlx, y1: _wly, x2: _wrx, y2: _wry };
+                }
             }
             var smx = car.x - fx * 16, smy = car.y - fy * 16;
             car.tireSmoke = (car.tireSmoke || 0) - dt;
@@ -13414,6 +13577,8 @@
                         rnd(0.2, 0.45), rnd(1.0, 2.1), '#17181b', 'rubber');
                 }
             }
+        } else {
+            car.skidTrail = null;
         }
         p.x = car.x; p.y = car.y;
         p.aim = car.angle;
@@ -15185,12 +15350,12 @@
         var w = 1560, h = 1080;
         var seed = idx * 3.77 + 1.3;
         var names = ['Rico', 'Nadia', 'Vex', 'Tomas', 'June'];
-        var lines = [
-            'This is our shop. Nobody walks in here but us.',
-            'The cops never look inside a warehouse. Remember that.',
-            'Bring us cars, we pay you. Simple as that.',
-            'Keep your head down out there.',
-            'Talk to Rico if you want work.'
+        var npcLines = [
+            ['Bring us cars, we pay you. Simple as that.', 'Talk to me if you want work.', 'Clean cars pay better than wrecked ones.', 'The cops never look inside a warehouse.', 'Park it out back and leave the keys.', 'No names, no questions, no paper.', 'Fast hands, quiet mouth. That is the job.', 'You finish the job, you get paid. Easy.'],
+            ['This is our shop. Nobody walks in here but us.', 'I check every car before it goes out.', 'If a car has a tracker, we find it.', 'Watch the crates. Some of them bite.', 'We move parts at night. Quietly.', 'You look like you need a ride. Talk to Rico.', 'Rule one: do not ask where the cars come from.', 'Rule two: see rule one.'],
+            ['Keep your head down out there.', 'The police map stops at the warehouse door.', 'I saw three cruisers pass today. They did not stop.', 'The beltway is fast but the alleys are faster.', 'Bring me a coffee and I will tell you a secret.', 'That crate? Not a crate. Do not touch it.', 'Rain washes the tracks away. Good for us.', 'I stay inside and watch the cameras.'],
+            ['I used to drive for a taxi company. Now I drive for us.', 'No meter, no fare, no complaints.', 'A good driver knows when to stop.', 'You want a route? Follow the yellow signs.', 'The docks are quiet at midnight.', 'I have been stopped by cops four times. Four!', 'They never open the trunk. That is lucky.', 'If the boss says go, we go.'],
+            ['We take yen and we take chances.', 'The coffee here is bad. Bring your own.', 'I keep the books. There are no books.', 'Rico handles the money. I handle the rest.', 'If you hear a siren, act normal.', 'You are new. Stay near the crates.', 'One day this place will be a real garage.', 'Until then, keep your mouth shut.']
         ];
         var slots = [
             { x: -430, y: -170 }, { x: -110, y: -300 }, { x: 260, y: -150 },
@@ -15200,7 +15365,7 @@
         for (var i = 0; i < names.length; i++) {
             npcs.push({
                 x: slots[i].x, y: slots[i].y, angle: Math.PI / 2,
-                name: names[i], line: lines[i],
+                name: names[i], line: npcLines[i][0], lines: npcLines[i].slice(),
                 color: NPC_COLORS[i % NPC_COLORS.length],
                 anim: Math.random() * 6, homeX: slots[i].x, homeY: slots[i].y,
                 drift: Math.random() * TAU, speed: rnd(0.25, 0.55),
@@ -15234,7 +15399,7 @@
 
     /* ------------------------- enterable places ------------------------- */
 
-         var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1, gasstation: 1, tailor: 1, barber: 1, phonecase: 1, bar: 1, shooting: 1 };
+         var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1, gasstation: 1, tailor: 1, barber: 1, phonecase: 1, bar: 1, shooting: 1, repairshop: 1 };
     var PLACE_TITLES = {
         casino: ['PACHINKO PALMS', 'GOLDEN HANKO CASINO', 'LUCKY SPHINX', 'KABUKICHO CASINO'],
         restaurant: ['RAMEN ICHIBA', 'IZAKAYA BLUE', 'UDON HOUSE', 'OKONOMI GRILL', 'HIRAGI DINER'],
@@ -15251,6 +15416,7 @@
         phonecase: ['PHONE CASE SHOP', 'CASE & COLOR', 'SHELL WORKS'],
         bar: ['THE DRUNKEN CRANE', 'SAKURA BAR', 'NEON TAP'],
         shooting: ['VESPERA SHOOTING RANGE'],
+        repairshop: ['VESPERA CAR REPAIR'],
         gasstation: ['GAS STATION']
     };
     var PLACE_SUBS = {
@@ -15268,6 +15434,7 @@
         phonecase: 'PHONE CASE \u00b7 \u00a55000',
         bar: 'BEER \u00b7 \u00a515000',
         shooting: 'FIVE TARGETS \u00b7 FREE SHOOTING \u00b7 NO COPS',
+        repairshop: 'FULL CAR REPAIR \u00b7 \u00a520000 \u00b7 CONDITION SAVED',
         wedge: 'HUGE EMPTY HALL \u00b7 NOTHING INSIDE YET',
         gasstation: 'VENDING \u00b7 CHECKOUT \u00b7 CASHIER'
     };
@@ -15449,6 +15616,95 @@
         toast('Vending machine \u00b7 cold drink \u00b7 +15 HP \u00b7 -\u00a5' + y(30), '#7dffb0');
     }
 
+    function repairShopNearCenter(wh) {
+        var b = wh && wh.b;
+        if (b) return { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+        if (S.whSave) return { x: S.whSave.x, y: S.whSave.y };
+        return { x: playerX(), y: playerY() };
+    }
+    function repairShopPickTarget(wh) {
+        var p = S.player, c = repairShopNearCenter(wh);
+        var best = null, bestScore = Infinity;
+        if (S.cars) {
+            for (var i = 0; i < S.cars.length; i++) {
+                var car = S.cars[i];
+                if (!car || (p && car === p.car) || car.dead || car.removed || car.remove || car.boat || car.heli || car.tank || car.npcAmb) continue;
+                if (car.kind === 'police' || car.kind === 'taxi' || car.kind === 'ambulance' || car.kind === 'roadblock' || car.kind === 'traffic') continue;
+                if (car.driver === 'ai') continue;
+                var d = len(car.x - c.x, car.y - c.y);
+                var owned = !!(car.lastPlayer || car.garage || car.kind === 'player');
+                var lim = owned ? 1900 : 560;
+                if (d > lim) continue;
+                var score = d - (owned ? 1200 : 0);
+                if (score < bestScore) { bestScore = score; best = car; }
+            }
+        }
+        var style, color, health, max;
+        if (best) {
+            style = best.style || 'sedan';
+            max = carHealth(style);
+            health = best.health != null ? best.health : savedCarHealth(style);
+            return { kind: 'world', car: best, style: style, color: best.color || '#d94f4f', health: health, maxHealth: max };
+        }
+        if (S.home && S.home.garage) {
+            style = S.home.garage.style || 'sedan';
+            max = carHealth(style);
+            health = S.home.garage.health != null && S.home.garage.health > 0 ? S.home.garage.health : savedCarHealth(style);
+            return { kind: 'home', style: style, color: S.home.garage.color || '#d94f4f', health: health, maxHealth: max };
+        }
+        var list = loadGarage();
+        for (var g = 0; g < list.length; g++) {
+            var it = list[g];
+            if (!it || !it.style) continue;
+            style = it.style;
+            max = carHealth(style);
+            health = it.health != null && it.health > 0 ? it.health : savedCarHealth(style);
+            return { kind: 'phone', slot: g, style: style, color: it.color || '#d94f4f', health: health, maxHealth: max };
+        }
+        var lastStyle = '';
+        try { lastStyle = localStorage.getItem(CAR_LAST_KEY) || ''; } catch (e) {}
+        if (lastStyle) {
+            style = lastStyle;
+            max = carHealth(style);
+            health = savedCarHealth(style);
+            return { kind: 'style', style: style, color: '#d94f4f', health: health, maxHealth: max };
+        }
+        return null;
+    }
+    function repairShopStart(wh, tgt) {
+        if (!wh) return;
+        var max = tgt.maxHealth || carHealth(tgt.style);
+        wh.repair = {
+            active: true, t: 0, dur: 5.4, applyAt: 4.6, done: false, applied: false,
+            stage: 'lift', target: tgt, style: tgt.style || 'sedan', color: tgt.color || '#d94f4f',
+            fromFrac: Math.max(0.06, Math.min(1, (tgt.health != null ? tgt.health : max) / max)),
+            maxHealth: max, sfxT: 0.4, sparkT: 0.1, sparkSeed: Math.random() * 100
+        };
+    }
+    function repairShopApply(tgt, style) {
+        if (!tgt) return;
+        var max = carHealth(style || tgt.style);
+        if (tgt.kind === 'world' && tgt.car) {
+            if (!tgt.car.dead && !tgt.car.removed && !tgt.car.remove) {
+                tgt.car.health = max;
+                tgt.car.lastPlayer = true;
+            }
+        }
+        if (S.home && S.home.garage && S.home.garage.style === style) {
+            S.home.garage.health = max;
+            writeSave();
+        }
+        var list = loadGarage(), changed = false;
+        for (var i = 0; i < list.length; i++) {
+            var it = list[i];
+            if (it && it.style === style) { it.health = max; changed = true; }
+        }
+        if (changed) saveGarage(list);
+        saveCarCond(style, max);
+        try { localStorage.setItem(CAR_LAST_KEY, style); } catch (e) {}
+        S.saveT = 0.1;
+    }
+
     function buildPlaceInterior(b) {
         var idx = S.buildings.indexOf(b);
         var _isHome = !!(b && b.home);
@@ -15471,7 +15727,7 @@
             wh.furn.push({ x: 0, y: -260, w: 360, h: 54, type: 'counter' });
             wh.vending = [ { x: -320, y: -40, smashed: false }, { x: -320, y: 120, smashed: false }, { x: 320, y: -40, smashed: false } ];
             wh.register = { x: 0, y: -230, money: 100000, taken: false };
-            var _cashier = { x: 0, y: -300, angle: Math.PI / 2, name: 'Cashier', line: 'Can I help you?', color: NPC_COLORS[0], anim: 0, homeX: 0, homeY: -300, drift: 0, speed: 0.2, kind: 'cashier', role: 'cashier', hp: 100, alive: true, alerted: false, lines: ['Can I help you?', 'We close at midnight.', 'Try the vending machines.'] };
+            var _cashier = { x: 0, y: -300, angle: Math.PI / 2, name: 'Cashier', line: 'Can I help you?', color: NPC_COLORS[0], anim: 0, homeX: 0, homeY: -300, drift: 0, speed: 0.2, kind: 'cashier', role: 'cashier', hp: 100, alive: true, alerted: false, lines: ['Can I help you?', 'We close at midnight.', 'Try the vending machines.', 'Fuel up before the beltway. Trust me.', 'Cash or card. No credit for strangers.', 'The coffee machine is broken again.', 'Watch the wet floor by the pumps.', 'I have been on shift since noon.', 'Buy a battery pack and keep moving.', 'The last customer left a mess. Not my turn.'] };
             wh.npcs = [ _cashier ];
             wh.cashier = _cashier;
             wh.name = 'GAS STATION';
@@ -15546,7 +15802,7 @@
             wh.stations = [];
             wh.furn = [];
             wh.stations.push({ x: 0, y: -120, type: 'bar', label: 'BEER \u00b7 \u00a515000' });
-            wh.npcs = [{ x: 0, y: -302, angle: Math.PI / 2, name: 'Rei', line: 'What can I pour you?', color: '#7a2b3a', anim: 0, homeX: 0, homeY: -302, drift: 0, speed: 0.12, kind: 'talk', lines: ['What can I pour you?', 'Drafts are cold tonight.', 'Pool table is free. Booths are open.'] }];
+            wh.npcs = [{ x: 0, y: -302, angle: Math.PI / 2, name: 'Rei', line: 'What can I pour you?', color: '#7a2b3a', anim: 0, homeX: 0, homeY: -302, drift: 0, speed: 0.12, kind: 'talk', lines: ['What can I pour you?', 'Drafts are cold tonight.', 'Pool table is free. Booths are open.', 'First round is full price. So is the second.', 'The jukebox has one good song left.', 'No fights in the bar. Take it outside.', 'You look like you have had a long night.', 'The whisky is strong enough to stop a clock.', 'Last call is when I say it is.', 'Sit anywhere. The chairs are sticky.', 'Beer cures what the city causes.', 'Quiet crowd tonight. I like it.'] }];
             wh.name = placeTitle('bar', idx + 1);
             wh.subtitle = 'BAR';
             wh.homePrice = 0;
@@ -15568,9 +15824,9 @@
             ];
             wh.stations.push({ x: -300, y: 62, type: 'job', label: 'GUARD POST' });
             wh.npcs = [
-                { x: -300, y: -118, angle: Math.PI / 2, name: 'Sgt. Hale', line: 'The guard post pays if you want the work.', color: '#3c5f96', anim: 0, homeX: -300, homeY: -118, drift: 0, speed: 0.12, kind: 'manager', role: 'guard', lines: ['The guard post pays if you want the work.', 'Twenty seconds and you are out.', 'Keep walking, inmate.'] },
-                { x: 180, y: -126, angle: Math.PI / 2, name: 'Officer Rae', line: 'Cell block is that way. Do not run.', color: '#2c4670', anim: 1.2, homeX: 180, homeY: -126, drift: 0.6, speed: 0.16, kind: 'talk', role: 'guard', lines: ['Cell block is that way. Do not run.', 'Keep walking, inmate.', 'Twenty seconds and you are out.'] },
-                { x: 545, y: 128, angle: Math.PI, name: 'Officer Vic', line: 'No visitors without a badge.', color: '#2c4670', anim: 2.4, homeX: 545, homeY: 128, drift: 1.1, speed: 0.16, kind: 'talk', role: 'guard', lines: ['No visitors without a badge.', 'The cells are full tonight.', 'Mind the yellow line.'] }
+                { x: -300, y: -118, angle: Math.PI / 2, name: 'Sgt. Hale', line: 'The guard post pays if you want the work.', color: '#3c5f96', anim: 0, homeX: -300, homeY: -118, drift: 0, speed: 0.12, kind: 'manager', role: 'guard', lines: ['The guard post pays if you want the work.', 'Twenty seconds and you are out.', 'Keep walking, inmate.', 'The yard is closed for cleaning.', 'Do not touch the bars. Do not lean on them.', 'The warden checks the cameras every hour.', 'You want out? Say your sentence first.', 'I have heard every excuse in this jail.', 'Lunch is at noon. Be on time.', 'Keep your voice down in the cell block.', 'Visitors need a badge. No badge, no visit.', 'The cell doors lock on a timer. Not mine.'] },
+                { x: 180, y: -126, angle: Math.PI / 2, name: 'Officer Rae', line: 'Cell block is that way. Do not run.', color: '#2c4670', anim: 1.2, homeX: 180, homeY: -126, drift: 0.6, speed: 0.16, kind: 'talk', role: 'guard', lines: ['Cell block is that way. Do not run.', 'Keep walking, inmate.', 'Twenty seconds and you are out.', 'Do not lean on the bars.', 'The cells are full tonight.', 'You want a visitor? Get a badge.', 'The camera sees everything.', 'Quiet in the hall.', 'The guard post pays if you work it.', 'I do not accept excuses after lockup.', 'The warden is in a bad mood today.', 'Stay on the yellow line.'] },
+                { x: 545, y: 128, angle: Math.PI, name: 'Officer Vic', line: 'No visitors without a badge.', color: '#2c4670', anim: 2.4, homeX: 545, homeY: 128, drift: 1.1, speed: 0.16, kind: 'talk', role: 'guard', lines: ['No visitors without a badge.', 'The cells are full tonight.', 'Mind the yellow line.', 'Keep your hands where I can see them.', 'The yard is closed. Come back later.', 'You have five minutes. Use them.', 'No weapons past this point.', 'I have heard every story already.', 'The lockup count is at nine tonight.', 'Do not run. I will just chase you.', 'Visiting hours ended at eight.', 'Move along. The hallway is not a hotel.'] }
             ];
             wh.managerRole = 'guard';
             return wh;
@@ -15590,8 +15846,29 @@
             for (var _shd = 0; _shd < wh.lanes.length; _shd++) {
                 wh.dummies.push({ x: wh.lanes[_shd], y: -150, down: false, t: 0, downAng: -Math.PI / 2, rise: 0, wob: _shd * 1.3 });
             }
-            wh.npcs = [{ x: -560, y: 190, angle: 0, name: 'Ranger', line: 'Five targets. Shoot them and they bounce back up in two seconds.', color: '#b13a35', anim: 0, homeX: -560, homeY: 190, drift: 0, speed: 0.12, kind: 'talk', lines: ['Five targets. Shoot them and they bounce back up in two seconds.', 'Aim over the barrier. The dummies are tough.', 'No cops inside. Fire away.'] }];
+            wh.npcs = [{ x: -560, y: 190, angle: 0, name: 'Ranger', line: 'Five targets. Shoot them and they bounce back up in two seconds.', color: '#b13a35', anim: 0, homeX: -560, homeY: 190, drift: 0, speed: 0.12, kind: 'talk', lines: ['Five targets. Shoot them and they bounce back up in two seconds.', 'Aim over the barrier. The dummies are tough.', 'No cops inside. Fire away.', 'Reload before you run dry. I mean it.', 'Keep the barrel behind the yellow line.', 'The far target pays the most. Try it.', 'You hit five in a row, I will buy the coffee.', 'No points for style. Only hits count.', 'The targets rise faster when you miss.', 'Take a breath between shots.', 'Ear protection is optional. Hearing is not.', 'The range is open all night. Mostly.'] }];
             wh.managerRole = 'talk';
+            return wh;
+        }
+        if (kind === 'repairshop') {
+            wh.w = 1560; wh.h = 1040;
+            wh.crates = []; wh.stations = []; wh.furn = [];
+            wh.homePrice = 0;
+            wh.name = placeTitle('repairshop', idx + 1);
+            wh.subtitle = PLACE_SUBS.repairshop;
+            wh.door = { x: 0, y: wh.h / 2 - 30, w: 170, h: 60 };
+            wh.stations.push({ x: 470, y: -190, type: 'repair', label: 'FULL CAR REPAIR \u00b7 \u00a520000' });
+            wh.npcs = [
+                { x: 470, y: -392, angle: Math.PI / 2, name: 'Kenji', line: 'Full repair is \u00a520000. We fix it and save the condition.', color: '#c96a2e', anim: 0, homeX: 470, homeY: -392, drift: 0, speed: 0.1, kind: 'talk', role: 'mechanic', lines: ['Full repair is \u00a520000. We fix it and save the condition.', 'Park your car outside, come in and use the service desk.', 'Lift up, sparks fly, good as new.', 'Every repair is saved. Reload and it is still fixed.', 'We fix engine, tires, body and brakes.', 'Do not drive in. Park outside and walk to the desk.', 'The lift takes five seconds. The shine lasts longer.', 'If the car is already perfect, save your yen.', 'The screen above the bay shows every step.', 'A damaged car runs slow. Repair it first.', 'We do not ask where the car came from.', 'Bring it back after a crash. We will fix it again.'] },
+                { x: -560, y: 250, angle: 0, name: 'Mika', line: 'Watch the bay. Every repair is a show.', color: '#3c7fb8', anim: 0, homeX: -560, homeY: 250, drift: 0, speed: 0.12, kind: 'talk', role: 'mechanic', lines: ['Watch the bay. Every repair is a show.', 'Tires, brakes, engine. We handle all of it.', 'The screen above the lift tracks the job.', 'Sparks fly when the welding starts. Stay back.', 'The orange car on the lift is my favourite.', 'I check the tire pressure twice.', 'A clean car is a fast car.', 'The floor is slippery near the bay.', 'Kenji handles the desk. I handle the tools.', 'We track every part we replace.', 'You hear that? The lift is lifting.', 'Come back when your car feels slow.'] }
+            ];
+            var _rpt = repairShopPickTarget(wh);
+            wh.repair = {
+                active: false, t: 0, dur: 5.4, applyAt: 4.6, done: false, applied: false, stage: 'idle',
+                target: _rpt, style: _rpt ? _rpt.style : 'sedan', color: _rpt ? _rpt.color : '#d94f4f',
+                fromFrac: _rpt ? Math.max(0.06, Math.min(1, _rpt.health / _rpt.maxHealth)) : 0.45,
+                maxHealth: _rpt ? _rpt.maxHealth : carHealth('sedan'), sfxT: 0, sparkT: 0, sparkSeed: Math.random() * 100
+            };
             return wh;
         }
         wh.crates = [];
@@ -15632,17 +15909,196 @@
         // NPCs & dialogue
         var names = ['Della', 'Moss', 'Tino', 'Rae', 'Vic', 'Nia'];
         var pools = {
-            casino: ['House always wins. Unless you are the house.', 'The wheel is hot tonight.', 'Dealer work? Talk to Della at the desk.', 'I lost the rent in ten minutes flat.', 'Nice suit. New in town?'],
-            restaurant: ['The griddle is always on.', 'Order the noodles. Trust me.', 'Chef work? The kitchen always needs hands.', 'This used to be a bank, you know.'],
-            apartment: ['Two bedrooms, hot water, no questions.', 'The landlord is by the front desk.', 'The lift has been broken since spring.', 'Rent is cheap if you pay in yen.'],
-            house: ['Quiet street. Good schools. Cheap roof.', 'The owner is out front. Ask about the price.', 'We keep to ourselves out here.'],
-            shop: ['Everything has a price. Even the staff.', 'The realty desk is in the back.', 'Buy something or move along.', 'We take yen and we take chances.'],
-            jail: ['Keep walking, inmate.', 'Twenty seconds and you are out.', 'The guard post pays if you want the work.', 'Cell block is that way. Do not run.'],
-            hospital: ['We take all cases. Yen or insurance.', 'The ER is busy tonight.', 'Nurse shift? Talk to the charge nurse at the desk.', 'You look like you have been through it.', 'Stabilized. Discharging in an hour.'],
-            onsen: ['Milky water, 42 degrees. Best in Kichijoji.', 'The bath heals what the city breaks.', 'Towel is at the desk. Attendant shift pays if you ask.', 'No running on the wet stones.'],
-            tailor: ['New look, same you.', 'The right outfit clears a lot of trouble.', 'Pick a colour. The police will not know you.', 'Suits, jackets, boots. Try something bold.'],
-            barber: ['Sit down. Let us fix that hair.', 'A new cut and the cops walk right past you.', 'Spikes, buns, mohawks. Pick your style.', 'No questions, just a sharp cut.'],
-            warehouse: ['This is our shop. Nobody walks in here but us.']
+            casino: [
+                'House always wins. Unless you are the house.',
+                'The wheel is hot tonight.',
+                'Dealer work? Talk to Della at the desk.',
+                'I lost the rent in ten minutes flat.',
+                'Nice suit. New in town?',
+                'The cards do not care who you are.',
+                'I only play when I feel lucky. I never feel lucky.',
+                'Whisky is free once you lose enough.',
+                'That machine pays out at midnight. Maybe.',
+                'Keep your chips close and your friends closer.',
+                'The pit boss watches everything.',
+                'You win once, you think you can win twice.',
+                'No cameras in the back room. They say.',
+                'Pachinko is louder than it looks.',
+                'The house always counts the money first.',
+                'Luck is just a loan you pay back later.'
+            ],
+            restaurant: [
+                'The griddle is always on.',
+                'Order the noodles. Trust me.',
+                'Chef work? The kitchen always needs hands.',
+                'This used to be a bank, you know.',
+                'The soup has been cooking since morning.',
+                'Sit anywhere. The chairs are all the same.',
+                'Green tea or cold barley tea?',
+                'Do not tell the chef I said it, but the rice wins.',
+                'The lunch rush never ends.',
+                'Fresh fish comes in from the docks at six.',
+                'You want spicy? I will warn you once.',
+                'The till is busy today.',
+                'Tip the cook and you get extra noodles.',
+                'This place smells like home to me.',
+                'We close late, after the last train.',
+                'Try the special. It is the cheapest thing we have.'
+            ],
+            apartment: [
+                'Two bedrooms, hot water, no questions.',
+                'The landlord is by the front desk.',
+                'The lift has been broken since spring.',
+                'Rent is cheap if you pay in yen.',
+                'The walls are thin. We all know each other.',
+                'Do not use the stairs after midnight.',
+                'The roof has a nice view of the skyline.',
+                'My neighbour plays the same song every night.',
+                'The lock sticks. Give it a hard turn.',
+                'The water gets hot at seven.',
+                'Parking is a nightmare around here.',
+                'Ask the landlord about the corner unit.',
+                'The plants on the balcony are not mine.',
+                'I have lived here longer than the paint.',
+                'The elevator music is stuck in my head.',
+                'Keep the door closed. The cats get in.'
+            ],
+            house: [
+                'Quiet street. Good schools. Cheap roof.',
+                'The owner is out front. Ask about the price.',
+                'We keep to ourselves out here.',
+                'The garden takes all my weekends.',
+                'The neighbours watch each other. Friendly-like.',
+                'The bus only comes once an hour.',
+                'A house means work. Lots of work.',
+                'The roof leaks when it storms.',
+                'You can hear the train from the back room.',
+                'The fence needs painting again.',
+                'It is a good place to raise a family.',
+                'The price is fair if you fix the porch yourself.',
+                'The street is dark at night. Quiet, though.',
+                'My mailbox gets more bills than letters.',
+                'The garden smells great in the rain.',
+                'Stop by the landlord if you want the tour.'
+            ],
+            shop: [
+                'Everything has a price. Even the staff.',
+                'The realty desk is in the back.',
+                'Buy something or move along.',
+                'We take yen and we take chances.',
+                'Batteries are in the front aisle.',
+                'The shelves are full today.',
+                'Do you need help finding anything?',
+                'We price match. Sometimes. Rarely.',
+                'The manager is always busy.',
+                'Everything is handmade. Probably.',
+                'If you break it, you buy it.',
+                'We open early and close when we feel like it.',
+                'The best stuff is behind the counter.',
+                'New stock arrives every morning.',
+                'The receipt is your warranty.',
+                'Cash is welcome. So is a good story.'
+            ],
+            jail: [
+                'Keep walking, inmate.',
+                'Twenty seconds and you are out.',
+                'The guard post pays if you want the work.',
+                'Cell block is that way. Do not run.',
+                'No visitors without a badge.',
+                'The cells are full tonight.',
+                'Mind the yellow line.',
+                'You want to leave? Serve your time.',
+                'The guards here know every trick.',
+                'Do not lean on the bars.',
+                'The warden is watching the cameras.',
+                'Lunch is at noon. Do not be late.',
+                'Keep your voice low in the hall.',
+                'The yard is closed for cleaning.',
+                'A visitor pass is not a free pass.',
+                'We have heard every excuse already.'
+            ],
+            hospital: [
+                'We take all cases. Yen or insurance.',
+                'The ER is busy tonight.',
+                'Nurse shift? Talk to the charge nurse at the desk.',
+                'You look like you have been through it.',
+                'Stabilized. Discharging in an hour.',
+                'Take a seat. We will call your name.',
+                'The doctor is on rounds right now.',
+                'Keep pressure on that bandage.',
+                'The pharmacy is down the hall.',
+                'No running in the corridor, please.',
+                'Do you have an appointment?',
+                'We treat everyone. Some pay more than others.',
+                'The ambulance bay is always loud.',
+                'Rest is the best medicine. Also, we have pills.',
+                'The waiting room coffee is a health risk.',
+                'Sign here and try not to bleed on the form.'
+            ],
+            onsen: [
+                'Milky water, 42 degrees. Best in Kichijoji.',
+                'The bath heals what the city breaks.',
+                'Towel is at the desk. Attendant shift pays if you ask.',
+                'No running on the wet stones.',
+                'Take your time. The water stays warm.',
+                'The steam clears your head.',
+                'Leave your shoes at the door.',
+                'Do not bring food into the bath.',
+                'The mountain view is best at dusk.',
+                'We change the water every night.',
+                'The cold plunge is over there. Good luck.',
+                'Tie your hair back before you soak.',
+                'The stones are slippery. Walk slowly.',
+                'You look tense. The water will fix that.',
+                'The tea in the lounge is free.',
+                'Come back when the snow falls. It is magic.'
+            ],
+            tailor: [
+                'New look, same you.',
+                'The right outfit clears a lot of trouble.',
+                'Pick a colour. The police will not know you.',
+                'Suits, jackets, boots. Try something bold.',
+                'The fitting room is right there.',
+                'Good cloth lasts longer than trends.',
+                'This jacket was made for the city.',
+                'Try the dark blue. It hides everything.',
+                'No outfit, no entry. My rule.',
+                'Tailoring takes a steady hand.',
+                'You look good in that. Buy it.',
+                'We sew, we pinch, we make it fit.',
+                'The best disguise is a nice coat.',
+                'Everything here is stitched by hand.',
+                'Change your clothes, change your luck.',
+                'Stand still. Let me check the seams.'
+            ],
+            barber: [
+                'Sit down. Let us fix that hair.',
+                'A new cut and the cops walk right past you.',
+                'Spikes, buns, mohawks. Pick your style.',
+                'No questions, just a sharp cut.',
+                'Short or long? I have time for both.',
+                'The razor is older than you.',
+                'A good haircut changes your whole face.',
+                'Do not move. This is the tricky part.',
+                'The mirror never lies. The mirror also never talks.',
+                'You want the usual? You have never been here.',
+                'Cuts clear the mind and the records.',
+                'Everyone leaves here looking sharper.',
+                'I do not accept complaints. Only tips.',
+                'That hair was hiding a whole new person.',
+                'Sit back and relax. I am almost done.',
+                'Fresh cut, fresh start.'
+            ],
+            warehouse: [
+                'This is our shop. Nobody walks in here but us.',
+                'The cops never look inside a warehouse.',
+                'Bring us cars, we pay you.',
+                'Keep your head down out there.',
+                'Talk to Rico if you want work.',
+                'Do not touch that crate.',
+                'Quiet inside, loud outside.',
+                'We keep the doors closed for a reason.'
+            ]
         };
         var lines = pools[kind] || pools.warehouse;
         var slots = [[-320, -300], [0, -330], [320, -300], [-300, 250], [300, 250], [0, 330]];
@@ -15657,7 +16113,9 @@
             wh.npcs[i].homeY = slots[i][1];
             wh.npcs[i].kind = i === 0 ? 'manager' : 'talk';
             wh.npcs[i].role = managerRole;
-            wh.npcs[i].lines = [lines[i % lines.length], lines[(i + 1) % lines.length], lines[(i + 2) % lines.length]];
+            var _npcLines = [];
+            for (var _nl = 0; _nl < 8; _nl++) _npcLines.push(lines[(i * 3 + _nl) % lines.length]);
+            wh.npcs[i].lines = _npcLines;
         }
         // stations
         if (kind === 'casino') {
@@ -15908,17 +16366,72 @@
         var slots = [[-300, -10], [300, -10], [-170, 250], [170, 250], [0, 320]];
         var names = ['Teller Ana', 'Guard Pike', 'Clerk Moss', 'Customer Rae', 'Manager Voss'];
         var lines = [
-            'The vault is on a timer. Always is.',
-            'One wrong move and the alarm goes.',
-            'Mizuho keeps the real money in the basement.',
-            'I am only here to deposit a cheque.',
-            'You did not hear this from me: the drill is loud.'
+            [
+                'The vault is on a timer. Always is.',
+                'Welcome to Mizuho. How can I help?',
+                'Deposits are on the left. Withdrawals on the right.',
+                'The rate changed this morning. Again.',
+                'Please wait your turn in line.',
+                'I count every bill twice.',
+                'The manager is in the back office.',
+                'Your account is safe with us. Mostly.',
+                'The ATM is faster than I am today.',
+                'No, I cannot break a million-yen note.'
+            ],
+            [
+                'One wrong move and the alarm goes.',
+                'Keep your hands out of your pockets.',
+                'I watch the door. The cameras watch you.',
+                'No masks inside the bank.',
+                'The vault is on a timer. It always is.',
+                'Take a number and take a seat.',
+                'The alarm is loud. You do not want to hear it.',
+                'I have seen every trick. Twice.',
+                'Stay behind the rope line.',
+                'The basement is off limits.'
+            ],
+            [
+                'Mizuho keeps the real money in the basement.',
+                'The drill is loud. You did not hear that from me.',
+                'The vault door is thicker than it looks.',
+                'The timer resets after every opening.',
+                'The staff room is behind the counter.',
+                'I file the paperwork. All of it.',
+                'The guards change shift at midnight.',
+                'The cameras have one blind corner. I think.',
+                'The manager holds the vault key.',
+                'Please do not tap on the glass.'
+            ],
+            [
+                'I am only here to deposit a cheque.',
+                'The line was shorter yesterday.',
+                'The coffee next door is better than the rate here.',
+                'I lost my pen. Do you have a pen?',
+                'The ATM ate my card last week.',
+                'I have been waiting for twenty minutes.',
+                'The teller is very patient with me.',
+                'I need to pay my rent before six.',
+                'The guard keeps looking at my bag.',
+                'I should have used the machine.'
+            ],
+            [
+                'You did not hear this from me: the drill is loud.',
+                'The vault is safe. Trust me.',
+                'If you are here for a loan, sit down.',
+                'The bank closes at six sharp.',
+                'We had a quiet week. Too quiet.',
+                'My office is in the back. Knock first.',
+                'The guards are here to help. Mostly.',
+                'The old vault had a better lock.',
+                'The basement is closed for repairs.',
+                'Do not touch the red button.'
+            ]
         ];
         for (var i = 0; i < wh.npcs.length; i++) {
             var n = wh.npcs[i], s = slots[i % slots.length];
             n.name = names[i % names.length];
-            n.line = lines[i % lines.length];
-            n.lines = [n.line];
+            n.line = lines[i % lines.length][0];
+            n.lines = lines[i % lines.length].slice();
             n.x = s[0]; n.y = s[1];
             n.homeX = s[0]; n.homeY = s[1];
             n.kind = 'talk';
@@ -16194,6 +16707,22 @@
             p.cash -= 5000;
             cityOpenPhoneCase();
             playSfx('door', 0.4, 1.4, 0.8);
+            return;
+        }
+        if (st.type === 'repair') {
+            if (wh && wh.repair && wh.repair.active) { toast('Repair already in progress', '#ffd166'); return; }
+            var rtg = repairShopPickTarget(wh);
+            if (!rtg) { toast('No car to repair \u00b7 park your car outside first', '#ff9aa8'); return; }
+            if (rtg.health >= rtg.maxHealth - 0.5) { toast('Your car is already in top condition', '#ffd166'); return; }
+            if (p.cash < 20000) { toast('Need \u00a520000 for a full car repair', '#ff9aa8'); return; }
+            p.cash -= 20000;
+            S.saveT = 0.1;
+            repairShopStart(wh, rtg);
+            if (wh && wh.repair) wh.repair.fromFrac = Math.max(0.06, Math.min(1, rtg.health / rtg.maxHealth));
+            st.label = 'REPAIRING \u00b7 0%';
+            playSfx('door', 0.4, 0.55, 1.0);
+            speak(clerk, 'Keys on the board. We will fix it and save the condition.');
+            toast('Repair started \u00b7 \u00a520000', '#ffd166');
             return;
         }
         if (st.type === 'bar') {
@@ -16492,7 +17021,8 @@
             car.style = data.style || 'sedan';
             var dims = carDims(car.style);
             car.w = dims.w; car.h = dims.h;
-            car.health = data.health || carHealth(car.style);
+            car.health = data.health > 0 ? data.health : savedCarHealth(car.style);
+            try { localStorage.setItem(CAR_LAST_KEY, car.style || 'sedan'); } catch (e) {}
             car.color = data.color || car.color;
             car.driver = 'none'; car.dead = false; car.garage = true; car.lastPlayer = true;
             S.home.garage = null;
@@ -16716,6 +17246,42 @@
                     if (dm.t >= 2) { dm.down = false; dm.t = 0; dm.rise = 0.32; }
                 } else if (dm.rise > 0) {
                     dm.rise = Math.max(0, dm.rise - dt);
+                }
+            }
+        }
+        if (wh.kind === 'repairshop' && wh.repair) {
+            var rp = wh.repair;
+            if (rp.active) {
+                rp.t += dt;
+                if (rp.t < 0.9) rp.stage = 'lift';
+                else if (rp.t < 3.8) rp.stage = 'fix';
+                else if (rp.t < 4.6) rp.stage = 'polish';
+                else rp.stage = 'lower';
+                var stR = wh.stations && wh.stations[0];
+                if (stR) {
+                    var pctR = Math.min(100, Math.floor(clamp(rp.t / 4.6, 0, 1) * 100));
+                    stR.label = rp.t < rp.applyAt ? ('REPAIRING \u00b7 ' + pctR + '%') : 'REPAIR COMPLETE \u00b7 100%';
+                }
+                rp.sfxT -= dt;
+                if (rp.sfxT <= 0) {
+                    if (rp.stage === 'lift') { playSfx('door', 0.22, 0.5, 0.35); rp.sfxT = 0.55; }
+                    else if (rp.stage === 'fix') {
+                        if (Math.random() < 0.5) playSfx('gun_reload', 0.22, 1.3 + Math.random() * 0.6, 0.16);
+                        else playSfx('crash', 0.12, 1.5 + Math.random() * 0.4, 0.15);
+                        rp.sfxT = 0.38;
+                    } else if (rp.stage === 'polish') { playSfx('door', 0.14, 1.7, 0.25); rp.sfxT = 0.5; }
+                    else { playSfx('door', 0.18, 0.55, 0.35); rp.sfxT = 0.6; }
+                }
+                if (!rp.applied && rp.t >= rp.applyAt) {
+                    rp.applied = true;
+                    repairShopApply(rp.target, rp.style);
+                    if (rp.target) rp.target.health = rp.maxHealth || carHealth(rp.style);
+                    playSfx('arrival', 0.4, 1.05, 0.8);
+                    toast('Car repaired \u00b7 100% \u00b7 condition saved', '#7dffb0');
+                }
+                if (rp.t >= rp.dur) {
+                    rp.active = false; rp.done = true; rp.stage = 'idle';
+                    if (stR) stR.label = 'FULL CAR REPAIR \u00b7 \u00a520000';
                 }
             }
         }
@@ -21488,6 +22054,892 @@
         ctx.restore();
     }
 
+    function drawRepairShopExterior(b, lift) {
+        var t = S.time || 0;
+        var gh = Math.min(lift - 6, 42);
+        if (gh > 10) {
+            var gx = b.x + 10, gw = b.w - 20, gy = b.y + b.h - gh - 4;
+            var lg = ctx.createRadialGradient(gx + gw / 2, gy + gh, 0, gx + gw / 2, gy + gh, Math.max(90, gw * 0.65));
+            lg.addColorStop(0, 'rgba(255,190,110,.22)');
+            lg.addColorStop(1, 'rgba(255,190,110,0)');
+            ctx.fillStyle = lg;
+            ctx.fillRect(gx + gw / 2 - gw * 0.7, gy, gw * 1.4, gh + 60);
+            ctx.fillStyle = '#0b0e13';
+            roundPath(ctx, gx - 3, gy - 3, gw + 6, gh + 6, 4); ctx.fill();
+            ctx.save();
+            roundPath(ctx, gx, gy, gw, gh, 2); ctx.clip();
+            var pg = ctx.createLinearGradient(0, gy, 0, gy + gh);
+            pg.addColorStop(0, '#3a3229');
+            pg.addColorStop(0.6, '#262a2d');
+            pg.addColorStop(1, '#171b20');
+            ctx.fillStyle = pg;
+            ctx.fillRect(gx, gy, gw, gh);
+            var tile = Math.max(8, gh * 0.24);
+            for (var cx2 = gx; cx2 < gx + gw; cx2 += tile) {
+                for (var cy2 = gy + gh - tile; cy2 < gy + gh; cy2 += tile) {
+                    ctx.fillStyle = (Math.floor((cx2 - gx) / tile) + Math.floor((cy2 - (gy + gh - tile)) / tile)) % 2 ? 'rgba(220,225,230,.28)' : 'rgba(24,28,33,.85)';
+                    ctx.fillRect(cx2, cy2, tile, tile);
+                }
+            }
+            var lcx = gx + gw * 0.52;
+            ctx.fillStyle = '#4b535e';
+            ctx.fillRect(lcx - 34, gy + 2, 3, gh - 2);
+            ctx.fillRect(lcx + 31, gy + 2, 3, gh - 2);
+            ctx.fillStyle = '#ffb347';
+            ctx.fillRect(lcx - 34, gy + 3, 3, 3);
+            ctx.fillRect(lcx + 31, gy + 3, 3, 3);
+            var liftBob = Math.sin(t * 1.6 + (b.seed || 0)) * 1.1;
+            var ccx = lcx, ccy = gy + gh * 0.52 + liftBob;
+            ctx.fillStyle = '#2b313a';
+            ctx.fillRect(ccx - 42, ccy + 5, 84, 3);
+            ctx.fillStyle = '#ff7a3d';
+            roundPath(ctx, ccx - 34, ccy - 7, 68, 14, 5); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.18)';
+            roundPath(ctx, ccx - 31, ccy - 6, 62, 4, 2); ctx.fill();
+            ctx.fillStyle = '#141c27';
+            roundPath(ctx, ccx - 15, ccy - 5, 30, 10, 3); ctx.fill();
+            ctx.fillStyle = 'rgba(120,200,255,.55)';
+            ctx.fillRect(ccx - 12, ccy - 3, 11, 6);
+            ctx.fillRect(ccx + 1, ccy - 3, 11, 6);
+            ctx.fillStyle = '#101318';
+            ctx.beginPath(); ctx.arc(ccx - 21, ccy + 7, 3.4, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(ccx + 21, ccy + 7, 3.4, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#ffe9b8';
+            ctx.fillRect(ccx + 32, ccy - 3, 2.4, 2.6);
+            ctx.fillStyle = '#ff4d4d';
+            ctx.fillRect(ccx - 34, ccy - 3, 2, 2.4);
+            var armSwing = Math.sin(t * 8 + (b.seed || 0) * 3) * 0.9;
+            ctx.save();
+            ctx.translate(ccx + 8, ccy - 9);
+            ctx.strokeStyle = '#c96a2e'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(-1.1 + armSwing) * 10, Math.sin(-1.1 + armSwing) * 10); ctx.stroke();
+            ctx.strokeStyle = '#cfd6df'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(Math.cos(-1.1 + armSwing) * 10, Math.sin(-1.1 + armSwing) * 10); ctx.lineTo(Math.cos(-1.1 + armSwing) * 16, Math.sin(-1.1 + armSwing) * 16); ctx.stroke();
+            ctx.restore();
+            var sparkPhase = (t * 2.2 + (b.seed || 0) * 0.7) % 1;
+            if (sparkPhase < 0.32) {
+                var fl = 1 - sparkPhase / 0.32;
+                var sx2 = ccx + 22, sy2 = ccy - 4;
+                drawGlow(sx2, sy2, 34 * fl, '#bfeaff', 0.65 * fl);
+                ctx.fillStyle = 'rgba(255,255,235,' + (0.9 * fl).toFixed(2) + ')';
+                ctx.beginPath(); ctx.arc(sx2, sy2, 2.4 * fl + 0.5, 0, TAU); ctx.fill();
+                ctx.strokeStyle = 'rgba(255,214,120,' + (0.85 * fl).toFixed(2) + ')';
+                ctx.lineWidth = 1;
+                for (var sp = 0; sp < 6; sp++) {
+                    var sa = sp * 1.07 + sparkPhase * 9;
+                    var sd = 4 + sparkPhase * 28;
+                    ctx.beginPath(); ctx.moveTo(sx2, sy2);
+                    ctx.lineTo(sx2 + Math.cos(sa) * sd, sy2 + Math.sin(sa) * sd);
+                    ctx.stroke();
+                }
+            }
+            ctx.fillStyle = 'rgba(180,220,255,.09)';
+            ctx.beginPath(); ctx.moveTo(gx + gw * 0.12, gy); ctx.lineTo(gx + gw * 0.26, gy); ctx.lineTo(gx + gw * 0.08, gy + gh); ctx.lineTo(gx - gw * 0.04, gy + gh); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(gx + gw * 0.7, gy); ctx.lineTo(gx + gw * 0.75, gy); ctx.lineTo(gx + gw * 0.56, gy + gh); ctx.lineTo(gx + gw * 0.51, gy + gh); ctx.closePath(); ctx.fill();
+            ctx.restore();
+            ctx.strokeStyle = 'rgba(255,157,61,.9)'; ctx.lineWidth = 2;
+            roundPath(ctx, gx - 1, gy - 1, gw + 2, gh + 2, 3); ctx.stroke();
+            for (var hz2 = gx + 4; hz2 < gx + gw - 4; hz2 += 12) {
+                ctx.fillStyle = ((hz2 - gx) / 12 | 0) % 2 ? 'rgba(255,214,102,.72)' : 'rgba(20,20,24,.85)';
+                ctx.fillRect(hz2, gy + gh + 4, 12, 3);
+            }
+            ctx.fillStyle = '#10141a';
+            roundPath(ctx, gx + gw * 0.5 - 86, gy - 14, 172, 12, 3); ctx.fill();
+            ctx.strokeStyle = 'rgba(95,231,255,.6)'; ctx.lineWidth = 1; ctx.stroke();
+            ctx.fillStyle = '#ffe0a8';
+            ctx.font = '800 7px ' + FONT;
+            ctx.textAlign = 'center';
+            ctx.fillText('AUTO REPAIR  \u00b7  \u00a520,000', gx + gw * 0.5, gy - 5);
+            ctx.textAlign = 'left';
+        }
+        var rsW = Math.min(b.w - 24, 250), rsH = Math.min(56, b.h - 20);
+        if (rsW > 90 && rsH > 24) {
+            var rsX = b.x + (b.w - rsW) / 2, rsY = b.y - lift + (b.h - rsH) / 2 - 4;
+            ctx.fillStyle = 'rgba(0,0,0,.42)';
+            roundPath(ctx, rsX + 4, rsY + 5, rsW, rsH, 6); ctx.fill();
+            ctx.fillStyle = '#10151c';
+            roundPath(ctx, rsX, rsY, rsW, rsH, 6); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,157,61,.85)'; ctx.lineWidth = 2; ctx.stroke();
+            for (var cb2 = rsX + 6; cb2 < rsX + rsW - 6; cb2 += 12) {
+                ctx.fillStyle = ((cb2 - rsX) / 12 | 0) % 2 ? '#ffb347' : '#1b222b';
+                ctx.fillRect(cb2, rsY + 4, 12, 4);
+            }
+            var wx2 = rsX + 22, wy2 = rsY + rsH * 0.58;
+            ctx.strokeStyle = '#bfeaff'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(wx2 - 6, wy2 + 7); ctx.lineTo(wx2 + 5, wy2 - 4); ctx.stroke();
+            ctx.beginPath(); ctx.arc(wx2 + 8, wy2 - 7, 5, 0.8, 5.6); ctx.stroke();
+            ctx.fillStyle = '#fff3df';
+            ctx.font = '900 ' + Math.max(11, Math.min(17, Math.floor(rsW / 15))) + 'px ' + FONT;
+            ctx.textAlign = 'center';
+            ctx.fillText('AUTO REPAIR', rsX + rsW * 0.55, rsY + rsH * 0.5);
+            ctx.fillStyle = '#ffb347';
+            ctx.font = '800 8px ' + FONT;
+            ctx.fillText('\u00a520,000  \u00b7  CONDITION SAVED', rsX + rsW * 0.55, rsY + rsH * 0.78);
+            ctx.textAlign = 'left';
+            var bOn = Math.sin(t * 4 + (b.seed || 0)) > 0;
+            ctx.fillStyle = bOn ? '#ffb347' : '#6b4a1e';
+            ctx.beginPath(); ctx.arc(rsX + 7, rsY + rsH - 5, 2.4, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(rsX + rsW - 7, rsY + rsH - 5, 2.4, 0, TAU); ctx.fill();
+            if (bOn) drawGlow(rsX + rsW / 2, rsY + rsH / 2, rsW * 0.9, '#ffb347', 0.16);
+        }
+    }
+
+    function rsEase(u) {
+        u = clamp(u, 0, 1);
+        return u * u * (3 - 2 * u);
+    }
+    function drawRepairShopCar(cx, cy, L, W, color, style, frac, t, stage, active, polishU) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        ctx.beginPath(); ctx.ellipse(3, 8, L * 0.52, W * 0.48, 0, 0, TAU); ctx.fill();
+        var wheelSpin = (active && stage === 'fix') ? t * 7 : 0;
+        var wx = L * 0.29, wy = W * 0.5 - 3;
+        for (var wi = -1; wi <= 1; wi += 2) {
+            for (var wj = -1; wj <= 1; wj += 2) {
+                var px = wi * wx, py = wj * wy;
+                ctx.fillStyle = '#0b0d11';
+                roundPath(ctx, px - 20, py - 9, 40, 18, 6); ctx.fill();
+                ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1.4;
+                for (var tr = -9; tr <= 9; tr += 6) {
+                    ctx.beginPath(); ctx.moveTo(px + tr, py - 7); ctx.lineTo(px + tr, py + 7); ctx.stroke();
+                }
+                ctx.fillStyle = '#9aa4b2';
+                ctx.beginPath(); ctx.arc(px, py, 5.4, 0, TAU); ctx.fill();
+                ctx.fillStyle = '#3b424d';
+                ctx.beginPath(); ctx.arc(px, py, 2.4, 0, TAU); ctx.fill();
+                ctx.strokeStyle = 'rgba(230,240,250,.55)'; ctx.lineWidth = 1.2;
+                for (var sr = 0; sr < 4; sr++) {
+                    var ra = wheelSpin + sr * Math.PI / 2;
+                    ctx.beginPath(); ctx.moveTo(px + Math.cos(ra) * 2, py + Math.sin(ra) * 2);
+                    ctx.lineTo(px + Math.cos(ra) * 4.8, py + Math.sin(ra) * 4.8); ctx.stroke();
+                }
+            }
+        }
+        var bodyW = W - 12;
+        ctx.fillStyle = color || '#d94f4f';
+        roundPath(ctx, -L / 2, -bodyW / 2, L, bodyW, 24); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,.28)';
+        roundPath(ctx, -L / 2 + 3, 2, L - 6, bodyW / 2 - 4, 16); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.22)';
+        roundPath(ctx, -L / 2 + 10, -bodyW / 2 + 5, L - 20, 10, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(6,9,13,.85)'; ctx.lineWidth = 2.4;
+        roundPath(ctx, -L / 2, -bodyW / 2, L, bodyW, 24); ctx.stroke();
+        ctx.strokeStyle = 'rgba(8,12,18,.38)'; ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(L * 0.2, -bodyW / 2 + 4); ctx.lineTo(L * 0.2, bodyW / 2 - 4);
+        ctx.moveTo(-L * 0.26, -bodyW / 2 + 4); ctx.lineTo(-L * 0.26, bodyW / 2 - 4);
+        ctx.stroke();
+        var cabF = L * 0.2, cabB = -L * 0.27;
+        ctx.fillStyle = '#101a26';
+        roundPath(ctx, cabB, -bodyW / 2 + 11, cabF - cabB, bodyW - 22, 14); ctx.fill();
+        var gg = ctx.createLinearGradient(cabB, 0, cabF, 0);
+        gg.addColorStop(0, 'rgba(90,150,200,.6)');
+        gg.addColorStop(0.45, 'rgba(160,220,255,.38)');
+        gg.addColorStop(1, 'rgba(40,80,120,.55)');
+        ctx.fillStyle = gg;
+        roundPath(ctx, cabB + 5, -bodyW / 2 + 15, cabF - cabB - 10, bodyW - 30, 10); ctx.fill();
+        ctx.fillStyle = color || '#d94f4f';
+        roundPath(ctx, -L * 0.14, -bodyW / 2 + 20, L * 0.24, bodyW - 40, 9); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.18)';
+        roundPath(ctx, -L * 0.12, -bodyW / 2 + 22, L * 0.2, 6, 3); ctx.fill();
+        ctx.strokeStyle = 'rgba(225,245,255,.55)'; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(cabF - 4, -bodyW / 2 + 18); ctx.lineTo(cabF - 13, bodyW / 2 - 18);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(10,14,20,.4)'; ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-L * 0.02, -bodyW / 2 + 8); ctx.lineTo(-L * 0.02, bodyW / 2 - 8);
+        ctx.stroke();
+        ctx.fillStyle = color || '#d94f4f';
+        ctx.fillRect(L * 0.12, -bodyW / 2 - 4, 9, 4);
+        ctx.fillRect(L * 0.12, bodyW / 2, 9, 4);
+        ctx.fillStyle = '#fff2c4';
+        roundPath(ctx, L / 2 - 12, -bodyW * 0.32, 6, 12, 3); ctx.fill();
+        roundPath(ctx, L / 2 - 12, bodyW * 0.32 - 12, 6, 12, 3); ctx.fill();
+        ctx.fillStyle = '#ff4757';
+        roundPath(ctx, -L / 2 + 5, -bodyW * 0.3, 5, 11, 2); ctx.fill();
+        roundPath(ctx, -L / 2 + 5, bodyW * 0.3 - 11, 5, 11, 2); ctx.fill();
+        ctx.fillStyle = 'rgba(22,27,34,.85)';
+        roundPath(ctx, L / 2 - 6, -bodyW * 0.25, 5, bodyW * 0.5, 3); ctx.fill();
+        roundPath(ctx, -L / 2 + 1, -bodyW * 0.25, 5, bodyW * 0.5, 3); ctx.fill();
+        if (style === 'sports' || style === 'drift' || style === 'coupe' || style === 'coupe_rt' || style === 'coupe_gt' || style === 'bmw') {
+            ctx.fillStyle = '#1b2028';
+            ctx.fillRect(-L / 2 - 6, -bodyW * 0.38, 7, bodyW * 0.76);
+        }
+        var dmg = clamp(1 - frac, 0, 1);
+        if (dmg > 0.08) {
+            ctx.strokeStyle = 'rgba(10,12,16,' + (0.65 * dmg).toFixed(2) + ')';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-L * 0.34, -bodyW * 0.28); ctx.lineTo(-L * 0.18, -bodyW * 0.14);
+            ctx.moveTo(L * 0.16, bodyW * 0.22); ctx.lineTo(L * 0.34, bodyW * 0.1);
+            ctx.moveTo(-L * 0.08, bodyW * 0.26); ctx.lineTo(L * 0.06, bodyW * 0.34);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(20,24,30,' + (0.5 * dmg).toFixed(2) + ')';
+            ctx.beginPath(); ctx.ellipse(L * 0.3, -bodyW * 0.22, 12 * dmg + 3, 8 * dmg + 2, 0.4, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(-L * 0.3, bodyW * 0.2, 10 * dmg + 3, 7 * dmg + 2, -0.4, 0, TAU); ctx.fill();
+            if (dmg > 0.45) {
+                ctx.strokeStyle = 'rgba(210,235,255,' + (0.45 * dmg).toFixed(2) + ')';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(cabF - 2, -bodyW * 0.12); ctx.lineTo(cabB + 6, bodyW * 0.28);
+                ctx.moveTo(cabF - 4, bodyW * 0.22); ctx.lineTo(cabB + 2, -bodyW * 0.22);
+                ctx.stroke();
+            }
+            for (var sm = 0; sm < 5; sm++) {
+                var sp = ((t * 0.7 + sm * 0.23) % 1);
+                var sxx = L * 0.28 + Math.sin(t * 2 + sm * 1.7) * 8 - sp * 16;
+                var syy = -bodyW * 0.28 - sp * 34;
+                ctx.fillStyle = 'rgba(150,156,164,' + ((1 - sp) * 0.35 * dmg).toFixed(3) + ')';
+                ctx.beginPath(); ctx.arc(sxx, syy, 5 + sp * 16, 0, TAU); ctx.fill();
+            }
+            if (dmg > 0.62) {
+                var flk = 0.7 + 0.3 * Math.sin(t * 21);
+                drawGlow(L * 0.24, -bodyW * 0.16, 30, '#ff8a3d', 0.35 * flk * dmg);
+                ctx.fillStyle = 'rgba(255,140,50,' + (0.72 * flk * dmg).toFixed(2) + ')';
+                ctx.beginPath();
+                ctx.moveTo(L * 0.21, -bodyW * 0.16);
+                ctx.quadraticCurveTo(L * 0.26, -bodyW * 0.35, L * 0.33, -bodyW * 0.18);
+                ctx.quadraticCurveTo(L * 0.27, -bodyW * 0.08, L * 0.21, -bodyW * 0.16);
+                ctx.fill();
+            }
+        }
+        if (active && stage === 'fix') {
+            var flick = 0.5 + 0.5 * Math.sin(t * 37);
+            var ex = L * 0.29, ey = -bodyW * 0.08;
+            drawGlow(ex, ey, 58 + flick * 26, '#bfeaff', 0.35 + flick * 0.35);
+            ctx.fillStyle = 'rgba(255,255,240,' + (0.65 + flick * 0.35).toFixed(2) + ')';
+            ctx.beginPath(); ctx.arc(ex, ey, 3 + flick * 3.5, 0, TAU); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,220,140,' + (0.6 + flick * 0.35).toFixed(2) + ')';
+            ctx.lineWidth = 1.3;
+            for (var sp2 = 0; sp2 < 9; sp2++) {
+                var a2 = sp2 * 0.7 + t * 4.2;
+                var l2 = 10 + ((sp2 * 7 + Math.sin(t * 20 + sp2) * 5) % 18);
+                ctx.beginPath(); ctx.moveTo(ex, ey);
+                ctx.lineTo(ex + Math.cos(a2) * l2, ey + Math.sin(a2) * l2);
+                ctx.stroke();
+            }
+            for (var fs = 0; fs < 12; fs++) {
+                var ph2 = (t * 1.9 + fs * 0.173) % 1;
+                var ang2 = fs * 2.4 + ph2 * 6;
+                var dst = 12 + ph2 * 52;
+                var fx2 = ex + Math.cos(ang2) * dst;
+                var fy2 = ey + Math.sin(ang2) * dst * 0.8 + ph2 * ph2 * 26;
+                ctx.fillStyle = 'rgba(255,' + Math.floor(200 - ph2 * 80) + ',110,' + ((1 - ph2) * 0.95).toFixed(2) + ')';
+                ctx.beginPath(); ctx.arc(fx2, fy2, 2.2 * (1 - ph2 * 0.6), 0, TAU); ctx.fill();
+            }
+        }
+        if (active && stage === 'polish') {
+            var sweepX = -L / 2 + L * clamp(polishU, 0, 1);
+            for (var sb2 = 0; sb2 < 3; sb2++) {
+                var off = sweepX - sb2 * 14;
+                if (off < -L / 2 - 10 || off > L / 2 + 10) continue;
+                ctx.fillStyle = 'rgba(120,225,255,' + (0.22 - sb2 * 0.06).toFixed(2) + ')';
+                ctx.fillRect(off - 5, -bodyW / 2 - 8, 10, bodyW + 16);
+            }
+            ctx.fillStyle = 'rgba(220,250,255,.75)';
+            ctx.fillRect(sweepX - 1.5, -bodyW / 2 - 6, 3, bodyW + 12);
+            for (var pstar = 0; pstar < 8; pstar++) {
+                var pa = pstar * 1.9 + t * 2.6;
+                var px2 = Math.cos(pa) * L * 0.36;
+                var py2 = Math.sin(pa * 1.7) * bodyW * 0.42;
+                ctx.fillStyle = 'rgba(200,245,255,' + (0.35 + 0.35 * Math.sin(t * 7 + pstar)).toFixed(2) + ')';
+                ctx.beginPath(); ctx.arc(px2, py2, 1.6 + (pstar % 3) * 0.6, 0, TAU); ctx.fill();
+            }
+        }
+        if (!active && frac >= 0.99) {
+            for (var sh2 = 0; sh2 < 4; sh2++) {
+                var sxp = -L * 0.32 + sh2 * L * 0.21;
+                var syp = -bodyW * 0.28;
+                ctx.fillStyle = 'rgba(255,255,255,' + (0.25 + 0.3 * Math.sin(t * 3 + sh2)).toFixed(2) + ')';
+                ctx.beginPath(); ctx.arc(sxp, syp, 2, 0, TAU); ctx.fill();
+            }
+        }
+        ctx.restore();
+    }
+    function drawRepairShopMechanic(mx, my, ang, armA, t, accent) {
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.fillStyle = 'rgba(0,0,0,.4)';
+        ctx.beginPath(); ctx.ellipse(2, 4, 14, 8, 0, 0, TAU); ctx.fill();
+        ctx.rotate(ang);
+        ctx.strokeStyle = '#1c2532'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-8, -4); ctx.lineTo(-17, -6 + Math.sin(t * 2) * 1.5);
+        ctx.moveTo(-8, 4); ctx.lineTo(-17, 6 - Math.sin(t * 2) * 1.5);
+        ctx.stroke();
+        ctx.strokeStyle = '#11151b'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(-17, -6); ctx.lineTo(-21, -6); ctx.moveTo(-17, 6); ctx.lineTo(-21, 6); ctx.stroke();
+        ctx.fillStyle = accent || '#c96a2e';
+        roundPath(ctx, -9, -9, 20, 18, 7); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.16)';
+        roundPath(ctx, -6, -7, 12, 5, 2); ctx.fill();
+        ctx.strokeStyle = accent || '#c96a2e'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(4, 7); ctx.lineTo(9, 12); ctx.stroke();
+        ctx.save();
+        ctx.translate(4, -7);
+        ctx.rotate(armA);
+        ctx.strokeStyle = accent || '#c96a2e'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(17, 0); ctx.stroke();
+        ctx.fillStyle = '#e2b48c';
+        ctx.beginPath(); ctx.arc(18, 0, 4, 0, TAU); ctx.fill();
+        ctx.strokeStyle = '#cfd6df'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(34, 0); ctx.stroke();
+        ctx.beginPath(); ctx.arc(37, 0, 6, 0.9, -4.9, true); ctx.stroke();
+        ctx.fillStyle = '#9aa4b2';
+        ctx.beginPath(); ctx.arc(37, 0, 2.4, 0, TAU); ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = '#e2b48c';
+        ctx.beginPath(); ctx.arc(8, 0, 7, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#2b3442';
+        ctx.beginPath(); ctx.arc(7, 0, 7.5, Math.PI * 0.5, Math.PI * 1.5); ctx.fill();
+        ctx.fillStyle = '#ffb347';
+        ctx.fillRect(12, -6, 5, 12);
+        ctx.restore();
+    }
+
+    function drawRepairShopInterior(wh, hw, hh) {
+        var t = S.time || 0;
+        var rp = wh.repair || {};
+        var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
+        var carX = -210, carY = -108;
+        var L = 250, W = 112;
+        var active = !!rp.active;
+        var stage = active ? rp.stage : 'idle';
+        var frac = active ? ((rp.fromFrac || 0.4) + (1 - (rp.fromFrac || 0.4)) * clamp(rp.t / 4.6, 0, 1))
+            : (rp.done ? 1 : (rp.fromFrac != null ? rp.fromFrac : 0.45));
+        var liftPx = 0;
+        if (active) {
+            if (rp.t < 0.9) liftPx = rsEase(rp.t / 0.9) * 52;
+            else if (rp.t < 4.6) liftPx = 52 + Math.sin(t * 2.2) * 1.5;
+            else liftPx = (1 - rsEase((rp.t - 4.6) / 0.8)) * 52;
+        }
+        var bodyCol = rp.color || '#d94f4f';
+        // wall accents and light strips
+        ctx.fillStyle = '#1c2128';
+        ctx.fillRect(x0, y0, x1 - x0, 30);
+        ctx.fillStyle = 'rgba(255,157,61,.55)';
+        ctx.fillRect(x0, y0 + 30, x1 - x0, 3);
+        ctx.fillStyle = 'rgba(95,231,255,.4)';
+        ctx.fillRect(x0, y1 - 3, x1 - x0, 3);
+        // warm floor light pools
+        drawGlow(-520, -160, 330, '#ffd9a0', 0.08);
+        drawGlow(250, 140, 360, '#bfeaff', 0.06);
+        // ---- service bay floor pad: black and white checker, hazard border ----
+        var bx0 = carX - 235, by0 = carY - 142, bw = 470, bh = 262;
+        ctx.save();
+        roundPath(ctx, bx0, by0, bw, bh, 8); ctx.clip();
+        var ts = 31;
+        for (var gy2 = by0; gy2 < by0 + bh; gy2 += ts) {
+            for (var gx2 = bx0; gx2 < bx0 + bw; gx2 += ts) {
+                var alt = (Math.floor((gx2 - bx0) / ts) + Math.floor((gy2 - by0) / ts)) % 2;
+                ctx.fillStyle = alt ? '#2c323b' : '#191d23';
+                ctx.fillRect(gx2, gy2, ts + 1, ts + 1);
+            }
+        }
+        // oil stains and tyre marks
+        ctx.fillStyle = 'rgba(6,8,11,.35)';
+        ctx.beginPath(); ctx.ellipse(carX - 120, carY + 78, 34, 13, 0.3, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(carX + 128, carY + 84, 26, 10, -0.4, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(carX + 40, carY - 88, 22, 9, 0.2, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 5; ctx.setLineDash([10, 8]);
+        ctx.beginPath(); ctx.moveTo(carX - 200, carY + 20); ctx.lineTo(carX - 204, carY + 70); ctx.stroke();
+        ctx.setLineDash([]);
+        // drain grate under the car
+        ctx.fillStyle = '#101419';
+        roundPath(ctx, carX - 46, carY + 80, 92, 22, 4); ctx.fill();
+        ctx.strokeStyle = 'rgba(140,160,180,.35)'; ctx.lineWidth = 1.5;
+        for (var gr = carX - 40; gr <= carX + 40; gr += 8) {
+            ctx.beginPath(); ctx.moveTo(gr, carY + 83); ctx.lineTo(gr, carY + 99); ctx.stroke();
+        }
+        ctx.restore();
+        ctx.strokeStyle = 'rgba(255,214,102,.75)'; ctx.lineWidth = 4;
+        ctx.setLineDash([16, 12]);
+        roundPath(ctx, bx0, by0, bw, bh, 8); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(255,214,102,.75)';
+        ctx.font = '800 11px ' + FONT;
+        ctx.textAlign = 'left';
+        ctx.fillText('BAY 01  \u00b7  FULL SERVICE', bx0 + 14, by0 + 22);
+        ctx.fillStyle = 'rgba(190,215,235,.4)'; 
+        ctx.font = '800 9px ' + FONT;
+        ctx.textAlign = 'right';
+        ctx.fillText('VESPERA AUTO WORKS', bx0 + bw - 14, by0 + bh - 12);
+        ctx.textAlign = 'left';
+        // floor lane from door to service desk
+        ctx.strokeStyle = 'rgba(255,214,102,.22)'; ctx.lineWidth = 3; ctx.setLineDash([18, 18]);
+        ctx.beginPath(); ctx.moveTo(0, y1 - 36); ctx.lineTo(0, 80); ctx.lineTo(300, 80); ctx.lineTo(430, -120); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(255,214,102,.38)';
+        ctx.font = '800 10px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('SERVICE DESK  \u2192', 250, 40);
+        ctx.textAlign = 'left';
+        // ---- hydraulic lift: ground anchors and arms ----
+        var anchors = [[-112, 92, -140, 66], [112, 92, 140, 66], [-112, -96, -140, -66], [112, -96, 140, -66]];
+        for (var ai = 0; ai < anchors.length; ai++) {
+            var an = anchors[ai];
+            var ax0 = carX + an[0], ay0 = carY + an[1];
+            var ax1 = carX + an[2], ay1 = carY + an[3] - liftPx;
+            // piston base
+            ctx.fillStyle = '#20262e';
+            ctx.beginPath(); ctx.arc(ax0, ay0, 11, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#4b535e';
+            ctx.beginPath(); ctx.arc(ax0, ay0, 6, 0, TAU); ctx.fill();
+            ctx.strokeStyle = '#2d343e'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(ax0, ay0); ctx.lineTo(ax1, ay1); ctx.stroke();
+            var cyl = 0.45;
+            ctx.strokeStyle = '#8b95a3'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(ax0, ay0); ctx.lineTo(ax0 + (ax1 - ax0) * cyl, ay0 + (ay1 - ay0) * cyl); ctx.stroke();
+            ctx.strokeStyle = 'rgba(225,240,255,.55)'; ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.moveTo(ax0 + (ax1 - ax0) * cyl, ay0 + (ay1 - ay0) * cyl); ctx.lineTo(ax1, ay1); ctx.stroke();
+            ctx.fillStyle = '#ffb347';
+            ctx.beginPath(); ctx.arc(ax1, ay1, 5, 0, TAU); ctx.fill();
+        }
+        // ground shadow under the raised car
+        var shW = 150 - liftPx * 0.65, shH = 42 - liftPx * 0.18;
+        ctx.fillStyle = 'rgba(0,0,0,' + Math.max(0.1, 0.38 - liftPx * 0.004).toFixed(2) + ')';
+        ctx.beginPath(); ctx.ellipse(carX + 6, carY + 64, Math.max(60, shW), Math.max(18, shH), 0, 0, TAU); ctx.fill();
+        // lift platform
+        var pfy = carY - 64 - liftPx;
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        roundPath(ctx, carX - 166, pfy + 6, 340, 140, 8); ctx.fill();
+        ctx.fillStyle = '#3a414c';
+        roundPath(ctx, carX - 170, pfy, 340, 140, 8); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,214,102,.65)'; ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = '#222831';
+        roundPath(ctx, carX - 156, pfy + 10, 312, 120, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(160,180,200,.25)'; ctx.lineWidth = 1.5;
+        for (var lb = -100; lb <= 100; lb += 50) {
+            ctx.beginPath(); ctx.moveTo(carX + lb, pfy + 12); ctx.lineTo(carX + lb, pfy + 128); ctx.stroke();
+        }
+        // hazard corners on platform
+        for (var hc = 0; hc < 4; hc++) {
+            var hcx = carX - 170 + (hc % 2) * 334, hcy = pfy + (hc > 1 ? 132 : 0);
+            ctx.fillStyle = '#ffb347';
+            ctx.fillRect(hcx, hcy, 6, 8);
+        }
+        // car on the lift
+        var carDrawY = carY - liftPx + (active ? Math.sin(t * 9) * 0.5 : 0);
+        var polishU = active ? clamp((rp.t - 3.8) / 0.8, 0, 1) : 0;
+        drawRepairShopCar(carX, carDrawY, L, W, bodyCol, rp.style || 'sedan', frac, t, stage, active, polishU);
+        // mechanic moving around the car
+        var mechX = carX + 164, mechY = carY + 78 + Math.sin(t * 1.6) * 1.5;
+        var mechAng = Math.PI, armA = 0.25 + Math.sin(t * 5) * 0.45;
+        if (active) {
+            if (stage === 'lift') {
+                mechX = carX + 174; mechY = carY + 78; mechAng = Math.PI * 1.15; armA = -1.35 + Math.sin(t * 3) * 0.18;
+            } else if (stage === 'fix') {
+                mechX = carX + 14 + Math.sin(t * 1.9) * 84;
+                mechY = carY + 88 + Math.cos(t * 3.7) * 5;
+                mechAng = -Math.PI / 2 + Math.sin(t * 5) * 0.24;
+                armA = -1.15 + Math.sin(t * 13) * 0.95;
+            } else if (stage === 'polish') {
+                mechX = carX + 190; mechY = carY + 76; mechAng = Math.PI * 1.1; armA = 0.35;
+            } else {
+                mechX = carX + 180; mechY = carY + 80 + Math.sin(t * 2) * 1; mechAng = Math.PI; armA = Math.sin(t * 4) * 0.15 - 0.2;
+            }
+        } else if (rp.done) {
+            mechX = carX + 180; mechY = carY + 80; mechAng = Math.PI; armA = -0.5 + Math.sin(t * 4) * 0.15;
+        }
+        // welding flash + falling sparks at the mechanic's work point
+        if (active && stage === 'fix') {
+            var wpX = clamp(mechX + Math.sin(t * 7) * 6, carX - 116, carX + 116);
+            var wpY = carY + 18 - liftPx + Math.sin(t * 6) * 7;
+            var wf = 0.55 + 0.45 * Math.sin(t * 41);
+            drawGlow(wpX, wpY, 78 + wf * 18, '#bfeaff', 0.42 + wf * 0.25);
+            ctx.fillStyle = 'rgba(255,255,248,' + (0.65 + wf * 0.35).toFixed(2) + ')';
+            ctx.beginPath(); ctx.arc(wpX, wpY, 3.4 + wf * 3, 0, TAU); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,225,150,' + (0.65 + wf * 0.3).toFixed(2) + ')'; ctx.lineWidth = 1.4;
+            for (var ws = 0; ws < 10; ws++) {
+                var wa = ws * 0.63 + t * 5.1;
+                var wl = 8 + ((ws * 6 + Math.sin(t * 24 + ws) * 4) % 15);
+                ctx.beginPath(); ctx.moveTo(wpX, wpY); ctx.lineTo(wpX + Math.cos(wa) * wl, wpY + Math.sin(wa) * wl); ctx.stroke();
+            }
+            for (var sp3 = 0; sp3 < 14; sp3++) {
+                var php = (t * 1.8 + sp3 * 0.153) % 1;
+                var anga = sp3 * 2.1 + php * 5;
+                var dista = 10 + php * 58;
+                var spx = wpX + Math.cos(anga) * dista;
+                var spy = wpY + Math.sin(anga) * dista * 0.7 + php * php * 34;
+                ctx.fillStyle = 'rgba(255,' + Math.floor(205 - php * 90) + ',120,' + ((1 - php) * 0.95).toFixed(2) + ')';
+                ctx.beginPath(); ctx.arc(spx, spy, 2.2 * (1 - php * 0.55), 0, TAU); ctx.fill();
+            }
+        }
+        // mechanic body
+        drawRepairShopMechanic(mechX, mechY, mechAng, armA, t, '#c96a2e');
+        // rotating amber beacon at the bay corner
+        var bcx = carX - 228, bcy = carY - 134;
+        var rot = t * 2.6;
+        ctx.save();
+        ctx.translate(bcx, bcy);
+        ctx.fillStyle = '#1b2028';
+        ctx.beginPath(); ctx.arc(0, 0, 8, 0, TAU); ctx.fill();
+        ctx.fillStyle = active ? '#ffb347' : '#7a5524';
+        ctx.beginPath(); ctx.arc(0, 0, 5, 0, TAU); ctx.fill();
+        if (active || Math.sin(t * 2) > 0.2) {
+            ctx.globalCompositeOperation = 'lighter';
+            for (var bm = 0; bm < 2; bm++) {
+                var ba = rot + bm * Math.PI;
+                var grd = ctx.createRadialGradient(0, 0, 0, 0, 0, 150);
+                grd.addColorStop(0, 'rgba(255,170,70,.30)');
+                grd.addColorStop(1, 'rgba(255,170,70,0)');
+                ctx.fillStyle = grd;
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 150, ba - 0.28, ba + 0.28); ctx.closePath(); ctx.fill();
+            }
+            ctx.globalCompositeOperation = 'source-over';
+        }
+        ctx.restore();
+        drawGlow(bcx, bcy, 42, '#ffb347', active ? 0.4 : 0.16);
+        // ---- back wall neon sign ----
+        var signFlick = 0.86 + 0.14 * Math.sin(t * 13) * Math.sin(t * 3.1);
+        ctx.save();
+        ctx.shadowColor = '#ff9d3d'; ctx.shadowBlur = 18;
+        ctx.fillStyle = '#121820';
+        roundPath(ctx, -262, -513, 464, 31, 7); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,157,61,' + signFlick.toFixed(2) + ')'; ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#ffe9c7';
+        ctx.font = '900 16px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('VESPERA CAR REPAIR', -22, -491);
+        ctx.fillStyle = '#5fe7ff';
+        ctx.font = '800 8px ' + FONT;
+        ctx.fillText('FULL SERVICE  \u00b7  \u00a520,000  \u00b7  CONDITION SAVED', -22, -477 + 2);
+        ctx.textAlign = 'left';
+        // wrench icon on the sign
+        ctx.strokeStyle = '#bfeaff'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-238, -492); ctx.lineTo(-226, -504); ctx.stroke();
+        ctx.beginPath(); ctx.arc(-222, -507, 5, 0.8, 5.6); ctx.stroke();
+        ctx.restore();
+        // right wall price sign
+        ctx.fillStyle = '#121820';
+        roundPath(ctx, 300, -511, 306, 27, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.6)'; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.fillStyle = '#ffd166';
+        ctx.font = '800 11px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('SERVICE DESK  \u00b7  \u00a520,000', 453, -493);
+        ctx.textAlign = 'left';
+        // left wall vent / poster
+        ctx.fillStyle = '#20262e';
+        roundPath(ctx, -716, -510, 140, 24, 4); ctx.fill();
+        ctx.strokeStyle = 'rgba(160,180,200,.25)'; ctx.lineWidth = 1;
+        for (var vp = -710; vp < -584; vp += 8) {
+            ctx.beginPath(); ctx.moveTo(vp, -506); ctx.lineTo(vp, -491); ctx.stroke();
+        }
+        // ---- diagnostic screen above the bay ----
+        var scrW = 340, scrH = 66, scrX = carX - scrW / 2, scrY = -444;
+        ctx.fillStyle = 'rgba(0,0,0,.45)';
+        roundPath(ctx, scrX + 5, scrY + 6, scrW, scrH, 7); ctx.fill();
+        ctx.fillStyle = '#0b131c';
+        roundPath(ctx, scrX, scrY, scrW, scrH, 7); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.75)'; ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.save();
+        roundPath(ctx, scrX + 4, scrY + 4, scrW - 8, scrH - 8, 4); ctx.clip();
+        ctx.fillStyle = 'rgba(95,231,255,.05)';
+        for (var sc = scrY + 4; sc < scrY + scrH; sc += 4) ctx.fillRect(scrX + 4, sc, scrW - 8, 1.4);
+        var stText = 'READY';
+        var stCol = '#7dffb0';
+        if (active) {
+            if (stage === 'lift') { stText = 'LIFTING'; stCol = '#ffd166'; }
+            else if (stage === 'fix') { stText = 'FIXING  \u00b7  ' + Math.round(frac * 100) + '%'; stCol = '#ff9d3d'; }
+            else if (stage === 'polish') { stText = 'POLISHING'; stCol = '#5fe7ff'; }
+            else { stText = 'LOWERING'; stCol = '#7dffb0'; }
+        } else if (rp.done || frac >= 0.99) { stText = 'REPAIRED  \u00b7  100%'; stCol = '#7dffb0'; }
+        else { stText = 'CONDITION  \u00b7  ' + Math.round(frac * 100) + '%'; stCol = '#ffd166'; }
+        ctx.fillStyle = '#8fe9ff';
+        ctx.font = '800 9px ' + FONT;
+        ctx.textAlign = 'left';
+        ctx.fillText('SERVICE BAY 01  \u00b7  ' + String(rp.style || 'sedan').toUpperCase() + '  \u00b7  CAR CONDITION', scrX + 14, scrY + 18);
+        ctx.fillStyle = stCol;
+        ctx.font = '900 15px ' + FONT;
+        ctx.fillText(stText, scrX + 14, scrY + 39);
+        // progress bar
+        var barX = scrX + 14, barY = scrY + 47, barW = scrW - 28, barH = 10;
+        ctx.fillStyle = 'rgba(255,255,255,.12)';
+        roundPath(ctx, barX, barY, barW, barH, 5); ctx.fill();
+        var bg = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+        bg.addColorStop(0, '#ff6b3d'); bg.addColorStop(0.6, '#ffd166'); bg.addColorStop(1, '#7dffb0');
+        ctx.fillStyle = bg;
+        roundPath(ctx, barX, barY, Math.max(8, barW * clamp(frac, 0, 1)), barH, 5); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.22)';
+        ctx.fillRect(barX + 4, barY + 2, Math.max(0, barW * clamp(frac, 0, 1) - 8), 2.5);
+        // blinking status dot
+        var bl = Math.sin(t * 6) > 0;
+        ctx.fillStyle = bl ? stCol : 'rgba(255,255,255,.15)';
+        ctx.beginPath(); ctx.arc(scrX + scrW - 16, scrY + 16, 3, 0, TAU); ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = '#2b323d';
+        roundPath(ctx, scrX - 10, scrY - 6, 20, 10, 3); ctx.fill();
+        roundPath(ctx, scrX + scrW - 10, scrY - 6, 20, 10, 3); ctx.fill();
+        // ---- tool pegboard on the back wall (left) ----
+        var pgX = -718, pgY = -444, pgW = 234, pgH = 72;
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        roundPath(ctx, pgX + 4, pgY + 4, pgW, pgH, 5); ctx.fill();
+        ctx.fillStyle = '#33404c';
+        roundPath(ctx, pgX, pgY, pgW, pgH, 5); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,157,61,.55)'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = 'rgba(0,0,0,.22)';
+        for (var phx = pgX + 10; phx < pgX + pgW - 6; phx += 13) {
+            for (var phy = pgY + 10; phy < pgY + pgH - 6; phy += 13) {
+                ctx.beginPath(); ctx.arc(phx, phy, 1.1, 0, TAU); ctx.fill();
+            }
+        }
+        // wrenches on the board
+        for (var pw = 0; pw < 5; pw++) {
+            var pwx = pgX + 22 + pw * 30, pwy = pgY + 18, pwh = 28 + (pw % 2) * 10;
+            ctx.strokeStyle = '#d7dee8'; ctx.lineWidth = 3.2;
+            ctx.beginPath(); ctx.moveTo(pwx, pwy); ctx.lineTo(pwx, pwy + pwh); ctx.stroke();
+            ctx.beginPath(); ctx.arc(pwx, pwy, 4.2, 0.9, 5.4); ctx.stroke();
+            ctx.beginPath(); ctx.arc(pwx, pwy + pwh, 4.2, 0.9, 5.4); ctx.stroke();
+        }
+        // screwdrivers and hammer
+        for (var ps = 0; ps < 4; ps++) {
+            var psx = pgX + 180 + (ps % 2) * 18, psy = pgY + 14 + Math.floor(ps / 2) * 30;
+            ctx.fillStyle = ps % 2 ? '#ff6b3d' : '#ffd166';
+            roundPath(ctx, psx, psy, 6, 13, 2); ctx.fill();
+            ctx.strokeStyle = '#bfc8d4'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(psx + 3, psy + 13); ctx.lineTo(psx + 3, psy + 25); ctx.stroke();
+        }
+        ctx.strokeStyle = '#9a6a3f'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(pgX + 166, pgY + 50); ctx.lineTo(pgX + 166, pgY + 8); ctx.stroke();
+        ctx.fillStyle = '#cfd6df';
+        roundPath(ctx, pgX + 156, pgY + 4, 20, 9, 2); ctx.fill();
+        // hanging work light
+        ctx.strokeStyle = '#1a1e24'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(pgX + pgW / 2, pgY - 16); ctx.lineTo(pgX + pgW / 2, pgY - 4); ctx.stroke();
+        drawGlow(pgX + pgW / 2, pgY - 2, 44, '#ffe0b0', 0.35);
+        // ---- service desk counter ----
+        var dkX = 310, dkY = -330, dkW = 320, dkH = 60;
+        ctx.fillStyle = 'rgba(0,0,0,.45)';
+        roundPath(ctx, dkX + 6, dkY + 8, dkW, dkH, 7); ctx.fill();
+        var dg = ctx.createLinearGradient(0, dkY, 0, dkY + dkH);
+        dg.addColorStop(0, '#4a525d'); dg.addColorStop(1, '#2b313a');
+        ctx.fillStyle = dg;
+        roundPath(ctx, dkX, dkY, dkW, dkH, 7); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,157,61,.85)'; ctx.lineWidth = 2.4; ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.08)';
+        roundPath(ctx, dkX + 8, dkY + 6, dkW - 16, 10, 4); ctx.fill();
+        // register monitor
+        ctx.fillStyle = '#10151c';
+        roundPath(ctx, dkX + 26, dkY - 20, 104, 58, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.7)'; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.fillStyle = '#0a1620';
+        roundPath(ctx, dkX + 32, dkY - 14, 92, 36, 3); ctx.fill();
+        ctx.fillStyle = '#5fe7ff';
+        ctx.font = '800 8px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('FULL CAR REPAIR', dkX + 78, dkY - 1);
+        ctx.fillStyle = '#ffd166';
+        ctx.font = '900 11px ' + FONT;
+        ctx.fillText('\u00a520,000', dkX + 78, dkY + 15);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#3c4652';
+        roundPath(ctx, dkX + 46, dkY + 38, 64, 10, 3); ctx.fill();
+        // keyboard
+        ctx.fillStyle = '#1a2028';
+        roundPath(ctx, dkX + 140, dkY + 16, 58, 22, 4); ctx.fill();
+        ctx.fillStyle = 'rgba(180,200,220,.45)';
+        for (var kb = 0; kb < 4; kb++) for (var kb2 = 0; kb2 < 3; kb2++) ctx.fillRect(dkX + 145 + kb * 12, dkY + 20 + kb2 * 5, 9, 3);
+        // service bell, clipboard, card reader
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath(); ctx.arc(dkX + 220, dkY + 30, 8, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#c79a36';
+        ctx.fillRect(dkX + 211, dkY + 30, 18, 3);
+        ctx.fillStyle = '#e9e2d2';
+        roundPath(ctx, dkX + 242, dkY + 14, 30, 38, 3); ctx.fill();
+        ctx.fillStyle = '#8b95a3';
+        ctx.fillRect(dkX + 248, dkY + 10, 18, 6);
+        ctx.strokeStyle = 'rgba(60,70,80,.6)'; ctx.lineWidth = 1.4;
+        for (var cl = 0; cl < 5; cl++) { ctx.beginPath(); ctx.moveTo(dkX + 248, dkY + 21 + cl * 5); ctx.lineTo(dkX + 266, dkY + 21 + cl * 5); ctx.stroke(); }
+        ctx.fillStyle = '#262d36';
+        roundPath(ctx, dkX + 288, dkY + 18, 22, 28, 4); ctx.fill();
+        ctx.fillStyle = '#7dffb0';
+        ctx.fillRect(dkX + 292, dkY + 22, 14, 7);
+        ctx.fillStyle = 'rgba(190,210,225,.6)';
+        for (var ck = 0; ck < 3; ck++) for (var ck2 = 0; ck2 < 3; ck2++) ctx.fillRect(dkX + 292 + ck * 5, dkY + 32 + ck2 * 4, 3, 2);
+        ctx.fillStyle = '#ffb347';
+        ctx.font = '800 8px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('SERVICE DESK', dkX + dkW / 2 + 30, dkY + 54);
+        ctx.textAlign = 'left';
+        // ---- tire rack on the left wall ----
+        var trX = -720, trY = -92, trW = 78, trH = 274;
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        roundPath(ctx, trX + 5, trY + 5, trW, trH, 4); ctx.fill();
+        ctx.fillStyle = '#252c35';
+        roundPath(ctx, trX, trY, trW, trH, 4); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,157,61,.55)'; ctx.lineWidth = 2; ctx.stroke();
+        for (var trr = 0; trr < 4; trr++) {
+            var try2 = trY + 10 + trr * 65;
+            ctx.fillStyle = 'rgba(160,180,200,.25)';
+            ctx.fillRect(trX + 4, try2 + 57, trW - 8, 4);
+            for (var tc = 0; tc < 2; tc++) {
+                var tcx = trX + 20 + tc * 37, tcy = try2 + 27;
+                ctx.fillStyle = '#0e1216';
+                ctx.beginPath(); ctx.arc(tcx, tcy, 17, 0, TAU); ctx.fill();
+                ctx.strokeStyle = '#2f3742'; ctx.lineWidth = 2;
+                for (var td = 0; td < 8; td++) {
+                    var tda = td * 0.785;
+                    ctx.beginPath(); ctx.arc(tcx, tcy, 13, tda, tda + 0.35); ctx.stroke();
+                }
+                ctx.fillStyle = '#5d6774';
+                ctx.beginPath(); ctx.arc(tcx, tcy, 7, 0, TAU); ctx.fill();
+                ctx.fillStyle = '#1a1f26';
+                ctx.beginPath(); ctx.arc(tcx, tcy, 3.4, 0, TAU); ctx.fill();
+            }
+        }
+        ctx.fillStyle = '#ffd166';
+        ctx.font = '800 7px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('TYRES', trX + trW / 2, trY + 12);
+        ctx.textAlign = 'left';
+        // ---- red tool chest ----
+        var tcX = -706, tcY = 200, tcW = 72, tcH = 98;
+        ctx.fillStyle = 'rgba(0,0,0,.4)';
+        roundPath(ctx, tcX + 5, tcY + 5, tcW, tcH, 6); ctx.fill();
+        var tg = ctx.createLinearGradient(tcX, 0, tcX + tcW, 0);
+        tg.addColorStop(0, '#b3262b'); tg.addColorStop(0.5, '#dc363b'); tg.addColorStop(1, '#9e1f24');
+        ctx.fillStyle = tg;
+        roundPath(ctx, tcX, tcY, tcW, tcH, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(30,8,10,.8)'; ctx.lineWidth = 2; ctx.stroke();
+        for (var drw = 0; drw < 4; drw++) {
+            var dy2 = tcY + 8 + drw * 22;
+            ctx.fillStyle = 'rgba(0,0,0,.22)';
+            ctx.fillRect(tcX + 6, dy2, tcW - 12, 18);
+            ctx.fillStyle = 'rgba(255,255,255,.12)';
+            ctx.fillRect(tcX + 6, dy2, tcW - 12, 3);
+            ctx.fillStyle = '#cfd6df';
+            roundPath(ctx, tcX + 22, dy2 + 7, tcW - 44, 4, 2); ctx.fill();
+        }
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath(); ctx.arc(tcX + tcW / 2, tcY + tcH + 1, 5, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#1a1f26';
+        ctx.beginPath(); ctx.arc(tcX + tcW / 2, tcY + tcH + 1, 2, 0, TAU); ctx.fill();
+        // ---- oil drums ----
+        var drumP = [[-688, 356, '#e06a2b'], [-645, 398, '#3c7fb8'], [-692, 405, '#c9a227']];
+        for (var dm2 = 0; dm2 < drumP.length; dm2++) {
+            var dpx = drumP[dm2][0], dpy = drumP[dm2][1];
+            ctx.fillStyle = 'rgba(0,0,0,.35)';
+            ctx.beginPath(); ctx.ellipse(dpx + 3, dpy + 4, 23, 23, 0, 0, TAU); ctx.fill();
+            ctx.fillStyle = drumP[dm2][2];
+            ctx.beginPath(); ctx.arc(dpx, dpy, 21, 0, TAU); ctx.fill();
+            ctx.strokeStyle = 'rgba(20,24,30,.6)'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(dpx, dpy, 15, 0, TAU); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(dpx, dpy, 21, Math.PI * 1.05, Math.PI * 1.55); ctx.stroke();
+            ctx.fillStyle = '#1b2028';
+            ctx.beginPath(); ctx.arc(dpx + 5, dpy - 4, 4.5, 0, TAU); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.35)';
+            ctx.fillRect(dpx - 9, dpy + 1, 18, 3);
+        }
+        // ---- workbench along the bottom wall ----
+        var wbX = -682, wbY = 404, wbW = 430, wbH = 60;
+        ctx.fillStyle = 'rgba(0,0,0,.45)';
+        roundPath(ctx, wbX + 5, wbY + 6, wbW, wbH, 6); ctx.fill();
+        var wbg = ctx.createLinearGradient(0, wbY, 0, wbY + wbH);
+        wbg.addColorStop(0, '#6b4d33'); wbg.addColorStop(1, '#3d2c1e');
+        ctx.fillStyle = wbg;
+        roundPath(ctx, wbX, wbY, wbW, wbH, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,157,61,.6)'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.strokeStyle = 'rgba(20,14,10,.35)'; ctx.lineWidth = 1.4;
+        for (var wb = wbX + 40; wb < wbX + wbW - 30; wb += 56) {
+            ctx.beginPath(); ctx.moveTo(wb, wbY + 4); ctx.lineTo(wb + 10, wbY + wbH - 4); ctx.stroke();
+        }
+        // bench vise
+        ctx.fillStyle = '#3c4652';
+        roundPath(ctx, wbX + 22, wbY + 14, 34, 30, 4); ctx.fill();
+        ctx.fillStyle = '#8b95a3';
+        roundPath(ctx, wbX + 28, wbY + 8, 22, 14, 3); ctx.fill();
+        ctx.fillStyle = '#cfd6df';
+        roundPath(ctx, wbX + 47, wbY + 2, 8, 34, 3); ctx.fill();
+        // wrenches and screwdrivers laid on the bench
+        for (var bw = 0; bw < 4; bw++) {
+            var bwx = wbX + 84 + bw * 46, bwy = wbY + 16 + (bw % 2) * 20;
+            ctx.strokeStyle = '#d7dee8'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(bwx, bwy); ctx.lineTo(bwx + 27, bwy); ctx.stroke();
+            ctx.beginPath(); ctx.arc(bwx, bwy, 4.2, 0.8, 5.5); ctx.stroke();
+            ctx.beginPath(); ctx.arc(bwx + 27, bwy, 4.2, 0.8, 5.5); ctx.stroke();
+        }
+        // parts tray with bolts
+        ctx.fillStyle = '#232a33';
+        roundPath(ctx, wbX + 282, wbY + 12, 62, 36, 4); ctx.fill();
+        ctx.strokeStyle = 'rgba(160,180,200,.35)'; ctx.lineWidth = 1.4; ctx.stroke();
+        for (var bl2 = 0; bl2 < 12; bl2++) {
+            ctx.fillStyle = bl2 % 3 === 0 ? '#ffd166' : '#a3adba';
+            ctx.beginPath(); ctx.arc(wbX + 290 + (bl2 % 6) * 8, wbY + 20 + Math.floor(bl2 / 6) * 13, 2.4, 0, TAU); ctx.fill();
+        }
+        // oil can and blue manual
+        ctx.fillStyle = '#c9a227';
+        roundPath(ctx, wbX + 356, wbY + 14, 24, 28, 5); ctx.fill();
+        ctx.strokeStyle = '#c9a227'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(wbX + 378, wbY + 20); ctx.lineTo(wbX + 396, wbY + 8); ctx.stroke();
+        ctx.fillStyle = '#3c7fb8';
+        roundPath(ctx, wbX + 398, wbY + 34, 28, 20, 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.65)';
+        ctx.fillRect(wbX + 402, wbY + 38, 20, 3);
+        ctx.fillRect(wbX + 402, wbY + 44, 14, 2.4);
+        // ---- waiting car parked at the right ----
+        var waitX = 462, waitY = 196;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,214,102,.5)'; ctx.lineWidth = 3;
+        ctx.strokeRect(waitX - 112, waitY - 34, 224, 98);
+        ctx.fillStyle = 'rgba(190,215,235,.4)';
+        ctx.font = '800 9px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('WAITING / DROP-OFF', waitX, waitY + 84);
+        ctx.textAlign = 'left';
+        ctx.translate(waitX, waitY);
+        ctx.rotate(-0.08);
+        ctx.translate(-waitX, -waitY);
+        drawRepairShopCar(waitX, waitY, 182, 80, '#3f6fa8', 'sedan', 0.72, t, 'idle', false, 0);
+        ctx.restore();
+        // ---- parts shelves on the right wall ----
+        var shX = 678, shY = -244, shW = 54, shH = 300;
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        roundPath(ctx, shX + 4, shY + 4, shW, shH, 4); ctx.fill();
+        ctx.fillStyle = '#252c35';
+        roundPath(ctx, shX, shY, shW, shH, 4); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.4)'; ctx.lineWidth = 2; ctx.stroke();
+        var boxCols = ['#e06a2b', '#3c7fb8', '#c9a227', '#6a8f5a', '#b04a8a', '#d7dee8'];
+        for (var sh2 = 0; sh2 < 5; sh2++) {
+            var shy2 = shY + 10 + sh2 * 58;
+            ctx.fillStyle = 'rgba(160,180,200,.25)';
+            ctx.fillRect(shX + 4, shy2 + 48, shW - 8, 4);
+            for (var sb3 = 0; sb3 < 2; sb3++) {
+                var sbx = shX + 7 + sb3 * 23;
+                ctx.fillStyle = boxCols[(sh2 * 2 + sb3) % boxCols.length];
+                roundPath(ctx, sbx, shy2 + 12 + (sb3 % 2) * 6, 19, 32 - (sb3 % 2) * 6, 3); ctx.fill();
+                ctx.fillStyle = 'rgba(255,255,255,.3)';
+                ctx.fillRect(sbx + 4, shy2 + 20 + (sb3 % 2) * 6, 11, 3);
+            }
+        }
+        // ---- overhead lamps: warm light cones and fixtures ----
+        var lampP = [[-520, -330], [140, -330], [-500, 326], [160, 326]];
+        for (var lp = 0; lp < lampP.length; lp++) {
+            var lx2 = lampP[lp][0], ly2 = lampP[lp][1];
+            drawGlow(lx2, ly2, 300, '#ffe0b0', 0.12);
+            ctx.fillStyle = '#1a1f26';
+            roundPath(ctx, lx2 - 30, ly2 - 7, 60, 14, 6); ctx.fill();
+            ctx.fillStyle = '#ffefcf';
+            roundPath(ctx, lx2 - 24, ly2 - 3, 48, 6, 3); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,225,170,.35)'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(lx2 - 36, ly2); ctx.lineTo(lx2 + 36, ly2); ctx.stroke();
+        }
+        // decorative wrench emblem on the floor near the desk
+        ctx.save();
+        ctx.translate(300, -120);
+        ctx.rotate(-0.5);
+        ctx.strokeStyle = 'rgba(255,214,102,.16)'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-36, 0); ctx.lineTo(30, 0); ctx.stroke();
+        ctx.beginPath(); ctx.arc(40, 0, 14, 0.9, 5.4); ctx.stroke();
+        ctx.restore();
+    }
+
     function drawWarehouseScene() {
         var wh = S.wh;
         if (!wh) return;
@@ -21496,7 +22948,8 @@
         var floorCol = {
             casino: '#22182c', restaurant: '#241c16', apartment: '#1e1c26',
             house: '#1c241b', shop: '#231b26', jail: '#141c26',
-            bank: '#1a2029', warehouse: '#171b21', hospital: '#182c2c', metro: '#1a253a', shooting: '#2b1414'
+            bank: '#1a2029', warehouse: '#171b21', hospital: '#182c2c', metro: '#1a253a', shooting: '#2b1414',
+            repairshop: '#22262c'
         }[kind] || '#171b21';
         // floor
         ctx.fillStyle = floorCol;
@@ -21544,6 +22997,7 @@
         if (kind === 'gasstation') drawGasInterior(wh, hw, hh);
         if (kind === 'barber') drawBarberInterior(wh, hw, hh);
         if (kind === 'phonecase') drawPhoneShopInterior(wh, hw, hh);
+        if (kind === 'repairshop') drawRepairShopInterior(wh, hw, hh);
         // exit door
         var d = wh.door;
         ctx.fillStyle = '#0a0e13';
@@ -24989,6 +26443,7 @@
                 ctx.textAlign = 'left';
                 if (inHere) drawGlow(bay.x + bay.w / 2, bay.y + bay.h / 2, 90, '#7dffb0', 0.16);
             }
+            if (b.kind === 'repairshop') drawRepairShopExterior(b, lift);
         }
 
         if (S.anim && S.anim.type === 'enterBuilding') drawBuildingEntryDoor(S.anim);
@@ -25479,19 +26934,19 @@
             for (i = 0; i < S.skids.length; i++) {
                 var sk = S.skids[i];
                 var skAge = S.time - sk.t;
-                if (skAge > 13) continue;
+                if (skAge > 10) continue;
                 if (!inView(sk.x1, sk.y1, 120)) continue;
-                var skFade = 1 - skAge / 13;
-                var skWidth = (sk.w || 4) * (0.45 + 0.55 * skFade);
+                var skFade = 1 - skAge / 10;
+                var skWidth = (sk.w || 4) * (0.55 + 0.45 * skFade);
                 // soft rubber dust edge
-                ctx.strokeStyle = 'rgba(28,24,22,' + (0.16 * skFade).toFixed(3) + ')';
-                ctx.lineWidth = skWidth + 3;
+                ctx.strokeStyle = 'rgba(28,24,22,' + (0.11 * skFade).toFixed(3) + ')';
+                ctx.lineWidth = skWidth + 2;
                 ctx.beginPath();
                 ctx.moveTo(sk.x1, sk.y1);
                 ctx.lineTo(sk.x2, sk.y2);
                 ctx.stroke();
                 // dark rubber core
-                ctx.strokeStyle = 'rgba(5,6,8,' + (0.56 * skFade).toFixed(3) + ')';
+                ctx.strokeStyle = 'rgba(5,6,8,' + (0.48 * skFade).toFixed(3) + ')';
                 ctx.lineWidth = skWidth;
                 ctx.beginPath();
                 ctx.moveTo(sk.x1, sk.y1);
