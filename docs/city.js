@@ -2145,7 +2145,7 @@
         } catch (e) { return 'Error: ' + (e && e.message ? e.message : e); }
     }
     function cityConsoleAIStream(messages, useTools, outEl) {
-        var body = { model: 'nemotron-3-ultra-550b-a55b', messages: messages, temperature: 0.2, max_tokens: 4096, stream: true };
+        var body = { model: 'nemotron-3.5-super-vl-120b-a12b', messages: messages, temperature: 0.2, max_tokens: 4096, stream: true };
         if (useTools) { body.tools = CONSOLE_AI_TOOLS; body.tool_choice = 'auto'; }
         return fetch('https://milo-proxy.masonwongyijie-c99.workers.dev', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (res) {
             if (!res.ok) return res.text().then(function (t) { throw new Error('HTTP ' + res.status + ' ' + String(t).slice(0, 120)); });
