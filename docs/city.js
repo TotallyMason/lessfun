@@ -2118,16 +2118,19 @@
     window.cityConsoleClearFrames = cityConsoleClearFrames;
 
     var CONSOLE_AI_TOOLS = [
-        { type: 'function', function: { name: 'read_file', description: 'Read a source file from the LessFun site.', parameters: { type: 'object', properties: { path: { type: 'string', description: 'Relative path, e.g. city.js, app.js, style.css' } }, required: ['path'] } } },
+        { type: 'function', function: { name: 'read_file', description: 'Read a source file from the LessFun site. Use offset and limit to read a section.', parameters: { type: 'object', properties: { path: { type: 'string', description: 'Relative path, e.g. city.js, app.js, style.css' }, offset: { type: 'number', description: 'Start line (0-based). Default 0.' }, limit: { type: 'number', description: 'Max lines to return. Default 120.' } }, required: ['path'] } } },
         { type: 'function', function: { name: 'search_code', description: 'Search a source file for a pattern (regex). Returns matching lines with line numbers.', parameters: { type: 'object', properties: { pattern: { type: 'string' }, path: { type: 'string' } }, required: ['pattern', 'path'] } } }
     ];
-    async function cityConsoleReadFile(path) {
+    async function cityConsoleReadFile(path, offset, limit) {
         try {
             var res = await fetch(String(path || '').trim());
             if (!res.ok) return 'Error: HTTP ' + res.status;
             var text = await res.text();
-            if (text.length > 12000) text = text.slice(0, 12000) + '\n...[truncated]';
-            return text;
+            var lines = text.split('\n');
+            var start = Math.max(0, Number(offset) || 0);
+            var max = Math.min(Math.max(Number(limit) || 120, 1), 300);
+            var slice = lines.slice(start, start + max);
+            return 'Lines ' + start + '-' + (start + slice.length - 1) + ' of ' + lines.length + ':\n' + slice.join('\n');
         } catch (e) { return 'Error: ' + (e && e.message ? e.message : e); }
     }
     async function cityConsoleSearchCode(pattern, path) {
@@ -2234,7 +2237,7 @@
                         try { args = JSON.parse((tc.function && tc.function.arguments) || '{}'); } catch (e) {}
                         out.textContent += '\n> ' + name + '(' + JSON.stringify(args) + ')\n';
                         var toolOut = 'Error: unknown tool.';
-                        if (name === 'read_file') toolOut = await cityConsoleReadFile(args.path);
+                        if (name === 'read_file') toolOut = await cityConsoleReadFile(args.path, args.offset, args.limit);
                         else if (name === 'search_code') toolOut = await cityConsoleSearchCode(args.pattern, args.path);
                         out.textContent += String(toolOut).slice(0, 800) + '\n';
                         out.scrollTop = out.scrollHeight;
