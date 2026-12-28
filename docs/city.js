@@ -27390,6 +27390,77 @@
         }
     }
 
+    var ROOF_BILLBOARD_ADS = [
+        { bg: '#13213a', accent: '#5fe7ff', title: 'VESPERA', sub: 'POWER THE NIGHT', text: '#dff8ff' },
+        { bg: '#2b1320', accent: '#ff5f8f', title: 'KABUKICHO', sub: 'OPEN ALL NIGHT', text: '#ffe3ee' },
+        { bg: '#1d2b18', accent: '#8dff9a', title: 'KICHIJOJI', sub: 'TASTE THE CITY', text: '#eaffea' },
+        { bg: '#2b2110', accent: '#ffd166', title: 'GOLDEN HANKO', sub: 'PLAY \u00b7 WIN \u00b7 REPEAT', text: '#fff3d0' },
+        { bg: '#1a1b2c', accent: '#b388ff', title: 'NEON SKY', sub: 'LIVE ABOVE IT ALL', text: '#f0e8ff' },
+        { bg: '#0f2c2b', accent: '#5fe7ff', title: 'VESPERA AIR', sub: 'FLY THE WORLD', text: '#e0fbff' },
+        { bg: '#241a12', accent: '#ff9d3d', title: 'CUSTOMS', sub: 'MAKE IT YOURS', text: '#fff0df' },
+        { bg: '#2c1410', accent: '#ff7a2f', title: 'PERFORMANCE', sub: 'TUNE IT UP', text: '#fff0e4' },
+        { bg: '#262010', accent: '#ffd166', title: 'GINZA', sub: 'SHINE BRIGHT', text: '#fff4cf' },
+        { bg: '#10242b', accent: '#59e0ff', title: 'MIZUHO', sub: 'CITY BANKING', text: '#e2f8ff' }
+    ];
+    function drawRoofBillboard(b, lift) {
+        var adIdx = b._bbAd;
+        if (adIdx == null) {
+            adIdx = b._bbAd = Math.floor(hash((b.seed || 1) + 31.7, 811) * ROOF_BILLBOARD_ADS.length) % ROOF_BILLBOARD_ADS.length;
+        }
+        var ad = ROOF_BILLBOARD_ADS[adIdx];
+        var bw = Math.min(b.w - 14, 118);
+        var bh = Math.min(38, Math.max(22, b.h * 0.3));
+        var roofTop = b.y - lift;
+        var bx = b.x + (b.w - bw) / 2;
+        var by = roofTop + Math.min(b.h - bh - 6, b.h * 0.55);
+        by = clamp(by, roofTop + 4, roofTop + b.h - bh - 4);
+        var t = S.time || 0;
+        // roof shadow and steel frame
+        ctx.fillStyle = 'rgba(0,0,0,.42)';
+        roundPath(ctx, bx + 5, by + 7, bw, bh, 4); ctx.fill();
+        ctx.fillStyle = '#0b0f15';
+        roundPath(ctx, bx - 4, by - 4, bw + 8, bh + 8, 4); ctx.fill();
+        // light screen with a dark gradient
+        var g = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+        g.addColorStop(0, ad.bg);
+        g.addColorStop(1, '#080b10');
+        ctx.fillStyle = g;
+        ctx.fillRect(bx, by, bw, bh);
+        // moving sheen and scanlines
+        var sheen = ((t * 0.25 + adIdx * 0.37) % 1);
+        var sx = bx - bw * 0.3 + sheen * bw * 1.6;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
+        ctx.fillStyle = 'rgba(255,255,255,.08)';
+        ctx.beginPath(); ctx.moveTo(sx, by); ctx.lineTo(sx + 18, by); ctx.lineTo(sx + 2, by + bh); ctx.lineTo(sx - 16, by + bh); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,.16)';
+        for (var sl = by + 2; sl < by + bh; sl += 4) ctx.fillRect(bx, sl, bw, 1);
+        ctx.restore();
+        // accent border and top light bar
+        ctx.strokeStyle = ad.accent;
+        ctx.lineWidth = 2;
+        roundPath(ctx, bx + 0.5, by + 0.5, bw - 1, bh - 1, 3); ctx.stroke();
+        ctx.fillStyle = ad.accent;
+        ctx.fillRect(bx + 6, by - 1, bw - 12, 2.5);
+        // title and caption fitted to the board width
+        var titleSize = Math.max(7, Math.min(14, bh * 0.55, (bw - 14) / (ad.title.length * 0.62)));
+        ctx.fillStyle = ad.text;
+        ctx.font = '900 ' + titleSize.toFixed(1) + 'px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText(ad.title, bx + bw / 2, by + bh * 0.48);
+        var subSize = Math.max(5, Math.min(8, bh * 0.3, (bw - 14) / (ad.sub.length * 0.52)));
+        ctx.fillStyle = ad.accent;
+        ctx.font = '800 ' + subSize.toFixed(1) + 'px ' + FONT;
+        ctx.fillText(ad.sub, bx + bw / 2, by + bh * 0.73);
+        ctx.textAlign = 'left';
+        // blinking corner lamps
+        var blink = Math.sin(t * 4 + adIdx) > 0;
+        ctx.fillStyle = blink ? '#ff5a5a' : '#5b2222';
+        ctx.beginPath(); ctx.arc(bx + 5, by + 5, 1.8, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(bx + bw - 5, by + 5, 1.8, 0, TAU); ctx.fill();
+        drawGlow(bx + bw / 2, by + bh / 2, Math.max(bw, 84), ad.accent, 0.18);
+    }
+
     function drawWedgeBuilding(b, lift) {
         var c = b.wedge.c, X = b.x, Y = b.y, w = b.w, h = b.h;
         // ground shadow (offset down-right, chamfered)
@@ -28979,6 +29050,10 @@
             if (b.kind === 'repairshop') drawRepairShopExterior(b, lift);
             if (b.kind === 'customshop') drawCustomShopExterior(b, lift);
             if (b.kind === 'perfshop') drawPerfShopExterior(b, lift);
+            if (!ENTERABLE[b.kind]) {
+                if (b._bbOn === undefined) b._bbOn = (b.w >= 54 && b.h >= 46 && hash((b.seed || 1) + 17.3, 809) < 0.10);
+                if (b._bbOn) drawRoofBillboard(b, lift);
+            }
         }
 
         if (S.anim && S.anim.type === 'enterBuilding') drawBuildingEntryDoor(S.anim);
