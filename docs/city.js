@@ -617,12 +617,23 @@
         src.loop = true;
         var gain = sound.ctx.createGain();
         gain.gain.value = 0;
+        var filter = null;
+        if (name === 'drift') {
+            filter = sound.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 2600;
+            filter.Q.value = 0.8;
+        }
         var pan = sound.ctx.createStereoPanner ? sound.ctx.createStereoPanner() : null;
         src.connect(gain);
-        if (pan) { gain.connect(pan); pan.connect(sound.master); }
+        if (filter) {
+            gain.connect(filter);
+            if (pan) { filter.connect(pan); pan.connect(sound.master); }
+            else filter.connect(sound.master);
+        } else if (pan) { gain.connect(pan); pan.connect(sound.master); }
         else gain.connect(sound.master);
         try { src.start(0); } catch (e) { return null; }
-        loop = sound.loops[name] = { src: src, gain: gain, pan: pan };
+        loop = sound.loops[name] = { src: src, gain: gain, pan: pan, filter: filter };
         return loop;
     }
 
@@ -826,7 +837,7 @@
             setAudioLoop('engine', 'engine', 0, 1, 0);
         }
 
-        var driftVolTarget = 0, driftRateTarget = 1;
+        var driftVolTarget = 0, driftRateTarget = 1, driftCutTarget = 2200;
         if (live && car && !car.tank && !car.heli && !car.boat) {
             var ssp = len(car.vx, car.vy);
             var sfx = Math.cos(car.angle), sfy = Math.sin(car.angle);
@@ -843,16 +854,23 @@
                 var steer = Math.min(1, Math.abs(car.steer || 0));
                 driftVolTarget = clamp(0.14 + 0.5 * slipN + 0.24 * speedN + (sHand ? 0.1 : 0) + 0.08 * steer, 0.12, 0.8);
                 if (!paved) driftVolTarget *= 0.62;
-                driftVolTarget *= 0.9 + 0.1 * Math.sin(S.time * 15 + slip * 6);
+                var flutterAmt = 0.07 * Math.min(1, slipN);
+                driftVolTarget *= 1 - flutterAmt + flutterAmt * Math.sin(S.time * 15 + slip * 6);
                 driftRateTarget = 0.84 + 0.26 * speedN + 0.1 * slipN - (sHand ? 0.05 : 0) + 0.025 * Math.sin(S.time * 5.3 + slip * 3);
                 if (!paved) driftRateTarget = 0.62 + 0.16 * speedN;
                 driftRateTarget = clamp(driftRateTarget, 0.55, 1.35);
+                var slipMix = clamp(slipN * 0.65 + speedN * 0.35, 0, 1.2);
+                driftCutTarget = paved ? 650 + 3000 * slipMix : 380 + 700 * speedN;
             }
         }
-        var _ds = sound.driftSmooth || (sound.driftSmooth = { vol: 0, rate: 1 });
+        var _ds = sound.driftSmooth || (sound.driftSmooth = { vol: 0, rate: 1, cut: 2200 });
         _ds.vol += (driftVolTarget - _ds.vol) * Math.min(1, dt * 9);
         _ds.rate += (driftRateTarget - _ds.rate) * Math.min(1, dt * 5);
+        _ds.cut += (driftCutTarget - _ds.cut) * Math.min(1, dt * 6);
         if (_ds.vol > 0.001 || sound.loops.drift) setAudioLoop('drift', 'drift', _ds.vol, _ds.rate, 0);
+        if (sound.loops.drift && sound.loops.drift.filter) {
+            sound.loops.drift.filter.frequency.setTargetAtTime(_ds.cut, sound.ctx.currentTime, 0.09);
+        }
 
         if (live && car && car.tank) {
             var tsp = len(car.vx, car.vy);

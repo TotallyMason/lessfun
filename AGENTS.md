@@ -6,3 +6,4 @@
 - Silence enforced: all output fields must be empty except final answer.
 - No reasoning, explanation, or meta-communication in any output field.
 - When you reach a milestone in the task the user gave you, write one or two short sentences about what you did and how you did it.
+- Never sleep or wait unless the project truly needs it (for example, waiting for a build or a real command result). Do not waste time on pointless sleeps or idle waiting; continue useful work instead.
