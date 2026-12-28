@@ -147,7 +147,11 @@
         voice_local_01: 'npc/local_01.mp3', voice_local_02: 'npc/local_02.mp3', voice_local_03: 'npc/local_03.mp3',
         voice_local_04: 'npc/local_04.mp3', voice_local_05: 'npc/local_05.mp3', voice_local_06: 'npc/local_06.mp3',
         voice_local_07: 'npc/local_07.mp3', voice_local_08: 'npc/local_08.mp3', voice_local_09: 'npc/local_09.mp3',
-        voice_local_10: 'npc/local_10.mp3', voice_local_11: 'npc/local_11.mp3', voice_local_12: 'npc/local_12.mp3'
+        voice_local_10: 'npc/local_10.mp3', voice_local_11: 'npc/local_11.mp3', voice_local_12: 'npc/local_12.mp3',
+        voice_business_01: 'npc/business_01.mp3', voice_business_02: 'npc/business_02.mp3', voice_business_03: 'npc/business_03.mp3',
+        voice_business_04: 'npc/business_04.mp3', voice_business_05: 'npc/business_05.mp3', voice_business_06: 'npc/business_06.mp3',
+        voice_business_07: 'npc/business_07.mp3', voice_business_08: 'npc/business_08.mp3', voice_business_09: 'npc/business_09.mp3',
+        voice_business_10: 'npc/business_10.mp3', voice_business_11: 'npc/business_11.mp3', voice_business_12: 'npc/business_12.mp3'
     };
     var AUDIO_VER = '20261228';
 
@@ -660,7 +664,8 @@
         return PED_ROLE_LINES[role] || PED_ROLE_LINES.local;
     }
     var NPC_VOICE_LINES = {
-        local: ['voice_local_01', 'voice_local_02', 'voice_local_03', 'voice_local_04', 'voice_local_05', 'voice_local_06', 'voice_local_07', 'voice_local_08', 'voice_local_09', 'voice_local_10', 'voice_local_11', 'voice_local_12']
+        local: ['voice_local_01', 'voice_local_02', 'voice_local_03', 'voice_local_04', 'voice_local_05', 'voice_local_06', 'voice_local_07', 'voice_local_08', 'voice_local_09', 'voice_local_10', 'voice_local_11', 'voice_local_12'],
+        business: ['voice_business_01', 'voice_business_02', 'voice_business_03', 'voice_business_04', 'voice_business_05', 'voice_business_06', 'voice_business_07', 'voice_business_08', 'voice_business_09', 'voice_business_10', 'voice_business_11', 'voice_business_12']
     };
     var PED_URGENT_LINES = [
         'Somebody call the cops!',
