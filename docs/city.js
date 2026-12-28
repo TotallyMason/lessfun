@@ -8642,6 +8642,31 @@
         var label = pct <= 10 ? 'Wrecked' : (pct < 40 ? 'Heavily damaged' : (pct < 70 ? 'Damaged' : (pct < 90 ? 'Worn' : 'Good')));
         return { pct: pct, label: label };
     }
+    function cityGarageApplyDamageLook(car) {
+        if (!car) return;
+        var max = carHealth(car.style) || 140;
+        var hp = Number(car.health);
+        if (!isFinite(hp)) hp = max;
+        var dmg = clamp(1 - hp / max, 0, 1);
+        car.dents = car.dents || [];
+        car.crumpleF = car.crumpleF || 0;
+        car.crumpleR = car.crumpleR || 0;
+        car.glassBroken = car.glassBroken || 0;
+        if (dmg <= 0.25) {
+            car.dents = [];
+            car.crumpleF = 0; car.crumpleR = 0; car.glassBroken = 0;
+            return;
+        }
+        var want = Math.min(8, Math.max(2, Math.round(dmg * 10)));
+        while (car.dents.length < want) {
+            car.dents.push({ x: rnd(-(car.w || 46) * 0.34, (car.w || 46) * 0.34), y: rnd(-(car.h || 24) * 0.28, (car.h || 24) * 0.28), s: rnd(2.2, 3.6) });
+        }
+        if (dmg > 0.55) {
+            car.crumpleF = Math.max(car.crumpleF, (dmg - 0.55) * 0.9);
+            car.crumpleR = Math.max(car.crumpleR, (dmg - 0.45) * 0.55);
+        }
+        if (dmg > 0.75) car.glassBroken = Math.max(car.glassBroken, Math.min(3, Math.round(dmg * 3)));
+    }
     function citySaveDrivenCarCondition(car) {
         if (!car || !car.style) return;
         var hp = Number(car.health);
@@ -8739,6 +8764,7 @@
             if (car.kind === 'player') car.kind = 'parked';
             if (it.color) car.color = it.color;
             car.health = it.health != null && it.health > 0 ? Math.min(carHealth(car.style), it.health) : savedCarHealth(car.style);
+            cityGarageApplyDamageLook(car);
             try { localStorage.setItem(CAR_LAST_KEY, car.style || 'sedan'); } catch (e) {}
             car.garage = true;
             toast('Moved ' + car.style + ' to you', '#7dffb0');
@@ -8764,6 +8790,7 @@
             var dims = (typeof carDims === 'function') ? carDims(car.style) : { w: car.w, h: car.h };
             car.w = dims.w; car.h = dims.h;
             car.health = it.health != null && it.health > 0 ? Math.min(carHealth(car.style), it.health) : savedCarHealth(car.style);
+            cityGarageApplyDamageLook(car);
             try { localStorage.setItem(CAR_LAST_KEY, car.style || 'sedan'); } catch (e) {}
             car.color = it.color || car.color;
             car.driver = 'none'; car.dead = false; car.garage = true;
@@ -18079,6 +18106,7 @@
             var dims = carDims(car.style);
             car.w = dims.w; car.h = dims.h;
             car.health = data.health > 0 ? data.health : savedCarHealth(car.style);
+            cityGarageApplyDamageLook(car);
             try { localStorage.setItem(CAR_LAST_KEY, car.style || 'sedan'); } catch (e) {}
             car.color = data.color || car.color;
             car.driver = 'none'; car.dead = false; car.garage = true; car.lastPlayer = true;
