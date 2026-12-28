@@ -1737,7 +1737,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.866'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.867'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1751,7 +1751,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.866'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.867'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1833,7 +1833,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.866').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.867').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1841,7 +1841,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.866').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.867').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1851,7 +1851,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.866').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.867').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1859,7 +1859,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.866').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.867').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1867,7 +1867,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.866').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.867').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1876,7 +1876,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.866').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.867').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1884,7 +1884,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.866').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.867').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1893,7 +1893,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.866').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.867').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -1901,7 +1901,7 @@ function ensureTycoon() {
 function ensureSurvivors() {
     if (typeof window.openSurvivorsGame === 'function') return Promise.resolve();
     if (!survivorsPromise) {
-        survivorsPromise = loadScriptOnce('survivors.js?v=LessFun-Public-Beta-27.3.866').catch(function (error) { survivorsPromise = null; throw error; });
+        survivorsPromise = loadScriptOnce('survivors.js?v=LessFun-Public-Beta-27.3.867').catch(function (error) { survivorsPromise = null; throw error; });
     }
     return survivorsPromise;
 }
@@ -2887,6 +2887,25 @@ const MILO_TOOLS = [{
 }, {
     type: 'function',
     function: {
+        name: 'vfs_edit',
+        description: 'Edit a text file in the virtual filesystem without rewriting the whole file. Two modes: (1) search-and-replace: set old_text to the exact text to find (must occur exactly once) and new_text to the replacement. (2) line-based: set operation to replace/insert/delete with line (1-based) and optional end_line and content. Use for changing individual lines.',
+        parameters: {
+            type: 'object',
+            properties: {
+                path: { type: 'string', description: 'File path, e.g. /notes/todo.txt' },
+                old_text: { type: 'string', description: 'Exact text to find and replace (must occur exactly once). If set, new_text is used and line fields are ignored.' },
+                new_text: { type: 'string', description: 'Replacement text for old_text mode.' },
+                operation: { type: 'string', description: 'Line mode operation: replace, insert, or delete. Default replace.' },
+                line: { type: 'number', description: '1-based line number for line mode.' },
+                end_line: { type: 'number', description: 'Optional inclusive end line for range replace/delete.' },
+                content: { type: 'string', description: 'New text for line mode (lines separated by newlines).' }
+            },
+            required: ['path']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
         name: 'vfs_delete',
         description: 'Delete a file or empty folder from the virtual filesystem. Only delete when the user clearly asks.',
         parameters: {
@@ -3014,6 +3033,19 @@ const MILO_TOOLS = [{
                 code: { type: 'string', description: 'JavaScript code to run' }
             },
             required: ['code']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'run_web',
+        description: 'Run an HTML file from the virtual filesystem as an interactive live web app inside Helios. Linked CSS, JavaScript and image files from the VFS are bundled automatically. Use after writing HTML, CSS and JS files so the player can see and interact with the app. Call again after edits to reload.',
+        parameters: {
+            type: 'object',
+            properties: {
+                path: { type: 'string', description: 'Path to the HTML entry file, e.g. /app/index.html. Defaults to index.html in the current folder or /index.html.' }
+            },
+            required: []
         }
     }
 }, {
@@ -3147,6 +3179,66 @@ function executeVfsWrite(args) {
     obj[path] = { type: 'file', content: content };
     miloVfsSave(obj);
     return 'Wrote ' + content.length + ' chars to ' + path;
+}
+function executeVfsEdit(args) {
+    var path = miloVfsNorm(args && args.path);
+    var obj = miloVfsLoad();
+    if (!obj[path] || obj[path].type !== 'file') return 'Error: not a file: ' + path;
+    var content = String(obj[path].content || '');
+    // Mode 1: search-and-replace
+    if (args && args.old_text != null) {
+        var oldText = String(args.old_text);
+        var newText = String(args.new_text != null ? args.new_text : '');
+        if (!oldText) return 'Error: old_text is empty.';
+        var first = content.indexOf(oldText);
+        if (first < 0) return 'Error: old_text not found in ' + path;
+        var second = content.indexOf(oldText, first + oldText.length);
+        if (second >= 0) return 'Error: old_text found more than once in ' + path + '; make it unique.';
+        content = content.slice(0, first) + newText + content.slice(first + oldText.length);
+        obj[path].content = content;
+        miloVfsSave(obj);
+        return 'Edited ' + path + ': replaced ' + oldText.length + ' chars with ' + newText.length + ' chars.';
+    }
+    // Mode 2: line-based
+    var op = String(args && args.operation || 'replace').toLowerCase();
+    if (op !== 'replace' && op !== 'insert' && op !== 'delete') return 'Error: unknown operation: ' + op;
+    var lines = content.split(/\n/);
+    var lineNum = (args && args.line != null) ? Math.round(Number(args.line)) : 0;
+    if (op === 'insert') {
+        var insertAt;
+        if (!lineNum || lineNum <= 0) insertAt = 0;
+        else if (lineNum > lines.length) insertAt = lines.length;
+        else insertAt = lineNum - 1;
+        // insert before insertAt? We insert at position insertAt (0-based). line 1 => before first line (insertAt 0). line N => before line N (insertAt N-1). To append use line 0 or > length.
+        var insContent = String(args && args.content != null ? args.content : '');
+        var insLines = insContent === '' ? [] : insContent.split(/\n/);
+        lines.splice(insertAt, 0, ...insLines);
+        obj[path].content = lines.join('\n');
+        miloVfsSave(obj);
+        return 'Inserted ' + insLines.length + ' line(s) into ' + path + '.';
+    }
+    if (lineNum < 1 || lineNum > lines.length) return 'Error: line out of range (1-' + lines.length + ') in ' + path;
+    var endLine = (args && args.end_line != null) ? Math.round(Number(args.end_line)) : lineNum;
+    if (endLine < lineNum) endLine = lineNum;
+    if (endLine > lines.length) endLine = lines.length;
+    var startIdx = lineNum - 1;
+    var count = endLine - lineNum + 1;
+    if (op === 'delete') {
+        lines.splice(startIdx, count);
+        if (lines.length === 0) lines = [''];
+        obj[path].content = lines.join('\n');
+        miloVfsSave(obj);
+        return 'Deleted ' + count + ' line(s) from ' + path + '.';
+    }
+    // replace
+    var repContent = String(args && args.content != null ? args.content : '');
+    var repLines = repContent.split(/\n/);
+    if (repContent === '' ) repLines = [''];
+    lines.splice(startIdx, count, ...repLines);
+    if (lines.length === 0) lines = [''];
+    obj[path].content = lines.join('\n');
+    miloVfsSave(obj);
+    return 'Replaced line(s) ' + lineNum + '-' + endLine + ' in ' + path + ' with ' + repLines.length + ' line(s).';
 }
 function executeVfsDelete(args) {
     var path = miloVfsNorm(args && args.path);
@@ -3298,6 +3390,165 @@ function executeRunJs(args) {
     } catch (e) {
         return 'Error: ' + (e && e.message ? e.message : String(e));
     }
+}
+
+function miloVfsWebResolve(baseFile, ref) {
+    var raw = String(ref == null ? '' : ref).trim();
+    if (!raw || raw.charAt(0) === '#') return '';
+    raw = raw.replace(/[?#].*$/, '');
+    if (!raw) return '';
+    if (raw.slice(0, 2) === '//' || /^[a-z][a-z0-9+.-]*:/i.test(raw)) return '';
+    var baseDir = miloVfsParent(baseFile || '/');
+    var full = raw.charAt(0) === '/' ? raw : ((baseDir === '/' ? '' : baseDir) + '/' + raw);
+    var parts = full.split('/');
+    var stack = [];
+    for (var i = 0; i < parts.length; i++) {
+        var seg = parts[i];
+        if (!seg || seg === '.') continue;
+        if (seg === '..') { stack.pop(); continue; }
+        stack.push(seg);
+    }
+    return '/' + stack.join('/');
+}
+function miloVfsWebAttrs(tag) {
+    var attrs = {};
+    var re = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)[ ]*=[ ]*(?:"([^"]*)"|'([^']*)'|([^ >]+))/g;
+    var m;
+    while ((m = re.exec(tag)) !== null) attrs[m[1].toLowerCase()] = m[2] != null ? m[2] : (m[3] != null ? m[3] : (m[4] || ''));
+    return attrs;
+}
+function miloVfsWebAttr(tag, name) {
+    var attrs = miloVfsWebAttrs(tag);
+    var key = String(name).toLowerCase();
+    return Object.prototype.hasOwnProperty.call(attrs, key) ? attrs[key] : '';
+}
+function miloVfsWebSetAttr(tag, name, value) {
+    var safe = String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    var key = String(name).toLowerCase();
+    var found = false;
+    var out = tag.replace(/([a-zA-Z_:][-a-zA-Z0-9_:.]*)[ ]*=[ ]*(?:"[^"]*"|'[^']*'|[^ >]+)/g, function(m, attr) {
+        if (attr.toLowerCase() === key) { found = true; return name + '="' + safe + '"'; }
+        return m;
+    });
+    if (found) return out;
+    var close = out.slice(-2) === '/>' ? '/>' : '>';
+    return out.slice(0, out.length - close.length) + ' ' + name + '="' + safe + '"' + close;
+}
+function miloVfsWebDelAttr(tag, name) {
+    var key = String(name).toLowerCase();
+    return tag.replace(/[ ]+([a-zA-Z_:][-a-zA-Z0-9_:.]*)[ ]*=[ ]*(?:"[^"]*"|'[^']*'|[^ >]+)/g, function(m, attr) {
+        return attr.toLowerCase() === key ? '' : m;
+    });
+}
+function miloVfsWebDataUrl(path, obj) {
+    var e = obj[path];
+    if (!e || e.type !== 'file') return '';
+    var content = String(e.content || '');
+    if (/^data:/i.test(content)) return content;
+    if (/[.]svg$/i.test(path)) return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(content);
+    return '';
+}
+function miloVfsWebCss(css, cssPath, obj, depth) {
+    var out = String(css || '');
+    if ((depth || 0) < 5) {
+        out = out.replace(/@import[ ]+(?:url\([ ]*)?(['"])([^'"]+)\1[ ]*\)?[ ]*;/gi, function(m, q, ref) {
+            var p = miloVfsWebResolve(cssPath, ref);
+            if (!p || !obj[p] || obj[p].type !== 'file') return m;
+            return miloVfsWebCss(obj[p].content, p, obj, (depth || 0) + 1);
+        });
+    }
+    out = out.replace(/url\([ ]*(['"]?)([^'")]+)\1[ ]*\)/gi, function(m, q, ref) {
+        var p = miloVfsWebResolve(cssPath, ref);
+        if (!p) return m;
+        var data = miloVfsWebDataUrl(p, obj);
+        return data ? 'url("' + data + '")' : m;
+    });
+    return out.replace(new RegExp('</style', 'gi'), function(m) {
+        return m.charAt(0) + String.fromCharCode(92) + m.slice(1);
+    });
+}
+function miloVfsWebEntry(input) {
+    var obj = miloVfsLoad();
+    var raw = String(input == null ? '' : input).trim();
+    if (!raw) {
+        var cwd = miloVfsNorm('');
+        var candidates = [];
+        if (cwd && cwd !== '/') candidates.push(cwd + '/index.html');
+        candidates.push('/index.html');
+        for (var c = 0; c < candidates.length; c++) {
+            if (obj[candidates[c]] && obj[candidates[c]].type === 'file') return candidates[c];
+        }
+        var htmls = Object.keys(obj).filter(function(k) { return obj[k].type === 'file' && /[.]html?$/i.test(k); }).sort();
+        return htmls.length ? htmls[0] : '/index.html';
+    }
+    var p = miloVfsNorm(raw);
+    if (obj[p] && obj[p].type === 'dir') p = (p === '/' ? '' : p) + '/index.html';
+    return p;
+}
+function miloVfsWebDoc(entry, obj) {
+    obj = obj || miloVfsLoad();
+    var html = String((obj[entry] && obj[entry].content) || '');
+    html = html.replace(/(<style(?=[ >])[^>]*>)([^]*?)(<[/]style>)/gi, function(m, open, css, close) {
+        return open + miloVfsWebCss(css, entry, obj, 0) + close;
+    });
+    html = html.replace(/<link[^>]*>/gi, function(tag) {
+        var rel = miloVfsWebAttr(tag, 'rel').toLowerCase();
+        var href = miloVfsWebAttr(tag, 'href');
+        if (!href || rel.indexOf('stylesheet') === -1) return tag;
+        var p = miloVfsWebResolve(entry, href);
+        if (!p || !obj[p] || obj[p].type !== 'file') return tag;
+        return '<style data-vfs-href="' + p.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">' + miloVfsWebCss(obj[p].content, p, obj, 0) + '</style>';
+    });
+    html = html.replace(/<script(?=[ >])[^>]*src[^>]*>[^]*?<[/]script>/gi, function(tag) {
+        var src = miloVfsWebAttr(tag, 'src');
+        var p = miloVfsWebResolve(entry, src);
+        if (!p || !obj[p] || obj[p].type !== 'file') return tag;
+        var openTag = tag.slice(0, tag.indexOf('>') + 1);
+        openTag = miloVfsWebDelAttr(openTag, 'src');
+        openTag = miloVfsWebDelAttr(openTag, 'integrity');
+        openTag = miloVfsWebDelAttr(openTag, 'crossorigin');
+        openTag = miloVfsWebDelAttr(openTag, 'referrerpolicy');
+        openTag = openTag.replace(/>$/, ' data-vfs-src="' + p.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">');
+        var js = String(obj[p].content || '').replace(new RegExp('</script', 'gi'), function(m) {
+            return m.charAt(0) + String.fromCharCode(92) + m.slice(1);
+        });
+        return openTag + js + '</script>';
+    });
+    html = html.replace(/<(?:img|source|video|audio|embed|input)[^>]*>/gi, function(tag) {
+        var attrs = ['src', 'poster'];
+        for (var i = 0; i < attrs.length; i++) {
+            var val = miloVfsWebAttr(tag, attrs[i]);
+            if (!val) continue;
+            var p = miloVfsWebResolve(entry, val);
+            if (!p) continue;
+            var data = miloVfsWebDataUrl(p, obj);
+            if (data) tag = miloVfsWebSetAttr(tag, attrs[i], data);
+        }
+        return tag;
+    });
+    var shim = '<script>(function(){' +
+        'function send(type,data){try{var msg=data||{};msg.type=type;parent.postMessage(msg,"*");}catch(e){}}' +
+        'window.addEventListener("error",function(e){send("milo-runner-error",{message:(e&&e.message?e.message:"Script error")+(e&&e.lineno?" (line "+e.lineno+")":"")});});' +
+        'window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason;send("milo-runner-error",{message:"Unhandled promise rejection: "+(r&&r.message?r.message:String(r))});});' +
+        'document.addEventListener("click",function(e){var t=e.target;while(t&&t.nodeType===1&&t.tagName&&t.tagName.toLowerCase()!=="a")t=t.parentNode;if(!t||t.nodeType!==1||!t.getAttribute)return;var href=t.getAttribute("href")||"";if(!href||href.charAt(0)==="#"||/^[a-z][a-z0-9+.-]*:/i.test(href)||href.indexOf("//")===0)return;e.preventDefault();send("milo-runner-nav",{href:href});},true);' +
+        '})();</script>';
+    if (/<head(?=[ >])[^>]*>/i.test(html)) html = html.replace(/<head(?=[ >])[^>]*>/i, function(m) { return m + shim; });
+    else if (/<html(?=[ >])[^>]*>/i.test(html)) html = html.replace(/<html(?=[ >])[^>]*>/i, function(m) { return m + '<head>' + shim + '</head>'; });
+    else if (/<!doctype[^>]*>/i.test(html)) html = html.replace(/<!doctype[^>]*>/i, function(m) { return m + shim; });
+    else html = shim + html;
+    return html;
+}
+function executeRunWeb(args) {
+    var obj = miloVfsLoad();
+    var entry = miloVfsWebEntry(args && args.path);
+    if (!obj[entry] || obj[entry].type !== 'file') {
+        var htmls = Object.keys(obj).filter(function(k) { return obj[k].type === 'file' && /[.]html?$/i.test(k); }).sort();
+        return 'Error: HTML file not found: ' + entry + (htmls.length ? '. HTML files in VFS: ' + htmls.slice(0, 8).join(', ') : '. Create one with vfs_write first.');
+    }
+    if (/[.]html?$/i.test(entry) === false) return 'Error: entry must be an .html file: ' + entry;
+    var doc = miloVfsWebDoc(entry, obj);
+    if (typeof miloRunnerOpen === 'function') miloRunnerOpen(entry, doc);
+    return 'Opened live preview for ' + entry + ' (' + doc.length + ' chars bundled). The player can now interact with the app in the preview panel. Call run_web again after editing files to reload.';
 }
 
 async function executeVfsDownload(args) {
@@ -6284,6 +6535,7 @@ function initHelios() {
     miloVcPaint();
     miloRenderModelPicker();
     miloRenderEffortPicker();
+    miloRunnerInit();
 }
 
 function showHeliosSetup() {
@@ -6487,6 +6739,7 @@ function miloToolLabel(toolName, args) {
         vfs_list: 'Listing files',
         vfs_read: 'Reading file',
         vfs_write: 'Writing file',
+        vfs_edit: 'Editing file',
         vfs_delete: 'Deleting file',
         vfs_mkdir: 'Creating folder',
         run_command: 'Running command',
@@ -6497,6 +6750,7 @@ function miloToolLabel(toolName, args) {
         vfs_tree: 'Listing tree',
         run_script: 'Running script',
         run_js: 'Running code',
+        run_web: 'Opening live preview',
         vfs_download: 'Downloading file',
         inspect_code: 'Inspecting code',
         ask_user: 'Asking you'
@@ -6597,6 +6851,19 @@ function buildHeliosWorkflowRow(msg) {
                 item.appendChild(table);
             } else if (d.type === 'html') {
                 item.innerHTML = d.content;
+            } else if (d.type === 'app') {
+                item.classList.add('milo-runner-card');
+                var appLabel = document.createElement('span');
+                appLabel.className = 'milo-runner-card-label';
+                appLabel.textContent = 'Live app' + (d.path ? ' · ' + d.path : '');
+                item.appendChild(appLabel);
+                var appOpen = document.createElement('button');
+                appOpen.type = 'button';
+                appOpen.className = 'milo-runner-card-btn';
+                appOpen.textContent = 'Open preview';
+                appOpen.disabled = !d.path;
+                appOpen.addEventListener('click', function() { if (d.path) miloRunnerOpen(d.path); });
+                item.appendChild(appOpen);
             } else if (d.type === 'text') {
                 item.style.padding = '8px';
                 item.style.fontFamily = 'ui-monospace, SFMono-Regular, Menlo, monospace';
@@ -6630,9 +6897,10 @@ function buildHeliosToolGroup(group, key) {
         else if (step.state === 'error') errors++;
         else done++;
     });
+    var hasDisplay = group.some(function(step) { return step.display && step.display.length; });
     var open = Object.prototype.hasOwnProperty.call(miloOpenToolGroups, key)
         ? miloOpenToolGroups[key]
-        : !!running;
+        : (!!running || hasDisplay);
 
     var wrap = document.createElement('div');
     wrap.className = 'milo-tool-group'
@@ -7298,6 +7566,89 @@ function miloImageChosen(input) {
     });
 }
 
+var miloRunnerCurrentPath = '';
+var MILO_RUNNER_KEY = 'milo_runner_path_v1';
+function miloRunnerShowError(message) {
+    var el = document.getElementById('miloRunnerStatus');
+    if (!el) return;
+    el.textContent = message || '';
+    el.title = message || '';
+}
+function miloRunnerOpen(input, prebuiltDoc) {
+    var obj = miloVfsLoad();
+    var entry = miloVfsWebEntry(input);
+    var ok = !!(obj[entry] && obj[entry].type === 'file' && /[.]html?$/i.test(entry));
+    var doc = prebuiltDoc;
+    if (!ok) {
+        var safeEntry = String(entry).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        doc = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;padding:24px;font-family:system-ui,-apple-system,sans-serif;background:#fff;color:#222;"><h2 style="margin:0 0 8px;font-size:18px;">Preview file not found</h2><p style="margin:0;font-size:14px;color:#555;">' + safeEntry + '</p></body></html>';
+    } else if (!doc) {
+        doc = miloVfsWebDoc(entry, obj);
+    }
+    miloRunnerCurrentPath = entry;
+    var host = document.getElementById('miloRunner');
+    var frame = document.getElementById('miloRunnerFrame');
+    var pathEl = document.getElementById('miloRunnerPath');
+    var btn = document.getElementById('miloRunnerBtn');
+    if (pathEl) { pathEl.textContent = entry; pathEl.title = entry; }
+    if (host) { host.style.display = 'flex'; host.setAttribute('aria-hidden', 'false'); }
+    if (btn) btn.style.display = '';
+    if (ok) {
+        try { localStorage.setItem(MILO_RUNNER_KEY, entry); } catch (e) {}
+    }
+    miloRunnerShowError('');
+    if (frame) {
+        frame.removeAttribute('src');
+        frame.srcdoc = doc;
+    }
+    return ok;
+}
+function miloRunnerReload() {
+    if (!miloRunnerCurrentPath) return;
+    miloRunnerOpen(miloRunnerCurrentPath);
+}
+function miloRunnerClose() {
+    var host = document.getElementById('miloRunner');
+    if (host) { host.style.display = 'none'; host.setAttribute('aria-hidden', 'true'); }
+    miloRunnerShowError('');
+}
+function miloRunnerReopen() {
+    var saved = miloRunnerCurrentPath;
+    if (!saved) {
+        try { saved = localStorage.getItem(MILO_RUNNER_KEY) || ''; } catch (e) {}
+    }
+    if (saved) miloRunnerOpen(saved);
+}
+function miloRunnerInit() {
+    var btn = document.getElementById('miloRunnerBtn');
+    if (!btn) return;
+    var saved = '';
+    try { saved = localStorage.getItem(MILO_RUNNER_KEY) || ''; } catch (e) {}
+    var show = false;
+    if (saved) {
+        var obj = miloVfsLoad();
+        var entry = miloVfsWebEntry(saved);
+        show = !!(obj[entry] && obj[entry].type === 'file' && /[.]html?$/i.test(entry));
+    }
+    btn.style.display = show ? '' : 'none';
+}
+window.addEventListener('message', function(e) {
+    var frame = document.getElementById('miloRunnerFrame');
+    if (!frame || !e || !e.data || typeof e.data !== 'object') return;
+    if (frame.contentWindow && e.source && e.source !== frame.contentWindow) return;
+    if (e.data.type === 'milo-runner-error') {
+        miloRunnerShowError(String(e.data.message || 'Preview error'));
+    } else if (e.data.type === 'milo-runner-nav') {
+        var href = String(e.data.href || '');
+        var resolved = miloVfsWebResolve(miloRunnerCurrentPath, href);
+        if (!resolved) return;
+        var target = miloVfsWebEntry(resolved);
+        var obj = miloVfsLoad();
+        if (obj[target] && obj[target].type === 'file' && /[.]html?$/i.test(target)) miloRunnerOpen(target);
+        else miloRunnerShowError('Not found: ' + target);
+    }
+});
+
 function renderHeliosPreviews() {
     var host = document.getElementById('miloPreviews');
     if (!host) return;
@@ -7714,7 +8065,7 @@ function buildUserContext() {
 var miloRouteOverride = null;
 var MILO_MODELS = [
     { id: 'auto', label: 'Helios 2.6 Auto', desc: 'Smart router. Picks 120B, 600B, or 2.8T based on your question.', promptName: 'Helios 2.6 Auto', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
-    { id: 'base', label: 'Helios 2.6 120B', desc: 'Quick all-rounder. 50 tools, planning on, images on.', promptName: 'Helios 2.6 120B', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'autoplay', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'hardware_check', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio', 'stop_radio', 'vfs_list', 'vfs_read', 'vfs_write', 'vfs_delete', 'vfs_mkdir', 'vfs_rename', 'vfs_copy', 'vfs_search', 'vfs_stat', 'vfs_tree', 'vfs_download', 'run_command', 'run_script', 'run_js'] },
+    { id: 'base', label: 'Helios 2.6 120B', desc: 'Quick all-rounder. 50 tools, planning on, images on.', promptName: 'Helios 2.6 120B', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'autoplay', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'hardware_check', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio', 'stop_radio', 'vfs_list', 'vfs_read', 'vfs_write', 'vfs_edit', 'vfs_delete', 'vfs_mkdir', 'vfs_rename', 'vfs_copy', 'vfs_search', 'vfs_stat', 'vfs_tree', 'vfs_download', 'run_command', 'run_script', 'run_js', 'run_web'] },
     { id: 'pro', label: 'Helios 2.6 Pro 600B', desc: 'Most reliable for hard questions. All 62 tools, images and planning.', promptName: 'Helios 2.6 Pro 600B', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
     { id: 'ultra', label: 'Helios 2.6 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Helios 2.6 Ultra 2.8T', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null },
     { id: 'o1', label: 'Helios o1 550B (Beta)', desc: 'Serious reasoning model. Uses at least 20 seconds of real model reasoning per turn. All tools, images on, stronger planning, self-check, source list, and longer memory.', promptName: 'Helios o1 550B (Beta)', workerModel: 'nemotron-3-ultra-550b-a55b', temperature: 0.2, maxSteps: 24, memory: 32, plan: true, vision: true, serious: true, priceSgd: 6, priceIn: 3, priceOut: 9, style: 'Before every answer or tool call, think deeply for at least 20 seconds of real reasoning. In your thinking, restate the goal and list the constraints, consider at least two approaches, check your facts, and look for mistakes. In the final answer, do not restate your goals or constraints; give only the answer. Be very serious and not friendly. Do not use emojis, jokes, small talk, exclamation marks, or friendly filler. Use a cold, direct, professional tone. Keep answers factual, complete, and concise. Then link your sources. Use tools when they help, and chain tools until the answer is solid. Show a short plan before you act when the task needs more than one step. For images, inspect them carefully before answering. For code, check edge cases and give working code. For math, show the key steps and verify the result. For research, use reliable sources and compare them. Call remember when the user shares a preference or personal fact to keep.', tools: null, reasoningEffort: 'high', chatTemplateKwargs: { enable_thinking: true, force_nonempty_content: true }, minReasonMs: 20000, selfCheck: true, sourceList: true }
@@ -7959,7 +8310,7 @@ function buildSystemPrompt(ctx) {
     var memoryInfo = ctx.compactedMemory ? '\n## Compacted User Memory (Persistent, 2-3 sentences max, updated on refresh)\n- **Summary:** ' + ctx.compactedMemory + '\n' : '\n## Compacted User Memory (Persistent, 2-3 sentences max, updated on refresh)\n- **Summary:** (none yet)\n';
     var scratchInfo = ctx.scratchpad || '';
     var dgInfo = ctx.currentGame === 'Draw & Guess' ? '\n## Draw & Guess Mode\n- Helios plays as a guesser only. He never draws.\n- Helios uses the 120B vision model to guess the drawing every 5 seconds.\n- Helios can react playfully and in caps.\n' : '';
-    var vfsInfo = '\n## Virtual Filesystem (Browser Storage)\n- Helios has a private virtual filesystem stored in the browser. Paths start with /.\n- Tools: vfs_list, vfs_read, vfs_write, vfs_delete, vfs_mkdir, run_command.\n- Strict rules: Only create, edit, or delete files when the user clearly asks. Never delete a file without the user\'s explicit request. Never overwrite a file without confirming with the user first. Always show the command input and output. Never claim a file was changed unless the tool result says so.\n- run_command supports Linux-like commands: ls, cat, rm, mkdir, touch, echo, pwd, cd, cp, mv, wget, curl, grep, find, head, tail, wc, tree, stat, search, rename, copy, run, download, sleep, jobs, ps, kill, wait, fg, bg, help.\n- The working directory persists with cd and pwd. Append & to run a command in the background.\n- Helios may create new helper files in /bin, but must ask before running them.\n';
+    var vfsInfo = '\n## Virtual Filesystem (Browser Storage)\n- Helios has a private virtual filesystem stored in the browser. Paths start with /.\n- Tools: vfs_list, vfs_read, vfs_write, vfs_edit, vfs_delete, vfs_mkdir, run_command, run_web.\n- Strict rules: Only create, edit, or delete files when the user clearly asks. Never delete a file without the user\'s explicit request. Never overwrite a file without confirming with the user first. Always show the command input and output. Never claim a file was changed unless the tool result says so.\n- run_command supports Linux-like commands: ls, cat, rm, mkdir, touch, echo, pwd, cd, cp, mv, wget, curl, grep, find, head, tail, wc, tree, stat, search, rename, copy, run, download, sleep, jobs, ps, kill, wait, fg, bg, help.\n- The working directory persists with cd and pwd. Append & to run a command in the background.\n- Helios may create new helper files in /bin, but must ask before running them.\n- To build an interactive web app: create a folder with vfs_mkdir, write HTML, CSS and JavaScript files with vfs_write (for example /app/index.html, /app/style.css, /app/app.js), then call run_web with the HTML path. Linked local CSS, JavaScript and images are bundled from the VFS. The player can interact with the app in a live preview panel. Call run_web again after edits to reload.\n- Use vfs_edit to change individual lines or replace a unique snippet in a file instead of rewriting the whole file with vfs_write.\n';
     var sparkInfo = '\n## Sparks (Helios message credits)\n- The user has **' + miloSparks() + ' Sparks**. Each message to Helios costs 1 Spark.\n- You get 15 Sparks per day at 12:00. If you have fewer than 15, it becomes 15. If you have more than 15, it stays.\n- Sparks can be bought in Helios settings: 1 Spark = 10 Coins.\n- If the user has 0 Sparks, tell them to buy more in Helios settings.\n';
     var siteGuideInfo = '\n## LessFun Site Guide (how the site and games work)\n- LessFun is a free browser arcade at https://totallymason.github.io/lessfun/. You are Helios, the AI assistant inside it. The user is using you inside LessFun.\n- Navigation views (use the navigate tool): games (home/arcade), store, garage, community, users (friends), settings, social, milo.\n- Games: Redline GT (racing, cars, drift, nitrous), Tunnel Rush (reflex tunnel), Cube Stack (stacking), New Year Rush (seasonal sleigh), Draw & Guess (multiplayer drawing/guessing), Lucky Spin (slot machine, virtual Coins), Boeing Landing (flight sim), Tranq Arena (top-down shooter), Arcade Tycoon (build an arcade, earn while away), 2048, New Vespera (open-world city, cars, choppers, jobs), Dash (self-driving car sim), Skyward (flight rings), OpenGuessr (geography), Funtutu Test (benchmark).\n- Open a game for the player with open_game. Only Redline GT and New Vespera support autoplay (the autoplay tool).\n- Progression: play games to earn Coins and XP. Coins buy store items and garage cars. XP raises your tier/level. There is a Season Pass with daily/weekly/seasonal challenges and claimable rewards.\n- Store: themes, frames, paint, cosmetics. Garage: cars for Redline GT (buy/upgrade). Community: posts and replies. Users: friends list. Settings: account, graphics, audio, Helios settings (Sparks).\n- Account: sign in to save progress; guests can play but progress may not persist. Coins/XP are awarded by the server; the browser can only request rewards.\n- To help the user progress: suggest playing games for Coins/XP, claim season rewards, buy upgrades in garage/store, and check daily challenges.\n';
 
@@ -8862,6 +9213,9 @@ async function sendHeliosMessage() {
                 } else if (toolName === 'vfs_write') {
                     wfArg = String(toolArgs.path || '').slice(0, 60);
                     cacheKey = 'nocache_vfswrite_' + Date.now() + '_' + Math.random();
+                } else if (toolName === 'vfs_edit') {
+                    wfArg = String(toolArgs.path || '').slice(0, 60);
+                    cacheKey = 'nocache_vfsedit_' + Date.now() + '_' + Math.random();
                 } else if (toolName === 'vfs_delete') {
                     wfArg = String(toolArgs.path || '').slice(0, 60);
                     cacheKey = 'nocache_vfsdelete_' + Date.now() + '_' + Math.random();
@@ -8892,6 +9246,9 @@ async function sendHeliosMessage() {
                 } else if (toolName === 'run_js') {
                     wfArg = String(toolArgs.code || '').slice(0, 60);
                     cacheKey = 'nocache_runjs_' + Date.now() + '_' + Math.random();
+                } else if (toolName === 'run_web') {
+                    wfArg = String(toolArgs.path || '/index.html').slice(0, 60);
+                    cacheKey = 'nocache_runweb_' + Date.now() + '_' + Math.random();
                 } else if (toolName === 'vfs_download') {
                     wfArg = String(toolArgs.url || '').slice(0, 60);
                     cacheKey = 'nocache_vfsdownload_' + Date.now() + '_' + Math.random();
@@ -9002,6 +9359,14 @@ async function sendHeliosMessage() {
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'written';
                     renderHeliosMessages();
+                } else if (toolName === 'vfs_edit') {
+                    wfArg = String(toolArgs.path || '').slice(0, 60);
+                    miloConversation.push(wf);
+                    renderHeliosMessages();
+                    toolOut = executeVfsEdit(toolArgs);
+                    wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
+                    wf.note = 'edited';
+                    renderHeliosMessages();
                 } else if (toolName === 'vfs_delete') {
                     wfArg = String(toolArgs.path || '').slice(0, 60);
                     miloConversation.push(wf);
@@ -9081,6 +9446,16 @@ async function sendHeliosMessage() {
                     toolOut = executeRunJs(toolArgs);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'js';
+                    renderHeliosMessages();
+                } else if (toolName === 'run_web') {
+                    wfArg = String(toolArgs.path || '/index.html').slice(0, 60);
+                    miloConversation.push(wf);
+                    renderHeliosMessages();
+                    toolOut = executeRunWeb(toolArgs);
+                    var runWebOk = /^Opened live preview/i.test(String(toolOut));
+                    wf.state = runWebOk ? 'done' : 'error';
+                    wf.note = runWebOk ? 'live preview' : 'failed';
+                    if (runWebOk && miloRunnerCurrentPath) wf.display = [{ type: 'app', path: miloRunnerCurrentPath }];
                     renderHeliosMessages();
                 } else if (toolName === 'vfs_download') {
                     wfArg = String(toolArgs.url || '').slice(0, 60);
@@ -18792,7 +19167,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.866";
+const APP_VERSION = "LessFun Public Beta 27.3.867";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;

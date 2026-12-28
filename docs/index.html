@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.866" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.866" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.866" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.867" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.867" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.867" as="script" data-lessfun-app>
     <script>
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') document.documentElement.classList.add('is-cursed'); } catch (e) {}
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') { document.title = ''; var _fl = document.querySelectorAll('link[rel*="icon"]'); for (var _i = 0; _i < _fl.length; _i++) { if (_fl[_i].parentNode) _fl[_i].parentNode.removeChild(_fl[_i]); } } } catch (e) {}
@@ -595,6 +595,7 @@
                 <div class="milo-top">
                     <button type="button" class="milo-new" onclick="miloNewChat()" title="New conversation">New</button>
                     <span id="miloSparkCount" class="milo-spark" title="Sparks for Helios messages">⚡ 15</span>
+                    <button type="button" class="milo-new" id="miloRunnerBtn" onclick="miloRunnerReopen()" title="Open live preview" style="display:none;">Preview</button>
                     <button type="button" class="milo-new" onclick="miloOpenSettings()" title="Helios settings">Settings</button>
                     <button type="button" class="milo-new" id="miloVcBtn" onclick="miloVcToggle()" title="Voice chat" aria-pressed="false">Voice</button>
                     <button type="button" class="milo-recover" onclick="miloRecoverLastChat()" title="Recover last chat" style="display:none;">Recover</button>
@@ -629,6 +630,16 @@
                     </span>
                     </div>
                     <div class="milo-status" id="miloStatus"></div>
+                </div>
+                <div class="milo-runner" id="miloRunner" style="display:none;" aria-hidden="true">
+                    <div class="milo-runner-bar">
+                        <span class="milo-runner-title">Live preview</span>
+                        <span class="milo-runner-path" id="miloRunnerPath"></span>
+                        <span class="milo-runner-status" id="miloRunnerStatus"></span>
+                        <button type="button" class="milo-runner-btn" onclick="miloRunnerReload()" title="Reload preview from VFS">Reload</button>
+                        <button type="button" class="milo-runner-btn is-close" onclick="miloRunnerClose()" title="Close preview">Close</button>
+                    </div>
+                    <iframe id="miloRunnerFrame" class="milo-runner-frame" title="Helios live preview" allow="fullscreen; autoplay; gamepad" allowfullscreen sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads allow-pointer-lock"></iframe>
                 </div>
             </div>
         </div>
@@ -2267,10 +2278,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.866"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.866" data-lessfun-app></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.867"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.867" data-lessfun-app></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.866" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.867" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {

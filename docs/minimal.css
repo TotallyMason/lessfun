@@ -2663,3 +2663,105 @@ html.is-paper .endless-game-frame { position: absolute; inset: 0; width: 100%; h
     #miloView .milo-disclaimer { flex-direction: column; align-items: flex-start; gap: 2px; }
 }
 
+/* Helios live VFS web preview */
+#miloView .milo-runner {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    background: var(--chat-bg, #1f1f1e);
+}
+#miloView .milo-runner-bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 48px;
+    padding: 0 10px 0 16px;
+    border-bottom: 1px solid #2e2e2b;
+    background: #1f1e1d;
+    color: #d6d5cd;
+    font-size: 12px;
+}
+#miloView .milo-runner-title {
+    flex: 0 0 auto;
+    font-weight: 600;
+    color: #ececeb;
+    white-space: nowrap;
+}
+#miloView .milo-runner-path {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: #8b8a82;
+}
+#miloView .milo-runner-status {
+    margin-left: auto;
+    min-width: 0;
+    max-width: 38%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #ff9f0a;
+    font-size: 11px;
+}
+#miloView .milo-runner-btn {
+    flex: 0 0 auto;
+    padding: 5px 10px;
+    border: 1px solid #3a3935;
+    border-radius: 7px;
+    background: #2b2b28;
+    color: #d6d5cd;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+}
+#miloView .milo-runner-btn:hover { background: #383833; color: #fff; }
+#miloView .milo-runner-btn.is-close { background: transparent; }
+#miloView .milo-runner-frame {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    border: 0;
+    background: #fff;
+    display: block;
+}
+#miloView .milo-step-display-item.milo-runner-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--m-line);
+    background: color-mix(in srgb, var(--m-surface) 65%, transparent);
+}
+#miloView .milo-runner-card-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: var(--m-ink-2);
+}
+#miloView .milo-runner-card-btn {
+    flex: 0 0 auto;
+    padding: 5px 10px;
+    border: 1px solid var(--m-line);
+    border-radius: 7px;
+    background: transparent;
+    color: var(--m-ink);
+    font-size: 11px;
+    cursor: pointer;
+}
+#miloView .milo-runner-card-btn:hover { background: var(--m-fill); }
+#miloView .milo-runner-card-btn:disabled { opacity: .5; cursor: default; }
+@media (max-width: 640px) {
+    #miloView .milo-runner-status { display: none; }
+    #miloView .milo-runner-bar { gap: 6px; padding-left: 10px; }
+}
+
