@@ -7877,7 +7877,7 @@
         }
         // closing an app: zoom it back into its home icon, then set home
         if (app === 'home' && chPhoneApp !== 'home' && !chPhoneClosing) {
-            var _closeIdMap = { taxi:'chPhoneTaxi', jobs:'chPhoneJobs', garage:'chPhoneGarage', settings:'chPhoneSettings', battery:'chPhoneBatteryView', alerts:'chPhoneAlerts', display:'chPhoneDisplay', venmo:'chPhoneVenmo', venmosettings:'chPhoneVenmoSettings', phonesettings:'chPhonePhoneSettings', wallpaper:'chPhoneWallpaper', password:'chPhonePassword', sugoimed:'chPhoneSugoiMed', stocks:'chPhoneStocks', weather:'chPhoneWeather', lessfun:'chPhoneLessFun', phone:'chPhonePhone', music:'chPhoneMusic', appstore:'chPhoneAppStore', homeapp:'chPhoneHomeApp' };
+            var _closeIdMap = { taxi:'chPhoneTaxi', jobs:'chPhoneJobs', garage:'chPhoneGarage', settings:'chPhoneSettings', battery:'chPhoneBatteryView', alerts:'chPhoneAlerts', display:'chPhoneDisplay', venmo:'chPhoneVenmo', venmosettings:'chPhoneVenmoSettings', phonesettings:'chPhonePhoneSettings', wallpaper:'chPhoneWallpaper', password:'chPhonePassword', sugoimed:'chPhoneSugoiMed', stocks:'chPhoneStocks', weather:'chPhoneWeather', lessfun:'chPhoneLessFun', phone:'chPhonePhone', music:'chPhoneMusic', appstore:'chPhoneAppStore', homeapp:'chPhoneHomeApp', maps:'chPhoneMaps' };
             var _homeEl = document.getElementById('chPhoneHome');
             var _closeEl = document.getElementById(_closeIdMap[chPhoneApp] || (chPhoneApp.indexOf('store:') === 0 ? 'chPhoneStoreApp' : ''));
             var _closeIcon = null;
@@ -7931,7 +7931,7 @@
             }
         }
         var _storeAppKey = (typeof app === 'string' && app.indexOf('store:') === 0) ? app : '';
-        chPhoneApp = (_storeAppKey || (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'weather' || app === 'lessfun' || app === 'phone' || app === 'phonesettings' || app === 'wallpaper' || app === 'password' || app === 'music' || app === 'appstore' || app === 'homeapp')) ? (_storeAppKey || app) : 'home';
+        chPhoneApp = (_storeAppKey || (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'weather' || app === 'lessfun' || app === 'phone' || app === 'phonesettings' || app === 'wallpaper' || app === 'password' || app === 'music' || app === 'appstore' || app === 'homeapp' || app === 'maps')) ? (_storeAppKey || app) : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
@@ -7982,6 +7982,8 @@
         var homeapp = document.getElementById('chPhoneHomeApp');
         if (music) music.classList.toggle('is-app-open', chPhoneApp === 'music');
         if (homeapp) homeapp.classList.toggle('is-app-open', chPhoneApp === 'homeapp');
+        var maps = document.getElementById('chPhoneMaps');
+        if (maps) maps.classList.toggle('is-app-open', chPhoneApp === 'maps');
         var appstore = document.getElementById('chPhoneAppStore');
         if (appstore) appstore.classList.toggle('is-app-open', chPhoneApp === 'appstore');
         var storeApp = document.getElementById('chPhoneStoreApp');
@@ -7996,6 +7998,7 @@
         if (chPhoneApp === 'phone') updateWhatsAppUi();
         if (chPhoneApp === 'music') updateMusicUi();
         if (chPhoneApp === 'homeapp') updatePhoneHomeAppUi();
+        if (chPhoneApp === 'maps') updatePhoneMapsUi();
         if (chPhoneApp === 'appstore') cityStoreRenderStore();
         if (chPhoneApp.indexOf('store:') === 0) cityStoreRenderApp(chPhoneApp.slice(6));
         if (chPhoneApp === 'sugoimed') updatePhoneSugoiMedUi();
@@ -9778,6 +9781,7 @@
         if (chPhoneApp === 'venmo') updatePhoneVenmoUi();
         if (chPhoneApp === 'venmosettings') updatePhoneVenmoSettingsUi();
         if (chPhoneApp === 'weather') updatePhoneWeatherUi();
+        if (chPhoneApp === 'maps') updatePhoneMapsUi();
         var batEl = document.getElementById('chPhoneBattery');
         if (batEl) {
             var batFill = document.getElementById('chPhoneBatteryFill');
@@ -30680,6 +30684,10 @@
                                         '<span class="ch-home-app-icon"><img src="icons/music-app.png" alt="Music"></span>' +
                                         '<span class="ch-home-app-name">Music</span>' +
                                     '</button>' +
+                                    '<button type="button" class="ch-home-app" data-app="maps" onpointerdown="event.preventDefault();cityPhoneSetApp(\'maps\')">' +
+                                        '<span class="ch-home-app-icon"><img src="icons/maps-app.png" alt="Maps"></span>' +
+                                        '<span class="ch-home-app-name">Maps</span>' +
+                                    '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="appstore" onpointerdown="event.preventDefault();cityPhoneSetApp(\'appstore\')">' +
                                         '<span class="ch-home-app-icon"><img src="icons/appstore-app.png" alt="App Store"></span>' +
                                         '<span class="ch-home-app-name">App Store</span>' +
@@ -30690,6 +30698,16 @@
                                 '</div>' +
                                 '<div class="ch-home-dots" id="chHomeDots"></div>' +
                                 '<div class="ch-home-hint">Q Search</div>' +
+                            '</div>' +
+                            '<div class="ch-phone-jobs ch-maps" id="chPhoneMaps">' +
+                                '<div class="ch-maps-head"><span class="ch-maps-title">Maps</span><span class="ch-maps-status" id="chMapsStatus">New Vespera</span></div>' +
+                                '<div class="ch-maps-canvas-wrap" style="flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 0;"><canvas id="chPhoneMapsCanvas" class="ch-maps-canvas" style="width:100%;max-width:280px;aspect-ratio:1/1;border-radius:12px;background:#070b11;" onpointerdown="event.preventDefault();cityMapsTap(event)"></canvas></div>' +
+                                '<div class="ch-maps-actions">' +
+                                    '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityMapsOpenFull()">Open full map</button>' +
+                                    '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityMapsRouteHome()">Route to Home</button>' +
+                                    '<button type="button" class="ch-taxi-btn ch-taxi-cancel" onpointerdown="event.preventDefault();cityMapsClearRoute()">Clear route</button>' +
+                                '</div>' +
+                                '<div class="ch-maps-hint">Tap the map to set a route.</div>' +
                             '</div>' +
                             '<div class="ch-weather" id="chPhoneWeather">' +
                                 '<div class="ch-weather-scroll">' +
@@ -31791,6 +31809,82 @@
     window.cityHomeAppWardrobe = cityHomeAppWardrobe;
     window.cityHomeAppTeleport = cityHomeAppTeleport;
     window.updatePhoneHomeAppUi = updatePhoneHomeAppUi;
+
+    function updatePhoneMapsUi() {
+        var cv = document.getElementById('chPhoneMapsCanvas');
+        if (!cv) return;
+        var rect = cv.getBoundingClientRect();
+        if (rect.width < 8 || rect.height < 8) return;
+        var dpr = Math.min(2, window.devicePixelRatio || 1);
+        var cw = Math.round(rect.width * dpr), ch = Math.round(rect.height * dpr);
+        if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+        var g = cv.getContext('2d');
+        if (!g) return;
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.fillStyle = '#070b11';
+        g.fillRect(0, 0, cw, ch);
+        buildMapCanvas();
+        if (S.mapCanvas && S.player) {
+            var pad = 6;
+            var ms = Math.min(cw, ch) - pad * 2;
+            var ox = (cw - ms) / 2, oy = (ch - ms) / 2;
+            g.drawImage(S.mapCanvas, ox, oy, ms, ms);
+            var sc = ms / (GRID * CELL * 2);
+            var cxw = ox + ms / 2, cyw = oy + ms / 2;
+            var px = cxw + playerX() * sc;
+            var py = cyw + playerY() * sc;
+            g.fillStyle = '#5fe7ff';
+            g.beginPath(); g.arc(px, py, 4 * dpr, 0, Math.PI * 2); g.fill();
+            if (S.waypoint) {
+                var wx = cxw + S.waypoint.x * sc;
+                var wy = cyw + S.waypoint.y * sc;
+                g.strokeStyle = '#ffd166'; g.lineWidth = 2;
+                g.beginPath(); g.arc(wx, wy, 6 * dpr, 0, Math.PI * 2); g.stroke();
+            }
+        }
+        var status = document.getElementById('chMapsStatus');
+        if (status) status.textContent = (S.district ? S.district.toUpperCase() : 'NEW VESPERA');
+    }
+    function cityMapsTap(ev) {
+        var cv = document.getElementById('chPhoneMapsCanvas');
+        if (!cv || !S.player) return;
+        var rect = cv.getBoundingClientRect();
+        var x = (ev.clientX - rect.left) * (cv.width / rect.width);
+        var y = (ev.clientY - rect.top) * (cv.height / rect.height);
+        var dpr = Math.min(2, window.devicePixelRatio || 1);
+        var cw = cv.width, ch = cv.height;
+        var pad = 6;
+        var ms = Math.min(cw, ch) - pad * 2;
+        var ox = (cw - ms) / 2, oy = (ch - ms) / 2;
+        var sc = ms / (GRID * CELL * 2);
+        var wx = (x - (ox + ms / 2)) / sc;
+        var wy = (y - (oy + ms / 2)) / sc;
+        setWaypointAt(wx, wy, 'Custom route');
+        updatePhoneMapsUi();
+    }
+    function cityMapsOpenFull() {
+        S.mapOpen = true;
+        S.mapHits = [];
+        cityPhoneSetApp('home');
+    }
+    function cityMapsRouteHome() {
+        if (!S.home) { toast('No home yet', '#ffd166'); return; }
+        setWaypointAt(S.home.x, S.home.y, S.home.name || 'Home');
+        updatePhoneMapsUi();
+        toast('Route set to home', '#ffd166');
+    }
+    function cityMapsClearRoute() {
+        S.waypoint = null;
+        S.nav.key = '';
+        S.nav.t = 0;
+        updatePhoneMapsUi();
+        toast('Route cleared', '#9feaff');
+    }
+    window.updatePhoneMapsUi = updatePhoneMapsUi;
+    window.cityMapsTap = cityMapsTap;
+    window.cityMapsOpenFull = cityMapsOpenFull;
+    window.cityMapsRouteHome = cityMapsRouteHome;
+    window.cityMapsClearRoute = cityMapsClearRoute;
     window.cityTaxiGoNow = cityTaxiGoNow;
     window.cityAtmOpen = cityAtmOpen;
     window.cityAtmClose = cityAtmClose;
