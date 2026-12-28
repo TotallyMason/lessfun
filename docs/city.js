@@ -136,7 +136,7 @@
     var glowCache = {};
     var sound = { ctx: null, master: null, buffers: {}, loops: {}, loading: false, crashCd: 0, unlockT: 0, screech: null };
     var AUDIO_FILES = {
-        engine: 'engine.wav', gun: 'gun_shot.mp3', siren: 'siren.mp3',
+        engine: 'engine.wav', gun: 'gun_shot.mp3', siren: 'siren.mp3', drift: 'soundforcardrift.mp3',
         door: 'door.m4a', tank: 'tank.m4a', crash: 'crash.m4a', radio: 'siren.mp3',
         heartbeat: 'heartbeat.mp3', gun_reload: 'gun_reload.mp3',
         rotor: 'rotor.mp3', hover: 'hover.mp3', arrival: 'arrival.mp3', tokyo: 'tokyo_station.mp3',
@@ -839,7 +839,7 @@
                 squealPitch = 0.9 + clamp(slat / 400, 0, 0.3) + clamp((ssp - 120) / 1600, 0, 0.12);
             }
         }
-        setScreech(squealVol, squealPitch);
+        if (squealVol > 0.001 || sound.loops.drift) setAudioLoop('drift', 'drift', clamp(squealVol * 1.2, 0, 0.8), squealPitch, 0);
 
         if (live && car && car.tank) {
             var tsp = len(car.vx, car.vy);
@@ -13354,20 +13354,33 @@
                 car.skid = 0.035;
                 var bx = car.x - fx * 15, by = car.y - fy * 15;
                 var segLen = Math.max(6, Math.min(26, car.speed * 0.05));
-                S.skids.push({ x1: bx + rx * 8, y1: by + ry * 8, x2: bx + rx * 8 + fx * segLen, y2: by + ry * 8 + fy * segLen, t: S.time });
-                S.skids.push({ x1: bx - rx * 8, y1: by - ry * 8, x2: bx - rx * 8 + fx * segLen, y2: by - ry * 8 + fy * segLen, t: S.time });
+                var skW = clamp(3.4 + car.speed / 190, 3.6, 6.4);
+                S.skids.push({ x1: bx + rx * 8, y1: by + ry * 8, x2: bx + rx * 8 + fx * segLen, y2: by + ry * 8 + fy * segLen, t: S.time, w: skW });
+                S.skids.push({ x1: bx - rx * 8, y1: by - ry * 8, x2: bx - rx * 8 + fx * segLen, y2: by - ry * 8 + fy * segLen, t: S.time, w: skW });
             }
+            var smx = car.x - fx * 16, smy = car.y - fy * 16;
             car.tireSmoke = (car.tireSmoke || 0) - dt;
             if (car.tireSmoke <= 0) {
-                car.tireSmoke = 0.045;
-                var smx = car.x - fx * 16, smy = car.y - fy * 16;
-                var smokeStrength = clamp((car.speed - 100) / 300, 0.4, 1.15) * clamp(0.55 + Math.abs(vt) / 140, 0.55, 1.3);
-                for (var smi = 0; smi < 2; smi++) {
-                    var side = smi === 0 ? 8 : -8;
-                    part(smx + rx * side + rnd(-2, 2), smy + ry * side + rnd(-2, 2),
-                        -fx * rnd(8, 36) + rx * side * rnd(5, 14) + rnd(-14, 14),
-                        -fy * rnd(8, 36) + ry * side * rnd(5, 14) + rnd(-14, 14),
-                        rnd(0.35, 0.7), rnd(3.2, 5.4) * smokeStrength + 1.0, '#e6e2da', 'smoke');
+                car.tireSmoke = 0.03;
+                var smokeStrength = clamp((car.speed - 100) / 300, 0.45, 1.25) * clamp(0.55 + Math.abs(vt) / 140, 0.55, 1.4);
+                for (var smi = 0; smi < 3; smi++) {
+                    var side = (smi % 2 === 0) ? 8 : -8;
+                    var smokeCol = smi === 1 ? '#d6d3cc' : '#edeae3';
+                    part(smx + rx * side + rnd(-3, 3), smy + ry * side + rnd(-3, 3),
+                        -fx * rnd(10, 52) + rx * side * rnd(8, 22) + rnd(-18, 18),
+                        -fy * rnd(10, 52) + ry * side * rnd(8, 22) + rnd(-18, 18),
+                        rnd(0.42, 0.85), rnd(3.8, 6.8) * smokeStrength + 1.2, smokeCol, 'smoke');
+                }
+            }
+            car.tireRubber = (car.tireRubber || 0) - dt;
+            if (car.tireRubber <= 0) {
+                car.tireRubber = 0.03;
+                for (var rbi = 0; rbi < 2; rbi++) {
+                    var rside = rbi === 0 ? 8 : -8;
+                    part(smx + rx * rside + rnd(-2, 2), smy + ry * rside + rnd(-2, 2),
+                        -fx * rnd(45, 130) + rx * rside * rnd(5, 15) + rnd(-32, 32),
+                        -fy * rnd(45, 130) + ry * rside * rnd(5, 15) + rnd(-32, 32),
+                        rnd(0.2, 0.45), rnd(1.0, 2.1), '#17181b', 'rubber');
                 }
             }
         }
@@ -21919,6 +21932,11 @@
                     var _ffy = car.y + Math.sin(car.angle || 0) * (car.w || 46) * 0.22 + rnd(-4, 4);
                     part(_ffx, _ffy, rnd(-16, 16), rnd(-34, -10), rnd(0.3, 0.6), rnd(4, 8), '#ff8a3d', 'fire');
                 }
+                if (_carHpFrac < 0.18 && Math.random() < dt * 4) {
+                    var _emx = car.x + Math.cos(car.angle || 0) * (car.w || 46) * 0.22 + rnd(-6, 6);
+                    var _emy = car.y + Math.sin(car.angle || 0) * (car.w || 46) * 0.22 + rnd(-6, 6);
+                    part(_emx, _emy, rnd(-28, 28), rnd(-72, -26), rnd(0.4, 0.8), rnd(1, 2.1), '#ffd166', 'spark');
+                }
             }
             if (car.av) {
                 car.angle += car.av * dt;
@@ -22848,6 +22866,9 @@
             } else if (p.kind === 'blood') {
                 p.vx *= Math.max(0, 1 - 2.8 * dt);
                 p.vy = (p.vy || 0) * Math.max(0, 1 - 2.8 * dt) + 30 * dt;
+            } else if (p.kind === 'rubber') {
+                p.vx *= Math.max(0, 1 - 2.4 * dt);
+                p.vy *= Math.max(0, 1 - 2.4 * dt);
             } else if (p.kind === 'shock') {
                 p.vx = 0; p.vy = 0;
                 p.size += 190 * dt;
@@ -25423,18 +25444,29 @@
 
         // skid marks
         if (S.skids.length) {
-            ctx.strokeStyle = 'rgba(5,6,8,.42)';
-            ctx.lineWidth = 4;
             ctx.lineCap = 'round';
-            ctx.beginPath();
             for (i = 0; i < S.skids.length; i++) {
                 var sk = S.skids[i];
-                if (S.time - sk.t > 10) continue;
+                var skAge = S.time - sk.t;
+                if (skAge > 13) continue;
                 if (!inView(sk.x1, sk.y1, 120)) continue;
+                var skFade = 1 - skAge / 13;
+                var skWidth = (sk.w || 4) * (0.45 + 0.55 * skFade);
+                // soft rubber dust edge
+                ctx.strokeStyle = 'rgba(28,24,22,' + (0.16 * skFade).toFixed(3) + ')';
+                ctx.lineWidth = skWidth + 3;
+                ctx.beginPath();
                 ctx.moveTo(sk.x1, sk.y1);
                 ctx.lineTo(sk.x2, sk.y2);
+                ctx.stroke();
+                // dark rubber core
+                ctx.strokeStyle = 'rgba(5,6,8,' + (0.56 * skFade).toFixed(3) + ')';
+                ctx.lineWidth = skWidth;
+                ctx.beginPath();
+                ctx.moveTo(sk.x1, sk.y1);
+                ctx.lineTo(sk.x2, sk.y2);
+                ctx.stroke();
             }
-            ctx.stroke();
             ctx.lineCap = 'butt';
         }
 
@@ -25745,22 +25777,30 @@
                 ctx.beginPath();
                 ctx.arc(pa.x, pa.y, pa.size, 0, TAU);
                 ctx.fill();
-            } else if (pa.kind === 'fire') {
-                ctx.fillStyle = 'rgba(255,' + Math.floor(120 + 110 * a) + ',60,' + (a * 0.85).toFixed(3) + ')';
+            } else if (pa.kind === 'rubber') {
+                ctx.fillStyle = 'rgba(18,18,20,' + (a * 0.85).toFixed(3) + ')';
                 ctx.beginPath();
                 ctx.arc(pa.x, pa.y, pa.size, 0, TAU);
                 ctx.fill();
-            } else if (pa.kind === 'casing') {
+            } else if (pa.kind === 'fire') {
+                var flick = 0.84 + 0.16 * Math.sin(S.time * 21 + pa.x * 0.31 + pa.y * 0.27);
+                var fr = pa.size * (0.9 + (1 - a) * 0.7);
+                drawGlow(pa.x, pa.y, fr * 3.4, '#ff6a2a', a * 0.26 * flick);
                 ctx.save();
-                ctx.translate(pa.x, pa.y);
-                ctx.rotate(pa.rot || 0);
-                ctx.globalAlpha = Math.min(1, a * 2.2);
-                ctx.fillStyle = '#f2c15a';
-                ctx.fillRect(-pa.size, -pa.size * 0.42, pa.size * 2, pa.size * 0.84);
-                ctx.fillStyle = 'rgba(255,246,205,.85)';
-                ctx.fillRect(-pa.size * 0.6, -pa.size * 0.36, pa.size * 0.55, pa.size * 0.3);
+                ctx.globalCompositeOperation = 'lighter';
+                var fg = ctx.createRadialGradient(pa.x, pa.y - fr * 0.25, fr * 0.12, pa.x, pa.y, fr);
+                fg.addColorStop(0, 'rgba(255,252,226,' + (a * 0.95).toFixed(3) + ')');
+                fg.addColorStop(0.36, 'rgba(255,' + Math.floor(172 + 52 * a) + ',72,' + (a * 0.8).toFixed(3) + ')');
+                fg.addColorStop(0.72, 'rgba(255,' + Math.floor(82 + 40 * a) + ',26,' + (a * 0.42).toFixed(3) + ')');
+                fg.addColorStop(1, 'rgba(120,20,0,0)');
+                ctx.fillStyle = fg;
+                ctx.beginPath();
+                ctx.moveTo(pa.x, pa.y - fr * 1.75 * flick);
+                ctx.bezierCurveTo(pa.x + fr * 0.92, pa.y - fr * 0.5, pa.x + fr * 0.86, pa.y + fr * 0.55, pa.x, pa.y + fr * 0.72);
+                ctx.bezierCurveTo(pa.x - fr * 0.86, pa.y + fr * 0.55, pa.x - fr * 0.92, pa.y - fr * 0.5, pa.x, pa.y - fr * 1.75 * flick);
+                ctx.fill();
                 ctx.restore();
-            } else if (pa.kind === 'glass') {
+            } else if (pa.kind === 'casing') {
                 ctx.save();
                 ctx.translate(pa.x, pa.y);
                 ctx.rotate(pa.rot || 0);
