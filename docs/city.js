@@ -8111,6 +8111,7 @@
         var it = list[i];
         if (!it || !S.player) return;
         var p = S.player;
+        if (p.car) { toast('Get out of the car first', '#ff6f91'); return; }
         var targetStyle = it.style || 'sedan';
         var best = null, bd = Infinity;
         for (var ci = 0; ci < S.cars.length; ci++) {
@@ -15936,6 +15937,7 @@
     function cityHomeGarageInteract(wh) {
         var p = S.player;
         if (!p || !S.home) return;
+        if (p.car) { toast('Get out of the car first', '#ff9aa8'); return; }
         if (S.home.garage) {
             var data = S.home.garage;
             var b = wh && wh.b;
