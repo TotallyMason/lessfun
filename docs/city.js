@@ -2978,9 +2978,8 @@
         if (isFinite(_rws)) remote.weatherSeq = Math.max(0, Math.floor(_rws));
         var _rtt = Number(payload.tempTick);
         if (isFinite(_rtt)) remote.tempTick = Math.max(0, Math.floor(_rtt));
-        var _senderIsMason = remote.name && String(remote.name).toLowerCase() === 'totallymason';
         var _senderIsHost = cityMp.hostId && String(payload.id) === String(cityMp.hostId);
-        if (_senderIsMason || _senderIsHost) {
+        if (_senderIsHost) {
             if (remote.temp != null) S.temp = remote.temp;
             if (remote.weather) {
                 if (S.weather !== remote.weather) toast('Weather: ' + cityWeatherName(remote.weather), '#9feaff');
@@ -12087,7 +12086,7 @@
             }
         }
         if (S.started && !S.over) {
-            var _weatherAuth = !cityMp.active || cityMp.id === cityMp.hostId || (cityMp.name && String(cityMp.name).toLowerCase() === 'totallymason');
+            var _weatherAuth = !cityMp.active || cityMp.id === cityMp.hostId;
             if (_weatherAuth) {
                 if (S.tempTimer == null) S.tempTimer = 0;
                 S.tempTimer += dt;
@@ -12102,6 +12101,7 @@
                 if (S.weatherT <= 0) {
                     S.weatherSeq += 1;
                     S.weather = cityWeatherNext(S.weather, S.weatherSeq);
+                    if (S.weather === 'rain' || S.weather === 'snow') S.temp = clamp((S.temp != null ? S.temp : 30) - 2, 0, 50);
                     S.weatherT = cityWeatherSpan(S.weatherSeq);
                     toast('Weather: ' + cityWeatherName(S.weather), '#9feaff');
                 }
