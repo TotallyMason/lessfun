@@ -2075,13 +2075,16 @@
         out.appendChild(line);
         out.scrollTop = out.scrollHeight;
     }
+    var cityConsoleFlyScript = '(function() {\n    if (!S.player) { console.log("No player"); return; }\n    S.player.flying = true;\n    cityConsoleEveryFrame(function(dt) {\n        var p = S.player;\n        if (!p) return;\n        var dx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);\n        var dy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);\n        if (dx || dy) {\n            var m = Math.sqrt(dx * dx + dy * dy);\n            dx /= m; dy /= m;\n            var speed = keys.shift ? 400 : 220;\n            p.x += dx * speed * (dt || 1 / 60);\n            p.y += dy * speed * (dt || 1 / 60);\n            if (!pointer.active) p.angle = Math.atan2(dy, dx);\n        }\n        p.aim = pointer.active ? (typeof aimAngle === "function" ? aimAngle() : p.angle) : p.angle;\n    });\n    console.log("Flying on. Use WASD. Run cityConsoleClearFrames() to stop.");\n})();';
     function cityRunConsole() {
         if (!isTotallyMasonCity()) return;
         var inp = document.getElementById('chConsoleIn');
         if (!inp) return;
         var code = String(inp.value || '');
         if (!code.trim()) return;
-        cityAppendConsole('> ' + code, false);
+        var _display = code.trim();
+        if (_display.toLowerCase() === 'fly') code = cityConsoleFlyScript;
+        cityAppendConsole('> ' + _display, false);
         var _log = console.log, _warn = console.warn, _error = console.error;
         var captured = [];
         function capture() { captured.push(Array.prototype.slice.call(arguments).map(function (a) { try { return (typeof a === 'object' && a !== null) ? JSON.stringify(a) : String(a); } catch (e) { return String(a); } }).join(' ')); }
@@ -35688,7 +35691,7 @@
                         '<div style="width:min(760px,96vw);max-height:82vh;display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:12px;background:linear-gradient(160deg,rgba(20,28,44,.98),rgba(6,8,12,.99));border:1px solid rgba(120,200,255,.28);color:#eaf6ff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;box-shadow:0 20px 60px rgba(0,0,0,.6);">' +
                             '<div style="font-weight:800;font-size:14px;letter-spacing:.04em;">NEW VESPERA CONSOLE <span style="opacity:.5;font-size:11px;">(TotallyMason)</span></div>' +
                             '<pre id="chConsoleOut" style="flex:1;min-height:140px;max-height:42vh;overflow:auto;margin:0;padding:10px;border-radius:8px;background:rgba(0,0,0,.55);white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.45;"></pre>' +
-                            '<textarea id="chConsoleIn" rows="7" spellcheck="false" placeholder="Type JavaScript and press Run (or Ctrl+Enter)..." onkeydown="if(event.ctrlKey&&event.key===\'Enter\'){event.preventDefault();cityRunConsole();}" style="width:100%;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;padding:10px;border-radius:8px;border:1px solid rgba(120,200,255,.22);background:rgba(0,0,0,.6);color:#eaf6ff;resize:vertical;"></textarea>' +
+                            '<textarea id="chConsoleIn" rows="7" spellcheck="false" placeholder="Type JavaScript and press Run (or Ctrl+Enter)..." onkeydown="if(event.key===\'Enter\' && !event.shiftKey && (event.ctrlKey || this.value.trim().toLowerCase()===\'fly\')){event.preventDefault();cityRunConsole();}" style="width:100%;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;padding:10px;border-radius:8px;border:1px solid rgba(120,200,255,.22);background:rgba(0,0,0,.6);color:#eaf6ff;resize:vertical;"></textarea>' +
                             '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
                                 '<button type="button" onpointerdown="event.preventDefault();cityRunConsole()" style="padding:6px 14px;border-radius:8px;border:1px solid rgba(120,200,255,.35);background:rgba(40,90,140,.6);color:#eaf6ff;font-weight:700;cursor:pointer;">Run</button>' +
                                 '<button type="button" onpointerdown="event.preventDefault();cityClearConsole()" style="padding:6px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#eaf6ff;cursor:pointer;">Clear</button>' +
