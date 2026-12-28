@@ -2584,10 +2584,10 @@
         }
         // boats moored at the south docks
         var dockSpots = [
-            { x: 45.8 * CELL, y: 70 * CELL, a: Math.PI / 2, c: '#e9eef4' },
-            { x: 45.8 * CELL, y: 72.5 * CELL, a: Math.PI / 2, c: '#3f6f8a' },
-            { x: 46.75 * CELL, y: 77 * CELL, a: Math.PI / 2, c: '#c0392b' },
-            { x: 60 * CELL, y: 89.45 * CELL, a: Math.PI, c: '#e9eef4' }
+            { x: 55.78 * CELL, y: 58.5 * CELL, a: Math.PI / 2, c: '#e9eef4' },
+            { x: 55.78 * CELL, y: 60.5 * CELL, a: Math.PI / 2, c: '#3f6f8a' },
+            { x: 55.78 * CELL, y: 62.5 * CELL, a: Math.PI / 2, c: '#c0392b' },
+            { x: 59.25 * CELL, y: 90.95 * CELL, a: Math.PI, c: '#e9eef4' }
         ];
         for (var ds = 0; ds < dockSpots.length; ds++) {
             var dsp = dockSpots[ds];
