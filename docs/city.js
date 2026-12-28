@@ -15990,7 +15990,7 @@
         var price = wh.homePrice;
         if (p.cash < price) { toast('Need \u00a5' + price.toLocaleString() + ' for this place', '#ff9aa8'); return; }
         p.cash -= price;
-        S.home = { name: wh.name, kind: wh.kind, x: b ? (b.x + b.w / 2) : wh.b.x + wh.b.w / 2, y: b ? (b.y + b.h / 2) : wh.b.y + wh.b.h / 2, price: price };
+        S.home = { name: wh.name, kind: wh.kind, lights: true, x: b ? (b.x + b.w / 2) : wh.b.x + wh.b.w / 2, y: b ? (b.y + b.h / 2) : wh.b.y + wh.b.h / 2, price: price };
         if (S.wh === wh) cityHomeAddStations(wh);
         S.totalEarned += 0;
         writeSave();
@@ -21074,6 +21074,10 @@
                     drawGlow(lx, ly, 300, '#ffe6b8', 0.07);
                 }
             }
+        }
+        if (kind === 'home' && S.home && S.home.lights === false) {
+            ctx.fillStyle = 'rgba(3,6,11,.72)';
+            ctx.fillRect(-hw, -hh, wh.w, wh.h);
         }
     }
 
@@ -30293,7 +30297,7 @@
                             '<div class="ch-phone-jobs" id="chPhoneHomeApp">' +
                                 '<div class="ch-jobs-head"><span class="ch-jobs-title">Home</span><span class="ch-jobs-count" id="chHomeAppCount">CONTROLS</span></div>' +
                                 '<div class="ch-jobs-list">' +
-                                    '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityHomeAppToggleLights()">Lights: <span id="chHomeLightsState">Off</span></button>' +
+                                    '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityHomeAppToggleLights()">Lights: <span id="chHomeLightsState">On</span></button>' +
                                     '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityHomeAppGarageDoor()">Garage door: <span id="chHomeGarageState">Closed</span></button>' +
                                     '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityHomeAppSleep()">Sleep Until Morning</button>' +
                                     '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityHomeAppWardrobe()">Change Outfit</button>' +
@@ -31073,7 +31077,7 @@
     window.cityTaxiBegin = cityTaxiBegin;
     function updatePhoneHomeAppUi() {
         try {
-            var lights = (S.home && S.home.lights) ? 'On' : 'Off';
+            var lights = (S.home && S.home.lights !== false) ? 'On' : 'Off';
             var el = document.getElementById('chHomeLightsState'); if (el) el.textContent = lights;
             var garage = (S.home && S.home.garageDoor) ? 'Open' : 'Closed';
             var gel = document.getElementById('chHomeGarageState'); if (gel) gel.textContent = garage;
@@ -31081,7 +31085,7 @@
     }
     function cityHomeAppToggleLights() {
         if (!S.home) { toast('Buy a home first', '#ffd166'); return; }
-        S.home.lights = !S.home.lights;
+        S.home.lights = S.home.lights === false;
         updatePhoneHomeAppUi();
         toast('Home lights ' + (S.home.lights ? 'on' : 'off'), '#7dffb0');
         try { writeSave(); } catch (e) {}
