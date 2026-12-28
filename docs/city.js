@@ -9705,6 +9705,24 @@
         if (S.weather === 'fog') return 0.85;
         return 1;
     }
+    function cityWeatherSpeedFactor() {
+        if (S.weather === 'rain') return 0.72;
+        if (S.weather === 'snow') return 0.55;
+        if (S.weather === 'fog') return 0.78;
+        return 1;
+    }
+    function cityWeatherBrakeFactor() {
+        if (S.weather === 'rain') return 1.35;
+        if (S.weather === 'snow') return 1.5;
+        if (S.weather === 'fog') return 1.4;
+        return 1;
+    }
+    function cityWeatherTrafficDensity() {
+        if (S.weather === 'rain') return 0.7;
+        if (S.weather === 'snow') return 0.5;
+        if (S.weather === 'fog') return 0.8;
+        return 1;
+    }
     function cityWeatherKindAt(weather, temp) {
         if (weather === 'rain') return 'rain';
         if (weather === 'snow') return 'snow';
@@ -9814,6 +9832,11 @@
                 ctx.lineTo(rx - 5, ry + 24);
             }
             ctx.stroke();
+            var vgr = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.32, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.62);
+            vgr.addColorStop(0, 'rgba(10,16,24,0)');
+            vgr.addColorStop(1, 'rgba(10,16,24,0.34)');
+            ctx.fillStyle = vgr;
+            ctx.fillRect(0, 0, w, h);
             ctx.restore();
             return;
         }
@@ -14182,6 +14205,12 @@
         var brakeDecel = car.brakeDecel || (car.tank ? 900 : 1250);
         var turnRate = car.turnRate || (car.tank ? 2.05 : 3.0);
         var grounded = !car.heli && !car.boat;
+        if (grounded) {
+            var _wf = cityWeatherSpeedFactor();
+            maxFwd *= _wf;
+            accel *= _wf;
+            reverseAccel *= _wf;
+        }
         var driftT = car.driftT || 0;
         if (grounded && hand && Math.abs(vl) > 80) driftT = Math.max(driftT, 1.2);
         else if (grounded && playerBrake && vl > 80) driftT = Math.max(driftT, 1.2);
@@ -15535,7 +15564,7 @@
             }
             var braking = false;
             if (leadCar) {
-                var safe = (car.w + leadCar.w) * 0.5 + 22;
+                var safe = ((car.w + leadCar.w) * 0.5 + 22) * cityWeatherBrakeFactor();
                 if (car.style === 'bmw' && leadGap < safe + 210) {
                     bmwTryOvertake(car, ai);
                 }
@@ -15565,6 +15594,7 @@
                     }
                 }
             }
+            want *= cityWeatherSpeedFactor();
             if (ai.turning) want *= 0.45;
             car.brake = braking;
             car.speed += (want - car.speed) * Math.min(1, dt * 2.6);
@@ -15740,7 +15770,8 @@
                 placeTraffic(car);
             }
         }
-        if (live < S.trafficTarget && S.trafficTimer <= 0 && (!cityMp.active || cityMp.id === cityMp.hostId)) {
+        var _weatherTrafficTarget = Math.max(4, Math.round(S.trafficTarget * cityWeatherTrafficDensity()));
+        if (live < _weatherTrafficTarget && S.trafficTimer <= 0 && (!cityMp.active || cityMp.id === cityMp.hostId)) {
             var car2 = addCar(0, 0, 0, CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)], 'traffic');
             placeTraffic(car2);
             S.trafficTimer = 0.6;
@@ -24805,20 +24836,20 @@
                 var ax = ped.x - (ped.fleeX || p.x), ay = ped.y - (ped.fleeY || p.y);
                 var m = len(ax, ay) || 1;
                 ped.angle = Math.atan2(ay / m, ax / m);
-                ped.x += Math.cos(ped.angle) * 120 * dt;
-                ped.y += Math.sin(ped.angle) * 120 * dt;
+                ped.x += Math.cos(ped.angle) * 120 * cityWeatherSpeedFactor() * dt;
+                ped.y += Math.sin(ped.angle) * 120 * cityWeatherSpeedFactor() * dt;
                 var fr = pushCircle(ped.x, ped.y, 7);
                 ped.x = fr.x; ped.y = fr.y;
             } else if (ped.free) {
                 if (Math.random() < dt * 0.7) ped.angle += rnd(-1.4, 1.4);
-                ped.x += Math.cos(ped.angle) * ped.speed * 0.7 * dt;
-                ped.y += Math.sin(ped.angle) * ped.speed * 0.7 * dt;
+                ped.x += Math.cos(ped.angle) * ped.speed * 0.7 * cityWeatherSpeedFactor() * dt;
+                ped.y += Math.sin(ped.angle) * ped.speed * 0.7 * cityWeatherSpeedFactor() * dt;
                 var ff = pushCircle(ped.x, ped.y, 7);
                 ped.x = ff.x; ped.y = ff.y;
             } else if (ped.cross) {
                 // mid-road: walk straight to the far sidewalk
                 var c = ped.cross, cdx = c.tx - ped.x, cdy = c.ty - ped.y, cd = len(cdx, cdy) || 1;
-                var csp = ped.speed * 1.15;
+                var csp = ped.speed * 1.15 * cityWeatherSpeedFactor();
                 ped.angle = Math.atan2(cdy, cdx);
                 if (cd <= csp * dt + 2) {
                     ped.x = c.tx; ped.y = c.ty; ped.cross = null;
@@ -24836,7 +24867,7 @@
             } else {
                 var h3 = HALF - 12, per3 = h3 * 8;
                 var sPrev = ((ped.s % per3) + per3) % per3;
-                ped.s += ped.dir * ped.speed * dt;
+                ped.s += ped.dir * ped.speed * cityWeatherSpeedFactor() * dt;
                 var pt = pedPoint(ped);
                 ped.x = pt.x; ped.y = pt.y;
                 ped.angle = pt.a + (ped.dir < 0 ? Math.PI : 0);
