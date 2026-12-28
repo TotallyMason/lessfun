@@ -129,6 +129,7 @@
     var W = 1200, H = 720, DPR = 1;
     var RES_SCALE = 0.20; // render at 20% of the screen's real resolution, upscaled pixelated (retro)
     var keys = {};
+    var cityConsoleFrameFns = [];
     var cityPaused = false;
     var cityPauseRestorePending = false;
     var cityAvoidDebug = true;
@@ -315,6 +316,7 @@
         tsunami: null, tsunamiPending: null, tsunamiAutoT: 120,
         temp: 30, shots: 0, shotHeatLevel: 0
     };
+    try { window.S = S; window.cityKeys = keys; } catch (e) {}
 
     var OUTFITS = [
         { name: 'Street Cyan', jacket: '#5fe7ff', trim: '#1a5566', pants: '#101722', skin: '#f0d6b8', hair: '#141b24', boots: '#070b10' },
@@ -2098,6 +2100,172 @@
             console.log = _log; console.warn = _warn; console.error = _error;
         }
     }
+
+    function cityConsoleEveryFrame(code) {
+        try {
+            var fn = eval('(function(){ ' + String(code || '') + ' })');
+            if (typeof fn !== 'function') return 'Could not compile.';
+            cityConsoleFrameFns.push(fn);
+            return 'Hooked. ' + cityConsoleFrameFns.length + ' active. Use cityConsoleClearFrames() to stop.';
+        } catch (e) { return 'Error: ' + (e && e.message ? e.message : e); }
+    }
+    function cityConsoleClearFrames() {
+        var n = cityConsoleFrameFns.length;
+        cityConsoleFrameFns = [];
+        return 'Cleared ' + n + ' hooks.';
+    }
+    window.cityConsoleEveryFrame = cityConsoleEveryFrame;
+    window.cityConsoleClearFrames = cityConsoleClearFrames;
+
+    var CONSOLE_AI_TOOLS = [
+        { type: 'function', function: { name: 'read_file', description: 'Read a source file from the LessFun site.', parameters: { type: 'object', properties: { path: { type: 'string', description: 'Relative path, e.g. city.js, app.js, style.css' } }, required: ['path'] } } },
+        { type: 'function', function: { name: 'search_code', description: 'Search a source file for a pattern (regex). Returns matching lines with line numbers.', parameters: { type: 'object', properties: { pattern: { type: 'string' }, path: { type: 'string' } }, required: ['pattern', 'path'] } } }
+    ];
+    async function cityConsoleReadFile(path) {
+        try {
+            var res = await fetch(String(path || '').trim());
+            if (!res.ok) return 'Error: HTTP ' + res.status;
+            var text = await res.text();
+            if (text.length > 12000) text = text.slice(0, 12000) + '\n...[truncated]';
+            return text;
+        } catch (e) { return 'Error: ' + (e && e.message ? e.message : e); }
+    }
+    async function cityConsoleSearchCode(pattern, path) {
+        try {
+            var res = await fetch(String(path || '').trim());
+            if (!res.ok) return 'Error: HTTP ' + res.status;
+            var text = await res.text();
+            var lines = text.split('\n');
+            var re = new RegExp(String(pattern || ''), 'i');
+            var out = [];
+            for (var i = 0; i < lines.length && out.length < 60; i++) {
+                if (re.test(lines[i])) out.push((i + 1) + ': ' + lines[i]);
+            }
+            return out.length ? out.join('\n') : 'No matches.';
+        } catch (e) { return 'Error: ' + (e && e.message ? e.message : e); }
+    }
+    function cityConsoleAIStream(messages, useTools, outEl) {
+        var body = { model: 'nemotron-3-ultra-550b-a55b', messages: messages, temperature: 0.2, max_tokens: 4096, stream: true };
+        if (useTools) { body.tools = CONSOLE_AI_TOOLS; body.tool_choice = 'auto'; }
+        return fetch('https://milo-proxy.masonwongyijie-c99.workers.dev', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (res) {
+            if (!res.ok) return res.text().then(function (t) { throw new Error('HTTP ' + res.status + ' ' + String(t).slice(0, 120)); });
+            var ct = (res.headers && res.headers.get) ? (res.headers.get('content-type') || '') : '';
+            if (ct.indexOf('text/event-stream') === 0 && res.body && res.body.getReader) {
+                var reader = res.body.getReader();
+                var decoder = new TextDecoder();
+                var buffer = '';
+                var content = '';
+                var calls = [];
+                var pump = function () {
+                    return reader.read().then(function (chunk) {
+                        if (chunk.done) {
+                            var msg = { role: 'assistant', content: content || null };
+                            if (calls.length) msg.tool_calls = calls;
+                            return msg;
+                        }
+                        buffer += decoder.decode(chunk.value, { stream: true });
+                        var lines = buffer.split('\n');
+                        buffer = lines.pop();
+                        for (var i = 0; i < lines.length; i++) {
+                            var line = lines[i].replace(/\r$/, '').trim();
+                            if (!line || line.indexOf('data:') !== 0) continue;
+                            var raw = line.slice(5).trim();
+                            if (!raw || raw === '[DONE]') continue;
+                            var json = null;
+                            try { json = JSON.parse(raw); } catch (e) { continue; }
+                            var choice = json.choices && json.choices[0];
+                            if (!choice) continue;
+                            var delta = choice.delta || {};
+                            if (delta.content) {
+                                content += String(delta.content);
+                                if (!calls.length && outEl) { outEl.textContent += delta.content; outEl.scrollTop = outEl.scrollHeight; }
+                            }
+                            if (delta.tool_calls) {
+                                for (var c = 0; c < delta.tool_calls.length; c++) {
+                                    var part = delta.tool_calls[c];
+                                    var idx = typeof part.index === 'number' ? part.index : calls.length;
+                                    if (!calls[idx]) calls[idx] = { id: '', type: 'function', function: { name: '', arguments: '' } };
+                                    var slot = calls[idx];
+                                    if (part.id) slot.id = part.id;
+                                    if (part.function) {
+                                        if (part.function.name) slot.function.name += part.function.name;
+                                        if (part.function.arguments) slot.function.arguments += part.function.arguments;
+                                    }
+                                }
+                            }
+                        }
+                        return pump();
+                    });
+                };
+                return pump();
+            }
+            return res.json().then(function (data) {
+                var m = data && data.choices && data.choices[0] && data.choices[0].message;
+                if (!m) return { role: 'assistant', content: null };
+                var out = { role: 'assistant', content: m.content || null };
+                if (m.tool_calls && m.tool_calls.length) out.tool_calls = m.tool_calls;
+                return out;
+            });
+        });
+    }
+    async function cityConsoleAIRun() {
+        var input = document.getElementById('chConsoleAIIn');
+        var out = document.getElementById('chConsoleAIOut');
+        if (!input || !out) return;
+        var req = String(input.value || '').trim();
+        if (!req) return;
+        out.textContent = 'Starting...\n';
+        var messages = [
+            { role: 'system', content: 'You are a code assistant for the New Vespera browser game. You can read and search the source code using read_file and search_code tools. Files: city.js (the game), app.js (the site). When the user asks you to make a script, output the final JavaScript in a fenced code block (```js ... ```). Only output code in the final block. Do not run it.' },
+            { role: 'user', content: req }
+        ];
+        var content = '';
+        try {
+            for (var round = 0; round < 6; round++) {
+                out.textContent += '\n[round ' + (round + 1) + ']\n';
+                var msg = await cityConsoleAIStream(messages, round < 5, out);
+                var calls = msg && msg.tool_calls;
+                if (calls && calls.length && round < 5) {
+                    messages.push({ role: 'assistant', content: msg.content || null, tool_calls: calls });
+                    for (var t = 0; t < calls.length; t++) {
+                        var tc = calls[t];
+                        var name = tc.function.name;
+                        var args = {};
+                        try { args = JSON.parse((tc.function && tc.function.arguments) || '{}'); } catch (e) {}
+                        out.textContent += '\n> ' + name + '(' + JSON.stringify(args) + ')\n';
+                        var toolOut = 'Error: unknown tool.';
+                        if (name === 'read_file') toolOut = await cityConsoleReadFile(args.path);
+                        else if (name === 'search_code') toolOut = await cityConsoleSearchCode(args.pattern, args.path);
+                        out.textContent += String(toolOut).slice(0, 800) + '\n';
+                        out.scrollTop = out.scrollHeight;
+                        messages.push({ role: 'tool', tool_call_id: tc.id || ('call_' + round + '_' + t), content: String(toolOut).slice(0, 6000) });
+                    }
+                } else {
+                    content = msg.content || '';
+                    break;
+                }
+            }
+            var codeMatch = content.match(/```(?:js|javascript)?\s*([\s\S]*?)```/);
+            if (codeMatch) {
+                var code = codeMatch[1].trim();
+                var inp = document.getElementById('chConsoleIn');
+                if (inp) inp.value = code;
+                out.textContent += '\nDone. Code placed in input box (not run).';
+            } else {
+                out.textContent += '\nDone. (No code block found.)\n' + content;
+            }
+        } catch (e) {
+            out.textContent += '\nError: ' + (e && e.message ? e.message : e);
+        }
+    }
+    function cityConsoleAIClear() {
+        var out = document.getElementById('chConsoleAIOut');
+        if (out) out.textContent = '';
+        var inp = document.getElementById('chConsoleAIIn');
+        if (inp) inp.value = '';
+    }
+    window.cityConsoleAIRun = cityConsoleAIRun;
+    window.cityConsoleAIClear = cityConsoleAIClear;
 
     function cityShotsHeatCheck() {
         try {
@@ -34992,6 +35160,7 @@
 
     function frame(ts) {
         if (!running) return;
+        for (var _cfi = 0; _cfi < cityConsoleFrameFns.length; _cfi++) { try { cityConsoleFrameFns[_cfi](); } catch (e) {} }
         raf = requestAnimationFrame(frame);
         if (!lastFrame) { lastFrame = ts; lastRender = ts; }
         lastFrame = ts;
@@ -35506,6 +35675,15 @@
                                 '<button type="button" onpointerdown="event.preventDefault();cityRunConsole()" style="padding:6px 14px;border-radius:8px;border:1px solid rgba(120,200,255,.35);background:rgba(40,90,140,.6);color:#eaf6ff;font-weight:700;cursor:pointer;">Run</button>' +
                                 '<button type="button" onpointerdown="event.preventDefault();cityClearConsole()" style="padding:6px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#eaf6ff;cursor:pointer;">Clear</button>' +
                                 '<button type="button" onpointerdown="event.preventDefault();cityCloseConsole()" style="padding:6px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#eaf6ff;cursor:pointer;">Close (Esc)</button>' +
+                            '</div>' +
+                            '<div style="margin-top:10px;border-top:1px solid rgba(120,200,255,.18);padding-top:8px;">' +
+                                '<div style="font-size:11px;margin-bottom:4px;opacity:.75;">AI (Nemotron Ultra) — describe what to make:</div>' +
+                                '<textarea id="chConsoleAIIn" rows="3" spellcheck="false" placeholder="e.g. a script to spawn a plane and fly over buildings" onkeydown="if(event.ctrlKey&&event.key===\'Enter\'){event.preventDefault();cityConsoleAIRun();}" style="width:100%;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;padding:8px;border-radius:8px;border:1px solid rgba(120,200,255,.22);background:rgba(0,0,0,.6);color:#eaf6ff;resize:vertical;"></textarea>' +
+                                '<div style="display:flex;gap:8px;margin-top:6px;">' +
+                                    '<button type="button" onpointerdown="event.preventDefault();cityConsoleAIRun()" style="padding:6px 14px;border-radius:8px;border:1px solid rgba(150,120,255,.4);background:rgba(90,60,160,.6);color:#eaf6ff;font-weight:700;cursor:pointer;">Generate</button>' +
+                                    '<button type="button" onpointerdown="event.preventDefault();cityConsoleAIClear()" style="padding:6px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#eaf6ff;cursor:pointer;">Clear</button>' +
+                                '</div>' +
+                                '<pre id="chConsoleAIOut" style="margin-top:6px;min-height:60px;max-height:30vh;overflow:auto;padding:8px;border-radius:8px;background:rgba(0,0,0,.5);white-space:pre-wrap;word-break:break-word;font-size:11px;line-height:1.4;"></pre>' +
                             '</div>' +
                         '</div>' +
                     '</div>' +
