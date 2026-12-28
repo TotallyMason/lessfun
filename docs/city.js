@@ -2223,12 +2223,18 @@
             { role: 'user', content: req }
         ];
         var content = '';
+        var nudged = false;
         try {
             for (var round = 0; round < 6; round++) {
+                var allowTools = round < 4;
+                if (!allowTools && !nudged) {
+                    messages.push({ role: 'user', content: 'Answer now with the results above. Do not call any more tools. Output the final code in a fenced block.' });
+                    nudged = true;
+                }
                 out.textContent += '\n[round ' + (round + 1) + ']\n';
-                var msg = await cityConsoleAIStream(messages, round < 5, out);
+                var msg = await cityConsoleAIStream(messages, allowTools, out);
                 var calls = msg && msg.tool_calls;
-                if (calls && calls.length && round < 5) {
+                if (calls && calls.length && allowTools) {
                     messages.push({ role: 'assistant', content: msg.content || null, tool_calls: calls });
                     for (var t = 0; t < calls.length; t++) {
                         var tc = calls[t];
