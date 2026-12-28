@@ -4027,7 +4027,10 @@
             var _under = !r.car && playerOccludedByBuilding(r.x, r.y);
             if (!!under !== _under) return;
             if (r.car) {
-                if (r.style === 'heli') {
+                if (r.style === 'plane') {
+                    // remote player flying a plane: draw it as a real plane, not a car
+                    drawPlane({ x: r.x, y: r.y, angle: r.angle, rotor: S.time * 24, orbit: 0, alt: r.speed ? clamp((Math.abs(r.speed) - 120) / 900, 0, 1) : 1 });
+                } else if (r.style === 'heli') {
                     // remote player flying a chopper: draw it as a real helicopter, airborne
                     drawHeli({ x: r.x, y: r.y, angle: r.angle, rotor: S.time * 24, orbit: 0, alt: 1 });
                 } else {
@@ -28880,114 +28883,237 @@
     }
 
     function drawPlane(h) {
-        if (!inView(h.x, h.y, 200)) return;
+        if (!inView(h.x, h.y, 220)) return;
         var alt = (h.alt == null ? 1 : h.alt);
         var vx = h.vx || 0, vy = h.vy || 0;
         var spd = len(vx, vy);
-        var bob = Math.sin(S.time * 2.2 + (h.orbit || 0)) * (1.2 + (1 - alt) * 1.2);
+        var bob = Math.sin(S.time * 2.2 + (h.orbit || 0)) * (1.3 + (1 - alt) * 1.3);
         var fx = Math.cos(h.angle), fy = Math.sin(h.angle);
         var cross = vx * fy - vy * fx;
         var bank = clamp(cross / 320, -0.5, 0.5);
-        // ground shadow, far and big when airborne
-        var shx = 8 + alt * 44 - vx * 0.05;
-        var shy = 12 + alt * 96 - vy * 0.05;
-        ctx.fillStyle = 'rgba(0,0,0,.2)';
+        // soft glow on the ground when flying low
+        var lx = S.hidden ? S.lastSeen.x : playerX();
+        var ly = S.hidden ? S.lastSeen.y : playerY();
+        if (len(lx - h.x, ly - h.y) < 950) drawGlow(lx, ly, 110, '#cfe6ff', 0.13);
+        // ground shadow, far and big when airborne, small and tight when landed
+        var shx = 8 + alt * 50 - vx * 0.05;
+        var shy = 12 + alt * 110 - vy * 0.05;
+        ctx.fillStyle = 'rgba(0,0,0,.22)';
         ctx.beginPath();
-        ctx.ellipse(h.x + shx, h.y + shy, 46 - alt * 8 + spd * 0.02, 14 - alt * 3, 0, 0, TAU);
+        ctx.ellipse(h.x + shx, h.y + shy, 52 - alt * 10 + spd * 0.02, 16 - alt * 4, 0, 0, TAU);
         ctx.fill();
-        ctx.save();
-        ctx.translate(h.x, h.y + bob - alt * 20);
-        ctx.rotate(h.angle + bank * 0.6);
-        // main wings
-        ctx.fillStyle = '#8a9bab';
+        ctx.fillStyle = 'rgba(0,0,0,.24)';
         ctx.beginPath();
-        ctx.moveTo(6, -34);
-        ctx.lineTo(16, -34);
-        ctx.lineTo(10, 34);
-        ctx.lineTo(0, 34);
+        ctx.ellipse(h.x + shx - 3, h.y + shy - 5, 34 - alt * 6, 10 - alt * 2, 0, 0, TAU);
+        ctx.fill();
+        // wing-tip vortex streaks when fast
+        if (spd > 700) {
+            ctx.save();
+            ctx.globalAlpha = 0.35;
+            ctx.strokeStyle = 'rgba(220,240,255,.7)';
+            ctx.lineWidth = 1.6;
+            [-40, 40].forEach(function (wy) {
+                ctx.beginPath();
+                ctx.moveTo(h.x + shx + 8, h.y + shy + wy * 0.6);
+                ctx.lineTo(h.x + shx - spd * 0.06, h.y + shy + wy * 0.6);
+                ctx.stroke();
+            });
+            ctx.restore();
+        }
+        ctx.save();
+        ctx.translate(h.x, h.y + bob - alt * 24);
+        ctx.rotate(h.angle + bank * 0.6);
+        // ---- wings (drawn first, fuselage sits on top) ----
+        ctx.fillStyle = '#93a6b8';
+        ctx.beginPath();
+        ctx.moveTo(10, -42);
+        ctx.quadraticCurveTo(4, -20, 2, 0);
+        ctx.quadraticCurveTo(4, 20, 10, 42);
+        ctx.lineTo(20, 42);
+        ctx.quadraticCurveTo(16, 20, 14, 0);
+        ctx.quadraticCurveTo(16, -20, 20, -42);
         ctx.closePath();
         ctx.fill();
         ctx.strokeStyle = '#5f7080';
-        ctx.lineWidth = 1.1;
+        ctx.lineWidth = 1.2;
         ctx.stroke();
-        // fuselage
-        ctx.fillStyle = '#e8eff7';
+        // wing shading + tip stripes
+        ctx.fillStyle = 'rgba(40,54,68,.28)';
+        roundPath(ctx, 11, -40, 7, 80, 3);
+        ctx.fill();
+        ctx.fillStyle = '#e84d6a';
+        ctx.fillRect(9, -42, 4, 12);
+        ctx.fillRect(9, 30, 4, 12);
+        // wing struts
+        ctx.strokeStyle = '#5f7080';
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.moveTo(38, 0);
-        ctx.quadraticCurveTo(30, -8, 6, -8);
-        ctx.lineTo(-28, -6);
-        ctx.quadraticCurveTo(-38, -3, -38, 0);
-        ctx.quadraticCurveTo(-38, 3, -28, 6);
-        ctx.lineTo(6, 8);
-        ctx.quadraticCurveTo(30, 8, 38, 0);
+        ctx.moveTo(6, -20); ctx.lineTo(4, -7);
+        ctx.moveTo(6, 20); ctx.lineTo(4, 7);
+        ctx.stroke();
+        // ---- fuselage ----
+        ctx.fillStyle = '#eef3f9';
+        ctx.beginPath();
+        ctx.moveTo(44, 0);
+        ctx.quadraticCurveTo(38, -10, 8, -10);
+        ctx.lineTo(-30, -7);
+        ctx.quadraticCurveTo(-44, -4, -44, 0);
+        ctx.quadraticCurveTo(-44, 4, -30, 7);
+        ctx.lineTo(8, 10);
+        ctx.quadraticCurveTo(38, 10, 44, 0);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = '#9aa9b8';
-        ctx.lineWidth = 1.1;
+        ctx.strokeStyle = '#8fa2b4';
+        ctx.lineWidth = 1.2;
         ctx.stroke();
-        // tail fin + tail wings
-        ctx.fillStyle = '#b8c6d4';
+        // belly shading
+        ctx.fillStyle = 'rgba(90,110,130,.25)';
         ctx.beginPath();
-        ctx.moveTo(-26, 0);
-        ctx.lineTo(-36, -12);
-        ctx.lineTo(-30, 0);
-        ctx.lineTo(-36, 12);
+        ctx.moveTo(-38, 4);
+        ctx.quadraticCurveTo(-30, 8, 6, 9);
+        ctx.quadraticCurveTo(30, 9, 40, 3);
+        ctx.quadraticCurveTo(20, 11, 0, 11);
+        ctx.quadraticCurveTo(-28, 10, -38, 4);
+        ctx.closePath();
+        ctx.fill();
+        // racing stripe along the side
+        ctx.fillStyle = '#e84d6a';
+        ctx.beginPath();
+        ctx.moveTo(-40, -2.2);
+        ctx.lineTo(34, -3.4);
+        ctx.lineTo(34, -1.2);
+        ctx.lineTo(-40, -0.4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-40, 2.2);
+        ctx.lineTo(34, 3.4);
+        ctx.lineTo(34, 1.2);
+        ctx.lineTo(-40, 0.4);
+        ctx.closePath();
+        ctx.fill();
+        // passenger windows
+        ctx.fillStyle = '#22384c';
+        for (var wn = 0; wn < 4; wn++) {
+            roundPath(ctx, -18 + wn * 9, -5.4, 7, 3.4, 1.6);
+            ctx.fill();
+            roundPath(ctx, -18 + wn * 9, 2, 7, 3.4, 1.6);
+            ctx.fill();
+        }
+        // panel lines
+        ctx.strokeStyle = 'rgba(90,110,130,.4)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(-26, -7); ctx.lineTo(-26, 7);
+        ctx.moveTo(28, -8); ctx.lineTo(28, 8);
+        ctx.stroke();
+        // ---- tail fin + tail wings ----
+        ctx.fillStyle = '#c3d2e0';
+        ctx.beginPath();
+        ctx.moveTo(-30, 0);
+        ctx.quadraticCurveTo(-40, -8, -44, -15);
+        ctx.lineTo(-40, 0);
+        ctx.lineTo(-44, 15);
+        ctx.quadraticCurveTo(-40, 8, -30, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#8fa2b4';
+        ctx.stroke();
+        ctx.fillStyle = '#e84d6a';
+        ctx.beginPath();
+        ctx.moveTo(-44, -15);
+        ctx.lineTo(-39, -4);
+        ctx.lineTo(-39, 4);
+        ctx.lineTo(-44, 15);
         ctx.closePath();
         ctx.fill();
         ctx.fillStyle = '#dfe8f0';
-        roundPath(ctx, -36, -3, 10, 6, 2);
+        roundPath(ctx, -42, -4, 11, 8, 2.5);
         ctx.fill();
-        // cockpit glass
-        ctx.fillStyle = '#17232f';
-        roundPath(ctx, 6, -6, 16, 12, 5);
+        ctx.strokeStyle = '#8fa2b4';
+        ctx.stroke();
+        // ---- cockpit glass ----
+        ctx.fillStyle = '#141f2b';
+        roundPath(ctx, 8, -8, 22, 16, 7);
         ctx.fill();
-        ctx.fillStyle = 'rgba(129,203,235,.3)';
+        ctx.strokeStyle = '#5f7080';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(129,203,235,.32)';
         ctx.beginPath();
-        ctx.moveTo(10, -4);
-        ctx.lineTo(19, -3);
-        ctx.lineTo(16, 3);
-        ctx.lineTo(9, 2);
+        ctx.moveTo(12, -5);
+        ctx.lineTo(24, -4);
+        ctx.lineTo(20, 4);
+        ctx.lineTo(10, 2);
         ctx.closePath();
         ctx.fill();
-        // spinning propeller at the nose
+        ctx.strokeStyle = 'rgba(220,240,255,.55)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(9, -6);
+        ctx.lineTo(9, 6);
+        ctx.stroke();
+        // ---- nose + spinning propeller ----
+        ctx.fillStyle = '#d5e0ea';
+        ctx.beginPath();
+        ctx.arc(44, 0, 5.5, 0, TAU);
+        ctx.fill();
         ctx.save();
-        ctx.translate(40, 0);
-        ctx.rotate((h.rotor || 0) * 3.2 + S.time * 30);
-        ctx.globalAlpha = 0.7;
-        ctx.strokeStyle = '#d5e8f7';
-        ctx.lineWidth = 2.2;
+        ctx.translate(47, 0);
+        ctx.rotate((h.rotor || 0) * 3.2 + S.time * 34);
+        ctx.globalAlpha = 0.65;
+        ctx.strokeStyle = '#e4f0fa';
+        ctx.lineWidth = 2.4;
         for (var pr = 0; pr < 2; pr++) {
             var pa = pr * Math.PI / 2;
             ctx.beginPath();
-            ctx.moveTo(Math.cos(pa) * -13, Math.sin(pa) * -13);
-            ctx.lineTo(Math.cos(pa) * 13, Math.sin(pa) * 13);
+            ctx.moveTo(Math.cos(pa) * -16, Math.sin(pa) * -16);
+            ctx.lineTo(Math.cos(pa) * 16, Math.sin(pa) * 16);
             ctx.stroke();
         }
-        ctx.globalAlpha = 0.18;
+        ctx.globalAlpha = 0.2;
         ctx.fillStyle = '#9fd0ff';
         ctx.beginPath();
-        ctx.arc(0, 0, 13, 0, TAU);
+        ctx.arc(0, 0, 16, 0, TAU);
         ctx.fill();
         ctx.globalAlpha = 1;
         ctx.restore();
         ctx.fillStyle = '#26313d';
         ctx.beginPath();
-        ctx.arc(40, 0, 3.4, 0, TAU);
+        ctx.arc(47, 0, 3.8, 0, TAU);
         ctx.fill();
+        ctx.fillStyle = '#e84d6a';
+        ctx.beginPath();
+        ctx.arc(47, 0, 1.6, 0, TAU);
+        ctx.fill();
+        // exhaust stubs
+        ctx.fillStyle = '#5f7080';
+        ctx.fillRect(36, -9.5, 5, 2.2);
+        ctx.fillRect(36, 7.3, 5, 2.2);
         // landing gear when low
         if (alt < 0.35) {
             ctx.strokeStyle = '#5f7080';
-            ctx.lineWidth = 2;
+            ctx.lineWidth = 2.2;
             ctx.beginPath();
-            ctx.moveTo(14, -7); ctx.lineTo(14, -11);
-            ctx.moveTo(14, 7); ctx.lineTo(14, 11);
-            ctx.moveTo(-16, -6); ctx.lineTo(-16, -10);
-            ctx.moveTo(-16, 6); ctx.lineTo(-16, 10);
+            ctx.moveTo(18, -8); ctx.lineTo(18, -13);
+            ctx.moveTo(18, 8); ctx.lineTo(18, 13);
+            ctx.moveTo(-20, -7); ctx.lineTo(-20, -11);
+            ctx.moveTo(-20, 7); ctx.lineTo(-20, 11);
             ctx.stroke();
+            ctx.fillStyle = '#2a323c';
+            [[18, -14], [18, 14], [-20, -12], [-20, 12]].forEach(function (wpos) {
+                ctx.beginPath();
+                ctx.arc(wpos[0], wpos[1], 2.6, 0, TAU);
+                ctx.fill();
+            });
         }
-        // beacon
-        var fl = Math.sin(S.time * 10) > 0;
-        drawGlow(0, 0, 16, fl ? '#ff4d6d' : '#4d8dff', 0.5);
+        // nav lights: red left, green right, white tail (blink)
+        var fl = Math.sin(S.time * 8) > 0;
+        ctx.fillStyle = fl ? '#ff4d6d' : '#7a2436';
+        ctx.beginPath(); ctx.arc(10, -43, 2.4, 0, TAU); ctx.fill();
+        ctx.fillStyle = fl ? '#4dff88' : '#1f6b3a';
+        ctx.beginPath(); ctx.arc(10, 43, 2.4, 0, TAU); ctx.fill();
+        drawGlow(0, 0, 18, fl ? '#ff4d6d' : '#4d8dff', 0.45);
         ctx.restore();
     }
 
