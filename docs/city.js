@@ -2225,9 +2225,10 @@
         var content = '';
         var nudged = false;
         try {
-            for (var round = 0; round < 6; round++) {
-                var allowTools = round < 4;
+            for (var round = 0; round < 7; round++) {
+                var allowTools = round < 5;
                 if (!allowTools && !nudged) {
+                    out.textContent += '\n(nudging to finish)\n';
                     messages.push({ role: 'user', content: 'Answer now with the results above. Do not call any more tools. Output the final code in a fenced block.' });
                     nudged = true;
                 }
@@ -2261,7 +2262,8 @@
                 if (inp) inp.value = code;
                 out.textContent += '\nDone. Code placed in input box (not run).';
             } else {
-                out.textContent += '\nDone. (No code block found.)\n' + content;
+                out.textContent += '\nDone. (No code block found.)';
+                if (content) out.textContent += '\n' + content.slice(0, 1500);
             }
         } catch (e) {
             out.textContent += '\nError: ' + (e && e.message ? e.message : e);
