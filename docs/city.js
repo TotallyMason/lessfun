@@ -8477,10 +8477,12 @@
             var _stale = document.querySelectorAll('.ch-phone-jobs, .ch-phone-home');
             for (var _si = 0; _si < _stale.length; _si++) {
                 _stale[_si].classList.remove('is-app-open', 'is-on');
+                _stale[_si].style.display = '';
                 _stale[_si].style.transform = '';
                 _stale[_si].style.opacity = '';
                 _stale[_si].style.filter = '';
                 _stale[_si].style.transformOrigin = '';
+                _stale[_si].style.visibility = '';
             }
         } catch (e) {}
         chPhoneApp = (_storeAppKey || (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'weather' || app === 'lessfun' || app === 'phone' || app === 'phonesettings' || app === 'wallpaper' || app === 'password' || app === 'music' || app === 'appstore' || app === 'homeapp' || app === 'maps' || app === 'chatgpt')) ? (_storeAppKey || app) : 'home';
@@ -11770,7 +11772,7 @@
         var el = document.getElementById('chPhone');
         if (!el) return;
         var t = e.target;
-        if (t && t.closest && t.closest('button,input,textarea,select,.ch-phone-search,.ch-taxi-actions,.ch-taxi-confirm,.ch-phone-island')) return;
+        if (t && t.closest && t.closest('button,input,textarea,select,.ch-phone-search,.ch-taxi-actions,.ch-taxi-confirm,.ch-phone-island,.ch-phone-jobs')) return;
         var stageEl = document.getElementById('chStage') || el.parentElement;
         var r = el.getBoundingClientRect();
         var sr = stageEl ? stageEl.getBoundingClientRect() : { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
