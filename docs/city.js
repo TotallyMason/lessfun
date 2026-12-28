@@ -3071,7 +3071,6 @@
         S.cam.killZoomT = 0;
         S.cam.killCamT = 0;
         buildWorld();
-        addCar(60, -HALF - 16, 0, '#d9c04f', 'parked');   // kerbside, not in the junction
         // parked choppers on helipads — airport apron first, then hospital / military base
         var pads = [];
         for (var hp = 0; hp < S.props.length; hp++) {
@@ -3081,11 +3080,6 @@
         pads.sort(function (a, b) { return (b.airport ? 1 : 0) - (a.airport ? 1 : 0); });
         for (var hh = 0; hh < Math.min(3, pads.length); hh++) {
             addHeli(pads[hh].x + 8, pads[hh].y + 8, hash(S.seed, hh * 9.3) * TAU, 'parked');
-        }
-        // lucky break: sometimes a chopper is left idling right next to spawn
-        if (Math.random() < 0.12) {
-            addHeli(RB_X, RB_Y + 330, Math.PI / 2, 'parked');
-            toast('Lucky — someone left a chopper idling nearby!', '#7dffb0');
         }
         S.phone = { x: CELL * 2.5, y: CELL * 0.5 };
         S.mission = {
@@ -4339,6 +4333,7 @@
     function cityMpStealCar(entry) {
         if (!entry || !cityMp.active || !S.player) return false;
         if (cityMp.rideId || S.player.car) return false;
+        if (cityGarageFull()) { toast('Garage full \u00b7 3 cars saved \u00b7 remove one first', '#ffd166'); return false; }
         var r = entry.remote;
         if (!r || !r.car) return false;
         var style = String(r.style || 'sedan');
@@ -8629,6 +8624,47 @@
     function loadGarage() {
         try { return JSON.parse(localStorage.getItem(GARAGE_KEY) || '[]') || []; } catch (e) { return []; }
     }
+    function cityGarageFull() {
+        var list = loadGarage();
+        var saved = 0;
+        for (var i = 0; i < 3; i++) if (list[i]) saved++;
+        return saved >= 3;
+    }
+    function cityGarageCondition(it) {
+        if (!it) return { pct: 0, label: 'Wrecked' };
+        var max = 100;
+        try { max = carHealth(it.style || 'sedan'); } catch (e) { max = 100; }
+        if (!isFinite(max) || max <= 0) max = 100;
+        var hp = Number(it.health);
+        if (!isFinite(hp) || hp < 0) hp = max;
+        var pct = Math.round(Math.max(0, Math.min(1, hp / max)) * 100);
+        var label = pct <= 10 ? 'Wrecked' : (pct < 40 ? 'Heavily damaged' : (pct < 70 ? 'Damaged' : (pct < 90 ? 'Worn' : 'Good')));
+        return { pct: pct, label: label };
+    }
+    function citySaveDrivenCarCondition(car) {
+        if (!car || !car.style) return;
+        var hp = Number(car.health);
+        if (!isFinite(hp)) return;
+        if (hp < 1) hp = 1;
+        saveCarCond(car.style, hp);
+        var list = loadGarage();
+        var changed = false;
+        var slot = car.garageSlot;
+        if (slot != null && slot >= 0 && slot < 3 && list[slot] && list[slot].style === car.style) {
+            list[slot].health = hp;
+            if (car.color) list[slot].color = car.color;
+            changed = true;
+        } else {
+            for (var i = 0; i < 3; i++) {
+                if (list[i] && list[i].style === car.style && list[i].color === car.color) {
+                    list[i].health = hp;
+                    changed = true;
+                }
+            }
+        }
+        if (changed) saveGarage(list.slice(0, 3));
+        try { if (chPhoneApp === 'garage') updatePhoneGarageUi(); } catch (e) {}
+    }
     function saveGarage(list) {
         try { localStorage.setItem(GARAGE_KEY, JSON.stringify(list || [])); } catch (e) {}
     }
@@ -8649,13 +8685,18 @@
                 html += '<div class="ch-job-card" style="' + selStyle + 'min-height:54px;" onpointerdown="event.preventDefault();cityPhoneGarageSelect(' + i + ')"><div class="ch-job-name">Slot ' + (i + 1) + '</div><div class="ch-job-sub">Empty slot</div></div>';
             } else {
                 saved++;
-                html += '<div class="ch-job-card" style="' + selStyle + 'min-height:54px;" onpointerdown="event.preventDefault();cityPhoneGarageSelect(' + i + ')"><div class="ch-job-name">' + String(it.style || 'car') + '</div><div class="ch-job-sub">Slot ' + (i + 1) + ' \u00b7 saved car</div><div class="ch-job-row"><span class="ch-job-pay" style="background:' + (it.color || '#888') + ';width:14px;height:14px;border-radius:3px;display:inline-block"></span><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneGarageSpawn(' + i + ')">SPAWN</button><button type="button" class="ch-job-route ch-job-take" onpointerdown="event.preventDefault();cityPhoneGarageRemove(' + i + ')">X</button></div></div>';
+                var cond = cityGarageCondition(it);
+                html += '<div class="ch-job-card" style="' + selStyle + 'min-height:54px;" onpointerdown="event.preventDefault();cityPhoneGarageSelect(' + i + ')"><div class="ch-job-name">' + String(it.style || 'car') + '</div><div class="ch-job-sub">Slot ' + (i + 1) + ' \u00b7 saved car \u00b7 Condition: ' + cond.pct + '% \u00b7 ' + cond.label + '</div><div class="ch-job-row"><span class="ch-job-pay" style="background:' + (it.color || '#888') + ';width:14px;height:14px;border-radius:3px;display:inline-block"></span><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneGarageSpawn(' + i + ')">SPAWN</button><button type="button" class="ch-job-route ch-job-take" onpointerdown="event.preventDefault();cityPhoneGarageRemove(' + i + ')">X</button></div></div>';
             }
         }
         var count = document.getElementById('chGarageCount');
         if (count) count.textContent = saved + ' SAVED';
         var saveBtn = document.getElementById('chGarageSaveBtn');
-        if (saveBtn) saveBtn.textContent = 'SAVE CURRENT TO SLOT ' + (chGarageSel + 1);
+        if (saveBtn) {
+            var _curCar = S.player && S.player.car;
+            var _curCond = _curCar ? cityGarageCondition({ style: _curCar.style, health: _curCar.health }) : null;
+            saveBtn.textContent = 'SAVE CURRENT' + (_curCond ? (' (' + _curCond.pct + '% \u00b7 ' + _curCond.label + ')') : '') + ' TO SLOT ' + (chGarageSel + 1);
+        }
         if (listEl._qh !== html) { listEl.innerHTML = html; listEl._qh = html; }
     }
     function cityPhoneGarageSave() {
@@ -8665,8 +8706,10 @@
         while (list.length < 3) list.push(null);
         list[chGarageSel] = { style: car.style, color: car.color, health: car.health != null ? car.health : carHealth(car.style) };
         saveGarage(list.slice(0, 3));
+        car.garageSlot = chGarageSel;
         updatePhoneGarageUi();
-        toast('Car saved to slot ' + (chGarageSel + 1), '#7dffb0');
+        var cond = cityGarageCondition({ style: car.style, health: car.health != null ? car.health : carHealth(car.style) });
+        toast('Car saved to slot ' + (chGarageSel + 1) + ' \u00b7 condition ' + cond.pct + '% (' + cond.label + ')', '#7dffb0');
     }
     function cityPhoneGarageSpawn(i) {
         var list = loadGarage();
@@ -8725,6 +8768,7 @@
             car.driver = 'none'; car.dead = false; car.garage = true;
             toast('Spawned ' + car.style, '#7dffb0');
         }
+        if (car) car.garageSlot = i;
         updatePhoneGarageUi();
     }
     function cityPhoneGarageRemove(i) {
@@ -12415,6 +12459,7 @@
     function boardOtherBoat(nb) {
         var p = S.player, old = p && p.car;
         if (!p || !old || !nb) return;
+        if (cityGarageFull()) { toast('Garage full \u00b7 3 cars saved \u00b7 remove one first', '#ffd166'); return; }
         var dirX = -Math.sin(nb.angle), dirY = Math.cos(nb.angle);
         var wasPolice = nb.police || nb.kind === 'police';
         old.driver = 'none'; old.vx = old.vy = 0; old.speed = 0; old.kind = 'parked';
@@ -12551,6 +12596,7 @@
         }
         var car = nearestCar();
         if (!car) { toast('No car nearby', '#9fb3c8'); return; }
+        if (cityGarageFull()) { toast('Garage full \u00b7 3 cars saved \u00b7 remove one first', '#ffd166'); return; }
         var stolen = car.driver === 'ai';
         var dirX = -Math.sin(car.angle), dirY = Math.cos(car.angle);
         var doorOff = (car.h || 24) * 0.5 + 14;
@@ -13776,6 +13822,15 @@
             if (p.car) {
                 updatePlayerCar(dt);
             } else updatePlayerFoot(dt);
+        }
+        if (p.car && p.car.style) {
+            S.carCondSaveT = (S.carCondSaveT || 0) - dt;
+            if (S.carCondSaveT <= 0) {
+                S.carCondSaveT = 1;
+                citySaveDrivenCarCondition(p.car);
+            }
+        } else if (!p.car) {
+            S.carCondSaveT = 0;
         }
         updateHide();
         updateArrest(dt);
