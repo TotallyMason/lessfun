@@ -1,6 +1,5 @@
 (function () {
     'use strict';
-
     var CELL = 720; 
     var ROAD = 300; 
     var HALF = (CELL - ROAD) / 2;          
@@ -117,7 +116,6 @@
     var WORLD_MIN = -GRID * CELL - HALF - 400;
     var WORLD_MAX = GRID * CELL + HALF + 400;
     var FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif';
-
     var canvas = null, ctx = null, stage = null, resizeObs = null, hudCanvas = null, hudCtx = null, minimapCanvas = null, minimapCtx = null;
     var _hudFxState = 0, hudGlass = null, _hudGlassKey = '';
     var raf = 0, running = false, lastFrame = 0;
@@ -167,7 +165,6 @@
         voice_jogger_07: 'npc/jogger_07.mp3', voice_jogger_08: 'npc/jogger_08.mp3'
     };
     var AUDIO_VER = '20261228';
-
     var PED_COLORS = ['#ffd166', '#5fe7ff', '#ff6f91', '#7dffb0', '#c084fc', '#ff9d5c', '#dfe8f2'];
     var PED_SKINS = ['#f2c9a4', '#e4ab7e', '#cf9068', '#b4744d', '#8e5737', '#6e402a'];
     var PED_PANTS = ['#1a202b', '#252d3a', '#3b3028', '#2c293c', '#444b52', '#5b4a3a'];
@@ -176,7 +173,6 @@
     var CAR_STYLES = ['sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'pickup', 'suv', 'taxi', 'tssc', 'sports', 'electric_sedan', 'limo', 'truck', 'bus', 'motorcycle', 'kei', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai', 'bmw', 'porsche_911_gt3_sc'];
     var PED_ROLES = ['local', 'local', 'business', 'tourist', 'worker', 'courier', 'jogger', 'elder', 'student', 'schoolgirl', 'salaryman', 'vendor'];
     var PED_HATS = ['', '#f0c96a', '#e8eef5', '#d94f4f', '#5fe7ff', '#242b36'];
-
     function carMass(car) {
         if (!car) return 1;
         if (car.kind === 'tank') return 4;
@@ -185,7 +181,6 @@
         if (car.style === 'compact' || car.style === 'coupe' || car.style === 'drift') return 0.8;
         return 1;
     }
-
     function carDims(style) {
         if (style === 'tssc') return { w: 82, h: 24 };
         if (style === 'motorcycle') return { w: 34, h: 12 };
@@ -222,7 +217,6 @@
         if (style === 'wagon_x') return { w: 52, h: 24 };
         return { w: 46, h: 24 };
     }
-
     function carHealth(style) {
         if (style === 'tssc') return 260;
         if (style === 'kei') return 100;
@@ -235,7 +229,6 @@
         if (style === 'porsche_911_gt3_sc') return 190;
         return 140;
     }
-
     var CAR_COND_KEY = 'lessfun_city_car_cond';
     var CAR_LAST_KEY = 'lessfun_city_last_car_style';
     function loadCarCond() {
@@ -251,7 +244,6 @@
         if (!isFinite(h) || h <= 0) return mx;
         return Math.max(1, Math.min(mx, h));
     }
-
     function pickCarStyle(kind, tid) {
         if (kind === 'police') return 'cruiser';
         if (kind === 'tank') return 'tank';
@@ -271,7 +263,6 @@
     var NEON = ['#ff4d6d', '#5fe7ff', '#ffd166', '#7dffb0', '#c084fc', '#ff9d5c'];
     var VEND_COLORS = ['#c22f35', '#e9e9ee', '#2b6fd6', '#2e3440'];
     var VEND_GLOWS = ['#ff9d8a', '#fff3d6', '#9fdcff', '#c9d6e2'];
-
     var cityMp = {
         active: false, ready: false, channel: null, id: '', name: '', useSupabase: false,
         players: [], remotes: {}, lastSend: 0, status: '', joinedAt: 0,
@@ -280,7 +271,6 @@
         channelName: 'lessfun-city-heat-public-v1',
         pendingCallTo: ''
     };
-
     var S = {
         started: false, over: false, time: 0, seed: 0,
         blocks: [], buildings: [], trees: [], props: [], cars: [], peds: [],
@@ -312,7 +302,6 @@
         temp: 30, shots: 0, shotHeatLevel: 0
     };
     try { window.S = S; window.cityKeys = keys; } catch (e) {}
-
     var OUTFITS = [
         { name: 'Street Cyan', jacket: '#5fe7ff', trim: '#1a5566', pants: '#101722', skin: '#f0d6b8', hair: '#141b24', boots: '#070b10' },
         { name: 'Neon Pink', jacket: '#ff6f91', trim: '#7a2a45', pants: '#1a1424', skin: '#f0d6b8', hair: '#3a2233', boots: '#0a0a12' },
@@ -422,7 +411,6 @@
             els[k].classList.toggle('is-on', Number(els[k].getAttribute('data-hair')) === idx);
         }
     }
-
     var HEIST_TARGETS = [
         { name: 'Mizuho Bank', interior: 'KESSLER BANK', x: (BANK_I + 0.5) * CELL, y: (BANK_J + 0.5) * CELL, payout: y(3400), drill: 14, wanted: 'the Mizuho Bank robbery', label: 'DRILL THE VAULT' },
         { name: 'Ginza Jewelry', interior: 'GINZA JEWELRY', x: (16 + 0.5) * CELL, y: (-4 + 0.5) * CELL, payout: y(2800), drill: 11, wanted: 'the Ginza jewelry heist', label: 'CRACK THE SAFE' },
@@ -438,7 +426,6 @@
     var HEIST_DRILL_TIME = 14;
     var HEIST_ESCAPE_BASE = 40;
     var HEIST_ESCAPE_PER_UNIT = 380;
-
     function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
     function len(x, y) { return Math.sqrt(x * x + y * y); }
     function vib(ms) { try { if (navigator && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
@@ -460,29 +447,22 @@
     }
     function playerX() { var p = S.player; return p.car ? p.car.x : p.x; }
     function playerY() { var p = S.player; return p.car ? p.car.y : p.y; }
-
     function speak(name, line) {
         S.talk = { name: name || 'VESPERA', line: line, t: 8 };
     }
-
-
     var llmService = null;
     var llmLoading = false;
     var llmProgress = 0;
-
     function initLlmService() {
         llmService = { ready: false, loading: false, callbacks: {}, messageId: 0, init: function() { return Promise.resolve(false); }, generate: function() { return Promise.resolve(null); } };
         return Promise.resolve(false);
     }
-    
     async function generateNpdialogue(npc, context) {
         return premadePedLine(npc, context, true);
     }
-
     function generateFallbackDialogue(npc, context) {
         return premadePedLine(npc, true);
     }
-
     function getRandomFallbackDialogue() {
         const fallbacks = [
             "Hello there! The city is bustling today.",
@@ -498,7 +478,6 @@
         ];
         return fallbacks[Math.floor(Math.random() * fallbacks.length)];
     }
-
     function startChatSystem() {
         if (!llmService) {
             llmService = initLlmService();
@@ -507,7 +486,6 @@
             });
         }
     }
-
     var PED_NAMES = ['Aiko', 'Ren', 'Mika', 'Haru', 'Sora', 'Yuki', 'Kaito', 'Emi', 'Taro', 'Hana', 'Jin', 'Nori', 'Kei', 'Rina', 'Daichi', 'Mio', 'Shun', 'Ayaka', 'Riku', 'Mei', 'Koji', 'Saki', 'Tetsu', 'Yuna', 'Goro', 'Nami', 'Isamu', 'Chika', 'Ryo', 'Ami', 'Ken', 'Fumi'];
     var PED_ROLE_LINES = {
         local: [
@@ -701,14 +679,11 @@
         if (npc.talkIdx == null) npc.talkIdx = Math.floor(Math.random() * lines.length);
         return lines[npc.talkIdx % lines.length];
     }
-
     function toast(text, color) {
         S.toast = text;
         S.toastColor = color || '#eaf6ff';
         S.toastT = 2.6;
     }
-
-
     function cityGlobalMuted() {
         try { return localStorage.getItem('lessfun_mute_all') === 'true'; } catch (e) { return false; }
     }
@@ -737,11 +712,9 @@
             try { sound.ctx.resume(); } catch (e) {}
         }
     }
-
     function loadAudio() {
         if (!sound.ctx || sound.loading) return;
         sound.loading = true;
-
         function fetchAudio(name, attempt) {
             fetch('audio/city/' + AUDIO_FILES[name] + '?v=' + AUDIO_VER)
                 .then(function (res) {
@@ -756,10 +729,8 @@
                     }
                 });
         }
-
         Object.keys(AUDIO_FILES).forEach(function (name) { fetchAudio(name, 0); });
     }
-
     function startAudioLoop(name, bufferName) {
         var loop = sound.loops[name];
         if (loop) return loop;
@@ -788,7 +759,6 @@
         loop = sound.loops[name] = { src: src, gain: gain, pan: pan, filter: filter };
         return loop;
     }
-
     function setAudioLoop(name, bufferName, vol, rate, panVal) {
         if (!sound.ctx) return;
         if (vol <= 0.001 && !sound.loops[name]) return;
@@ -799,7 +769,6 @@
         if (loop.src.playbackRate) loop.src.playbackRate.setTargetAtTime(clamp(rate || 1, 0.25, 3), t, 0.06);
         if (loop.pan) loop.pan.pan.setTargetAtTime(clamp(panVal || 0, -1, 1), t, 0.09);
     }
-
     function playSfx(name, vol, rate, dur, panVal) {
         if (!sound.ctx || !sound.buffers[name]) return;
         var src = sound.ctx.createBufferSource();
@@ -819,7 +788,6 @@
         }
         try { src.start(0); } catch (e) {}
     }
-
     function playSfxClip(name, vol, rate, dur, panVal) {
         if (!sound.ctx || !sound.buffers[name]) return;
         var src = sound.ctx.createBufferSource();
@@ -835,7 +803,6 @@
         try { src.start(t); } catch (e) {}
         if (dur && dur > 0) { try { src.stop(t + dur); } catch (e) {} }
     }
-
     function playNpcVoice(role, idx) {
         var map = NPC_VOICE_LINES[role];
         if (!map || !sound.ctx || !sound.master || !sound.buffers) return;
@@ -854,7 +821,6 @@
         src.onended = function () { if (sound.npcVoice === src) sound.npcVoice = null; };
         try { src.start(0); sound.npcVoice = src; } catch (e) {}
     }
-
     function stopAudioLoop(name) {
         var loop = sound.loops[name];
         if (!loop) return;
@@ -862,7 +828,6 @@
         try { loop.src.disconnect(); } catch (e) {}
         delete sound.loops[name];
     }
-
     function startScreech() {
         if (!sound.ctx || !sound.master) return null;
         if (sound.screech) return sound.screech;
@@ -943,7 +908,6 @@
         } catch (e) { sound.screech = null; }
         return sound.screech;
     }
-
     function setScreech(vol, pitch) {
         if (!sound.ctx) return;
         if (vol <= 0.001 && !sound.screech) return;
@@ -962,7 +926,6 @@
             if (sc.rumble) sc.rumble.frequency.setTargetAtTime(74 * p, t, 0.1);
         }
     }
-
     function stopAllAudio() {
         Object.keys(sound.loops).forEach(stopAudioLoop);
         if (sound.ctx) {
@@ -978,7 +941,6 @@
         sound.npcVoice = null;
         sound.loading = false;
     }
-
     function nearestHeat(x, y, range) {
         var best = null, bd = range || 1900;
         for (var i = 0; i < S.cars.length; i++) {
@@ -989,7 +951,6 @@
         }
         return best;
     }
-
     function updateAudio(dt) {
         if (!sound.ctx) return;
         if (sound.crashCd > 0) sound.crashCd -= dt;
@@ -997,7 +958,6 @@
         if (!p) return;
         var car = p.car;
         var live = S.started && !S.over;
-
         if (live && car && !car.tank) {
             var sp = len(car.vx, car.vy);
             var rev = car.vx * Math.cos(car.angle) + car.vy * Math.sin(car.angle);
@@ -1007,7 +967,6 @@
         } else {
             setAudioLoop('engine', 'engine', 0, 1, 0);
         }
-
         var driftVolTarget = 0, driftRateTarget = 1, driftCutTarget = 2200;
         if (live && car && !car.tank && !car.heli && !car.boat) {
             var ssp = len(car.vx, car.vy);
@@ -1042,7 +1001,6 @@
         if (sound.loops.drift && sound.loops.drift.filter) {
             sound.loops.drift.filter.frequency.setTargetAtTime(_ds.cut, sound.ctx.currentTime, 0.09);
         }
-
         if (live && car && car.tank) {
             var tsp = len(car.vx, car.vy);
             setAudioLoop('tank', 'tank', 0.42 + Math.min(0.16, tsp / 900), 0.95 + Math.min(0.18, tsp / 700), 0);
@@ -1062,7 +1020,6 @@
                 setAudioLoop('tank', 'tank', 0, 1, 0);
             }
         }
-
         var heliNear = null, heliDist = 2600;
         var pHeli = S.player && S.player.car && S.player.car.heli;
         if (!pHeli) {
@@ -1087,22 +1044,18 @@
             if (sound.loops.rotor) setAudioLoop('rotor', 'rotor', 0, 1.7, 0);
             if (sound.loops.hover) setAudioLoop('hover', 'hover', 0, 1, 0);
         }
-
         var cop = live && S.wanted > 0.05 ? nearestHeat(playerX(), playerY(), 1900) : null;
-        
         if (S.wanted > 0.05 && !cop && !sound.loops.heartbeat) {
             setAudioLoop('heartbeat', 'heartbeat', 0.15, 1, 0);
         } else if ((S.wanted <= 0.05 || cop) && sound.loops.heartbeat) {
             setAudioLoop('heartbeat', 'heartbeat', 0, 1, 0);
         }
-        
         if (cop) {
             var d = len(cop.x - playerX(), cop.y - playerY());
             var vol = clamp(1 - d / 1700, 0, 1) * 0.46;
             var pan = clamp((cop.x - playerX()) / 620, -1, 1);
             var sirenRate = 0.9 + Math.sin(S.time * 0.02) * 0.1;
             setAudioLoop('sirenCop', 'siren', vol, sirenRate, pan);
-            
             if (S.wanted > 0.5 && !sound.loops.radio) {
                 setAudioLoop('radio', 'siren', clamp(vol * 0.3, 0, 0.15), 0.95 + Math.sin(S.time * 0.04) * 0.05, pan);
             } else if (S.wanted <= 0.5 && sound.loops.radio) {
@@ -1112,7 +1065,6 @@
             setAudioLoop('sirenCop', 'siren', 0, 1, 0);
             setAudioLoop('radio', 'siren', 0, 0.95, 0);
         }
-
         var amb = sound.ambience || (sound.ambience = { noise: 0, building: 0, rain: 0 });
         var ambNoiseT = 0, ambBuildingT = 0, ambRainT = 0;
         if (S.started && !S.over) {
@@ -1131,8 +1083,6 @@
         setAudioLoop('ambBuilding', 'building', amb.building, 1, 0);
         setAudioLoop('ambRain', 'rain', amb.rain, 1, 0);
     }
-
-
     function buildingHeight(kind, seed) {
         var t = hash(seed, 26);
         if (kind === 'downtown') return 78 + t * 112;
@@ -1152,7 +1102,6 @@
         if (kind === 'registration') return 44 + t * 12;
         return 26 + t * 38;
     }
-
     function kindPalette(kind, seed) {
         var pal = {
             downtown: { roof: '#2a3a4a', wall: '#1b2a38', trim: '#4d7893' },
@@ -1174,7 +1123,6 @@
         }[kind];
         return pal || BUILDINGS[Math.floor(hash(seed, 2) * BUILDINGS.length) % BUILDINGS.length];
     }
-
     function addBuilding(x, y, w, h, seed, bcx, bcy, kind) {
         kind = kind || 'office';
         var pal = kindPalette(kind, seed);
@@ -1217,7 +1165,6 @@
             bay: bay, warehouse: !!bay, kind: kind, hgt: buildingHeight(kind, seed), seed: seed
         });
     }
-
     function genCity(cx, cy, seed, kind) {
         kind = kind || 'office';
         var inner = HALF - WALK - 6;
@@ -1243,7 +1190,6 @@
             addBuilding(px - bw / 2, py - bh / 2, bw, bh, seed + i * 3.3, cx, cy, kind);
         }
     }
-
     function genHouses(cx, cy, seed) {
         var inner = HALF - WALK - 10;
         var n = 3 + Math.floor(hash(seed, 130) * 3);
@@ -1265,7 +1211,6 @@
             });
         }
     }
-
     function genPark(cx, cy, seed) {
         var n = 7 + Math.floor(hash(seed, 50) * 7);
         for (var i = 0; i < n; i++) {
@@ -1282,7 +1227,6 @@
             });
         }
     }
-
     function genZoo(cx, cy, seed) {
         genPark(cx, cy, seed);
         addBuilding(cx - 62, cy + 118, 124, 72, seed + 7, cx, cy, 'restaurant');
@@ -1295,7 +1239,6 @@
         }
         S.trees.push({ x: cx + 80, y: cy - 60, r: 20, shade: 0.8 });
     }
-
     function genHospital(cx, cy, seed) {
         var inner = HALF - WALK - 6;
         var w = inner * (1.1 + hash(seed, 130) * 0.16);
@@ -1307,7 +1250,6 @@
         S.props.push({ x: cx - w / 2 - 24, y: cy, w: 30, h: 14, a: 0, kind: 'ambulance_spawn' });
         S.props.push({ x: cx + w / 2 + 28, y: cy - h / 2 - 28, w: 40, h: 40, a: 0, kind: 'helipad' });
     }
-
     function genOnsen(cx, cy, seed) {
         var inner = HALF - WALK - 6;
         var w = inner * 1.05, h = inner * 0.9;
@@ -1324,7 +1266,6 @@
             });
         }
     }
-
     function genTailor(cx, cy, seed) {
         var inner = HALF - WALK - 6;
         var w = inner * 1.05, h = inner * 0.9;
@@ -1334,7 +1275,6 @@
         S.pois.push({ name: b.name, district: 'tailor', x: b.x + b.w / 2, y: b.y + b.h / 2 });
         S.props.push({ x: cx, y: cy + h / 2 + 14, w: 96, h: 16, a: 0, kind: 'billboard' });
     }
-
     function genBarber(cx, cy, seed) {
         var inner = HALF - WALK - 6;
         var w = inner * 1.05, h = inner * 0.9;
@@ -1344,7 +1284,6 @@
         S.pois.push({ name: b.name, district: 'barber', x: b.x + b.w / 2, y: b.y + b.h / 2 });
         S.props.push({ x: cx, y: cy + h / 2 + 14, w: 96, h: 16, a: 0, kind: 'billboard' });
     }
-
     function genPhoneCase(cx, cy, seed) {
         var inner = HALF - WALK - 6;
         var w = inner * 1.05, h = inner * 0.9;
@@ -1354,7 +1293,6 @@
         S.pois.push({ name: b.name, district: 'phonecase', x: b.x + b.w / 2, y: b.y + b.h / 2 });
         S.props.push({ x: cx, y: cy + h / 2 + 14, w: 96, h: 16, a: 0, kind: 'billboard' });
     }
-
     function genBar(cx, cy, seed) {
         var inner = HALF - WALK - 6;
         var w = inner * 1.05, h = inner * 0.9;
@@ -1364,7 +1302,6 @@
         S.pois.push({ name: b.name, district: 'bar', x: b.x + b.w / 2, y: b.y + b.h / 2 });
         S.props.push({ x: cx, y: cy + h / 2 + 14, w: 96, h: 16, a: 0, kind: 'billboard' });
     }
-
     function genShooting(cx, cy, seed) {
         var w = 168, h = 232;
         addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 0.5, cx, cy, 'shooting');
@@ -1373,7 +1310,6 @@
         b.neon = '#ff5a4d';
         S.props.push({ x: cx, y: cy + h / 2 + 18, w: 30, h: 30, a: 0, kind: 'target_sign' });
     }
-
     function genRepairShop(cx, cy, seed) {
         var inner = HALF - WALK - 6;
         var w = inner * 1.12, h = inner * 0.88;
@@ -1384,7 +1320,6 @@
         b.bay = null; b.warehouse = false;
         b.ant = false;
     }
-
     function genCustomShop(cx, cy, seed) {
         var inner = HALF - WALK - 6;
         var w = inner * 1.15, h = inner * 0.9;
@@ -1395,7 +1330,6 @@
         b.bay = null; b.warehouse = false;
         b.ant = false;
     }
-
     function genPerfShop(cx, cy, seed) {
         var inner = HALF - WALK - 6;
         var w = inner * 1.15, h = inner * 0.9;
@@ -1406,7 +1340,6 @@
         b.bay = null; b.warehouse = false;
         b.ant = false;
     }
-
     function genRegistration(cx, cy, seed) {
         var inner = HALF - WALK - 6;
         var w = inner * 1.15, h = inner * 0.9;
@@ -1417,7 +1350,6 @@
         b.bay = null; b.warehouse = false;
         b.ant = false;
     }
-
     function genAirport(cx, cy, seed) {
         if (hash(seed, 150) < 0.4) {
             var w = 230 + hash(seed, 152) * 90;
@@ -1429,7 +1361,6 @@
             S.props.push({ x: cx + 52, y: cy + 44, w: 40, h: 40, a: 0, kind: 'helipad', airport: true });
         }
     }
-
     function genBank(cx, cy, seed) {
         var inner = HALF - WALK - 6;
         var w = inner * 1.35, h = inner * 0.95;
@@ -1439,13 +1370,10 @@
         b.neon = '#ffd166';
         S.props.push({ x: cx, y: cy + h / 2 + 14, w: 120, h: 16, a: 0, kind: 'billboard' });
     }
-
     function genHospital(cx, cy, seed) {
         addBuilding(cx - 50, cy - 100, 100, 200, seed + 8, cx, cy, 'hospital');
-        
         S.props.push({ x: cx, y: cy - 120, w: 40, h: 12, a: 0, kind: 'hospital_sign' });
     }
-
     function genWarehouse(cx, cy, seed) {
         var inner = HALF - WALK - 6;
         var w = inner * (1.42 + hash(seed, 170) * 0.18);
@@ -1459,7 +1387,6 @@
             });
         }
     }
-
     function genLot(cx, cy, seed) {
         var n = 2 + Math.floor(hash(seed, 190) * 9);
         var rows = Math.ceil(n / 2);
@@ -1480,7 +1407,6 @@
             }
         }
     }
-
     function genIndustrial(cx, cy, seed) {
         var inner = HALF - WALK - 6;
         var w = inner * (1.6 + hash(seed, 220) * 0.2);
@@ -1495,7 +1421,6 @@
         }
         S.props.push({ x: cx, y: cy + h * 0.55, w: 24, h: 24, a: 0, kind: 'smokestack' });
     }
-
     function genMarina(cx, cy, seed) {
         var inner = HALF - WALK - 6;
         var w = inner * (1.1 + hash(seed, 240) * 0.15);
@@ -1510,7 +1435,6 @@
         }
         S.props.push({ x: cx, y: cy - h * 0.45, w: 30, h: 18, a: 0, kind: 'fuel_dock' });
     }
-
     function genUniversity(cx, cy, seed) {
         var inner = HALF - WALK - 6;
         var n = 2 + Math.floor(hash(seed, 250) * 3);
@@ -1524,7 +1448,6 @@
         S.props.push({ x: cx, y: cy, w: 40, h: 40, a: 0, kind: 'quad' });
         S.props.push({ x: cx + inner * 0.4, y: cy - inner * 0.3, w: 60, h: 34, a: 0, kind: 'stadium' });
     }
-
     function genMilitary(cx, cy, seed) {
         var inner = HALF - WALK - 6;
         var w = inner * (1.5 + hash(seed, 270) * 0.2);
@@ -1541,7 +1464,6 @@
         S.props.push({ x: cx - w * 0.4, y: cy, w: 22, h: 22, a: 0, kind: 'guard_tower' });
         S.props.push({ x: cx + w * 0.4, y: cy, w: 22, h: 22, a: 0, kind: 'guard_tower' });
     }
-
     function genConstruction(cx, cy, seed) {
         var inner = HALF - WALK - 6;
         var n = 1 + Math.floor(hash(seed, 280) * 2);
@@ -1566,9 +1488,7 @@
         }
         S.props.push({ x: cx, y: cy, w: 30, h: 12, a: 0, kind: 'mixer' });
     }
-
     function ringAt(i, j) { return Math.max(Math.abs(i), Math.abs(j)); }
-
     var ISLAND_POLY = [
         [-70, -30], [-69, -40], [-66, -48], [-60, -54], [-54, -58], [-44, -61], [-32, -62],
         [-19, -64], [-4, -64], [10, -63], [24, -64], [38, -63], [50, -60], [58, -57], [66, -52],
@@ -1603,7 +1523,6 @@
         return pointInPoly(i, j, ISLAND_POLY);
     }
     function isLandPos(wx, wy) { return isLandBlock(wx / CELL, wy / CELL); }
-
     var COAST_DIST = null;
     function initCoastDist() {
         var minI = -88, maxI = 86, minJ = -66, maxJ = 92;
@@ -1674,7 +1593,6 @@
         }
         c.closePath();
     }
-
     var _islandCx = 0, _islandCy = 0;
     (function () {
         var _n = ISLAND_POLY.length, _sx = 0, _sy = 0;
@@ -1708,7 +1626,6 @@
         var oy = _islandCy + (by - _islandCy) / scale;
         return pointInPoly(ox, oy, ISLAND_POLY);
     }
-
     function districtAt(i, j) {
         if (!isLandBlock(i, j)) return 'water';
         var ring = ringAt(i, j);
@@ -1731,7 +1648,6 @@
         if (Math.abs(i) < 30 && Math.abs(j) < 30 && ((i * 11 + j * 7) % 37 === 0)) return 'construction';
         return 'city';
     }
-
     function districtName(id) {
         var names = {
             downtown: 'SHINJUKU', suburbs: 'KICHIJOJI', airport: 'HANEDA', docks: 'YOKOHAMA DOCKS',
@@ -1745,7 +1661,6 @@
         };
         return names[id] || 'TOKYO';
     }
-
     function districtKind(d) {
         if (d === 'downtown') return 'downtown';
         if (d === 'casino') return 'casino';
@@ -1763,8 +1678,6 @@
         if (d === 'construction') return 'construction';
         return 'office';
     }
-
-
     var POI_DEFS = [
         ['Neon Sky Tower', 'downtown', 0, 0],         ['Mizuho Bank', 'downtown', BANK_I, BANK_J],
         ['Ginza Jewelry', 'commercial', 16, -4],
@@ -1801,7 +1714,6 @@
         ['Vespera Car Registration', 'downtown', REG_I, REG_J],
         ['Gas Station', 'suburbs', 70, 0], ['Gas Station', 'suburbs', -70, 0], ['Gas Station', 'outskirts', 0, 60], ['Gas Station', 'outskirts', 0, -60], ['Gas Station', 'commercial', 40, 20]
     ];
-
     function makePois() {
         var out = [];
         for (var i = 0; i < POI_DEFS.length; i++) {
@@ -1829,7 +1741,6 @@
         }
         return out;
     }
-
     function genFlavor(bl, seed) {
         var cx = bl.cx, cy = bl.cy, d = bl.district;
         if (d === 'docks') {
@@ -1895,7 +1806,6 @@
             }
         }
     }
-
     function addCar(x, y, angle, color, kind, forcedStyle, forcedTid) {
         kind = kind || 'parked';
         var tid = (kind === 'traffic' || kind === 'parked') ? (forcedTid != null ? forcedTid : S.carSeq++) : -1;
@@ -1942,7 +1852,6 @@
         S.cars.push(car);
         return car;
     }
-
     function addHeli(x, y, angle, kind) {
         var car = addCar(x, y, angle, '#3c4856', kind || 'parked');
         car.heli = true;
@@ -1954,7 +1863,6 @@
         car.rotor = Math.random() * 6;
         return car;
     }
-
     function addPlane(x, y, angle, kind) {
         var car = addCar(x, y, angle, '#c9d6e2', kind || 'parked');
         car.heli = true;
@@ -1967,7 +1875,6 @@
         car.rotor = Math.random() * 6;
         return car;
     }
-
     function spawnCheatHeli() {
         var p = S.player;
         if (!p || !S.started || S.over) return;
@@ -1978,7 +1885,6 @@
         playSfx('door', 0.6, 1, 0.7);
         toast('🚁 Chopper spawned!', '#7dffb0');
     }
-
     function spawnCheatPlane() {
         var p = S.player;
         if (!p || !S.started || S.over) return;
@@ -1989,7 +1895,6 @@
         playSfx('door', 0.6, 1, 0.7);
         toast('✈️ Plane spawned! W to take off', '#7dffb0');
     }
-
     function isTotallyMasonCity() {
         try { return typeof currentUser !== 'undefined' && currentUser && String(currentUser.username || '').toLowerCase() === 'totallymason'; } catch (e) { return false; }
     }
@@ -2025,7 +1930,6 @@
             toast('All stars cleared', '#7dffb0');
         } catch (e) {}
     }
-
     function cityOpenConsole() {
         if (!isTotallyMasonCity()) return;
         var el = document.getElementById('chConsole');
@@ -2081,7 +1985,6 @@
             console.log = _log; console.warn = _warn; console.error = _error;
         }
     }
-
     function cityConsoleEveryFrame(code) {
         try {
             var fn;
@@ -2100,7 +2003,6 @@
     }
     window.cityConsoleEveryFrame = cityConsoleEveryFrame;
     window.cityConsoleClearFrames = cityConsoleClearFrames;
-
     var CONSOLE_AI_TOOLS = [
         { type: 'function', function: { name: 'read_file', description: 'Read a source file from the LessFun site. Use offset and limit to read a section.', parameters: { type: 'object', properties: { path: { type: 'string', description: 'Relative path, e.g. city.js, app.js, style.css' }, offset: { type: 'number', description: 'Start line (0-based). Default 0.' }, limit: { type: 'number', description: 'Max lines to return. Default 120.' } }, required: ['path'] } } },
         { type: 'function', function: { name: 'search_code', description: 'Search a source file for a pattern (regex). Returns matching lines with line numbers.', parameters: { type: 'object', properties: { pattern: { type: 'string' }, path: { type: 'string' } }, required: ['pattern', 'path'] } } }
@@ -2261,7 +2163,6 @@
     }
     window.cityConsoleAIRun = cityConsoleAIRun;
     window.cityConsoleAIClear = cityConsoleAIClear;
-
     function cityShotsHeatCheck() {
         try {
             var total = S.shots || 0;
@@ -2283,7 +2184,6 @@
             }
         } catch (e) {}
     }
-
     function spawnTsunami(shouldBroadcast) {
         if (!S || !S.started || S.over) return;
         var delay = 5 + Math.random() * 10;
@@ -2305,7 +2205,6 @@
             } catch (e) {}
         }
     }
-
     function tornadoSuckCar(car, tn, dt) {
         if (!car || car.dead || car.removed || car.heli || car.boat) return false;
         var cx = tn.x, cy = tn.y, R = tn.radius || 3000;
@@ -2335,7 +2234,6 @@
         car.y = clamp(car.y, WORLD_MIN, WORLD_MAX);
         return true;
     }
-
     function randomTornadoSpot() {
         var x = rnd(WORLD_MIN, WORLD_MAX), y = rnd(WORLD_MIN, WORLD_MAX);
         for (var i = 0; i < 20; i++) {
@@ -2344,9 +2242,7 @@
         }
         return { x: x, y: y };
     }
-
     var nextTornadoEf = 4;
-
     function triggerTornado(cx, cy, shouldBroadcast) {
         if (!S || !S.started || S.over) return;
         if (typeof cx !== 'number' || !isFinite(cx)) {
@@ -2378,13 +2274,11 @@
             } catch (e) {}
         }
     }
-
     function genWedgeLot(cx, cy, seed) {
         var lot = (HALF - WALK) * 2;                    
         var kind = hash(seed, 61) < 0.55 ? 'shop' : 'restaurant';
         addWedgeBuilding(cx - lot / 2, cy - lot / 2, lot, lot, seed, cx, cy, kind);
     }
-
     function addWedgeBuilding(x, y, w, h, seed, bcx, bcy, kind) {
         var pal = { roof: '#173a6e', wall: '#eec000', trim: '#1d4fa0' };
         kind = 'wedge';                              
@@ -2413,7 +2307,6 @@
             }
         });
     }
-
     function genGasStation(cx, cy, seed) {
         var w = HALF * 1.5, h = HALF * 1.1;
         addBuilding(cx - w / 2, cy - h / 2, w, h, seed, cx, cy, 'gasstation');
@@ -2422,7 +2315,6 @@
             S.props.push({ x: cx - w / 2 + 24 + p * (w / 4), y: cy + h / 2 + 4, w: 8, h: 16, a: 0, kind: 'vending' });
         }
     }
-
     function genTimesSquare(cx, cy, seed) {
         var boards = [
             { x: cx - HALF * 0.55, y: cy - HALF * 0.55, w: 150, h: 90, a: 0.35 },
@@ -2443,7 +2335,6 @@
         }
         S.pois.push({ name: 'Times Square', district: 'downtown', x: cx, y: cy });
     }
-
     function genBlock(bl) {
         var seed = bl.seed * 100;
         if (bl.type === 'hwy') return;
@@ -2517,7 +2408,6 @@
             genRegistration(bl.cx, bl.cy, seed);
             return;
         }
-
         if (bl.type === 'hospital') {
             genHospital(bl.cx, bl.cy, seed);
             return;
@@ -2528,9 +2418,7 @@
         }
         genCity(bl.cx, bl.cy, seed, districtKind(bl.district));
     }
-
     function chunkKeyOf(ci, cj) { return ci + ',' + cj; }
-
     function buildChunk(ci, cj) {
         var key = chunkKeyOf(ci, cj);
         if (S.chunks[key]) return false;
@@ -2565,7 +2453,6 @@
                 else if (roll > 0.85 && roll <= 0.905 && (d === 'commercial' || d === 'downtown' || d === 'city')) type = 'tailor';
                                  else if (roll > 0.905 && roll <= 0.95 && (d === 'commercial' || d === 'downtown' || d === 'city')) type = 'phonecase';
                  else if (roll > 0.95 && roll <= 0.98 && (d === 'commercial' || d === 'downtown' || d === 'city')) type = 'bar';
-
                 else if (roll > 0.96 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'warehouse';
                 else if (roll > 0.93 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'hospital';
                 else if (roll > 0.905 && d !== 'suburbs' && d !== 'airport' && d !== 'zoo' && d !== 'landmark') type = 'wedge';
@@ -2590,7 +2477,6 @@
         S.chunks[key] = chunk;
         return true;
     }
-
     function rebuildWorldArrays() {
         var blocks = [], buildings = [], trees = [], props = [], poles = [];
         for (var key in S.chunks) {
@@ -2610,16 +2496,13 @@
         S.poles = poles;
         rebuildWires();
     }
-
     function chunkCoord(v) { return Math.floor(v / (CELL * CHUNK)); }
-
     function queueChunk(ci, cj) {
         var key = chunkKeyOf(ci, cj);
         if (S.chunks[key]) return;
         for (var i = 0; i < S.chunkQ.length; i++) if (S.chunkQ[i] === key) return;
         S.chunkQ.push(key);
     }
-
     function streamWorld(force) {
         var px = playerX(), py = playerY();
         var ci = chunkCoord(px), cj = chunkCoord(py);
@@ -2651,7 +2534,6 @@
         }
         if (changed) rebuildWorldArrays();
     }
-
     function streamTick() {
         if (!S.chunkQ.length) return;
         var _nowCh = performance.now();
@@ -2661,7 +2543,6 @@
         var parts = key.split(',');
         if (buildChunk(Number(parts[0]), Number(parts[1]))) rebuildWorldArrays();
     }
-
     function buildWorld() {
         S.blocks = [];
         S.buildings = [];
@@ -2688,7 +2569,6 @@
         buildIslandFeatures();
         rebuildWorldArrays();
     }
-
     var BOAT_LOOP = [
         [0, -80], [34, -78], [62, -72], [84, -58], [98, -38], [104, -14], [104, 10], [99, 32],
         [90, 50], [86, 68], [96, 86], [92, 100], [76, 106], [58, 104], [44, 94], [26, 80],
@@ -2721,7 +2601,6 @@
         var s0 = BOAT_LOOP_SEG[0];
         return { x: s0.x1, y: s0.y1, a: s0.a };
     }
-
     function addBoat(x, y, angle, kind, color) {
         kind = kind || 'parked';
         var car = addCar(x, y, angle, color || '#e9eef4', kind);
@@ -2735,7 +2614,6 @@
         if (kind === 'police') { car.police = true; car.siren = 0; }
         return car;
     }
-
     function updateBoats(dt) {
         var p = S.player;
         for (var i = 0; i < S.cars.length; i++) {
@@ -2770,7 +2648,6 @@
             }
         }
     }
-
     function buildIslandFeatures() {
         S.islandProps = [];
         S.boats = [];
@@ -2832,7 +2709,6 @@
         S.islandProps.push({ x: 48 * CELL, y: 76 * CELL, w: 30, h: 190, a: 0, kind: 'pier' });
         S.islandProps.push({ x: 58 * CELL, y: 90 * CELL, w: 170, h: 26, a: 0, kind: 'pier' });
     }
-
     function updateZoo(dt) {
         for (var i = 0; i < S.zooAnimals.length; i++) {
             var a = S.zooAnimals[i];
@@ -2853,8 +2729,6 @@
             if (a.y > a.y1) { a.y = a.y1; a.ang = -a.ang; a.angle = a.ang; }
         }
     }
-
-
     function genPoles(chunk) {
         for (var bi = 0; bi < chunk.blocks.length; bi++) {
             var bl = chunk.blocks[bi];
@@ -2891,7 +2765,6 @@
             }
         }
     }
-
     function poleBlocked(chunk, px, py) {
         var i, b, pr;
         for (i = 0; i < chunk.buildings.length; i++) {
@@ -2915,7 +2788,6 @@
         }
         return false;
     }
-
     function poleDrop(chunk, px, py) {
         var best = null, bestD = 46;
         for (var i = 0; i < chunk.buildings.length; i++) {
@@ -2931,7 +2803,6 @@
         }
         return { x: best.x, y: best.y };
     }
-
     function rebuildWires() {
         var groups = {};
         for (var i = 0; i < S.poles.length; i++) {
@@ -2951,7 +2822,6 @@
         }
         S.wireSpans = spans;
     }
-
     function parkPoint(minD, maxD) {
         var p = S.player || { x: 0, y: 0 };
         for (var t = 0; t < 24; t++) {
@@ -2969,7 +2839,6 @@
         }
         return randomRoadPoint(minD, maxD);
     }
-
     function snapToCurb(car) {
         if (!car || car.heli) return;
         var mx = ((car.x - CELL * 0.5) % CELL + CELL) % CELL;
@@ -2990,7 +2859,6 @@
             }
         }
     }
-
     function randomRoadPoint(minD, maxD) {
         var p = S.player || { x: 0, y: 0 };
         var rad = clamp(Math.ceil((maxD || 2400) / CELL), 2, 14);
@@ -3007,14 +2875,12 @@
         if (!isLandBlock(i2, j2)) { i2 = 0; j2 = 0; }
         return { x: (i2 + 0.5) * CELL, y: (j2 + 0.5) * CELL };
     }
-
     function spawnPickups() {
         for (var i = 0; i < 16; i++) {
             var pt = randomRoadPoint(240, 2600);
             S.pickups.push({ x: pt.x, y: pt.y, kind: i % 5 === 0 ? 'health' : 'cash', t: Math.random() * 6 });
         }
     }
-
     function makePed(bx, bj, s) {
         var h = HALF - 12;
         var perimeter = h * 8;
@@ -3037,7 +2903,6 @@
             state: 'walk', down: 0, flee: 0, free: false, cross: null, anim: Math.random() * 6
         };
     }
-
     function pedPoint(ped) {
         var h = HALF - 12, per = h * 8;
         var s = ((ped.s % per) + per) % per;
@@ -3046,12 +2911,10 @@
         if (s < 6 * h) return { x: ped.bi * CELL + h - (s - 4 * h), y: ped.bj * CELL + h, a: Math.PI };
         return { x: ped.bi * CELL - h, y: ped.bj * CELL + h - (s - 6 * h), a: -Math.PI / 2 };
     }
-
     function onBeltway(x, y) {
         var ring = ringAt(Math.round(x / CELL), Math.round(y / CELL));
         return ring >= BELT_R - 1 && ring <= BELT_R + 2;
     }
-
     var TRAIN_R = BELT_R * CELL;
     var TRAIN_SIDE = TRAIN_R * 2;
     var TRAIN_PERIM = TRAIN_SIDE * 4;
@@ -3111,7 +2974,6 @@
         }
         return false;
     }
-
     function nudgeOffBeltway(o) {
         if (!onBeltway(o.x, o.y)) return;
         var i = Math.round(o.x / CELL), j = Math.round(o.y / CELL);
@@ -3119,7 +2981,6 @@
         if (Math.abs(i) >= Math.abs(j)) o.x = i < 0 ? -out : out;
         else o.y = j < 0 ? -out : out;
     }
-
     function safePedBlock(x, y) {
         var bi = 0, bj = 0;
         for (var tries = 0; tries < 14; tries++) {
@@ -3133,7 +2994,6 @@
         else bj = (bj < 0 ? -1 : 1) * (BELT_R + 8);
         return { i: clamp(bi, -GRID, GRID), j: clamp(bj, -GRID, GRID) };
     }
-
     function spawnPedNear(x, y) {
         var ped = null, pt = null;
         for (var tries = 0; tries < 30; tries++) {
@@ -3161,12 +3021,10 @@
         S.peds.push(ped);
         return ped;
     }
-
     function avoidBeltway(car) {
         if (car.x === undefined || car.y === undefined) return;
         nudgeOffBeltway(car);
     }
-
     function placeTraffic(car) {
         var p = S.player || { x: 0, y: 0 };
         var axis = 'x', sign = 1, off = 900, x = p.x + 60, y = p.y, ok = false;
@@ -3217,7 +3075,6 @@
         car.idleT = 0;
         avoidBeltway(car);
     }
-
     function respawnIdleCar(car) {
         if (!car) return;
         car.idleT = 0;
@@ -3231,7 +3088,6 @@
         car.angle = Math.atan2(playerY() - pt.y, playerX() - pt.x);
         if (car.police) car.ai = { chase: true };
     }
-
     var SAVE_KEY = 'lessfun_city_vespera_save';
     function loadSave() {
         try { return JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') || {}; } catch (e) { return {}; }
@@ -3248,7 +3104,6 @@
             }));
         } catch (e) {}
     }
-
     function resetGame() {
         keys = {};
         pointer.active = false;
@@ -3370,12 +3225,9 @@
         if (S.player.infYen) S.player.cash = Infinity;
         if (S.player.cash > S.best) S.best = S.player.cash;
     }
-
-
     function cityMpSanitizeName(value) {
         return String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, 16);
     }
-
     function cityMpClient() {
         try {
             if (!cityMp.useSupabase && typeof nasWs !== 'undefined' && nasWs && nasWs.enabled) return nasWs;
@@ -3384,14 +3236,12 @@
             return null;
         }
     }
-
     function cityMpMakeId() {
         try {
             if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
         } catch (e) {}
         return 'city-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
     }
-
     function cityMpDisplayName() {
         var name = '';
         try {
@@ -3399,7 +3249,6 @@
         } catch (e) {}
         return cityMpSanitizeName(name) || 'Driver';
     }
-
     function cityMpJoin() {
         if (cityMp.active) return true;
         var client = cityMpClient();
@@ -3510,7 +3359,6 @@
         });
         return true;
     }
-
     function cityMpLeave(quiet) {
         var wasActive = cityMp.active || cityMp.channel;
         var channel = cityMp.channel;
@@ -3537,7 +3385,6 @@
         }
         if (!quiet && wasActive) toast('Left the public city', '#9fb3c8');
     }
-
     function cityMpSync() {
         if (!cityMp.channel || !cityMp.active) return;
         var state = {};
@@ -3563,7 +3410,6 @@
             if (!seen[id]) delete cityMp.remotes[id];
         });
     }
-
     function cityMpReceive(payload) {
         if (!cityMp.active || !payload || !payload.id || String(payload.id) === cityMp.id) return;
         var x = Number(payload.x), y = Number(payload.y);
@@ -3692,11 +3538,9 @@
             }
         }
     }
-
     function cityMpUnitKey(u) {
         return u.t + ':' + Math.round(u.x / 26) + ':' + Math.round(u.y / 26);
     }
-
     function cityMpDamageRemoteUnit(ownerId, unit, dmg) {
         var r = cityMp.remotes[ownerId];
         if (!r || !r.units) return false;
@@ -3726,7 +3570,6 @@
         } catch (e) {}
         return true;
     }
-
     function cityMpTakeHit(payload) {
         if (!payload || payload.target !== cityMp.id || !S.player) return;
         var x = Number(payload.x), y = Number(payload.y);
@@ -3765,7 +3608,6 @@
             toast('A friendly hit your cop', '#ffd166');
         }
     }
-
     function cityMpCollectUnits(px, py) {
         var out = [];
         var cap = 24;
@@ -3790,7 +3632,6 @@
         }
         return out;
     }
-
     function cityMpSend() {
         if (!cityMp.active || !cityMp.ready || !cityMp.channel || !S.player) return;
         var p = S.player;
@@ -3855,7 +3696,6 @@
         });
         if (sent && sent.catch) sent.catch(function () {});
     }
-
     function cityMpSendWorld() {
         if (!cityMp.active || !cityMp.channel || !S.player) return;
         var cars = [];
@@ -3889,7 +3729,6 @@
         });
         if (sent && sent.catch) sent.catch(function () {});
     }
-
     function cityMpTakeHost() {
         if (!S || !S.player) return;
         if (Array.isArray(S.peds)) {
@@ -3922,7 +3761,6 @@
         }
         S.trafficTimer = 0;
     }
-
     function cityMpMakeWorldCar(w) {
         var tid = Number(w[0]), x = Number(w[1]), y = Number(w[2]), angle = Number(w[3]) || 0;
         if (!isFinite(tid) || tid < 0 || !isFinite(x) || !isFinite(y)) return null;
@@ -3944,7 +3782,6 @@
         car.syncT = 0.5;
         return car;
     }
-
     function cityMpMakeWorldPed(pw) {
         var id = Number(pw[0]), x = Number(pw[1]), y = Number(pw[2]), angle = Number(pw[3]) || 0;
         if (!isFinite(id) || !isFinite(x) || !isFinite(y)) return null;
@@ -3963,7 +3800,6 @@
         S.peds.push(ped);
         return ped;
     }
-
     function cityMpReceiveWorld(payload) {
         if (!cityMp.active || !payload || String(payload.id) === cityMp.id) return;
         if (cityMp.id === cityMp.hostId) return;   
@@ -4036,7 +3872,6 @@
             }
         }
     }
-
     function cityMpReceiveAtmGift(payload) {
         if (!cityMp.active || !payload) return;
         if (String(payload.to) !== cityMp.id) return;
@@ -4053,7 +3888,6 @@
         try { cityPhoneIslandShow('+\u00a5' + amt.toLocaleString() + ' from ' + _from, '\ud83d\udcb8'); } catch (e) {}
         toast('Venmo received \u00b7 +\u00a5' + amt.toLocaleString() + ' from ' + _from + (_showMsg ? ' \u00b7 ' + _msg : ''), '#7dffb0');
     }
-
     function cityMpReceiveMedTransfer(payload) {
         if (!cityMp.active || !payload) return;
         if (String(payload.to) !== cityMp.id) return;
@@ -4066,7 +3900,6 @@
         S.saveT = 0.1;
         toast('SugoiMed received \u00b7 +' + amt + '% health from ' + (payload.fromName || 'someone'), '#7dffb0');
     }
-
     function cityMpReceiveTornado(payload) {
         if (!cityMp.active || !payload) return;
         if (String(payload.id) === cityMp.id) return;
@@ -4090,7 +3923,6 @@
             toast('🌪️ EF' + _ef + ' Tornado warning · activating in ' + Math.ceil(delay) + 's', '#ff9d5c');
         }
     }
-
     function cityMpReceiveTsunami(payload) {
         if (!cityMp.active || !payload) return;
         if (String(payload.id) === cityMp.id) return;
@@ -4109,7 +3941,6 @@
             toast('🌊 Tsunami warning · arriving in ' + Math.ceil(delay) + 's', '#9fdcff');
         }
     }
-
     function cityMpReceiveCarjack(payload) {
         if (!cityMp.active || !payload) return;
         if (String(payload.target) !== cityMp.id) return;
@@ -4129,7 +3960,6 @@
         toast('Your car was stolen!', '#ff9aa8');
         playSfx('crash', 0.32, 1.2, 0.38);
     }
-
     function cityMpReceiveQuake(payload) {
         if (!cityMp.active || !payload) return;
         if (String(payload.id) === cityMp.id) return;
@@ -4156,7 +3986,6 @@
         }
         quakeWarnTick(warnDur, mag, false);
     }
-
     function cityMpUpdate(dt) {
         if (!cityMp.active) return;
         var now = Date.now();
@@ -4240,7 +4069,6 @@
             }
         }
     }
-
     function drawRemotePlayers(under) {
         if (!cityMp.active) return;
         Object.keys(cityMp.remotes).forEach(function (id) {
@@ -4278,7 +4106,6 @@
             }
         });
     }
-
     function drawRemoteRangePlayers(key) {
         if (!cityMp.active || !key) return;
         Object.keys(cityMp.remotes).forEach(function (id) {
@@ -4297,7 +4124,6 @@
             });
         });
     }
-
     function drawRemoteUnits() {
         if (!cityMp.active) return;
         Object.keys(cityMp.remotes).forEach(function (id) {
@@ -4334,7 +4160,6 @@
             }
         });
     }
-
     function drawRemoteTaxis() {
         if (!cityMp.active) return;
         Object.keys(cityMp.remotes).forEach(function (id) {
@@ -4380,7 +4205,6 @@
             ctx.textAlign = 'left';
         });
     }
-
     function drawRemoteTags() {
         if (!cityMp.active || !S.cam) return;
         ctx.textBaseline = 'alphabetic';
@@ -4449,8 +4273,6 @@
             ctx.textAlign = 'left';
         });
     }
-
-
     function cityMpRideCount(driverId) {
         var n = 0;
         Object.keys(cityMp.remotes).forEach(function (id) {
@@ -4459,7 +4281,6 @@
         });
         return n;
     }
-
     function cityMpNearestCar() {
         if (!cityMp.active || !S.player || S.scene !== 'city') return null;
         var p = S.player, best = null, bd = 96;
@@ -4472,7 +4293,6 @@
         });
         return best;
     }
-
     function cityMpNearestTaxi() {
         if (!cityMp.active || !S.player || S.scene !== 'city') return null;
         var p = S.player, best = null, bd = 110;
@@ -4488,7 +4308,6 @@
         });
         return best;
     }
-
     function cityMpBoardTaxi(entry) {
         if (!entry || !cityMp.active || !S.player) return false;
         if (cityMp.rideId || S.player.car) return false;
@@ -4507,7 +4326,6 @@
         cityMpSend();
         return true;
     }
-
     function cityMpBoard(entry) {
         if (!entry || !cityMp.active || !S.player) return false;
         if (cityMp.rideId || S.player.car) return false;
@@ -4524,7 +4342,6 @@
         cityMpSend();
         return true;
     }
-
     function cityMpStealCar(entry) {
         if (!entry || !cityMp.active || !S.player) return false;
         if (cityMp.rideId || S.player.car) return false;
@@ -4572,7 +4389,6 @@
         cityMpSend();
         return true;
     }
-
     function cityMpExitCar(msg) {
         if (!cityMp.rideId) return;
         var host = cityMp.remotes[cityMp.rideId];
@@ -4619,18 +4435,14 @@
         playSfx('door', 0.5, 0.98, 0.6);
         cityMpSend();
     }
-
     function cityStartMultiplayer() {
         cityMpJoin();
         try { if (window.trackSeasonChallenge) window.trackSeasonChallenge('multiplayer_join', 1); } catch (e) {}
         cityStart();
     }
-
-
     function isGame() {
         return typeof currentGameId !== 'undefined' && currentGameId === 18;
     }
-
     function keyDown(e) {
         if (!isGame() || !S.started || S.over) return;
         var tgt = e.target;
@@ -4743,13 +4555,11 @@
             firePlayer();                          
         }
     }
-
     function keyUp(e) {
         if (!isGame()) return;
         var k = String(e.key || '').toLowerCase();
         keys[k] = false;
     }
-
     var padHeld = {};
     var PAD_KEYS = ['w', 'a', 's', 'd', ' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
     var padWant = {};
@@ -4798,12 +4608,10 @@
             else if (padHeld[key]) { keys[key] = false; padHeld[key] = false; }
         }
     }
-
     function canvasPoint(e) {
         var rect = canvas.getBoundingClientRect();
         return { x: e.clientX - rect.left, y: e.clientY - rect.top };
     }
-
     function pointerMove(e) {
         if (!isGame()) return;
         var pt = canvasPoint(e);
@@ -4813,7 +4621,6 @@
         pointer.wx = _p.x;
         pointer.wy = _p.y;
     }
-
     function pointerDown(e) {
         if (!isGame() || !S.started || S.over) return;
         initAudio();
@@ -4822,7 +4629,6 @@
         if (e.pointerType === 'touch') return;
         if (e.button === 0) firePlayer();
     }
-
     function bindInput() {
         document.addEventListener('keydown', keyDown);
         document.addEventListener('keyup', keyUp);
@@ -4839,7 +4645,6 @@
             drawJoyCanvas();
         }
     }
-
     function unbindInput() {
         document.removeEventListener('keydown', keyDown);
         document.removeEventListener('keyup', keyUp);
@@ -4860,7 +4665,6 @@
         joy.dy = 0;
         applyJoyKeys();
     }
-
     function cityTouch(action, on) {
         if (!S.started || S.over) return;
         initAudio();
@@ -4871,7 +4675,6 @@
         var map = { up: 'w', down: 's', left: 'a', right: 'd' };
         keys[map[action] || action] = !!on;
     }
-
     function joyDown(e) {
         if (!S.started || S.over) return;
         var joyEl = document.getElementById('chJoy');
@@ -4897,7 +4700,6 @@
         applyJoyKeys();
         e.preventDefault();
     }
-
     function joyMove(e) {
         if (!joy.active || e.pointerId !== joy.id) return;
         var dx = e.clientX - joy.cx;
@@ -4913,7 +4715,6 @@
         applyJoyKeys();
         e.preventDefault();
     }
-
     function joyUp(e) {
         if (!joy.active || e.pointerId !== joy.id) return;
         joy.active = false;
@@ -4924,14 +4725,12 @@
         applyJoyKeys();
         e.preventDefault();
     }
-
     function updateJoyKnob() {
         var knob = document.getElementById('chJoyKnob');
         if (knob) {
             knob.style.transform = 'translate(' + (joy.dx * joy.r * 0.8) + 'px, ' + (joy.dy * joy.r * 0.8) + 'px)';
         }
     }
-
     function applyJoyKeys() {
         var dz = 0.1;
         var inCar = S.player && S.player.car;
@@ -4947,7 +4746,6 @@
             keys.d = joy.active && joy.dx > dz;
         }
     }
-
     function drawJoyCanvas() {
         var canvas = document.getElementById('chJoyCanvas');
         if (!canvas) return;
@@ -4993,8 +4791,6 @@
         ctx.arc(cx, cy, 4, 0, Math.PI * 2);
         ctx.fill();
     }
-
-
     var chPhoneOpen = false, chPhoneT = 0, phonePoweredOff = false, phoneLocked = false, phoneUnlocking = false;
     var phonePassword = '';
     var phonePasswordBypass = false;
@@ -5022,7 +4818,6 @@
     ];
     var chStocksT = 0;
     var chPeekT = 0;
-
     var CH_STORE_KEY = 'cityAppStoreInstalledV1';
     var chStoreCatalogCache = null;
     var chStoreCatalogById = null;
@@ -5036,7 +4831,6 @@
     var chStoreUninstallTimer = 0;
     var chStoreFilterCat = 'All';
     var chStoreFilterQuery = '';
-
     function cityStoreEsc(s) {
         var d = document.createElement('div');
         d.textContent = String(s == null ? '' : s);
@@ -5420,7 +5214,6 @@
     var chHomeLongTimer = 0;
     var chHomeEditMode = false;
     var chHomeWheelAcc = 0, chHomeWheelLast = 0, chHomeWheelLockUntil = 0, chHomeWheelAxis = 0, chHomeWheelAxisUntil = 0;
-
     function cityHomeLoadOrder() {
         if (Array.isArray(chHomeOrder)) return;
         try {
@@ -5955,7 +5748,6 @@
         var refresh = document.getElementById('chStoreAppRefresh');
         if (refresh) refresh.addEventListener('click', function (e) { e.preventDefault(); cityStoreRefreshApp(); });
     }
-
     function cityStoreWeatherLabel(c) {
         if (c === 0) return 'Clear';
         if (c <= 2) return 'Partly cloudy';
@@ -8479,7 +8271,6 @@
         else if (app.kind === 'tool') cityStoreRenderTool(app);
         else cityStoreAppError('App type not supported');
     }
-
     function cityPhoneSetApp(app) {
         var _openIconRect = null;
         if (app !== 'home') {
@@ -8730,7 +8521,6 @@
         chPhoneClosing = false;
         drawPhoneMap();
     }
-
     function cityLessFunFit() {
         var wrap = document.getElementById('chLessFunWrap');
         var frame = document.getElementById('chLessFunFrame');
@@ -8741,9 +8531,6 @@
         frame.style.transform = 'scale(' + scale + ')';
         frame.style.height = Math.ceil(h / scale) + 'px';
     }
-
-
-
     function cityPhoneUpdateDial() {
         var el = document.getElementById('chPhoneDialDisplay');
         if (el) el.textContent = phoneDial || '';
@@ -8784,7 +8571,6 @@
         phoneDial = '';
         cityPhoneUpdateDial();
     }
-
     function updatePhoneJobsUi() {
         var list = document.getElementById('chJobsList');
         if (!list) return;
@@ -8823,11 +8609,9 @@
         if (count) count.textContent = active + ' ACTIVE';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
     }
-
     function cityPhoneTakeJob(type) {
         if (startMissionType(type)) updatePhoneJobsUi();
     }
-
     var GARAGE_KEY = 'lessfun_city_garage';
     var chGarageSel = 0;
     function loadGarage() {
@@ -9044,7 +8828,6 @@
         saveGarage(list.slice(0, 3));
         updatePhoneGarageUi();
     }
-
     function cityPhoneVenmoPreview() {
         var amtEl = document.getElementById('chVenmoAmt');
         var feeEl = document.getElementById('chVenmoFee');
@@ -9054,7 +8837,6 @@
         var recv = amt - fee;
         if (feeEl) feeEl.textContent = 'Recipient gets \u00a5' + recv.toLocaleString() + ' · fee \u00a5' + fee.toLocaleString();
     }
-
     function updatePhoneVenmoUi() {
         var p = S.player;
         var cashEl = document.getElementById('chVenmoCash');
@@ -9087,7 +8869,6 @@
         cityPhoneVenmoRecipientChanged();
         cityPhoneVenmoPreview();
     }
-
     function cityPhoneVenmoRecipientChanged() {
         var sel = document.getElementById('chVenmoTo');
         var status = document.getElementById('chVenmoRecipientStatus');
@@ -9110,7 +8891,6 @@
             msgInput.placeholder = (remote.venmoMessages === false) ? 'This user does not accept messages.' : "What's it for?";
         }
     }
-
     var venmoInstant = true;
     function cityVenmoSetInstant(on) {
         venmoInstant = !!on;
@@ -9164,7 +8944,6 @@
         cityPhoneVenmoPreview();
         return;
     }
-
     function updatePhoneSugoiMedUi() {
         var p = S.player;
         var hpEl = document.getElementById('chSugoiHealthVal');
@@ -9210,7 +8989,6 @@
         }
         if (callBtn) callBtn.textContent = (a && a.state !== 'done') ? 'AMBULANCE CALLED' : 'CALL AMBULANCE \u00b7 \u00a55,000';
     }
-
     function citySugoiNearestHospital(px, py) {
         if (typeof px !== 'number' || !isFinite(px)) px = playerX();
         if (typeof py !== 'number' || !isFinite(py)) py = playerY();
@@ -9240,7 +9018,6 @@
         }
         return best;
     }
-
     function citySugoiBuyHealth() {
         var p = S.player;
         if (!p) return;
@@ -9263,7 +9040,6 @@
         toast('+1% health \u00b7 \u00a5100', '#7dffb0');
         updatePhoneSugoiMedUi();
     }
-
     function citySugoiCallAmbulance() {
         var p = S.player;
         if (!p) return;
@@ -9309,7 +9085,6 @@
         toast('Ambulance called \u00b7 \u00a55,000', '#7dffb0');
         updatePhoneSugoiMedUi();
     }
-
     function citySugoiAmbulanceSpawn(a) {
         var n = nodeAt(playerX(), playerY());
         var axis = Math.random() < 0.5 ? 'h' : 'v';
@@ -9334,7 +9109,6 @@
         toast('Ambulance on the way \u00b7 ' + formatMeters(len(car.x - playerX(), car.y - playerY())) + ' away', '#7dffb0');
         updatePhoneSugoiMedUi();
     }
-
     function citySugoiAmbulanceArrive() {
         var a = S.ambulance;
         if (!a || !a.car) return;
@@ -9349,7 +9123,6 @@
             citySugoiAmbulanceDropOff();
         }
     }
-
     function citySugoiAmbulanceBoard() {
         var a = S.ambulance, p = S.player;
         if (!a || !a.car || !p) return;
@@ -9363,7 +9136,6 @@
         toast('On board \u00b7 heading to ' + a.dest.name + ' \u00b7 300 mph', '#7dffb0');
         updatePhoneSugoiMedUi();
     }
-
     function citySugoiAmbulanceDropOff() {
         var a = S.ambulance, p = S.player;
         if (!a || !a.car || !p) return;
@@ -9379,7 +9151,6 @@
         toast('Arrived at ' + a.dest.name, '#7dffb0');
         updatePhoneSugoiMedUi();
     }
-
     function updateAmbulance(dt) {
         var a = S.ambulance;
         if (!a) return;
@@ -9481,7 +9252,6 @@
             S.player.aim = car.angle;
         }
     }
-
     function dispatchPedAmbulance(ped) {
         if (!S || !S.started || S.over || !ped) return;
         if (ped.ambHailed) return;
@@ -9498,7 +9268,6 @@
             loadT: 0, parkT: 0
         });
     }
-
     function spawnPedAmbulance(a) {
         var ped = a.ped;
         if (!ped) { a.state = 'done'; a.parkT = 0.2; return; }
@@ -9524,7 +9293,6 @@
         a.routeGoalX = ped.x; a.routeGoalY = ped.y;
         a.retargetT = 0.8;
     }
-
     function updatePedAmbulances(dt) {
         var list = S.pedAmb;
         if (!list || !list.length) return;
@@ -9647,7 +9415,6 @@
             car.y += car.vy * dt;
         }
     }
-
     function citySugoiTransfer() {
         var p = S.player;
         if (!p) return;
@@ -9683,7 +9450,6 @@
         if (amtEl) amtEl.value = '';
         updatePhoneSugoiMedUi();
     }
-
     var SETTINGS_KEY = 'lessfun_city_settings';
     function loadSettings() { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}; } catch (e) { return {}; } }
     function saveSettings(s) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s || {})); } catch (e) {} }
@@ -11092,7 +10858,6 @@
         if (am) am.classList.toggle('ch-job-take', msgs);
         if (dm) dm.classList.toggle('ch-job-take', !msgs);
     }
-
     function cityWaAccept(mode) {
         var s = loadSettings();
         s.waAccept = (mode === 'none' || mode === 'friends') ? mode : 'all';
@@ -11140,7 +10905,6 @@
         var preview = document.getElementById('chPhoneWallpaperPreview');
         if (preview) preview.src = 'wallpapers/wallpaper' + idx + '.jpg';
     }
-
     function cityPhoneWallpaperPrev() {
         var s = loadSettings();
         var idx = (s.phoneWallpaper || 1) - 1;
@@ -11175,7 +10939,6 @@
         var idxEl2 = document.getElementById('chPhoneWallpaperIndex2');
         if (idxEl2) idxEl2.textContent = idx + '/50';
     }
-
     function cityPhonePasswordSet() {
         var input = document.getElementById('chPhonePasswordInput');
         var v = input ? String(input.value || '').trim() : '';
@@ -11310,7 +11073,6 @@
             cityPhonePasswordDots();
         }
     }
-
     function cityVenmoSetMessages(on) {
         var s = loadSettings();
         s.venmoMessages = !!on;
@@ -11322,7 +11084,6 @@
     function cityPhoneSettingsInfo(name) {
         toast(name + ' is not available in this build', '#ff6f91');
     }
-
     function updatePhoneAlertsUi() {
         var list = document.getElementById('chAlertsList');
         if (!list) return;
@@ -11351,7 +11112,6 @@
             if (vl) vl.textContent = vol + '%';
         }
     }
-
     function cityPhoneJobRoute(kind) {
         if (kind === 'mission') {
             var m = S.mission;
@@ -11363,7 +11123,6 @@
         }
         updatePhoneJobsUi();
     }
-
     function cityPhoneUpdateClocks() {
         var now = new Date();
         var timeText = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
@@ -11435,7 +11194,6 @@
         g.clip();
         g.fillStyle = '#0b1119';
         g.fillRect(px - range - CELL, py - range - CELL, (range + CELL) * 2, (range + CELL) * 2);
-
         g.strokeStyle = 'rgba(88,140,235,.2)';
         g.lineWidth = ROAD * 0.85;
         g.beginPath();
@@ -11452,7 +11210,6 @@
             g.lineTo(px + range, ry);
         }
         g.stroke();
-
         var jam = {};
         var cci, car2, key2, lx2, ly2, onX2, onY2;
         for (cci = 0; cci < S.cars.length; cci++) {
@@ -11504,14 +11261,12 @@
         strokeSegs(segBusy, '#ff9f4d');
         strokeSegs(segJam, '#ff4d63');
         g.lineCap = 'butt';
-
         g.strokeStyle = 'rgba(255,224,150,.3)';
         g.lineWidth = ROAD * 1.8;
         [LOOP_R, BELT_R].forEach(function (r) {
             var e = (r + 1) * CELL;
             g.strokeRect(-e, -e, e * 2, e * 2);
         });
-
         if (S.nav.points.length > 1) {
             var navColor = S.waypoint ? '#ffd166' : (S.mission && S.mission.stage === 'deliver' ? '#7dffb0' : '#5fe7ff');
             g.strokeStyle = hexRgba(navColor, 0.9);
@@ -11522,7 +11277,6 @@
             g.stroke();
             ctx = liveCtx;
         }
-
         var m = S.mission;
         var goal = null;
         if (S.waypoint) goal = { x: S.waypoint.x, y: S.waypoint.y, color: '#ffd166' };
@@ -11539,7 +11293,6 @@
             g.arc(goal.x, goal.y, 10 / sc, 0, TAU);
             g.stroke();
         }
-
         if (cityMp.active) {
             for (var id in cityMp.remotes) {
                 var rem = cityMp.remotes[id];
@@ -11550,7 +11303,6 @@
                 g.fill();
             }
         }
-
         for (var pci = 0; pci < S.cars.length; pci++) {
             var pc = S.cars[pci];
             if (!pc || pc.dead || pc.boat || pc.kind !== 'police') continue;
@@ -11567,7 +11319,6 @@
                 g.stroke();
             }
         }
-
         var tAx = S.taxi;
         if (tAx && tAx.car && (tAx.state === 'coming' || tAx.state === 'riding')) {
             if (tAx.mapRoute && tAx.mapRoute.length > 1) {
@@ -11582,10 +11333,8 @@
                 g.setLineDash([]);
             }
         }
-
         g.restore();
         g.restore();
-
         var pAng = (S.player.car && S.player.car.angle != null) ? S.player.car.angle : (S.player.angle || 0);
         g.save();
         g.translate(w / 2, h / 2);
@@ -11605,7 +11354,6 @@
         g.arc(w / 2, h / 2, 5, 0, TAU);
         g.fill();
         g.stroke();
-
         if (goal) {
             var gsx = w / 2 + (goal.x - px) * sc;
             var gsy = h / 2 + (goal.y - py) * sc;
@@ -11623,7 +11371,6 @@
                 g.textAlign = 'left';
             }
         }
-
         g.save();
         g.translate(w - 17, 48);
         g.fillStyle = 'rgba(8,12,18,.72)';
@@ -11646,7 +11393,6 @@
         g.textBaseline = 'middle';
         g.fillText('N', 0, 3);
         g.restore();
-
         g.textAlign = 'left';
         g.textBaseline = 'middle';
         g.font = '700 6px ' + FONT;
@@ -11677,7 +11423,6 @@
             g.fillStyle = '#ffd9e4';
             g.fillText(lb.n, lx3, ly3);
         }
-
         if (tAx && tAx.car) {
             var tsx = w / 2 + (tAx.car.x - px) * sc;
             var tsy = h / 2 + (tAx.car.y - py) * sc;
@@ -11697,7 +11442,6 @@
                 g.textAlign = 'left';
             }
         }
-
         if (cityMp.active) {
             Object.keys(cityMp.remotes).forEach(function (id) {
                 var r = cityMp.remotes[id];
@@ -11723,14 +11467,12 @@
                 g.textAlign = 'left';
             });
         }
-
         g.strokeStyle = 'rgba(255,190,220,.4)';
         g.lineWidth = 1;
         g.beginPath();
         g.arc(w / 2, h / 2, 14, 0, TAU);
         g.stroke();
     }
-
     function cityPhoneEnsureDeadOverlay() {
         var scr = document.querySelector('.ch-phone-screen');
         if (!scr || document.getElementById('chPhoneDead')) return;
@@ -11888,7 +11630,6 @@
         if (el) el.classList.toggle('is-on', phonePoweredOff);
         if (phone) phone.classList.toggle('is-powered-off', phonePoweredOff);
     }
-
     function chPhoneApplyTransform() {
         var el = document.getElementById('chPhone');
         if (!el) return;
@@ -11904,13 +11645,11 @@
         el.style.filter = filter;
     }
     function chPhoneApplyOffset() { chPhoneApplyTransform(); }
-
     function chPhoneResetOffset() {
         chPhoneOff.x = 0; chPhoneOff.y = 0;
         chPhoneDrag = null;
         chPhoneApplyOffset();
     }
-
     function chPhonePointerDown(e) {
         if (!chPhoneOpen) return;
         var el = document.getElementById('chPhone');
@@ -11929,7 +11668,6 @@
         try { el.setPointerCapture(e.pointerId); } catch (err) {}
         e.preventDefault();
     }
-
     function chPhonePointerMove(e) {
         if (!chPhoneDrag || e.pointerId !== chPhoneDrag.id) return;
         var d = chPhoneDrag;
@@ -11942,7 +11680,6 @@
         chPhoneApplyOffset();
         e.preventDefault();
     }
-
     function chPhonePointerUp(e) {
         if (!chPhoneDrag || (e.pointerId != null && e.pointerId !== chPhoneDrag.id)) return;
         chPhoneDrag = null;
@@ -11954,7 +11691,6 @@
             } catch (err) {}
         }
     }
-
     function bindPhoneDrag() {
         var el = document.getElementById('chPhone');
         if (!el || el.dataset.chDrag === '1') return;
@@ -11964,11 +11700,8 @@
         el.addEventListener('pointerup', chPhonePointerUp);
         el.addEventListener('pointercancel', chPhonePointerUp);
     }
-
-
     var TAXI_NAMES = ['Maya', 'Andre', 'Sofia', 'Marcus', 'Priya', 'Diego', 'Nadia', 'Ezra', 'Lena', 'Kofi', 'Rosa', 'Tariq', 'Ines', 'Boris', 'Yara', 'Hugo', 'Mei', 'Oskar', 'Fatima', 'Nico', 'Aisha', 'Pavel', 'Lucia', 'Ramon', 'Zoe', 'Amir', 'Greta', 'Jonas', 'Selma', 'Victor', 'Noor', 'Felix'];
     var TAXI_COMPANIES = ['Sakura Cab', 'Yamanote Line', 'Night Owl Cab', 'Shuto Cars', 'Sunset Taxi', 'Beltway Kanko'];
-    
     var STORY_LINES = [
         'You wake up in a cheap motel, a burner phone ringing in your pocket. Your contact said the job would be at the old pier, but who knows what you\'ll find in New Vespera.',
         'The city hums with secrets. Every building has a story, every street hides a deal. You\'ve got skills, but New Vespera doesn\'t give second chances.',
@@ -11977,7 +11710,6 @@
         'There’s a way out. A car you haven\'t driven, a route you haven\'t taken. In New Vespera, survival isn\'t about being the best—it\'s about being the last one standing.',
         'The story you choose right now will determine how this city remembers you. Good ending, bad ending, or something in between.'
     ];
-    
     var storyMode = {
         active: false,
         chapter: 1,
@@ -11990,7 +11722,6 @@
         },
         checkpoints: []
     };
-
     function makeTaxiFleet() {
         var count = 70 + Math.floor(Math.random() * 81);
         var drivers = [];
@@ -12005,17 +11736,14 @@
         }
         return { drivers: drivers, count: count };
     }
-
     function formatMeters(d) {
         d = Math.max(0, d || 0);
         if (d < 950) return Math.round(d) + ' m';
         return (d / 1000).toFixed(1) + ' km';
     }
-
     function taxiFareFor(meters) {
         return y(Math.round(Math.max(0, meters) * 0.0001 * 100) / 100);
     }
-
     function cityTaxiCancel() {
         var t = S.taxi;
         if (!t) return;
@@ -12045,9 +11773,7 @@
         S.taxi = null;
         updatePhoneTaxiUi();
     }
-
     var taxiDraft = null;
-
     var TAXI_CHAT = {
         start: [
             'Buckle up. We will take the quiet streets.',
@@ -12090,7 +11816,6 @@
             'I can wait, but the meter is already running in my head.'
         ]
     };
-
     function taxiPickLine(t, key) {
         var pool = TAXI_CHAT[key] || TAXI_CHAT.ride;
         var line = pool[Math.floor(Math.random() * pool.length) % pool.length];
@@ -12100,17 +11825,14 @@
         t.lastLine = line;
         return line;
     }
-
     function taxiSay(t, key) {
         if (!t || !t.driver) return;
         var first = String(t.driver.name || 'Driver').split(' ')[0];
         toast(first + ': \u201c' + taxiPickLine(t, key) + '\u201d', '#ffd166');
     }
-
     function taxiPeopleLabel(n) {
         return n === 1 ? '1 person' : n + ' people';
     }
-
     function cityTaxiHail(poi) {
         if (!S.player || !S.started) return;
         var dest = poi;
@@ -12132,7 +11854,6 @@
         if (panel) { panel.classList.add('is-on'); panel.setAttribute('aria-hidden', 'false'); }
         updatePhoneTaxiUi();
     }
-
     function renderTaxiConfirm() {
         var d = taxiDraft;
         if (!d) return;
@@ -12162,14 +11883,12 @@
             }
         });
     }
-
     function cityTaxiPeople(delta) {
         if (!taxiDraft) return;
         var max = taxiDraft.class === 'van' ? 6 : 4;
         taxiDraft.people = clamp(Math.round(taxiDraft.people + delta), 1, max);
         renderTaxiConfirm();
     }
-
     function cityTaxiSetClass(cls) {
         if (!taxiDraft) return;
         taxiDraft.class = cls;
@@ -12177,20 +11896,17 @@
         else if (cls !== 'van' && taxiDraft.people > 4) taxiDraft.people = 4;
         renderTaxiConfirm();
     }
-
     function cityTaxiSetPriority(on) {
         if (!taxiDraft) return;
         taxiDraft.priority = !!on;
         renderTaxiConfirm();
     }
-
     function cityTaxiConfirmBack() {
         var panel = document.getElementById('chTaxiConfirm');
         if (panel) { panel.classList.remove('is-on'); panel.setAttribute('aria-hidden', 'true'); }
         taxiDraft = null;
         cityPhoneSearch(true);
     }
-
     function cityTaxiBegin() {
         if (!taxiDraft || !S.player || !S.started) return;
         var draft = taxiDraft;
@@ -12232,7 +11948,6 @@
         toast(cls === 'tssc' ? (priority ? 'Priority TSSC requested \u00b7 finding a driver' : 'Finding a TSSC near you\u2026') : (priority ? 'Priority taxi requested \u00b7 finding a driver' : 'Finding a taxi near you\u2026'), '#ffd166');
         updatePhoneTaxiUi();
     }
-
     function cityTaxiSpawn(t) {
         var a = nodeAt(playerX(), playerY());
         var axis = Math.random() < 0.5 ? 'h' : 'v';
@@ -12279,13 +11994,11 @@
         toast((cls === 'tssc' ? 'TSSC booked' : 'Taxi booked') + ' \u00b7 ' + t.driver.name + ' \u00b7 ' + formatMeters(len(car.x - playerX(), car.y - playerY())) + ' away', '#ffd166');
         updatePhoneTaxiUi();
     }
-
     function cityTaxiGoNow() {
         var t = S.taxi;
         if (!t || t.state !== 'waiting') return;
         taxiBoard();
     }
-
     function taxiArrive() {
         var t = S.taxi;
         if (!t || !t.car) return;
@@ -12305,7 +12018,6 @@
             taxiDropOff();
         }
     }
-
     function taxiBoard() {
         var t = S.taxi, p = S.player;
         if (!t || !t.car || !p) return;
@@ -12331,7 +12043,6 @@
         toast('On board' + group + ' \u00b7 heading to ' + t.dest.name, '#7dffb0');
         updatePhoneTaxiUi();
     }
-
     function taxiDropOff() {
         var t = S.taxi, p = S.player;
         if (!t || !t.car || !p) return;
@@ -12359,7 +12070,6 @@
         toast('Fare \u00a5' + fare.toFixed(2) + (extra.length ? ' \u00b7 ' + extra.join(' \u00b7 ') : '') + ' \u00b7 ' + formatMeters(meters), '#7dffb0');
         updatePhoneTaxiUi();
     }
-
     function updateTaxi(dt) {
         var t = S.taxi;
         if (!t) return;
@@ -12396,7 +12106,6 @@
         if (t.state !== 'coming' && t.state !== 'riding') return;
         var _isTssc = t.class === 'tssc';
         var _arriveR = _isTssc ? 260 : 95;
-
         if (chPhoneOpen) {
             t.mapT = (t.mapT || 0) - dt;
             if (t.mapT <= 0) {
@@ -12427,7 +12136,6 @@
                 }
             }
         }
-
         var route = t.route || [];
         if (t.idx >= route.length) { taxiArrive(); return; }
         if (t.idx < route.length - 1) {
@@ -12463,7 +12171,6 @@
         var diff = norm(want - car.angle);
         var turnRate = (t.state === 'riding' ? 2.9 : 3.5) * (t.driver.skill || 0.95) * (_isTssc ? 8.5 : 1);
         if (Math.abs(diff) > 1.2) turnRate *= 1.5;
-        
         car.angle = norm(car.angle + clamp(diff, -turnRate * dt, turnRate * dt));
         var corner = clamp(1 - Math.abs(diff) * 1.1, 0.2, 1);
         var cap = t.cruise * corner;
@@ -12499,7 +12206,6 @@
             }
         }
     }
-
     function cityPhoneSearch(open) {
         var el = document.getElementById('chPhoneSearch');
         if (!el) return;
@@ -12511,7 +12217,6 @@
             if (input) { try { input.focus({ preventScroll: true }); } catch (e) {} }
         }
     }
-
     function cityPhoneSearchFilter(q) {
         var list = document.getElementById('chTaxiList');
         if (!list) return;
@@ -12565,7 +12270,6 @@
             })(items[k]);
         }
     }
-
     function updatePhoneTaxiUi() {
         var titleEl = document.getElementById('chTaxiTitle');
         var subEl = document.getElementById('chTaxiSub');
@@ -12628,7 +12332,6 @@
             subEl.textContent = 'Fare \u00a5' + t.fare.toFixed(2) + (t.priority ? ' \u00b7 priority' : '') + ' \u00b7 thanks for riding';
         }
     }
-
     function drawPhoneTaxiSprite(g, sx, sy, ang, s) {
         var L = s, W = s * 0.48;
         g.save();
@@ -12675,7 +12378,6 @@
         g.fillRect(L * 0.46, W * 0.18, 1.6, W * 0.16);
         g.restore();
     }
-
     var chJoy = { active: false, cx: 0, cy: 0, dx: 0, dy: 0, pointerId: null };
     function cityJoyStart(e) {
         if (!S.started || S.over) return;
@@ -12730,8 +12432,6 @@
         } catch (err) {}
         chJoy.pointerId = null;
     }
-
-
     function nearestCar() {
         var p = S.player, best = null, bd = 76;
         for (var i = 0; i < S.cars.length; i++) {
@@ -12746,7 +12446,6 @@
         }
         return best;
     }
-
     function nearestAIBoat(x, y, range) {
         var best = null, bd = range || 160;
         for (var i = 0; i < S.cars.length; i++) {
@@ -12757,7 +12456,6 @@
         }
         return best;
     }
-
     function boardOtherBoat(nb) {
         var p = S.player, old = p && p.car;
         if (!p || !old || !nb) return;
@@ -12781,7 +12479,6 @@
         playSfx('crash', 0.32, 1.2, 0.38);
         toast(wasPolice ? 'Police boat commandeered' : 'Boat commandeered', '#ffd166');
     }
-
     function interact() {
         var p = S.player;
         if (!p || !S.started || S.over || S.anim || S.jailed) return;
@@ -12856,7 +12553,6 @@
         }
         toggleCar();
     }
-
     function toggleCar() {
         var p = S.player;
         if (!p || !S.started || S.over || S.anim) return;
@@ -12940,7 +12636,6 @@
         }
         playSfx('door', stolen ? 0.62 : 0.5, stolen ? 1.12 : 1.1, 0.55);
     }
-
     function updateAnim(dt) {
         var a = S.anim;
         if (!a) return false;
@@ -13491,7 +13186,6 @@
         }
         return true;
     }
-
     function startReload() {
         var p = S.player;
         if (!p || p.car || S.anim) return;
@@ -13500,7 +13194,6 @@
         p.reloadStage = 0;
         playSfx('gun_reload', 0.5, 1, 0.42);
     }
-
     function aimAngle() {
         var p = S.player;
         if (p.car) return p.car.angle;
@@ -13516,7 +13209,6 @@
         if (best) return Math.atan2(best.y - p.y, best.x - p.x);
         return p.angle;
     }
-
     function firePlayer() {
         var p = S.player;
         if (!p || !S.started || S.over || S.anim) return;
@@ -13604,7 +13296,6 @@
             if (S.wanted > 0.2 || nearWitness()) crime(0.08);
         }
     }
-
     function nearWitness() {
         for (var i = 0; i < S.peds.length; i++) {
             if (S.peds[i].state !== 'down' && len(S.peds[i].x - playerX(), S.peds[i].y - playerY()) < 340) return true;
@@ -13614,7 +13305,6 @@
         }
         return false;
     }
-
     var JOB_DEFS = {
         package: { name: 'Package run', pickup: 'Pick up the package', deliver: 'Deliver it to the drop', pickupTime: 78, deliverTime: 58, base: 320, step: 140, color: '#ffd166' },
         cash: { name: 'Yen pickup', pickup: 'Grab the yen stash', deliver: 'Drop the yen at the hideout', pickupTime: 64, deliverTime: 52, base: 420, step: 160, color: '#ffd166' },
@@ -13625,12 +13315,10 @@
         night: { name: 'Night courier', pickup: 'Grab the night parcel', deliver: 'Drop it at the lockup', pickupTime: 82, deliverTime: 56, base: 480, step: 170, color: '#ffd166' }
     };
     var JOB_TYPE_KEYS = ['package', 'cash', 'escort', 'timed', 'vip', 'fragile', 'night'];
-
     function missionRewardFor(type) {
         var def = JOB_DEFS[type] || JOB_DEFS.package;
         return y(def.base + (S.missionsDone || 0) * def.step);
     }
-
     function startMissionType(type) {
         if (S.taxi && S.taxi.state !== 'paid') { toast('Finish the taxi ride first', '#ff9aa8'); return false; }
         if (S.ambulance && S.ambulance.state !== 'done') { toast('Finish your ambulance ride first', '#ff9aa8'); return false; }
@@ -13649,13 +13337,11 @@
         toast('Job started · ' + def.name.toLowerCase(), def.color);
         return true;
     }
-
     function startMission() {
         if (S.taxi && S.taxi.state !== 'paid') return;
         if (S.ambulance && S.ambulance.state !== 'done') return;
         startMissionType(JOB_TYPE_KEYS[Math.floor(Math.random() * JOB_TYPE_KEYS.length)]);
     }
-
     function updateMission(dt) {
         var m = S.mission;
         if (!m) return;
@@ -13694,19 +13380,15 @@
             toast('Job complete · +\u00a5' + (m.reward - y(140)).toLocaleString(), '#7dffb0');
         }
     }
-
-
     function nodeAt(x, y) {
         return {
             i: clamp(Math.round(x / CELL - 0.5), -GRID, GRID - 1),
             j: clamp(Math.round(y / CELL - 0.5), -GRID, GRID - 1)
         };
     }
-
     function nodePoint(i, j) {
         return { x: (i + 0.5) * CELL, y: (j + 0.5) * CELL };
     }
-
     function computeRoute(sx, sy, gx, gy) {
         var a = nodeAt(sx, sy), b = nodeAt(gx, gy);
         var N = GRID * 2;
@@ -13753,7 +13435,6 @@
         if (len(gx - tail.x, gy - tail.y) > 6) pts.push({ x: gx, y: gy });
         return pts;
     }
-
     function navTarget() {
         if (S.waypoint) return { x: S.waypoint.x, y: S.waypoint.y, label: S.waypoint.name, waypoint: true };
         var m = S.mission;
@@ -13765,13 +13446,11 @@
         }
         return null;
     }
-
     function pathLength(pts) {
         var total = 0;
         for (var i = 1; i < pts.length; i++) total += len(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
         return total;
     }
-
     function routeScore(pts, sx, sy, heading) {
         var total = pathLength(pts);
         if (pts.length > 1) {
@@ -13781,7 +13460,6 @@
         }
         return total;
     }
-
     function routeForPlayer(gx, gy) {
         var p = S.player;
         var sx = playerX(), sy = playerY();
@@ -13793,7 +13471,6 @@
         var merged = [{ x: sx, y: sy }].concat(ahead);
         return routeScore(merged, sx, sy, h) < routeScore(best, sx, sy, h) ? merged : best;
     }
-
     function cityFsdStop() {
         S.adas = false;
         S.adasTargetMph = 0;
@@ -13806,7 +13483,6 @@
         S.fsdStuckT = 0;
         if (S.player && S.player.car) S.player.car._fsdPrevAngle = null;
     }
-
     function cityFsdRandomGoal(car) {
         var pois = S.pois || [];
         if (pois.length) {
@@ -13822,7 +13498,6 @@
         var pt = randomRoadPoint(900, 2800);
         return { x: pt.x, y: pt.y, name: 'Random drive' };
     }
-
     function cityFsdPickRandom(car) {
         var g = cityFsdRandomGoal(car);
         S.waypoint = { x: g.x, y: g.y, name: g.name };
@@ -13834,7 +13509,6 @@
         if (car) car._fsdPrevAngle = null;
         return S.fsdGoal;
     }
-
     function cityFsdBuildRoute(car, gx, gy) {
         var ang = car.angle || 0;
         var roadX = (Math.round(car.x / CELL - 0.5) + 0.5) * CELL;
@@ -13882,7 +13556,6 @@
         if (!best) return routeForPlayer(gx, gy);
         return best;
     }
-
     function cityFsdRouteInfo(route, car, laneOff) {
         if (!route || route.length < 2) return null;
         var n = route.length, cx = car.x, cy = car.y;
@@ -13954,7 +13627,6 @@
             turnAngle: turnAngle
         };
     }
-
     function updateNav(dt) {
         var n = S.nav, p = S.player;
         if (!p) return;
@@ -13999,18 +13671,14 @@
             toast('Arrived · ' + arrived, '#ffd166');
         }
     }
-
-
     function onRoad(x, y) {
         var mx = ((x - CELL * 0.5) % CELL + CELL) % CELL;
         var my = ((y - CELL * 0.5) % CELL + CELL) % CELL;
         return mx < ROAD / 2 || mx > CELL - ROAD / 2 || my < ROAD / 2 || my > CELL - ROAD / 2;
     }
-
     function lightState(axis) {
         return 'go';
     }
-
     function checkRedLight(car) {
         var ix = Math.round(car.x / CELL - 0.5), iy = Math.round(car.y / CELL - 0.5);
         var cx = (ix + 0.5) * CELL, cy = (iy + 0.5) * CELL;
@@ -14027,7 +13695,6 @@
             toast('RED LIGHT · HEAT +', '#ff9d5c');
         }
     }
-
     function crime(amount, reason) {
         var before = Math.floor(S.wanted);
         S.wanted = clamp(S.wanted + amount, 0, 6);
@@ -14036,8 +13703,6 @@
         if (reason) S.wantedReason = reason;
         if (Math.floor(S.wanted) > before) S.wantedFlash = 1.7;
     }
-
-
     function update(dt) {
         updateFade(dt);
         pollGamepad();
@@ -14225,7 +13890,6 @@
         }
         if (S.saveT > 0) { S.saveT -= dt; if (S.saveT <= 0) writeSave(); }
         if (S.carExitT > 0) S.carExitT = Math.max(0, S.carExitT - dt);
-
         streamWorld(false);
         streamTick();
         var pd = districtAt(Math.round(playerX() / CELL), Math.round(playerY() / CELL));
@@ -14233,7 +13897,6 @@
             if (S.district) toast(districtName(pd), '#5fe7ff');
             S.district = pd;
         }
-
         var p = S.player;
         if (p.fireCd > 0) p.fireCd -= dt;
         if (p.fireKick > 0) p.fireKick = Math.max(0, p.fireKick - dt * 11);
@@ -14293,7 +13956,6 @@
         }
         var animating = updateAnim(dt);
         if (keys.fire) firePlayer();
-
         if (!animating) {
             if (p.car) {
                 updatePlayerCar(dt);
@@ -14313,7 +13975,6 @@
         updateArrest(dt);
         checkWhJob(dt);
         updateHeist(dt);
-
         updateCamera(dt);
         updateTraffic(dt);
         updateBoats(dt);
@@ -14462,7 +14123,6 @@
         updateWanted(dt);
         collideCars();
         checkFootTraffic();
-
         if (S.hidden) {
             S.wantedCool = 0;
             S.wanted = Math.max(0, S.wanted - dt * 0.8);
@@ -14478,14 +14138,12 @@
         if (S.parts.length > _partCap) S.parts.splice(0, S.parts.length - _partCap);
         if (S.skids.length > 900) S.skids.splice(0, S.skids.length - 900);
     }
-
     function coolHeatIndoors(dt) {
         if (S.wanted <= 0) return;
         S.wantedCool = 0;
         S.wanted = Math.max(0, S.wanted - dt * 0.62);
         if (S.wanted <= 0.05) clearPolice();
     }
-
     function clearPolice() {
         var mine = S.player && S.player.car;
         var any = S.wanted > 0 || S.footCops.length > 0 || S.helis.length > 0;
@@ -14504,7 +14162,6 @@
         S.helis = [];
         S.cars = S.cars.filter(function (c) { return !c.police || c === mine || c.garage || c.keepForArrest; });
     }
-
     function updateHide() {
         var p = S.player;
         var was = S.hidden;
@@ -14518,7 +14175,6 @@
         }
         if (S.hidden && !was) toast('Hidden in the warehouse', '#7dffb0');
     }
-
     function updateWanted(dt) {
         S.tankTimer = Math.max(0, S.tankTimer - dt);
         S.heliTimer = Math.max(0, S.heliTimer - dt);
@@ -14570,11 +14226,9 @@
         }
         updateFootCops(dt, level);
     }
-
     function updateShopsMusic(dt) {
         var p = S.player;
         if (!p) return;
-        
         var closestDist = 9999;
         for (var i = 0; i < S.props.length; i++) {
             var pr = S.props[i];
@@ -14582,7 +14236,6 @@
             var d = len(p.x - pr.x, p.y - pr.y);
             if (d < closestDist) closestDist = d;
         }
-        
         var vol = clamp(1 - closestDist / 200, 0, 1);
         if (!S.donDonMusicPlaying) {
             if (vol > 0.1) {
@@ -14597,7 +14250,6 @@
             }
         }
     }
-
     function spawnFootCop(swat) {
         var ang = Math.random() * TAU;
         var off = rnd(620, 980);
@@ -14617,7 +14269,6 @@
             hp: swat ? 170 : 68, offT: 0, swat: !!swat
         });
     }
-
     function updateFootCops(dt, level) {
         if (level < 2) {
             if (S.footCops.length) S.footCops = [];
@@ -14663,7 +14314,6 @@
             }
         }
     }
-
     function updatePlayerFoot(dt) {
         var p = S.player;
         if (p && p.flying) {
@@ -14724,7 +14374,6 @@
         if (pointer.active) p.aim = aimAngle();
         else p.aim = p.angle;
     }
-
     function updatePlayerCar(dt) {
         var p = S.player, car = p.car;
         if (S.taxi && S.taxi.state === 'riding' && car === S.taxi.car) return;
@@ -15158,7 +14807,6 @@
             }
         }
     }
-
     function cityIsMobile() {
         try { if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return true; } catch (e) {}
         return false;
@@ -15216,15 +14864,11 @@
         if (cityIsMobile() && p && p.car) _rot = -(p.car.angle + Math.PI / 2);
         S.cam.rot = _rot;
     }
-
-
-
     function quakeEnv() {
         var q = S.quake;
         if (!q || q.t <= 0 || q.dur <= 0) return 0;
         return Math.sin(Math.PI * (1 - q.t / q.dur)) * q.mag;
     }
-
     function playDing() {
         if (alertSettings.muted || cityGlobalMuted()) return;
         if (!sound.ctx || !sound.master) return;
@@ -15243,7 +14887,6 @@
             try { o.start(st); o.stop(st + 0.32); } catch (e) {}
         }
     }
-
     function cityPhoneAlertIn(el, label, icon, onTap) {
         if (!el) return;
         var wasOff = !el.classList.contains('is-on') || el.classList.contains('is-dismissing');
@@ -15276,7 +14919,6 @@
             if (clearHtml) { el.innerHTML = ''; el._ta = ''; el._qa = ''; }
         }, 330);
     }
-
     function quakeWarnTick(secLeft, mag, active) {
         if (!document.getElementById('chPhone')) return;
         var _active = active || secLeft <= 0;
@@ -15316,7 +14958,6 @@
         var el = document.getElementById('chTsunamiWarn');
         if (el) { el.classList.remove('is-on', 'is-dismissing'); el.innerHTML = ''; el._ta = ''; el._dismissed = false; }
     }
-
     var incomingCall = null;
     var incomingCallTimer = null;
     var activeCall = null;
@@ -15382,7 +15023,6 @@
         if (!chPhoneOpen) try { cityTogglePhone(); } catch (e) {}
         triggerIncomingCall(payload.fromName || (payload.fromPhone ? ('Caller ' + payload.fromPhone) : 'Unknown Caller'), true, { fromId: payload.fromId, fromPhone: payload.fromPhone });
     }
-
     function cityPhoneCallPickup() {
         if (!incomingCall) return;
         if (incomingCallTimer) { clearInterval(incomingCallTimer); incomingCallTimer = null; }
@@ -15398,7 +15038,6 @@
             toast('Call connected with ' + caller, '#7dffb0');
         }
     }
-
     function cityMpShowInCall(peerId) {
         var name = peerId;
         var r = cityMp.remotes[peerId];
@@ -15504,7 +15143,6 @@
         if (el) cityPhoneAlertOut(el, true);
         toast('Call ended', '#9fb3c8');
     }
-
     function cityWaSelect(id) {
         waSelected = id;
         if (waUnread[id]) { waUnread[id] = 0; }
@@ -15662,7 +15300,6 @@
         if (chatEl._qh !== mhtml) { chatEl.innerHTML = mhtml; chatEl._qh = mhtml; }
         if (!waSelected && ids.length) { waSelected = ids[0]; updateWhatsAppUi(); }
     }
-
     var CH_MUSIC_CLIENT_ID = 'b1955e0b';
     var chMusicResults = [];
     var chMusicAudio = null;
@@ -15801,7 +15438,6 @@
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
         try { cityPhoneIslandMusicSync(); } catch (e) {}
     }
-
     function triggerQuakeCheat(shouldBroadcast) {
         if (!S || !S.started || S.over) return;
         var mag = 0.5 + Math.random() * 9.4;
@@ -15825,7 +15461,6 @@
             try { cityMp.channel.send({ type: 'broadcast', event: 'city-quake', payload: { id: cityMp.id, mag: mag, dur: dur, startedAt: now, warnDur: warnDur } }); } catch (e) {}
         }
     }
-
     function updateQuake(dt) {
         var q = S.quake;
         if (!q) { q = S.quake = { t: 0, dur: 0, mag: 0, warned: false, warnMag: 0, warnThreshold: 0, warnedFor: 0, slot: -1, autoPhone: false, alertOn: false }; return; }
@@ -15911,7 +15546,6 @@
         var next = (cur && now < cur.start) ? cur : null;
         for (var s = slot + 1; s <= slot + 3 && !next; s++) { var ni = quakeSlotInfo(s); if (ni) next = ni; }
         var secLeft = next ? next.start - now : Infinity;
-
         if (shaking) {
             quakeWarnTick(0, q.mag, true);
             return;
@@ -15937,7 +15571,6 @@
         q.warned = false;
         quakeWarnHide();
     }
-
     function roundaboutStart(car, ai) {
         var lane = clamp(ai.lane || 0, 0, 2);
         var offs = [40, 90, 140];
@@ -15954,7 +15587,6 @@
         ai.turning = false; ai.signalT = 0; ai.pendingTurn = null;
         car.turnSignal = 0;
     }
-
     function roundaboutAheadSpeed(car, want, nearPeds) {
         var fx = Math.cos(car.angle), fy = Math.sin(car.angle);
         for (var i = 0; i < S.cars.length; i++) {
@@ -15980,7 +15612,6 @@
         }
         return want;
     }
-
     function roundaboutUpdate(car, ai, dt, nearPeds) {
         var rb = ai.rb;
         var cx = RB_X, cy = RB_Y;
@@ -16028,7 +15659,6 @@
         var tang = nextTheta - Math.PI / 2;
         car.angle += norm(tang - car.angle) * Math.min(1, dt * 9);
     }
-
     var trafGrid = {}, trafGridTick = 0, trafNearPeds = [], trafScratch = [];
     function trafNearInto(c, out) {
         out.length = 0;
@@ -16390,7 +16020,6 @@
             S.trafficTimer = 0.6;
         }
     }
-
     function spawnCop() {
         var p = S.player;
         var off = rnd(820, 1120);
@@ -16419,7 +16048,6 @@
         cop.offT = 0;
         S.copTimer = 2.2;
     }
-
     function spawnTank() {
         var pt = randomRoadPoint(1150, 1650);
         for (var tt = 0; tt < 8 && inView(pt.x, pt.y, 140); tt++) pt = randomRoadPoint(1150, 1650);
@@ -16436,7 +16064,6 @@
         toast(S.wanted >= 5.95 ? 'TANK INBOUND · SIX STARS' : 'TANK INBOUND · FOUR STARS', '#ff6f91');
         playSfx('tank', 0.55, 0.9, 2.6);
     }
-
     function spawnHeli() {
         var ang = Math.random() * TAU;
         var d = rnd(950, 1250);
@@ -16454,7 +16081,6 @@
         });
         toast(S.wanted >= 5.95 ? 'POLICE CHOPPER INBOUND · SIX STARS' : 'POLICE CHOPPER INBOUND · FIVE STARS', '#ff6f91');
     }
-
     function spawnRoadblock() {
         var px = playerX(), py = playerY();
         var ang = Math.random() * TAU;
@@ -16485,7 +16111,6 @@
             S.props.push({ x: cx + perp.x * j * 13, y: cy + perp.y * j * 13 + along.x * 0, w: 6, h: 6, a: 0, kind: 'cone' });
         }
     }
-
     function updateHelis(dt) {
         if (!S.helis.length) return;
         var p = S.player;
@@ -16560,7 +16185,6 @@
             if (S.wanted < 1 && d > 1500) S.helis.splice(i, 1);
         }
     }
-
     function updatePolice(dt) {
         for (var i = 0; i < S.cars.length; i++) {
             var car = S.cars[i];
@@ -16655,7 +16279,6 @@
             }
         }
     }
-
     function startArrest() {
         var p = S.player;
         if (!p || S.jailed || S.over) return;
@@ -16731,7 +16354,6 @@
         playSfx('door', 0.45, 1.05, 0.35);
         vib([30, 30, 30]);
     }
-
     function updateArrest(dt) {
         if (S.jailed || S.scene !== 'city' || S.over) return;
         if (S.anim && S.anim.type === 'arrest') { S.arrestT = 0; return; }
@@ -16755,7 +16377,6 @@
             S.arrestT = Math.max(0, S.arrestT - dt * 2.2);
         }
     }
-
     function busted() {
         if (S.jailed || S.over) return;
         var p = S.player;
@@ -16819,7 +16440,6 @@
         });
         toast('Busted \u00b7 yen seized \u00b7 you are in the precinct cells', '#ff9aa8');
     }
-
     function releaseFromJail() {
         S.jailed = false;
         S.jailT = 0;
@@ -16843,14 +16463,11 @@
         S.copTimer = 6;
         toast('Out of jail \u00b7 they kept your guns and your ride', '#9fb3c8');
     }
-
-
     var CAR_COLOR_NAMES = {
         '#d94f4f': 'red', '#4f7fd9': 'blue', '#d9c04f': 'yellow', '#e6ebf2': 'white',
         '#333a44': 'black', '#7a4fd9': 'purple', '#4fd9a7': 'green', '#c46a2e': 'orange'
     };
     var NPC_COLORS = ['#c98a5b', '#8b6fd9', '#5bc9a0', '#d98b5b', '#6b9bd9'];
-
     function buildWarehouseInterior(b, idx) {
         var w = 1560, h = 1080;
         var seed = idx * 3.77 + 1.3;
@@ -16901,8 +16518,6 @@
             door: { x: 0, y: h / 2 - 30, w: 170, h: 60 }
         };
     }
-
-
          var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1, gasstation: 1, tailor: 1, barber: 1, phonecase: 1, bar: 1, shooting: 1, repairshop: 1, customshop: 1, perfshop: 1, registration: 1 };
     var PLACE_TITLES = {
         casino: ['PACHINKO PALMS', 'GOLDEN HANKO CASINO', 'LUCKY SPHINX', 'KABUKICHO CASINO'],
@@ -16964,12 +16579,10 @@
         nurse: { pay: y(8), verb: 'tend to patients' },
         attendant: { pay: y(5), verb: 'scrub the tubs' }
     };
-
     function placeTitle(kind, seed) {
         var list = PLACE_TITLES[kind] || PLACE_TITLES.warehouse;
         return list[Math.floor(hash(seed, 301) * list.length) % list.length];
     }
-
     function nearestPlace() {
         var p = S.player, best = null, bd = 96;
         if (!p || p.car) return null;
@@ -16983,7 +16596,6 @@
         }
         return best;
     }
-
     function nearestVending() {
         var p = S.player, best = null, bd = 54;
         if (!p || p.car) return null;
@@ -17100,7 +16712,6 @@
         }
         return best;
     }
-
     function vendDrink(vm) {
         var p = S.player;
         if (p.cash < y(30)) { toast('Need \u00a5' + y(30) + ' for a drink', '#ff9aa8'); return; }
@@ -17124,7 +16735,6 @@
         playSfxClip('familymart', 0.85, 1, 5.2);
         toast('Vending machine \u00b7 cold drink \u00b7 +15 HP \u00b7 -\u00a5' + y(30), '#7dffb0');
     }
-
     function repairShopNearCenter(wh) {
         var b = wh && wh.b;
         if (b) return { x: b.x + b.w / 2, y: b.y + b.h / 2 };
@@ -17733,7 +17343,6 @@
         if (closeBtn) closeBtn.addEventListener('click', cityPerfClose);
         box.addEventListener('click', function (ev) { if (ev.target === box) cityPerfClose(); });
     }
-
     function buildPlaceInterior(b) {
         var idx = S.buildings.indexOf(b);
         var _homeInfo = (b && (b.kind === 'apartment' || b.kind === 'house')) ? cityHomeInfoForBuilding(b) : null;
@@ -18212,13 +17821,10 @@
         if (kind === 'apartment' || kind === 'house') cityHomeAddStations(wh);
         return wh;
     }
-
-
     function fadeTransition(thenFn) {
         if (S.fade) { if (thenFn) thenFn(); return; }   
         S.fade = { t: 0, dur: 0.5, dir: 1, then: thenFn || null };
     }
-
     function updateFade(dt) {
         var f = S.fade;
         if (!f) return;
@@ -18233,7 +17839,6 @@
             }
         }
     }
-
     function cityFixBlack() {
         S.fade = null;
         S.over = false;
@@ -18242,7 +17847,6 @@
         if (S.player) { S.cam.x = S.player.x; S.cam.y = S.player.y; }
         toast('Screen fixed', '#7dffb0');
     }
-
     function buildingEntryPoint(b, p) {
         var dl = Math.abs(p.x - b.x), dr = Math.abs(p.x - (b.x + b.w));
         var dtp = Math.abs(p.y - b.y), db = Math.abs(p.y - (b.y + b.h));
@@ -18252,7 +17856,6 @@
         if (m === dtp) return { x: clamp(p.x, b.x + 24, b.x + b.w - 24), y: b.y - 5, facing: Math.PI / 2 };
         return { x: clamp(p.x, b.x + 24, b.x + b.w - 24), y: b.y + b.h + 5, facing: -Math.PI / 2 };
     }
-
     function startBuildingEnterAnim(doorX, doorY, facing, thenFn) {
         var p = S.player;
         if (!p || p.car || S.anim || S.fade) return false;
@@ -18265,7 +17868,6 @@
         };
         return true;
     }
-
     function drawBuildingEntryDoor(a) {
         var u = a.u || 0;
         var raw = clamp((u - 0.06) / 0.36, 0, 1);
@@ -18333,7 +17935,6 @@
         }
         ctx.restore();
     }
-
     function enterPlace(b) {
         var p = S.player;
         if (!p || p.car || S.scene === 'wh' || !b) return;
@@ -18376,7 +17977,6 @@
             toast(S.wh.name + ' \u00b7 walk up to somebody and press E', '#7dffb0');
         })) return;
     }
-
     function nearestStation() {
         var wh = S.wh, p = S.player;
         if (!wh || !p) return null;
@@ -18389,7 +17989,6 @@
         }
         return best;
     }
-
     function heistOffer() {
         var target = HEIST_TARGETS[Math.floor(Math.random() * HEIST_TARGETS.length) % HEIST_TARGETS.length];
         var drop = HEIST_DROPS[Math.floor(Math.random() * HEIST_DROPS.length) % HEIST_DROPS.length];
@@ -18400,21 +17999,18 @@
             dropName: drop.name, dropX: drop.x, dropY: drop.y
         };
     }
-
     function heistEscapeTime() {
         var h = S.heist;
         if (!h) return HEIST_ESCAPE_BASE;
         var d = len(h.dropX - h.x, h.dropY - h.y);
         return Math.round(HEIST_ESCAPE_BASE + d / HEIST_ESCAPE_PER_UNIT);
     }
-
     function heistTargetPoint() {
         var h = S.heist;
         if (!h) return null;
         if (h.stage === 'escape') return { x: h.dropX, y: h.dropY, name: h.dropName, kind: 'drop' };
         return { x: h.x, y: h.y, name: h.name, kind: 'bank' };
     }
-
     function buildBankInterior(b, target) {
         target = target || HEIST_TARGETS[0];
         var wh = buildWarehouseInterior(b, 611);
@@ -18511,7 +18107,6 @@
         wh.furn.push({ x: 320, y: 260, w: 60, h: 40, type: 'atm' });
         return wh;
     }
-
     function startHeist() {
         var p = S.player, h = S.heist;
         if (!p || !h || h.stage !== 'scout' || p.car) return;
@@ -18536,7 +18131,6 @@
         playSfx('door', 0.6, 0.92, 1.2);
         toast('Inside ' + t.name + ' \u00b7 ' + t.label.toLowerCase() + ', then run', '#ffd166');
     }
-
     function heistVaultInteract() {
         var h = S.heist;
         if (!h) return;
@@ -18565,7 +18159,6 @@
         }
         if (h.stage === 'escape') toast('Get out and reach ' + h.dropName, '#ffd166');
     }
-
     function heistInteract() {
         var h = S.heist, p = S.player;
         if (!h || !p || p.car || S.scene !== 'city') return false;
@@ -18579,14 +18172,12 @@
         }
         return false;
     }
-
     function failHeist(message) {
         if (!S.heist) return;
         S.heist = null;
         S.heistCool = 60;
         toast(message || 'The job fell apart.', '#ff6f91');
     }
-
     function finishHeist() {
         var h = S.heist;
         if (!h || h.stage !== 'escape') return;
@@ -18605,7 +18196,6 @@
         playSfx('door', 0.6, 1.15, 1.2);
         toast('Loot delivered \u00b7 +\u00a5' + payout.toLocaleString(), '#7dffb0');
     }
-
     function updateHeist(dt) {
         var h = S.heist;
         if (!h) {
@@ -18617,14 +18207,12 @@
             if (h.timer <= 0) failHeist('The drop went cold. The money is gone.');
         }
     }
-
     function startShift(role) {
         var info = ROLE_INFO[role];
         if (!info) { toast('No work here right now', '#9fb3c8'); return; }
         S.shift = { role: role, pay: info.pay, verb: info.verb, left: 45, cd: 0, earned: 0, acts: 0 };
         toast('Shift started as ' + role.toUpperCase() + ' \u00b7 E at the station to work', '#7dffb0');
     }
-
     function workShift() {
         var s = S.shift;
         if (!s) return;
@@ -18639,7 +18227,6 @@
         toast('+\u00a5' + s.pay + ' \u00b7 ' + s.verb + ' (' + s.acts + ' done)', '#7dffb0');
         playSfx('door', 0.22, 1.6, 0.18);
     }
-
     function runStation(st) {
         var p = S.player, wh = S.wh;
         var clerk = wh.npcs && wh.npcs[0] ? wh.npcs[0].name : 'Staff';
@@ -18802,7 +18389,6 @@
             return;
         }
     }
-
     function cityRegisterPickCar(wh) {
         var p = S.player, c = repairShopNearCenter(wh);
         var best = null, bestScore = Infinity;
@@ -18850,13 +18436,11 @@
         speak(clerk, 'Registered. \u00a5200000 paid and the car is saved to your Garage.');
         toast('Car registered and saved to slot ' + (slot + 1) + ' \u00b7 -\u00a5200000', '#7dffb0');
     }
-
     function nearAtm() {
         if (S.scene !== 'wh' || !S.wh) return false;
         var st = nearestStation();
         return !!(st && st.type === 'atm');
     }
-
     function cityAtmOpen() {
         var panel = document.getElementById('chAtm');
         if (!panel) {
@@ -18885,12 +18469,10 @@
         var amtInput = document.getElementById('chAtmAmt');
         if (amtInput) amtInput.oninput = function () { cityAtmUpdateFee(); };
     }
-
     function cityAtmClose() {
         var panel = document.getElementById('chAtm');
         if (panel) panel.style.display = 'none';
     }
-
     function cityAtmRefresh() {
         var p = S.player;
         var cashEl = document.getElementById('chAtmCash');
@@ -18921,7 +18503,6 @@
         }
         cityAtmUpdateFee();
     }
-
     function cityAtmUpdateFee() {
         var amtEl = document.getElementById('chAtmAmt');
         var feeEl = document.getElementById('chAtmFee');
@@ -18931,7 +18512,6 @@
         var recv = amt - fee;
         feeEl.textContent = 'Fee 15%: \u00a5' + fee.toLocaleString() + ' · recipient gets \u00a5' + recv.toLocaleString();
     }
-
     function cityAtmTransfer() {
         var p = S.player;
         if (!p) return;
@@ -18954,7 +18534,6 @@
         toast('Sent \u00a5' + recv.toLocaleString() + ' to recipient (fee \u00a5' + fee.toLocaleString() + ')', '#7dffb0');
         cityAtmRefresh();
     }
-
     function cityHomeBuildingKey(b) {
         if (!b) return '';
         return (b.kind === 'apartment' ? 'apartment' : 'house') + ':' + Math.round(b.x + b.w / 2) + ',' + Math.round(b.y + b.h / 2);
@@ -19020,19 +18599,16 @@
         if (S.home.key && cityHomeBuildingKey(b) === S.home.key) return true;
         return len((b.x + b.w / 2) - S.home.x, (b.y + b.h / 2) - S.home.y) < 50;
     }
-
     function cityHomeGarageLabel() {
         var g = S.home && S.home.garage;
         return g ? ('HOME GARAGE \u00b7 TAKE ' + String(g.style || 'car').toUpperCase()) : 'HOME GARAGE \u00b7 PARK CAR NEARBY';
     }
-
     function cityHomeSetGarageLabel(wh) {
         if (!wh || !wh.stations) return;
         for (var i = 0; i < wh.stations.length; i++) {
             if (wh.stations[i].type === 'homegarage') wh.stations[i].label = cityHomeGarageLabel();
         }
     }
-
     function buildOwnedHomeInterior(b, idx, info) {
         var wh = buildWarehouseInterior(b, idx);
         var _mine = !info || info.mine !== false;
@@ -19060,7 +18636,6 @@
         if (!_mine) wh.visitor = true;
         return wh;
     }
-
     function cityHomeAddStations(wh) {
         if (!cityHomeIsOwned(wh) || wh.homeStations) return;
         wh.homeStations = true;
@@ -19083,7 +18658,6 @@
             { x: 630, y: 420, type: 'shower', label: 'SHOWER \u00b7 CLEAN UP' }
         ];
     }
-
     function startHomeAction(action) {
         var p = S.player;
         if (!p || S.anim || S.fade) return false;
@@ -19104,7 +18678,6 @@
         };
         return true;
     }
-
     function cityHomeWardrobe() {
         var p = S.player;
         if (!p) return;
@@ -19117,7 +18690,6 @@
         playSfx('door', 0.35, 1.35, 0.6);
         toast('Wardrobe \u00b7 outfit: ' + OUTFITS[nextO].name, '#7dffb0');
     }
-
     function cityHomeShower() {
         var p = S.player;
         if (!p) return;
@@ -19132,7 +18704,6 @@
         playSfx('door', 0.35, 1.15, 0.8);
         toast('Shower \u00b7 clean, sober, heat cleared', '#7dffb0');
     }
-
     function cityHomeCook() {
         var p = S.player;
         if (!p) return;
@@ -19146,7 +18717,6 @@
         playSfx('door', 0.3, 0.85, 0.6);
         toast('Cooked a meal \u00b7 +' + Math.round(p.hp - before) + ' HP', '#7dffb0');
     }
-
     function cityHomeSleep() {
         var p = S.player;
         if (!p || !S.home) return;
@@ -19169,7 +18739,6 @@
             toast('Morning at home \u00b7 +' + Math.round(p.hp - before) + ' HP \u00b7 wanted cleared \u00b7 saved', '#7dffb0');
         });
     }
-
     function cityHomeGarageInteract(wh) {
         var p = S.player;
         if (!p || !S.home) return;
@@ -19233,7 +18802,6 @@
         playSfx('door', 0.45, 0.82, 0.8);
         toast('Parked ' + String(S.home.garage.style) + ' at home', '#7dffb0');
     }
-
     function buyHome(wh, b) {
         var p = S.player;
         if (S.home) { toast('You already own ' + S.home.name, '#ffd166'); return; }
@@ -19246,7 +18814,6 @@
         writeSave();
         toast('Bought ' + wh.name + ' \u00b7 pinned on the map', '#7dffb0');
     }
-
     function enterWarehouse(b) {
         var p = S.player;
         if (!p || p.car || S.scene === 'wh') return;
@@ -19282,7 +18849,6 @@
             toast(S.wh.name + ' · walk up to somebody and press E', '#7dffb0');
         })) return;
     }
-
     function exitWarehouse() {
         if (S.scene !== 'wh') return;
         var p = S.player;
@@ -19317,7 +18883,6 @@
         });
         toast(heistMsg || 'Back on the street', heistColor);
     }
-
     function whPush(px, py, r) {
         var wh = S.wh;
         px = clamp(px, -wh.w / 2 + 46, wh.w / 2 - 46);
@@ -19350,7 +18915,6 @@
         }
         return { x: px, y: py };
     }
-
     function updatePlayerIndoor(dt) {
         var p = S.player;
         var dx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
@@ -19380,7 +18944,6 @@
         }
         p.aim = p.angle;
     }
-
     function updateWhScene(dt) {
         var wh = S.wh;
         if (!wh) return;
@@ -19479,7 +19042,6 @@
             }
         }
     }
-
     function clampWhCamera() {
         var wh = S.wh;
         if (!wh) return;
@@ -19489,7 +19051,6 @@
         S.cam.x = clamp(S.cam.x, -limX, limX);
         S.cam.y = clamp(S.cam.y, -limY, limY);
     }
-
     function nearestCityPed() {
         var p = S.player, best = null, bd = 84;
         if (!p || p.car) return null;
@@ -19501,7 +19062,6 @@
         }
         return best;
     }
-
     function nearestWhNpc() {
         var wh = S.wh;
         if (!wh) return null;
@@ -19512,14 +19072,12 @@
         }
         return best;
     }
-
     function nearWhDoor() {
         var wh = S.wh;
         if (!wh) return false;
         var p = S.player;
         return Math.abs(p.x - wh.door.x) < 110 && p.y > wh.h / 2 - 150;
     }
-
     function whInteract() {
         var wh = S.wh;
         if (!wh) return;
@@ -19564,7 +19122,6 @@
         S.talk = { name: npc.name, line: npc.lines ? npc.lines[npc.talkIdx] : npc.line, t: 8 };
         playSfx('door', 0.3, 1.4, 0.25);
     }
-
     function gasStationInteract() {
         var wh = S.wh, p = S.player;
         if (!wh || !p) return;
@@ -19602,7 +19159,6 @@
         }
         toast('Nobody close enough to talk to', '#9fb3c8');
     }
-
     function startWhJob(npc) {
         var hex = CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)];
         var timed = Math.random() < 0.45;
@@ -19628,7 +19184,6 @@
         };
         toast((timed ? 'Rush job: ' : 'Job: ') + 'steal a ' + S.whJob.colorName + ' car and park it outside · \u00a5' + reward, '#7dffb0');
     }
-
     function checkWhJob(dt) {
         var job = S.whJob;
         var p = S.player;
@@ -19652,7 +19207,6 @@
         toast('Delivered to ' + job.giver + ' · +\u00a5' + job.reward, '#7dffb0');
         playSfx('door', 0.5, 1.15, 0.7);
     }
-
     function drawWhNpc(n) {
         ctx.save();
         ctx.translate(n.x, n.y);
@@ -19698,7 +19252,6 @@
             ctx.textAlign = 'left';
         }
     }
-
     function drawRangeDummy(dm) {
         var PEACH = '#ffcfa4', PEACH_HI = 'rgba(255,244,228,.6)', PEACH_SH = 'rgba(196,112,66,.38)', LINE = 'rgba(120,58,28,.6)';
         if (dm.down) {
@@ -19782,7 +19335,6 @@
         ctx.restore();
         if (dm.rise > 0) drawGlow(dm.x, dm.y - 20, 40, '#ffe4c4', 0.35 * pop);
     }
-
     function drawJailInterior(wh, hw, hh) {
         var inX0 = -hw + 46, inX1 = hw - 46, inY0 = -hh + 46, inY1 = hh - 46;
         ctx.fillStyle = '#101a2b';
@@ -20144,7 +19696,6 @@
         ctx.beginPath(); ctx.arc(-171, -40, 5, -1.2, 1.2); ctx.stroke();
         drawGlow(-462, -50, 110, '#ffe2a8', 0.2);
     }
-
     function drawShootingRange(wh, hw, hh) {
         var br = wh.barrier || { x: 0, y: 70, w: hw * 2 - 92, h: 34 };
         var lanes = wh.lanes || [-360, -180, 0, 180, 360];
@@ -20302,7 +19853,6 @@
         }
         for (var d = 0; d < (wh.dummies || []).length; d++) drawRangeDummy(wh.dummies[d]);
     }
-
     function drawRangeFx() {
         for (var i = 0; i < S.bullets.length; i++) {
             var bu = S.bullets[i];
@@ -20372,7 +19922,6 @@
             }
         }
     }
-
     function drawBarInterior(wh, hw, hh) {
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
         var t = S.time || 0;
@@ -20978,7 +20527,6 @@
             drawGlow(lx, ly, 120, '#ffe0a4', 0.10);
         }
     }
-
     function drawWarehouseBayLamp(x, y, t) {
         ctx.save();
         ctx.fillStyle = 'rgba(0,0,0,.35)';
@@ -21002,7 +20550,6 @@
         ctx.beginPath(); ctx.arc(x - 2, y - 2, 4, 0, TAU); ctx.fill();
         ctx.restore();
     }
-
     function drawWarehouseInterior(wh, hw, hh) {
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
         var t = S.time || 0;
@@ -21554,7 +21101,6 @@
         }
         ctx.restore();
     }
-
     function drawTailorLamp(x, y, t) {
         ctx.save();
         ctx.fillStyle = 'rgba(0,0,0,.3)';
@@ -21580,7 +21126,6 @@
         drawGlow(x, y, 95, '#ffe2ac', 0.2);
         ctx.restore();
     }
-
     function drawTailorInterior(wh, hw, hh) {
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
         var t = S.time || 0;
@@ -22166,7 +21711,6 @@
         }
         ctx.restore();
     }
-
     function interiorGridFloor(x0, y0, x1, y1, size, base, line) {
         ctx.save();
         ctx.fillStyle = base;
@@ -22241,7 +21785,6 @@
         drawGlow(x, y, 110, col, 0.12);
         ctx.restore();
     }
-
     function drawCasinoInterior(wh, hw, hh) {
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
         var t = S.time || 0;
@@ -22377,7 +21920,6 @@
         }
         ctx.restore();
     }
-
     function drawRestaurantInterior(wh, hw, hh) {
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
         var t = S.time || 0;
@@ -22503,7 +22045,6 @@
         interiorPlant(510, 380, 1.1);
         ctx.restore();
     }
-
     function drawHomeInterior(wh, hw, hh, kind) {
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
         var t = S.time || 0;
@@ -22674,7 +22215,6 @@
         }
         ctx.restore();
     }
-
     function drawOwnedHomeInterior(wh, hw, hh) {
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
         var t = S.time || 0;
@@ -22797,7 +22337,6 @@
         drawGlow(220, -hh + 2, 110, '#ffd166', 0.16);
         ctx.restore();
     }
-
     function drawHomeActionFx(a, p) {
         if (!a || !p) return;
         var u = a.u || 0;
@@ -22925,7 +22464,6 @@
         }
         ctx.restore();
     }
-
     function drawShopInterior(wh, hw, hh) {
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
         var t = S.time || 0;
@@ -23033,7 +22571,6 @@
         }
         ctx.restore();
     }
-
     function drawHospitalInterior(wh, hw, hh) {
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
         var t = S.time || 0;
@@ -23173,7 +22710,6 @@
         interiorPlant(650, 380, 1.0);
         ctx.restore();
     }
-
     function drawOnsenInterior(wh, hw, hh) {
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
         var t = S.time || 0;
@@ -23322,7 +22858,6 @@
         interiorPlant(610, -400, 0.8);
         ctx.restore();
     }
-
     function drawDonkiInterior(wh, hw, hh) {
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
         var t = S.time || 0;
@@ -23540,7 +23075,6 @@
         }
         ctx.restore();
     }
-
     function drawGasInterior(wh, hw, hh) {
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
         var t = S.time || 0;
@@ -23700,7 +23234,6 @@
         interiorPlant(-500, 380, 0.8);
         ctx.restore();
     }
-
     function drawBarberInterior(wh, hw, hh) {
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
         var t = S.time || 0;
@@ -23839,7 +23372,6 @@
         interiorPlant(-515, 380, 0.8);
         ctx.restore();
     }
-
     function drawPhoneShopInterior(wh, hw, hh) {
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
         var t = S.time || 0;
@@ -24017,7 +23549,6 @@
         interiorPlant(520, 378, 0.75);
         ctx.restore();
     }
-
     function drawRepairShopExterior(b, lift) {
         var t = S.time || 0;
         var gh = Math.min(lift - 6, 42);
@@ -24147,7 +23678,6 @@
             if (bOn) drawGlow(rsX + rsW / 2, rsY + rsH / 2, rsW * 0.9, '#ffb347', 0.16);
         }
     }
-
     function drawCustomShopExterior(b, lift) {
         var t = S.time || 0;
         var x = b.x, y = b.y, w = b.w, h = b.h;
@@ -24259,7 +23789,6 @@
         ctx.fillStyle = 'rgba(95,231,255,.3)';
         ctx.fillRect(x + 8, y + h - 5, w - 16, 3);
     }
-
     function drawPerfShopExterior(b, lift) {
         var t = S.time || 0;
         var x = b.x, y = b.y, w = b.w, h = b.h;
@@ -24364,7 +23893,6 @@
         ctx.fillStyle = 'rgba(95,231,255,.3)';
         ctx.fillRect(x + 8, y + h - 5, w - 16, 3);
     }
-
     function drawRegistrationExterior(b, lift) {
         var t = S.time || 0;
         var x = b.x, y = b.y, w = b.w, h = b.h;
@@ -24594,7 +24122,6 @@
             ctx.fillRect(x + w - 7, sly, 4, 2);
         }
     }
-
     function rsEase(u) {
         u = clamp(u, 0, 1);
         return u * u * (3 - 2 * u);
@@ -24808,7 +24335,6 @@
         ctx.fillRect(12, -6, 5, 12);
         ctx.restore();
     }
-
     function drawRegistrationInterior(wh, hw, hh) {
         var t = S.time || 0;
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
@@ -25149,7 +24675,6 @@
         }
         ctx.textAlign = 'left';
     }
-
     function drawRepairShopInterior(wh, hw, hh) {
         var t = S.time || 0;
         var rp = wh.repair || {};
@@ -25648,7 +25173,6 @@
         ctx.beginPath(); ctx.arc(40, 0, 14, 0.9, 5.4); ctx.stroke();
         ctx.restore();
     }
-
     function drawCustomShopInterior(wh, hw, hh) {
         var t = S.time || 0;
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
@@ -25901,7 +25425,6 @@
         interiorPlant(-680, 430, 0.8);
         interiorPlant(650, 400, 0.7);
     }
-
     function drawPerfShopInterior(wh, hw, hh) {
         var t = S.time || 0;
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
@@ -26182,7 +25705,6 @@
         interiorPlant(-490, 450, 0.75);
         interiorPlant(480, 450, 0.65);
     }
-
     function drawWarehouseScene() {
         var wh = S.wh;
         if (!wh) return;
@@ -26432,7 +25954,6 @@
             ctx.fillRect(-hw, -hh, wh.w, wh.h);
         }
     }
-
     function drawWhHUD() {
         ctx.textBaseline = 'alphabetic';
         ctx.textAlign = 'left';
@@ -26448,7 +25969,6 @@
         ctx.fillStyle = 'rgba(160,200,225,.6)';
         ctx.font = '700 8px ' + FONT;
         ctx.fillText(wh.subtitle || 'NO COPS · NO GUNS', 30, 70);
-
         if (S.shift) {
             var scx = W - 268, scy = 14;
             glass(scx, scy, 254, 76, 16);
@@ -26475,7 +25995,6 @@
             ctx.font = '800 14px ' + FONT;
             ctx.fillText('\u00a5' + wh.homePrice.toLocaleString(), hcx + 16, hcy + 42);
         }
-
         if (S.heist && wh.kind === 'bank') {
             var bh = S.heist;
             var bhw = Math.min(300, W - 40), bhx = W / 2 - bhw / 2, bhy = 14;
@@ -26497,7 +26016,6 @@
             roundPath(ctx, bhx + 16, bhy + 54, Math.max(2, (bhw - 32) * bp), 6, 3);
             ctx.fill();
         }
-
         if (S.jailed) {
             var jcx = W / 2 - 95, jcy = 14;
             glass(jcx, jcy, 190, 54, 14);
@@ -26510,7 +26028,6 @@
             ctx.fillText(Math.max(0, Math.ceil(S.jailT)) + 's', W / 2, jcy + 44);
             ctx.textAlign = 'left';
         }
-
         if (S.whJob) {
             var jx = W - 268, jy = 14;
             glass(jx, jy, 254, S.whJob.done ? 62 : 86, 16);
@@ -26535,7 +26052,6 @@
                 ctx.fill();
             }
         }
-
         if (S.talk) {
             var bw = Math.min(620, W - 80);
             var bx = (W - bw) / 2;
@@ -26548,7 +26064,6 @@
             ctx.font = '700 13px ' + FONT;
             wrapText(S.talk.line, bx + 22, by + 48, bw - 44, 17);
         }
-
         var whHeatY = H - (W < 760 ? 198 : 92);
         drawHeatBox(16, whHeatY, 208, 60);
         if (S.wanted > 0.05) {
@@ -26561,7 +26076,6 @@
             ctx.fillText(ctxt, 16 + cwid / 2, whHeatY - 20);
             ctx.textAlign = 'left';
         }
-
         var _p = S.player;
         if (wh.kind === 'shooting' && _p && !_p.car && S.started && !S.over) {
             var _cx = pointer.active ? pointer.x : (W / 2);
@@ -26582,7 +26096,6 @@
                 ctx.stroke();
             }
         }
-
         var npc = nearestWhNpc();
         var stn = nearestStation();
         var prompt = null;
@@ -26600,7 +26113,6 @@
             ctx.textAlign = 'left';
         }
     }
-
     function wrapText(text, x, y, maxWidth, lineHeight) {
         var words = String(text).split(' ');
         var line = '';
@@ -26616,7 +26128,6 @@
         }
         if (line) ctx.fillText(line, x, y);
     }
-
     function updateCars(dt) {
         for (var i = 0; i < S.cars.length; i++) {
             var car = S.cars[i];
@@ -26669,7 +26180,6 @@
             S.cars = S.cars.filter(function (c) { return !c.removed || c === S.player.car; });
         }
     }
-
     function collideCars() {
         var car = S.player.car;
         if (!car || car.heli) return; 
@@ -26744,7 +26254,6 @@
             }
         }
     }
-
     function checkFootTraffic() {
         var p = S.player;
         if (!p || p.car || S.anim || cityMp.rideId) return;
@@ -26754,7 +26263,6 @@
             if (car.kind !== 'traffic' && car.kind !== 'police') continue;
             if (len(car.x - p.x, car.y - p.y) < 24) {
                                                  hurtPlayer(26, car.x, car.y); vib(40);
-
                 var nx = p.x - car.x, ny = p.y - car.y, m = len(nx, ny) || 1;
                 p.x += nx / m * 28; p.y += ny / m * 28;
                 toast('Watch the traffic!', '#ff9d5c');
@@ -26763,7 +26271,6 @@
             }
         }
     }
-
     function hurtPlayer(amount, srcX, srcY) {
         var p = S.player;
         if (!p || !(amount > 0)) return;
@@ -26813,7 +26320,6 @@
         if (p.car) p.car.hitT = Math.max(p.car.hitT || 0, 0.28);
         S.saveT = 0.1;
     }
-
     function carCrashDebris(car, x, y, power, nx, ny) {
         if (!car || !(power > 0)) return;
         var baseAng = (nx || ny) ? Math.atan2(ny || 0, nx || 0) : Math.atan2(car.vy || 0, car.vx || 0);
@@ -26851,7 +26357,6 @@
         if (power > 90) part(x, y, 0, 0, 0.14, 3, '#ffe6b0', 'shock');
         if (power > 120) car.glassBroken = Math.min(3, (car.glassBroken || 0) + 1);
     }
-
     function damageCar(car, amount, hitX, hitY) {
         if (!car || car.dead) return;
         if (S.godHealth && car === S.player.car) { car.health = car.health || 9999; if (car.health < 9999) car.health = 9999; return; }
@@ -26880,7 +26385,6 @@
         }
         if (car.health <= 0) explodeCar(car);
     }
-
     function explodeCar(car) {
         if (car.dead) return;
         car.dead = true;
@@ -26916,13 +26420,11 @@
             var fixed = pushCircle(S.player.x, S.player.y, 11);
             S.player.x = fixed.x; S.player.y = fixed.y;
                                      hurtPlayer(34, car.x, car.y); vib(60);
-
             toast('Your car is wrecked', '#ff6f91');
             if (!S.godHealth && S.player.hp <= 0) { S.killReason = S.drunk ? 'Driving under the influence.' : 'Your car blew up with you in it.'; gameOver(); }
         }
         if (car.police && car.playerHit) crime(0.25, 'destroying a police car');
     }
-
     function knockPed(ped, shot, hitVx, hitVy) {
         if (!ped || ped.state === 'down' || ped.state === 'thrown') return;
         ped.state = 'thrown';
@@ -26964,8 +26466,6 @@
             part(ped.x, ped.y, rnd(-80, 80), rnd(-80, 80), rnd(0.2, 0.5), rnd(1, 3), '#ffd166', 'spark');
         }
     }
-
-
     function scarePeds(x, y, radius) {
         for (var i = 0; i < S.peds.length; i++) {
             var ped = S.peds[i];
@@ -26977,7 +26477,6 @@
             }
         }
     }
-
     function updatePeds(dt) {
         var p = S.player;
         var _slowPed = ((S._slowFrame || 0) % 6) === 0;
@@ -27200,8 +26699,6 @@
             }
         }
     }
-
-
     function spawnBullet(x, y, angle, speed, from, isShell) {
         var shell = from === 'tank' || !!isShell;
         S.bullets.push({
@@ -27209,7 +26706,6 @@
             life: shell ? 2.4 : 1.5, from: from, shell: shell
         });
     }
-
     function updateBullets(dt) {
         for (var i = S.bullets.length - 1; i >= 0; i--) {
             var b = S.bullets[i];
@@ -27352,7 +26848,6 @@
                     if (p.car && len(p.car.x - b.x, p.car.y - b.y) < (shell ? 34 : 24)) {
                         damageCar(p.car, shell ? 30 : 8, b.x, b.y);
                         hurtPlayer(shell ? 16 : 2, b.x, b.y); vib(shell ? 30 : 8);
-
                         if (shell) toast('Tank shell!', '#ff6f91');
                         if (!S.godHealth && p.hp <= 0) {
                             S.killReason = shell ? 'A tank shell wrecked your car.'
@@ -27362,7 +26857,6 @@
                         hit = true;
                     } else if (!p.car && len(p.x - b.x, p.y - b.y) < (shell ? 20 : 11)) {
                         hurtPlayer(shell ? 34 : 9, b.x, b.y); vib(shell ? 50 : 12);
-
                         toast(shell ? 'Tank shell!' : (air ? 'Chopper fire!' : 'Taking fire'), '#ff6f91');
                         hit = true;
                         if (!S.godHealth && p.hp <= 0) {
@@ -27382,14 +26876,12 @@
             }
         }
     }
-
     function rangeSegDist(px, py, ax, ay, bx, by) {
         var vx = bx - ax, vy = by - ay;
         var l2 = vx * vx + vy * vy;
         var t = l2 > 0 ? clamp(((px - ax) * vx + (py - ay) * vy) / l2, 0, 1) : 0;
         return len(px - (ax + vx * t), py - (ay + vy * t));
     }
-
     function updateRangeBullets(dt) {
         var wh = S.wh;
         if (!wh) return;
@@ -27433,13 +26925,11 @@
             if (hit) S.bullets.splice(i, 1);
         }
     }
-
     function inBay(b, x, y) {
         var bay = b.bay;
         if (!bay) return false;
         return x > bay.x - 2 && x < bay.x + bay.w + 2 && y > bay.y - 2 && y < bay.y + bay.h + 2;
     }
-
     function nearBayDoor(b, x, y, r) {
         if (!b.bay) return false;
         if (inBay(b, x, y)) return true;
@@ -27449,14 +26939,12 @@
         var d = r || 46;
         return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= d * d;
     }
-
     function inAnyBay(x, y) {
         for (var i = 0; i < S.buildings.length; i++) {
             if (S.buildings[i].bay && inBay(S.buildings[i], x, y)) return true;
         }
         return false;
     }
-
     function inWedgeCut(b, x, y) {
         var w = b.wedge;
         if (!w) return false;
@@ -27466,7 +26954,6 @@
         if (w.corner === 2) { var cx2 = X + b.w - c, cy2 = Y + c; return x > cx2 && y < cy2 && (x - cx2) + (cy2 - y) > c; }
         var dx = X + c, dy = Y + c; return x < dx && y < dy && (dx - x) + (dy - y) > c;
     }
-
     function insideBuildingRaw(x, y) {
         for (var i = 0; i < S.buildings.length; i++) {
             var b = S.buildings[i];
@@ -27477,7 +26964,6 @@
         }
         return false;
     }
-
     function playerOccludedByBuilding(x, y) {
         for (var i = 0; i < S.buildings.length; i++) {
             var b = S.buildings[i];
@@ -27488,7 +26974,6 @@
         }
         return false;
     }
-
     function pointInBuilding(x, y) {
         for (var i = 0; i < S.buildings.length; i++) {
             var b = S.buildings[i];
@@ -27500,7 +26985,6 @@
         }
         return false;
     }
-
     function lineClear(x1, y1, x2, y2) {
         var dx = x2 - x1, dy = y2 - y1;
         var steps = Math.min(30, Math.ceil(len(dx, dy) / 60));
@@ -27510,12 +26994,9 @@
         }
         return true;
     }
-
-
     function part(x, y, vx, vy, life, size, color, kind) {
         S.parts.push({ x: x, y: y, vx: vx, vy: vy, life: life, max: life, size: size, color: color, kind: kind || 'spark' });
     }
-
     function updateParticles(dt) {
         for (var i = S.parts.length - 1; i >= 0; i--) {
             var p = S.parts[i];
@@ -27565,7 +27046,6 @@
             }
         }
     }
-
     function updatePickups(dt) {
         var px = playerX(), py = playerY();
         for (var i = 0; i < S.pickups.length; i++) {
@@ -27591,8 +27071,6 @@
             if (pk.kind === 'bag') continue;
         }
     }
-
-
     function pushCircle(px, py, r, solidBay) {
         for (var i = 0; i < S.buildings.length; i++) {
             var b = S.buildings[i];
@@ -27628,7 +27106,6 @@
         }
         return { x: px, y: py };
     }
-
     function resolveCarWorld(car) {
         var r = 16;
         var fixed = pushCircle(car.x, car.y, r, true);
@@ -27655,8 +27132,6 @@
         var speed = len(car.vx, car.vy);
         if (car.speed > 180 && speed < car.speed * 0.45) damageCar(car, car.speed * 0.03);
     }
-
-
     function roundPath(c, x, y, w, h, r) {
         r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
         c.beginPath();
@@ -27671,12 +27146,10 @@
         c.quadraticCurveTo(x, y, x + r, y);
         c.closePath();
     }
-
     function hexRgba(hex, a) {
         var n = parseInt(hex.slice(1), 16);
         return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
     }
-
     function glowSprite(color) {
         if (glowCache[color]) return glowCache[color];
         var c = document.createElement('canvas');
@@ -27691,7 +27164,6 @@
         glowCache[color] = c;
         return c;
     }
-
     function glowVisible(x, y, r) {
         if (!ctx.getTransform) return true;
         var _gm = ctx.getTransform();
@@ -27701,7 +27173,6 @@
         var _gsr = r * _gsc;
         return _gsx + _gsr >= 0 && _gsx - _gsr <= ctx.canvas.width && _gsy + _gsr >= 0 && _gsy - _gsr <= ctx.canvas.height;
     }
-
     function drawGlow(x, y, r, color, alpha) {
         if (!glowVisible(x, y, r)) return;
         var g = glowSprite(color);
@@ -27711,7 +27182,6 @@
         ctx.globalCompositeOperation = 'source-over';
         ctx.globalAlpha = 1;
     }
-
     function drawGlowBatch(list) {
         var any = false;
         for (var _gi = 0; _gi < list.length; _gi++) {
@@ -27724,7 +27194,6 @@
         }
         if (any) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
     }
-
     function buildAsphalt() {
         var c = document.createElement('canvas');
         c.width = c.height = 96;
@@ -27741,7 +27210,6 @@
         }
         asphalt = ctx.createPattern(c, 'repeat');
     }
-
     function routePath(pts) {
         ctx.beginPath();
         if (!pts || pts.length < 2) return;
@@ -27757,7 +27225,6 @@
         }
         ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
     }
-
     function drawRouteChevron(x, y, angle, color, z) {
         var s = 8 / z;
         ctx.save();
@@ -27773,7 +27240,6 @@
         ctx.fill();
         ctx.restore();
     }
-
     function drawNavRoute() {
         var m = S.mission, n = S.nav;
         if (!n || n.points.length < 2) return;
@@ -27783,19 +27249,16 @@
         ctx.save();
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
-
         if (n.old && n.old.length > 1 && n.mix < 1) {
             ctx.strokeStyle = hexRgba(color, 0.4 * (1 - n.mix));
             ctx.lineWidth = 8 / z;
             routePath(n.old);
             ctx.stroke();
         }
-
         ctx.strokeStyle = hexRgba(color, 0.09);
         ctx.lineWidth = 34 / z;
         routePath(pts);
         ctx.stroke();
-
         ctx.strokeStyle = hexRgba(color, 0.58);
         ctx.lineWidth = 8 / z;
         ctx.setLineDash([22 / z, 17 / z]);
@@ -27804,7 +27267,6 @@
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.lineDashOffset = 0;
-
         var carry = 0, next = 110;
         for (var i = 1; i < pts.length; i++) {
             var ax = pts[i - 1].x, ay = pts[i - 1].y;
@@ -27820,7 +27282,6 @@
             }
             carry += seg;
         }
-
         for (var c = 1; c < pts.length - 1; c++) {
             var a1 = Math.atan2(pts[c].y - pts[c - 1].y, pts[c].x - pts[c - 1].x);
             var a2 = Math.atan2(pts[c + 1].y - pts[c].y, pts[c + 1].x - pts[c].x);
@@ -27834,7 +27295,6 @@
         }
         ctx.restore();
     }
-
     function drawRailBlock(bl, horiz) {
         ctx.fillStyle = '#221f1a';
         ctx.fillRect(bl.cx - HALF, bl.cy - HALF, HALF * 2, HALF * 2);
@@ -27878,7 +27338,6 @@
         else { ctx.moveTo(bl.cx - 19.5, bl.cy - HALF); ctx.lineTo(bl.cx - 19.5, bl.cy + HALF); }
         ctx.stroke();
     }
-
     function drawHighwayBlock(bl) {
         var i = Math.round(bl.cx / CELL), j = Math.round(bl.cy / CELL);
         var horiz = Math.abs(j) >= Math.abs(i);
@@ -27931,20 +27390,16 @@
         }
         ctx.stroke();
         ctx.setLineDash([]);
-        
         if (hash(bl.cx / 100, bl.cy / 100) < 0.15) {
             var poleX = horiz ? bl.cx : bl.cx - HALF + 10;
             var poleY = horiz ? bl.cy - HALF + 10 : bl.cy;
-            
             ctx.fillStyle = '#4a5058';
             ctx.fillRect(poleX - 2, poleY, 4, 18);
-            
             ctx.fillStyle = '#2c323a';
             ctx.fillRect(poleX - 6, poleY - 22, 12, 12);
             ctx.strokeStyle = '#1a1e25';
             ctx.lineWidth = 1;
             ctx.strokeRect(poleX - 6, poleY - 22, 12, 12);
-            
             ctx.fillStyle = '#ffd166';
             ctx.beginPath();
             ctx.arc(poleX, poleY - 17, 2.2, 0, TAU);
@@ -27955,8 +27410,6 @@
             ctx.fill();
         }
     }
-
-
     function wireStroke(sp, wi, ox, oy) {
         var p1 = sp.p1, p2 = sp.p2;
         var lift = wi === 4 ? 9 : 0;
@@ -27973,7 +27426,6 @@
         ctx.quadraticCurveTo((ax + bx) / 2 + nx * off, (ay + by) / 2 + ny * off + sag, bx + nx * off, by + ny * off);
         ctx.stroke();
     }
-
     function wedgePoly(X, Y, w, h, corner, c) {
         ctx.beginPath();
         if (corner === 0) {
@@ -27991,7 +27443,6 @@
         }
         ctx.closePath();
     }
-
     function drawWedgeOpenGround(view) {
         for (var i = 0; i < S.buildings.length; i++) {
             var b = S.buildings[i];
@@ -28028,7 +27479,6 @@
             ctx.stroke();
         }
     }
-
     var ROOF_BILLBOARD_ADS = [
         { bg: '#13213a', accent: '#5fe7ff', title: 'VESPERA', sub: 'POWER THE NIGHT', text: '#dff8ff' },
         { bg: '#2b1320', accent: '#ff5f8f', title: 'KABUKICHO', sub: 'OPEN ALL NIGHT', text: '#ffe3ee' },
@@ -28093,7 +27543,6 @@
         ctx.beginPath(); ctx.arc(bx + bw - 5, by + 5, 1.8, 0, TAU); ctx.fill();
         drawGlow(bx + bw / 2, by + bh / 2, Math.max(bw, 84), ad.accent, 0.18);
     }
-
     function drawWedgeBuilding(b, lift) {
         var c = b.wedge.c, X = b.x, Y = b.y, w = b.w, h = b.h;
         ctx.fillStyle = 'rgba(0,0,0,.36)';
@@ -28276,7 +27725,6 @@
             drawGlow((sl + sr) / 2, sy + 10, 120, '#ffe93a', 0.22);
         }
     }
-
     function drawPoleShadows(view) {
         if (!S.poles.length) return;
         var i, p;
@@ -28308,7 +27756,6 @@
             ctx.stroke();
         }
     }
-
     function drawPole(p) {
         var top = p.y - p.hgt;
         ctx.fillStyle = '#99a1a9';
@@ -28376,7 +27823,6 @@
         ctx.fillStyle = '#6a7178';
         ctx.fillRect(p.x - 3, top - 2.5, 6, 3);
     }
-
     function drawOverhead(view) {
         if (!S.poles.length) return;
         var z = S.cam.zoom, vw = W / z, vh = H / z;
@@ -28432,7 +27878,6 @@
         }
         ctx.restore();
     }
-
     function drawQuakeCracks(view) {
         var q = S.quake;
         if (!q || q.t <= 0 || q.dur <= 0) return;
@@ -28492,7 +27937,6 @@
         }
         ctx.restore();
     }
-
     function drawWater(view) {
         var sea = ctx.createLinearGradient(0, view.t, 0, view.b);
         sea.addColorStop(0, '#082035');
@@ -28549,7 +27993,6 @@
         }
         ctx.restore();
     }
-
     function drawShoreline() {
         traceIslandPath(ctx);
         ctx.strokeStyle = 'rgba(120,170,190,.16)';
@@ -28571,7 +28014,6 @@
         ctx.setLineDash([]);
         ctx.lineDashOffset = 0;
     }
-
     function drawBoats(view) {
         for (var i = 0; i < S.boats.length; i++) {
             var b = S.boats[i];
@@ -28621,7 +28063,6 @@
             ctx.restore();
         }
     }
-
     function drawBoatCar(b) {
         var speed = Math.abs(b.speed || 0);
         var bob = Math.sin(S.time * 2.1 + b.x * 0.001) * 1.6;
@@ -28690,7 +28131,6 @@
         }
         ctx.restore();
     }
-
     function drawWaterVehicles(view) {
         for (var i = 0; i < S.cars.length; i++) {
             var c = S.cars[i];
@@ -28702,7 +28142,6 @@
         }
         for (var h = 0; h < S.helis.length; h++) drawHeli(S.helis[h]);
     }
-
     function drawZooAnimal(a) {
         var s = a.size || 1;
         ctx.save();
@@ -28745,7 +28184,6 @@
         }
         ctx.restore();
     }
-
     var PROP_COLORS = {
         fence: '#8391a0', container: '#3f5f70', driveway: '#22272e',
         crane: '#8896a3', plane: '#c9d6e2', tower: '#7c8b99', animal: '#3f5a3f',
@@ -28933,12 +28371,10 @@
         drawGlow(cx - 34, cy + 10, 70, '#5fe7ff', 0.13);
         drawGlow(cx + 34, cy + 10, 70, '#ff6f91', 0.13);
     }
-
     function drawWorld() {
         var z = S.cam.zoom;
         var vw = W / z, vh = H / z;
         var view = { l: S.cam.x - vw / 2, t: S.cam.y - vh / 2, r: S.cam.x + vw / 2, b: S.cam.y + vh / 2 };
-        
         var skyGrad = ctx.createLinearGradient(0, 0, 0, H / 2);
         skyGrad.addColorStop(0, '#04060c');
         skyGrad.addColorStop(0.5, '#0a1020');
@@ -28957,7 +28393,6 @@
             }
         }
         ctx.globalAlpha = 1;
-
         if (S.time > 0) {
             var moonX = view.l + vw * 0.75 + Math.sin(S.time * 0.3) * 40;
             var moonY = view.t + vh * 0.22 + Math.cos(S.time * 0.2) * 30;
@@ -28974,12 +28409,10 @@
             ctx.beginPath(); ctx.arc(moonX - 5, moonY - 3, 3.6, 0, TAU); ctx.fill();
             ctx.beginPath(); ctx.arc(moonX + 6, moonY + 5, 2.6, 0, TAU); ctx.fill();
         }
-
         drawWater(view);
         ctx.save();
         traceIslandPath(ctx);
         ctx.clip();
-
         ctx.fillStyle = asphalt || '#0a0d13';
         var roadShade = ctx.createLinearGradient(view.l - 4, view.t - 4, view.l - 4, view.b + 4);
         roadShade.addColorStop(0, '#0a0d12');
@@ -28987,10 +28420,8 @@
         roadShade.addColorStop(1, '#04060a');
         ctx.fillStyle = roadShade;
         ctx.fillRect(view.l - 4, view.t - 4, vw + 8, vh + 8);
-
         var i, b, bl;
         var inner = HALF - WALK;
-
         for (i = 0; i < S.blocks.length; i++) {
             bl = S.blocks[i];
             if (bl.cx < view.l - HALF - 60 || bl.cx > view.r + HALF + 60 || bl.cy < view.t - HALF - 60 || bl.cy > view.b + HALF + 60) continue;
@@ -29111,7 +28542,6 @@
                 }
             }
         }
-
         ctx.strokeStyle = 'rgba(222,204,150,.22)';
         ctx.lineWidth = 2;
         ctx.setLineDash([26, 24]);
@@ -29142,7 +28572,6 @@
             ctx.stroke();
         }
         ctx.setLineDash([]);
-
         for (var mxi = k0; mxi <= k1; mxi++) {
             for (var myi = j0; myi <= j1; myi++) {
                 var mh1 = hash(mxi * 5.1 + 3.7, myi * 7.3 + 1.9);
@@ -29166,7 +28595,6 @@
                 ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 1; ctx.stroke();
             }
         }
-
         for (var pxi = k0; pxi <= k1; pxi++) {
             for (var pyi = j0; pyi <= j1; pyi++) {
                 var ph2 = hash(pxi * 4.7 + 9.1, pyi * 6.3 + 2.7);
@@ -29193,7 +28621,6 @@
                 ctx.restore();
             }
         }
-
         ctx.fillStyle = 'rgba(235,240,245,.2)';
         for (var ix = k0; ix <= k1; ix++) {
             for (var iy = j0; iy <= j1; iy++) {
@@ -29214,10 +28641,8 @@
                 ctx.fillRect(cx - 4, cy + ROAD / 2 - 18, 8, 12);
             }
         }
-
         drawRoundabout(view);
         drawQuakeCracks(view);
-
         var _slGlows = [];
         for (var lx = k0; lx <= k1; lx++) {
             for (var ly = j0; ly <= j1; ly++) {
@@ -29227,7 +28652,6 @@
             }
         }
         if (_slGlows.length) drawGlowBatch(_slGlows);
-
         var cb0 = Math.floor(view.l / CELL) - 1, cb1 = Math.ceil(view.r / CELL) + 1;
         var cd0 = Math.floor(view.t / CELL) - 1, cd1 = Math.ceil(view.b / CELL) + 1;
         for (var cbx = cb0; cbx <= cb1; cbx++) {
@@ -29288,17 +28712,13 @@
                 }
             }
         }
-
         drawPoleShadows(view);
-
         drawNavRoute();
-
         drawWedgeOpenGround(view);
         var _bEnterIn = !!(S.anim && S.anim.type === 'enterBuilding' && S.anim.phase === 2);
         var _playerOccluded = _bEnterIn || !!(S.player && !S.player.car && !cityMp.rideId && !S.trainRide && playerOccludedByBuilding(S.player.x, S.player.y));
         drawRemotePlayers(true);
         if (_playerOccluded) drawPlayerFoot();
-
         for (i = 0; i < S.buildings.length; i++) {
             b = S.buildings[i];
             var lift = Math.min(165, (b.hgt || 24) * 0.8);
@@ -29620,9 +29040,7 @@
                 if (b._bbOn) drawRoofBillboard(b, lift);
             }
         }
-
         if (S.anim && S.anim.type === 'enterBuilding') drawBuildingEntryDoor(S.anim);
-
         for (i = 0; i < S.trees.length; i++) {
             var tr = S.trees[i];
             if (tr.x < view.l - 80 || tr.x > view.r + 80 || tr.y < view.t - 80 || tr.y > view.b + 80) continue;
@@ -29959,13 +29377,11 @@
             }
             ctx.restore();
         }
-
         for (i = 0; i < S.zooAnimals.length; i++) {
             var za = S.zooAnimals[i];
             if (za.x < view.l - 80 || za.x > view.r + 80 || za.y < view.t - 80 || za.y > view.b + 80) continue;
             drawZooAnimal(za);
         }
-
         var _neonGlows = [];
         for (i = 0; i < S.buildings.length; i++) {
             b = S.buildings[i];
@@ -29980,7 +29396,6 @@
             _neonGlows.push([b.x + b.w / 2, b.y + 7, 62, b.neon, 0.28]);
         }
         if (_neonGlows.length) drawGlowBatch(_neonGlows);
-
         for (i = 0; i < S.buildings.length; i++) {
             b = S.buildings[i];
             if (b.kind !== 'tailor' && b.kind !== 'barber') continue;
@@ -30035,7 +29450,6 @@
             }
             ctx.restore();
         }
-
         for (i = 0; i < S.buildings.length; i++) {
             b = S.buildings[i];
             if (b.kind !== 'shooting') continue;
@@ -30051,7 +29465,6 @@
             ctx.fillStyle = '#d62828'; ctx.beginPath(); ctx.arc(0, 0, 2.8, 0, TAU); ctx.fill();
             ctx.restore();
         }
-
         if (S.tsunami) {
             var _tsprog = S.tsunami.progress || 0;
             var _g = COAST_DIST;
@@ -30081,7 +29494,6 @@
                 ctx.restore();
             }
         }
-
         if (S.skids.length) {
             ctx.lineCap = 'round';
             for (i = 0; i < S.skids.length; i++) {
@@ -30106,7 +29518,6 @@
             }
             ctx.lineCap = 'butt';
         }
-
         if (S.mission) drawMissionMarker(view);
         if (S.heist) drawHeistMarker(view);
         if (S.waypoint) {
@@ -30123,7 +29534,6 @@
             ctx.stroke();
             ctx.restore();
         }
-
         for (i = 0; i < S.buildings.length; i++) {
             b = S.buildings[i];
             if (b.kind !== 'phone_store') continue;
@@ -30146,35 +29556,29 @@
             ctx.fillText('\ud83d\udcf1', b.x + b.w / 2, b.y - 8);
             ctx.restore();
         }
-
         for (i = 0; i < S.pickups.length; i++) {
             var pk3 = S.pickups[i];
             if (pk3.x < view.l - 60 || pk3.x > view.r + 60 || pk3.y < view.t - 60 || pk3.y > view.b + 60) continue;
             drawPickup(pk3);
         }
-
         for (i = 0; i < S.peds.length; i++) {
             var pd3 = S.peds[i];
             if (pd3.x < view.l - 90 || pd3.x > view.r + 90 || pd3.y < view.t - 90 || pd3.y > view.b + 90) continue;
             drawPed(pd3);
         }
-
         for (i = 0; i < S.footCops.length; i++) {
             var fc = S.footCops[i];
             if (!fc || fc.x < view.l - 90 || fc.x > view.r + 90 || fc.y < view.t - 90 || fc.y > view.b + 90) continue;
             drawFootCop(fc);
         }
-
         var _enterInCar = !!(S.anim && S.anim.type === 'enter' && S.anim.phase === 2);
         if (_enterInCar && !S.player.car && !cityMp.rideId && !S.trainRide && !_playerOccluded) drawPlayerFoot();
-
         for (i = 0; i < S.cars.length; i++) {
             var dc = S.cars[i];
             if (dc.x < view.l - 140 || dc.x > view.r + 140 || dc.y < view.t - 140 || dc.y > view.b + 140) continue;
             if (dc.heli || dc.boat) continue;
             drawCar(dc);
         }
-
         if (S.train) {
             for (var tci = 0; tci < 3; tci++) {
                 var tt = ((S.train.t - tci * 120) % TRAIN_PERIM + TRAIN_PERIM) % TRAIN_PERIM;
@@ -30299,10 +29703,8 @@
         drawRemotePlayers();
         drawRemoteTaxis();
         drawRemoteUnits();
-
         if (!S.player.car && !cityMp.rideId && !S.trainRide && !_playerOccluded && !_enterInCar) drawPlayerFoot();
         if (S.anim && S.anim.type === 'arrest') drawArrestAnim(S.anim);
-
         for (i = 0; i < S.bullets.length; i++) {
             var bu = S.bullets[i];
             if (!inView(bu.x, bu.y, 60)) continue;
@@ -30370,7 +29772,6 @@
                 ctx.restore();
             }
         }
-
         for (i = 0; i < S.parts.length; i++) {
             var pa = S.parts[i];
             if (pa.x < view.l - 60 || pa.x > view.r + 60 || pa.y < view.t - 60 || pa.y > view.b + 60) continue;
@@ -30482,7 +29883,6 @@
                 ctx.stroke();
             }
         }
-
         if (S.tornado) {
             var _tn = S.tornado;
             var _cx = _tn.x, _cy = _tn.y;
@@ -30548,13 +29948,11 @@
             ctx.beginPath(); ctx.arc(_cx, _cy, 11, 0, TAU); ctx.fill();
             ctx.restore();
         }
-
         drawOverhead(view);
         ctx.restore();
         drawShoreline();
         drawWaterVehicles(view);
     }
-
     function drawHeistMarker(view) {
         var h = S.heist;
         if (!h) return;
@@ -30588,7 +29986,6 @@
         }
         ctx.textAlign = 'left';
     }
-
     function drawMissionMarker(view) {
         var m = S.mission;
         if (!m || (m.x < view.l - 120 || m.x > view.r + 120 || m.y < view.t - 120 || m.y > view.b + 120)) return;
@@ -30616,7 +30013,6 @@
             ctx.fillText('JOB', m.x, m.y + 4);
         }
     }
-
     function drawPickup(pk) {
         if (!inView(pk.x, pk.y, 60)) return;
         var bob = Math.sin(pk.t * 3 + pk.x) * 4;
@@ -30661,7 +30057,6 @@
             ctx.fillRect(pk.x - 5, y - 1.5, 10, 3);
         }
     }
-
     function drawScooterBody(ped) {
         ctx.fillStyle = 'rgba(0,0,0,.35)';
         ctx.beginPath();
@@ -30709,9 +30104,7 @@
         ctx.arc(9.2, -6.2, 1, 0, TAU);
         ctx.fill();
     }
-
     var pedSpriteCache = {}, pedSpriteKeys = [], PED_SPRITE_MAX = 512;
-
     function pedSpriteFor(ped, strideQ) {
         var key = (ped.color || '') + '|' + (ped.skin || '') + '|' + (ped.pants || '') + '|' + (ped.hair || '') + '|' + (ped.hairStyle || '') + '|' + (ped.bag ? (ped.bagType || 'school') : '') + '|' + (ped.hat || '') + '|' + strideQ;
         var sp = pedSpriteCache[key];
@@ -30735,7 +30128,6 @@
         }
         return c;
     }
-
     function drawPed(ped) {
         if (!ped._spriteRendering && !inView(ped.x, ped.y, 40)) return;
         if (!ped._spriteRendering && cityAvoidDebug && ped._hlUntil && ped._hlUntil > (S.time || 0)) {
@@ -31103,7 +30495,6 @@
         ctx.fill();
         ctx.restore();
     }
-
     function drawPedLite(ped) {
         var skin = ped.skin || '#d8a67c';
         var hair = ped.hair || '#2a1d15';
@@ -31165,7 +30556,6 @@
         ctx.fill();
         ctx.restore();
     }
-
     function drawFootCop(c) {
         if (!inView(c.x, c.y, 40)) return;
         ctx.save();
@@ -31258,7 +30648,6 @@
         ctx.fill();
         ctx.restore();
     }
-
     function drawArrestAnim(a) {
         if (!a) return;
         var C = a.car;
@@ -31290,7 +30679,6 @@
             ctx.stroke();
         }
     }
-
     function drawMuzzleFlash(scale) {
         var p = S.player;
         var mt = p && p.muzzleT || 0;
@@ -31372,7 +30760,6 @@
         ctx.fill();
         ctx.restore();
     }
-
     function drawPlayerFoot() {
         var p = S.player;
         if (!p || p.enterHidden) return;
@@ -31781,7 +31168,6 @@
             ctx.restore();
         }
     }
-
     function drawTrafficLight(x, y, state) {
         ctx.fillStyle = 'rgba(0,0,0,.45)';
         roundPath(ctx, x - 6, y - 16, 12, 32, 5);
@@ -31805,12 +31191,10 @@
             if (cols[i].on) drawGlow(x, ly, 24, cols[i].c, 0.5);
         }
     }
-
     function climbOf(c) {
         var sp = Math.abs(c.speed || 0);
         return clamp((sp - 120) / 900, 0, 1);
     }
-
     function drawPlane(h) {
         if (!inView(h.x, h.y, 220)) return;
         var alt = (h.alt == null ? 1 : h.alt);
@@ -32028,7 +31412,6 @@
         drawGlow(0, 0, 18, fl ? '#ff4d6d' : '#4d8dff', 0.45);
         ctx.restore();
     }
-
     function drawHeli(h) {
         if (!inView(h.x, h.y, 170)) return;
         var alt = (h.alt == null ? 1 : h.alt);
@@ -32269,7 +31652,6 @@
         drawGlow(h.x - 6, h.y + bob, 30, fl ? '#ff4d6d' : '#4d8dff', 0.5);
         drawGlow(h.x + 6, h.y + bob, 30, fl ? '#4d8dff' : '#ff4d6d', 0.5);
     }
-
     function carCabin(style, L, Wd) {
         var back, front, inset;
         if (style === 'coupe') {
@@ -32333,7 +31715,6 @@
         }
         return { back: back, front: front, inset: inset };
     }
-
     function drawBmwRoundel(x, y, r) {
         ctx.save();
         ctx.translate(x, y);
@@ -32346,7 +31727,6 @@
         ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r * 0.76, 0, Math.PI * 0.5); ctx.closePath(); ctx.fill();
         ctx.restore();
     }
-
     function carBodyPath(L, Wd) {
         ctx.beginPath();
         ctx.moveTo(-L / 2 + 7, -Wd / 2);
@@ -32362,7 +31742,6 @@
         ctx.quadraticCurveTo(-L / 2, -Wd / 2, -L / 2 + 7, -Wd / 2);
         ctx.closePath();
     }
-
     function drawCar(car) {
         if (car.removed || !inView(car.x, car.y, 80)) return;
         var _lightCol = cityCarLightColor(car.lights);
@@ -33243,7 +32622,6 @@
             ctx.fillStyle = '#1a1e24';
             ctx.beginPath(); ctx.arc(-L / 2 + 2.5, 0, 3.6, 0, TAU); ctx.fill();
         }
-
         if (car.doorOpen > 0.02) {
             ctx.save();
             ctx.translate(L * 0.28, Wd / 2 - 0.8);
@@ -33450,8 +32828,6 @@
         }
         ctx.restore();
     }
-
-
     function glass(x, y, w, h, r) {
         ctx.fillStyle = 'rgba(7,11,17,.55)';
         roundPath(ctx, x, y, w, h, r);
@@ -33460,7 +32836,6 @@
         ctx.lineWidth = 1;
         ctx.stroke();
     }
-
     function starPath(x, y, r) {
         ctx.beginPath();
         for (var i = 0; i < 10; i++) {
@@ -33472,7 +32847,6 @@
         }
         ctx.closePath();
     }
-
     function drawHeatBox(boxX, boxY, boxW, boxH) {
         var airMax = S.wanted >= 4.95;
         var swatHeat = S.wanted >= 5.95;
@@ -33522,9 +32896,7 @@
         }
         ctx.globalAlpha = 1;
     }
-
     var hudStaticCache = null, hudStaticKey = '';
-
     function hudStaticFor(hudX, hudY, hudW, hudH, compactHud, healthX, healthLabelY, heatX) {
         var _hdpr = Math.min(2, window.devicePixelRatio || 1);
         var _key = W + ',' + H + ',' + _hdpr + ',' + (compactHud ? 1 : 0);
@@ -33551,14 +32923,12 @@
         hudStaticKey = _key;
         return c;
     }
-
     function drawHUD() {
         var p = S.player;
         if (!p) return;
         if (S.scene === 'wh') { var _g = document.getElementById('chHudGlass'); if (_g) _g.style.display = 'none'; drawWhHUD(); return; }
         ctx.textBaseline = 'alphabetic';
         ctx.textAlign = 'left';
-
         var m = S.mission;
         var compactHud = W < 560;
         var hudH = compactHud ? 156 : 96;
@@ -33632,7 +33002,6 @@
         ctx.font = '700 10px ' + FONT;
         var status = p.car ? (p.car.plane ? 'IN PLANE' : (p.car.heli ? 'IN CHOPPER' : 'IN CAR')) : (p.sprint ? 'RUNNING' : 'ON FOOT');
         ctx.fillText(status, hudX + 16, compactHud ? hudY + 88 : hudY + 78);
-
         ctx.fillStyle = 'rgba(170,205,230,.65)';
         ctx.font = '600 9px ' + FONT;
         var weapon = p.car ? (p.car.tank ? 'TANK SHELL · ∞ · F' : (p.car.plane ? 'PLANE · F' : (p.car.heli ? 'AIR-TO-GROUND · F' : 'DRIVE-BY · F'))) : (p.reload > 0 ? 'RELOADING…' : 'PISTOL ' + p.ammo + '/12 · R');
@@ -33640,9 +33009,7 @@
         if (p.car) {
             ctx.fillStyle = 'rgba(160,200,225,.65)';
             ctx.font = '600 9px ' + FONT;
-
         }
-
         var heatGap = compactHud ? 21 : 23;
         var heatR = compactHud ? 8 : 9;
         var jobX = compactHud ? hudX + 16 : hudX + hudW * 0.68;
@@ -33678,7 +33045,6 @@
             }
         }
         ctx.globalAlpha = 1;
-
         var thermoX = starStart + starRowW + 12;
         var thermoY = hudY + 14;
         var thermoW = 7;
@@ -33726,7 +33092,6 @@
         ctx.textAlign = 'center';
         ctx.fillText(Math.round(S.temp != null ? S.temp : 30) + '\u00b0C', thermoX + thermoW / 2, bulbY + bulbR + 13);
         ctx.textAlign = 'left';
-
         var jobLabel = 'JOB';
         var jobTitle = m ? (m.stage === 'idle' ? 'YELLOW PHONE' : m.title.toUpperCase()) : 'NO JOB';
         var jobSub = m
@@ -33765,7 +33130,6 @@
             ctx.fillText('ONLINE · ' + (cityMp.players.length || 1), hudX + hudW - 16, hudY + 18);
             ctx.textAlign = 'left';
         }
-
         var dashBottom = hudY + hudH + 8;
         if (S.hidden) {
             ctx.font = '800 10px ' + FONT;
@@ -33778,7 +33142,6 @@
             ctx.textAlign = 'left';
             dashBottom += 38;
         }
-
         if (S.arrestT > 0.02) {
             var ap = clamp(S.arrestT / 2.4, 0, 1);
             var aw = 226, ax = hudX, ay = dashBottom;
@@ -33793,7 +33156,6 @@
             roundPath(ctx, ax + 14, ay + 26, (aw - 28) * ap, 8, 4);
             ctx.fill();
         }
-
         if (S.heist && (S.heist.stage === 'escape' || S.heist.stage === 'scout')) {
             var hh = S.heist;
             var nearBank = len(playerX() - hh.x, playerY() - hh.y) < 1500;
@@ -33825,7 +33187,6 @@
                 dashBottom += 76;
             }
         }
-
         if (!S.player.car && !nearestCar()) {
             var place = nearestPlace();
             if (place) {
@@ -33868,7 +33229,6 @@
                 break;
             }
         }
-
         if (!S.player.car && cityMp.active && !cityMp.rideId) {
             var sharedT = cityMpNearestTaxi();
             if (sharedT) {
@@ -33884,7 +33244,6 @@
                 ctx.textAlign = 'left';
             }
         }
-
         if (!S.player.car && S.heist) {
             var ht = heistTargetPoint();
             if (ht && len(S.player.x - ht.x, S.player.y - ht.y) < 145) {
@@ -33899,7 +33258,6 @@
                 ctx.textAlign = 'left';
             }
         }
-
         if (!S.player.car && !nearestCar()) {
             var vmp = nearestVending();
             if (vmp) {
@@ -33914,7 +33272,6 @@
                 ctx.textAlign = 'left';
             }
         }
-
         if (!S.player.car && !nearestCar()) {
             var stlp = nearestStall();
             if (stlp) {
@@ -33929,9 +33286,7 @@
                 ctx.textAlign = 'left';
             }
         }
-
         drawGoalPointer();
-
         if (!p.car && S.started) {
             var car = nearestCar();
             if (car) {
@@ -33946,7 +33301,6 @@
                 ctx.textAlign = 'left';
             }
         }
-
         var hintAlpha = S.hintT > 0 ? 1 : 0.38;
         ctx.globalAlpha = hintAlpha;
         ctx.fillStyle = 'rgba(210,230,245,.8)';
@@ -33970,7 +33324,6 @@
         }
         ctx.fillText(hint, 18, H - 18);
         ctx.globalAlpha = 1;
-
         if (S.talk) {
             var dbw = Math.min(620, W - 80);
             var dbx = (W - dbw) / 2;
@@ -33983,7 +33336,6 @@
             ctx.font = '700 13px ' + FONT;
             wrapText(S.talk.line, dbx + 22, dby + 46, dbw - 44, 17);
         }
-
         if (S.npcChat) {
             var cbw = Math.min(620, W - 80);
             var cbx = (W - cbw) / 2;
@@ -34000,7 +33352,6 @@
             ctx.font = '600 9px ' + FONT;
             ctx.fillText('Type and press Enter to talk · Esc to leave', cbx + 22, cby + 44);
         }
-
         if (S.toastT > 0 && S.toast) {
             var ta = Math.min(1, S.toastT / 0.35);
             ctx.globalAlpha = ta;
@@ -34014,7 +33365,6 @@
             ctx.textAlign = 'left';
             ctx.globalAlpha = 1;
         }
-
         var _inShootingRange = (S.scene === 'wh' && S.wh && S.wh.kind === 'shooting');
         if (!p.car && (pointer.active || _inShootingRange) && S.started && !S.over) {
             var _cx = pointer.active ? pointer.x : (W / 2);
@@ -34035,7 +33385,6 @@
                 ctx.stroke();
             }
         }
-
         if (p.car) {
             var mph = Math.round(len(p.car.vx, p.car.vy) * 0.24);
             var _pNitroLv = clamp(Math.round(Number(p.car.upNitro) || 0), 0, CITY_PERF_MAX);
@@ -34065,8 +33414,6 @@
             ctx.textAlign = 'left';
         }
     }
-
-
     var DISTRICT_GROUND = {
         downtown: '#121826', suburbs: '#12201a', airport: '#181d21', docks: '#101d26',
         casino: '#1e1326', zoo: '#0f2417', apartments: '#181522', restaurant: '#1e150f',
@@ -34092,12 +33439,10 @@
         ['CITY ZOO', 52, -44], ['THE SUBURBS', 68, 6], ['VESPERA BELTWAY', 0, BELT_R],
         ['COMMERCIAL DISTRICT', 26, -6], ['POLICE JAIL', JAIL_I, JAIL_J], ['BANK', BANK_I, BANK_J]
     ];
-
     function snapRoad(x, y) {
         var a = nodeAt(x, y);
         return nodePoint(a.i, a.j);
     }
-
     function setWaypointAt(wx, wy, name) {
         var pt = snapRoad(wx, wy);
         S.waypoint = { x: pt.x, y: pt.y, name: name || 'Custom route' };
@@ -34106,7 +33451,6 @@
         S.mapOpen = false;
         toast('Route set · ' + S.waypoint.name, '#ffd166');
     }
-
     var USE_ORGANIC_MAP = true;
     function buildMapCanvas() {
         var _style = USE_ORGANIC_MAP ? 'organic' : 'classic';
@@ -34151,7 +33495,6 @@
         S.mapCanvas._seed = S.seed;
         S.mapCanvas._style = 'classic';
     }
-
     function buildMapCanvasOrganic() {
         if (!S.mapCanvas) {
             S.mapCanvas = document.createElement('canvas');
@@ -34208,18 +33551,15 @@
         S.mapCanvas._seed = S.seed;
         S.mapCanvas._style = 'organic';
     }
-
     function drawBigMap() {
         ctx.fillStyle = '#05070c';
         ctx.fillRect(0, 0, W, H);
-
         var pad = Math.max(12, Math.min(W, H) * 0.022);
         var headerH = 70, footerH = 44;
         var ms = Math.max(180, Math.min(W - pad * 2 - 52, H - pad * 2 - headerH - footerH - 20, 860));
         var panelW = ms + 52;
         var panelH = headerH + ms + footerH;
         var px = (W - panelW) / 2, py = (H - panelH) / 2;
-
         ctx.save();
         roundPath(ctx, px, py, panelW, panelH, 22);
         ctx.fillStyle = 'rgba(9,14,22,.98)';
@@ -34228,7 +33568,6 @@
         ctx.lineWidth = 1.5;
         ctx.stroke();
         ctx.clip();
-
         ctx.textAlign = 'left';
         ctx.fillStyle = '#f2f8ff';
         ctx.font = '900 21px ' + FONT;
@@ -34236,7 +33575,6 @@
         ctx.fillStyle = '#7fa5c4';
         ctx.font = '700 9px ' + FONT;
         ctx.fillText('CITY MAP · ' + S.pois.length + ' NAMED PLACES · CLICK TO ROUTE', px + 27, py + 55);
-
         var close = { x: px + panelW - 30, y: py + 30, r: 16 };
         ctx.beginPath();
         ctx.arc(close.x, close.y, close.r, 0, TAU);
@@ -34249,18 +33587,15 @@
         ctx.textAlign = 'center';
         ctx.fillText('\u00d7', close.x, close.y + 5);
         ctx.textAlign = 'left';
-
         var ox = px + (panelW - ms) / 2, oy = py + headerH;
         var sc = ms / (GRID * CELL * 2);
         var cxw = ox + ms / 2, cyw = oy + ms / 2;
         function mapX(wx) { return cxw + wx * sc; }
         function mapY(wy) { return cyw + wy * sc; }
-
         ctx.fillStyle = '#0a0f16';
         ctx.fillRect(ox - 6, oy - 6, ms + 12, ms + 12);
         buildMapCanvas();
         ctx.drawImage(S.mapCanvas, ox, oy, ms, ms);
-
         ctx.save();
         ctx.translate(cxw, cyw);
         ctx.scale(sc, sc);
@@ -34283,7 +33618,6 @@
         ctx.strokeStyle = 'rgba(205,220,235,.5)';
         ctx.lineWidth = 1.5;
         ctx.strokeRect(mapX(-TRAIN_R), mapY(-TRAIN_R), mapX(TRAIN_R) - mapX(-TRAIN_R), mapY(TRAIN_R) - mapY(-TRAIN_R));
-
         var placed = [];
         function canPlace(box) {
             for (var q = 0; q < placed.length; q++) {
@@ -34293,7 +33627,6 @@
             placed.push(box);
             return true;
         }
-
         ctx.textAlign = 'center';
         ctx.font = '900 ' + (ms < 460 ? 9 : 10) + 'px ' + FONT;
         for (var li = 0; li < MAP_LABELS.length; li++) {
@@ -34308,7 +33641,6 @@
             ctx.fillStyle = 'rgba(210,232,248,.85)';
             ctx.fillText(lab[0], lx, ly + 3);
         }
-
         S.mapHits = [];
         ctx.font = '700 ' + (ms < 460 ? 8 : 9) + 'px ' + FONT;
         for (var i = 0; i < S.pois.length; i++) {
@@ -34337,7 +33669,6 @@
             S.mapHits.push({ sx: sx, sy: sy, wx: poi.x, wy: poi.y, name: poi.name, box: box });
         }
         ctx.textAlign = 'left';
-
         if (pointer.active) {
             for (var hi = 0; hi < S.mapHits.length; hi++) {
                 var hh = S.mapHits[hi];
@@ -34366,7 +33697,6 @@
                 break;
             }
         }
-
         if (S.nav.points.length > 1) {
             var navColor = S.waypoint ? '#ffd166' : (S.mission && S.mission.stage === 'deliver' ? '#7dffb0' : '#5fe7ff');
             ctx.strokeStyle = hexRgba(navColor, 0.85);
@@ -34379,7 +33709,6 @@
             }
             ctx.stroke();
         }
-
         if (S.home) {
             var hmx = mapX(S.home.x), hmy = mapY(S.home.y);
             ctx.fillStyle = '#7dffb0';
@@ -34467,7 +33796,6 @@
         ctx.lineWidth = 1;
         ctx.stroke();
         ctx.restore();
-
         if (cityMp.active) {
             S.remoteMapHits = [];
             Object.keys(cityMp.remotes).forEach(function (id) {
@@ -34538,7 +33866,6 @@
         } else {
             S.remoteMapHits = [];
         }
-
         ctx.font = '700 8px ' + FONT;
         ctx.fillStyle = 'rgba(160,200,225,.7)';
         var lgx = ox, lgy = oy + ms + 18;
@@ -34555,7 +33882,6 @@
         ctx.textAlign = 'right';
         ctx.fillText('M / ESC CLOSE · N CLEAR ROUTE · CLICK ANYWHERE ON THE MAP', ox + ms, lgy + 3);
         ctx.textAlign = 'left';
-
         ctx.save();
         ctx.translate(ox + ms - 18, oy + 18);
         ctx.fillStyle = 'rgba(5,8,12,.72)';
@@ -34578,7 +33904,6 @@
         ctx.textBaseline = 'middle';
         ctx.fillText('N', 0, 4);
         ctx.restore();
-
         var barVals = [1000, 2000, 5000, 10000, 20000, 50000];
         var barW = 0, barTxt = '';
         for (var bi = 0; bi < barVals.length; bi++) {
@@ -34602,11 +33927,9 @@
         ctx.font = '700 7px ' + FONT;
         ctx.textAlign = 'left';
         ctx.fillText(barTxt, sbx, sby - 6);
-
         ctx.restore();
         S.mapGeom = { ox: ox, oy: oy, ms: ms, sc: sc, close: close };
     }
-
     function handleMapClick(px, py) {
         var g = S.mapGeom;
         if (!g) return;
@@ -34649,7 +33972,6 @@
         var wy = (py - (g.oy + g.ms / 2)) / g.sc;
         setWaypointAt(wx, wy, 'Custom route');
     }
-
     function drawGoalPointer() {
         var m = S.mission;
         var target = S.waypoint || (m && m.stage !== 'idle' ? m : null);
@@ -34698,7 +34020,6 @@
         ctx.fillText(txt, ex, ey + 30);
         ctx.textAlign = 'left';
     }
-
     function minimapRect() {
         var coarse = false;
         try { coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches; } catch (e) {}
@@ -34707,7 +34028,6 @@
         var size = Math.min(cap, Math.floor(Math.min(W, H) * frac));
         return { size: size, x: W - size - 16, y: H - size - 16 - (S.player && S.player.car ? 34 : 0) };
     }
-
     function drawMinimap() {
         var mr = minimapRect();
         var size = mr.size, mx = mr.x, my = mr.y;
@@ -34719,7 +34039,6 @@
         ctx.fillStyle = 'rgba(160,200,225,.62)';
         ctx.fillText(districtName(S.district), mx + size, my - 8);
         ctx.textAlign = 'left';
-
         ctx.save();
         roundPath(ctx, mx, my, size, size, 14);
         ctx.fillStyle = '#0a2233';
@@ -34735,7 +34054,6 @@
         ctx.clip();
         ctx.fillStyle = '#0b1119';
         ctx.fillRect(px - range - CELL, py - range - CELL, (range + CELL) * 2, (range + CELL) * 2);
-
         ctx.strokeStyle = 'rgba(180,205,225,.22)';
         ctx.lineWidth = ROAD * 0.9;
         ctx.beginPath();
@@ -34754,7 +34072,6 @@
             ctx.lineTo(px + range, ry);
         }
         ctx.stroke();
-
         if (S.nav.points.length > 1) {
             var navColor = S.waypoint ? '#ffd166' : (S.mission && S.mission.stage === 'deliver' ? '#7dffb0' : '#5fe7ff');
             ctx.strokeStyle = hexRgba(navColor, 0.22);
@@ -34768,7 +34085,6 @@
             ctx.stroke();
             ctx.setLineDash([]);
         }
-
         if (S.mission) {
             ctx.fillStyle = S.mission.stage === 'deliver' ? '#7dffb0' : '#ffd166';
             ctx.beginPath();
@@ -34906,7 +34222,6 @@
         ctx.restore();
         ctx.restore();
         ctx.restore();
-
         ctx.strokeStyle = 'rgba(160,200,235,.2)';
         ctx.lineWidth = 1;
         roundPath(ctx, mx + 0.5, my + 0.5, size - 1, size - 1, 14);
@@ -34923,9 +34238,7 @@
         ctx.textAlign = 'left';
         ctx.restore();
     }
-
     var cityMinimapLastDraw = 0;
-
     function drawMinimapCanvas() {
         if (!minimapCanvas || !minimapCtx) return;
         if (!S.started || S.mapOpen || S.scene === 'wh' || !S.player) {
@@ -34958,8 +34271,6 @@
         drawMinimap();
         ctx = _realCtx;
     }
-
-
     function resize() {
         if (!stage || !canvas) return;
         var rect = stage.getBoundingClientRect();
@@ -34974,7 +34285,6 @@
             hudCanvas.height = Math.max(2, Math.round(H * _hdpr));
         }
     }
-
     var lastRender = 0;
     var cityAudioT = 0;
     var cityHudLastDraw = 0, cityHudDrawn = false;
@@ -35013,7 +34323,6 @@
             lastRender = performance.now();
         }
     }
-
     function frame(ts) {
         if (!running) return;
         raf = requestAnimationFrame(frame);
@@ -35094,7 +34403,6 @@
         render();
         cityRenderMs = performance.now() - _ren0;
     }
-
     function render() {
         if (!ctx) return;
         var _nativeDpr = Math.min(2, window.devicePixelRatio || 1);
@@ -35333,12 +34641,10 @@
             ctx.fillRect(0, 0, W, H);
         }
     }
-
     function updateBestDom() {
         var el = document.getElementById('chBest');
         if (el) el.textContent = '\u00a5' + Math.floor(S.best || 0).toLocaleString();
     }
-
     function deathSentence() {
         var how = S.killReason || 'You got taken down by the city.';
         if (Math.floor(S.wanted) >= 1) {
@@ -35347,7 +34653,6 @@
         }
         return how;
     }
-
     function gameOver() {
         if (S.over) return;
         S.over = true;
@@ -35366,7 +34671,6 @@
             try { localStorage.setItem('lessfun_city_best', String(cash)); } catch (e) {}
         }
         if (typeof awardRunCoins === 'function') awardRunCoins(Math.max(5, Math.round(cash / 45)), Math.max(0, Math.round((S.time || 0) * 1000)));
-
         if (typeof saveScore === 'function') saveScore('New Vespera', cash);
         var cashEl = document.getElementById('chOverCash');
         var bestEl = document.getElementById('chOverBest');
@@ -35380,13 +34684,11 @@
         if (over) over.classList.add('is-on');
         updateBestDom();
     }
-
     function playArrivalJingle(tries) {
         if (sound.buffers.tokyo && !playArrivalJingle.doneT) { playArrivalJingle.doneT = true; playSfx('tokyo', 0.55, 1, 0, 0); }
         if (playArrivalJingle.doneT || (tries || 0) >= 25) return;
         setTimeout(function () { playArrivalJingle((tries || 0) + 1); }, 300);
     }
-
     function cityStart() {
         var menu = document.getElementById('chMenu');
         if (menu) menu.classList.remove('is-on');
@@ -35398,15 +34700,12 @@
         cityPauseRestorePending = false;
         initAudio();
         playArrivalJingle(0);
-
         S.started = true;
         S.over = false;
         S.joinNoTurnUntil = Date.now() + 5000;
         S.hintT = 14;
-
         lastFrame = 0;
     }
-
     function cityRestart() {
         var over = document.getElementById('chOver');
         if (over) over.classList.remove('is-on');
@@ -35423,7 +34722,6 @@
         lastFrame = 0;
         toast('New city · new run', '#9feaff');
     }
-
     function open() {
         if (typeof currentGameId !== 'undefined') currentGameId = 18;
         if (typeof trackRecentGame === 'function') trackRecentGame(18);
@@ -36232,7 +35530,6 @@
         if (cityFpsEl) cityFpsEl.textContent = '-- FPS';
         raf = requestAnimationFrame(frame);
     }
-
     function cleanup() {
         running = false;
         cityPaused = false;
@@ -36275,11 +35572,8 @@
         stage = null;
         ctx = null;
     }
-
-
     function vw() { return W / S.cam.zoom; }
     function vh() { return H / S.cam.zoom; }
-
     (function injectLlmStyles() {
         var css = `
             .ch-llm-loading {
@@ -36375,12 +35669,10 @@
                 flex-wrap: wrap;
             }
         `;
-        
         var style = document.createElement('style');
         style.textContent = css;
         document.head.appendChild(style);
     })();
-
     function cityCaptureUpdateState() {
         try {
             if (!S || !S.started) return false;
@@ -36415,7 +35707,6 @@
         }
     }
     window.cityCaptureUpdateState = cityCaptureUpdateState;
-
     window.openCityGame = open;
     window.cityDebug = function () { return S; };
     window.cityMpDebug = function () {
@@ -36862,7 +36153,6 @@
     window.cityHomeAppWardrobe = cityHomeAppWardrobe;
     window.cityHomeAppTeleport = cityHomeAppTeleport;
     window.updatePhoneHomeAppUi = updatePhoneHomeAppUi;
-
     function updatePhoneMapsUi() {
         var cv = document.getElementById('chPhoneMapsCanvas');
         if (!cv) return;
