@@ -4831,7 +4831,6 @@
             return;
         }
         if (k.length === 1 && ((k >= 'a' && k <= 'z') || (k >= '0' && k <= '9'))) cheatBuf = (cheatBuf + k).slice(-16);
-        if (k === 'm') { S.mapOpen = !S.mapOpen; S.mapHits = []; return; }
         if (k === 'escape' && S.mapOpen) { S.mapOpen = false; S.teleportMode = false; return; }
         if (k === 'escape') { citySetPaused(true); e.preventDefault(); return; }
         if (k === 'n') {
@@ -4924,7 +4923,6 @@
                 if (b[2] && b[2].pressed && !padHeld.b2) firePlayer();
                 if (b[3] && b[3].pressed && !padHeld.b3) cityTogglePhone();
                 if (b[8] && b[8].pressed && !padHeld.b8) cityTogglePhone();
-                if (b[9] && b[9].pressed && !padHeld.b9) { S.mapOpen = !S.mapOpen; S.mapHits = []; }
             }
         }
         if (gp && gp.buttons) for (var bi = 0; bi < gp.buttons.length; bi++) padHeld['b' + bi] = !!(gp.buttons[bi] && gp.buttons[bi].pressed);
@@ -4955,12 +4953,6 @@
         initAudio();
         pointerMove(e);
         if (S.mapOpen) { handleMapClick(pointer.x, pointer.y); return; }
-        var mr = minimapRect();
-        if (pointer.x >= mr.x && pointer.x <= mr.x + mr.size && pointer.y >= mr.y && pointer.y <= mr.y + mr.size) {
-            S.mapOpen = true;
-            S.mapHits = [];
-            return;
-        }
         if (e.pointerType === 'touch') return;
         if (e.button === 0) firePlayer();
     }
@@ -24906,69 +24898,231 @@
     function drawRegistrationExterior(b, lift) {
         var t = S.time || 0;
         var x = b.x, y = b.y, w = b.w, h = b.h;
-        drawGlow(x + w / 2, y + h + 6, Math.max(140, w * 0.7), '#5fe7ff', 0.16);
+        var seed = b.seed || 0;
+        drawGlow(x + w / 2, y + h + 10, Math.max(170, w * 0.85), '#5fe7ff', 0.2);
+        drawGlow(x + w / 2, y + h - 18, Math.max(120, w * 0.55), '#bff7ff', 0.12);
+        drawGlow(x + 26, y + h - 18, 72, '#ffd166', 0.1);
+        drawGlow(x + w - 26, y + h - 18, 72, '#7c5cff', 0.1);
+        for (var se = 0; se < 6; se++) {
+            ctx.fillStyle = se % 2 ? 'rgba(95,231,255,.75)' : 'rgba(95,231,255,.28)';
+            ctx.fillRect(x - 2, y + 8 + se * 22, 4, 14);
+            ctx.fillRect(x + w - 2, y + 8 + se * 22, 4, 14);
+        }
+        for (var pi = 0; pi < 2; pi++) {
+            var px = pi ? x + w - 24 : x + 8;
+            ctx.fillStyle = '#0c171e';
+            roundPath(ctx, px, y + h - lift + 4, 16, lift - 8, 4); ctx.fill();
+            ctx.strokeStyle = 'rgba(95,231,255,.55)'; ctx.lineWidth = 1.4; ctx.stroke();
+            ctx.fillStyle = 'rgba(95,231,255,.85)';
+            ctx.fillRect(px + 4, y + h - lift + 12, 8, 2);
+            ctx.fillRect(px + 4, y + h - lift + 18, 8, 2);
+            ctx.fillRect(px + 4, y + h - lift + 24, 5, 2);
+            ctx.fillStyle = (Math.sin(t * 5 + pi * 2 + seed) > 0) ? '#7dffb0' : '#24523d';
+            ctx.beginPath(); ctx.arc(px + 8, y + h - lift + 36, 2, 0, TAU); ctx.fill();
+        }
         var gh = Math.min(lift - 6, 42);
         if (gh > 10) {
-            var gx = x + 10, gw = w - 20, gy = y + h - gh - 4;
-            ctx.fillStyle = '#0b0e13';
-            roundPath(ctx, gx - 3, gy - 3, gw + 6, gh + 6, 4); ctx.fill();
+            var gx = x + 26, gw = w - 52, gy = y + h - gh - 4;
+            ctx.fillStyle = '#071018';
+            roundPath(ctx, gx - 4, gy - 4, gw + 8, gh + 8, 5); ctx.fill();
+            ctx.strokeStyle = 'rgba(95,231,255,.7)'; ctx.lineWidth = 1.6;
+            roundPath(ctx, gx - 3, gy - 3, gw + 6, gh + 6, 4); ctx.stroke();
             ctx.save();
             roundPath(ctx, gx, gy, gw, gh, 2); ctx.clip();
             var pg = ctx.createLinearGradient(0, gy, 0, gy + gh);
-            pg.addColorStop(0, '#10222b');
-            pg.addColorStop(0.55, '#0d161e');
-            pg.addColorStop(1, '#090d12');
+            pg.addColorStop(0, '#16323d');
+            pg.addColorStop(0.45, '#0f1f29');
+            pg.addColorStop(1, '#091016');
             ctx.fillStyle = pg;
             ctx.fillRect(gx, gy, gw, gh);
-            var ccx = gx + gw * 0.34, ccy = gy + gh * 0.55;
-            ctx.fillStyle = '#0a0d12';
-            roundPath(ctx, ccx - 34, ccy - 5, 68, 14, 6); ctx.fill();
-            ctx.fillStyle = '#5fe7ff';
-            roundPath(ctx, ccx - 29, ccy - 8, 58, 12, 5); ctx.fill();
-            ctx.fillStyle = '#0b1320';
-            roundPath(ctx, ccx - 12, ccy - 6, 24, 8, 3); ctx.fill();
-            ctx.fillStyle = '#0c0f16';
-            ctx.beginPath(); ctx.arc(ccx - 18, ccy + 5, 3.4, 0, TAU); ctx.fill();
-            ctx.beginPath(); ctx.arc(ccx + 18, ccy + 5, 3.4, 0, TAU); ctx.fill();
-            ctx.fillStyle = '#162b35';
-            roundPath(ctx, gx + gw * 0.56, gy + gh * 0.36, gw * 0.34, gh * 0.3, 3); ctx.fill();
-            ctx.strokeStyle = 'rgba(95,231,255,.55)'; ctx.lineWidth = 1.4; ctx.stroke();
-            ctx.fillStyle = 'rgba(210,250,255,.75)';
-            ctx.font = '800 7px ' + FONT;
-            ctx.textAlign = 'center';
-            ctx.fillText('REGISTRATION', gx + gw * 0.73, gy + gh * 0.54);
-            ctx.textAlign = 'left';
+            ctx.fillStyle = 'rgba(95,231,255,.08)';
+            ctx.fillRect(gx, gy, gw, gh * 0.36);
+            ctx.fillStyle = 'rgba(0,0,0,.28)';
+            ctx.fillRect(gx, gy + gh * 0.72, gw, gh * 0.28);
+            for (var lp = 0; lp < 5; lp++) {
+                var lpx = gx + 10 + lp * 14;
+                ctx.fillStyle = lp % 2 ? '#d9f7ff' : '#ffe6a8';
+                roundPath(ctx, lpx, gy + 5, 10, 6, 1.5); ctx.fill();
+                ctx.fillStyle = 'rgba(7,16,24,.6)';
+                ctx.fillRect(lpx + 2, gy + 7, 6, 1.4);
+            }
+            var dkx = gx + gw * 0.5, dky = gy + gh * 0.52;
+            ctx.fillStyle = '#203a46';
+            roundPath(ctx, dkx - 32, dky - 4, 64, 13, 3); ctx.fill();
+            ctx.fillStyle = 'rgba(95,231,255,.5)';
+            roundPath(ctx, dkx - 28, dky - 6, 56, 4, 2); ctx.fill();
+            ctx.fillStyle = '#d9a87a';
+            ctx.beginPath(); ctx.arc(dkx - 13, dky - 10, 4, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(dkx + 13, dky - 10, 4, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#2f5e78';
+            ctx.beginPath(); ctx.arc(dkx - 13, dky - 10, 5.6, Math.PI, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(dkx + 13, dky - 10, 5.6, Math.PI, TAU); ctx.fill();
+            for (var mo = 0; mo < 2; mo++) {
+                var mx = dkx - 22 + mo * 28;
+                ctx.fillStyle = '#071018';
+                roundPath(ctx, mx, dky - 2, 16, 10, 2); ctx.fill();
+                ctx.fillStyle = 'rgba(95,231,255,' + (0.65 + 0.2 * Math.sin(t * 4 + mo)).toFixed(2) + ')';
+                ctx.fillRect(mx + 2, dky, 12, 6);
+                ctx.fillStyle = 'rgba(7,16,24,.7)';
+                ctx.fillRect(mx + 3, dky + 2, 7, 1);
+                ctx.fillRect(mx + 3, dky + 4, 5, 1);
+            }
+            for (var qp = 0; qp < 4; qp++) {
+                var qpx = gx + gw * 0.28 + qp * 17;
+                ctx.fillStyle = '#5fe7ff';
+                ctx.fillRect(qpx, gy + gh - 13, 2, 9);
+                ctx.fillStyle = '#d7f8ff';
+                ctx.beginPath(); ctx.arc(qpx + 1, gy + gh - 14, 2.2, 0, TAU); ctx.fill();
+                ctx.strokeStyle = 'rgba(95,231,255,.55)'; ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(qpx + 1, gy + gh - 10);
+                ctx.quadraticCurveTo(qpx + 9, gy + gh - 7, qpx + 18, gy + gh - 10);
+                ctx.stroke();
+            }
+            var ccx = gx + gw * 0.19, ccy = gy + gh * 0.63;
+            ctx.fillStyle = '#071018';
+            roundPath(ctx, ccx - 26, ccy - 4, 52, 12, 5); ctx.fill();
+            ctx.fillStyle = '#39c7de';
+            roundPath(ctx, ccx - 23, ccy - 7, 46, 11, 5); ctx.fill();
+            ctx.fillStyle = 'rgba(220,250,255,.25)';
+            roundPath(ctx, ccx - 19, ccy - 6, 34, 2.4, 1.2); ctx.fill();
+            ctx.fillStyle = '#0a1218';
+            roundPath(ctx, ccx - 10, ccy - 5, 20, 7, 2.5); ctx.fill();
+            ctx.fillStyle = '#d9f7ff';
+            roundPath(ctx, ccx + 18, ccy - 5, 6, 3, 1); ctx.fill();
+            ctx.fillStyle = '#ffd166';
+            ctx.fillRect(ccx - 25, ccy - 4, 2.6, 4);
+            ctx.fillStyle = '#071018';
+            ctx.beginPath(); ctx.arc(ccx - 14, ccy + 4, 3, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(ccx + 14, ccy + 4, 3, 0, TAU); ctx.fill();
+            var sweep = ((t * 0.35 + seed) % 1);
+            var swx = gx + sweep * gw;
+            var swg = ctx.createLinearGradient(swx - 18, 0, swx + 18, 0);
+            swg.addColorStop(0, 'rgba(95,231,255,0)');
+            swg.addColorStop(0.5, 'rgba(191,247,255,.28)');
+            swg.addColorStop(1, 'rgba(95,231,255,0)');
+            ctx.fillStyle = swg;
+            ctx.fillRect(swx - 18, gy, 36, gh);
+            ctx.fillStyle = '#08121a';
+            for (var mu = 1; mu < 7; mu++) ctx.fillRect(gx + mu * gw / 7 - 1.4, gy, 2.8, gh);
+            ctx.fillRect(gx, gy + gh * 0.34, gw, 1.6);
+            var drw = 50, drx = gx + gw / 2 - drw / 2, dry = gy + gh - gh * 0.72;
+            ctx.fillStyle = 'rgba(6,14,22,.78)';
+            roundPath(ctx, drx, dry, drw, gh * 0.72, 3); ctx.fill();
+            ctx.strokeStyle = 'rgba(191,247,255,.85)'; ctx.lineWidth = 1.6;
+            roundPath(ctx, drx, dry, drw, gh * 0.72, 3); ctx.stroke();
+            ctx.fillStyle = 'rgba(191,247,255,.85)';
+            ctx.fillRect(drx + drw / 2 - 0.7, dry + 3, 1.4, gh * 0.72 - 6);
+            ctx.fillStyle = '#ffd166';
+            ctx.fillRect(drx + drw / 2 - 7, dry + gh * 0.36, 2, 8);
+            ctx.fillRect(drx + drw / 2 + 5, dry + gh * 0.36, 2, 8);
+            ctx.fillStyle = 'rgba(200,245,255,.08)';
+            ctx.beginPath();
+            ctx.moveTo(gx + gw * 0.08, gy); ctx.lineTo(gx + gw * 0.2, gy);
+            ctx.lineTo(gx + gw * 0.02, gy + gh); ctx.lineTo(gx - gw * 0.1, gy + gh);
+            ctx.closePath(); ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(gx + gw * 0.72, gy); ctx.lineTo(gx + gw * 0.78, gy);
+            ctx.lineTo(gx + gw * 0.6, gy + gh); ctx.lineTo(gx + gw * 0.54, gy + gh);
+            ctx.closePath(); ctx.fill();
             ctx.restore();
-            ctx.strokeStyle = 'rgba(95,231,255,.9)'; ctx.lineWidth = 2;
+            ctx.strokeStyle = 'rgba(95,231,255,.95)'; ctx.lineWidth = 2;
             roundPath(ctx, gx - 1, gy - 1, gw + 2, gh + 2, 3); ctx.stroke();
+            ctx.fillStyle = 'rgba(95,231,255,.35)';
+            ctx.fillRect(gx - 2, gy + gh + 4, gw + 4, 2.5);
+            var cpx = gx + gw / 2;
+            ctx.fillStyle = '#0b1a22';
+            roundPath(ctx, cpx - 44, gy - 10, 88, 10, 4); ctx.fill();
+            ctx.strokeStyle = 'rgba(95,231,255,.8)'; ctx.lineWidth = 1.4;
+            roundPath(ctx, cpx - 44, gy - 10, 88, 10, 4); ctx.stroke();
+            ctx.fillStyle = '#bff7ff';
+            ctx.font = '800 6px ' + FONT;
+            ctx.textAlign = 'center';
+            ctx.fillText('ENTRANCE', cpx, gy - 3);
+            ctx.textAlign = 'left';
+            drawGlow(cpx, gy + 2, 72, '#5fe7ff', 0.16);
         }
-        var rsW = Math.min(w - 24, 330), rsH = Math.min(64, h - 20);
+        var rTop = y - lift;
+        ctx.fillStyle = '#0b1820';
+        roundPath(ctx, x + 12, rTop + 14, 28, 20, 4); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.4)'; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = 'rgba(95,231,255,.5)';
+        ctx.beginPath(); ctx.arc(x + 26, rTop + 24, 6, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#071018';
+        ctx.beginPath(); ctx.arc(x + 26, rTop + 24, 2, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#0b1820';
+        roundPath(ctx, x + w - 40, rTop + 14, 28, 20, 4); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.4)'; ctx.stroke();
+        ctx.fillStyle = 'rgba(95,231,255,.45)';
+        for (var rv = 0; rv < 3; rv++) ctx.fillRect(x + w - 36, rTop + 18 + rv * 4, 20, 2);
+        ctx.strokeStyle = 'rgba(191,247,255,.75)'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(x + w - 22, rTop + 10); ctx.lineTo(x + w - 22, rTop - 12); ctx.stroke();
+        var antOn = Math.sin(t * 3.4 + seed) > 0.1;
+        ctx.fillStyle = antOn ? '#ff5a70' : '#4b1b24';
+        ctx.beginPath(); ctx.arc(x + w - 22, rTop - 13, 2.4, 0, TAU); ctx.fill();
+        if (antOn) drawGlow(x + w - 22, rTop - 13, 28, '#ff5a70', 0.35);
+        var rsW = Math.min(w - 20, 202), rsH = Math.min(64, h - 24);
         if (rsW > 90 && rsH > 24) {
             var rsX = x + (w - rsW) / 2, rsY = y - lift + (h - rsH) / 2 - 4;
-            ctx.fillStyle = 'rgba(0,0,0,.45)';
-            roundPath(ctx, rsX + 4, rsY + 5, rsW, rsH, 7); ctx.fill();
-            ctx.fillStyle = '#0d1820';
-            roundPath(ctx, rsX, rsY, rsW, rsH, 7); ctx.fill();
-            ctx.strokeStyle = 'rgba(95,231,255,.95)'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = 'rgba(0,0,0,.5)';
+            roundPath(ctx, rsX + 4, rsY + 5, rsW, rsH, 8); ctx.fill();
+            ctx.fillStyle = '#09131a';
+            roundPath(ctx, rsX, rsY, rsW, rsH, 8); ctx.fill();
+            var sg2 = ctx.createLinearGradient(0, rsY, 0, rsY + rsH);
+            sg2.addColorStop(0, 'rgba(95,231,255,.18)');
+            sg2.addColorStop(0.5, 'rgba(95,231,255,.04)');
+            sg2.addColorStop(1, 'rgba(0,0,0,.2)');
+            ctx.fillStyle = sg2;
+            roundPath(ctx, rsX, rsY, rsW, rsH, 8); ctx.fill();
+            ctx.strokeStyle = 'rgba(95,231,255,.95)'; ctx.lineWidth = 2;
+            roundPath(ctx, rsX, rsY, rsW, rsH, 8); ctx.stroke();
+            ctx.strokeStyle = 'rgba(191,247,255,.25)'; ctx.lineWidth = 1;
+            roundPath(ctx, rsX + 4, rsY + 4, rsW - 8, rsH - 8, 5); ctx.stroke();
+            var plx = rsX + 10, ply = rsY + rsH / 2 - 12;
+            ctx.fillStyle = '#071018';
+            roundPath(ctx, plx, ply, 44, 24, 4); ctx.fill();
+            ctx.fillStyle = '#d9f7ff';
+            roundPath(ctx, plx + 2, ply + 2, 40, 20, 3); ctx.fill();
+            ctx.fillStyle = '#0b3b88';
+            ctx.fillRect(plx + 4, ply + 10, 36, 9);
+            ctx.fillStyle = '#ffd166';
+            ctx.beginPath(); ctx.arc(plx + 6, ply + 6, 1.6, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(plx + 38, ply + 6, 1.6, 0, TAU); ctx.fill();
             ctx.fillStyle = '#eafcff';
-            ctx.font = '900 ' + Math.max(11, Math.min(16, Math.floor(rsW / 20))) + 'px ' + FONT;
+            ctx.font = '900 9px ' + FONT;
             ctx.textAlign = 'center';
-            ctx.fillText('VESPERA CAR REGISTRATION', rsX + rsW / 2, rsY + rsH * 0.5);
-            ctx.fillStyle = '#8fe6f5';
-            ctx.font = '800 8px ' + FONT;
-            ctx.fillText('REGISTER STOLEN CARS  \u00b7  \u00a5200000', rsX + rsW / 2, rsY + rsH * 0.78);
+            ctx.fillText('REG', plx + 22, ply + 17.5);
+            ctx.fillStyle = '#5fe7ff';
+            ctx.font = '800 6px ' + FONT;
+            ctx.fillText('VESPERA', plx + 22, ply + 8);
+            var tx0 = rsX + 60;
             ctx.textAlign = 'left';
-            var on = Math.sin(t * 4 + (b.seed || 0)) > -0.2;
-            ctx.fillStyle = on ? '#5fe7ff' : '#1f4b57';
-            ctx.beginPath(); ctx.arc(rsX + 8, rsY + rsH - 5, 2.4, 0, TAU); ctx.fill();
-            ctx.beginPath(); ctx.arc(rsX + rsW - 8, rsY + rsH - 5, 2.4, 0, TAU); ctx.fill();
-            if (on) drawGlow(rsX + rsW / 2, rsY + rsH / 2, rsW * 0.95, '#5fe7ff', 0.16);
+            ctx.fillStyle = '#8fe6f5';
+            ctx.font = '800 7px ' + FONT;
+            ctx.fillText('VESPERA MOTOR AUTHORITY', tx0, rsY + 14);
+            ctx.fillStyle = '#eafcff';
+            ctx.font = '900 ' + Math.max(10, Math.min(15, Math.floor(rsW / 16))) + 'px ' + FONT;
+            ctx.fillText('CAR REGISTRATION', tx0, rsY + 31);
+            ctx.fillStyle = '#ffd166';
+            ctx.font = '800 7px ' + FONT;
+            ctx.fillText('STOLEN CAR AMNESTY', tx0, rsY + 45);
+            ctx.fillStyle = '#8fe6f5';
+            ctx.fillText('\u00a5200000  \u00b7  SAVE TO GARAGE', tx0, rsY + 56);
+            var on2 = Math.sin(t * 4 + seed) > -0.2;
+            for (var led = 0; led < 3; led++) {
+                ctx.fillStyle = led === 0 ? (on2 ? '#7dffb0' : '#24523d') : (led === 1 ? (on2 ? '#5fe7ff' : '#1f4b57') : (on2 ? '#ffd166' : '#5a4715'));
+                ctx.beginPath(); ctx.arc(rsX + rsW - 10 - led * 8, rsY + rsH - 9, 2, 0, TAU); ctx.fill();
+            }
+            if (on2) drawGlow(rsX + rsW * 0.55, rsY + rsH * 0.5, rsW * 0.9, '#5fe7ff', 0.17);
         }
-        ctx.fillStyle = 'rgba(95,231,255,.4)';
-        ctx.fillRect(x - 2, y + 6, 4, Math.max(10, h - 12));
-        ctx.fillRect(x + w - 2, y + 6, 4, Math.max(10, h - 12));
         ctx.fillStyle = 'rgba(95,231,255,.3)';
         ctx.fillRect(x + 8, y + h - 5, w - 16, 3);
+        ctx.fillStyle = 'rgba(191,247,255,.55)';
+        for (var sl = 0; sl < 4; sl++) {
+            var sly = y + 12 + sl * 10;
+            ctx.fillRect(x + 3, sly, 4, 2);
+            ctx.fillRect(x + w - 7, sly, 4, 2);
+        }
     }
 
     function rsEase(u) {
@@ -25188,45 +25342,341 @@
     function drawRegistrationInterior(wh, hw, hh) {
         var t = S.time || 0;
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
-        ctx.fillStyle = '#16242c';
+        ctx.fillStyle = '#101f27';
         ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-        // wall sign
-        ctx.fillStyle = '#0b1319';
-        roundPath(ctx, -390, y0 + 14, 470, 116, 10); ctx.fill();
-        ctx.strokeStyle = 'rgba(95,231,255,.8)'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = '#eafcff';
-        ctx.font = '900 26px ' + FONT;
+        var tile = 62;
+        for (var ty = y0; ty < y1; ty += tile) {
+            for (var tx = x0; tx < x1; tx += tile) {
+                var alt = (Math.floor((tx - x0) / tile) + Math.floor((ty - y0) / tile)) % 2;
+                ctx.fillStyle = alt ? '#142731' : '#11212a';
+                ctx.fillRect(tx, ty, Math.min(tile, x1 - tx), Math.min(tile, y1 - ty));
+            }
+        }
+        ctx.strokeStyle = 'rgba(95,231,255,.08)'; ctx.lineWidth = 1;
+        for (var glx = x0; glx <= x1; glx += tile) { ctx.beginPath(); ctx.moveTo(glx, y0); ctx.lineTo(glx, y1); ctx.stroke(); }
+        for (var gly = y0; gly <= y1; gly += tile) { ctx.beginPath(); ctx.moveTo(x0, gly); ctx.lineTo(x1, gly); ctx.stroke(); }
+        ctx.fillStyle = 'rgba(30,66,80,.55)';
+        roundPath(ctx, -82, 30, 164, y1 - 30, 22); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.22)'; ctx.lineWidth = 3;
+        ctx.setLineDash([26, 20]);
+        ctx.beginPath(); ctx.moveTo(0, y1 - 20); ctx.lineTo(0, 60); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(95,231,255,.35)';
+        ctx.beginPath(); ctx.moveTo(0, 86); ctx.lineTo(17, 112); ctx.lineTo(6, 112); ctx.lineTo(6, 134); ctx.lineTo(-6, 134); ctx.lineTo(-6, 112); ctx.lineTo(-17, 112); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(191,247,255,.16)';
+        ctx.font = '900 24px ' + FONT;
         ctx.textAlign = 'center';
-        ctx.fillText('CAR REGISTRATION', -155, y0 + 66);
+        ctx.fillText('REGISTRATION', -230, 385);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#1b313c';
+        ctx.fillRect(x0, y0, x1 - x0, 18);
+        ctx.fillStyle = 'rgba(95,231,255,.55)';
+        ctx.fillRect(x0, y0 + 18, x1 - x0, 2);
+        ctx.fillStyle = '#172b35';
+        ctx.fillRect(x0, y0, 16, y1 - y0);
+        ctx.fillRect(x1 - 16, y0, 16, y1 - y0);
+        ctx.fillStyle = 'rgba(95,231,255,.22)';
+        ctx.fillRect(x0 + 16, y0, 2, y1 - y0);
+        ctx.fillRect(x1 - 18, y0, 2, y1 - y0);
+        ctx.fillStyle = 'rgba(255,214,102,.16)';
+        for (var hz = x0 + 20; hz < x1 - 20; hz += 42) {
+            ctx.fillRect(hz, y1 - 4, 21, 4);
+        }
+        var sgX = -585, sgY = y0 + 26, sgW = 600, sgH = 148;
+        ctx.fillStyle = 'rgba(0,0,0,.45)';
+        roundPath(ctx, sgX + 5, sgY + 6, sgW, sgH, 14); ctx.fill();
+        ctx.fillStyle = '#081219';
+        roundPath(ctx, sgX, sgY, sgW, sgH, 14); ctx.fill();
+        var sg = ctx.createLinearGradient(0, sgY, 0, sgY + sgH);
+        sg.addColorStop(0, 'rgba(95,231,255,.18)');
+        sg.addColorStop(0.5, 'rgba(95,231,255,.03)');
+        sg.addColorStop(1, 'rgba(0,0,0,.25)');
+        ctx.fillStyle = sg;
+        roundPath(ctx, sgX, sgY, sgW, sgH, 14); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.9)'; ctx.lineWidth = 3;
+        roundPath(ctx, sgX, sgY, sgW, sgH, 14); ctx.stroke();
+        ctx.strokeStyle = 'rgba(191,247,255,.28)'; ctx.lineWidth = 1.4;
+        roundPath(ctx, sgX + 7, sgY + 7, sgW - 14, sgH - 14, 10); ctx.stroke();
+        for (var sbx = 0; sbx < 2; sbx++) for (var sby = 0; sby < 2; sby++) {
+            ctx.fillStyle = '#5fe7ff';
+            ctx.beginPath(); ctx.arc(sgX + 15 + sbx * (sgW - 30), sgY + 15 + sby * (sgH - 30), 2.6, 0, TAU); ctx.fill();
+        }
+        ctx.textAlign = 'center';
         ctx.fillStyle = '#8fe6f5';
         ctx.font = '800 12px ' + FONT;
-        ctx.fillText('REGISTER A STOLEN CAR  \u00b7  \u00a5200000', -155, y0 + 96);
-        // service desk
-        ctx.fillStyle = '#20323d';
-        roundPath(ctx, 150, -390, 560, 150, 10); ctx.fill();
-        ctx.strokeStyle = 'rgba(95,231,255,.65)'; ctx.lineWidth = 3; ctx.stroke();
-        ctx.fillStyle = '#0e1b22';
-        roundPath(ctx, 170, -372, 520, 26, 5); ctx.fill();
-        // car silhouette
+        ctx.fillText('VESPERA MOTOR AUTHORITY', sgX + sgW / 2, sgY + 31);
+        ctx.fillStyle = '#eafcff';
+        ctx.font = '900 46px ' + FONT;
+        ctx.fillText('CAR REGISTRATION', sgX + sgW / 2, sgY + 86);
+        var scanX = sgX + 70 + ((t * 110) % (sgW - 140));
+        ctx.strokeStyle = 'rgba(95,231,255,.8)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(sgX + 50, sgY + 100); ctx.lineTo(sgX + sgW - 50, sgY + 100); ctx.stroke();
+        ctx.fillStyle = 'rgba(191,247,255,' + (0.5 + 0.3 * Math.sin(t * 6)).toFixed(2) + ')';
+        ctx.fillRect(scanX - 22, sgY + 96, 44, 8);
+        ctx.fillStyle = '#ffd166';
+        ctx.font = '800 15px ' + FONT;
+        ctx.fillText('REGISTER A STOLEN CAR  \u00b7  \u00a5200000', sgX + sgW / 2, sgY + 122);
+        ctx.fillStyle = 'rgba(143,230,245,.75)';
+        ctx.font = '700 10px ' + FONT;
+        ctx.fillText('NO PAPERS  \u00b7  NO GARAGE SLOT', sgX + sgW / 2, sgY + 139);
+        ctx.textAlign = 'left';
+        var dskX = 140, dskY = -372, dskW = 510, dskH = 122;
+        ctx.fillStyle = 'rgba(0,0,0,.4)';
+        roundPath(ctx, dskX + 8, dskY + 10, dskW, dskH, 14); ctx.fill();
+        var dg = ctx.createLinearGradient(0, dskY, 0, dskY + dskH);
+        dg.addColorStop(0, '#1e3d4a');
+        dg.addColorStop(1, '#122630');
+        ctx.fillStyle = dg;
+        roundPath(ctx, dskX, dskY, dskW, dskH, 14); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.7)'; ctx.lineWidth = 3;
+        roundPath(ctx, dskX, dskY, dskW, dskH, 14); ctx.stroke();
+        ctx.fillStyle = '#0c1c24';
+        roundPath(ctx, dskX + 14, dskY + 14, dskW - 28, 28, 8); ctx.fill();
+        ctx.fillStyle = 'rgba(191,247,255,.16)';
+        roundPath(ctx, dskX + 18, dskY + 17, dskW - 36, 8, 4); ctx.fill();
+        ctx.fillStyle = 'rgba(8,20,27,.8)';
+        roundPath(ctx, dskX + 20, dskY + 62, dskW - 40, 42, 8); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.35)'; ctx.lineWidth = 1.4;
+        roundPath(ctx, dskX + 20, dskY + 62, dskW - 40, 42, 8); ctx.stroke();
+        ctx.fillStyle = '#8fe6f5';
+        ctx.textAlign = 'center';
+        ctx.font = '900 18px ' + FONT;
+        ctx.fillText('REGISTRATION DESK', dskX + dskW / 2, dskY + 80);
+        ctx.fillStyle = '#ffd166';
+        ctx.font = '800 10px ' + FONT;
+        ctx.fillText('STOLEN CARS  \u00b7  \u00a5200000  \u00b7  3 GARAGE SLOTS', dskX + dskW / 2, dskY + 96);
+        ctx.textAlign = 'left';
+        for (var dm = 0; dm < 3; dm++) {
+            var mmx = 190 + dm * 120, mmy = dskY + 12;
+            ctx.fillStyle = '#061018';
+            roundPath(ctx, mmx, mmy, 54, 26, 4); ctx.fill();
+            ctx.fillStyle = dm === 1 ? '#07131c' : '#0b2a38';
+            roundPath(ctx, mmx + 3, mmy + 3, 48, 20, 2); ctx.fill();
+            ctx.fillStyle = 'rgba(95,231,255,' + (0.55 + 0.25 * Math.sin(t * 4 + dm)).toFixed(2) + ')';
+            if (dm === 0) {
+                ctx.fillRect(mmx + 7, mmy + 7, 22, 2);
+                ctx.fillRect(mmx + 7, mmy + 11, 34, 2);
+                ctx.fillRect(mmx + 7, mmy + 15, 26, 2);
+                ctx.fillRect(mmx + 36, mmy + 8, 9, 9);
+            } else if (dm === 1) {
+                ctx.fillRect(mmx + 7, mmy + 7, 38, 2);
+                ctx.fillRect(mmx + 7, mmy + 11, 24, 2);
+                ctx.fillStyle = '#ffd166';
+                ctx.fillRect(mmx + 7, mmy + 15, 18, 3);
+            } else {
+                ctx.fillRect(mmx + 7, mmy + 7, 16, 8);
+                ctx.fillStyle = '#7dffb0';
+                ctx.fillRect(mmx + 27, mmy + 7, 18, 8);
+                ctx.fillStyle = 'rgba(95,231,255,.6)';
+                ctx.fillRect(mmx + 7, mmy + 18, 36, 1.5);
+            }
+        }
+        ctx.fillStyle = '#051018';
+        roundPath(ctx, 205, dskY + 44, 36, 9, 2); ctx.fill();
+        roundPath(ctx, 325, dskY + 44, 36, 9, 2); ctx.fill();
+        roundPath(ctx, 445, dskY + 44, 36, 9, 2); ctx.fill();
+        ctx.fillStyle = 'rgba(191,247,255,.45)';
+        for (var kb = 0; kb < 3; kb++) {
+            for (var kk = 0; kk < 6; kk++) ctx.fillRect(209 + kb * 120 + kk * 5, dskY + 46, 3, 4);
+        }
+        ctx.fillStyle = '#061018';
+        roundPath(ctx, 520, dskY + 40, 44, 24, 4); ctx.fill();
+        ctx.fillStyle = '#d9f7ff';
+        roundPath(ctx, 524, dskY + 44, 36, 15, 2); ctx.fill();
+        ctx.fillStyle = '#0b3b88';
+        ctx.fillRect(527, dskY + 51, 30, 5);
+        var scOn = Math.sin(t * 7) > 0;
+        ctx.fillStyle = scOn ? '#7dffb0' : '#24523d';
+        ctx.beginPath(); ctx.arc(558, dskY + 42, 2, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#d9f7ff';
+        roundPath(ctx, 154, dskY + 46, 28, 14, 2); ctx.fill();
+        ctx.fillStyle = '#b9dce8';
+        ctx.fillRect(156, dskY + 49, 24, 1.2);
+        ctx.fillRect(156, dskY + 53, 18, 1.2);
+        ctx.strokeStyle = '#5fe7ff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(620, dskY + 14); ctx.lineTo(620, dskY - 2); ctx.stroke();
+        ctx.fillStyle = '#d9f7ff';
+        ctx.beginPath(); ctx.arc(620, dskY - 4, 4, 0, TAU); ctx.fill();
+        drawGlow(620, dskY + 6, 46, '#bff7ff', 0.16);
+        for (var q = 0; q < 2; q++) {
+            var qx = q ? 598 : 236, qy = -226;
+            ctx.fillStyle = '#0a1a22';
+            ctx.beginPath(); ctx.ellipse(qx, qy + 7, 10, 4, 0, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#5fe7ff';
+            roundPath(ctx, qx - 4, qy - 18, 8, 26, 3); ctx.fill();
+            ctx.fillStyle = '#eafcff';
+            ctx.beginPath(); ctx.arc(qx, qy - 19, 5, 0, TAU); ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(95,231,255,.65)'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(236, -232);
+        ctx.quadraticCurveTo(417, -200, 598, -232);
+        ctx.stroke();
+        var platX = -570, platY = -40, platW = 470, platH = 290;
+        ctx.fillStyle = 'rgba(0,0,0,.4)';
+        roundPath(ctx, platX + 7, platY + 8, platW, platH, 18); ctx.fill();
+        ctx.fillStyle = '#0b1b24';
+        roundPath(ctx, platX, platY, platW, platH, 18); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.55)'; ctx.lineWidth = 3;
+        roundPath(ctx, platX, platY, platW, platH, 18); ctx.stroke();
         ctx.save();
-        ctx.translate(-260, 200);
-        ctx.fillStyle = 'rgba(0,0,0,.35)';
-        ctx.beginPath(); ctx.ellipse(0, 26, 170, 40, 0, 0, TAU); ctx.fill();
-        ctx.fillStyle = '#5fe7ff';
-        roundPath(ctx, -140, -28, 280, 70, 26); ctx.fill();
-        ctx.fillStyle = '#1b2c36';
-        roundPath(ctx, -74, -72, 150, 60, 24); ctx.fill();
-        ctx.fillStyle = '#0a0f14';
-        ctx.beginPath(); ctx.arc(-92, 42, 24, 0, TAU); ctx.fill();
-        ctx.beginPath(); ctx.arc(92, 42, 24, 0, TAU); ctx.fill();
-        ctx.fillStyle = '#d7f8ff';
-        ctx.beginPath(); ctx.arc(-92, 42, 10, 0, TAU); ctx.fill();
-        ctx.beginPath(); ctx.arc(92, 42, 10, 0, TAU); ctx.fill();
+        roundPath(ctx, platX + 10, platY + 10, platW - 20, platH - 20, 12); ctx.clip();
+        for (var cy = platY + 10; cy < platY + platH; cy += 34) {
+            for (var cx = platX + 10; cx < platX + platW; cx += 34) {
+                var ca = (Math.floor((cx - platX) / 34) + Math.floor((cy - platY) / 34)) % 2;
+                ctx.fillStyle = ca ? 'rgba(40,76,92,.5)' : 'rgba(14,29,38,.6)';
+                ctx.fillRect(cx, cy, 35, 35);
+            }
+        }
         ctx.restore();
-        // floor lane from door to desk
-        ctx.strokeStyle = 'rgba(95,231,255,.25)'; ctx.lineWidth = 3; ctx.setLineDash([18, 18]);
-        ctx.beginPath(); ctx.moveTo(0, y1 - 36); ctx.lineTo(0, 150); ctx.lineTo(380, 150); ctx.lineTo(420, -210); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,214,102,.7)';
+        ctx.font = '800 11px ' + FONT;
+        ctx.fillText('DISPLAY BAY  \u00b7  REGISTERED CARS', platX + 22, platY + 30);
+        var ccx = platX + platW / 2 + 6, ccy = platY + platH / 2 + 22;
+        drawGlow(ccx, ccy + 18, 190, '#5fe7ff', 0.12);
+        ctx.fillStyle = 'rgba(0,0,0,.45)';
+        ctx.beginPath(); ctx.ellipse(ccx + 4, ccy + 16, 138, 54, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#05090d';
+        roundPath(ctx, ccx - 104, ccy - 60, 42, 16, 7); ctx.fill();
+        roundPath(ctx, ccx + 62, ccy - 60, 42, 16, 7); ctx.fill();
+        roundPath(ctx, ccx - 104, ccy + 44, 42, 16, 7); ctx.fill();
+        roundPath(ctx, ccx + 62, ccy + 44, 42, 16, 7); ctx.fill();
+        ctx.fillStyle = '#2e4a56';
+        ctx.beginPath(); ctx.arc(ccx - 83, ccy - 52, 4, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(ccx + 83, ccy - 52, 4, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(ccx - 83, ccy + 52, 4, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(ccx + 83, ccy + 52, 4, 0, TAU); ctx.fill();
+        var carG = ctx.createLinearGradient(0, ccy - 46, 0, ccy + 46);
+        carG.addColorStop(0, '#54e0f5');
+        carG.addColorStop(0.5, '#27a5c0');
+        carG.addColorStop(1, '#146479');
+        ctx.fillStyle = carG;
+        roundPath(ctx, ccx - 128, ccy - 44, 256, 88, 30); ctx.fill();
+        ctx.strokeStyle = 'rgba(210,250,255,.65)'; ctx.lineWidth = 2;
+        roundPath(ctx, ccx - 128, ccy - 44, 256, 88, 30); ctx.stroke();
+        ctx.fillStyle = 'rgba(7,22,30,.3)';
+        roundPath(ctx, ccx + 62, ccy - 36, 58, 72, 18); ctx.fill();
+        roundPath(ctx, ccx - 120, ccy - 36, 36, 72, 14); ctx.fill();
+        ctx.fillStyle = '#0a161e';
+        roundPath(ctx, ccx - 56, ccy - 34, 112, 68, 20); ctx.fill();
+        ctx.fillStyle = '#123240';
+        roundPath(ctx, ccx - 48, ccy - 26, 96, 52, 15); ctx.fill();
+        ctx.fillStyle = 'rgba(95,231,255,.35)';
+        roundPath(ctx, ccx + 30, ccy - 28, 18, 56, 6); ctx.fill();
+        roundPath(ctx, ccx - 48, ccy - 28, 14, 56, 6); ctx.fill();
+        ctx.fillStyle = 'rgba(191,247,255,.22)';
+        roundPath(ctx, ccx - 26, ccy - 24, 48, 48, 12); ctx.fill();
+        ctx.fillStyle = 'rgba(255,214,102,.85)';
+        ctx.fillRect(ccx - 120, ccy - 4, 56, 8);
+        ctx.fillRect(ccx + 64, ccy - 4, 58, 8);
+        ctx.fillStyle = '#eafcff';
+        roundPath(ctx, ccx + 114, ccy - 32, 12, 14, 5); ctx.fill();
+        roundPath(ctx, ccx + 114, ccy + 18, 12, 14, 5); ctx.fill();
+        ctx.fillStyle = '#ff5a70';
+        roundPath(ctx, ccx - 126, ccy - 30, 8, 12, 4); ctx.fill();
+        roundPath(ctx, ccx - 126, ccy + 18, 8, 12, 4); ctx.fill();
+        ctx.fillStyle = '#1b839b';
+        roundPath(ctx, ccx + 18, ccy - 54, 16, 10, 4); ctx.fill();
+        roundPath(ctx, ccx + 18, ccy + 44, 16, 10, 4); ctx.fill();
+        ctx.fillStyle = '#d9f7ff';
+        roundPath(ctx, ccx + 122, ccy - 9, 12, 18, 3); ctx.fill();
+        roundPath(ctx, ccx - 132, ccy - 9, 12, 18, 3); ctx.fill();
+        ctx.fillStyle = '#0b3b88';
+        ctx.fillRect(ccx + 125, ccy - 3, 6, 6);
+        ctx.fillRect(ccx - 129, ccy - 3, 6, 6);
+        ctx.strokeStyle = 'rgba(255,255,255,.32)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(ccx - 96, ccy - 30); ctx.lineTo(ccx - 68, ccy - 36); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ccx + 76, ccy + 34); ctx.lineTo(ccx + 108, ccy + 26); ctx.stroke();
+        ctx.fillStyle = '#bff7ff';
+        ctx.font = '800 10px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('READY TO REGISTER', ccx, platY + platH - 16);
+        ctx.textAlign = 'left';
+        var bnX = 150, bnY = 220, bnW = 300, bnH = 70;
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        roundPath(ctx, bnX + 6, bnY + 8, bnW, bnH, 16); ctx.fill();
+        ctx.fillStyle = '#0f222c';
+        roundPath(ctx, bnX, bnY, bnW, bnH, 16); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.45)'; ctx.lineWidth = 2;
+        roundPath(ctx, bnX, bnY, bnW, bnH, 16); ctx.stroke();
+        for (var cs = 0; cs < 4; cs++) {
+            ctx.fillStyle = cs % 2 ? '#183845' : '#14303c';
+            roundPath(ctx, bnX + 12 + cs * 70, bnY + 10, 60, bnH - 20, 10); ctx.fill();
+            ctx.fillStyle = 'rgba(191,247,255,.18)';
+            roundPath(ctx, bnX + 18 + cs * 70, bnY + 15, 48, 8, 4); ctx.fill();
+        }
+        ctx.fillStyle = '#5fe7ff';
+        roundPath(ctx, bnX + 2, bnY + 8, 8, bnH - 16, 4); ctx.fill();
+        roundPath(ctx, bnX + bnW - 10, bnY + 8, 8, bnH - 16, 4); ctx.fill();
+        for (var gs = 0; gs < 3; gs++) {
+            var gsx = x1 - 62, gsy = -120 + gs * 86;
+            ctx.fillStyle = '#08161d';
+            roundPath(ctx, gsx, gsy, 44, 66, 7); ctx.fill();
+            ctx.strokeStyle = 'rgba(95,231,255,.55)'; ctx.lineWidth = 1.6;
+            roundPath(ctx, gsx, gsy, 44, 66, 7); ctx.stroke();
+            ctx.fillStyle = '#5fe7ff';
+            ctx.font = '900 15px ' + FONT;
+            ctx.textAlign = 'center';
+            ctx.fillText(String(gs + 1), gsx + 22, gsy + 23);
+            ctx.fillStyle = 'rgba(191,247,255,.65)';
+            ctx.font = '700 6px ' + FONT;
+            ctx.fillText('SLOT', gsx + 22, gsy + 36);
+            ctx.fillStyle = gs === 0 ? '#7dffb0' : 'rgba(95,231,255,.5)';
+            roundPath(ctx, gsx + 11, gsy + 44, 22, 11, 4); ctx.fill();
+            ctx.fillStyle = '#071018';
+            ctx.beginPath(); ctx.arc(gsx + 16, gsy + 56, 2.2, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(gsx + 28, gsy + 56, 2.2, 0, TAU); ctx.fill();
+            ctx.textAlign = 'left';
+        }
+        for (var wg = 0; wg < 3; wg++) {
+            var wgx = x0 + 26, wgy = 40 + wg * 54;
+            ctx.fillStyle = '#d9f7ff';
+            roundPath(ctx, wgx, wgy, 46, 20, 3); ctx.fill();
+            ctx.fillStyle = '#0b3b88';
+            ctx.fillRect(wgx + 4, wgy + 11, 38, 6);
+            ctx.fillStyle = '#5fe7ff';
+            ctx.font = '800 7px ' + FONT;
+            ctx.textAlign = 'center';
+            ctx.fillText('VSP', wgx + 23, wgy + 9);
+            ctx.textAlign = 'left';
+        }
+        for (var pl = 0; pl < 3; pl++) {
+            var ppx = [-610, 610, -610][pl], ppy = [330, 350, -300][pl];
+            ctx.fillStyle = 'rgba(0,0,0,.35)';
+            ctx.beginPath(); ctx.ellipse(ppx + 3, ppy + 12, 18, 7, 0, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#2b4854';
+            ctx.beginPath(); ctx.moveTo(ppx - 13, ppy); ctx.lineTo(ppx + 13, ppy); ctx.lineTo(ppx + 9, ppy + 15); ctx.lineTo(ppx - 9, ppy + 15); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#1f6a4d';
+            for (var lf = 0; lf < 7; lf++) {
+                var la = lf * TAU / 7 + 0.4;
+                ctx.beginPath(); ctx.ellipse(ppx + Math.cos(la) * 10, ppy - 7 + Math.sin(la) * 8, 9, 4.5, la, 0, TAU); ctx.fill();
+            }
+            ctx.fillStyle = '#2f8f68';
+            ctx.beginPath(); ctx.arc(ppx, ppy - 8, 8, 0, TAU); ctx.fill();
+        }
+        ctx.fillStyle = '#0a1a22';
+        roundPath(ctx, x1 - 88, y0 + 26, 28, 16, 5); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.6)'; ctx.lineWidth = 1.4;
+        roundPath(ctx, x1 - 88, y0 + 26, 28, 16, 5); ctx.stroke();
+        ctx.fillStyle = (Math.sin(t * 4) > 0) ? '#ff5a70' : '#4b1b24';
+        ctx.beginPath(); ctx.arc(x1 - 78, y0 + 34, 2.4, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#5fe7ff';
+        ctx.beginPath(); ctx.arc(x1 - 66, y0 + 34, 4, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#071018';
+        ctx.beginPath(); ctx.arc(x1 - 66, y0 + 34, 1.8, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.45)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(0, y1 - 40); ctx.lineTo(0, 110); ctx.lineTo(390, 110); ctx.lineTo(420, -176); ctx.stroke();
         ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(95,231,255,.55)';
+        ctx.beginPath(); ctx.moveTo(420, -190); ctx.lineTo(407, -170); ctx.lineTo(433, -170); ctx.closePath(); ctx.fill();
+        for (var cb = 0; cb < 2; cb++) {
+            var cbx = cb ? x1 - 24 : x0 + 24, cby = y1 - 22;
+            ctx.fillStyle = '#0a1a22';
+            roundPath(ctx, cbx - 20, cby - 6, 40, 14, 6); ctx.fill();
+            ctx.fillStyle = (Math.sin(t * 5 + cb * 2) > 0) ? '#5fe7ff' : '#1f4b57';
+            ctx.beginPath(); ctx.arc(cbx - 11, cby + 1, 3, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(cbx + 11, cby + 1, 3, 0, TAU); ctx.fill();
+        }
         ctx.textAlign = 'left';
     }
 
@@ -35587,7 +36037,6 @@
         if (cityPaused) {
             lastRender = ts;
             render();
-            drawMinimapCanvas();
             return;
         }
         var dt = lastRender ? Math.min(0.05, (ts - lastRender) / 1000) : 0;
@@ -35659,7 +36108,6 @@
         var _ren0 = performance.now();
         render();
         cityRenderMs = performance.now() - _ren0;
-        drawMinimapCanvas();
     }
 
     function render() {
@@ -36037,7 +36485,6 @@
             '<div class="ch-wrap">' +
                 '<div class="ch-stage" id="chStage">' +
                     '<canvas id="chCanvas" class="ch-canvas"></canvas>' +
-                    '<canvas id="chMinimapCanvas" style="position:absolute;pointer-events:none;z-index:2;display:none;"></canvas>' +
                     '<canvas id="chHudCanvas" class="ch-hud-canvas"></canvas>' +
                     '<div id="chFps" style="position:absolute;top:8px;right:10px;z-index:30;font:700 12px/1.2 system-ui,sans-serif;color:#9feaff;background:rgba(0,0,0,.45);padding:3px 8px;border-radius:6px;pointer-events:none;">-- FPS</div>' +
                     '<div id="chAdvStats" style="position:absolute;top:8px;left:10px;z-index:30;font:600 11px/1.35 system-ui,sans-serif;color:#d8ffe8;background:rgba(0,0,0,.45);padding:4px 8px;border-radius:6px;pointer-events:none;white-space:pre;display:none;">--</div>' +
@@ -36273,7 +36720,7 @@
                                 '<div class="ch-maps-list" id="chMapsList" style="flex:0 0 auto;max-height:120px;overflow-y:auto;margin:0 0 6px;"></div>' +
                                 '<div class="ch-maps-canvas-wrap" style="flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 0;"><canvas id="chPhoneMapsCanvas" class="ch-maps-canvas" style="width:100%;max-width:280px;aspect-ratio:1/1;border-radius:12px;background:#070b11;" onpointerdown="event.preventDefault();cityMapsTap(event)"></canvas></div>' +
                                 '<div class="ch-maps-actions">' +
-                                    '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityMapsOpenFull()">Open full map</button>' +
+                                    '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityMapsRouteRegistration()">Car Registration</button>' +
                                     '<button type="button" class="ch-taxi-btn" onpointerdown="event.preventDefault();cityMapsRouteHome()">Route to Home</button>' +
                                     '<button type="button" class="ch-taxi-btn ch-taxi-cancel" onpointerdown="event.preventDefault();cityMapsClearRoute()">Clear route</button>' +
                                 '</div>' +
@@ -36301,6 +36748,7 @@
                                 '<div class="ch-taxi-head"><span class="ch-taxi-badge">GO</span><span class="ch-taxi-count" id="chTaxiCount">-- DRIVERS</span></div>' +
                                 '<div class="ch-taxi-title" id="chTaxiTitle">No taxi booked</div>' +
                                 '<div class="ch-taxi-sub" id="chTaxiSub">Tap SEARCH to book a ride</div>' +
+                                '<button type="button" class="ch-taxi-btn" style="width:100%;margin:8px 0 2px;" onpointerdown="event.preventDefault();cityTaxiRegistration()">CAR REGISTRATION</button>' +
                                 '<div class="ch-taxi-actions">' +
                                     '<button type="button" class="ch-taxi-btn" id="chTaxiSearchBtn" onpointerdown="event.preventDefault();cityPhoneSearch(true)">SEARCH</button>' +
                                     '<button type="button" class="ch-taxi-btn ch-taxi-cancel" id="chTaxiCancelBtn" style="display:none;" onpointerdown="event.preventDefault();cityTaxiCancel()">CANCEL</button>' +
@@ -37499,6 +37947,24 @@
                 g.strokeStyle = '#ffd166'; g.lineWidth = 2;
                 g.beginPath(); g.arc(wx, wy, 6 * dpr, 0, Math.PI * 2); g.stroke();
             }
+            var regPx = cxw + REG_I * CELL * sc, regPy = cyw + REG_J * CELL * sc;
+            var regPulse = 0.5 + 0.5 * Math.sin((S.time || 0) * 4);
+            g.strokeStyle = 'rgba(95,231,255,' + (0.45 + regPulse * 0.4).toFixed(2) + ')';
+            g.lineWidth = 2 * dpr;
+            g.beginPath(); g.arc(regPx, regPy, (7 + regPulse * 3) * dpr, 0, Math.PI * 2); g.stroke();
+            g.fillStyle = '#5fe7ff';
+            g.beginPath(); g.arc(regPx, regPy, 3.5 * dpr, 0, Math.PI * 2); g.fill();
+            var regLabel = 'CAR REGISTRATION';
+            g.font = '800 ' + Math.round(7 * dpr) + 'px ' + FONT;
+            g.textAlign = 'left';
+            var regLw = g.measureText(regLabel).width;
+            var regLx = regPx + 7 * dpr;
+            if (regLx + regLw + 6 * dpr > cw) regLx = regPx - regLw - 13 * dpr;
+            var regLy = regPy - 4 * dpr;
+            g.fillStyle = 'rgba(6,16,25,.88)';
+            roundPath(g, regLx - 3 * dpr, regLy - 5 * dpr, regLw + 6 * dpr, 10 * dpr, 3 * dpr); g.fill();
+            g.fillStyle = '#bff7ff';
+            g.fillText(regLabel, regLx, regLy + 3 * dpr);
         }
         var status = document.getElementById('chMapsStatus');
         if (status) status.textContent = (S.district ? S.district.toUpperCase() : 'NEW VESPERA');
@@ -37521,15 +37987,22 @@
         updatePhoneMapsUi();
     }
     function cityMapsOpenFull() {
-        S.mapOpen = true;
-        S.mapHits = [];
-        cityPhoneSetApp('home');
+        cityPhoneSetApp('maps');
+        updatePhoneMapsUi();
     }
     function cityMapsRouteHome() {
         if (!S.home) { toast('No home yet', '#ffd166'); return; }
         setWaypointAt(S.home.x, S.home.y, S.home.name || 'Home');
         updatePhoneMapsUi();
         toast('Route set to home', '#ffd166');
+    }
+    function cityMapsRouteRegistration() {
+        setWaypointAt(REG_I * CELL, REG_J * CELL + HALF * 0.72, 'Vespera Car Registration');
+        updatePhoneMapsUi();
+    }
+    function cityTaxiRegistration() {
+        if (!S.player || !S.started) return;
+        cityTaxiHail({ x: REG_I * CELL, y: REG_J * CELL + HALF * 0.72, name: 'Vespera Car Registration', district: 'downtown' });
     }
     function cityMapsClearRoute() {
         S.waypoint = null;
@@ -37599,9 +38072,11 @@
     window.cityMapsTap = cityMapsTap;
     window.cityMapsOpenFull = cityMapsOpenFull;
     window.cityMapsRouteHome = cityMapsRouteHome;
+    window.cityMapsRouteRegistration = cityMapsRouteRegistration;
     window.cityMapsClearRoute = cityMapsClearRoute;
     window.cityMapsSearchFilter = cityMapsSearchFilter;
     window.cityTaxiGoNow = cityTaxiGoNow;
+    window.cityTaxiRegistration = cityTaxiRegistration;
     window.cityAtmOpen = cityAtmOpen;
     window.cityAtmClose = cityAtmClose;
     window.cityAtmTransfer = cityAtmTransfer;
