@@ -15809,3 +15809,70 @@ html:has(body.in-game)::-webkit-scrollbar, body.in-game::-webkit-scrollbar { dis
 
 /* Prevent text selection while scrolling ChatGPT welcome */
 .chgpt-welcome, .chgpt-welcome * { -webkit-user-select: none; user-select: none; }
+
+/* Vybe app */
+.ch-vybe { padding:40px 8px 8px; gap:5px; background:linear-gradient(170deg,#1a1030 0%,#150c22 45%,#08060f 100%); }
+.ch-vybe-head { display:flex; align-items:center; gap:6px; flex:0 0 auto; }
+.ch-vybe-logo { font-size:17px; font-weight:900; letter-spacing:-.03em; line-height:1; background:linear-gradient(90deg,#ff5fa2,#5fe7ff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.ch-vybe-head-actions { margin-left:auto; display:flex; gap:5px; align-items:center; }
+.ch-vybe-hbtn { width:22px; height:22px; padding:0; border:0; border-radius:50%; background:rgba(255,255,255,.12); color:#fff; display:grid; place-items:center; cursor:pointer; touch-action:manipulation; }
+.ch-vybe-hbtn svg { width:11px; height:11px; display:block; }
+.ch-vybe-plus { background:linear-gradient(135deg,#ff5fa2,#a04bff); box-shadow:0 3px 10px rgba(255,95,162,.4); }
+.ch-vybe-tags { display:flex; gap:4px; overflow-x:auto; flex:0 0 auto; padding-bottom:1px; scrollbar-width:none; }
+.ch-vybe-tags::-webkit-scrollbar { display:none; }
+.ch-vybe-chip { flex:0 0 auto; padding:3px 7px; border:1px solid rgba(255,255,255,.14); border-radius:999px; background:rgba(255,255,255,.06); color:#d9d2ea; font:inherit; font-size:6.5px; font-weight:800; letter-spacing:.02em; cursor:pointer; touch-action:manipulation; white-space:nowrap; }
+.ch-vybe-chip span { opacity:.6; font-weight:700; }
+.ch-vybe-chip.is-on { background:linear-gradient(135deg,#ff5fa2,#a04bff); border-color:transparent; color:#fff; }
+.ch-vybe-feed { flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:5px; padding:2px 0 6px; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; touch-action:pan-y; }
+.ch-vybe-feed::-webkit-scrollbar { width:4px; }
+.ch-vybe-feed::-webkit-scrollbar-thumb { background:rgba(255,255,255,.25); border-radius:2px; }
+.ch-vybe-card { flex:0 0 auto; padding:7px 8px 6px; border-radius:11px; background:rgba(255,255,255,.055); border:1px solid rgba(170,150,255,.16); display:flex; flex-direction:column; gap:4px; }
+.ch-vybe-card.is-city { border-color:rgba(95,231,255,.4); background:rgba(95,231,255,.07); }
+.ch-vybe-post-head { display:flex; align-items:center; gap:5px; }
+.ch-vybe-av { width:20px; height:20px; flex:0 0 20px; border-radius:50%; display:grid; place-items:center; font-size:9px; font-weight:900; color:#fff; box-shadow:inset 0 0 0 1px rgba(255,255,255,.25); }
+.ch-vybe-who { min-width:0; display:flex; flex-direction:column; }
+.ch-vybe-name { font-size:7.8px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:126px; display:flex; align-items:center; gap:2px; }
+.ch-vybe-check { display:inline-grid; place-items:center; width:8px; height:8px; flex:0 0 8px; border-radius:50%; background:#ffb020; color:#3a2500; font-size:5px; font-weight:900; }
+.ch-vybe-handle { font-size:6.2px; font-weight:600; color:rgba(205,195,230,.62); white-space:nowrap; }
+.ch-vybe-citytag { color:#5fe7ff; font-weight:900; font-size:5.4px; letter-spacing:.06em; }
+.ch-vybe-hit { display:flex; flex-direction:column; gap:4px; cursor:pointer; }
+.ch-vybe-body { font-size:8.2px; line-height:1.32; color:#f2eefb; word-break:break-word; }
+.ch-vybe-photo { position:relative; border-radius:8px; overflow:hidden; height:58px; background:linear-gradient(160deg,#20304a,#0a1018); }
+.ch-vybe-photo svg { width:100%; height:100%; display:block; }
+.ch-vybe-photo-label { position:absolute; left:5px; bottom:4px; padding:2px 5px; border-radius:5px; background:rgba(4,6,12,.6); color:#fff; font-size:5.6px; font-weight:800; letter-spacing:.03em; }
+.ch-vybe-inline-tags { font-size:6.4px; font-weight:700; color:#8fd8ff; display:flex; flex-wrap:wrap; gap:4px; }
+.ch-vybe-actions { display:flex; align-items:center; gap:10px; padding-top:1px; }
+.ch-vybe-act { display:inline-flex; align-items:center; gap:3px; padding:1px 0; border:0; background:transparent; color:rgba(220,210,240,.68); font:inherit; font-size:6.6px; font-weight:800; cursor:pointer; touch-action:manipulation; }
+.ch-vybe-act svg { width:10px; height:10px; display:block; }
+.ch-vybe-act.is-liked { color:#ff5f8f; }
+.ch-vybe-act.is-liked svg { fill:#ff5f8f; stroke:#ff5f8f; }
+.ch-vybe-spinner { width:20px; height:20px; flex:0 0 20px; border-radius:50%; border:2px solid rgba(255,255,255,.16); border-top-color:#ff5fa2; animation:chVybeSpin .75s linear infinite; }
+@keyframes chVybeSpin { to { transform:rotate(360deg); } }
+.ch-vybe-loading { display:flex; flex-direction:column; align-items:center; gap:6px; padding:26px 8px; color:#cbbfe6; font-size:7.4px; font-weight:700; text-align:center; }
+.ch-vybe-loading-sm { flex-direction:row; justify-content:center; padding:7px 8px; font-size:6.6px; gap:6px; border-radius:10px; background:rgba(255,255,255,.05); }
+.ch-vybe-loading-sm .ch-vybe-spinner { width:12px; height:12px; flex:0 0 12px; border-width:1.5px; }
+.ch-vybe-empty { padding:22px 8px; text-align:center; color:#b9add6; font-size:7.6px; font-weight:700; }
+.ch-vybe-empty button { margin-top:6px; padding:5px 10px; border:0; border-radius:8px; background:linear-gradient(135deg,#ff5fa2,#a04bff); color:#fff; font:inherit; font-size:7px; font-weight:800; cursor:pointer; }
+.ch-vybe-overlay { position:absolute; inset:0; z-index:8; display:none; flex-direction:column; gap:5px; padding:40px 8px 8px; box-sizing:border-box; background:linear-gradient(170deg,#1a1030 0%,#120b1e 55%,#08060f 100%); color:#f2eefb; }
+.ch-vybe-overlay.is-on { display:flex; }
+.ch-vybe-ov-head { display:flex; align-items:center; gap:5px; flex:0 0 auto; }
+.ch-vybe-back { width:22px; height:22px; padding:0; border:0; border-radius:50%; background:rgba(255,255,255,.12); color:#fff; display:grid; place-items:center; cursor:pointer; }
+.ch-vybe-back svg { width:11px; height:11px; display:block; }
+.ch-vybe-ov-title { font-size:9.5px; font-weight:900; letter-spacing:.01em; }
+.ch-vybe-comments { flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:5px; padding:1px 0 6px; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; touch-action:pan-y; }
+.ch-vybe-comment { flex:0 0 auto; padding:5px 7px; border-radius:9px; background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.07); display:flex; flex-direction:column; gap:2px; }
+.ch-vybe-c-head { display:flex; align-items:center; gap:4px; }
+.ch-vybe-c-av { width:14px; height:14px; flex:0 0 14px; border-radius:50%; display:grid; place-items:center; font-size:6px; font-weight:900; color:#fff; }
+.ch-vybe-c-name { font-size:6.8px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:62px; }
+.ch-vybe-c-meta { font-size:5.8px; color:rgba(205,195,230,.6); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ch-vybe-c-text { font-size:7.6px; line-height:1.3; color:#ece6f8; word-break:break-word; }
+.ch-vybe-c-like { margin-left:auto; display:inline-flex; align-items:center; gap:2px; color:rgba(210,200,230,.55); font-size:5.8px; font-weight:800; flex:0 0 auto; }
+.ch-vybe-c-like svg { width:7px; height:7px; display:block; }
+.ch-vybe-compose-box { margin-top:2px; display:flex; flex-direction:column; gap:6px; padding:8px; border-radius:12px; background:rgba(255,255,255,.07); border:1px solid rgba(170,150,255,.22); }
+.ch-vybe-compose-input { width:100%; min-height:88px; resize:none; border:0; border-radius:9px; background:rgba(0,0,0,.32); color:#fff; font:inherit; font-size:8.2px; line-height:1.35; padding:6px 7px; outline:none; box-sizing:border-box; }
+.ch-vybe-compose-foot { display:flex; align-items:center; gap:6px; }
+.ch-vybe-compose-count { font-size:6.2px; color:rgba(205,195,230,.6); font-weight:700; }
+.ch-vybe-compose-btns { margin-left:auto; display:flex; gap:5px; }
+.ch-vybe-btn { padding:4px 9px; border:0; border-radius:8px; background:rgba(255,255,255,.12); color:#fff; font:inherit; font-size:6.8px; font-weight:800; cursor:pointer; }
+.ch-vybe-btn.is-post { background:linear-gradient(135deg,#ff5fa2,#a04bff); }
+.ch-vybe-btn:disabled { opacity:.4; }

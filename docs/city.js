@@ -2191,6 +2191,7 @@
         var startedAt = Date.now();
         var pending = { delay: delay, startedAt: startedAt, activateAt: startedAt + delay * 1000 };
         S.tsunamiPending = pending;
+        try { cityVybeEvent('tsunami', {}); } catch (e) {}
         if (S.started && !S.over && S.scene === 'city') {
             if (!chPhoneOpen) { chPhoneUserTouched = false; cityTogglePhone(true); pending.autoPhone = true; }
         }
@@ -2260,6 +2261,7 @@
         var pending = { x: cx, y: cy, delay: delay, startedAt: startedAt, activateAt: startedAt + delay * 1000, ef: ef };
         S.tornadoPending = pending;
         S.tornadoAutoT = 100 + Math.random() * 60;
+        try { cityVybeEvent('tornado', { ef: ef }); } catch (e) {}
         if (S.started && !S.over && S.scene === 'city') {
             if (!chPhoneOpen) { chPhoneUserTouched = false; cityTogglePhone(true); pending.autoPhone = true; }
         }
@@ -3138,6 +3140,7 @@
         S.tempTimer = 0;
         S.tempTick = 0;
         S.weather = 'clear';
+        S.social = null;
         S.weatherSeq = 0;
         S.weatherT = 35 + Math.random() * 45;
         S.cookT = 0;
@@ -4819,6 +4822,7 @@
     ];
     var chStocksT = 0;
     var chPeekT = 0;
+    var chVybeT = 0;
     var CH_STORE_KEY = 'cityAppStoreInstalledV1';
     var chStoreCatalogCache = null;
     var chStoreCatalogById = null;
@@ -8279,7 +8283,7 @@
             if (_openIcon) _openIconRect = _openIcon.getBoundingClientRect();
         }
         if (app === 'home' && chPhoneApp !== 'home' && !chPhoneClosing) {
-            var _closeIdMap = { taxi:'chPhoneTaxi', jobs:'chPhoneJobs', garage:'chPhoneGarage', settings:'chPhoneSettings', battery:'chPhoneBatteryView', alerts:'chPhoneAlerts', display:'chPhoneDisplay', venmo:'chPhoneVenmo', venmosettings:'chPhoneVenmoSettings', phonesettings:'chPhonePhoneSettings', wallpaper:'chPhoneWallpaper', password:'chPhonePassword', sugoimed:'chPhoneSugoiMed', stocks:'chPhoneStocks', weather:'chPhoneWeather', lessfun:'chPhoneLessFun', phone:'chPhonePhone', music:'chPhoneMusic', appstore:'chPhoneAppStore', homeapp:'chPhoneHomeApp', maps:'chPhoneMaps', chatgpt:'chPhoneChatGPT', peekbro:'chPhonePeekBro' };
+            var _closeIdMap = { taxi:'chPhoneTaxi', jobs:'chPhoneJobs', garage:'chPhoneGarage', settings:'chPhoneSettings', battery:'chPhoneBatteryView', alerts:'chPhoneAlerts', display:'chPhoneDisplay', venmo:'chPhoneVenmo', venmosettings:'chPhoneVenmoSettings', phonesettings:'chPhonePhoneSettings', wallpaper:'chPhoneWallpaper', password:'chPhonePassword', sugoimed:'chPhoneSugoiMed', stocks:'chPhoneStocks', weather:'chPhoneWeather', lessfun:'chPhoneLessFun', phone:'chPhonePhone', music:'chPhoneMusic', appstore:'chPhoneAppStore', homeapp:'chPhoneHomeApp', maps:'chPhoneMaps', chatgpt:'chPhoneChatGPT', peekbro:'chPhonePeekBro', vybe:'chPhoneVybe' };
             var _homeEl = document.getElementById('chPhoneHome');
             var _closeEl = document.getElementById(_closeIdMap[chPhoneApp] || (chPhoneApp.indexOf('store:') === 0 ? 'chPhoneStoreApp' : ''));
             var _closeIcon = null;
@@ -8345,7 +8349,7 @@
                 _stale[_si].style.visibility = '';
             }
         } catch (e) {}
-        chPhoneApp = (_storeAppKey || (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'weather' || app === 'lessfun' || app === 'phone' || app === 'phonesettings' || app === 'wallpaper' || app === 'password' || app === 'music' || app === 'appstore' || app === 'homeapp' || app === 'maps' || app === 'chatgpt' || app === 'peekbro')) ? (_storeAppKey || app) : 'home';
+        chPhoneApp = (_storeAppKey || (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'weather' || app === 'lessfun' || app === 'phone' || app === 'phonesettings' || app === 'wallpaper' || app === 'password' || app === 'music' || app === 'appstore' || app === 'homeapp' || app === 'maps' || app === 'chatgpt' || app === 'peekbro' || app === 'vybe')) ? (_storeAppKey || app) : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
@@ -8406,6 +8410,9 @@
         var peekbro = document.getElementById('chPhonePeekBro');
         if (peekbro) peekbro.classList.toggle('is-app-open', chPhoneApp === 'peekbro');
         if (chPhoneApp === 'peekbro') updatePhonePeekBroUi();
+        var vybe = document.getElementById('chPhoneVybe');
+        if (vybe) vybe.classList.toggle('is-app-open', chPhoneApp === 'vybe');
+        if (chPhoneApp === 'vybe') cityVybeOpen();
         var storeApp = document.getElementById('chPhoneStoreApp');
         if (storeApp) storeApp.classList.toggle('is-app-open', chPhoneApp.indexOf('store:') === 0);
         if (chPhoneApp === 'battery') updatePhoneBatteryUi();
@@ -8452,6 +8459,7 @@
             chPhoneApp === 'homeapp' ? homeapp :
             chPhoneApp === 'appstore' ? appstore :
             chPhoneApp === 'peekbro' ? peekbro :
+            chPhoneApp === 'vybe' ? vybe :
             chPhoneApp.indexOf('store:') === 0 ? storeApp :
             null;
         if (targetEl) {
@@ -9808,6 +9816,733 @@
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
         var count = document.getElementById('chPeekCount');
         if (count) count.textContent = n + ' CARS';
+    }
+    /* Vybe social feed */
+    var VYBE_API_URL = 'https://milo-proxy.masonwongyijie-c99.workers.dev';
+    var VYBE_MODEL = 'nemotron-3.5-super-vl-120b-a12b';
+    var VYBE_CELEBS = [
+        { name: 'Luna Vex', handle: 'lunavex', color: '#ff5fa2' },
+        { name: 'Kaz Riot', handle: 'kazriot', color: '#ffb020' },
+        { name: 'Mika Sato', handle: 'mikasato', color: '#5fe7ff' }
+    ];
+    var VYBE_NPC_ACCOUNTS = [
+        { name: 'Dock Dan', handle: 'dock_dan', color: '#3f7fe0' },
+        { name: 'Tokyo Tony', handle: 'tokyo_tony', color: '#e04848' },
+        { name: 'Mimi V', handle: 'mimi_v', color: '#e0567a' },
+        { name: 'Sleepy Ken', handle: 'sleepy_ken', color: '#8a55e0' },
+        { name: 'Kei Spots Cars', handle: 'carspotter_kei', color: '#f0c63f' },
+        { name: 'Noodle Queen', handle: 'noodle_queen', color: '#e07a2f' },
+        { name: 'Vespera News', handle: 'vespera_news', color: '#19a89a' },
+        { name: 'Drift Dad', handle: 'drift_dad', color: '#5661d8' },
+        { name: 'Night Owl Rin', handle: 'night_owl_rin', color: '#5a6fd6' },
+        { name: 'Taxi Taro', handle: 'taxi_taro', color: '#b07a2a' },
+        { name: 'Gym Rat G', handle: 'gymrat_g', color: '#b23a48' },
+        { name: 'Lowkey Lu', handle: 'lowkey_lu', color: '#4aa3df' },
+        { name: 'Zoo Keeper Z', handle: 'zoo_keeper_z', color: '#7fbf3f' },
+        { name: 'Haneda Hannah', handle: 'haneda_hannah', color: '#35d29a' },
+        { name: 'Ramen Ronin', handle: 'ramen_ronin', color: '#c46a2e' },
+        { name: 'Paid Actor', handle: 'paid_actor', color: '#8a9aa8' }
+    ];
+    var VYBE_AV_COLORS = ['#ff5fa2', '#a04bff', '#4f8fe0', '#35c9a2', '#e07a2f', '#e04860', '#4a8fe8', '#8a6be0', '#2fae9a', '#c48a2a'];
+    function cityVybeState() {
+        if (!S.social) {
+            S.social = { posts: [], nextId: 1, filterTag: '', loading: false, loadedOnce: false, lastEvent: {}, batchN: 0, openPostId: 0, ageT: 0 };
+        }
+        return S.social;
+    }
+    function cityVybeEsc(s) {
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function cityVybeColorFor(handle) {
+        var s = String(handle || ''), h = 0;
+        for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973;
+        return VYBE_AV_COLORS[h % VYBE_AV_COLORS.length];
+    }
+    function cityVybeCount(n) {
+        n = Math.max(0, Math.round(Number(n) || 0));
+        if (n >= 1000000) return (n / 1000000).toFixed(n >= 10000000 ? 0 : 1).replace('.0', '') + 'M';
+        if (n >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.0', '') + 'K';
+        return String(n);
+    }
+    function cityVybeAgo(t) {
+        var s = Math.max(0, Math.floor((Date.now() - (t || 0)) / 1000));
+        if (s < 45) return 'now';
+        var m = Math.floor(s / 60);
+        if (m < 60) return Math.max(1, m) + 'm';
+        var h = Math.floor(m / 60);
+        if (h < 24) return h + 'h';
+        return Math.floor(h / 24) + 'd';
+    }
+    function cityVybeDistrict() {
+        try { return districtName(districtAt(Math.round(playerX() / CELL), Math.round(playerY() / CELL))); } catch (e) { return 'NEW VESPERA'; }
+    }
+    function cityVybeAccount(handle) {
+        for (var i = 0; i < VYBE_NPC_ACCOUNTS.length; i++) {
+            if (VYBE_NPC_ACCOUNTS[i].handle === handle) {
+                var a = VYBE_NPC_ACCOUNTS[i];
+                return { name: a.name, handle: a.handle, color: a.color, celeb: -1 };
+            }
+        }
+        return { name: handle, handle: handle, color: cityVybeColorFor(handle), celeb: -1 };
+    }
+    function cityVybeResolveAuthor(item, isComment) {
+        item = item || {};
+        var i, c;
+        if (!isComment && item.celeb != null) {
+            var cn = Number(item.celeb);
+            if (cn >= 1 && cn <= VYBE_CELEBS.length) {
+                c = VYBE_CELEBS[cn - 1];
+                return { name: c.name, handle: c.handle, color: c.color, celeb: cn - 1 };
+            }
+        }
+        var rh = String(item.handle || item.username || '').replace(/^@+/, '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 18);
+        if (rh) {
+            for (i = 0; i < VYBE_CELEBS.length; i++) {
+                if (VYBE_CELEBS[i].handle === rh) { c = VYBE_CELEBS[i]; return { name: c.name, handle: c.handle, color: c.color, celeb: i }; }
+            }
+            for (i = 0; i < VYBE_NPC_ACCOUNTS.length; i++) {
+                if (VYBE_NPC_ACCOUNTS[i].handle === rh) {
+                    var a = VYBE_NPC_ACCOUNTS[i];
+                    return { name: a.name, handle: a.handle, color: a.color, celeb: -1 };
+                }
+            }
+        }
+        var name = String(item.name || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
+        if (!name && rh) name = rh.replace(/_/g, ' ').slice(0, 20);
+        if (!name) name = 'Vespera Local';
+        if (!rh) rh = name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16) || 'local';
+        return { name: name, handle: rh, color: cityVybeColorFor(rh), celeb: -1 };
+    }
+    function cityVybeTrending() {
+        var st = cityVybeState(), map = {};
+        for (var i = 0; i < st.posts.length; i++) {
+            var p = st.posts[i];
+            var w = 1 + Math.min(40, Math.log10((p.likes || 0) + 10) * 4);
+            for (var j = 0; j < (p.tags || []).length; j++) {
+                var tg = p.tags[j];
+                if (!map[tg]) map[tg] = { tag: tg, w: 0, n: 0 };
+                map[tg].w += w; map[tg].n++;
+            }
+        }
+        var arr = [];
+        for (var k in map) if (Object.prototype.hasOwnProperty.call(map, k)) arr.push(map[k]);
+        arr.sort(function (a, b) { return b.w - a.w || b.n - a.n; });
+        return arr.slice(0, 5);
+    }
+    function cityVybeParseArray(text) {
+        var s = String(text || '').trim().replace(/^```(?:json)?/i, '').replace(/```$/i, '');
+        var a = s.indexOf('['), b = s.lastIndexOf(']');
+        if (a < 0 || b <= a) return null;
+        try { var arr = JSON.parse(s.slice(a, b + 1)); return Array.isArray(arr) ? arr : null; } catch (e) { return null; }
+    }
+    var cityVybeQueue = Promise.resolve();
+    function cityVybeFetch(messages, maxTokens, temp) {
+        var run = function () {
+            var attempt = 0;
+            var go = function () {
+                attempt++;
+                var ctrl = null, timer = 0;
+                try { ctrl = new AbortController(); timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 60000); } catch (e) { ctrl = null; }
+                return fetch(VYBE_API_URL, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ model: VYBE_MODEL, messages: messages, temperature: temp == null ? 0.9 : temp, max_tokens: maxTokens || 1600, reasoning_effort: 'none', stream: false }),
+                    signal: ctrl ? ctrl.signal : undefined
+                }).then(function (res) {
+                    if (timer) clearTimeout(timer);
+                    if ((res.status === 429 || res.status >= 500) && attempt < 2) {
+                        return new Promise(function (ok) { setTimeout(ok, 2200); }).then(go);
+                    }
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    return res.json();
+                }).then(function (data) {
+                    var msg = data && data.choices && data.choices[0] && data.choices[0].message;
+                    return (msg && (msg.content || msg.reasoning_content)) || '';
+                }, function (err) {
+                    if (timer) clearTimeout(timer);
+                    throw err;
+                });
+            };
+            return go();
+        };
+        var p = cityVybeQueue.then(run, run);
+        cityVybeQueue = p.then(function () {}, function () {});
+        return p;
+    }
+    var VYBE_SVG_HEART = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M8 13.6C4.2 11 2.2 8.8 2.2 6.4 2.2 4.6 3.6 3.3 5.3 3.3c1.1 0 2 .5 2.7 1.5.7-1 1.6-1.5 2.7-1.5 1.7 0 3.1 1.3 3.1 3.1 0 2.4-2 4.6-5.8 7.2Z"/></svg>';
+    var VYBE_SVG_COMMENT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h11v7.2H8.2L5 13.4v-2.7H2.5z"/></svg>';
+    var VYBE_SVG_BACK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>';
+    var VYBE_PHOTO_COLORS = ['#e04848', '#4f7fd9', '#f0c63f', '#35d29a', '#8a55e0', '#e07a2f'];
+    var VYBE_CELEB_POSTS = [
+        [
+            { body: 'Tokyo night, neon lights, and a new single on the way 💜 Who is coming to the listening party?', tags: ['#LunaVex', '#NewVespera', '#Pop'], likes: 412000, comments: 24300, photo: { kind: 'city', label: 'Shinjuku Nights' } },
+            { body: 'Rehearsal ran until 4am and my feet are dead. Worth it for you all though.', tags: ['#LunaVex', '#Tour'], likes: 287000, comments: 15700, photo: null }
+        ],
+        [
+            { body: 'STREAM IS LIVE. Tonight we steal helicopters and run from the cops. In game. Chill.', tags: ['#KazRiot', '#Stream', '#NewVespera'], likes: 186000, comments: 12800, photo: { kind: 'city', label: 'Vespera Live' } },
+            { body: 'Hit 2 million followers and chat is already toxic. I love you freaks. New merch soon.', tags: ['#KazRiot', '#2M'], likes: 243000, comments: 19400, photo: null }
+        ],
+        [
+            { body: 'New movie shoot wrapped at Haneda. The cast and crew were perfect. Now please let me sleep.', tags: ['#MikaSato', '#Haneda', '#Movie'], likes: 289000, comments: 18300, photo: { kind: 'city', label: 'Haneda Wrap' } },
+            { body: 'Thank you for all the birthday love. I read every message and cried a little.', tags: ['#MikaSato', '#ThankYou'], likes: 356000, comments: 22100, photo: null }
+        ]
+    ];
+    var VYBE_FALLBACK_POSTS = [
+        { npc: 0, body: 'Docks are quiet tonight. Too quiet. Someone is definitely moving cars.', tags: ['#Docks', '#NewVespera'], likes: 84, comments: 12, photo: { kind: 'city', label: 'Yokohama Docks' } },
+        { npc: 1, body: 'If you see a yellow phone on the street, pick it up. Trust me on this one.', tags: ['#YellowPhone', '#NewVespera'], likes: 143, comments: 11, photo: null },
+        { npc: 2, body: 'The sunset from the Ginza overpass hits different. Also my cab driver was insane lol', tags: ['#Ginza', '#Sunset'], likes: 212, comments: 14, photo: { kind: 'city', label: 'Ginza Sunset' } },
+        { npc: 3, body: '3am ramen and a chopped coupe outside. This city never sleeps and neither do I.', tags: ['#CarMeet', '#Ramen'], likes: 176, comments: 13, photo: { kind: 'car', label: 'Midnight Meet', color: '#8a55e0' } },
+        { npc: 4, body: 'Spotted a matte purple drift build near the docks. Sounds like hell. I love it.', tags: ['#DriftKing', '#CarMeet'], likes: 301, comments: 15, photo: { kind: 'drift', label: 'Drift Build', color: '#8a55e0' } },
+        { npc: 5, body: 'New spicy miso at my stall. Come through before the cops shut down the whole block lmao', tags: ['#Food', '#NewVespera'], likes: 67, comments: 10, photo: null },
+        { npc: 6, body: 'Weather alert: storms rolling in over Haneda tonight. Drive safe out there.', tags: ['#Weather', '#Haneda'], likes: 92, comments: 11, photo: { kind: 'weather', label: 'Storm Over Haneda' } },
+        { npc: 7, body: 'Took the long way home through the tunnel. Tires are crying. Worth it.', tags: ['#DriftKing', '#NightDrive'], likes: 158, comments: 12, photo: { kind: 'drift', label: 'Tunnel Run', color: '#ff5fa2' } },
+        { npc: 8, body: 'Why is everyone suddenly driving like they stole the car? Oh wait. They did.', tags: ['#NewVespera', '#Wanted'], likes: 245, comments: 14, photo: null },
+        { npc: 9, body: 'Gas prices are criminal. My fares are honest. Mostly. Do not ask about the shortcut.', tags: ['#Vespera', '#Taxi'], likes: 51, comments: 10, photo: null },
+        { npc: 10, body: 'Leg day done. Now I need a ride because I cannot walk down the stairs. This shit hurts.', tags: ['#Gym', '#NewVespera'], likes: 38, comments: 10, photo: null },
+        { npc: 11, body: 'The red panda escaped for ten minutes and had a better day than me. Damn.', tags: ['#Zoo', '#UenoPark'], likes: 129, comments: 11, photo: null },
+        { npc: 13, body: 'Flight delayed again at Haneda. The whole airport is one giant queue. Hell.', tags: ['#Haneda', '#Travel'], likes: 73, comments: 10, photo: { kind: 'city', label: 'Haneda Airport' } },
+        { npc: 14, body: 'Nobody talks about how good late night ramen is after a drift run. Life is good.', tags: ['#Ramen', '#DriftKing'], likes: 108, comments: 12, photo: { kind: 'car', label: 'Ramen Run', color: '#e04848' } }
+    ];
+    var VYBE_C_FALLBACK = {
+        nice: ['This is actually so cool', 'Okay this is fire', 'New Vespera never misses', 'Love this for you', 'Certified banger post', 'Needed this today honestly', 'You are goated for this', 'Best thing on my feed today', 'Ay this slaps', 'Respect. Real one.'],
+        mean: ['bro thinks he is him', 'nobody asked lmao', 'trash take honestly', 'ratio incoming', 'This is kinda mid ngl', 'delete this', 'who let bro cook', 'cringe but okay', 'dude really posted this and hit send', 'I am losing braincells reading this', 'hard L', 'tell me you are bored without telling me'],
+        swears: ['this traffic is shit btw', 'damn this city is cooked', 'hell no', 'that is some bullshit right there', 'ass take but funny', 'shit is wild out here']
+    };
+    function cityVybePhotoHtml(photo) {
+        if (!photo || !photo.kind) return '';
+        var kind = photo.kind;
+        var col = /^#[0-9a-f]{6}$/i.test(photo.color || '') ? photo.color : '#e04848';
+        var svg = '';
+        if (kind === 'car') {
+            svg = '<svg viewBox="0 0 120 46" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<rect width="120" height="46" fill="#0f1a29"/>' +
+                '<path d="M0 23h120" stroke="rgba(255,255,255,.28)" stroke-width="1.2" stroke-dasharray="9 9"/>' +
+                '<rect x="36" y="13" width="50" height="20" rx="8" fill="' + col + '" stroke="rgba(4,7,11,.7)" stroke-width="1.2"/>' +
+                '<rect x="36" y="13" width="50" height="7" rx="4" fill="rgba(255,255,255,.2)"/>' +
+                '<rect x="52" y="17" width="18" height="12" rx="4" fill="#0a1119"/>' +
+                '<rect x="41" y="9" width="10" height="4.2" rx="2" fill="#07090c"/><rect x="41" y="32.8" width="10" height="4.2" rx="2" fill="#07090c"/>' +
+                '<rect x="70" y="9" width="10" height="4.2" rx="2" fill="#07090c"/><rect x="70" y="32.8" width="10" height="4.2" rx="2" fill="#07090c"/>' +
+                '<rect x="32.4" y="16" width="3.6" height="4" rx="1" fill="#ffe6b8"/><rect x="32.4" y="26" width="3.6" height="4" rx="1" fill="#ffe6b8"/>' +
+                '<rect x="86" y="16" width="3.6" height="4" rx="1" fill="#ff4d5a"/><rect x="86" y="26" width="3.6" height="4" rx="1" fill="#ff4d5a"/>' +
+                '</svg>';
+        } else if (kind === 'weather') {
+            svg = '<svg viewBox="0 0 120 46" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<rect width="120" height="46" fill="#0d1b33"/>' +
+                '<ellipse cx="42" cy="18" rx="20" ry="9" fill="#3a4a68"/><ellipse cx="64" cy="14" rx="18" ry="10" fill="#465978"/><ellipse cx="86" cy="19" rx="16" ry="8" fill="#3a4a68"/>' +
+                '<g stroke="#8fd8ff" stroke-width="1.3" stroke-linecap="round" opacity=".75"><path d="M30 28l-4 9"/><path d="M46 28l-4 9"/><path d="M62 28l-4 9"/><path d="M78 28l-4 9"/><path d="M94 28l-4 9"/><path d="M38 34l-3 7"/><path d="M70 34l-3 7"/></g>' +
+                '</svg>';
+        } else if (kind === 'drift') {
+            svg = '<svg viewBox="0 0 120 46" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<rect width="120" height="46" fill="#101624"/>' +
+                '<path d="M8 38C30 38 36 12 58 12s30 24 54 24" fill="none" stroke="rgba(0,0,0,.75)" stroke-width="4.5" stroke-linecap="round"/>' +
+                '<path d="M12 41C34 41 40 16 58 16s28 22 50 22" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="3" stroke-linecap="round"/>' +
+                '<circle cx="26" cy="30" r="7" fill="rgba(240,238,232,.5)"/><circle cx="38" cy="22" r="9" fill="rgba(240,238,232,.42)"/><circle cx="52" cy="17" r="8" fill="rgba(240,238,232,.36)"/>' +
+                '<rect x="56" y="8" width="26" height="12" rx="5" transform="rotate(-18 69 14)" fill="' + col + '" stroke="rgba(4,7,11,.7)"/>' +
+                '</svg>';
+        } else {
+            svg = '<svg viewBox="0 0 120 46" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<rect width="120" height="46" fill="#152449"/>' +
+                '<circle cx="92" cy="12" r="10" fill="#ff9d5c" opacity=".9"/>' +
+                '<rect x="0" y="30" width="120" height="16" fill="#070b12"/>' +
+                '<g fill="#0b1220"><rect x="0" y="22" width="16" height="24"/><rect x="17" y="15" width="12" height="31"/><rect x="30" y="25" width="14" height="21"/><rect x="45" y="11" width="11" height="35"/><rect x="57" y="20" width="15" height="26"/><rect x="73" y="14" width="12" height="32"/><rect x="86" y="24" width="14" height="22"/><rect x="101" y="17" width="12" height="29"/></g>' +
+                '<g fill="rgba(255,230,168,.85)"><rect x="2" y="27" width="2.4" height="2.4"/><rect x="7" y="33" width="2.4" height="2.4"/><rect x="20" y="20" width="2.4" height="2.4"/><rect x="24" y="28" width="2.4" height="2.4"/><rect x="48" y="16" width="2.4" height="2.4"/><rect x="48" y="25" width="2.4" height="2.4"/><rect x="61" y="25" width="2.4" height="2.4"/><rect x="66" y="32" width="2.4" height="2.4"/><rect x="76" y="19" width="2.4" height="2.4"/><rect x="80" y="28" width="2.4" height="2.4"/><rect x="104" y="22" width="2.4" height="2.4"/><rect x="107" y="31" width="2.4" height="2.4"/></g>' +
+                '</svg>';
+        }
+        var label = photo.label ? '<span class="ch-vybe-photo-label">' + cityVybeEsc(photo.label) + '</span>' : '';
+        return '<div class="ch-vybe-photo ch-vybe-photo-' + kind + '">' + svg + label + '</div>';
+    }
+    function cityVybePostHtml(p, noOpen) {
+        var a = p.author || {};
+        var av = cityVybeEsc((a.name || '?').trim().charAt(0).toUpperCase());
+        var check = a.celeb >= 0 ? '<span class="ch-vybe-check">✓</span>' : '';
+        var html = '<article class="ch-vybe-card' + (p.city ? ' is-city' : '') + '">';
+        html += '<div class="ch-vybe-post-head"><span class="ch-vybe-av" style="background:' + (a.color || '#a04bff') + '">' + av + '</span>';
+        html += '<div class="ch-vybe-who"><div class="ch-vybe-name">' + cityVybeEsc(a.name || '?') + check + '</div>';
+        html += '<div class="ch-vybe-handle">@' + cityVybeEsc(a.handle || 'local') + ' · ' + cityVybeAgo(p.t) + (p.city ? ' · <span class="ch-vybe-citytag">CITY EVENT</span>' : '') + '</div></div></div>';
+        var inner = '<div class="ch-vybe-body">' + cityVybeEsc(p.body) + '</div>' + cityVybePhotoHtml(p.photo);
+        if (noOpen) html += inner;
+        else html += '<div class="ch-vybe-hit" data-open="' + p.id + '" onclick="cityVybeCommentOpen(this.dataset.open)">' + inner + '</div>';
+        if ((p.tags || []).length) {
+            html += '<div class="ch-vybe-inline-tags">';
+            for (var i = 0; i < p.tags.length; i++) html += '<span>' + cityVybeEsc(p.tags[i]) + '</span>';
+            html += '</div>';
+        }
+        html += '<div class="ch-vybe-actions">';
+        html += '<button type="button" class="ch-vybe-act' + (p.liked ? ' is-liked' : '') + '" data-like="' + p.id + '" onpointerdown="event.preventDefault();cityVybeLike(this.dataset.like)">' + VYBE_SVG_HEART + '<span class="ch-vybe-like-count">' + cityVybeCount(p.likes) + '</span></button>';
+        html += '<button type="button" class="ch-vybe-act" data-open="' + p.id + '" onpointerdown="event.preventDefault();cityVybeCommentOpen(this.dataset.open)">' + VYBE_SVG_COMMENT + '<span>' + cityVybeCount(p.commentCount || 0) + '</span></button>';
+        html += '</div></article>';
+        return html;
+    }
+    function cityVybeAutoPhoto(p, i) {
+        if (p.photo) return;
+        var b = String(p.body || '').toLowerCase();
+        var kind = 'city', label = 'New Vespera';
+        if (/drift|smoke|tire|slide/.test(b)) { kind = 'drift'; label = 'Drift Run'; }
+        else if (/rain|storm|fog|weather|tornado|snow|cold|heat/.test(b)) { kind = 'weather'; label = 'Vespera Weather'; }
+        else if (/heist|siren|cop|police|wanted|rob|stole|jack/.test(b)) { kind = 'city'; label = 'New Vespera'; }
+        else if (/car|gt3|coupe|van|truck|bus|garage|meet|engine|wheel/.test(b)) { kind = 'car'; label = 'Car Spot'; }
+        else if (i % 2 === 0) { kind = 'city'; label = ['Shinjuku', 'Ginza', 'Haneda', 'Docks'][i % 4]; }
+        else { kind = 'car'; label = 'Street Spot'; }
+        p.photo = { kind: kind, label: label, color: VYBE_PHOTO_COLORS[(p.id + i) % VYBE_PHOTO_COLORS.length] };
+    }
+    function cityVybeMakePost(item, idx) {
+        item = item || {};
+        var st = cityVybeState();
+        var author = cityVybeResolveAuthor(item, false);
+        var body = String(item.body || item.text || '').replace(/\s+/g, ' ').trim().slice(0, 220);
+        if (!body) body = author.celeb >= 0 ? VYBE_CELEB_POSTS[author.celeb][idx % 2].body : 'Another wild night in New Vespera.';
+        var tags = [];
+        if (Array.isArray(item.tags)) {
+            for (var i = 0; i < item.tags.length && tags.length < 4; i++) {
+                var tg = String(item.tags[i] || '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 18);
+                if (tg) { tg = '#' + tg; if (tags.indexOf(tg) < 0) tags.push(tg); }
+            }
+        }
+        if (!tags.length) tags.push('#NewVespera');
+        var rawLikes = Number(item.likes) || 0;
+        var rawComments = Number(item.commentCount || item.comments) || 0;
+        var likes, comments;
+        if (author.celeb >= 0) {
+            likes = clamp(Math.round(rawLikes || (120000 + Math.random() * 760000)), 80000, 1400000);
+            comments = clamp(Math.round(rawComments || (8000 + Math.random() * 32000)), 5000, 90000);
+        } else {
+            likes = clamp(Math.round(rawLikes || (20 + Math.random() * 880)), 5, 60000);
+            comments = clamp(Math.round(rawComments || (10 + Math.floor(Math.random() * 6))), 10, 15);
+        }
+        var photo = null;
+        var rp = item.photo;
+        if (rp && typeof rp === 'object') {
+            var kind = String(rp.kind || '').toLowerCase();
+            if (kind === 'car' || kind === 'city' || kind === 'weather' || kind === 'drift') {
+                var pcol = String(rp.color || '');
+                if (!/^#[0-9a-f]{6}$/i.test(pcol)) pcol = VYBE_PHOTO_COLORS[Math.floor(Math.random() * VYBE_PHOTO_COLORS.length)];
+                photo = { kind: kind, label: String(rp.label || '').replace(/[<>"'&]/g, '').trim().slice(0, 22), color: pcol };
+            }
+        }
+        return {
+            id: st.nextId++, author: author, body: body, tags: tags,
+            t: Date.now() - Math.floor((3 + idx * 9 + Math.random() * 7) * 60000),
+            likes: likes, liked: false, commentCount: comments, comments: null, commentsLoading: false,
+            photo: photo, city: false
+        };
+    }
+    function cityVybeCelebPost(ci) {
+        var st = cityVybeState();
+        var arr = VYBE_CELEB_POSTS[ci], c = VYBE_CELEBS[ci];
+        var cp = arr[Math.floor(Math.random() * arr.length)];
+        return {
+            id: st.nextId++, author: { name: c.name, handle: c.handle, color: c.color, celeb: ci },
+            body: cp.body, tags: cp.tags.slice(), t: Date.now() - Math.floor(Math.random() * 90 * 60000),
+            likes: cp.likes, liked: false, commentCount: cp.comments, comments: null, commentsLoading: false,
+            photo: cp.photo ? { kind: cp.photo.kind, label: cp.photo.label, color: VYBE_PHOTO_COLORS[ci * 2] } : null, city: false
+        };
+    }
+    function cityVybeFallbackBatch() {
+        var st = cityVybeState(), out = [], used = {};
+        var start = ((st.batchN || 0) * 3) % VYBE_FALLBACK_POSTS.length;
+        for (var i = 0; out.length < 7 && i < VYBE_FALLBACK_POSTS.length; i++) {
+            var idx = (start + i) % VYBE_FALLBACK_POSTS.length;
+            if (used[idx]) continue;
+            used[idx] = 1;
+            var t = VYBE_FALLBACK_POSTS[idx];
+            var acct = VYBE_NPC_ACCOUNTS[t.npc % VYBE_NPC_ACCOUNTS.length];
+            var photo = t.photo ? { kind: t.photo.kind, label: t.photo.label, color: t.photo.color || VYBE_PHOTO_COLORS[idx % VYBE_PHOTO_COLORS.length] } : null;
+            out.push({
+                id: st.nextId++, author: { name: acct.name, handle: acct.handle, color: acct.color, celeb: -1 },
+                body: t.body, tags: t.tags.slice(), t: Date.now() - Math.floor((2 + out.length * 8 + Math.random() * 6) * 60000),
+                likes: t.likes, liked: false, commentCount: t.comments, comments: null, commentsLoading: false, photo: photo, city: false
+            });
+        }
+        for (var ci = 0; ci < 3; ci++) {
+            var arr = VYBE_CELEB_POSTS[ci], c = VYBE_CELEBS[ci];
+            var cp = arr[(st.batchN || 0) % arr.length];
+            out.push({
+                id: st.nextId++, author: { name: c.name, handle: c.handle, color: c.color, celeb: ci },
+                body: cp.body, tags: cp.tags.slice(), t: Date.now() - Math.floor((5 + ci * 11 + Math.random() * 8) * 60000),
+                likes: cp.likes, liked: false, commentCount: cp.comments, comments: null, commentsLoading: false,
+                photo: cp.photo ? { kind: cp.photo.kind, label: cp.photo.label, color: VYBE_PHOTO_COLORS[ci * 2] } : null, city: false
+            });
+        }
+        out.sort(function (a, b) { return b.t - a.t; });
+        return out;
+    }
+    function cityVybeFinalizeBatch(posts) {
+        var have = [false, false, false], ph = 0;
+        for (var i = 0; i < posts.length; i++) {
+            var p = posts[i];
+            if (p.author.celeb >= 0) have[p.author.celeb] = true;
+            if (p.photo) ph++;
+            if (p.author.celeb < 0) p.commentCount = clamp(Math.round(Number(p.commentCount) || 12), 10, 15);
+        }
+        for (var ci = 0; ci < 3; ci++) {
+            if (have[ci]) continue;
+            var rep = -1;
+            for (var k = posts.length - 1; k >= 0; k--) { if (posts[k].author.celeb < 0) { rep = k; break; } }
+            if (rep >= 0) {
+                var cp = cityVybeCelebPost(ci);
+                if (posts[rep].photo && !cp.photo) cp.photo = posts[rep].photo;
+                posts[rep] = cp;
+                if (cp.photo) ph++;
+            }
+        }
+        if (ph < 3) {
+            for (var j = 0; j < posts.length && ph < 3; j++) {
+                if (posts[j].photo) continue;
+                cityVybeAutoPhoto(posts[j], j);
+                if (posts[j].photo) ph++;
+            }
+        }
+        return posts;
+    }
+    function cityVybeFinishBatch(posts, hadPosts) {
+        var st = cityVybeState();
+        posts = cityVybeFinalizeBatch(posts.slice(0, 10));
+        st.posts = posts.concat(st.posts).slice(0, 60);
+        st.loading = false;
+        st.loadedOnce = true;
+        st.batchN = (st.batchN || 0) + 1;
+        if (chPhoneApp === 'vybe') cityVybeRender(!hadPosts);
+    }
+    function cityVybeGenerate() {
+        var st = cityVybeState();
+        if (st.loading) return;
+        st.loading = true;
+        var hadPosts = st.posts.length > 0;
+        cityVybeRender(!hadPosts);
+        var npcList = [];
+        for (var i = 0; i < VYBE_NPC_ACCOUNTS.length; i++) npcList.push(VYBE_NPC_ACCOUNTS[i].name + ' (@' + VYBE_NPC_ACCOUNTS[i].handle + ')');
+        var recent = [];
+        for (var r = 0; r < st.posts.length && recent.length < 3; r++) if (st.posts[r].city) recent.push(st.posts[r].body);
+        var sys = 'You write posts for "Vybe", a fictional social media app inside the New Vespera city game. New Vespera is a neon city with districts: Shinjuku downtown, Kichijoji suburbs, Yokohama Docks, Haneda Airport, Ginza shops, a zoo, beaches and a beltway. Locals talk about traffic, weather, street food, car spotting, drifting, cops, heists, Yellow Phone jobs, celebs and chaos. Tone: casual social media, funny, a bit toxic. Mild swearing is allowed (damn, hell, shit, ass, crap, bastard) but no slurs, no threats, no real people, no brands. Return ONLY a JSON array of 10 objects, no markdown, no extra text.';
+        var usr = 'Generate 10 Vybe posts. Rules:\n' +
+            '- Exactly 10 objects with keys: "name", "handle" (no @), "body" (30-160 chars), "tags" (2-4 hashtags), "likes", "comments" (10-15), "photo" (null or {"kind":"car"|"city"|"weather"|"drift","label":"short text","color":"#rrggbb"}), "celeb" (0 for normal, 1 for Luna Vex, 2 for Kaz Riot, 3 for Mika Sato).\n' +
+            '- Make exactly 3 posts from the celebs: 1 = Luna Vex (@lunavex, pop star), 2 = Kaz Riot (@kazriot, streamer), 3 = Mika Sato (@mikasato, actress). Set "celeb" to their number, use their name and handle, give them huge likes (120000-980000) and comments (8000-52000).\n' +
+            '- The other 7 posts are normal locals. Likes 5-2500. Comments 10-15.\n' +
+            '- Reuse these NPC accounts for 4-5 of the 10 posts (use their exact name and handle): ' + npcList.join(', ') + '.\n' +
+            '- Invent handles for the rest.\n' +
+            '- 4-6 posts must have a photo. Use "car" for car posts (with a hex color), "city" for skyline or sunset, "weather" for rain/storm/fog, "drift" for drift/smoke posts.\n' +
+            '- 2-3 normal NPC posts should include mild swearing (example: "this traffic is shit", "damn"). Some posts can be mean or grumpy. Keep it funny, no slurs.\n' +
+            '- Use varied hashtags like #NewVespera #YellowPhone #DriftKing #CarMeet #Haneda #Ginza #Docks #Zoo #Wanted #Ramen.\n' +
+            (recent.length ? '- Recent city events to reference in 1-2 posts: ' + recent.join(' | ') + '\n' : '') +
+            'Output the JSON array now.';
+        cityVybeFetch([{ role: 'system', content: sys }, { role: 'user', content: usr }], 2000, 0.92).then(function (text) {
+            var arr = cityVybeParseArray(text);
+            var posts = [];
+            if (arr) {
+                for (var k = 0; k < arr.length && posts.length < 10; k++) {
+                    if (arr[k] && typeof arr[k] === 'object') posts.push(cityVybeMakePost(arr[k], posts.length));
+                }
+            }
+            if (posts.length < 10) {
+                var fb = cityVybeFallbackBatch();
+                for (var f = 0; posts.length < 10 && f < fb.length; f++) posts.push(fb[f]);
+            }
+            cityVybeFinishBatch(posts, hadPosts);
+        }, function () {
+            cityVybeFinishBatch(cityVybeFallbackBatch(), hadPosts);
+        });
+    }
+    function cityVybeRefresh() { cityVybeGenerate(); }
+    function cityVybeFallbackComments(n, p) {
+        var out = [], now = Date.now();
+        var nice = VYBE_C_FALLBACK.nice, mean = VYBE_C_FALLBACK.mean, sw = VYBE_C_FALLBACK.swears;
+        var celeb = p && p.author && p.author.celeb >= 0;
+        for (var i = 0; i < n; i++) {
+            var pool = (celeb && i % 3 !== 1) ? nice : (i % 2 === 0 ? mean : nice);
+            var text = pool[Math.floor(Math.random() * pool.length)];
+            if (i === n - 1 && !celeb) text = sw[Math.floor(Math.random() * sw.length)];
+            var acct = null, handle = '', name = '';
+            if (Math.random() < 0.65) acct = VYBE_NPC_ACCOUNTS[Math.floor(Math.random() * VYBE_NPC_ACCOUNTS.length)];
+            if (acct) { handle = acct.handle; name = acct.name; }
+            else {
+                handle = 'local_' + Math.floor(1000 + Math.random() * 9000);
+                name = ['Neon Kid', 'Street Cat', 'Night Driver', 'Random Local', 'Lurker 88', 'Vespera Local'][Math.floor(Math.random() * 6)];
+            }
+            out.push({ name: name, handle: handle, color: (acct && acct.color) || cityVybeColorFor(handle), text: text, likes: Math.floor(Math.random() * (celeb ? 400 : 24)), t: now - Math.floor((2 + i * 4 + Math.random() * 5) * 60000) });
+        }
+        out.sort(function (a, b) { return b.t - a.t; });
+        return out;
+    }
+    function cityVybeLoadComments(p) {
+        if (!p || p.comments || p.commentsLoading) return;
+        p.commentsLoading = true;
+        cityVybeRenderPostView();
+        var npcList = [];
+        for (var i = 0; i < 12; i++) npcList.push(VYBE_NPC_ACCOUNTS[i].name + ' (@' + VYBE_NPC_ACCOUNTS[i].handle + ')');
+        var sys = 'You write comments for "Vybe", a fictional social media app inside the New Vespera city game. Tone: casual, funny, a bit toxic. Mild swearing is allowed (damn, hell, shit, ass, crap) but no slurs, no threats, no real people. Return ONLY a JSON array of comment objects, no markdown, no extra text.';
+        var who = p.author.celeb >= 0 ? 'This author is a famous celebrity, so expect lots of fans plus some haters.' : (p.author.player ? 'This author is a regular local player. Some comments are nice, some are mean roasts.' : 'This author is a regular local.');
+        var usr = 'Post by @' + p.author.handle + ' (' + p.author.name + '): "' + p.body + '"\n' +
+            'Write between 10 and 15 comments for this post. ' + who + ' Mix nice and supportive comments with mean or mocking ones and funny ones. ' +
+            'Use these recurring local usernames for about half of the comments (exact name and handle): ' + npcList.join(', ') + '. Invent other handles for the rest. ' +
+            '2-4 comments can include mild swearing. Each object: {"name","handle","text","likes"}. Keep text under 140 chars. Output 10-15 objects.';
+        cityVybeFetch([{ role: 'system', content: sys }, { role: 'user', content: usr }], 1400, 0.95).then(function (text) {
+            var arr = cityVybeParseArray(text);
+            var out = [];
+            if (arr) {
+                for (var k = 0; k < arr.length && out.length < 15; k++) {
+                    var it = arr[k];
+                    if (!it || typeof it !== 'object') continue;
+                    var tx = String(it.text || it.body || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+                    if (!tx) continue;
+                    var acct = cityVybeResolveAuthor(it, true);
+                    out.push({ name: acct.name, handle: acct.handle, color: acct.color, text: tx, likes: clamp(Math.round(Number(it.likes) || Math.random() * 20), 0, p.author.celeb >= 0 ? 9000 : 90), t: Date.now() - Math.floor((2 + out.length * 3 + Math.random() * 6) * 60000) });
+                }
+            }
+            if (out.length < 10) out = out.concat(cityVybeFallbackComments(10 - out.length, p));
+            out.sort(function (a, b) { return b.t - a.t; });
+            p.comments = out.slice(0, 15);
+            p.commentCount = Math.max(p.commentCount || 0, p.comments.length);
+            p.commentsLoading = false;
+            if (cityVybeState().openPostId === p.id) cityVybeRenderPostView();
+        }, function () {
+            p.comments = cityVybeFallbackComments(10, p);
+            p.commentCount = Math.max(p.commentCount || 0, p.comments.length);
+            p.commentsLoading = false;
+            if (cityVybeState().openPostId === p.id) cityVybeRenderPostView();
+        });
+    }
+    function cityVybeCommentHtml(c) {
+        var col = c.color || cityVybeColorFor(c.handle);
+        return '<div class="ch-vybe-comment"><div class="ch-vybe-c-head"><span class="ch-vybe-c-av" style="background:' + col + '">' + cityVybeEsc((c.name || '?').charAt(0).toUpperCase()) + '</span><span class="ch-vybe-c-name">' + cityVybeEsc(c.name) + '</span><span class="ch-vybe-c-meta">@' + cityVybeEsc(c.handle) + ' · ' + cityVybeAgo(c.t) + '</span><span class="ch-vybe-c-like">' + VYBE_SVG_HEART + cityVybeCount(c.likes) + '</span></div><div class="ch-vybe-c-text">' + cityVybeEsc(c.text) + '</div></div>';
+    }
+    function cityVybeRender(toTop) {
+        var st = cityVybeState();
+        var feed = document.getElementById('chVybeFeed');
+        if (!feed) return;
+        var tagsEl = document.getElementById('chVybeTags');
+        var prevScroll = toTop ? 0 : feed.scrollTop;
+        var trending = cityVybeTrending();
+        var th = '<button type="button" class="ch-vybe-chip' + (!st.filterTag ? ' is-on' : '') + '" data-tag="" onpointerdown="event.preventDefault();cityVybeTag(this.dataset.tag)">For You</button>';
+        for (var ti = 0; ti < trending.length; ti++) {
+            var tt = trending[ti];
+            th += '<button type="button" class="ch-vybe-chip' + (st.filterTag === tt.tag ? ' is-on' : '') + '" data-tag="' + cityVybeEsc(tt.tag) + '" onpointerdown="event.preventDefault();cityVybeTag(this.dataset.tag)">' + cityVybeEsc(tt.tag) + ' <span>' + tt.n + '</span></button>';
+        }
+        if (tagsEl && tagsEl._qh !== th) { tagsEl.innerHTML = th; tagsEl._qh = th; }
+        var html = '';
+        if (st.loading) {
+            html += '<div class="ch-vybe-loading' + (st.posts.length ? ' ch-vybe-loading-sm' : '') + '"><span class="ch-vybe-spinner"></span><span>' + (st.posts.length ? 'Generating 10 new posts…' : 'Generating posts…') + '</span></div>';
+        }
+        var list = st.posts;
+        if (st.filterTag) {
+            list = [];
+            for (var fi = 0; fi < st.posts.length; fi++) {
+                if ((st.posts[fi].tags || []).indexOf(st.filterTag) >= 0) list.push(st.posts[fi]);
+            }
+        }
+        for (var i = 0; i < list.length; i++) html += cityVybePostHtml(list[i], false);
+        if (!list.length && !st.loading) html += '<div class="ch-vybe-empty">No posts here yet.<br><button type="button" onpointerdown="event.preventDefault();cityVybeRefresh()">Load 10 posts</button></div>';
+        if (feed._qh !== html) { feed.innerHTML = html; feed._qh = html; }
+        feed.scrollTop = prevScroll;
+    }
+    function cityVybeRenderPostView() {
+        var st = cityVybeState();
+        var el = document.getElementById('chVybePostView');
+        if (!el) return;
+        var p = null;
+        for (var i = 0; i < st.posts.length; i++) if (st.posts[i].id === st.openPostId) { p = st.posts[i]; break; }
+        if (!p) { el.classList.remove('is-on'); el.innerHTML = ''; el._qh = ''; return; }
+        el.classList.add('is-on');
+        var html = '<div class="ch-vybe-ov-head"><button type="button" class="ch-vybe-back" onpointerdown="event.preventDefault();cityVybeCommentClose()" aria-label="Back">' + VYBE_SVG_BACK + '</button><span class="ch-vybe-ov-title">Post</span></div>';
+        html += cityVybePostHtml(p, true);
+        html += '<div class="ch-vybe-comments" id="chVybeComments">';
+        if (p.commentsLoading || !p.comments) {
+            html += '<div class="ch-vybe-loading"><span class="ch-vybe-spinner"></span><span>Generating comments…</span></div>';
+        } else if (!p.comments.length) {
+            html += '<div class="ch-vybe-empty">No comments yet.</div>';
+        } else {
+            for (var j = 0; j < p.comments.length; j++) html += cityVybeCommentHtml(p.comments[j]);
+        }
+        html += '</div>';
+        if (el._qh !== html) { el.innerHTML = html; el._qh = html; }
+    }
+    function cityVybeOpen() {
+        var st = cityVybeState();
+        cityVybeComposeHide();
+        cityVybeClosePost(true);
+        if (!st.loadedOnce && !st.loading) cityVybeGenerate();
+        else cityVybeRender(true);
+    }
+    function cityVybeClosePost(skipRender) {
+        var st = cityVybeState();
+        st.openPostId = 0;
+        var el = document.getElementById('chVybePostView');
+        if (el) { el.classList.remove('is-on'); el.innerHTML = ''; el._qh = ''; }
+        if (!skipRender && chPhoneApp === 'vybe') cityVybeRender(false);
+    }
+    function cityVybeCommentOpen(id) {
+        var st = cityVybeState();
+        id = Number(id);
+        var p = null;
+        for (var i = 0; i < st.posts.length; i++) if (st.posts[i].id === id) { p = st.posts[i]; break; }
+        if (!p) return;
+        st.openPostId = id;
+        cityVybeRenderPostView();
+        if (!p.comments && !p.commentsLoading) cityVybeLoadComments(p);
+    }
+    function cityVybeCommentClose() { cityVybeClosePost(); }
+    function cityVybeLike(id) {
+        var st = cityVybeState();
+        id = Number(id);
+        for (var i = 0; i < st.posts.length; i++) {
+            var p = st.posts[i];
+            if (p.id !== id) continue;
+            p.liked = !p.liked;
+            p.likes = Math.max(0, (p.likes || 0) + (p.liked ? 1 : -1));
+            if (p.growTo != null && p.likes >= p.growTo) p.growTo = null;
+            var els = document.querySelectorAll('.ch-vybe-act[data-like="' + id + '"]');
+            for (var k = 0; k < els.length; k++) {
+                els[k].classList.toggle('is-liked', p.liked);
+                var c = els[k].querySelector('.ch-vybe-like-count');
+                if (c) c.textContent = cityVybeCount(p.likes);
+            }
+            break;
+        }
+    }
+    function cityVybeTag(tag) {
+        var st = cityVybeState();
+        tag = String(tag || '');
+        st.filterTag = st.filterTag === tag ? '' : tag;
+        cityVybeRender(true);
+    }
+    function cityVybeComposeOpen() {
+        var el = document.getElementById('chVybeCompose');
+        if (!el) return;
+        el.classList.add('is-on');
+        var inp = document.getElementById('chVybeInput');
+        if (inp) { inp.value = ''; cityVybeComposeInput(inp); setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60); }
+    }
+    function cityVybeComposeHide() {
+        var el = document.getElementById('chVybeCompose');
+        if (el) el.classList.remove('is-on');
+        var inp = document.getElementById('chVybeInput');
+        if (inp && document.activeElement === inp) { try { inp.blur(); } catch (e) {} }
+    }
+    function cityVybeComposeClose() { cityVybeComposeHide(); }
+    function cityVybeComposeInput(el) {
+        var v = el ? String(el.value || '') : '';
+        if (v.length > 140) { v = v.slice(0, 140); if (el) el.value = v; }
+        var c = document.getElementById('chVybeCount');
+        if (c) c.textContent = v.length + '/140';
+        var b = document.getElementById('chVybeSendBtn');
+        if (b) b.disabled = !v.replace(/\s+/g, ' ').trim();
+    }
+    function cityVybePost() {
+        var st = cityVybeState();
+        var el = document.getElementById('chVybeInput');
+        var text = el ? String(el.value || '').replace(/\s+/g, ' ').trim() : '';
+        if (!text) return;
+        text = text.slice(0, 140);
+        var uname = '';
+        try { if (typeof currentUser !== 'undefined' && currentUser && currentUser.username) uname = String(currentUser.username); } catch (e) {}
+        uname = uname.replace(/[<>]/g, '').trim().slice(0, 24) || 'You';
+        var handle = uname.toLowerCase().replace(/[^a-z0-9_]/g, '') || 'you';
+        var tags = [], re = /#([A-Za-z0-9_]{2,18})/g, m;
+        while ((m = re.exec(text)) && tags.length < 4) {
+            var tg = '#' + m[1];
+            if (tags.indexOf(tg) < 0) tags.push(tg);
+        }
+        var target = 10 + Math.floor(Math.random() * 41);
+        st.posts.unshift({
+            id: st.nextId++, author: { name: uname, handle: handle, color: '#ff5fa2', celeb: -1, player: true },
+            body: text, tags: tags, t: Date.now(), likes: 0, growTo: target, liked: false,
+            commentCount: 10 + Math.floor(Math.random() * 6), comments: null, commentsLoading: false,
+            photo: null, city: false
+        });
+        if (st.posts.length > 60) st.posts.length = 60;
+        st.filterTag = '';
+        cityVybeComposeHide();
+        cityVybeRender(true);
+    }
+    function cityVybeTick(dt) {
+        var st = S.social;
+        if (!st || !st.posts) return;
+        for (var i = 0; i < st.posts.length; i++) {
+            var p = st.posts[i];
+            if (p.growTo == null) continue;
+            if (p.likes < p.growTo) {
+                var step = Math.max(1, Math.ceil((p.growTo - p.likes) * 0.14) + Math.floor(Math.random() * 2));
+                p.likes = Math.min(p.growTo, p.likes + step);
+                var els = document.querySelectorAll('.ch-vybe-act[data-like="' + p.id + '"] .ch-vybe-like-count');
+                for (var k = 0; k < els.length; k++) els[k].textContent = cityVybeCount(p.likes);
+            }
+            if (p.likes >= p.growTo) p.growTo = null;
+        }
+        st.ageT = (st.ageT || 0) + dt;
+        if (st.ageT >= 25) {
+            st.ageT = 0;
+            if (chPhoneApp === 'vybe' && !st.openPostId) cityVybeRender(false);
+        }
+    }
+    function cityVybePush(post) {
+        var st = cityVybeState();
+        post.id = st.nextId++;
+        post.liked = false;
+        post.comments = null;
+        post.commentsLoading = false;
+        post.city = true;
+        st.posts.unshift(post);
+        if (st.posts.length > 60) st.posts.length = 60;
+        if (chPhoneApp === 'vybe') cityVybeRender(false);
+    }
+    function cityVybeEvent(type, data) {
+        if (!S || !S.started || S.over || !S.player) return;
+        var st = cityVybeState();
+        var now = Date.now();
+        var cds = { wanted: 30000, heist: 20000, heistFail: 20000, carjack: 25000, job: 20000, warehouse: 20000, drift: 30000, weather: 45000, tornado: 25000, tsunami: 25000, home: 15000, register: 20000, custom: 30000 };
+        if (now - (st.lastEvent[type] || 0) < (cds[type] || 20000)) return;
+        st.lastEvent[type] = now;
+        data = data || {};
+        var dist = cityVybeDistrict();
+        var body = '', authorH = 'vespera_news', tags = ['#NewVespera'], photo = null, likes = 40 + Math.floor(Math.random() * 600);
+        var who = data.name || '';
+        if (type === 'wanted') {
+            var stars = Math.max(1, Number(data.stars) || Math.floor(S.wanted) || 1);
+            body = 'Police scanner: suspect wanted at ' + stars + ' star' + (stars > 1 ? 's' : '') + ' in ' + dist + '. ' + (who ? 'Seen in a ' + who + '. ' : '') + 'Drive safe out there.';
+            tags = ['#Wanted', '#NewVespera']; authorH = 'night_owl_rin';
+        } else if (type === 'heist') {
+            body = 'BREAKING: A heist crew just hit ' + dist + ' and got away with the loot' + (data.payout ? ' (reportedly ¥' + Math.round(data.payout).toLocaleString('en-US') + ')' : '') + '. Police are furious.';
+            tags = ['#Heist', '#NewVespera', '#Breaking']; photo = { kind: 'city', label: 'Heist Scene', color: '#4f7fd9' }; likes = 300 + Math.floor(Math.random() * 1800);
+        } else if (type === 'heistFail') {
+            body = 'Another heist went sideways in ' + dist + '. Alarms, sirens, no getaway. Better luck next time, genius.';
+            tags = ['#Heist', '#Caught']; authorH = 'tokyo_tony';
+        } else if (type === 'carjack') {
+            body = 'Someone just jacked a ' + (cityPeekStyleName(data.style) || 'car') + ' in ' + dist + ' and peeled off! Did anyone get that on video?!';
+            tags = ['#CarJack', '#NewVespera']; authorH = 'carspotter_kei'; photo = { kind: 'car', label: 'Getaway Car', color: data.color || '#e04848' }; likes = 90 + Math.floor(Math.random() * 700);
+        } else if (type === 'job') {
+            body = 'Yellow Phone job done! Another delivery in the books and another payday. Easy money.';
+            tags = ['#YellowPhone', '#NewVespera']; authorH = 'taxi_taro';
+        } else if (type === 'warehouse') {
+            body = 'A ' + (data.colorName || 'clean') + ' ' + (data.style ? cityPeekStyleName(data.style) : 'car') + ' just rolled into the docks with no plates. Business is good.';
+            tags = ['#Docks', '#CarMeet']; authorH = 'dock_dan'; photo = { kind: 'car', label: 'Docks Delivery', color: data.color || '#4f7fd9' }; likes = 60 + Math.floor(Math.random() * 500);
+        } else if (type === 'drift') {
+            body = 'Massive drift run in ' + dist + '! Smoke everywhere and the tires are completely gone. Legend.';
+            tags = ['#DriftKing', '#NewVespera']; authorH = 'drift_dad'; photo = { kind: 'drift', label: 'Drift Run', color: data.color || '#ff5fa2' }; likes = 120 + Math.floor(Math.random() * 900);
+        } else if (type === 'weather') {
+            var wn = cityWeatherName ? cityWeatherName(data.weather) : data.weather;
+            body = 'Weather update: ' + wn + ' rolling into New Vespera. Check your tires and stay safe out there.';
+            tags = ['#Weather', '#NewVespera']; authorH = 'vespera_news'; photo = { kind: 'weather', label: String(wn || 'Weather').slice(0, 20), color: '#4f7fd9' };
+        } else if (type === 'tornado') {
+            body = 'TORNADO WARNING: EF' + (data.ef != null ? data.ef : '?') + ' on the ground near ' + dist + '. Get inside NOW!';
+            tags = ['#Tornado', '#Breaking', '#NewVespera']; authorH = 'vespera_news'; photo = { kind: 'weather', label: 'Tornado Warning', color: '#8a55e0' }; likes = 400 + Math.floor(Math.random() * 2500);
+        } else if (type === 'tsunami') {
+            body = 'TSUNAMI ALERT: Giant water heading for the coast near ' + dist + '. Move inland immediately!';
+            tags = ['#Tsunami', '#Breaking', '#NewVespera']; authorH = 'vespera_news'; photo = { kind: 'weather', label: 'Tsunami Alert', color: '#3b8eea' }; likes = 500 + Math.floor(Math.random() * 3000);
+        } else if (type === 'home') {
+            body = 'New homeowner alert! Someone just bought a place in ' + dist + '. Congrats, I guess.';
+            tags = ['#NewVespera', '#Home']; authorH = 'mimi_v';
+        } else if (type === 'register') {
+            body = 'Fresh plates spotted: a ' + (data.colorName ? data.colorName + ' ' : '') + (cityPeekStyleName(data.style) || 'car') + ' just got registered and parked in a garage.';
+            tags = ['#CarMeet', '#Garage']; authorH = 'carspotter_kei'; photo = { kind: 'car', label: 'Fresh Plates', color: data.color || '#35d29a' };
+        } else if (type === 'custom') {
+            var cn2 = data.colorName ? data.colorName.charAt(0).toUpperCase() + data.colorName.slice(1) + ' paint.' : 'New paint.';
+            body = 'Spotted a fresh custom build in ' + dist + '. ' + cn2 + ' Clean as hell.';
+            tags = ['#CarMeet', '#Custom']; authorH = 'carspotter_kei'; photo = { kind: 'car', label: 'Custom Build', color: data.color || '#e07a2f' };
+        } else {
+            return;
+        }
+        cityVybePush({
+            author: cityVybeAccount(authorH), body: body, tags: tags, t: now,
+            likes: likes, commentCount: 10 + Math.floor(Math.random() * 6), photo: photo
+        });
     }
     function cityStockBuy(i) {
         if (!S.player) return;
@@ -12627,6 +13362,7 @@
             S.wantedCool = 7;
             S.wantedReason = car.boat ? 'stealing a boat' : (car.heli ? 'stealing a helicopter' : (car.tank ? 'stealing a tank' : 'stealing a car'));
             S.crimes += _tr === 2 ? 1.3 : (_tr === 1 ? 0.9 : 0.7);
+            try { cityVybeEvent('carjack', { style: car.style, color: car.color }); } catch (e) {}
             if (parkedSteal || _tr >= 1) {
                 car.alarm = true; car.alarmT = 8;
                 playSfx('crash', 0.22, 1.45, 0.22);
@@ -13373,6 +14109,7 @@
             S.player.cash += m.reward;
             S.missionsDone += 1;
             try { if (window.trackSeasonChallenge) window.trackSeasonChallenge('vespera_job', 1); } catch (e) {}
+            try { cityVybeEvent('job', { reward: m.reward }); } catch (e) {}
             m.stage = 'idle';
             m.x = S.phone.x; m.y = S.phone.y;
             m.title = 'Find the yellow phone';
@@ -13703,6 +14440,9 @@
         S.crimes += amount;
         if (reason) S.wantedReason = reason;
         if (Math.floor(S.wanted) > before) S.wantedFlash = 1.7;
+        if (Math.floor(S.wanted) > before && S.started && S.player) {
+            try { cityVybeEvent('wanted', { stars: Math.floor(S.wanted), name: S.player.car ? cityPeekStyleName(S.player.car.style) : '' }); } catch (e) {}
+        }
     }
     function update(dt) {
         updateFade(dt);
@@ -13811,6 +14551,7 @@
                     if (S.weather === 'rain' || S.weather === 'snow') S.temp = clamp((S.temp != null ? S.temp : 30) - 2, 0, 50);
                     S.weatherT = cityWeatherSpan(S.weatherSeq);
                     toast('Weather: ' + cityWeatherName(S.weather), '#9feaff');
+                    try { cityVybeEvent('weather', { weather: S.weather }); } catch (e) {}
                 }
             }
             if (S.temp > 40 && S.player && !S.godHealth) {
@@ -14117,6 +14858,11 @@
         if (chPeekT >= 1.2) {
             chPeekT = 0;
             if (chPhoneApp === 'peekbro') updatePhonePeekBroUi();
+        }
+        chVybeT += dt;
+        if (chVybeT >= 0.2) {
+            cityVybeTick(chVybeT);
+            chVybeT = 0;
         }
         updateMission(dt);
         updateNav(dt);
@@ -14738,6 +15484,7 @@
         }
         var _skidding = !car.heli && ((hand && car.speed > 90) || (playerBrake && vl > 0 && car.speed > 130) || (Math.abs(vt) > 56 && car.speed > 115) || (driftT > 0 && Math.abs(vt) > 42 && car.speed > 105));
         if (_skidding) {
+            car._driftScore = (car._driftScore || 0) + dt * clamp(car.speed / 120, 0.4, 2.2) * clamp(Math.abs(vt) / 90, 0.3, 1.6) * 60;
             var _rearD = car.w * 0.30, _track = car.h * 0.34;
             var bx = car.x - fx * _rearD, by = car.y - fy * _rearD;
             var skW = clamp(3.2 + car.speed / 220, 3.4, 5.6);
@@ -14799,6 +15546,8 @@
                 }
             }
         } else {
+            if ((car._driftScore || 0) > 450) { try { cityVybeEvent('drift', { score: Math.round(car._driftScore), style: car.style, color: car.color }); } catch (e) {} }
+            car._driftScore = 0;
             car.skidTrail = null;
         }
         p.x = car.x; p.y = car.y;
@@ -17046,6 +17795,7 @@
     }
     function cityCustomApply(tgt, st) {
         if (!tgt || !st) return;
+        try { cityVybeEvent('custom', { color: st.color, colorName: CAR_COLOR_NAMES[st.color] || '', style: (tgt.car && tgt.car.style) || tgt.style || 'sedan' }); } catch (e) {}
         var style = tgt.style || 'sedan';
         if (tgt.kind === 'world' && tgt.car) cityCustomApplyToCar(tgt.car, st);
         var list = loadGarage(), changed = false;
@@ -18198,6 +18948,7 @@
         if (!S.heist) return;
         S.heist = null;
         S.heistCool = 60;
+        try { cityVybeEvent('heistFail', {}); } catch (e) {}
         toast(message || 'The job fell apart.', '#ff6f91');
     }
     function finishHeist() {
@@ -18210,6 +18961,7 @@
         try { if (window.trackSeasonChallenge) window.trackSeasonChallenge('vespera_heist', 1); } catch (e) {}
         S.heist = null;
         S.heistCool = 150;
+        try { cityVybeEvent('heist', { payout: payout }); } catch (e) {}
         S.wanted = 0;
         S.wantedCool = 0;
         S.wantedReason = '';
@@ -18452,6 +19204,7 @@
         car.garageSlot = slot;
         car.lastPlayer = true;
         S.saveT = 0.1;
+        try { cityVybeEvent('register', { style: car.style, color: car.color, colorName: CAR_COLOR_NAMES[car.color] || '' }); } catch (e) {}
         updatePhoneGarageUi();
         playSfx('door', 0.4, 1.1, 0.7);
         var clerk = wh && wh.npcs && wh.npcs[0] ? wh.npcs[0].name : 'Clerk';
@@ -18609,6 +19362,7 @@
         var name = placeTitle(b.kind, idx + 1);
         S.home = { name: name, kind: b.kind, lights: true, locked: false, garageDoor: false, x: b.x + b.w / 2, y: b.y + b.h / 2, price: price, key: key };
         offer.key = ''; offer.until = 0;
+        try { cityVybeEvent('home', {}); } catch (e) {}
         writeSave();
         toast('Bought ' + name + ' \u00b7 pinned on the map', '#7dffb0');
     }
@@ -18833,6 +19587,7 @@
         S.home = { name: wh.name, kind: wh.kind, lights: true, locked: false, garageDoor: false, x: b ? (b.x + b.w / 2) : wh.b.x + wh.b.w / 2, y: b ? (b.y + b.h / 2) : wh.b.y + wh.b.h / 2, price: price, key: b ? cityHomeBuildingKey(b) : '' };
         if (S.wh === wh) cityHomeAddStations(wh);
         S.totalEarned += 0;
+        try { cityVybeEvent('home', {}); } catch (e) {}
         writeSave();
         toast('Bought ' + wh.name + ' \u00b7 pinned on the map', '#7dffb0');
     }
@@ -19224,6 +19979,7 @@
         if (p.car.color !== job.color) return;
         if (len(p.car.x - bcx, p.car.y - bcy) > 260) return;
         job.done = true;
+        try { cityVybeEvent('warehouse', { colorName: job.colorName, style: job.style, color: job.color, reward: job.reward }); } catch (e) {}
         p.cash += job.reward;
         S.missionsDone = (S.missionsDone || 0) + 1;
         toast('Delivered to ' + job.giver + ' · +\u00a5' + job.reward, '#7dffb0');
@@ -35147,6 +35903,10 @@
                                         '<span class="ch-home-app-icon" style="background:radial-gradient(circle at 30% 20%,#ff8fb5 0%,#ff2f7d 38%,#7a1fa2 100%)"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="13.5" cy="13.5" r="8.3" stroke="#fff" stroke-width="2.5"/><path d="M19.5 19.5 27.2 27.2" stroke="#fff" stroke-width="2.9" stroke-linecap="round"/><rect x="9.4" y="8.4" width="8.2" height="10.2" rx="2.5" fill="#fff"/><rect x="10.7" y="9.8" width="5.6" height="3.4" rx="1.3" fill="#7a1fa2"/><rect x="10.4" y="13.2" width="6.2" height="1.2" rx="0.6" fill="#b026ff"/><circle cx="9.7" cy="17.2" r="1.15" fill="#fff"/><circle cx="17.3" cy="17.2" r="1.15" fill="#fff"/></svg></span>' +
                                         '<span class="ch-home-app-name">PeekBro</span>' +
                                     '</button>' +
+                                    '<button type="button" class="ch-home-app" data-app="vybe" onpointerdown="event.preventDefault();cityPhoneSetApp(\'vybe\')">' +
+                                        '<span class="ch-home-app-icon" style="background:linear-gradient(160deg,#ff5fa2 0%,#a04bff 55%,#3b1a7a 100%)"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M7 8.5C7 7.1 8.1 6 9.5 6h13C23.9 6 25 7.1 25 8.5v9c0 1.4-1.1 2.5-2.5 2.5H15l-5.2 4.2c-.7.6-1.8.1-1.8-.8V20h-.5C8.1 20 7 18.9 7 17.5z" fill="#fff"/><path d="M11.5 10.5l4.5 5.2 4.5-5.2" stroke="#a04bff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+                                        '<span class="ch-home-app-name">Vybe</span>' +
+                                    '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="chatgpt" onpointerdown="event.preventDefault();cityPhoneSetApp(\'chatgpt\')">' +
                                         '<span class="ch-home-app-icon"><img src="icons/chatgpt-app.png" alt="ChatGPT"></span>' +
                                         '<span class="ch-home-app-name">ChatGPT</span>' +
@@ -35241,6 +36001,22 @@
                             '<div class="ch-phone-jobs" id="chPhonePeekBro">' +
                                 '<div class="ch-jobs-head"><span class="ch-jobs-title">PeekBro</span><span class="ch-jobs-count" id="chPeekCount">SCAN</span></div>' +
                                 '<div class="ch-jobs-list" id="chPeekList"></div>' +
+                            '</div>' +
+                            '<div class="ch-phone-jobs ch-vybe" id="chPhoneVybe">' +
+                                '<div class="ch-vybe-head"><span class="ch-vybe-logo">Vybe</span><div class="ch-vybe-head-actions">' +
+                                    '<button type="button" class="ch-vybe-hbtn" onpointerdown="event.preventDefault();cityVybeRefresh()" aria-label="Load 10 new posts"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.8 2.2v2.9h-2.9"/></svg></button>' +
+                                    '<button type="button" class="ch-vybe-hbtn ch-vybe-plus" onpointerdown="event.preventDefault();cityVybeComposeOpen()" aria-label="New post"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button>' +
+                                '</div></div>' +
+                                '<div class="ch-vybe-tags" id="chVybeTags"></div>' +
+                                '<div class="ch-vybe-feed" id="chVybeFeed"></div>' +
+                                '<div class="ch-vybe-overlay" id="chVybePostView"></div>' +
+                                '<div class="ch-vybe-overlay" id="chVybeCompose">' +
+                                    '<div class="ch-vybe-ov-head"><button type="button" class="ch-vybe-back" onpointerdown="event.preventDefault();cityVybeComposeClose()" aria-label="Back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button><span class="ch-vybe-ov-title">New Vybe</span></div>' +
+                                    '<div class="ch-vybe-compose-box">' +
+                                        '<textarea id="chVybeInput" class="ch-vybe-compose-input" maxlength="140" placeholder="What is happening in New Vespera?" oninput="cityVybeComposeInput(this)"></textarea>' +
+                                        '<div class="ch-vybe-compose-foot"><span class="ch-vybe-compose-count" id="chVybeCount">0/140</span><div class="ch-vybe-compose-btns"><button type="button" class="ch-vybe-btn" onpointerdown="event.preventDefault();cityVybeComposeClose()">Cancel</button><button type="button" class="ch-vybe-btn is-post" id="chVybeSendBtn" disabled onpointerdown="event.preventDefault();cityVybePost()">Post</button></div></div>' +
+                                    '</div>' +
+                                '</div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs ch-display-app" id="chPhoneDisplay">' +
                                 '<div class="ch-display-nav"><span class="ch-display-nav-title">Display &amp; Brightness</span><span class="ch-display-nav-spacer"></span></div>' +
@@ -36144,6 +36920,15 @@
         }
     }
     window.cityPhoneSetApp = cityPhoneSetApp;
+    window.cityVybeLike = cityVybeLike;
+    window.cityVybeCommentOpen = cityVybeCommentOpen;
+    window.cityVybeCommentClose = cityVybeCommentClose;
+    window.cityVybeTag = cityVybeTag;
+    window.cityVybeRefresh = cityVybeRefresh;
+    window.cityVybeComposeOpen = cityVybeComposeOpen;
+    window.cityVybeComposeClose = cityVybeComposeClose;
+    window.cityVybeComposeInput = cityVybeComposeInput;
+    window.cityVybePost = cityVybePost;
     window.cityChatGptContinue = cityChatGptContinue;
     window.cityChatGptMenu = cityChatGptMenu;
     window.cityChatGptNewChat = cityChatGptNewChat;
