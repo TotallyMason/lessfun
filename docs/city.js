@@ -3107,6 +3107,654 @@
             }));
         } catch (e) {}
     }
+    // ===== Story Mode: The Vespera Job =====
+    function storyPt(i, j, dx, dy) {
+        return { x: (i + 0.5) * CELL + (dx || 0), y: (j + 0.5) * CELL + (dy || 0) };
+    }
+    function storyStepPoint(step) {
+        return storyPt(step.i, step.j, step.dx, step.dy);
+    }
+    var STORY_ENEMY_SPOTS = [[-94, -54], [-32, -98], [44, -96], [102, -48], [-110, 24], [-54, 88], [44, 96], [112, 46], [0, -44], [0, 54]];
+    var STORY_MISSIONS = [
+        {
+            chapter: 1, chapterName: 'Bad Debts', title: 'A Favor for Marco',
+            steps: [
+                { type: 'talk', name: 'Marco', i: 2, j: 0, r: 100, text: 'Meet Marco at the corner', line: 'You made it. Tony owes me a briefcase and he has gone quiet. Take my red sports car parked two blocks south. Then go to Tony at 6th and 3rd and bring the briefcase back.' },
+                { type: 'steal', i: 2, j: 2, style: 'sports', color: '#ff4d6d', text: 'Take the red sports car' },
+                { type: 'goto', i: 6, j: 3, r: 160, needCar: true, text: 'Drive to the meeting with Tony' },
+                { type: 'talk', name: 'Tony', i: 6, j: 3, r: 110, text: 'Ask Tony for the briefcase', line: 'Marco sent you? I do not have his money. Boys! Deal with this clown.' },
+                { type: 'fight', i: 6, j: 3, waves: [4], text: 'Take down the goons' },
+                { type: 'choice', i: 6, j: 3, text: 'Decide what happens to Tony', heading: 'Tony is beaten', prompt: 'Tony is on his knees, begging for another chance. What do you do?', options: [
+                    { label: 'Let Tony go', flag: 'tony', value: 'spare', toast: 'You let Tony go. He will remember this.', sayName: 'Story', say: 'Tony nods and runs. Maybe he remembers this.' },
+                    { label: 'Finish him', flag: 'tony', value: 'kill', toast: 'Tony is finished. His crew will come for payback.', sayName: 'Story', say: 'Tony goes down. His crew will come for payback.' }
+                ] },
+                { type: 'take', i: 6, j: 3, dx: 150, dy: 120, r: 48, text: 'Grab the briefcase' }
+            ]
+        },
+        {
+            chapter: 1, chapterName: 'Bad Debts', title: 'Tony Crew',
+            steps: [
+                { type: 'goto', i: 10, j: 6, r: 170, text: 'Drive to the depot on 10th' },
+                { type: 'fight', i: 10, j: 6, waves: [4, 4], text: 'Wipe out the crew' },
+                { type: 'take', i: 10, j: 6, dx: -140, dy: 120, r: 48, text: 'Grab the cash stash' }
+            ]
+        },
+        {
+            chapter: 1, chapterName: 'Bad Debts', title: 'Lay Low',
+            steps: [
+                { type: 'goto', i: -2, j: 5, r: 160, text: 'Drive to the safehouse in Port Gellhorn' },
+                { type: 'talk', name: 'Lena', i: -2, j: 5, r: 100, text: 'Talk to Lena', line: 'Tony is finished, but Marco is not done with you. There is a package at the old strip mall on 8th. Take it to the drop at 15th and 10th. Keep your gun close.' }
+            ]
+        },
+        {
+            chapter: 2, chapterName: 'Port Gellhorn Run', title: 'The Package',
+            steps: [
+                { type: 'goto', i: -8, j: 8, r: 170, text: 'Reach the stash house' },
+                { type: 'fight', i: -8, j: 8, waves: [4, 4], text: 'Clear the guards' },
+                { type: 'take', i: -8, j: 8, dx: 140, dy: 130, r: 48, text: 'Grab the package' },
+                { type: 'goto', i: -15, j: 10, r: 170, text: 'Deliver the package to the drop' }
+            ]
+        },
+        {
+            chapter: 2, chapterName: 'Port Gellhorn Run', title: 'The Buyer',
+            steps: [
+                { type: 'goto', i: -12, j: 13, r: 170, text: 'Meet the buyer at the docks' },
+                { type: 'talk', name: 'Eddie', i: -12, j: 13, r: 100, text: 'Talk to Eddie', line: 'The package is short. That is your problem now. Boys, take it off him.' },
+                { type: 'fight', i: -12, j: 13, waves: [5], text: 'Deal with Eddie and his men' },
+                { type: 'choice', i: -12, j: 13, text: 'Decide what to do with Eddie', heading: 'Eddie offers a deal', prompt: 'Eddie holds up a bag of yen and asks you to walk away. What do you do?', options: [
+                    { label: 'Take the payment', flag: 'eddie', value: 'pay', toast: 'You take the payment and leave Eddie breathing.', sayName: 'Story', say: 'Eddie nods and backs off. A clean deal.' },
+                    { label: 'Rob him blind', flag: 'eddie', value: 'rob', cash: y(9000), toast: 'You take the payment and his stash. Eddie will not forget.', sayName: 'Story', say: 'You empty Eddie and leave him on the dock. He will remember.' }
+                ] },
+                { type: 'take', i: -12, j: 13, dx: 150, dy: -120, r: 48, text: 'Take the payment' }
+            ]
+        },
+        {
+            chapter: 2, chapterName: 'Port Gellhorn Run', title: 'Hot Cargo',
+            steps: [
+                { type: 'goto', i: -20, j: 8, r: 170, text: 'Go to the cargo yard' },
+                { type: 'fight', i: -20, j: 8, waves: [4, 4], text: 'Clear the cargo yard' },
+                { type: 'steal', i: -20, j: 8, style: 'van', color: '#e9edf2', text: 'Steal the white van' },
+                { type: 'goto', i: -27, j: -8, r: 190, needCar: true, text: 'Drive the van to the freight drop' }
+            ]
+        },
+        {
+            chapter: 3, chapterName: 'Vice City Hustle', title: 'Meet Rico',
+            steps: [
+                { type: 'goto', i: -6, j: 12, r: 160, text: 'Meet Rico outside the casino' },
+                { type: 'talk', name: 'Rico', i: -6, j: 12, r: 100, text: 'Talk to Rico', line: 'You want real money? Viktor keeps a ledger inside the Mirage vault at 0 and 17. Hit the guards, grab the ledger, and bring it to my drop at 8th and 12th.' }
+            ]
+        },
+        {
+            chapter: 3, chapterName: 'Vice City Hustle', title: 'Casino Vault',
+            steps: [
+                { type: 'goto', i: 0, j: 17, r: 170, text: 'Go to the Mirage casino vault' },
+                { type: 'fight', i: 0, j: 17, waves: [5], text: 'Take out the vault guards' },
+                { type: 'take', i: 0, j: 17, dx: 160, dy: 120, r: 48, text: 'Grab the ledger' },
+                { type: 'goto', i: 8, j: 12, r: 170, text: 'Bring the ledger to the drop' }
+            ]
+        },
+        {
+            chapter: 3, chapterName: 'Vice City Hustle', title: 'The Collector',
+            steps: [
+                { type: 'goto', i: 16, j: -4, r: 170, text: 'Go to the jewelry store' },
+                { type: 'fight', i: 16, j: -4, waves: [5, 4], text: 'Take out the store guards' },
+                { type: 'take', i: 16, j: -4, dx: -150, dy: 130, r: 48, text: 'Grab the diamonds' },
+                { type: 'goto', i: 8, j: -2, r: 170, text: 'Deliver the diamonds to Rico' }
+            ]
+        },
+        {
+            chapter: 4, chapterName: 'The Fixer', title: 'Abe the Lawyer',
+            steps: [
+                { type: 'goto', i: -12, j: 4, r: 160, text: 'Meet Abe the lawyer' },
+                { type: 'talk', name: 'Abe', i: -12, j: 4, r: 100, text: 'Talk to Abe', line: 'I can make every charge disappear, but first I need the evidence file from the old office at 9th and 2nd. Bring it here and we are square.' }
+            ]
+        },
+        {
+            chapter: 4, chapterName: 'The Fixer', title: 'The Evidence',
+            steps: [
+                { type: 'goto', i: -8, j: -2, r: 170, text: 'Reach the old office' },
+                { type: 'fight', i: -8, j: -2, waves: [4, 4, 4], text: 'Clear the office guards' },
+                { type: 'take', i: -8, j: -2, dx: 140, dy: -120, r: 48, text: 'Grab the evidence file' },
+                { type: 'choice', i: -8, j: -2, text: 'Decide what to do with the evidence file', heading: 'Abe wants the file', prompt: 'The evidence file is in your hands. Abe is waiting. What do you do?', options: [
+                    { label: 'Hand Abe the file', flag: 'abe', value: 'give', toast: 'You will hand Abe the file.', sayName: 'Story', say: 'You decide to hand the file to Abe. For now.' },
+                    { label: 'Keep it as leverage', flag: 'abe', value: 'keep', toast: 'You keep the file. Abe will not like this.', sayName: 'Story', say: 'You keep the file as leverage. Nobody else knows.' }
+                ] },
+                { type: 'goto', i: -12, j: 4, r: 170, text: 'Bring the file back to Abe' }
+            ]
+        },
+        {
+            chapter: 4, chapterName: 'The Fixer', title: 'Mega Mundo',
+            steps: [
+                { type: 'goto', i: 12, j: -10, r: 170, text: 'Go to the Mega Mundo studio' },
+                { type: 'talk', name: 'Abe', i: 12, j: -10, r: 100, text: 'Meet Abe at the studio', line: 'The blackmail tape is inside the Mega Mundo security office. It is the only thing keeping Viktor from burying us both.' },
+                { type: 'fight', i: 12, j: -10, waves: [5, 4], text: 'Fight through studio security' },
+                { type: 'take', i: 12, j: -10, dx: -150, dy: -110, r: 48, text: 'Grab the blackmail tape' },
+                { type: 'goto', i: 8, j: -2, r: 170, text: 'Take the tape to the safehouse' }
+            ]
+        },
+        {
+            chapter: 5, chapterName: 'End of the Road', title: 'The Inside Man',
+            steps: [
+                { type: 'goto', i: -15, j: 14, r: 170, text: 'Meet the inside man at the precinct' },
+                { type: 'talk', name: 'Reyes', i: -15, j: 14, r: 100, text: 'Talk to Captain Reyes', line: 'Viktor is in the penthouse at 0 and 17. Take the hard drive from his office and I can protect you. Do not make me regret this.' },
+                { type: 'choice', i: -15, j: 14, text: 'Decide whether to trust Reyes', heading: 'Reyes offers a deal', prompt: 'Captain Reyes says he can protect you if you bring him the drive. Do you trust him?', options: [
+                    { label: 'Trust Reyes', flag: 'reyes', value: 'trust', toast: 'You will trust Reyes. One chance.', sayName: 'Story', say: 'You shake Reyes on it. One chance.' },
+                    { label: 'Refuse the deal', flag: 'reyes', value: 'refuse', toast: 'You refuse Reyes. You are on your own.', sayName: 'Story', say: 'You walk out on Reyes. No backup now.' }
+                ] }
+            ]
+        },
+        {
+            chapter: 5, chapterName: 'End of the Road', title: 'The Penthouse',
+            steps: [
+                { type: 'goto', i: 0, j: 17, r: 170, text: 'Reach the penthouse' },
+                { type: 'fight', i: 0, j: 17, waves: [4, 4, 4], boss: true, text: 'Take down Viktor and his guards' },
+                { type: 'take', i: 0, j: 17, dx: 160, dy: 110, r: 48, text: 'Grab the hard drive' }
+            ]
+        },
+        {
+            chapter: 5, chapterName: 'End of the Road', title: 'The Getaway',
+            steps: [
+                { type: 'steal', i: 1, j: 15, style: 'sports', color: '#5fe7ff', text: 'Take the blue getaway car' },
+                { type: 'goto', i: 27, j: 8, r: 190, needCar: true, text: 'Drive to the marina' },
+                { type: 'fight', i: 27, j: 8, waves: [5, 4], text: 'Clear the dock' },
+                { type: 'choice', i: 27, j: 8, text: 'Decide what to do with the hard drive', heading: 'The hard drive is hot', prompt: 'The dock is clear. The drive can make you rich, free, or dead. What do you do?', options: [
+                    { label: 'Give the drive to Reyes', flag: 'final', value: 'reyes', toast: 'You keep your deal with Reyes.' },
+                    { label: 'Sell it to Rico', flag: 'final', value: 'rico', toast: 'Rico will pay a fortune for the drive.' },
+                    { label: 'Keep it and run', flag: 'final', value: 'run', toast: 'You keep the drive and head for the road.' },
+                    { label: 'Burn it', flag: 'final', value: 'destroy', toast: 'You strike a match. The drive will burn.' }
+                ] }
+            ]
+        }
+    ];
+    var STORY_ENDINGS = [
+        { id: 'clean-exit', title: 'Clean Exit', quality: 'GOOD', desc: 'Reyes keeps his word. The charges vanish, the drive goes into evidence, and you get a new name. Every bridge you spared is still standing.' },
+        { id: 'witness-protection', title: 'Witness Protection', quality: 'GOOD', desc: 'You testify, Reyes delivers, and you get a new life far from the neon. Some people from your past will never call again.' },
+        { id: 'cut-loose', title: 'Cut Loose', quality: 'FINE', desc: 'Reyes gets his conviction. You get a bus ticket and a new name. Nobody in New Vespera will miss you.' },
+        { id: 'double-cross', title: 'The Double Cross', quality: 'BAD', desc: 'You refused Reyes, then handed him the drive anyway. He takes it and books you for everything on it.' },
+        { id: 'loose-end', title: 'The Loose End', quality: 'BAD', desc: 'You kept the evidence file, so Reyes cannot let you walk. You are arrested and the file disappears.' },
+        { id: 'city-king', title: 'City King', quality: 'GOOD', desc: 'Rico makes you a partner. You run the marina, the clubs, and the streets. Nobody gets left behind.' },
+        { id: 'made-man', title: 'Made Man', quality: 'FINE', desc: 'Rico pays well and gives you a seat at his table. It is a cage made of gold.' },
+        { id: 'double-crossed', title: 'Double Crossed', quality: 'BAD', desc: 'Rico saw how you treat people. He pays you in lead, not yen.' },
+        { id: 'loose-cannon', title: 'Loose Cannon', quality: 'BAD', desc: 'Rico learns you kept the file. He takes the drive and leaves you in the marina.' },
+        { id: 'neon-sunset', title: 'Neon Sunset', quality: 'GOOD', desc: 'You keep the drive, take the money, and drive out with the people you trusted. New Vespera fades in the mirror.' },
+        { id: 'road-to-nowhere', title: 'Road to Nowhere', quality: 'FINE', desc: 'You get out alive, but the money is thin and the road is long. At least nobody owns you.' },
+        { id: 'lone-ghost', title: 'Lone Ghost', quality: 'BAD', desc: 'Nobody waits for you. The city forgets your name by morning.' },
+        { id: 'hunted', title: 'Hunted', quality: 'BAD', desc: 'You kept the evidence. Rico and Reyes both want you. They catch you at the bridge.' },
+        { id: 'quiet-life', title: 'Quiet Life', quality: 'GOOD', desc: 'The drive turns to ash. Reyes keeps his word and you get a quiet life with a clean name.' },
+        { id: 'smoke-and-mirrors', title: 'Smoke and Mirrors', quality: 'FINE', desc: 'The drive burns. You walk away with your life and your secrets, but the city keeps its own.' },
+        { id: 'ashes', title: 'Ashes', quality: 'BAD', desc: 'You burn the drive with nobody guarding your back. Viktor and his people find you before dawn.' },
+        { id: 'burn-it-down', title: 'Burn It Down', quality: 'BAD', desc: 'No protector, no leverage, and no way out. The fire takes the drive and you.' }
+    ];
+    var STORY_ENDINGS_KEY = 'lessfun_city_story_endings';
+    function storyLoadEndings() {
+        try { var a = JSON.parse(localStorage.getItem(STORY_ENDINGS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+    }
+    function storyRecordEnding(id) {
+        var a = storyLoadEndings();
+        var isNew = a.indexOf(id) < 0;
+        if (isNew) { a.push(id); try { localStorage.setItem(STORY_ENDINGS_KEY, JSON.stringify(a)); } catch (e) {} }
+        return { isNew: isNew, count: a.length };
+    }
+    function storyResolveEnding(f) {
+        f = f || {};
+        var tony = f.tony || '', eddie = f.eddie || '', abe = f.abe || '', reyes = f.reyes || '', fin = f.final || '';
+        var bothGood = tony === 'spare' && eddie === 'pay';
+        var bothBad = tony === 'kill' && eddie === 'rob';
+        var id = '';
+        if (fin === 'reyes') {
+            if (reyes !== 'trust') id = 'double-cross';
+            else if (abe === 'keep') id = 'loose-end';
+            else if (bothGood) id = 'clean-exit';
+            else if (bothBad) id = 'cut-loose';
+            else id = 'witness-protection';
+        } else if (fin === 'rico') {
+            if (abe === 'keep') id = 'loose-cannon';
+            else if (bothBad) id = 'double-crossed';
+            else if (bothGood) id = 'city-king';
+            else id = 'made-man';
+        } else if (fin === 'run') {
+            if (abe === 'keep') id = 'hunted';
+            else if (bothGood && reyes === 'trust') id = 'neon-sunset';
+            else if (bothBad) id = 'lone-ghost';
+            else id = 'road-to-nowhere';
+        } else if (fin === 'destroy') {
+            if (reyes !== 'trust') id = (abe === 'keep') ? 'burn-it-down' : 'ashes';
+            else if (abe === 'keep') id = 'smoke-and-mirrors';
+            else if (tony === 'spare' || eddie === 'pay') id = 'quiet-life';
+            else id = 'smoke-and-mirrors';
+        }
+        for (var i = 0; i < STORY_ENDINGS.length; i++) if (STORY_ENDINGS[i].id === id) return STORY_ENDINGS[i];
+        return STORY_ENDINGS[STORY_ENDINGS.length - 1];
+    }
+    function storySpawnPed(name, x, y, opts) {
+        opts = opts || {};
+        var ped = makePed(0, 0, 0);
+        ped.story = true;
+        ped.storyEnemy = !!opts.enemy;
+        ped.storyBoss = false;
+        ped.storyHp = 1;
+        ped.name = name || 'Local';
+        ped.lines = [''];
+        ped.x = x; ped.y = y;
+        ped.angle = opts.enemy ? -Math.PI / 2 : Math.PI;
+        ped.speed = 0; ped.scooter = false; ped.free = false; ped.cross = null; ped.bag = false; ped.state = 'walk'; ped.down = 0; ped.dead = false;
+        ped.color = opts.color || (opts.enemy ? '#4a3b55' : '#1f6f7a');
+        ped.pants = opts.enemy ? '#141014' : '#16202a';
+        ped.hair = '#101014';
+        ped.bi = 0; ped.bj = 0; ped.s = 0; ped.dir = 1;
+        S.peds.push(ped);
+        return ped;
+    }
+    function storyKillPed(ped, hitVx, hitVy) {
+        if (!ped || ped.dead) return;
+        ped.dead = true;
+        if (S.story) S.story.kills = (S.story.kills || 0) + 1;
+        ped.state = 'down';
+        ped.down = 9999;
+        ped.landT = 0.26;
+        ped.z = 0; ped.vz = 0; ped.spin = 0;
+        ped.angle = Math.atan2(ped.y - playerY(), ped.x - playerX()) + rnd(-0.4, 0.4);
+        for (var bi = 0; bi < 9; bi++) {
+            part(ped.x + rnd(-4, 4), ped.y + rnd(-4, 4), rnd(-120, 120), rnd(-120, 120), rnd(0.2, 0.5), rnd(1.2, 2.8), bi % 3 === 0 ? '#ff4d6d' : (bi % 3 === 1 ? '#ffb0bb' : '#ffd166'), bi % 3 === 0 ? 'blood' : 'spark');
+        }
+        for (var di = 0; di < 4; di++) part(ped.x + rnd(-8, 8), ped.y + rnd(-8, 8), rnd(-40, 40), rnd(-40, 40), rnd(0.25, 0.45), rnd(1.4, 3), '#d8d3ca', 'smoke');
+        playSfx('crash', 0.24, 1.35, 0.3);
+    }
+    function storyClearStoryPeds() {
+        for (var i = S.peds.length - 1; i >= 0; i--) {
+            if (S.peds[i] && S.peds[i].story) S.peds.splice(i, 1);
+        }
+        if (S.story) { S.story.enemies = []; S.story.contact = null; }
+    }
+    function storyAliveEnemies() {
+        var st = S.story, n = 0;
+        if (!st || !st.enemies) return 0;
+        for (var i = 0; i < st.enemies.length; i++) {
+            var e = st.enemies[i];
+            if (e && !e.dead && e.state !== 'down' && e.state !== 'thrown') n++;
+        }
+        return n;
+    }
+    function storySpawnWave(step) {
+        var st = S.story;
+        if (!st) return;
+        var waves = (st.waves && st.waves.length) ? st.waves : (step.waves || []);
+        var count = waves[st.wave] || 0;
+        var pt = storyStepPoint(step);
+        var lastWave = st.wave === waves.length - 1;
+        for (var i = 0; i < count; i++) {
+            var o = STORY_ENEMY_SPOTS[i % STORY_ENEMY_SPOTS.length];
+            var fixed = pushCircle(pt.x + o[0], pt.y + o[1], 12);
+            var boss = !!(step.boss && lastWave && i === count - 1);
+            var e = storySpawnPed(boss ? 'Viktor' : 'Guard', fixed.x, fixed.y, { enemy: true, color: boss ? '#b3243d' : '#4a3b55' });
+            e.storyBoss = boss;
+            e.storyHp = boss ? 4 : 1;
+            e.shootCd = rnd(0.8, 2.2);
+            st.enemies.push(e);
+        }
+    }
+    function storyHideChoice() {
+        var el = document.getElementById('chStoryChoice');
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+    }
+    function storyShowChoice(step) {
+        storyHideChoice();
+        var stageEl = document.getElementById('chStage');
+        if (!stageEl) return;
+        var opts = step.options || [];
+        var btns = '';
+        for (var i = 0; i < opts.length; i++) {
+            btns += '<button type="button" class="' + (i === 0 ? 'ch-play' : 'ch-back') + '" onclick="cityStoryChoice(' + i + ')">' + opts[i].label + '</button>';
+        }
+        var el = document.createElement('div');
+        el.id = 'chStoryChoice';
+        el.className = 'ch-over is-on';
+        el.innerHTML = '<div class="ch-over-card">' +
+            '<span class="ch-kicker" style="color:#c084fc;">CHOICE</span>' +
+            '<h2 style="font-size:clamp(22px,4vw,32px);">' + (step.heading || 'What do you do?') + '</h2>' +
+            '<p style="margin:0 0 16px;color:#c9d9e8;font:600 13px/1.55 system-ui,sans-serif;">' + (step.prompt || '') + '</p>' +
+            btns +
+        '</div>';
+        stageEl.appendChild(el);
+    }
+    function cityStoryChoice(idx) {
+        var st = S.story;
+        if (!st || !st.active) return;
+        var mission = STORY_MISSIONS[st.mission];
+        if (!mission) return;
+        var step = mission.steps[st.step];
+        if (!step || step.type !== 'choice') return;
+        var opt = step.options && step.options[idx];
+        if (!opt) return;
+        storyHideChoice();
+        if (opt.flag) st.flags[opt.flag] = opt.value;
+        if (opt.cash && S.player) S.player.cash += opt.cash;
+        if (opt.toast) toast(opt.toast, '#c084fc');
+        if (opt.say) speak(opt.sayName || 'Story', opt.say);
+        playSfx('door', 0.35, 1.1, 0.4);
+        storyCompleteStep();
+    }
+    function storyStartStep(mi, si, keepCheckpoint) {
+        var st = S.story;
+        if (!st) return;
+        var mission = STORY_MISSIONS[mi];
+        if (!mission) return;
+        var step = mission.steps[si];
+        if (!step) return;
+        st.mission = mi;
+        st.step = si;
+        st.wave = 0;
+        st.waves = step.waves ? step.waves.slice() : [];
+        storyClearStoryPeds();
+        if (!keepCheckpoint && S.player) {
+            st.checkpoint = { x: playerX(), y: playerY(), inCar: !!S.player.car, car: S.player.car || null };
+        }
+        if (step.type === 'steal') {
+            st.car = null;
+            var pt = storyStepPoint(step);
+            var c = addCar(pt.x, pt.y, 0, step.color || '#ff4d6d', 'parked', step.style || 'sports');
+            c.storyCar = true;
+            c.driver = 'none';
+            c.kind = 'parked';
+            st.car = c;
+        }
+        if (step.type === 'talk') {
+            var tp = storyStepPoint(step);
+            st.contact = storySpawnPed(step.name || 'Contact', tp.x, tp.y, { color: '#1f6f7a' });
+        }
+        if (step.type === 'fight') {
+            if (step.waves && step.waves.length) {
+                if (mi === 1 && st.flags.tony === 'kill') st.waves.push(4);
+                if (mi === 5 && st.flags.eddie === 'rob') st.waves.push(4);
+                if (mi === 11 && st.flags.abe === 'keep') st.waves.push(4);
+            }
+            st.enemies = [];
+            storySpawnWave(step);
+        }
+        var op = storyStepPoint(step);
+        S.mission = { stage: 'story', x: op.x, y: op.y, title: step.text || mission.title, timer: 0, reward: 0, target: null };
+        if (step.type === 'choice') storyShowChoice(step);
+    }
+    function storyStartMission(mi) {
+        var st = S.story;
+        if (!st) return;
+        var mission = STORY_MISSIONS[mi];
+        if (!mission) return;
+        if (st.chapter !== mission.chapter) {
+            st.chapter = mission.chapter;
+            st.chapterName = mission.chapterName;
+            toast('CHAPTER ' + mission.chapter + ' - ' + mission.chapterName.toUpperCase(), '#c084fc');
+            speak('CHAPTER ' + mission.chapter, mission.chapterName);
+        }
+        if (mi === 0) speak('STORY MODE', 'The Vespera Job. Find Marco at the corner.');
+        if (S.player) { S.player.hp = S.player.maxHp || 100; S._hpLast = S.player.hp; S.player.ammo = 12; S.player.reload = 0; }
+        storyStartStep(mi, 0, false);
+        toast('STORY - ' + mission.title, '#c084fc');
+    }
+    function storyCompleteStep() {
+        var st = S.story;
+        if (!st || !st.active) return;
+        var mission = STORY_MISSIONS[st.mission];
+        if (!mission) return;
+        var step = mission.steps[st.step];
+        if (!step) return;
+        if (step.type === 'steal') st.car = null;
+        st.step += 1;
+        if (st.step >= mission.steps.length) { storyMissionComplete(); return; }
+        storyStartStep(st.mission, st.step, false);
+        var next = mission.steps[st.step];
+        if (next.type === 'fight') toast('Ambush! - ' + next.text, '#ff6f91');
+        else if (next.type === 'talk') toast('Find ' + (next.name || 'the contact'), '#c084fc');
+    }
+    function storyMissionComplete() {
+        var st = S.story;
+        if (!st || !st.active) return;
+        var mission = STORY_MISSIONS[st.mission];
+        toast('Mission complete - ' + (mission ? mission.title : ''), '#7dffb0');
+        playSfx('door', 0.4, 1.2, 0.4);
+        if (S.player) {
+            S.player.cash += y(2500);
+            S.player.hp = S.player.maxHp || 100;
+            S._hpLast = S.player.hp;
+            S.player.ammo = 12;
+            S.player.reload = 0;
+        }
+        st.mission += 1;
+        if (st.mission >= STORY_MISSIONS.length) { storyFinish(); return; }
+        storyStartMission(st.mission);
+    }
+    function storyFinish() {
+        var st = S.story;
+        if (!st) return;
+        st.active = false;
+        st.done = true;
+        storyHideChoice();
+        storyClearStoryPeds();
+        S.mission = null;
+        S.waypoint = null;
+        S.wanted = 0;
+        try { clearPolice(); } catch (e) {}
+        S.started = false;
+        S.over = false;
+        var ending = storyResolveEnding(st.flags);
+        var found = storyRecordEnding(ending.id);
+        var qColor = ending.quality === 'GOOD' ? '#7dffb0' : (ending.quality === 'FINE' ? '#ffd166' : '#ff6f91');
+        var stageEl = document.getElementById('chStage');
+        if (!stageEl) return;
+        var old = document.getElementById('chStoryEnd');
+        if (old && old.parentNode) old.parentNode.removeChild(old);
+        var t = Math.max(0, Math.floor(S.time || 0));
+        var mm = Math.floor(t / 60), ss = t % 60;
+        var el = document.createElement('div');
+        el.id = 'chStoryEnd';
+        el.className = 'ch-over is-on';
+        el.innerHTML = '<div class="ch-over-card">' +
+            '<span class="ch-kicker" style="color:' + qColor + ';">' + ending.quality + ' ENDING' + (found.isNew ? ' · NEW' : '') + '</span>' +
+            '<h2>' + ending.title + '</h2>' +
+            '<p style="margin:0 0 14px;color:#c9d9e8;font:600 13px/1.55 system-ui,sans-serif;">' + ending.desc + '</p>' +
+            '<div class="ch-over-stats">' +
+                '<div><small>CHAPTERS</small><b>5</b></div>' +
+                '<div><small>MISSIONS</small><b>' + STORY_MISSIONS.length + '</b></div>' +
+                '<div><small>TIME</small><b>' + mm + ':' + (ss < 10 ? '0' : '') + ss + '</b></div>' +
+            '</div>' +
+            '<p style="margin:0 0 14px;color:#8ba1b4;font:700 11px/1.4 system-ui,sans-serif;">Kills: ' + (st.kills || 0) + ' · Endings found: ' + found.count + ' / ' + STORY_ENDINGS.length + '</p>' +
+            '<button type="button" class="ch-play" onclick="cityStartStory()">Play again</button>' +
+            '<button type="button" class="ch-back" onclick="closeGame()">Back to Games</button>' +
+        '</div>';
+        stageEl.appendChild(el);
+    }
+    function storyRetry() {
+        var st = S.story, p = S.player;
+        if (!st || !p) return;
+        storyClearStoryPeds();
+        S.bullets = [];
+        S.wanted = 0; S.wantedCool = 0;
+        try { clearPolice(); } catch (e) {}
+        var cp = st.checkpoint || { x: p.x, y: p.y, inCar: false, car: null };
+        if (cp.inCar) {
+            var car = cp.car;
+            if (!car || car.dead || S.cars.indexOf(car) < 0) car = addCar(cp.x, cp.y, 0, '#5fe7ff', 'parked', 'sports');
+            car.dead = false; car.health = carHealth(car.style); car.driver = 'player'; car.kind = 'player';
+            p.car = car; p.x = car.x; p.y = car.y; p.aim = car.angle || 0;
+        } else {
+            if (p.car) p.car = null;
+            p.x = cp.x; p.y = cp.y;
+        }
+        p.hp = p.maxHp || 100; S._hpLast = p.hp; p.bloody = false;
+        p.ammo = 12; p.reload = 0; p.fireCd = 0; p.hurtT = 0;
+        S.hurtFlash = 0; S.crashShake = 0;
+        S.anim = null;
+        toast('You went down - restarting the mission step', '#ff6f91');
+        storyStartStep(st.mission, st.step, true);
+    }
+    function storyInteract() {
+        var st = S.story;
+        if (!st || !st.active || !S.player || S.player.car) return false;
+        var mission = STORY_MISSIONS[st.mission];
+        if (!mission) return false;
+        var step = mission.steps[st.step];
+        if (!step || step.type !== 'talk') return false;
+        var tp = storyStepPoint(step);
+        if (len(S.player.x - tp.x, S.player.y - tp.y) > (step.r || 100)) return false;
+        speak(step.name || 'Contact', step.line || '...');
+        playSfx('door', 0.25, 1.5, 0.2);
+        storyCompleteStep();
+        return true;
+    }
+    function updateStory(dt) {
+        var st = S.story;
+        if (!st || !st.active) return;
+        st.t = (st.t || 0) + dt;
+        if (S.wanted > 0 || S.footCops.length || S.helis.length) {
+            S.wanted = 0; S.wantedCool = 0;
+            if (S.footCops.length || S.helis.length) clearPolice();
+        }
+        var mission = STORY_MISSIONS[st.mission];
+        if (!mission) return;
+        var step = mission.steps[st.step];
+        if (!step) return;
+        var label = step.text || mission.title;
+        var ox = 0, oy = 0, fightAlive = -1;
+        if (step.type === 'fight') {
+            var px = playerX(), py = playerY();
+            for (var i = 0; i < st.enemies.length; i++) {
+                var e = st.enemies[i];
+                if (!e || e.dead || e.state === 'down' || e.state === 'thrown') continue;
+                var dx = px - e.x, dy = py - e.y, d = len(dx, dy) || 1;
+                e.angle = Math.atan2(dy, dx);
+                e.anim += dt * 1.6;
+                if (e.shootCd > 0) e.shootCd -= dt;
+                if (d < 640 && e.shootCd <= 0 && lineClear(e.x, e.y, px, py)) {
+                    var aim = Math.atan2(dy, dx) + rnd(-0.075, 0.075);
+                    spawnBullet(e.x + Math.cos(aim) * 16, e.y + Math.sin(aim) * 16, aim, 820, 'cop');
+                    e.shootCd = e.storyBoss ? rnd(1.0, 1.7) : rnd(1.7, 2.9);
+                    playSfx('gun', clamp(1 - d / 1200, 0.08, 0.45), rnd(0.9, 1.08), 0.3, clamp((e.x - px) / 700, -1, 1));
+                }
+            }
+            fightAlive = storyAliveEnemies();
+            if (fightAlive === 0) {
+                var _waves = (st.waves && st.waves.length) ? st.waves : (step.waves || []);
+                if (st.wave + 1 < _waves.length) {
+                    st.wave++;
+                    storySpawnWave(step);
+                    toast('More guards incoming!', '#ff6f91');
+                    playSfx('door', 0.2, 0.8, 0.4);
+                } else {
+                    storyCompleteStep();
+                    return;
+                }
+            }
+            var fp = storyStepPoint(step);
+            ox = fp.x; oy = fp.y;
+            label = step.text + ' - ' + fightAlive + ' left';
+        } else if (step.type === 'goto') {
+            var gp = storyStepPoint(step);
+            ox = gp.x; oy = gp.y;
+            if (len(playerX() - ox, playerY() - oy) <= (step.r || 150) && (!step.needCar || S.player.car)) { storyCompleteStep(); return; }
+            if (step.needCar && !S.player.car) label = step.text + ' (in a car)';
+        } else if (step.type === 'talk') {
+            var tp = storyStepPoint(step);
+            ox = tp.x; oy = tp.y;
+            if (!S.player.car && len(S.player.x - ox, S.player.y - oy) < (step.r || 100)) label = 'Press E to talk to ' + (step.name || 'contact');
+        } else if (step.type === 'steal') {
+            var car = st.car;
+            if (car && !car.dead) { ox = car.x; oy = car.y; }
+            else { var sp2 = storyStepPoint(step); ox = sp2.x; oy = sp2.y; }
+            if (S.player.car === car) { storyCompleteStep(); return; }
+        } else if (step.type === 'take') {
+            var kp = storyStepPoint(step);
+            ox = kp.x; oy = kp.y;
+            if (len(playerX() - ox, playerY() - oy) <= (step.r || 46)) {
+                toast('Picked up ' + step.text.replace(/^Grab (the )?/i, ''), '#7dffb0');
+                storyCompleteStep();
+                return;
+            }
+        } else if (step.type === 'choice') {
+            var cp = storyStepPoint(step);
+            ox = cp.x; oy = cp.y;
+        }
+        var total = STORY_MISSIONS.length;
+        st.progress = clamp((st.mission + st.step / mission.steps.length) / total, 0, 1);
+        if (!S.mission || S.mission.stage !== 'story') S.mission = { stage: 'story', x: ox, y: oy, title: label, timer: 0, reward: 0, target: null };
+        else { S.mission.x = ox; S.mission.y = oy; S.mission.title = label; }
+    }
+    function drawStoryWorld(view) {
+        var st = S.story;
+        if (!st || !st.active) return;
+        var mission = STORY_MISSIONS[st.mission];
+        if (!mission) return;
+        var step = mission.steps[st.step];
+        if (!step) return;
+        var pulse = 1 + Math.sin(S.time * 5) * 0.12;
+        for (var i = 0; i < st.enemies.length; i++) {
+            var e = st.enemies[i];
+            if (!e || e.dead || e.state === 'down' || e.state === 'thrown') continue;
+            if (e.x < view.l - 40 || e.x > view.r + 40 || e.y < view.t - 40 || e.y > view.b + 40) continue;
+            ctx.strokeStyle = e.storyBoss ? 'rgba(255,60,90,.9)' : 'rgba(255,110,120,.75)';
+            ctx.lineWidth = e.storyBoss ? 4 : 2;
+            ctx.beginPath();
+            ctx.arc(e.x, e.y, (e.storyBoss ? 25 : 18) * pulse, 0, TAU);
+            ctx.stroke();
+            if (e.storyBoss) {
+                ctx.font = '800 11px ' + FONT;
+                ctx.textAlign = 'center';
+                ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(5,8,14,.9)'; ctx.strokeText('VIKTOR', e.x, e.y - 34);
+                ctx.fillStyle = '#ff8fa3'; ctx.fillText('VIKTOR', e.x, e.y - 34);
+                ctx.textAlign = 'left';
+            }
+        }
+        if (step.type === 'talk' && st.contact && !st.contact.dead) {
+            ctx.font = '800 11px ' + FONT;
+            ctx.textAlign = 'center';
+            ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(5,8,14,.9)'; ctx.strokeText(String(st.contact.name || 'Contact'), st.contact.x, st.contact.y - 34);
+            ctx.fillStyle = '#ffe2a0'; ctx.fillText(String(st.contact.name || 'Contact'), st.contact.x, st.contact.y - 34);
+            ctx.textAlign = 'left';
+        }
+        if (step.type === 'take') {
+            var kp = storyStepPoint(step);
+            if (kp.x >= view.l - 60 && kp.x <= view.r + 60 && kp.y >= view.t - 60 && kp.y <= view.b + 60) {
+                drawGlow(kp.x, kp.y, 54, '#ffd166', 0.3);
+                ctx.save();
+                ctx.translate(kp.x, kp.y);
+                ctx.rotate(0.18);
+                ctx.fillStyle = '#33270c';
+                ctx.strokeStyle = '#ffd166';
+                ctx.lineWidth = 2;
+                roundPath(ctx, -14, -10, 28, 20, 4);
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#ffe08a';
+                ctx.fillRect(-3, -10, 6, 20);
+                ctx.restore();
+            }
+        }
+    }
+    function cityStartStory() {
+        storyHideChoice();
+        var old = document.getElementById('chStoryEnd');
+        if (old && old.parentNode) old.parentNode.removeChild(old);
+        resetGame();
+        var menu = document.getElementById('chMenu');
+        if (menu) menu.classList.remove('is-on');
+        var over = document.getElementById('chOver');
+        if (over) over.classList.remove('is-on');
+        cityPaused = false;
+        cityPauseRestorePending = false;
+        var pz = document.getElementById('chPause');
+        if (pz) pz.classList.remove('is-on');
+        initAudio();
+        playArrivalJingle(0);
+        S.story = { active: true, done: false, mission: 0, step: 0, wave: 0, waves: [], chapter: 0, chapterName: '', enemies: [], contact: null, car: null, t: 0, progress: 0, checkpoint: null, flags: { tony: '', eddie: '', abe: '', reyes: '', final: '' }, kills: 0 };
+        S.heist = null;
+        S.heistCool = 999999;
+        S.started = true;
+        S.over = false;
+        S.joinNoTurnUntil = Date.now() + 5000;
+        S.hintT = 0;
+        S.wanted = 0;
+        S.wantedCool = 0;
+        lastFrame = 0;
+        storyStartMission(0);
+    }
     function resetGame() {
         keys = {};
         pointer.active = false;
@@ -3122,7 +3770,7 @@
         S.roadblockTimer = 0;
         S.hidden = false; S.redCd = 0; S.inBox = false;
         S.killReason = ''; S.wantedReason = '';
-        S.scene = 'city'; S.wh = null; S.whSave = null; S.whJob = null; S.talk = null; S.npcChat = null;
+        S.scene = 'city'; S.wh = null; S.whSave = null; S.whJob = null; S.talk = null; S.npcChat = null; S.story = null;
         S.footCops = []; S.footTimer = 0; S.arrestT = 0; S.jailed = false; S.jailT = 0; S.copCap = 5;
         var jailEl = document.getElementById('chJail');
         if (jailEl) jailEl.classList.remove('is-on');
@@ -13614,6 +14262,7 @@
             }
         }
         if (S.scene === 'wh') { whInteract(); return; }
+        if (storyInteract()) return;
         if (p.car && p.car.boat) {
             var otherBoat = nearestAIBoat(p.car.x, p.car.y, 160);
             if (otherBoat) { boardOtherBoat(otherBoat); return; }
@@ -14457,6 +15106,7 @@
         startMissionType(JOB_TYPE_KEYS[Math.floor(Math.random() * JOB_TYPE_KEYS.length)]);
     }
     function updateMission(dt) {
+        if (S.story && S.story.active) return;
         var m = S.mission;
         if (!m) return;
         if (m.stage === 'idle') {
@@ -14811,6 +15461,7 @@
         }
     }
     function crime(amount, reason) {
+        if (S.story && S.story.active) return;
         var before = Math.floor(S.wanted);
         S.wanted = clamp(S.wanted + amount, 0, 6);
         S.wantedCool = 7;
@@ -14838,7 +15489,7 @@
                 cityPhoneUpdateSignal();
             }
         }
-        if (S.started && !S.over && (!cityMp.active || isTotallyMasonCity()) && !S.tornado && !S.tornadoPending) {
+        if (S.started && !S.over && (!cityMp.active || isTotallyMasonCity()) && !S.tornado && !S.tornadoPending && !(S.story && S.story.active)) {
             if (!S.tornadoAutoT || S.tornadoAutoT <= 0) S.tornadoAutoT = 100 + Math.random() * 60;
             S.tornadoAutoT -= dt;
             if (S.tornadoAutoT <= 0) {
@@ -14847,7 +15498,7 @@
                 try { triggerTornado(_tspot.x, _tspot.y, true); } catch (e) { console.error(e); }
             }
         }
-        if (S.started && !S.over && (!cityMp.active || isTotallyMasonCity()) && !S.tsunami && !S.tsunamiPending) {
+        if (S.started && !S.over && (!cityMp.active || isTotallyMasonCity()) && !S.tsunami && !S.tsunamiPending && !(S.story && S.story.active)) {
             if (!S.tsunamiAutoT || S.tsunamiAutoT <= 0) S.tsunamiAutoT = 50 + Math.random() * 950;
             S.tsunamiAutoT -= dt;
             if (S.tsunamiAutoT <= 0) {
@@ -15241,6 +15892,7 @@
             cityVybeTick(chVybeT);
             chVybeT = 0;
         }
+        updateStory(dt);
         updateMission(dt);
         updateNav(dt);
         cityMpUpdate(dt);
@@ -19348,6 +20000,7 @@
         toast('Loot delivered \u00b7 +\u00a5' + payout.toLocaleString(), '#7dffb0');
     }
     function updateHeist(dt) {
+        if (S.story && S.story.active) { S.heist = null; return; }
         var h = S.heist;
         if (!h) {
             if (S.heistCool <= 0) S.heist = heistOffer();
@@ -27582,6 +28235,10 @@
     }
     function knockPed(ped, shot, hitVx, hitVy) {
         if (!ped || ped.state === 'down' || ped.state === 'thrown') return;
+        if (ped.story) {
+            if (ped.storyEnemy) storyKillPed(ped, hitVx, hitVy);
+            return;
+        }
         ped.state = 'thrown';
         ped.dead = true;
         if (ped.roadRage) { ped.roadRage = false; if (S.roadRagePed === ped) S.roadRagePed = null; }
@@ -27651,6 +28308,7 @@
         }
         for (var i = 0; i < S.peds.length; i++) {
             var ped = S.peds[i];
+            if (ped.story) continue;
             if (ped.mpWorld && cityMp.active && cityMp.id !== cityMp.hostId) {
                 if (ped.tx != null) {
                     ped.syncT = Math.max(0, (ped.syncT != null ? ped.syncT : 0) - dt);
@@ -27916,7 +28574,21 @@
             if (!hit && b.from === 'player') {
                 for (var j = 0; j < S.peds.length; j++) {
                     var ped = S.peds[j];
-                    if (ped.state !== 'down' && ped.state !== 'thrown' && len(ped.x - b.x, ped.y - b.y) < 13) { knockPed(ped, true, b.vx, b.vy); hit = true; break; }
+                    if (ped.state === 'down' || ped.state === 'thrown') continue;
+                    if (len(ped.x - b.x, ped.y - b.y) >= 13) continue;
+                    if (ped.story) {
+                        if (!ped.storyEnemy) continue;
+                        if (ped.storyHp > 1) {
+                            ped.storyHp -= 1;
+                            for (var sh = 0; sh < 5; sh++) part(b.x, b.y, rnd(-90, 90), rnd(-90, 90), rnd(0.1, 0.3), rnd(1, 2.6), '#ffd166', 'spark');
+                            playSfx('crash', 0.2, 1.4, 0.25);
+                            hit = true;
+                            break;
+                        }
+                    }
+                    knockPed(ped, true, b.vx, b.vy);
+                    hit = true;
+                    break;
                 }
             }
             if (!hit && S.scene === 'wh' && S.wh && S.wh.kind === 'gasstation') {
@@ -30704,6 +31376,7 @@
             ctx.lineCap = 'butt';
         }
         if (S.mission) drawMissionMarker(view);
+        if (S.story && S.story.active) drawStoryWorld(view);
         if (S.heist) drawHeistMarker(view);
         if (S.waypoint) {
             drawGlow(S.waypoint.x, S.waypoint.y, 110, '#ffd166', 0.34);
@@ -31188,7 +31861,7 @@
     function drawMissionMarker(view) {
         var m = S.mission;
         if (!m || (m.x < view.l - 120 || m.x > view.r + 120 || m.y < view.t - 120 || m.y > view.b + 120)) return;
-        var color = m.stage === 'deliver' ? '#7dffb0' : '#ffd166';
+        var color = m.stage === 'story' ? '#c084fc' : (m.stage === 'deliver' ? '#7dffb0' : '#ffd166');
         var pulse = 1 + Math.sin(S.time * 4) * 0.08;
         ctx.fillStyle = hexRgba(color, 0.12);
         ctx.beginPath();
@@ -31210,6 +31883,13 @@
             ctx.font = '700 11px ' + FONT;
             ctx.textAlign = 'center';
             ctx.fillText('JOB', m.x, m.y + 4);
+            ctx.textAlign = 'left';
+        } else if (m.stage === 'story') {
+            ctx.fillStyle = color;
+            ctx.font = '800 9px ' + FONT;
+            ctx.textAlign = 'center';
+            ctx.fillText('STORY', m.x, m.y + 3);
+            ctx.textAlign = 'left';
         }
     }
     function drawPickup(pk) {
@@ -34432,10 +35112,15 @@
             jobTitle = S.waypoint.name.toUpperCase();
             jobSub = Math.max(1, Math.round((S.nav.dist || 0) / 8)) + ' m · N TO CLEAR';
         }
+        if (S.story && S.story.active && m && m.stage === 'story') {
+            jobLabel = 'STORY · CH ' + S.story.chapter;
+            jobTitle = String(m.title || '').toUpperCase();
+            jobSub = String(S.story.chapterName || '').toUpperCase() + ' - ' + Math.max(1, Math.round((S.nav.dist || len(m.x - playerX(), m.y - playerY())) / 8)) + ' m';
+        }
         ctx.fillStyle = 'rgba(160,200,225,.62)';
         ctx.font = '800 8px ' + FONT;
         ctx.fillText(jobLabel, jobX, jobY + 18);
-        ctx.fillStyle = m && m.stage === 'deliver' ? '#a8ffcb' : '#ffe2a0';
+        ctx.fillStyle = m && m.stage === 'story' ? '#d9b8ff' : (m && m.stage === 'deliver' ? '#a8ffcb' : '#ffe2a0');
         ctx.font = '800 10px ' + FONT;
         var jobTitleMax = jobW - 12;
         var jobTitleText = jobTitle;
@@ -34445,11 +35130,11 @@
         ctx.font = '600 8px ' + FONT;
         ctx.fillText(jobSub, jobX, jobY + 62);
         if (m && m.stage !== 'idle') {
-            var jp = clamp(1 - m.timer / (m.stage === 'pickup' ? 78 : 58), 0, 1);
+            var jp = m.stage === 'story' ? clamp((S.story && S.story.progress) || 0, 0, 1) : clamp(1 - m.timer / (m.stage === 'pickup' ? 78 : 58), 0, 1);
             ctx.fillStyle = 'rgba(255,255,255,.09)';
             roundPath(ctx, jobX, jobY + 75, Math.max(20, jobW - 12), 4, 2);
             ctx.fill();
-            ctx.fillStyle = m.stage === 'deliver' ? '#a8ffcb' : '#ffd166';
+            ctx.fillStyle = m.stage === 'story' ? '#c084fc' : (m.stage === 'deliver' ? '#a8ffcb' : '#ffd166');
             roundPath(ctx, jobX, jobY + 75, Math.max(2, (jobW - 12) * jp), 4, 2);
             ctx.fill();
         }
@@ -35985,6 +36670,7 @@
     }
     function gameOver() {
         if (S.over) return;
+        if (S.story && S.story.active && !S.story.done) { storyRetry(); return; }
         S.over = true;
         S.started = false;
         S.heist = null;
@@ -36037,6 +36723,7 @@
         lastFrame = 0;
     }
     function cityRestart() {
+        if (S.story && S.story.active) { cityStartStory(); return; }
         var over = document.getElementById('chOver');
         if (over) over.classList.remove('is-on');
         cityPaused = false;
@@ -36085,7 +36772,7 @@
                                 '<h2>New Vespera</h2>' +
                                 '<button type="button" class="ch-play" onclick="cityStart()">Start game</button>' +
                                 '<button type="button" class="ch-back ch-mp" onclick="cityStartMultiplayer()">NVO · New Vespera Online</button>' +
-                                '<button type="button" class="ch-back" onclick="">Story Mode</button>' +
+                                '<button type="button" class="ch-back" onclick="cityStartStory()">Story Mode</button>' +
                                 '<button type="button" class="ch-back" onclick="closeGame()">Back to Games</button>' +
                                 '<div class="ch-best">Best haul <b id="chBest">\u00a50</b></div>' +
                             '</div>' +
@@ -37110,6 +37797,8 @@
     window.cityGameOver = gameOver;
     window.cityCleanup = cleanup;
     window.cityStart = cityStart;
+    window.cityStartStory = cityStartStory;
+    window.cityStoryChoice = cityStoryChoice;
     window.cityStartMultiplayer = cityStartMultiplayer;
     window.cityRestart = cityRestart;
     window.citySetPaused = citySetPaused;
