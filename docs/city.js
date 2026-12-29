@@ -12986,7 +12986,7 @@
         var car = nearestCar();
         if (!car) { toast('No car nearby', '#9fb3c8'); return; }
         if (cityGarageFull() && !car.garage) { toast('Garage full \u00b7 3 cars saved \u00b7 remove one first', '#ffd166'); return; }
-        var stolen = car.driver === 'ai';
+        var stolen = car.driver === 'ai' || (car.driver === 'none' && !car.garage);
         var dirX = -Math.sin(car.angle), dirY = Math.cos(car.angle);
         var doorOff = (car.h || 24) * 0.5 + 14;
         car.vx = car.vy = 0; car.speed = 0; car.driver = 'none'; car.ai = null;
