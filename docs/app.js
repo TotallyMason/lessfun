@@ -1735,7 +1735,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.913'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.914'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1749,7 +1749,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.913'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.914'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1831,7 +1831,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.913').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.914').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1839,7 +1839,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.913').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.914').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1849,7 +1849,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.913').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.914').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1857,7 +1857,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.913').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.914').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1865,7 +1865,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.913').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.914').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1874,7 +1874,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.913').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.914').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1882,7 +1882,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.913').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.914').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1891,7 +1891,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.913').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.914').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -3526,6 +3526,32 @@ function miloVfsWebDoc(entry, obj) {
     else html = shim + html;
     return html;
 }
+function miloThreeSceneFix(doc) {
+    var s = String(doc || '');
+    s = s.replace(/\bthree[ \t]+addons\//g, 'three/addons/');
+    s = s.replace(/\bthree[ \t]+examples\//g, 'three/examples/');
+    s = s.replace(/\bthree[ \t]+build\//g, 'three/build/');
+    s = s.replace(/\baddons[ \t]+\//g, 'addons/');
+    return s;
+}
+function miloThreeSceneProblems(doc) {
+    var s = String(doc || '');
+    var problems = [];
+    if (/MotionBlurPass/.test(s)) problems.push('MotionBlurPass does not exist in Three.js. Remove it and use EffectComposer and RenderPass named imports from three/addons/postprocessing/');
+    if (/\bTHREE\s*\.\s*(EffectComposer|RenderPass|UnrealBloomPass|OutputPass|ShaderPass|OrbitControls)\b/.test(s)) problems.push('THREE.EffectComposer / THREE.RenderPass / THREE.OrbitControls are undefined. Import them by name from three/addons/...');
+    var specs = [];
+    var re = /\b(?:from|import)\s*\(?\s*["']([^"'\n]+)["']/g;
+    var mm;
+    while ((mm = re.exec(s))) specs.push(mm[1]);
+    var re2 = /["']([^"'\n]*(?:three|addons\/|postprocessing\/|examples\/jsm)[^"'\n]*)["']\s*:/g;
+    while ((mm = re2.exec(s))) specs.push(mm[1]);
+    for (var i = 0; i < specs.length; i++) {
+        var p = specs[i];
+        if (/\s/.test(p) && /three|addons|postprocessing|controls|loaders|examples/.test(p)) problems.push('Module path "' + p + '" has a space. Use "/" instead so Three.js can load');
+    }
+    if (/\bfrom\s*["']three(\/|["'])/.test(s) && !/type\s*=\s*["']importmap["']/i.test(s)) problems.push('Three.js module imports need an import map before the module script: <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"}}</script>');
+    return problems;
+}
 function miloRunnerPreflight(doc) {
     return new Promise(function (resolve) {
         var iframe = document.createElement('iframe');
@@ -3562,10 +3588,16 @@ async function executeRunWeb(args) {
         return 'Error: HTML file not found: ' + entry + (htmls.length ? '. HTML files in VFS: ' + htmls.slice(0, 8).join(', ') : '. Create one with vfs_write first.');
     }
     if (/[.]html?$/i.test(entry) === false) return 'Error: entry must be an .html file: ' + entry;
-    var doc = miloVfsWebDoc(entry, obj);
+    var doc = miloThreeSceneFix(miloVfsWebDoc(entry, obj));
+    var sceneProblems = miloThreeSceneProblems(doc);
+    if (sceneProblems.length) {
+        return 'Error: 3D scene check failed: ' + sceneProblems.join('; ') + '. Fix the files and call run_web again.';
+    }
     var preflightErrors = await miloRunnerPreflight(doc);
     if (preflightErrors && preflightErrors.length) {
-        return 'Error: preview failed preflight check: ' + preflightErrors.join('; ') + '. Fix the script and call run_web again.';
+        var preflightMsg = 'Error: preview failed preflight check: ' + preflightErrors.join('; ') + '.';
+        if (/module specifier|import/i.test(preflightErrors.join(' '))) preflightMsg += ' Check the Three.js import map and use "/" (not a space) in every module path.';
+        return preflightMsg + ' Fix the script and call run_web again.';
     }
     if (typeof miloRunnerOpen === 'function') miloRunnerOpen(entry, doc);
     return 'Opened live preview for ' + entry + ' (' + doc.length + ' chars bundled). The player can now interact with the app in the preview panel. Call run_web again after editing files to reload.';
@@ -8084,11 +8116,11 @@ function buildUserContext() {
 // Then make sure the worker accepts that model id.
 var miloRouteOverride = null;
 var MILO_MODELS = [
-    { id: 'auto', label: 'Helios 2.6 Auto', desc: 'Smart router. Picks 120B, 600B, or 2.8T based on your question.', promptName: 'Helios 2.6 Auto', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
-    { id: 'base', label: 'Helios 2.6 120B', desc: 'Quick all-rounder. 50 tools, planning on, images on.', promptName: 'Helios 2.6 120B', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'autoplay', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'hardware_check', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio', 'stop_radio', 'vfs_list', 'vfs_read', 'vfs_write', 'vfs_edit', 'vfs_delete', 'vfs_mkdir', 'vfs_rename', 'vfs_copy', 'vfs_search', 'vfs_stat', 'vfs_tree', 'vfs_download', 'run_command', 'run_script', 'run_js', 'run_web'] },
-    { id: 'pro', label: 'Helios 2.6 Pro 600B', desc: 'Most reliable for hard questions. All 62 tools, images and planning.', promptName: 'Helios 2.6 Pro 600B', workerModel: 'step-5-preview', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
-    { id: 'ultra', label: 'Helios 2.6 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Helios 2.6 Ultra 2.8T', workerModel: 'kimi-k3.1-pro', temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: true, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null },
-    { id: 'o1', label: 'Helios o1 550B (Beta)', desc: 'Serious reasoning model. Uses at least 20 seconds of real model reasoning per turn. All tools, images on, stronger planning, self-check, source list, and longer memory.', promptName: 'Helios o1 550B (Beta)', workerModel: 'nemotron-3-ultra-550b-a55b', temperature: 0.2, maxSteps: 24, memory: 32, plan: true, vision: true, serious: true, priceSgd: 6, priceIn: 3, priceOut: 9, style: 'Before every answer or tool call, think deeply for at least 20 seconds of real reasoning. In your thinking, restate the goal and list the constraints, consider at least two approaches, check your facts, and look for mistakes. In the final answer, do not restate your goals or constraints; give only the answer. Be very serious and not friendly. Do not use emojis, jokes, small talk, exclamation marks, or friendly filler. Use a cold, direct, professional tone. Keep answers factual, complete, and concise. Then link your sources. Use tools when they help, and chain tools until the answer is solid. Show a short plan before you act when the task needs more than one step. For images, inspect them carefully before answering. For code, check edge cases and give working code. For math, show the key steps and verify the result. For research, use reliable sources and compare them. Call remember when the user shares a preference or personal fact to keep.', tools: null, reasoningEffort: 'high', chatTemplateKwargs: { enable_thinking: true, force_nonempty_content: true }, minReasonMs: 20000, selfCheck: true, sourceList: true }
+    { id: 'auto', label: 'Helios 2.6 Auto', desc: 'Smart router. Picks Base, Pro, or Ultra based on your question.', promptName: 'Helios 2.6 Auto', workerModel: 'qwen/qwen4-35b-a3b', effortValues: ['low', 'high'], temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
+    { id: 'base', label: 'Helios 2.6 120B', desc: 'Quick all-rounder. 50 tools, planning on, images on.', promptName: 'Helios 2.6 120B', workerModel: 'qwen/qwen4-35b-a3b', effortValues: ['low', 'high'], temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'autoplay', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'hardware_check', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio', 'stop_radio', 'vfs_list', 'vfs_read', 'vfs_write', 'vfs_edit', 'vfs_delete', 'vfs_mkdir', 'vfs_rename', 'vfs_copy', 'vfs_search', 'vfs_stat', 'vfs_tree', 'vfs_download', 'run_command', 'run_script', 'run_js', 'run_web'] },
+    { id: 'pro', label: 'Helios 2.6 Pro 600B', desc: 'Most reliable for hard questions. All 62 tools, images and planning.', promptName: 'Helios 2.6 Pro 600B', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
+    { id: 'ultra', label: 'Helios 2.6 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Helios 2.6 Ultra 2.8T', workerModel: 'poolside/laguna-xs-2.1', noReasoningEffort: true, temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: false, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null },
+    { id: 'o1', label: 'Helios o1 550B (Beta)', desc: 'Serious reasoning model. Uses at least 20 seconds of real model reasoning per turn. All tools, stronger planning, self-check, source list, and longer memory.', promptName: 'Helios o1 550B (Beta)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.2, maxSteps: 24, memory: 32, plan: true, vision: false, serious: true, priceSgd: 6, priceIn: 3, priceOut: 9, style: 'Before every answer or tool call, think deeply for at least 20 seconds of real reasoning. In your thinking, restate the goal and list the constraints, consider at least two approaches, check your facts, and look for mistakes. In the final answer, do not restate your goals or constraints; give only the answer. Be very serious and not friendly. Do not use emojis, jokes, small talk, exclamation marks, or friendly filler. Use a cold, direct, professional tone. Keep answers factual, complete, and concise. Then link your sources. Use tools when they help, and chain tools until the answer is solid. Show a short plan before you act when the task needs more than one step. For images, inspect them carefully before answering. For code, check edge cases and give working code. For math, show the key steps and verify the result. For research, use reliable sources and compare them. Call remember when the user shares a preference or personal fact to keep.', tools: null, reasoningEffort: 'high', chatTemplateKwargs: { enable_thinking: true, force_nonempty_content: true }, minReasonMs: 20000, selfCheck: true, sourceList: true }
 ];
 function miloModelId() {
     try {
@@ -8150,8 +8182,11 @@ function miloRouterPick(message, hasImages) {
     for (var t = 0; t < toolCues.length; t++) if (m.indexOf(toolCues[t]) !== -1) score += 1;
     if (score < 0) score = 0;
     if (score > 4) score = 4;
-    var ids = ['base', 'base', 'pro', 'pro', 'ultra'];
-    var want = ids[score];
+    var want;
+    if (hasImages) want = 'pro';
+    else if (score >= 4) want = 'ultra';
+    else if (score >= 2) want = 'pro';
+    else want = 'base';
     for (var j = 0; j < MILO_MODELS.length; j++) if (MILO_MODELS[j].id === want) return MILO_MODELS[j];
     return null;
 }
@@ -8258,6 +8293,16 @@ function miloEffort() {
     } catch (e) {}
     return 'medium';
 }
+function miloReasoningEffort() {
+    var m = miloModel();
+    if (m.noReasoningEffort) return undefined;
+    var e = miloEffort();
+    if (m.effortValues) {
+        if (m.effortValues.indexOf(e) !== -1) return e;
+        return (e === 'high' || e === 'max') ? 'high' : 'low';
+    }
+    return e;
+}
 function miloSetEffort(id) {
     if (id !== 'low' && id !== 'medium' && id !== 'high' && id !== 'max') id = 'medium';
     try { localStorage.setItem('lessfun_milo_effort', id); } catch (e) {}
@@ -8330,7 +8375,13 @@ function buildSystemPrompt(ctx) {
     var memoryInfo = ctx.compactedMemory ? '\n## Compacted User Memory (Persistent, 2-3 sentences max, updated on refresh)\n- **Summary:** ' + ctx.compactedMemory + '\n' : '\n## Compacted User Memory (Persistent, 2-3 sentences max, updated on refresh)\n- **Summary:** (none yet)\n';
     var scratchInfo = ctx.scratchpad || '';
     var dgInfo = ctx.currentGame === 'Draw & Guess' ? '\n## Draw & Guess Mode\n- Helios plays as a guesser only. He never draws.\n- Helios uses the 120B vision model to guess the drawing every 5 seconds.\n- Helios can react playfully and in caps.\n' : '';
-    var vfsInfo = '\n## Virtual Filesystem (Browser Storage)\n- Helios has a private virtual filesystem stored in the browser. Paths start with /.\n- Tools: vfs_list, vfs_read, vfs_write, vfs_edit, vfs_delete, vfs_mkdir, run_command, run_web.\n- Strict rules: Only create, edit, or delete files when the user clearly asks. Never delete a file without the user\'s explicit request. Never overwrite a file without confirming with the user first. Always show the command input and output. Never claim a file was changed unless the tool result says so.\n- run_command supports Linux-like commands: ls, cat, rm, mkdir, touch, echo, pwd, cd, cp, mv, wget, curl, grep, find, head, tail, wc, tree, stat, search, rename, copy, run, download, sleep, jobs, ps, kill, wait, fg, bg, help.\n- The working directory persists with cd and pwd. Append & to run a command in the background.\n- Helios may create new helper files in /bin, but must ask before running them.\n- To build an interactive web app: create a folder with vfs_mkdir, write HTML, CSS and JavaScript files with vfs_write (for example /app/index.html, /app/style.css, /app/app.js), then call run_web with the HTML path. Linked local CSS, JavaScript and images are bundled from the VFS. The player can interact with the app in a live preview panel. Call run_web again after edits to reload.\n- Use vfs_edit to change individual lines or replace a unique snippet in a file instead of rewriting the whole file with vfs_write.\n';
+    var vfsInfo = '\n## Virtual Filesystem (Browser Storage)\n- Helios has a private virtual filesystem stored in the browser. Paths start with /.\n- Tools: vfs_list, vfs_read, vfs_write, vfs_edit, vfs_delete, vfs_mkdir, run_command, run_web.\n- Strict rules: Only create, edit, or delete files when the user clearly asks. Never delete a file without the user\'s explicit request. Never overwrite a file without confirming with the user first. Always show the command input and output. Never claim a file was changed unless the tool result says so.\n- run_command supports Linux-like commands: ls, cat, rm, mkdir, touch, echo, pwd, cd, cp, mv, wget, curl, grep, find, head, tail, wc, tree, stat, search, rename, copy, run, download, sleep, jobs, ps, kill, wait, fg, bg, help.\n- The working directory persists with cd and pwd. Append & to run a command in the background.\n- Helios may create new helper files in /bin, but must ask before running them.\n- To build an interactive web app: create a folder with vfs_mkdir, write HTML, CSS and JavaScript files with vfs_write (for example /app/index.html, /app/style.css, /app/app.js), then call run_web with the HTML path. Linked local CSS, JavaScript and images are bundled from the VFS. The player can interact with the app in a live preview panel. Call run_web again after edits to reload.\n- Use vfs_edit to change individual lines or replace a unique snippet in a file instead of rewriting the whole file with vfs_write.\n' +
+        '- Three.js 3D scene files (all models must check these before every run_web):\n' +
+        '  - Module paths must use slashes, never spaces. Write three/addons/postprocessing/EffectComposer.js, not three addons/postprocessing/EffectComposer.js. A space in a module path stops the library from loading and the screen stays black.\n' +
+        '  - Put an import map before the module script: <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"}}</script>. Keep the trailing slash in three/addons/.\n' +
+        '  - Use named imports for postprocessing: import * as THREE from "three"; import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js"; import { RenderPass } from "three/addons/postprocessing/RenderPass.js";. Never use THREE.EffectComposer or THREE.RenderPass; they are undefined in module builds.\n' +
+        '  - MotionBlurPass does not exist in Three.js. Never import it, never use it, and do not add a motion blur button or pass.\n' +
+        '  - After run_web, if the screen is black or an error appears, fix the module path or pass and call run_web again.\n';
     var sparkInfo = '\n## Sparks (Helios message credits)\n- The user has **' + miloSparks() + ' Sparks**. Each message to Helios costs 1 Spark.\n- You get 15 Sparks per day at 12:00. If you have fewer than 15, it becomes 15. If you have more than 15, it stays.\n- Sparks can be bought in Helios settings: 1 Spark = 10 Coins.\n- If the user has 0 Sparks, tell them to buy more in Helios settings.\n';
     var siteGuideInfo = '\n## LessFun Site Guide (how the site and games work)\n- LessFun is a free browser arcade at https://totallymason.github.io/lessfun/. You are Helios, the AI assistant inside it. The user is using you inside LessFun.\n- Navigation views (use the navigate tool): games (home/arcade), store, garage, community, users (friends), settings, social, milo.\n- Games: Redline GT (racing, cars, drift, nitrous), Tunnel Rush (reflex tunnel), Cube Stack (stacking), New Year Rush (seasonal sleigh), Draw & Guess (multiplayer drawing/guessing), Lucky Spin (slot machine, virtual Coins), Boeing Landing (flight sim), Tranq Arena (top-down shooter), Arcade Tycoon (build an arcade, earn while away), 2048, New Vespera (open-world city, cars, choppers, jobs), Dash (self-driving car sim), Skyward (flight rings), OpenGuessr (geography), Funtutu Test (benchmark).\n- Open a game for the player with open_game. Only Redline GT and New Vespera support autoplay (the autoplay tool).\n- Progression: play games to earn Coins and XP. Coins buy store items and garage cars. XP raises your tier/level. There is a Season Pass with daily/weekly/seasonal challenges and claimable rewards.\n- Store: themes, frames, paint, cosmetics. Garage: cars for Redline GT (buy/upgrade). Community: posts and replies. Users: friends list. Settings: account, graphics, audio, Helios settings (Sparks).\n- Account: sign in to save progress; guests can play but progress may not persist. Coins/XP are awarded by the server; the browser can only request rewards.\n- To help the user progress: suggest playing games for Coins/XP, claim season rewards, buy upgrades in garage/store, and check daily challenges.\n';
 
@@ -8832,7 +8883,7 @@ async function miloSelfCheck(task, draft, evidence) {
             model: miloModel().workerModel || undefined,
             temperature: 0.1,
             max_tokens: 6000,
-            reasoning_effort: miloEffort(),
+            reasoning_effort: miloReasoningEffort(),
             chat_template_kwargs: miloModel().chatTemplateKwargs || undefined,
             stream: false
         });
@@ -8895,7 +8946,7 @@ async function miloDeepThink(task, minMs) {
             model: miloModel().workerModel || undefined,
             temperature: 0.2,
             max_tokens: 900,
-            reasoning_effort: miloEffort(),
+            reasoning_effort: miloReasoningEffort(),
             chat_template_kwargs: miloModel().chatTemplateKwargs || { enable_thinking: true, force_nonempty_content: true },
             stream: true
         };
@@ -8998,7 +9049,7 @@ async function miloMakePlan(message) {
             model: miloModel().workerModel || undefined,
             max_tokens: 300,
             stream: false,
-            reasoning_effort: miloEffort()
+            reasoning_effort: miloReasoningEffort()
         });
         var data = await miloReadResponse(res);
         miloAccountUsage(data, null);
@@ -9078,7 +9129,7 @@ async function sendHeliosMessage() {
     miloTurnPromptTokens = 0;
     miloTurnCompletionTokens = 0;
     setHeliosBusy(true);
-    setHeliosStatus('Thinking...', false);
+    setHeliosStatus(miloRouteOverride ? ('Auto picked ' + miloRouteOverride.label) : 'Thinking...', false);
 
     var userApiContent = null;
     if (attachedImages.length) {
@@ -9159,14 +9210,14 @@ async function sendHeliosMessage() {
                 max_tokens: 16384,
                 tools: miloTools(),
                 tool_choice: 'auto',
-                reasoning_effort: miloEffort(),
+                reasoning_effort: miloReasoningEffort(),
                 chat_template_kwargs: miloModel().chatTemplateKwargs || undefined
             } : {
                 messages: messages,
                 model: miloModel().workerModel || undefined,
                 temperature: miloTemperature(),
                 max_tokens: 3000,
-                reasoning_effort: miloEffort(),
+                reasoning_effort: miloReasoningEffort(),
                 chat_template_kwargs: miloModel().chatTemplateKwargs || undefined
             };
             miloBeginStream();
@@ -19176,7 +19227,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.913";
+const APP_VERSION = "LessFun Public Beta 27.3.914";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
