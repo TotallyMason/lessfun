@@ -33216,37 +33216,64 @@
             drawBmwRoundel(L * 0.27, 0, 2.0);
             drawBmwRoundel(-L * 0.39, 0, 1.7);
         } else if (style === 'porsche_911_gt3_sc') {
-            ctx.fillStyle = 'rgba(10,14,18,.9)';
-            roundPath(ctx, -L / 2 - 2.8, -Wd / 2 + 3, 3.6, Wd - 6, 1.1);
+            // wide GT3 fenders
+            ctx.fillStyle = car.color;
+            for (var pf = -1; pf <= 1; pf += 2) {
+                ctx.beginPath();
+                ctx.ellipse(-L * 0.27, pf * (Wd / 2 - 1.6), 7.5, 4.0, 0, 0, TAU);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(L * 0.27, pf * (Wd / 2 - 1.6), 6.8, 3.6, 0, 0, TAU);
+                ctx.fill();
+            }
+            // swan-neck rear wing with wide bar and endplates
+            ctx.fillStyle = 'rgba(10,14,18,.95)';
+            roundPath(ctx, -L / 2 - 4.8, -Wd / 2 + 2.6, 3.2, Wd - 5.2, 1.0);
             ctx.fill();
-            ctx.strokeStyle = 'rgba(10,14,18,.9)';
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.moveTo(-L / 2 - 0.2, -Wd * 0.24);
-            ctx.lineTo(-L / 2 - 2.8, -Wd * 0.24);
-            ctx.moveTo(-L / 2 - 0.2, Wd * 0.24);
-            ctx.lineTo(-L / 2 - 2.8, Wd * 0.24);
-            ctx.stroke();
-            ctx.fillStyle = 'rgba(16,22,28,.9)';
+            ctx.fillRect(-L / 2 + 0.5, -Wd * 0.28, 5.2, 1.7);
+            ctx.fillRect(-L / 2 + 0.5, Wd * 0.28 - 1.7, 5.2, 1.7);
+            ctx.fillRect(-L / 2 - 5.2, -Wd / 2 + 1.4, 1.8, 4.4);
+            ctx.fillRect(-L / 2 - 5.2, Wd / 2 - 5.8, 1.8, 4.4);
+            // front splitter
+            ctx.fillStyle = 'rgba(8,11,15,.92)';
+            roundPath(ctx, L / 2 - 2.8, -Wd / 2 + 2.2, 2.2, Wd - 4.4, 0.9);
+            ctx.fill();
+            // carbon roof panel
+            ctx.fillStyle = 'rgba(14,19,25,.92)';
             roundPath(ctx, roofBack + 1, -Wd / 2 + cab.inset + 2, roofFront - roofBack - 2, Wd - cab.inset * 2 - 4, 2.2);
             ctx.fill();
+            // side intake scoops behind the doors
+            ctx.fillStyle = 'rgba(10,14,18,.9)';
+            roundPath(ctx, -L * 0.16, -Wd / 2 + 1.1, 8.5, 2.4, 1.0);
+            ctx.fill();
+            roundPath(ctx, -L * 0.16, Wd / 2 - 3.5, 8.5, 2.4, 1.0);
+            ctx.fill();
+            // hood vent
             ctx.fillStyle = 'rgba(12,16,20,.89)';
-            roundPath(ctx, L / 2 - 9, -4.4, 5.2, 8.8, 1.6);
+            roundPath(ctx, L / 2 - 10, -4.8, 5.6, 9.6, 1.7);
             ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.12)';
+            ctx.fillRect(L / 2 - 8.8, -3.6, 0.8, 7.2);
+            // round LED headlights
             ctx.fillStyle = '#e8eef5';
-            ctx.beginPath(); ctx.arc(L / 2 - 9.4, -Wd / 2 + 5.4, 2.2, 0, TAU); ctx.fill();
-            ctx.beginPath(); ctx.arc(L / 2 - 9.4, Wd / 2 - 5.4, 2.2, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(L / 2 - 9.6, -Wd / 2 + 5.2, 2.3, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(L / 2 - 9.6, Wd / 2 - 5.2, 2.3, 0, TAU); ctx.fill();
             ctx.fillStyle = '#1a2028';
-            ctx.beginPath(); ctx.arc(L / 2 - 9.4, -Wd / 2 + 5.4, 0.9, 0, TAU); ctx.fill();
-            ctx.beginPath(); ctx.arc(L / 2 - 9.4, Wd / 2 - 5.4, 0.9, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(L / 2 - 9.6, -Wd / 2 + 5.2, 1.0, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(L / 2 - 9.6, Wd / 2 - 5.2, 1.0, 0, TAU); ctx.fill();
+            // rear light bar
             ctx.fillStyle = '#ff3b30';
-            roundPath(ctx, -L / 2 + 1, -Wd / 2 + 5, 2.2, Wd - 10, 1.1);
+            roundPath(ctx, -L / 2 + 1, -Wd / 2 + 4.8, 2.4, Wd - 9.6, 1.2);
             ctx.fill();
-            ctx.fillStyle = 'rgba(10,14,18,.85)';
-            roundPath(ctx, -L * 0.16, -Wd / 2 + 1.4, 7, 2.2, 1);
+            // twin center exhaust
+            ctx.fillStyle = '#20262d';
+            roundPath(ctx, -L / 2 - 1.4, -2.8, 2.2, 2.0, 0.8);
             ctx.fill();
-            roundPath(ctx, -L * 0.16, Wd / 2 - 3.6, 7, 2.2, 1);
+            roundPath(ctx, -L / 2 - 1.4, 0.8, 2.2, 2.0, 0.8);
             ctx.fill();
+            // Porsche crest
+            ctx.fillStyle = '#d4af37';
+            ctx.beginPath(); ctx.arc(L / 2 - 14.5, 0, 1.3, 0, TAU); ctx.fill();
         } else if (style === 'sports') {
             ctx.fillStyle = '#141b22';
             roundPath(ctx, -L / 2 - 1, -Wd / 2 + 3, 3.4, Wd - 6, 1);
