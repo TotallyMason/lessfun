@@ -134,7 +134,10 @@ git add -A
 if git diff --cached --quiet; then
   echo "No file changes to commit."
 else
+  echo "  Changed files:"
+  git diff --cached --name-status | sed 's/^/    /'
   git commit -m "$COMMIT_MSG"
+  echo "  Commit: $(git rev-parse --short HEAD)"
 fi
 
 git branch -M "$BRANCH"
@@ -150,6 +153,7 @@ else
     git remote add origin "https://github.com/$FULL_NAME.git"
   fi
   git push -u origin "$BRANCH"
+  echo "  Pushed $(git rev-parse --short HEAD) to origin/$BRANCH"
 fi
 
 step "Enabling GitHub Pages (main /docs)"
@@ -164,10 +168,11 @@ else
 fi
 
 step "Waiting for build"
-build_deadline=$(( $(date +%s) + 300 ))
+build_start=$(date +%s)
+build_deadline=$(( build_start + 300 ))
 while true; do
   status="$(gh api "repos/$FULL_NAME/pages" --jq .status 2>/dev/null || echo unknown)"
-  printf '  status: %s\n' "$status"
+  printf '  status: %s  (elapsed %ss)\n' "$status" "$(( $(date +%s) - build_start ))"
   if [ "$status" = "built" ]; then break; fi
   if [ "$(date +%s)" -ge "$build_deadline" ]; then
     echo "Timed out waiting for build after 300s." >&2
@@ -178,3 +183,5 @@ done
 
 printf '\nDone. Site is live:\n'
 printf '  https://%s.github.io/%s/\n' "$OWNER" "$REPO_NAME"
+printf '  Commit: %s\n' "$(git rev-parse --short HEAD)"
+printf '  Version: %s\n' "$(grep -o 'const APP_VERSION = "[^"]*"' docs/app.js | head -1)"
