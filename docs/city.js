@@ -178,7 +178,7 @@
     var PED_PANTS = ['#1a202b', '#252d3a', '#3b3028', '#2c293c', '#444b52', '#5b4a3a'];
     var PED_HAIR = ['#15110d', '#2b1d13', '#4a3323', '#6b4c31', '#9a7a51', '#c1ad8b'];
     var CAR_COLORS = ['#d94f4f', '#4f7fd9', '#d9c04f', '#e6ebf2', '#333a44', '#7a4fd9', '#4fd9a7', '#c46a2e'];
-    var CAR_STYLES = ['sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'pickup', 'suv', 'taxi', 'tssc', 'sports', 'electric_sedan', 'limo', 'truck', 'bus', 'motorcycle', 'kei', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai', 'bmw'];
+    var CAR_STYLES = ['sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'pickup', 'suv', 'taxi', 'tssc', 'sports', 'electric_sedan', 'limo', 'truck', 'bus', 'motorcycle', 'kei', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai', 'bmw', 'porsche_911_gt3_sc'];
     var PED_ROLES = ['local', 'local', 'business', 'tourist', 'worker', 'courier', 'jogger', 'elder', 'student', 'schoolgirl', 'salaryman', 'vendor'];
     var PED_HATS = ['', '#f0c96a', '#e8eef5', '#d94f4f', '#5fe7ff', '#242b36'];
 
@@ -208,6 +208,7 @@
         if (style === 'wagon') return { w: 50, h: 24 };
         if (style === 'sports') return { w: 47, h: 22 };
         if (style === 'bmw') return { w: 48, h: 23 };
+        if (style === 'porsche_911_gt3_sc') return { w: 49, h: 23 };
         if (style === 'electric_sedan') return { w: 48, h: 24 };
         if (style === 'drift') return { w: 47, h: 22 };
         if (style === 'coupe') return { w: 45, h: 22 };
@@ -236,6 +237,7 @@
         if (style === 'van_custom') return 180;
         if (style === 'mixer') return 200;
         if (style === 'firetruck') return 220;
+        if (style === 'porsche_911_gt3_sc') return 190;
         return 140;
     }
 
@@ -259,8 +261,8 @@
         if (kind === 'police') return 'cruiser';
         if (kind === 'tank') return 'tank';
         if (kind === 'traffic' && Math.random() < 0.05) return 'bmw';
-        var parked = ['sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'motorcycle', 'kei', 'kei', 'yatai', 'roadster', 'minivan', 'compact', 'sedan_lux', 'ute', 'coupe_gt', 'bus', 'bus', 'bus', 'panel', 'cabrio', 'wagon_x'];
-        var traffic = ['sedan', 'sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'limo', 'truck', 'bus', 'bus', 'bus', 'bus', 'motorcycle', 'motorcycle', 'kei', 'kei', 'kei', 'drift', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai', 'roadster', 'minivan', 'compact', 'sedan_lux', 'ute', 'coupe_gt', 'bus', 'panel', 'cabrio', 'wagon_x'];
+        var parked = ['sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'motorcycle', 'kei', 'kei', 'yatai', 'roadster', 'minivan', 'compact', 'sedan_lux', 'ute', 'coupe_gt', 'bus', 'bus', 'bus', 'panel', 'cabrio', 'wagon_x', 'porsche_911_gt3_sc'];
+        var traffic = ['sedan', 'sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'limo', 'truck', 'bus', 'bus', 'bus', 'bus', 'motorcycle', 'motorcycle', 'kei', 'kei', 'kei', 'drift', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai', 'roadster', 'minivan', 'compact', 'sedan_lux', 'ute', 'coupe_gt', 'bus', 'panel', 'cabrio', 'wagon_x', 'porsche_911_gt3_sc'];
         var pool = kind === 'parked' ? parked : traffic;
         // not seed-locked: each client rolls its own fleet; multiplayer syncs positions every 0.5s
         return pool[Math.floor(Math.random() * pool.length) % pool.length];
@@ -1937,6 +1939,10 @@
             var _bmwCols = ['#121418', '#7b8189', '#c0392b', '#f3f5f7'];
             color = _bmwCols[Math.floor(hash(S.seed, tid * 17.3 + 9.1) * _bmwCols.length) % _bmwCols.length];
         }
+        if (style === 'porsche_911_gt3_sc') {
+            var _pCols = ['#c81d25', '#f3f5f7', '#121418', '#e0b84c'];
+            color = _pCols[Math.floor(hash(S.seed, tid * 23.1 + 5.3) * _pCols.length) % _pCols.length];
+        }
         var car = {
             x: x, y: y, angle: angle, vx: 0, vy: 0, speed: 0, steer: 0,
             tid: tid, places: 0,
@@ -1950,6 +1956,7 @@
         // per-style handling so vehicles feel different
         if (car.tank) { car.maxFwd = 380; car.accel = 300; car.reverseAccel = 240; car.turnRate = 2.05; car.brakeDecel = 900; car.tracker = 2; }
         else if (style === 'bmw') { car.maxFwd = 916.7; car.accel = 650; car.reverseAccel = 440; car.turnRate = 3.6; car.brakeDecel = 1500; }
+        else if (style === 'porsche_911_gt3_sc') { car.maxFwd = 720; car.accel = 620; car.reverseAccel = 430; car.turnRate = 3.8; car.brakeDecel = 1450; }
         else if (style === 'sports' || style === 'motorcycle') { car.maxFwd = 640; car.accel = 580; car.reverseAccel = 420; car.turnRate = 3.7; car.brakeDecel = 1400; }
         else if (style === 'drift') { car.maxFwd = 665; car.accel = 610; car.reverseAccel = 430; car.turnRate = 3.9; car.brakeDecel = 1450; }
         else if (style === 'kei') { car.maxFwd = 450; car.accel = 480; car.reverseAccel = 330; car.turnRate = 3.6; car.brakeDecel = 1300; }
@@ -1960,7 +1967,7 @@
         else if (style === 'limo' || style === 'van' || style === 'suv') { car.maxFwd = 470; car.accel = 400; car.reverseAccel = 320; car.turnRate = 2.7; car.brakeDecel = 1100; }
         if (style === 'bus') { car.seats = 10; car.riders = 0; }
         if (car.police) car.tracker = 2;
-        else if (['limo', 'firetruck', 'bmw'].indexOf(style) >= 0) car.tracker = 2;
+        else if (['limo', 'firetruck', 'bmw', 'porsche_911_gt3_sc'].indexOf(style) >= 0) car.tracker = 2;
         else if (['suv', 'drift', 'sports'].indexOf(style) >= 0) car.tracker = 1;
         else car.tracker = 0;
         S.cars.push(car);
@@ -10083,6 +10090,7 @@
             drift: 4800000, ambulance: 5500000, firetruck: 8000000, mixer: 6000000,
             yatai: 2300000, bmw: 7500000, roadster: 5800000, cabrio: 4600000,
             coupe_gt: 6800000, panel: 2100000, cruiser: 4200000,
+            porsche_911_gt3_sc: 28500000,
             tank: 25000000, heli: 45000000, plane: 60000000, boat: 8500000
         };
         return v[style] || 2000000;
@@ -10098,7 +10106,7 @@
         var max = cityCarMaxHealth(car) || 1;
         var hp = car.health != null ? car.health : max;
         var ratio = Math.max(0, Math.min(1, hp / max));
-        return Math.round(base * (0.25 + 0.75 * ratio));
+        return Math.round(base * (0.25 + 0.75 * ratio) * 0.35);
     }
     function cityCarTrackerLabel(car) {
         var t = (car.tracker != null) ? car.tracker : 0;
@@ -10113,6 +10121,7 @@
     }
     function cityPeekStyleName(style) {
         if (!style) return 'Car';
+        if (style === 'porsche_911_gt3_sc') return 'Porsche 911 GT3 S/C';
         if (style === 'bmw') return 'BMW';
         if (style === 'tssc') return 'TSSC';
         if (style === 'coupe_rt') return 'Coupe RT';
@@ -24874,7 +24883,7 @@
         ctx.fillStyle = 'rgba(22,27,34,.85)';
         roundPath(ctx, L / 2 - 6, -bodyW * 0.25, 5, bodyW * 0.5, 3); ctx.fill();
         roundPath(ctx, -L / 2 + 1, -bodyW * 0.25, 5, bodyW * 0.5, 3); ctx.fill();
-        if (style === 'sports' || style === 'drift' || style === 'coupe' || style === 'coupe_rt' || style === 'coupe_gt' || style === 'bmw') {
+        if (style === 'sports' || style === 'drift' || style === 'coupe' || style === 'coupe_rt' || style === 'coupe_gt' || style === 'bmw' || style === 'porsche_911_gt3_sc') {
             ctx.fillStyle = '#1b2028';
             ctx.fillRect(-L / 2 - 6, -bodyW * 0.38, 7, bodyW * 0.76);
         }
@@ -32499,6 +32508,8 @@
             back = -L * 0.29; front = L * 0.10; inset = 4.4;
         } else if (style === 'bmw') {
             back = -L * 0.29; front = L * 0.07; inset = 4.6;
+        } else if (style === 'porsche_911_gt3_sc') {
+            back = -L * 0.30; front = L * 0.04; inset = 5.0;
         } else if (style === 'hatch') {
             back = -L * 0.35; front = L * 0.20; inset = 4.0;
         } else if (style === 'wagon') {
@@ -33204,6 +33215,38 @@
             ctx.fillRect(-L / 2 + 0.4, 3.9, 2, 1.5);
             drawBmwRoundel(L * 0.27, 0, 2.0);
             drawBmwRoundel(-L * 0.39, 0, 1.7);
+        } else if (style === 'porsche_911_gt3_sc') {
+            ctx.fillStyle = 'rgba(10,14,18,.9)';
+            roundPath(ctx, -L / 2 - 2.8, -Wd / 2 + 3, 3.6, Wd - 6, 1.1);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(10,14,18,.9)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(-L / 2 - 0.2, -Wd * 0.24);
+            ctx.lineTo(-L / 2 - 2.8, -Wd * 0.24);
+            ctx.moveTo(-L / 2 - 0.2, Wd * 0.24);
+            ctx.lineTo(-L / 2 - 2.8, Wd * 0.24);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(16,22,28,.9)';
+            roundPath(ctx, roofBack + 1, -Wd / 2 + cab.inset + 2, roofFront - roofBack - 2, Wd - cab.inset * 2 - 4, 2.2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(12,16,20,.89)';
+            roundPath(ctx, L / 2 - 9, -4.4, 5.2, 8.8, 1.6);
+            ctx.fill();
+            ctx.fillStyle = '#e8eef5';
+            ctx.beginPath(); ctx.arc(L / 2 - 9.4, -Wd / 2 + 5.4, 2.2, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(L / 2 - 9.4, Wd / 2 - 5.4, 2.2, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#1a2028';
+            ctx.beginPath(); ctx.arc(L / 2 - 9.4, -Wd / 2 + 5.4, 0.9, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(L / 2 - 9.4, Wd / 2 - 5.4, 0.9, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#ff3b30';
+            roundPath(ctx, -L / 2 + 1, -Wd / 2 + 5, 2.2, Wd - 10, 1.1);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(10,14,18,.85)';
+            roundPath(ctx, -L * 0.16, -Wd / 2 + 1.4, 7, 2.2, 1);
+            ctx.fill();
+            roundPath(ctx, -L * 0.16, Wd / 2 - 3.6, 7, 2.2, 1);
+            ctx.fill();
         } else if (style === 'sports') {
             ctx.fillStyle = '#141b22';
             roundPath(ctx, -L / 2 - 1, -Wd / 2 + 3, 3.4, Wd - 6, 1);
