@@ -131,6 +131,7 @@
     var joy = { active: false, id: -1, x: 0, y: 0, cx: 0, cy: 0, r: 54, dx: 0, dy: 0 };
     var asphalt = null;
     var glowCache = {};
+    var puffCache = {};
     var sound = { ctx: null, master: null, buffers: {}, loops: {}, loading: false, crashCd: 0, unlockT: 0, screech: null };
     var AUDIO_FILES = {
         engine: 'engine.wav', gun: 'gun_shot.mp3', siren: 'siren.mp3', drift: 'soundforcardrift.mp3',
@@ -14136,7 +14137,7 @@
         }
         var _partCap = (window.innerWidth < 700 || window.innerHeight < 520) ? 140 : 240;
         if (S.parts.length > _partCap) S.parts.splice(0, S.parts.length - _partCap);
-        if (S.skids.length > 900) S.skids.splice(0, S.skids.length - 900);
+        if (S.skids.length > 1300) S.skids.splice(0, S.skids.length - 1300);
     }
     function coolHeatIndoors(dt) {
         if (S.wanted <= 0) return;
@@ -14424,6 +14425,7 @@
         var driftT = car.driftT || 0;
         if (grounded && hand && Math.abs(vl) > 80) driftT = Math.max(driftT, 1.2);
         else if (grounded && playerBrake && vl > 80) driftT = Math.max(driftT, 1.2);
+        else if (grounded && throttle && Math.abs(vt) > 55 && Math.abs(car.steer) > 0.25 && car.speed > 120) driftT = Math.max(driftT, 0.6);
         else if (driftT > 0) driftT = Math.max(0, driftT - dt);
         car.driftT = driftT;
         var grip;
@@ -14734,12 +14736,13 @@
             resolveCarWorld(car);
             checkRedLight(car);
         }
-        var _skidding = !car.heli && ((hand && car.speed > 110) || (playerBrake && vl > 0 && car.speed > 140) || (Math.abs(vt) > 78 && car.speed > 150));
+        var _skidding = !car.heli && ((hand && car.speed > 90) || (playerBrake && vl > 0 && car.speed > 130) || (Math.abs(vt) > 56 && car.speed > 115) || (driftT > 0 && Math.abs(vt) > 42 && car.speed > 105));
         if (_skidding) {
-            var bx = car.x - fx * 15, by = car.y - fy * 15;
-            var skW = clamp(3.0 + car.speed / 240, 3.2, 5.2);
-            var _wlx = bx + rx * 8, _wly = by + ry * 8;
-            var _wrx = bx - rx * 8, _wry = by - ry * 8;
+            var _rearD = car.w * 0.30, _track = car.h * 0.34;
+            var bx = car.x - fx * _rearD, by = car.y - fy * _rearD;
+            var skW = clamp(3.2 + car.speed / 220, 3.4, 5.6);
+            var _wlx = bx + rx * _track, _wly = by + ry * _track;
+            var _wrx = bx - rx * _track, _wry = by - ry * _track;
             var _trail = car.skidTrail;
             if (!_trail) {
                 car.skidTrail = { x1: _wlx, y1: _wly, x2: _wrx, y2: _wry };
@@ -14753,25 +14756,42 @@
                     car.skidTrail = { x1: _wlx, y1: _wly, x2: _wrx, y2: _wry };
                 }
             }
-            var smx = car.x - fx * 16, smy = car.y - fy * 16;
+            var smx = bx, smy = by;
+            var _slipAmt = Math.abs(vt);
             car.tireSmoke = (car.tireSmoke || 0) - dt;
-            if (car.tireSmoke <= 0) {
-                car.tireSmoke = 0.03;
-                var smokeStrength = clamp((car.speed - 100) / 300, 0.45, 1.25) * clamp(0.55 + Math.abs(vt) / 140, 0.55, 1.4);
+            var _smokeSteps = 0;
+            while (car.tireSmoke <= 0 && _smokeSteps < 4) {
+                car.tireSmoke += 0.04;
+                _smokeSteps++;
+                var smokeStrength = clamp((car.speed - 90) / 260, 0.5, 1.35) * clamp(0.6 + _slipAmt / 130, 0.6, 1.5);
                 for (var smi = 0; smi < 3; smi++) {
-                    var side = (smi % 2 === 0) ? 8 : -8;
-                    var smokeCol = smi === 1 ? '#d6d3cc' : '#edeae3';
-                    part(smx + rx * side + rnd(-3, 3), smy + ry * side + rnd(-3, 3),
-                        -fx * rnd(10, 52) + rx * side * rnd(8, 22) + rnd(-18, 18),
-                        -fy * rnd(10, 52) + ry * side * rnd(8, 22) + rnd(-18, 18),
-                        rnd(0.42, 0.85), rnd(3.8, 6.8) * smokeStrength + 1.2, smokeCol, 'smoke');
+                    var side = smi === 0 ? _track : (smi === 1 ? -_track : rnd(-_track * 0.6, _track * 0.6));
+                    var smokeCol = smi === 2 ? '#d9d5cd' : '#f1eee8';
+                    var _slife = rnd(0.5, 1.0);
+                    S.parts.push({
+                        x: smx + rx * side + rnd(-2.5, 2.5), y: smy + ry * side + rnd(-2.5, 2.5),
+                        vx: -fx * rnd(14, 58) + rx * side * rnd(9, 24) + rnd(-16, 16),
+                        vy: -fy * rnd(14, 58) + ry * side * rnd(9, 24) + rnd(-16, 16),
+                        life: _slife, max: _slife, size: rnd(3.2, 5.2) * smokeStrength + 1.0,
+                        color: smokeCol, kind: 'smoke', puff: 1, rot: rnd(0, TAU), spin: rnd(-1.6, 1.6)
+                    });
                 }
             }
+            car.tireSparks = (car.tireSparks || 0) - dt;
+            if (car.tireSparks <= 0 && _slipAmt > 95 && car.speed > 165) {
+                car.tireSparks = 0.07;
+                var _spSide = rnd(-_track, _track);
+                part(smx + rx * _spSide, smy + ry * _spSide,
+                    -fx * rnd(70, 170) + rx * rnd(-50, 50), -fy * rnd(70, 170) + ry * rnd(-50, 50),
+                    rnd(0.16, 0.34), rnd(1.1, 2.0), Math.random() < 0.5 ? '#ffd27a' : '#ff9d5c', 'spark');
+            }
             car.tireRubber = (car.tireRubber || 0) - dt;
-            if (car.tireRubber <= 0) {
-                car.tireRubber = 0.03;
+            var _rubSteps = 0;
+            while (car.tireRubber <= 0 && _rubSteps < 3) {
+                car.tireRubber += 0.03;
+                _rubSteps++;
                 for (var rbi = 0; rbi < 2; rbi++) {
-                    var rside = rbi === 0 ? 8 : -8;
+                    var rside = rbi === 0 ? _track : -_track;
                     part(smx + rx * rside + rnd(-2, 2), smy + ry * rside + rnd(-2, 2),
                         -fx * rnd(45, 130) + rx * rside * rnd(5, 15) + rnd(-32, 32),
                         -fy * rnd(45, 130) + ry * rside * rnd(5, 15) + rnd(-32, 32),
@@ -27009,7 +27029,8 @@
             if (p.kind === 'smoke') {
                 p.vx *= Math.max(0, 1 - 1.3 * dt);
                 p.vy *= Math.max(0, 1 - 1.3 * dt);
-                p.size += 16 * dt;
+                p.size += (p.puff ? 24 : 16) * dt;
+                if (p.puff) p.rot = (p.rot || 0) + (p.spin || 0) * dt;
             } else if (p.kind === 'fire') {
                 p.vx *= Math.max(0, 1 - 2 * dt);
                 p.vy *= Math.max(0, 1 - 2 * dt);
@@ -27164,6 +27185,28 @@
         g.fillStyle = grd;
         g.fillRect(0, 0, 128, 128);
         glowCache[color] = c;
+        return c;
+    }
+    function puffSprite(color) {
+        if (puffCache[color]) return puffCache[color];
+        var c = document.createElement('canvas');
+        c.width = c.height = 64;
+        var g = c.getContext('2d');
+        var n = parseInt((color || '#e8e4dc').slice(1), 16);
+        var r = (n >> 16) & 255, gg = (n >> 8) & 255, b = n & 255;
+        var blobs = [[32, 34, 23, 0.5], [22, 27, 16, 0.4], [42, 25, 15, 0.38], [33, 19, 13, 0.32], [25, 41, 13, 0.3], [43, 40, 12, 0.28], [33, 33, 11, 0.42]];
+        for (var i = 0; i < blobs.length; i++) {
+            var bl = blobs[i];
+            var gr = g.createRadialGradient(bl[0], bl[1], 0, bl[0], bl[1], bl[2]);
+            gr.addColorStop(0, 'rgba(' + r + ',' + gg + ',' + b + ',' + bl[3] + ')');
+            gr.addColorStop(0.6, 'rgba(' + r + ',' + gg + ',' + b + ',' + (bl[3] * 0.45).toFixed(2) + ')');
+            gr.addColorStop(1, 'rgba(' + r + ',' + gg + ',' + b + ',0)');
+            g.fillStyle = gr;
+            g.beginPath();
+            g.arc(bl[0], bl[1], bl[2], 0, TAU);
+            g.fill();
+        }
+        puffCache[color] = c;
         return c;
     }
     function glowVisible(x, y, r) {
@@ -29501,18 +29544,24 @@
             for (i = 0; i < S.skids.length; i++) {
                 var sk = S.skids[i];
                 var skAge = S.time - sk.t;
-                if (skAge > 10) continue;
+                if (skAge > 14) continue;
                 if (!inView(sk.x1, sk.y1, 120)) continue;
-                var skFade = 1 - skAge / 10;
-                var skWidth = (sk.w || 4) * (0.55 + 0.45 * skFade);
-                ctx.strokeStyle = 'rgba(28,24,22,' + (0.11 * skFade).toFixed(3) + ')';
-                ctx.lineWidth = skWidth + 2;
+                var skFade = 1 - skAge / 14;
+                var skWidth = (sk.w || 4) * (0.68 + 0.32 * skFade);
+                ctx.strokeStyle = 'rgba(120,112,100,' + (0.13 * skFade).toFixed(3) + ')';
+                ctx.lineWidth = skWidth + 4.5;
                 ctx.beginPath();
                 ctx.moveTo(sk.x1, sk.y1);
                 ctx.lineTo(sk.x2, sk.y2);
                 ctx.stroke();
-                ctx.strokeStyle = 'rgba(5,6,8,' + (0.48 * skFade).toFixed(3) + ')';
+                ctx.strokeStyle = 'rgba(2,3,5,' + (0.85 * skFade).toFixed(3) + ')';
                 ctx.lineWidth = skWidth;
+                ctx.beginPath();
+                ctx.moveTo(sk.x1, sk.y1);
+                ctx.lineTo(sk.x2, sk.y2);
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(115,108,98,' + (0.34 * skFade).toFixed(3) + ')';
+                ctx.lineWidth = Math.max(0.9, skWidth * 0.34);
                 ctx.beginPath();
                 ctx.moveTo(sk.x1, sk.y1);
                 ctx.lineTo(sk.x2, sk.y2);
@@ -29556,6 +29605,19 @@
             ctx.textAlign = 'center';
             ctx.fillStyle = '#b388ff';
             ctx.fillText('\ud83d\udcf1', b.x + b.w / 2, b.y - 8);
+            ctx.restore();
+        }
+        for (i = 0; i < S.parts.length; i++) {
+            var psm = S.parts[i];
+            if (!psm.puff) continue;
+            if (psm.x < view.l - 80 || psm.x > view.r + 80 || psm.y < view.t - 80 || psm.y > view.b + 80) continue;
+            var psa = Math.max(0, psm.life / psm.max);
+            var _ppsz = Math.max(2, psm.size) * 1.85;
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, Math.pow(psa, 0.75) * 0.72);
+            ctx.translate(psm.x, psm.y);
+            ctx.rotate(psm.rot || 0);
+            ctx.drawImage(puffSprite(psm.color || '#e8e4dc'), -_ppsz, -_ppsz, _ppsz * 2, _ppsz * 2);
             ctx.restore();
         }
         for (i = 0; i < S.pickups.length; i++) {
@@ -29779,6 +29841,7 @@
             if (pa.x < view.l - 60 || pa.x > view.r + 60 || pa.y < view.t - 60 || pa.y > view.b + 60) continue;
             var a = Math.max(0, pa.life / pa.max);
             if (pa.kind === 'smoke') {
+                if (pa.puff) continue;
                 ctx.fillStyle = hexRgba(pa.color || '#5a6068', a * 0.42);
                 ctx.beginPath();
                 ctx.arc(pa.x, pa.y, pa.size, 0, TAU);
