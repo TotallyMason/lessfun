@@ -3111,6 +3111,9 @@
     function storyPt(i, j, dx, dy) {
         return { x: (i + 0.5) * CELL + (dx || 0), y: (j + 0.5) * CELL + (dy || 0) };
     }
+    function storyRoadPt(i, j) {
+        return { x: i * CELL, y: j * CELL };
+    }
     function storyStepPoint(step) {
         return storyPt(step.i, step.j, step.dx, step.dy);
     }
@@ -3132,27 +3135,23 @@
             ]
         },
         {
-            chapter: 1, chapterName: 'Bad Debts', title: 'Tony Crew',
+            chapter: 1, chapterName: 'Bad Debts', title: 'Fragile Cargo',
             steps: [
-                { type: 'goto', i: 10, j: 6, r: 170, text: 'Drive to the depot on 10th' },
-                { type: 'fight', i: 10, j: 6, waves: [4, 4], text: 'Wipe out the crew' },
-                { type: 'take', i: 10, j: 6, dx: -140, dy: 120, r: 48, text: 'Grab the cash stash' }
+                { type: 'goto', i: -20, j: 8, r: 170, text: 'Go to the cargo yard on 20th' },
+                { type: 'deliver', i: -20, j: 8, dropI: -27, dropJ: -8, style: 'van', color: '#e9edf2', time: 100, r: 170, text: 'Haul the fragile cargo to the freight drop' }
             ]
         },
         {
             chapter: 1, chapterName: 'Bad Debts', title: 'Lay Low',
             steps: [
                 { type: 'goto', i: -2, j: 5, r: 160, text: 'Drive to the safehouse in Port Gellhorn' },
-                { type: 'talk', name: 'Lena', i: -2, j: 5, r: 100, text: 'Talk to Lena', line: 'Tony is finished, but Marco is not done with you. There is a package at the old strip mall on 8th. Take it to the drop at 15th and 10th. Keep your gun close.' }
+                { type: 'talk', name: 'Lena', i: -2, j: 5, r: 100, text: 'Talk to Lena', line: 'Nice driving. Tony is finished, but Marco is not done with you. A courier in a grey van has the next package. His trail starts on the road east of here. Follow him, stay close enough to keep him in sight, but not so close he spots you. And no shooting.' }
             ]
         },
         {
-            chapter: 2, chapterName: 'Port Gellhorn Run', title: 'The Package',
+            chapter: 2, chapterName: 'Port Gellhorn Run', title: 'The Tail',
             steps: [
-                { type: 'goto', i: -8, j: 8, r: 170, text: 'Reach the stash house' },
-                { type: 'fight', i: -8, j: 8, waves: [4, 4], text: 'Clear the guards' },
-                { type: 'take', i: -8, j: 8, dx: 140, dy: 130, r: 48, text: 'Grab the package' },
-                { type: 'goto', i: -15, j: 10, r: 170, text: 'Deliver the package to the drop' }
+                { type: 'tail', text: 'Tail the courier without being spotted', route: [[-1, 5], [1, 5], [1, 8], [4, 8], [4, 5], [7, 5]], speed: 250, hold: 18, close: 135, far: 460, grace: 2.4 }
             ]
         },
         {
@@ -3171,9 +3170,12 @@
         {
             chapter: 2, chapterName: 'Port Gellhorn Run', title: 'Hot Cargo',
             steps: [
-                { type: 'goto', i: -20, j: 8, r: 170, text: 'Go to the cargo yard' },
-                { type: 'fight', i: -20, j: 8, waves: [4, 4], text: 'Clear the cargo yard' },
-                { type: 'steal', i: -20, j: 8, style: 'van', color: '#e9edf2', text: 'Steal the white van' },
+                { type: 'clue', from: 'Rico', text: 'The white van is parked in a lot near the docks. It is on 20th, beside the old container stacks behind the cargo yard. Where do you look?', found: 'Cargo yard on 20th', wrong: 'Nothing there. Read the message and try again.', options: [
+                    { label: 'Old depot on 10th', correct: false },
+                    { label: 'Cargo yard on 20th', correct: true },
+                    { label: 'Marina on 27th', correct: false }
+                ] },
+                { type: 'steal', i: -20, j: 8, dx: 120, dy: 80, style: 'van', color: '#e9edf2', text: 'Take the white van' },
                 { type: 'goto', i: -27, j: -8, r: 190, needCar: true, text: 'Drive the van to the freight drop' }
             ]
         },
@@ -3181,23 +3183,27 @@
             chapter: 3, chapterName: 'Vice City Hustle', title: 'Meet Rico',
             steps: [
                 { type: 'goto', i: -6, j: 12, r: 160, text: 'Meet Rico outside the casino' },
-                { type: 'talk', name: 'Rico', i: -6, j: 12, r: 100, text: 'Talk to Rico', line: 'You want real money? Viktor keeps a ledger inside the Mirage vault at 0 and 17. Hit the guards, grab the ledger, and bring it to my drop at 8th and 12th.' }
+                { type: 'talk', name: 'Rico', i: -6, j: 12, r: 100, text: 'Talk to Rico', line: 'You want real money? Viktor keeps a ledger inside the Mirage vault at 0 and 17. There is a floor dealer who owes me. Get close, take his marker, and walk out calm. No guns inside. Fire one and security will bury you.' }
             ]
         },
         {
-            chapter: 3, chapterName: 'Vice City Hustle', title: 'Casino Vault',
+            chapter: 3, chapterName: 'Vice City Hustle', title: 'Casino Con',
             steps: [
-                { type: 'goto', i: 0, j: 17, r: 170, text: 'Go to the Mirage casino vault' },
-                { type: 'fight', i: 0, j: 17, waves: [5], text: 'Take out the vault guards' },
-                { type: 'take', i: 0, j: 17, dx: 160, dy: 120, r: 48, text: 'Grab the ledger' },
-                { type: 'goto', i: 8, j: 12, r: 170, text: 'Bring the ledger to the drop' }
+                { type: 'goto', i: 0, j: 17, r: 170, needFoot: true, text: 'Go to the Mirage casino on foot' },
+                { type: 'talk', name: 'Dealer', i: 0, j: 17, r: 100, noGun: true, text: 'Talk to the dealer', line: 'Easy. The marker is in my jacket. Take it and walk out like you own the place. Do not touch that gun in here.' },
+                { type: 'take', i: 0, j: 17, dx: 150, dy: 50, r: 48, noGun: true, text: 'Take the marker' },
+                { type: 'sneak', i: 0, j: 17, dx: 380, dy: 0, r: 130, noGun: true, text: 'Walk out calm - no gunfire' }
             ]
         },
         {
             chapter: 3, chapterName: 'Vice City Hustle', title: 'The Collector',
             steps: [
-                { type: 'goto', i: 16, j: -4, r: 170, text: 'Go to the jewelry store' },
-                { type: 'fight', i: 16, j: -4, waves: [5, 4], text: 'Take out the store guards' },
+                { type: 'clue', from: 'Rico', text: 'The collector moved the diamonds. All I got is this: it is a jewelry store on the east side, past the old studio, with a blue awning on 16th. Where do I send you?', found: 'Jewelry store on 16th', wrong: 'That is not it. Check the message again.', options: [
+                    { label: 'Jewelry store on 16th', correct: true },
+                    { label: 'Old office on 9th and 2nd', correct: false },
+                    { label: 'Mega Mundo studio', correct: false }
+                ] },
+                { type: 'goto', i: 16, j: -4, r: 170, text: 'Go to the jewelry store on 16th' },
                 { type: 'take', i: 16, j: -4, dx: -150, dy: 130, r: 48, text: 'Grab the diamonds' },
                 { type: 'goto', i: 8, j: -2, r: 170, text: 'Deliver the diamonds to Rico' }
             ]
@@ -3206,14 +3212,18 @@
             chapter: 4, chapterName: 'The Fixer', title: 'Abe the Lawyer',
             steps: [
                 { type: 'goto', i: -12, j: 4, r: 160, text: 'Meet Abe the lawyer' },
-                { type: 'talk', name: 'Abe', i: -12, j: 4, r: 100, text: 'Talk to Abe', line: 'I can make every charge disappear, but first I need the evidence file from the old office at 9th and 2nd. Bring it here and we are square.' }
+                { type: 'talk', name: 'Abe', i: -12, j: 4, r: 100, text: 'Talk to Abe', line: 'I can make every charge disappear, but first I need the evidence file from the old office at 9th and 2nd. Bring it here and we are square. I will text you what I know about the file.' }
             ]
         },
         {
             chapter: 4, chapterName: 'The Fixer', title: 'The Evidence',
             steps: [
+                { type: 'clue', from: 'Abe', text: 'The evidence file is inside the old office on 9th and 2nd. The sign is dead and the glass door is cracked. Where do you go?', found: 'Old office on 9th and 2nd', wrong: 'Wrong building. Read the message again.', options: [
+                    { label: 'Mega Mundo studio', correct: false },
+                    { label: 'Jewelry store on 16th', correct: false },
+                    { label: 'Old office on 9th and 2nd', correct: true }
+                ] },
                 { type: 'goto', i: -8, j: -2, r: 170, text: 'Reach the old office' },
-                { type: 'fight', i: -8, j: -2, waves: [4, 4, 4], text: 'Clear the office guards' },
                 { type: 'take', i: -8, j: -2, dx: 140, dy: -120, r: 48, text: 'Grab the evidence file' },
                 { type: 'choice', i: -8, j: -2, text: 'Decide what to do with the evidence file', heading: 'Abe wants the file', prompt: 'The evidence file is in your hands. Abe is waiting. What do you do?', options: [
                     { label: 'Hand Abe the file', flag: 'abe', value: 'give', toast: 'You will hand Abe the file.', sayName: 'Story', say: 'You decide to hand the file to Abe. For now.' },
@@ -3225,11 +3235,8 @@
         {
             chapter: 4, chapterName: 'The Fixer', title: 'Mega Mundo',
             steps: [
-                { type: 'goto', i: 12, j: -10, r: 170, text: 'Go to the Mega Mundo studio' },
-                { type: 'talk', name: 'Abe', i: 12, j: -10, r: 100, text: 'Meet Abe at the studio', line: 'The blackmail tape is inside the Mega Mundo security office. It is the only thing keeping Viktor from burying us both.' },
-                { type: 'fight', i: 12, j: -10, waves: [5, 4], text: 'Fight through studio security' },
-                { type: 'take', i: 12, j: -10, dx: -150, dy: -110, r: 48, text: 'Grab the blackmail tape' },
-                { type: 'goto', i: 8, j: -2, r: 170, text: 'Take the tape to the safehouse' }
+                { type: 'talk', name: 'Abe', i: -12, j: 4, r: 100, text: 'Talk to Abe', line: 'The blackmail tape is on the Mega Mundo roof. I left a chopper parked nearby. Fly up, hover over the roof to grab the tape, then drop it at the safehouse at 8th and 2nd before the police choppers close in.' },
+                { type: 'heli', pickupI: 12, pickupJ: -10, dropI: 8, dropJ: -2, time: 50, r: 140, text: 'Fly the chopper to the Mega Mundo roof and grab the tape' }
             ]
         },
         {
@@ -3360,9 +3367,19 @@
         for (var di = 0; di < 4; di++) part(ped.x + rnd(-8, 8), ped.y + rnd(-8, 8), rnd(-40, 40), rnd(-40, 40), rnd(0.25, 0.45), rnd(1.4, 3), '#d8d3ca', 'smoke');
         playSfx('crash', 0.24, 1.35, 0.3);
     }
-    function storyClearStoryPeds() {
+    function storyClearStoryPeds(keepPlayerCar) {
         for (var i = S.peds.length - 1; i >= 0; i--) {
             if (S.peds[i] && S.peds[i].story) S.peds.splice(i, 1);
+        }
+        for (var ci = S.cars.length - 1; ci >= 0; ci--) {
+            var c = S.cars[ci];
+            if (!c || !c.storyTemp) continue;
+            if (keepPlayerCar && S.player && S.player.car === c) { c.storyTemp = false; continue; }
+            if (S.player && S.player.car === c) {
+                S.player.car = null;
+                S.player.x = c.x; S.player.y = c.y;
+            }
+            S.cars.splice(ci, 1);
         }
         if (S.story) { S.story.enemies = []; S.story.contact = null; }
     }
@@ -3434,6 +3451,50 @@
         playSfx('door', 0.35, 1.1, 0.4);
         storyCompleteStep();
     }
+    function storyHideClue() {
+        var el = document.getElementById('chStoryClue');
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+    }
+    function storyShowClue(step) {
+        storyHideClue();
+        var stageEl = document.getElementById('chStage');
+        if (!stageEl) return;
+        var opts = step.options || [];
+        var btns = '';
+        for (var i = 0; i < opts.length; i++) {
+            btns += '<button type="button" class="ch-back" onclick="cityStoryClue(' + i + ')">' + opts[i].label + '</button>';
+        }
+        var el = document.createElement('div');
+        el.id = 'chStoryClue';
+        el.className = 'ch-over is-on';
+        el.innerHTML = '<div class="ch-over-card" style="max-width:430px;text-align:left;">' +
+            '<span class="ch-kicker" style="color:#7dffb0;">NEW MESSAGE · ' + (step.from || 'Unknown') + '</span>' +
+            '<div style="background:#0e1a24;border:1px solid rgba(125,255,176,.25);border-radius:16px;padding:12px 14px;margin:4px 0 14px;color:#dbe7f2;font:600 13px/1.55 system-ui,sans-serif;text-align:left;">' + (step.text || '') + '</div>' +
+            btns +
+            '<p id="chStoryClueMsg" style="margin:10px 0 0;min-height:16px;color:#ff9aa8;font:700 11px/1.4 system-ui,sans-serif;text-align:center;"></p>' +
+        '</div>';
+        stageEl.appendChild(el);
+    }
+    function cityStoryClue(idx) {
+        var st = S.story;
+        if (!st || !st.active) return;
+        var mission = STORY_MISSIONS[st.mission];
+        if (!mission) return;
+        var step = mission.steps[st.step];
+        if (!step || step.type !== 'clue') return;
+        var opt = step.options && step.options[idx];
+        if (!opt) return;
+        if (opt.correct) {
+            storyHideClue();
+            toast('Location found: ' + (step.found || 'check your map'), '#7dffb0');
+            playSfx('door', 0.35, 1.15, 0.4);
+            storyCompleteStep();
+            return;
+        }
+        var msg = document.getElementById('chStoryClueMsg');
+        if (msg) msg.textContent = step.wrong || 'Wrong lead. Read the message again.';
+        playSfx('crash', 0.16, 1.5, 0.2);
+    }
     function storyStartStep(mi, si, keepCheckpoint) {
         var st = S.story;
         if (!st) return;
@@ -3445,12 +3506,19 @@
         st.step = si;
         st.wave = 0;
         st.waves = step.waves ? step.waves.slice() : [];
-        storyClearStoryPeds();
+        st.car = null;
+        st.deliver = null;
+        st.tail = null;
+        st.heli = null;
+        st.noGun = !!step.noGun;
+        st.noGunShots = S.player ? (S.player.lastShot || 0) : 0;
+        storyHideChoice();
+        storyHideClue();
+        storyClearStoryPeds(true);
         if (!keepCheckpoint && S.player) {
             st.checkpoint = { x: playerX(), y: playerY(), inCar: !!S.player.car, car: S.player.car || null };
         }
         if (step.type === 'steal') {
-            st.car = null;
             var pt = storyStepPoint(step);
             var c = addCar(pt.x, pt.y, 0, step.color || '#ff4d6d', 'parked', step.style || 'sports');
             c.storyCar = true;
@@ -3464,16 +3532,56 @@
         }
         if (step.type === 'fight') {
             if (step.waves && step.waves.length) {
-                if (mi === 1 && st.flags.tony === 'kill') st.waves.push(4);
-                if (mi === 5 && st.flags.eddie === 'rob') st.waves.push(4);
-                if (mi === 11 && st.flags.abe === 'keep') st.waves.push(4);
+                if (mi === 13 && st.flags.abe === 'keep') st.waves.push(4);
+                if (mi === 14) {
+                    if (st.flags.tony === 'kill') st.waves.push(4);
+                    if (st.flags.eddie === 'rob') st.waves.push(4);
+                }
             }
             st.enemies = [];
             storySpawnWave(step);
         }
-        var op = storyStepPoint(step);
+        if (step.type === 'deliver') {
+            var dvp = storyStepPoint(step);
+            var dv = addCar(dvp.x + 120, dvp.y + 80, 0, step.color || '#e9edf2', 'parked', step.style || 'van');
+            dv.storyTemp = true; dv.driver = 'none'; dv.kind = 'parked'; dv.ai = null;
+            st.car = dv;
+            st.deliver = { phase: 'enter', t: step.time || 90, max: step.time || 90, startHp: dv.health, lastHp: dv.health };
+        }
+        if (step.type === 'tail') {
+            var tr = step.route || [];
+            var spt = tr.length ? storyRoadPt(tr[0][0], tr[0][1]) : storyPt(step.i || 0, step.j || 0);
+            var tc = addCar(spt.x, spt.y, 0, '#566070', 'parked', 'van');
+            tc.storyTemp = true; tc.storyTarget = true; tc.driver = 'none'; tc.kind = 'parked'; tc.ai = null;
+            if (tr.length > 1) {
+                var n1 = storyRoadPt(tr[1][0], tr[1][1]);
+                tc.angle = Math.atan2(n1.y - spt.y, n1.x - spt.x);
+            }
+            st.car = tc;
+            st.tail = { idx: 1, started: false, holdT: 0, suspicion: 0, loseT: 0, angle: tc.angle || 0, shots: S.player ? (S.player.lastShot || 0) : 0 };
+        }
+        if (step.type === 'heli') {
+            var pads = [];
+            for (var hpi = 0; hpi < S.props.length; hpi++) {
+                if (S.props[hpi] && S.props[hpi].kind === 'helipad') pads.push(S.props[hpi]);
+            }
+            pads.sort(function (a, b) { return len(a.x - playerX(), a.y - playerY()) - len(b.x - playerX(), b.y - playerY()); });
+            var pad = pads[0] || storyRoadPt(Math.round(playerX() / CELL), Math.round(playerY() / CELL));
+            var hc = null;
+            for (var hci = 0; hci < S.cars.length; hci++) {
+                var cand = S.cars[hci];
+                if (cand && cand.heli && !cand.plane && !cand.dead && len(cand.x - pad.x, cand.y - pad.y) < 200) { hc = cand; break; }
+            }
+            if (!hc) hc = addHeli(pad.x + 8, pad.y + 8, 0, 'parked');
+            hc.storyTemp = true;
+            hc.kind = 'parked'; hc.driver = 'none'; hc.dead = false; hc.ai = null; hc.health = 240; hc.vx = 0; hc.vy = 0; hc.speed = 0;
+            st.car = hc;
+            st.heli = { phase: 0, pickup: storyPt(step.pickupI, step.pickupJ), drop: storyPt(step.dropI, step.dropJ), t: step.time || 45, max: step.time || 45, holdT: 0, warned: false };
+        }
+        var op = (step.type === 'clue' || step.type === 'tail' || step.type === 'heli') ? { x: playerX(), y: playerY() } : storyStepPoint(step);
         S.mission = { stage: 'story', x: op.x, y: op.y, title: step.text || mission.title, timer: 0, reward: 0, target: null };
         if (step.type === 'choice') storyShowChoice(step);
+        if (step.type === 'clue') storyShowClue(step);
     }
     function storyStartMission(mi) {
         var st = S.story;
@@ -3529,6 +3637,7 @@
         st.active = false;
         st.done = true;
         storyHideChoice();
+        storyHideClue();
         storyClearStoryPeds();
         S.mission = null;
         S.waypoint = null;
@@ -3563,7 +3672,7 @@
         '</div>';
         stageEl.appendChild(el);
     }
-    function storyRetry() {
+    function storyRetry(msg) {
         var st = S.story, p = S.player;
         if (!st || !p) return;
         storyClearStoryPeds();
@@ -3584,7 +3693,7 @@
         p.ammo = 12; p.reload = 0; p.fireCd = 0; p.hurtT = 0;
         S.hurtFlash = 0; S.crashShake = 0;
         S.anim = null;
-        toast('You went down - restarting the mission step', '#ff6f91');
+        toast(msg || 'You went down - restarting the mission step', '#ff6f91');
         storyStartStep(st.mission, st.step, true);
     }
     function storyInteract() {
@@ -3613,6 +3722,10 @@
         if (!mission) return;
         var step = mission.steps[st.step];
         if (!step) return;
+        if (st.noGun && S.player && (S.player.lastShot || 0) > st.noGunShots) {
+            storyRetry('Gunfire! Casino security throws you out - restarting the con');
+            return;
+        }
         var label = step.text || mission.title;
         var ox = 0, oy = 0, fightAlive = -1;
         if (step.type === 'fight') {
@@ -3650,8 +3763,9 @@
         } else if (step.type === 'goto') {
             var gp = storyStepPoint(step);
             ox = gp.x; oy = gp.y;
-            if (len(playerX() - ox, playerY() - oy) <= (step.r || 150) && (!step.needCar || S.player.car)) { storyCompleteStep(); return; }
+            if (len(playerX() - ox, playerY() - oy) <= (step.r || 150) && (!step.needCar || S.player.car) && (!step.needFoot || !S.player.car)) { storyCompleteStep(); return; }
             if (step.needCar && !S.player.car) label = step.text + ' (in a car)';
+            else if (step.needFoot && S.player.car) label = step.text + ' (on foot)';
         } else if (step.type === 'talk') {
             var tp = storyStepPoint(step);
             ox = tp.x; oy = tp.y;
@@ -3672,6 +3786,171 @@
         } else if (step.type === 'choice') {
             var cp = storyStepPoint(step);
             ox = cp.x; oy = cp.y;
+        } else if (step.type === 'clue') {
+            ox = playerX(); oy = playerY();
+            label = 'New text from ' + (step.from || 'Unknown') + ' - pick the right spot';
+        } else if (step.type === 'sneak') {
+            var sep = storyStepPoint(step);
+            ox = sep.x; oy = sep.y;
+            if (!S.player.car && len(playerX() - ox, playerY() - oy) <= (step.r || 120)) {
+                toast('You slip out calm', '#7dffb0');
+                storyCompleteStep();
+                return;
+            }
+            if (S.player.car) label = step.text + ' (on foot)';
+        } else if (step.type === 'deliver') {
+            var dcar = st.car, dl = st.deliver;
+            if (!dcar || S.cars.indexOf(dcar) < 0 || dcar.dead || !dl) {
+                storyRetry('The van is wrecked - restarting the delivery');
+                return;
+            }
+            if (S.player.car !== dcar) {
+                if (dl.phase === 'go') {
+                    dl.t -= dt;
+                    if (dl.t <= 0) { storyRetry('Time ran out - restarting the delivery'); return; }
+                }
+                ox = dcar.x; oy = dcar.y;
+                label = dl.phase === 'go' ? ('Get back in the van - ' + Math.max(0, Math.ceil(dl.t)) + 's') : (step.text + ' - get in the white van');
+            } else {
+                if (dl.phase === 'enter') {
+                    dl.phase = 'go';
+                    toast('Cargo loaded - go! Keep it intact.', '#ffd166');
+                }
+                dl.t -= dt;
+                if (dcar.health < dl.lastHp - 5) {
+                    dl.lastHp = dcar.health;
+                    toast('Fragile cargo damaged - drive clean!', '#ff9d5c');
+                }
+                var dcond = Math.max(0, Math.round(clamp(dcar.health / dl.startHp, 0, 1) * 100));
+                var ddp = storyPt(step.dropI, step.dropJ);
+                ox = ddp.x; oy = ddp.y;
+                label = step.text + ' - Cargo ' + dcond + '% - ' + Math.max(0, Math.ceil(dl.t)) + 's';
+                if (dl.t <= 0) { storyRetry('Time ran out - restarting the delivery'); return; }
+                if (dcond <= 0) { storyRetry('Cargo destroyed - restarting the delivery'); return; }
+                if (len(playerX() - ox, playerY() - oy) <= (step.r || 150)) {
+                    toast('Cargo delivered intact', '#7dffb0');
+                    storyCompleteStep();
+                    return;
+                }
+            }
+        } else if (step.type === 'tail') {
+            var tcar = st.car, tl = st.tail;
+            if (!tcar || S.cars.indexOf(tcar) < 0 || !tl) {
+                storyRetry('The tail failed - restarting the tail');
+                return;
+            }
+            var route = step.route || [];
+            var px = playerX(), py = playerY();
+            var td = len(tcar.x - px, tcar.y - py);
+            if (!tl.started) {
+                if ((S.player.lastShot || 0) > tl.shots) {
+                    storyRetry('You fired a gun - the courier spotted you');
+                    return;
+                }
+                if (td < 520 && (S.player.car || td < 140)) {
+                    tl.started = true; tl.holdT = 0; tl.suspicion = 0; tl.loseT = 0;
+                    toast('Courier moving - stay on him, not too close', '#ffd166');
+                }
+                ox = tcar.x; oy = tcar.y;
+                label = step.text + (S.player.car ? ' - pick up the trail' : ' - get in a car and pick up the trail');
+            } else {
+                var spd = step.speed || 240;
+                var wp = route[tl.idx] ? storyRoadPt(route[tl.idx][0], route[tl.idx][1]) : null;
+                if (wp) {
+                    var wdx = wp.x - tcar.x, wdy = wp.y - tcar.y, wd = len(wdx, wdy);
+                    if (wd < 10) {
+                        tl.idx++;
+                        wp = route[tl.idx] ? storyRoadPt(route[tl.idx][0], route[tl.idx][1]) : null;
+                        if (wp) { wdx = wp.x - tcar.x; wdy = wp.y - tcar.y; wd = len(wdx, wdy); }
+                    }
+                    if (wp && wd > 0) {
+                        tl.angle = Math.atan2(wdy, wdx);
+                        var stepMove = Math.min(wd, spd * dt);
+                        tcar.x += (wdx / wd) * stepMove;
+                        tcar.y += (wdy / wd) * stepMove;
+                    }
+                } else {
+                    tl.angle += dt * 0.45;
+                    tcar.x += Math.cos(tl.angle) * spd * dt;
+                    tcar.y += Math.sin(tl.angle) * spd * dt;
+                }
+                tcar.angle = tl.angle;
+                tcar.vx = Math.cos(tl.angle) * spd; tcar.vy = Math.sin(tl.angle) * spd; tcar.speed = spd;
+                tcar.dead = false; tcar.health = 500;
+                td = len(tcar.x - px, tcar.y - py);
+                if ((S.player.lastShot || 0) > tl.shots) {
+                    storyRetry('You fired a gun - the courier spotted you');
+                    return;
+                }
+                if (td < (step.close || 130)) {
+                    tl.suspicion = Math.min(100, tl.suspicion + dt * 42);
+                    tl.loseT = Math.max(0, tl.loseT - dt);
+                } else if (td > (step.far || 450)) {
+                    tl.loseT += dt;
+                    tl.suspicion = Math.max(0, tl.suspicion - dt * 10);
+                } else {
+                    tl.loseT = Math.max(0, tl.loseT - dt * 1.6);
+                    tl.suspicion = Math.max(0, tl.suspicion - dt * 26);
+                    tl.holdT += dt;
+                }
+                if (tl.suspicion >= 100) { storyRetry('Courier spotted you - restarting the tail'); return; }
+                if (tl.loseT >= (step.grace || 2.4)) { storyRetry('You lost the courier - restarting the tail'); return; }
+                if (tl.holdT >= (step.hold || 16)) {
+                    toast('Tail complete - you found the courier\'s drop', '#7dffb0');
+                    storyCompleteStep();
+                    return;
+                }
+                ox = tcar.x; oy = tcar.y;
+                label = step.text + ' - Suspicion ' + Math.round(tl.suspicion) + '% - ' + Math.max(0, Math.ceil((step.hold || 16) - tl.holdT)) + 's';
+            }
+        } else if (step.type === 'heli') {
+            var hcar = st.car, hl = st.heli;
+            if (!hcar || S.cars.indexOf(hcar) < 0 || hcar.dead || !hl) {
+                storyRetry('Chopper down - restarting the job');
+                return;
+            }
+            if (hl.phase === 0) {
+                ox = hcar.x; oy = hcar.y;
+                if (S.player.car === hcar) {
+                    hl.phase = 1; hl.holdT = 0;
+                    toast('Chopper up - fly to the Mega Mundo roof', '#c084fc');
+                } else label = step.text + ' - get in the chopper (press E)';
+            } else if (hl.phase === 1) {
+                ox = hl.pickup.x; oy = hl.pickup.y;
+                var hd1 = len(S.player.x - ox, S.player.y - oy);
+                if (S.player.car !== hcar) label = 'Get back in the chopper';
+                else {
+                    if (hd1 <= (step.r || 140)) {
+                        if (hcar.speed < 110) {
+                            hl.holdT += dt;
+                            if (hl.holdT >= 1.0) {
+                                hl.phase = 2; hl.holdT = 0;
+                                toast('Blackmail tape secured - fly to the safehouse!', '#7dffb0');
+                                playSfx('door', 0.35, 1.2, 0.4);
+                            }
+                        } else hl.holdT = 0;
+                    } else hl.holdT = 0;
+                    label = 'Hover over the Mega Mundo roof - slow down' + (hd1 <= (step.r || 140) ? ' - ' + (Math.round(Math.max(0, 1 - hl.holdT) * 10) / 10) + 's' : '');
+                }
+            } else {
+                ox = hl.drop.x; oy = hl.drop.y;
+                hl.t -= dt;
+                if (hl.t <= 12 && !hl.warned) { hl.warned = true; toast('Police choppers closing in - move!', '#ff6f91'); }
+                if (hl.t <= 0) { storyRetry('Police choppers cut you off - restarting the chopper job'); return; }
+                if (S.player.car !== hcar) label = 'Get back in the chopper - ' + Math.max(0, Math.ceil(hl.t)) + 's';
+                else {
+                    var hd2 = len(S.player.x - ox, S.player.y - oy);
+                    if (hd2 <= (step.r || 140) && hcar.speed < 110) {
+                        hl.holdT += dt;
+                        if (hl.holdT >= 1.0) {
+                            toast('Tape delivered - job done', '#7dffb0');
+                            storyCompleteStep();
+                            return;
+                        }
+                    } else hl.holdT = 0;
+                    label = 'Drop the tape at the safehouse - ' + Math.max(0, Math.ceil(hl.t)) + 's' + (hd2 <= (step.r || 140) ? ' - hover to drop' : '');
+                }
+            }
         }
         var total = STORY_MISSIONS.length;
         st.progress = clamp((st.mission + st.step / mission.steps.length) / total, 0, 1);
@@ -3686,6 +3965,18 @@
         var step = mission.steps[st.step];
         if (!step) return;
         var pulse = 1 + Math.sin(S.time * 5) * 0.12;
+        var inViewStory = function (x, y, pad) {
+            pad = pad || 60;
+            return x >= view.l - pad && x <= view.r + pad && y >= view.t - pad && y <= view.b + pad;
+        };
+        var drawRing = function (x, y, r, col) {
+            drawGlow(x, y, 56, col, 0.28);
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(x, y, r * pulse, 0, TAU);
+            ctx.stroke();
+        };
         for (var i = 0; i < st.enemies.length; i++) {
             var e = st.enemies[i];
             if (!e || e.dead || e.state === 'down' || e.state === 'thrown') continue;
@@ -3710,9 +4001,18 @@
             ctx.fillStyle = '#ffe2a0'; ctx.fillText(String(st.contact.name || 'Contact'), st.contact.x, st.contact.y - 34);
             ctx.textAlign = 'left';
         }
+        if (step.type === 'tail' && st.car && !st.car.dead) {
+            if (inViewStory(st.car.x, st.car.y, 40)) {
+                ctx.font = '800 11px ' + FONT;
+                ctx.textAlign = 'center';
+                ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(5,8,14,.9)'; ctx.strokeText('COURIER', st.car.x, st.car.y - 30);
+                ctx.fillStyle = '#ffd166'; ctx.fillText('COURIER', st.car.x, st.car.y - 30);
+                ctx.textAlign = 'left';
+            }
+        }
         if (step.type === 'take') {
             var kp = storyStepPoint(step);
-            if (kp.x >= view.l - 60 && kp.x <= view.r + 60 && kp.y >= view.t - 60 && kp.y <= view.b + 60) {
+            if (inViewStory(kp.x, kp.y)) {
                 drawGlow(kp.x, kp.y, 54, '#ffd166', 0.3);
                 ctx.save();
                 ctx.translate(kp.x, kp.y);
@@ -3727,9 +4027,27 @@
                 ctx.restore();
             }
         }
+        if (step.type === 'deliver' && st.deliver) {
+            if (st.deliver.phase === 'enter' && st.car && inViewStory(st.car.x, st.car.y)) {
+                drawGlow(st.car.x, st.car.y, 54, '#ffd166', 0.3);
+            } else if (st.deliver.phase === 'go') {
+                var ddp = storyPt(step.dropI, step.dropJ);
+                if (inViewStory(ddp.x, ddp.y)) drawRing(ddp.x, ddp.y, step.r || 150, 'rgba(125,255,176,.85)');
+            }
+        }
+        if (step.type === 'sneak') {
+            var sep = storyStepPoint(step);
+            if (inViewStory(sep.x, sep.y)) drawRing(sep.x, sep.y, step.r || 120, 'rgba(125,255,176,.85)');
+        }
+        if (step.type === 'heli' && st.heli) {
+            var hx = st.heli.phase === 0 ? (st.car ? st.car.x : st.heli.pickup.x) : (st.heli.phase === 1 ? st.heli.pickup.x : st.heli.drop.x);
+            var hy = st.heli.phase === 0 ? (st.car ? st.car.y : st.heli.pickup.y) : (st.heli.phase === 1 ? st.heli.pickup.y : st.heli.drop.y);
+            if (inViewStory(hx, hy)) drawRing(hx, hy, step.r || 140, st.heli.phase === 2 ? 'rgba(125,255,176,.85)' : 'rgba(255,209,102,.85)');
+        }
     }
     function cityStartStory() {
         storyHideChoice();
+        storyHideClue();
         var old = document.getElementById('chStoryEnd');
         if (old && old.parentNode) old.parentNode.removeChild(old);
         resetGame();
@@ -14985,6 +15303,7 @@
         p.fireCd = inTank ? 0.4 : 0.145;
         p.fireKick = inTank ? 1.5 : 1.32;
         p.muzzleT = 0.12;
+        p.lastShot = (p.lastShot || 0) + 1;
         p.muzzleSeed = Math.random();
         p.recoilHeat = Math.min(1, (p.recoilHeat || 0) + (inTank ? 0.45 : 0.32));
         var ang, ox, oy;
@@ -37799,6 +38118,7 @@
     window.cityStart = cityStart;
     window.cityStartStory = cityStartStory;
     window.cityStoryChoice = cityStoryChoice;
+    window.cityStoryClue = cityStoryClue;
     window.cityStartMultiplayer = cityStartMultiplayer;
     window.cityRestart = cityRestart;
     window.citySetPaused = citySetPaused;

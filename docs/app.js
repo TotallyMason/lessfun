@@ -1735,7 +1735,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.917'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.918'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1749,7 +1749,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.917'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.918'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1831,7 +1831,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.917').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.918').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1839,7 +1839,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.917').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.918').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1849,7 +1849,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.917').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.918').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1857,7 +1857,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.917').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.918').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1865,7 +1865,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.917').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.918').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1874,7 +1874,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.917').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.918').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1882,7 +1882,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.917').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.918').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1891,7 +1891,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.917').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.918').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -3027,13 +3027,16 @@ const MILO_TOOLS = [{
     type: 'function',
     function: {
         name: 'node',
-        description: 'Run a small JavaScript snippet in a sandbox. Use only when the user asks. Access vfs via the vfs object.',
+        description: 'Run JavaScript in the virtual Node.js runtime. Accepts inline code or a script path in the VFS. Use only when the user asks.',
         parameters: {
             type: 'object',
             properties: {
-                code: { type: 'string', description: 'JavaScript code to run' }
+                code: { type: 'string', description: 'JavaScript code to run' },
+                path: { type: 'string', description: 'Script path in the VFS, e.g. /app/index.js' },
+                args: { type: 'string', description: 'Arguments passed to the script' },
+                argv: { type: 'array', items: { type: 'string' }, description: 'Arguments passed to the script as an array' }
             },
-            required: ['code']
+            required: []
         }
     }
 }, {
@@ -3089,20 +3092,7 @@ const MILO_TOOLS = [{
             required: ['url', 'path']
         }
     }
-}, {
-    type: 'function',
-    function: {
-        name: 'inspect_code',
-        description: 'Inspect the LessFun codebase for implementation details. Returns a short redacted summary. Does not reveal secrets or full source.',
-        parameters: {
-            type: 'object',
-            properties: {
-                query: { type: 'string', description: 'What to look for in the codebase' }
-            },
-            required: ['query']
-        }
-    }
-}, {
+}, { type: 'function', function: { name: 'git', description: 'Run Git commands in the virtual filesystem (init, add, commit, log, status, diff, branch, checkout, rm).', parameters: { type: 'object', properties: { args: { type: 'string', description: 'Git arguments, e.g. "init" or "commit -m msg"' } }, required: [] } } }, { type: 'function', function: { name: 'npm', description: 'Run npm commands in the virtual filesystem (init, install, run, test, start, ls).', parameters: { type: 'object', properties: { args: { type: 'string', description: 'npm arguments, e.g. "init -y" or "run build"' } }, required: [] } } }, { type: 'function', function: { name: 'npx', description: 'Run npx builtins or local package binaries in the virtual filesystem.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'npx arguments, e.g. "cowsay hello"' } }, required: [] } } }, { type: 'function', function: { name: 'esbuild', description: 'Bundle or minify JavaScript with the built-in esbuild. Supports --bundle, --minify, --outfile, --outdir, --watch.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'esbuild arguments, e.g. "app.js --bundle --outfile=bundle.js"' } }, required: [] } } }, { type: 'function', function: { name: 'vite', description: 'Run the built-in vite dev server or build command in the virtual filesystem.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'vite arguments, e.g. "dev --port 5173" or "build"' } }, required: [] } } }, { type: 'function', function: { name: 'tsc', description: 'Type-check and compile TypeScript files in the virtual filesystem.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'tsc arguments, e.g. "--noEmit app.ts" or "app.ts --outDir dist"' } }, required: [] } } }, { type: 'function', function: { name: 'optimize', description: 'Optimize an image in the virtual filesystem with resize, crop, quality and format conversion.', parameters: { type: 'object', properties: { path: { type: 'string', description: 'Image path in the VFS' }, out: { type: 'string', description: 'Output path' }, quality: { type: 'number', description: 'Quality 1-100' }, resize: { type: 'string', description: 'Resize, e.g. 800x600 or 50%' }, format: { type: 'string', description: 'Output format: webp, png or jpeg' }, args: { type: 'string', description: 'Raw CLI flags' } }, required: ['path'] } } }, { type: 'function', function: { name: 'serve', description: 'Serve a virtual filesystem folder on a local virtual HTTP port.', parameters: { type: 'object', properties: { path: { type: 'string', description: 'Folder to serve' }, port: { type: 'number', description: 'Port number' }, spa: { type: 'boolean', description: 'SPA fallback to index.html' }, args: { type: 'string', description: 'Raw CLI flags' } }, required: [] } } }, { type: 'function', function: { name: 'zip', description: 'Create a zip archive in the virtual filesystem.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'zip arguments, e.g. "out.zip a.txt b.txt"' } }, required: [] } } }, { type: 'function', function: { name: 'unzip', description: 'Extract a zip archive in the virtual filesystem.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'unzip arguments, e.g. "out.zip -d dir"' } }, required: [] } } }, { type: 'function', function: { name: 'tar', description: 'Create or extract tar and tar.gz archives in the virtual filesystem.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'tar arguments, e.g. "-czf out.tar.gz dir" or "-xzf out.tar.gz"' } }, required: [] } } }, { type: 'function', function: { name: 'rsync', description: 'Sync files or folders between paths in the virtual filesystem.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'rsync arguments, e.g. "-av src/ dst/"' } }, required: [] } } }, { type: 'function', function: { name: 'jq', description: 'Run jq queries on JSON in the virtual filesystem or stdin.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'jq filter and file arguments, e.g. ".name data.json"' } }, required: [] } } }, { type: 'function', function: { name: 'diff', description: 'Show the unified diff between two files in the virtual filesystem.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'diff arguments, e.g. "-u a.txt b.txt"' } }, required: [] } } }, { type: 'function', function: { name: 'rg', description: 'Search files in the virtual filesystem with ripgrep-style patterns and flags.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'rg arguments, e.g. "-n pattern /dir"' } }, required: [] } } }, { type: 'function', function: { name: 'aria2c', description: 'Download files with the aria2c-style downloader, including Range requests and fallback.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'aria2c arguments, e.g. "URL -o out.bin"' } }, required: [] } } }, { type: 'function', function: { name: 'ffmpeg', description: 'Process audio and video in the virtual filesystem, including WAV trimming.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'ffmpeg arguments, e.g. "-i in.wav -ss 1 -t 2 out.wav"' } }, required: [] } } }, { type: 'function', function: { name: 'imagemagick', description: 'Process images in the virtual filesystem with ImageMagick-style convert and mogrify operations.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'ImageMagick arguments, e.g. "in.png -resize 100x100 out.png"' } }, required: [] } } }, { type: 'function', function: { name: 'chmod', description: 'Change file mode bits in the virtual filesystem.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'chmod arguments, e.g. "755 /app.sh"' } }, required: [] } } }, { type: 'function', function: { name: 'chown', description: 'Change file owner and group in the virtual filesystem.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'chown arguments, e.g. "helios:helios /app.txt"' } }, required: [] } } }, { type: 'function', function: { name: 'touch', description: 'Create empty files or update timestamps in the virtual filesystem.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'touch arguments, e.g. "file.txt"' } }, required: [] } } }, { type: 'function', function: { name: 'env', description: 'Show or set environment variables for the virtual shell.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'env arguments, e.g. "" or "FOO=1"' } }, required: [] } } }, { type: 'function', function: { name: 'df', description: 'Show virtual filesystem storage usage.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'df arguments' } }, required: [] } } }, { type: 'function', function: { name: 'du', description: 'Show file or folder sizes in the virtual filesystem.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'du arguments, e.g. "-sh /app"' } }, required: [] } } }, { type: 'function', function: { name: 'ps', description: 'List virtual shell jobs, servers and watchers.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'ps arguments' } }, required: [] } } }, { type: 'function', function: { name: 'kill', description: 'Stop a virtual job, server or watcher by PID.', parameters: { type: 'object', properties: { args: { type: 'string', description: 'kill arguments, e.g. "12"' } }, required: [] } } }, {
     type: 'function',
     function: {
         name: 'ask_user',
@@ -3143,6 +3133,7 @@ function miloVfsLoad() {
 }
 function miloVfsSave(obj) {
     try { localStorage.setItem(MILO_VFS_KEY, JSON.stringify(obj)); } catch (e) {}
+    try { miloVfsAfterSave(); } catch (e) {}
 }
 var MILO_VFS_CWD_KEY = 'milo_vfs_cwd_v1';
 function miloVfsCwdLoad() {
@@ -3163,6 +3154,15 @@ function miloVfsNorm(p) {
         p = (base === '/' ? '/' : base + '/') + p;
     }
     p = p.replace(/\/+/g, '/');
+    var segs = p.split('/');
+    var norm = [];
+    for (var si = 0; si < segs.length; si++) {
+        var seg = segs[si];
+        if (!seg || seg === '.') continue;
+        if (seg === '..') { if (norm.length) norm.pop(); continue; }
+        norm.push(seg);
+    }
+    p = '/' + norm.join('/');
     if (p.length > 1 && p.charAt(p.length - 1) === '/') p = p.slice(0, -1);
     return p;
 }
@@ -3203,7 +3203,8 @@ function executeVfsWrite(args) {
     var obj = miloVfsLoad();
     var parent = miloVfsParent(path);
     if (!obj[parent] || obj[parent].type !== 'dir') return 'Error: parent folder does not exist: ' + parent;
-    obj[path] = { type: 'file', content: content };
+    var prev = obj[path];
+    obj[path] = { type: 'file', content: content, mode: prev && prev.mode != null ? prev.mode : 420, owner: prev && prev.owner ? prev.owner : 'helios', group: prev && prev.group ? prev.group : 'helios', mtime: Date.now() };
     miloVfsSave(obj);
     return 'Wrote ' + content.length + ' chars to ' + path;
 }
@@ -3288,7 +3289,7 @@ function executeVfsMkdir(args) {
     if (obj[path]) return 'Already exists: ' + path;
     var parent = miloVfsParent(path);
     if (!obj[parent] || obj[parent].type !== 'dir') return 'Error: parent folder does not exist: ' + parent;
-    obj[path] = { type: 'dir' };
+    obj[path] = { type: 'dir', mode: 493, owner: 'helios', group: 'helios', mtime: Date.now() };
     miloVfsSave(obj);
     return 'Created folder ' + path;
 }
@@ -3321,6 +3322,9 @@ function executeVfsCopy(args) {
     var dst = miloVfsNorm(args && args.dst);
     var obj = miloVfsLoad();
     if (!obj[src]) return 'Error: not found: ' + src;
+    function cloneEntry(e) {
+        return { type: e.type, content: e.content, mode: e.mode, owner: e.owner, group: e.group, mtime: e.mtime };
+    }
     if (obj[src].type === 'dir') {
         // copy recursively
         var prefix = src === '/' ? '' : src;
@@ -3331,17 +3335,17 @@ function executeVfsCopy(args) {
                 var rel = k.slice(src.length);
                 var nk = dst + rel;
                 if (k === src) {
-                    obj[nk] = { type: 'dir' };
+                    obj[nk] = cloneEntry(obj[k]);
                 } else {
-                    obj[nk] = { type: obj[k].type, content: obj[k].content };
+                    obj[nk] = cloneEntry(obj[k]);
                 }
             }
         }
-        if (!obj[dst]) obj[dst] = { type: 'dir' };
+        if (!obj[dst]) obj[dst] = { type: 'dir', mode: obj[src].mode != null ? obj[src].mode : 493, owner: obj[src].owner || 'helios', group: obj[src].group || 'helios', mtime: Date.now() };
     } else {
         var parent = miloVfsParent(dst);
         if (!obj[parent] || obj[parent].type !== 'dir') return 'Error: parent folder does not exist: ' + parent;
-        obj[dst] = { type: 'file', content: obj[src].content };
+        obj[dst] = cloneEntry(obj[src]);
     }
     miloVfsSave(obj);
     return 'Copied ' + src + ' to ' + dst;
@@ -3369,7 +3373,10 @@ function executeVfsStat(args) {
     var size = e.type === 'file' ? String(e.content || '').length : '-';
     var children = 0;
     for (var k in obj) if (k !== path && k.indexOf(path + '/') === 0 && miloVfsParent(k) === path) children++;
-    return 'Path: ' + path + '\nType: ' + e.type + '\nSize: ' + size + ' chars\nChildren: ' + children;
+    var mode = e.mode != null ? e.mode : (e.type === 'dir' ? 493 : 420);
+    var owner = (e.owner || 'helios') + ':' + (e.group || 'helios');
+    var mtime = e.mtime ? new Date(e.mtime).toISOString() : 'now';
+    return 'Path: ' + path + '\nType: ' + e.type + '\nSize: ' + size + ' chars\nChildren: ' + children + '\nMode: ' + mode.toString(8).padStart(4, '0') + '\nOwner: ' + owner + '\nModified: ' + mtime;
 }
 function executeVfsTree(args) {
     var root = miloVfsNorm(args && args.path);
@@ -3401,22 +3408,24 @@ async function executeRunScript(args) {
     }
     return out.join('\n');
 }
-function executeRunJs(args) {
-    var code = String(args && args.code || '').trim();
-    if (!code) return 'Error: code required.';
-    var logs = [];
-    var sandbox = {
-        vfs: { list: executeVfsList, read: executeVfsRead, write: executeVfsWrite, mkdir: executeVfsMkdir },
-        console: { log: function () { logs.push(Array.prototype.slice.call(arguments).join(' ')); } }
-    };
-    try {
-        var fn = new Function('vfs', 'console', code);
-        var r = fn(sandbox.vfs, sandbox.console);
-        if (r !== undefined) logs.push('Result: ' + String(r));
-        return logs.length ? logs.join('\n') : '(no output)';
-    } catch (e) {
-        return 'Error: ' + (e && e.message ? e.message : String(e));
+async function executeRunJs(args) {
+    var code = '';
+    var filename = '/index.js';
+    var argv = [];
+    if (args && (args.path || args.file)) {
+        var fp = miloVfsNorm(args.path || args.file);
+        var fobj = miloVfsLoad();
+        if (!fobj[fp] || fobj[fp].type !== 'file') return 'Error: not a file: ' + fp;
+        code = String(fobj[fp].content || '');
+        filename = fp;
+        if (args.args) argv = miloShellSplit(args.args);
+        else if (Array.isArray(args.argv)) argv = args.argv.map(String);
+    } else {
+        code = String(args && args.code || '').trim();
+        if (args && args.args) argv = miloShellSplit(args.args);
     }
+    if (!code) return 'Error: code required.';
+    return await miloNodeEval(code, filename, argv);
 }
 async function executePythonCode(args) {
     var code = String(args && args.code || '').trim();
@@ -3681,32 +3690,10 @@ async function executeVfsDownload(args) {
     var path = miloVfsNorm(args && args.path);
     if (!url) return 'Error: url required.';
     if (path === '/') return 'Error: path required.';
-    try {
-        var res = await fetch(url, { mode: 'cors' });
-        if (!res.ok) return 'Error: HTTP ' + res.status;
-        var type = res.headers.get('content-type') || '';
-        var content;
-        if (type.indexOf('text') >= 0 || type.indexOf('json') >= 0 || type.indexOf('xml') >= 0 || type.indexOf('javascript') >= 0) {
-            content = await res.text();
-        } else {
-            var buf = await res.arrayBuffer();
-            var bytes = new Uint8Array(buf);
-            var bin = '';
-            for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-            content = 'data:' + (type || 'application/octet-stream') + ';base64,' + btoa(bin);
-        }
-        var obj = miloVfsLoad();
-        var parent = miloVfsParent(path);
-        if (!obj[parent] || obj[parent].type !== 'dir') return 'Error: parent folder does not exist: ' + parent;
-        obj[path] = { type: 'file', content: content };
-        miloVfsSave(obj);
-        return 'Downloaded ' + url + ' to ' + path + ' (' + content.length + ' chars).';
-    } catch (e) {
-        return 'Error: download failed: ' + (e && e.message ? e.message : String(e));
-    }
+    return await miloFetchToVfs(url, path);
 }
 
-async function executeRunCommand(args) {
+async function miloRunLegacyCommand(args) {
     var cmd = String(args && args.command || '').trim();
     if (!cmd) return 'Error: empty command.';
     var background = /\s&\s*$/.test(cmd) || /&$/.test(cmd);
@@ -3885,6 +3872,5605 @@ async function executeRunCommand(args) {
         return await executeVfsDownload({ url: dparts[0], path: dparts[1] });
     }
     return 'Error: unknown command: ' + op + '. Type help.';
+}
+
+var MILO_GIT_KEY = 'milo_git_v1';
+var MILO_TS_CACHE_KEY = 'milo_ts_lib_v1';
+var MILO_EXTRA_TOOLS = ['git', 'npm', 'npx', 'esbuild', 'vite', 'tsc', 'optimize', 'serve', 'zip', 'unzip', 'tar', 'rsync', 'jq', 'diff', 'rg', 'aria2c', 'ffmpeg', 'imagemagick', 'chmod', 'chown', 'touch', 'env', 'df', 'du', 'ps', 'kill'];
+var miloServers = [];
+var miloWatchers = [];
+var miloEnvVars = { USER: 'helios', HOME: '/', SHELL: '/bin/sh', LANG: 'en_US.UTF-8', PATH: '/bin:/usr/bin:/usr/local/bin:/node_modules/.bin' };
+var miloWatchScheduled = false;
+var miloVfsAfterSaveBusy = false;
+
+function miloShellSplit(str) {
+    str = String(str == null ? '' : str);
+    var out = [], cur = '', quote = '', has = false, esc = false;
+    for (var i = 0; i < str.length; i++) {
+        var ch = str.charAt(i);
+        if (esc) { cur += ch; esc = false; has = true; continue; }
+        if (quote === "'") { if (ch === "'") quote = ''; else cur += ch; has = true; continue; }
+        if (quote === '"') {
+            if (ch === '\\') { esc = true; continue; }
+            if (ch === '"') quote = ''; else cur += ch;
+            has = true;
+            continue;
+        }
+        if (ch === '\\') { esc = true; has = true; continue; }
+        if (ch === '"' || ch === "'") { quote = ch; has = true; continue; }
+        if (/\s/.test(ch)) {
+            if (has || cur.length) { out.push(cur); cur = ''; has = false; }
+            continue;
+        }
+        cur += ch; has = true;
+    }
+    if (has || cur.length) out.push(cur);
+    return out;
+}
+
+function miloSplitPipes(cmd) {
+    var str = String(cmd || ''), parts = [], cur = '', quote = '', esc = false;
+    for (var i = 0; i < str.length; i++) {
+        var ch = str.charAt(i);
+        if (esc) { cur += ch; esc = false; continue; }
+        if (quote) {
+            cur += ch;
+            if (quote === '"' && ch === '\\') { esc = true; quote = '"'; var nx = str.charAt(i + 1); if (nx) { cur += nx; i++; esc = false; } continue; }
+            if (ch === quote) quote = '';
+            continue;
+        }
+        if (ch === '\\') { esc = true; cur += ch; continue; }
+        if (ch === '"' || ch === "'") { quote = ch; cur += ch; continue; }
+        if (ch === '|') {
+            if (str.charAt(i + 1) === '|') { cur += '||'; i++; continue; }
+            if (i > 0 && str.charAt(i - 1) === '|') { cur += ch; continue; }
+            parts.push(cur.trim()); cur = ''; continue;
+        }
+        cur += ch;
+    }
+    parts.push(cur.trim());
+    return parts.filter(function (p) { return p.length > 0; });
+}
+
+function miloExtractRedir(cmd) {
+    var str = String(cmd || ''), quote = '', esc = false;
+    for (var i = 0; i < str.length; i++) {
+        var ch = str.charAt(i);
+        if (esc) { esc = false; continue; }
+        if (quote) {
+            if (quote === '"' && ch === '\\') { esc = true; continue; }
+            if (ch === quote) quote = '';
+            continue;
+        }
+        if (ch === '\\') { esc = true; continue; }
+        if (ch === '"' || ch === "'") { quote = ch; continue; }
+        if (ch === '>') {
+            var next = str.charAt(i + 1);
+            if (next === '&') continue;
+            if (i > 0 && str.charAt(i - 1) === '&') continue;
+            var op = next === '>' ? '>>' : '>';
+            var opStart = i;
+            if (i > 0 && str.charAt(i - 1) === '2') opStart = i - 1;
+            var j = i + op.length;
+            while (j < str.length && /\s/.test(str.charAt(j))) j++;
+            var fq = '', fesc = false, fname = '', k = j;
+            for (; k < str.length; k++) {
+                var c = str.charAt(k);
+                if (fesc) { fname += c; fesc = false; continue; }
+                if (fq) {
+                    if (fq === '"' && c === '\\') { fesc = true; continue; }
+                    if (c === fq) { fq = ''; continue; }
+                    fname += c; continue;
+                }
+                if (c === '\\') { fesc = true; continue; }
+                if (c === '"' || c === "'") { fq = c; continue; }
+                if (/\s/.test(c) || c === '|' || c === '>' || c === '<') break;
+                fname += c;
+            }
+            if (!fname) return { error: 'Error: missing redirect target.' };
+            var newCmd = (str.slice(0, opStart) + ' ' + str.slice(k)).trim();
+            return { cmd: newCmd, op: op, path: fname };
+        }
+    }
+    return null;
+}
+
+function miloStripTrailingBg(cmd) {
+    var str = String(cmd || '').replace(/\s+$/, '');
+    if (!str || str.charAt(str.length - 1) !== '&') return { cmd: str, background: false };
+    var quote = '', esc = false, lastUnquoted = -1;
+    for (var i = 0; i < str.length; i++) {
+        var ch = str.charAt(i);
+        if (esc) { esc = false; lastUnquoted = -1; continue; }
+        if (quote) {
+            if (quote === '"' && ch === '\\') { esc = true; continue; }
+            if (ch === quote) quote = '';
+            lastUnquoted = -1; continue;
+        }
+        if (ch === '\\') { esc = true; lastUnquoted = -1; continue; }
+        if (ch === '"' || ch === "'") { quote = ch; lastUnquoted = -1; continue; }
+        lastUnquoted = i;
+    }
+    if (lastUnquoted !== str.length - 1) return { cmd: str, background: false };
+    var prev = str.charAt(str.length - 2);
+    if (prev === '&' || prev === '>' || prev === '<') return { cmd: str, background: false };
+    return { cmd: str.slice(0, -1).trim(), background: true };
+}
+
+function miloTextBytes(text) { return new TextEncoder().encode(String(text == null ? '' : text)); }
+function miloBytesText(bytes) { return new TextDecoder().decode(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0)); }
+function miloBytesToB64(bytes) {
+    var u = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+    var bin = '', chunk = 0x8000;
+    for (var i = 0; i < u.length; i += chunk) {
+        bin += String.fromCharCode.apply(null, u.subarray(i, Math.min(u.length, i + chunk)));
+    }
+    return btoa(bin);
+}
+function miloB64ToBytes(b64) {
+    var bin = atob(String(b64 || '').replace(/\s+/g, ''));
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+}
+function miloIsDataUrl(s) { return /^data:([^;,]*)(;base64)?,/i.test(String(s || '')); }
+function miloDataUrlMime(s) {
+    var m = String(s || '').match(/^data:([^;,]*)/i);
+    return m && m[1] ? m[1].toLowerCase() : 'application/octet-stream';
+}
+function miloDataUrlBytes(s) {
+    var str = String(s || '');
+    var comma = str.indexOf(',');
+    if (comma < 0) return new Uint8Array(0);
+    var meta = str.slice(0, comma), data = str.slice(comma + 1);
+    if (/;base64/i.test(meta)) return miloB64ToBytes(data);
+    try { return miloTextBytes(decodeURIComponent(data)); } catch (e) { return miloTextBytes(data); }
+}
+function miloMakeDataUrl(mime, bytes) { return 'data:' + (mime || 'application/octet-stream') + ';base64,' + miloBytesToB64(bytes); }
+function miloBytesConcat(list) {
+    var total = 0;
+    for (var i = 0; i < list.length; i++) total += list[i].length;
+    var out = new Uint8Array(total), off = 0;
+    for (var j = 0; j < list.length; j++) { out.set(list[j], off); off += list[j].length; }
+    return out;
+}
+function miloHashStr(str) {
+    str = String(str == null ? '' : str);
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return ('0000000' + h.toString(16)).slice(-8) + str.length.toString(16);
+}
+function miloEntryMeta(prev, isDir) {
+    return {
+        mode: prev && prev.mode != null ? prev.mode : (isDir ? 493 : 420),
+        owner: prev && prev.owner ? prev.owner : 'helios',
+        group: prev && prev.group ? prev.group : 'helios',
+        mtime: Date.now()
+    };
+}
+function miloVfsEnsureDir(obj, path, mode) {
+    path = miloVfsNorm(path);
+    if (!path || path === '/') { if (!obj['/']) obj['/'] = { type: 'dir', mode: 493, owner: 'helios', group: 'helios', mtime: Date.now() }; return []; }
+    var parts = path.split('/').filter(Boolean);
+    var cur = '';
+    var created = [];
+    for (var i = 0; i < parts.length; i++) {
+        cur += '/' + parts[i];
+        if (!obj[cur]) {
+            var meta = miloEntryMeta(null, true);
+            if (mode != null) meta.mode = mode;
+            obj[cur] = { type: 'dir', mode: meta.mode, owner: meta.owner, group: meta.group, mtime: meta.mtime };
+            created.push(cur);
+        } else if (obj[cur].type !== 'dir') {
+            return { error: 'Error: not a folder: ' + cur };
+        }
+    }
+    return created;
+}
+function miloVfsMkdirP(path, mode) {
+    var p = miloVfsNorm(path);
+    if (p === '/') return { ok: true, created: [], path: p };
+    var obj = miloVfsLoad();
+    var res = miloVfsEnsureDir(obj, p, mode);
+    if (res && res.error) return { ok: false, error: res.error };
+    if (res && res.created && res.created.length) miloVfsSave(obj);
+    return { ok: true, created: res.created || [], path: p };
+}
+function miloVfsDeleteRec(path) {
+    var p = miloVfsNorm(path);
+    if (p === '/') return { ok: false, error: 'Error: cannot delete root.' };
+    var obj = miloVfsLoad();
+    if (!obj[p]) return { ok: false, error: 'Error: not found: ' + p };
+    var removed = 0;
+    var keys = Object.keys(obj);
+    for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        if (k === p || k.indexOf(p + '/') === 0) { delete obj[k]; removed++; }
+    }
+    miloVfsSave(obj);
+    return { ok: true, removed: removed, path: p };
+}
+function miloVfsListFiles(root, obj) {
+    obj = obj || miloVfsLoad();
+    var r = miloVfsNorm(root || '/');
+    var out = [];
+    if (obj[r] && obj[r].type === 'file') return [r];
+    for (var k in obj) {
+        if (obj[k] && obj[k].type === 'file' && (r === '/' || k === r || k.indexOf(r + '/') === 0)) out.push(k);
+    }
+    out.sort();
+    return out;
+}
+function miloVfsListEntries(root, obj) {
+    obj = obj || miloVfsLoad();
+    var r = miloVfsNorm(root || '/');
+    var out = [];
+    for (var k in obj) {
+        if (k === r) continue;
+        if (r === '/' || k === r || k.indexOf(r + '/') === 0) out.push(k);
+    }
+    out.sort();
+    return out;
+}
+function miloVfsRel(root, file) {
+    var r = miloVfsNorm(root || '/');
+    if (r === '/') return String(file || '').replace(/^\/+/, '');
+    if (file === r) return '';
+    return String(file || '').slice(r.length + 1);
+}
+function miloVfsReadBytes(path, obj) {
+    obj = obj || miloVfsLoad();
+    var p = miloVfsNorm(path);
+    var e = obj[p];
+    if (!e || e.type !== 'file') return { ok: false, error: 'Error: not a file: ' + p };
+    var raw = String(e.content == null ? '' : e.content);
+    var mime = miloMimeLookup(p);
+    var bytes;
+    if (miloIsDataUrl(raw)) { mime = miloDataUrlMime(raw); bytes = miloDataUrlBytes(raw); }
+    else bytes = miloTextBytes(raw);
+    return { ok: true, bytes: bytes, mime: mime, content: raw, path: p, text: miloBytesText(bytes), entry: e };
+}
+function miloVfsWriteBytes(path, bytes, mime) {
+    var p = miloVfsNorm(path);
+    if (p === '/') return { ok: false, error: 'Error: cannot write to root.' };
+    var obj = miloVfsLoad();
+    var parent = miloVfsParent(p);
+    if (!obj[parent] || obj[parent].type !== 'dir') return { ok: false, error: 'Error: parent folder does not exist: ' + parent };
+    var prev = obj[p];
+    var meta = miloEntryMeta(prev, false);
+    var content = miloMakeDataUrl(mime || miloMimeLookup(p), bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0));
+    obj[p] = { type: 'file', content: content, mode: meta.mode, owner: meta.owner, group: meta.group, mtime: meta.mtime };
+    miloVfsSave(obj);
+    return { ok: true, path: p, content: content, size: bytes ? bytes.length : 0, mime: mime || miloMimeLookup(p) };
+}
+function miloVfsWriteBytesObj(obj, path, bytes, mime) {
+    var p = miloVfsNorm(path);
+    var parent = miloVfsParent(p);
+    if (!obj[parent] || obj[parent].type !== 'dir') return { ok: false, error: 'Error: parent folder does not exist: ' + parent };
+    var prev = obj[p];
+    var meta = miloEntryMeta(prev, false);
+    var content = miloMakeDataUrl(mime || miloMimeLookup(p), bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0));
+    obj[p] = { type: 'file', content: content, mode: meta.mode, owner: meta.owner, group: meta.group, mtime: meta.mtime };
+    return { ok: true, path: p, content: content, size: bytes ? bytes.length : 0, mime: mime || miloMimeLookup(p) };
+}
+function miloVfsWriteTextObj(obj, path, text) {
+    var p = miloVfsNorm(path);
+    var parent = miloVfsParent(p);
+    if (!obj[parent] || obj[parent].type !== 'dir') return { ok: false, error: 'Error: parent folder does not exist: ' + parent };
+    var prev = obj[p];
+    var meta = miloEntryMeta(prev, false);
+    obj[p] = { type: 'file', content: String(text == null ? '' : text), mode: meta.mode, owner: meta.owner, group: meta.group, mtime: meta.mtime };
+    return { ok: true, path: p, content: obj[p].content };
+}
+function miloVfsWriteSmart(path, bytes, mime) {
+    var p = miloVfsNorm(path);
+    if (p === '/') return { ok: false, error: 'Error: cannot write to root.' };
+    var obj = miloVfsLoad();
+    var parent = miloVfsParent(p);
+    if (!obj[parent] || obj[parent].type !== 'dir') return { ok: false, error: 'Error: parent folder does not exist: ' + parent };
+    var m = mime || miloMimeLookup(p);
+    if (miloMimeIsText(m)) {
+        var text = miloBytesText(bytes);
+        var r = miloVfsWriteTextObj(obj, p, text);
+        if (r.error) return r;
+        miloVfsSave(obj);
+        r.bytes = bytes; r.mime = m; r.size = bytes.length;
+        return r;
+    }
+    var w = miloVfsWriteBytesObj(obj, p, bytes, m);
+    if (w.error) return w;
+    miloVfsSave(obj);
+    w.bytes = bytes; w.mime = m; w.size = bytes.length;
+    return w;
+}
+function miloVfsEntrySize(entry) {
+    if (!entry || entry.type !== 'file') return 0;
+    var c = String(entry.content == null ? '' : entry.content);
+    if (miloIsDataUrl(c)) return miloDataUrlBytes(c).length;
+    return miloTextBytes(c).length;
+}
+function miloVfsDirSize(obj, root) {
+    var r = miloVfsNorm(root || '/');
+    var total = 0;
+    for (var k in obj) {
+        if (obj[k] && obj[k].type === 'file' && (r === '/' || k === r || k.indexOf(r + '/') === 0)) total += miloVfsEntrySize(obj[k]);
+    }
+    return total;
+}
+function miloMimeLookup(path) {
+    var p = String(path || '').split(/[?#]/)[0].toLowerCase();
+    var ext = p.indexOf('.') >= 0 ? p.slice(p.lastIndexOf('.') + 1) : '';
+    var map = {
+        html: 'text/html; charset=utf-8', htm: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8',
+        js: 'application/javascript; charset=utf-8', mjs: 'application/javascript; charset=utf-8', cjs: 'application/javascript; charset=utf-8',
+        json: 'application/json; charset=utf-8', map: 'application/json', txt: 'text/plain; charset=utf-8', md: 'text/markdown; charset=utf-8',
+        xml: 'application/xml; charset=utf-8', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif',
+        webp: 'image/webp', ico: 'image/x-icon', bmp: 'image/bmp', wav: 'audio/wav', mp3: 'audio/mpeg', ogg: 'audio/ogg',
+        mp4: 'video/mp4', webm: 'video/webm', pdf: 'application/pdf', zip: 'application/zip', tar: 'application/x-tar', gz: 'application/gzip',
+        tgz: 'application/gzip', wasm: 'application/wasm', woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', otf: 'font/otf',
+        ts: 'text/plain; charset=utf-8', tsx: 'text/plain; charset=utf-8', jsx: 'text/plain; charset=utf-8', csv: 'text/csv; charset=utf-8',
+        yaml: 'text/yaml; charset=utf-8', yml: 'text/yaml; charset=utf-8'
+    };
+    return map[ext] || 'application/octet-stream';
+}
+function miloMimeIsText(mime) {
+    var m = String(mime || '').toLowerCase();
+    return /^text\//.test(m) || /json|javascript|xml|svg|yaml|csv/.test(m);
+}
+function miloMimeToExt(mime) {
+    var m = String(mime || '').toLowerCase().split(';')[0].trim();
+    var map = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/svg+xml': 'svg', 'audio/wav': 'wav', 'audio/mpeg': 'mp3', 'text/plain': 'txt', 'text/html': 'html', 'application/json': 'json', 'application/javascript': 'js' };
+    return map[m] || 'bin';
+}
+
+function miloVfsAfterSave() {
+    if (miloVfsAfterSaveBusy) return;
+    if (!miloWatchers.length) return;
+    if (miloWatchScheduled) return;
+    miloWatchScheduled = true;
+    setTimeout(function () {
+        miloWatchScheduled = false;
+        for (var i = 0; i < miloWatchers.length; i++) {
+            var w = miloWatchers[i];
+            if (!w || !w.active || w.busy) continue;
+            try {
+                var p = miloWatcherCheck(w);
+                if (p && typeof p.catch === 'function') p.catch(function (e) { w.lastError = String(e && e.message ? e.message : e); });
+            } catch (e) { w.lastError = String(e && e.message ? e.message : e); }
+        }
+    }, 20);
+}
+
+function miloServerLookup(urlOrPort) {
+    var host = '', port = 0, pathname = '/', search = '';
+    if (typeof urlOrPort === 'number') port = urlOrPort;
+    else {
+        var raw = String(urlOrPort || '').trim();
+        if (!raw) return null;
+        var m = raw.match(/^https?:\/\/([^/?#]+)([^?#]*)?(\?[^#]*)?/i);
+        if (m) {
+            var hostPort = m[1].toLowerCase();
+            var hm = hostPort.match(/^(.*?)(?::(\d+))?$/);
+            host = hm[1] || '';
+            port = hm[2] ? parseInt(hm[2], 10) : 80;
+            pathname = m[2] || '/';
+            search = m[3] || '';
+        } else return null;
+    }
+    for (var i = miloServers.length - 1; i >= 0; i--) {
+        var s = miloServers[i];
+        if (!s || !s.running) continue;
+        if (port && s.port === port && (host === '' || host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0' || host === '::1' || host === '[::1]' || host === 'milo.local' || host === s.host)) {
+            return { server: s, pathname: pathname, search: search, host: host || 'localhost', port: port };
+        }
+    }
+    return null;
+}
+
+function miloServerResolve(server, pathname) {
+    var p = String(pathname || '/');
+    try { p = decodeURIComponent(p); } catch (e) {}
+    p = p.replace(/\\/g, '/');
+    var parts = p.split('/'), stack = [];
+    for (var i = 0; i < parts.length; i++) {
+        var seg = parts[i];
+        if (!seg || seg === '.') continue;
+        if (seg === '..') { stack.pop(); continue; }
+        stack.push(seg);
+    }
+    var rel = stack.join('/');
+    var root = miloVfsNorm(server.root || '/');
+    var obj = miloVfsLoad();
+    var cand = (root === '/' ? '' : root) + '/' + rel;
+    if (!rel) cand = (root === '/' ? '' : root) + '/index.html';
+    else if (p.charAt(p.length - 1) === '/') cand = cand.replace(/\/+$/, '') + '/index.html';
+    cand = miloVfsNorm(cand);
+    var entry = obj[cand];
+    if (entry && entry.type === 'dir') {
+        cand = miloVfsNorm((cand === '/' ? '' : cand) + '/index.html');
+        entry = obj[cand];
+    }
+    if ((!entry || entry.type !== 'file') && server.spa && rel.indexOf('.') < 0) {
+        cand = miloVfsNorm((root === '/' ? '' : root) + '/index.html');
+        entry = obj[cand];
+    }
+    if (!entry || entry.type !== 'file') return null;
+    return { path: cand, entry: entry, rel: rel };
+}
+
+function miloLocalFetch(url) {
+    var found = miloServerLookup(url);
+    if (!found) return null;
+    var s = found.server;
+    var pathname = found.pathname || '/';
+    s.requests = s.requests || [];
+    s.requests.push(pathname);
+    if (s.kind === 'vite' && pathname === '/@vite/client') {
+        var client = 'const socket = { send: function(){} };\nwindow.__miloViteClient = true;\nconsole.log("[vite] connected");\n';
+        return { ok: true, status: 200, contentType: 'application/javascript; charset=utf-8', headers: { 'content-type': 'application/javascript; charset=utf-8', 'access-control-allow-origin': '*' }, bytes: miloTextBytes(client), text: client, server: s };
+    }
+    var res = miloServerResolve(s, pathname);
+    if (!res) {
+        var nf = 'Not Found: ' + pathname;
+        return { ok: false, status: 404, contentType: 'text/plain; charset=utf-8', headers: { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*' }, bytes: miloTextBytes(nf), text: nf, server: s };
+    }
+    var rd = miloVfsReadBytes(res.path);
+    var mime = rd.mime || miloMimeLookup(res.path);
+    var text = null;
+    var bytes = rd.bytes;
+    if (miloMimeIsText(mime) || /\.(html?|css|m?js|json|txt|svg)$/i.test(res.path)) {
+        text = miloBytesText(bytes);
+        if (s.kind === 'vite' && /\.(ts|tsx|jsx)$/i.test(res.path)) {
+            if (typeof miloTsStripTypes === 'function') {
+                try { text = miloTsStripTypes(text, res.path); bytes = miloTextBytes(text); mime = 'application/javascript; charset=utf-8'; } catch (e) {}
+            } else { mime = 'application/javascript; charset=utf-8'; }
+        }
+    }
+    var ct = mime + (/charset=/i.test(mime) || !miloMimeIsText(mime) ? '' : '; charset=utf-8');
+    return { ok: true, status: 200, contentType: ct, headers: { 'content-type': ct, 'access-control-allow-origin': '*', 'content-length': String(bytes.length) }, bytes: bytes, text: text, path: res.path, server: s };
+}
+
+async function miloFetchToVfs(url, path) {
+    url = String(url || '').trim();
+    path = miloVfsNorm(path);
+    if (!url) return 'Error: url required.';
+    if (path === '/') return 'Error: path required.';
+    var obj = miloVfsLoad();
+    if (obj[path] && obj[path].type === 'dir') {
+        var fn = url.split(/[?#]/)[0].split('/').pop() || 'index.html';
+        path = miloVfsNorm((path === '/' ? '' : path) + '/' + fn);
+    }
+    var local = miloLocalFetch(url);
+    if (local) {
+        if (!local.ok) return 'Error: HTTP ' + local.status + ' for ' + url;
+        var lr = miloVfsWriteSmart(path, local.bytes, local.contentType);
+        if (!lr.ok) return lr.error;
+        return 'Downloaded ' + url + ' to ' + path + ' (' + lr.content.length + ' chars).';
+    }
+    try {
+        var res = await fetch(url, { mode: 'cors' });
+        if (!res.ok) return 'Error: HTTP ' + res.status;
+        var type = (res.headers && res.headers.get && res.headers.get('content-type')) || miloMimeLookup(url) || 'application/octet-stream';
+        var buf = await res.arrayBuffer();
+        var bytes = new Uint8Array(buf);
+        var wr = miloVfsWriteSmart(path, bytes, type);
+        if (!wr.ok) return wr.error;
+        return 'Downloaded ' + url + ' to ' + path + ' (' + wr.content.length + ' chars).';
+    } catch (e) {
+        return 'Error: download failed: ' + (e && e.message ? e.message : String(e));
+    }
+}
+
+async function miloAriaDownload(url, opts) {
+    opts = opts || {};
+    var workers = Math.max(1, Math.min(8, parseInt(opts.connections || opts.splits || 4, 10) || 4));
+    var maxBytes = 64 * 1024 * 1024;
+    try {
+        var probe = await fetch(url, { headers: { Range: 'bytes=0-0' }, mode: 'cors' });
+        if (probe.ok && probe.status === 206) {
+            var cr = (probe.headers && probe.headers.get && probe.headers.get('content-range')) || '';
+            var total = parseInt(String(cr).split('/')[1] || '0', 10);
+            try { if (probe.body && probe.body.cancel) probe.body.cancel().catch(function () {}); } catch (e) {}
+            if (total > 0 && total <= maxBytes) {
+                if (workers > 1 && total > 1024) {
+                    var chunkSize = Math.ceil(total / workers);
+                    var jobs = [];
+                    for (var i = 0; i < workers; i++) {
+                        (function (idx) {
+                            var start = idx * chunkSize;
+                            var end = Math.min(total - 1, (idx + 1) * chunkSize - 1);
+                            if (start > end) return;
+                            jobs.push(fetch(url, { headers: { Range: 'bytes=' + start + '-' + end }, mode: 'cors' }).then(function (r) {
+                                if (!r.ok && r.status !== 206) throw new Error('HTTP ' + r.status);
+                                return r.arrayBuffer().then(function (b) { return { start: start, bytes: new Uint8Array(b) }; });
+                            }));
+                        })(i);
+                    }
+                    try {
+                        var got = await Promise.all(jobs);
+                        got.sort(function (a, b) { return a.start - b.start; });
+                        var totalLen = 0;
+                        for (var g = 0; g < got.length; g++) totalLen += got[g].bytes.length;
+                        if (totalLen === total) return { ok: true, bytes: miloBytesConcat(got.map(function (x) { return x.bytes; })), ranged: true, parts: got.length, fallback: false };
+                    } catch (rangeErr) {}
+                }
+            }
+            var single = await fetch(url, { mode: 'cors' });
+            if (single.ok) return { ok: true, bytes: new Uint8Array(await single.arrayBuffer()), ranged: true, parts: 1, fallback: true };
+            return { ok: false, error: 'HTTP ' + single.status };
+        }
+        if (probe.ok) return { ok: true, bytes: new Uint8Array(await probe.arrayBuffer()), ranged: false, parts: 1, fallback: true };
+        return { ok: false, error: 'HTTP ' + probe.status };
+    } catch (e) {
+        try {
+            var fb = await fetch(url, { mode: 'cors' });
+            if (fb.ok) return { ok: true, bytes: new Uint8Array(await fb.arrayBuffer()), ranged: false, parts: 1, fallback: true };
+            return { ok: false, error: 'HTTP ' + fb.status };
+        } catch (e2) {
+            return { ok: false, error: String(e2 && e2.message ? e2.message : e2) };
+        }
+    }
+}
+
+function miloUnifiedDiff(oldText, newText, oldName, newName, context) {
+    oldText = String(oldText == null ? '' : oldText);
+    newText = String(newText == null ? '' : newText);
+    if (oldText === newText) return '';
+    var a = oldText === '' ? [] : oldText.split('\n');
+    var b = newText === '' ? [] : newText.split('\n');
+    var n = a.length, m = b.length, i, j, ops = [];
+    if (n * m > 2000000) {
+        for (i = 0; i < n; i++) ops.push({ t: '-', line: a[i] });
+        for (j = 0; j < m; j++) ops.push({ t: '+', line: b[j] });
+    } else {
+        var dp = [];
+        for (i = 0; i <= n; i++) dp.push(new Int32Array(m + 1));
+        for (i = n - 1; i >= 0; i--) {
+            for (j = m - 1; j >= 0; j--) {
+                dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+            }
+        }
+        i = 0; j = 0;
+        while (i < n && j < m) {
+            if (a[i] === b[j]) { ops.push({ t: ' ', line: a[i] }); i++; j++; }
+            else if (dp[i + 1][j] >= dp[i][j + 1]) { ops.push({ t: '-', line: a[i] }); i++; }
+            else { ops.push({ t: '+', line: b[j] }); j++; }
+        }
+        while (i < n) { ops.push({ t: '-', line: a[i] }); i++; }
+        while (j < m) { ops.push({ t: '+', line: b[j] }); j++; }
+    }
+    var ctx = context == null ? 3 : context;
+    var beforeOld = new Array(ops.length + 1), beforeNew = new Array(ops.length + 1);
+    var oCount = 0, nCount = 0;
+    for (i = 0; i < ops.length; i++) {
+        beforeOld[i] = oCount; beforeNew[i] = nCount;
+        if (ops[i].t !== '+') oCount++;
+        if (ops[i].t !== '-') nCount++;
+    }
+    beforeOld[ops.length] = oCount; beforeNew[ops.length] = nCount;
+    var changed = [];
+    for (i = 0; i < ops.length; i++) if (ops[i].t !== ' ') changed.push(i);
+    if (!changed.length) return '';
+    var hunks = [], hStart = changed[0], hEnd = changed[0];
+    for (i = 1; i < changed.length; i++) {
+        if (changed[i] - hEnd <= ctx * 2 + 1) hEnd = changed[i];
+        else { hunks.push([hStart, hEnd]); hStart = changed[i]; hEnd = changed[i]; }
+    }
+    hunks.push([hStart, hEnd]);
+    var out = ['--- ' + (oldName || 'a/file'), '+++ ' + (newName || 'b/file')];
+    for (var h = 0; h < hunks.length; h++) {
+        var s = Math.max(0, hunks[h][0] - ctx);
+        var e = Math.min(ops.length - 1, hunks[h][1] + ctx);
+        var oldLines = [], newLines = [];
+        for (i = s; i <= e; i++) {
+            if (ops[i].t !== '+') oldLines.push(i);
+            if (ops[i].t !== '-') newLines.push(i);
+        }
+        var oldStart = oldLines.length ? beforeOld[oldLines[0]] + 1 : beforeOld[s];
+        var newStart = newLines.length ? beforeNew[newLines[0]] + 1 : beforeNew[s];
+        out.push('@@ -' + oldStart + ',' + oldLines.length + ' +' + newStart + ',' + newLines.length + ' @@');
+        for (i = s; i <= e; i++) out.push(ops[i].t + ops[i].line);
+    }
+    return out.join('\n');
+}
+
+function miloJqTokens(src) {
+    var s = String(src || ''), toks = [], i = 0;
+    while (i < s.length) {
+        var c = s.charAt(i);
+        if (/\s/.test(c)) { i++; continue; }
+        if (c === '#') { while (i < s.length && s.charAt(i) !== '\n') i++; continue; }
+        if (c === '"') {
+            var j = i + 1, str = '';
+            while (j < s.length) {
+                var ch = s.charAt(j);
+                if (ch === '\\') {
+                    var nx = s.charAt(j + 1);
+                    if (nx === 'n') str += '\n'; else if (nx === 't') str += '\t'; else if (nx === 'r') str += '\r';
+                    else if (nx === 'u') { str += String.fromCharCode(parseInt(s.slice(j + 2, j + 6), 16) || 0); j += 4; }
+                    else str += nx;
+                    j += 2; continue;
+                }
+                if (ch === '"') break;
+                str += ch; j++;
+            }
+            toks.push({ t: 'str', v: str }); i = j + 1; continue;
+        }
+        if (/[0-9]/.test(c)) {
+            var m = s.slice(i).match(/^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/);
+            if (m) { toks.push({ t: 'num', v: parseFloat(m[0]) }); i += m[0].length; continue; }
+        }
+        if (/[A-Za-z_]/.test(c)) {
+            var m2 = s.slice(i).match(/^[A-Za-z_][A-Za-z0-9_]*/);
+            toks.push({ t: 'ident', v: m2[0] }); i += m2[0].length; continue;
+        }
+        var two = s.slice(i, i + 2);
+        if (two === '//' || two === '==' || two === '!=' || two === '<=' || two === '>=') { toks.push({ t: 'punct', v: two }); i += 2; continue; }
+        toks.push({ t: 'punct', v: c }); i++;
+    }
+    return toks;
+}
+
+function miloJqParse(src) {
+    var toks = miloJqTokens(src), pos = 0;
+    function peek() { return toks[pos]; }
+    function next() { return toks[pos++]; }
+    function isP(v) { var t = peek(); return !!t && t.t === 'punct' && t.v === v; }
+    function isI(v) { var t = peek(); return !!t && t.t === 'ident' && t.v === v; }
+    function expectP(v) {
+        if (!isP(v)) { var t = peek(); throw new Error('jq: expected ' + v + (t ? ' near ' + (t.v != null ? t.v : t.t) : '')); }
+        pos++;
+    }
+    function expectI(v) {
+        if (!isI(v)) { var t = peek(); throw new Error('jq: expected ' + v + (t ? ' near ' + (t.v != null ? t.v : t.t) : '')); }
+        pos++;
+    }
+    function parsePipeOnly() {
+        var left = parseAlt();
+        while (isP('|')) { next(); left = { t: 'pipe', a: left, b: parseAlt() }; }
+        return left;
+    }
+    function parsePipe() {
+        var left = parseComma();
+        while (isP('|')) { next(); left = { t: 'pipe', a: left, b: parseComma() }; }
+        return left;
+    }
+    function parseComma() {
+        var left = parseAlt();
+        while (isP(',')) { next(); left = { t: 'comma', a: left, b: parseAlt() }; }
+        return left;
+    }
+    function parseAlt() {
+        var left = parseOr();
+        while (isP('//')) { next(); left = { t: 'alt', a: left, b: parseOr() }; }
+        return left;
+    }
+    function parseOr() {
+        var left = parseAnd();
+        while (isI('or')) { next(); left = { t: 'binary', op: 'or', left: left, right: parseAnd() }; }
+        return left;
+    }
+    function parseAnd() {
+        var left = parseCompare();
+        while (isI('and')) { next(); left = { t: 'binary', op: 'and', left: left, right: parseCompare() }; }
+        return left;
+    }
+    function parseCompare() {
+        var left = parseAdd();
+        while (true) {
+            var t = peek();
+            if (!t || t.t !== 'punct' || ['==', '!=', '<', '<=', '>', '>='].indexOf(t.v) < 0) break;
+            next();
+            left = { t: 'binary', op: t.v, left: left, right: parseAdd() };
+        }
+        return left;
+    }
+    function parseAdd() {
+        var left = parseMul();
+        while (isP('+') || isP('-')) {
+            var op = next().v;
+            left = { t: 'binary', op: op, left: left, right: parseMul() };
+        }
+        return left;
+    }
+    function parseMul() {
+        var left = parseUnary();
+        while (isP('*') || isP('/') || isP('%')) {
+            var op = next().v;
+            left = { t: 'binary', op: op, left: left, right: parseUnary() };
+        }
+        return left;
+    }
+    function parseUnary() {
+        if (isP('-')) { next(); return { t: 'unary', op: '-', f: parseUnary() }; }
+        if (isP('+')) { next(); return parseUnary(); }
+        return parsePostfix();
+    }
+    function parseBracket(base) {
+        expectP('[');
+        if (isP(']')) { next(); return { t: 'iterate', base: base }; }
+        var start = null;
+        if (!isP(':')) start = parsePipe();
+        if (isP(':')) {
+            next();
+            var end = isP(']') ? null : parsePipe();
+            expectP(']');
+            return { t: 'slice', base: base, start: start, end: end };
+        }
+        expectP(']');
+        return { t: 'index', base: base, idx: start };
+    }
+    function parsePostfix() {
+        var node = parsePrimary();
+        while (true) {
+            if (isP('?')) { next(); node = { t: 'optional', f: node }; continue; }
+            if (isP('.')) {
+                next();
+                var t = peek();
+                if (t && t.t === 'ident') { next(); node = { t: 'field', base: node, name: t.v }; continue; }
+                if (isP('[')) { node = parseBracket(node); continue; }
+                node = { t: 'pipe', a: node, b: { t: 'identity' } };
+                continue;
+            }
+            if (isP('[')) { node = parseBracket(node); continue; }
+            break;
+        }
+        return node;
+    }
+    function parseObject() {
+        expectP('{');
+        var entries = [];
+        if (isP('}')) { next(); return { t: 'object', entries: entries }; }
+        while (true) {
+            var key;
+            var t = peek();
+            if (!t) throw new Error('jq: expected object key');
+            if (t.t === 'str') { next(); key = { k: 'lit', v: t.v }; }
+            else if (t.t === 'ident') { next(); key = { k: 'lit', v: t.v }; }
+            else if (isP('(')) { next(); var ke = parsePipe(); expectP(')'); key = { k: 'expr', v: ke }; }
+            else throw new Error('jq: invalid object key');
+            expectP(':');
+            var val = parsePipeOnly();
+            entries.push({ key: key, val: val });
+            if (isP(',')) { next(); if (isP('}')) { next(); break; } continue; }
+            expectP('}');
+            break;
+        }
+        return { t: 'object', entries: entries };
+    }
+    function parsePrimary() {
+        var t = peek();
+        if (!t) throw new Error('jq: unexpected end of filter');
+        if (t.t === 'num') { next(); return { t: 'lit', v: t.v }; }
+        if (t.t === 'str') { next(); return { t: 'lit', v: t.v }; }
+        if (isP('(')) { next(); var e = parsePipe(); expectP(')'); return e; }
+        if (isP('[')) {
+            next();
+            if (isP(']')) { next(); return { t: 'array', f: null }; }
+            var inner = parsePipe();
+            expectP(']');
+            return { t: 'array', f: inner };
+        }
+        if (isP('{')) return parseObject();
+        if (isP('.')) {
+            next();
+            if (peek() && peek().t === 'ident') { var nm = next().v; return { t: 'field', base: { t: 'identity' }, name: nm }; }
+            return { t: 'identity' };
+        }
+        if (t.t === 'ident') {
+            next();
+            if (t.v === 'true') return { t: 'lit', v: true };
+            if (t.v === 'false') return { t: 'lit', v: false };
+            if (t.v === 'null') return { t: 'lit', v: null };
+            if (t.v === 'if') {
+                var cond = parsePipeOnly();
+                expectI('then');
+                var thenF = parsePipeOnly();
+                var elseF = { t: 'lit', v: null };
+                if (isI('else')) { next(); elseF = parsePipeOnly(); }
+                expectI('end');
+                return { t: 'if', cond: cond, then: thenF, else: elseF };
+            }
+            if (isP('(')) {
+                next();
+                var args = [];
+                if (!isP(')')) {
+                    while (true) {
+                        args.push(parsePipeOnly());
+                        if (isP(';') || isP(',')) { next(); continue; }
+                        break;
+                    }
+                }
+                expectP(')');
+                return { t: 'call', name: t.v, args: args };
+            }
+            return { t: 'call', name: t.v, args: [] };
+        }
+        throw new Error('jq: unexpected token ' + (t.v != null ? t.v : t.t));
+    }
+    var ast = parsePipe();
+    if (pos < toks.length) {
+        var left = toks[pos];
+        throw new Error('jq: unexpected token ' + (left.v != null ? left.v : left.t));
+    }
+    return ast;
+}
+
+function miloJqTruthy(v) { return !(v === false || v === null || v === undefined); }
+function miloJqType(v) {
+    if (v === null) return 'null';
+    if (Array.isArray(v)) return 'array';
+    if (typeof v === 'number') return 'number';
+    if (typeof v === 'string') return 'string';
+    if (typeof v === 'boolean') return 'boolean';
+    if (typeof v === 'object') return 'object';
+    return 'null';
+}
+function miloJqEq(a, b) {
+    if (a === b) return true;
+    if (a === null || b === null || a === undefined || b === undefined) return a === b || (a == null && b == null);
+    if (typeof a !== typeof b) return false;
+    if (Array.isArray(a) !== Array.isArray(b)) return false;
+    if (Array.isArray(a)) {
+        if (a.length !== b.length) return false;
+        for (var i = 0; i < a.length; i++) if (!miloJqEq(a[i], b[i])) return false;
+        return true;
+    }
+    if (typeof a === 'object') {
+        var ka = Object.keys(a), kb = Object.keys(b);
+        if (ka.length !== kb.length) return false;
+        for (var j = 0; j < ka.length; j++) {
+            if (!Object.prototype.hasOwnProperty.call(b, ka[j])) return false;
+            if (!miloJqEq(a[ka[j]], b[ka[j]])) return false;
+        }
+        return true;
+    }
+    return false;
+}
+function miloJqOrder(v) {
+    if (v === null || v === undefined) return 0;
+    if (v === false) return 1;
+    if (v === true) return 2;
+    if (typeof v === 'number') return 3;
+    if (typeof v === 'string') return 4;
+    if (Array.isArray(v)) return 5;
+    return 6;
+}
+function miloJqCmp(a, b) {
+    var oa = miloJqOrder(a), ob = miloJqOrder(b);
+    if (oa !== ob) return oa - ob;
+    if (oa === 3) return a < b ? -1 : (a > b ? 1 : 0);
+    if (oa === 4) return a < b ? -1 : (a > b ? 1 : 0);
+    if (oa === 5) {
+        var n = Math.min(a.length, b.length);
+        for (var i = 0; i < n; i++) { var c = miloJqCmp(a[i], b[i]); if (c) return c; }
+        return a.length - b.length;
+    }
+    if (oa === 6) {
+        var ka = Object.keys(a).sort(), kb = Object.keys(b).sort();
+        var n2 = Math.min(ka.length, kb.length);
+        for (var j = 0; j < n2; j++) { var kc = miloJqCmp(ka[j], kb[j]); if (kc) return kc; var vc = miloJqCmp(a[ka[j]], b[kb[j]]); if (vc) return vc; }
+        return ka.length - kb.length;
+    }
+    return 0;
+}
+function miloJqClone(v) {
+    if (v === undefined) return null;
+    try { return JSON.parse(JSON.stringify(v)); } catch (e) { return v; }
+}
+function miloJqEval(node, input) {
+    var out = [];
+    var i, j, k, vals, vals2;
+    switch (node.t) {
+    case 'lit': return [node.v];
+    case 'identity': return [input];
+    case 'pipe':
+        vals = miloJqEval(node.a, input);
+        for (i = 0; i < vals.length; i++) out = out.concat(miloJqEval(node.b, vals[i]));
+        return out;
+    case 'comma': return miloJqEval(node.a, input).concat(miloJqEval(node.b, input));
+    case 'alt':
+        vals = miloJqEval(node.a, input).filter(miloJqTruthy);
+        return vals.length ? vals : miloJqEval(node.b, input);
+    case 'array':
+        if (!node.f) return [[]];
+        return [miloJqEval(node.f, input)];
+    case 'object':
+        var outs = [{}];
+        for (i = 0; i < node.entries.length; i++) {
+            var ent = node.entries[i];
+            var keys = ent.key.k === 'lit' ? [ent.key.v] : miloJqEval(ent.key.v, input);
+            var vvs = miloJqEval(ent.val, input);
+            var nouts = [];
+            for (j = 0; j < outs.length; j++) {
+                for (k = 0; k < keys.length; k++) {
+                    for (var m = 0; m < vvs.length; m++) {
+                        var copy = miloJqClone(outs[j]);
+                        copy[String(keys[k])] = vvs[m];
+                        nouts.push(copy);
+                    }
+                }
+            }
+            outs = nouts;
+        }
+        return outs;
+    case 'field':
+        vals = miloJqEval(node.base, input);
+        for (i = 0; i < vals.length; i++) {
+            var bv = vals[i];
+            if (bv && typeof bv === 'object' && !Array.isArray(bv)) out.push(Object.prototype.hasOwnProperty.call(bv, node.name) ? bv[node.name] : null);
+            else out.push(null);
+        }
+        return out;
+    case 'index':
+        vals = miloJqEval(node.base, input);
+        vals2 = miloJqEval(node.idx, input);
+        for (i = 0; i < vals.length; i++) {
+            for (j = 0; j < vals2.length; j++) {
+                var base = vals[i], idx = vals2[j];
+                if (base === null || base === undefined) { out.push(null); continue; }
+                if (Array.isArray(base) && typeof idx === 'number') {
+                    var ai = idx < 0 ? base.length + idx : idx;
+                    out.push(ai >= 0 && ai < base.length ? base[ai] : null);
+                } else if (typeof base === 'object' && (typeof idx === 'string' || typeof idx === 'number')) {
+                    var key = String(idx);
+                    out.push(Object.prototype.hasOwnProperty.call(base, key) ? base[key] : null);
+                } else if (typeof base === 'string' && typeof idx === 'number') {
+                    var si = idx < 0 ? base.length + idx : idx;
+                    out.push(si >= 0 && si < base.length ? base.charAt(si) : null);
+                } else out.push(null);
+            }
+        }
+        return out;
+    case 'iterate':
+        vals = miloJqEval(node.base, input);
+        for (i = 0; i < vals.length; i++) {
+            var it = vals[i];
+            if (Array.isArray(it)) { for (j = 0; j < it.length; j++) out.push(it[j]); }
+            else if (it && typeof it === 'object') { var ks = Object.keys(it); for (j = 0; j < ks.length; j++) out.push(it[ks[j]]); }
+            else if (it === null || it === undefined) {}
+            else throw new Error('jq: cannot iterate over ' + miloJqType(it));
+        }
+        return out;
+    case 'slice':
+        vals = miloJqEval(node.base, input);
+        var sv = node.start ? miloJqEval(node.start, input) : [null];
+        var ev = node.end ? miloJqEval(node.end, input) : [null];
+        for (i = 0; i < vals.length; i++) {
+            var seq = vals[i];
+            if (seq === null || seq === undefined) { out.push(null); continue; }
+            if (!Array.isArray(seq) && typeof seq !== 'string') throw new Error('jq: cannot slice ' + miloJqType(seq));
+            var len = seq.length;
+            var st = sv[0] == null ? 0 : Number(sv[0]);
+            var en = ev[0] == null ? len : Number(ev[0]);
+            if (st < 0) st = Math.max(0, len + st);
+            if (en < 0) en = Math.max(0, len + en);
+            st = Math.max(0, Math.min(len, st)); en = Math.max(st, Math.min(len, en));
+            out.push(seq.slice(st, en));
+        }
+        return out;
+    case 'optional':
+        try { return miloJqEval(node.f, input); } catch (e) { return []; }
+    case 'unary':
+        vals = miloJqEval(node.f, input);
+        for (i = 0; i < vals.length; i++) {
+            if (typeof vals[i] !== 'number') throw new Error('jq: cannot negate ' + miloJqType(vals[i]));
+            out.push(-vals[i]);
+        }
+        return out;
+    case 'binary':
+        vals = miloJqEval(node.left, input);
+        vals2 = miloJqEval(node.right, input);
+        for (i = 0; i < vals.length; i++) {
+            for (j = 0; j < vals2.length; j++) {
+                var a = vals[i], b = vals2[j], op = node.op;
+                if (op === 'and') out.push(miloJqTruthy(a) && miloJqTruthy(b));
+                else if (op === 'or') out.push(miloJqTruthy(a) || miloJqTruthy(b));
+                else if (op === '==') out.push(miloJqEq(a, b));
+                else if (op === '!=') out.push(!miloJqEq(a, b));
+                else if (op === '<') out.push(miloJqCmp(a, b) < 0);
+                else if (op === '<=') out.push(miloJqCmp(a, b) <= 0);
+                else if (op === '>') out.push(miloJqCmp(a, b) > 0);
+                else if (op === '>=') out.push(miloJqCmp(a, b) >= 0);
+                else if (op === '+') {
+                    if (a === null || a === undefined) out.push(b);
+                    else if (b === null || b === undefined) out.push(a);
+                    else if (typeof a === 'number' && typeof b === 'number') out.push(a + b);
+                    else if (typeof a === 'string' && typeof b === 'string') out.push(a + b);
+                    else if (Array.isArray(a) && Array.isArray(b)) out.push(a.concat(b));
+                    else if (typeof a === 'object' && typeof b === 'object') { var merged = miloJqClone(a); for (var mk in b) merged[mk] = b[mk]; out.push(merged); }
+                    else throw new Error('jq: cannot add ' + miloJqType(a) + ' and ' + miloJqType(b));
+                } else if (op === '-') {
+                    if (typeof a === 'number' && typeof b === 'number') out.push(a - b);
+                    else if (Array.isArray(a) && Array.isArray(b)) out.push(a.filter(function (x) { return !b.some(function (y) { return miloJqEq(x, y); }); }));
+                    else throw new Error('jq: cannot subtract ' + miloJqType(b) + ' from ' + miloJqType(a));
+                } else if (op === '*') {
+                    if (typeof a === 'number' && typeof b === 'number') out.push(a * b);
+                    else if (typeof a === 'string' && typeof b === 'number') out.push(b > 0 ? a.repeat(Math.floor(b)) : '');
+                    else if (typeof a === 'object' && typeof b === 'object') { var dm = miloJqClone(a); for (var dk in b) dm[dk] = b[dk]; out.push(dm); }
+                    else throw new Error('jq: cannot multiply ' + miloJqType(a) + ' and ' + miloJqType(b));
+                } else if (op === '/') {
+                    if (typeof a === 'number' && typeof b === 'number') { if (b === 0) throw new Error('jq: division by zero'); out.push(a / b); }
+                    else if (typeof a === 'string' && typeof b === 'string') out.push(a.split(b));
+                    else throw new Error('jq: cannot divide ' + miloJqType(a) + ' by ' + miloJqType(b));
+                } else if (op === '%') {
+                    if (typeof a === 'number' && typeof b === 'number') out.push(a % b);
+                    else throw new Error('jq: cannot modulo ' + miloJqType(a));
+                }
+            }
+        }
+        return out;
+    case 'if':
+        var cv = miloJqEval(node.cond, input);
+        var truth = cv.length ? miloJqTruthy(cv[0]) : false;
+        return miloJqEval(truth ? node.then : node.else, input);
+    case 'call':
+        return miloJqCall(node.name, node.args, input);
+    }
+    throw new Error('jq: bad node ' + node.t);
+}
+function miloJqStaticPath(node) {
+    if (!node) return null;
+    if (node.t === 'identity') return [];
+    if (node.t === 'field') { var p = miloJqStaticPath(node.base); if (p) { p.push(node.name); return p; } }
+    if (node.t === 'index' && node.idx && node.idx.t === 'lit') { var p2 = miloJqStaticPath(node.base); if (p2) { p2.push(node.idx.v); return p2; } }
+    return null;
+}
+function miloJqDeletePath(obj, path) {
+    if (!path || !path.length) return obj;
+    var cur = obj;
+    for (var i = 0; i < path.length - 1; i++) {
+        if (cur == null) return obj;
+        cur = cur[path[i]];
+    }
+    if (cur == null) return obj;
+    var last = path[path.length - 1];
+    if (Array.isArray(cur) && typeof last === 'number') cur.splice(last < 0 ? cur.length + last : last, 1);
+    else if (typeof cur === 'object') delete cur[String(last)];
+    return obj;
+}
+function miloJqArgVal(argAst, input) {
+    var v = miloJqEval(argAst, input);
+    return v.length ? v[0] : null;
+}
+function miloJqFlatten(arr, depth) {
+    var out = [];
+    for (var i = 0; i < arr.length; i++) {
+        if (Array.isArray(arr[i]) && (depth == null || depth > 0)) out = out.concat(miloJqFlatten(arr[i], depth == null ? null : depth - 1));
+        else out.push(arr[i]);
+    }
+    return out;
+}
+function miloJqKeysOf(v) {
+    if (v && typeof v === 'object' && !Array.isArray(v)) return Object.keys(v);
+    if (Array.isArray(v)) { var a = []; for (var i = 0; i < v.length; i++) a.push(i); return a; }
+    throw new Error('jq: has no keys');
+}
+function miloJqToString(v) {
+    if (typeof v === 'string') return v;
+    if (v === undefined) return 'null';
+    return JSON.stringify(v);
+}
+function miloJqContains(a, b) {
+    if (typeof a === 'string' && typeof b === 'string') return a.indexOf(b) >= 0;
+    if (Array.isArray(a) && Array.isArray(b)) return b.every(function (x) { return a.some(function (y) { return miloJqContains(y, x); }); });
+    if (a && b && typeof a === 'object' && typeof b === 'object') {
+        return Object.keys(b).every(function (k) { return Object.prototype.hasOwnProperty.call(a, k) && miloJqContains(a[k], b[k]); });
+    }
+    return miloJqEq(a, b);
+}
+function miloJqCall(name, args, input) {
+    var vals, i, j, arr, key;
+    function arg(i, on) { return miloJqEval(args[i], on === undefined ? input : on); }
+    if (name === 'empty' || name === 'error') {
+        if (name === 'empty') return [];
+        throw new Error('jq: ' + (args.length ? miloJqToString(miloJqArgVal(args[0], input)) : miloJqToString(input)));
+    }
+    if (name === 'not') return [!miloJqTruthy(input)];
+    if (name === 'type') return [miloJqType(input)];
+    if (name === 'length') {
+        if (input === null || input === undefined) return [0];
+        if (typeof input === 'number') return [Math.abs(input)];
+        if (typeof input === 'string' || Array.isArray(input)) return [input.length];
+        if (typeof input === 'object') return [Object.keys(input).length];
+        return [0];
+    }
+    if (name === 'keys') { arr = miloJqKeysOf(input); if (!Array.isArray(input)) arr = arr.slice().sort(); return [arr]; }
+    if (name === 'keys_unsorted') return [miloJqKeysOf(input)];
+    if (name === 'values') return input === null ? [] : [input];
+    if (name === 'add') {
+        var items = Array.isArray(input) ? input : (input && typeof input === 'object' ? Object.keys(input).map(function (k) { return input[k]; }) : []);
+        var acc = null;
+        for (i = 0; i < items.length; i++) {
+            if (acc === null) { acc = items[i]; continue; }
+            var r = miloJqEval({ t: 'binary', op: '+', left: { t: 'lit', v: acc }, right: { t: 'lit', v: items[i] } }, null);
+            acc = r[0];
+        }
+        return [acc];
+    }
+    if (name === 'join') {
+        var sep = args.length ? String(miloJqArgVal(args[0], input)) : '';
+        if (!Array.isArray(input)) throw new Error('jq: join needs an array');
+        return [input.map(function (x) { return x === null || x === undefined ? '' : (typeof x === 'string' ? x : (typeof x === 'object' ? JSON.stringify(x) : String(x))); }).join(sep)];
+    }
+    if (name === 'map' || name === 'map_values') {
+        var fnMap = args[0];
+        if (Array.isArray(input)) {
+            var mapped = [];
+            for (i = 0; i < input.length; i++) mapped = mapped.concat(miloJqEval(fnMap, input[i]));
+            return [mapped];
+        }
+        if (input && typeof input === 'object') {
+            if (name === 'map') {
+                var marr = [];
+                var mks = Object.keys(input);
+                for (i = 0; i < mks.length; i++) marr = marr.concat(miloJqEval(fnMap, input[mks[i]]));
+                return [marr];
+            }
+            var mout = {};
+            var mks2 = Object.keys(input);
+            for (i = 0; i < mks2.length; i++) {
+                var mv = miloJqEval(fnMap, input[mks2[i]]);
+                if (mv.length) mout[mks2[i]] = mv[0];
+            }
+            return [mout];
+        }
+        throw new Error('jq: ' + name + ' needs an array or object');
+    }
+    if (name === 'select') {
+        vals = miloJqEval(args[0], input);
+        return vals.some(miloJqTruthy) ? [input] : [];
+    }
+    if (name === 'has') {
+        key = miloJqArgVal(args[0], input);
+        if (Array.isArray(input)) return [typeof key === 'number' && key >= 0 && key < input.length];
+        if (input && typeof input === 'object') return [Object.prototype.hasOwnProperty.call(input, String(key))];
+        return [false];
+    }
+    if (name === 'in') {
+        var cont = miloJqArgVal(args[0], input);
+        if (Array.isArray(cont)) return [typeof input === 'number' && input >= 0 && input < cont.length];
+        if (cont && typeof cont === 'object') return [Object.prototype.hasOwnProperty.call(cont, String(input))];
+        return [false];
+    }
+    if (name === 'contains') return [miloJqContains(input, miloJqArgVal(args[0], input))];
+    if (name === 'inside') return [miloJqContains(miloJqArgVal(args[0], input), input)];
+    if (name === 'sort') { if (!Array.isArray(input)) throw new Error('jq: sort needs an array'); return [input.slice().sort(miloJqCmp)]; }
+    if (name === 'sort_by' || name === 'unique_by' || name === 'group_by' || name === 'min_by' || name === 'max_by') {
+        if (!Array.isArray(input)) throw new Error('jq: ' + name + ' needs an array');
+        var pairs = input.map(function (item) { var kv = miloJqEval(args[0], item); return { item: item, key: kv.length ? kv[0] : null }; });
+        pairs.sort(function (x, y) { return miloJqCmp(x.key, y.key); });
+        if (name === 'sort_by') return [pairs.map(function (p) { return p.item; })];
+        if (name === 'min_by') return pairs.length ? [pairs[0].item] : [null];
+        if (name === 'max_by') return pairs.length ? [pairs[pairs.length - 1].item] : [null];
+        if (name === 'unique_by') {
+            var uq = [];
+            for (i = 0; i < pairs.length; i++) if (!i || !miloJqEq(pairs[i].key, pairs[i - 1].key)) uq.push(pairs[i].item);
+            return [uq];
+        }
+        var grp = [];
+        for (i = 0; i < pairs.length; i++) {
+            if (!i || !miloJqEq(pairs[i].key, pairs[i - 1].key)) grp.push([pairs[i].item]);
+            else grp[grp.length - 1].push(pairs[i].item);
+        }
+        return [grp];
+    }
+    if (name === 'unique') {
+        if (!Array.isArray(input)) throw new Error('jq: unique needs an array');
+        var sorted = input.slice().sort(miloJqCmp), uniq = [];
+        for (i = 0; i < sorted.length; i++) if (!i || !miloJqEq(sorted[i], sorted[i - 1])) uniq.push(sorted[i]);
+        return [uniq];
+    }
+    if (name === 'reverse') {
+        if (Array.isArray(input)) return [input.slice().reverse()];
+        if (typeof input === 'string') return [input.split('').reverse().join('')];
+        throw new Error('jq: reverse needs an array or string');
+    }
+    if (name === 'first' || name === 'last') {
+        if (args.length) {
+            vals = miloJqEval(args[0], input);
+            if (!vals.length) return [];
+            return [name === 'first' ? vals[0] : vals[vals.length - 1]];
+        }
+        if (Array.isArray(input)) { if (!input.length) return []; return [name === 'first' ? input[0] : input[input.length - 1]]; }
+        if (typeof input === 'string') { if (!input.length) return []; return [name === 'first' ? input.charAt(0) : input.charAt(input.length - 1)]; }
+        return [];
+    }
+    if (name === 'nth') {
+        var ni = Number(miloJqArgVal(args[0], input));
+        if (!Array.isArray(input) || ni < 0 || ni >= input.length) return [];
+        return [input[ni]];
+    }
+    if (name === 'min' || name === 'max') {
+        if (!Array.isArray(input)) throw new Error('jq: ' + name + ' needs an array');
+        if (!input.length) return [null];
+        var bs = input[0];
+        for (i = 1; i < input.length; i++) if ((name === 'min' && miloJqCmp(input[i], bs) < 0) || (name === 'max' && miloJqCmp(input[i], bs) > 0)) bs = input[i];
+        return [bs];
+    }
+    if (name === 'flatten') return [miloJqFlatten(Array.isArray(input) ? input : [], args.length ? Number(miloJqArgVal(args[0], input)) : null)];
+    if (name === 'to_entries') {
+        if (Array.isArray(input)) return [input.map(function (v, idx) { return { key: idx, value: v }; })];
+        if (input && typeof input === 'object') return [Object.keys(input).map(function (k) { return { key: k, value: input[k] }; })];
+        throw new Error('jq: to_entries needs an object or array');
+    }
+    if (name === 'from_entries') {
+        if (!Array.isArray(input)) throw new Error('jq: from_entries needs an array');
+        var fo = {};
+        for (i = 0; i < input.length; i++) {
+            var fe = input[i];
+            if (!fe || typeof fe !== 'object') continue;
+            var fk = fe.key != null ? fe.key : (fe.name != null ? fe.name : fe.k);
+            var fv = fe.value != null ? fe.value : (fe.Value != null ? fe.Value : fe.v);
+            if (fk == null) continue;
+            fo[String(fk)] = fv;
+        }
+        return [fo];
+    }
+    if (name === 'with_entries') return miloJqCall('from_entries', [{ t: 'lit', v: true }], miloJqCall('map', [args[0]], miloJqCall('to_entries', [], input)[0])[0]);
+    if (name === 'split') {
+        var sp = String(miloJqArgVal(args[0], input));
+        if (typeof input !== 'string') throw new Error('jq: split needs a string');
+        return [input.split(sp)];
+    }
+    if (name === 'startswith') return [String(input).indexOf(String(miloJqArgVal(args[0], input))) === 0];
+    if (name === 'endswith') { var ew = String(miloJqArgVal(args[0], input)); return [String(input).slice(-ew.length) === ew]; }
+    if (name === 'ltrimstr') { var lt = String(miloJqArgVal(args[0], input)); var ls = String(input); return [ls.indexOf(lt) === 0 ? ls.slice(lt.length) : ls]; }
+    if (name === 'rtrimstr') { var rt = String(miloJqArgVal(args[0], input)); var rs = String(input); return [rt && rs.slice(-rt.length) === rt ? rs.slice(0, -rt.length) : rs]; }
+    if (name === 'ascii_downcase') return [String(input).toLowerCase()];
+    if (name === 'ascii_upcase') return [String(input).toUpperCase()];
+    if (name === 'tostring') return [miloJqToString(input)];
+    if (name === 'tonumber') {
+        if (typeof input === 'number') return [input];
+        var tn = Number(input);
+        if (isNaN(tn)) throw new Error('jq: cannot convert to number: ' + miloJqToString(input));
+        return [tn];
+    }
+    if (name === 'tojson') return [JSON.stringify(input)];
+    if (name === 'fromjson') { try { return [JSON.parse(String(input))]; } catch (e) { throw new Error('jq: fromjson failed'); } }
+    if (name === 'test') {
+        var tre = miloJqArgVal(args[0], input);
+        var tfl = args.length > 1 ? String(miloJqArgVal(args[1], input)) : '';
+        try { return [new RegExp(String(tre), tfl).test(String(input))]; } catch (e) { throw new Error('jq: invalid regex'); }
+    }
+    if (name === 'range') {
+        var rargs = [];
+        for (i = 0; i < args.length; i++) rargs.push(Number(miloJqArgVal(args[i], input)));
+        var rStart = rargs.length >= 2 ? rargs[0] : 0;
+        var rEnd = rargs.length >= 2 ? rargs[1] : (rargs[0] || 0);
+        var rStep = rargs.length >= 3 ? rargs[2] : 1;
+        if (!rStep) rStep = 1;
+        var rout = [];
+        if (rStep > 0) for (var rv = rStart; rv < rEnd && rout.length < 10000; rv += rStep) rout.push(rv);
+        else for (var rv2 = rStart; rv2 > rEnd && rout.length < 10000; rv2 += rStep) rout.push(rv2);
+        return rout;
+    }
+    if (name === 'any' || name === 'all') {
+        var pool;
+        if (args.length >= 2) {
+            pool = [];
+            var gen = arg(0);
+            for (i = 0; i < gen.length; i++) {
+                var pv = miloJqEval(args[1], gen[i]);
+                pool.push(pv.length ? miloJqTruthy(pv[0]) : false);
+            }
+        } else if (args.length === 1) {
+            pool = (Array.isArray(input) ? input : [input]).map(function (x) { var av = miloJqEval(args[0], x); return av.length ? miloJqTruthy(av[0]) : false; });
+        } else {
+            pool = (Array.isArray(input) ? input : []).map(miloJqTruthy);
+        }
+        return [name === 'any' ? pool.some(Boolean) : pool.every(Boolean)];
+    }
+    if (name === 'del') {
+        var dp = miloJqStaticPath(args[0]);
+        if (!dp) throw new Error('jq: del needs a static path');
+        return [miloJqDeletePath(miloJqClone(input), dp)];
+    }
+    if (name === 'env') return [Object.assign({}, miloEnvVars)];
+    throw new Error('jq: unknown function ' + name);
+}
+function miloJqRun(filter, input) {
+    return miloJqEval(miloJqParse(filter), input);
+}
+function miloJqSortKeys(v) {
+    if (Array.isArray(v)) return v.map(miloJqSortKeys);
+    if (v && typeof v === 'object') {
+        var out = {};
+        Object.keys(v).sort().forEach(function (k) { out[k] = miloJqSortKeys(v[k]); });
+        return out;
+    }
+    return v;
+}
+function miloExecJq(args, stdin) {
+    var raw = false, compact = false, sortKeys = false, filter = null, files = [];
+    args = args || [];
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (a === '-r' || a === '--raw-output') raw = true;
+        else if (a === '-c' || a === '--compact-output') compact = true;
+        else if (a === '-S' || a === '--sort-keys') sortKeys = true;
+        else if (a === '-e' || a === '--exit-status' || a === '-M' || a === '--monochrome-output' || a === '-j' || a === '--join-output') {}
+        else if (filter == null) filter = a;
+        else files.push(a);
+    }
+    if (filter == null) filter = '.';
+    var inputs = [];
+    if (files.length) {
+        for (var f = 0; f < files.length; f++) {
+            var fp = miloVfsNorm(files[f]);
+            var rd = miloVfsReadBytes(fp);
+            if (!rd.ok) return rd.error;
+            try { inputs.push(JSON.parse(rd.text)); }
+            catch (e) { return 'jq: parse error in ' + fp + ': ' + (e && e.message ? e.message : String(e)); }
+        }
+    } else {
+        var src = String(stdin == null ? '' : stdin);
+        if (!src.trim()) return 'Error: jq needs JSON input.';
+        try { inputs.push(JSON.parse(src)); }
+        catch (e) { return 'jq: parse error: ' + (e && e.message ? e.message : String(e)); }
+    }
+    var ast;
+    try { ast = miloJqParse(filter); } catch (e) { return 'Error: ' + (e && e.message ? e.message : String(e)); }
+    var lines = [];
+    try {
+        for (var n = 0; n < inputs.length; n++) {
+            var outVals = miloJqEval(ast, inputs[n]);
+            for (var j = 0; j < outVals.length; j++) {
+                var v = outVals[j];
+                if (sortKeys) v = miloJqSortKeys(v);
+                if (raw && typeof v === 'string') lines.push(v);
+                else if (compact) lines.push(v === undefined ? 'null' : JSON.stringify(v));
+                else lines.push(v === undefined ? 'null' : JSON.stringify(v, null, 2));
+            }
+        }
+    } catch (e) {
+        return 'Error: ' + (e && e.message ? e.message : String(e));
+    }
+    return lines.join('\n');
+}
+
+function miloResolveFrom(baseCwd, raw) {
+    var p = String(raw == null ? '' : raw).trim();
+    if (!p) return miloVfsNorm(baseCwd || '/');
+    if (p.charAt(0) === '/') return miloVfsNorm(p);
+    var base = miloVfsNorm(baseCwd || '/');
+    return miloVfsNorm((base === '/' ? '' : base) + '/' + p);
+}
+function miloGitLoad() {
+    try {
+        var raw = localStorage.getItem(MILO_GIT_KEY);
+        var st = raw ? JSON.parse(raw) : {};
+        if (!st || typeof st !== 'object') st = {};
+        if (!st.repos || typeof st.repos !== 'object') st.repos = {};
+        return st;
+    } catch (e) { return { repos: {} }; }
+}
+function miloGitSave(st) {
+    try { localStorage.setItem(MILO_GIT_KEY, JSON.stringify(st)); } catch (e) {}
+}
+function miloGitFindRepo(st, startPath) {
+    var p = miloVfsNorm(startPath || '/');
+    while (p) {
+        if (st.repos[p]) return { root: p, repo: st.repos[p] };
+        if (p === '/') break;
+        p = miloVfsParent(p);
+    }
+    return null;
+}
+function miloGitHeadId(repo) {
+    var id = repo.branches ? repo.branches[repo.branch] : null;
+    return id && repo.commits[id] ? id : null;
+}
+function miloGitHeadSnap(repo) {
+    var id = miloGitHeadId(repo);
+    if (!id) return {};
+    return miloGitCloneJson(repo.commits[id].tree || {});
+}
+function miloGitCloneJson(v) {
+    try { return JSON.parse(JSON.stringify(v)); } catch (e) { return {}; }
+}
+function miloGitWorking(root, obj) {
+    obj = obj || miloVfsLoad();
+    var files = miloVfsListFiles(root, obj);
+    var out = {};
+    for (var i = 0; i < files.length; i++) {
+        var rel = miloVfsRel(root, files[i]);
+        if (!rel) continue;
+        var content = String(obj[files[i]].content == null ? '' : obj[files[i]].content);
+        out[rel] = { hash: miloHashStr(content), content: content };
+    }
+    return out;
+}
+function miloGitKeyUnion(a, b) {
+    var seen = {}, out = [];
+    Object.keys(a || {}).forEach(function (k) { if (!seen[k]) { seen[k] = 1; out.push(k); } });
+    Object.keys(b || {}).forEach(function (k) { if (!seen[k]) { seen[k] = 1; out.push(k); } });
+    return out.sort();
+}
+function miloGitDiffSnaps(aSnap, bSnap, labelA, labelB) {
+    var keys = miloGitKeyUnion(aSnap, bSnap);
+    var chunks = [];
+    for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        var a = aSnap[k] ? String(aSnap[k].content == null ? '' : aSnap[k].content) : '';
+        var b = bSnap[k] ? String(bSnap[k].content == null ? '' : bSnap[k].content) : '';
+        if (a === b) continue;
+        var d = miloUnifiedDiff(a, b, (labelA || 'a') + '/' + k, (labelB || 'b') + '/' + k);
+        if (d) chunks.push(d);
+    }
+    return chunks.join('\n');
+}
+function miloExecGit(rawArgs) {
+    var args = Array.isArray(rawArgs) ? rawArgs.slice() : miloShellSplit(rawArgs || '');
+    if (!args.length || args[0] === '--help' || args[0] === '-h') {
+        return 'Usage: git <command> [args]\nCommands: init, add, commit, log, status, diff, branch, checkout, rm';
+    }
+    if (args[0] === '--version') return 'git version 2.43.0-milo';
+    var baseCwd = miloVfsCwd || '/';
+    while (args.length && args[0] === '-C') { args.shift(); var cdir = args.shift(); if (!cdir) return 'Error: -C requires a path.'; baseCwd = miloResolveFrom(baseCwd, cdir); }
+    while (args.length && args[0].charAt(0) === '-' && args[0] !== '-' && args[0] !== '--') {
+        if (args[0] === '--no-pager' || args[0] === '-p') { args.shift(); continue; }
+        break;
+    }
+    var sub = (args.shift() || '').toLowerCase();
+    if (!sub) return 'Usage: git <command> [args]';
+    var st = miloGitLoad();
+    var obj = miloVfsLoad();
+    if (sub === 'init') {
+        var target = args[0] ? miloResolveFrom(baseCwd, args[0]) : miloVfsNorm(baseCwd);
+        var existing = obj[target];
+        if (existing && existing.type !== 'dir') return 'Error: not a folder: ' + target;
+        var mk = miloVfsEnsureDir(obj, target);
+        if (mk && mk.error) return mk.error;
+        if (st.repos[target]) {
+            miloVfsSave(obj);
+            return 'Reinitialized existing Git repository in ' + target + '/.git/';
+        }
+        st.repos[target] = { branch: 'main', branches: { main: null }, commits: {}, index: {}, nextCommit: 1 };
+        miloVfsSave(obj);
+        miloGitSave(st);
+        return 'Initialized empty Git repository in ' + target + '/.git/';
+    }
+    var found = miloGitFindRepo(st, baseCwd);
+    if (!found) return 'Error: not a git repository (or any parent of ' + baseCwd + '). Run git init first.';
+    var root = found.root, repo = found.repo;
+    if (!repo.index) repo.index = {};
+    if (!repo.commits) repo.commits = {};
+    if (!repo.branches) repo.branches = { main: null };
+    if (sub === 'add') {
+        if (!args.length) return 'Nothing specified, nothing added.';
+        var stageAll = false, pathsToAdd = [];
+        for (var ai = 0; ai < args.length; ai++) {
+            var aa = args[ai];
+            if (aa === '-A' || aa === '--all' || aa === '--no-ignore' || aa === '-u' || aa === '--update') stageAll = true;
+            else if (aa === '-f' || aa === '--force') {}
+            else if (aa.charAt(0) === '-' && aa !== '.') {}
+            else pathsToAdd.push(aa);
+        }
+        var count = 0;
+        var targets = [];
+        if (stageAll) targets.push(root);
+        for (var pi = 0; pi < pathsToAdd.length; pi++) {
+            var rawP = pathsToAdd[pi];
+            if (rawP === '.') targets.push(miloVfsNorm(baseCwd));
+            else targets.push(miloResolveFrom(baseCwd, rawP));
+        }
+        if (!targets.length) return 'Nothing specified, nothing added.';
+        var work = miloGitWorking(root, obj);
+        for (var ti = 0; ti < targets.length; ti++) {
+            var tp = targets[ti];
+            if (tp !== root && tp.indexOf(root === '/' ? '/' : root + '/') !== 0) return 'Error: path is outside the repository: ' + tp;
+            var ent = obj[tp];
+            if (ent && ent.type === 'dir') {
+                var files = miloVfsListFiles(tp, obj);
+                for (var fi = 0; fi < files.length; fi++) {
+                    var rel = miloVfsRel(root, files[fi]);
+                    if (!rel) continue;
+                    var content = String(obj[files[fi]].content == null ? '' : obj[files[fi]].content);
+                    var old = repo.index[rel];
+                    if (!old || old.hash !== miloHashStr(content)) count++;
+                    repo.index[rel] = { hash: miloHashStr(content), content: content };
+                }
+            } else if (ent && ent.type === 'file') {
+                var rel2 = miloVfsRel(root, tp);
+                if (!rel2) continue;
+                var c2 = String(ent.content == null ? '' : ent.content);
+                var old2 = repo.index[rel2];
+                if (!old2 || old2.hash !== miloHashStr(c2)) count++;
+                repo.index[rel2] = { hash: miloHashStr(c2), content: c2 };
+            } else {
+                var rel3 = miloVfsRel(root, tp);
+                var headSnap0 = miloGitHeadSnap(repo);
+                if (rel3 && (repo.index[rel3] || headSnap0[rel3] || work[rel3])) {
+                    if (repo.index[rel3]) count++;
+                    delete repo.index[rel3];
+                } else return 'Error: pathspec \'' + String(pathsToAdd[pi] || pathsToAdd[ti]) + '\' did not match any files';
+            }
+        }
+        miloGitSave(st);
+        return 'Added ' + count + ' file' + (count === 1 ? '' : 's') + ' to staging area.';
+    }
+    if (sub === 'status') {
+        var headSnap = miloGitHeadSnap(repo);
+        var work2 = miloGitWorking(root, obj);
+        var staged = [], unstaged = [], untracked = [];
+        var keysSH = miloGitKeyUnion(headSnap, repo.index);
+        for (var si = 0; si < keysSH.length; si++) {
+            var sk = keysSH[si];
+            var hv = headSnap[sk], iv = repo.index[sk];
+            if (!iv && hv) staged.push('  deleted:    ' + sk);
+            else if (iv && !hv) staged.push('  new file:   ' + sk);
+            else if (iv && hv && iv.hash !== hv.hash) staged.push('  modified:   ' + sk);
+        }
+        var keysIW = miloGitKeyUnion(repo.index, work2);
+        for (var ui = 0; ui < keysIW.length; ui++) {
+            var uk = keysIW[ui];
+            if (!repo.index[uk]) { if (work2[uk]) untracked.push('  ' + uk); continue; }
+            if (!work2[uk]) unstaged.push('  deleted:    ' + uk);
+            else if (work2[uk].hash !== repo.index[uk].hash) unstaged.push('  modified:   ' + uk);
+        }
+        var lines = ['On branch ' + repo.branch];
+        if (!miloGitHeadId(repo)) lines.push('No commits yet');
+        if (staged.length) { lines.push('Changes to be committed:'); lines = lines.concat(staged); }
+        if (unstaged.length) { lines.push('Changes not staged for commit:'); lines = lines.concat(unstaged); }
+        if (untracked.length) { lines.push('Untracked files:'); lines = lines.concat(untracked); }
+        if (!staged.length && !unstaged.length && !untracked.length) lines.push('nothing to commit, working tree clean');
+        return lines.join('\n');
+    }
+    if (sub === 'commit') {
+        var msg = null, stageMod = false;
+        for (var ci = 0; ci < args.length; ci++) {
+            var ca = args[ci];
+            if (ca === '-m' || ca === '--message') { msg = args[++ci]; }
+            else if (ca.indexOf('-m') === 0 && ca.length > 2) msg = ca.slice(2);
+            else if (ca === '-am' || ca === '-ma') { stageMod = true; msg = args[++ci]; }
+            else if (ca === '-a' || ca === '--all') stageMod = true;
+            else if (ca === '--no-verify' || ca === '-q' || ca === '--quiet') {}
+            else if (msg == null && ca.indexOf('-') !== 0) msg = ca;
+        }
+        if (msg == null || msg === '') return 'Error: commit message required. Use: git commit -m "message"';
+        var work3 = miloGitWorking(root, obj);
+        if (stageMod) {
+            Object.keys(repo.index).forEach(function (k) {
+                if (work3[k]) repo.index[k] = { hash: work3[k].hash, content: work3[k].content };
+                else delete repo.index[k];
+            });
+        }
+        var hs = miloGitHeadSnap(repo);
+        var changedKeys = miloGitKeyUnion(hs, repo.index).filter(function (k) {
+            var a = hs[k] ? hs[k].content : null;
+            var b = repo.index[k] ? repo.index[k].content : null;
+            return a !== b;
+        });
+        if (!changedKeys.length) return 'On branch ' + repo.branch + '\nnothing to commit, working tree clean';
+        var parent = miloGitHeadId(repo);
+        var cid = miloHashStr(String(msg) + '|' + Date.now() + '|' + (parent || '') + '|' + changedKeys.join(',')).slice(0, 7);
+        while (repo.commits[cid]) cid += 'x';
+        var tree = {};
+        Object.keys(repo.index).forEach(function (k) { tree[k] = { hash: repo.index[k].hash, content: repo.index[k].content }; });
+        repo.commits[cid] = { id: cid, parent: parent, tree: tree, message: String(msg), time: Date.now(), author: 'Helios <helios@lessfun.local>' };
+        repo.branches[repo.branch] = cid;
+        repo.head = cid;
+        miloGitSave(st);
+        return '[' + repo.branch + ' ' + cid + '] ' + String(msg) + '\n' + changedKeys.length + ' file' + (changedKeys.length === 1 ? '' : 's') + ' changed';
+    }
+    if (sub === 'log') {
+        var oneline = args.indexOf('--oneline') >= 0;
+        var cur = miloGitHeadId(repo);
+        if (!cur) return 'No commits yet.';
+        var commits = [], guard = 0;
+        while (cur && repo.commits[cur] && guard++ < 100) {
+            commits.push(repo.commits[cur]);
+            cur = repo.commits[cur].parent;
+        }
+        if (oneline) return commits.map(function (c) { return c.id + ' ' + c.message; }).join('\n');
+        return commits.map(function (c) {
+            return 'commit ' + c.id + '\nAuthor: ' + (c.author || 'Helios <helios@lessfun.local>') + '\nDate:   ' + new Date(c.time).toISOString() + '\n\n    ' + c.message + '\n';
+        }).join('\n');
+    }
+    if (sub === 'diff') {
+        var cached = args.indexOf('--cached') >= 0 || args.indexOf('--staged') >= 0;
+        var work4 = miloGitWorking(root, obj);
+        var hs2 = miloGitHeadSnap(repo);
+        var d = cached ? miloGitDiffSnaps(hs2, repo.index, 'a', 'b') : miloGitDiffSnaps(repo.index, work4, 'a', 'b');
+        return d || 'No differences.';
+    }
+    if (sub === 'branch') {
+        var names = Object.keys(repo.branches || {}).sort();
+        if (!args.length || args[0] === '-a' || args[0] === '--list') {
+            return names.map(function (n) { return (n === repo.branch ? '* ' : '  ') + n; }).join('\n');
+        }
+        if (args[0] === '-d' || args[0] === '-D' || args[0] === '--delete') {
+            var dn = args[1];
+            if (!dn) return 'Error: branch name required.';
+            if (dn === repo.branch) return 'Error: cannot delete the checked out branch \'' + dn + '\'.';
+            if (!repo.branches[dn]) return 'Error: branch not found: ' + dn;
+            delete repo.branches[dn];
+            miloGitSave(st);
+            return 'Deleted branch ' + dn + '.';
+        }
+        var bn = args[0];
+        if (repo.branches[bn]) return 'Error: branch already exists: ' + bn;
+        repo.branches[bn] = miloGitHeadId(repo);
+        miloGitSave(st);
+        return 'Created branch \'' + bn + '\'.';
+    }
+    if (sub === 'checkout' || sub === 'switch') {
+        var newBranch = null, branchName = null;
+        for (var bi = 0; bi < args.length; bi++) {
+            if (args[bi] === '-b' || args[bi] === '-c') { newBranch = args[++bi]; }
+            else if (args[bi].charAt(0) !== '-') branchName = args[bi];
+        }
+        if (newBranch) {
+            if (!newBranch) return 'Error: branch name required.';
+            if (repo.branches[newBranch]) return 'Error: branch already exists: ' + newBranch;
+            repo.branches[newBranch] = miloGitHeadId(repo);
+            repo.branch = newBranch;
+            miloGitSave(st);
+            return 'Switched to a new branch \'' + newBranch + '\'';
+        }
+        if (!branchName) return 'Error: branch name required.';
+        if (!Object.prototype.hasOwnProperty.call(repo.branches, branchName)) return 'Error: pathspec \'' + branchName + '\' did not match any branch or file.';
+        var targetId = repo.branches[branchName];
+        var targetSnap = targetId && repo.commits[targetId] ? miloGitCloneJson(repo.commits[targetId].tree || {}) : {};
+        var curSnap = miloGitCloneJson(repo.index || {});
+        var hs3 = miloGitHeadSnap(repo);
+        var tracked = miloGitKeyUnion(curSnap, hs3);
+        for (var ri = 0; ri < tracked.length; ri++) {
+            var rk = tracked[ri];
+            if (!targetSnap[rk]) {
+                var absDel = miloVfsNorm((root === '/' ? '' : root) + '/' + rk);
+                if (obj[absDel]) delete obj[absDel];
+            }
+        }
+        Object.keys(targetSnap).forEach(function (k) {
+            var abs = miloVfsNorm((root === '/' ? '' : root) + '/' + k);
+            var parent = miloVfsParent(abs);
+            miloVfsEnsureDir(obj, parent);
+            var prev = obj[abs];
+            var meta = miloEntryMeta(prev, false);
+            obj[abs] = { type: 'file', content: targetSnap[k].content == null ? '' : String(targetSnap[k].content), mode: meta.mode, owner: meta.owner, group: meta.group, mtime: meta.mtime };
+        });
+        repo.branch = branchName;
+        repo.index = {};
+        Object.keys(targetSnap).forEach(function (k) { repo.index[k] = { hash: targetSnap[k].hash || miloHashStr(targetSnap[k].content || ''), content: targetSnap[k].content == null ? '' : String(targetSnap[k].content) }; });
+        repo.head = targetId;
+        miloVfsSave(obj);
+        miloGitSave(st);
+        return 'Switched to branch \'' + branchName + '\'';
+    }
+    if (sub === 'rm') {
+        var rec = args.indexOf('-r') >= 0 || args.indexOf('-rf') >= 0 || args.indexOf('-fr') >= 0;
+        var cachedRm = args.indexOf('--cached') >= 0;
+        var rmPaths = args.filter(function (x) { return x.charAt(0) !== '-'; });
+        if (!rmPaths.length) return 'Error: rm needs a path.';
+        var outs = [];
+        for (var rmi = 0; rmi < rmPaths.length; rmi++) {
+            var rp = miloResolveFrom(baseCwd, rmPaths[rmi]);
+            if (rp !== root && rp.indexOf(root === '/' ? '/' : root + '/') !== 0) return 'Error: path is outside the repository: ' + rp;
+            var relRm = miloVfsRel(root, rp);
+            var rent = obj[rp];
+            var list = [];
+            if (rent && rent.type === 'dir') {
+                if (!rec) return 'Error: not removing \'' + relRm + '\' recursively without -r.';
+                list = miloVfsListFiles(rp, obj).map(function (f) { return miloVfsRel(root, f); });
+                list.forEach(function (relx) {
+                    delete repo.index[relx];
+                    if (!cachedRm) { var af = miloVfsNorm((root === '/' ? '' : root) + '/' + relx); if (obj[af]) delete obj[af]; }
+                    outs.push('rm \'' + relx + '\'');
+                });
+            } else if (rent && rent.type === 'file') {
+                delete repo.index[relRm];
+                if (!cachedRm) delete obj[rp];
+                outs.push('rm \'' + relRm + '\'');
+            } else {
+                if (repo.index[relRm]) { delete repo.index[relRm]; outs.push('rm \'' + relRm + '\''); }
+                else return 'Error: pathspec \'' + rmPaths[rmi] + '\' did not match any files.';
+            }
+        }
+        miloVfsSave(obj);
+        miloGitSave(st);
+        return outs.join('\n');
+    }
+    return 'Error: unknown git command: ' + sub + '. Try init, add, commit, log, status, diff, branch, checkout or rm.';
+}
+
+async function miloStreamBytes(bytes, format, compress) {
+    if (typeof CompressionStream === 'undefined' && typeof DecompressionStream === 'undefined') throw new Error('CompressionStream is not supported in this browser.');
+    var Ctor = compress ? (typeof CompressionStream !== 'undefined' ? CompressionStream : null) : (typeof DecompressionStream !== 'undefined' ? DecompressionStream : null);
+    if (!Ctor) throw new Error('Compression stream is not supported in this browser.');
+    var blob = new Blob([bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0)]);
+    var stream = blob.stream().pipeThrough(new Ctor(format));
+    var buf = await new Response(stream).arrayBuffer();
+    return new Uint8Array(buf);
+}
+async function miloGzipBytes(bytes) { return await miloStreamBytes(bytes, 'gzip', true); }
+async function miloGunzipBytes(bytes) { return await miloStreamBytes(bytes, 'gzip', false); }
+async function miloDeflateRaw(bytes) { try { return await miloStreamBytes(bytes, 'deflate-raw', true); } catch (e) { return null; } }
+async function miloInflateRaw(bytes) { return await miloStreamBytes(bytes, 'deflate-raw', false); }
+var miloCrcTable = null;
+function miloCrc32(bytes) {
+    if (!miloCrcTable) {
+        miloCrcTable = new Uint32Array(256);
+        for (var n = 0; n < 256; n++) {
+            var c = n;
+            for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+            miloCrcTable[n] = c >>> 0;
+        }
+    }
+    var crc = 0xFFFFFFFF;
+    for (var i = 0; i < bytes.length; i++) crc = miloCrcTable[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function miloU16(v) { v = v >>> 0; return [v & 255, (v >>> 8) & 255]; }
+function miloU32(v) { v = v >>> 0; return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
+function miloDosTime(d) {
+    d = d || new Date();
+    var year = Math.max(1980, d.getFullYear());
+    return {
+        time: ((d.getHours() & 31) << 11) | ((d.getMinutes() & 63) << 5) | ((Math.floor(d.getSeconds() / 2)) & 31),
+        date: (((year - 1980) & 127) << 9) | (((d.getMonth() + 1) & 15) << 5) | (d.getDate() & 31)
+    };
+}
+async function miloZipBuild(entries) {
+    var chunks = [], central = [], offset = 0;
+    for (var i = 0; i < entries.length; i++) {
+        var e = entries[i];
+        var nameBytes = miloTextBytes(e.name);
+        var data = e.isDir ? new Uint8Array(0) : (e.bytes instanceof Uint8Array ? e.bytes : new Uint8Array(e.bytes || 0));
+        var crc = miloCrc32(data);
+        var method = 0, comp = data;
+        if (!e.isDir && data.length > 32) {
+            var def = await miloDeflateRaw(data);
+            if (def && def.length < data.length) { comp = def; method = 8; }
+        }
+        var dt = miloDosTime(e.mtime ? new Date(e.mtime) : new Date());
+        var local = [].concat(miloU32(0x04034b50), miloU16(20), miloU16(0x0800), miloU16(method), miloU16(dt.time), miloU16(dt.date),
+            miloU32(crc), miloU32(comp.length), miloU32(data.length), miloU16(nameBytes.length), miloU16(0));
+        chunks.push(new Uint8Array(local), nameBytes, comp);
+        var cen = [].concat(miloU32(0x02014b50), miloU16(20), miloU16(20), miloU16(0x0800), miloU16(method), miloU16(dt.time), miloU16(dt.date),
+            miloU32(crc), miloU32(comp.length), miloU32(data.length), miloU16(nameBytes.length), miloU16(0), miloU16(0), miloU16(0), miloU16(0),
+            miloU32(e.isDir ? 0x41ED0010 : 0x81A40000), miloU32(offset));
+        central.push(new Uint8Array(cen), nameBytes);
+        offset += local.length + nameBytes.length + comp.length;
+    }
+    var cdOffset = offset, cdSize = 0;
+    for (var c = 0; c < central.length; c++) { chunks.push(central[c]); cdSize += central[c].length; }
+    var eocd = [].concat(miloU32(0x06054b50), miloU16(0), miloU16(0), miloU16(entries.length), miloU16(entries.length), miloU32(cdSize), miloU32(cdOffset), miloU16(0));
+    chunks.push(new Uint8Array(eocd));
+    return miloBytesConcat(chunks);
+}
+async function miloZipParse(bytes) {
+    var u = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+    function rd16(o) { return (u[o] | (u[o + 1] << 8)) >>> 0; }
+    function rd32(o) { return (u[o] | (u[o + 1] << 8) | (u[o + 2] << 16) | (u[o + 3] << 24)) >>> 0; }
+    var eocd = -1;
+    for (var i = u.length - 22; i >= Math.max(0, u.length - 65557); i--) {
+        if (rd32(i) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error('Not a zip archive (missing end record).');
+    var total = rd16(eocd + 10), cdOffset = rd32(eocd + 16);
+    var pos = cdOffset, entries = [];
+    for (var n = 0; n < total; n++) {
+        if (rd32(pos) !== 0x02014b50) throw new Error('Bad zip central directory.');
+        var flags = rd16(pos + 8), method = rd16(pos + 10), compSize = rd32(pos + 20), uncompSize = rd32(pos + 24);
+        var nameLen = rd16(pos + 28), extraLen = rd16(pos + 30), commentLen = rd16(pos + 32);
+        var localOff = rd32(pos + 42);
+        var name = miloBytesText(u.subarray(pos + 46, pos + 46 + nameLen));
+        pos += 46 + nameLen + extraLen + commentLen;
+        if (rd32(localOff) !== 0x04034b50) throw new Error('Bad zip local header.');
+        var lNameLen = rd16(localOff + 26), lExtraLen = rd16(localOff + 28);
+        var dataStart = localOff + 30 + lNameLen + lExtraLen;
+        var comp = u.subarray(dataStart, dataStart + compSize);
+        var data;
+        if (method === 0) data = comp.slice();
+        else if (method === 8) data = await miloInflateRaw(comp);
+        else throw new Error('Unsupported zip method ' + method + ' for ' + name);
+        entries.push({ name: name, bytes: data, isDir: /\/$/.test(name) || uncompSize === 0 && /\/$/.test(name), size: uncompSize });
+    }
+    return entries;
+}
+function miloArchiveNameFor(rawArg, absPath) {
+    var raw = String(rawArg || '').replace(/\\/g, '/').trim();
+    if (raw.charAt(0) === '/') {
+        var cwd = miloVfsCwd || '/';
+        var abs = miloVfsNorm(absPath || raw);
+        if (cwd !== '/' && abs.indexOf(cwd + '/') === 0) return abs.slice(cwd.length + 1);
+        return abs.replace(/^\/+/, '');
+    }
+    raw = raw.replace(/^\.\/+/, '');
+    var parts = raw.split('/'), stack = [];
+    for (var i = 0; i < parts.length; i++) {
+        var seg = parts[i];
+        if (!seg || seg === '.') continue;
+        if (seg === '..') { stack.pop(); continue; }
+        stack.push(seg);
+    }
+    return stack.join('/') || (absPath ? String(absPath).split('/').pop() : 'file');
+}
+async function miloExecZip(rawArgs) {
+    var args = Array.isArray(rawArgs) ? rawArgs.slice() : miloShellSplit(rawArgs || '');
+    var archive = null, inputs = [], junk = false;
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (a === '-r' || a === '-R' || a === '--recurse-paths' || a === '-q' || a === '-qq' || a === '-X' || a === '-9' || a === '-0' || a === '--quiet') continue;
+        if (a === '-j' || a === '--junk-paths') { junk = true; continue; }
+        if (a.charAt(0) === '-' && a.length > 1) continue;
+        if (archive == null) archive = a; else inputs.push(a);
+    }
+    if (!archive || !inputs.length) return 'Error: usage: zip [-r] <archive.zip> <files...>';
+    var archivePath = miloVfsNorm(archive);
+    var obj = miloVfsLoad();
+    var entries = [];
+    for (var ii = 0; ii < inputs.length; ii++) {
+        var rawIn = inputs[ii];
+        var absIn = miloResolveFrom(miloVfsCwd, rawIn);
+        var ent = obj[absIn];
+        if (!ent) return 'Error: zip: not found: ' + rawIn;
+        var baseName = miloArchiveNameFor(rawIn, absIn);
+        if (ent.type === 'dir') {
+            entries.push({ name: baseName.replace(/\/+$/, '') + '/', isDir: true, bytes: new Uint8Array(0), mtime: ent.mtime });
+            var files = miloVfsListFiles(absIn, obj);
+            for (var fi = 0; fi < files.length; fi++) {
+                var fe = obj[files[fi]];
+                var rd = miloVfsReadBytes(files[fi], obj);
+                var rel = miloVfsRel(absIn, files[fi]);
+                var nm = junk ? rel.split('/').pop() : (baseName.replace(/\/+$/, '') + '/' + rel);
+                entries.push({ name: nm, bytes: rd.bytes, isDir: false, mtime: fe.mtime });
+            }
+        } else {
+            var rd2 = miloVfsReadBytes(absIn, obj);
+            var nm2 = junk ? baseName.split('/').pop() : baseName;
+            entries.push({ name: nm2, bytes: rd2.bytes, isDir: false, mtime: ent.mtime });
+        }
+    }
+    var zipBytes = await miloZipBuild(entries);
+    var wr = miloVfsWriteBytes(archivePath, zipBytes, 'application/zip');
+    if (!wr.ok) return wr.error;
+    return 'Added ' + entries.length + ' entr' + (entries.length === 1 ? 'y' : 'ies') + ' to ' + archivePath + ' (' + zipBytes.length + ' bytes).';
+}
+async function miloExecUnzip(rawArgs) {
+    var args = Array.isArray(rawArgs) ? rawArgs.slice() : miloShellSplit(rawArgs || '');
+    var archive = null, dest = null, listOnly = false, overwrite = false;
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (a === '-d') { dest = args[++i]; continue; }
+        if (a === '-l' || a === '--list') { listOnly = true; continue; }
+        if (a === '-o' || a === '-q' || a === '-qq' || a === '-j') { if (a === '-o') overwrite = true; continue; }
+        if (a === '-p') { listOnly = false; continue; }
+        if (a.charAt(0) === '-' && a.length > 1) continue;
+        if (archive == null) archive = a;
+    }
+    if (!archive) return 'Error: usage: unzip <archive.zip> [-d dir] [-l]';
+    var archivePath = miloVfsNorm(archive);
+    var rd = miloVfsReadBytes(archivePath);
+    if (!rd.ok) return rd.error;
+    var entries;
+    try { entries = await miloZipParse(rd.bytes); } catch (e) { return 'Error: ' + (e && e.message ? e.message : String(e)); }
+    if (listOnly) {
+        var lines = ['Archive:  ' + archivePath];
+        for (var li = 0; li < entries.length; li++) lines.push('  ' + String(entries[li].size || entries[li].bytes.length).padStart(8, ' ') + '  ' + entries[li].name);
+        return lines.join('\n');
+    }
+    var destPath = miloVfsNorm(dest || miloVfsCwd || '/');
+    var obj = miloVfsLoad();
+    if (!obj[destPath] || obj[destPath].type !== 'dir') {
+        var mk = miloVfsEnsureDir(obj, destPath);
+        if (mk && mk.error) return mk.error;
+    }
+    var extracted = 0, out = [];
+    for (var ei = 0; ei < entries.length; ei++) {
+        var e = entries[ei];
+        var safe = String(e.name || '').replace(/\\/g, '/').replace(/^\/+/, '');
+        var segs = safe.split('/');
+        if (segs.some(function (s) { return s === '..'; })) continue;
+        var target = miloVfsNorm((destPath === '/' ? '' : destPath) + '/' + safe);
+        if (e.isDir || /\/$/.test(e.name)) {
+            var mkd = miloVfsEnsureDir(obj, target.replace(/\/+$/, ''));
+            if (mkd && mkd.error) return mkd.error;
+            continue;
+        }
+        var parent = miloVfsParent(target);
+        var pmk = miloVfsEnsureDir(obj, parent);
+        if (pmk && pmk.error) return pmk.error;
+        var mime = miloMimeLookup(target);
+        if (miloMimeIsText(mime)) miloVfsWriteTextObj(obj, target, miloBytesText(e.bytes));
+        else miloVfsWriteBytesObj(obj, target, e.bytes, mime);
+        extracted++;
+        out.push('  extracting: ' + target + ' (' + e.bytes.length + ' bytes)');
+    }
+    miloVfsSave(obj);
+    return out.join('\n') + (out.length ? '\n' : '') + 'Extracted ' + extracted + ' file' + (extracted === 1 ? '' : 's') + ' to ' + destPath + '.';
+}
+
+function miloTarHeader(name, size, isDir, mode, mtime) {
+    var buf = new Uint8Array(512);
+    function put(off, str) { for (var i = 0; i < str.length && off + i < 512; i++) buf[off + i] = str.charCodeAt(i) & 255; }
+    function oct(off, len, val) {
+        var s = Math.max(0, Math.floor(Number(val) || 0)).toString(8);
+        while (s.length < len - 1) s = '0' + s;
+        s = s.slice(-(len - 1));
+        put(off, s + '\0');
+    }
+    name = String(name || '').replace(/^\/+/, '');
+    var prefix = '';
+    if (name.length > 100) {
+        var idx = name.length - 100;
+        while (idx < name.length && name.charAt(idx) !== '/') idx++;
+        if (idx < name.length && idx <= 155) { prefix = name.slice(0, idx); name = name.slice(idx + 1); }
+        else name = name.slice(-100);
+    }
+    put(0, name);
+    oct(100, 8, mode || (isDir ? 493 : 420));
+    oct(108, 8, 0);
+    oct(116, 8, 0);
+    oct(124, 12, size || 0);
+    oct(136, 12, Math.floor((mtime || Date.now()) / 1000));
+    for (var i = 148; i < 156; i++) buf[i] = 32;
+    buf[156] = isDir ? 53 : 48;
+    put(257, 'ustar\0');
+    put(263, '00');
+    put(265, 'helios');
+    put(297, 'helios');
+    put(345, prefix);
+    var sum = 0;
+    for (i = 0; i < 512; i++) sum += buf[i];
+    var cs = sum.toString(8);
+    while (cs.length < 6) cs = '0' + cs;
+    put(148, cs + '\0 ');
+    return buf;
+}
+function miloTarBuild(entries) {
+    var chunks = [];
+    for (var i = 0; i < entries.length; i++) {
+        var e = entries[i];
+        var data = e.isDir ? new Uint8Array(0) : (e.bytes instanceof Uint8Array ? e.bytes : new Uint8Array(e.bytes || 0));
+        var name = String(e.name || '').replace(/^\/+/, '');
+        if (e.isDir && !/\/$/.test(name)) name += '/';
+        chunks.push(miloTarHeader(name, data.length, !!e.isDir, e.mode, e.mtime));
+        if (data.length) {
+            chunks.push(data);
+            var pad = (512 - (data.length % 512)) % 512;
+            if (pad) chunks.push(new Uint8Array(pad));
+        }
+    }
+    chunks.push(new Uint8Array(1024));
+    return miloBytesConcat(chunks);
+}
+function miloTarParse(bytes) {
+    var u = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+    function str(off, len) {
+        var end = off;
+        while (end < off + len && end < u.length && u[end] !== 0) end++;
+        return miloBytesText(u.subarray(off, Math.min(end, u.length)));
+    }
+    function octal(off, len) {
+        var s = str(off, len).replace(/[^0-7]/g, '');
+        return s ? parseInt(s, 8) : 0;
+    }
+    var pos = 0, entries = [];
+    while (pos + 512 <= u.length) {
+        var allZero = true;
+        for (var z = 0; z < 512; z++) if (u[pos + z] !== 0) { allZero = false; break; }
+        if (allZero) break;
+        var name = str(pos, 100), prefix = str(pos + 345, 155);
+        if (prefix) name = prefix + '/' + name;
+        var size = octal(pos + 124, 12);
+        var type = String.fromCharCode(u[pos + 156] || 48);
+        var mtime = octal(pos + 136, 12) * 1000;
+        var mode = octal(pos + 100, 8);
+        var dataStart = pos + 512;
+        var isDir = type === '5' || /\/$/.test(name);
+        var data = isDir ? new Uint8Array(0) : u.slice(dataStart, Math.min(u.length, dataStart + size));
+        entries.push({ name: name, bytes: data, isDir: isDir, mtime: mtime, mode: mode, size: size });
+        pos = dataStart + Math.ceil(size / 512) * 512;
+    }
+    return entries;
+}
+async function miloExecTar(rawArgs) {
+    var args = Array.isArray(rawArgs) ? rawArgs.slice() : miloShellSplit(rawArgs || '');
+    var mode = '', archive = null, gzip = false, verbose = false, dest = null, positional = [];
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (!a) continue;
+        if (a.slice(0, 2) === '--') {
+            if (a === '--create') mode = 'c';
+            else if (a === '--extract' || a === '--get') mode = 'x';
+            else if (a === '--list') mode = 't';
+            else if (a === '--gzip' || a === '--gunzip') gzip = true;
+            else if (a === '--verbose') verbose = true;
+            else if (a.indexOf('--file=') === 0) archive = a.slice(7);
+            else if (a.indexOf('--directory=') === 0) dest = a.slice(12);
+            else if (a === '--file') archive = args[++i];
+            else if (a === '--directory') dest = args[++i];
+            continue;
+        }
+        if (a.charAt(0) === '-' && a.length > 1) {
+            var chars = a.slice(1);
+            for (var ci = 0; ci < chars.length; ci++) {
+                var ch = chars.charAt(ci);
+                if (ch === 'c') mode = 'c';
+                else if (ch === 'x') mode = 'x';
+                else if (ch === 't') mode = 't';
+                else if (ch === 'z' || ch === 'Z') gzip = true;
+                else if (ch === 'v') verbose = true;
+                else if (ch === 'f') {
+                    var rest = chars.slice(ci + 1);
+                    if (rest) { archive = rest; ci = chars.length; }
+                    else archive = args[++i];
+                } else if (ch === 'C') dest = args[++i];
+            }
+            continue;
+        }
+        positional.push(a);
+    }
+    if (!mode) return 'Error: usage: tar -czf <archive> <files...> | tar -xzf <archive> [-C dir] | tar -tzf <archive>';
+    if (!archive && mode !== 'c' && positional.length) archive = positional.shift();
+    if (!archive && mode === 'c' && positional.length > 1) archive = positional.shift();
+    if (!archive) return 'Error: tar: archive path required (-f).';
+    var archivePath = miloVfsNorm(archive);
+    if (/\.(gz|tgz)$/i.test(archivePath)) gzip = true;
+    if (mode === 'c') {
+        if (!positional.length) return 'Error: tar: no input files.';
+        var obj = miloVfsLoad();
+        var entries = [];
+        var failed = null;
+        for (var pi = 0; pi < positional.length && !failed; pi++) {
+            var rawIn = positional[pi];
+            var absIn = miloResolveFrom(miloVfsCwd, rawIn);
+            var ent = obj[absIn];
+            if (!ent) { failed = 'Error: tar: not found: ' + rawIn; break; }
+            var baseName = miloArchiveNameFor(rawIn, absIn);
+            if (ent.type === 'dir') {
+                entries.push({ name: baseName + '/', isDir: true, bytes: new Uint8Array(0), mtime: ent.mtime });
+                var files = miloVfsListFiles(absIn, obj);
+                for (var fi = 0; fi < files.length; fi++) {
+                    var rd = miloVfsReadBytes(files[fi], obj);
+                    var rel = miloVfsRel(absIn, files[fi]);
+                    entries.push({ name: baseName + '/' + rel, bytes: rd.bytes, isDir: false, mtime: obj[files[fi]].mtime });
+                }
+            } else {
+                var rd2 = miloVfsReadBytes(absIn, obj);
+                entries.push({ name: baseName, bytes: rd2.bytes, isDir: false, mtime: ent.mtime });
+            }
+        }
+        if (failed) return failed;
+        var tarBytes = miloTarBuild(entries);
+        if (gzip) tarBytes = await miloGzipBytes(tarBytes);
+        var wr = miloVfsWriteBytes(archivePath, tarBytes, gzip ? 'application/gzip' : 'application/x-tar');
+        if (!wr.ok) return wr.error;
+        return 'Created ' + (gzip ? 'gzip ' : '') + 'archive ' + archivePath + ' (' + entries.length + ' entries, ' + tarBytes.length + ' bytes).';
+    }
+    var rdA = miloVfsReadBytes(archivePath);
+    if (!rdA.ok) return rdA.error;
+    var rawBytes = rdA.bytes;
+    try {
+        if (gzip) rawBytes = await miloGunzipBytes(rawBytes);
+        var list = miloTarParse(rawBytes);
+        if (mode === 't') return list.length ? list.map(function (e) { return e.name; }).join('\n') : '(empty archive)';
+        var destPath = dest ? miloResolveFrom(miloVfsCwd, dest) : miloVfsNorm(miloVfsCwd || '/');
+        var obj2 = miloVfsLoad();
+        var dmk = miloVfsEnsureDir(obj2, destPath);
+        if (dmk && dmk.error) return dmk.error;
+        var count = 0;
+        for (var ti = 0; ti < list.length; ti++) {
+            var e = list[ti];
+            var safe = String(e.name || '').replace(/\\/g, '/').replace(/^\/+/, '');
+            var segs = safe.split('/');
+            if (segs.some(function (s) { return s === '..'; })) continue;
+            var target = miloVfsNorm((destPath === '/' ? '' : destPath) + '/' + safe.replace(/\/+$/, ''));
+            if (e.isDir) {
+                var emk = miloVfsEnsureDir(obj2, target);
+                if (emk && emk.error) return emk.error;
+                continue;
+            }
+            var par = miloVfsParent(target);
+            var pmk = miloVfsEnsureDir(obj2, par);
+            if (pmk && pmk.error) return pmk.error;
+            var mime = miloMimeLookup(target);
+            if (miloMimeIsText(mime)) miloVfsWriteTextObj(obj2, target, miloBytesText(e.bytes));
+            else miloVfsWriteBytesObj(obj2, target, e.bytes, mime);
+            count++;
+        }
+        miloVfsSave(obj2);
+        return 'Extracted ' + count + ' file' + (count === 1 ? '' : 's') + ' to ' + destPath + '.';
+    } catch (err) {
+        return 'Error: ' + (err && err.message ? err.message : String(err));
+    }
+}
+
+function miloExecRsync(rawArgs) {
+    var args = Array.isArray(rawArgs) ? rawArgs.slice() : miloShellSplit(rawArgs || '');
+    var recursive = false, del = false, dry = false, verbose = false, paths = [];
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (a === '-a' || a === '--archive') { recursive = true; continue; }
+        if (a === '-r' || a === '--recursive') { recursive = true; continue; }
+        if (a === '--delete' || a === '--delete-after' || a === '--delete-before') { del = true; continue; }
+        if (a === '-n' || a === '--dry-run') { dry = true; continue; }
+        if (a === '-v' || a === '--verbose') { verbose = true; continue; }
+        if (a.indexOf('--exclude=') === 0 || a === '-z' || a === '--compress' || a === '-h' || a === '--human-readable' || a === '-P') continue;
+        if (a.charAt(0) === '-' && a.length > 1) {
+            for (var ci = 1; ci < a.length; ci++) {
+                var ch = a.charAt(ci);
+                if (ch === 'a') { recursive = true; }
+                else if (ch === 'r') recursive = true;
+                else if (ch === 'n') dry = true;
+                else if (ch === 'v') verbose = true;
+            }
+            continue;
+        }
+        paths.push(a);
+    }
+    if (paths.length < 2) return 'Error: usage: rsync [-a] [-r] [-v] [-n] [--delete] <src> <dst>';
+    var src = miloResolveFrom(miloVfsCwd, paths[0]);
+    var dst = miloResolveFrom(miloVfsCwd, paths[1]);
+    var obj = miloVfsLoad();
+    var srcEnt = obj[src];
+    if (!srcEnt) return 'Error: rsync: source not found: ' + src;
+    var copied = 0, skipped = 0, deleted = 0, sent = 0;
+    if (srcEnt.type === 'file') {
+        var destFile = dst;
+        if (obj[dst] && obj[dst].type === 'dir') destFile = miloVfsNorm((dst === '/' ? '' : dst) + '/' + src.split('/').pop());
+        else if (paths[1].slice(-1) === '/') {
+            if (!obj[dst]) { if (!dry) { var mkf = miloVfsEnsureDir(obj, dst); if (mkf && mkf.error) return mkf.error; } }
+            destFile = miloVfsNorm((dst === '/' ? '' : dst) + '/' + src.split('/').pop());
+        }
+        var de = obj[destFile];
+        var changed = !de || de.type !== 'file' || String(de.content == null ? '' : de.content) !== String(srcEnt.content == null ? '' : srcEnt.content) || (de.mtime || 0) !== (srcEnt.mtime || 0);
+        if (changed) {
+            if (!dry) {
+                var parF = miloVfsParent(destFile);
+                if (!obj[parF]) { var mkp = miloVfsEnsureDir(obj, parF); if (mkp && mkp.error) return mkp.error; }
+                obj[destFile] = { type: 'file', content: srcEnt.content, mode: srcEnt.mode != null ? srcEnt.mode : 420, owner: srcEnt.owner || 'helios', group: srcEnt.group || 'helios', mtime: srcEnt.mtime || Date.now() };
+                miloVfsSave(obj);
+            }
+            copied = 1; sent = miloVfsEntrySize(srcEnt);
+        } else skipped = 1;
+        return 'sent ' + sent + ' bytes  copied ' + copied + ' file(s), skipped ' + skipped + ', deleted 0' + (dry ? ' (dry-run)' : '') + (verbose ? '\n' + src + ' -> ' + destFile : '');
+    }
+    if (!recursive) return 'Error: rsync: source is a directory; use -r or -a.';
+    if (obj[dst] && obj[dst].type === 'file') return 'Error: rsync: destination is a file: ' + dst;
+    if (!obj[dst] && !dry) {
+        var mk = miloVfsEnsureDir(obj, dst);
+        if (mk && mk.error) return mk.error;
+    }
+    var srcFiles = miloVfsListFiles(src, obj);
+    var srcMap = {};
+    for (var si = 0; si < srcFiles.length; si++) {
+        var sf = srcFiles[si];
+        var rel = miloVfsRel(src, sf);
+        if (!rel) continue;
+        srcMap[rel] = true;
+        var se = obj[sf];
+        var df = miloVfsNorm((dst === '/' ? '' : dst) + '/' + rel);
+        var dent = obj[df];
+        var diff = !dent || dent.type !== 'file' || String(dent.content == null ? '' : dent.content) !== String(se.content == null ? '' : se.content) || (dent.mtime || 0) !== (se.mtime || 0) || (dent.mode != null && se.mode != null && dent.mode !== se.mode);
+        if (diff) {
+            if (!dry) {
+                var pdir = miloVfsParent(df);
+                if (!obj[pdir]) { var pdr = miloVfsEnsureDir(obj, pdir); if (pdr && pdr.error) return pdr.error; }
+                obj[df] = { type: 'file', content: se.content, mode: se.mode != null ? se.mode : 420, owner: se.owner || 'helios', group: se.group || 'helios', mtime: se.mtime || Date.now() };
+            }
+            copied++; sent += miloVfsEntrySize(se);
+            if (verbose) skipped += 0;
+        } else skipped++;
+    }
+    if (del) {
+        var dstFiles = miloVfsListFiles(dst, obj);
+        for (var di = 0; di < dstFiles.length; di++) {
+            var drel = miloVfsRel(dst, dstFiles[di]);
+            if (!srcMap[drel]) {
+                if (!dry) delete obj[dstFiles[di]];
+                deleted++;
+            }
+        }
+    }
+    if (!dry) miloVfsSave(obj);
+    return 'sent ' + sent + ' bytes  copied ' + copied + ' file(s), skipped ' + skipped + ', deleted ' + deleted + (dry ? ' (dry-run)' : '');
+}
+
+function miloLoadImageUrl(url) {
+    return new Promise(function (resolve, reject) {
+        var img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = function () { resolve(img); };
+        img.onerror = function () { reject(new Error('Could not load image.')); };
+        img.src = url;
+    });
+}
+async function miloImageLoadFromVfs(path) {
+    var rd = miloVfsReadBytes(path);
+    if (!rd.ok) return { ok: false, error: rd.error };
+    var raw = rd.content;
+    var url = '';
+    if (miloIsDataUrl(raw)) url = raw;
+    else if (/\.svg$/i.test(path) || /svg/i.test(rd.mime)) url = miloMakeDataUrl('image/svg+xml', miloTextBytes(raw));
+    else if (miloMimeIsText(rd.mime) || /^text\//i.test(rd.mime)) return { ok: false, error: 'Error: not an image: ' + path };
+    else url = miloMakeDataUrl(rd.mime, rd.bytes);
+    try {
+        var img = await miloLoadImageUrl(url);
+        return { ok: true, img: img, url: url, mime: rd.mime, bytes: rd.bytes, raw: raw };
+    } catch (e) {
+        return { ok: false, error: 'Error: ' + (e && e.message ? e.message : String(e)) };
+    }
+}
+function miloCanvasMake(w, h) {
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w || 1));
+    c.height = Math.max(1, Math.round(h || 1));
+    return c;
+}
+function miloCanvasEncode(canvas, mime, quality) {
+    var q = quality == null ? undefined : (quality > 1 ? quality / 100 : quality);
+    var dataUrl = canvas.toDataURL(mime || 'image/png', q);
+    return { dataUrl: dataUrl, mime: miloDataUrlMime(dataUrl), bytes: miloDataUrlBytes(dataUrl) };
+}
+function miloParseResize(spec, w, h) {
+    spec = String(spec == null ? '' : spec).trim();
+    if (!spec) return { w: w, h: h };
+    if (/%$/.test(spec)) {
+        var pct = parseFloat(spec);
+        var f = (isFinite(pct) ? pct : 100) / 100;
+        return { w: Math.max(1, Math.round(w * f)), h: Math.max(1, Math.round(h * f)) };
+    }
+    var force = /!$/.test(spec);
+    spec = spec.replace(/!$/, '');
+    var m = spec.match(/^(\d*)x(\d*)$/i);
+    if (!m) return { w: w, h: h };
+    var tw = m[1] ? parseInt(m[1], 10) : 0, th = m[2] ? parseInt(m[2], 10) : 0;
+    if (!tw && !th) return { w: w, h: h };
+    if (tw && th) {
+        if (force) return { w: tw, h: th };
+        var ratio = Math.min(tw / w, th / h);
+        return { w: Math.max(1, Math.round(w * ratio)), h: Math.max(1, Math.round(h * ratio)) };
+    }
+    if (tw) return { w: tw, h: Math.max(1, Math.round(h * (tw / w))) };
+    return { w: Math.max(1, Math.round(w * (th / h))), h: th };
+}
+function miloParseCrop(spec, w, h) {
+    var m = String(spec || '').trim().match(/^(\d+)x(\d+)(?:([+-]\d+)([+-]\d+))?$/i);
+    if (!m) return { x: 0, y: 0, w: w, h: h };
+    var cw = parseInt(m[1], 10), ch = parseInt(m[2], 10);
+    var x = m[3] ? parseInt(m[3], 10) : 0, y = m[4] ? parseInt(m[4], 10) : 0;
+    if (x < 0) x = Math.max(0, w - cw + x);
+    if (y < 0) y = Math.max(0, h - ch + y);
+    cw = Math.min(cw, w - x); ch = Math.min(ch, h - y);
+    if (cw < 1) cw = 1; if (ch < 1) ch = 1;
+    if (x < 0) x = 0; if (y < 0) y = 0;
+    return { x: x, y: y, w: cw, h: ch };
+}
+function miloImageMimeFromName(name) {
+    var s = String(name || '').toLowerCase();
+    if (/\.svg$/.test(s)) return 'image/svg+xml';
+    if (/\.png$/.test(s)) return 'image/png';
+    if (/\.(jpe?g)$/.test(s)) return 'image/jpeg';
+    if (/\.webp$/.test(s)) return 'image/webp';
+    if (/\.gif$/.test(s)) return 'image/gif';
+    if (/\.bmp$/.test(s)) return 'image/bmp';
+    return '';
+}
+function miloImageMimeFromFormat(fmt, fallback) {
+    var f = String(fmt || '').trim().toLowerCase();
+    if (!f) return fallback || 'image/png';
+    if (f.indexOf('image/') === 0) return f;
+    if (f === 'jpg' || f === 'jpeg') return 'image/jpeg';
+    if (f === 'png') return 'image/png';
+    if (f === 'webp') return 'image/webp';
+    if (f === 'gif') return 'image/gif';
+    if (f === 'bmp') return 'image/bmp';
+    if (f === 'svg') return 'image/svg+xml';
+    return fallback || 'image/png';
+}
+function miloVfsEnsureParent(path) {
+    var obj = miloVfsLoad();
+    var parent = miloVfsParent(miloVfsNorm(path));
+    if (!obj[parent] || obj[parent].type !== 'dir') {
+        var r = miloVfsEnsureDir(obj, parent);
+        if (r && r.error) return r;
+        if (r && r.created && r.created.length) miloVfsSave(obj);
+    }
+    return null;
+}
+function miloImageCanvasFrom(img) {
+    var w = img.naturalWidth || img.width || 300;
+    var h = img.naturalHeight || img.height || 150;
+    var c = miloCanvasMake(w, h);
+    c.getContext('2d').drawImage(img, 0, 0, w, h);
+    return c;
+}
+function miloCanvasApplyOps(srcCanvas, ops) {
+    var canvas = srcCanvas;
+    for (var i = 0; i < ops.length; i++) {
+        var op = ops[i];
+        if (op.op === 'resize') {
+            var dims = miloParseResize(op.value, canvas.width, canvas.height);
+            var rc = miloCanvasMake(dims.w, dims.h);
+            rc.getContext('2d').drawImage(canvas, 0, 0, dims.w, dims.h);
+            canvas = rc;
+        } else if (op.op === 'crop') {
+            var cr = miloParseCrop(op.value, canvas.width, canvas.height);
+            var cc = miloCanvasMake(cr.w, cr.h);
+            cc.getContext('2d').drawImage(canvas, cr.x, cr.y, cr.w, cr.h, 0, 0, cr.w, cr.h);
+            canvas = cc;
+        } else if (op.op === 'grayscale' || op.op === 'negate') {
+            var gctx = canvas.getContext('2d');
+            var id = gctx.getImageData(0, 0, canvas.width, canvas.height);
+            var d = id.data;
+            for (var p = 0; p < d.length; p += 4) {
+                if (op.op === 'grayscale') {
+                    var g = Math.round(0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]);
+                    d[p] = g; d[p + 1] = g; d[p + 2] = g;
+                } else {
+                    d[p] = 255 - d[p]; d[p + 1] = 255 - d[p + 1]; d[p + 2] = 255 - d[p + 2];
+                }
+            }
+            gctx.putImageData(id, 0, 0);
+        } else if (op.op === 'flip') {
+            var fc = miloCanvasMake(canvas.width, canvas.height);
+            var fctx = fc.getContext('2d');
+            fctx.translate(0, canvas.height);
+            fctx.scale(1, -1);
+            fctx.drawImage(canvas, 0, 0);
+            canvas = fc;
+        } else if (op.op === 'flop') {
+            var hc = miloCanvasMake(canvas.width, canvas.height);
+            var hctx = hc.getContext('2d');
+            hctx.translate(canvas.width, 0);
+            hctx.scale(-1, 1);
+            hctx.drawImage(canvas, 0, 0);
+            canvas = hc;
+        } else if (op.op === 'rotate') {
+            var deg = Number(op.value) || 0;
+            var rad = deg * Math.PI / 180;
+            var w = canvas.width, h = canvas.height;
+            var nw = Math.max(1, Math.ceil(Math.abs(w * Math.cos(rad)) + Math.abs(h * Math.sin(rad))));
+            var nh = Math.max(1, Math.ceil(Math.abs(w * Math.sin(rad)) + Math.abs(h * Math.cos(rad))));
+            var rtc = miloCanvasMake(nw, nh);
+            var rctx = rtc.getContext('2d');
+            rctx.translate(nw / 2, nh / 2);
+            rctx.rotate(rad);
+            rctx.drawImage(canvas, -w / 2, -h / 2);
+            canvas = rtc;
+        }
+    }
+    return canvas;
+}
+async function miloExecOptimize(input) {
+    var opts = { path: '', out: '', quality: null, resize: '', format: '' };
+    if (input && typeof input === 'object' && !Array.isArray(input)) {
+        if (input.path) opts.path = String(input.path);
+        if (input.out) opts.out = String(input.out);
+        if (input.quality != null) opts.quality = Number(input.quality);
+        if (input.resize) opts.resize = String(input.resize);
+        else if (input.width) opts.resize = String(input.width) + 'x' + (input.height || '');
+        if (input.format) opts.format = String(input.format);
+    } else {
+        var args = Array.isArray(input) ? input.slice() : miloShellSplit(input || '');
+        for (var i = 0; i < args.length; i++) {
+            var a = args[i];
+            if ((a === '-o' || a === '--out' || a === '--output') && args[i + 1]) opts.out = args[++i];
+            else if (a.indexOf('--out=') === 0 || a.indexOf('--output=') === 0) opts.out = a.slice(a.indexOf('=') + 1);
+            else if ((a === '-q' || a === '--quality') && args[i + 1]) opts.quality = Number(args[++i]);
+            else if (a.indexOf('--quality=') === 0) opts.quality = Number(a.slice(10));
+            else if ((a === '-r' || a === '--resize') && args[i + 1]) opts.resize = args[++i];
+            else if (a.indexOf('--resize=') === 0) opts.resize = a.slice(9);
+            else if ((a === '-f' || a === '--format') && args[i + 1]) opts.format = args[++i];
+            else if (a.indexOf('--format=') === 0) opts.format = a.slice(9);
+            else if (a.charAt(0) !== '-' && !opts.path) opts.path = a;
+        }
+    }
+    if (!opts.path) return 'Error: optimize needs an image path.';
+    var inPath = miloVfsNorm(opts.path);
+    try {
+        var ld = await miloImageLoadFromVfs(inPath);
+        if (!ld.ok) return ld.error;
+        var outExt = opts.out ? miloImageMimeFromName(opts.out) : '';
+        var targetMime = miloImageMimeFromFormat(opts.format, outExt || (/\.svg$/i.test(inPath) ? 'image/webp' : (ld.mime && ld.mime.indexOf('image/') === 0 ? ld.mime : 'image/webp')));
+        if (targetMime === 'image/svg+xml') targetMime = 'image/png';
+        var ext = miloMimeToExt(targetMime);
+        var outPath;
+        if (opts.out) outPath = miloVfsNorm(opts.out);
+        else {
+            var base = inPath.replace(/\.[^./]+$/, '');
+            outPath = base + '.' + ext;
+            if (!base) outPath = inPath + '.' + ext;
+        }
+        var canvas = miloImageCanvasFrom(ld.img);
+        if (opts.resize) canvas = miloCanvasApplyOps(canvas, [{ op: 'resize', value: opts.resize }]);
+        var q = opts.quality != null && isFinite(opts.quality) ? (opts.quality > 1 ? opts.quality / 100 : opts.quality) : 0.82;
+        var enc = miloCanvasEncode(canvas, targetMime, targetMime === 'image/png' ? undefined : q);
+        var pe = miloVfsEnsureParent(outPath);
+        if (pe) return pe.error;
+        var wr = miloVfsWriteBytes(outPath, enc.bytes, enc.mime || targetMime);
+        if (!wr.ok) return wr.error;
+        var orig = ld.raw && miloIsDataUrl(ld.raw) ? ld.bytes.length : miloVfsEntrySize({ type: 'file', content: ld.raw });
+        var saved = orig > 0 ? Math.max(0, Math.round((1 - enc.bytes.length / orig) * 100)) : 0;
+        return 'Optimized ' + inPath + ' -> ' + outPath + ': ' + canvas.width + 'x' + canvas.height + ', ' + enc.bytes.length + ' bytes (' + (enc.mime || targetMime) + ', ' + saved + '% smaller).';
+    } catch (e) {
+        return 'Error: optimize failed: ' + (e && e.message ? e.message : String(e));
+    }
+}
+async function miloExecImageMagick(input, modeHint) {
+    var args = Array.isArray(input) ? input.slice() : miloShellSplit(input || '');
+    var mode = modeHint || '';
+    if (!mode && args.length && ['convert', 'mogrify', 'magick', 'identify'].indexOf(String(args[0]).toLowerCase()) >= 0) {
+        mode = String(args.shift()).toLowerCase();
+        if (mode === 'magick' && args.length && ['convert', 'mogrify', 'identify'].indexOf(String(args[0]).toLowerCase()) >= 0) mode = String(args.shift()).toLowerCase();
+    }
+    if (!mode) mode = 'convert';
+    var ops = [], nonOpt = [], quality = null, format = '';
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (a === '') continue;
+        if (a === '-resize' || a === '-thumbnail' || a === '-scale') ops.push({ op: 'resize', value: args[++i] });
+        else if (a === '-crop') ops.push({ op: 'crop', value: args[++i] });
+        else if (a === '-grayscale') ops.push({ op: 'grayscale' });
+        else if (a === '-colorspace') { i++; ops.push({ op: 'grayscale' }); }
+        else if (a === '-type') { var tv = args[++i]; if (/gray/i.test(String(tv))) ops.push({ op: 'grayscale' }); }
+        else if (a === '-flip') ops.push({ op: 'flip' });
+        else if (a === '-flop') ops.push({ op: 'flop' });
+        else if (a === '-rotate') ops.push({ op: 'rotate', value: parseFloat(args[++i]) || 0 });
+        else if (a === '-negate') ops.push({ op: 'negate' });
+        else if (a === '-quality') quality = Number(args[++i]);
+        else if (a === '-format') format = String(args[++i]);
+        else if (a === '-gravity' || a === '-background' || a === '-filter' || a === '-density' || a === '-sampling-factor' || a === '-define' || a === '-extent' || a === '-geometry') i++;
+        else if (a.charAt(0) === '-' && a.length > 1) {}
+        else nonOpt.push(a);
+    }
+    if (!nonOpt.length && mode !== 'identify') return 'Error: imagemagick: no input file.';
+    if (mode === 'identify') {
+        var idPath = nonOpt[0];
+        if (!idPath) return 'Error: identify needs a file.';
+        try {
+            var lid = await miloImageLoadFromVfs(miloVfsNorm(idPath));
+            if (!lid.ok) return lid.error;
+            var iw = lid.img.naturalWidth || lid.img.width || 0, ih = lid.img.naturalHeight || lid.img.height || 0;
+            return miloVfsNorm(idPath) + ' ' + (lid.mime || 'image/*') + ' ' + iw + 'x' + ih + ' ' + (lid.bytes ? lid.bytes.length : 0) + ' bytes';
+        } catch (e) { return 'Error: identify failed: ' + (e && e.message ? e.message : String(e)); }
+    }
+    var outArg = null, inputs = [];
+    if (mode === 'mogrify') { inputs = nonOpt.slice(); }
+    else {
+        if (nonOpt.length < 2) return 'Error: usage: convert <input> [options] <output>';
+        outArg = nonOpt[nonOpt.length - 1];
+        inputs = nonOpt.slice(0, -1);
+    }
+    var results = [];
+    try {
+        for (var ii = 0; ii < inputs.length; ii++) {
+            var inPath = miloVfsNorm(inputs[ii]);
+            var ld = await miloImageLoadFromVfs(inPath);
+            if (!ld.ok) return ld.error;
+            var canvas = miloImageCanvasFrom(ld.img);
+            canvas = miloCanvasApplyOps(canvas, ops);
+            var outPath = outArg ? miloVfsNorm(outArg) : inPath;
+            var targetMime;
+            if (format) targetMime = miloImageMimeFromFormat(format, ld.mime || 'image/png');
+            else if (outArg) targetMime = miloImageMimeFromName(outArg) || (ld.mime && ld.mime.indexOf('image/') === 0 ? ld.mime : 'image/png');
+            else targetMime = ld.mime && ld.mime.indexOf('image/') === 0 && ld.mime !== 'image/svg+xml' ? ld.mime : 'image/png';
+            if (targetMime === 'image/svg+xml') targetMime = 'image/png';
+            var q = quality != null && isFinite(quality) ? (quality > 1 ? quality / 100 : quality) : 0.9;
+            var enc = miloCanvasEncode(canvas, targetMime, targetMime === 'image/png' ? undefined : q);
+            var pe = miloVfsEnsureParent(outPath);
+            if (pe) return pe.error;
+            var wr = miloVfsWriteBytes(outPath, enc.bytes, enc.mime || targetMime);
+            if (!wr.ok) return wr.error;
+            results.push('Converted ' + inPath + ' -> ' + outPath + ' (' + canvas.width + 'x' + canvas.height + ', ' + enc.bytes.length + ' bytes, ' + (enc.mime || targetMime) + ')');
+        }
+        return results.join('\n');
+    } catch (e) {
+        return 'Error: imagemagick failed: ' + (e && e.message ? e.message : String(e));
+    }
+}
+
+function miloWavHeaderBytes(channels, sampleRate, bitsPerSample, dataLen) {
+    var buf = new ArrayBuffer(44), dv = new DataView(buf);
+    function ws(off, s) { for (var i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); }
+    ws(0, 'RIFF'); dv.setUint32(4, 36 + dataLen, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+    dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, channels, true);
+    dv.setUint32(24, sampleRate, true); dv.setUint32(28, sampleRate * channels * bitsPerSample / 8, true);
+    dv.setUint16(32, channels * bitsPerSample / 8, true); dv.setUint16(34, bitsPerSample, true);
+    ws(36, 'data'); dv.setUint32(40, dataLen, true);
+    return new Uint8Array(buf);
+}
+function miloEncodeWavBuffer(audioBuffer) {
+    var ch = audioBuffer.numberOfChannels, sr = audioBuffer.sampleRate, frames = audioBuffer.length;
+    var dataLen = frames * ch * 2;
+    var out = new Uint8Array(44 + dataLen);
+    out.set(miloWavHeaderBytes(ch, sr, 16, dataLen), 0);
+    var dv = new DataView(out.buffer);
+    var chans = [];
+    for (var c = 0; c < ch; c++) chans.push(audioBuffer.getChannelData(c));
+    var off = 44;
+    for (var i = 0; i < frames; i++) {
+        for (var c2 = 0; c2 < ch; c2++) {
+            var s = Math.max(-1, Math.min(1, chans[c2][i] || 0));
+            dv.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+            off += 2;
+        }
+    }
+    return out;
+}
+function miloWavTrimManual(bytes, ss, dur, to) {
+    var u = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+    var dv = new DataView(u.buffer, u.byteOffset, u.byteLength);
+    function tag(o) { return String.fromCharCode(u[o] || 0, u[o + 1] || 0, u[o + 2] || 0, u[o + 3] || 0); }
+    if (tag(0) !== 'RIFF' || tag(8) !== 'WAVE') throw new Error('Not a WAV file.');
+    var pos = 12, fmt = null, dataOff = -1, dataLen = 0;
+    while (pos + 8 <= u.length) {
+        var id = tag(pos), size = dv.getUint32(pos + 4, true);
+        if (id === 'fmt ') {
+            fmt = { format: dv.getUint16(pos + 8, true), channels: dv.getUint16(pos + 10, true), sampleRate: dv.getUint32(pos + 12, true), bits: dv.getUint16(pos + 22, true) };
+        } else if (id === 'data') {
+            dataOff = pos + 8; dataLen = Math.min(size, u.length - dataOff); break;
+        }
+        pos += 8 + size + (size % 2);
+    }
+    if (!fmt || dataOff < 0) throw new Error('WAV fmt/data chunk missing.');
+    var bytesPerSample = fmt.bits / 8, frameSize = fmt.channels * bytesPerSample;
+    if (!frameSize) throw new Error('Unsupported WAV format.');
+    var totalFrames = Math.floor(dataLen / frameSize);
+    var sr = fmt.sampleRate || 44100;
+    var startFrame = Math.max(0, Math.min(totalFrames, Math.floor((ss || 0) * sr)));
+    var endFrame = totalFrames;
+    if (to != null) endFrame = Math.min(endFrame, Math.floor(to * sr));
+    if (dur != null) endFrame = Math.min(endFrame, startFrame + Math.floor(dur * sr));
+    if (endFrame < startFrame) endFrame = startFrame;
+    var frames = endFrame - startFrame;
+    var newLen = frames * frameSize;
+    var out = new Uint8Array(44 + newLen);
+    var odv = new DataView(out.buffer);
+    function ws(off, s) { for (var i = 0; i < s.length; i++) odv.setUint8(off + i, s.charCodeAt(i)); }
+    ws(0, 'RIFF'); odv.setUint32(4, 36 + newLen, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+    odv.setUint32(16, 16, true);
+    odv.setUint16(20, fmt.format === 3 ? 3 : 1, true);
+    odv.setUint16(22, fmt.channels, true);
+    odv.setUint32(24, sr, true);
+    odv.setUint32(28, sr * frameSize, true);
+    odv.setUint16(32, frameSize, true);
+    odv.setUint16(34, fmt.bits, true);
+    ws(36, 'data'); odv.setUint32(40, newLen, true);
+    out.set(u.subarray(dataOff + startFrame * frameSize, dataOff + endFrame * frameSize), 44);
+    return { ok: true, bytes: out, duration: frames / sr, via: 'manual-wav' };
+}
+async function miloWavTrim(bytes, ss, dur, to) {
+    try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+            var ctx = new AC();
+            var ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+            var audioBuf = await new Promise(function (resolve, reject) {
+                var settled = false;
+                function ok(b) { if (!settled) { settled = true; resolve(b); } }
+                function no(e) { if (!settled) { settled = true; reject(e || new Error('decode failed')); } }
+                try {
+                    var p = ctx.decodeAudioData(ab, ok, no);
+                    if (p && p.then) p.then(ok).catch(no);
+                } catch (e) { no(e); }
+            });
+            var sr = audioBuf.sampleRate;
+            var total = audioBuf.length;
+            var start = Math.max(0, Math.min(total, Math.floor((ss || 0) * sr)));
+            var end = total;
+            if (to != null) end = Math.min(end, Math.floor(to * sr));
+            if (dur != null) end = Math.min(end, start + Math.floor(dur * sr));
+            if (end < start) end = start;
+            var frames = end - start;
+            var ch = audioBuf.numberOfChannels;
+            var outBuf = ctx.createBuffer(ch, Math.max(1, frames), sr);
+            for (var c = 0; c < ch; c++) {
+                var src = audioBuf.getChannelData(c);
+                var dst = outBuf.getChannelData(c);
+                for (var i = 0; i < frames; i++) dst[i] = src[start + i] || 0;
+            }
+            var wav = miloEncodeWavBuffer(outBuf);
+            try { if (ctx.close) ctx.close(); } catch (e) {}
+            return { ok: true, bytes: wav, duration: frames / sr, via: 'webaudio' };
+        }
+    } catch (e) {}
+    try { return miloWavTrimManual(bytes, ss, dur, to); }
+    catch (e2) { return { ok: false, error: String(e2 && e2.message ? e2.message : e2) }; }
+}
+function miloLoadScriptOnce(src) {
+    return new Promise(function (resolve, reject) {
+        var existing = document.querySelector('script[data-milo-src="' + src + '"]');
+        if (existing && existing.getAttribute('data-loaded') === '1') { resolve(); return; }
+        var s = existing || document.createElement('script');
+        if (!existing) { s.setAttribute('data-milo-src', src); s.src = src; }
+        var done = false;
+        var timer = setTimeout(function () { if (!done) { done = true; reject(new Error('script load timeout')); } }, 2500);
+        s.onload = function () { if (!done) { done = true; clearTimeout(timer); s.setAttribute('data-loaded', '1'); resolve(); } };
+        s.onerror = function () { if (!done) { done = true; clearTimeout(timer); reject(new Error('script load failed')); } };
+        if (existing) { if (existing.getAttribute('data-loaded') === '1') resolve(); }
+        else document.head.appendChild(s);
+    });
+}
+async function miloFfmpegCdnRun(args, inputName, bytes, outName) {
+    function run() {
+        return (async function () {
+            if (!window.FFmpegWASM) {
+                await miloLoadScriptOnce('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js');
+            }
+            var FF = window.FFmpegWASM && window.FFmpegWASM.FFmpeg;
+            if (!FF) return { ok: false, error: 'ffmpeg CDN script not available' };
+            var ff = new FF();
+            await ff.load({ coreURL: 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js', wasmURL: 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm' });
+            await ff.writeFile(inputName, bytes);
+            await ff.exec(args);
+            var data = await ff.readFile(outName);
+            try { if (ff.terminate) ff.terminate(); } catch (e) {}
+            return { ok: true, bytes: data instanceof Uint8Array ? data : new Uint8Array(data) };
+        })();
+    }
+    try {
+        var timeout = new Promise(function (resolve) { setTimeout(function () { resolve({ ok: false, error: 'ffmpeg CDN timeout' }); }, 3500); });
+        return await Promise.race([run(), timeout]);
+    } catch (e) {
+        return { ok: false, error: String(e && e.message ? e.message : e) };
+    }
+}
+async function miloExecFfmpeg(rawArgs) {
+    var args = Array.isArray(rawArgs) ? rawArgs.slice() : miloShellSplit(rawArgs || '');
+    if (!args.length || args.indexOf('-version') >= 0 || args.indexOf('--version') >= 0) return 'ffmpeg version 6.1-milo (CDN + Web Audio WAV fallback)';
+    var inputRaw = null, outputRaw = null, ss = null, dur = null, to = null;
+    var valueOpts = ['-i', '-ss', '-t', '-to', '-c', '-codec', '-c:a', '-c:v', '-b', '-b:a', '-b:v', '-ar', '-ac', '-vf', '-af', '-f', '-preset', '-crf', '-q', '-map', '-metadata'];
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (a === '') continue;
+        if (a === '-i') { inputRaw = args[++i]; continue; }
+        if (a === '-ss') { ss = parseFloat(args[++i]); continue; }
+        if (a === '-t') { dur = parseFloat(args[++i]); continue; }
+        if (a === '-to') { to = parseFloat(args[++i]); continue; }
+        if (valueOpts.indexOf(a) >= 0) { i++; continue; }
+        if (a === '-y' || a === '-hide_banner' || a === '-nostdin' || a === '-vn' || a === '-an') continue;
+        if (a.charAt(0) === '-' && a.length > 1) continue;
+        outputRaw = a;
+    }
+    if (!inputRaw) return 'Error: ffmpeg needs -i <input>.';
+    if (!outputRaw) return 'Error: ffmpeg needs an output file.';
+    var inPath = miloVfsNorm(inputRaw);
+    var outPath = miloVfsNorm(outputRaw);
+    var rd = miloVfsReadBytes(inPath);
+    if (!rd.ok) return rd.error;
+    var isWavIn = /wav|audio\/wav/i.test(rd.mime) || /\.wav$/i.test(inPath);
+    var isWavOut = /\.wav$/i.test(outPath);
+    var trimArgs = ss != null || dur != null || to != null;
+    var pe = miloVfsEnsureParent(outPath);
+    if (pe) return pe.error;
+    if (isWavIn && isWavOut) {
+        var trim = await miloWavTrim(rd.bytes, ss, dur, to);
+        if (trim.ok) {
+            var wr = miloVfsWriteBytes(outPath, trim.bytes, 'audio/wav');
+            if (!wr.ok) return wr.error;
+            return 'ffmpeg: wrote ' + outPath + ' (' + trim.bytes.length + ' bytes, ' + (Math.round(trim.duration * 1000) / 1000) + 's via ' + (trim.via || 'waudio') + ' WAV fallback).';
+        }
+    }
+    var inName = inPath.split('/').pop() || 'input.bin';
+    var outName = outPath.split('/').pop() || 'output.bin';
+    var cdnArgs = [];
+    for (var ci = 0; ci < args.length; ci++) {
+        var tok = args[ci];
+        if (tok === inputRaw) cdnArgs.push(inName);
+        else if (tok === outputRaw) cdnArgs.push(outName);
+        else cdnArgs.push(tok);
+    }
+    var cdn = await miloFfmpegCdnRun(cdnArgs, inName, rd.bytes, outName);
+    if (cdn.ok) {
+        var cwr = miloVfsWriteBytes(outPath, cdn.bytes, miloMimeLookup(outPath));
+        if (!cwr.ok) return cwr.error;
+        return 'ffmpeg (CDN): wrote ' + outPath + ' (' + cdn.bytes.length + ' bytes).';
+    }
+    if (isWavIn && trimArgs) {
+        var trim2 = await miloWavTrim(rd.bytes, ss, dur, to);
+        if (trim2.ok) {
+            var wr2 = miloVfsWriteBytes(outPath, trim2.bytes, 'audio/wav');
+            if (!wr2.ok) return wr2.error;
+            return 'ffmpeg: wrote ' + outPath + ' (' + trim2.bytes.length + ' bytes via WAV fallback; CDN: ' + cdn.error + ').';
+        }
+    }
+    return 'Error: ffmpeg failed: ' + (cdn.error || 'CDN unavailable') + '. WAV fallback only supports .wav input and .wav output.';
+}
+
+function miloDecorateBuffer(bytes) {
+    var b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+    try {
+        Object.defineProperty(b, 'toString', {
+            value: function (enc, start, end) {
+                var sub = (start != null || end != null) ? b.subarray(start || 0, end == null ? b.length : end) : b;
+                if (enc && /hex/i.test(enc)) return Array.prototype.map.call(sub, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+                if (enc && /base64/i.test(enc)) return miloBytesToB64(sub);
+                return miloBytesText(sub);
+            },
+            configurable: true, writable: true
+        });
+    } catch (e) {}
+    return b;
+}
+function miloNodeBufferFrom(value, enc) {
+    var bytes;
+    if (value instanceof Uint8Array) bytes = new Uint8Array(value);
+    else if (typeof value === 'string') {
+        if (enc && /base64/i.test(enc)) bytes = miloB64ToBytes(value);
+        else if (enc && /hex/i.test(enc)) {
+            bytes = new Uint8Array(Math.floor(value.length / 2));
+            for (var i = 0; i < bytes.length; i++) bytes[i] = parseInt(value.substr(i * 2, 2), 16) || 0;
+        } else bytes = miloTextBytes(value);
+    } else if (Array.isArray(value)) bytes = new Uint8Array(value);
+    else if (value && value.type === 'Buffer' && Array.isArray(value.data)) bytes = new Uint8Array(value.data);
+    else bytes = new Uint8Array(value || 0);
+    return miloDecorateBuffer(bytes);
+}
+var miloNodeBufferObj = {
+    from: function (v, enc) { return miloNodeBufferFrom(v, enc); },
+    alloc: function (n, fill) { var b = new Uint8Array(n); if (fill != null) b.fill(typeof fill === 'number' ? fill : (String(fill).charCodeAt(0) || 0)); return miloDecorateBuffer(b); },
+    concat: function (list) { return miloDecorateBuffer(miloBytesConcat(list.map(function (x) { return x instanceof Uint8Array ? x : miloTextBytes(String(x)); }))); },
+    isBuffer: function (x) { return x instanceof Uint8Array; },
+    byteLength: function (v, enc) { return typeof v === 'string' ? miloTextBytes(v).length : ((v && v.length) || 0); }
+};
+function miloNodePathModule() {
+    function normalize(p) {
+        p = String(p == null ? '' : p).replace(/\\/g, '/');
+        if (!p) return '.';
+        var abs = p.charAt(0) === '/';
+        var trailing = p.length > 1 && p.charAt(p.length - 1) === '/';
+        var parts = p.split('/'), stack = [];
+        for (var i = 0; i < parts.length; i++) {
+            var seg = parts[i];
+            if (!seg || seg === '.') continue;
+            if (seg === '..') {
+                if (stack.length && stack[stack.length - 1] !== '..') stack.pop();
+                else if (!abs) stack.push('..');
+            } else stack.push(seg);
+        }
+        var out = (abs ? '/' : '') + stack.join('/');
+        if (!out) out = abs ? '/' : '.';
+        if (trailing && out.charAt(out.length - 1) !== '/') out += '/';
+        return out;
+    }
+    function resolve() {
+        var resolved = '', abs = false;
+        for (var i = arguments.length - 1; i >= -1 && !abs; i--) {
+            var p = i >= 0 ? String(arguments[i]) : (miloVfsCwd || '/');
+            if (!p) continue;
+            resolved = p + (resolved ? '/' + resolved : '');
+            abs = p.charAt(0) === '/';
+        }
+        return normalize(resolved || '/');
+    }
+    function join() {
+        var parts = [];
+        for (var i = 0; i < arguments.length; i++) if (arguments[i] != null && arguments[i] !== '') parts.push(String(arguments[i]));
+        return normalize(parts.join('/'));
+    }
+    function dirname(p) {
+        p = normalize(p);
+        if (p === '/' || p === '.') return p;
+        p = p.replace(/\/+$/, '');
+        var idx = p.lastIndexOf('/');
+        if (idx < 0) return '.';
+        if (idx === 0) return '/';
+        return p.slice(0, idx);
+    }
+    function basename(p, ext) {
+        p = String(p == null ? '' : p).replace(/\/+$/, '');
+        var idx = p.lastIndexOf('/');
+        var b = idx >= 0 ? p.slice(idx + 1) : p;
+        if (ext && b.slice(-String(ext).length) === String(ext)) b = b.slice(0, -String(ext).length);
+        return b;
+    }
+    function extname(p) {
+        var b = basename(p);
+        var idx = b.lastIndexOf('.');
+        if (idx <= 0) return '';
+        return b.slice(idx);
+    }
+    function relative(from, to) {
+        var f = normalize(from).replace(/\/+$/, '').split('/').filter(Boolean);
+        var t = normalize(to).replace(/\/+$/, '').split('/').filter(Boolean);
+        var i = 0;
+        while (i < f.length && i < t.length && f[i] === t[i]) i++;
+        var up = [];
+        for (var j = i; j < f.length; j++) up.push('..');
+        return up.concat(t.slice(i)).join('/') || '';
+    }
+    var path = { sep: '/', delimiter: ':', join: join, resolve: resolve, normalize: normalize, dirname: dirname, basename: basename, extname: extname, relative: relative, isAbsolute: function (p) { return String(p || '').charAt(0) === '/'; } };
+    path.parse = function (p) {
+        var d = dirname(p), b = basename(p), e = extname(p);
+        return { root: String(p || '').charAt(0) === '/' ? '/' : '', dir: d, base: b, ext: e, name: e ? b.slice(0, -e.length) : b };
+    };
+    path.format = function (o) {
+        var dir = o.dir || o.root || '';
+        var base = o.base || ((o.name || '') + (o.ext || ''));
+        return dir ? (dir === '/' ? '/' + base : dir + '/' + base) : base;
+    };
+    path.posix = path; path.win32 = path;
+    return path;
+}
+function miloNodeStatObj(entry) {
+    var isDir = entry.type === 'dir';
+    var size = isDir ? 0 : miloVfsEntrySize(entry);
+    var mt = entry.mtime || Date.now();
+    return {
+        size: size, mode: entry.mode != null ? entry.mode : (isDir ? 493 : 420),
+        mtime: new Date(mt), mtimeMs: mt, ctime: new Date(mt), ctimeMs: mt, birthtime: new Date(mt), birthtimeMs: mt,
+        isFile: function () { return !isDir; }, isDirectory: function () { return isDir; }, isSymbolicLink: function () { return false; }
+    };
+}
+var miloNodeFsSingleton = null;
+function miloNodeFsModule() {
+    if (miloNodeFsSingleton) return miloNodeFsSingleton;
+    function abs(p) { return miloResolveFrom(miloVfsCwd || '/', String(p == null ? '' : p)); }
+    function enoent(p, syscall) { var e = new Error('ENOENT: no such file or directory, ' + (syscall || 'open') + ' \'' + p + '\''); e.code = 'ENOENT'; return e; }
+    function readFileSync(p, opts) {
+        var a = abs(p);
+        var rd = miloVfsReadBytes(a);
+        if (!rd.ok) { var o = miloVfsLoad(); if (o[a] && o[a].type === 'dir') { var ed = new Error('EISDIR: illegal operation on a directory, read'); ed.code = 'EISDIR'; throw ed; } throw enoent(p, 'open'); }
+        var enc = typeof opts === 'string' ? opts : (opts && opts.encoding);
+        if (enc) return rd.text;
+        return miloDecorateBuffer(rd.bytes);
+    }
+    function writeFileSync(p, data, opts) {
+        var a = abs(p);
+        var o = miloVfsLoad();
+        var parent = miloVfsParent(a);
+        if (!o[parent] || o[parent].type !== 'dir') { var mk = miloVfsEnsureDir(o, parent); if (mk && mk.error) throw new Error(mk.error); }
+        var enc = typeof opts === 'string' ? opts : (opts && opts.encoding);
+        if (typeof data === 'string' || data == null) miloVfsWriteTextObj(o, a, data == null ? '' : String(data));
+        else if (data instanceof Uint8Array) {
+            var mime = miloMimeLookup(a);
+            if (enc && /utf-?8/i.test(enc)) miloVfsWriteTextObj(o, a, miloBytesText(data));
+            else if (!enc && miloMimeIsText(mime) && /^text\//.test(mime)) miloVfsWriteTextObj(o, a, miloBytesText(data));
+            else miloVfsWriteBytesObj(o, a, data, mime);
+        } else miloVfsWriteTextObj(o, a, String(data));
+        miloVfsSave(o);
+    }
+    function appendFileSync(p, data, opts) {
+        var a = abs(p);
+        var o = miloVfsLoad();
+        if (!o[a]) { writeFileSync(p, data, opts); return; }
+        var rd = miloVfsReadBytes(a, o);
+        var add = data instanceof Uint8Array ? data : miloTextBytes(String(data == null ? '' : data));
+        var combined = miloBytesConcat([rd.bytes, add]);
+        var mime = miloMimeLookup(a);
+        var enc = typeof opts === 'string' ? opts : (opts && opts.encoding);
+        if (enc && /utf-?8/i.test(enc) || miloMimeIsText(mime)) miloVfsWriteTextObj(o, a, miloBytesText(combined));
+        else miloVfsWriteBytesObj(o, a, combined, mime);
+        miloVfsSave(o);
+    }
+    function mkdirSync(p, opts) {
+        var a = abs(p);
+        var o = miloVfsLoad();
+        var rec = !!(opts && opts.recursive);
+        if (o[a]) { if (rec) return; var ee = new Error('EEXIST: file already exists, mkdir \'' + p + '\''); ee.code = 'EEXIST'; throw ee; }
+        if (rec) { var r = miloVfsEnsureDir(o, a); if (r && r.error) throw new Error(r.error); miloVfsSave(o); return; }
+        var par = miloVfsParent(a);
+        if (!o[par] || o[par].type !== 'dir') throw enoent(par, 'mkdir');
+        o[a] = { type: 'dir', mode: 493, owner: 'helios', group: 'helios', mtime: Date.now() };
+        miloVfsSave(o);
+    }
+    function readdirSync(p, opts) {
+        var a = abs(p);
+        var o = miloVfsLoad();
+        if (!o[a] || o[a].type !== 'dir') throw enoent(p, 'scandir');
+        var names = [];
+        for (var k in o) if (k !== a && miloVfsParent(k) === a) names.push(k.slice(a === '/' ? 1 : a.length + 1));
+        names.sort();
+        if (opts && opts.withFileTypes) {
+            return names.map(function (n) {
+                var full = miloVfsNorm((a === '/' ? '' : a) + '/' + n);
+                var ent = o[full] || {};
+                return { name: n, isFile: function () { return ent.type === 'file'; }, isDirectory: function () { return ent.type === 'dir'; }, isSymbolicLink: function () { return false; } };
+            });
+        }
+        return names;
+    }
+    function statSync(p) {
+        var a = abs(p);
+        var o = miloVfsLoad();
+        if (!o[a]) throw enoent(p, 'stat');
+        return miloNodeStatObj(o[a]);
+    }
+    function unlinkSync(p) {
+        var a = abs(p);
+        var o = miloVfsLoad();
+        if (!o[a]) throw enoent(p, 'unlink');
+        if (o[a].type === 'dir') { var ed = new Error('EISDIR: illegal operation on a directory, unlink \'' + p + '\''); ed.code = 'EISDIR'; throw ed; }
+        delete o[a]; miloVfsSave(o);
+    }
+    function rmSync(p, opts) {
+        var a = abs(p);
+        var o = miloVfsLoad();
+        if (!o[a]) { if (opts && opts.force) return; throw enoent(p, 'rm'); }
+        if (o[a].type === 'dir' && !(opts && opts.recursive)) { var ed = new Error('EISDIR: path is a directory: ' + p); ed.code = 'EISDIR'; throw ed; }
+        var r = miloVfsDeleteRec(a);
+        if (!r.ok) throw new Error(r.error);
+    }
+    function renameSync(oldP, newP) {
+        var r = executeVfsRename({ oldPath: abs(oldP), newPath: abs(newP) });
+        if (/^Error/i.test(String(r))) throw new Error(r);
+    }
+    function copyFileSync(src, dst) {
+        var r = executeVfsCopy({ src: abs(src), dst: abs(dst) });
+        if (/^Error/i.test(String(r))) throw new Error(r);
+    }
+    function cbify(syncFn) {
+        return function () {
+            var args = Array.prototype.slice.call(arguments);
+            var cb = typeof args[args.length - 1] === 'function' ? args.pop() : null;
+            Promise.resolve().then(function () {
+                try { var r = syncFn.apply(null, args); if (cb) cb(null, r); }
+                catch (e) { if (cb) cb(e); }
+            });
+        };
+    }
+    var fs = {
+        readFileSync: readFileSync, writeFileSync: writeFileSync, appendFileSync: appendFileSync,
+        mkdirSync: mkdirSync, readdirSync: readdirSync, statSync: statSync, lstatSync: statSync,
+        unlinkSync: unlinkSync, rmSync: rmSync, renameSync: renameSync, copyFileSync: copyFileSync,
+        existsSync: function (p) { var o = miloVfsLoad(); return !!o[abs(p)]; },
+        rm: cbify(rmSync), mkdir: cbify(mkdirSync), readdir: cbify(readdirSync), stat: cbify(statSync),
+        unlink: cbify(unlinkSync), rename: cbify(renameSync), copyFile: cbify(copyFileSync), appendFile: cbify(appendFileSync),
+        readFile: cbify(readFileSync), writeFile: cbify(writeFileSync),
+        constants: { F_OK: 0, R_OK: 4, W_OK: 2, X_OK: 1 },
+        promises: {
+            readFile: function () { var a = arguments; return Promise.resolve().then(function () { return readFileSync.apply(null, a); }); },
+            writeFile: function () { var a = arguments; return Promise.resolve().then(function () { return writeFileSync.apply(null, a); }); },
+            appendFile: function () { var a = arguments; return Promise.resolve().then(function () { return appendFileSync.apply(null, a); }); },
+            mkdir: function () { var a = arguments; return Promise.resolve().then(function () { return mkdirSync.apply(null, a); }); },
+            readdir: function () { var a = arguments; return Promise.resolve().then(function () { return readdirSync.apply(null, a); }); },
+            stat: function () { var a = arguments; return Promise.resolve().then(function () { return statSync.apply(null, a); }); },
+            unlink: function () { var a = arguments; return Promise.resolve().then(function () { return unlinkSync.apply(null, a); }); },
+            rm: function () { var a = arguments; return Promise.resolve().then(function () { return rmSync.apply(null, a); }); },
+            rename: function () { var a = arguments; return Promise.resolve().then(function () { return renameSync.apply(null, a); }); },
+            copyFile: function () { var a = arguments; return Promise.resolve().then(function () { return copyFileSync.apply(null, a); }); }
+        }
+    };
+    miloNodeFsSingleton = fs;
+    return fs;
+}
+function miloNodeResolveFile(candidate) {
+    var obj = miloVfsLoad();
+    var tries = [candidate, candidate + '.js', candidate + '.json', candidate + '.mjs', candidate + '.cjs'];
+    for (var i = 0; i < tries.length; i++) if (obj[tries[i]] && obj[tries[i]].type === 'file') return tries[i];
+    if (obj[candidate] && obj[candidate].type === 'dir') {
+        var pkgPath = miloVfsNorm((candidate === '/' ? '' : candidate) + '/package.json');
+        if (obj[pkgPath] && obj[pkgPath].type === 'file') {
+            try {
+                var pkg = JSON.parse(String(obj[pkgPath].content || '{}'));
+                var main = pkg.main || pkg.module || '';
+                if (main) {
+                    var mp = miloNodeResolveFile(miloVfsNorm((candidate === '/' ? '' : candidate) + '/' + main));
+                    if (mp) return mp;
+                }
+            } catch (e) {}
+        }
+        var idx = ['/index.js', '/index.json', '/index.mjs', '/index.cjs'];
+        for (var j = 0; j < idx.length; j++) if (obj[candidate + idx[j]] && obj[candidate + idx[j]].type === 'file') return candidate + idx[j];
+    }
+    return null;
+}
+function miloNodeResolvePath(fromFile, spec) {
+    spec = String(spec || '');
+    if (typeof spec === 'string' && spec.indexOf('node:') === 0) spec = spec.slice(5);
+    var baseDir = fromFile ? miloVfsParent(miloVfsNorm(fromFile)) : miloVfsNorm(miloVfsCwd || '/');
+    var candidate = null;
+    if (spec.charAt(0) === '/') candidate = miloVfsNorm(spec);
+    else if (spec.charAt(0) === '.' || spec.indexOf('/') === 0) candidate = miloVfsNorm((baseDir === '/' ? '' : baseDir) + '/' + spec);
+    else {
+        var cur = baseDir;
+        while (true) {
+            var nm = miloVfsNorm((cur === '/' ? '' : cur) + '/node_modules/' + spec);
+            if (miloNodeResolveFile(nm)) { candidate = nm; break; }
+            if (cur === '/') break;
+            cur = miloVfsParent(cur);
+        }
+        if (candidate == null) return null;
+    }
+    return miloNodeResolveFile(candidate);
+}
+function miloNodeInspectArg(v) {
+    if (typeof v === 'string') return v;
+    if (v === undefined) return 'undefined';
+    if (v === null) return 'null';
+    if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'bigint') return String(v);
+    if (typeof v === 'function') return '[Function ' + (v.name || 'anonymous') + ']';
+    if (v instanceof Error) return v.stack || (v.name + ': ' + v.message);
+    if (v instanceof Uint8Array) return '<Buffer ' + v.length + ' bytes>';
+    try { return JSON.stringify(v); } catch (e) { return String(v); }
+}
+function miloNodeFormat(args) {
+    if (!args.length) return '';
+    var first = args[0];
+    if (typeof first === 'string' && /%[sdjif%]/.test(first) && args.length > 1) {
+        var idx = 1;
+        var out = first.replace(/%([sdjif%])/g, function (m, k) {
+            if (k === '%') return '%';
+            if (idx >= args.length) return m;
+            var a = args[idx++];
+            if (k === 'd' || k === 'i') return String(parseInt(a, 10));
+            if (k === 'f') return String(parseFloat(a));
+            if (k === 'j') { try { return JSON.stringify(a); } catch (e) { return String(a); } }
+            return String(a);
+        });
+        for (; idx < args.length; idx++) out += ' ' + miloNodeInspectArg(args[idx]);
+        return out;
+    }
+    return args.map(miloNodeInspectArg).join(' ');
+}
+async function miloNodeEval(code, filename, argv) {
+    code = String(code == null ? '' : code);
+    filename = miloVfsNorm(filename || '/index.js');
+    argv = Array.isArray(argv) ? argv.map(String) : (argv != null && argv !== '' ? [String(argv)] : []);
+    var logs = [], cache = {};
+    var pendingTimers = new Set(), activeIntervals = new Set();
+    function nodeSetTimeout(fn, ms) {
+        var args = Array.prototype.slice.call(arguments, 2);
+        var handle = setTimeout(function () {
+            pendingTimers.delete(handle);
+            try { if (typeof fn === 'function') fn.apply(null, args); } catch (e) { logs.push('Error: ' + (e && e.message ? e.message : e)); }
+        }, Number(ms) || 0);
+        pendingTimers.add(handle);
+        return handle;
+    }
+    function nodeClearTimeout(handle) { pendingTimers.delete(handle); try { clearTimeout(handle); } catch (e) {} }
+    function nodeSetInterval(fn, ms) {
+        var args = Array.prototype.slice.call(arguments, 2);
+        var handle = setInterval(function () {
+            try { if (typeof fn === 'function') fn.apply(null, args); } catch (e) { logs.push('Error: ' + (e && e.message ? e.message : e)); }
+        }, Number(ms) || 0);
+        activeIntervals.add(handle);
+        return handle;
+    }
+    function nodeClearInterval(handle) { activeIntervals.delete(handle); try { clearInterval(handle); } catch (e) {} }
+    var consoleObj = {
+        log: function () { logs.push(miloNodeFormat(Array.prototype.slice.call(arguments))); },
+        info: function () { logs.push(miloNodeFormat(Array.prototype.slice.call(arguments))); },
+        warn: function () { logs.push(miloNodeFormat(Array.prototype.slice.call(arguments))); },
+        error: function () { logs.push(miloNodeFormat(Array.prototype.slice.call(arguments))); },
+        debug: function () { logs.push(miloNodeFormat(Array.prototype.slice.call(arguments))); }
+    };
+    var processObj = {
+        argv: ['node', filename].concat(argv), env: Object.assign({}, miloEnvVars), platform: 'linux', version: 'v20.0.0', versions: { node: '20.0.0' },
+        pid: 1000 + (miloJobSeq++ % 8999),
+        cwd: function () { return miloVfsCwd || '/'; },
+        chdir: function (p) {
+            var n = miloResolveFrom(miloVfsCwd, String(p == null ? '' : p));
+            var o = miloVfsLoad();
+            if (!o[n] || o[n].type !== 'dir') throw new Error('ENOENT: no such directory: ' + p);
+            miloVfsCwd = n; miloVfsCwdSave(n);
+        },
+        exit: function (c) { var e = new Error('process.exit(' + (c || 0) + ')'); e.__miloExit = true; e.exitCode = Number(c) || 0; throw e; },
+        nextTick: function (fn) { var a = Array.prototype.slice.call(arguments, 1); Promise.resolve().then(function () { fn.apply(null, a); }); },
+        stdout: { write: function (s) { logs.push(String(s).replace(/\n$/, '')); return true; } },
+        stderr: { write: function (s) { logs.push(String(s).replace(/\n$/, '')); return true; } },
+        hrtime: function () { var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); return [Math.floor(now / 1000), Math.floor((now % 1000) * 1e6)]; }
+    };
+    var pathMod = miloNodePathModule();
+    function getFs() { return miloNodeFsModule(); }
+    function makeRequire(fromFile) {
+        return function require(spec) {
+            spec = String(spec || '');
+            if (spec === 'fs' || spec === 'node:fs') return getFs();
+            if (spec === 'fs/promises' || spec === 'node:fs/promises') return getFs().promises;
+            if (spec === 'path' || spec === 'node:path' || spec === 'path/posix') return pathMod;
+            if (spec === 'os' || spec === 'node:os') return { platform: function () { return 'linux'; }, EOL: '\n', homedir: function () { return '/'; }, tmpdir: function () { return '/tmp'; }, cpus: function () { return [{ model: 'Helios Virtual CPU', speed: 2400 }]; }, arch: function () { return 'x64'; }, type: function () { return 'Linux'; }, release: function () { return '6.0.0-milo'; }, freemem: function () { return 1024 * 1024 * 1024; }, totalmem: function () { return 2048 * 1024 * 1024; } };
+            if (spec === 'process' || spec === 'node:process') return processObj;
+            if (spec === 'buffer' || spec === 'node:buffer') return { Buffer: miloNodeBufferObj };
+            if (spec === 'util' || spec === 'node:util') return { format: function () { return miloNodeFormat(Array.prototype.slice.call(arguments)); }, inspect: miloNodeInspectArg, promisify: function (fn) { return function () { var args = Array.prototype.slice.call(arguments), self = this; return new Promise(function (res, rej) { args.push(function (err, val) { err ? rej(err) : res(val); }); fn.apply(self, args); }); }; } };
+            if (spec === 'url' || spec === 'node:url') return { URL: window.URL, URLSearchParams: window.URLSearchParams };
+            if (spec === 'events' || spec === 'node:events') {
+                function Emitter() { this._events = {}; }
+                Emitter.prototype.on = function (ev, fn) { (this._events[ev] = this._events[ev] || []).push(fn); return this; };
+                Emitter.prototype.once = function (ev, fn) { var self = this; function w() { self.off(ev, w); fn.apply(self, arguments); } return this.on(ev, w); };
+                Emitter.prototype.off = function (ev, fn) { var a = this._events[ev] || []; var i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); return this; };
+                Emitter.prototype.emit = function (ev) { var args = Array.prototype.slice.call(arguments, 1); var a = (this._events[ev] || []).slice(); for (var i = 0; i < a.length; i++) a[i].apply(this, args); return a.length > 0; };
+                return Emitter;
+            }
+            var resolved = miloNodeResolvePath(fromFile, spec);
+            if (!resolved) { var er = new Error('Cannot find module \'' + spec + '\''); er.code = 'MODULE_NOT_FOUND'; throw er; }
+            if (cache[resolved]) return cache[resolved].exports;
+            var obj = miloVfsLoad();
+            var content = String((obj[resolved] && obj[resolved].content) || '');
+            if (miloIsDataUrl(content)) content = miloBytesText(miloDataUrlBytes(content));
+            var mod = { id: resolved, filename: resolved, exports: {}, loaded: false, paths: [] };
+            cache[resolved] = mod;
+            if (/\.json$/i.test(resolved)) { mod.exports = JSON.parse(content); mod.loaded = true; return mod.exports; }
+            content = content.replace(/^#!.*\n?/, '');
+            var dir = miloVfsParent(resolved);
+            var fn2;
+            try { fn2 = new Function('exports', 'require', 'module', '__filename', '__dirname', 'process', 'Buffer', 'console', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'queueMicrotask', content); }
+            catch (e) { delete cache[resolved]; throw e; }
+            fn2.call(mod.exports, mod.exports, makeRequire(resolved), mod, resolved, dir, processObj, miloNodeBufferObj, consoleObj, nodeSetTimeout, nodeClearTimeout, nodeSetInterval, nodeClearInterval, function (cb) { Promise.resolve().then(cb); });
+            mod.loaded = true;
+            return mod.exports;
+        };
+    }
+    var mainRequire = makeRequire(filename);
+    var moduleObj = { id: filename, filename: filename, exports: {}, loaded: false };
+    var dirMain = miloVfsParent(filename);
+    var vfsObj = { list: executeVfsList, read: executeVfsRead, write: executeVfsWrite, mkdir: executeVfsMkdir, load: miloVfsLoad, save: miloVfsSave, norm: miloVfsNorm };
+    try {
+        var clean = code.replace(/^#!.*\n?/, '');
+        var AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+        var afn = new AsyncFunction('exports', 'require', 'module', '__filename', '__dirname', 'process', 'Buffer', 'console', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'queueMicrotask', 'vfs', clean);
+        var result = await afn.call(moduleObj.exports, moduleObj.exports, mainRequire, moduleObj, filename, dirMain, processObj, miloNodeBufferObj, consoleObj, nodeSetTimeout, nodeClearTimeout, nodeSetInterval, nodeClearInterval, function (cb) { Promise.resolve().then(cb); }, vfsObj);
+        moduleObj.loaded = true;
+        var deadline = Date.now() + 5000;
+        while (pendingTimers.size && Date.now() < deadline) {
+            await new Promise(function (resolve) { setTimeout(resolve, 5); });
+        }
+        pendingTimers.forEach(function (h) { try { clearTimeout(h); } catch (e) {} });
+        activeIntervals.forEach(function (h) { try { clearInterval(h); } catch (e) {} });
+        var out = logs.join('\n');
+        if (result !== undefined) out += (out ? '\n' : '') + 'Result: ' + miloNodeInspectArg(result);
+        return out || '(no output)';
+    } catch (e) {
+        activeIntervals.forEach(function (h) { try { clearInterval(h); } catch (e2) {} });
+        pendingTimers.forEach(function (h) { try { clearTimeout(h); } catch (e3) {} });
+        if (e && e.__miloExit) {
+            if (!e.exitCode) return logs.join('\n') || '(no output)';
+            return (logs.length ? logs.join('\n') + '\n' : '') + 'Error: ' + (e.message || 'process exit');
+        }
+        return (logs.length ? logs.join('\n') + '\n' : '') + 'Error: ' + (e && e.message ? e.message : String(e));
+    }
+}
+
+function miloPkgPath(dir) { return miloVfsNorm((dir === '/' ? '' : dir) + '/package.json'); }
+function miloReadPkg(dir) {
+    var p = miloPkgPath(dir);
+    var o = miloVfsLoad();
+    if (!o[p] || o[p].type !== 'file') return null;
+    try { var v = JSON.parse(String(o[p].content || '{}')); return v && typeof v === 'object' ? v : null; } catch (e) { return null; }
+}
+function miloWritePkg(dir, pkg) {
+    var p = miloPkgPath(dir);
+    var o = miloVfsLoad();
+    if (!o[miloVfsParent(p)] || o[miloVfsParent(p)].type !== 'dir') miloVfsEnsureDir(o, miloVfsParent(p));
+    miloVfsWriteTextObj(o, p, JSON.stringify(pkg, null, 2) + '\n');
+    miloVfsSave(o);
+    return p;
+}
+function miloFindPkgDir(start) {
+    var p = miloVfsNorm(start || miloVfsCwd || '/');
+    while (p) {
+        if (miloReadPkg(p)) return p;
+        if (p === '/') break;
+        p = miloVfsParent(p);
+    }
+    return null;
+}
+function miloParsePkgSpec(spec) {
+    var s = String(spec || '').trim();
+    var name = s, ver = '';
+    if (s.charAt(0) === '@') {
+        var at = s.indexOf('@', 1);
+        if (at > 0) { name = s.slice(0, at); ver = s.slice(at + 1); }
+    } else {
+        var at2 = s.indexOf('@');
+        if (at2 > 0) { name = s.slice(0, at2); ver = s.slice(at2 + 1); }
+    }
+    return { name: name, version: ver };
+}
+async function miloFetchText(url) {
+    var res = await fetch(url, { mode: 'cors' });
+    if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + url);
+    return await res.text();
+}
+async function miloNpmFetchPackageFiles(pkgName, meta, version, nmRoot, obj, visited, depth) {
+    var base = 'https://cdn.jsdelivr.net/npm/' + pkgName + '@' + version + '/';
+    var pkgDirVfs = miloVfsNorm(nmRoot + '/' + pkgName);
+    miloVfsEnsureDir(obj, pkgDirVfs);
+    miloVfsWriteTextObj(obj, miloVfsNorm(pkgDirVfs + '/package.json'), JSON.stringify(meta, null, 2) + '\n');
+    var main = String(meta.main || meta.module || 'index.js').replace(/^\.\//, '');
+    var queue = [main];
+    if (main !== 'index.js') queue.push('index.js');
+    var fetched = 0;
+    while (queue.length && fetched < 40) {
+        var rel = String(queue.shift() || '').replace(/^\.?\/+/, '');
+        if (!rel || visited[rel]) continue;
+        visited[rel] = true;
+        var tries = [rel];
+        if (!/\.[a-z0-9]+$/i.test(rel)) { tries.push(rel + '.js'); tries.push(rel + '/index.js'); }
+        var code = null, usedRel = rel;
+        for (var ti = 0; ti < tries.length && code == null; ti++) {
+            try { code = await miloFetchText(base + tries[ti]); usedRel = tries[ti]; } catch (e) {}
+        }
+        if (code == null) continue;
+        var target = miloVfsNorm(pkgDirVfs + '/' + usedRel);
+        var par = miloVfsParent(target);
+        miloVfsEnsureDir(obj, par);
+        miloVfsWriteTextObj(obj, target, code);
+        fetched++;
+        if (depth < 6 && /\.(m?js|cjs|jsx?)$/i.test(usedRel)) {
+            var re = /(?:from\s*|import\s*\(?\s*|require\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g;
+            var mm;
+            while ((mm = re.exec(code)) !== null) {
+                var dirRel = miloVfsRel(pkgDirVfs, target);
+                var sub = dirRel.split('/').slice(0, -1).join('/');
+                var joined = (sub ? sub + '/' : '') + mm[1];
+                var segs = joined.split('/'), st = [];
+                for (var si = 0; si < segs.length; si++) { if (!segs[si] || segs[si] === '.') continue; if (segs[si] === '..') st.pop(); else st.push(segs[si]); }
+                var normRel = st.join('/');
+                if (normRel && !visited[normRel]) queue.push(normRel);
+            }
+        }
+    }
+    if (meta.bin) {
+        var bins = {};
+        if (typeof meta.bin === 'string') bins[pkgName.split('/').pop()] = meta.bin;
+        else if (typeof meta.bin === 'object') Object.keys(meta.bin).forEach(function (k) { bins[k] = meta.bin[k]; });
+        for (var bn in bins) {
+            var brel = String(bins[bn] || '').replace(/^\.\//, '');
+            var btarget = miloVfsNorm(pkgDirVfs + '/' + brel);
+            if (!visited[brel]) {
+                try {
+                    var bcode = await miloFetchText(base + brel);
+                    miloVfsEnsureDir(obj, miloVfsParent(btarget));
+                    miloVfsWriteTextObj(obj, btarget, bcode);
+                    visited[brel] = true;
+                } catch (e) {}
+            }
+            if (obj[btarget]) {
+                var binDir = miloVfsNorm(nmRoot + '/.bin');
+                miloVfsEnsureDir(obj, binDir);
+                miloVfsWriteTextObj(obj, miloVfsNorm(binDir + '/' + bn), 'require(' + JSON.stringify(btarget) + ');\n');
+            }
+        }
+    }
+    return fetched;
+}
+async function miloExecNpm(rawArgs) {
+    var args = Array.isArray(rawArgs) ? rawArgs.slice() : miloShellSplit(rawArgs || '');
+    var sub = String(args.shift() || '').toLowerCase();
+    if (!sub) return 'Usage: npm <command>\nCommands: init, install, i, run, test, start, ls';
+    if (sub === '-v' || sub === '--version' || sub === 'version') return '10.8.2-milo';
+    if (sub === 'help' || sub === '-h' || sub === '--help') return 'Usage: npm <command>\nCommands: init, install, i, run, test, start, ls';
+    var cwd = miloVfsNorm(miloVfsCwd || '/');
+    if (sub === 'init') {
+        var yes = args.indexOf('-y') >= 0 || args.indexOf('--yes') >= 0;
+        var dir = cwd;
+        var existing = miloReadPkg(dir);
+        if (existing && !yes) return 'package.json already exists in ' + dir + '. Use npm init -y to overwrite.';
+        var baseName = dir === '/' ? 'milo-app' : dir.split('/').pop();
+        var pkg = existing || {
+            name: String(baseName || 'milo-app').toLowerCase().replace(/[^a-z0-9._-]/g, '-'),
+            version: '1.0.0', description: '', main: 'index.js',
+            scripts: { start: 'node index.js', test: 'node test.js' }, keywords: [], author: '', license: 'ISC'
+        };
+        if (args.some(function (a) { return a.charAt(0) !== '-'; })) {
+            var pidx = args.findIndex(function (a) { return a.charAt(0) !== '-'; });
+            pkg.name = args[pidx];
+        }
+        var wp = miloWritePkg(dir, pkg);
+        return 'Wrote to ' + wp + ':\n' + JSON.stringify(pkg, null, 2);
+    }
+    if (sub === 'run' || sub === 'run-script' || sub === 'test' || sub === 'start') {
+        var pkgDir = miloFindPkgDir(cwd);
+        var pkg2 = pkgDir ? miloReadPkg(pkgDir) : null;
+        var scriptName = sub === 'run' || sub === 'run-script' ? args[0] : sub;
+        if (!pkg2) {
+            if ((sub === 'start' || sub === 'test') && !scriptName) scriptName = sub;
+            return 'Error: no package.json found in ' + cwd + ' or its parents.';
+        }
+        var scripts = pkg2.scripts || {};
+        if (sub === 'run' && !scriptName) {
+            var snames = Object.keys(scripts);
+            if (!snames.length) return 'No scripts in ' + (pkg2.name || 'package') + '.';
+            return 'Scripts available in ' + (pkg2.name || 'package') + ':\n' + snames.map(function (n) { return '  ' + n + '\n    ' + scripts[n]; }).join('\n');
+        }
+        if (!scriptName) scriptName = sub;
+        var cmdScript = scripts[scriptName];
+        if (!cmdScript) {
+            if (sub === 'start' || sub === 'test') {
+                var hero = sub === 'start' ? 'server.js' : 'test.js';
+                var hp = miloVfsNorm((pkgDir === '/' ? '' : pkgDir) + '/' + hero);
+                var ho = miloVfsLoad();
+                if (ho[hp] && ho[hp].type === 'file') cmdScript = 'node ' + hero;
+            }
+            if (!cmdScript) return 'Error: missing script: ' + scriptName;
+        }
+        var extra = args.slice(1).join(' ');
+        var fullCmd = String(cmdScript) + (extra ? ' ' + extra : '');
+        var runOut = await executeRunCommand({ command: fullCmd });
+        return '> ' + (pkg2.name || 'package') + '@' + (pkg2.version || '0.0.0') + ' ' + scriptName + '\n> ' + fullCmd + '\n' + runOut;
+    }
+    if (sub === 'ls' || sub === 'list') {
+        var lsPkg = miloReadPkg(cwd);
+        var lines = [lsPkg ? (lsPkg.name || 'package') + '@' + (lsPkg.version || '0.0.0') + ' ' + cwd : cwd];
+        var nmDirs = [miloVfsNorm(cwd + '/node_modules'), '/node_modules'];
+        var seen = {};
+        for (var nd = 0; nd < nmDirs.length; nd++) {
+            var nmDir = nmDirs[nd];
+            var o2 = miloVfsLoad();
+            if (!o2[nmDir] || o2[nmDir].type !== 'dir') continue;
+            for (var k in o2) {
+                if (miloVfsParent(k) !== nmDir) continue;
+                var nm = k.slice(nmDir.length + 1);
+                if (nm.charAt(0) === '.') continue;
+                var full = nm.charAt(0) === '@' ? Object.keys(o2).filter(function (x) { return miloVfsParent(x) === k; }).map(function (x) { return nm + '/' + x.slice(k.length + 1); }) : [nm];
+                for (var fi = 0; fi < full.length; fi++) {
+                    var pname = full[fi];
+                    if (seen[pname]) continue;
+                    seen[pname] = true;
+                    var pp = miloVfsNorm(nmDir + '/' + pname + '/package.json');
+                    var ver = '1.0.0';
+                    try { ver = JSON.parse(String(o2[pp].content || '{}')).version || '1.0.0'; } catch (e) {}
+                    lines.push(pname + '@' + ver);
+                }
+            }
+        }
+        if (lines.length === 1) lines.push('(empty)');
+        else {
+            for (var li = 1; li < lines.length; li++) lines[li] = (li === lines.length - 1 ? '└── ' : '├── ') + lines[li];
+        }
+        return lines.join('\n');
+    }
+    if (sub === 'install' || sub === 'i' || sub === 'add') {
+        var pkgDir2 = miloFindPkgDir(cwd) || cwd;
+        var pkg3 = miloReadPkg(pkgDir2) || {};
+        var specs = args.filter(function (a) { return a.charAt(0) !== '-' && a.indexOf('--') !== 0; });
+        if (!specs.length) {
+            var deps = Object.assign({}, pkg3.dependencies || {}, pkg3.devDependencies || {});
+            specs = Object.keys(deps).map(function (n) { return n + '@' + deps[n]; });
+        }
+        if (!specs.length) return 'up to date in 0ms';
+        var nmRoot = miloVfsNorm((pkgDir2 === '/' ? '' : pkgDir2) + '/node_modules');
+        var obj3 = miloVfsLoad();
+        miloVfsEnsureDir(obj3, nmRoot);
+        miloVfsEnsureDir(obj3, miloVfsNorm(nmRoot + '/.bin'));
+        var added = [], failed = [];
+        for (var si = 0; si < specs.length; si++) {
+            var spec = specs[si];
+            var sp = miloParsePkgSpec(spec);
+            if (!sp.name) continue;
+            var meta = null, resolvedVer = sp.version;
+            var urls = [];
+            if (sp.version) urls.push('https://cdn.jsdelivr.net/npm/' + sp.name + '@' + encodeURIComponent(sp.version) + '/package.json');
+            urls.push('https://cdn.jsdelivr.net/npm/' + sp.name + '@latest/package.json');
+            urls.push('https://cdn.jsdelivr.net/npm/' + sp.name + '/package.json');
+            for (var ui = 0; ui < urls.length && !meta; ui++) {
+                try { meta = JSON.parse(await miloFetchText(urls[ui])); } catch (e) {}
+            }
+            if (!meta || !meta.version) { failed.push(sp.name + ': package not found'); continue; }
+            resolvedVer = meta.version;
+            try {
+                var visited = {};
+                var nfiles = await miloNpmFetchPackageFiles(sp.name, meta, resolvedVer, nmRoot, obj3, visited, 0);
+                miloVfsSave(obj3);
+                obj3 = miloVfsLoad();
+                pkg3.dependencies = pkg3.dependencies || {};
+                pkg3.dependencies[sp.name] = sp.version ? sp.version : ('^' + resolvedVer);
+                added.push(sp.name + '@' + resolvedVer + ' (' + nfiles + ' file' + (nfiles === 1 ? '' : 's') + ')');
+            } catch (e2) { failed.push(sp.name + ': ' + (e2 && e2.message ? e2.message : String(e2))); }
+        }
+        if (!miloReadPkg(pkgDir2)) {
+            pkg3.name = (pkgDir2 === '/' ? 'milo-app' : pkgDir2.split('/').pop()).toLowerCase().replace(/[^a-z0-9._-]/g, '-');
+            pkg3.version = pkg3.version || '1.0.0';
+        }
+        if (added.length) miloWritePkg(pkgDir2, pkg3);
+        var outLines = [];
+        if (added.length) outLines.push('added ' + added.length + ' package' + (added.length === 1 ? '' : 's') + ':');
+        for (var ai = 0; ai < added.length; ai++) outLines.push('+ ' + added[ai]);
+        if (failed.length) outLines.push('npm install errors:\n' + failed.map(function (f) { return '  ' + f; }).join('\n'));
+        if (!added.length && failed.length) return 'Error: npm install failed: ' + failed.join('; ');
+        return outLines.join('\n');
+    }
+    return 'Error: unknown npm command: ' + sub + '. Try init, install, run, test, start or ls.';
+}
+async function miloExecNpx(rawArgs) {
+    var args = Array.isArray(rawArgs) ? rawArgs.slice() : miloShellSplit(rawArgs || '');
+    if (!args.length) return 'Error: npx needs a command.';
+    var cmd = String(args[0] || ''), rest = args.slice(1);
+    if (cmd === 'esbuild') return await miloExecEsbuild(rest);
+    if (cmd === 'tsc') return await miloExecTsc(rest);
+    if (cmd === 'vite') return await miloExecVite(rest);
+    if (cmd === 'serve') return await miloExecServeCommand(rest);
+    if (cmd === 'git') return miloExecGit(rest);
+    if (cmd === 'npm') return await miloExecNpm(rest);
+    if (cmd === 'node') return await miloExecNodeCli(rest);
+    var obj = miloVfsLoad();
+    var cur = miloVfsNorm(miloVfsCwd || '/');
+    var binPath = null;
+    while (cur) {
+        var cand = miloVfsNorm((cur === '/' ? '' : cur) + '/node_modules/.bin/' + cmd);
+        if (obj[cand] && obj[cand].type === 'file') { binPath = cand; break; }
+        if (cur === '/') break;
+        cur = miloVfsParent(cur);
+    }
+    if (!binPath) {
+        var nm = miloVfsNorm((miloVfsCwd === '/' ? '' : miloVfsCwd) + '/node_modules');
+        var o3 = miloVfsLoad();
+        if (o3[nm] && o3[nm].type === 'dir') {
+            for (var k in o3) {
+                if (miloVfsParent(k) !== nm) continue;
+                var pj = miloVfsNorm(k + '/package.json');
+                if (!o3[pj] || o3[pj].type !== 'file') continue;
+                try {
+                    var pmeta = JSON.parse(String(o3[pj].content || '{}'));
+                    var bins = pmeta.bin;
+                    if (typeof bins === 'string' && k.split('/').pop() === cmd) { binPath = miloVfsNorm(k + '/' + bins.replace(/^\.\//, '')); break; }
+                    if (bins && typeof bins === 'object' && bins[cmd]) { binPath = miloVfsNorm(k + '/' + String(bins[cmd]).replace(/^\.\//, '')); break; }
+                } catch (e) {}
+            }
+        }
+    }
+    if (!binPath || !obj[binPath]) return 'Error: npx: command not found: ' + cmd;
+    var content = String(obj[binPath].content || '');
+    if (miloIsDataUrl(content)) content = miloBytesText(miloDataUrlBytes(content));
+    return '> npx ' + cmd + ' ' + rest.join(' ') + '\n' + await miloNodeEval(content, binPath, rest);
+}
+
+function miloSplitLevel(str, sep) {
+    str = String(str == null ? '' : str);
+    var out = [], cur = '', depth = 0, quote = '', esc = false;
+    for (var i = 0; i < str.length; i++) {
+        var ch = str.charAt(i);
+        if (esc) { cur += ch; esc = false; continue; }
+        if (quote) { cur += ch; if (ch === '\\') esc = true; else if (ch === quote) quote = ''; continue; }
+        if (ch === '"' || ch === "'" || ch === '`') { quote = ch; cur += ch; continue; }
+        if (ch === '(' || ch === '[' || ch === '{' || ch === '<') depth++;
+        else if (ch === ')' || ch === ']' || ch === '}' || ch === '>') { if (depth > 0) depth--; }
+        if (ch === sep && depth === 0) { out.push(cur); cur = ''; continue; }
+        cur += ch;
+    }
+    out.push(cur);
+    return out;
+}
+function miloTypeParse(annotation, ctx) {
+    var t = String(annotation == null ? '' : annotation).trim();
+    if (!t) return 'any';
+    t = t.replace(/\s+/g, ' ');
+    if (t.charAt(0) === '(' && t.charAt(t.length - 1) === ')' && miloSplitLevel(t.slice(1, -1), '|').length === 1) {
+        var innerCheck = t.slice(1, -1);
+        if (miloTsBalanced(innerCheck)) t = innerCheck.trim();
+    }
+    var parts = miloSplitLevel(t, '|');
+    if (parts.length > 1) return { kind: 'union', types: parts.map(function (p) { return miloTypeParse(p, ctx); }) };
+    var inter = miloSplitLevel(t, '&');
+    if (inter.length > 1) {
+        var merged = { kind: 'object', props: {}, index: null };
+        inter.forEach(function (p) {
+            var pt = miloTypeParse(p, ctx);
+            if (pt && pt.kind === 'object') { Object.keys(pt.props || {}).forEach(function (k) { merged.props[k] = pt.props[k]; }); if (pt.index) merged.index = pt.index; }
+        });
+        return merged;
+    }
+    if (/^readonly\s+/.test(t)) t = t.replace(/^readonly\s+/, '');
+    if (/\[\]\s*$/.test(t)) return { kind: 'array', elem: miloTypeParse(t.replace(/\[\]\s*$/, ''), ctx) };
+    var gm = t.match(/^(Array|ReadonlyArray|Set|Promise)<([\s\S]+)>$/);
+    if (gm) {
+        var inner = miloTypeParse(gm[2], ctx);
+        if (gm[1] === 'Promise') return inner;
+        return { kind: 'array', elem: inner };
+    }
+    var rm = t.match(/^Record<[^,]+,\s*([\s\S]+)>$/);
+    if (rm) return { kind: 'object', props: {}, index: miloTypeParse(rm[1], ctx) };
+    if (t.charAt(0) === '{' && t.charAt(t.length - 1) === '}') {
+        var props = {}, index = null;
+        var body = t.slice(1, -1);
+        var segs = miloSplitLevel(body.replace(/;/g, ','), ',');
+        for (var si = 0; si < segs.length; si++) {
+            var seg = segs[si].trim();
+            if (!seg) continue;
+            var im = seg.match(/^\[\s*[A-Za-z_$][\w$]*\s*:\s*([^\]]+)\]\s*:\s*([\s\S]+)$/);
+            if (im) { index = miloTypeParse(im[2], ctx); continue; }
+            var pm = seg.match(/^([A-Za-z_$][\w$]*)\s*(\?)?\s*:\s*([\s\S]+)$/);
+            if (pm) props[pm[1]] = { optional: !!pm[2], type: miloTypeParse(pm[3], ctx) };
+        }
+        return { kind: 'object', props: props, index: index };
+    }
+    var prims = ['number', 'string', 'boolean', 'any', 'unknown', 'void', 'never', 'null', 'undefined', 'object', 'bigint', 'symbol'];
+    if (prims.indexOf(t) >= 0) return t;
+    if (t === 'true' || t === 'false') return 'boolean';
+    if (t.charAt(0) === '"' || t.charAt(0) === "'" || /^-?\d/.test(t)) return t.charAt(0) === '"' || t.charAt(0) === "'" ? 'string' : 'number';
+    if (t.charAt(0) === '`') return 'string';
+    if (ctx && ctx.interfaces && Object.prototype.hasOwnProperty.call(ctx.interfaces, t)) return ctx.interfaces[t];
+    if (ctx && ctx.aliases && Object.prototype.hasOwnProperty.call(ctx.aliases, t)) return ctx.aliases[t];
+    if (/^[A-Z]/.test(t)) return 'any';
+    return 'any';
+}
+function miloTypeStr(t) {
+    if (t == null) return 'any';
+    if (typeof t === 'string') return t;
+    if (t.kind === 'array') return miloTypeStr(t.elem) + '[]';
+    if (t.kind === 'union') return t.types.map(miloTypeStr).join(' | ');
+    if (t.kind === 'object') {
+        var parts = Object.keys(t.props || {}).map(function (k) { return k + ': ' + miloTypeStr(t.props[k].type); });
+        return '{ ' + parts.join('; ') + ' }';
+    }
+    if (t.kind === 'func') return '(' + (t.params || []).map(function (p) { return miloTypeStr(p.type); }).join(', ') + ') => ' + miloTypeStr(t.ret);
+    return 'any';
+}
+function miloTypeAssignable(from, to, strict) {
+    if (to === 'any' || to === 'unknown') return true;
+    if (from === 'any' || from === 'never') return true;
+    if (to === 'void') return from === 'void' || from === 'undefined' || from === 'any';
+    if ((from === 'null' || from === 'undefined') && !strict) return true;
+    if (from && from.kind === 'union') return from.types.every(function (f) { return miloTypeAssignable(f, to, strict); });
+    if (to && to.kind === 'union') return to.types.some(function (t) { return miloTypeAssignable(from, t, strict); });
+    if (from === 'null' || from === 'undefined') return to === from || to === 'unknown' || !strict;
+    if (typeof from === 'string' && typeof to === 'string') {
+        if (from === to) return true;
+        if (from === 'number' && (to === 'string' || to === 'boolean')) return false;
+        return false;
+    }
+    if (from && from.kind === 'array') {
+        if (to && to.kind === 'array') return miloTypeAssignable(from.elem, to.elem, strict);
+        if (to === 'object') return true;
+        return false;
+    }
+    if (from && from.kind === 'object') {
+        if (to && to.kind === 'object') {
+            for (var k in (to.props || {})) {
+                var tp = to.props[k];
+                var fp = from.props && from.props[k];
+                if (!fp) {
+                    if (tp.optional) continue;
+                    if (from.index && miloTypeAssignable(from.index, tp.type, strict)) continue;
+                    if (to.index) continue;
+                    return false;
+                }
+                if (!miloTypeAssignable(fp.type, tp.type, strict)) return false;
+            }
+            return true;
+        }
+        if (to === 'object') return true;
+        return false;
+    }
+    if (from && from.kind === 'func') {
+        if (to && to.kind === 'func') {
+            var fp2 = from.params || [], tp2 = to.params || [];
+            for (var i = 0; i < tp2.length; i++) {
+                if (!fp2[i]) return false;
+                if (!miloTypeAssignable(tp2[i].type, fp2[i].type, strict)) return false;
+            }
+            return miloTypeAssignable(from.ret, to.ret, strict);
+        }
+        return false;
+    }
+    if (to === 'object' && (typeof from === 'object' || typeof from === 'string')) return true;
+    return false;
+}
+function miloTypeInfer(expr, env) {
+    var e = String(expr == null ? '' : expr).trim();
+    while (e.charAt(e.length - 1) === ';') e = e.slice(0, -1).trim();
+    if (!e) return 'any';
+    var ctx = env;
+    if (e.charAt(0) === '(' && e.charAt(e.length - 1) === ')' && miloTSBalancedOuter(e)) e = e.slice(1, -1).trim();
+    e = e.replace(/\s+as\s+(?:const|[A-Za-z_$][\w$<>, \[\]|.]*)$/, '').trim();
+    if (/^await\s+/.test(e)) return miloTypeInfer(e.replace(/^await\s+/, ''), env);
+    if (/^(['"]).*\1$/s.test(e) || /^`/.test(e)) return 'string';
+    if (/^-?\d+(\.\d+)?$/.test(e)) return 'number';
+    if (e === 'true' || e === 'false') return 'boolean';
+    if (e === 'null') return 'null';
+    if (e === 'undefined') return 'undefined';
+    if (/^\[([\s\S]*)\]$/.test(e)) {
+        var inner = e.slice(1, -1).trim();
+        if (!inner) return { kind: 'array', elem: 'any' };
+        var items = miloSplitLevel(inner, ',').filter(function (x) { return x.trim().length; });
+        var types = items.map(function (x) { return miloTypeInfer(x, env); });
+        var first = types[0];
+        var allSame = types.every(function (t) { return miloTypeStr(t) === miloTypeStr(first); });
+        if (allSame) return { kind: 'array', elem: first };
+        return { kind: 'array', elem: { kind: 'union', types: types } };
+    }
+    if (e.charAt(0) === '{' && e.charAt(e.length - 1) === '}' && miloTsBalancedOuter(e)) {
+        var bodyO = e.slice(1, -1).trim();
+        var propsO = {};
+        if (!bodyO) return { kind: 'object', props: propsO };
+        var psegs = miloSplitLevel(bodyO, ',');
+        for (var pi = 0; pi < psegs.length; pi++) {
+            var seg = psegs[pi].trim();
+            if (!seg) continue;
+            var colon = -1, d = 0, q = '';
+            for (var ci = 0; ci < seg.length; ci++) {
+                var ch = seg.charAt(ci);
+                if (q) { if (ch === q) q = ''; continue; }
+                if (ch === '"' || ch === "'" || ch === '`') { q = ch; continue; }
+                if (ch === '(' || ch === '[' || ch === '{') d++;
+                else if (ch === ')' || ch === ']' || ch === '}') d--;
+                else if (ch === ':' && d === 0) { colon = ci; break; }
+            }
+            var pname, pval;
+            if (colon >= 0) {
+                pname = seg.slice(0, colon).trim().replace(/^['"]|['"]$/g, '');
+                pval = seg.slice(colon + 1).trim();
+            } else { pname = seg; pval = seg; }
+            propsO[pname] = { optional: false, type: miloTypeInfer(pval, env) };
+        }
+        return { kind: 'object', props: propsO };
+    }
+    var arrow = e.match(/^(?:async\s*)?\(([^)]*)\)\s*(?::\s*([^=]+))?\s*=>\s*([\s\S]+)$/);
+    if (arrow) {
+        var aparams = miloParseParamsList(arrow[1], env);
+        var aret = arrow[2] ? miloTypeParse(arrow[2], env) : miloTypeInfer(arrow[3], env);
+        return { kind: 'func', params: aparams, ret: aret };
+    }
+    var arrow1 = e.match(/^(?:async\s*)?([A-Za-z_$][\w$]*)\s*=>\s*([\s\S]+)$/);
+    if (arrow1) return { kind: 'func', params: [{ name: arrow1[1], type: 'any', optional: false }], ret: miloTypeInfer(arrow1[2], env) };
+    var tern = miloSplitLevel(e, '?');
+    if (tern.length === 2) {
+        var tc = miloSplitLevel(tern[1], ':');
+        if (tc.length === 2) {
+            var t1 = miloTypeInfer(tc[0], env), t2 = miloTypeInfer(tc[1], env);
+            if (miloTypeStr(t1) === miloTypeStr(t2)) return t1;
+            return { kind: 'union', types: [t1, t2] };
+        }
+    }
+    var logic = miloSplitLevel(e, '||');
+    if (logic.length > 1) return 'any';
+    var logic2 = miloSplitLevel(e, '&&');
+    if (logic2.length > 1) return 'any';
+    var cmps = ['===', '!==', '==', '!=', '<=', '>=', '<', '>'];
+    for (var cmi = 0; cmi < cmps.length; cmi++) {
+        if (e.indexOf(' ' + cmps[cmi] + ' ') >= 0 || e.indexOf(cmps[cmi]) >= 0 && /^[\w$.'"\d\s]+[=!<>]=?[\w$.'"\d\s-]+$/.test(e)) return 'boolean';
+    }
+    var addParts = miloSplitLevel(e, '+');
+    if (addParts.length > 1) {
+        var lt = 'number', rt = 'number';
+        for (var api = 0; api < addParts.length; api++) {
+            var ap = miloTypeInfer(addParts[api], env);
+            if (miloTypeStr(ap) === 'string') return 'string';
+            if (ap && ap.kind === 'array') lt = ap;
+        }
+        return lt && lt.kind === 'array' ? lt : 'number';
+    }
+    var mulOps = ['-', '*', '/', '%'];
+    for (var mi = 0; mi < mulOps.length; mi++) {
+        if (miloSplitLevel(e, mulOps[mi]).length > 1) return 'number';
+    }
+    if (e.charAt(0) === '!') return 'boolean';
+    if (/^typeof\s/.test(e)) return 'string';
+    if (/^-/.test(e)) return 'number';
+    var callM = e.match(/^([A-Za-z_$][\w$]*)\s*\(([\s\S]*)\)$/);
+    if (callM) {
+        var fname = callM[1];
+        if (env.funcs && Object.prototype.hasOwnProperty.call(env.funcs, fname)) {
+            var sig = env.funcs[fname];
+            var rawArgs = callM[2].trim() ? miloSplitLevel(callM[2], ',') : [];
+            var reqCount = 0;
+            for (var rpi = 0; rpi < sig.params.length; rpi++) if (!sig.params[rpi].optional) reqCount++;
+            if (rawArgs.length < reqCount || rawArgs.length > sig.params.length && sig.params.every(function (p) { return !p.rest; })) {
+                if (env.report) env.report(2554, 'Expected ' + reqCount + ' argument' + (reqCount === 1 ? '' : 's') + ', but got ' + rawArgs.length + '.', env.line, 1);
+            }
+            for (var ari = 0; ari < rawArgs.length && ari < sig.params.length; ari++) {
+                var argT = miloTypeInfer(rawArgs[ari], env);
+                var parT = sig.params[ari].type;
+                if (!miloTypeAssignable(argT, parT, env.strict)) {
+                    if (env.report) env.report(2345, 'Argument of type \'' + miloTypeStr(argT) + '\' is not assignable to parameter of type \'' + miloTypeStr(parT) + '\'.', env.line, 1);
+                }
+            }
+            return sig.ret || 'any';
+        }
+        return 'any';
+    }
+    var propM = e.match(/^([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)$/);
+    if (propM && env.vars && env.vars[propM[1]]) {
+        var vt = env.vars[propM[1]].type;
+        if (vt && vt.kind === 'object' && vt.props && vt.props[propM[2]]) return vt.props[propM[2]].type;
+        if ((vt && vt.kind === 'array' && propM[2] === 'length') || (vt === 'string' && propM[2] === 'length')) return 'number';
+        return 'any';
+    }
+    var idM = e.match(/^([A-Za-z_$][\w$]*)$/);
+    if (idM && env.vars && env.vars[idM[1]]) return env.vars[idM[1]].type;
+    return 'any';
+}
+function miloTsBalanced(s) {
+    var d = 0, q = '';
+    for (var i = 0; i < s.length; i++) {
+        var ch = s.charAt(i);
+        if (q) { if (ch === '\\') i++; else if (ch === q) q = ''; continue; }
+        if (ch === '"' || ch === "'" || ch === '`') { q = ch; continue; }
+        if (ch === '(' || ch === '[' || ch === '{') d++;
+        else if (ch === ')' || ch === ']' || ch === '}') { d--; if (d < 0) return false; }
+    }
+    return d === 0 && !q;
+}
+function miloTSBalancedOuter(e) {
+    if (e.charAt(0) !== '(' || e.charAt(e.length - 1) !== ')') return false;
+    return miloTsBalanced(e.slice(1, -1));
+}
+function miloParseParamsList(str, env) {
+    var out = [];
+    if (!String(str || '').trim()) return out;
+    var segs = miloSplitLevel(str, ',');
+    for (var i = 0; i < segs.length; i++) {
+        var p = segs[i].trim();
+        if (!p) continue;
+        p = p.replace(/^(?:(?:public|private|protected|readonly)\s+)+/, '');
+        var rest = false;
+        if (p.indexOf('...') === 0) { rest = true; p = p.slice(3).trim(); }
+        var optional = false, type = 'any', name = p;
+        var eq = -1, d = 0;
+        for (var ei = 0; ei < p.length; ei++) {
+            var ch = p.charAt(ei);
+            if (ch === '(' || ch === '[' || ch === '{' || ch === '<') d++;
+            else if (ch === ')' || ch === ']' || ch === '}' || ch === '>') d--;
+            else if (ch === '=' && d === 0 && p.charAt(ei + 1) !== '>' && p.charAt(ei - 1) !== '=' && p.charAt(ei + 1) !== '=') { eq = ei; break; }
+        }
+        var decl = eq >= 0 ? p.slice(0, eq).trim() : p;
+        var defVal = eq >= 0 ? p.slice(eq + 1).trim() : null;
+        var ci = decl.indexOf(':');
+        if (ci >= 0) {
+            name = decl.slice(0, ci).trim();
+            if (name.charAt(name.length - 1) === '?') { optional = true; name = name.slice(0, -1).trim(); }
+            type = miloTypeParse(decl.slice(ci + 1), env);
+        } else {
+            name = decl.replace(/\?$/, '').trim();
+            if (name.charAt(name.length - 1) === '?') optional = true;
+        }
+        if (name.charAt(0) === '{' || name.charAt(0) === '[') { name = '_destructured' + i; }
+        out.push({ name: name, type: type, optional: optional || defVal != null, rest: rest });
+    }
+    return out;
+}
+function miloTsCollectInterfaces(src, ctx) {
+    var re = /\binterface\s+([A-Za-z_$][\w$]*)\s*(?:<[^>]*>)?\s*(?:extends\s+[^{]+)?\{/g, m;
+    while ((m = re.exec(src)) !== null) {
+        var start = re.lastIndex, d = 1, i = start;
+        while (i < src.length && d > 0) {
+            var ch = src.charAt(i);
+            if (ch === '{') d++; else if (ch === '}') d--;
+            i++;
+        }
+        var body = src.slice(start, i - 1);
+        var props = {};
+        var segs = body.split(/[;\n]/);
+        for (var si = 0; si < segs.length; si++) {
+            var seg = segs[si].trim();
+            if (!seg) continue;
+            var pm = seg.match(/^(?:readonly\s+)?([A-Za-z_$][\w$]*)\s*(\?)?\s*:\s*([^;]+)$/);
+            if (pm) props[pm[1]] = { optional: !!pm[2], type: miloTypeParse(pm[3], ctx) };
+        }
+        ctx.interfaces[m[1]] = { kind: 'object', props: props };
+    }
+    var tre = /\btype\s+([A-Za-z_$][\w$]*)\s*(?:<[^>]*>)?\s*=\s*/g, tm;
+    while ((tm = tre.exec(src)) !== null) {
+        var ts = tre.lastIndex, td = 0, j = ts, q = '';
+        for (; j < src.length; j++) {
+            var c = src.charAt(j);
+            if (q) { if (c === '\\') j++; else if (c === q) q = ''; continue; }
+            if (c === '"' || c === "'" || c === '`') { q = c; continue; }
+            if (c === '(' || c === '[' || c === '{' || c === '<') td++;
+            else if (c === ')' || c === ']' || c === '}' || c === '>') td--;
+            else if (td === 0 && (c === ';' || c === '\n')) break;
+        }
+        var tdef = src.slice(ts, j).trim();
+        if (tdef) ctx.aliases[tm[1]] = miloTypeParse(tdef, ctx);
+        re.lastIndex = Math.max(re.lastIndex, tm.lastIndex);
+    }
+}
+function miloTsCheckSource(path, src, strict) {
+    var diags = [];
+    var ctx = { interfaces: {}, aliases: {}, strict: !!strict, line: 1 };
+    miloTsCollectInterfaces(src, ctx);
+    var env = { vars: {}, funcs: {}, interfaces: ctx.interfaces, aliases: ctx.aliases, strict: !!strict, line: 1, report: function (code, msg, line, col) { diags.push({ file: path, line: line || env.line || 1, col: col || 1, code: code, msg: msg }); } };
+    var lines = String(src || '').split('\n');
+    var braceDepth = 0;
+    var funcStack = [];
+    var varRe = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::\s*([^=;,]+?))?\s*(?:=\s*([^;]*))?(?=;|$)/g;
+    for (var li = 0; li < lines.length; li++) {
+        var line = lines[li];
+        env.line = li + 1;
+        var trimmed = line.trim();
+        if (!trimmed || trimmed.indexOf('//') === 0) { braceDepth += miloTsBraceDelta(line); continue; }
+        var stripped = line.replace(/\/\/.*$/, '');
+        var fm = stripped.match(/\bfunction\s+([A-Za-z_$][\w$]*)\s*(?:<[^>]*>)?\s*\(([^)]*)\)\s*(?::\s*([^={]+))?/);
+        if (fm) {
+            var params = miloParseParamsList(fm[2], env);
+            var retT = fm[3] ? miloTypeParse(fm[3], env) : 'any';
+            env.funcs[fm[1]] = { params: params, ret: retT };
+            for (var ppi = 0; ppi < params.length; ppi++) env.vars[params[ppi].name] = { type: params[ppi].type };
+            if (retT !== 'any' || braceDepth >= 0) funcStack.push({ name: fm[1], ret: retT, depth: braceDepth });
+        }
+        varRe.lastIndex = 0;
+        var vm;
+        var hadDecl = false;
+        while ((vm = varRe.exec(stripped)) !== null) {
+            hadDecl = true;
+            var vname = vm[1];
+            var ann = vm[2] ? vm[2].trim() : '';
+            var init = vm[3] != null ? vm[3].trim() : null;
+            var declType = ann ? miloTypeParse(ann, env) : null;
+            if (init != null && init !== '') {
+                var arrowM = init.match(/^(?:async\s*)?\(([^)]*)\)\s*(?::\s*([^=]+))?\s*=>\s*([\s\S]+)$/);
+                if (arrowM) {
+                    var aps = miloParseParamsList(arrowM[1], env);
+                    var aret = arrowM[2] ? miloTypeParse(arrowM[2], env) : 'any';
+                    env.funcs[vname] = { params: aps, ret: aret || 'any' };
+                    if (arrowM[2] && !/^\s*\{/.test(arrowM[3])) {
+                        var bodyT = miloTypeInfer(arrowM[3], env);
+                        if (!miloTypeAssignable(bodyT, aret, env.strict)) env.report(2322, 'Type \'' + miloTypeStr(bodyT) + '\' is not assignable to type \'' + miloTypeStr(aret) + '\'.', li + 1, 1);
+                    }
+                }
+                var it = miloTypeInfer(init, env);
+                if (declType && !miloTypeAssignable(it, declType, env.strict)) {
+                    env.report(2322, 'Type \'' + miloTypeStr(it) + '\' is not assignable to type \'' + miloTypeStr(declType) + '\'.', li + 1, 1);
+                }
+                env.vars[vname] = { type: declType || it };
+            } else if (declType) env.vars[vname] = { type: declType };
+        }
+        var retM = !hadDecl && trimmed.match(/^return(?:\s+([\s\S]+?))?;?$/);
+        if (retM) {
+            if (funcStack.length) {
+                var fres = funcStack[funcStack.length - 1];
+                var rexpr = retM[1] != null ? retM[1].trim() : '';
+                if (rexpr && fres.ret && fres.ret !== 'any' && fres.ret !== 'void') {
+                    var rt2 = miloTypeInfer(rexpr, env);
+                    if (!miloTypeAssignable(rt2, fres.ret, env.strict)) env.report(2322, 'Type \'' + miloTypeStr(rt2) + '\' is not assignable to type \'' + miloTypeStr(fres.ret) + '\'.', li + 1, 1);
+                }
+            }
+        } else if (!hadDecl && !fm) {
+            var assignM = trimmed.match(/^([A-Za-z_$][\w$]*)\s*=(?!=)\s*([\s\S]+?);?$/);
+            if (assignM && env.vars[assignM[1]] && trimmed.indexOf('==') < 0) {
+                var at = miloTypeInfer(assignM[2], env);
+                var target = env.vars[assignM[1]].type;
+                if (target && target !== 'any' && !miloTypeAssignable(at, target, env.strict)) {
+                    env.report(2322, 'Type \'' + miloTypeStr(at) + '\' is not assignable to type \'' + miloTypeStr(target) + '\'.', li + 1, 1);
+                }
+            } else if (trimmed.indexOf('(') >= 0 && !/^(?:if|for|while|switch|catch|function|return|console)/.test(trimmed) && trimmed.indexOf('=>') < 0) {
+                var stmt = trimmed.replace(/;+$/, '');
+                if (/^[A-Za-z_$][\w$]*\s*\(/.test(stmt) || /^[A-Za-z_$][\w$]*\.[A-Za-z_$][\w$]*\([\s\S]*\)$/.test(stmt)) miloTypeInfer(stmt, env);
+            }
+        }
+        braceDepth += miloTsBraceDelta(stripped);
+        while (funcStack.length && braceDepth <= funcStack[funcStack.length - 1].depth && /}/.test(stripped)) funcStack.pop();
+    }
+    return diags;
+}
+function miloTsBraceDelta(line) {
+    var d = 0, q = '';
+    for (var i = 0; i < line.length; i++) {
+        var ch = line.charAt(i);
+        if (q) { if (ch === '\\') i++; else if (ch === q) q = ''; continue; }
+        if (ch === '"' || ch === "'" || ch === '`') { q = ch; continue; }
+        if (ch === '/' && line.charAt(i + 1) === '/') break;
+        if (ch === '{') d++; else if (ch === '}') d--;
+    }
+    return d;
+}
+
+function miloTsStripParamString(inner) {
+    if (!inner || !inner.trim()) return inner;
+    var segs = miloSplitLevel(inner, ',');
+    var out = [];
+    for (var si = 0; si < segs.length; si++) {
+        var p = segs[si].trim();
+        if (!p) continue;
+        p = p.replace(/^(?:(?:public|private|protected|readonly)\s+)+/, '');
+        var rest = p.indexOf('...') === 0 ? '...' : '';
+        if (rest) p = p.slice(3).trim();
+        var colon = -1, eq = -1, d = 0, q = '';
+        for (var i = 0; i < p.length; i++) {
+            var ch = p.charAt(i);
+            if (q) { if (ch === '\\') i++; else if (ch === q) q = ''; continue; }
+            if (ch === '"' || ch === "'" || ch === '`') { q = ch; continue; }
+            if (ch === '(' || ch === '[' || ch === '{' || ch === '<') d++;
+            else if (ch === ')' || ch === ']' || ch === '}' || ch === '>') { if (d > 0) d--; }
+            else if (d === 0 && ch === ':' && colon < 0) colon = i;
+            else if (d === 0 && ch === '=' && colon >= 0 && p.charAt(i + 1) !== '>' && p.charAt(i - 1) !== '=' && p.charAt(i + 1) !== '=') { eq = i; break; }
+        }
+        var base = colon >= 0 ? p.slice(0, colon).trim() : p;
+        var def = eq >= 0 ? p.slice(eq) : '';
+        base = base.replace(/\?$/, '').trim();
+        out.push(rest + base + (def ? ' ' + def.trim() : ''));
+    }
+    return out.join(', ');
+}
+function miloTsStripTypes(src, filename) {
+    var s = String(src == null ? '' : src);
+    s = s.replace(/^\s*(?:import|export)\s+type\b[^;\n]*;?\s*$/gm, '');
+    s = s.replace(/^\s*declare\s+[^;\n]+;?\s*$/gm, '');
+    var guard = 0;
+    while (guard++ < 200) {
+        var reI = /(?:^|\n)\s*(?:export\s+)?interface\s+[A-Za-z_$][\w$]*\s*(?:<[^>{]*>)?\s*(?:extends\s+[^{]+)?\{/;
+        var mI = reI.exec(s);
+        if (!mI) break;
+        var bI = s.indexOf('{', mI.index), dI = 1, iI = bI + 1, qI = '';
+        while (iI < s.length && dI > 0) {
+            var cI = s.charAt(iI);
+            if (qI) { if (cI === '\\') iI++; else if (cI === qI) qI = ''; iI++; continue; }
+            if (cI === '"' || cI === "'" || cI === '`') { qI = cI; iI++; continue; }
+            if (cI === '{') dI++; else if (cI === '}') dI--;
+            iI++;
+        }
+        s = s.slice(0, mI.index) + '\n' + s.slice(iI);
+    }
+    guard = 0;
+    while (guard++ < 200) {
+        var reT = /(?:^|\n)\s*(?:export\s+)?type\s+[A-Za-z_$][\w$]*\s*(?:<[^=;]*>)?\s*=\s*/;
+        var mT = reT.exec(s);
+        if (!mT) break;
+        var jT = mT.index + mT[0].length, dT = 0, qT = '';
+        for (; jT < s.length; jT++) {
+            var cT = s.charAt(jT);
+            if (qT) { if (cT === '\\') jT++; else if (cT === qT) qT = ''; continue; }
+            if (cT === '"' || cT === "'" || cT === '`') { qT = cT; continue; }
+            if (cT === '(' || cT === '[' || cT === '{' || cT === '<') dT++;
+            else if (cT === ')' || cT === ']' || cT === '}' || cT === '>') { if (dT > 0) dT--; }
+            else if (dT === 0 && (cT === ';' || cT === '\n')) break;
+        }
+        s = s.slice(0, mT.index) + '\n' + s.slice(jT + (s.charAt(jT) === ';' ? 1 : 0));
+    }
+    s = s.replace(/\benum\s+([A-Za-z_$][\w$]*)\s*\{([^}]*)\}/g, function (m, name, body) {
+        var members = body.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+        var next = 0, lines = [];
+        for (var mi = 0; mi < members.length; mi++) {
+            var mm = members[mi].match(/^([A-Za-z_$][\w$]*)\s*(?:=\s*([\s\S]+))?$/);
+            if (!mm) continue;
+            var val = mm[2] != null ? mm[2] : String(next++);
+            if (mm[2] == null) next++;
+            lines.push(name + '[' + name + '[' + JSON.stringify(mm[1]) + '] = ' + val + '] = ' + JSON.stringify(mm[1]) + ';');
+        }
+        return 'var ' + name + ';\n(function (' + name + ') {\n' + lines.join('\n') + '\n})(' + name + ' || (' + name + ' = {}));';
+    });
+    s = s.replace(/(\b(?:import|export)\s*\{)([^}]*)(\}\s*(?:from\s*)?['"][^'"]+['"];?)/g, function (m, a, b, c) {
+        var items = b.split(',').map(function (x) { return x.trim(); }).filter(Boolean).filter(function (it) { return !/^type\s+/.test(it); });
+        if (!items.length) return '';
+        return a + ' ' + items.join(', ') + ' ' + c;
+    });
+    s = miloTsStripParamsReturns(s);
+    s = s.replace(/(\b(?:const|let|var)\s+[A-Za-z_$][\w$]*)\s*:\s*[^=;,\n)]+?(?==|;|,|\n|\)|\bof\b|\bin\b)/g, '$1');
+    s = s.replace(/(\b(?:const|let|var)\s+(?:\{[^}]*\}|\[[^\]]*\]))\s*:\s*[^=;\n]+(?==)/g, '$1');
+    s = s.replace(/\s+(?:as|satisfies)\s+(?:const|[A-Za-z_$][\w$]*(?:\s*<[^;()\n{}]*>)?(?:\[\])*(?:\s*\|\s*[A-Za-z_$][\w$]*(?:\[\])*)*)/g, '');
+    return s;
+}
+function miloTsStripParamsReturns(src) {
+    var s = String(src || '');
+    s = s.replace(/(\bfunction\s*\*?\s*[A-Za-z_$][\w$]*\s*)<[^>]*>/g, '$1');
+    s = s.replace(/(^|[=(,:;\s])(?:async\s+)?<[A-Za-z_$][\w$,\s<>[\]|]*>\s*(?=\()/g, '$1');
+    var out = '', i = 0;
+    while (i < s.length) {
+        var ch = s.charAt(i);
+        if (ch === '"' || ch === "'" || ch === '`') {
+            var q = ch; out += ch; i++;
+            while (i < s.length) {
+                var c2 = s.charAt(i); out += c2; i++;
+                if (c2 === '\\') { if (i < s.length) { out += s.charAt(i); i++; } continue; }
+                if (c2 === q) break;
+            }
+            continue;
+        }
+        if (ch === '/' && s.charAt(i + 1) === '/') { while (i < s.length && s.charAt(i) !== '\n') out += s.charAt(i++); continue; }
+        if (ch === '/' && s.charAt(i + 1) === '*') { out += '/*'; i += 2; while (i < s.length) { if (s.charAt(i) === '*' && s.charAt(i + 1) === '/') { out += '*/'; i += 2; break; } out += s.charAt(i++); } continue; }
+        if (ch === '(') {
+            var depth = 1, j = i + 1, q2 = '';
+            while (j < s.length && depth > 0) {
+                var cj = s.charAt(j);
+                if (q2) { if (cj === '\\') j++; else if (cj === q2) q2 = ''; j++; continue; }
+                if (cj === '"' || cj === "'" || cj === '`') { q2 = cj; j++; continue; }
+                if (cj === '(') depth++; else if (cj === ')') depth--;
+                j++;
+            }
+            if (depth !== 0) { out += ch; i++; continue; }
+            var inner = s.slice(i + 1, j - 1);
+            var after = s.slice(j);
+            var retMatch = after.match(/^\s*:\s*/);
+            var afterRetIdx = j;
+            if (retMatch) {
+                var k = j + retMatch[0].length, rd = 0, rq = '';
+                while (k < s.length) {
+                    var ck = s.charAt(k);
+                    if (rq) { if (ck === '\\') k++; else if (ck === rq) rq = ''; k++; continue; }
+                    if (ck === '"' || ck === "'" || ck === '`') { rq = ck; k++; continue; }
+                    if (ck === '<' || ck === '(' || ck === '[') { rd++; k++; continue; }
+                    if (ck === '{') {
+                        if (rd === 0) {
+                            var checkAfter = s.slice(k).match(/^\{[^{}]*\}\s*(?==>|\{)/);
+                            if (checkAfter) { k += checkAfter[0].replace(/\s*(?==>|\{)$/, '').length; continue; }
+                            break;
+                        }
+                        rd++; k++; continue;
+                    }
+                    if (ck === '>' || ck === ')' || ck === ']') { if (rd > 0) rd--; k++; continue; }
+                    if (ck === '}') { if (rd > 0) rd--; k++; continue; }
+                    if (rd === 0 && ck === '=' && s.charAt(k + 1) === '>') break;
+                    if (rd === 0 && ck === ';') break;
+                    k++;
+                }
+                afterRetIdx = k;
+            }
+            var following = s.slice(afterRetIdx).match(/^\s*(=>|\{)/);
+            var before = out.slice(Math.max(0, out.length - 100));
+            var ctrl = /\b(?:if|for|while|switch|catch|with)\s*$/.test(before);
+            var isParams = false;
+            if (!ctrl && /\bfunction\s*\*?\s*[A-Za-z_$][\w$]*\s*$/.test(before)) isParams = true;
+            else if (!ctrl && /\bfunction\s*$/.test(before)) isParams = true;
+            else if (!ctrl && following) isParams = true;
+            if (isParams) {
+                out += '(' + miloTsStripParamString(inner) + ')';
+                i = retMatch ? afterRetIdx : j;
+                continue;
+            }
+            out += ch; i++; continue;
+        }
+        out += ch; i++;
+    }
+    return out;
+}
+var miloTsLibMemory = null;
+async function miloTsLibFiles() {
+    if (miloTsLibMemory) return miloTsLibMemory;
+    try {
+        var cached = localStorage.getItem(MILO_TS_CACHE_KEY);
+        if (cached) {
+            var parsed = JSON.parse(cached);
+            if (parsed && parsed.es5) { miloTsLibMemory = parsed; return parsed; }
+        }
+    } catch (e) {}
+    var builtin = 'declare var console: any;\ndeclare function setTimeout(cb: (...args: any[]) => void, ms?: number): number;\ndeclare function clearTimeout(id: number): void;\ndeclare function setInterval(cb: (...args: any[]) => void, ms?: number): number;\ndeclare function clearInterval(id: number): void;\ndeclare var Math: any;\ndeclare var JSON: any;\ndeclare var Object: any;\ndeclare var Array: any;\ndeclare var String: any;\ndeclare var Number: any;\ndeclare var Boolean: any;\ndeclare var Promise: any;\ndeclare var Date: any;\ndeclare var RegExp: any;\ndeclare var Error: any;\ndeclare var document: any;\ndeclare var window: any;\ndeclare var fetch: any;\n';
+    var libs = { es5: builtin, source: 'builtin', fetchedAt: Date.now() };
+    try {
+        var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 700) : null;
+        var res = await fetch('https://cdn.jsdelivr.net/npm/typescript@5.4.5/lib/lib.es5.d.ts', ctrl ? { signal: ctrl.signal, mode: 'cors' } : { mode: 'cors' });
+        if (res.ok) {
+            var txt = await res.text();
+            if (txt && txt.length > 100) { libs.es5 = txt; libs.source = 'cdn'; libs.fetchedAt = Date.now(); }
+        }
+        if (timer) clearTimeout(timer);
+    } catch (e) {}
+    try { localStorage.setItem(MILO_TS_CACHE_KEY, JSON.stringify(libs)); } catch (e) {}
+    miloTsLibMemory = libs;
+    return libs;
+}
+async function miloExecTsc(input) {
+    var args = Array.isArray(input) ? input.slice() : miloShellSplit(input || '');
+    var noEmit = false, strict = false, outDir = null, rootDir = null, files = [], tsconfigPath = null, noEmitOnError = false;
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (a === '--noEmit' || a === '-noEmit') noEmit = true;
+        else if (a === '--strict') strict = true;
+        else if (a === '--version' || a === '-v') return 'Version 5.4.5-milo';
+        else if (a === '--outDir' || a === '--out-dir') outDir = args[++i];
+        else if (a.indexOf('--outDir=') === 0) outDir = a.slice(9);
+        else if (a === '--rootDir') rootDir = args[++i];
+        else if (a === '-p' || a === '--project') tsconfigPath = args[++i];
+        else if (a === '--noEmitOnError') noEmitOnError = true;
+        else if (a.indexOf('--') === 0) {
+            if (a === '--target' || a === '--module' || a === '--lib' || a === '--moduleResolution' || a === '--jsx' || a === '--types' || a === '--skipLibCheck' || a === '--esModuleInterop') i++;
+        } else if (a.charAt(0) !== '-') files.push(a);
+    }
+    var cwd = miloVfsNorm(miloVfsCwd || '/');
+    var tsPath = tsconfigPath ? miloResolveFrom(cwd, tsconfigPath) : miloVfsNorm((cwd === '/' ? '' : cwd) + '/tsconfig.json');
+    var obj = miloVfsLoad();
+    if (obj[tsPath] && obj[tsPath].type === 'file') {
+        try {
+            var tcRaw = String(obj[tsPath].content || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/,\s*([}\]])/g, '$1');
+            var tconf = JSON.parse(tcRaw);
+            var co = tconf.compilerOptions || {};
+            if (co.outDir && !outDir) outDir = miloResolveFrom(miloVfsParent(tsPath), co.outDir);
+            if (co.rootDir && !rootDir) rootDir = miloResolveFrom(miloVfsParent(tsPath), co.rootDir);
+            if (co.noEmit) noEmit = true;
+            if (co.strict) strict = true;
+            if (co.noEmitOnError) noEmitOnError = true;
+            if (!files.length && Array.isArray(tconf.files)) files = tconf.files.slice();
+        } catch (e) {}
+    }
+    if (!files.length) {
+        var tsFiles = miloVfsListFiles(cwd, obj).filter(function (f) { return /\.tsx?$/.test(f) && !/\.d\.ts$/.test(f) && f.indexOf('/node_modules/') < 0 && f.indexOf('/dist/') < 0; });
+        for (var tf = 0; tf < tsFiles.length; tf++) files.push(miloVfsRel(cwd, tsFiles[tf]));
+    }
+    if (!files.length) return 'Error: tsc: no input files.';
+    try { await miloTsLibFiles(); } catch (e) {}
+    var absFiles = [], diags = [];
+    for (var fi = 0; fi < files.length; fi++) {
+        var abs = miloResolveFrom(cwd, files[fi]);
+        var o2 = miloVfsLoad();
+        if (!o2[abs] || o2[abs].type !== 'file') return 'Error: tsc: file not found: ' + files[fi];
+        var content = String(o2[abs].content == null ? '' : o2[abs].content);
+        if (miloIsDataUrl(content)) content = miloBytesText(miloDataUrlBytes(content));
+        var disp = miloVfsRel(cwd, abs) || abs;
+        absFiles.push({ abs: abs, content: content, disp: disp });
+        if (!/\.d\.ts$/.test(abs)) {
+            var ds = miloTsCheckSource(disp, content, strict);
+            for (var di = 0; di < ds.length; di++) diags.push(ds[di]);
+        }
+    }
+    var emitted = [];
+    if (!noEmit && !(noEmitOnError && diags.length)) {
+        var objE = miloVfsLoad();
+        for (var ei = 0; ei < absFiles.length; ei++) {
+            var af = absFiles[ei];
+            if (/\.d\.ts$/.test(af.abs)) continue;
+            if (!/\.tsx?$/.test(af.abs)) continue;
+            var js = miloTsStripTypes(af.content, af.abs);
+            var outPath;
+            if (outDir) {
+                var baseRoot;
+                if (rootDir) baseRoot = miloVfsNorm(rootDir);
+                else {
+                    var parents = absFiles.map(function (f) { return miloVfsParent(f.abs); });
+                    baseRoot = parents[0] || cwd;
+                    for (var pj = 1; pj < parents.length; pj++) {
+                        while (baseRoot !== '/' && parents[pj] !== baseRoot && parents[pj].indexOf(baseRoot + '/') !== 0) baseRoot = miloVfsParent(baseRoot);
+                    }
+                }
+                var relOut = af.abs.indexOf(baseRoot === '/' ? '/' : baseRoot + '/') === 0 ? miloVfsRel(baseRoot, af.abs) : af.abs.split('/').pop();
+                outPath = miloVfsNorm((miloVfsNorm(outDir) === '/' ? '' : miloVfsNorm(outDir)) + '/' + relOut).replace(/\.tsx?$/, '.js');
+            } else outPath = af.abs.replace(/\.tsx?$/, '.js');
+            var par = miloVfsParent(outPath);
+            var emk = miloVfsEnsureDir(objE, par);
+            if (emk && emk.error) return emk.error;
+            miloVfsWriteTextObj(objE, outPath, js);
+            emitted.push(outPath);
+        }
+        if (emitted.length) miloVfsSave(objE);
+    }
+    if (diags.length) {
+        var dlines = diags.map(function (d) { return d.file + '(' + d.line + ',' + d.col + '): error TS' + d.code + ': ' + d.msg; });
+        return dlines.join('\n') + '\nFound ' + diags.length + ' error' + (diags.length === 1 ? '' : 's') + '.' + (emitted.length ? ' Emitted ' + emitted.length + ' file' + (emitted.length === 1 ? '' : 's') + ' to JS.' : '');
+    }
+    if (noEmit) return 'Type check passed: ' + absFiles.length + ' file' + (absFiles.length === 1 ? '' : 's') + '.';
+    return 'Type check passed: ' + absFiles.length + ' file' + (absFiles.length === 1 ? '' : 's') + '.\nCompiled ' + absFiles.length + ' file' + (absFiles.length === 1 ? '' : 's') + ' to JS (' + emitted.length + ' emitted' + (emitted.length ? ': ' + emitted.join(', ') : '') + ').';
+}
+
+function miloEsbuildResolve(importerAbs, spec) {
+    spec = String(spec || '');
+    var obj = miloVfsLoad();
+    var baseDir = miloVfsParent(importerAbs || '/');
+    var cand;
+    if (spec.charAt(0) === '/') cand = miloVfsNorm(spec);
+    else if (spec.charAt(0) === '.') cand = miloVfsNorm((baseDir === '/' ? '' : baseDir) + '/' + spec);
+    else {
+        var resolved = miloNodeResolvePath(importerAbs, spec);
+        return resolved || null;
+    }
+    var tries = [cand, cand + '.js', cand + '.mjs', cand + '.cjs', cand + '.ts', cand + '.tsx', cand + '.jsx', cand + '.json', cand + '/index.js', cand + '/index.ts', cand + '/index.json'];
+    if (/\.js$/.test(cand)) tries.push(cand.replace(/\.js$/, '.ts'));
+    for (var i = 0; i < tries.length; i++) if (obj[tries[i]] && obj[tries[i]].type === 'file') return tries[i];
+    return null;
+}
+function miloEsbuildTransform(rawCode, absPath, resolveFn, opts) {
+    var code = String(rawCode == null ? '' : rawCode);
+    if (/\.json$/i.test(absPath)) {
+        var parsed;
+        try { parsed = JSON.parse(code); } catch (e) { throw new Error('Invalid JSON in ' + absPath); }
+        return { code: 'module.exports = ' + JSON.stringify(parsed) + ';', deps: [] };
+    }
+    if (/\.css$/i.test(absPath)) {
+        return { code: 'if (typeof document !== "undefined") { var __s = document.createElement("style"); __s.textContent = ' + JSON.stringify(code) + '; document.head.appendChild(__s); }', deps: [] };
+    }
+    if (/\.(ts|tsx|mts|cts)$/i.test(absPath)) {
+        try { code = miloTsStripTypes(code, absPath); } catch (e) {}
+    }
+    if (opts && opts.define) {
+        Object.keys(opts.define).forEach(function (k) {
+            try { code = code.split(k).join(String(opts.define[k])); } catch (e) {}
+        });
+    }
+    var deps = [];
+    function reqFor(spec) {
+        var abs = resolveFn(spec);
+        if (!abs) throw new Error('Could not resolve "' + spec + '" from "' + absPath + '"');
+        if (deps.indexOf(abs) < 0) deps.push(abs);
+        return '__milo_require(' + JSON.stringify(abs) + ')';
+    }
+    code = code.replace(/^\s*export\s*\*\s*from\s*['"]([^'"]+)['"]\s*;?/gm, function (m, spec) { return 'Object.assign(exports, ' + reqFor(spec) + ');'; });
+    code = code.replace(/^\s*export\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]\s*;?/gm, function (m, names, spec) {
+        var req = reqFor(spec), lines = [];
+        names.split(',').map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (it) {
+            var mm = it.match(/^([A-Za-z_$][\w$]*)(?:\s+as\s+([A-Za-z_$][\w$]*))?$/);
+            if (mm) lines.push('exports[' + JSON.stringify(mm[2] || mm[1]) + '] = ' + req + '[' + JSON.stringify(mm[1]) + '];');
+        });
+        return lines.join('\n');
+    });
+    code = code.replace(/^\s*import\s+([\s\S]*?)\s+from\s*['"]([^'"]+)['"]\s*;?/gm, function (m, clause, spec) {
+        var req = reqFor(spec), out = [];
+        clause = clause.trim();
+        var namedStart = clause.indexOf('{');
+        var defaultPart = namedStart >= 0 ? clause.slice(0, namedStart).replace(/,\s*$/, '').trim() : clause.trim();
+        if (namedStart >= 0) {
+            var namedEnd = clause.lastIndexOf('}');
+            var nmInner = clause.slice(namedStart + 1, namedEnd);
+            if (defaultPart) {
+                if (defaultPart.indexOf('* as ') === 0) out.push('var ' + defaultPart.slice(5).trim() + ' = ' + req + ';');
+                else if (/^[A-Za-z_$][\w$]*$/.test(defaultPart)) out.push('var ' + defaultPart + ' = (' + req + '.default !== undefined ? ' + req + '.default : ' + req + ');');
+            }
+            nmInner.split(',').map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (it) {
+                var mm = it.match(/^([A-Za-z_$][\w$]*)(?:\s+as\s+([A-Za-z_$][\w$]*))?$/);
+                if (mm) out.push('var ' + (mm[2] || mm[1]) + ' = ' + req + '[' + JSON.stringify(mm[1]) + '];');
+            });
+        } else if (clause.indexOf('* as ') === 0) {
+            out.push('var ' + clause.slice(5).trim() + ' = ' + req + ';');
+        } else if (/^[A-Za-z_$][\w$]*$/.test(clause)) {
+            out.push('var ' + clause + ' = (' + req + '.default !== undefined ? ' + req + '.default : ' + req + ');');
+        } else {
+            var cm = clause.match(/^([A-Za-z_$][\w$]*)\s*,\s*\*\s*as\s+([A-Za-z_$][\w$]*)$/);
+            if (cm) {
+                out.push('var ' + cm[1] + ' = (' + req + '.default !== undefined ? ' + req + '.default : ' + req + ');');
+                out.push('var ' + cm[2] + ' = ' + req + ';');
+            }
+        }
+        return out.join('\n');
+    });
+    code = code.replace(/^\s*import\s+['"]([^'"]+)['"]\s*;?/gm, function (m, spec) { return reqFor(spec) + ';'; });
+    code = code.replace(/\brequire\s*\(\s*(['"])([^'"]+)\1\s*\)/g, function (m, q, spec) {
+        if (spec.charAt(0) === '.' || spec.charAt(0) === '/') return reqFor(spec);
+        return m;
+    });
+    var tail = [];
+    code = code.replace(/^\s*export\s+default\s+/gm, 'exports.default = ');
+    code = code.replace(/^\s*export\s+(const|let|var)\s+([A-Za-z_$][\w$]*)/gm, function (m, kw, name) { tail.push('exports[' + JSON.stringify(name) + '] = ' + name + ';'); return kw + ' ' + name; });
+    code = code.replace(/^\s*export\s+(async\s+)?function\s+([A-Za-z_$][\w$]*)/gm, function (m, asyncKw, name) { tail.push('exports[' + JSON.stringify(name) + '] = ' + name + ';'); return (asyncKw || '') + 'function ' + name; });
+    code = code.replace(/^\s*export\s+class\s+([A-Za-z_$][\w$]*)/gm, function (m, name) { tail.push('exports[' + JSON.stringify(name) + '] = ' + name + ';'); return 'class ' + name; });
+    code = code.replace(/^\s*export\s*\{([^}]*)\}\s*;?/gm, function (m, names) {
+        names.split(',').map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (it) {
+            var mm = it.match(/^([A-Za-z_$][\w$]*)(?:\s+as\s+([A-Za-z_$][\w$]*))?$/);
+            if (mm) tail.push('exports[' + JSON.stringify(mm[2] || mm[1]) + '] = ' + mm[1] + ';');
+        });
+        return '';
+    });
+    if (tail.length) code += '\n' + tail.join('\n');
+    return { code: code, deps: deps };
+}
+function miloEsbuildMinify(code) {
+    var s = String(code || '');
+    s = s.replace(/\/\*[\s\S]*?\*\//g, '');
+    s = s.replace(/^\s*\/\/.*$/gm, '');
+    s = s.split('\n').map(function (l) { return l.trim(); }).filter(function (l) { return l.length; }).join('\n');
+    return s;
+}
+function miloEsbuildBundle(entryAbs, opts) {
+    var obj = miloVfsLoad();
+    var modules = {}, order = [], visiting = {};
+    function visit(abs) {
+        if (modules[abs]) return;
+        if (visiting[abs]) return;
+        if (!obj[abs] || obj[abs].type !== 'file') throw new Error('Could not resolve "' + abs + '"');
+        visiting[abs] = true;
+        var raw = String(obj[abs].content == null ? '' : obj[abs].content);
+        if (miloIsDataUrl(raw)) raw = miloBytesText(miloDataUrlBytes(raw));
+        var t = miloEsbuildTransform(raw, abs, function (spec) { return miloEsbuildResolve(abs, spec); }, opts);
+        modules[abs] = { code: t.code, rawHash: miloHashStr(raw), deps: t.deps };
+        order.push(abs);
+        for (var i = 0; i < t.deps.length; i++) visit(t.deps[i]);
+        delete visiting[abs];
+    }
+    visit(entryAbs);
+    var lines = [];
+    lines.push('// bundled by milo-esbuild');
+    lines.push('(function(){');
+    lines.push('var __mods = {};');
+    lines.push('var __cache = {};');
+    lines.push('function __milo_require(id) {');
+    lines.push('  if (__cache[id]) return __cache[id].exports;');
+    lines.push('  var m = { exports: {} }; __cache[id] = m;');
+    lines.push('  if (__mods[id]) __mods[id](m.exports, m);');
+    lines.push('  return m.exports;');
+    lines.push('}');
+    for (var oi = 0; oi < order.length; oi++) {
+        var abs2 = order[oi];
+        lines.push('__mods[' + JSON.stringify(abs2) + '] = function(exports, module) {');
+        lines.push(modules[abs2].code);
+        lines.push('};');
+    }
+    if (opts && opts.format === 'cjs') {
+        lines.push('if (typeof module !== "undefined" && module.exports) module.exports = __milo_require(' + JSON.stringify(entryAbs) + ');');
+        lines.push('else __milo_require(' + JSON.stringify(entryAbs) + ');');
+    } else if (opts && opts.format === 'esm') {
+        lines.push('var __entry = __milo_require(' + JSON.stringify(entryAbs) + ');');
+        lines.push('if (typeof globalThis !== "undefined") globalThis.__miloEntry = __entry;');
+    } else {
+        lines.push('__milo_require(' + JSON.stringify(entryAbs) + ');');
+    }
+    lines.push('})();');
+    var out = lines.join('\n');
+    if (opts && opts.minify) out = miloEsbuildMinify(out);
+    var deps = {};
+    for (var di = 0; di < order.length; di++) deps[order[di]] = modules[order[di]].rawHash;
+    return { code: out, modules: order.length, deps: deps, entry: entryAbs };
+}
+async function miloEsbuildInner(entryRaw, outfileRaw, opts, outdirRaw) {
+    var cwd = miloVfsNorm(miloVfsCwd || '/');
+    var obj = miloVfsLoad();
+    var candidates = [];
+    if (entryRaw) candidates.push(miloResolveFrom(cwd, entryRaw));
+    else {
+        candidates.push(miloVfsNorm((cwd === '/' ? '' : cwd) + '/index.js'));
+        candidates.push(miloVfsNorm((cwd === '/' ? '' : cwd) + '/src/index.js'));
+        candidates.push(miloVfsNorm((cwd === '/' ? '' : cwd) + '/index.ts'));
+        candidates.push(miloVfsNorm((cwd === '/' ? '' : cwd) + '/src/index.ts'));
+        candidates.push(miloVfsNorm((cwd === '/' ? '' : cwd) + '/main.js'));
+    }
+    var entryAbs = null;
+    for (var ci = 0; ci < candidates.length; ci++) {
+        if (obj[candidates[ci]] && obj[candidates[ci]].type === 'file') { entryAbs = candidates[ci]; break; }
+    }
+    if (!entryAbs) return { ok: false, error: 'Error: esbuild: entry file not found' + (entryRaw ? ': ' + entryRaw : '.') };
+    if (entryAbs) {
+        var resolvedEntry = miloEsbuildResolve(entryAbs, entryRaw && /^[./]/.test(entryRaw) ? entryRaw : './' + entryAbs.split('/').pop());
+        if (resolvedEntry) entryAbs = resolvedEntry;
+    }
+    var outPath;
+    if (outfileRaw) outPath = miloResolveFrom(cwd, outfileRaw);
+    else if (outdirRaw) outPath = miloVfsNorm(miloResolveFrom(cwd, outdirRaw) + '/' + entryAbs.split('/').pop().replace(/\.[^./]+$/, '') + '.js');
+    else outPath = miloVfsNorm((cwd === '/' ? '' : cwd) + '/' + entryAbs.split('/').pop().replace(/\.[^./]+$/, '') + '.bundle.js');
+    try {
+        var graph = miloEsbuildBundle(entryAbs, opts);
+        var obj2 = miloVfsLoad();
+        var outParent = miloVfsParent(outPath);
+        var mk = miloVfsEnsureDir(obj2, outParent);
+        if (mk && mk.error) return { ok: false, error: mk.error };
+        miloVfsWriteTextObj(obj2, outPath, graph.code);
+        miloVfsSave(obj2);
+        return { ok: true, outfile: outPath, code: graph.code, modules: graph.modules, deps: graph.deps, entry: entryAbs };
+    } catch (e) {
+        return { ok: false, error: 'Error: esbuild: ' + (e && e.message ? e.message : String(e)) };
+    }
+}
+function miloEsbuildWatchStart(entryAbs, outfile, opts, deps) {
+    var id = miloJobSeq++;
+    var w = { id: id, type: 'watch', kind: 'esbuild', active: true, busy: false, entry: entryAbs, outfile: outfile, opts: opts || {}, deps: deps || {}, builds: 1, reloads: 0, started: Date.now(), lastError: null };
+    miloWatchers.push(w);
+    return w;
+}
+async function miloWatcherCheck(w) {
+    if (!w || !w.active) return;
+    if (w.kind === 'esbuild') {
+        var obj = miloVfsLoad();
+        var changed = false;
+        var keys = Object.keys(w.deps || {});
+        for (var i = 0; i < keys.length; i++) {
+            var p = keys[i];
+            var raw = obj[p] && obj[p].type === 'file' ? String(obj[p].content == null ? '' : obj[p].content) : null;
+            if (raw == null || miloHashStr(raw) !== w.deps[p]) { changed = true; break; }
+        }
+        if (!changed) return;
+        w.busy = true;
+        try {
+            await new Promise(function (resolve) { setTimeout(resolve, 10); });
+            if (!w.active) { w.busy = false; return; }
+            var res = await miloEsbuildInner(w.entry, w.outfile, w.opts, null);
+            if (res.ok) {
+                w.deps = res.deps;
+                w.entry = res.entry || w.entry;
+                w.builds = (w.builds || 0) + 1;
+                w.lastBuild = Date.now();
+                w.lastError = null;
+                if (typeof miloRunnerCurrentPath === 'string' && miloRunnerCurrentPath) {
+                    try {
+                        if (typeof miloRunnerReload === 'function') { miloRunnerReload(); w.reloads = (w.reloads || 0) + 1; }
+                    } catch (e) {}
+                }
+                if (typeof window !== 'undefined') window.__miloHotReloadCount = (window.__miloHotReloadCount || 0) + 1;
+            } else w.lastError = res.error;
+        } catch (e) { w.lastError = String(e && e.message ? e.message : e); }
+        w.busy = false;
+    } else if (w.kind === 'vite') {
+        if (!w.active || w.busy) return;
+        w.busy = true;
+        try {
+            w.builds = (w.builds || 0) + 1;
+            w.lastBuild = Date.now();
+            if (typeof miloRunnerCurrentPath === 'string' && miloRunnerCurrentPath) {
+                try { if (typeof miloRunnerReload === 'function') { miloRunnerReload(); w.reloads = (w.reloads || 0) + 1; } } catch (e) {}
+            }
+            if (typeof window !== 'undefined') window.__miloHotReloadCount = (window.__miloHotReloadCount || 0) + 1;
+        } catch (e) { w.lastError = String(e && e.message ? e.message : e); }
+        w.busy = false;
+    }
+}
+async function miloExecEsbuild(input) {
+    var args = Array.isArray(input) ? input.slice() : miloShellSplit(input || '');
+    var opts = { minify: false, format: 'iife', define: {}, watch: false };
+    var entry = null, outfile = null, outdir = null;
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (a === '--bundle' || a === '--bundle=true' || a === '--log-level=warning' || a === '--sourcemap' || a === '--sources-content=false') continue;
+        if (a === '--minify' || a === '--minify=true') { opts.minify = true; continue; }
+        if (a === '--watch') { opts.watch = true; continue; }
+        if ((a === '--outfile' || a === '--out' || a === '-o') && args[i + 1]) { outfile = args[++i]; continue; }
+        if (a.indexOf('--outfile=') === 0) { outfile = a.slice(10); continue; }
+        if (a.indexOf('--out=') === 0) { outfile = a.slice(6); continue; }
+        if (a === '--outdir' && args[i + 1]) { outdir = args[++i]; continue; }
+        if (a.indexOf('--outdir=') === 0) { outdir = a.slice(9); continue; }
+        if (a === '--format' && args[i + 1]) { opts.format = args[++i]; continue; }
+        if (a.indexOf('--format=') === 0) { opts.format = a.slice(9); continue; }
+        if (a.indexOf('--define:') === 0) {
+            var def = a.slice(9), eq = def.indexOf('=');
+            if (eq > 0) opts.define[def.slice(0, eq)] = def.slice(eq + 1);
+            continue;
+        }
+        if (a === '--define' && args[i + 1]) {
+            var def2 = args[++i], eq2 = def2.indexOf('=');
+            if (eq2 > 0) opts.define[def2.slice(0, eq2)] = def2.slice(eq2 + 1);
+            continue;
+        }
+        if (a.indexOf('--loader:') === 0 || a.indexOf('--external:') === 0 || a.indexOf('--platform=') === 0 || a.indexOf('--target=') === 0 || a === '--platform' || a === '--target' || a === '--log-level') { if ((a === '--platform' || a === '--target' || a === '--log-level') && args[i + 1]) i++; continue; }
+        if (a === '--help' || a === '-h') return 'Usage: esbuild <entry> [--bundle] [--outfile=file] [--outdir=dir] [--minify] [--format=iife|esm|cjs] [--watch]';
+        if (a.charAt(0) !== '-' && !entry) entry = a;
+    }
+    var res = await miloEsbuildInner(entry, outfile, opts, outdir);
+    if (!res.ok) return res.error;
+    var line = 'Bundled ' + res.modules + ' module' + (res.modules === 1 ? '' : 's') + ' -> ' + res.outfile + ' (' + res.code.length + ' bytes).';
+    if (opts.watch) {
+        var w = miloEsbuildWatchStart(res.entry, res.outfile, opts, res.deps);
+        res.outfile && (w.outfile = res.outfile);
+        // ensure watcher uses resolved outfile path
+        w.outfile = res.outfile;
+        w.opts = opts;
+        return line + '\nWatching for changes (watch id ' + w.id + ').';
+    }
+    return line;
+}
+
+function miloServerPortInUse(port) {
+    for (var i = 0; i < miloServers.length; i++) if (miloServers[i] && miloServers[i].running && miloServers[i].port === port) return true;
+    return false;
+}
+function miloPickServerPort(preferred) {
+    var p = parseInt(preferred, 10) || 0;
+    if (p) return miloServerPortInUse(p) ? -1 : p;
+    var cand = 8080;
+    while (miloServerPortInUse(cand)) cand++;
+    return cand;
+}
+function miloExecServeCommand(input, structured) {
+    var opts = { root: null, port: 0, spa: false, host: 'localhost' };
+    if (structured && typeof structured === 'object' && !Array.isArray(structured)) {
+        if (structured.path || structured.root || structured.dir) opts.root = String(structured.path || structured.root || structured.dir);
+        if (structured.port != null) opts.port = parseInt(structured.port, 10) || 0;
+        if (structured.spa != null) opts.spa = !!structured.spa;
+        if (structured.host) opts.host = String(structured.host);
+    } else {
+        var args = Array.isArray(input) ? input.slice() : miloShellSplit(input || '');
+        for (var i = 0; i < args.length; i++) {
+            var a = args[i];
+            if ((a === '--port' || a === '-p' || a === '-l' || a === '--listen') && args[i + 1]) { opts.port = parseInt(args[++i], 10) || 0; continue; }
+            if (a.indexOf('--port=') === 0) { opts.port = parseInt(a.slice(7), 10) || 0; continue; }
+            if (a.indexOf('-l') === 0 && /^\d+$/.test(a.slice(2))) { opts.port = parseInt(a.slice(2), 10) || 0; continue; }
+            if (a === '--spa' || a === '--single') { opts.spa = true; continue; }
+            if (a === '--cors' || a === '--no-cors') continue;
+            if (a === '--host' || a === '-H') { if (args[i + 1] && args[i + 1].charAt(0) !== '-') opts.host = args[++i]; else opts.host = '0.0.0.0'; continue; }
+            if (a.charAt(0) !== '-') { if (!opts.root) opts.root = a; }
+        }
+    }
+    var cwd = miloVfsNorm(miloVfsCwd || '/');
+    var root = opts.root ? miloResolveFrom(cwd, opts.root) : cwd;
+    var obj = miloVfsLoad();
+    if (!obj[root] || obj[root].type !== 'dir') return 'Error: serve: not a folder: ' + root;
+    var port = miloPickServerPort(opts.port);
+    if (port < 0) return 'Error: serve: port ' + opts.port + ' is already in use.';
+    var id = miloJobSeq++;
+    var srv = { id: id, type: 'server', kind: 'serve', running: true, root: root, port: port, host: opts.host || 'localhost', spa: !!opts.spa, started: Date.now(), requests: [], url: 'http://localhost:' + port };
+    miloServers.push(srv);
+    return 'Serving ' + root + ' on http://localhost:' + port + ' (virtual server id ' + id + (opts.spa ? ', SPA fallback' : '') + ')';
+}
+function miloViteBuild(root, outDirRaw, opts) {
+    opts = opts || {};
+    var cwd = miloVfsNorm(miloVfsCwd || '/');
+    var rootAbs = root ? miloResolveFrom(cwd, root) : cwd;
+    var obj = miloVfsLoad();
+    if (!obj[rootAbs] || obj[rootAbs].type !== 'dir') return { ok: false, error: 'Error: vite build: root folder not found: ' + rootAbs };
+    var outDir = outDirRaw ? miloResolveFrom(cwd, outDirRaw) : miloVfsNorm((rootAbs === '/' ? '' : rootAbs) + '/dist');
+    var assetsDir = miloVfsNorm(outDir + '/assets');
+    var htmlPath = miloVfsNorm((rootAbs === '/' ? '' : rootAbs) + '/index.html');
+    var html = obj[htmlPath] && obj[htmlPath].type === 'file' ? String(obj[htmlPath].content || '') : '';
+    var built = [];
+    var totalModules = 0;
+    var obj2 = miloVfsLoad();
+    miloVfsEnsureDir(obj2, outDir);
+    miloVfsEnsureDir(obj2, assetsDir);
+    function bundleTo(entryRel, nameBase) {
+        var entryAbs = miloResolveFrom(rootAbs, entryRel);
+        var graph = miloEsbuildBundle(entryAbs, { minify: !!opts.minify, format: 'iife', define: {} });
+        var outJs = miloVfsNorm(assetsDir + '/' + nameBase + '.js');
+        miloVfsWriteTextObj(obj2, outJs, graph.code);
+        totalModules += graph.modules;
+        built.push(outJs);
+        return 'assets/' + nameBase + '.js';
+    }
+    if (html) {
+        var usedEntry = false;
+        html = html.replace(/<script([^>]*?)src=["']([^"']+)["']([^>]*)>/gi, function (m, pre, src, post) {
+            if (/^https?:\/\//i.test(src) || src.indexOf('//') === 0) return m;
+            var entryAbs = miloResolveFrom(miloVfsParent(rootAbs + '/index.html'), src);
+            var loadObj = miloVfsLoad();
+            if (!loadObj[entryAbs] || loadObj[entryAbs].type !== 'file') return m;
+            try {
+                var base = src.split(/[?#]/)[0].split('/').pop().replace(/\.[^./]+$/, '') || 'index';
+                var ref = bundleTo(miloVfsRel(rootAbs, entryAbs), base);
+                usedEntry = true;
+                return '<script' + pre + 'src="./' + ref + '"' + post + '>';
+            } catch (e) { return m; }
+        });
+        html = html.replace(/<link([^>]*?)href=["']([^"']+)["']([^>]*)>/gi, function (m, pre, href, post) {
+            if (/^https?:\/\//i.test(href) || href.indexOf('//') === 0) return m;
+            if (!/stylesheet/i.test(m)) return m;
+            var cssAbs = miloResolveFrom(miloVfsParent(rootAbs + '/index.html'), href);
+            var lo = miloVfsLoad();
+            if (!lo[cssAbs] || lo[cssAbs].type !== 'file') return m;
+            var cbase = href.split(/[?#]/)[0].split('/').pop() || 'style.css';
+            var outCss = miloVfsNorm(assetsDir + '/' + cbase);
+            miloVfsWriteTextObj(obj2, outCss, String(lo[cssAbs].content || ''));
+            built.push(outCss);
+            return '<link' + pre + 'href="./assets/' + cbase + '"' + post + '>';
+        });
+        if (!usedEntry) {
+            var cands = ['/src/main.ts', '/src/main.js', '/src/index.ts', '/src/index.js', '/main.js', '/index.js', '/app.js'];
+            for (var ci = 0; ci < cands.length; ci++) {
+                var cp = miloVfsNorm((rootAbs === '/' ? '' : rootAbs) + cands[ci]);
+                var co = miloVfsLoad();
+                if (co[cp] && co[cp].type === 'file') {
+                    try {
+                        var ref2 = bundleTo(cands[ci].slice(1), 'index');
+                        html = html.replace(/<\/body>/i, '<script type="module" src="./' + ref2 + '"></script>\n</body>');
+                    } catch (e2) {}
+                    break;
+                }
+            }
+        }
+        miloVfsWriteTextObj(obj2, miloVfsNorm(outDir + '/index.html'), html);
+        built.unshift(miloVfsNorm(outDir + '/index.html'));
+    } else {
+        var entries = ['src/main.ts', 'src/main.js', 'src/index.ts', 'src/index.js', 'main.js', 'index.js', 'index.ts', 'app.js'];
+        var found = null;
+        for (var ei = 0; ei < entries.length; ei++) {
+            var ep = miloVfsNorm((rootAbs === '/' ? '' : rootAbs) + '/' + entries[ei]);
+            if (obj[ep] && obj[ep].type === 'file') { found = entries[ei]; break; }
+        }
+        if (!found) return { ok: false, error: 'Error: vite build: no index.html or entry file found in ' + rootAbs };
+        try {
+            var ref3 = bundleTo(found, 'index');
+            var shell = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vite App</title></head><body><div id="app"></div><script type="module" src="./' + ref3 + '"></script></body></html>';
+            miloVfsWriteTextObj(obj2, miloVfsNorm(outDir + '/index.html'), shell);
+            built.unshift(miloVfsNorm(outDir + '/index.html'));
+        } catch (e3) { return { ok: false, error: 'Error: vite build: ' + (e3 && e3.message ? e3.message : String(e3)) }; }
+    }
+    miloVfsSave(obj2);
+    return { ok: true, outDir: outDir, files: built, modules: totalModules };
+}
+async function miloExecVite(input) {
+    var args = Array.isArray(input) ? input.slice() : miloShellSplit(input || '');
+    var sub = 'dev', root = null, port = 0, host = 'localhost', outDir = null, minify = false, spa = true;
+    var subNames = ['dev', 'build', 'preview', 'serve', 'optimize'];
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (a === '--version' || a === '-v') return 'vite/5.4.0-milo';
+        if (a === '--port' || a === '-p') { port = parseInt(args[++i], 10) || 0; continue; }
+        if (a.indexOf('--port=') === 0) { port = parseInt(a.slice(7), 10) || 0; continue; }
+        if (a === '--host') { host = (args[i + 1] && args[i + 1].charAt(0) !== '-') ? args[++i] : '0.0.0.0'; continue; }
+        if (a === '--outDir' || a === '--out-dir') { outDir = args[++i]; continue; }
+        if (a.indexOf('--outDir=') === 0) { outDir = a.slice(9); continue; }
+        if (a === '--minify') { minify = true; continue; }
+        if (a === '--spa') { spa = true; continue; }
+        if (a === '--mode' || a === '--base' || a === '--config' || a === '--logLevel') { i++; continue; }
+        if (a.indexOf('--') === 0) continue;
+        if (!root && subNames.indexOf(a) >= 0 && sub === 'dev') { sub = a; continue; }
+        if (!root) root = a;
+    }
+    if (sub === 'optimize') sub = 'build';
+    var cwd = miloVfsNorm(miloVfsCwd || '/');
+    var rootAbs = root ? miloResolveFrom(cwd, root) : cwd;
+    var obj = miloVfsLoad();
+    if (sub === 'build') {
+        if (!obj[rootAbs] || obj[rootAbs].type !== 'dir') return 'Error: vite build: root folder not found: ' + rootAbs;
+        var bres = miloViteBuild(rootAbs, outDir, { minify: minify });
+        if (!bres.ok) return bres.error;
+        return 'vite v5.4.0 building for production...\n✓ ' + bres.modules + ' modules transformed.\ndist/index.html  ' + bres.outDir + '\nBuilt ' + bres.files.length + ' file' + (bres.files.length === 1 ? '' : 's') + ' -> ' + bres.outDir + ' (' + bres.files.join(', ') + ').';
+    }
+    if (sub === 'preview') {
+        var prevRoot = outDir ? miloResolveFrom(cwd, outDir) : miloVfsNorm((rootAbs === '/' ? '' : rootAbs) + '/dist');
+        if (!obj[prevRoot] || obj[prevRoot].type !== 'dir') return 'Error: vite preview: dist folder not found: ' + prevRoot + '. Run vite build first.';
+        var pport = miloPickServerPort(port || 4173);
+        if (pport < 0) return 'Error: vite preview: port ' + (port || 4173) + ' is already in use.';
+        var pid = miloJobSeq++;
+        var psrv = { id: pid, type: 'server', kind: 'vite-preview', running: true, root: prevRoot, port: pport, host: host || 'localhost', spa: true, started: Date.now(), requests: [], url: 'http://localhost:' + pport };
+        miloServers.push(psrv);
+        return 'vite v5.4.0 preview server\n  ➜  Local:   http://localhost:' + pport + '/\n  Previewing ' + prevRoot + ' (virtual server id ' + pid + ')';
+    }
+    if (!obj[rootAbs] || obj[rootAbs].type !== 'dir') return 'Error: vite: root folder not found: ' + rootAbs;
+    var dport = miloPickServerPort(port || 5173);
+    if (dport < 0) return 'Error: vite: port ' + (port || 5173) + ' is already in use.';
+    var sid = miloJobSeq++;
+    var srv = { id: sid, type: 'server', kind: 'vite', mode: 'dev', running: true, root: rootAbs, port: dport, host: host || 'localhost', spa: !!spa, started: Date.now(), requests: [], url: 'http://localhost:' + dport };
+    miloServers.push(srv);
+    var wid = miloJobSeq++;
+    var w = { id: wid, type: 'watch', kind: 'vite', active: true, busy: false, root: rootAbs, serverId: sid, server: srv, builds: 0, reloads: 0, started: Date.now(), lastError: null };
+    miloWatchers.push(w);
+    return 'vite v5.4.0 dev server ready in 60 ms\n\n  Local:   http://localhost:' + dport + '/\n  Serving ' + rootAbs + ' (virtual server id ' + sid + ', watch id ' + wid + ')\n  HMR through VFS save hook is active.';
+}
+
+function miloMetaTargets(obj, paths, recursive) {
+    var out = [], errors = [];
+    for (var i = 0; i < paths.length; i++) {
+        var raw = paths[i];
+        var abs = miloResolveFrom(miloVfsCwd, raw);
+        if (!obj[abs]) { errors.push('Error: no such file or directory: ' + raw); continue; }
+        out.push(abs);
+        if (recursive && obj[abs].type === 'dir') {
+            var kids = miloVfsListEntries(abs, obj);
+            for (var k = 0; k < kids.length; k++) if (kids[k] !== abs) out.push(kids[k]);
+        }
+    }
+    return { targets: out, errors: errors };
+}
+function miloModeParse(spec, curMode) {
+    spec = String(spec || '').trim();
+    if (/^[0-7]{3,4}$/.test(spec)) return parseInt(spec, 8);
+    var mode = curMode;
+    var re = /([ugoa]*)([+\-=])([rwxXst]*)/g, m, matched = false;
+    while ((m = re.exec(spec)) !== null) {
+        matched = true;
+        var who = m[1] || 'a', op = m[2], perms = m[3];
+        var bits = 0;
+        if (perms.indexOf('r') >= 0) bits |= 4;
+        if (perms.indexOf('w') >= 0) bits |= 2;
+        if (perms.indexOf('x') >= 0 || perms.indexOf('X') >= 0) bits |= 1;
+        var masks = [];
+        if (who.indexOf('a') >= 0 || who.indexOf('u') >= 0) masks.push(6);
+        if (who.indexOf('a') >= 0 || who.indexOf('g') >= 0) masks.push(3);
+        if (who.indexOf('a') >= 0 || who.indexOf('o') >= 0) masks.push(0);
+        for (var mi = 0; mi < masks.length; mi++) {
+            var shift = masks[mi];
+            var cur = (mode >> shift) & 7;
+            var next = op === '+' ? (cur | bits) : (op === '-' ? (cur & ~bits) : bits);
+            mode = (mode & ~(7 << shift)) | (next << shift);
+        }
+    }
+    return matched ? mode : null;
+}
+function miloExecChmod(input) {
+    var args = Array.isArray(input) ? input.slice() : miloShellSplit(input || '');
+    var recursive = false, modeSpec = null, paths = [];
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (a === '-R' || a === '--recursive') { recursive = true; continue; }
+        if (a === '-v' || a === '--verbose' || a === '-c' || a === '--changes') continue;
+        if (modeSpec == null) modeSpec = a; else paths.push(a);
+    }
+    if (modeSpec == null || !paths.length) return 'Error: usage: chmod [-R] <mode> <path...>';
+    var obj = miloVfsLoad();
+    var mt = miloMetaTargets(obj, paths, recursive);
+    if (!mt.targets.length) return mt.errors.join('\n') || 'Error: chmod: no such path.';
+    var changed = [], badMode = false;
+    for (var ti = 0; ti < mt.targets.length; ti++) {
+        var p = mt.targets[ti];
+        var ent = obj[p];
+        if (!ent) continue;
+        var cur = ent.mode != null ? ent.mode : (ent.type === 'dir' ? 493 : 420);
+        var nm = miloModeParse(modeSpec, cur);
+        if (nm == null) { badMode = true; break; }
+        ent.mode = nm;
+        changed.push(p);
+    }
+    if (badMode) return 'Error: invalid mode: ' + modeSpec;
+    miloVfsSave(obj);
+    var out = [];
+    if (changed.length === 1) out.push('Changed mode of ' + changed[0] + ' to ' + obj[changed[0]].mode.toString(8).padStart(4, '0') + '.');
+    else {
+        out.push('Changed mode of ' + changed.length + ' path(s):');
+        for (var ci = 0; ci < changed.length && ci < 20; ci++) out.push('  ' + changed[ci] + ' -> ' + obj[changed[ci]].mode.toString(8).padStart(4, '0'));
+    }
+    return out.concat(mt.errors).join('\n');
+}
+function miloExecChown(input) {
+    var args = Array.isArray(input) ? input.slice() : miloShellSplit(input || '');
+    var recursive = false, spec = null, paths = [];
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (a === '-R' || a === '--recursive') { recursive = true; continue; }
+        if (a === '-v' || a === '--verbose' || a === '-c' || a === '--changes' || a === '-h') continue;
+        if (spec == null) spec = a; else paths.push(a);
+    }
+    if (spec == null || !paths.length) return 'Error: usage: chown [-R] <owner[:group]> <path...>';
+    var parts = String(spec).split(':');
+    var owner = parts[0] || null, group = parts.length > 1 ? (parts[1] || null) : null;
+    if (!owner && !group) return 'Error: invalid owner: ' + spec;
+    var obj = miloVfsLoad();
+    var mt = miloMetaTargets(obj, paths, recursive);
+    if (!mt.targets.length) return mt.errors.join('\n') || 'Error: chown: no such path.';
+    for (var ti = 0; ti < mt.targets.length; ti++) {
+        var ent = obj[mt.targets[ti]];
+        if (!ent) continue;
+        if (owner) ent.owner = owner;
+        if (group) ent.group = group;
+        if (!ent.owner) ent.owner = 'helios';
+        if (!ent.group) ent.group = 'helios';
+    }
+    miloVfsSave(obj);
+    var first = obj[mt.targets[0]];
+    var label = (owner || first.owner) + ':' + (group || first.group);
+    if (mt.targets.length === 1) return 'Changed owner of ' + mt.targets[0] + ' to ' + label + '.';
+    return 'Changed owner of ' + mt.targets.length + ' path(s) to ' + label + ':' + mt.targets.slice(0, 20).map(function (p) { return '\n  ' + p; }).join('') + (mt.errors.length ? '\n' + mt.errors.join('\n') : '');
+}
+function miloExecTouch(input) {
+    var args = Array.isArray(input) ? input.slice() : miloShellSplit(input || '');
+    var noCreate = false, dateMs = null, paths = [];
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (a === '-c' || a === '--no-create') { noCreate = true; continue; }
+        if (a === '-a' || a === '-m' || a === '--no-dereference') continue;
+        if ((a === '-d' || a === '--date') && args[i + 1]) { var dt = new Date(args[++i]); if (!isNaN(dt.getTime())) dateMs = dt.getTime(); continue; }
+        if (a === '-t' && args[i + 1]) { i++; continue; }
+        if (a.indexOf('-') === 0 && a.length > 1) continue;
+        paths.push(a);
+    }
+    if (!paths.length) return 'Error: usage: touch <file...>';
+    var obj = miloVfsLoad();
+    var touched = [], errors = [];
+    for (var pi = 0; pi < paths.length; pi++) {
+        var abs = miloResolveFrom(miloVfsCwd, paths[pi]);
+        var ent = obj[abs];
+        if (ent) {
+            var ms = dateMs != null ? dateMs : Date.now();
+            if (ent.mtime && ms <= ent.mtime && dateMs == null) ms = ent.mtime + 1;
+            if (!ent.mode) ent.mode = ent.type === 'dir' ? 493 : 420;
+            if (!ent.owner) ent.owner = 'helios';
+            if (!ent.group) ent.group = 'helios';
+            ent.mtime = ms;
+            touched.push(abs);
+        } else if (!noCreate) {
+            var par = miloVfsParent(abs);
+            if (!obj[par] || obj[par].type !== 'dir') { errors.push('Error: parent folder does not exist: ' + par); continue; }
+            obj[abs] = { type: 'file', content: '', mode: 420, owner: 'helios', group: 'helios', mtime: dateMs != null ? dateMs : Date.now() };
+            touched.push(abs);
+        }
+    }
+    if (touched.length) miloVfsSave(obj);
+    var out = [];
+    if (touched.length === 1) out.push('Touched ' + touched[0]);
+    else if (touched.length > 1) out.push('Touched ' + touched.length + ' path(s): ' + touched.join(', '));
+    out = out.concat(errors);
+    if (!out.length) return 'Error: touch: no paths touched.';
+    return out.join('\n');
+}
+function miloHumanSize(n) {
+    n = Number(n) || 0;
+    if (n < 1024) return n + 'B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1).replace(/\.0$/, '') + 'K';
+    if (n < 1024 * 1024 * 1024) return (n / (1024 * 1024)).toFixed(1).replace(/\.0$/, '') + 'M';
+    return (n / (1024 * 1024 * 1024)).toFixed(2) + 'G';
+}
+function miloEnvSnapshot(extra) {
+    var o = Object.assign({}, miloEnvVars);
+    o.PWD = miloVfsCwd || '/';
+    if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
+    return o;
+}
+function miloEnvLines(extra) {
+    var env = miloEnvSnapshot(extra);
+    return Object.keys(env).sort().map(function (k) { return k + '=' + env[k]; }).join('\n');
+}
+function miloExecEnv(input) {
+    var args = Array.isArray(input) ? input.slice() : miloShellSplit(input || '');
+    var overrides = {}, cmdParts = [];
+    var i = 0;
+    for (; i < args.length; i++) {
+        var a = args[i];
+        if (a === '-i' || a === '--ignore-environment') continue;
+        if (a === '-u' && args[i + 1]) { i++; continue; }
+        var eq = a.indexOf('=');
+        if (eq > 0 && !cmdParts.length && /^[A-Za-z_][A-Za-z0-9_]*$/.test(a.slice(0, eq))) { overrides[a.slice(0, eq)] = a.slice(eq + 1); continue; }
+        cmdParts.push(a);
+    }
+    if (cmdParts.length) {
+        var saved = {};
+        Object.keys(overrides).forEach(function (k) { saved[k] = miloEnvVars[k]; miloEnvVars[k] = overrides[k]; });
+        return executeRunCommand({ command: cmdParts.join(' ') }).then(function (out) {
+            Object.keys(overrides).forEach(function (k) { if (saved[k] === undefined) delete miloEnvVars[k]; else miloEnvVars[k] = saved[k]; });
+            return out;
+        });
+    }
+    return miloEnvLines(overrides);
+}
+function miloExecExport(input) {
+    var args = Array.isArray(input) ? input.slice() : miloShellSplit(input || '');
+    if (!args.length) return miloEnvLines();
+    var out = [];
+    for (var i = 0; i < args.length; i++) {
+        var eq = args[i].indexOf('=');
+        if (eq > 0) {
+            var key = args[i].slice(0, eq);
+            if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) { miloEnvVars[key] = args[i].slice(eq + 1); out.push('export ' + key + '=' + miloEnvVars[key]); }
+        } else if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(args[i])) out.push('export ' + args[i] + '=' + (miloEnvVars[args[i]] != null ? miloEnvVars[args[i]] : ''));
+    }
+    return out.join('\n') || miloEnvLines();
+}
+function miloExecDf() {
+    var used = 0;
+    try { used += (localStorage.getItem(MILO_VFS_KEY) || '').length; } catch (e) {}
+    try { used += (localStorage.getItem(MILO_GIT_KEY) || '').length; } catch (e) {}
+    try { used += (localStorage.getItem(MILO_TS_CACHE_KEY) || '').length; } catch (e) {}
+    used = miloTextBytes('x'.repeat(0)).length + used;
+    var total = 5 * 1024 * 1024;
+    var avail = Math.max(0, total - used);
+    var pct = total ? Math.min(100, Math.round(used / total * 100)) : 0;
+    var lines = [
+        'Filesystem      Size  Used Avail Use% Mounted on',
+        'milo-vfs       ' + miloHumanSize(total).padStart(5) + ' ' + miloHumanSize(used).padStart(5) + ' ' + miloHumanSize(avail).padStart(5) + ' ' + (pct + '%').padStart(4) + ' /'
+    ];
+    return lines.join('\n');
+}
+function miloExecDu(input) {
+    var args = Array.isArray(input) ? input.slice() : miloShellSplit(input || '');
+    var human = false, paths = [];
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (a === '-h' || a === '--human-readable') { human = true; continue; }
+        if (a === '-s' || a === '--summarize' || a === '-a' || a === '-k' || a === '-c' || a === '-sh' || a === '-hs') { if (a === '-sh' || a === '-hs') human = true; continue; }
+        if (a.charAt(0) === '-' && a.length > 1) continue;
+        paths.push(a);
+    }
+    if (!paths.length) paths.push(miloVfsCwd || '/');
+    var obj = miloVfsLoad();
+    var lines = [];
+    for (var pi = 0; pi < paths.length; pi++) {
+        var abs = miloResolveFrom(miloVfsCwd, paths[pi]);
+        if (!obj[abs]) { lines.push('du: cannot access \'' + paths[pi] + '\': No such file or directory'); continue; }
+        var size;
+        if (obj[abs].type === 'file') size = miloVfsEntrySize(obj[abs]);
+        else size = miloVfsDirSize(obj, abs);
+        lines.push((human ? miloHumanSize(size) : String(size)) + '\t' + abs);
+    }
+    return lines.join('\n') || '0\t';
+}
+function miloExecPs() {
+    var lines = ['PID   TYPE     STATUS    COMMAND'];
+    for (var i = 0; i < miloJobs.length; i++) {
+        var j = miloJobs[i];
+        lines.push(String(j.id).padEnd(5) + ' job      ' + String(j.status || 'running').padEnd(9) + ' ' + j.command);
+    }
+    for (var s = 0; s < miloServers.length; s++) {
+        var sv = miloServers[s];
+        if (!sv.running) continue;
+        lines.push(String(sv.id).padEnd(5) + ' server   ' + 'running'.padEnd(9) + ' http://localhost:' + sv.port + ' -> ' + sv.root + ' (' + sv.kind + ')');
+    }
+    for (var w = 0; w < miloWatchers.length; w++) {
+        var wc = miloWatchers[w];
+        if (!wc.active) continue;
+        var desc = wc.kind === 'esbuild' ? ('esbuild ' + (wc.entry || '') + ' -> ' + (wc.outfile || '') + ' (builds: ' + (wc.builds || 0) + ')') : (wc.kind + ' ' + (wc.root || '') + ' (reloads: ' + (wc.reloads || 0) + ')');
+        lines.push(String(wc.id).padEnd(5) + ' watch    ' + 'running'.padEnd(9) + ' ' + desc);
+    }
+    if (lines.length === 1) return 'No processes.';
+    return lines.join('\n');
+}
+function miloKillProcess(id) {
+    var i;
+    for (i = 0; i < miloJobs.length; i++) {
+        if (miloJobs[i].id === id) {
+            miloJobs[i].cancelled = true;
+            miloJobs[i].status = 'cancelled';
+            miloJobs[i].output = 'Cancelled.';
+            return 'job';
+        }
+    }
+    for (i = 0; i < miloServers.length; i++) {
+        if (miloServers[i].id === id) {
+            var srv = miloServers[i];
+            srv.running = false;
+            srv.stoppedAt = Date.now();
+            for (var w = 0; w < miloWatchers.length; w++) if (miloWatchers[w].kind === 'vite' && miloWatchers[w].serverId === id) miloWatchers[w].active = false;
+            return 'server';
+        }
+    }
+    for (i = 0; i < miloWatchers.length; i++) {
+        if (miloWatchers[i].id === id) {
+            var wc = miloWatchers[i];
+            wc.active = false;
+            if (wc.kind === 'vite' && wc.server) wc.server.running = false;
+            return 'watch';
+        }
+    }
+    return null;
+}
+function miloExecKill(input) {
+    var args = Array.isArray(input) ? input.slice() : miloShellSplit(input || '');
+    var ids = [];
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (/^-\w+$/.test(a)) continue;
+        var n = parseInt(a, 10);
+        if (!isNaN(n)) ids.push(n);
+    }
+    if (!ids.length) return 'Error: usage: kill <pid...>';
+    var out = [];
+    for (var k = 0; k < ids.length; k++) {
+        var kind = miloKillProcess(ids[k]);
+        if (kind) out.push('Killed ' + ids[k] + ' (' + kind + ')');
+        else out.push('Error: no such process: ' + ids[k]);
+    }
+    return out.join('\n');
+}
+
+async function miloExecNodeCli(input) {
+    var args = Array.isArray(input) ? input.slice() : miloShellSplit(input || '');
+    if (!args.length) return 'Error: node: missing script. Usage: node <file.js> [args] or node -e "code"';
+    if (args[0] === '-v' || args[0] === '--version') return 'v20.0.0-milo';
+    if (args[0] === '-e' || args[0] === '--eval') {
+        var code = args[1] || '';
+        if (!code) return 'Error: node: -e needs code.';
+        return await miloNodeEval(code, '/eval.js', args.slice(2));
+    }
+    if (args[0] === '-h' || args[0] === '--help') return 'Usage: node [file.js] [args] | node -e "code"';
+    var file = args[0], rest = args.slice(1);
+    var abs = miloResolveFrom(miloVfsCwd, file);
+    var obj = miloVfsLoad();
+    if (!obj[abs] || obj[abs].type !== 'file') {
+        var res = miloNodeResolveFile(abs);
+        if (!res) return 'Error: node: Cannot find module \'' + file + '\'';
+        abs = res; obj = miloVfsLoad();
+    }
+    var content = String(obj[abs].content == null ? '' : obj[abs].content);
+    if (miloIsDataUrl(content)) content = miloBytesText(miloDataUrlBytes(content));
+    return await miloNodeEval(content, abs, rest);
+}
+function miloWildcardRegex(glob) {
+    return new RegExp('^' + String(glob).replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$');
+}
+function miloExecRg(input, stdin) {
+    var args = Array.isArray(input) ? input.slice() : miloShellSplit(input || '');
+    var ignoreCase = false, fixed = false, filesOnly = false, countOnly = false, invert = false, listFiles = false, glob = null, pattern = null, paths = [];
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (a === '-i' || a === '--ignore-case') { ignoreCase = true; continue; }
+        if (a === '-F' || a === '--fixed-strings') { fixed = true; continue; }
+        if (a === '-l' || a === '--files-with-matches') { filesOnly = true; continue; }
+        if (a === '-c' || a === '--count') { countOnly = true; continue; }
+        if (a === '-v' || a === '--invert-match') { invert = true; continue; }
+        if (a === '--files') { listFiles = true; continue; }
+        if (a === '-n' || a === '--line-number' || a === '-H' || a === '--with-filename' || a === '--no-heading' || a === '-S' || a === '--smart-case' || a === '-N' || a === '--no-line-number' || a === '--color' || a === '--color=never' || a === '--hidden') continue;
+        if ((a === '-g' || a === '--glob') && args[i + 1]) { glob = args[++i]; continue; }
+        if (a.indexOf('--glob=') === 0) { glob = a.slice(7); continue; }
+        if ((a === '-e' || a === '--regexp') && args[i + 1]) { pattern = args[++i]; continue; }
+        if (a.charAt(0) === '-' && a.length > 1 && pattern != null) continue;
+        if (pattern == null) pattern = a; else paths.push(a);
+    }
+    var obj = miloVfsLoad();
+    var cwd = miloVfsNorm(miloVfsCwd || '/');
+    if (listFiles) {
+        var root0 = paths.length ? miloResolveFrom(cwd, paths[0]) : cwd;
+        var fl = miloVfsListFiles(root0, obj);
+        if (glob) { var gre0 = miloWildcardRegex(glob); fl = fl.filter(function (f) { return gre0.test(f); }); }
+        return fl.length ? fl.join('\n') : 'No matches.';
+    }
+    if (pattern == null) return 'Error: rg: pattern required.';
+    var re = null;
+    if (!fixed) { try { re = new RegExp(pattern, ignoreCase ? 'i' : ''); } catch (e) { re = null; } }
+    function matchLine(line) {
+        if (re) return re.test(line);
+        return ignoreCase ? line.toLowerCase().indexOf(String(pattern).toLowerCase()) >= 0 : line.indexOf(String(pattern)) >= 0;
+    }
+    var useStdin = stdin != null && stdin !== '' && (!paths.length || paths[0] === '-');
+    if (useStdin) {
+        var slines = String(stdin).split('\n');
+        var sout = [], sc = 0;
+        for (var si = 0; si < slines.length; si++) {
+            var sm = matchLine(slines[si]);
+            if (invert) sm = !sm;
+            if (sm) { sc++; if (!countOnly && !filesOnly) sout.push((si + 1) + ': ' + slines[si]); }
+        }
+        if (countOnly) return String(sc);
+        if (filesOnly) return sc ? 'stdin' : 'No matches.';
+        return sout.length ? sout.join('\n') : 'No matches.';
+    }
+    var files = [];
+    if (!paths.length) files = miloVfsListFiles(cwd, obj);
+    else {
+        var seen = {};
+        for (var pi = 0; pi < paths.length; pi++) {
+            var rp = miloResolveFrom(cwd, paths[pi]);
+            var list = miloVfsListFiles(rp, obj);
+            for (var li = 0; li < list.length; li++) if (!seen[list[li]]) { seen[list[li]] = 1; files.push(list[li]); }
+        }
+    }
+    if (glob) { var gre = miloWildcardRegex(glob); files = files.filter(function (f) { return gre.test(f) || gre.test(f.split('/').pop()); }); }
+    var out = [];
+    for (var fi = 0; fi < files.length; fi++) {
+        var fp = files[fi];
+        var ent = obj[fp];
+        if (!ent || ent.type !== 'file') continue;
+        var rd = miloVfsReadBytes(fp, obj);
+        if (rd.mime && !miloMimeIsText(rd.mime) && !/\.(txt|md|json|js|ts|css|html?|svg|xml|csv|ya?ml)$/i.test(fp)) continue;
+        var lines = rd.text.split('\n');
+        var count = 0;
+        for (var ln = 0; ln < lines.length; ln++) {
+            var mm = matchLine(lines[ln]);
+            if (invert) mm = !mm;
+            if (mm) {
+                count++;
+                if (!countOnly && !filesOnly) out.push(fp + ':' + (ln + 1) + ': ' + lines[ln]);
+            }
+        }
+        if (countOnly && count) out.push(fp + ':' + count);
+        if (filesOnly && count) out.push(fp);
+    }
+    return out.length ? out.join('\n') : 'No matches.';
+}
+function miloExecDiff(input) {
+    var args = Array.isArray(input) ? input.slice() : miloShellSplit(input || '');
+    var brief = false, files = [];
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (a === '--brief' || a === '-q') { brief = true; continue; }
+        if (a === '-u' || a === '--unified' || a === '-N' || a === '--new-file' || a === '-r' || a === '--recursive' || a === '-a') continue;
+        if (a.charAt(0) === '-' && a.length > 1) continue;
+        files.push(a);
+    }
+    if (files.length < 2) return 'Error: usage: diff [-u] <file1> <file2>';
+    var obj = miloVfsLoad();
+    var p1 = miloResolveFrom(miloVfsCwd, files[0]), p2 = miloResolveFrom(miloVfsCwd, files[1]);
+    var r1 = miloVfsReadBytes(p1, obj), r2 = miloVfsReadBytes(p2, obj);
+    if (!r1.ok) return r1.error;
+    if (!r2.ok) return r2.error;
+    if (brief) return (r1.bytes.length === r2.bytes.length && r1.text === r2.text) ? 'Files ' + files[0] + ' and ' + files[1] + ' are identical' : 'Files ' + files[0] + ' and ' + files[1] + ' differ';
+    var d = miloUnifiedDiff(r1.text, r2.text, files[0], files[1]);
+    return d || 'Files ' + files[0] + ' and ' + files[1] + ' are identical.';
+}
+async function miloExecAria2c(input) {
+    var args = Array.isArray(input) ? input.slice() : miloShellSplit(input || '');
+    var outName = null, dir = null, x = 4, urls = [];
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if ((a === '-o' || a === '--out') && args[i + 1]) { outName = args[++i]; continue; }
+        if (a.indexOf('--out=') === 0) { outName = a.slice(6); continue; }
+        if ((a === '-d' || a === '--dir') && args[i + 1]) { dir = args[++i]; continue; }
+        if (a.indexOf('--dir=') === 0) { dir = a.slice(6); continue; }
+        if ((a === '-x' || a === '-s' || a === '-j' || a === '-k') && args[i + 1]) { var v = parseInt(args[++i], 10); if (!isNaN(v) && (a === '-x' || a === '-s')) x = v; continue; }
+        if (a === '-q' || a === '--quiet' || a === '-c' || a === '--continue' || a === '--allow-overwrite=true' || a === '--auto-file-renaming=false' || a === '-V' || a === '--check-certificate=false') continue;
+        if (a.charAt(0) === '-' && a.length > 1) continue;
+        urls.push(a);
+    }
+    if (!urls.length) return 'Error: aria2c: usage: aria2c <url> [-o out] [-d dir] [-x N]';
+    var cwd = miloVfsNorm(miloVfsCwd || '/');
+    var lines = [];
+    for (var ui = 0; ui < urls.length; ui++) {
+        var url = urls[ui];
+        var baseDir = dir ? miloResolveFrom(cwd, dir) : cwd;
+        var fn = outName || (String(url).split(/[?#]/)[0].split('/').pop() || 'index.html');
+        if (urls.length > 1 && !outName) fn = String(url).split(/[?#]/)[0].split('/').pop() || ('file' + ui);
+        var dest = miloVfsNorm((baseDir === '/' ? '' : baseDir) + '/' + fn);
+        var pendingObj = miloVfsLoad();
+        var pdir = miloVfsParent(dest);
+        if (!pendingObj[pdir] || pendingObj[pdir].type !== 'dir') {
+            var mk = miloVfsEnsureDir(pendingObj, pdir);
+            if (mk && mk.error) return mk.error;
+            miloVfsSave(pendingObj);
+        }
+        var local = miloLocalFetch(url);
+        if (local) {
+            if (!local.ok) { lines.push('Error: aria2c: HTTP ' + local.status + ' for ' + url); continue; }
+            var lw = miloVfsWriteSmart(dest, local.bytes, local.contentType);
+            if (!lw.ok) return lw.error;
+            lines.push('[#1] DOWNLOADED ' + url + ' -> ' + dest + ' (' + lw.bytes.length + ' bytes, local server)');
+            continue;
+        }
+        var dl = await miloAriaDownload(url, { connections: x, splits: x });
+        if (!dl.ok) { lines.push('Error: aria2c failed: ' + dl.error + ' (' + url + ')'); continue; }
+        var dw = miloVfsWriteSmart(dest, dl.bytes, miloMimeLookup(dest));
+        if (!dw.ok) return dw.error;
+        lines.push('[#1] DOWNLOADED ' + url + ' -> ' + dest + ' (' + dl.bytes.length + ' bytes, ' + (dl.parts || 1) + ' connection' + ((dl.parts || 1) === 1 ? '' : 's') + (dl.fallback ? ', fallback' : ', range') + ')');
+    }
+    return lines.join('\n');
+}
+
+function miloQuoteArg(s) {
+    s = String(s == null ? '' : s);
+    return /\s|["'\\]/.test(s) ? '"' + s.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"' : s;
+}
+function miloBuildToolCommand(tool, raw) {
+    var t = String(tool || '');
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+        if (t === 'optimize') {
+            var parts = [t, miloQuoteArg(raw.path || raw.file || '')];
+            if (raw.out || raw.output) parts.push('--out', miloQuoteArg(raw.out || raw.output));
+            if (raw.quality != null) parts.push('--quality', String(raw.quality));
+            if (raw.resize) parts.push('--resize', miloQuoteArg(raw.resize));
+            if (raw.format) parts.push('--format', miloQuoteArg(raw.format));
+            return parts.join(' ').trim();
+        }
+        if (t === 'serve') {
+            var sp = [t];
+            if (raw.path || raw.root || raw.dir) sp.push(miloQuoteArg(raw.path || raw.root || raw.dir));
+            if (raw.port != null) sp.push('--port', String(raw.port));
+            if (raw.spa) sp.push('--spa');
+            return sp.join(' ');
+        }
+        if (raw.args != null) return (t + ' ' + String(raw.args)).trim();
+        if (raw.command != null) return String(raw.command);
+        if (Array.isArray(raw.argv)) return (t + ' ' + raw.argv.map(miloQuoteArg).join(' ')).trim();
+        if (raw.path != null) return (t + ' ' + miloQuoteArg(raw.path)).trim();
+        return t;
+    }
+    if (raw == null) return t;
+    return (t + ' ' + String(raw)).trim();
+}
+function miloCommandFromArgs(input) {
+    if (typeof input === 'string') return input;
+    if (!input || typeof input !== 'object') return '';
+    if (typeof input.command === 'string') return input.command;
+    if (typeof input.cmd === 'string') return input.cmd;
+    if (typeof input.tool === 'string') return miloBuildToolCommand(input.tool, input.args);
+    if (typeof input.args === 'string') return input.args;
+    if (Array.isArray(input.argv)) return input.argv.join(' ');
+    return '';
+}
+async function executeRunCommand(input) {
+    var cmd = String(miloCommandFromArgs(input) == null ? '' : miloCommandFromArgs(input)).trim();
+    if (!cmd) return 'Error: empty command.';
+    var bg = miloStripTrailingBg(cmd);
+    if (bg.background) {
+        var jobCmd = bg.cmd;
+        if (!jobCmd) return 'Error: empty command.';
+        var id = miloJobSeq++;
+        var job = { id: id, type: 'job', command: jobCmd, status: 'running', started: Date.now(), output: null, cancelled: false, promise: null };
+        miloJobs.push(job);
+        job.promise = (async function () {
+            try {
+                var out = await miloExecLine(jobCmd);
+                if (job.cancelled) { job.status = 'cancelled'; job.output = 'Cancelled.'; }
+                else if (/^Error/i.test(String(out))) { job.status = 'error'; job.output = out; }
+                else { job.status = 'done'; job.output = out; }
+            } catch (e) { job.status = 'error'; job.output = 'Error: ' + (e && e.message ? e.message : String(e)); }
+        })();
+        return 'Started background job ' + id + ': ' + jobCmd;
+    }
+    return await miloExecLine(cmd);
+}
+async function miloExecLine(cmd) {
+    var redir = miloExtractRedir(cmd);
+    if (redir && redir.error) return redir.error;
+    var runCmd = redir ? redir.cmd : cmd;
+    var out = runCmd ? await miloExecPipeline(runCmd) : '';
+    if (redir) {
+        var p = miloVfsNorm(redir.path);
+        if (p === '/') return 'Error: cannot redirect to root.';
+        var obj = miloVfsLoad();
+        var par = miloVfsParent(p);
+        if (!obj[par] || obj[par].type !== 'dir') {
+            var mk = miloVfsEnsureDir(obj, par);
+            if (mk && mk.error) return mk.error;
+            miloVfsSave(obj);
+            obj = miloVfsLoad();
+        }
+        out = String(out == null ? '' : out);
+        if (redir.op === '>>') {
+            var prev = obj[p] && obj[p].type === 'file' ? String(obj[p].content == null ? '' : obj[p].content) : '';
+            if (prev && !/\n$/.test(prev) && out) out = prev + '\n' + out;
+            else out = prev + out;
+            var w = miloVfsWriteTextObj(obj, p, out);
+            if (w.error) return w.error;
+            miloVfsSave(obj);
+            return 'Appended ' + out.length + ' chars to ' + p + '.';
+        }
+        var w2 = miloVfsWriteTextObj(obj, p, out);
+        if (w2.error) return w2.error;
+        miloVfsSave(obj);
+        return 'Wrote ' + out.length + ' chars to ' + p + '.';
+    }
+    return out;
+}
+async function miloExecPipeline(cmd) {
+    var parts = miloSplitPipes(cmd);
+    if (!parts.length) return '';
+    if (parts.length === 1) return await miloRunStage(parts[0], null, false);
+    var stdin = null;
+    for (var i = 0; i < parts.length; i++) {
+        var out = await miloRunStage(parts[i], stdin, true);
+        stdin = String(out == null ? '' : out);
+    }
+    return stdin;
+}
+function miloModeText(entry) {
+    var isDir = entry.type === 'dir';
+    var mode = entry.mode != null ? entry.mode : (isDir ? 493 : 420);
+    var s = isDir ? 'd' : '-';
+    var letters = ['r', 'w', 'x'];
+    for (var g = 2; g >= 0; g--) for (var b = 2; b >= 0; b--) s += ((mode >> (g * 3 + b)) & 1) ? letters[2 - b] : '-';
+    return s;
+}
+function miloStageLs(args) {
+    var long = false, all = false, paths = [];
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (a === '-l' || a === '-la' || a === '-al' || a === '-lh' || a === '-lah') { long = true; if (a.indexOf('a') >= 0) all = true; continue; }
+        if (a === '-a' || a === '-A' || a === '--all') { all = true; continue; }
+        if (a === '-1' || a === '-h' || a === '--human-readable') continue;
+        if (a.charAt(0) === '-' && a.length > 1) continue;
+        paths.push(a);
+    }
+    if (!paths.length) paths.push('.');
+    var obj = miloVfsLoad();
+    var out = [];
+    for (var pi = 0; pi < paths.length; pi++) {
+        var abs = miloResolveFrom(miloVfsCwd, paths[pi]);
+        var ent = obj[abs];
+        if (!ent) { out.push('ls: cannot access \'' + paths[pi] + '\': No such file or directory'); continue; }
+        if (ent.type === 'file') {
+            if (long) out.push(miloModeText(ent) + ' ' + (ent.owner || 'helios') + ':' + (ent.group || 'helios') + ' ' + String(miloVfsEntrySize(ent)).padStart(7) + ' ' + new Date(ent.mtime || Date.now()).toISOString().slice(0, 16).replace('T', ' ') + ' ' + abs.split('/').pop());
+            else out.push(abs.split('/').pop());
+            continue;
+        }
+        var names = [];
+        for (var k in obj) if (k !== abs && miloVfsParent(k) === abs) names.push(k.slice(abs === '/' ? 1 : abs.length + 1));
+        names.sort();
+        if (paths.length > 1) out.push(abs + ':');
+        for (var ni = 0; ni < names.length; ni++) {
+            var nm = names[ni];
+            if (!all && nm.charAt(0) === '.') continue;
+            var full = miloVfsNorm((abs === '/' ? '' : abs) + '/' + nm);
+            var ce = obj[full] || {};
+            if (long) out.push(miloModeText(ce) + ' ' + (ce.owner || 'helios') + ':' + (ce.group || 'helios') + ' ' + String(ce.type === 'dir' ? 4096 : miloVfsEntrySize(ce)).padStart(7) + ' ' + new Date(ce.mtime || Date.now()).toISOString().slice(0, 16).replace('T', ' ') + ' ' + nm + (ce.type === 'dir' ? '/' : ''));
+            else out.push(nm + (ce.type === 'dir' ? '/' : ''));
+        }
+        if (!names.length) out.push('(empty)');
+    }
+    return out.join('\n');
+}
+function miloStageMkdir(args) {
+    var rec = false, paths = [];
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (a === '-p' || a === '--parents') { rec = true; continue; }
+        if (a === '-v' || a === '--verbose' || a === '-m') { if (a === '-m') i++; continue; }
+        if (a.charAt(0) === '-' && a.length > 1) continue;
+        paths.push(a);
+    }
+    if (!paths.length) return 'Error: mkdir: missing operand.';
+    var obj = miloVfsLoad(), out = [], err = null, any = false;
+    for (var pi = 0; pi < paths.length; pi++) {
+        var p = miloResolveFrom(miloVfsCwd, paths[pi]);
+        if (p === '/') { if (!rec) out.push('Already exists: /'); continue; }
+        if (obj[p]) { if (rec) continue; err = 'Error: already exists: ' + p; break; }
+        if (rec) {
+            var r = miloVfsEnsureDir(obj, p);
+            if (r && r.error) { err = r.error; break; }
+            out.push('Created folder ' + p); any = true;
+        } else {
+            var par = miloVfsParent(p);
+            if (!obj[par] || obj[par].type !== 'dir') { err = 'Error: parent folder does not exist: ' + par; break; }
+            obj[p] = { type: 'dir', mode: 493, owner: 'helios', group: 'helios', mtime: Date.now() };
+            out.push('Created folder ' + p); any = true;
+        }
+    }
+    if (any) miloVfsSave(obj);
+    if (err && !out.length) return err;
+    return (err ? err + '\n' : '') + out.join('\n');
+}
+function miloStageRm(args) {
+    var rec = false, force = false, paths = [];
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (a.charAt(0) === '-' && a.length > 1 && a !== '--') {
+            if (a.indexOf('r') >= 0 || a.indexOf('R') >= 0 || a === '--recursive') rec = true;
+            if (a.indexOf('f') >= 0 || a === '--force') force = true;
+            continue;
+        }
+        paths.push(a);
+    }
+    if (!paths.length) return 'Error: rm: missing operand.';
+    var obj = miloVfsLoad(), removed = [], err = null;
+    for (var pi = 0; pi < paths.length; pi++) {
+        var abs = miloResolveFrom(miloVfsCwd, paths[pi]);
+        if (abs === '/') { err = 'Error: cannot delete root.'; break; }
+        var ent = obj[abs];
+        if (!ent) { if (force) continue; err = 'Error: not found: ' + abs; break; }
+        if (ent.type === 'dir' && !rec) {
+            var hasChild = false;
+            for (var k in obj) if (k !== abs && k.indexOf(abs + '/') === 0) { hasChild = true; break; }
+            if (hasChild) { err = 'Error: folder not empty: ' + abs; break; }
+        }
+        var keys = Object.keys(obj);
+        for (var ki = 0; ki < keys.length; ki++) if (keys[ki] === abs || keys[ki].indexOf(abs + '/') === 0) delete obj[keys[ki]];
+        removed.push(abs);
+    }
+    if (removed.length) miloVfsSave(obj);
+    if (err) return (removed.length ? 'Deleted ' + removed.join(', ') + '\n' : '') + err;
+    return removed.length ? 'Deleted ' + removed.join('\nDeleted ') : '';
+}
+function miloStageHeadTail(args, isTail, stdin) {
+    var n = 10, files = [];
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if ((a === '-n' || a === '--lines') && args[i + 1]) { n = parseInt(args[++i], 10) || 10; continue; }
+        if (/^-\d+$/.test(a)) { n = parseInt(a.slice(1), 10) || 10; continue; }
+        if (a === '-c' || a === '--bytes') { i++; continue; }
+        if (a.charAt(0) === '-' && a.length > 1) continue;
+        files.push(a);
+    }
+    var text;
+    if (!files.length || files[0] === '-') text = stdin != null ? String(stdin) : '';
+    else {
+        var rd = miloVfsReadBytes(miloResolveFrom(miloVfsCwd, files[0]));
+        if (!rd.ok) return rd.error;
+        text = rd.text;
+    }
+    var lines = text.split('\n');
+    if (lines.length && lines[lines.length - 1] === '') lines.pop();
+    return (isTail ? lines.slice(-n) : lines.slice(0, n)).join('\n');
+}
+function miloStageWc(args, stdin) {
+    var showL = false, showW = false, showC = false, files = [];
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (a === '-l' || a === '--lines') { showL = true; continue; }
+        if (a === '-w' || a === '--words') { showW = true; continue; }
+        if (a === '-c' || a === '-m' || a === '--bytes' || a === '--chars') { showC = true; continue; }
+        if (a.charAt(0) === '-' && a.length > 1) continue;
+        files.push(a);
+    }
+    if (!showL && !showW && !showC) { showL = showW = showC = true; }
+    var sources = [];
+    if (!files.length || (files.length === 1 && files[0] === '-')) sources.push({ name: '', text: stdin != null ? String(stdin) : '' });
+    else {
+        for (var fi = 0; fi < files.length; fi++) {
+            var rd = miloVfsReadBytes(miloResolveFrom(miloVfsCwd, files[fi]));
+            if (!rd.ok) return rd.error;
+            sources.push({ name: files[fi], text: rd.text });
+        }
+    }
+    var linesOut = [];
+    for (var si = 0; si < sources.length; si++) {
+        var t = sources[si].text;
+        var lc = t === '' ? 0 : (t.match(/\n/g) || []).length + (t.charAt(t.length - 1) === '\n' ? 0 : 1);
+        var wc = t.split(/\s+/).filter(Boolean).length;
+        var cc = t.length;
+        var parts = [];
+        if (showL) parts.push(String(lc));
+        if (showW) parts.push(String(wc));
+        if (showC) parts.push(String(cc));
+        linesOut.push(parts.join(' ') + (sources[si].name ? ' ' + sources[si].name : ''));
+    }
+    return linesOut.join('\n');
+}
+function miloStageGrep(args, stdin) {
+    var ignoreCase = false, num = false, invert = false, countOnly = false, filesOnly = false, pattern = null, files = [];
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (a.charAt(0) === '-' && a.length > 1 && pattern == null) {
+            for (var ci = 1; ci < a.length; ci++) {
+                var ch = a.charAt(ci);
+                if (ch === 'i') ignoreCase = true;
+                else if (ch === 'n') num = true;
+                else if (ch === 'v') invert = true;
+                else if (ch === 'c') countOnly = true;
+                else if (ch === 'l') filesOnly = true;
+            }
+            continue;
+        }
+        if (pattern == null) pattern = a; else files.push(a);
+    }
+    if (pattern == null) return 'Error: grep: pattern required.';
+    var obj = miloVfsLoad();
+    var cwd = miloVfsNorm(miloVfsCwd || '/');
+    var needle = ignoreCase ? String(pattern).toLowerCase() : String(pattern);
+    function hit(line) { var l = ignoreCase ? line.toLowerCase() : line; var m = l.indexOf(needle) >= 0; return invert ? !m : m; }
+    if (stdin != null && (!files.length || (files.length === 1 && files[0] === '-'))) {
+        var slines = String(stdin).split('\n');
+        var sout = [], sc = 0;
+        for (var si = 0; si < slines.length; si++) {
+            if (hit(slines[si])) { sc++; if (!countOnly && !filesOnly) sout.push((num ? (si + 1) + ':' : '') + slines[si]); }
+        }
+        if (countOnly) return String(sc);
+        if (filesOnly) return sc ? '(standard input)' : 'No matches.';
+        return sout.length ? sout.join('\n') : 'No matches.';
+    }
+    if (!files.length) files = ['.'];
+    var fileList = [];
+    for (var fi = 0; fi < files.length; fi++) {
+        var f = files[fi];
+        if (f === '-') continue;
+        var abs = miloResolveFrom(cwd, f);
+        if (!obj[abs]) continue;
+        if (obj[abs].type === 'dir') fileList = fileList.concat(miloVfsListFiles(abs, obj));
+        else fileList.push(abs);
+    }
+    var out = [];
+    for (var li = 0; li < fileList.length; li++) {
+        var fp = fileList[li];
+        var rd = miloVfsReadBytes(fp, obj);
+        if (!rd.ok) continue;
+        if (rd.mime && !miloMimeIsText(rd.mime) && !/\.(txt|md|json|js|ts|css|html?|svg|xml|csv|ya?ml)$/i.test(fp)) continue;
+        var lines = rd.text.split('\n');
+        var cnt = 0;
+        for (var ln = 0; ln < lines.length; ln++) {
+            if (hit(lines[ln])) {
+                cnt++;
+                if (!countOnly && !filesOnly) out.push(fp + ':' + (ln + 1) + ': ' + lines[ln]);
+            }
+        }
+        if (countOnly && cnt) out.push(fp + ':' + cnt);
+        if (filesOnly && cnt) out.push(fp);
+    }
+    return out.length ? out.join('\n') : 'No matches.';
+}
+function miloStageSort(args, stdin) {
+    var rev = false, files = [];
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if (a === '-r' || a === '--reverse') { rev = true; continue; }
+        if (a === '-n' || a === '--numeric-sort' || a === '-u' || a === '--unique') continue;
+        if (a.charAt(0) === '-' && a.length > 1) continue;
+        files.push(a);
+    }
+    var text = stdin != null && (!files.length || files[0] === '-') ? String(stdin) : '';
+    if (files.length && files[0] !== '-') {
+        var rd = miloVfsReadBytes(miloResolveFrom(miloVfsCwd, files[0]));
+        if (!rd.ok) return rd.error;
+        text = rd.text;
+    }
+    var lines = text.split('\n').filter(function (l, idx, arr) { return idx < arr.length - 1 || l !== ''; });
+    lines.sort();
+    if (rev) lines.reverse();
+    return lines.join('\n');
+}
+function miloStageCat(args, stdin) {
+    var files = args.filter(function (a) { return !(a.charAt(0) === '-' && a.length > 1); });
+    if (!files.length || (files.length === 1 && files[0] === '-')) return stdin != null ? String(stdin) : 'Error: cat: missing file.';
+    var out = [];
+    for (var i = 0; i < files.length; i++) {
+        if (files[i] === '-') { out.push(String(stdin == null ? '' : stdin)); continue; }
+        var r = executeVfsRead({ path: files[i] });
+        if (/^Error/.test(String(r))) return r;
+        out.push(String(r));
+    }
+    return out.join('\n');
+}
+async function miloStageCurl(args, cmdName) {
+    var dest = null, url = null, positional = [];
+    for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        if ((a === '-o' || a === '--output') && args[i + 1]) { dest = args[++i]; continue; }
+        if (a.indexOf('--output=') === 0) { dest = a.slice(9); continue; }
+        if (a.indexOf('-o') === 0 && a.length > 2) { dest = a.slice(2); continue; }
+        if (a === '-L' || a === '--location' || a === '-s' || a === '--silent' || a === '-S' || a === '-f' || a === '-O' || a === '--remote-name' || a === '-k' || a === '--insecure') continue;
+        if (a.charAt(0) === '-' && a.length > 1) continue;
+        positional.push(a);
+    }
+    if (!positional.length) return 'Error: ' + cmdName + ': url required.';
+    url = positional[0];
+    if (!dest && positional[1]) dest = positional[1];
+    if (!dest) {
+        var fn = String(url).split(/[?#]/)[0].split('/').pop() || 'index.html';
+        dest = miloVfsNorm((miloVfsCwd === '/' ? '' : miloVfsCwd) + '/' + fn);
+    } else dest = miloVfsNorm(dest);
+    var pe = miloVfsEnsureParent(dest);
+    if (pe) return pe.error;
+    return await miloFetchToVfs(url, dest);
+}
+function miloStageHelp() {
+    return 'Commands: ls, cat, rm, mkdir, touch, echo, pwd, cd, tree, stat, search, rename, copy, mv, cp, wget, curl, grep, rg, find, head, tail, wc, sort, uniq, run, download, sleep, jobs, ps, kill, wait, fg, bg, chmod, chown, env, export, df, du, node, git, npm, npx, esbuild, vite, tsc, optimize, serve, zip, unzip, tar, rsync, jq, diff, aria2c, ffmpeg, imagemagick, help. Supports >, >>, | and trailing &.';
+}
+
+async function miloRunStage(stage, stdin, piped) {
+    var argv = miloShellSplit(stage);
+    if (!argv.length) return '';
+    var name = argv[0].toLowerCase();
+    var args = argv.slice(1);
+    var hasStdin = stdin != null;
+    if (name === 'echo') {
+        if (args[0] === '-n') args = args.slice(1);
+        return args.join(' ');
+    }
+    if (name === 'help') return miloStageHelp();
+    if (name === 'pwd') return miloVfsCwd || '/';
+    if (name === 'cd') {
+        var ctarget = args[0] || '/';
+        var cnorm = ctarget === '~' ? '/' : miloResolveFrom(miloVfsCwd || '/', ctarget);
+        var cobj = miloVfsLoad();
+        if (!cobj[cnorm] || cobj[cnorm].type !== 'dir') return 'Error: not a folder: ' + cnorm;
+        miloVfsCwd = cnorm;
+        miloVfsCwdSave(cnorm);
+        return cnorm;
+    }
+    if (name === 'ls' || name === 'dir') return miloStageLs(args);
+    if (name === 'cat') return miloStageCat(args, hasStdin ? stdin : null);
+    if (name === 'mkdir') return miloStageMkdir(args);
+    if (name === 'rm') return miloStageRm(args);
+    if (name === 'touch') return miloExecTouch(args);
+    if (name === 'cp' || name === 'copy') {
+        var cf = args.filter(function (a) { return a.charAt(0) !== '-' || a.length === 1; });
+        if (cf.length < 2) return 'Error: usage: cp [-r] <src> <dst>';
+        return executeVfsCopy({ src: cf[0], dst: cf[1] });
+    }
+    if (name === 'mv' || name === 'rename') {
+        var mf = args.filter(function (a) { return a.charAt(0) !== '-' || a.length === 1; });
+        if (mf.length < 2) return 'Error: usage: mv <old> <new>';
+        return executeVfsRename({ oldPath: mf[0], newPath: mf[1] });
+    }
+    if (name === 'tree') {
+        var tp = args.filter(function (a) { return a.charAt(0) !== '-'; })[0] || '.';
+        return executeVfsTree({ path: miloResolveFrom(miloVfsCwd, tp) });
+    }
+    if (name === 'stat') {
+        var sp = args.filter(function (a) { return a.charAt(0) !== '-'; })[0];
+        if (!sp) return 'Error: usage: stat <path>';
+        return executeVfsStat({ path: miloResolveFrom(miloVfsCwd, sp) });
+    }
+    if (name === 'find') {
+        var fpaths = args.filter(function (a) { return a.charAt(0) !== '-' || a.length === 1; });
+        var fp = fpaths[0] ? miloResolveFrom(miloVfsCwd, fpaths[0]) : '/';
+        var fobj = miloVfsLoad(), fout = [];
+        for (var fk in fobj) {
+            if (fk === fp || fk.indexOf(fp === '/' ? '/' : fp + '/') === 0) fout.push(fk + (fobj[fk].type === 'dir' ? '/' : ''));
+        }
+        fout.sort();
+        return fout.length ? fout.join('\n') : 'No files.';
+    }
+    if (name === 'search') return executeVfsSearch({ query: args.join(' ') });
+    if (name === 'head') return miloStageHeadTail(args, false, hasStdin ? stdin : null);
+    if (name === 'tail') return miloStageHeadTail(args, true, hasStdin ? stdin : null);
+    if (name === 'wc') return miloStageWc(args, hasStdin ? stdin : null);
+    if (name === 'sort') return miloStageSort(args, hasStdin ? stdin : null);
+    if (name === 'uniq') {
+        var utext = '';
+        if (hasStdin && (!args.length || args[0] === '-')) utext = String(stdin);
+        else {
+            var uf = args.filter(function (a) { return a.charAt(0) !== '-'; })[0];
+            if (!uf) return 'Error: usage: uniq <file>';
+            var ur = miloVfsReadBytes(miloResolveFrom(miloVfsCwd, uf));
+            if (!ur.ok) return ur.error;
+            utext = ur.text;
+        }
+        var ul = utext.split('\n'), uo = [];
+        for (var ui = 0; ui < ul.length; ui++) if (ui === 0 || ul[ui] !== ul[ui - 1]) uo.push(ul[ui]);
+        return uo.join('\n');
+    }
+    if (name === 'grep') return miloStageGrep(args, hasStdin ? stdin : null);
+    if (name === 'rg' || name === 'ripgrep') return miloExecRg(args, hasStdin ? stdin : null);
+    if (name === 'jq') return miloExecJq(args, hasStdin ? stdin : '');
+    if (name === 'diff') return miloExecDiff(args);
+    if (name === 'git') return miloExecGit(args);
+    if (name === 'npm') return await miloExecNpm(args);
+    if (name === 'npx') return await miloExecNpx(args);
+    if (name === 'esbuild') return await miloExecEsbuild(args);
+    if (name === 'vite') return await miloExecVite(args);
+    if (name === 'tsc') return await miloExecTsc(args);
+    if (name === 'optimize') return await miloExecOptimize(args);
+    if (name === 'serve') return miloExecServeCommand(args);
+    if (name === 'zip') return await miloExecZip(args);
+    if (name === 'unzip') return await miloExecUnzip(args);
+    if (name === 'tar') return await miloExecTar(args);
+    if (name === 'rsync') return miloExecRsync(args);
+    if (name === 'aria2c') return await miloExecAria2c(args);
+    if (name === 'ffmpeg') return await miloExecFfmpeg(args);
+    if (name === 'convert') return await miloExecImageMagick(args, 'convert');
+    if (name === 'mogrify') return await miloExecImageMagick(args, 'mogrify');
+    if (name === 'identify') return await miloExecImageMagick(args, 'identify');
+    if (name === 'imagemagick' || name === 'magick') {
+        if (args[0] === 'convert' || args[0] === 'mogrify' || args[0] === 'identify') return await miloExecImageMagick(args.slice(1), args[0]);
+        return await miloExecImageMagick(args);
+    }
+    if (name === 'chmod') return miloExecChmod(args);
+    if (name === 'chown') return miloExecChown(args);
+    if (name === 'env') return await miloExecEnv(args);
+    if (name === 'export') return miloExecExport(args);
+    if (name === 'df') return miloExecDf(args);
+    if (name === 'du') return miloExecDu(args);
+    if (name === 'ps') return miloExecPs(args);
+    if (name === 'kill') return miloExecKill(args);
+    if (name === 'node') return await miloExecNodeCli(args);
+    if (name === 'run') return await executeRunJs({ code: args.join(' ') });
+    if (name === 'curl' || name === 'wget' || name === 'download') return await miloStageCurl(args, name);
+    if (name === 'sleep') {
+        var secs = parseFloat(args[0]);
+        if (!isFinite(secs) || secs < 0) secs = 1;
+        if (secs > 30) secs = 30;
+        await new Promise(function (resolve) { setTimeout(resolve, secs * 1000); });
+        return 'Slept ' + secs + 's';
+    }
+    if (name === 'jobs') {
+        if (!miloJobs.length) return 'No jobs.';
+        return miloJobs.map(function (j) { return j.id + '  ' + j.status + '  ' + j.command; }).join('\n');
+    }
+    if (name === 'wait' || name === 'fg') {
+        var wid = parseInt(args[0], 10);
+        var wjob = null;
+        for (var wi = 0; wi < miloJobs.length; wi++) if (miloJobs[wi].id === wid) wjob = miloJobs[wi];
+        if (!wjob && !args.length && miloJobs.length) wjob = miloJobs[miloJobs.length - 1];
+        if (!wjob) return 'Error: no such job: ' + (args[0] || '');
+        if (wjob.status === 'running' && wjob.promise) await wjob.promise;
+        return wjob.output != null ? wjob.output : wjob.status;
+    }
+    if (name === 'bg') {
+        var bid = parseInt(args[0], 10);
+        for (var bi = 0; bi < miloJobs.length; bi++) if (miloJobs[bi].id === bid) return 'Job ' + bid + ' is ' + miloJobs[bi].status;
+        return 'Error: no such job: ' + (args[0] || '');
+    }
+    if (name === 'uname') return 'Linux milo 6.0.0-milo #1 SMP';
+    return await miloRunLegacyCommand({ command: stage });
 }
 
 async function executeWebSearch(query) {
@@ -5203,33 +10789,6 @@ function executeAskUser(args) {
         overlay.appendChild(box);
         document.body.appendChild(overlay);
     });
-}
-
-async function executeInspectCode(query) {
-    var q = String(query || '').trim().toLowerCase();
-    if (!q) return 'Error: empty query.';
-    var src = '';
-    try { src = (typeof window !== 'undefined' && window.__lessfunSource) ? window.__lessfunSource : ''; } catch (e) { src = ''; }
-    // fallback: cannot fetch source in browser; search known text via fetch app.js
-    if (!src) {
-        try {
-            var r = await fetch('app.js?v=' + Date.now());
-            if (r.ok) src = await r.text();
-        } catch (e) { src = ''; }
-    }
-    if (!src) return 'Error: source unavailable.';
-    var lines = src.split('\n');
-    var hits = [];
-    for (var i = 0; i < lines.length && hits.length < 5; i++) {
-        if (lines[i].toLowerCase().indexOf(q) !== -1) {
-            var line = lines[i].trim();
-            if (/secret|password|token|api[_-]?key|private/i.test(line)) continue;
-            if (line.length > 160) line = line.slice(0, 160) + '…';
-            hits.push((i + 1) + ': ' + line);
-        }
-    }
-    if (!hits.length) return 'No matches found.';
-    return hits.join('\n');
 }
 
 async function executeFetchPage(rawUrl) {
@@ -6879,7 +12438,32 @@ function miloToolLabel(toolName, args) {
         python: 'Running Python',
         open: 'Opening live preview',
         curl: 'Downloading file',
-        inspect_code: 'Inspecting code',
+        git: 'Running git',
+        npm: 'Running npm',
+        npx: 'Running npx',
+        esbuild: 'Bundling',
+        vite: 'Running vite',
+        tsc: 'Type checking',
+        optimize: 'Optimizing image',
+        serve: 'Starting server',
+        zip: 'Zipping',
+        unzip: 'Unzipping',
+        tar: 'Archiving',
+        rsync: 'Syncing files',
+        jq: 'Querying JSON',
+        diff: 'Comparing files',
+        rg: 'Searching files',
+        aria2c: 'Downloading',
+        ffmpeg: 'Running ffmpeg',
+        imagemagick: 'Processing image',
+        chmod: 'Changing mode',
+        chown: 'Changing owner',
+        touch: 'Touching file',
+        env: 'Reading env',
+        df: 'Checking disk',
+        du: 'Checking size',
+        ps: 'Listing processes',
+        kill: 'Stopping process',
         ask_user: 'Asking you'
     };
     return labels[toolName] || ('Working: ' + String(toolName || 'tool'));
@@ -8190,11 +13774,12 @@ function buildUserContext() {
 var miloRouteOverride = null;
 var MILO_MODELS = [
     { id: 'auto', label: 'Helios 2.6 Auto', desc: 'Smart router. Picks Base, Pro, or Ultra based on your question.', promptName: 'Helios 2.6 Auto', workerModel: 'qwen/qwen4-35b-a3b', effortValues: ['low', 'high'], temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
-    { id: 'base', label: 'Helios 2.6 120B', desc: 'Quick all-rounder. 50 tools, planning on, images on.', promptName: 'Helios 2.6 120B', workerModel: 'qwen/qwen4-35b-a3b', effortValues: ['low', 'high'], temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'autoplay', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'hardware_check', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio', 'stop_radio', 'ls', 'cat', 'echo', 'sed', 'rm', 'mkdir', 'mv', 'cp', 'grep', 'ripgrep', 'stat', 'find', 'curl', 'shell', 'shell_script', 'node', 'python3', 'python', 'open'] },
-    { id: 'pro', label: 'Helios 2.6 Pro 600B', desc: 'Most reliable for hard questions. All 62 tools, images and planning.', promptName: 'Helios 2.6 Pro 600B', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
+    { id: 'base', label: 'Helios 2.6 120B',         desc: 'Quick all-rounder. All tools, planning on, images on.', promptName: 'Helios 2.6 120B', workerModel: 'qwen/qwen4-35b-a3b', effortValues: ['low', 'high'], temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'autoplay', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'hardware_check', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio', 'stop_radio', 'ls', 'cat', 'echo', 'sed', 'rm', 'mkdir', 'mv', 'cp', 'grep', 'ripgrep', 'stat', 'find', 'curl', 'shell', 'shell_script', 'node', 'python3', 'python', 'open'] },
+    { id: 'pro', label: 'Helios 2.6 Pro 600B', desc: 'Most reliable for hard questions. All tools, images and planning.', promptName: 'Helios 2.6 Pro 600B', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
     { id: 'ultra', label: 'Helios 2.6 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Helios 2.6 Ultra 2.8T', workerModel: 'poolside/laguna-xs-2.1', noReasoningEffort: true, temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: false, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null },
     { id: 'o1', label: 'Helios o1 550B (Beta)', desc: 'Serious reasoning model. Uses at least 20 seconds of real model reasoning per turn. All tools, stronger planning, self-check, source list, and longer memory.', promptName: 'Helios o1 550B (Beta)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.2, maxSteps: 24, memory: 32, plan: true, vision: false, serious: true, priceSgd: 6, priceIn: 3, priceOut: 9, style: 'Before every answer or tool call, think deeply for at least 20 seconds of real reasoning. In your thinking, restate the goal and list the constraints, consider at least two approaches, check your facts, and look for mistakes. In the final answer, do not restate your goals or constraints; give only the answer. Be very serious and not friendly. Do not use emojis, jokes, small talk, exclamation marks, or friendly filler. Use a cold, direct, professional tone. Keep answers factual, complete, and concise. Then link your sources. Use tools when they help, and chain tools until the answer is solid. Show a short plan before you act when the task needs more than one step. For images, inspect them carefully before answering. For code, check edge cases and give working code. For math, show the key steps and verify the result. For research, use reliable sources and compare them. Call remember when the user shares a preference or personal fact to keep.', tools: null, reasoningEffort: 'high', chatTemplateKwargs: { enable_thinking: true, force_nonempty_content: true }, minReasonMs: 20000, selfCheck: true, sourceList: true }
 ];
+for (var mi = 0; mi < MILO_MODELS.length; mi++) MILO_MODELS[mi].tools = null;
 function miloModelId() {
     try {
         var v = localStorage.getItem('lessfun_milo_model');
@@ -8427,7 +14012,7 @@ function buildSystemPrompt(ctx) {
     var memoryInfo = ctx.compactedMemory ? '\n## Compacted User Memory (Persistent, 2-3 sentences max, updated on refresh)\n- **Summary:** ' + ctx.compactedMemory + '\n' : '\n## Compacted User Memory (Persistent, 2-3 sentences max, updated on refresh)\n- **Summary:** (none yet)\n';
     var scratchInfo = ctx.scratchpad || '';
     var dgInfo = ctx.currentGame === 'Draw & Guess' ? '\n## Draw & Guess Mode\n- Helios plays as a guesser only. He never draws.\n- Helios uses the 120B vision model to guess the drawing every 5 seconds.\n- Helios can react playfully and in caps.\n' : '';
-    var vfsInfo = '\n## Virtual Filesystem (Browser Storage)\n- Helios has a private virtual filesystem stored in the browser. Paths start with /.\n- Tools: ls, cat, echo, sed, rm, mkdir, shell, open.\n- Strict rules: Only create, edit, or delete files when the user clearly asks. Never delete a file without the user\'s explicit request. Never overwrite a file without confirming with the user first. Always show the command input and output. Never claim a file was changed unless the tool result says so.\n- shell supports Linux-like commands: ls, cat, rm, mkdir, touch, echo, pwd, cd, cp, mv, wget, curl, grep, find, head, tail, wc, tree, stat, search, rename, copy, run, download, sleep, jobs, ps, kill, wait, fg, bg, help.\n- The working directory persists with cd and pwd. Append & to run a command in the background.\n- Helios may create new helper files in /bin, but must ask before running them.\n- To build an interactive web app: create a folder with mkdir, write HTML, CSS and JavaScript files with echo (for example /app/index.html, /app/style.css, /app/app.js), then call open with the HTML path. Linked local CSS, JavaScript and images are bundled from the VFS. The player can interact with the app in a live preview panel. Call open again after edits to reload.\n- Use sed to change individual lines or replace a unique snippet in a file instead of rewriting the whole file with echo.\n' +
+    var vfsInfo = '\n## Virtual Filesystem (Browser Storage)\n- Helios has a private virtual filesystem stored in the browser. Paths start with /.\n- Tools: ls, cat, echo, sed, rm, mkdir, shell, open, git, npm, npx, esbuild, vite, tsc, optimize, serve, zip, unzip, tar, rsync, jq, diff, rg, aria2c, ffmpeg, imagemagick, chmod, chown, touch, env, df, du, ps, kill.\n- Strict rules: Only create, edit, or delete files when the user clearly asks. Never delete a file without the user\'s explicit request. Never overwrite a file without confirming with the user first. Always show the command input and output. Never claim a file was changed unless the tool result says so.\n- shell supports Linux-like commands and pipelines: ls (-l), cat, rm (-r), mkdir (-p), touch, echo, pwd, cd, cp, mv, tree, stat, search, find, wget, curl, grep, rg, head, tail, wc, sort, uniq, run, download, sleep, jobs, ps, kill, wait, fg, bg, chmod, chown, env, export, df, du, node, git, npm, npx, esbuild, vite, tsc, optimize, serve, zip, unzip, tar, rsync, jq, diff, aria2c, ffmpeg, imagemagick (convert/mogrify/identify), help.\n- Shell supports > and >> redirection, | pipes, and trailing & for background jobs.\n- The working directory persists with cd and pwd.\n- node runs JavaScript files or -e snippets with a virtual Node runtime (fs, path, require, process, Buffer, modules). npm and npx provide a mini package manager. esbuild bundles and watches, vite serves and builds, tsc type-checks. git keeps a mini repository in browser storage.\n- Helios may create new helper files in /bin, but must ask before running them.\n- To build an interactive web app: create a folder with mkdir, write HTML, CSS and JavaScript files with echo (for example /app/index.html, /app/style.css, /app/app.js), then call open with the HTML path. Linked local CSS, JavaScript and images are bundled from the VFS. The player can interact with the app in a live preview panel. Call open again after edits to reload.\n- Use sed to change individual lines or replace a unique snippet in a file instead of rewriting the whole file with echo.\n' +
         '- Three.js 3D scene files (all models must check these before every open):\n' +
         '  - Module paths must use slashes, never spaces. Write three/addons/postprocessing/EffectComposer.js, not three addons/postprocessing/EffectComposer.js. A space in a module path stops the library from loading and the screen stays black.\n' +
         '  - Put an import map before the module script: <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"}}</script>. Keep the trailing slash in three/addons/.\n' +
@@ -9413,7 +14998,7 @@ async function sendHeliosMessage() {
                     wfArg = String(toolArgs.commands || '').slice(0, 60);
                     cacheKey = 'nocache_runscript_' + Date.now() + '_' + Math.random();
                 } else if (toolName === 'node') {
-                    wfArg = String(toolArgs.code || '').slice(0, 60);
+                    wfArg = String(toolArgs.code || toolArgs.path || '').slice(0, 60);
                     cacheKey = 'nocache_runjs_' + Date.now() + '_' + Math.random();
                 } else if (toolName === 'python3' || toolName === 'python') {
                     wfArg = String(toolArgs.code || '').slice(0, 60);
@@ -9424,9 +15009,9 @@ async function sendHeliosMessage() {
                 } else if (toolName === 'curl') {
                     wfArg = String(toolArgs.url || '').slice(0, 60);
                     cacheKey = 'nocache_vfsdownload_' + Date.now() + '_' + Math.random();
-                } else if (toolName === 'inspect_code') {
-                    wfArg = String(toolArgs.query || '').slice(0, 60);
-                    cacheKey = 'nocache_inspectcode_' + Date.now() + '_' + Math.random();
+                } else if (MILO_EXTRA_TOOLS.indexOf(toolName) !== -1) {
+                    wfArg = String((toolArgs && (toolArgs.args || toolArgs.path || toolArgs.code)) || '').slice(0, 60);
+                    cacheKey = 'nocache_tool_' + toolName + '_' + Date.now() + '_' + Math.random();
                 } else if (toolName === 'ask_user') {
                     wfArg = String(toolArgs.question || '').slice(0, 60);
                     cacheKey = 'nocache_askuser_' + Date.now() + '_' + Math.random();
@@ -9623,7 +15208,7 @@ async function sendHeliosMessage() {
                     wfArg = String(toolArgs.code || '').slice(0, 60);
                     miloConversation.push(wf);
                     renderHeliosMessages();
-                    toolOut = executeRunJs(toolArgs);
+                    toolOut = await executeRunJs(toolArgs);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'js';
                     renderHeliosMessages();
@@ -9653,13 +15238,13 @@ async function sendHeliosMessage() {
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'downloaded';
                     renderHeliosMessages();
-                } else if (toolName === 'inspect_code') {
-                    wfArg = String(toolArgs.query || '').slice(0, 60);
+                } else if (MILO_EXTRA_TOOLS.indexOf(toolName) !== -1) {
+                    wfArg = String((toolArgs && (toolArgs.args || toolArgs.path || toolArgs.code)) || '').slice(0, 60);
                     miloConversation.push(wf);
                     renderHeliosMessages();
-                    toolOut = await executeInspectCode(toolArgs.query);
+                    toolOut = await executeRunCommand({ tool: toolName, args: toolArgs });
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
-                    wf.note = 'inspected';
+                    wf.note = 'done';
                     renderHeliosMessages();
                 } else if (toolName === 'ask_user') {
                     wfArg = String(toolArgs.question || '').slice(0, 60);
@@ -19344,7 +24929,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.917";
+const APP_VERSION = "LessFun Public Beta 27.3.918";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
