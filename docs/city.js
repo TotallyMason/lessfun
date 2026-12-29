@@ -1,7 +1,3 @@
-/* ============================================================
-   New Vespera — a top-down open-city crime sandbox set in New Vespera
-   Steal cars, run jobs, outrun the heat. Canvas 2D, no engine.
-   ============================================================ */
 (function () {
     'use strict';
 
@@ -9,9 +5,9 @@
     var ROAD = 300; 
     var HALF = (CELL - ROAD) / 2;          
     var WALK = 16;
-    var RB_X = CELL * 0.5, RB_Y = CELL * 0.5; // spawn roundabout centre
+    var RB_X = CELL * 0.5, RB_Y = CELL * 0.5; 
     var RB_ISLAND = 62, RB_OUTER = 160, RB_RING = [84, 113, 142];
-    var GRID = 101;                        // half-extent in blocks — a 203 × 203 prebuilt city
+    var GRID = 101;                        
     var CITY_NAME = 'NEW VESPERA';
     var BATTERY_KEY = 'lessfun_city_battery';
     function loadBattery() { try { var v = parseInt(localStorage.getItem(BATTERY_KEY), 10); if (isNaN(v)) return 100; return Math.max(0, Math.min(100, v)); } catch (e) { return 100; } }
@@ -93,21 +89,19 @@
         cityBatteryStats.apps[key].drain = (Number(cityBatteryStats.apps[key].drain) || 0) + 1;
         saveBatteryStats();
     }
-    var LOOP_R = 21, BELT_R = 38;          // ring highways, measured in blocks from the centre
-    var JAIL_I = -15, JAIL_J = 14;         // Vespera Police jail, a real building downtown
-    var ONSEN_I = -52, ONSEN_J = 30;       // Tamagawa Onsen, a real building in the suburbs
-    var BANK_I = -24, BANK_J = 10;         // Mizuho Bank, left of spawn
-    var RANGE_I = 1, RANGE_J = 0;          // Vespera Shooting Range, by the spawn roads
-    var REPAIR_I = -1, REPAIR_J = 0;       // Vespera Car Repair, one block west of spawn
-    var CUSTOM_I = -2, CUSTOM_J = 0;       // Vespera Car Repair Customs, next to the repair shop
-    var PERF_I = -3, PERF_J = 0;           // Vespera Performance, next to Customs
-    var REG_I = -4, REG_J = 0;             // Vespera Car Registration, next to Performance
-    var TS_I = 0, TS_J = 8;              // Times Square, downtown plaza
-    var YEN_INFL = 160;                    // hyperinflation: every yen amount in the city is 160x
-    function y(n) { return n * YEN_INFL; } // inflate a base-yen amount (prices, fares, payouts, pay)
-    var QUAKE_SLOT = 150;                  // wall-clock seconds per schedule slot — quakes hit everyone at once
-    // deterministic per-slot quake: ~42% of slots shake; magnitude 0.5–9.9 on a steep
-    // power curve — small quakes are common, M6+ ~6%, M8+ ~2.5%, M9+ ~1%
+    var LOOP_R = 21, BELT_R = 38;          
+    var JAIL_I = -15, JAIL_J = 14;         
+    var ONSEN_I = -52, ONSEN_J = 30;       
+    var BANK_I = -24, BANK_J = 10;         
+    var RANGE_I = 1, RANGE_J = 0;          
+    var REPAIR_I = -1, REPAIR_J = 0;       
+    var CUSTOM_I = -2, CUSTOM_J = 0;       
+    var PERF_I = -3, PERF_J = 0;           
+    var REG_I = -4, REG_J = 0;             
+    var TS_I = 0, TS_J = 8;              
+    var YEN_INFL = 160;                    
+    function y(n) { return n * YEN_INFL; } 
+    var QUAKE_SLOT = 150;                  
     function quakeSlotInfo(slot) {
         var h = hash(S.seed * 0.913 + 11, slot * 3.77);
         if (h > 0.42) return null;
@@ -117,8 +111,8 @@
         var dur = 5 + hash(slot * 4.19, S.seed * 3.1) * 5;
         return { start: start, dur: dur, mag: mag };
     }
-    var CHUNK = 6;                         // blocks per streaming chunk (~3.7k world px)
-    var CHUNK_CACHE = 1;                   // chunks kept loaded around the player
+    var CHUNK = 6;                         
+    var CHUNK_CACHE = 1;                   
     var TAU = Math.PI * 2;
     var WORLD_MIN = -GRID * CELL - HALF - 400;
     var WORLD_MAX = GRID * CELL + HALF + 400;
@@ -128,7 +122,7 @@
     var _hudFxState = 0, hudGlass = null, _hudGlassKey = '';
     var raf = 0, running = false, lastFrame = 0;
     var W = 1200, H = 720, DPR = 1;
-    var RES_SCALE = 0.20; // render at 20% of the screen's real resolution, upscaled pixelated (retro)
+    var RES_SCALE = 0.20; 
     var keys = {};
     var cityConsoleFrameFns = [];
     var cityPaused = false;
@@ -265,7 +259,6 @@
         var parked = ['sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'motorcycle', 'kei', 'kei', 'yatai', 'roadster', 'minivan', 'compact', 'sedan_lux', 'ute', 'coupe_gt', 'bus', 'bus', 'bus', 'panel', 'cabrio', 'wagon_x', 'porsche_911_gt3_sc'];
         var traffic = ['sedan', 'sedan', 'coupe', 'coupe_rt', 'hatch', 'wagon', 'van', 'van_custom', 'suv', 'suv', 'pickup', 'taxi', 'sports', 'electric_sedan', 'limo', 'truck', 'bus', 'bus', 'bus', 'bus', 'motorcycle', 'motorcycle', 'kei', 'kei', 'kei', 'drift', 'drift', 'ambulance', 'firetruck', 'mixer', 'yatai', 'roadster', 'minivan', 'compact', 'sedan_lux', 'ute', 'coupe_gt', 'bus', 'panel', 'cabrio', 'wagon_x', 'porsche_911_gt3_sc'];
         var pool = kind === 'parked' ? parked : traffic;
-        // not seed-locked: each client rolls its own fleet; multiplayer syncs positions every 0.5s
         return pool[Math.floor(Math.random() * pool.length) % pool.length];
     }
     var BUILDINGS = [
@@ -276,7 +269,6 @@
         { roof: '#141b20', wall: '#0d1114', trim: '#1d2c33' }
     ];
     var NEON = ['#ff4d6d', '#5fe7ff', '#ffd166', '#7dffb0', '#c084fc', '#ff9d5c'];
-    // vending machine body colors (red Coke, white coffee, blue Pepsi, midnight) + matching glow
     var VEND_COLORS = ['#c22f35', '#e9e9ee', '#2b6fd6', '#2e3440'];
     var VEND_GLOWS = ['#ff9d8a', '#fff3d6', '#9fdcff', '#c9d6e2'];
 
@@ -431,7 +423,6 @@
         }
     }
 
-    /* ------------------------- bank heists ------------------------- */
     var HEIST_TARGETS = [
         { name: 'Mizuho Bank', interior: 'KESSLER BANK', x: (BANK_I + 0.5) * CELL, y: (BANK_J + 0.5) * CELL, payout: y(3400), drill: 14, wanted: 'the Mizuho Bank robbery', label: 'DRILL THE VAULT' },
         { name: 'Ginza Jewelry', interior: 'GINZA JEWELRY', x: (16 + 0.5) * CELL, y: (-4 + 0.5) * CELL, payout: y(2800), drill: 11, wanted: 'the Ginza jewelry heist', label: 'CRACK THE SAFE' },
@@ -474,31 +465,24 @@
         S.talk = { name: name || 'VESPERA', line: line, t: 8 };
     }
 
-    /* ------------------------- NPC Dialogue (Gemma 3:1B via Worker) ------------------------- */
 
-    // LLM Worker service for NPC dialogue generation
     var llmService = null;
     var llmLoading = false;
     var llmProgress = 0;
 
-    // Main thread communication handler for LLM worker
     function initLlmService() {
-        // DISABLED: NPCs use fallback dialogue only (no LLM)
         llmService = { ready: false, loading: false, callbacks: {}, messageId: 0, init: function() { return Promise.resolve(false); }, generate: function() { return Promise.resolve(null); } };
         return Promise.resolve(false);
     }
     
-    // All NPCs use premade dialogue. No AI worker calls.
     async function generateNpdialogue(npc, context) {
         return premadePedLine(npc, context, true);
     }
 
-    // Fallback dialogue generator for when LLM isn't ready
     function generateFallbackDialogue(npc, context) {
         return premadePedLine(npc, true);
     }
 
-    // Simple random fallback for timeout/error cases
     function getRandomFallbackDialogue() {
         const fallbacks = [
             "Hello there! The city is bustling today.",
@@ -515,7 +499,6 @@
         return fallbacks[Math.floor(Math.random() * fallbacks.length)];
     }
 
-    // Initialize LLM service when game starts
     function startChatSystem() {
         if (!llmService) {
             llmService = initLlmService();
@@ -725,7 +708,6 @@
         S.toastT = 2.6;
     }
 
-    /* ------------------------- audio ------------------------- */
 
     function cityGlobalMuted() {
         try { return localStorage.getItem('lessfun_mute_all') === 'true'; } catch (e) { return false; }
@@ -838,8 +820,6 @@
         try { src.start(0); } catch (e) {}
     }
 
-    // Play a clip and cut it off at an exact time — no fade ramp, so long jingles
-    // (like the FamilyMart chime) stop cleanly instead of fading to nothing.
     function playSfxClip(name, vol, rate, dur, panVal) {
         if (!sound.ctx || !sound.buffers[name]) return;
         var src = sound.ctx.createBufferSource();
@@ -1083,7 +1063,6 @@
             }
         }
 
-        // nearest helicopter we're NOT flying in (police choppers + parked choppers)
         var heliNear = null, heliDist = 2600;
         var pHeli = S.player && S.player.car && S.player.car.heli;
         if (!pHeli) {
@@ -1099,11 +1078,9 @@
             }
         }
         if (pHeli) {
-            // in the chopper ourselves: close blades loop, constant volume
             setAudioLoop('rotor', 'rotor', 0.42, 1.9, 0);
             if (sound.loops.hover) setAudioLoop('hover', 'hover', 0, 1, 0);
         } else if (heliNear) {
-            // close to a helicopter but not in it: distant hovering, softer the farther away
             setAudioLoop('hover', 'hover', clamp(1 - heliDist / 2600, 0, 1) * 0.6, 1, clamp((heliNear.x - playerX()) / 900, -1, 1));
             if (sound.loops.rotor) setAudioLoop('rotor', 'rotor', 0, 1.7, 0);
         } else {
@@ -1113,7 +1090,6 @@
 
         var cop = live && S.wanted > 0.05 ? nearestHeat(playerX(), playerY(), 1900) : null;
         
-        // Heartbeat sound when wanted but no immediate police threat
         if (S.wanted > 0.05 && !cop && !sound.loops.heartbeat) {
             setAudioLoop('heartbeat', 'heartbeat', 0.15, 1, 0);
         } else if ((S.wanted <= 0.05 || cop) && sound.loops.heartbeat) {
@@ -1124,11 +1100,9 @@
             var d = len(cop.x - playerX(), cop.y - playerY());
             var vol = clamp(1 - d / 1700, 0, 1) * 0.46;
             var pan = clamp((cop.x - playerX()) / 620, -1, 1);
-            // Use new cinematic police siren with varying pitch for drama
             var sirenRate = 0.9 + Math.sin(S.time * 0.02) * 0.1;
             setAudioLoop('sirenCop', 'siren', vol, sirenRate, pan);
             
-            // Play radio chatter during high wanted levels (uses same siren buffer as fallback)
             if (S.wanted > 0.5 && !sound.loops.radio) {
                 setAudioLoop('radio', 'siren', clamp(vol * 0.3, 0, 0.15), 0.95 + Math.sin(S.time * 0.04) * 0.05, pan);
             } else if (S.wanted <= 0.5 && sound.loops.radio) {
@@ -1139,7 +1113,6 @@
             setAudioLoop('radio', 'siren', 0, 0.95, 0);
         }
 
-        // City ambience: street noise outside, building music in interiors (not home), rain during rain.
         var amb = sound.ambience || (sound.ambience = { noise: 0, building: 0, rain: 0 });
         var ambNoiseT = 0, ambBuildingT = 0, ambRainT = 0;
         if (S.started && !S.over) {
@@ -1159,7 +1132,6 @@
         setAudioLoop('ambRain', 'rain', amb.rain, 1, 0);
     }
 
-    /* ------------------------- world ------------------------- */
 
     function buildingHeight(kind, seed) {
         var t = hash(seed, 26);
@@ -1219,7 +1191,6 @@
         }
         var neonChance = kind === 'casino' ? 1 : (kind === 'restaurant' || kind === 'shop' ? 0.85 : (kind === 'house' ? 0 : 0.22));
         var neon = hash(seed, 14) < neonChance ? NEON[Math.floor(hash(seed, 16) * NEON.length) % NEON.length] : null;
-        // Warehouses get an open loading bay on the side facing the road.
         var bay = null;
         var bayChance = kind === 'warehouse' ? 0.94 : (kind === 'hangar' ? 0.5 : (kind === 'downtown' ? 0.05 : 0.36));
         if (hash(seed, 24) < bayChance && w > 158 && h > 158) {
@@ -1314,7 +1285,6 @@
 
     function genZoo(cx, cy, seed) {
         genPark(cx, cy, seed);
-        // zoo entrance
         addBuilding(cx - 62, cy + 118, 124, 72, seed + 7, cx, cy, 'restaurant');
         for (var f = 0; f < 3; f++) {
             S.props.push({
@@ -1331,14 +1301,10 @@
         var w = inner * (1.1 + hash(seed, 130) * 0.16);
         var h = inner * (1.0 + hash(seed, 132) * 0.14);
         addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 0.5, cx, cy, 'hospital');
-        // the building was just pushed, so it's the last one
         var b = S.buildings[S.buildings.length - 1];
         b.name = placeTitle('hospital', seed);
-        // add to POIs so it shows on phone map
         S.pois.push({ name: b.name, district: 'hospital', x: b.x + b.w / 2, y: b.y + b.h / 2 });
-        // ambulance spawn point
         S.props.push({ x: cx - w / 2 - 24, y: cy, w: 30, h: 14, a: 0, kind: 'ambulance_spawn' });
-        // helipad prop
         S.props.push({ x: cx + w / 2 + 28, y: cy - h / 2 - 28, w: 40, h: 40, a: 0, kind: 'helipad' });
     }
 
@@ -1349,7 +1315,6 @@
         var b = S.buildings[S.buildings.length - 1];
         b.name = placeTitle('onsen', seed);
         S.pois.push({ name: b.name, district: 'onsen', x: b.x + b.w / 2, y: b.y + b.h / 2 });
-        // entrance sign and pine trees around the bathhouse
         S.props.push({ x: cx, y: cy + h / 2 + 14, w: 84, h: 16, a: 0, kind: 'billboard' });
         for (var t = 0; t < 5; t++) {
             S.trees.push({
@@ -1401,7 +1366,6 @@
     }
 
     function genShooting(cx, cy, seed) {
-        // thicker than the hospital and painted red, with a target sign at the door
         var w = 168, h = 232;
         addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 0.5, cx, cy, 'shooting');
         var b = S.buildings[S.buildings.length - 1];
@@ -1459,7 +1423,6 @@
             var w = 230 + hash(seed, 152) * 90;
             var h = 118 + hash(seed, 154) * 44;
             addBuilding(cx - w / 2, cy - h / 2, w, h, seed, cx, cy, 'hangar');
-            // apron helipad right next to the hangar (this is where choppers spawn)
             S.props.push({ x: cx + w / 2 + 34, y: cy + h / 2 + 30, w: 40, h: 40, a: 0, kind: 'helipad', airport: true });
         } else {
             S.props.push({ x: cx, y: cy, w: 46, h: 26, a: 0, kind: 'container' });
@@ -1478,10 +1441,8 @@
     }
 
     function genHospital(cx, cy, seed) {
-        // Standard hospital building
         addBuilding(cx - 50, cy - 100, 100, 200, seed + 8, cx, cy, 'hospital');
         
-        // Add hospital props
         S.props.push({ x: cx, y: cy - 120, w: 40, h: 12, a: 0, kind: 'hospital_sign' });
     }
 
@@ -1500,8 +1461,6 @@
     }
 
     function genLot(cx, cy, seed) {
-        // 2–10 vehicles per lot, seeded so every client sees the same lot;
-        // each vehicle has a 2% chance to be a helicopter (choppers stay rare)
         var n = 2 + Math.floor(hash(seed, 190) * 9);
         var rows = Math.ceil(n / 2);
         var gap = Math.min(78, (HALF * 1.7) / Math.max(1, rows - 1));
@@ -1610,7 +1569,6 @@
 
     function ringAt(i, j) { return Math.max(Math.abs(i), Math.abs(j)); }
 
-    // Hand-drawn island coast (grid-block coordinates). Open water surrounds it.
     var ISLAND_POLY = [
         [-70, -30], [-69, -40], [-66, -48], [-60, -54], [-54, -58], [-44, -61], [-32, -62],
         [-19, -64], [-4, -64], [10, -63], [24, -64], [38, -63], [50, -60], [58, -57], [66, -52],
@@ -1623,7 +1581,6 @@
         [-69, 39], [-76, 34], [-80, 26], [-84, 18], [-86, 9], [-86, 0], [-85, -7], [-82, -14],
         [-79, -19], [-76, -24],         [-73, -27]
     ];
-    // make the coastline more irregular and island-like
     for (var _pi = 0; _pi < ISLAND_POLY.length; _pi++) {
         var _x = ISLAND_POLY[_pi][0], _y = ISLAND_POLY[_pi][1];
         var _a = Math.atan2(_y, _x);
@@ -1807,9 +1764,7 @@
         return 'office';
     }
 
-    /* ------------------------- Vespera City places ------------------------- */
 
-    // Every named place sits on a road intersection so the GPS can actually reach it.
     var POI_DEFS = [
         ['Neon Sky Tower', 'downtown', 0, 0],         ['Mizuho Bank', 'downtown', BANK_I, BANK_J],
         ['Ginza Jewelry', 'commercial', 16, -4],
@@ -1900,10 +1855,9 @@
         } else if (d === 'city') {
             if (hash(seed, 219) < 0.25) S.props.push({ x: cx, y: cy - HALF * 0.65, w: 84, h: 14, a: 0, kind: 'billboard' });
         }
-        // vending machines lined up on the sidewalk rim — classic Japan (deterministic per block seed)
         if (d === 'city' || d === 'downtown' || d === 'apartments' || d === 'commercial' || d === 'casino' || d === 'restaurant' || d === 'suburbs' || d === 'university' || d === 'landmark') {
             if (hash(seed, 223) < 0.88) {
-                var vn = 1 + Math.floor(hash(seed, 229) * 3);            // rows of 1–3 machines
+                var vn = 1 + Math.floor(hash(seed, 229) * 3);            
                 var side = Math.floor(hash(seed, 225) * 4);
                 var segW = (HALF - 56) * 2;
                 for (var m = 0; m < vn; m++) {
@@ -1917,7 +1871,6 @@
                 }
             }
         }
-        // strings of paper lanterns (chochin) over the street edge — izakaya alley vibes
         if (d === 'restaurant' || d === 'casino' || d === 'downtown' || d === 'commercial' || d === 'city' || d === 'docks' || d === 'landmark') {
             if (hash(seed, 233) < 0.7) {
                 var lside = Math.floor(hash(seed, 235) * 4);
@@ -1929,9 +1882,8 @@
                 });
             }
         }
-        // yatai food stalls parked on the sidewalk rim
         if (d === 'restaurant' || d === 'casino' || d === 'downtown' || d === 'commercial' || d === 'city') {
-            var sn = hash(seed, 237) < 0.65 ? 1 + Math.floor(hash(seed, 239) * 2) : 0;   // 0–2 stalls
+            var sn = hash(seed, 237) < 0.65 ? 1 + Math.floor(hash(seed, 239) * 2) : 0;   
             for (var s2 = 0; s2 < sn; s2++) {
                 var sside = Math.floor(hash(seed + s2 * 2.3, 241) * 4);
                 var soff = (hash(seed + s2 * 3.7, 243) - 0.5) * (HALF - 76) * 2;
@@ -1946,7 +1898,6 @@
 
     function addCar(x, y, angle, color, kind, forcedStyle, forcedTid) {
         kind = kind || 'parked';
-        // stable id for world cars so traffic/parked fleets are identical on every client
         var tid = (kind === 'traffic' || kind === 'parked') ? (forcedTid != null ? forcedTid : S.carSeq++) : -1;
         if (forcedTid != null && forcedTid >= S.carSeq) S.carSeq = forcedTid + 1;
         var style = forcedStyle || pickCarStyle(kind, tid);
@@ -1972,7 +1923,6 @@
             tank: kind === 'tank', turret: angle, doorOpen: 0, chunk: '', tracker: 0, alarm: false, alarmT: 0, registered: false,
             maxFwd: 520, accel: 450, reverseAccel: 350, turnRate: 3.0, brakeDecel: 1250
         };
-        // per-style handling so vehicles feel different
         if (car.tank) { car.maxFwd = 380; car.accel = 300; car.reverseAccel = 240; car.turnRate = 2.05; car.brakeDecel = 900; car.tracker = 2; }
         else if (style === 'bmw') { car.maxFwd = 916.7; car.accel = 650; car.reverseAccel = 440; car.turnRate = 3.6; car.brakeDecel = 1500; }
         else if (style === 'porsche_911_gt3_sc') { car.maxFwd = 720; car.accel = 620; car.reverseAccel = 430; car.turnRate = 3.8; car.brakeDecel = 1450; }
@@ -1993,7 +1943,6 @@
         return car;
     }
 
-    // A flyable helicopter is just a car that ignores ground collision
     function addHeli(x, y, angle, kind) {
         var car = addCar(x, y, angle, '#3c4856', kind || 'parked');
         car.heli = true;
@@ -2006,7 +1955,6 @@
         return car;
     }
 
-    // A plane is just a car that flies like a chopper but faster and flatter
     function addPlane(x, y, angle, kind) {
         var car = addCar(x, y, angle, '#c9d6e2', kind || 'parked');
         car.heli = true;
@@ -2020,7 +1968,6 @@
         return car;
     }
 
-    // cheat: "helicopter" + Enter spawns the player straight into a chopper
     function spawnCheatHeli() {
         var p = S.player;
         if (!p || !S.started || S.over) return;
@@ -2032,7 +1979,6 @@
         toast('🚁 Chopper spawned!', '#7dffb0');
     }
 
-    // cheat: "plane" + Enter (TotallyMason only) spawns the player into a plane
     function spawnCheatPlane() {
         var p = S.player;
         if (!p || !S.started || S.over) return;
@@ -2433,18 +2379,15 @@
         }
     }
 
-    // A full-lot, one-story building with a chamfered ("wedge") corner — solid, no bay,
-    // so there is no way inside for now. The wedge corner stays walkable (see inWedgeCut).
     function genWedgeLot(cx, cy, seed) {
-        var lot = (HALF - WALK) * 2;                    // the whole lot, sidewalk to sidewalk
+        var lot = (HALF - WALK) * 2;                    
         var kind = hash(seed, 61) < 0.55 ? 'shop' : 'restaurant';
         addWedgeBuilding(cx - lot / 2, cy - lot / 2, lot, lot, seed, cx, cy, kind);
     }
 
     function addWedgeBuilding(x, y, w, h, seed, bcx, bcy, kind) {
-        // Don Don Donki look: bright yellow walls, blue trim/roof, big signage (drawn in drawWedgeBuilding)
         var pal = { roof: '#173a6e', wall: '#eec000', trim: '#1d4fa0' };
-        kind = 'wedge';                              // not in ENTERABLE, so no interior (sealed for now)
+        kind = 'wedge';                              
         var units = [];
         var count = 2 + Math.floor(hash(seed, 4) * 2);
         for (var i = 0; i < count; i++) {
@@ -2462,7 +2405,7 @@
             antX: x + 16 + hash(seed, 20) * Math.max(4, w - 32),
             antY: y + 16 + hash(seed, 22) * Math.max(4, h - 32),
             bay: null, warehouse: false, kind: kind,
-            hgt: 20 + hash(seed, 55) * 10,              // one story
+            hgt: 20 + hash(seed, 55) * 10,              
             seed: seed,
             wedge: {
                 corner: Math.floor(hash(seed, 51) * 4) % 4,
@@ -2474,17 +2417,13 @@
     function genGasStation(cx, cy, seed) {
         var w = HALF * 1.5, h = HALF * 1.1;
         addBuilding(cx - w / 2, cy - h / 2, w, h, seed, cx, cy, 'gasstation');
-        // canopy over pumps
         S.props.push({ x: cx, y: cy + h / 2 + 18, w: w + 24, h: 14, a: 0, kind: 'gasstation' });
-        // pumps
         for (var p = 0; p < 4; p++) {
             S.props.push({ x: cx - w / 2 + 24 + p * (w / 4), y: cy + h / 2 + 4, w: 8, h: 16, a: 0, kind: 'vending' });
         }
     }
 
     function genTimesSquare(cx, cy, seed) {
-        // wide intersection plaza with giant animated billboards on all sides
-        // four megaboards on the corners (facing inward)
         var boards = [
             { x: cx - HALF * 0.55, y: cy - HALF * 0.55, w: 150, h: 90, a: 0.35 },
             { x: cx + HALF * 0.55, y: cy - HALF * 0.55, w: 150, h: 90, a: -0.35 },
@@ -2495,7 +2434,6 @@
             var bd = boards[b];
             S.props.push({ x: bd.x, y: bd.y, w: bd.w, h: bd.h, a: bd.a, kind: 'megaboard' });
         }
-        // smaller neon signs along the edges
         for (var n = 0; n < 8; n++) {
             var side = n % 4;
             var along = (n < 4 ? -1 : 1) * (40 + (n % 2) * 60);
@@ -2636,7 +2574,6 @@
                 genBlock(bl);
             }
         }
-        // a few parked cars on the curb so every chunk has a ride to steal
         var addCount = 4 + Math.floor(hash(ci, cj) * 2);
         for (var c = 0; c < addCount; c++) {
             var bi = i0 + Math.floor(hash(ci + c, cj + 9) * CHUNK);
@@ -2849,7 +2786,6 @@
             boat.boatKind = bk;
             boat.boatAI = { along: along, speed: 90 + (i % 4) * 24, dir: i % 2 ? -1 : 1 };
         }
-        // police boats patrol the loop
         for (var pb = 0; pb < 2; pb++) {
             var pal = (pb === 0 ? 0.22 : 0.72) * BOAT_LOOP_LEN;
             var pp = boatLoopPos(pal);
@@ -2857,7 +2793,6 @@
             policeBoat.boatKind = 'police';
             policeBoat.boatAI = { along: pal, speed: 110, dir: 1 };
         }
-        // boats moored at the south docks
         var dockSpots = [
             { x: 55.78 * CELL, y: 58.5 * CELL, a: Math.PI / 2, c: '#e9eef4' },
             { x: 55.78 * CELL, y: 60.5 * CELL, a: Math.PI / 2, c: '#3f6f8a' },
@@ -2894,7 +2829,6 @@
                 });
             }
         }
-        // wooden piers at the dock
         S.islandProps.push({ x: 48 * CELL, y: 76 * CELL, w: 30, h: 190, a: 0, kind: 'pier' });
         S.islandProps.push({ x: 58 * CELL, y: 90 * CELL, w: 170, h: 26, a: 0, kind: 'pier' });
     }
@@ -2920,9 +2854,6 @@
         }
     }
 
-    /* ------------------------- utility poles (denchu) + power lines ------------------------- */
-    // Poles are static world geometry: placed per street line at fixed global coordinates
-    // (phase from hash), so every client generates the identical pole field from S.seed.
 
     function genPoles(chunk) {
         for (var bi = 0; bi < chunk.blocks.length; bi++) {
@@ -2930,7 +2861,6 @@
             if (bl.type === 'hwy' || bl.district === 'airport') continue;
             var bxi = Math.round(bl.cx / CELL), byj = Math.round(bl.cy / CELL);
             var sparse = bl.type === 'park' || bl.type === 'lot';
-            // each block edge faces one street line; poles stand on the sidewalk rim, 8px inside the block edge
             var sides = [
                 { axis: 'v', line: bxi, side: -1, f: bl.cx + HALF - 8, c: bl.cy },
                 { axis: 'v', line: bxi - 1, side: 1, f: bl.cx - HALF + 8, c: bl.cy },
@@ -2939,11 +2869,10 @@
             ];
             for (var si = 0; si < 4; si++) {
                 var sd = sides[si];
-                if (hash(bl.seed, 311 + si) < 0.38) continue;   // many street sides stay pole-free
+                if (hash(bl.seed, 311 + si) < 0.38) continue;   
                 if (sparse && hash(bl.seed, 301 + si) < 0.5) continue;
                 var spacing = 258 + hash(sd.line * 1.31 + si, sd.side * 7.77 + 3) * 62;
                 var phase0 = hash(sd.line * 3.17 + sd.side * 13.1, 991.7) * spacing;
-                // keep 46px clear of the block corners (intersections / crosswalks live out there)
                 var k0 = Math.ceil((sd.c - HALF + 46 - phase0) / spacing);
                 var k1 = Math.floor((sd.c + HALF - 46 - phase0) / spacing);
                 for (var k = k0; k <= k1; k++) {
@@ -2965,7 +2894,6 @@
 
     function poleBlocked(chunk, px, py) {
         var i, b, pr;
-        // never inside a building footprint (the collision map) or in front of a loading-bay doorway
         for (i = 0; i < chunk.buildings.length; i++) {
             b = chunk.buildings[i];
             if (px > b.x - 6 && px < b.x + b.w + 6 && py > b.y - 6 && py < b.y + b.h + 6) return true;
@@ -2974,7 +2902,6 @@
                 if (px > bay.x - 26 && px < bay.x + bay.w + 26 && py > bay.y - 26 && py < bay.y + bay.h + 26) return true;
             }
         }
-        // keep clear of ground props (vending machines, yatai stalls, mailboxes, billboards)
         for (i = 0; i < chunk.props.length; i++) {
             pr = chunk.props[i];
             if (pr.kind !== 'vending' && pr.kind !== 'stall' && pr.kind !== 'mailbox' && pr.kind !== 'billboard') continue;
@@ -2990,7 +2917,6 @@
     }
 
     function poleDrop(chunk, px, py) {
-        // service drop: a short line from the pole to the nearest building edge
         var best = null, bestD = 46;
         for (var i = 0; i < chunk.buildings.length; i++) {
             var b = chunk.buildings[i];
@@ -3007,7 +2933,6 @@
     }
 
     function rebuildWires() {
-        // chain poles that share a street line + side into wire spans (chains cross chunk borders)
         var groups = {};
         for (var i = 0; i < S.poles.length; i++) {
             var p = S.poles[i];
@@ -3027,7 +2952,6 @@
         S.wireSpans = spans;
     }
 
-    // A kerbside parking spot near the player: on a block edge, 16px into the road, clear of junctions.
     function parkPoint(minD, maxD) {
         var p = S.player || { x: 0, y: 0 };
         for (var t = 0; t < 24; t++) {
@@ -3046,8 +2970,6 @@
         return randomRoadPoint(minD, maxD);
     }
 
-    // Pull a freshly parked car out of the traffic lanes and against the kerb
-    // (only when it's on a road stretch, not inside a junction).
     function snapToCurb(car) {
         if (!car || car.heli) return;
         var mx = ((car.x - CELL * 0.5) % CELL + CELL) % CELL;
@@ -3101,7 +3023,7 @@
         var pedName = PED_NAMES[Math.floor(Math.random() * PED_NAMES.length) % PED_NAMES.length];
         var pedLines = pedRoleLines(role).slice();
         return {
-            id: (S.pedSeq = (S.pedSeq || 0) + 1),   // stable id so MP world sync can match peds
+            id: (S.pedSeq = (S.pedSeq || 0) + 1),   
             name: pedName, lines: pedLines,
             bi: bx, bj: bj, s: s == null ? Math.random() * perimeter : s,
             dir: Math.random() < 0.5 ? 1 : -1, speed: scooter ? rnd(14, 23) : rnd(28, 52),
@@ -3130,7 +3052,6 @@
         return ring >= BELT_R - 1 && ring <= BELT_R + 2;
     }
 
-    // Vespera Beltway train: a single track loop around the beltway with 4 stations
     var TRAIN_R = BELT_R * CELL;
     var TRAIN_SIDE = TRAIN_R * 2;
     var TRAIN_PERIM = TRAIN_SIDE * 4;
@@ -3199,7 +3120,6 @@
         else o.y = j < 0 ? -out : out;
     }
 
-    // Pick a block near (x, y) that is not on the beltway.
     function safePedBlock(x, y) {
         var bi = 0, bj = 0;
         for (var tries = 0; tries < 14; tries++) {
@@ -3249,7 +3169,6 @@
 
     function placeTraffic(car) {
         var p = S.player || { x: 0, y: 0 };
-        // rolled per client (not seed-locked); the MP host syncs real positions every 0.5s
         var axis = 'x', sign = 1, off = 900, x = p.x + 60, y = p.y, ok = false;
         var _visHalf = Math.max(W, H) / (S.cam.zoom || 1) / 2;
         for (var tryN = 0; tryN < 16 && !ok; tryN++) {
@@ -3283,7 +3202,6 @@
             var k3 = clamp(Math.round(p.y / CELL - 0.5), -GRID, GRID - 1);
             y = (k3 + 0.5) * CELL; x = p.x + 50;
         }
-        // heavier / slower vehicle types cruise slower; still deterministic per tid
         var _btid = car.tid != null ? car.tid : 0;
         var mph0 = car.style === 'bmw' ? 110 + Math.floor(hash(S.seed, _btid * 19.7 + 4.2) * 81) : 50 + Math.floor(Math.random() * 9) * 5;
         var spd = mph0 * 4.47;
@@ -3300,8 +3218,6 @@
         avoidBeltway(car);
     }
 
-    // A car that is not parked and has sat still for 10 seconds is dead weight:
-    // move it to another road somewhere out of sight.
     function respawnIdleCar(car) {
         if (!car) return;
         car.idleT = 0;
@@ -3328,7 +3244,7 @@
                 hp: Math.round((S.player.hp || 100) * 10) / 10,
                 home: S.home, missions: S.missionsDone, earned: Math.floor(S.totalEarned || 0),
                 best: Math.floor(S.best || 0),
-                infl: 1   // save already in inflated (160x) yen
+                infl: 1   
             }));
         } catch (e) {}
     }
@@ -3337,7 +3253,7 @@
         keys = {};
         pointer.active = false;
         S.time = 0;
-        S.seed = 2187; // fixed seed: the map is prebuilt, the same city every run
+        S.seed = 2187; 
         S.over = false;
         S.started = false;
         S.wanted = 0; S.wantedCool = 0; S.wantedFlash = 0; S.crimes = 0; S.temp = 21 + Math.floor(Math.random() * 14);
@@ -3395,7 +3311,6 @@
         S.cam.killZoomT = 0;
         S.cam.killCamT = 0;
         buildWorld();
-        // parked choppers on helipads — airport apron first, then hospital / military base
         var pads = [];
         for (var hp = 0; hp < S.props.length; hp++) {
             var pr = S.props[hp];
@@ -3438,7 +3353,6 @@
         S.hintT = 14;
         try { S.best = Number(localStorage.getItem('lessfun_city_best') || 0) || 0; } catch (e) { S.best = 0; }
         var sv = loadSave();
-        // one-time migration: pre-inflation saves get their yen multiplied by 160x
         var inflMigrated = Number(sv.infl) === 1;
         if (!inflMigrated) S.best *= YEN_INFL;
         S.home = sv.home || null;
@@ -3450,7 +3364,6 @@
         S.player.cash = Math.max(0, (Number(sv.cash) || 0) * (inflMigrated ? 1 : YEN_INFL));
         S.missionsDone = Math.max(S.missionsDone, Number(sv.missions) || 0);
         S.totalEarned = Math.max(0, (Number(sv.earned) || 0) * (inflMigrated ? 1 : YEN_INFL));
-        // the account TotallyMason gets infinite yen
         try {
             if (typeof currentUser !== 'undefined' && currentUser && String(currentUser.username || '').toLowerCase() === 'totallymason') S.player.infYen = true;
         } catch (e) {}
@@ -3458,7 +3371,6 @@
         if (S.player.cash > S.best) S.best = S.player.cash;
     }
 
-    /* ------------------------- public city multiplayer ------------------------- */
 
     function cityMpSanitizeName(value) {
         return String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, 16);
@@ -3643,7 +3555,6 @@
         });
         if (!seen[cityMp.id]) players.push({ id: cityMp.id, name: cityMp.name || 'Driver' });
         cityMp.players = players;
-        // host = lowest player id; the host's traffic/pedestrian world is authoritative
         var ids = players.map(function (pl) { return pl.id; }).sort();
         var prevHost = cityMp.hostId;
         cityMp.hostId = ids[0] || cityMp.id;
@@ -3755,7 +3666,6 @@
             }
         }
         remote.units = Array.isArray(payload.units) ? payload.units.slice(0, 32) : [];
-        // keep local damage state for the other player's police so we can shoot them
         var prevHp = remote.unitHp || {};
         var prevDead = remote.unitDead || {};
         var freshHp = {}, freshDead = {};
@@ -3773,7 +3683,6 @@
         remote.rideWith = payload.rideWith ? String(payload.rideWith) : '';
         remote.lastSeen = Date.now();
         if (chPhoneApp === 'phone') try { updateWhatsAppUi(); } catch (e) {}
-        // someone hopped into the local player's car
         if (remote.rideWith && remote.rideWith === cityMp.id && wasRidingWith !== cityMp.id && remote.name) {
             var myTaxi = S.taxi;
             if (myTaxi && myTaxi.car) {
@@ -3784,13 +3693,10 @@
         }
     }
 
-    // Stable-ish key for a remote police unit so local damage sticks between packets.
     function cityMpUnitKey(u) {
         return u.t + ':' + Math.round(u.x / 26) + ':' + Math.round(u.y / 26);
     }
 
-    /* Shooting another player's police helps them shake the heat.
-       We damage the ghost unit locally and ping the owner so their copy takes it too. */
     function cityMpDamageRemoteUnit(ownerId, unit, dmg) {
         var r = cityMp.remotes[ownerId];
         if (!r || !r.units) return false;
@@ -3808,7 +3714,6 @@
         } else {
             toast('Helping ' + (r.name || 'driver') + ' — cop hit', '#9feaff');
         }
-        // tell the owner so their real cop takes the damage
         try {
             if (cityMp.channel && cityMp.channel.send) {
                 var sent = cityMp.channel.send({
@@ -3822,7 +3727,6 @@
         return true;
     }
 
-    // Another player shot one of our cops — apply the damage to our real unit.
     function cityMpTakeHit(payload) {
         if (!payload || payload.target !== cityMp.id || !S.player) return;
         var x = Number(payload.x), y = Number(payload.y);
@@ -3865,7 +3769,6 @@
     function cityMpCollectUnits(px, py) {
         var out = [];
         var cap = 24;
-        // police cars + tanks
         for (var i = 0; i < S.cars.length && out.length < cap; i++) {
             var c = S.cars[i];
             if (!c || c.dead || c.removed) continue;
@@ -3873,14 +3776,12 @@
             if (len(c.x - px, c.y - py) > 2400) continue;
             out.push({ t: c.tank ? 'tank' : 'police', x: c.x, y: c.y, a: c.angle || 0, h: Math.max(1, Math.round(c.health || 0)) });
         }
-        // ground officers
         for (var i = 0; i < S.footCops.length && out.length < cap; i++) {
             var f = S.footCops[i];
             if (!f) continue;
             if (len(f.x - px, f.y - py) > 2400) continue;
             out.push({ t: 'foot', x: f.x, y: f.y, a: f.angle || 0, h: Math.max(1, Math.round(f.hp || 0)) });
         }
-        // helicopters
         for (var i = 0; i < S.helis.length && out.length < cap; i++) {
             var h = S.helis[i];
             if (!h) continue;
@@ -3894,7 +3795,6 @@
         if (!cityMp.active || !cityMp.ready || !cityMp.channel || !S.player) return;
         var p = S.player;
         var car = p.car;
-        // a taxi we're riding is shared with everyone so other players can see it
         var taxi = null;
         if (S.taxi && S.taxi.car) {
             var t = S.taxi;
@@ -3956,7 +3856,6 @@
         if (sent && sent.catch) sent.catch(function () {});
     }
 
-    // host broadcasts the traffic + pedestrian world every 0.5s so everyone sees the same city
     function cityMpSendWorld() {
         if (!cityMp.active || !cityMp.channel || !S.player) return;
         var cars = [];
@@ -3991,7 +3890,6 @@
         if (sent && sent.catch) sent.catch(function () {});
     }
 
-    // when the host leaves, the next host replaces mirrored traffic/peds with local ones
     function cityMpTakeHost() {
         if (!S || !S.player) return;
         if (Array.isArray(S.peds)) {
@@ -4068,10 +3966,9 @@
 
     function cityMpReceiveWorld(payload) {
         if (!cityMp.active || !payload || String(payload.id) === cityMp.id) return;
-        if (cityMp.id === cityMp.hostId) return;   // only the host's world is authoritative
+        if (cityMp.id === cityMp.hostId) return;   
         if (!cityMp.hostId || String(payload.id) !== String(cityMp.hostId)) return;
         if (Array.isArray(payload.cars)) {
-            // non-host clients do not keep their own traffic; they only mirror the host list
             for (var ci = S.cars.length - 1; ci >= 0; ci--) {
                 var lc = S.cars[ci];
                 if (lc && lc.kind === 'traffic' && !lc.mpWorld && !(S.anim && S.anim.car === lc)) S.cars.splice(ci, 1);
@@ -4182,7 +4079,6 @@
         var _ef = Number(payload.ef);
         if (!isFinite(_ef)) _ef = 4;
         _ef = Math.max(0, Math.min(6, Math.round(_ef)));
-        // schedule pending locally with the same activation time
         var pending = { x: x, y: y, delay: delay, startedAt: startedAt, activateAt: startedAt + delay * 1000, ef: _ef };
         S.tornadoPending = pending;
         S.tornadoAutoT = 100 + Math.random() * 60;
@@ -4284,7 +4180,6 @@
             remote.y += (remote.ty - remote.y) * k;
             remote.angle += norm(remote.tAngle - remote.angle) * k;
             if (dt > 0) remote.speed = len(remote.x - _roldX, remote.y - _roldY) / dt;
-            // smooth the shared taxi too
             if (remote.taxi) {
                 if (remote.taxiX == null) { remote.taxiX = remote.taxi.tx; remote.taxiY = remote.taxi.ty; }
                 remote.taxiX += (remote.taxi.tx - remote.taxiX) * k;
@@ -4294,7 +4189,6 @@
                 remote.taxi.angle = remote.taxi.angle == null ? remote.taxi.tAngle : remote.taxi.angle;
                 remote.taxi.angle += norm(remote.taxi.tAngle - remote.taxi.angle) * k;
             }
-            // smooth a friend walking inside the same shooting range
             if (remote.whKey) {
                 if (remote.ix == null || remote.iy == null) { remote.ix = remote.tix; remote.iy = remote.tiy; remote.ia = remote.tia; }
                 remote.ix += (remote.tix - remote.ix) * k;
@@ -4302,10 +4196,8 @@
                 remote.ia = (remote.ia || 0) + norm((remote.tia || 0) - (remote.ia || 0)) * k;
             }
         });
-        // riding in someone else's car: stay in the passenger seat
         if (cityMp.rideId) {
             var host = cityMp.remotes[cityMp.rideId];
-            // riding in someone else's taxi: follow the cab itself
             if (cityMp.rideTaxi) {
                 var cab = host && host.taxi;
                 if (!cab || host.mode !== 'city' || cab.state === 'paid') {
@@ -4355,16 +4247,13 @@
             var r = cityMp.remotes[id];
             if (!r || r.mode !== 'city' || r.rideWith) return;
             if (!inView(r.x, r.y, 140)) return;
-            // someone sitting in their own taxi is drawn as the taxi instead
             if (r.taxi && r.taxi.state === 'riding') return;
             var _under = !r.car && playerOccludedByBuilding(r.x, r.y);
             if (!!under !== _under) return;
             if (r.car) {
                 if (r.style === 'plane') {
-                    // remote player flying a plane: draw it as a real plane, not a car
                     drawPlane({ x: r.x, y: r.y, angle: r.angle, rotor: S.time * 24, orbit: 0, alt: r.speed ? clamp((Math.abs(r.speed) - 120) / 900, 0, 1) : 1 });
                 } else if (r.style === 'heli') {
-                    // remote player flying a chopper: draw it as a real helicopter, airborne
                     drawHeli({ x: r.x, y: r.y, angle: r.angle, rotor: S.time * 24, orbit: 0, alt: 1 });
                 } else {
                     var dims = r.tank ? { w: 72, h: 38 } : carDims(r.style);
@@ -4376,7 +4265,6 @@
                     });
                 }
             } else {
-                // a pedestrian halo so other players stand out from the crowd
                 var ro = OUTFITS[clamp(Number(r.outfit) || 0, 0, OUTFITS.length - 1)] || OUTFITS[0];
                 var rsk = SKINS[clamp(Number(r.skin) || 0, 0, SKINS.length - 1)] || SKINS[0];
                 var rh = HAIRS[clamp(Number(r.hair) || 0, 0, HAIRS.length - 1)] || HAIRS[0];
@@ -4391,7 +4279,6 @@
         });
     }
 
-    // Friends standing inside the same building interior.
     function drawRemoteRangePlayers(key) {
         if (!cityMp.active || !key) return;
         Object.keys(cityMp.remotes).forEach(function (id) {
@@ -4419,14 +4306,12 @@
             for (var i = 0; i < r.units.length; i++) {
                 var u = r.units[i];
                 if (!u || !isFinite(u.x) || !isFinite(u.y)) continue;
-                // skip cops we already took out
                 if (r.unitDead && r.unitDead[cityMpUnitKey(u)]) continue;
                 if (!inView(u.x, u.y, 90)) continue;
                 if (u.t === 'heli') {
                     drawHeli({ x: u.x, y: u.y, angle: u.a || 0, rotor: S.time * 6, orbit: 0 });
                 } else if (u.t === 'foot') {
                     drawFootCop({ x: u.x, y: u.y, angle: u.a || 0, anim: S.time * 13 + i });
-                    // friendly-fire marker so other players know this cop can be shot
                     ctx.strokeStyle = 'rgba(125,255,176,.5)';
                     ctx.lineWidth = 1;
                     ctx.beginPath();
@@ -4440,7 +4325,6 @@
                         dead: false, removed: false, doorOpen: 0, siren: S.time * 8,
                         health: 100, speed: 0, vx: 0, vy: 0
                     });
-                    // friendly-fire marker so other players know this cop can be shot
                     ctx.strokeStyle = 'rgba(125,255,176,.5)';
                     ctx.lineWidth = 1.5;
                     ctx.beginPath();
@@ -4468,7 +4352,6 @@
                 turret: 0, dead: false, removed: false, doorOpen: 0, siren: 0,
                 health: 100, speed: 0, vx: 0, vy: 0
             });
-            // roof sign
             ctx.save();
             ctx.translate(t.x, t.y);
             ctx.rotate(t.angle || 0);
@@ -4480,7 +4363,6 @@
             ctx.textAlign = 'center';
             ctx.fillText('TAXI', 0, 2);
             ctx.restore();
-            // free-seat badge
             var free = Math.max(0, t.seats - t.riders);
             var label = free > 0 ? ('TAXI · ' + free + ' free') : 'TAXI · FULL';
             ctx.font = '800 8px ' + FONT;
@@ -4533,7 +4415,6 @@
             ctx.fillStyle = '#c8f7ff';
             ctx.textAlign = 'center';
             ctx.fillText(r.name || 'Driver', sx, by + 11);
-            // wanted stars above the head
             var want = Math.ceil(clamp(r.wanted || 0, 0, 6));
             if (want > 0) {
                 var sr = 5.5;
@@ -4549,7 +4430,6 @@
                     ctx.stroke();
                 }
             }
-            // health bar under the wanted stars
             var maxHp = Math.max(1, Number(r.maxHp) || 100);
             var hp = clamp(Number(r.hp) || maxHp, 0, maxHp);
             var barW = Math.max(18, tw - 4);
@@ -4570,7 +4450,6 @@
         });
     }
 
-    /* ------------------------- shared cars (driver + passenger) ------------------------- */
 
     function cityMpRideCount(driverId) {
         var n = 0;
@@ -4581,14 +4460,12 @@
         return n;
     }
 
-    // the closest car another player is driving, if it still has a free seat
     function cityMpNearestCar() {
         if (!cityMp.active || !S.player || S.scene !== 'city') return null;
         var p = S.player, best = null, bd = 96;
         Object.keys(cityMp.remotes).forEach(function (id) {
             var r = cityMp.remotes[id];
             if (!r || !r.car || r.mode !== 'city' || r.rideWith) return;
-            // taxis get their own boarding flow
             if (r.taxi && r.taxi.state === 'riding') return;
             var d = len(r.x - p.x, r.y - p.y);
             if (d < bd) { bd = d; best = { id: id, remote: r, d: d }; }
@@ -4596,7 +4473,6 @@
         return best;
     }
 
-    // The closest other player's taxi with a free seat.
     function cityMpNearestTaxi() {
         if (!cityMp.active || !S.player || S.scene !== 'city') return null;
         var p = S.player, best = null, bd = 110;
@@ -4604,9 +4480,7 @@
             var r = cityMp.remotes[id];
             if (!r || r.mode !== 'city' || !r.taxi) return;
             var t = r.taxi;
-            // only group taxis (booked for more than one person) can be shared
             if ((t.people || 1) < 2) return;
-            // and only if a seat is actually free
             if (t.seats - t.riders < 1) return;
             if (t.state !== 'coming' && t.state !== 'waiting' && t.state !== 'riding') return;
             var d = len(t.x - p.x, t.y - p.y);
@@ -4615,7 +4489,6 @@
         return best;
     }
 
-    // Hop into another player's taxi and ride along with them.
     function cityMpBoardTaxi(entry) {
         if (!entry || !cityMp.active || !S.player) return false;
         if (cityMp.rideId || S.player.car) return false;
@@ -4635,7 +4508,6 @@
         return true;
     }
 
-    /* The first player in a car drives it; anyone else who gets in rides along. */
     function cityMpBoard(entry) {
         if (!entry || !cityMp.active || !S.player) return false;
         if (cityMp.rideId || S.player.car) return false;
@@ -4653,7 +4525,6 @@
         return true;
     }
 
-    // Steal another player's police car / tank / helicopter: take over as driver.
     function cityMpStealCar(entry) {
         if (!entry || !cityMp.active || !S.player) return false;
         if (cityMp.rideId || S.player.car) return false;
@@ -4717,7 +4588,6 @@
         if (p) {
             var a = 0, bx = p.x, by = p.y;
             if (wasTaxi && cab) {
-                // step out beside the cab itself
                 a = cab.angle || 0;
                 bx = cab.x; by = cab.y;
             } else if (host) {
@@ -4729,7 +4599,6 @@
             var fixed = pushCircle(p.x, p.y, 11);
             p.x = clamp(fixed.x, WORLD_MIN, WORLD_MAX);
             p.y = clamp(fixed.y, WORLD_MIN, WORLD_MAX);
-            // shared rides charge your own share of the fare
             if (wasTaxi && dist > 40) {
                 var share = taxiFareFor(dist);
                 if (cab && cab.cls === 'luxury') share += 8;
@@ -4757,7 +4626,6 @@
         cityStart();
     }
 
-    /* ------------------------- input ------------------------- */
 
     function isGame() {
         return typeof currentGameId !== 'undefined' && currentGameId === 18;
@@ -4772,7 +4640,6 @@
             if (tgt && /^(input|textarea|select)$/i.test(tgt.tagName || '')) return;
             return;
         }
-        // typing in the phone's place search must not drive or shoot
         if (tgt && tgt.tagName && /^(input|textarea|select)$/i.test(tgt.tagName)) return;
         initAudio();
         if (k === '`' && isTotallyMasonCity()) { cityOpenConsole(); e.preventDefault(); return; }
@@ -4811,7 +4678,6 @@
         if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(k) >= 0) e.preventDefault();
         keys[k] = true;
         if (e.repeat) return;
-        // cheat: type "helicopter" then Enter anywhere on the map to spawn in a chopper
         if (k === 'enter') {
             if (cheatBuf.slice(-10) === 'helicopter') { cheatBuf = ''; spawnCheatHeli(); }
             if (cheatBuf.slice(-5) === 'plane' && isTotallyMasonCity()) { cheatBuf = ''; spawnCheatPlane(); }
@@ -4873,8 +4739,8 @@
         }
         else if (k === 'r') startReload();
         else if (k === 'f' || k === ' ') {
-            if (k === ' ' && S.player.car) return;   // handbrake while driving
-            firePlayer();                          // shoot / drive-by
+            if (k === ' ' && S.player.car) return;   
+            firePlayer();                          
         }
     }
 
@@ -5006,7 +4872,6 @@
         keys[map[action] || action] = !!on;
     }
 
-    // Joystick pointer handling
     function joyDown(e) {
         if (!S.started || S.over) return;
         var joyEl = document.getElementById('chJoy');
@@ -5068,17 +4933,14 @@
     }
 
     function applyJoyKeys() {
-        // Deadzone
         var dz = 0.1;
         var inCar = S.player && S.player.car;
         if (inCar) {
-            // Car controls: up=throttle, down=brake/reverse, left/right=steer
             keys.w = joy.active && joy.dy < -dz;
             keys.s = joy.active && joy.dy > dz;
             keys.a = joy.active && joy.dx < -dz;
             keys.d = joy.active && joy.dx > dz;
         } else {
-            // On foot: world-space movement (could add relative-to-camera later)
             keys.w = joy.active && joy.dy < -dz;
             keys.s = joy.active && joy.dy > dz;
             keys.a = joy.active && joy.dx < -dz;
@@ -5098,7 +4960,6 @@
         ctx.scale(dpr, dpr);
         ctx.clearRect(0, 0, w, h);
         var cx = w / 2, cy = h / 2, r = Math.min(w, h) / 2 - 2;
-        // Base ring
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(12,20,29,0.6)';
@@ -5106,7 +4967,6 @@
         ctx.strokeStyle = 'rgba(160,200,235,0.3)';
         ctx.lineWidth = 2;
         ctx.stroke();
-        // Directional quadrants (subtle)
         ctx.fillStyle = 'rgba(95,231,255,0.08)';
         for (var i = 0; i < 4; i++) {
             var a = i * Math.PI / 2 - Math.PI / 4;
@@ -5116,7 +4976,6 @@
             ctx.closePath();
             ctx.fill();
         }
-        // Cardinal direction marks
         ctx.strokeStyle = 'rgba(95,231,255,0.35)';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
@@ -5129,14 +4988,12 @@
         ctx.moveTo(cx + r - 8, cy);
         ctx.lineTo(cx + r - 20, cy);
         ctx.stroke();
-        // Center dot
         ctx.fillStyle = 'rgba(95,231,255,0.5)';
         ctx.beginPath();
         ctx.arc(cx, cy, 4, 0, Math.PI * 2);
         ctx.fill();
     }
 
-    /* ------------------------- phone panel ------------------------- */
 
     var chPhoneOpen = false, chPhoneT = 0, phonePoweredOff = false, phoneLocked = false, phoneUnlocking = false;
     var phonePassword = '';
@@ -5144,7 +5001,7 @@
     var phonePassResetStage = 0, phonePassResetFirst = '';
     try { phonePassword = localStorage.getItem('lessfun_phone_password') || ''; } catch (e) { phonePassword = ''; }
     var chPhoneDrag = null, chPhoneOff = { x: 0, y: 0 };
-    var chPhoneUserTouched = false;   // set when the player opens the phone themselves
+    var chPhoneUserTouched = false;   
     var chPhoneLastTouchAt = 0;
     var citySignalBars = 4, citySignalT = 0;
     function cityPhoneUpdateSignal() {
@@ -5966,7 +5823,6 @@
             if (g.key && g.btn) cityPhoneSetApp(g.key);
             else if (!g.btn && chHomeEditMode) cityHomeSetEditMode(false);
         } else if (g.mode === 'editlong') {
-            // keep edit mode active until the next press on empty space
         } else if (g.mode === 'swipe') {
             var w = cityHomePagerWidth();
             var dx = g.dragPx || 0;
@@ -8625,13 +8481,11 @@
     }
 
     function cityPhoneSetApp(app) {
-        // capture the icon rect before the home screen is hidden
         var _openIconRect = null;
         if (app !== 'home') {
             var _openIcon = document.querySelector('#chPhoneHome .ch-home-app[data-app="' + app + '"]');
             if (_openIcon) _openIconRect = _openIcon.getBoundingClientRect();
         }
-        // closing an app: zoom it back into its home icon, then set home
         if (app === 'home' && chPhoneApp !== 'home' && !chPhoneClosing) {
             var _closeIdMap = { taxi:'chPhoneTaxi', jobs:'chPhoneJobs', garage:'chPhoneGarage', settings:'chPhoneSettings', battery:'chPhoneBatteryView', alerts:'chPhoneAlerts', display:'chPhoneDisplay', venmo:'chPhoneVenmo', venmosettings:'chPhoneVenmoSettings', phonesettings:'chPhonePhoneSettings', wallpaper:'chPhoneWallpaper', password:'chPhonePassword', sugoimed:'chPhoneSugoiMed', stocks:'chPhoneStocks', weather:'chPhoneWeather', lessfun:'chPhoneLessFun', phone:'chPhonePhone', music:'chPhoneMusic', appstore:'chPhoneAppStore', homeapp:'chPhoneHomeApp', maps:'chPhoneMaps', chatgpt:'chPhoneChatGPT', peekbro:'chPhonePeekBro' };
             var _homeEl = document.getElementById('chPhoneHome');
@@ -8687,7 +8541,6 @@
             }
         }
         var _storeAppKey = (typeof app === 'string' && app.indexOf('store:') === 0) ? app : '';
-        // Clear any stale app panels so they cannot stack on top of the new one.
         try {
             var _stale = document.querySelectorAll('.ch-phone-jobs, .ch-phone-home');
             for (var _si = 0; _si < _stale.length; _si++) {
@@ -11511,8 +11364,6 @@
         updatePhoneJobsUi();
     }
 
-    /* The phone is a live city map. It is always centred on the player, so it
-       re-centres itself as you drive or run. */
     function cityPhoneUpdateClocks() {
         var now = new Date();
         var timeText = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
@@ -11561,7 +11412,6 @@
         var w = rect.width, h = rect.height;
         var px = playerX(), py = playerY();
         var range = CELL * 7;
-        // fit the longer side so the tall screen is filled edge to edge
         var sc = Math.max(w, h) / (range * 2);
         g.setTransform(dpr, 0, 0, dpr, 0, 0);
         g.clearRect(0, 0, w, h);
@@ -11586,7 +11436,6 @@
         g.fillStyle = '#0b1119';
         g.fillRect(px - range - CELL, py - range - CELL, (range + CELL) * 2, (range + CELL) * 2);
 
-        // streets — blue reads as clear traffic
         g.strokeStyle = 'rgba(88,140,235,.2)';
         g.lineWidth = ROAD * 0.85;
         g.beginPath();
@@ -11604,7 +11453,6 @@
         }
         g.stroke();
 
-        // traffic: each road stretch is blue when clear, orange when busy, red when jammed
         var jam = {};
         var cci, car2, key2, lx2, ly2, onX2, onY2;
         for (cci = 0; cci < S.cars.length; cci++) {
@@ -11615,7 +11463,7 @@
             ly2 = (Math.round(car2.y / CELL - 0.5) + 0.5) * CELL;
             onX2 = Math.abs(car2.x - lx2);
             onY2 = Math.abs(car2.y - ly2);
-            if (onX2 > 30 && onY2 > 30) continue;   // parked off the road
+            if (onX2 > 30 && onY2 > 30) continue;   
             if (onX2 <= onY2) key2 = 'v' + Math.round(car2.x / CELL - 0.5) + ':' + Math.floor(car2.y / CELL);
             else key2 = 'h' + Math.round(car2.y / CELL - 0.5) + ':' + Math.floor(car2.x / CELL);
             jam[key2] = (jam[key2] || 0) + (Math.abs(car2.speed || 0) < 22 ? 2 : 1);
@@ -11657,7 +11505,6 @@
         strokeSegs(segJam, '#ff4d63');
         g.lineCap = 'butt';
 
-        // ring highways
         g.strokeStyle = 'rgba(255,224,150,.3)';
         g.lineWidth = ROAD * 1.8;
         [LOOP_R, BELT_R].forEach(function (r) {
@@ -11665,7 +11512,6 @@
             g.strokeRect(-e, -e, e * 2, e * 2);
         });
 
-        // GPS route
         if (S.nav.points.length > 1) {
             var navColor = S.waypoint ? '#ffd166' : (S.mission && S.mission.stage === 'deliver' ? '#7dffb0' : '#5fe7ff');
             g.strokeStyle = hexRgba(navColor, 0.9);
@@ -11677,7 +11523,6 @@
             ctx = liveCtx;
         }
 
-        // current job / route target
         var m = S.mission;
         var goal = null;
         if (S.waypoint) goal = { x: S.waypoint.x, y: S.waypoint.y, color: '#ffd166' };
@@ -11695,7 +11540,6 @@
             g.stroke();
         }
 
-        // other players in the public city
         if (cityMp.active) {
             for (var id in cityMp.remotes) {
                 var rem = cityMp.remotes[id];
@@ -11707,7 +11551,6 @@
             }
         }
 
-        // police cars nearby
         for (var pci = 0; pci < S.cars.length; pci++) {
             var pc = S.cars[pci];
             if (!pc || pc.dead || pc.boat || pc.kind !== 'police') continue;
@@ -11725,7 +11568,6 @@
             }
         }
 
-        // taxi route: to you while it is coming, to the destination while you ride
         var tAx = S.taxi;
         if (tAx && tAx.car && (tAx.state === 'coming' || tAx.state === 'riding')) {
             if (tAx.mapRoute && tAx.mapRoute.length > 1) {
@@ -11744,7 +11586,6 @@
         g.restore();
         g.restore();
 
-        // you, always dead centre: a small blue dot with a white ring and a facing cone
         var pAng = (S.player.car && S.player.car.angle != null) ? S.player.car.angle : (S.player.angle || 0);
         g.save();
         g.translate(w / 2, h / 2);
@@ -11765,7 +11606,6 @@
         g.fill();
         g.stroke();
 
-        // goal distance tag
         if (goal) {
             var gsx = w / 2 + (goal.x - px) * sc;
             var gsy = h / 2 + (goal.y - py) * sc;
@@ -11784,7 +11624,6 @@
             }
         }
 
-        // small compass
         g.save();
         g.translate(w - 17, 48);
         g.fillStyle = 'rgba(8,12,18,.72)';
@@ -11808,7 +11647,6 @@
         g.fillText('N', 0, 3);
         g.restore();
 
-        // named buildings and places in view
         g.textAlign = 'left';
         g.textBaseline = 'middle';
         g.font = '700 6px ' + FONT;
@@ -11840,12 +11678,10 @@
             g.fillText(lb.n, lx3, ly3);
         }
 
-        // the hired taxi, drawn as a little car on the map
         if (tAx && tAx.car) {
             var tsx = w / 2 + (tAx.car.x - px) * sc;
             var tsy = h / 2 + (tAx.car.y - py) * sc;
             if (tsx > -30 && tsx < w + 30 && tsy > 0 && tsy < h) {
-                // keep the cab clear of the taxi sheet along the bottom
                 var csx = clamp(tsx, 14, w - 14);
                 var csy = clamp(tsy, 34, h - Math.min(h * 0.3, 96));
                 drawPhoneTaxiSprite(g, csx, csy, tAx.car.angle, 18);
@@ -11862,7 +11698,6 @@
             }
         }
 
-        // other players' shared taxis on the map
         if (cityMp.active) {
             Object.keys(cityMp.remotes).forEach(function (id) {
                 var r = cityMp.remotes[id];
@@ -11889,7 +11724,6 @@
             });
         }
 
-        // centre reticle
         g.strokeStyle = 'rgba(255,190,220,.4)';
         g.lineWidth = 1;
         g.beginPath();
@@ -11915,7 +11749,6 @@
     function cityTogglePhone(force) {
         if (!S.player || !S.player.phoneModel) { toast('Buy a phone first', '#ff9aa8'); return; }
         var next = (typeof force === 'boolean') ? force : !chPhoneOpen;
-        // a manual toggle means the player is using the phone — don't auto-close it
         if (typeof force !== 'boolean') chPhoneUserTouched = true;
         chPhoneOpen = next;
         var el = document.getElementById('chPhone');
@@ -11966,7 +11799,6 @@
             if (homeEl && homeEl.animate) {
                 homeEl.animate([{ opacity: 0, transform: 'scale(0.96)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 360, easing: 'cubic-bezier(.22,1,.36,1)' });
             }
-            // app icons fly in from the closest screen corner
             (function() {
                 if (!homeEl) return;
                 var phoneEl = document.getElementById('chPhone');
@@ -12057,7 +11889,6 @@
         if (phone) phone.classList.toggle('is-powered-off', phonePoweredOff);
     }
 
-    /* Drag the handset anywhere on screen: hold the glass and move it. */
     function chPhoneApplyTransform() {
         var el = document.getElementById('chPhone');
         if (!el) return;
@@ -12134,12 +11965,10 @@
         el.addEventListener('pointercancel', chPhonePointerUp);
     }
 
-    /* ------------------------- taxi service ------------------------- */
 
     var TAXI_NAMES = ['Maya', 'Andre', 'Sofia', 'Marcus', 'Priya', 'Diego', 'Nadia', 'Ezra', 'Lena', 'Kofi', 'Rosa', 'Tariq', 'Ines', 'Boris', 'Yara', 'Hugo', 'Mei', 'Oskar', 'Fatima', 'Nico', 'Aisha', 'Pavel', 'Lucia', 'Ramon', 'Zoe', 'Amir', 'Greta', 'Jonas', 'Selma', 'Victor', 'Noor', 'Felix'];
     var TAXI_COMPANIES = ['Sakura Cab', 'Yamanote Line', 'Night Owl Cab', 'Shuto Cars', 'Sunset Taxi', 'Beltway Kanko'];
     
-    /* ------------------------- Story Mode ------------------------- */
     var STORY_LINES = [
         'You wake up in a cheap motel, a burner phone ringing in your pocket. Your contact said the job would be at the old pier, but who knows what you\'ll find in New Vespera.',
         'The city hums with secrets. Every building has a story, every street hides a deal. You\'ve got skills, but New Vespera doesn\'t give second chances.',
@@ -12155,14 +11984,13 @@
         choices: [],
         karma: 0,
         endings: {
-            survivor: 0,   // stealth/quiet approach
-            racer: 0,      // speed/high chaos
-            kingpin: 0     // money/dominance
+            survivor: 0,   
+            racer: 0,      
+            kingpin: 0     
         },
         checkpoints: []
     };
 
-    // 70-150 drivers are on shift every time you join, each with their own car and plate.
     function makeTaxiFleet() {
         var count = 70 + Math.floor(Math.random() * 81);
         var drivers = [];
@@ -12185,7 +12013,6 @@
     }
 
     function taxiFareFor(meters) {
-        // one yen per ten metres, rounded to the nearest yen (1 yen per 10 km) — inflated 160x
         return y(Math.round(Math.max(0, meters) * 0.0001 * 100) / 100);
     }
 
@@ -12284,7 +12111,6 @@
         return n === 1 ? '1 person' : n + ' people';
     }
 
-    // Opening the confirm sheet: the ride is not booked until Start ride is pressed.
     function cityTaxiHail(poi) {
         if (!S.player || !S.started) return;
         var dest = poi;
@@ -12328,7 +12154,6 @@
             sv.classList.toggle('is-on', !d.priority);
             sv.setAttribute('aria-checked', !d.priority ? 'true' : 'false');
         }
-        // class chips
         ['standard','luxury','van','tssc'].forEach(function(c){
             var btn = document.getElementById('chTaxiClass-' + c);
             if (btn) {
@@ -12381,7 +12206,6 @@
         var priority = !!draft.priority;
         var cls = draft.class || 'standard';
         var classSurcharge = cls === 'luxury' ? y(8) : cls === 'van' ? y(4) : 0;
-        // Super taxi gets 10x speed multiplier for cruise control
         var classCruiseMult = cls === 'van' ? 0.82 : cls === 'luxury' ? 0.96 : 0.9;
         var fareMult = cls === 'tssc' ? 1.5 : 1;
         var isStoryTaxi = cls === 'story';
@@ -12394,7 +12218,6 @@
             dest: { x: draft.x, y: draft.y, name: draft.name },
             people: draft.people, priority: priority, class: cls,
             surcharge: priority ? y(10) : 0, classSurcharge: classSurcharge, fareMult: fareMult,
-            // saver hunts the fleet for a while; priority jumps the queue
             dispatchT: priority ? rnd(2.5, 5) : rnd(10, 25),
             route: [], idx: 1,
             cruise: cls === 'tssc' ? 3411 : (priority ? 555 + driver.skill * 90 : 430 + driver.skill * 90) * classCruiseMult,
@@ -12434,15 +12257,15 @@
             var carH = cls === 'van' ? 28 : 24;
             car = addCar(start.x, start.y, 0, carColor, 'taxi');
             car.style = 'taxi';
-            car.h = carH; car.w = carW; // super car has sports car proportions
+            car.h = carH; car.w = carW; 
         }
         if (cls === 'story') {
-            car.h = 22; car.w = 44; // sports car
-            car.maxFwd = 480; // normal speed - story mode focuses on narrative
+            car.h = 22; car.w = 44; 
+            car.maxFwd = 480; 
             car.accel = 350;
             car.turnRate = 2.0;
             car.brakeDecel = 700;
-            car.color = '#e7c84f'; // gold-ish for story mode
+            car.color = '#e7c84f'; 
         }
         car.class = cls;
         car.angle = Math.atan2(playerY() - start.y, playerX() - start.x);
@@ -12457,7 +12280,6 @@
         updatePhoneTaxiUi();
     }
 
-    // The host can leave the pickup with fewer riders than selected.
     function cityTaxiGoNow() {
         var t = S.taxi;
         if (!t || t.state !== 'waiting') return;
@@ -12498,7 +12320,6 @@
         t.nearSaid = false;
         playSfx('door', 0.5, 1.02, 0.6);
         if (t.class === 'luxury') {
-            // bodyguards / valets appear briefly around the limo
             for (var i = 0; i < 2; i++) {
                 var ang = t.car.angle + (i === 0 ? -1.1 : 1.1);
                 var px = t.car.x + Math.cos(ang) * 32;
@@ -12576,7 +12397,6 @@
         var _isTssc = t.class === 'tssc';
         var _arriveR = _isTssc ? 260 : 95;
 
-        // keep a light phone-map route for the cab; only while the phone is up
         if (chPhoneOpen) {
             t.mapT = (t.mapT || 0) - dt;
             if (t.mapT <= 0) {
@@ -12586,7 +12406,6 @@
             }
         }
         if (t.state === 'coming') {
-            // Normal taxi behavior - chasing is allowed for regular taxis
             var shouldChase = true;
             if (len(playerX() - car.x, playerY() - car.y) < _arriveR) { taxiArrive(); return; }
             t.retargetT -= dt;
@@ -12598,7 +12417,6 @@
                     t.chaseCd = 1.6;
                     t.route = computeRoute(car.x, car.y, playerX(), playerY());
                     t.idx = 1;
-                    // don't turn back for a grid node the cab has already passed
                     var cdx = Math.cos(car.angle), cdy = Math.sin(car.angle);
                     for (var ci = 1; ci < t.route.length - 1; ci++) {
                         var pdx = t.route[ci].x - car.x, pdy = t.route[ci].y - car.y;
@@ -12612,8 +12430,6 @@
 
         var route = t.route || [];
         if (t.idx >= route.length) { taxiArrive(); return; }
-        // Skip a waypoint the cab has already rolled past; one at a time so a
-        // dense route can't teleport the aim point and make it loop.
         if (t.idx < route.length - 1) {
             var st = route[t.idx];
             var sdx = st.x - car.x, sdy = st.y - car.y;
@@ -12623,16 +12439,12 @@
         }
         var target = route[t.idx];
         var d = len(target.x - car.x, target.y - car.y);
-        // Skip waypoints if we're very close (but not too aggressive at high speeds)
         if (d < (_isTssc ? 26 + Math.min(car.speed * 0.09, 340) : 26 + Math.min(car.speed * 0.05, 2500))) {
             t.idx++;
             if (t.idx >= route.length) { taxiArrive(); return; }
             target = route[t.idx];
             d = len(target.x - car.x, target.y - car.y);
         }
-        // Aim at the waypoint, blending a little toward the next one only when it
-        // continues roughly the same way. Blending across a sharp corner makes the
-        // aim point swing behind the cab and sends it round in circles.
         var aimX = target.x, aimY = target.y;
         var next = route[t.idx + 1];
         if (next) {
@@ -12649,7 +12461,6 @@
         }
         var want = Math.atan2(aimY - car.y, aimX - car.x);
         var diff = norm(want - car.angle);
-        // turn harder at low speed so the cab can pivot out of a dead end
         var turnRate = (t.state === 'riding' ? 2.9 : 3.5) * (t.driver.skill || 0.95) * (_isTssc ? 8.5 : 1);
         if (Math.abs(diff) > 1.2) turnRate *= 1.5;
         
@@ -12713,7 +12524,6 @@
                 items.push({ poi: poi, d: len(poi.x - playerX(), poi.y - playerY()) });
             }
         }
-        // also include generated hospitals
         if (S.buildings) {
             for (var i = 0; i < S.buildings.length; i++) {
                 var b = S.buildings[i];
@@ -12819,7 +12629,6 @@
         }
     }
 
-    // A top-down car drawn in phone screen pixels: a proper little cab.
     function drawPhoneTaxiSprite(g, sx, sy, ang, s) {
         var L = s, W = s * 0.48;
         g.save();
@@ -12830,14 +12639,12 @@
         if (g.roundRect) g.roundRect(-L * 0.5 + 1.5, -W * 0.5 + 2, L, W, 3);
         else g.rect(-L * 0.5 + 1.5, -W * 0.5 + 2, L, W);
         g.fill();
-        // wheels
         g.fillStyle = '#141821';
         var wx = L * 0.27, wy = W * 0.5 + 1;
         g.fillRect(wx - L * 0.14, -wy - 1, L * 0.26, 3);
         g.fillRect(wx - L * 0.14, wy - 2, L * 0.26, 3);
         g.fillRect(-wx - L * 0.12, -wy - 1, L * 0.26, 3);
         g.fillRect(-wx - L * 0.12, wy - 2, L * 0.26, 3);
-        // body
         g.fillStyle = '#f0c93f';
         g.strokeStyle = 'rgba(12,14,18,.85)';
         g.lineWidth = 1;
@@ -12846,13 +12653,11 @@
         else g.rect(-L * 0.5, -W * 0.5, L, W);
         g.fill();
         g.stroke();
-        // roof / cabin
         g.fillStyle = '#d9b32e';
         g.beginPath();
         if (g.roundRect) g.roundRect(-L * 0.2, -W * 0.36, L * 0.42, W * 0.72, 2);
         else g.rect(-L * 0.2, -W * 0.36, L * 0.42, W * 0.72);
         g.fill();
-        // windscreen + rear window
         g.fillStyle = 'rgba(150,215,255,.85)';
         g.beginPath();
         g.moveTo(L * 0.23, -W * 0.36);
@@ -12863,10 +12668,8 @@
         g.fill();
         g.fillStyle = 'rgba(130,190,235,.6)';
         g.fillRect(-L * 0.24, -W * 0.3, L * 0.05, W * 0.6);
-        // roof sign
         g.fillStyle = '#fff6c9';
         g.fillRect(-L * 0.06, -W * 0.16, L * 0.12, W * 0.32);
-        // headlights
         g.fillStyle = '#fff8dc';
         g.fillRect(L * 0.46, -W * 0.34, 1.6, W * 0.16);
         g.fillRect(L * 0.46, W * 0.18, 1.6, W * 0.16);
@@ -12903,7 +12706,6 @@
         chJoy.dx = dx; chJoy.dy = dy;
         var knob = document.getElementById('chJoyKnob');
         if (knob) knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-        // map to keys with deadzone
         var dead = 8;
         var ax = Math.abs(dx), ay = Math.abs(dy);
         keys.w = keys.arrowup = (dy < -dead);
@@ -12929,7 +12731,6 @@
         chJoy.pointerId = null;
     }
 
-    /* ------------------------- player ------------------------- */
 
     function nearestCar() {
         var p = S.player, best = null, bd = 76;
@@ -12989,12 +12790,10 @@
         if (S.taxi && S.taxi.state === 'waiting' && !p.car && S.taxi.car && len(S.taxi.car.x - p.x, S.taxi.car.y - p.y) < 96) { taxiBoard(); return; }
         if (S.ambulance && S.ambulance.state === 'riding') { toast('Sit back — the driver has this', '#ffd166'); return; }
         if (S.ambulance && S.ambulance.state === 'waiting' && !p.car && S.ambulance.car && len(S.ambulance.car.x - p.x, S.ambulance.car.y - p.y) < 96) { citySugoiAmbulanceBoard(); return; }
-        // another player's taxi with a free seat is right here: ride along
         if (!p.car && cityMp.active) {
             var sharedTaxi = cityMpNearestTaxi();
             if (sharedTaxi && cityMpBoardTaxi(sharedTaxi)) return;
         }
-        // another player's car is right here: steal police/tank/heli, otherwise ride along
         if (!p.car && cityMp.active) {
             var ride = cityMpNearestCar();
             if (ride) {
@@ -13275,7 +13074,6 @@
                 var T1 = 0.55, T2 = 0.85, T3 = 1.2, T4 = 1.3, T5 = 1.62, T6 = 2.28, T7 = 2.34, T8 = 2.66, T9 = 2.68, T10 = 2.86;
                 var C = a.car;
                 C.siren += dt * 1.7;
-                // police car door: cops get out first, then the rear door opens for the player
                 if (tt < 0.5) C.doorOpen = _as(tt / 0.12) * (1 - _as((tt - 0.32) / 0.14));
                 else if (tt < T9) C.doorOpen = _as((tt - 2.24) / 0.14);
                 else if (tt < T10) C.doorOpen = 1 - _as((tt - T9) / (T10 - T9));
@@ -13284,7 +13082,6 @@
                     a.pCar.doorOpen = tt < 0.36 ? _as(tt / 0.16) : 1 - _as((tt - 0.36) / 0.22);
                     if (tt > 0.6) a.pCar.doorOpen = 0;
                 }
-                // player facing: hands up at first, spun around, then walked to the car
                 var ang;
                 if (tt < T2) ang = a.startAng + norm(a.faceCop - a.startAng) * _as(tt / 0.42);
                 else if (tt < T3) ang = a.faceCop + Math.PI * _as((tt - T2) / (T3 - T2));
@@ -13323,7 +13120,6 @@
                     p.arrestPose = 0;
                 }
                 p.x = pxp; p.y = pyp;
-                // handcuff click
                 if (!a.cuffDone && tt >= T4) {
                     a.cuffDone = true;
                     a.hx = p.x - Math.cos(ang) * 7.4;
@@ -13333,7 +13129,6 @@
                     playSfx('gun_reload', 0.34, 1.5, 0.2);
                     S.crashShake = Math.max(S.crashShake || 0, 0.1);
                 }
-                // police car door shut
                 if (!a.thumpDone && tt >= T10) {
                     a.thumpDone = true;
                     var tdx = C.x + a.nx * ((C.h || 24) * 0.5 + 8), tdy = C.y + a.ny * ((C.h || 24) * 0.5 + 8);
@@ -13342,7 +13137,6 @@
                     playSfx('door', 0.6, 0.92, 0.4);
                     S.crashShake = Math.max(S.crashShake || 0, 0.16);
                 }
-                // lead officer and second officer
                 var leadRun = _as(tt / T1);
                 var lx, ly, gx, gy;
                 if (tt < T1) {
@@ -13857,7 +13651,6 @@
     }
 
     function startMission() {
-        // you cannot pick up work from the back of a taxi
         if (S.taxi && S.taxi.state !== 'paid') return;
         if (S.ambulance && S.ambulance.state !== 'done') return;
         startMissionType(JOB_TYPE_KEYS[Math.floor(Math.random() * JOB_TYPE_KEYS.length)]);
@@ -13902,7 +13695,6 @@
         }
     }
 
-    /* ------------------------- navigation ------------------------- */
 
     function nodeAt(x, y) {
         return {
@@ -13980,7 +13772,6 @@
         return total;
     }
 
-    // Prefer a route that leaves in the direction the car is already pointing.
     function routeScore(pts, sx, sy, heading) {
         var total = pathLength(pts);
         if (pts.length > 1) {
@@ -13996,7 +13787,6 @@
         var sx = playerX(), sy = playerY();
         var best = computeRoute(sx, sy, gx, gy);
         if (!p.car) return best;
-        // Also try starting from the next junction ahead, so pulling away never needs a 180.
         var h = p.car.angle;
         var ahead = computeRoute(sx + Math.cos(h) * CELL * 1.1, sy + Math.sin(h) * CELL * 1.1, gx, gy);
         if (ahead.length < 2) return best;
@@ -14185,7 +13975,6 @@
         }
         var px = playerX(), py = playerY();
         var heading = p.car ? p.car.angle : null;
-        // Only re-route because of car rotation once it has swung 70° from the heading used last time.
         var turned = heading != null && n.h != null && Math.abs(norm(heading - n.h)) > Math.PI * (70 / 180);
         var key = (target.waypoint ? 'w' : 'm') + '|' + Math.round(target.x) + '|' + Math.round(target.y);
         if (key !== n.key || !n.points.length || len(px - n.px, py - n.py) > 70 || turned) {
@@ -14211,7 +14000,6 @@
         }
     }
 
-    /* ------------------------- traffic lights ------------------------- */
 
     function onRoad(x, y) {
         var mx = ((x - CELL * 0.5) % CELL + CELL) % CELL;
@@ -14220,7 +14008,6 @@
     }
 
     function lightState(axis) {
-        // Traffic lights removed: every junction flows freely.
         return 'go';
     }
 
@@ -14250,13 +14037,12 @@
         if (Math.floor(S.wanted) > before) S.wantedFlash = 1.7;
     }
 
-    /* ------------------------- update ------------------------- */
 
     function update(dt) {
         updateFade(dt);
         pollGamepad();
         if (!S.player) return;
-        if (S.player.infYen) S.player.cash = Infinity;   // TotallyMason: yen stays infinite
+        if (S.player.infYen) S.player.cash = Infinity;   
         S.time += dt;
         if (S.started && !S.over && chPhoneOpen && !phoneLocked && !phonePoweredOff && cityAutoLock > 0 && chPhoneLastTouchAt > 0 && nowMs() - chPhoneLastTouchAt > cityAutoLock * 1000) {
             cityPhoneAutoLock();
@@ -14269,7 +14055,6 @@
                 cityPhoneUpdateSignal();
             }
         }
-        // automatic tornado timer (moved up so it always runs)
         if (S.started && !S.over && (!cityMp.active || isTotallyMasonCity()) && !S.tornado && !S.tornadoPending) {
             if (!S.tornadoAutoT || S.tornadoAutoT <= 0) S.tornadoAutoT = 100 + Math.random() * 60;
             S.tornadoAutoT -= dt;
@@ -14279,7 +14064,6 @@
                 try { triggerTornado(_tspot.x, _tspot.y, true); } catch (e) { console.error(e); }
             }
         }
-        // automatic tsunami timer
         if (S.started && !S.over && (!cityMp.active || isTotallyMasonCity()) && !S.tsunami && !S.tsunamiPending) {
             if (!S.tsunamiAutoT || S.tsunamiAutoT <= 0) S.tsunamiAutoT = 50 + Math.random() * 950;
             S.tsunamiAutoT -= dt;
@@ -14388,7 +14172,6 @@
                 cityBatteryLast = cityBattery;
             }
         }
-        // keep routing to a tracked remote player up to date
         if (S.waypoint && S.waypoint.targetId && cityMp.active) {
             var tr = cityMp.remotes[S.waypoint.targetId];
             if (tr && tr.mode === 'city') {
@@ -14443,7 +14226,6 @@
         if (S.saveT > 0) { S.saveT -= dt; if (S.saveT <= 0) writeSave(); }
         if (S.carExitT > 0) S.carExitT = Math.max(0, S.carExitT - dt);
 
-        // stream the city in chunks: generate ahead, discard what is behind
         streamWorld(false);
         streamTick();
         var pd = districtAt(Math.round(playerX() / CELL), Math.round(playerY() / CELL));
@@ -14550,11 +14332,10 @@
                 tornadoSuckCar(_car, S.tornado, dt);
             }
             var _tn = S.tornado;
-            // move the tornado in a random cardinal direction at a random speed
             var _age = S.time - _tn.start;
             var _seg = Math.floor(_age / 2.5);
-            var _dir = _seg % 4; // 0 up, 1 right, 2 down, 3 left
-            var _speedTier = Math.floor(_age / 2.0) % 3; // 0 slow, 1 medium, 2 fast
+            var _dir = _seg % 4; 
+            var _speedTier = Math.floor(_age / 2.0) % 3; 
             var _efm = (_tn.ef != null) ? _tn.ef : 4;
             var _baseSpeed = 80 + _efm * 25;
             var _speed = [_baseSpeed, _baseSpeed * 2, _baseSpeed * 3.5][_speedTier];
@@ -14628,7 +14409,6 @@
             if (_tsProgress > 40) _tsProgress = 40;
             _ts.progress = _tsProgress;
             _ts.receding = _tsReceding;
-            // sweep cars and peds in flooded zone (only while flooding)
             if (!_tsReceding) {
             for (var _tsi = S.cars.length - 1; _tsi >= 0; _tsi--) {
                 var _tsc = S.cars[_tsi];
@@ -14646,7 +14426,6 @@
                 var _tspd = coastDistAt(_tsped.x, _tsped.y);
                 if (_tspd > 0 && _tspd <= _tsProgress) { S.peds.splice(_tsp2, 1); }
             }
-            // player on foot
             if (S.player && !S.player.car) {
                 var _tsppd = coastDistAt(S.player.x, S.player.y);
                 if (_tsppd > 0 && _tsppd <= _tsProgress) {
@@ -14684,7 +14463,6 @@
         collideCars();
         checkFootTraffic();
 
-        // burn off the heat — ducking into a warehouse bay cools it fast
         if (S.hidden) {
             S.wantedCool = 0;
             S.wanted = Math.max(0, S.wanted - dt * 0.8);
@@ -14708,8 +14486,6 @@
         if (S.wanted <= 0.05) clearPolice();
     }
 
-    /* Once the heat is gone, every cop on the map goes with it: cruisers,
-       tanks, roadblocks, foot officers and the chopper. */
     function clearPolice() {
         var mine = S.player && S.player.car;
         var any = S.wanted > 0 || S.footCops.length > 0 || S.helis.length > 0;
@@ -14771,7 +14547,6 @@
             }
         }
         if (S.wanted < 3.4 && S.helis.length) S.helis = [];
-        // roadblocks at every wanted level
         S.roadblockTimer -= dt;
         if (S.wanted > 0.35 && S.roadblockTimer <= 0) {
             spawnRoadblock();
@@ -14797,7 +14572,6 @@
     }
 
     function updateShopsMusic(dt) {
-        // Play Don Don Donki music when player is near a yatai/stall (food cart)
         var p = S.player;
         if (!p) return;
         
@@ -14916,7 +14690,6 @@
                 p.y = clamp(fixed.y, WORLD_MIN, WORLD_MAX);
             }
         }
-        // a passenger rides along in another player's car, so no walking
         if (cityMp.rideId) return;
         var ox = p.x, oy = p.y;
         var dx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
@@ -14943,7 +14716,6 @@
         var fixed = pushCircle(p.x, p.y, 11);
         p.x = clamp(fixed.x, WORLD_MIN, WORLD_MAX);
         p.y = clamp(fixed.y, WORLD_MIN, WORLD_MAX);
-        // a warehouse bay is walkable, the rest of the footprint is solid wall
         if (insideBuildingRaw(p.x, p.y) && !inAnyBay(p.x, p.y)) { p.x = ox; p.y = oy; }
         if (!isLandPos(p.x, p.y)) {
             if (isLandPos(ox, oy)) { p.x = ox; p.y = oy; }
@@ -14955,7 +14727,6 @@
 
     function updatePlayerCar(dt) {
         var p = S.player, car = p.car;
-        // A hired taxi drives itself — the player is a passenger.
         if (S.taxi && S.taxi.state === 'riding' && car === S.taxi.car) return;
         if (S.ambulance && S.ambulance.state === 'riding' && car === S.ambulance.car) return;
         if (S.tornado && car && !car.heli) {
@@ -15018,7 +14789,6 @@
         } else {
             grip = hand ? 1.9 : (car.tank ? 6.4 : 8.8);
         }
-        // FSD: full self-drive to the GPS destination, or a random destination
         var _fsdActive = false;
         var _fsdSteerCmd = 0;
         if (S.adas && S.player && S.player.car === car && !car.heli && !car.boat && !car.tank && !car.plane && !car.dead) {
@@ -15189,7 +14959,6 @@
             S.adasSmoothSpeed = undefined;
             S.adasLeadGap = null;
         }
-        // Emergency avoidance: predict pedestrian collisions up to 5s ahead.
         var _emerg = false;
         var _avoidDir = 0;
         var _steerSum = 0;
@@ -15204,9 +14973,9 @@
                 var _dist = Math.sqrt(_prx * _prx + _pry * _pry);
                 if (_dist > 120) continue;
                 var _fx = Math.cos(car.angle || 0), _fy = Math.sin(car.angle || 0);
-                if (_fx * _prx + _fy * _pry < 0) continue; // ped behind
+                if (_fx * _prx + _fy * _pry < 0) continue; 
                 var _plat = Math.abs(_fx * _pry - _fy * _prx);
-                if (_plat > 8) continue; // not in my path
+                if (_plat > 8) continue; 
                 var _psp = _ped.speed || 0;
                 var _pvx = Math.cos(_ped.angle || 0) * _psp;
                 var _pvy = Math.sin(_ped.angle || 0) * _psp;
@@ -15224,23 +14993,19 @@
                 _steerSum += _cross > 0 ? 1 : -1;
                 try { _ped._hlUntil = (S.time || 0) + 2; } catch (e) {}
             }
-            // Car avoidance disabled: was braking for cars on the left/right.
         } catch (e) {}
         if (_steerSum !== 0) _avoidDir = _steerSum > 0 ? 1 : -1;
         if (_emerg) {
             var _tStop = Math.abs(vl) / (brakeDecel || 1250);
             if (_ttc > _tStop + 0.4) {
-                // enough time: brake
                 throttle = false;
                 brake = true;
             } else if (Math.abs(vl) >= 60) {
-                // not enough time: gentle swerve + brake
                 throttle = false;
                 brake = true;
                 car._emergSteer = Math.max(-1, Math.min(1, _steerSum)) * 0.55;
                 car._swerveUntil = (S.time || 0) + 0.8;
             } else {
-                // too slow to swerve safely: brake hard
                 throttle = false;
                 brake = true;
                 car._emergSteer = 0;
@@ -15260,7 +15025,6 @@
         else { car._emergSteer = 0; car.steer += (steer - car.steer) * Math.min(1, dt * 8); }
         var absVl = Math.abs(vl);
         var turn = car.steer * turnRate * clamp(absVl / 120, 0, 1) * (vl < 0 ? -1 : 1);
-        // Reduce turn sensitivity at high speeds to prevent spinning
         if (absVl > 140) {
             turn *= clamp(140 / absVl, 0.42, 1);
         }
@@ -15294,7 +15058,6 @@
         }
         car.speed = len(car.vx, car.vy);
         if (car.heli || car.boat) {
-            // choppers and boats ignore buildings and roads — only world bounds apply
             car.x = clamp(car.x, WORLD_MIN, WORLD_MAX);
             car.y = clamp(car.y, WORLD_MIN, WORLD_MAX);
             if (car.heli) {
@@ -15322,7 +15085,6 @@
             resolveCarWorld(car);
             checkRedLight(car);
         }
-        // rubber marks and tire smoke from the rear wheels
         var _skidding = !car.heli && ((hand && car.speed > 110) || (playerBrake && vl > 0 && car.speed > 140) || (Math.abs(vt) > 78 && car.speed > 150));
         if (_skidding) {
             var bx = car.x - fx * 15, by = car.y - fy * 15;
@@ -15373,7 +15135,6 @@
         p.x = car.x; p.y = car.y;
         p.aim = car.angle;
         if (car.tank) car.turret = car.angle;
-        // hitting people (a chopper flies over them instead)
         if (!car.heli) {
             for (var i = 0; i < S.peds.length; i++) {
                 var ped = S.peds[i];
@@ -15384,7 +15145,6 @@
                 }
             }
         }
-        // bus: pick up pedestrians when moving slowly
         if (car.style === 'bus' && car.speed < 90 && (car.riders || 0) < (car.seats || 10)) {
             for (var bi = 0; bi < S.peds.length; bi++) {
                 var bped = S.peds[bi];
@@ -15452,24 +15212,19 @@
         }
         var _zoomRate = S.cam.killCamT > 0 ? 6.0 : 2.2;
         S.cam.zoom += (target - S.cam.zoom) * Math.min(1, dt * _zoomRate);
-        // On mobile, in a car, rotate the world so the car always faces up.
         var _rot = 0;
         if (cityIsMobile() && p && p.car) _rot = -(p.car.angle + Math.PI / 2);
         S.cam.rot = _rot;
     }
 
-    /* ------------------------- traffic & police ------------------------- */
 
-    /* ------------------------- earthquakes ------------------------- */
 
-    // envelope 0..mag, ramps in and out over the quake duration
     function quakeEnv() {
         var q = S.quake;
         if (!q || q.t <= 0 || q.dur <= 0) return 0;
         return Math.sin(Math.PI * (1 - q.t / q.dur)) * q.mag;
     }
 
-    // J-Alert style chime, synthesized (three-note square wave)
     function playDing() {
         if (alertSettings.muted || cityGlobalMuted()) return;
         if (!sound.ctx || !sound.master) return;
@@ -15522,7 +15277,6 @@
         }, 330);
     }
 
-    // emergency alerts now use only the Dynamic Island
     function quakeWarnTick(secLeft, mag, active) {
         if (!document.getElementById('chPhone')) return;
         var _active = active || secLeft <= 0;
@@ -15741,7 +15495,6 @@
     function cityMpReceiveCallEnd(payload) {
         if (!payload || String(payload.toId) !== cityMp.id) return;
         if (!activeCall) return;
-        // cleanup without re-sending
         if (activeCall.pc) try { activeCall.pc.close(); } catch (e) {}
         if (activeCall.localStream) try { activeCall.localStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
         if (activeCall.remoteAudio) try { activeCall.remoteAudio.pause(); activeCall.remoteAudio.srcObject = null; } catch (e) {}
@@ -15755,7 +15508,6 @@
     function cityWaSelect(id) {
         waSelected = id;
         if (waUnread[id]) { waUnread[id] = 0; }
-        // mark received messages as read
         var arr = waChats[id] || [];
         for (var i = 0; i < arr.length; i++) {
             if (arr[i].from === 'them' && arr[i].status !== 'read' && arr[i].id) {
@@ -15801,10 +15553,8 @@
         if (!waChats[fromId]) waChats[fromId] = [];
         var msg = { id: payload.msgId || '', from: 'them', text: String(payload.text || ''), t: Date.now(), name: payload.fromName || 'Driver', status: 'delivered' };
         waChats[fromId].push(msg);
-        // send delivered ack
         try { cityMp.channel.send({ type: 'broadcast', event: 'city-wa-ack', payload: { fromId: cityMp.id, toId: fromId, msgId: payload.msgId, status: 'delivered' } }); } catch (e) {}
         if (waSelected === fromId) {
-            // mark read
             try { cityMp.channel.send({ type: 'broadcast', event: 'city-wa-ack', payload: { fromId: cityMp.id, toId: fromId, msgId: payload.msgId, status: 'read' } }); } catch (e) {}
             msg.status = 'read';
         }
@@ -15820,7 +15570,6 @@
         if (!payload || String(payload.toId) !== cityMp.id) return;
         var msgId = payload.msgId;
         if (!msgId) return;
-        // find message in any chat
         Object.keys(waChats).forEach(function (cid) {
             var arr = waChats[cid];
             for (var i = 0; i < arr.length; i++) {
@@ -15866,7 +15615,6 @@
         var contactsEl = document.getElementById('chWaContacts');
         var chatEl = document.getElementById('chWaChat');
         if (!contactsEl || !chatEl) return;
-        // contacts
         var ids = Object.keys(cityMp.remotes || {});
         var chtml = '';
         for (var i = 0; i < ids.length; i++) {
@@ -15882,7 +15630,6 @@
         }
         if (!ids.length) chtml = '<div class="ch-wa-empty">No contacts online</div>';
         if (contactsEl._qh !== chtml) { contactsEl.innerHTML = chtml; contactsEl._qh = chtml; }
-        // chat
         var msgs = waSelected ? (waChats[waSelected] || []) : [];
         var rsel = waSelected ? cityMp.remotes[waSelected] : null;
         var title = rsel ? (rsel.name || 'Driver') : 'Select a chat';
@@ -15913,11 +15660,9 @@
                 '<button type="button" class="ch-wa-send" onpointerdown="event.preventDefault();cityWaSend()">Send</button>' +
             '</div>';
         if (chatEl._qh !== mhtml) { chatEl.innerHTML = mhtml; chatEl._qh = mhtml; }
-        // auto select first contact
         if (!waSelected && ids.length) { waSelected = ids[0]; updateWhatsAppUi(); }
     }
 
-    /* ------------------------- Music app (Jamendo) ------------------------- */
     var CH_MUSIC_CLIENT_ID = 'b1955e0b';
     var chMusicResults = [];
     var chMusicAudio = null;
@@ -16096,13 +15841,11 @@
             }
         } else { q.dustT = 0; }
         var _now = Date.now() / 1000;
-        // manual warning phase
         if (q.manualWarnUntil && _now < q.manualWarnUntil) {
             var _secLeft = q.manualWarnUntil - _now;
             quakeWarnTick(_secLeft, q.mag, false);
             return;
         }
-        // manual shake phase
         if (q.manualShakeUntil && _now < q.manualShakeUntil && !q.manualStarted) {
             q.manualStarted = true;
             q.alertOn = true;
@@ -16125,7 +15868,6 @@
             quakeWarnTick(0, q.mag, true);
             return;
         }
-        // manual cleanup
         if (q.manualWarnUntil || q.manualShakeUntil) {
             q.manualWarnUntil = 0;
             q.manualShakeUntil = 0;
@@ -16139,7 +15881,6 @@
             q.autoPhone = false;
             return;
         }
-        // wall-clock schedule: every client (and every multiplayer player) shakes at the same moment
         var now = Date.now() / 1000;
         var slot = Math.max(0, Math.floor(now / QUAKE_SLOT));
         var cur = quakeSlotInfo(slot);
@@ -16167,24 +15908,21 @@
             q.dur = 0;
             q.mag = 0;
         }
-        // find the next quake: later in this slot, or in one of the next slots
         var next = (cur && now < cur.start) ? cur : null;
         for (var s = slot + 1; s <= slot + 3 && !next; s++) { var ni = quakeSlotInfo(s); if (ni) next = ni; }
         var secLeft = next ? next.start - now : Infinity;
 
         if (shaking) {
-            // the alert stays up and flips to "SHAKING NOW" (never a stale countdown)
             quakeWarnTick(0, q.mag, true);
             return;
         }
         if (next && q.warnedFor !== next.start) { q.warnedFor = next.start; q.warnThreshold = 10 + Math.random() * 10; }
         if (next && secLeft <= (q.warnThreshold || 15) && secLeft > 0) {
-            // phone pops up with the J-Alert warning and a ding
             if (!q.warned) {
                 q.warned = true;
                 q.warnMag = next.mag;
                 if (!cityLowPower && cityBattery > 0 && S.started && !S.over && S.scene === 'city' && !chPhoneOpen) {
-                    chPhoneUserTouched = false;   // scoped to this alert window
+                    chPhoneUserTouched = false;   
                     cityTogglePhone(true);
                     q.autoPhone = true;
                 }
@@ -16196,7 +15934,6 @@
             quakeWarnTick(secLeft, q.warnMag, false);
             return;
         }
-        // nothing imminent — clear the alert so it can't go stale
         q.warned = false;
         quakeWarnHide();
     }
@@ -16403,7 +16140,6 @@
                     ai.speedTimer = 5;
                 }
             }
-            // MP world sync: ease toward the host's broadcast position (every 0.5s)
             if (car.sync && car.tx != null) {
                 var sk = Math.min(1, dt * 5);
                 car.x += (car.tx - car.x) * sk;
@@ -16429,7 +16165,6 @@
             var want = ai.speed;
             if (st === 'stop' && gap < 180) want = Math.max(0, (gap - 74) * 1.6);
             else if (st === 'slow' && gap < 130) want = ai.speed * 0.5;
-            // brake for other cars / obstacles ahead on the same lane
             var leadCar = null, leadGap = Infinity;
             if (!_aiFar) {
                 var _nearT = trafNearInto(car, trafScratch);
@@ -16463,7 +16198,6 @@
                     if (want < ai.speed * 0.45) braking = true;
                 }
             }
-            // stop for pedestrians ahead (checked every 3rd frame per car)
             car._pedCheck = (car._pedCheck || 0) + 1;
             if (!_aiFar && _nearPeds.length && (car._pedCheck % 3 === 0)) {
                 for (var pi = 0; pi < _nearPeds.length; pi++) {
@@ -16485,7 +16219,6 @@
             car.speed += (want - car.speed) * Math.min(1, dt * 2.6);
             var nx = car.x + (ai.axis === 'x' ? ai.sign * car.speed * dt : 0);
             var ny = car.y + (ai.axis === 'y' ? ai.sign * car.speed * dt : 0);
-            // earthquake: cars slow down and swerve sideways (capped so M9.9 doesn't fling them)
             var qe = Math.min(quakeEnv(), 2.2);
             if (qe > 0) {
                 car.speed = Math.max(0, car.speed - qe * 90 * dt);
@@ -16493,17 +16226,14 @@
                 if (ai.axis === 'x') ny += wob * dt; else nx += wob * dt;
             }
             if (onBeltway(nx, ny)) {
-                // the beltway has no cross traffic: turn around at its edge
                 ai.sign = -ai.sign;
                 car.speed = 0;
                 nx = car.x; ny = car.y;
-                // Occasionally turn at beltway intersections
                 if (!_noTurn && hash(car.x, car.y) < 0.08 && !ai.turning) {
                     ai.turning = true;
                     ai.turnTimer = 2 + Math.random() * 3;
                 }
             }
-            // Turn at intersections occasionally: signal ~2s before arrival, then take a smooth curve
             if (car.style !== 'bmw' && !onBeltway(nx, ny) && !ai.turning) {
                 var _step = ai.sign > 0 ? 1 : -1;
                 var _apos = ai.axis === 'x' ? car.x : car.y;
@@ -16584,7 +16314,6 @@
                     car.x = ai.turnEX; car.y = ai.turnEY;
                 }
             }
-            // strictly one-way lanes: steer to the correct side for our direction
             var _laneK = Math.round((ai.axis === 'x' ? car.y : car.x) / CELL - 0.5);
             var _laneCenter = (_laneK + 0.5) * CELL;
             var _laneOffsets = ai.axis === 'x' ? (ai.sign > 0 ? [40, 90, 140] : [-40, -90, -140]) : (ai.sign > 0 ? [-40, -90, -140] : [40, 90, 140]);
@@ -16595,7 +16324,6 @@
                 if (ai.axis === 'x') ny += (_laneTarget - ny) * _laneK2;
                 else nx += (_laneTarget - nx) * _laneK2;
             }
-            // avoid driving into another car (any angle): stop if the move would overlap
             var blocked = false;
             var _rbNear = len(car.x - RB_X, car.y - RB_Y) < RB_OUTER + 95;
             if (!ai.turning && car.speed > 0 && !_aiFar && !_rbNear) {
@@ -16672,7 +16400,6 @@
             off = rnd(820, 1120);
             ang = Math.random() * TAU;
             test = { x: playerX() + Math.cos(ang) * off, y: playerY() + Math.sin(ang) * off };
-            // snap to the nearest road corridor
             if (Math.abs(Math.cos(ang)) > Math.abs(Math.sin(ang))) {
                 var k = clamp(Math.round(test.y / CELL - 0.5), -GRID, GRID - 1);
                 test.y = (k + 0.5) * CELL;
@@ -16729,15 +16456,12 @@
     }
 
     function spawnRoadblock() {
-        // place a line of parked cars across the nearest road corridor to the player
         var px = playerX(), py = playerY();
-        // pick a road line roughly between player and a random direction
         var ang = Math.random() * TAU;
         var dist = rnd(320, 720);
         var cx = px + Math.cos(ang) * dist;
         var cy = py + Math.sin(ang) * dist;
         var horizontal = Math.abs(Math.cos(ang)) < Math.abs(Math.sin(ang));
-        // snap to road grid
         if (horizontal) {
             var k = clamp(Math.round(cy / CELL - 0.5), -GRID, GRID - 1);
             cy = (k + 0.5) * CELL;
@@ -16757,7 +16481,6 @@
             car.health = 120;
             car.ai = null;
         }
-        // cones (props) for visibility
         for (var j = -2; j <= 2; j++) {
             S.props.push({ x: cx + perp.x * j * 13, y: cy + perp.y * j * 13 + along.x * 0, w: 6, h: 6, a: 0, kind: 'cone' });
         }
@@ -16813,11 +16536,8 @@
                 h.burstCd = 0;
                 h.shootCd = rnd(2.6, 3.8);
             }
-            // muzzle flash decay
             if (h.muzzleT > 0) h.muzzleT = Math.max(0, h.muzzleT - dt);
-            // beacon phase
             h.beacon = (h.beacon || 0) + dt * 3.6;
-            // exhaust smoke from rear rotor/engine
             h.exhaustCd = (h.exhaustCd || 0) - dt;
             if (h.exhaustCd <= 0) {
                 h.exhaustCd = rnd(0.12, 0.2);
@@ -16825,7 +16545,6 @@
                 var ry = h.y - Math.sin(h.angle) * 34;
                 part(rx, ry, -Math.cos(h.angle) * rnd(20, 55) + rnd(-18, 18), -Math.sin(h.angle) * rnd(20, 55) + rnd(-18, 18), rnd(0.5, 0.9), rnd(2.5, 4.5), '#9aa3ad', 'smoke');
             }
-            // rotor wash dust on ground when low
             h.washCd = (h.washCd || 0) - dt;
             if (h.washCd <= 0 && (h.alt || 1) > 0.3) {
                 h.washCd = 0.08;
@@ -16862,9 +16581,6 @@
             if (car.tank && !car.garage && S.wanted < 1) { car.remove = true; continue; }
             if (d > 2800 && S.wanted < 1 && !car.tank) { car.remove = true; continue; }
             if (S.hidden && d < 240) { car.remove = true; continue; }
-            // Cruisers that fall out of the camera and far behind are recycled:
-            // the chase keeps its current pressure but nobody is left driving
-            // around an empty part of the city forever.
             if (!car.tank) {
                 if (!inView(car.x, car.y, 110)) car.offT = (car.offT || 0) + dt;
                 else car.offT = 0;
@@ -16907,7 +16623,6 @@
                 }
                 continue;
             }
-            // keep cruisers on the street instead of driving into buildings
             var look = 76;
             var aheadX = car.x + Math.cos(car.angle) * look;
             var aheadY = car.y + Math.sin(car.angle) * look;
@@ -17059,7 +16774,6 @@
         S.wantedReason = '';
         S.heist = null;
         S.heistCool = 60;
-        // jail takes the money you are carrying
         p.cash = 0;
         S.saveT = 0.1;
         if (p.car) {
@@ -17130,7 +16844,6 @@
         toast('Out of jail \u00b7 they kept your guns and your ride', '#9fb3c8');
     }
 
-    /* ------------------------- warehouse interior ------------------------- */
 
     var CAR_COLOR_NAMES = {
         '#d94f4f': 'red', '#4f7fd9': 'blue', '#d9c04f': 'yellow', '#e6ebf2': 'white',
@@ -17189,7 +16902,6 @@
         };
     }
 
-    /* ------------------------- enterable places ------------------------- */
 
          var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1, gasstation: 1, tailor: 1, barber: 1, phonecase: 1, bar: 1, shooting: 1, repairshop: 1, customshop: 1, perfshop: 1, registration: 1 };
     var PLACE_TITLES = {
@@ -17409,7 +17121,6 @@
         p.hp = Math.min(100, p.hp + 15);
         S.saveT = 0.1;
         playSfx('door', 0.35, 1.9, 0.25);
-        // the FamilyMart chime when you buy from the machine
         playSfxClip('familymart', 0.85, 1, 5.2);
         toast('Vending machine \u00b7 cold drink \u00b7 +15 HP \u00b7 -\u00a5' + y(30), '#7dffb0');
     }
@@ -17508,7 +17219,6 @@
             }
         }
         if (changed) saveGarage(list.slice(0, 3));
-        // also repair a spawned copy of this garage car if it is out in the city
         if (tgt.kind !== 'world' && S.cars) {
             for (var ci = 0; ci < S.cars.length; ci++) {
                 var cc = S.cars[ci];
@@ -18051,13 +17761,11 @@
             return wh;
         }
         if (kind === 'wedge') {
-            // the Don Don Donki: enterable now, but a huge empty hall — nothing inside yet
             wh.w = 3400; wh.h = 2400;
             wh.npcs = [];
             wh.crates = [];
             wh.stations = [];
             wh.furn = [];
-            // rows and rows of battery packs or energy drinks (50/50)
             for (var _br = 0; _br < 5; _br++) {
                 for (var _bc = 0; _bc < 7; _bc++) {
                     if (Math.random() < 0.5) {
@@ -18235,7 +17943,6 @@
         wh.stations = [];
         wh.furn = [];
         var hw = wh.w / 2, hh = wh.h / 2;
-        // furniture
         var tables = kind === 'casino' ? [[-380, -120], [0, -180], [380, -120], [-200, 130], [200, 130]] :
             (kind === 'restaurant' ? [[-300, -70], [0, -70], [300, -70], [-200, 170], [200, 170]] :
             (kind === 'shop' ? [[-260, -40], [-260, 120], [120, -40], [120, 120]] :
@@ -18266,7 +17973,6 @@
             wh.furn.push({ x: -430, y: 210, w: 150, h: 80, type: 'sofa' });
             wh.furn.push({ x: 430, y: 210, w: 150, h: 80, type: 'sofa' });
         }
-        // NPCs & dialogue
         var names = ['Della', 'Moss', 'Tino', 'Rae', 'Vic', 'Nia'];
         var pools = {
             casino: [
@@ -18477,7 +18183,6 @@
             for (var _nl = 0; _nl < 8; _nl++) _npcLines.push(lines[(i * 3 + _nl) % lines.length]);
             wh.npcs[i].lines = _npcLines;
         }
-        // stations
         if (kind === 'casino') {
             wh.stations.push({ x: 0, y: 80, type: 'gamble', label: 'GAMBLE \u00a5' + y(100) });
             wh.stations.push({ x: -380, y: 230, type: 'job', label: 'DEALER DESK' });
@@ -18508,11 +18213,9 @@
         return wh;
     }
 
-    /* ------------------------- scene fade transition ------------------------- */
-    // Fade the screen to black, switch scenes at full black, then fade back in.
 
     function fadeTransition(thenFn) {
-        if (S.fade) { if (thenFn) thenFn(); return; }   // already mid-fade: switch immediately
+        if (S.fade) { if (thenFn) thenFn(); return; }   
         S.fade = { t: 0, dur: 0.5, dir: 1, then: thenFn || null };
     }
 
@@ -18650,7 +18353,6 @@
             }
         }
         playSfx('door', 0.6, 0.92, 1.2);
-        // Play Don Don Donki store music instantly
         if (b.kind === 'shop') {
             setAudioLoop('dontdontdonki', 'dontdontdonki', 0.7, 1, 0);
             S.donDonMusicPlaying = true;
@@ -18803,7 +18505,6 @@
         }
         wh.vault = { x: 0, y: -150 };
         wh.stations = [{ x: 0, y: -150, type: 'vault', label: target.label }];
-        // ATMs along the back wall
         wh.stations.push({ x: -320, y: 260, type: 'atm', label: 'ATM \u00b7 USE' });
         wh.stations.push({ x: 320, y: 260, type: 'atm', label: 'ATM \u00b7 USE' });
         wh.furn.push({ x: -320, y: 260, w: 60, h: 40, type: 'atm' });
@@ -19194,7 +18895,6 @@
         var p = S.player;
         var cashEl = document.getElementById('chAtmCash');
         if (cashEl && p) cashEl.textContent = '\u00a5' + (p.cash || 0).toLocaleString();
-        // populate recipients
         var sel = document.getElementById('chAtmTo');
         if (sel) {
             var prev = sel.value;
@@ -19246,7 +18946,6 @@
         var recv = amt - fee;
         p.cash -= amt;
         S.saveT = 0.1;
-        // broadcast to recipient
         if (cityMp && cityMp.active && cityMp.channel && cityMp.channel.send) {
             try {
                 cityMp.channel.send({ type: 'broadcast', event: 'city-atm-gift', payload: { from: cityMp.id, fromName: cityMp.name, to: toId, amount: recv } });
@@ -19556,7 +19255,6 @@
             return;
         }
         playSfx('door', 0.6, 0.92, 1.2);
-        // Play Don Don Donki store music instantly
         if (b.kind === 'shop') {
             setAudioLoop('dontdontdonki', 'dontdontdonki', 0.7, 1, 0);
             S.donDonMusicPlaying = true;
@@ -19604,7 +19302,6 @@
         for (var bi = S.bullets.length - 1; bi >= 0; bi--) { if (S.bullets[bi] && S.bullets[bi].inRange) S.bullets.splice(bi, 1); }
         var save = S.whSave;
         playSfx('door', 0.55, 0.88, 1.1);
-        // Stop Don Don Donki store music when exiting shop
         if (S.wh && S.wh.kind === 'shop') {
             setAudioLoop('dontdontdonki', 'dontdontdonki', 0, 1, 0);
             S.donDonMusicPlaying = false;
@@ -19872,7 +19569,6 @@
         var wh = S.wh, p = S.player;
         if (!wh || !p) return;
         if (nearWhDoor()) { exitWarehouse(); return; }
-        // vending machines
         for (var i = 0; i < (wh.vending || []).length; i++) {
             var v = wh.vending[i];
             if (len(v.x - p.x, v.y - p.y) < 46) {
@@ -19881,7 +19577,6 @@
                 return;
             }
         }
-        // register
         if (wh.register && !wh.register.taken && wh.cashier && !wh.cashier.alive) {
             if (len(wh.register.x - p.x, wh.register.y - p.y) < 52) {
                 p.cash += wh.register.money;
@@ -19891,10 +19586,8 @@
                 return;
             }
         }
-        // cashier
         var c = wh.cashier;
         if (c && c.alive && len(c.x - p.x, c.y - p.y) < 84) {
-            // she gives money but reports for 5 stars
             p.cash += 50000;
             S.wanted = 5;
             S.wantedCool = 7;
@@ -20009,7 +19702,6 @@
     function drawRangeDummy(dm) {
         var PEACH = '#ffcfa4', PEACH_HI = 'rgba(255,244,228,.6)', PEACH_SH = 'rgba(196,112,66,.38)', LINE = 'rgba(120,58,28,.6)';
         if (dm.down) {
-            // knocked flat: lies on the floor until it pops back up
             ctx.save();
             ctx.translate(dm.x, dm.y + 4);
             ctx.fillStyle = 'rgba(0,0,0,.4)';
@@ -20017,10 +19709,8 @@
             ctx.fillStyle = '#3a3f47';
             roundPath(ctx, -13, -2, 26, 8, 3); ctx.fill();
             ctx.rotate(dm.downAng);
-            // shadow of the fallen dummy
             ctx.fillStyle = 'rgba(0,0,0,.35)';
             ctx.beginPath(); ctx.ellipse(18, 6, 24, 8, 0, 0, TAU); ctx.fill();
-            // inflated body on its side, feet by the stand, head toward the backstop
             ctx.fillStyle = PEACH;
             ctx.beginPath(); ctx.ellipse(20, 0, 17, 8.6, 0, 0, TAU); ctx.fill();
             ctx.fillStyle = PEACH_SH;
@@ -20037,7 +19727,6 @@
             ctx.fillStyle = PEACH;
             ctx.beginPath(); ctx.ellipse(18, 8.5, 5.6, 3, 0.5, 0, TAU); ctx.fill();
             ctx.restore();
-            // hit flash and 2 second countdown ring
             if (dm.t < 0.18) drawGlow(dm.x, dm.y - 16, 46, '#ffe4c4', 0.5 * (1 - dm.t / 0.18));
             ctx.strokeStyle = 'rgba(255,220,180,.55)';
             ctx.lineWidth = 2.5;
@@ -20050,24 +19739,19 @@
         var sway = Math.sin(S.time * 1.7 + dm.wob) * 0.05;
         ctx.save();
         ctx.translate(dm.x, dm.y);
-        // floor shadow
         ctx.fillStyle = 'rgba(0,0,0,.4)';
         ctx.beginPath(); ctx.ellipse(0, 3, 15, 6, 0, 0, TAU); ctx.fill();
-        // steel stand base
         ctx.fillStyle = '#3a3f47';
         roundPath(ctx, -14, -3, 28, 9, 3); ctx.fill();
         ctx.fillStyle = 'rgba(255,255,255,.18)';
         ctx.fillRect(-11, -2, 22, 2);
-        // spring neck
         ctx.strokeStyle = '#9aa4b0'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
         ctx.beginPath();
         for (var sp = 0; sp <= 4; sp++) { ctx.lineTo(-5 + sp * 2.5, -6 - (sp % 2) * 3); }
         ctx.stroke();
-        // inflated peach dummy: squash then pop back upright
         ctx.translate(0, -pop * 10);
         ctx.scale(1 + pop * 0.16, 1 - pop * 0.14);
         ctx.rotate(sway);
-        // plump body
         ctx.fillStyle = PEACH;
         ctx.beginPath(); ctx.ellipse(0, -25, 11.5, 15, 0, 0, TAU); ctx.fill();
         ctx.fillStyle = PEACH_SH;
@@ -20077,10 +19761,8 @@
         ctx.beginPath(); ctx.ellipse(3.8, -33, 1.8, 4.2, 0.25, 0, TAU); ctx.fill();
         ctx.strokeStyle = LINE; ctx.lineWidth = 1.1;
         ctx.beginPath(); ctx.ellipse(0, -25, 11.5, 15, 0, 0, TAU); ctx.stroke();
-        // inflatable seam ring
         ctx.strokeStyle = 'rgba(176,96,52,.35)'; ctx.lineWidth = 0.9;
         ctx.beginPath(); ctx.ellipse(0, -21, 10.6, 8.6, 0, 0, TAU); ctx.stroke();
-        // stubby inflated arms
         ctx.fillStyle = PEACH;
         ctx.beginPath(); ctx.ellipse(-12.6, -28, 3.8, 6.6, 0.45, 0, TAU); ctx.fill();
         ctx.beginPath(); ctx.ellipse(12.6, -28, 3.8, 6.6, -0.45, 0, TAU); ctx.fill();
@@ -20089,24 +19771,20 @@
         ctx.beginPath(); ctx.ellipse(12.6, -28, 3.8, 6.6, -0.45, 0, TAU); ctx.stroke();
         ctx.fillStyle = PEACH_HI;
         ctx.beginPath(); ctx.ellipse(-12.2, -30.5, 1.3, 3.2, 0.45, 0, TAU); ctx.fill();
-        // inflated head
         ctx.fillStyle = PEACH;
         ctx.beginPath(); ctx.arc(0, -44, 7.4, 0, TAU); ctx.fill();
         ctx.fillStyle = PEACH_HI;
         ctx.beginPath(); ctx.ellipse(-2.5, -47, 3, 1.9, -0.5, 0, TAU); ctx.fill();
         ctx.strokeStyle = LINE;
         ctx.beginPath(); ctx.arc(0, -44, 7.4, 0, TAU); ctx.stroke();
-        // neck seam
         ctx.strokeStyle = 'rgba(176,96,52,.45)'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.arc(0, -36.5, 4, 0.15, Math.PI - 0.15); ctx.stroke();
         ctx.restore();
-        // pop-up puff
         if (dm.rise > 0) drawGlow(dm.x, dm.y - 20, 40, '#ffe4c4', 0.35 * pop);
     }
 
     function drawJailInterior(wh, hw, hh) {
         var inX0 = -hw + 46, inX1 = hw - 46, inY0 = -hh + 46, inY1 = hh - 46;
-        // ---- polished police tile floor ----
         ctx.fillStyle = '#101a2b';
         ctx.fillRect(inX0, inY0, inX1 - inX0, inY1 - inY0);
         var tile = 78, tr = 0;
@@ -20126,7 +19804,6 @@
         ctx.stroke();
         var pools = [[-430, 300], [0, 280], [430, 300], [-300, -90], [300, -90], [-450, 30], [450, 30]];
         for (var pl = 0; pl < pools.length; pl++) drawGlow(pools[pl][0], pools[pl][1], 250, '#bfe0ff', 0.065);
-        // ---- walls: deep police navy with blue and gold stripes ----
         ctx.fillStyle = '#1b2c47';
         ctx.fillRect(-hw, -hh, wh.w, 46);
         ctx.fillRect(-hw, hh - 46, wh.w, 46);
@@ -20150,7 +19827,6 @@
         ctx.font = '800 15px ' + FONT;
         ctx.fillText('KEISHICHO POLICE  \u00b7  CELL BLOCK', 0, -hh + 34);
         ctx.textAlign = 'left';
-        // security cameras in the top corners
         var cams = [[inX0 + 20, -hh + 60], [inX1 - 20, -hh + 60]];
         for (var cm = 0; cm < cams.length; cm++) {
             ctx.fillStyle = '#0c1522';
@@ -20160,7 +19836,6 @@
             ctx.fillStyle = (Math.sin(S.time * 4 + cm) > 0) ? '#ff5a5a' : '#571414';
             ctx.beginPath(); ctx.arc(cams[cm][0] + 9, cams[cm][1] - 3, 2, 0, TAU); ctx.fill();
         }
-        // blue guidance lane from the exit to the cells
         ctx.strokeStyle = 'rgba(90,150,225,.22)';
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -20172,7 +19847,6 @@
         ctx.setLineDash([10, 14]);
         ctx.beginPath(); ctx.moveTo(0, 440); ctx.lineTo(0, -104); ctx.stroke();
         ctx.setLineDash([]);
-        // police emblem on the entrance floor
         ctx.save();
         ctx.translate(0, 190);
         ctx.globalAlpha = 0.55;
@@ -20194,7 +19868,6 @@
         ctx.textAlign = 'center';
         ctx.fillText('KEISHICHO PRECINCT', 0, 44);
         ctx.restore();
-        // ---- evidence cabinets left of the cell block ----
         var cabs = [[-604, -372], [-604, -258]];
         for (var cb = 0; cb < cabs.length; cb++) {
             var bcx = cabs[cb][0], bcy = cabs[cb][1];
@@ -20215,7 +19888,6 @@
             ctx.fillRect(bcx - 18, bcy + 32, 36, 5);
             ctx.textAlign = 'left';
         }
-        // ---- cork notice board with wanted posters right of the cell block ----
         ctx.fillStyle = 'rgba(0,0,0,.35)';
         roundPath(ctx, 521, -431, 176, 158, 6); ctx.fill();
         ctx.fillStyle = '#2a3b52';
@@ -20241,7 +19913,6 @@
         ctx.textAlign = 'center';
         ctx.fillText('WANTED', 612, -308);
         ctx.textAlign = 'left';
-        // ---- three holding cells along the back wall ----
         for (var ci = 0; ci < (wh.cells || []).length; ci++) {
             var c = wh.cells[ci];
             var cl = c.x - c.w / 2, ct = c.y - c.h / 2;
@@ -20254,7 +19925,6 @@
             cg.addColorStop(1, 'rgba(0,0,0,.25)');
             ctx.fillStyle = cg;
             ctx.fillRect(cl, ct, c.w, c.h);
-            // small barred window on the back wall
             ctx.fillStyle = '#0d1520';
             ctx.fillRect(c.x - 46, ct + 14, 92, 30);
             ctx.fillStyle = '#1d3b5f';
@@ -20265,7 +19935,6 @@
             for (var wb = -30; wb <= 30; wb += 15) {
                 ctx.beginPath(); ctx.moveTo(c.x + wb, ct + 14); ctx.lineTo(c.x + wb, ct + 44); ctx.stroke();
             }
-            // bunk bed
             var bx = c.x - 114, by = ct + 60;
             ctx.fillStyle = '#0b121b';
             ctx.fillRect(bx - 4, by - 4, 128, 62);
@@ -20285,7 +19954,6 @@
             ctx.fillRect(bx + 13, by + 28, 22, 2);
             ctx.strokeStyle = '#141d29'; ctx.lineWidth = 2;
             ctx.strokeRect(bx, by, 120, 54);
-            // toilet and sink on the right side
             var txo = c.x + 98, tyo = ct + 112;
             ctx.fillStyle = '#c8d2dd';
             roundPath(ctx, txo - 15, tyo - 22, 30, 16, 4); ctx.fill();
@@ -20301,7 +19969,6 @@
             ctx.beginPath(); ctx.ellipse(txo, ct + 76, 9, 6, 0, 0, TAU); ctx.fill();
             ctx.fillStyle = '#dbe6f0';
             ctx.fillRect(txo - 2, ct + 60, 4, 8);
-            // chalk tally marks
             ctx.strokeStyle = 'rgba(220,230,240,.35)'; ctx.lineWidth = 1.4;
             for (var tl = 0; tl < 4; tl++) {
                 ctx.beginPath();
@@ -20311,13 +19978,11 @@
             }
             ctx.beginPath();
             ctx.moveTo(c.x - 60, ct + 168); ctx.lineTo(c.x - 28, ct + 160); ctx.stroke();
-            // cell number stencil
             ctx.fillStyle = 'rgba(160,200,235,.32)';
             ctx.font = '800 26px ' + FONT;
             ctx.textAlign = 'center';
             ctx.fillText(c.no, c.x, frontY - 78);
             ctx.textAlign = 'left';
-            // ---- steel bars across the front (south) side ----
             var barTop = frontY - 58, barBot = frontY - 2;
             ctx.fillStyle = 'rgba(0,0,0,.5)';
             ctx.fillRect(cl - 4, frontY, c.w + 8, 8);
@@ -20338,12 +20003,10 @@
             ctx.fillStyle = 'rgba(190,210,235,.35)';
             ctx.fillRect(cl - 8, ct, 2, c.h);
             ctx.fillRect(cl + c.w - 2, ct, 2, c.h);
-            // heavy steel frame around the whole cell
             ctx.strokeStyle = '#0a1019'; ctx.lineWidth = 5;
             ctx.strokeRect(cl, ct, c.w, c.h);
             ctx.strokeStyle = 'rgba(150,180,215,.28)'; ctx.lineWidth = 1.5;
             ctx.strokeRect(cl + 3, ct + 3, c.w - 6, c.h - 6);
-            // gold lock plate on the gate
             ctx.fillStyle = '#c9a646';
             roundPath(ctx, cl + c.w - 46, frontY - 46, 22, 26, 4); ctx.fill();
             ctx.fillStyle = '#1a2230';
@@ -20351,7 +20014,6 @@
             ctx.fillStyle = '#1a2230';
             ctx.fillRect(cl + c.w - 37, frontY - 34, 4, 9);
         }
-        // ---- visitor bench right of the aisle ----
         var bench = function (bx, by, bw) {
             ctx.fillStyle = 'rgba(0,0,0,.4)';
             roundPath(ctx, bx - bw / 2 + 4, by - 25 + 6, bw, 50, 6); ctx.fill();
@@ -20368,7 +20030,6 @@
             ctx.fillRect(bx + bw / 2 - 18, by - 26, 8, 52);
         };
         bench(330, -30, 300);
-        // ---- lockers along the left wall ----
         for (var lk = 0; lk < 5; lk++) {
             var lky = 22 + lk * 82;
             ctx.fillStyle = 'rgba(0,0,0,.35)';
@@ -20388,7 +20049,6 @@
             ctx.fillStyle = '#c7d4e4';
             ctx.fillRect(inX0 + 55, lky + 36, 4, 10);
         }
-        // ---- water cooler and coffee machine along the right wall ----
         ctx.fillStyle = 'rgba(0,0,0,.35)';
         roundPath(ctx, inX1 - 66, 154, 44, 78, 6); ctx.fill();
         ctx.fillStyle = '#d7e1ec';
@@ -20419,7 +20079,6 @@
         roundPath(ctx, inX1 - 58, 368, 30, 18, 3); ctx.fill();
         ctx.fillStyle = '#3b4c63';
         ctx.fillRect(inX1 - 70, 398, 54, 5);
-        // ---- guard desk with monitors ----
         var dx0 = -500, dyy = -62, dw = 400, dh = 64;
         ctx.fillStyle = 'rgba(0,0,0,.45)';
         roundPath(ctx, dx0 + 5, dyy + 7, dw, dh, 8); ctx.fill();
@@ -20469,7 +20128,6 @@
             ctx.fillStyle = '#0a0f17';
             ctx.fillRect(mx - 8, my + 22, 16, 5);
         }
-        // keyboard and desk items
         ctx.fillStyle = '#0d131c';
         roundPath(ctx, -300, -20, 74, 14, 3); ctx.fill();
         ctx.fillStyle = 'rgba(170,200,230,.35)';
@@ -20492,7 +20150,6 @@
         var lanes = wh.lanes || [-360, -180, 0, 180, 360];
         var x0 = -hw + 46, x1 = hw - 46;
         var top = -hh + 46;
-        // ---- steel backstop / bullet trap along the far wall ----
         ctx.fillStyle = '#191b1f';
         ctx.fillRect(x0, top, x1 - x0, 84);
         ctx.fillStyle = 'rgba(255,255,255,.05)';
@@ -20519,7 +20176,6 @@
             ctx.fillStyle = 'rgba(255,220,200,.32)';
             ctx.beginPath(); ctx.arc(ddx - 0.7, ddy - 0.7, 1.1, 0, TAU); ctx.fill();
         }
-        // ---- shooting lanes ----
         var laneTop = top + 84;
         var laneBottom = br.y - br.h / 2;
         var laneX0 = lanes[0] - 90, laneX1 = lanes[lanes.length - 1] + 90;
@@ -20561,7 +20217,6 @@
             ctx.font = '800 8px ' + FONT;
             ctx.fillText(dMarks[m][1], laneX0 + 8, my - 4);
         }
-        // ---- firing line and shooter floor ----
         var flY = 126;
         ctx.strokeStyle = 'rgba(255,214,102,.7)';
         ctx.lineWidth = 4;
@@ -20580,7 +20235,6 @@
             ctx.fillText(String(fn + 1), lanes[fn], 250);
         }
         ctx.textAlign = 'left';
-        // shooter benches: ammo boxes and ear muffs at each stall
         for (var sb = 0; sb < lanes.length; sb++) {
             var sx = lanes[sb];
             ctx.fillStyle = 'rgba(0,0,0,.35)';
@@ -20602,7 +20256,6 @@
             ctx.beginPath(); ctx.arc(sx + 20, 181, 3.4, 0, TAU); ctx.fill();
             ctx.beginPath(); ctx.arc(sx + 36, 181, 3.4, 0, TAU); ctx.fill();
         }
-        // lockers along the right wall
         for (var lk = 0; lk < 5; lk++) {
             var lky = 176 + lk * 42;
             ctx.fillStyle = '#3a1717';
@@ -20613,13 +20266,11 @@
             ctx.fillStyle = '#d9c06a';
             ctx.beginPath(); ctx.arc(x1 - 56, lky + 20, 2.4, 0, TAU); ctx.fill();
         }
-        // shooting mats along the left wall
         for (var mt2 = 0; mt2 < 3; mt2++) {
             ctx.fillStyle = 'rgba(20,30,24,.55)';
             roundPath(ctx, x0 + 12, 176 + mt2 * 56, 40, 46, 5); ctx.fill();
             ctx.strokeStyle = 'rgba(120,180,140,.25)'; ctx.lineWidth = 1.5; ctx.stroke();
         }
-        // ---- barrier in the middle ----
         ctx.fillStyle = 'rgba(0,0,0,.45)';
         ctx.fillRect(x0, br.y - br.h / 2 + 7, x1 - x0, br.h);
         ctx.fillStyle = '#262a31';
@@ -20649,12 +20300,10 @@
             ctx.fillStyle = 'rgba(0,0,0,.35)';
             ctx.beginPath(); ctx.arc(bx2, br.y + br.h / 2 - 6, 2, 0, TAU); ctx.fill();
         }
-        // ---- the five peach dummies at the end ----
         for (var d = 0; d < (wh.dummies || []).length; d++) drawRangeDummy(wh.dummies[d]);
     }
 
     function drawRangeFx() {
-        // tracers
         for (var i = 0; i < S.bullets.length; i++) {
             var bu = S.bullets[i];
             if (!bu.inRange) continue;
@@ -20679,7 +20328,6 @@
             drawGlow(bu.x, bu.y, 14, '#ffd88a', 0.55);
             ctx.restore();
         }
-        // muzzle smoke, casings, sparks and hit effects
         for (var j = 0; j < S.parts.length; j++) {
             var pa = S.parts[j];
             var a = Math.max(0, pa.life / pa.max);
@@ -20728,7 +20376,6 @@
     function drawBarInterior(wh, hw, hh) {
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
         var t = S.time || 0;
-        // ---- warm oak plank floor ----
         ctx.save();
         ctx.fillStyle = '#2b1a11';
         ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
@@ -20760,7 +20407,6 @@
                 ctx.stroke();
             }
         }
-        // checker tile floor behind the bar
         var cw = 24;
         for (var ty = y0; ty < -286; ty += cw) {
             for (var tx = x0; tx < x1; tx += cw) {
@@ -20771,7 +20417,6 @@
             }
         }
         ctx.globalAlpha = 1;
-        // faded lounge rug on the right
         ctx.save();
         ctx.translate(402, 40);
         ctx.fillStyle = 'rgba(0,0,0,.3)';
@@ -20792,7 +20437,6 @@
             ctx.closePath(); ctx.stroke();
         }
         ctx.restore();
-        // warm vignette
         var vg = ctx.createRadialGradient(0, 60, 80, 0, 60, 640);
         vg.addColorStop(0, 'rgba(255,190,110,.10)');
         vg.addColorStop(0.6, 'rgba(0,0,0,0)');
@@ -20800,7 +20444,6 @@
         ctx.fillStyle = vg;
         ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
         ctx.restore();
-        // ---- wood-panelled walls ----
         ctx.save();
         ctx.fillStyle = '#2e1810';
         ctx.fillRect(-hw, -hh, 46, wh.h);
@@ -20810,7 +20453,6 @@
         ctx.lineWidth = 2;
         ctx.strokeRect(-hw + 46, -hh + 46, wh.w - 92, wh.h - 92);
         ctx.restore();
-        // ---- back wall: mahogany panels and neon ----
         ctx.save();
         ctx.fillStyle = '#3a1d12';
         ctx.fillRect(-hw, -hh, wh.w, 46);
@@ -20866,7 +20508,6 @@
         drawGlow(356, -hh + 20, 60, '#ffb247', 0.22);
         ctx.textAlign = 'left';
         ctx.restore();
-        // ---- back bar display: mirror, shelves and bottles ----
         ctx.save();
         ctx.fillStyle = 'rgba(0,0,0,.45)';
         roundPath(ctx, -470 + 6, -402 + 7, 940, 84, 10); ctx.fill();
@@ -20881,7 +20522,6 @@
         bg.addColorStop(1, '#7c3c1e');
         ctx.fillStyle = bg;
         roundPath(ctx, -462, -396, 924, 72, 6); ctx.fill();
-        // mirror in the centre
         var mg = ctx.createLinearGradient(-150, -392, 150, -330);
         mg.addColorStop(0, '#cfe6f0');
         mg.addColorStop(0.35, '#7fa9bd');
@@ -20910,7 +20550,6 @@
             ctx.beginPath(); ctx.arc(bmx, -332, 2.3, 0, TAU); ctx.fill();
         }
         drawGlow(0, -362, 150, '#ffe1a8', 0.14);
-        // shelves
         for (var sh = 0; sh < 2; sh++) {
             var shy = -392 + sh * 34;
             ctx.fillStyle = 'rgba(40,20,10,.75)';
@@ -20918,7 +20557,6 @@
             ctx.fillStyle = 'rgba(255,210,140,.35)';
             ctx.fillRect(-460, shy + 26, 920, 1.5);
         }
-        // bottle rows on both sides
         var bottleCols = ['#3f7f4c', '#a65a2a', '#3d6aa8', '#b88a34', '#8a3356', '#5f4b9a', '#2f8f86', '#c9c2a0'];
         for (var side = 0; side < 2; side++) {
             var bx0 = side === 0 ? -452 : 166;
@@ -20940,7 +20578,6 @@
                 }
             }
         }
-        // hanging glasses rack under the shelf top
         for (var hg = 0; hg < 10; hg++) {
             var hgx = -430 + hg * 96;
             if (Math.abs(hgx) < 160) continue;
@@ -20949,7 +20586,6 @@
             ctx.fillStyle = 'rgba(210,235,245,.2)';
             ctx.fillRect(hgx - 1, -390, 2, 6);
         }
-        // brass rail under the shelves
         ctx.strokeStyle = '#c9983f';
         ctx.lineWidth = 3;
         ctx.beginPath(); ctx.moveTo(-456, -322); ctx.lineTo(456, -322); ctx.stroke();
@@ -20961,7 +20597,6 @@
             ctx.beginPath(); ctx.arc(rp, -322, 3, 0, TAU); ctx.fill();
         }
         ctx.restore();
-        // ---- long mahogany bar counter ----
         var barX = -330, barY = -286, barW = 660, barH = 64;
         ctx.save();
         ctx.fillStyle = 'rgba(0,0,0,.5)';
@@ -20988,7 +20623,6 @@
         }
         ctx.fillStyle = 'rgba(255,220,160,.08)';
         roundPath(ctx, barX + 8, barY + 6, barW - 16, 9, 4); ctx.fill();
-        // brass rail along the customer edge
         var railY = barY + barH + 9;
         ctx.strokeStyle = 'rgba(0,0,0,.4)';
         ctx.lineWidth = 5;
@@ -21007,7 +20641,6 @@
             ctx.fillStyle = 'rgba(255,240,190,.7)';
             ctx.beginPath(); ctx.arc(rb - 0.8, railY - 0.8, 1.2, 0, TAU); ctx.fill();
         }
-        // beer taps
         for (var tp = 0; tp < 6; tp++) {
             var tpx = -292 + tp * 25, tpy = -270;
             ctx.fillStyle = '#6f4a18';
@@ -21024,7 +20657,6 @@
             ctx.fillStyle = '#f1d79a';
             ctx.beginPath(); ctx.arc(tpx - 4, tpy - 13, 2.2, 0, TAU); ctx.fill();
         }
-        // bar mats, mugs and glasses along the front
         for (var bm = 0; bm < 5; bm++) {
             var bmx2 = -210 + bm * 76, bmy = -238;
             ctx.fillStyle = 'rgba(14,10,8,.75)';
@@ -21056,7 +20688,6 @@
                 ctx.beginPath(); ctx.arc(bmx2 + 1, bmy - 5, 1.9, 0, TAU); ctx.fill();
             }
         }
-        // candle, peanut bowl and cash register
         var cnd = 0.7 + 0.3 * Math.sin(t * 9.1);
         ctx.fillStyle = 'rgba(255,200,110,.25)';
         ctx.beginPath(); ctx.arc(216, -246, 14, 0, TAU); ctx.fill();
@@ -21089,7 +20720,6 @@
             ctx.fillRect(313 + (rk % 2) * 7, -270 + Math.floor(rk / 2) * 6, 4.5, 4);
         }
         ctx.restore();
-        // bar stools
         for (var stl = 0; stl < 9; stl++) {
             var sx = -296 + stl * 74, sy = -194;
             ctx.fillStyle = 'rgba(0,0,0,.4)';
@@ -21111,7 +20741,6 @@
             ctx.fillStyle = 'rgba(40,10,14,.55)';
             ctx.beginPath(); ctx.arc(sx, sy, 1.6, 0, TAU); ctx.fill();
         }
-        // ---- pool table on the left ----
         ctx.save();
         var px0 = -494, py0 = 56, pw = 268, ph = 148;
         ctx.fillStyle = 'rgba(0,0,0,.45)';
@@ -21173,7 +20802,6 @@
         ctx.beginPath(); ctx.arc(px0 + 90, py0 + 31.8, 2.2, 0, TAU); ctx.fill();
         ctx.restore();
         drawGlow(px0 + pw / 2, py0 + ph / 2, 190, '#ffe2ac', 0.10);
-        // ---- leather booths along the right wall ----
         ctx.save();
         ctx.fillStyle = 'rgba(0,0,0,.4)';
         roundPath(ctx, 486 + 5, -172 + 6, 64, 420, 12); ctx.fill();
@@ -21241,7 +20869,6 @@
             ctx.beginPath(); ctx.arc(chx - 2, chy, 1.8, 0, TAU); ctx.fill();
         }
         ctx.restore();
-        // ---- jukebox in the front-left corner ----
         ctx.save();
         var jx = -500, jy = 322;
         ctx.fillStyle = 'rgba(0,0,0,.45)';
@@ -21276,7 +20903,6 @@
         ctx.fillRect(jx + 20, jy - 4, 7, 12);
         ctx.restore();
         drawGlow(jx, jy - 2, 90, '#ff9a5c', 0.22);
-        // ---- wall decor: framed poster, dartboard and sconces ----
         ctx.save();
         ctx.fillStyle = 'rgba(0,0,0,.35)';
         roundPath(ctx, -hw + 12, -104, 34, 62, 3); ctx.fill();
@@ -21338,7 +20964,6 @@
             }
         }
         ctx.restore();
-        // ---- pendant lamps ----
         var lamps = [[-260, -270], [0, -270], [260, -270], [-360, 130], [410, -110], [410, 40], [410, 190]];
         for (var lp = 0; lp < lamps.length; lp++) {
             var lx = lamps[lp][0], ly = lamps[lp][1];
@@ -21382,7 +21007,6 @@
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
         var t = S.time || 0;
         ctx.save();
-        // ---- concrete floor ----
         ctx.fillStyle = '#343d40';
         ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
         for (var sl = 0; sl < 26; sl++) {
@@ -21393,7 +21017,6 @@
             ctx.fillStyle = sl % 2 ? 'rgba(255,255,255,.022)' : 'rgba(0,0,0,.06)';
             ctx.fillRect(sx - sw / 2, sy - sh / 2, sw, sh);
         }
-        // expansion joints
         ctx.strokeStyle = 'rgba(10,14,15,.55)';
         ctx.lineWidth = 2;
         for (var gx = x0 + 130; gx < x1; gx += 170) {
@@ -21410,7 +21033,6 @@
         for (var gy2 = y0 + 122; gy2 < y1; gy2 += 150) {
             ctx.beginPath(); ctx.moveTo(x0, gy2); ctx.lineTo(x1, gy2); ctx.stroke();
         }
-        // cracks
         var cracks = [[-420, 180, 90], [230, -90, 110], [520, 260, 80], [-180, 340, 70], [80, 150, 60]];
         ctx.strokeStyle = 'rgba(12,15,16,.55)';
         ctx.lineWidth = 1.4;
@@ -21423,7 +21045,6 @@
             }
             ctx.stroke();
         }
-        // oil stains
         var stains = [[-280, -230, 46], [320, 210, 54], [-90, 280, 34], [560, -310, 40]];
         for (var stn = 0; stn < stains.length; stn++) {
             ctx.save();
@@ -21435,7 +21056,6 @@
             ctx.beginPath(); ctx.arc(8, -4, stains[stn][2] * 0.6, 0, TAU); ctx.fill();
             ctx.restore();
         }
-        // tyre marks from the loading door
         ctx.strokeStyle = 'rgba(8,10,12,.35)';
         ctx.lineWidth = 9;
         ctx.lineCap = 'round';
@@ -21444,19 +21064,16 @@
         ctx.moveTo(48, y1 - 10); ctx.quadraticCurveTo(60, 300, 150, 80);
         ctx.stroke();
         ctx.lineCap = 'butt';
-        // painted yellow walkway lane
         ctx.strokeStyle = 'rgba(232,190,62,.72)';
         ctx.lineWidth = 6;
         ctx.strokeRect(x0 + 104, y0 + 96, x1 - x0 - 208, y1 - y0 - 192);
         ctx.strokeStyle = 'rgba(232,190,62,.28)';
         ctx.lineWidth = 2;
         ctx.strokeRect(x0 + 114, y0 + 106, x1 - x0 - 228, y1 - y0 - 212);
-        // zebra crossing near the door
         for (var zb = 0; zb < 5; zb++) {
             ctx.fillStyle = zb % 2 ? 'rgba(232,190,62,.65)' : 'rgba(24,28,30,.65)';
             ctx.fillRect(-96 + zb * 39, y1 - 64, 32, 34);
         }
-        // hatched keep-clear bay at the back shutter
         ctx.save();
         ctx.beginPath();
         ctx.rect(-190, y0 + 18, 380, 78);
@@ -21472,7 +21089,6 @@
         ctx.strokeStyle = 'rgba(232,190,62,.65)';
         ctx.lineWidth = 3;
         ctx.strokeRect(-190, y0 + 18, 380, 78);
-        // floor drains
         for (var dd = 0; dd < 2; dd++) {
             var ddx = dd === 0 ? -250 : 250, ddy = y1 - 120;
             ctx.fillStyle = '#151a1c';
@@ -21483,7 +21099,6 @@
                 ctx.beginPath(); ctx.moveTo(ddx + dg2, ddy - 9); ctx.lineTo(ddx + dg2, ddy + 9); ctx.stroke();
             }
         }
-        // stencilled bay markings
         ctx.save();
         ctx.fillStyle = 'rgba(232,224,200,.42)';
         ctx.font = '800 28px ' + FONT;
@@ -21496,7 +21111,6 @@
         ctx.fillText('SOUKO LOGISTICS', 0, 60);
         ctx.textAlign = 'left';
         ctx.restore();
-        // ---- corrugated steel walls ----
         ctx.fillStyle = '#212a30';
         ctx.fillRect(-hw, -hh, wh.w, 46);
         ctx.fillRect(-hw, hh - 46, wh.w, 46);
@@ -21522,13 +21136,11 @@
         for (var rib2 = -hw + 10; rib2 < hw; rib2 += 24) {
             ctx.beginPath(); ctx.moveTo(rib2, -hh + 3); ctx.lineTo(rib2, -hh + 42); ctx.stroke();
         }
-        // hazard stripes along the front wall base
         for (var bhs = -hw + 52; bhs < hw - 52; bhs += 30) {
             if (Math.abs(bhs + 15) < 96) continue;
             ctx.fillStyle = (Math.floor(bhs / 30) % 2 === 0) ? 'rgba(232,190,62,.65)' : 'rgba(20,24,27,.8)';
             ctx.fillRect(bhs, hh - 50, 30, 8);
         }
-        // ---- roll-up loading door on the back wall ----
         ctx.fillStyle = '#11181c';
         ctx.fillRect(-196, -hh + 2, 392, 44);
         ctx.strokeStyle = 'rgba(232,190,62,.8)';
@@ -21551,13 +21163,11 @@
             ctx.fillStyle = (Math.floor((hz + 188) / 18) % 2 === 0) ? '#e8be3e' : '#171d20';
             ctx.fillRect(hz, -hh + 35, 18, 8);
         }
-        // door status lamps
         ctx.fillStyle = '#4cff9d';
         ctx.beginPath(); ctx.arc(-212, -hh + 22, 4, 0, TAU); ctx.fill();
         drawGlow(-212, -hh + 22, 32, '#4cff9d', 0.35);
         ctx.fillStyle = 'rgba(255,80,80,' + (0.5 + 0.4 * Math.sin(t * 4.3)).toFixed(2) + ')';
         ctx.beginPath(); ctx.arc(212, -hh + 22, 4, 0, TAU); ctx.fill();
-        // ---- high frosted windows ----
         var wins = [[-724, -628], [-606, -510], [310, 406], [422, 518], [534, 630], [646, 742]];
         for (var wnd = 0; wnd < wins.length; wnd++) {
             var wnx = wins[wnd][0], wnw = wins[wnd][1] - wins[wnd][0];
@@ -21579,7 +21189,6 @@
             ctx.lineWidth = 1;
             ctx.beginPath(); ctx.moveTo(wnx + 12, -hh + 12); ctx.lineTo(wnx + 20, -hh + 31); ctx.stroke();
         }
-        // ---- pegboard with hanging tools ----
         ctx.fillStyle = '#2d3a31';
         roundPath(ctx, -470, -530, 252, 28, 3); ctx.fill();
         ctx.strokeStyle = 'rgba(160,185,170,.25)'; ctx.lineWidth = 1.5; ctx.stroke();
@@ -21608,7 +21217,6 @@
         ctx.moveTo(-239.5, -510); ctx.lineTo(-239.5, -503);
         ctx.stroke();
         ctx.lineCap = 'butt';
-        // ---- pipework and conduits ----
         ctx.strokeStyle = '#7d2a26';
         ctx.lineWidth = 6;
         ctx.beginPath(); ctx.moveTo(-hw + 4, hh - 18); ctx.lineTo(hw - 4, hh - 18); ctx.stroke();
@@ -21631,7 +21239,6 @@
         ctx.strokeStyle = 'rgba(160,220,255,.25)';
         ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(hw - 16, -hh + 40); ctx.lineTo(hw - 16, hh - 40); ctx.stroke();
-        // valve wheels on the front wall pipe
         for (var vw = 0; vw < 2; vw++) {
             var vwx = vw === 0 ? -300 : 300, vwy = hh - 18;
             ctx.strokeStyle = '#b33b34';
@@ -21642,7 +21249,6 @@
             ctx.moveTo(vwx + 5, vwy - 5); ctx.lineTo(vwx - 5, vwy + 5);
             ctx.stroke();
         }
-        // electrical panel on the left wall
         ctx.fillStyle = '#1c262c';
         roundPath(ctx, -hw + 6, 250, 34, 62, 3); ctx.fill();
         ctx.strokeStyle = 'rgba(180,205,215,.35)';
@@ -21653,7 +21259,6 @@
         ctx.fill();
         ctx.fillStyle = '#101418';
         ctx.fillRect(-hw + 12, 302, 22, 3);
-        // fire extinguisher on the right wall
         ctx.fillStyle = '#8f1f1b';
         roundPath(ctx, hw - 40, 332, 26, 40, 8); ctx.fill();
         ctx.strokeStyle = 'rgba(255,170,160,.35)'; ctx.lineWidth = 1.5; ctx.stroke();
@@ -21661,7 +21266,6 @@
         ctx.fillRect(hw - 34, 344, 14, 12);
         ctx.fillStyle = '#252c30';
         ctx.fillRect(hw - 32, 326, 10, 8);
-        // steel I-beam pilasters
         var pilasters = [[-hw + 23, -hh + 23], [hw - 23, -hh + 23], [-hw + 23, hh - 23], [hw - 23, hh - 23], [-hw + 23, -110], [-hw + 23, 170], [hw - 23, -110], [hw - 23, 170]];
         for (var pl = 0; pl < pilasters.length; pl++) {
             var plx = pilasters[pl][0], ply = pilasters[pl][1];
@@ -21679,7 +21283,6 @@
             ctx.fillStyle = '#11181c';
             for (var bv = 0; bv < 3; bv++) ctx.fillRect(plx - 13 + bv * 9, ply - 11, 4, 3);
         }
-        // ---- workbench on the back wall (left) ----
         ctx.fillStyle = 'rgba(0,0,0,.45)';
         roundPath(ctx, -470, -468, 262, 54, 4); ctx.fill();
         var btG = ctx.createLinearGradient(0, -472, 0, -418);
@@ -21694,7 +21297,6 @@
         for (var bgr = 0; bgr < 4; bgr++) {
             ctx.beginPath(); ctx.moveTo(-468, -463 + bgr * 11); ctx.lineTo(-220, -463 + bgr * 11); ctx.stroke();
         }
-        // vise
         ctx.fillStyle = '#3c4a54';
         roundPath(ctx, -466, -462, 28, 30, 3); ctx.fill();
         ctx.fillStyle = '#667886';
@@ -21704,7 +21306,6 @@
         ctx.beginPath(); ctx.moveTo(-438, -447); ctx.lineTo(-420, -447); ctx.stroke();
         ctx.fillStyle = '#8b9aa6';
         ctx.beginPath(); ctx.arc(-418, -447, 4, 0, TAU); ctx.fill();
-        // blueprint
         ctx.save();
         ctx.translate(-398, -446); ctx.rotate(-0.06);
         ctx.fillStyle = '#dbe8ef';
@@ -21718,24 +21319,20 @@
         ctx.moveTo(-26, 11); ctx.lineTo(24, 11);
         ctx.stroke();
         ctx.restore();
-        // hammer
         ctx.strokeStyle = '#b98a52'; ctx.lineWidth = 3; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(-346, -430); ctx.lineTo(-324, -462); ctx.stroke();
         ctx.fillStyle = '#8896a2';
         ctx.save(); ctx.translate(-322, -463); ctx.rotate(0.8); ctx.fillRect(-8, -4, 16, 8); ctx.restore();
-        // wrench
         ctx.strokeStyle = '#aebbc6'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.moveTo(-314, -428); ctx.lineTo(-292, -458); ctx.stroke();
         ctx.beginPath(); ctx.arc(-314, -428, 5, 0, TAU); ctx.stroke();
         ctx.lineCap = 'butt';
-        // red toolbox
         ctx.fillStyle = '#7d2a26';
         roundPath(ctx, -260, -464, 42, 30, 4); ctx.fill();
         ctx.strokeStyle = 'rgba(255,160,150,.35)'; ctx.lineWidth = 1.5; ctx.stroke();
         ctx.fillStyle = '#a8423a'; ctx.fillRect(-254, -458, 30, 5);
         ctx.fillStyle = '#d9c07a'; ctx.fillRect(-245, -451, 12, 5);
         ctx.fillStyle = '#2a2f33'; ctx.fillRect(-244, -468, 10, 5);
-        // ---- air compressor, bottles and tins (back-right) ----
         ctx.fillStyle = 'rgba(0,0,0,.4)';
         roundPath(ctx, 316, -458, 172, 42, 12); ctx.fill();
         var ctG = ctx.createLinearGradient(0, -466, 0, -422);
@@ -21793,7 +21390,6 @@
         ctx.beginPath(); ctx.arc(620, -426, 8, 0, TAU); ctx.fill();
         ctx.fillStyle = '#d9d4c2';
         ctx.beginPath(); ctx.arc(620, -428, 4, 0, TAU); ctx.fill();
-        // ---- pallet racking along both side walls ----
         for (var sideR = 0; sideR < 2; sideR++) {
             var rxs = sideR === 0 ? -724 : 636;
             var rww = 88;
@@ -21821,7 +21417,6 @@
                         ctx.strokeStyle = 'rgba(210,235,250,.5)'; ctx.lineWidth = 1;
                         ctx.beginPath(); ctx.arc(ppx + 8, ppy - 1, 5.5, 0, TAU); ctx.stroke();
                     } else if (kindBox < 0.36) {
-                        // empty slot
                     } else {
                         var bxw = 15 + hash(pbx * 4.1 + sideR, rby) * 4;
                         var bxh = 16 + hash(pbx * 6.7, rby + sideR) * 9;
@@ -21841,7 +21436,6 @@
             ctx.lineWidth = 1.5;
             ctx.strokeRect(rxs + 1, -357, rww - 2, 648);
         }
-        // ---- pallets and drums (front-left corner) ----
         ctx.fillStyle = 'rgba(0,0,0,.42)';
         roundPath(ctx, -726, 352, 96, 94, 5); ctx.fill();
         ctx.fillStyle = '#6d4c2a';
@@ -21875,7 +21469,6 @@
             ctx.fillStyle = '#1a3a52';
             ctx.beginPath(); ctx.arc(bdx, bdy - 2, 3, 0, TAU); ctx.fill();
         }
-        // ---- forklift (front-right) ----
         ctx.fillStyle = 'rgba(0,0,0,.42)';
         roundPath(ctx, 540, 330, 150, 96, 16); ctx.fill();
         ctx.fillStyle = '#3d484f';
@@ -21943,7 +21536,6 @@
         ctx.textAlign = 'center';
         ctx.fillText('02', 610, 392);
         ctx.textAlign = 'left';
-        // ---- safety cones ----
         var cones = [[-132, 438], [138, 438], [476, 448], [690, 446]];
         for (var cn = 0; cn < cones.length; cn++) {
             var cnx = cones[cn][0], cny = cones[cn][1];
@@ -21994,7 +21586,6 @@
         var t = S.time || 0;
         var pal = ['#7c2f3b', '#b48a3c', '#264b6b', '#e8dcc2', '#3f6b57', '#94663c', '#5f3f74', '#a34f3b', '#2e5f66', '#c98a8a', '#1f2a44', '#6b8f71'];
         ctx.save();
-        // ---- oak plank floor ----
         ctx.fillStyle = '#33241a';
         ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
         var plankH = 34;
@@ -22014,11 +21605,9 @@
                 ctx.stroke();
             }
         }
-        // gold inlay border in the floor
         ctx.strokeStyle = 'rgba(217,178,95,.35)';
         ctx.lineWidth = 3;
         ctx.strokeRect(x0 + 26, y0 + 24, x1 - x0 - 52, y1 - y0 - 48);
-        // ---- centre medallion rug ----
         ctx.fillStyle = 'rgba(0,0,0,.35)';
         ctx.beginPath(); ctx.arc(0, 74, 134, 0, TAU); ctx.fill();
         ctx.fillStyle = '#5a2230';
@@ -22060,7 +21649,6 @@
             ctx.lineTo(Math.cos(fa) * 141, 70 + Math.sin(fa) * 141);
             ctx.stroke();
         }
-        // ---- runner rug from the door ----
         ctx.fillStyle = 'rgba(0,0,0,.3)';
         ctx.fillRect(-48, 204, 102, 204);
         ctx.fillStyle = '#5a2230';
@@ -22077,7 +21665,6 @@
         for (var fx = -46; fx <= 46; fx += 8) {
             ctx.beginPath(); ctx.moveTo(fx, 202); ctx.lineTo(fx, 194); ctx.stroke();
         }
-        // ---- walls: deep green with gold trim ----
         ctx.fillStyle = '#253b35';
         ctx.fillRect(-hw, -hh, wh.w, 46);
         ctx.fillRect(-hw, hh - 46, wh.w, 46);
@@ -22102,7 +21689,6 @@
         ctx.strokeStyle = 'rgba(190,150,95,.35)';
         ctx.lineWidth = 1.5;
         ctx.strokeRect(-hw + 37, -hh + 37, wh.w - 74, wh.h - 74);
-        // ---- feature wall behind the counter: arched mirror + sign ----
         ctx.beginPath();
         ctx.moveTo(-124, -344);
         ctx.lineTo(-124, -408);
@@ -22140,7 +21726,6 @@
         ctx.beginPath(); ctx.arc(0, -447, 9, 0, TAU); ctx.fill();
         ctx.fillStyle = '#8a6a2a';
         ctx.beginPath(); ctx.arc(0, -447, 4, 0, TAU); ctx.fill();
-        // sign plate
         ctx.fillStyle = '#2f2118';
         roundPath(ctx, -112, -340, 224, 24, 4); ctx.fill();
         ctx.strokeStyle = '#d9b25f'; ctx.lineWidth = 1.5; ctx.stroke();
@@ -22149,7 +21734,6 @@
         ctx.textAlign = 'center';
         ctx.fillText('FINE TAILORING  \u00b7  EST. 1987', 0, -324);
         ctx.textAlign = 'left';
-        // shelf of folded goods above the counter
         ctx.fillStyle = 'rgba(0,0,0,.35)';
         roundPath(ctx, -132, -306, 270, 24, 3); ctx.fill();
         ctx.fillStyle = '#5a3a24';
@@ -22164,7 +21748,6 @@
             ctx.fillStyle = 'rgba(20,12,6,.25)';
             ctx.fillRect(fbx + 15, -302, 4, 8);
         }
-        // ---- fabric shelves on the back wall ----
         for (var bs = 0; bs < 2; bs++) {
             var bsx = bs === 0 ? -542 : 190;
             ctx.fillStyle = 'rgba(0,0,0,.38)';
@@ -22180,7 +21763,6 @@
                 var bcx = bsx + 10 + bc * 56;
                 ctx.fillStyle = '#5a3a24';
                 ctx.fillRect(bcx + 51, -439, 4, 62);
-                // top row: rolled fabric bolts
                 for (var fr = 0; fr < 3; fr++) {
                     var frc = pal[(bs * 5 + bc * 3 + fr * 4) % pal.length];
                     var frx = bcx + 5 + fr * 15;
@@ -22193,7 +21775,6 @@
                     ctx.fillStyle = frc;
                     ctx.beginPath(); ctx.arc(frx + 6, -431, 1.6, 0, TAU); ctx.fill();
                 }
-                // bottom row: folded cloth or hat box
                 var bmode = hash(bs * 4.7 + bc * 2.1, 3.3);
                 if (bmode < 0.32) {
                     ctx.fillStyle = pal[(bs * 2 + bc + 6) % pal.length];
@@ -22214,7 +21795,6 @@
                 }
             }
         }
-        // ---- clothing racks along the side walls ----
         for (var rk = 0; rk < 2; rk++) {
             var rkx = rk === 0 ? -548 : 484;
             ctx.fillStyle = 'rgba(0,0,0,.38)';
@@ -22254,7 +21834,6 @@
             roundPath(ctx, rkx - 2, -326, 68, 12, 4); ctx.fill();
             roundPath(ctx, rkx - 2, 76, 68, 12, 4); ctx.fill();
         }
-        // ---- shoe cabinet (left wall) ----
         ctx.fillStyle = 'rgba(0,0,0,.35)';
         roundPath(ctx, -544, 100, 56, 130, 4); ctx.fill();
         ctx.fillStyle = '#4a2f1e';
@@ -22277,7 +21856,6 @@
                 ctx.strokeStyle = 'rgba(10,8,6,.45)'; ctx.lineWidth = 1; ctx.stroke();
             }
         }
-        // ---- accessories cabinet (right wall) ----
         ctx.fillStyle = 'rgba(0,0,0,.35)';
         roundPath(ctx, 494, 100, 56, 130, 4); ctx.fill();
         ctx.fillStyle = '#4a2f1e';
@@ -22313,7 +21891,6 @@
                 }
             }
         }
-        // ---- display tables ----
         for (var dt = 0; dt < 2; dt++) {
             var dtx = dt === 0 ? -386 : 386;
             ctx.fillStyle = 'rgba(0,0,0,.36)';
@@ -22363,7 +21940,6 @@
                 ctx.beginPath(); ctx.arc(dtx, 165, 2, 0, TAU); ctx.fill();
             }
         }
-        // ---- tailor's cutting table (left of counter) ----
         ctx.fillStyle = 'rgba(0,0,0,.35)';
         roundPath(ctx, -374, -304, 112, 56, 4); ctx.fill();
         ctx.fillStyle = '#6a4528';
@@ -22409,7 +21985,6 @@
         ctx.beginPath(); ctx.arc(-330, -316, 6, 0, TAU); ctx.fill();
         ctx.strokeStyle = '#d9d4c2'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(-332, -320); ctx.lineTo(-334, -324); ctx.moveTo(-326, -318); ctx.lineTo(-323, -322); ctx.stroke();
-        // ---- sewing table (right of counter) ----
         ctx.fillStyle = 'rgba(0,0,0,.35)';
         roundPath(ctx, 272, -304, 112, 56, 4); ctx.fill();
         ctx.fillStyle = '#6a4528';
@@ -22439,7 +22014,6 @@
         ctx.beginPath(); ctx.moveTo(336, -332); ctx.lineTo(315, -316); ctx.lineTo(315, -310); ctx.stroke();
         ctx.fillStyle = '#c9d2d8';
         ctx.fillRect(314, -314, 3, 12);
-        // ---- mannequins ----
         for (var mq = 0; mq < 2; mq++) {
             var mqx = mq === 0 ? -310 : 310, mqy = 40;
             ctx.fillStyle = 'rgba(0,0,0,.4)';
@@ -22499,7 +22073,6 @@
                 ctx.stroke();
             }
         }
-        // ---- fitting rooms ----
         for (var fr = 0; fr < 2; fr++) {
             var frx = fr === 0 ? -546 : 336;
             var frw = 210, frh = 164, fry = 232;
@@ -22579,7 +22152,6 @@
             ctx.fillText('FITTING ' + (fr + 1), frx + frw / 2, fry + 36);
             ctx.textAlign = 'left';
         }
-        // ---- brass wall sconces ----
         var sconces = [[-hw + 23, -150], [-hw + 23, 140], [hw - 23, -150], [hw - 23, 140]];
         for (var sn = 0; sn < sconces.length; sn++) {
             var snx = sconces[sn][0], sny = sconces[sn][1];
@@ -22824,7 +22396,6 @@
         ctx.fillRect(-hw + 6, hh - 86, wh.w - 12, 34);
         ctx.strokeStyle = 'rgba(220,180,120,.25)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(-hw + 10, hh - 84); ctx.lineTo(hw - 10, hh - 84); ctx.stroke();
-        // warm wood panel walls
         ctx.strokeStyle = 'rgba(220,180,120,.22)'; ctx.lineWidth = 2;
         for (var wp = -hw + 50; wp < hw - 50; wp += 120) {
             ctx.strokeRect(wp, -hh + 8, 96, 30);
@@ -22833,7 +22404,6 @@
             ctx.strokeRect(-hw + 8, wpy, 30, 96);
             ctx.strokeRect(hw - 38, wpy, 30, 96);
         }
-        // red noren curtain over the kitchen
         ctx.fillStyle = '#8f1f24';
         for (var nr = 0; nr < 6; nr++) {
             ctx.fillRect(-195 + nr * 66, -hh + 4, 60, 34);
@@ -22846,7 +22416,6 @@
         ctx.textAlign = 'center';
         ctx.fillText('\u62c9\u9eb5  \u00b7  RAMEN', 0, -hh + 26);
         ctx.textAlign = 'left';
-        // kitchen pass with stove glow
         ctx.fillStyle = '#1c1815';
         roundPath(ctx, -270, -hh + 44, 540, 66, 4); ctx.fill();
         for (var pl = 0; pl < 4; pl++) {
@@ -22863,14 +22432,12 @@
             ctx.fillStyle = 'rgba(235,240,240,.22)';
             ctx.beginPath(); ctx.arc(plx - 12, -hh + 58 - (Math.sin(t * 2 + pl) + 1) * 4, 8, 0, TAU); ctx.fill();
         }
-        // bowls stacked on the pass
         for (var bw = 0; bw < 5; bw++) {
             ctx.fillStyle = '#e5ddd0';
             ctx.beginPath(); ctx.arc(-236 + bw * 20, -hh + 64, 8, 0, TAU); ctx.fill();
             ctx.fillStyle = '#9c2b2b';
             ctx.beginPath(); ctx.arc(-236 + bw * 20, -hh + 64, 4, 0, TAU); ctx.fill();
         }
-        // menu boards on the back wall
         for (var mb = 0; mb < 2; mb++) {
             var mbx = mb === 0 ? -520 : 360;
             ctx.fillStyle = '#1c130d';
@@ -22882,7 +22449,6 @@
             ctx.fillText(mb === 0 ? 'TONKOTSU  \u00a5900' : 'GYOZA  \u00a5400', mbx + 80, -hh + 26);
             ctx.textAlign = 'left';
         }
-        // booth benches along side walls
         for (var bs = 0; bs < 2; bs++) {
             var bbx = bs === 0 ? -724 : 664;
             ctx.fillStyle = 'rgba(0,0,0,.35)';
@@ -22894,12 +22460,10 @@
             for (var bb2 = 0; bb2 < 5; bb2++) {
                 ctx.beginPath(); ctx.moveTo(bbx + 4, -150 + bb2 * 92); ctx.lineTo(bbx + 56, -150 + bb2 * 92); ctx.stroke();
             }
-            // wooden tables in front of booths
             ctx.fillStyle = '#6d4a2a';
             roundPath(ctx, bs === 0 ? -660 : 580, -30, 70, 52, 4); ctx.fill();
             roundPath(ctx, bs === 0 ? -660 : 580, 100, 70, 52, 4); ctx.fill();
         }
-        // sake bottle shelf and lanterns
         for (var sb = 0; sb < 2; sb++) {
             var sbx = sb === 0 ? -hw + 6 : hw - 40;
             ctx.fillStyle = '#2a1b12';
@@ -22926,7 +22490,6 @@
             ctx.beginPath(); ctx.moveTo(lnx, lny - 6); ctx.lineTo(lnx, lny + 6); ctx.stroke();
             drawGlow(lnx, lny, 90, '#ffb46a', 0.22);
         }
-        // counter stools, condiments and plants
         for (var st2 = 0; st2 < 2; st2++) {
             var stx = st2 === 0 ? -105 : 105;
             ctx.fillStyle = 'rgba(0,0,0,.3)';
@@ -22974,7 +22537,6 @@
             ctx.strokeRect(-hw + 8, wpy, 30, 104);
             ctx.strokeRect(hw - 38, wpy, 30, 104);
         }
-        // window with city glow on the back wall
         var wins = modern ? [[-600, -430, 150], [450, -430, 150]] : [[-340, -430, 170], [340, -430, 140]];
         for (var wi = 0; wi < wins.length; wi++) {
             var wx = wins[wi][0], ww = wins[wi][2];
@@ -22994,7 +22556,6 @@
             ctx.beginPath(); ctx.moveTo(wx + 14, -hh + 12); ctx.lineTo(wx + 34, -hh + 32); ctx.stroke();
         }
         if (modern) {
-            // kitchenette along the top wall
             ctx.save();
             ctx.translate(0, 44);
             ctx.fillStyle = '#3e4a52';
@@ -23018,13 +22579,11 @@
             ctx.fillStyle = '#2a3238';
             ctx.fillRect(34, -hh + 16, 20, 4);
             ctx.restore();
-            // fridge and shelves on side walls
             ctx.fillStyle = '#2d363d';
             roundPath(ctx, -724, 120, 64, 130, 4); ctx.fill();
             ctx.strokeStyle = 'rgba(200,225,235,.35)'; ctx.lineWidth = 2; ctx.stroke();
             ctx.beginPath(); ctx.moveTo(-724, 120); ctx.lineTo(-660, 250); ctx.moveTo(-660, 120); ctx.lineTo(-724, 250); ctx.stroke();
             ctx.fillStyle = '#c9d4dc'; ctx.fillRect(-700, 122, 5, 32); ctx.fillRect(-676, 122, 5, 32);
-            // TV wall unit on the left wall
             ctx.fillStyle = '#26323a';
             roundPath(ctx, 660, -80, 64, 200, 4); ctx.fill();
             ctx.fillStyle = '#0d1318';
@@ -23034,7 +22593,6 @@
             ctx.fillStyle = '#3d4c57';
             ctx.fillRect(660, 60, 64, 10);
             ctx.fillRect(660, 82, 64, 10);
-            // wall art and clock
             ctx.fillStyle = '#e8dcc8';
             roundPath(ctx, 200, -hh + 12, 62, 26, 2); ctx.fill();
             ctx.fillStyle = '#3f6b57';
@@ -23043,9 +22601,7 @@
             ctx.beginPath(); ctx.arc(100, -hh + 25, 11, 0, TAU); ctx.fill();
             ctx.strokeStyle = '#3a3a3a'; ctx.lineWidth = 2; ctx.stroke();
             ctx.beginPath(); ctx.moveTo(100, -hh + 25); ctx.lineTo(100, -hh + 18); ctx.moveTo(100, -hh + 25); ctx.lineTo(105, -hh + 28); ctx.stroke();
-            // sofa rug and side table
             interiorRug(-400, 190, 250, 130, '#42606b', '#d9c07a', 10);
-            // bed side table and lamp
             ctx.fillStyle = '#4a382a';
             roundPath(ctx, 472, 150, 42, 42, 3); ctx.fill();
             ctx.fillStyle = '#f7e0a8';
@@ -23054,7 +22610,6 @@
             interiorPlant(-610, 380, 1.2);
             interiorPlant(600, -230, 1.0);
         } else {
-            // fireplace on the back wall
             ctx.fillStyle = '#5a3322';
             roundPath(ctx, -90, -hh + 2, 180, 46, 4); ctx.fill();
             ctx.strokeStyle = '#c9a250'; ctx.lineWidth = 2; ctx.stroke();
@@ -23068,14 +22623,12 @@
             ctx.fillStyle = 'rgba(255,220,130,.8)';
             ctx.beginPath(); ctx.moveTo(-16, -hh + 34); ctx.quadraticCurveTo(0, -hh + 12, 16, -hh + 34); ctx.closePath(); ctx.fill();
             drawGlow(0, -hh + 28, 130, '#ff9c4a', 0.28);
-            // mantel clock and candles
             ctx.fillStyle = '#e8dcc2';
             ctx.beginPath(); ctx.arc(-82, -hh + 20, 8, 0, TAU); ctx.fill();
             ctx.beginPath(); ctx.arc(82, -hh + 20, 8, 0, TAU); ctx.fill();
             ctx.fillStyle = '#f7e0a8';
             ctx.fillRect(-84, -hh + 6, 4, 10);
             ctx.fillRect(80, -hh + 6, 4, 10);
-            // bookshelves on the back wall corners
             for (var bk = 0; bk < 2; bk++) {
                 var bkx = bk === 0 ? -430 : 300;
                 ctx.fillStyle = '#4e3120';
@@ -23086,7 +22639,6 @@
                     ctx.fillRect(bkx + 7 + bc2 * 10, -hh + 10 + (bc2 % 3), 7, 28 - (bc2 % 3) * 2);
                 }
             }
-            // framed family photos and coat hooks
             ctx.fillStyle = '#3b2a1c';
             roundPath(ctx, 160, -hh + 10, 46, 30, 2); ctx.fill();
             ctx.fillStyle = '#d9c7a3';
@@ -23094,7 +22646,6 @@
             ctx.fillStyle = '#8f6a4a';
             ctx.beginPath(); ctx.arc(183, -hh + 24, 5, 0, TAU); ctx.fill();
             ctx.fillRect(175, -hh + 27, 16, 7);
-            // sideboard and kettle on side wall
             ctx.fillStyle = '#5f3f26';
             roundPath(ctx, 660, -100, 66, 190, 4); ctx.fill();
             ctx.strokeStyle = 'rgba(226,196,131,.3)'; ctx.lineWidth = 2; ctx.stroke();
@@ -23104,7 +22655,6 @@
             ctx.beginPath(); ctx.arc(693, -70, 10, 0, TAU); ctx.fill();
             ctx.strokeStyle = '#8a9aa4'; ctx.lineWidth = 4;
             ctx.beginPath(); ctx.arc(693, -70, 21, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
-            // sofa rug, armchair, basket
             interiorRug(-400, 190, 270, 140, '#7a3a2c', '#e2c483', 14);
             ctx.fillStyle = '#6b4a2a';
             roundPath(ctx, -200, 140, 66, 66, 10); ctx.fill();
@@ -23112,14 +22662,12 @@
             roundPath(ctx, -194, 146, 54, 44, 8); ctx.fill();
             ctx.fillStyle = '#c9b08a';
             roundPath(ctx, -186, 160, 38, 24, 8); ctx.fill();
-            // bed rug and bedside dresser
             interiorRug(380, 190, 230, 140, '#5a3a2e', '#e2c483', 10);
             ctx.fillStyle = '#5f3f26';
             roundPath(ctx, 474, 150, 42, 42, 3); ctx.fill();
             ctx.fillStyle = '#f7e0a8';
             ctx.beginPath(); ctx.arc(495, 171, 9, 0, TAU); ctx.fill();
             drawGlow(495, 171, 60, '#ffe2ac', 0.22);
-            // hanging kerosene lamp and plants
             interiorPlant(-610, 380, 1.15);
             interiorPlant(600, -230, 1.0);
             interiorPlant(-600, -210, 0.8);
@@ -23397,7 +22945,6 @@
         for (var wp = -hw + 50; wp < hw - 50; wp += 130) {
             ctx.strokeRect(wp, -hh + 8, 104, 30);
         }
-        // shop sign
         ctx.fillStyle = '#173b40';
         roundPath(ctx, -250, -hh + 2, 500, 42, 5); ctx.fill();
         ctx.strokeStyle = '#7ddbe2'; ctx.lineWidth = 2; ctx.stroke();
@@ -23406,7 +22953,6 @@
         ctx.textAlign = 'center';
         ctx.fillText(wh.name + '  \u00b7  TECH & HOME', 0, -hh + 30);
         ctx.textAlign = 'left';
-        // shelves along side walls
         var shelfCols = ['#c94f5a', '#3e6fbf', '#3f9c5c', '#d9b25f', '#7c5fc4', '#e6ebef'];
         for (var side = 0; side < 2; side++) {
             var sx = side === 0 ? -724 : 660;
@@ -23423,19 +22969,16 @@
                     var ppx = sx + 7 + pr * 13;
                     var pcol = shelfCols[(sh * 3 + pr * 2 + side) % shelfCols.length];
                     if (sh % 3 === 0) {
-                        // battery packs upright
                         ctx.fillStyle = pcol;
                         roundPath(ctx, ppx, shy + 34, 10, 30, 2); ctx.fill();
                         ctx.fillStyle = '#d8e2e6';
                         ctx.fillRect(ppx + 2, shy + 34, 6, 5);
                     } else if (sh % 3 === 1) {
-                        // boxed gadgets
                         ctx.fillStyle = pcol;
                         roundPath(ctx, ppx, shy + 44, 11, 20, 2); ctx.fill();
                         ctx.fillStyle = 'rgba(255,255,255,.4)';
                         ctx.fillRect(ppx + 2, shy + 49, 7, 4);
                     } else {
-                        // jars / accessories
                         ctx.fillStyle = pcol;
                         ctx.beginPath(); ctx.arc(ppx + 5, shy + 54, 6, 0, TAU); ctx.fill();
                         ctx.fillStyle = 'rgba(255,255,255,.35)';
@@ -23444,7 +22987,6 @@
                 }
             }
         }
-        // realty corner by the job desk
         ctx.fillStyle = '#5a3c26';
         roundPath(ctx, 300, -hh + 4, 250, 42, 4); ctx.fill();
         ctx.strokeStyle = '#c9a250'; ctx.lineWidth = 2; ctx.stroke();
@@ -23463,7 +23005,6 @@
         ctx.textAlign = 'center';
         ctx.fillText('HOUSES FOR RENT', 425, -hh + 40);
         ctx.textAlign = 'left';
-        // promo posters and wall clock
         ctx.fillStyle = '#f2c14e';
         roundPath(ctx, -660, -hh + 8, 120, 30, 3); ctx.fill();
         ctx.fillStyle = '#1f2b33';
@@ -23475,14 +23016,12 @@
         ctx.beginPath(); ctx.arc(605, -hh + 24, 12, 0, TAU); ctx.fill();
         ctx.strokeStyle = '#2a3b42'; ctx.lineWidth = 2; ctx.stroke();
         ctx.beginPath(); ctx.moveTo(605, -hh + 24); ctx.lineTo(605, -hh + 16); ctx.moveTo(605, -hh + 24); ctx.lineTo(611, -hh + 27); ctx.stroke();
-        // security camera and plants
         ctx.fillStyle = '#2b353a';
         roundPath(ctx, -100, -hh + 10, 26, 14, 3); ctx.fill();
         ctx.fillStyle = '#7ddbe2';
         ctx.beginPath(); ctx.arc(-80, -hh + 17, 3, 0, TAU); ctx.fill();
         interiorPlant(-600, 380, 1.15);
         interiorPlant(610, 380, 1.15);
-        // display bin near the door
         ctx.fillStyle = '#3d4e56';
         roundPath(ctx, -180, 330, 110, 56, 6); ctx.fill();
         ctx.strokeStyle = '#7ddbe2'; ctx.lineWidth = 2; ctx.stroke();
@@ -23503,7 +23042,6 @@
         ctx.fillStyle = '#cfe0dc';
         ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
         interiorGridFloor(x0, y0, x1, y1, 60, 'rgba(255,255,255,0)', 'rgba(90,130,125,.2)');
-        // clean guide lines from the door
         ctx.strokeStyle = 'rgba(196,64,64,.35)'; ctx.lineWidth = 6;
         ctx.beginPath(); ctx.moveTo(0, y1); ctx.lineTo(0, -150); ctx.stroke();
         ctx.strokeStyle = 'rgba(60,130,180,.3)'; ctx.lineWidth = 4;
@@ -23519,7 +23057,6 @@
         for (var wp = -hw + 40; wp < hw - 40; wp += 140) {
             ctx.strokeRect(wp, -hh + 8, 112, 30);
         }
-        // red cross and emergency sign
         ctx.fillStyle = '#f6fbf9';
         roundPath(ctx, -350, -hh + 2, 700, 42, 6); ctx.fill();
         ctx.strokeStyle = '#c4d8d4'; ctx.lineWidth = 2; ctx.stroke();
@@ -23531,7 +23068,6 @@
         ctx.textAlign = 'center';
         ctx.fillText('EMERGENCY  \u00b7  CLINIC', 20, -hh + 30);
         ctx.textAlign = 'left';
-        // privacy curtains between the beds
         for (var cu = 0; cu < 4; cu++) {
             var cux = -270 + cu * 180;
             ctx.fillStyle = 'rgba(0,0,0,.22)';
@@ -23547,7 +23083,6 @@
             ctx.beginPath(); ctx.arc(cux - 14, -431, 3, 0, TAU); ctx.fill();
             ctx.beginPath(); ctx.arc(cux + 16, -431, 3, 0, TAU); ctx.fill();
         }
-        // wall monitors above the beds
         for (var mo = 0; mo < 5; mo++) {
             var mox = -360 + mo * 180;
             ctx.fillStyle = '#263238';
@@ -23566,7 +23101,6 @@
             ctx.lineTo(mox + 17, -hh + 21);
             ctx.stroke();
         }
-        // pharmacy shelves on side walls
         for (var side = 0; side < 2; side++) {
             var sx = side === 0 ? -724 : 662;
             ctx.fillStyle = 'rgba(0,0,0,.28)';
@@ -23587,7 +23121,6 @@
                 }
             }
         }
-        // IV stands beside beds
         for (var iv = 0; iv < 5; iv++) {
             var ivx = -430 + iv * 180;
             ctx.strokeStyle = '#9aa9ab'; ctx.lineWidth = 3;
@@ -23599,7 +23132,6 @@
             ctx.strokeStyle = '#d8e2e2'; ctx.lineWidth = 1.5;
             ctx.beginPath(); ctx.moveTo(ivx, -330); ctx.lineTo(ivx + 12, -300); ctx.stroke();
         }
-        // waiting chairs at the bottom corners
         for (var wc = 0; wc < 2; wc++) {
             var wcx = wc === 0 ? -690 : 560;
             for (var row = 0; row < 3; row++) {
@@ -23614,7 +23146,6 @@
                 roundPath(ctx, wcx + 6, chy + 28, 34, 12, 4); ctx.fill();
             }
         }
-        // reception desk and medical cart
         ctx.fillStyle = '#f1f6f4';
         roundPath(ctx, 280, 170, 190, 66, 6); ctx.fill();
         ctx.strokeStyle = '#9fbcb8'; ctx.lineWidth = 2; ctx.stroke();
@@ -23654,12 +23185,10 @@
             var ssy = y0 + hash(st * 4.7, 1.9) * (y1 - y0);
             ctx.beginPath(); ctx.arc(ssx, ssy, 2 + hash(st, 8) * 4, 0, TAU); ctx.fill();
         }
-        // wooden bath deck border
         ctx.strokeStyle = '#8a5a32'; ctx.lineWidth = 26;
         ctx.strokeRect(x0 + 34, y0 + 30, x1 - x0 - 68, y1 - y0 - 60);
         ctx.strokeStyle = 'rgba(40,22,10,.45)'; ctx.lineWidth = 2;
         ctx.strokeRect(x0 + 47, y0 + 43, x1 - x0 - 94, y1 - y0 - 86);
-        // stone apron around the bath
         ctx.fillStyle = '#4b4a48';
         roundPath(ctx, -320, -370, 640, 370, 28); ctx.fill();
         ctx.strokeStyle = '#8b877f'; ctx.lineWidth = 3;
@@ -23673,7 +23202,6 @@
             ctx.fillStyle = 'rgba(255,255,255,.1)';
             ctx.beginPath(); ctx.ellipse(rx - 3, ry - 3, 11, 6, ang, 0, TAU); ctx.fill();
         }
-        // steam wisps around the pool
         for (var sm = 0; sm < 5; sm++) {
             var smx = -180 + sm * 90 + Math.sin(t * 0.8 + sm) * 12;
             var smy = -350 - (Math.sin(t * 1.1 + sm * 2) + 1) * 14;
@@ -23681,7 +23209,6 @@
             ctx.beginPath(); ctx.arc(smx, smy, 26 + (sm % 3) * 8, 0, TAU); ctx.fill();
             ctx.beginPath(); ctx.arc(smx + 30, smy - 14, 18, 0, TAU); ctx.fill();
         }
-        // timber walls and shoji screens
         ctx.fillStyle = '#5e3d23';
         ctx.fillRect(-hw, -hh, wh.w, 46);
         ctx.fillRect(-hw, hh - 46, wh.w, 46);
@@ -23697,7 +23224,6 @@
                 ctx.beginPath(); ctx.moveTo(sx + 15, sy); ctx.lineTo(sx + 15, sy + 50); ctx.stroke();
             }
         }
-        // bamboo fence on the back wall
         for (var bm = -hw + 60; bm < hw - 60; bm += 14) {
             if (Math.abs(bm + 7) < 210) continue;
             ctx.fillStyle = bm % 28 === 0 ? '#8a9a4a' : '#71823c';
@@ -23705,7 +23231,6 @@
             ctx.fillStyle = 'rgba(255,255,220,.12)';
             ctx.fillRect(bm + 2, -hh + 6, 2, 38);
         }
-        // entrance noren and onsen sign
         ctx.fillStyle = '#2c3f63';
         ctx.fillRect(-200, -hh + 2, 400, 42);
         for (var nn = 0; nn < 4; nn++) {
@@ -23717,7 +23242,6 @@
         ctx.textAlign = 'center';
         ctx.fillText('\u6e29\u6cc9  \u00b7  ONSEN', 0, -hh + 31);
         ctx.textAlign = 'left';
-        // washing stations on side walls
         for (var ws = 0; ws < 2; ws++) {
             var wsx = ws === 0 ? -560 : 510;
             for (var wsi = 0; wsi < 3; wsi++) {
@@ -23740,7 +23264,6 @@
                 ctx.fillRect(wsx + 50, wsy + 21, 7, 2);
             }
         }
-        // lockers and baskets along the side walls
         for (var lk = 0; lk < 2; lk++) {
             var lkx = lk === 0 ? -722 : 668;
             ctx.fillStyle = '#6a4a2c';
@@ -23760,7 +23283,6 @@
                 }
             }
         }
-        // stone lanterns and bamboo plants
         for (var sl = 0; sl < 2; sl++) {
             var slx = sl === 0 ? -350 : 350;
             ctx.fillStyle = 'rgba(0,0,0,.3)';
@@ -23775,7 +23297,6 @@
             ctx.fillStyle = '#6f6c65';
             roundPath(ctx, slx - 10, -328, 20, 10, 3); ctx.fill();
         }
-        // towel shelves and milk fridge near the entrance
         ctx.fillStyle = '#5e3d23';
         roundPath(ctx, 460, 300, 140, 64, 5); ctx.fill();
         for (var tw = 0; tw < 3; tw++) {
@@ -23807,7 +23328,6 @@
         var t = S.time || 0;
         ctx.save();
         interiorGridFloor(x0, y0, x1, y1, 80, '#e2dfd2', 'rgba(120,115,100,.2)');
-        // yellow guide arrows on the floor
         ctx.strokeStyle = 'rgba(240,196,40,.5)'; ctx.lineWidth = 10; ctx.lineCap = 'round';
         for (var ga = 0; ga < 5; ga++) {
             var gy = 720 - ga * 380;
@@ -23815,7 +23335,6 @@
             ctx.beginPath(); ctx.moveTo(-26, gy - 30); ctx.lineTo(0, gy - 62); ctx.lineTo(26, gy - 30); ctx.stroke();
         }
         ctx.lineCap = 'butt';
-        // walls
         ctx.fillStyle = '#f1efe6';
         ctx.fillRect(-hw, -hh, wh.w, 46);
         ctx.fillRect(-hw, hh - 46, wh.w, 46);
@@ -23826,7 +23345,6 @@
         ctx.fillStyle = '#22579e';
         ctx.fillRect(-hw + 4, -hh + 14, 26, wh.h - 28);
         ctx.fillRect(hw - 30, -hh + 14, 26, wh.h - 28);
-        // giant discount-store sign on the back wall
         ctx.fillStyle = '#f6c62f';
         roundPath(ctx, -620, -hh + 2, 1240, 44, 6); ctx.fill();
         ctx.fillStyle = '#1f4fa0';
@@ -23839,7 +23357,6 @@
         ctx.font = '900 20px ' + FONT;
         ctx.fillText('\u9a5a\u5b89\u306e\u6bbf\u5802  \u00b7  DISCOUNT STORE', 210, -hh + 32);
         ctx.textAlign = 'left';
-        // wall murals and banners
         var bannerCols = ['#c9272d', '#1f4fa0', '#2b8a4a'];
         for (var bn = 0; bn < 8; bn++) {
             var bnx = bn < 4 ? -1400 + bn * 190 : 380 + (bn - 4) * 190;
@@ -23856,7 +23373,6 @@
             ctx.fillText('DON DON DONKI', bnx + 46, -1088);
             ctx.textAlign = 'left';
         }
-        // refrigerated cases along the top wall
         for (var rc = 0; rc < 10; rc++) {
             var rcx = -1470 + rc * 292;
             ctx.fillStyle = '#2b353d';
@@ -23875,7 +23391,6 @@
             ctx.strokeStyle = '#7d8b93'; ctx.lineWidth = 2;
             ctx.beginPath(); ctx.moveTo(rcx + 136, -1078); ctx.lineTo(rcx + 136, -1040); ctx.stroke();
         }
-        // long gondola shelving rows between the station rows
         var prodCols = ['#c9272d', '#f2c230', '#2b7a4a', '#1f4fa0', '#e58a2f', '#8a55b8', '#f2f2f2', '#d6538a'];
         var rowYs = [-1000, -600, -200, 200, 600, 1000];
         for (var ri = 0; ri < rowYs.length; ri++) {
@@ -23912,7 +23427,6 @@
                 }
             }
         }
-        // freezer and fresh-food cases along the side walls
         for (var side = 0; side < 2; side++) {
             var sx = side === 0 ? -1560 : 1486;
             ctx.fillStyle = '#c9272d';
@@ -23951,7 +23465,6 @@
                 ctx.fillRect(sx + 16, sty + 40, 42, 7);
             }
         }
-        // checkout counters near the entrance
         for (var ck = 0; ck < 2; ck++) {
             var ckx = ck === 0 ? -780 : 350;
             for (var lane = 0; lane < 2; lane++) {
@@ -23971,7 +23484,6 @@
                 ctx.fillRect(lx + 12, 1092, 92, 10);
             }
         }
-        // mascot penguin and shopping carts near the door
         ctx.fillStyle = 'rgba(0,0,0,.32)';
         ctx.beginPath(); ctx.ellipse(-190, 1086, 34, 12, 0, 0, TAU); ctx.fill();
         ctx.fillStyle = '#20262c';
@@ -24001,7 +23513,6 @@
             ctx.fillStyle = '#c9272d';
             ctx.fillRect(cx2 + 6, 1050, 14, 14);
         }
-        // promo bins, balloons and baskets
         for (var pb = 0; pb < 2; pb++) {
             var pbx = pb === 0 ? -1400 : 1400;
             var pby = 360;
@@ -24037,7 +23548,6 @@
         interiorGridFloor(x0, y0, x1, y1, 56, '#e6e2d6', 'rgba(90,110,110,.22)');
         ctx.fillStyle = 'rgba(46,140,110,.1)';
         ctx.fillRect(x0, 60, x1 - x0, 34);
-        // entrance mat
         ctx.fillStyle = '#343d40';
         roundPath(ctx, -130, y1 - 84, 260, 76, 8); ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2; ctx.stroke();
@@ -24046,7 +23556,6 @@
         ctx.textAlign = 'center';
         ctx.fillText('WELCOME', 0, y1 - 42);
         ctx.textAlign = 'left';
-        // walls with green stripe
         ctx.fillStyle = '#eef2ef';
         ctx.fillRect(-hw, -hh, wh.w, 46);
         ctx.fillRect(-hw, hh - 46, wh.w, 46);
@@ -24056,7 +23565,6 @@
         ctx.fillRect(-hw + 4, hh - 86, wh.w - 8, 34);
         ctx.fillStyle = '#f0b93a';
         ctx.fillRect(-hw + 4, hh - 94, wh.w - 8, 8);
-        // back-wall drink coolers
         var drinkCols = ['#c93b3b', '#2e8c6e', '#f0b93a', '#3b6fc9', '#e6e6e6', '#e07a2f'];
         for (var rc = 0; rc < 7; rc++) {
             var rcx = -510 + rc * 146;
@@ -24075,7 +23583,6 @@
             ctx.strokeStyle = '#7f8c91'; ctx.lineWidth = 2;
             ctx.beginPath(); ctx.moveTo(rcx + 66, -hh + 52); ctx.lineTo(rcx + 66, -hh + 100); ctx.stroke();
         }
-        // store sign
         ctx.fillStyle = '#1f3d36';
         roundPath(ctx, -230, -hh + 2, 460, 42, 5); ctx.fill();
         ctx.fillStyle = '#8fe0b8';
@@ -24083,7 +23590,6 @@
         ctx.textAlign = 'center';
         ctx.fillText(wh.name + '  \u00b7  FUEL & MART', 0, -hh + 29);
         ctx.textAlign = 'left';
-        // side shelves with snacks and auto supplies
         for (var side = 0; side < 2; side++) {
             var sx = side === 0 ? -552 : 492;
             ctx.fillStyle = 'rgba(0,0,0,.25)';
@@ -24113,7 +23619,6 @@
                 }
             }
         }
-        // coffee station and roller grill by the counter
         ctx.fillStyle = '#3b4448';
         roundPath(ctx, -242, -252, 82, 42, 5); ctx.fill();
         ctx.fillStyle = '#1a2024';
@@ -24141,7 +23646,6 @@
             }
         }
         drawGlow(206, -236, 50, '#ffb45a', 0.2);
-        // ice cream freezer and snack rack
         ctx.fillStyle = '#e9eef0';
         roundPath(ctx, 372, 142, 130, 74, 7); ctx.fill();
         ctx.strokeStyle = '#9aa9ad'; ctx.lineWidth = 2; ctx.stroke();
@@ -24165,7 +23669,6 @@
             ctx.fillStyle = 'rgba(255,255,255,.4)';
             ctx.fillRect(-486 + sn * 16, 312 + (sn % 2) * 8, 8, 4);
         }
-        // posters, price board, bin and wet-floor sign
         ctx.fillStyle = '#1f3d36';
         roundPath(ctx, 450, -hh + 8, 96, 54, 3); ctx.fill();
         ctx.fillStyle = '#f0b93a';
@@ -24212,7 +23715,6 @@
         ctx.strokeStyle = '#a87a3a'; ctx.lineWidth = 6;
         ctx.strokeRect(x0 + 14, y0 + 14, x1 - x0 - 28, y1 - y0 - 28);
         interiorRug(0, 60, 250, 380, '#5a1f22', '#d9b25f', 30);
-        // walls dark green with wood wainscot
         ctx.fillStyle = '#1f3d36';
         ctx.fillRect(-hw, -hh, wh.w, 46);
         ctx.fillRect(-hw, hh - 46, wh.w, 46);
@@ -24226,7 +23728,6 @@
         for (var wp = -hw + 50; wp < hw - 50; wp += 130) {
             ctx.strokeRect(wp, -hh + 8, 104, 30);
         }
-        // neon barber sign
         ctx.fillStyle = '#141c19';
         roundPath(ctx, -220, -hh + 2, 440, 42, 5); ctx.fill();
         ctx.strokeStyle = '#ff6f91'; ctx.lineWidth = 2; ctx.stroke();
@@ -24238,7 +23739,6 @@
         ctx.fillText('BARBER  \u00b7  SHAVE  \u00b7  STYLE', 0, -hh + 30);
         ctx.restore();
         ctx.textAlign = 'left';
-        // rotating barber poles
         for (var bp = 0; bp < 2; bp++) {
             var bpx = bp === 0 ? -500 : 500;
             var bpy = -340;
@@ -24261,19 +23761,16 @@
             ctx.beginPath(); ctx.arc(bpx, bpy - 27, 7, 0, TAU); ctx.fill();
             drawGlow(bpx, bpy, 60, '#ffd9a0', 0.2);
         }
-        // barber chairs and mirrors along both side walls
         for (var side = 0; side < 2; side++) {
             var sx = side === 0 ? -598 : 538;
             for (var ch = 0; ch < 2; ch++) {
                 var chy = -180 + ch * 200;
-                // mirror on wall
                 ctx.fillStyle = '#c9a250';
                 roundPath(ctx, sx, chy - 66, 62, 130, 5); ctx.fill();
                 ctx.fillStyle = '#aebfc7';
                 roundPath(ctx, sx + 6, chy - 60, 50, 118, 3); ctx.fill();
                 ctx.fillStyle = 'rgba(255,255,255,.3)';
                 ctx.beginPath(); ctx.moveTo(sx + 10, chy - 52); ctx.lineTo(sx + 40, chy - 52); ctx.lineTo(sx + 10, chy - 10); ctx.closePath(); ctx.fill();
-                // red leather chair
                 var ccx = side === 0 ? -466 : 466;
                 ctx.fillStyle = 'rgba(0,0,0,.35)';
                 ctx.beginPath(); ctx.ellipse(ccx + 3, chy + 4, 36, 44, 0, 0, TAU); ctx.fill();
@@ -24288,18 +23785,15 @@
                 roundPath(ctx, ccx - 22, chy - 46, 44, 28, 10); ctx.fill();
                 ctx.fillStyle = '#8a1f26';
                 roundPath(ctx, ccx - 22, chy + 2, 44, 18, 7); ctx.fill();
-                // headrest and armrests
                 ctx.fillStyle = '#a3262d';
                 roundPath(ctx, ccx - 15, chy - 66, 30, 18, 7); ctx.fill();
                 ctx.fillStyle = '#c9a250';
                 roundPath(ctx, ccx - 34, chy - 18, 10, 34, 4); ctx.fill();
                 roundPath(ctx, ccx + 24, chy - 18, 10, 34, 4); ctx.fill();
-                // footrest
                 ctx.fillStyle = '#c9ccd0';
                 roundPath(ctx, ccx - 18, chy + 26, 36, 16, 4); ctx.fill();
                 ctx.fillStyle = '#5a6066';
                 ctx.fillRect(ccx - 14, chy + 30, 28, 4);
-                // tool cart with scissors and clippers
                 var tcx = side === 0 ? -392 : 392;
                 var tcy = chy + 74;
                 ctx.fillStyle = '#2a3135';
@@ -24315,7 +23809,6 @@
                 roundPath(ctx, tcx + 14, tcy - 12, 8, 22, 3); ctx.fill();
             }
         }
-        // product shelves on the back wall corners
         for (var bs = 0; bs < 2; bs++) {
             var bsx = bs === 0 ? -530 : 400;
             ctx.fillStyle = '#4e3120';
@@ -24328,7 +23821,6 @@
                 ctx.fillRect(bsx + 9 + it * 10, -hh + 17 + (it % 2) * 3, 5, 4);
             }
         }
-        // framed posters and clock
         ctx.fillStyle = '#f0e4c8';
         roundPath(ctx, 340, -hh + 8, 100, 30, 2); ctx.fill();
         ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 3; ctx.stroke();
@@ -24337,7 +23829,6 @@
         ctx.fillStyle = '#f0e4c8';
         ctx.fillRect(383, -hh + 14, 46, 5);
         ctx.fillRect(383, -hh + 24, 34, 5);
-        // waiting bench near the door
         ctx.fillStyle = '#5a3a22';
         roundPath(ctx, -460, 330, 190, 58, 8); ctx.fill();
         ctx.fillStyle = '#8a2a2e';
@@ -24360,7 +23851,6 @@
         ctx.beginPath(); ctx.arc(0, -20, 156, 0, TAU); ctx.stroke();
         ctx.fillStyle = 'rgba(120,220,255,.08)';
         ctx.fillRect(x0, 300, x1 - x0, 3);
-        // dark walls with LED strips
         ctx.fillStyle = '#171b24';
         ctx.fillRect(-hw, -hh, wh.w, 46);
         ctx.fillRect(-hw, hh - 46, wh.w, 46);
@@ -24374,7 +23864,6 @@
         ctx.fillRect(-hw + 4, -hh + 20, wh.w - 8, 4);
         ctx.fillRect(-hw + 20, -hh + 4, 4, wh.h - 8);
         ctx.fillRect(hw - 24, -hh + 4, 4, wh.h - 8);
-        // neon sign
         ctx.fillStyle = '#10131a';
         roundPath(ctx, -260, -hh + 2, 520, 42, 6); ctx.fill();
         ctx.save();
@@ -24385,7 +23874,6 @@
         ctx.fillText('CASES  \u00b7  ACCESSORIES  \u00b7  REPAIR', 0, -hh + 30);
         ctx.restore();
         ctx.textAlign = 'left';
-        // pegboard of phone cases on the back wall
         var caseCols = ['#ff6f91', '#59e0ff', '#f2c230', '#8a55b8', '#4fd18b', '#ff8c42', '#e6ebef', '#3b6fc9'];
         for (var pb = 0; pb < 2; pb++) {
             var pbx = pb === 0 ? -530 : 236;
@@ -24414,7 +23902,6 @@
             ctx.fillText('FROM \u00a5999', pbx + 147, -hh + 127);
             ctx.textAlign = 'left';
         }
-        // glass shelves along the side walls
         for (var side = 0; side < 2; side++) {
             var sx = side === 0 ? -552 : 492;
             ctx.fillStyle = 'rgba(0,0,0,.35)';
@@ -24447,7 +23934,6 @@
                 }
             }
         }
-        // display pedestals with glowing phones
         var ped = [[-330, -40], [330, -40], [-330, 200], [330, 200]];
         for (var pd = 0; pd < ped.length; pd++) {
             var pdx = ped[pd][0], pdy = ped[pd][1];
@@ -24474,13 +23960,11 @@
             ctx.fillStyle = '#e8eef5';
             roundPath(ctx, pdx - 24, pdy + 32, 48, 7, 3); ctx.fill();
         }
-        // repair bench near the entrance corner
         ctx.fillStyle = '#2b3440';
         roundPath(ctx, -490, 286, 190, 78, 7); ctx.fill();
         ctx.strokeStyle = 'rgba(110,220,255,.4)'; ctx.lineWidth = 2; ctx.stroke();
         ctx.fillStyle = '#3d4a5a';
         roundPath(ctx, -480, 296, 170, 58, 5); ctx.fill();
-        // broken phone, tools, lamp
         ctx.fillStyle = '#10151f';
         roundPath(ctx, -446, 310, 28, 40, 4); ctx.fill();
         ctx.fillStyle = '#59e0ff';
@@ -24503,7 +23987,6 @@
         ctx.fillStyle = '#ffe6b0';
         ctx.beginPath(); ctx.arc(-404, 294, 8, 0, TAU); ctx.fill();
         drawGlow(-404, 296, 80, '#ffe6b0', 0.25);
-        // charging cable wall and posters
         for (var cb = 0; cb < 4; cb++) {
             ctx.strokeStyle = ['#59e0ff', '#ff6f91', '#f2c230', '#8a55b8'][cb]; ctx.lineWidth = 3;
             ctx.beginPath(); ctx.moveTo(292, -hh + 22); ctx.quadraticCurveTo(300 + cb * 14, -hh + 40 + Math.sin(t + cb) * 3, 342 + cb * 18, -hh + 24); ctx.stroke();
@@ -24669,7 +24152,6 @@
         var t = S.time || 0;
         var x = b.x, y = b.y, w = b.w, h = b.h;
         drawGlow(x + w / 2, y + h + 6, Math.max(140, w * 0.7), '#7c5cff', 0.18);
-        // showroom glass front
         var gh = Math.min(lift - 6, 42);
         if (gh > 10) {
             var gx = x + 10, gw = w - 20, gy = y + h - gh - 4;
@@ -24688,7 +24170,6 @@
                 ctx.fillStyle = 'rgba(8,10,18,.9)';
                 ctx.fillRect(gx + panel * p - 1.5, gy, 3, gh);
             }
-            // paint swatch strip inside the showroom
             var sw = ['#d94f4f', '#ffd84f', '#4fd9a7', '#4f7fd9', '#ff6f91', '#5fe7ff', '#7a4fd9'];
             for (var s = 0; s < sw.length; s++) {
                 ctx.fillStyle = sw[s];
@@ -24697,7 +24178,6 @@
             ctx.fillStyle = 'rgba(200,235,255,.07)';
             ctx.beginPath(); ctx.moveTo(gx + gw * 0.14, gy); ctx.lineTo(gx + gw * 0.27, gy); ctx.lineTo(gx + gw * 0.1, gy + gh); ctx.lineTo(gx - gw * 0.03, gy + gh); ctx.closePath(); ctx.fill();
             ctx.beginPath(); ctx.moveTo(gx + gw * 0.66, gy); ctx.lineTo(gx + gw * 0.72, gy); ctx.lineTo(gx + gw * 0.55, gy + gh); ctx.lineTo(gx + gw * 0.49, gy + gh); ctx.closePath(); ctx.fill();
-            // customized car silhouette on the showroom floor
             var ccx = gx + gw * 0.56, ccy = gy + gh * 0.6 + Math.sin(t * 1.5 + (b.seed || 0)) * 0.9;
             drawGlow(ccx, ccy + 4, 44, '#5fe7ff', 0.3);
             ctx.fillStyle = '#0a0d16';
@@ -24718,7 +24198,6 @@
             ctx.strokeStyle = 'rgba(95,231,255,.8)'; ctx.lineWidth = 1;
             ctx.beginPath(); ctx.arc(ccx - 17, ccy + 5, 1.6, 0, TAU); ctx.stroke();
             ctx.beginPath(); ctx.arc(ccx + 17, ccy + 5, 1.6, 0, TAU); ctx.stroke();
-            // overhead LED bar
             ctx.fillStyle = 'rgba(190,225,255,.75)';
             ctx.fillRect(gx + gw * 0.28, gy + 2, gw * 0.44, 2);
             ctx.restore();
@@ -24737,7 +24216,6 @@
             ctx.fillText('PAINT  \u00b7  WHEELS  \u00b7  TINT  \u00b7  LIGHTS', gx + gw * 0.5, gy - 5);
             ctx.textAlign = 'left';
         }
-        // big neon sign
         var rsW = Math.min(w - 24, 300), rsH = Math.min(64, h - 20);
         if (rsW > 90 && rsH > 24) {
             var rsX = x + (w - rsW) / 2, rsY = y - lift + (h - rsH) / 2 - 4;
@@ -24746,14 +24224,12 @@
             ctx.fillStyle = '#0d1020';
             roundPath(ctx, rsX, rsY, rsW, rsH, 7); ctx.fill();
             ctx.strokeStyle = 'rgba(124,92,255,.95)'; ctx.lineWidth = 2; ctx.stroke();
-            // paint swatch bar along the top of the sign
             var prs = ['#d94f4f', '#ffd84f', '#4fd9a7', '#4f7fd9', '#ff6f91', '#5fe7ff', '#7a4fd9', '#ff8a3d'];
             var swW = (rsW - 16) / prs.length;
             for (var pr = 0; pr < prs.length; pr++) {
                 ctx.fillStyle = prs[pr];
                 ctx.fillRect(rsX + 8 + pr * swW, rsY + 4, swW - 1, 5);
             }
-            // wheel icon
             var wx = rsX + 24, wy = rsY + rsH * 0.6;
             ctx.strokeStyle = '#5fe7ff'; ctx.lineWidth = 2.4;
             ctx.beginPath(); ctx.arc(wx, wy, 9, 0, TAU); ctx.stroke();
@@ -24777,7 +24253,6 @@
             ctx.beginPath(); ctx.arc(rsX + rsW - 8, rsY + rsH - 5, 2.4, 0, TAU); ctx.fill();
             if (on) drawGlow(rsX + rsW / 2, rsY + rsH / 2, rsW * 0.95, '#7c5cff', 0.18);
         }
-        // side neon trims on the facade
         ctx.fillStyle = 'rgba(124,92,255,.35)';
         ctx.fillRect(x - 2, y + 6, 4, Math.max(10, h - 12));
         ctx.fillRect(x + w - 2, y + 6, 4, Math.max(10, h - 12));
@@ -24789,7 +24264,6 @@
         var t = S.time || 0;
         var x = b.x, y = b.y, w = b.w, h = b.h;
         drawGlow(x + w / 2, y + h + 6, Math.max(140, w * 0.7), '#ff7a2f', 0.18);
-        // dyno bay glass front
         var gh = Math.min(lift - 6, 42);
         if (gh > 10) {
             var gx = x + 10, gw = w - 20, gy = y + h - gh - 4;
@@ -24803,14 +24277,12 @@
             pg.addColorStop(1, '#0e1013');
             ctx.fillStyle = pg;
             ctx.fillRect(gx, gy, gw, gh);
-            // dyno rollers
             var floorY = gy + gh * 0.78;
             ctx.fillStyle = '#2a2f36';
             ctx.beginPath(); ctx.ellipse(gx + gw * 0.55, floorY + 3, 42, 8, 0, 0, TAU); ctx.fill();
             ctx.fillStyle = '#ff9d3d';
             ctx.beginPath(); ctx.ellipse(gx + gw * 0.43, floorY + 2, 8, 4, 0, 0, TAU); ctx.fill();
             ctx.beginPath(); ctx.ellipse(gx + gw * 0.67, floorY + 2, 8, 4, 0, 0, TAU); ctx.fill();
-            // car on the dyno
             var ccx = gx + gw * 0.54, ccy = gy + gh * 0.52 + Math.sin(t * 2.2 + (b.seed || 0)) * 0.8;
             drawGlow(ccx, ccy + 3, 44, '#5fe7ff', 0.2);
             ctx.fillStyle = '#0a0d12';
@@ -24831,7 +24303,6 @@
             var puff = (t * 1.8 + (b.seed || 0)) % 1;
             ctx.fillStyle = 'rgba(180,200,210,' + (0.35 * (1 - puff)).toFixed(2) + ')';
             ctx.beginPath(); ctx.arc(ccx - 30 - puff * 16, ccy - 10 - puff * 8, 3 + puff * 5, 0, TAU); ctx.fill();
-            // nitro tanks inside
             for (var nt = 0; nt < 3; nt++) {
                 ctx.fillStyle = '#0c1820';
                 roundPath(ctx, gx + 14 + nt * 13, gy + gh * 0.4, 9, 25, 4); ctx.fill();
@@ -24858,7 +24329,6 @@
             ctx.fillText('DYNO TUNING  \u00b7  NITRO  \u00b7  BRAKES', gx + gw * 0.5, gy - 5);
             ctx.textAlign = 'left';
         }
-        // big sign with tachometer
         var rsW = Math.min(w - 24, 310), rsH = Math.min(64, h - 20);
         if (rsW > 90 && rsH > 24) {
             var rsX = x + (w - rsW) / 2, rsY = y - lift + (h - rsH) / 2 - 4;
@@ -25697,17 +25167,14 @@
             else liftPx = (1 - rsEase((rp.t - 4.6) / 0.8)) * 52;
         }
         var bodyCol = rp.color || '#d94f4f';
-        // wall accents and light strips
         ctx.fillStyle = '#1c2128';
         ctx.fillRect(x0, y0, x1 - x0, 30);
         ctx.fillStyle = 'rgba(255,157,61,.55)';
         ctx.fillRect(x0, y0 + 30, x1 - x0, 3);
         ctx.fillStyle = 'rgba(95,231,255,.4)';
         ctx.fillRect(x0, y1 - 3, x1 - x0, 3);
-        // warm floor light pools
         drawGlow(-520, -160, 330, '#ffd9a0', 0.08);
         drawGlow(250, 140, 360, '#bfeaff', 0.06);
-        // ---- service bay floor pad: black and white checker, hazard border ----
         var bx0 = carX - 235, by0 = carY - 142, bw = 470, bh = 262;
         ctx.save();
         roundPath(ctx, bx0, by0, bw, bh, 8); ctx.clip();
@@ -25719,7 +25186,6 @@
                 ctx.fillRect(gx2, gy2, ts + 1, ts + 1);
             }
         }
-        // oil stains and tyre marks
         ctx.fillStyle = 'rgba(6,8,11,.35)';
         ctx.beginPath(); ctx.ellipse(carX - 120, carY + 78, 34, 13, 0.3, 0, TAU); ctx.fill();
         ctx.beginPath(); ctx.ellipse(carX + 128, carY + 84, 26, 10, -0.4, 0, TAU); ctx.fill();
@@ -25727,7 +25193,6 @@
         ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 5; ctx.setLineDash([10, 8]);
         ctx.beginPath(); ctx.moveTo(carX - 200, carY + 20); ctx.lineTo(carX - 204, carY + 70); ctx.stroke();
         ctx.setLineDash([]);
-        // drain grate under the car
         ctx.fillStyle = '#101419';
         roundPath(ctx, carX - 46, carY + 80, 92, 22, 4); ctx.fill();
         ctx.strokeStyle = 'rgba(140,160,180,.35)'; ctx.lineWidth = 1.5;
@@ -25748,7 +25213,6 @@
         ctx.textAlign = 'right';
         ctx.fillText('VESPERA AUTO WORKS', bx0 + bw - 14, by0 + bh - 12);
         ctx.textAlign = 'left';
-        // floor lane from door to service desk
         ctx.strokeStyle = 'rgba(255,214,102,.22)'; ctx.lineWidth = 3; ctx.setLineDash([18, 18]);
         ctx.beginPath(); ctx.moveTo(0, y1 - 36); ctx.lineTo(0, 80); ctx.lineTo(300, 80); ctx.lineTo(430, -120); ctx.stroke();
         ctx.setLineDash([]);
@@ -25757,13 +25221,11 @@
         ctx.textAlign = 'center';
         ctx.fillText('SERVICE DESK  \u2192', 250, 40);
         ctx.textAlign = 'left';
-        // ---- hydraulic lift: ground anchors and arms ----
         var anchors = [[-112, 92, -140, 66], [112, 92, 140, 66], [-112, -96, -140, -66], [112, -96, 140, -66]];
         for (var ai = 0; ai < anchors.length; ai++) {
             var an = anchors[ai];
             var ax0 = carX + an[0], ay0 = carY + an[1];
             var ax1 = carX + an[2], ay1 = carY + an[3] - liftPx;
-            // piston base
             ctx.fillStyle = '#20262e';
             ctx.beginPath(); ctx.arc(ax0, ay0, 11, 0, TAU); ctx.fill();
             ctx.fillStyle = '#4b535e';
@@ -25778,11 +25240,9 @@
             ctx.fillStyle = '#ffb347';
             ctx.beginPath(); ctx.arc(ax1, ay1, 5, 0, TAU); ctx.fill();
         }
-        // ground shadow under the raised car
         var shW = 150 - liftPx * 0.65, shH = 42 - liftPx * 0.18;
         ctx.fillStyle = 'rgba(0,0,0,' + Math.max(0.1, 0.38 - liftPx * 0.004).toFixed(2) + ')';
         ctx.beginPath(); ctx.ellipse(carX + 6, carY + 64, Math.max(60, shW), Math.max(18, shH), 0, 0, TAU); ctx.fill();
-        // lift platform
         var pfy = carY - 64 - liftPx;
         ctx.fillStyle = 'rgba(0,0,0,.35)';
         roundPath(ctx, carX - 166, pfy + 6, 340, 140, 8); ctx.fill();
@@ -25796,17 +25256,14 @@
         for (var lb = -100; lb <= 100; lb += 50) {
             ctx.beginPath(); ctx.moveTo(carX + lb, pfy + 12); ctx.lineTo(carX + lb, pfy + 128); ctx.stroke();
         }
-        // hazard corners on platform
         for (var hc = 0; hc < 4; hc++) {
             var hcx = carX - 170 + (hc % 2) * 334, hcy = pfy + (hc > 1 ? 132 : 0);
             ctx.fillStyle = '#ffb347';
             ctx.fillRect(hcx, hcy, 6, 8);
         }
-        // car on the lift
         var carDrawY = carY - liftPx + (active ? Math.sin(t * 9) * 0.5 : 0);
         var polishU = active ? clamp((rp.t - 3.8) / 0.8, 0, 1) : 0;
         drawRepairShopCar(carX, carDrawY, L, W, bodyCol, rp.style || 'sedan', frac, t, stage, active, polishU);
-        // mechanic moving around the car
         var mechX = carX + 164, mechY = carY + 78 + Math.sin(t * 1.6) * 1.5;
         var mechAng = Math.PI, armA = 0.25 + Math.sin(t * 5) * 0.45;
         if (active) {
@@ -25825,7 +25282,6 @@
         } else if (rp.done) {
             mechX = carX + 180; mechY = carY + 80; mechAng = Math.PI; armA = -0.5 + Math.sin(t * 4) * 0.15;
         }
-        // welding flash + falling sparks at the mechanic's work point
         if (active && stage === 'fix') {
             var wpX = clamp(mechX + Math.sin(t * 7) * 6, carX - 116, carX + 116);
             var wpY = carY + 18 - liftPx + Math.sin(t * 6) * 7;
@@ -25849,9 +25305,7 @@
                 ctx.beginPath(); ctx.arc(spx, spy, 2.2 * (1 - php * 0.55), 0, TAU); ctx.fill();
             }
         }
-        // mechanic body
         drawRepairShopMechanic(mechX, mechY, mechAng, armA, t, '#c96a2e');
-        // rotating amber beacon at the bay corner
         var bcx = carX - 228, bcy = carY - 134;
         var rot = t * 2.6;
         ctx.save();
@@ -25874,7 +25328,6 @@
         }
         ctx.restore();
         drawGlow(bcx, bcy, 42, '#ffb347', active ? 0.4 : 0.16);
-        // ---- back wall neon sign ----
         var signFlick = 0.86 + 0.14 * Math.sin(t * 13) * Math.sin(t * 3.1);
         ctx.save();
         ctx.shadowColor = '#ff9d3d'; ctx.shadowBlur = 18;
@@ -25891,12 +25344,10 @@
         ctx.font = '800 8px ' + FONT;
         ctx.fillText('FULL SERVICE  \u00b7  \u00a520,000  \u00b7  CONDITION SAVED', -22, -477 + 2);
         ctx.textAlign = 'left';
-        // wrench icon on the sign
         ctx.strokeStyle = '#bfeaff'; ctx.lineWidth = 3; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(-238, -492); ctx.lineTo(-226, -504); ctx.stroke();
         ctx.beginPath(); ctx.arc(-222, -507, 5, 0.8, 5.6); ctx.stroke();
         ctx.restore();
-        // right wall price sign
         ctx.fillStyle = '#121820';
         roundPath(ctx, 300, -511, 306, 27, 6); ctx.fill();
         ctx.strokeStyle = 'rgba(95,231,255,.6)'; ctx.lineWidth = 1.6; ctx.stroke();
@@ -25905,14 +25356,12 @@
         ctx.textAlign = 'center';
         ctx.fillText('SERVICE DESK  \u00b7  \u00a520,000', 453, -493);
         ctx.textAlign = 'left';
-        // left wall vent / poster
         ctx.fillStyle = '#20262e';
         roundPath(ctx, -716, -510, 140, 24, 4); ctx.fill();
         ctx.strokeStyle = 'rgba(160,180,200,.25)'; ctx.lineWidth = 1;
         for (var vp = -710; vp < -584; vp += 8) {
             ctx.beginPath(); ctx.moveTo(vp, -506); ctx.lineTo(vp, -491); ctx.stroke();
         }
-        // ---- diagnostic screen above the bay ----
         var scrW = 340, scrH = 66, scrX = carX - scrW / 2, scrY = -444;
         ctx.fillStyle = 'rgba(0,0,0,.45)';
         roundPath(ctx, scrX + 5, scrY + 6, scrW, scrH, 7); ctx.fill();
@@ -25940,7 +25389,6 @@
         ctx.fillStyle = stCol;
         ctx.font = '900 15px ' + FONT;
         ctx.fillText(stText, scrX + 14, scrY + 39);
-        // progress bar
         var barX = scrX + 14, barY = scrY + 47, barW = scrW - 28, barH = 10;
         ctx.fillStyle = 'rgba(255,255,255,.12)';
         roundPath(ctx, barX, barY, barW, barH, 5); ctx.fill();
@@ -25950,7 +25398,6 @@
         roundPath(ctx, barX, barY, Math.max(8, barW * clamp(frac, 0, 1)), barH, 5); ctx.fill();
         ctx.fillStyle = 'rgba(255,255,255,.22)';
         ctx.fillRect(barX + 4, barY + 2, Math.max(0, barW * clamp(frac, 0, 1) - 8), 2.5);
-        // blinking status dot
         var bl = Math.sin(t * 6) > 0;
         ctx.fillStyle = bl ? stCol : 'rgba(255,255,255,.15)';
         ctx.beginPath(); ctx.arc(scrX + scrW - 16, scrY + 16, 3, 0, TAU); ctx.fill();
@@ -25958,7 +25405,6 @@
         ctx.fillStyle = '#2b323d';
         roundPath(ctx, scrX - 10, scrY - 6, 20, 10, 3); ctx.fill();
         roundPath(ctx, scrX + scrW - 10, scrY - 6, 20, 10, 3); ctx.fill();
-        // ---- tool pegboard on the back wall (left) ----
         var pgX = -718, pgY = -444, pgW = 234, pgH = 72;
         ctx.fillStyle = 'rgba(0,0,0,.35)';
         roundPath(ctx, pgX + 4, pgY + 4, pgW, pgH, 5); ctx.fill();
@@ -25971,7 +25417,6 @@
                 ctx.beginPath(); ctx.arc(phx, phy, 1.1, 0, TAU); ctx.fill();
             }
         }
-        // wrenches on the board
         for (var pw = 0; pw < 5; pw++) {
             var pwx = pgX + 22 + pw * 30, pwy = pgY + 18, pwh = 28 + (pw % 2) * 10;
             ctx.strokeStyle = '#d7dee8'; ctx.lineWidth = 3.2;
@@ -25979,7 +25424,6 @@
             ctx.beginPath(); ctx.arc(pwx, pwy, 4.2, 0.9, 5.4); ctx.stroke();
             ctx.beginPath(); ctx.arc(pwx, pwy + pwh, 4.2, 0.9, 5.4); ctx.stroke();
         }
-        // screwdrivers and hammer
         for (var ps = 0; ps < 4; ps++) {
             var psx = pgX + 180 + (ps % 2) * 18, psy = pgY + 14 + Math.floor(ps / 2) * 30;
             ctx.fillStyle = ps % 2 ? '#ff6b3d' : '#ffd166';
@@ -25991,11 +25435,9 @@
         ctx.beginPath(); ctx.moveTo(pgX + 166, pgY + 50); ctx.lineTo(pgX + 166, pgY + 8); ctx.stroke();
         ctx.fillStyle = '#cfd6df';
         roundPath(ctx, pgX + 156, pgY + 4, 20, 9, 2); ctx.fill();
-        // hanging work light
         ctx.strokeStyle = '#1a1e24'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(pgX + pgW / 2, pgY - 16); ctx.lineTo(pgX + pgW / 2, pgY - 4); ctx.stroke();
         drawGlow(pgX + pgW / 2, pgY - 2, 44, '#ffe0b0', 0.35);
-        // ---- service desk counter ----
         var dkX = 310, dkY = -330, dkW = 320, dkH = 60;
         ctx.fillStyle = 'rgba(0,0,0,.45)';
         roundPath(ctx, dkX + 6, dkY + 8, dkW, dkH, 7); ctx.fill();
@@ -26006,7 +25448,6 @@
         ctx.strokeStyle = 'rgba(255,157,61,.85)'; ctx.lineWidth = 2.4; ctx.stroke();
         ctx.fillStyle = 'rgba(255,255,255,.08)';
         roundPath(ctx, dkX + 8, dkY + 6, dkW - 16, 10, 4); ctx.fill();
-        // register monitor
         ctx.fillStyle = '#10151c';
         roundPath(ctx, dkX + 26, dkY - 20, 104, 58, 6); ctx.fill();
         ctx.strokeStyle = 'rgba(95,231,255,.7)'; ctx.lineWidth = 1.6; ctx.stroke();
@@ -26022,12 +25463,10 @@
         ctx.textAlign = 'left';
         ctx.fillStyle = '#3c4652';
         roundPath(ctx, dkX + 46, dkY + 38, 64, 10, 3); ctx.fill();
-        // keyboard
         ctx.fillStyle = '#1a2028';
         roundPath(ctx, dkX + 140, dkY + 16, 58, 22, 4); ctx.fill();
         ctx.fillStyle = 'rgba(180,200,220,.45)';
         for (var kb = 0; kb < 4; kb++) for (var kb2 = 0; kb2 < 3; kb2++) ctx.fillRect(dkX + 145 + kb * 12, dkY + 20 + kb2 * 5, 9, 3);
-        // service bell, clipboard, card reader
         ctx.fillStyle = '#ffd166';
         ctx.beginPath(); ctx.arc(dkX + 220, dkY + 30, 8, Math.PI, 0); ctx.fill();
         ctx.fillStyle = '#c79a36';
@@ -26049,7 +25488,6 @@
         ctx.textAlign = 'center';
         ctx.fillText('SERVICE DESK', dkX + dkW / 2 + 30, dkY + 54);
         ctx.textAlign = 'left';
-        // ---- tire rack on the left wall ----
         var trX = -720, trY = -92, trW = 78, trH = 274;
         ctx.fillStyle = 'rgba(0,0,0,.35)';
         roundPath(ctx, trX + 5, trY + 5, trW, trH, 4); ctx.fill();
@@ -26080,7 +25518,6 @@
         ctx.textAlign = 'center';
         ctx.fillText('TYRES', trX + trW / 2, trY + 12);
         ctx.textAlign = 'left';
-        // ---- red tool chest ----
         var tcX = -706, tcY = 200, tcW = 72, tcH = 98;
         ctx.fillStyle = 'rgba(0,0,0,.4)';
         roundPath(ctx, tcX + 5, tcY + 5, tcW, tcH, 6); ctx.fill();
@@ -26102,7 +25539,6 @@
         ctx.beginPath(); ctx.arc(tcX + tcW / 2, tcY + tcH + 1, 5, 0, TAU); ctx.fill();
         ctx.fillStyle = '#1a1f26';
         ctx.beginPath(); ctx.arc(tcX + tcW / 2, tcY + tcH + 1, 2, 0, TAU); ctx.fill();
-        // ---- oil drums ----
         var drumP = [[-688, 356, '#e06a2b'], [-645, 398, '#3c7fb8'], [-692, 405, '#c9a227']];
         for (var dm2 = 0; dm2 < drumP.length; dm2++) {
             var dpx = drumP[dm2][0], dpy = drumP[dm2][1];
@@ -26119,7 +25555,6 @@
             ctx.fillStyle = 'rgba(255,255,255,.35)';
             ctx.fillRect(dpx - 9, dpy + 1, 18, 3);
         }
-        // ---- workbench along the bottom wall ----
         var wbX = -682, wbY = 404, wbW = 430, wbH = 60;
         ctx.fillStyle = 'rgba(0,0,0,.45)';
         roundPath(ctx, wbX + 5, wbY + 6, wbW, wbH, 6); ctx.fill();
@@ -26132,14 +25567,12 @@
         for (var wb = wbX + 40; wb < wbX + wbW - 30; wb += 56) {
             ctx.beginPath(); ctx.moveTo(wb, wbY + 4); ctx.lineTo(wb + 10, wbY + wbH - 4); ctx.stroke();
         }
-        // bench vise
         ctx.fillStyle = '#3c4652';
         roundPath(ctx, wbX + 22, wbY + 14, 34, 30, 4); ctx.fill();
         ctx.fillStyle = '#8b95a3';
         roundPath(ctx, wbX + 28, wbY + 8, 22, 14, 3); ctx.fill();
         ctx.fillStyle = '#cfd6df';
         roundPath(ctx, wbX + 47, wbY + 2, 8, 34, 3); ctx.fill();
-        // wrenches and screwdrivers laid on the bench
         for (var bw = 0; bw < 4; bw++) {
             var bwx = wbX + 84 + bw * 46, bwy = wbY + 16 + (bw % 2) * 20;
             ctx.strokeStyle = '#d7dee8'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
@@ -26147,7 +25580,6 @@
             ctx.beginPath(); ctx.arc(bwx, bwy, 4.2, 0.8, 5.5); ctx.stroke();
             ctx.beginPath(); ctx.arc(bwx + 27, bwy, 4.2, 0.8, 5.5); ctx.stroke();
         }
-        // parts tray with bolts
         ctx.fillStyle = '#232a33';
         roundPath(ctx, wbX + 282, wbY + 12, 62, 36, 4); ctx.fill();
         ctx.strokeStyle = 'rgba(160,180,200,.35)'; ctx.lineWidth = 1.4; ctx.stroke();
@@ -26155,7 +25587,6 @@
             ctx.fillStyle = bl2 % 3 === 0 ? '#ffd166' : '#a3adba';
             ctx.beginPath(); ctx.arc(wbX + 290 + (bl2 % 6) * 8, wbY + 20 + Math.floor(bl2 / 6) * 13, 2.4, 0, TAU); ctx.fill();
         }
-        // oil can and blue manual
         ctx.fillStyle = '#c9a227';
         roundPath(ctx, wbX + 356, wbY + 14, 24, 28, 5); ctx.fill();
         ctx.strokeStyle = '#c9a227'; ctx.lineWidth = 3;
@@ -26165,7 +25596,6 @@
         ctx.fillStyle = 'rgba(255,255,255,.65)';
         ctx.fillRect(wbX + 402, wbY + 38, 20, 3);
         ctx.fillRect(wbX + 402, wbY + 44, 14, 2.4);
-        // ---- waiting car parked at the right ----
         var waitX = 462, waitY = 196;
         ctx.save();
         ctx.strokeStyle = 'rgba(255,214,102,.5)'; ctx.lineWidth = 3;
@@ -26180,7 +25610,6 @@
         ctx.translate(-waitX, -waitY);
         drawRepairShopCar(waitX, waitY, 182, 80, '#3f6fa8', 'sedan', 0.72, t, 'idle', false, 0);
         ctx.restore();
-        // ---- parts shelves on the right wall ----
         var shX = 678, shY = -244, shW = 54, shH = 300;
         ctx.fillStyle = 'rgba(0,0,0,.35)';
         roundPath(ctx, shX + 4, shY + 4, shW, shH, 4); ctx.fill();
@@ -26200,7 +25629,6 @@
                 ctx.fillRect(sbx + 4, shy2 + 20 + (sb3 % 2) * 6, 11, 3);
             }
         }
-        // ---- overhead lamps: warm light cones and fixtures ----
         var lampP = [[-520, -330], [140, -330], [-500, 326], [160, 326]];
         for (var lp = 0; lp < lampP.length; lp++) {
             var lx2 = lampP[lp][0], ly2 = lampP[lp][1];
@@ -26212,7 +25640,6 @@
             ctx.strokeStyle = 'rgba(255,225,170,.35)'; ctx.lineWidth = 2;
             ctx.beginPath(); ctx.moveTo(lx2 - 36, ly2); ctx.lineTo(lx2 + 36, ly2); ctx.stroke();
         }
-        // decorative wrench emblem on the floor near the desk
         ctx.save();
         ctx.translate(300, -120);
         ctx.rotate(-0.5);
@@ -26225,7 +25652,6 @@
     function drawCustomShopInterior(wh, hw, hh) {
         var t = S.time || 0;
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
-        // ceiling light strips
         ctx.fillStyle = '#1a1733';
         ctx.fillRect(x0, y0, x1 - x0, 30);
         ctx.fillStyle = 'rgba(124,92,255,.65)';
@@ -26234,7 +25660,6 @@
         ctx.fillRect(x0, y1 - 3, x1 - x0, 3);
         drawGlow(-160, 120, 460, '#7c5cff', 0.08);
         drawGlow(430, -250, 360, '#bfeaff', 0.06);
-        // glossy showroom floor tiles
         var fx0 = -440, fy0 = -20, fw = 720, fh = 390;
         ctx.save();
         roundPath(ctx, fx0, fy0, fw, fh, 14); ctx.clip();
@@ -26256,7 +25681,6 @@
         ctx.setLineDash([18, 14]);
         roundPath(ctx, fx0, fy0, fw, fh, 14); ctx.stroke();
         ctx.setLineDash([]);
-        // paint swatch wall
         var pwx = x0 + 34, pwy = y0 + 46, pww = 480, pwh = 76;
         ctx.fillStyle = '#12101f';
         roundPath(ctx, pwx, pwy, pww, pwh, 8); ctx.fill();
@@ -26273,7 +25697,6 @@
             ctx.fillStyle = 'rgba(255,255,255,.28)';
             roundPath(ctx, swx + 2, swy + 2, 60, 4, 2); ctx.fill();
         }
-        // light lab wall
         var lwx = pwx + pww + 30, lwy = pwy, lww = 320, lwh = 76;
         ctx.fillStyle = '#12101f';
         roundPath(ctx, lwx, lwy, lww, lwh, 8); ctx.fill();
@@ -26290,7 +25713,6 @@
             ctx.fillStyle = 'rgba(255,255,255,.55)';
             ctx.beginPath(); ctx.arc(lcx - 3, lcy - 3, 3.5, 0, TAU); ctx.fill();
         }
-        // neon wall sign between the boards
         ctx.fillStyle = '#e9deff';
         ctx.font = '900 18px ' + FONT;
         ctx.textAlign = 'center';
@@ -26299,7 +25721,6 @@
         ctx.font = '800 8px ' + FONT;
         ctx.fillText('ONE OF ONE', x0 + 650, y0 + 94);
         ctx.textAlign = 'left';
-        // wheel rack along the left wall
         var wrx = x0 + 34, wry = y0 + 160, wrw = 74, wrh = 330;
         ctx.fillStyle = '#12101f';
         roundPath(ctx, wrx, wry, wrw, wrh, 8); ctx.fill();
@@ -26325,7 +25746,6 @@
             ctx.fillStyle = '#0b0f16';
             ctx.beginPath(); ctx.arc(wcx, wcy, 4, 0, TAU); ctx.fill();
         }
-        // tint booth on the right
         var tbx = x1 - 210, tby = y0 + 140, tbw = 180, tbh = 270;
         ctx.fillStyle = 'rgba(0,0,0,.35)';
         roundPath(ctx, tbx + 6, tby + 8, tbw, tbh, 10); ctx.fill();
@@ -26354,7 +25774,6 @@
             ctx.font = '700 6px ' + FONT;
             ctx.fillText(tintNames[ti], tbx + 17 + ti * 40, tby + tbh - 16);
         }
-        // paint mixing corner bottom-left
         var pmx = x0 + 26, pmy = y1 - 120;
         ctx.fillStyle = '#12101f';
         roundPath(ctx, pmx, pmy, 230, 86, 8); ctx.fill();
@@ -26374,7 +25793,6 @@
         ctx.fillStyle = '#ffd166';
         ctx.font = '800 8px ' + FONT;
         ctx.fillText('PAINT MIXING BAR', pmx + 10, pmy + 18);
-        // tyre stacks
         for (var tsx = 0; tsx < 2; tsx++) {
             var tx = 30 + tsx * 56, ty = y1 - 70;
             for (var tt = 0; tt < 3; tt++) {
@@ -26384,7 +25802,6 @@
                 ctx.beginPath(); ctx.ellipse(tx, ty - tt * 12 - 2, 18, 6, 0, 0, TAU); ctx.fill();
             }
         }
-        // custom car display turntable
         var dcx = -170, dcy = 135, dr = 148;
         drawGlow(dcx, dcy + 10, 250, '#7c5cff', 0.16);
         ctx.fillStyle = '#0b0a16';
@@ -26395,7 +25812,6 @@
         ctx.beginPath(); ctx.ellipse(dcx, dcy + 6, dr - 4, dr * 0.68 - 4, 0, 0, TAU); ctx.stroke();
         ctx.strokeStyle = 'rgba(95,231,255,.5)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.ellipse(dcx, dcy + 6, dr - 20, dr * 0.68 - 14, 0, 0, TAU); ctx.stroke();
-        // rotating car on the turntable
         ctx.save();
         ctx.translate(dcx, dcy - 6);
         ctx.rotate(Math.sin(t * 0.35) * 0.10);
@@ -26403,7 +25819,6 @@
         drawGlow(0, 6, 140, '#5fe7ff', 0.22);
         ctx.fillStyle = 'rgba(0,0,0,.45)';
         roundPath(ctx, -cl / 2 + 4, -cw / 2 + 8, cl, cw, cw * 0.24); ctx.fill();
-        // wheels
         for (var wside = -1; wside <= 1; wside += 2) {
             for (var waxle = 0; waxle < 2; waxle++) {
                 var wxx = waxle ? cl * 0.28 : -cl * 0.30;
@@ -26424,26 +25839,22 @@
         ctx.strokeStyle = 'rgba(8,6,18,.85)'; ctx.lineWidth = 2.5; ctx.stroke();
         ctx.fillStyle = 'rgba(255,255,255,.22)';
         roundPath(ctx, -cl * 0.38, -cw / 2 + 7, cl * 0.72, 6, 3); ctx.fill();
-        // glass with limo tint
         ctx.fillStyle = '#020408';
         roundPath(ctx, -cl * 0.20, -cw / 2 + 11, cl * 0.38, cw - 22, 9); ctx.fill();
         ctx.fillStyle = '#6f4ee0';
         roundPath(ctx, -cl * 0.14, -cw / 2 + 15, cl * 0.25, cw - 30, 6); ctx.fill();
         ctx.fillStyle = 'rgba(142,205,235,.16)';
         roundPath(ctx, cl * 0.19, -cw / 2 + 11, 5, cw - 22, 2); ctx.fill();
-        // lights
         ctx.fillStyle = '#9fe6ff';
         roundPath(ctx, cl / 2 - 11, -cw / 2 + 13, 9, 15, 4); ctx.fill();
         roundPath(ctx, cl / 2 - 11, cw / 2 - 28, 9, 15, 4); ctx.fill();
         ctx.fillStyle = '#ff4d5e';
         roundPath(ctx, -cl / 2 + 2, -cw / 2 + 14, 7, 14, 3); ctx.fill();
         roundPath(ctx, -cl / 2 + 2, cw / 2 - 28, 7, 14, 3); ctx.fill();
-        // double racing stripe
         ctx.fillStyle = 'rgba(255,255,255,.22)';
         ctx.fillRect(-cl * 0.36, -6, cl * 0.72, 4);
         ctx.fillRect(-cl * 0.36, 2, cl * 0.72, 4);
         ctx.restore();
-        // turntable stanchions
         var posts = [[-400, -30], [-12, -30], [-400, 305], [-12, 305]];
         for (var pp = 0; pp < posts.length; pp++) {
             ctx.fillStyle = '#f2c230';
@@ -26451,7 +25862,6 @@
             ctx.fillStyle = '#1a1d28';
             ctx.beginPath(); ctx.arc(posts[pp][0], posts[pp][1], 4, 0, TAU); ctx.fill();
         }
-        // service desk
         var dkx = 330, dky = -350, dkw = 240, dkh = 64;
         ctx.fillStyle = 'rgba(0,0,0,.4)';
         roundPath(ctx, dkx + 6, dky + 8, dkw, dkh, 10); ctx.fill();
@@ -26460,7 +25870,6 @@
         ctx.strokeStyle = 'rgba(124,92,255,.65)'; ctx.lineWidth = 2; ctx.stroke();
         ctx.fillStyle = '#2a2350';
         roundPath(ctx, dkx + 8, dky + 6, dkw - 16, 26, 6); ctx.fill();
-        // monitor
         ctx.fillStyle = '#0a0d16';
         roundPath(ctx, dkx + 150, dky - 26, 60, 38, 5); ctx.fill();
         ctx.fillStyle = '#59e0ff';
@@ -26471,7 +25880,6 @@
         ctx.fillRect(dkx + 162, dky - 4, 31, 3);
         ctx.fillStyle = '#0a0d16';
         ctx.fillRect(dkx + 177, dky + 12, 6, 8);
-        // paint sample book and card reader
         ctx.fillStyle = '#ffd166';
         roundPath(ctx, dkx + 24, dky + 16, 58, 24, 4); ctx.fill();
         ctx.fillStyle = '#d94f4f';
@@ -26486,12 +25894,10 @@
         ctx.fillRect(dkx + 107, dky + 19, 18, 7);
         ctx.fillStyle = '#9fb3c8';
         for (var kk = 0; kk < 3; kk++) ctx.fillRect(dkx + 108 + kk * 6, dky + 30, 4, 4);
-        // chair behind the desk
         ctx.fillStyle = '#241b44';
         roundPath(ctx, dkx + 90, dky - 22, 54, 22, 8); ctx.fill();
         ctx.fillStyle = '#3a2c66';
         roundPath(ctx, dkx + 96, dky - 18, 42, 14, 6); ctx.fill();
-        // plant near the entrance
         interiorPlant(-680, 430, 0.8);
         interiorPlant(650, 400, 0.7);
     }
@@ -26507,7 +25913,6 @@
         ctx.fillRect(x0, y1 - 3, x1 - x0, 3);
         drawGlow(-170, 130, 460, '#ff7a2f', 0.07);
         drawGlow(430, -250, 360, '#bfeaff', 0.06);
-        // dyno floor pad
         var fx0 = -440, fy0 = -20, fw = 720, fh = 390;
         ctx.save();
         roundPath(ctx, fx0, fy0, fw, fh, 14); ctx.clip();
@@ -26528,7 +25933,6 @@
         ctx.setLineDash([18, 14]);
         roundPath(ctx, fx0, fy0, fw, fh, 14); ctx.stroke();
         ctx.setLineDash([]);
-        // engine lab board
         var ewx = x0 + 34, ewy = y0 + 46, eww = 360, ewh = 76;
         ctx.fillStyle = '#16120f';
         roundPath(ctx, ewx, ewy, eww, ewh, 8); ctx.fill();
@@ -26556,7 +25960,6 @@
         ctx.fillText('PISTONS  \u00b7  INTAKE  \u00b7  EXHAUST', ewx + 142, ewy + 46);
         ctx.fillStyle = '#ffd166';
         ctx.fillText('SPEED +10% / LV', ewx + 142, ewy + 62);
-        // nitro lab board
         var nwx = x1 - 394, nwy = y0 + 46, nww = 360, nwh = 76;
         ctx.fillStyle = '#0f161b';
         roundPath(ctx, nwx, nwy, nww, nwh, 8); ctx.fill();
@@ -26579,7 +25982,6 @@
         ctx.font = '700 8px ' + FONT;
         ctx.fillText('NITRO  \u00b7  HOLD SHIFT', nwx + 246, nwy + 46);
         ctx.fillText('3 LEVELS', nwx + 246, nwy + 62);
-        // center sign
         ctx.fillStyle = '#fff0e4';
         ctx.font = '900 18px ' + FONT;
         ctx.textAlign = 'center';
@@ -26588,7 +25990,6 @@
         ctx.font = '800 8px ' + FONT;
         ctx.fillText('SPEED  \u00b7  HANDLING  \u00b7  BRAKES  \u00b7  NITRO', x0 + 650, y0 + 96);
         ctx.textAlign = 'left';
-        // brake disc wall
         var bdx = x0 + 34, bdy = y0 + 156, bdw = 74, bdh = 300;
         ctx.fillStyle = '#16120f';
         roundPath(ctx, bdx, bdy, bdw, bdh, 8); ctx.fill();
@@ -26614,7 +26015,6 @@
             ctx.fillStyle = '#ff5a3d';
             roundPath(ctx, bcx + 14, bcy - 10, 12, 20, 4); ctx.fill();
         }
-        // nitro tanks along the right wall
         var rnx = x1 - 76, rny = y0 + 150;
         ctx.fillStyle = '#0f161b';
         roundPath(ctx, rnx, rny, 60, 300, 8); ctx.fill();
@@ -26632,7 +26032,6 @@
             ctx.fillStyle = '#ff7a2f';
             ctx.fillRect(rnx + 22, rty + 20, 16, 3);
         }
-        // dyno car display
         var dcx = -170, dcy = 135;
         drawGlow(dcx, dcy + 10, 250, '#ff7a2f', 0.16);
         ctx.fillStyle = '#0f0d0c';
@@ -26695,7 +26094,6 @@
         ctx.fillStyle = 'rgba(255,190,90,.9)';
         ctx.beginPath(); ctx.moveTo(-cl / 2 - 1, -3); ctx.lineTo(-cl / 2 - fl * 0.55, 0); ctx.lineTo(-cl / 2 - 1, 3); ctx.closePath(); ctx.fill();
         ctx.restore();
-        // dyno monitor
         ctx.fillStyle = '#10151c';
         roundPath(ctx, -360, -70, 96, 68, 6); ctx.fill();
         ctx.strokeStyle = 'rgba(255,122,47,.55)'; ctx.lineWidth = 2; ctx.stroke();
@@ -26710,7 +26108,6 @@
         ctx.fillRect(-318, -2, 8, 22);
         ctx.fillStyle = '#2a2f36';
         roundPath(ctx, -334, 20, 40, 8, 3); ctx.fill();
-        // engine on stand
         ctx.fillStyle = '#17120f';
         roundPath(ctx, x0 + 24, y1 - 108, 210, 84, 8); ctx.fill();
         ctx.strokeStyle = 'rgba(255,122,47,.3)'; ctx.lineWidth = 2; ctx.stroke();
@@ -26727,7 +26124,6 @@
         ctx.fillStyle = '#ff7a2f';
         ctx.font = '800 8px ' + FONT;
         ctx.fillText('ENGINE STAND', x0 + 36, y1 - 32);
-        // tool cabinet
         ctx.fillStyle = '#1b1614';
         roundPath(ctx, 580, y1 - 112, 120, 82, 7); ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 2; ctx.stroke();
@@ -26737,7 +26133,6 @@
             ctx.fillStyle = '#ffb37a';
             ctx.fillRect(632, y1 - 97 + drw * 24, 16, 3);
         }
-        // service desk
         var dkx = 330, dky = -350, dkw = 240, dkh = 64;
         ctx.fillStyle = 'rgba(0,0,0,.4)';
         roundPath(ctx, dkx + 6, dky + 8, dkw, dkh, 10); ctx.fill();
@@ -26775,7 +26170,6 @@
         roundPath(ctx, dkx + 90, dky - 22, 54, 22, 8); ctx.fill();
         ctx.fillStyle = '#51381f';
         roundPath(ctx, dkx + 96, dky - 18, 42, 14, 6); ctx.fill();
-        // tyre stacks
         for (var tsx = 0; tsx < 2; tsx++) {
             var tx = -170 + tsx * 56, ty = y1 - 74;
             for (var tt = 0; tt < 3; tt++) {
@@ -26800,7 +26194,6 @@
             bank: '#1a2029', warehouse: '#171b21', hospital: '#182c2c', metro: '#1a253a', shooting: '#2b1414',
             repairshop: '#22262c', customshop: '#19162e', perfshop: '#1d1815', registration: '#14222b'
         }[kind] || '#171b21';
-        // floor
         ctx.fillStyle = floorCol;
         ctx.fillRect(-hw, -hh, wh.w, wh.h);
         ctx.strokeStyle = 'rgba(120,150,180,.07)';
@@ -26811,13 +26204,11 @@
         for (var gy = -hh + 60; gy < hh; gy += 120) {
             ctx.beginPath(); ctx.moveTo(-hw, gy); ctx.lineTo(hw, gy); ctx.stroke();
         }
-        // painted safety lane
         ctx.strokeStyle = 'rgba(255,214,102,.18)';
         ctx.lineWidth = 5;
         ctx.setLineDash([26, 22]);
         ctx.strokeRect(-hw + 70, -hh + 70, wh.w - 140, wh.h - 140);
         ctx.setLineDash([]);
-        // walls
         ctx.fillStyle = kind === 'shooting' ? '#4c1414' : '#242c38';
         ctx.fillRect(-hw, -hh, wh.w, 46);
         ctx.fillRect(-hw, hh - 46, wh.w, 46);
@@ -26826,7 +26217,6 @@
         ctx.strokeStyle = 'rgba(255,255,255,.06)';
         ctx.lineWidth = 2;
         ctx.strokeRect(-hw + 46, -hh + 46, wh.w - 92, wh.h - 92);
-        // hazard stripes on the wall base
         for (var hs = -hw + 60; hs < hw - 60; hs += 46) {
             ctx.fillStyle = (Math.floor(hs / 46) % 2 === 0) ? 'rgba(255,214,102,.16)' : 'rgba(20,24,30,.5)';
             ctx.fillRect(hs, hh - 54, 46, 8);
@@ -26850,7 +26240,6 @@
         if (kind === 'customshop') drawCustomShopInterior(wh, hw, hh);
         if (kind === 'perfshop') drawPerfShopInterior(wh, hw, hh);
         if (kind === 'registration') drawRegistrationInterior(wh, hw, hh);
-        // exit door
         var d = wh.door;
         ctx.fillStyle = '#0a0e13';
         ctx.fillRect(d.x - d.w / 2, d.y - d.h / 2, d.w, d.h);
@@ -26864,7 +26253,6 @@
         ctx.textAlign = 'left';
         drawGlow(d.x, d.y, 150, '#ffd9a0', 0.1);
         if (kind === 'shooting') drawShootingRange(wh, hw, hh);
-        // furniture
         for (var f = 0; f < (wh.furn || []).length; f++) {
             var fu = wh.furn[f];
             ctx.fillStyle = 'rgba(0,0,0,.35)';
@@ -26899,7 +26287,6 @@
                 ctx.fillStyle = 'rgba(255,255,255,.1)';
                 ctx.fillRect(fu.x - fu.w / 2 + 8, fu.y - fu.h / 2 + 8, fu.w - 16, fu.h - 16);
             } else if (fu.type === 'pool') {
-                // hot water with slow moving ripples
                 ctx.strokeStyle = 'rgba(180,235,255,.4)';
                 ctx.lineWidth = 2;
                 for (var wy = -fu.h / 2 + 24; wy < fu.h / 2 - 12; wy += 34) {
@@ -26921,9 +26308,7 @@
                 ctx.fillRect(fu.x + 8, fu.y - 2, 4, 12);
             }
         }
-        // gas station interior props
         if (kind === 'gasstation') {
-            // vending machines
             for (var vm = 0; vm < (wh.vending || []).length; vm++) {
                 var v = wh.vending[vm];
                 ctx.save();
@@ -26936,7 +26321,6 @@
                 ctx.fillRect(-16, 16, 32, 12);
                 ctx.restore();
             }
-            // register
             if (wh.register && !wh.register.taken) {
                 var rg = wh.register;
                 ctx.fillStyle = '#1a2230';
@@ -26948,7 +26332,6 @@
                 ctx.textAlign = 'left';
             }
         }
-        // bank vault
         if (kind === 'bank' && wh.vault) {
             var vv = wh.vault;
             ctx.fillStyle = 'rgba(0,0,0,.45)';
@@ -26978,7 +26361,6 @@
                 ctx.fillRect(vv.x - 82 + vb * 54, vv.y + 46, 8, 8);
             }
         }
-        // interaction stations
         for (var s = 0; s < (wh.stations || []).length; s++) {
             var st = wh.stations[s];
             var near = S.player && len(st.x - S.player.x, st.y - S.player.y) < 92;
@@ -26992,7 +26374,6 @@
                 ctx.fillStyle = near ? 'rgba(125,255,176,.6)' : 'rgba(255,214,102,.35)';
                 ctx.fillRect(st.x - _bw/2 + 4, st.y - _bh/2 + 4, (_bw - 8) * (0.6 + pulse * 0.4), _bh - 8);
             } else if (st.type === 'drink') {
-                // drink can icon
                 var _cw = 18, _ch = 30;
                 ctx.strokeStyle = near ? 'rgba(125,255,176,.95)' : 'rgba(255,120,180,' + (0.4 + pulse * 0.3) + ')';
                 ctx.lineWidth = 3;
@@ -27014,7 +26395,6 @@
             ctx.fillText(st.label, st.x, st.y - 44);
             ctx.textAlign = 'left';
         }
-        // crates
         for (var i = 0; i < (kind === 'warehouse' ? wh.crates.length : 0); i++) {
             var c = wh.crates[i];
             ctx.fillStyle = 'rgba(0,0,0,.4)';
@@ -27029,18 +26409,14 @@
             ctx.lineTo(c.x + c.w / 2 - 3, c.y);
             ctx.stroke();
         }
-        // people
         for (var n = 0; n < wh.npcs.length; n++) {
             if (wh.npcs[n].kind === 'cashier' && !wh.npcs[n].alive) continue;
             drawWhNpc(wh.npcs[n]);
         }
-        // friends inside the same building
         if (wh.b) drawRemoteRangePlayers(Math.round(wh.b.x) + ',' + Math.round(wh.b.y));
-        // player
         drawPlayerFoot();
         if (kind === 'home' && S.anim && S.anim.type === 'homeAction') drawHomeActionFx(S.anim, S.player);
         if (kind === 'shooting') drawRangeFx();
-        // overhead lamps
         if (kind !== 'jail') {
             for (var lx = -hw + 260; lx < hw; lx += 420) {
                 for (var ly = -hh + 240; ly < hh; ly += 380) {
@@ -27073,7 +26449,6 @@
         ctx.font = '700 8px ' + FONT;
         ctx.fillText(wh.subtitle || 'NO COPS · NO GUNS', 30, 70);
 
-        // shift card
         if (S.shift) {
             var scx = W - 268, scy = 14;
             glass(scx, scy, 254, 76, 16);
@@ -27123,7 +26498,6 @@
             ctx.fill();
         }
 
-        // jail sentence
         if (S.jailed) {
             var jcx = W / 2 - 95, jcy = 14;
             glass(jcx, jcy, 190, 54, 14);
@@ -27137,7 +26511,6 @@
             ctx.textAlign = 'left';
         }
 
-        // job card
         if (S.whJob) {
             var jx = W - 268, jy = 14;
             glass(jx, jy, 254, S.whJob.done ? 62 : 86, 16);
@@ -27163,7 +26536,6 @@
             }
         }
 
-        // dialogue
         if (S.talk) {
             var bw = Math.min(620, W - 80);
             var bx = (W - bw) / 2;
@@ -27177,7 +26549,6 @@
             wrapText(S.talk.line, bx + 22, by + 48, bw - 44, 17);
         }
 
-        // heat follows you inside and burns off while you hide out
         var whHeatY = H - (W < 760 ? 198 : 92);
         drawHeatBox(16, whHeatY, 208, 60);
         if (S.wanted > 0.05) {
@@ -27191,7 +26562,6 @@
             ctx.textAlign = 'left';
         }
 
-        // crosshair
         var _p = S.player;
         if (wh.kind === 'shooting' && _p && !_p.car && S.started && !S.over) {
             var _cx = pointer.active ? pointer.x : (W / 2);
@@ -27213,7 +26583,6 @@
             }
         }
 
-        // interaction prompt
         var npc = nearestWhNpc();
         var stn = nearestStation();
         var prompt = null;
@@ -27280,7 +26649,6 @@
                 car.av *= Math.max(0, 1 - 2.2 * dt);
                 if (Math.abs(car.av) < 0.01) car.av = 0;
             }
-            // any unoccupied AI car stuck in place for 10 s is swapped for a moving one
             if (!car.dead && !car.remove && car.driver === 'ai' && car !== S.player.car && !car.boat && !(car.mpWorld && cityMp.active && cityMp.id !== cityMp.hostId)) {
                 var moving = Math.abs(car.speed || 0) > 10 || len(car.vx || 0, car.vy || 0) > 10;
                 car.idleT = moving ? 0 : (car.idleT || 0) + dt;
@@ -27304,7 +26672,7 @@
 
     function collideCars() {
         var car = S.player.car;
-        if (!car || car.heli) return; // choppers fly past traffic
+        if (!car || car.heli) return; 
         if (S.taxi && S.taxi.state === 'riding') return;
         if (S.ambulance && S.ambulance.state === 'riding') return;
         for (var i = 0; i < S.cars.length; i++) {
@@ -27347,7 +26715,6 @@
                 car.vy += (j * ny) / m1;
                 other.vx -= (j * nx) / m2;
                 other.vy -= (j * ny) / m2;
-                // friction: reduce tangential slippage
                 var tx = -ny, ty = nx;
                 var vt = (car.vx - other.vx) * tx + (car.vy - other.vy) * ty;
                 var jt = -vt / (1 / m1 + 1 / m2);
@@ -27355,19 +26722,15 @@
                 car.vy += (jt * ty) / m1;
                 other.vx -= (jt * tx) / m2;
                 other.vy -= (jt * ty) / m2;
-                // head-on vs side impact
                 var dot = Math.abs(nx * Math.cos(car.angle) + ny * Math.sin(car.angle));
                 if (dot > 0.7) {
-                    // head-on: stop forward motion
                     car.vx *= 0.25; car.vy *= 0.25;
                     other.vx *= 0.25; other.vy *= 0.25;
                 } else {
-                    // side impact: spin
                     var cross = (car.x - other.x) * (car.vy - other.vy) - (car.y - other.y) * (car.vx - other.vx);
                     car.av = (car.av || 0) + cross * 0.0006;
                     other.av = (other.av || 0) - cross * 0.0005;
                 }
-                // visual feedback on heavy hits
                 if (vn > 80) {
                     var hx = (car.x + other.x) / 2, hy = (car.y + other.y) / 2;
                     var n = Math.min(18, Math.floor(vn / 14));
@@ -27588,7 +26951,6 @@
         part(ped.x, ped.y, 0, 0, 0.22, shot ? 4 : 6, shot ? '#ffe7b0' : '#fff4dc', 'shock');
         dispatchPedAmbulance(ped);
         crime(shot ? 1.1 : 0.85, shot ? 'shooting people' : 'attacking people');
-        // camera zooms in slightly on the kill, then back (desktop only)
         if (!cityIsMobile()) {
             S.cam.killZoomT = 0.2;
             S.cam.zoom = clamp(Math.min(W / 1180, H / 760), 0.6, 1.35) * 1.5 * 1.25;
@@ -27596,7 +26958,6 @@
             S.cam.killX = ped.x;
             S.cam.killY = ped.y;
         }
-        // npc drops a bag with cash that you can pick up
         var amt = 10000 + Math.floor(Math.random() * 25001);
         S.pickups.push({ x: ped.x, y: ped.y, kind: 'bag', t: 0, cash: amt, drop: true });
         for (var i = 0; i < 5; i++) {
@@ -27604,7 +26965,6 @@
         }
     }
 
-    /* ------------------------- peds ------------------------- */
 
     function scarePeds(x, y, radius) {
         for (var i = 0; i < S.peds.length; i++) {
@@ -27728,7 +27088,6 @@
                 }
                 continue;
             }
-            // MP world sync: ease toward the host's broadcast position (every 0.5s)
             if (ped.sync && ped.tx != null) {
                 var pk2 = Math.min(1, dt * 5);
                 ped.x += (ped.tx - ped.x) * pk2;
@@ -27736,7 +27095,6 @@
                 if (Math.abs(ped.tx - ped.x) < 3 && Math.abs(ped.ty - ped.y) < 3) ped.sync = false;
                 continue;
             }
-            // earthquake: pedestrians sometimes stumble and fall
             var qe3 = Math.min(quakeEnv(), 2.2);
             if (qe3 > 0.25 && ped.state === 'walk' && Math.random() < dt * 0.10 * qe3) {
                 ped.state = 'down'; ped.down = 1.6 + Math.random() * 2.6;
@@ -27792,13 +27150,11 @@
                 var ff = pushCircle(ped.x, ped.y, 7);
                 ped.x = ff.x; ped.y = ff.y;
             } else if (ped.cross) {
-                // mid-road: walk straight to the far sidewalk
                 var c = ped.cross, cdx = c.tx - ped.x, cdy = c.ty - ped.y, cd = len(cdx, cdy) || 1;
                 var csp = ped.speed * 1.15 * cityWeatherSpeedFactor();
                 ped.angle = Math.atan2(cdy, cdx);
                 if (cd <= csp * dt + 2) {
                     ped.x = c.tx; ped.y = c.ty; ped.cross = null;
-                    // adopt the block on the far side and resume the perimeter walk there
                     var nbi = clamp(Math.round(ped.x / CELL), -GRID, GRID);
                     var nbj = clamp(Math.round(ped.y / CELL), -GRID, GRID);
                     var hh = HALF - 12;
@@ -27816,7 +27172,6 @@
                 var pt = pedPoint(ped);
                 ped.x = pt.x; ped.y = pt.y;
                 ped.angle = pt.a + (ped.dir < 0 ? Math.PI : 0);
-                // reaching a corner: 55% chance to cross straight over the road ahead
                 var ePrev = Math.floor(sPrev / (2 * h3));
                 var eNew = Math.floor((((ped.s % per3) + per3) % per3) / (2 * h3));
                 if (eNew !== ePrev && Math.random() < 0.55) {
@@ -27824,7 +27179,6 @@
                     var cty = ped.y + Math.sin(ped.angle) * (CELL - 2 * h3);
                     if (!onBeltway(ctx2, cty) && isLandPos(ctx2, cty)) ped.cross = { tx: ctx2, ty: cty };
                 } else if (Math.random() < dt * 0.07) {
-                    // mid-side jaywalk: step straight off the kerb and across the road
                     var ocx = ped.bi * CELL, ocy = ped.bj * CELL;
                     var ox2 = ped.x - ocx, oy2 = ped.y - ocy;
                     var om = len(ox2, oy2) || 1;
@@ -27847,7 +27201,6 @@
         }
     }
 
-    /* ------------------------- bullets ------------------------- */
 
     function spawnBullet(x, y, angle, speed, from, isShell) {
         var shell = from === 'tank' || !!isShell;
@@ -27865,7 +27218,6 @@
             b.x += b.vx * dt;
             b.y += b.vy * dt;
             var hit = false;
-            // world
             if (pointInBuilding(b.x, b.y)) {
                 var sparks = b.shell ? 12 : 4;
                 for (var s = 0; s < sparks; s++) part(b.x, b.y, rnd(-120, 120), rnd(-120, 120), rnd(0.1, 0.3), rnd(1, b.shell ? 4 : 2), b.shell ? '#ffb347' : '#d8dde5', b.shell && s < 4 ? 'fire' : 'spark');
@@ -27889,7 +27241,6 @@
                     }
                 }
             }
-            // another player's police — shooting them helps that player lose heat
             if (!hit && b.from === 'player' && cityMp.active) {
                 var ownerIds = Object.keys(cityMp.remotes);
                 for (var oi = 0; oi < ownerIds.length && !hit; oi++) {
@@ -27917,7 +27268,6 @@
                     if (ped.state !== 'down' && ped.state !== 'thrown' && len(ped.x - b.x, ped.y - b.y) < 13) { knockPed(ped, true, b.vx, b.vy); hit = true; break; }
                 }
             }
-            // gas station interior: cashier, vending machines, alert
             if (!hit && S.scene === 'wh' && S.wh && S.wh.kind === 'gasstation') {
                 var whg = S.wh;
                 if (whg.cashier && whg.cashier.alive && len(whg.cashier.x - b.x, whg.cashier.y - b.y) < 14) {
@@ -27954,13 +27304,11 @@
                     }
                 }
                 if (!hit && whg.cashier && whg.cashier.alive && !whg.cashier.alerted) {
-                    // shooting something else (walls/counter) alerts the cashier
                     whg.cashier.alerted = true;
                     speak(whg.cashier.name, 'I am calling the police!');
                     try { generateNpdialogue(whg.cashier, { activity: 'working the register', situation: 'urgent', message: 'Someone fired a gun in my store.' }).then(function (line) { if (line) speak(whg.cashier.name, line); }); } catch (e) {}
                 }
             }
-            // bullets smash vending machines: loose change + heat
             if (!hit) {
                 for (var v = 0; v < S.props.length; v++) {
                     var vp = S.props[v];
@@ -28042,7 +27390,6 @@
         return len(px - (ax + vx * t), py - (ay + vy * t));
     }
 
-    // Shooting range: bullets fly over the barrier and knock the peach targets down.
     function updateRangeBullets(dt) {
         var wh = S.wh;
         if (!wh) return;
@@ -28078,7 +27425,6 @@
                     }
                 }
             }
-            // walls and the steel backstop
             if (!hit && (b.x < -hw + 46 || b.x > hw - 46 || b.y < -hh + 46 || b.y > hh - 46)) {
                 for (var s = 0; s < 5; s++) part(b.x, b.y, rnd(-110, 110), rnd(-110, 110), rnd(0.1, 0.28), rnd(1, 2.4), '#ffd0a0', 'spark');
                 playSfx('crash', 0.16, 1.3, 0.2);
@@ -28111,8 +27457,6 @@
         return false;
     }
 
-    // True when (x,y) falls inside a wedge building's chamfered corner — that triangle
-    // is cut away, so it is NOT solid (you can walk into the wedge corner).
     function inWedgeCut(b, x, y) {
         var w = b.wedge;
         if (!w) return false;
@@ -28167,7 +27511,6 @@
         return true;
     }
 
-    /* ------------------------- particles & pickups ------------------------- */
 
     function part(x, y, vx, vy, life, size, color, kind) {
         S.parts.push({ x: x, y: y, vx: vx, vy: vy, life: life, max: life, size: size, color: color, kind: kind || 'spark' });
@@ -28213,8 +27556,8 @@
                 p.vx *= Math.max(0, 1 - 2 * dt);
                 p.vy *= Math.max(0, 1 - 1.5 * dt);
             } else if (p.kind === 'snow') {
-                p.vy = Math.min(p.vy + 16 * dt, 36);                     // gentle terminal fall
-                p.vx += Math.sin(S.time * 1.6 + p.x * 0.02) * 24 * dt;    // sway in the breeze
+                p.vy = Math.min(p.vy + 16 * dt, 36);                     
+                p.vx += Math.sin(S.time * 1.6 + p.x * 0.02) * 24 * dt;    
                 p.vx *= Math.max(0, 1 - 0.5 * dt);
             } else {
                 p.vx *= Math.max(0, 1 - 4.5 * dt);
@@ -28249,7 +27592,6 @@
         }
     }
 
-    /* ------------------------- collisions ------------------------- */
 
     function pushCircle(px, py, r, solidBay) {
         for (var i = 0; i < S.buildings.length; i++) {
@@ -28314,7 +27656,6 @@
         if (car.speed > 180 && speed < car.speed * 0.45) damageCar(car, car.speed * 0.03);
     }
 
-    /* ------------------------- rendering ------------------------- */
 
     function roundPath(c, x, y, w, h, r) {
         r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
@@ -28401,8 +27742,6 @@
         asphalt = ctx.createPattern(c, 'repeat');
     }
 
-    // Smooths a polyline into quadratic curves through the segment midpoints so the
-    // GPS line flows around corners instead of snapping at right angles.
     function routePath(pts) {
         ctx.beginPath();
         if (!pts || pts.length < 2) return;
@@ -28445,7 +27784,6 @@
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
 
-        // crossfade the previous route out so a re-route does not snap
         if (n.old && n.old.length > 1 && n.mix < 1) {
             ctx.strokeStyle = hexRgba(color, 0.4 * (1 - n.mix));
             ctx.lineWidth = 8 / z;
@@ -28453,13 +27791,11 @@
             ctx.stroke();
         }
 
-        // soft glow bed
         ctx.strokeStyle = hexRgba(color, 0.09);
         ctx.lineWidth = 34 / z;
         routePath(pts);
         ctx.stroke();
 
-        // flowing dashes
         ctx.strokeStyle = hexRgba(color, 0.58);
         ctx.lineWidth = 8 / z;
         ctx.setLineDash([22 / z, 17 / z]);
@@ -28469,7 +27805,6 @@
         ctx.setLineDash([]);
         ctx.lineDashOffset = 0;
 
-        // direction chevrons
         var carry = 0, next = 110;
         for (var i = 1; i < pts.length; i++) {
             var ax = pts[i - 1].x, ay = pts[i - 1].y;
@@ -28486,7 +27821,6 @@
             carry += seg;
         }
 
-        // pulse on corners so turns are easy to spot
         for (var c = 1; c < pts.length - 1; c++) {
             var a1 = Math.atan2(pts[c].y - pts[c - 1].y, pts[c].x - pts[c - 1].x);
             var a2 = Math.atan2(pts[c + 1].y - pts[c].y, pts[c + 1].x - pts[c].x);
@@ -28502,13 +27836,11 @@
     }
 
     function drawRailBlock(bl, horiz) {
-        // ballast bed
         ctx.fillStyle = '#221f1a';
         ctx.fillRect(bl.cx - HALF, bl.cy - HALF, HALF * 2, HALF * 2);
         ctx.fillStyle = 'rgba(60,52,42,.5)';
         if (horiz) ctx.fillRect(bl.cx - HALF, bl.cy - 46, HALF * 2, 92);
         else ctx.fillRect(bl.cx - 46, bl.cy - HALF, 92, HALF * 2);
-        // sleepers
         ctx.strokeStyle = '#4a3a2a';
         ctx.lineWidth = 5;
         ctx.beginPath();
@@ -28524,7 +27856,6 @@
             }
         }
         ctx.stroke();
-        // steel rails
         ctx.strokeStyle = 'rgba(205,220,235,.75)';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
@@ -28540,7 +27871,6 @@
             ctx.lineTo(bl.cx + 18, bl.cy + HALF);
         }
         ctx.stroke();
-        // centre rail highlight
         ctx.strokeStyle = 'rgba(255,255,255,.18)';
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -28555,11 +27885,9 @@
         if (bl.district === 'beltway') { drawRailBlock(bl, horiz); return; }
         ctx.fillStyle = '#1c2129';
         ctx.fillRect(bl.cx - HALF, bl.cy - HALF, HALF * 2, HALF * 2);
-        // hard shoulder
         ctx.fillStyle = '#232a33';
         if (horiz) ctx.fillRect(bl.cx - HALF, bl.cy - HALF, HALF * 2, 26);
         else ctx.fillRect(bl.cx - HALF, bl.cy - HALF, 26, HALF * 2);
-        // guard rails on the outer edge
         ctx.strokeStyle = 'rgba(190,210,225,.34)';
         ctx.lineWidth = 5;
         ctx.beginPath();
@@ -28575,7 +27903,6 @@
             ctx.lineTo(bl.cx + HALF - 7, bl.cy + HALF);
         }
         ctx.stroke();
-        // double yellow median + lane dashes
         ctx.strokeStyle = 'rgba(255,209,102,.6)';
         ctx.lineWidth = 4;
         ctx.beginPath();
@@ -28605,23 +27932,19 @@
         ctx.stroke();
         ctx.setLineDash([]);
         
-        // Traffic light poles at intersections
         if (hash(bl.cx / 100, bl.cy / 100) < 0.15) {
             var poleX = horiz ? bl.cx : bl.cx - HALF + 10;
             var poleY = horiz ? bl.cy - HALF + 10 : bl.cy;
             
-            // Pole
             ctx.fillStyle = '#4a5058';
             ctx.fillRect(poleX - 2, poleY, 4, 18);
             
-            // Traffic light housing
             ctx.fillStyle = '#2c323a';
             ctx.fillRect(poleX - 6, poleY - 22, 12, 12);
             ctx.strokeStyle = '#1a1e25';
             ctx.lineWidth = 1;
             ctx.strokeRect(poleX - 6, poleY - 22, 12, 12);
             
-            // Light bulbs (yellow/orange for city)
             ctx.fillStyle = '#ffd166';
             ctx.beginPath();
             ctx.arc(poleX, poleY - 17, 2.2, 0, TAU);
@@ -28633,10 +27956,8 @@
         }
     }
 
-    /* ------------------------- overhead layer: wires + denchu ------------------------- */
 
     function wireStroke(sp, wi, ox, oy) {
-        // one catenary-ish wire of a span; wi: -1 = shadow centre line, 0..3 = power, 4 = telecom bundle
         var p1 = sp.p1, p2 = sp.p2;
         var lift = wi === 4 ? 9 : 0;
         var ax = p1.x + ox, ay = p1.y - p1.hgt + 8 + oy + lift;
@@ -28644,7 +27965,7 @@
         var dx = bx - ax, dy = by - ay;
         var gap = Math.sqrt(dx * dx + dy * dy);
         if (gap < 8) return;
-        var nx = -dy / gap, ny = dx / gap;                  // perpendicular to the span
+        var nx = -dy / gap, ny = dx / gap;                  
         var off = (wi >= 0 && wi < 4) ? (wi - 1.5) * 3.4 : 0;
         var sag = Math.min(gap * 0.05 + 4 + (wi < 0 ? 0 : wi * 1.1), 58);
         ctx.beginPath();
@@ -28653,8 +27974,6 @@
         ctx.stroke();
     }
 
-    // Roof/ground polygon of a wedge building: rect with one chamfered corner.
-    // corner: 0 = bottom-right, 1 = bottom-left, 2 = top-right, 3 = top-left.
     function wedgePoly(X, Y, w, h, corner, c) {
         ctx.beginPath();
         if (corner === 0) {
@@ -28735,18 +28054,15 @@
         var by = roofTop + Math.min(b.h - bh - 6, b.h * 0.55);
         by = clamp(by, roofTop + 4, roofTop + b.h - bh - 4);
         var t = S.time || 0;
-        // roof shadow and steel frame
         ctx.fillStyle = 'rgba(0,0,0,.42)';
         roundPath(ctx, bx + 5, by + 7, bw, bh, 4); ctx.fill();
         ctx.fillStyle = '#0b0f15';
         roundPath(ctx, bx - 4, by - 4, bw + 8, bh + 8, 4); ctx.fill();
-        // light screen with a dark gradient
         var g = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
         g.addColorStop(0, ad.bg);
         g.addColorStop(1, '#080b10');
         ctx.fillStyle = g;
         ctx.fillRect(bx, by, bw, bh);
-        // moving sheen and scanlines
         var sheen = ((t * 0.25 + adIdx * 0.37) % 1);
         var sx = bx - bw * 0.3 + sheen * bw * 1.6;
         ctx.save();
@@ -28756,13 +28072,11 @@
         ctx.fillStyle = 'rgba(0,0,0,.16)';
         for (var sl = by + 2; sl < by + bh; sl += 4) ctx.fillRect(bx, sl, bw, 1);
         ctx.restore();
-        // accent border and top light bar
         ctx.strokeStyle = ad.accent;
         ctx.lineWidth = 2;
         roundPath(ctx, bx + 0.5, by + 0.5, bw - 1, bh - 1, 3); ctx.stroke();
         ctx.fillStyle = ad.accent;
         ctx.fillRect(bx + 6, by - 1, bw - 12, 2.5);
-        // title and caption fitted to the board width
         var titleSize = Math.max(7, Math.min(14, bh * 0.55, (bw - 14) / (ad.title.length * 0.62)));
         ctx.fillStyle = ad.text;
         ctx.font = '900 ' + titleSize.toFixed(1) + 'px ' + FONT;
@@ -28773,7 +28087,6 @@
         ctx.font = '800 ' + subSize.toFixed(1) + 'px ' + FONT;
         ctx.fillText(ad.sub, bx + bw / 2, by + bh * 0.73);
         ctx.textAlign = 'left';
-        // blinking corner lamps
         var blink = Math.sin(t * 4 + adIdx) > 0;
         ctx.fillStyle = blink ? '#ff5a5a' : '#5b2222';
         ctx.beginPath(); ctx.arc(bx + 5, by + 5, 1.8, 0, TAU); ctx.fill();
@@ -28783,17 +28096,14 @@
 
     function drawWedgeBuilding(b, lift) {
         var c = b.wedge.c, X = b.x, Y = b.y, w = b.w, h = b.h;
-        // ground shadow (offset down-right, chamfered)
         ctx.fillStyle = 'rgba(0,0,0,.36)';
         wedgePoly(X + 9, Y + 11, w, h, b.wedge.corner, c);
         ctx.fill();
-        // front (south) facade, stopping at the chamfer
         var fx2 = b.wedge.corner === 0 ? X + w - c : X + w;
         ctx.fillStyle = b.wall;
         ctx.fillRect(X, Y + h - lift, fx2 - X, lift + 1);
         ctx.fillStyle = 'rgba(255,255,255,.05)';
         ctx.fillRect(X, Y + h - lift, fx2 - X, 3);
-        // soft facade shading, trim pillars and floor bands
         var _wg = ctx.createLinearGradient(X, Y + h - lift, X, Y + h);
         _wg.addColorStop(0, 'rgba(255,255,255,.12)');
         _wg.addColorStop(0.55, 'rgba(255,255,255,.03)');
@@ -28805,7 +28115,6 @@
         ctx.fillRect(fx2 - 2, Y + h - lift, 2, lift);
         ctx.fillStyle = 'rgba(0,0,0,.2)';
         for (var _wb = Y + h - lift + 22; _wb < Y + h - 10; _wb += 22) ctx.fillRect(X + 3, _wb, fx2 - X - 6, 1.4);
-        // Don Don Donki facade: blue sign band with bold yellow letters + blue base stripe + penguin
         var sbY = Y + h - lift - 15;
         ctx.fillStyle = '#1d4fa0';
         ctx.fillRect(X + 6, sbY, fx2 - X - 12, 13);
@@ -28825,7 +28134,6 @@
         ctx.beginPath(); ctx.arc(pxx + 2.2, pyy - 3, 1, 0, TAU); ctx.fill();
         ctx.fillStyle = '#ff9d2e';
         ctx.beginPath(); ctx.moveTo(pxx - 2, pyy); ctx.lineTo(pxx + 2, pyy); ctx.lineTo(pxx, pyy + 3); ctx.closePath(); ctx.fill();
-        // the diagonal wedge face on the south side (corners 0 and 1)
         if (b.wedge.corner === 0 || b.wedge.corner === 1) {
             ctx.beginPath();
             if (b.wedge.corner === 0) {
@@ -28844,7 +28152,6 @@
             ctx.fill();
             ctx.fillStyle = 'rgba(0,0,0,.24)';
             ctx.fill();
-            // framed windows on the diagonal face, lit and unlit
             var _dwX = b.wedge.corner === 0 ? X + w - c * 0.62 : X + c * 0.62;
             for (var _dwi = 0; _dwi < 2; _dwi++) {
                 var _dwy = Y + h - lift * (0.35 + _dwi * 0.42) - 4;
@@ -28860,7 +28167,6 @@
                 ctx.fillRect(_dwX - 5, _dwy, 10, 7);
             }
         }
-        // windows along the front facade: frames, lit panes with halo, dark glass otherwise
         if (lift > 12) {
             var _fwW = fx2 - X;
             var wcols = Math.max(2, Math.floor((_fwW - 28) / 42));
@@ -28889,7 +28195,6 @@
                     }
                 }
             }
-            // glass entrance doors at the base
             var _ddX = X + _fwW * 0.5, _ddH = Math.min(lift - 2, 18);
             ctx.fillStyle = 'rgba(8,12,18,.85)';
             ctx.fillRect(_ddX - 11, Y + h - _ddH, 22, _ddH);
@@ -28900,7 +28205,6 @@
             ctx.fillRect(_ddX - 8, Y + h - _ddH + 3, 7, Math.max(0, _ddH - 5));
             ctx.fillRect(_ddX + 1, Y + h - _ddH + 3, 7, Math.max(0, _ddH - 5));
         }
-        // roof slab: chamfered polygon lifted up-screen
         ctx.fillStyle = b.roof;
         wedgePoly(X, Y - lift, w, h, b.wedge.corner, c);
         ctx.fill();
@@ -28910,7 +28214,6 @@
         ctx.stroke();
         ctx.fillStyle = 'rgba(0,0,0,.32)';
         ctx.fillRect(X, Y - lift + h - 4, fx2 - X, 3);
-        // rooftop units, clipped to the roof polygon
         ctx.save();
         wedgePoly(X, Y - lift, w, h, b.wedge.corner, c);
         ctx.clip();
@@ -28933,7 +28236,6 @@
             ctx.lineWidth = 1;
             ctx.strokeRect(un.x + 0.5, un.y - lift + 0.5, un.w - 1, un.h - 1);
         }
-        // roof vents
         for (var _wv = 0; _wv < 3; _wv++) {
             var _wvx = X + 18 + hash((b.seed || 1) + _wv * 6.1, 33) * Math.max(4, w - 44);
             var _wvy = Y - lift + 16 + hash((b.seed || 1) + _wv * 8.7, 39) * Math.max(4, h - 44);
@@ -28949,7 +28251,6 @@
         ctx.lineWidth = 1.5;
         wedgePoly(X + 5, Y - lift + 5, w - 10, h - 10, b.wedge.corner, Math.max(4, c - 5));
         ctx.stroke();
-        // antenna
         if (b.ant) {
             var on = (Math.sin(S.time * 2.4 + b.antX) > 0);
             ctx.fillStyle = on ? '#ff5a5a' : '#5b2222';
@@ -28957,7 +28258,6 @@
             ctx.arc(b.antX, b.antY - lift, 2.2, 0, TAU);
             ctx.fill();
         }
-        // big rooftop sign slab (kept clear of the chamfered corner)
         var sl = X + 26, sr = X + w - 26;
         if (b.wedge.corner === 2) sr = Math.min(sr, X + w - c - 10);
         if (b.wedge.corner === 3) sl = Math.max(sl, X + c + 10);
@@ -29011,14 +28311,12 @@
 
     function drawPole(p) {
         var top = p.y - p.hgt;
-        // grey concrete shaft
         ctx.fillStyle = '#99a1a9';
         ctx.fillRect(p.x - 2.6, top, 5.2, p.hgt);
         ctx.fillStyle = 'rgba(0,0,0,.28)';
         ctx.fillRect(p.x + 0.9, top, 1.7, p.hgt);
         ctx.fillStyle = 'rgba(255,255,255,.13)';
         ctx.fillRect(p.x - 2.6, top, 1.4, p.hgt);
-        // yellow/black hazard bands near the base
         ctx.save();
         ctx.beginPath();
         ctx.rect(p.x - 2.6, p.y - 20, 5.2, 20);
@@ -29036,13 +28334,11 @@
             ctx.fill();
         }
         ctx.restore();
-        // vertical address plate
         ctx.fillStyle = '#dfe4e9';
         ctx.fillRect(p.x - 2.9, p.y - p.hgt * 0.55, 5.8, 10);
         ctx.fillStyle = '#3a4048';
         ctx.fillRect(p.x - 1.8, p.y - p.hgt * 0.55 + 2.5, 3.6, 1.2);
         ctx.fillRect(p.x - 1.8, p.y - p.hgt * 0.55 + 5.5, 3.6, 1.2);
-        // pole-mounted transformer (occasional cylinder)
         if (p.xf) {
             var ty = p.y - p.hgt * 0.74;
             ctx.fillStyle = '#6b737d';
@@ -29058,7 +28354,6 @@
                 ctx.stroke();
             }
         }
-        // horizontal cross-arms (perpendicular to the wire run) + insulators
         var arm = 15;
         ctx.fillStyle = '#7e868f';
         if (p.axis === 'v') {
@@ -29078,7 +28373,6 @@
             ctx.beginPath(); ctx.arc(p.x, top + 15 - arm * 0.68, 1.5, 0, TAU); ctx.fill();
             ctx.beginPath(); ctx.arc(p.x, top + 15 + arm * 0.68, 1.5, 0, TAU); ctx.fill();
         }
-        // cap
         ctx.fillStyle = '#6a7178';
         ctx.fillRect(p.x - 3, top - 2.5, 6, 3);
     }
@@ -29088,7 +28382,6 @@
         var z = S.cam.zoom, vw = W / z, vh = H / z;
         var i, p, sp, wi;
         ctx.save();
-        // overhead layer stays under tall building roofs: punch the roof rects out of the clip
         ctx.beginPath();
         ctx.rect(view.l - 600, view.t - 600, vw + 1200, vh + 1200);
         for (i = 0; i < S.buildings.length; i++) {
@@ -29098,7 +28391,6 @@
             ctx.rect(b.x, b.y - lift, b.w, b.h);
         }
         ctx.clip('evenodd');
-        // 4 thin parallel power lines + 1 thicker bundled telecom cable per span, with sag
         for (i = 0; i < S.wireSpans.length; i++) {
             sp = S.wireSpans[i];
             var mx = (sp.p1.x + sp.p2.x) / 2, my = (sp.p1.y + sp.p2.y) / 2;
@@ -29111,7 +28403,6 @@
                 wireStroke(sp, wi, 0, 0);
             }
         }
-        // service drops to adjacent building edges
         ctx.lineWidth = 1.1;
         for (i = 0; i < S.poles.length; i++) {
             p = S.poles[i];
@@ -29123,7 +28414,6 @@
             ctx.quadraticCurveTo((p.x + p.drop.x) / 2, (p.y - p.hgt + 10 + p.drop.y - 30) / 2 + 7, p.drop.x, p.drop.y - 30);
             ctx.stroke();
         }
-        // the poles themselves
         var _qePole = Math.min(quakeEnv(), 9);
         for (i = 0; i < S.poles.length; i++) {
             p = S.poles[i];
@@ -29223,7 +28513,6 @@
                 ctx.stroke();
             }
         }
-        // fine ripples and shimmering glints layered over the swell
         ctx.strokeStyle = 'rgba(170,225,245,.08)';
         ctx.lineWidth = 1.4;
         var st2 = 76;
@@ -29269,7 +28558,6 @@
         ctx.strokeStyle = 'rgba(226,205,150,.38)';
         ctx.lineWidth = 16;
         ctx.stroke();
-        // animated foam around the coast
         ctx.strokeStyle = 'rgba(170,230,250,.55)';
         ctx.lineWidth = 4;
         ctx.setLineDash([28, 36]);
@@ -29476,7 +28764,6 @@
         ctx.strokeStyle = 'rgba(225,234,246,.32)';
         ctx.lineWidth = 4;
         ctx.stroke();
-        // grand gold inlay rings on the carriageway
         ctx.beginPath();
         ctx.arc(cx, cy, RB_OUTER - 8, 0, TAU);
         ctx.strokeStyle = 'rgba(240,205,120,.42)';
@@ -29528,7 +28815,6 @@
             }
         }
         ctx.restore();
-        // warm curb reflectors around the outer edge
         for (var rc = 0; rc < 24; rc++) {
             var rca = rc * TAU / 24;
             ctx.fillStyle = rc % 2 ? 'rgba(255,214,120,.75)' : 'rgba(255,255,255,.4)';
@@ -29536,7 +28822,6 @@
             ctx.arc(cx + Math.cos(rca) * (RB_OUTER - 3), cy + Math.sin(rca) * (RB_OUTER - 3), 1.6, 0, TAU);
             ctx.fill();
         }
-        // island drop shadow and stepped stone kerb
         ctx.beginPath(); ctx.arc(cx + 5, cy + 7, RB_ISLAND + 5, 0, TAU);
         ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fill();
         ctx.beginPath(); ctx.arc(cx, cy, RB_ISLAND + 3, 0, TAU);
@@ -29544,7 +28829,6 @@
         ctx.strokeStyle = '#7d8ea3'; ctx.lineWidth = 2; ctx.stroke();
         ctx.beginPath(); ctx.arc(cx, cy, RB_ISLAND - 1, 0, TAU);
         ctx.fillStyle = '#242d39'; ctx.fill();
-        // radial paving wedges
         for (var pw = 0; pw < 16; pw++) {
             var pa0 = pw * TAU / 16, pa1 = pa0 + TAU / 16;
             ctx.beginPath();
@@ -29554,13 +28838,11 @@
             ctx.fillStyle = pw % 2 ? 'rgba(255,255,255,.045)' : 'rgba(0,0,0,.16)';
             ctx.fill();
         }
-        // gold trim rings
         ctx.strokeStyle = 'rgba(236,200,124,.55)'; ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.arc(cx, cy, 55, 0, TAU); ctx.stroke();
         ctx.beginPath(); ctx.arc(cx, cy, 29, 0, TAU); ctx.stroke();
         ctx.strokeStyle = 'rgba(190,205,225,.16)'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.arc(cx, cy, RB_ISLAND - 6, 0, TAU); ctx.stroke();
-        // flower beds around the plaza
         var bedA = [0.2, 0.985, 1.77, 2.556, 3.34, 4.127, 4.91, 5.7];
         for (var bd = 0; bd < 8; bd++) {
             var ba = bedA[bd];
@@ -29576,7 +28858,6 @@
                 ctx.beginPath(); ctx.arc(fx2, fy2, 1.5, 0, TAU); ctx.fill();
             }
         }
-        // colourful flag poles ringing the plaza
         var flagCols = ['#5fe7ff', '#ff6f91', '#ffd166', '#7dffb0'];
         for (var fp = 0; fp < 16; fp++) {
             var fpa = fp * TAU / 16 + 0.19;
@@ -29593,7 +28874,6 @@
             ctx.lineTo(fpx - Math.sin(fpa) * 5 * fw - Math.cos(fpa) * 3, fpy + Math.cos(fpa) * 5 * fw - Math.sin(fpa) * 3);
             ctx.closePath(); ctx.fill();
         }
-        // raised fountain basin with animated water
         ctx.beginPath(); ctx.arc(cx, cy, 27, 0, TAU);
         ctx.fillStyle = '#31445c'; ctx.fill();
         ctx.strokeStyle = '#e2be7a'; ctx.lineWidth = 2.5; ctx.stroke();
@@ -29616,7 +28896,6 @@
             ctx.fillStyle = 'rgba(220,248,255,.75)';
             ctx.beginPath(); ctx.arc(cx + Math.cos(ja) * jr, cy + Math.sin(ja) * jr, 1.1, 0, TAU); ctx.fill();
         }
-        // towering golden monument, lifted up-screen like the buildings
         var lift = 44;
         ctx.fillStyle = 'rgba(0,0,0,.4)';
         ctx.beginPath(); ctx.ellipse(cx + 3, cy + 3, 12, 8, 0, 0, TAU); ctx.fill();
@@ -29646,7 +28925,6 @@
         var pulse = 0.75 + Math.sin(rt * 2.2) * 0.25;
         ctx.fillStyle = 'rgba(255,236,170,' + (0.55 + pulse * 0.4).toFixed(2) + ')';
         ctx.beginPath(); ctx.arc(cx, cy - lift - 5, 3.6, 0, TAU); ctx.fill();
-        // pulsing gold ring and light glows make the spawn plaza glow at night
         ctx.beginPath(); ctx.arc(cx, cy, 31 + Math.sin(rt * 2.2) * 2, 0, TAU);
         ctx.strokeStyle = 'rgba(255,224,150,' + (0.18 + pulse * 0.16).toFixed(2) + ')';
         ctx.lineWidth = 1.5; ctx.stroke();
@@ -29661,7 +28939,6 @@
         var vw = W / z, vh = H / z;
         var view = { l: S.cam.x - vw / 2, t: S.cam.y - vh / 2, r: S.cam.x + vw / 2, b: S.cam.y + vh / 2 };
         
-        // Night sky: deep navy gradient with fixed stars and a moon
         var skyGrad = ctx.createLinearGradient(0, 0, 0, H / 2);
         skyGrad.addColorStop(0, '#04060c');
         skyGrad.addColorStop(0.5, '#0a1020');
@@ -29681,7 +28958,6 @@
         }
         ctx.globalAlpha = 1;
 
-        // Moon
         if (S.time > 0) {
             var moonX = view.l + vw * 0.75 + Math.sin(S.time * 0.3) * 40;
             var moonY = view.t + vh * 0.22 + Math.cos(S.time * 0.2) * 30;
@@ -29699,13 +28975,11 @@
             ctx.beginPath(); ctx.arc(moonX + 6, moonY + 5, 2.6, 0, TAU); ctx.fill();
         }
 
-        // open water around the island, then the island land (everything else clipped to it)
         drawWater(view);
         ctx.save();
         traceIslandPath(ctx);
         ctx.clip();
 
-        // Road surface
         ctx.fillStyle = asphalt || '#0a0d13';
         var roadShade = ctx.createLinearGradient(view.l - 4, view.t - 4, view.l - 4, view.b + 4);
         roadShade.addColorStop(0, '#0a0d12');
@@ -29721,13 +28995,11 @@
             bl = S.blocks[i];
             if (bl.cx < view.l - HALF - 60 || bl.cx > view.r + HALF + 60 || bl.cy < view.t - HALF - 60 || bl.cy > view.b + HALF + 60) continue;
             if (bl.type === 'hwy') { drawHighwayBlock(bl); continue; }
-            // sidewalk plate, tinted by district
             ctx.fillStyle = '#141920';
             ctx.fillRect(bl.cx - HALF, bl.cy - HALF, HALF * 2, HALF * 2);
             ctx.strokeStyle = hexRgba(DISTRICT_ACCENT[bl.district] || '#96aabe', 0.2);
             ctx.lineWidth = 1;
             ctx.strokeRect(bl.cx - HALF + 0.5, bl.cy - HALF + 0.5, HALF * 2 - 1, HALF * 2 - 1);
-            // rounded kerb corners at junctions
             var _cr = 14;
             ctx.fillStyle = 'rgba(6,9,14,.96)';
             for (var _cn = 0; _cn < 4; _cn++) {
@@ -29747,11 +29019,9 @@
                 ctx.closePath();
                 ctx.fill();
             }
-            // interior
             if (bl.type === 'park') {
                 ctx.fillStyle = '#0c1811';
                 ctx.fillRect(bl.cx - inner, bl.cy - inner, inner * 2, inner * 2);
-                // subtle mowing stripes on the lawn
                 ctx.fillStyle = 'rgba(255,255,255,.025)';
                 for (var _psx = bl.cx - inner + 14; _psx < bl.cx + inner - 10; _psx += 28) {
                     ctx.fillRect(_psx, bl.cy - inner, 14, inner * 2);
@@ -29767,7 +29037,6 @@
                     ctx.strokeStyle = 'rgba(120,200,230,.16)';
                     ctx.lineWidth = 2;
                     ctx.stroke();
-                    // gentle pond ripples
                     ctx.strokeStyle = 'rgba(160,220,240,.15)';
                     ctx.lineWidth = 1.5;
                     for (var _pwi = 0; _pwi < 2; _pwi++) {
@@ -29777,7 +29046,6 @@
                         ctx.stroke();
                     }
                 }
-                // flower clusters in the park grass
                 for (var _pfI = 0; _pfI < 14; _pfI++) {
                     var _pfx = bl.cx + (hash(bl.seed + _pfI * 2.7, 61) - 0.5) * (inner * 1.8);
                     var _pfy = bl.cy + (hash(bl.seed + _pfI * 3.9, 67) - 0.5) * (inner * 1.8);
@@ -29820,11 +29088,9 @@
             } else {
                 ctx.fillStyle = DISTRICT_GROUND[bl.district] || '#10141b';
                 ctx.fillRect(bl.cx - inner, bl.cy - inner, inner * 2, inner * 2);
-                // a district-coloured kerb line keeps every neighbourhood readable
                 ctx.strokeStyle = hexRgba(DISTRICT_ACCENT[bl.district] || '#96aabe', 0.16);
                 ctx.lineWidth = 3;
                 ctx.strokeRect(bl.cx - inner + 2, bl.cy - inner + 2, inner * 2 - 4, inner * 2 - 4);
-                // street trees along the sidewalk kerb
                 for (var _stI = 0; _stI < 6; _stI++) {
                     if (hash(bl.seed * 31.7 + _stI * 3.3, 17.1) > 0.55) continue;
                     var _tside = _stI % 4;
@@ -29846,7 +29112,6 @@
             }
         }
 
-        // lane dashes
         ctx.strokeStyle = 'rgba(222,204,150,.22)';
         ctx.lineWidth = 2;
         ctx.setLineDash([26, 24]);
@@ -29878,7 +29143,6 @@
         }
         ctx.setLineDash([]);
 
-        // manhole covers on the asphalt
         for (var mxi = k0; mxi <= k1; mxi++) {
             for (var myi = j0; myi <= j1; myi++) {
                 var mh1 = hash(mxi * 5.1 + 3.7, myi * 7.3 + 1.9);
@@ -29903,7 +29167,6 @@
             }
         }
 
-        // darker asphalt repair patches
         for (var pxi = k0; pxi <= k1; pxi++) {
             for (var pyi = j0; pyi <= j1; pyi++) {
                 var ph2 = hash(pxi * 4.7 + 9.1, pyi * 6.3 + 2.7);
@@ -29931,7 +29194,6 @@
             }
         }
 
-        // crosswalks
         ctx.fillStyle = 'rgba(235,240,245,.2)';
         for (var ix = k0; ix <= k1; ix++) {
             for (var iy = j0; iy <= j1; iy++) {
@@ -29945,7 +29207,6 @@
                     ctx.fillRect(cx - ROAD / 2 + 6, cy + off, 8, 11);
                     ctx.fillRect(cx + ROAD / 2 - 14, cy + off, 8, 11);
                 }
-                // stop bars on each approach
                 ctx.fillStyle = 'rgba(235,240,245,.16)';
                 ctx.fillRect(cx - ROAD / 2 + 6, cy - 4, 12, 8);
                 ctx.fillRect(cx + ROAD / 2 - 18, cy - 4, 12, 8);
@@ -29957,7 +29218,6 @@
         drawRoundabout(view);
         drawQuakeCracks(view);
 
-        // streetlight pools — the main warm light at night
         var _slGlows = [];
         for (var lx = k0; lx <= k1; lx++) {
             for (var ly = j0; ly <= j1; ly++) {
@@ -29968,7 +29228,6 @@
         }
         if (_slGlows.length) drawGlowBatch(_slGlows);
 
-        // coastal blocks are sandy beach (no buildings or roads there)
         var cb0 = Math.floor(view.l / CELL) - 1, cb1 = Math.ceil(view.r / CELL) + 1;
         var cd0 = Math.floor(view.t / CELL) - 1, cd1 = Math.ceil(view.b / CELL) + 1;
         for (var cbx = cb0; cbx <= cb1; cbx++) {
@@ -29988,7 +29247,6 @@
                     var shy = cy - CELL / 2 + hash(cbx + sb * 5.3, cby + sb * 2.9) * CELL;
                     ctx.fillRect(shx, shy, 3, 2);
                 }
-                // beach umbrellas, towels and palm trees
                 for (var bi2 = 0; bi2 < 4; bi2++) {
                     var bh2 = hash(cbx * 3.7 + bi2 * 2.3, cby * 4.1 + bi2 * 1.9);
                     var bxx = cx - CELL / 2 + hash(cbx + bi2 * 5.1, cby + bi2 * 2.7) * CELL;
@@ -30031,10 +29289,8 @@
             }
         }
 
-        // ground shadows for utility poles and wires (under everything dynamic)
         drawPoleShadows(view);
 
-        // live route to the current job
         drawNavRoute();
 
         drawWedgeOpenGround(view);
@@ -30043,13 +29299,11 @@
         drawRemotePlayers(true);
         if (_playerOccluded) drawPlayerFoot();
 
-        // buildings — extruded GTA2-style blocks with lit facades
         for (i = 0; i < S.buildings.length; i++) {
             b = S.buildings[i];
             var lift = Math.min(165, (b.hgt || 24) * 0.8);
             if (b.x + b.w < view.l - 60 || b.x > view.r + 60 || b.y + b.h < view.t - 60 - lift || b.y > view.b + 60) continue;
             if (b.wedge) { drawWedgeBuilding(b, lift); continue; }
-            // ground shadow, softer and wider
             var _bg = b._grads;
             if (!_bg) {
                 var shG = ctx.createLinearGradient(b.x + 6, b.y + b.h + 4, b.x + 6, b.y + b.h + 18);
@@ -30069,7 +29323,6 @@
             }
             ctx.fillStyle = _bg.sh;
             ctx.fillRect(b.x + 6, b.y + b.h + 4, b.w + 8, 16);
-            // right side face gives the block real volume
             ctx.fillStyle = _bg.side;
             ctx.beginPath();
             ctx.moveTo(b.x + b.w, b.y - lift);
@@ -30080,7 +29333,6 @@
             ctx.fill();
             ctx.fillStyle = 'rgba(255,255,255,.08)';
             ctx.fillRect(b.x + b.w, b.y + b.h - lift, 1.5, lift);
-            // tiny lit windows on the side face
             if (lift > 24) {
                 for (var _sr = 0; _sr < 3; _sr++) {
                     if (hash((b.seed || 1) + _sr * 4.7, 59) < 0.45) continue;
@@ -30089,7 +29341,6 @@
                     ctx.fillRect(b.x + b.w + 2, _sy, 4, 3.4);
                 }
             }
-            // front facade with vertical gradient
             ctx.fillStyle = b.wall;
             ctx.fillRect(b.x, b.y + b.h - lift, b.w, lift + 1);
             ctx.fillStyle = _bg.wall;
@@ -30098,7 +29349,6 @@
             ctx.fillRect(b.x, b.y + b.h - lift, b.w, 3);
             ctx.fillStyle = 'rgba(0,0,0,.18)';
             ctx.fillRect(b.x, b.y + b.h - 4, b.w, 4);
-            // facade trim pillars and cached facade layout
             ctx.fillStyle = hexRgba(b.trim, 0.35);
             ctx.fillRect(b.x, b.y + b.h - lift, 2, lift);
             ctx.fillRect(b.x + b.w - 2, b.y + b.h - lift, 2, lift);
@@ -30158,7 +29408,6 @@
                 ctx.fillStyle = 'rgba(0,0,0,.14)';
                 for (var _sidingY = b.y + b.h - lift + 12; _sidingY < b.y + b.h - 8; _sidingY += 9) ctx.fillRect(b.x + 2, _sidingY, b.w - 4, 1);
             }
-            // windows: dark frames, lit panes with soft halo, dark glass for unlit rooms
             for (var wi = 0; wi < fx.wins.length; wi++) {
                 var win = fx.wins[wi];
                 ctx.fillStyle = 'rgba(6,10,16,.8)';
@@ -30190,7 +29439,6 @@
                     ctx.stroke();
                 }
             }
-            // entrance door
             if (lift > 10 && b.kind !== 'house') {
                 var _eDoorH = Math.min(lift - 2, 20);
                 var _eDoorX = b.x + b.w * (0.34 + hash((b.seed || 1) + 3.1, 51) * 0.32);
@@ -30215,7 +29463,6 @@
                 ctx.fillStyle = 'rgba(255,214,140,.35)';
                 ctx.beginPath(); ctx.arc(_eHouseX + 8, b.y + b.h - 11, 3.4, 0, TAU); ctx.fill();
             }
-            // glowing shopfront display windows beside the door
             if (lift > 26 && (b.kind === 'shop' || b.kind === 'restaurant' || b.kind === 'casino' || b.kind === 'bar')) {
                 var _swW = Math.min(34, (b.w - 34) / 3);
                 var _swH = Math.min(lift - 6, 16);
@@ -30238,7 +29485,6 @@
                     ctx.fillRect(_sxg - 36, _syg - 26, 72, 52);
                 }
             }
-            // neon sign above the storefront
             if (b.neon && lift > 40) {
                 var _nw = Math.min(b.w - 24, 62);
                 var _nx2 = b.x + (b.w - _nw) / 2;
@@ -30252,7 +29498,6 @@
                 ctx.fillRect(_nx2 + 4, _ny2 + 4, _nw - 8, 2);
                 drawGlow(_nx2 + _nw / 2, _ny2 + 5, Math.min(100, _nw * 1.5), b.neon, 0.24);
             }
-            // roof slab, lifted up the screen
             ctx.fillStyle = b.roof;
             ctx.fillRect(b.x, b.y - lift, b.w, b.h);
             ctx.fillStyle = _bg.roof;
@@ -30277,7 +29522,6 @@
                 ctx.lineWidth = 1;
                 ctx.strokeRect(un.x + 0.5, un.y - lift + 0.5, un.w - 1, un.h - 1);
             }
-            // roof parapet, ridge and vents
             ctx.strokeStyle = 'rgba(255,255,255,.07)';
             ctx.lineWidth = 1;
             ctx.strokeRect(b.x + 5.5, b.y - lift + 5.5, b.w - 11, b.h - 11);
@@ -30379,7 +29623,6 @@
 
         if (S.anim && S.anim.type === 'enterBuilding') drawBuildingEntryDoor(S.anim);
 
-        // park trees and benches
         for (i = 0; i < S.trees.length; i++) {
             var tr = S.trees[i];
             if (tr.x < view.l - 80 || tr.x > view.r + 80 || tr.y < view.t - 80 || tr.y > view.b + 80) continue;
@@ -30391,7 +29634,6 @@
             ctx.beginPath();
             ctx.arc(tr.x, tr.y, tr.r, 0, TAU);
             ctx.fill();
-            // leafy lobes in the canopy
             ctx.fillStyle = tr.shade > 0.5 ? '#245233' : '#1f472c';
             ctx.beginPath();
             ctx.arc(tr.x - tr.r * 0.22, tr.y - tr.r * 0.18, tr.r * 0.72, 0, TAU);
@@ -30555,7 +29797,6 @@
                 for (var _bb = 0; _bb < 4; _bb++) ctx.fillRect(-pr.w / 2 + 6 + _bb * (pr.w - 16) / 3, pr.h / 2 - 3, 2.5, 2);
                 drawGlow(0, 0, Math.max(pr.w, 90), '#ffd166', 0.18);
             } else if (pr.kind === 'megaboard') {
-                // giant animated LED screen (Times Square style)
                 ctx.fillStyle = 'rgba(0,0,0,.45)';
                 ctx.fillRect(-pr.w / 2 + 4, -pr.h / 2 + 6, pr.w, pr.h + 8);
                 ctx.fillStyle = '#0a0d12';
@@ -30564,17 +29805,14 @@
                 var _mbc = ['#ff3b6b', '#3bd9ff', '#ffd166', '#7dffb0', '#b388ff'][Math.floor((_mbt * 2) % 5)];
                 ctx.fillStyle = _mbc;
                 ctx.fillRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
-                // scanlines
                 ctx.fillStyle = 'rgba(0,0,0,.18)';
                 for (var _sl = 0; _sl < pr.h; _sl += 4) ctx.fillRect(-pr.w / 2, -pr.h / 2 + _sl, pr.w, 1);
-                // animated band
                 ctx.fillStyle = 'rgba(255,255,255,.35)';
                 var _band = ((_mbt * 40) % (pr.w + 40)) - 20;
                 ctx.fillRect(_band - 12, -pr.h / 2, 24, pr.h);
                 ctx.strokeStyle = 'rgba(255,255,255,.6)';
                 ctx.lineWidth = 2;
                 ctx.strokeRect(-pr.w / 2 + 1, -pr.h / 2 + 1, pr.w - 2, pr.h - 2);
-                // text lines
                 ctx.fillStyle = 'rgba(255,255,255,.85)';
                 ctx.font = '900 ' + Math.max(10, Math.floor(pr.h * 0.22)) + 'px ' + FONT;
                 ctx.textAlign = 'center';
@@ -30598,7 +29836,6 @@
                 var _na = 0.18 + Math.sin((S.time || 0) * 3 + pr.x) * 0.08;
                 drawGlow(0, 0, Math.max(pr.w, 40), _nc, _na);
             } else if (pr.kind === 'target_sign') {
-                // red bullseye sign in front of the shooting range door
                 ctx.fillStyle = '#3a1010';
                 roundPath(ctx, -pr.w / 2, -pr.h / 2, pr.w, pr.h, 6);
                 ctx.fill();
@@ -30625,7 +29862,6 @@
                     ctx.moveTo(-pr.w / 2 + 3, -2); ctx.lineTo(0, 3); ctx.lineTo(pr.w / 2 - 3, -4);
                     ctx.stroke();
                 } else {
-                    // glass front with rows of drinks, glowing sign strip at the bottom
                     ctx.fillStyle = 'rgba(200,232,250,.88)';
                     ctx.fillRect(-pr.w / 2 + 3, -pr.h / 2 + 3, pr.w - 6, pr.h * 0.58);
                     for (var vr = 0; vr < 3; vr++) {
@@ -30639,7 +29875,6 @@
                     drawGlow(pr.x, pr.y, 95, VEND_GLOWS[pr.vc || 0], 0.26);
                 }
             } else if (pr.kind === 'lantern') {
-                // catenary string with glowing paper lanterns (drawn in local, rotated coords)
                 ctx.strokeStyle = 'rgba(40,32,24,.9)';
                 ctx.lineWidth = 1.5;
                 ctx.beginPath();
@@ -30650,7 +29885,7 @@
                 for (var li = 0; li <= ln; li++) {
                     var t = li / ln;
                     var lx = -pr.w / 2 + pr.w * t;
-                    var ly = 2 * (1 - t) * t * 18;      // quadratic bezier sag
+                    var ly = 2 * (1 - t) * t * 18;      
                     var warm = 0.75 + 0.25 * Math.sin(S.time * 2.2 + li * 1.7 + pr.x);
                     drawGlow(lx, ly + 8, 26, '#ffb37a', 0.14 * warm + 0.05);
                     ctx.fillStyle = 'rgba(255,150,80,' + (0.88 * warm).toFixed(2) + ')';
@@ -30660,7 +29895,6 @@
                     ctx.fillRect(lx - 3, ly + 14, 6, 2);
                 }
             } else if (pr.kind === 'stall') {
-                // yatai food stall: cart body, striped awning, hanging lantern, battery packs
                 ctx.fillStyle = '#5a2a1e';
                 roundPath(ctx, -pr.w / 2, -pr.h / 2 + 7, pr.w, pr.h - 7, 3); ctx.fill();
                 ctx.fillStyle = '#7a3a28';
@@ -30669,7 +29903,6 @@
                 }
                 ctx.fillStyle = '#3a1a12';
                 ctx.fillRect(-pr.w / 2 + 2, -pr.h / 2 + 8, pr.w - 4, 2);
-                // striped awning with scalloped edge
                 for (var si = 0; si < 5; si++) {
                     ctx.fillStyle = si % 2 ? '#f7efe2' : '#c0392b';
                     ctx.fillRect(-pr.w / 2 + si * (pr.w / 5), -pr.h / 2 - 1, pr.w / 5, 8);
@@ -30683,14 +29916,12 @@
                 ctx.strokeStyle = 'rgba(30,24,18,.9)';
                 ctx.lineWidth = 1;
                 ctx.beginPath(); ctx.moveTo(pr.w / 2 - 5, -pr.h / 2 + 8); ctx.lineTo(pr.w / 2 - 5, -pr.h / 2 + 12); ctx.stroke();
-                // seller behind the counter
                 ctx.fillStyle = '#f2e6d0';
                 ctx.beginPath(); ctx.arc(2, -pr.h / 2 + 2, 3.2, 0, TAU); ctx.fill();
                 ctx.fillStyle = '#2a2a3a';
                 ctx.fillRect(0, -pr.h / 2 + 5, 5, 6);
                 ctx.fillStyle = '#e8e0d0';
                 ctx.fillRect(0.5, -pr.h / 2 + 7, 4, 4);
-                // battery packs on the counter
                 for (var bp = 0; bp < 3; bp++) {
                     var bx = -pr.w / 2 + 6 + bp * 9;
                     ctx.fillStyle = '#2a3a4a';
@@ -30700,13 +29931,11 @@
                     ctx.fillStyle = '#ffd166';
                     ctx.fillRect(bx + 5, -pr.h / 2 + 12, 1, 2);
                 }
-                // hanging lantern
                 var stw = 0.75 + 0.25 * Math.sin(S.time * 2.6 + pr.y);
                 ctx.fillStyle = 'rgba(255,160,90,' + (0.9 * stw).toFixed(2) + ')';
                 ctx.beginPath(); ctx.ellipse(pr.w / 2 - 5, -pr.h / 2 + 15, 3, 4, 0, 0, TAU); ctx.fill();
                 drawGlow(0, -2, 55, '#ffb37a', 0.13);
             } else if (pr.kind === 'gasstation') {
-                // simple gas station: canopy + pumps
                 ctx.fillStyle = '#3a4a5a';
                 ctx.fillRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
                 ctx.fillStyle = '#5a7a5a';
@@ -30731,14 +29960,12 @@
             ctx.restore();
         }
 
-        // zoo animals roaming inside their enclosures
         for (i = 0; i < S.zooAnimals.length; i++) {
             var za = S.zooAnimals[i];
             if (za.x < view.l - 80 || za.x > view.r + 80 || za.y < view.t - 80 || za.y > view.b + 80) continue;
             drawZooAnimal(za);
         }
 
-        // neon signs
         var _neonGlows = [];
         for (i = 0; i < S.buildings.length; i++) {
             b = S.buildings[i];
@@ -30754,7 +29981,6 @@
         }
         if (_neonGlows.length) drawGlowBatch(_neonGlows);
 
-        // floating shop icons above every tailor and barber shop
         for (i = 0; i < S.buildings.length; i++) {
             b = S.buildings[i];
             if (b.kind !== 'tailor' && b.kind !== 'barber') continue;
@@ -30810,7 +30036,6 @@
             ctx.restore();
         }
 
-        // floating target icon above the shooting range
         for (i = 0; i < S.buildings.length; i++) {
             b = S.buildings[i];
             if (b.kind !== 'shooting') continue;
@@ -30844,11 +30069,9 @@
                         var _a = _tsprog - _cd + 1;
                         if (_a <= 0) continue;
                         if (_a > 1) _a = 1;
-                        // water color with subtle variation
                         var _blue = 120 + Math.floor(Math.sin(_ci * 0.7 + _cj * 0.5 + S.time * 1.3) * 25);
                         ctx.fillStyle = 'rgba(20, ' + _blue + ', 200, ' + (0.45 * _a).toFixed(3) + ')';
                         ctx.fillRect(_ci * CELL, _cj * CELL, CELL, CELL);
-                        // foam at the wave front
                         if (_cd > _tsprog - 1.2 && _cd <= _tsprog + 0.2) {
                             ctx.fillStyle = 'rgba(220,240,255,' + (0.5 * _a).toFixed(3) + ')';
                             ctx.fillRect(_ci * CELL, _cj * CELL, CELL, CELL);
@@ -30859,7 +30082,6 @@
             }
         }
 
-        // skid marks
         if (S.skids.length) {
             ctx.lineCap = 'round';
             for (i = 0; i < S.skids.length; i++) {
@@ -30869,14 +30091,12 @@
                 if (!inView(sk.x1, sk.y1, 120)) continue;
                 var skFade = 1 - skAge / 10;
                 var skWidth = (sk.w || 4) * (0.55 + 0.45 * skFade);
-                // soft rubber dust edge
                 ctx.strokeStyle = 'rgba(28,24,22,' + (0.11 * skFade).toFixed(3) + ')';
                 ctx.lineWidth = skWidth + 2;
                 ctx.beginPath();
                 ctx.moveTo(sk.x1, sk.y1);
                 ctx.lineTo(sk.x2, sk.y2);
                 ctx.stroke();
-                // dark rubber core
                 ctx.strokeStyle = 'rgba(5,6,8,' + (0.48 * skFade).toFixed(3) + ')';
                 ctx.lineWidth = skWidth;
                 ctx.beginPath();
@@ -30887,7 +30107,6 @@
             ctx.lineCap = 'butt';
         }
 
-        // mission marker
         if (S.mission) drawMissionMarker(view);
         if (S.heist) drawHeistMarker(view);
         if (S.waypoint) {
@@ -30905,7 +30124,6 @@
             ctx.restore();
         }
 
-        // phone store icon
         for (i = 0; i < S.buildings.length; i++) {
             b = S.buildings[i];
             if (b.kind !== 'phone_store') continue;
@@ -30929,32 +30147,27 @@
             ctx.restore();
         }
 
-        // pickups (only near the camera)
         for (i = 0; i < S.pickups.length; i++) {
             var pk3 = S.pickups[i];
             if (pk3.x < view.l - 60 || pk3.x > view.r + 60 || pk3.y < view.t - 60 || pk3.y > view.b + 60) continue;
             drawPickup(pk3);
         }
 
-        // peds (only near the camera)
         for (i = 0; i < S.peds.length; i++) {
             var pd3 = S.peds[i];
             if (pd3.x < view.l - 90 || pd3.x > view.r + 90 || pd3.y < view.t - 90 || pd3.y > view.b + 90) continue;
             drawPed(pd3);
         }
 
-        // police on foot (only near the camera)
         for (i = 0; i < S.footCops.length; i++) {
             var fc = S.footCops[i];
             if (!fc || fc.x < view.l - 90 || fc.x > view.r + 90 || fc.y < view.t - 90 || fc.y > view.b + 90) continue;
             drawFootCop(fc);
         }
 
-        // player climbing into a car is drawn under the car body so the roof hides them
         var _enterInCar = !!(S.anim && S.anim.type === 'enter' && S.anim.phase === 2);
         if (_enterInCar && !S.player.car && !cityMp.rideId && !S.trainRide && !_playerOccluded) drawPlayerFoot();
 
-        // cars — only near the camera (helis and boats are drawn above the water after the island clip)
         for (i = 0; i < S.cars.length; i++) {
             var dc = S.cars[i];
             if (dc.x < view.l - 140 || dc.x > view.r + 140 || dc.y < view.t - 140 || dc.y > view.b + 140) continue;
@@ -30962,7 +30175,6 @@
             drawCar(dc);
         }
 
-        // Vespera Beltway train, stations and car crossings
         if (S.train) {
             for (var tci = 0; tci < 3; tci++) {
                 var tt = ((S.train.t - tci * 120) % TRAIN_PERIM + TRAIN_PERIM) % TRAIN_PERIM;
@@ -30971,31 +30183,21 @@
                 ctx.save();
                 ctx.translate(tp.x, tp.y);
                 ctx.rotate(tp.ang);
-                // shadow
                 ctx.fillStyle = 'rgba(0,0,0,.35)';
                 ctx.beginPath(); ctx.ellipse(0, 0, 58, 18, 0, 0, TAU); ctx.fill();
-                // body
                 var body = tci === 0 ? '#e6edf5' : '#b8c4d2';
                 ctx.fillStyle = body;
                 roundPath(ctx, -55, -15, 110, 30, 6); ctx.fill();
-                // roof
                 ctx.fillStyle = 'rgba(255,255,255,.18)';
                 roundPath(ctx, -53, -15, 106, 8, 4); ctx.fill();
-                // red belt stripe
                 ctx.fillStyle = '#e04b3a'; ctx.fillRect(-55, -2.5, 110, 5);
-                // windows
                 ctx.fillStyle = '#1b2c3f';
                 for (var twi = -46; twi <= 30; twi += 16) { ctx.fillRect(twi, -9, 11, 18); ctx.fillStyle = 'rgba(120,180,230,.35)'; ctx.fillRect(twi + 1, -8, 9, 16); ctx.fillStyle = '#1b2c3f'; }
-                // door line on lead car
                 if (tci === 0) { ctx.strokeStyle = 'rgba(20,30,40,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-8, -15); ctx.lineTo(-8, 15); ctx.stroke(); }
-                // wheels
                 ctx.fillStyle = '#1a1f26';
                 for (var wxi = -40; wxi <= 40; wxi += 26) { ctx.beginPath(); ctx.arc(wxi, -17, 4.5, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(wxi, 17, 4.5, 0, TAU); ctx.fill(); }
-                // coupler to next car
                 if (tci < 2) { ctx.fillStyle = '#6a7585'; ctx.fillRect(52, -3, 6, 6); }
-                // outline
                 ctx.strokeStyle = '#16202c'; ctx.lineWidth = 1.6; roundPath(ctx, -55, -15, 110, 30, 6); ctx.stroke();
-                // headlights (lead car front)
                 if (tci === 0) {
                     ctx.fillStyle = '#fff5c2';
                     ctx.beginPath(); ctx.arc(52, -8, 3.5, 0, TAU); ctx.fill();
@@ -31003,7 +30205,6 @@
                     ctx.fillStyle = 'rgba(255,245,194,.25)';
                     ctx.beginPath(); ctx.arc(62, 0, 12, 0, TAU); ctx.fill();
                 }
-                // tail light (last car rear)
                 if (tci === 2) {
                     ctx.fillStyle = '#ff4040';
                     ctx.beginPath(); ctx.arc(-52, -8, 2.5, 0, TAU); ctx.fill();
@@ -31018,35 +30219,30 @@
             ctx.save();
             ctx.translate(stn.x, stn.y);
             ctx.rotate(tsi * Math.PI / 2);
-            // platform deck with tactile edge
             ctx.fillStyle = '#8b95a3';
             roundPath(ctx, -140, 24, 280, 46, 4); ctx.fill();
             ctx.fillStyle = '#e8edf3';
             roundPath(ctx, -138, 28, 276, 16, 2); ctx.fill();
             ctx.fillStyle = '#ffd166';
             ctx.fillRect(-138, 24, 276, 4);
-            // canopy pillars and roof
             ctx.fillStyle = '#39434f';
             for (var spi = -110; spi <= 110; spi += 55) ctx.fillRect(spi - 2, 44, 4, 28);
             ctx.fillStyle = '#232c36';
             roundPath(ctx, -114, 70, 228, 12, 3); ctx.fill();
             ctx.fillStyle = '#3d4a59';
             roundPath(ctx, -114, 70, 228, 4, 2); ctx.fill();
-            // benches
             ctx.fillStyle = '#6d4c33';
             ctx.fillRect(-78, 50, 34, 7);
             ctx.fillRect(44, 50, 34, 7);
             ctx.fillStyle = '#4b3322';
             ctx.fillRect(-72, 57, 4, 8); ctx.fillRect(-54, 57, 4, 8);
             ctx.fillRect(50, 57, 4, 8); ctx.fillRect(68, 57, 4, 8);
-            // ticket machine
             ctx.fillStyle = '#1f6fd1';
             roundPath(ctx, 88, 40, 22, 30, 3); ctx.fill();
             ctx.fillStyle = '#d7ecff';
             ctx.fillRect(92, 44, 14, 10);
             ctx.fillStyle = '#ffd166';
             ctx.fillRect(92, 58, 14, 4);
-            // hanging station sign
             ctx.fillStyle = '#121a24';
             roundPath(ctx, -74, 34, 148, 18, 4); ctx.fill();
             ctx.strokeStyle = 'rgba(255,209,102,.55)'; ctx.lineWidth = 1; ctx.stroke();
@@ -31067,7 +30263,6 @@
             for (var cxs = 0; cxs < 2; cxs++) {
                 var ctp = trainPoint((cxi + (cxs ? 0.28 : 0.72)) * TRAIN_SIDE);
                 if (ctp.x < view.l - 100 || ctp.x > view.r + 100 || ctp.y < view.t - 100 || ctp.y > view.b + 100) continue;
-                // gate down if a train is near
                 var gateDown = false;
                 if (S.train) {
                     for (var gti = 0; gti < 3; gti++) {
@@ -31077,18 +30272,15 @@
                     }
                 }
                 ctx.save(); ctx.translate(ctp.x, ctp.y); ctx.rotate(ctp.ang);
-                // road surface
                 ctx.fillStyle = 'rgba(225,230,238,.85)'; ctx.fillRect(-16, -42, 32, 84);
                 ctx.fillStyle = '#1c2129';
                 for (var ckd = -36; ckd < 40; ckd += 16) ctx.fillRect(-16, ckd, 32, 7);
                 ctx.fillStyle = '#ffd166'; ctx.fillRect(-3, -42, 6, 84);
-                // gate posts
                 ctx.fillStyle = '#d9dee6';
                 ctx.fillRect(-26, -46, 6, 14);
                 ctx.fillRect(20, -46, 6, 14);
                 ctx.fillRect(-26, 32, 6, 14);
                 ctx.fillRect(20, 32, 6, 14);
-                // gate arms
                 if (gateDown) {
                     ctx.fillStyle = '#e04b3a';
                     ctx.fillRect(-46, -6, 92, 5);
@@ -31104,18 +30296,13 @@
                 ctx.restore();
             }
         }
-        // public-city ghost drivers
         drawRemotePlayers();
-        // other players' shared taxis
         drawRemoteTaxis();
-        // other players' police / officers / choppers / tanks (visual only)
         drawRemoteUnits();
 
-        // player on foot (a passenger is inside someone else's car)
         if (!S.player.car && !cityMp.rideId && !S.trainRide && !_playerOccluded && !_enterInCar) drawPlayerFoot();
         if (S.anim && S.anim.type === 'arrest') drawArrestAnim(S.anim);
 
-        // bullets (only near the camera)
         for (i = 0; i < S.bullets.length; i++) {
             var bu = S.bullets[i];
             if (!inView(bu.x, bu.y, 60)) continue;
@@ -31184,7 +30371,6 @@
             }
         }
 
-        // particles (only what's near the camera)
         for (i = 0; i < S.parts.length; i++) {
             var pa = S.parts[i];
             if (pa.x < view.l - 60 || pa.x > view.r + 60 || pa.y < view.t - 60 || pa.y > view.b + 60) continue;
@@ -31273,7 +30459,6 @@
                 ctx.fillText(pa.text, pa.x, pa.y);
                 ctx.restore();
             } else if (pa.kind === 'snow') {
-                // tumbling snowflake
                 ctx.save();
                 ctx.translate(pa.x, pa.y);
                 ctx.rotate(Math.sin(S.time * 1.4 + pa.x * 0.05) * 0.8);
@@ -31364,7 +30549,6 @@
             ctx.restore();
         }
 
-        // overhead layer: power lines + denchu above characters/vehicles, under roofs and UI
         drawOverhead(view);
         ctx.restore();
         drawShoreline();
@@ -31479,7 +30663,6 @@
     }
 
     function drawScooterBody(ped) {
-        // mobility scooter, drawn under the rider in local walking space
         ctx.fillStyle = 'rgba(0,0,0,.35)';
         ctx.beginPath();
         ctx.ellipse(0, 3.4, 9, 4, 0, 0, TAU);
@@ -31565,8 +30748,6 @@
             ctx.stroke();
             ctx.restore();
         }
-        // The city runs most of the time at a wide zoom where the walked sprite
-        // is a dozen pixels tall: draw a cheap silhouette instead of the full body.
         if (!ped._spriteRendering && S.cam.zoom < 0.8) { drawPedLite(ped); return; }
         if (!ped._spriteRendering && ped.state !== 'thrown' && ped.state !== 'down' && !ped.scooter) {
             var _strideQ = Math.round(Math.sin(ped.anim) * 2) * 2;
@@ -31666,7 +30847,6 @@
             ctx.beginPath();
             ctx.ellipse(2, 4, 11, 6.4, 0, 0, TAU);
             ctx.fill();
-            // sprawled legs
             ctx.strokeStyle = pants;
             ctx.lineWidth = 2.7;
             ctx.lineCap = 'round';
@@ -31676,7 +30856,6 @@
             ctx.moveTo(-1, 2.2);
             ctx.lineTo(-9, 5.2);
             ctx.stroke();
-            // jacket and shoulders
             ctx.fillStyle = ped.color;
             ctx.beginPath();
             ctx.ellipse(0, 0, 8.4, 5.2, 0, 0, TAU);
@@ -31688,7 +30867,6 @@
             ctx.beginPath();
             ctx.ellipse(-0.7, -1.3, 5.6, 2, 0, 0, TAU);
             ctx.fill();
-            // arm flung back
             ctx.strokeStyle = ped.color;
             ctx.lineWidth = 2.3;
             ctx.beginPath();
@@ -31699,7 +30877,6 @@
             ctx.beginPath();
             ctx.arc(5.7, 7.3, 1.4, 0, TAU);
             ctx.fill();
-            // head
             ctx.fillStyle = skin;
             ctx.beginPath();
             ctx.arc(8, 0, 3.5, 0, TAU);
@@ -31709,9 +30886,7 @@
             ctx.arc(7.4, 0, 3.1, Math.PI * 0.52, Math.PI * 1.48);
             ctx.fill();
             if (ped.bag) {
-                // draw different bag types: schoolbag, courier bag, briefcase
                 if (ped.bagType === 'briefcase') {
-                    // briefcase - rectangle with handle
                     ctx.fillStyle = '#4a5568';
                     roundPath(ctx, -4.5, -5.8, 4, 3.8, 0.5);
                     ctx.fill();
@@ -31722,7 +30897,6 @@
                     roundPath(ctx, -4.2, -5.5, 3.4, 3.2, 0.3);
                     ctx.fill();
                 } else if (ped.bagType === 'courier') {
-                    // courier bag - rounded backpack style
                     ctx.fillStyle = '#202833';
                     roundPath(ctx, -4.5, -6.2, 4.5, 3.4, 1);
                     ctx.fill();
@@ -31733,14 +30907,12 @@
                     roundPath(ctx, -4.2, -5.9, 4.2, 3.1, 0.8);
                     ctx.fill();
                 } else {
-                    // schoolbag - rectangle with buckles
                     ctx.fillStyle = '#202833';
                     roundPath(ctx, -4.2, -6.2, 4.2, 3.4, 1);
                     ctx.fill();
                     ctx.strokeStyle = '#0c1118';
                     ctx.lineWidth = 1;
                     ctx.stroke();
-                    // buckle strap
                     ctx.strokeStyle = '#a3d9ff';
                     ctx.lineWidth = 1.2;
                     ctx.beginPath();
@@ -31764,7 +30936,6 @@
         ctx.ellipse(1.5, 3.8, 8.2, 4.6, 0, 0, TAU);
         ctx.fill();
         if (ped.scooter) drawScooterBody(ped);
-        // back leg and shoe
         ctx.strokeStyle = pants;
         ctx.lineWidth = 2.7;
         ctx.lineCap = 'round';
@@ -31778,7 +30949,6 @@
         ctx.moveTo(-2.8 + stride, -5.7);
         ctx.lineTo(-0.7 + stride, -5.7);
         ctx.stroke();
-        // front leg and shoe
         ctx.strokeStyle = pants;
         ctx.lineWidth = 2.7;
         ctx.beginPath();
@@ -31791,7 +30961,6 @@
         ctx.moveTo(-2.8 - stride, 5.7);
         ctx.lineTo(-0.7 - stride, 5.7);
         ctx.stroke();
-        // jacket
         ctx.fillStyle = ped.color;
         roundPath(ctx, -6.2, -4.6, 11.4, 9.2, 3.5);
         ctx.fill();
@@ -31804,7 +30973,6 @@
         ctx.fillStyle = 'rgba(0,0,0,.2)';
         roundPath(ctx, -5.2, 2.7, 8.4, 1.4, 0.7);
         ctx.fill();
-        // collar and centre seam
         ctx.fillStyle = skin;
         ctx.beginPath();
         ctx.arc(4.1, 0, 1.55, 0, TAU);
@@ -31816,9 +30984,7 @@
         ctx.lineTo(-4.8, 0);
         ctx.stroke();
         if (ped.bag) {
-            // draw different bag types: schoolbag, courier bag, briefcase
             if (ped.bagType === 'briefcase') {
-                // briefcase - rectangle with handle
                 ctx.strokeStyle = '#4a5568';
                 ctx.lineWidth = 1.3;
                 ctx.beginPath();
@@ -31831,7 +30997,6 @@
                 ctx.strokeStyle = '#2d3748';
                 ctx.lineWidth = 1;
                 ctx.stroke();
-                // briefcase handle
                 ctx.strokeStyle = '#e2e8f0';
                 ctx.lineWidth = 1.5;
                 ctx.beginPath();
@@ -31839,7 +31004,6 @@
                 ctx.lineTo(-2.5, -0.8);
                 ctx.stroke();
             } else if (ped.bagType === 'courier') {
-                // courier bag - rounded backpack style
                 ctx.strokeStyle = '#10151c';
                 ctx.lineWidth = 1.3;
                 ctx.beginPath();
@@ -31853,7 +31017,6 @@
                 ctx.lineWidth = 0.7;
                 ctx.stroke();
             } else {
-                // schoolbag - rectangle with buckles
                 ctx.strokeStyle = '#10151c';
                 ctx.lineWidth = 1.3;
                 ctx.beginPath();
@@ -31866,7 +31029,6 @@
                 ctx.strokeStyle = 'rgba(140,165,190,.35)';
                 ctx.lineWidth = 0.7;
                 ctx.stroke();
-                // buckle strap
                 ctx.strokeStyle = '#a3d9ff';
                 ctx.lineWidth = 1.2;
                 ctx.beginPath();
@@ -31879,7 +31041,6 @@
                 ctx.stroke();
             }
         }
-        // arms and hands
         ctx.strokeStyle = ped.color;
         ctx.lineWidth = 2.35;
         ctx.beginPath();
@@ -31895,7 +31056,6 @@
         ctx.beginPath();
         ctx.arc(3.1 - stride * 0.5, 6.25, 1.35, 0, TAU);
         ctx.fill();
-        // head, neck and hair
         ctx.fillStyle = skin;
         ctx.beginPath();
         ctx.arc(5.6, 0, 3.45, 0, TAU);
@@ -31944,8 +31104,6 @@
         ctx.restore();
     }
 
-    /* Low-zoom pedestrian: five fills instead of the full ~25-op body. Keeps the
-       jacket, skin and hair colours so the crowd still reads as people. */
     function drawPedLite(ped) {
         var skin = ped.skin || '#d8a67c';
         var hair = ped.hair || '#2a1d15';
@@ -32018,7 +31176,6 @@
         ctx.fill();
         ctx.rotate(c.angle);
         var stride = Math.sin(c.anim) * 3.6;
-        // legs
         ctx.strokeStyle = '#0d1625';
         ctx.lineWidth = 3;
         ctx.lineCap = 'round';
@@ -32036,7 +31193,6 @@
         ctx.moveTo(-2.8 - stride, 5.5);
         ctx.lineTo(-0.6 - stride, 5.5);
         ctx.stroke();
-        // duty vest
         ctx.fillStyle = c.swat ? '#262626' : '#1d3354';
         roundPath(ctx, -6.3, -4.7, 11.5, 9.4, 3.2);
         ctx.fill();
@@ -32049,13 +31205,11 @@
         ctx.fillStyle = 'rgba(255,255,255,.13)';
         roundPath(ctx, -5, -3.7, 2, 5.4, 0.8);
         ctx.fill();
-        // belt and buckle
         ctx.fillStyle = '#080d15';
         roundPath(ctx, -3.8, -4.8, 2.3, 9.6, 0.8);
         ctx.fill();
         ctx.fillStyle = '#d7b45a';
         ctx.fillRect(-3.5, -0.8, 1.7, 1.7);
-        // badge and shoulder radio
         ctx.fillStyle = '#f0c96a';
         ctx.beginPath();
         ctx.arc(2.3, -1.5, 1.15, 0, TAU);
@@ -32069,11 +31223,9 @@
         ctx.moveTo(1.5, -5.8);
         ctx.lineTo(1.5, -7.2);
         ctx.stroke();
-        // holstered sidearm
         ctx.fillStyle = '#080d13';
         roundPath(ctx, -4.4, 3.8, 3.2, 2.2, 0.7);
         ctx.fill();
-        // arms and hands
         ctx.strokeStyle = '#1d3354';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
@@ -32089,7 +31241,6 @@
         ctx.beginPath();
         ctx.arc(3.3 - stride * 0.45, 6.2, 1.35, 0, TAU);
         ctx.fill();
-        // head under peaked cap
         ctx.fillStyle = '#e2b48c';
         ctx.beginPath();
         ctx.arc(5.3, 0, 3.35, 0, TAU);
@@ -32116,7 +31267,6 @@
         var T4 = 1.3, T10 = 2.86;
         if (a.showGuard) drawFootCop({ x: a.gx, y: a.gy, angle: a.gang, anim: a.ganim, swat: false });
         if (a.showLead) drawFootCop({ x: a.lx, y: a.ly, angle: a.lang, anim: a.lanim, swat: false });
-        // handcuff click flash
         if (tt >= T4 && tt < T4 + 0.34 && !a.thumpDone) {
             var k = (tt - T4) / 0.34;
             drawGlow(a.hx, a.hy, 34 * (0.6 + k * 0.6), '#cfe6ff', 0.55 * (1 - k));
@@ -32129,7 +31279,6 @@
             ctx.stroke();
             ctx.restore();
         }
-        // door shut thump
         if (tt >= T10 && tt < T10 + 0.34) {
             var k2 = (tt - T10) / 0.34;
             var dxr = C.x + a.nx * ((C.h || 24) * 0.5 + 8), dyr = C.y + a.ny * ((C.h || 24) * 0.5 + 8);
@@ -32271,7 +31420,6 @@
         var _run = p.runBlend || 0;
         var _legMv = Math.max(_mv, S.anim ? 1 : 0);
         var stride = Math.sin(p.footAnim) * (4 + _run * 1.7) * _legMv;
-        // legs and boots
         ctx.strokeStyle = o.pants;
         ctx.lineWidth = 3;
         ctx.lineCap = 'round';
@@ -32289,10 +31437,8 @@
         ctx.moveTo(-2.8 - stride, 6);
         ctx.lineTo(-0.6 - stride, 6);
         ctx.stroke();
-        // body bob and sprint lean (torso, arms and head move over the planted legs)
         ctx.save();
         ctx.translate(_run * 1.9 + Math.sin(p.footAnim * 2) * _mv * 0.7, Math.sin(p.footAnim) * _mv * (0.55 + _run * 0.45));
-        // jacket
         ctx.fillStyle = o.jacket;
         roundPath(ctx, -6.4, -4.8, 11.8, 9.6, 3.4);
         ctx.fill();
@@ -32305,7 +31451,6 @@
         ctx.fillStyle = o.trim;
         roundPath(ctx, -5.4, 3.1, 7.6, 1.5, 0.7);
         ctx.fill();
-        // zip and collar
         ctx.strokeStyle = 'rgba(7,28,36,.65)';
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -32317,7 +31462,6 @@
         ctx.arc(4.1, 0, 1.5, 0, TAU);
         ctx.fill();
         if (p.arrestPose === 1) {
-            // cuffed arms behind the back
             var _cuffGl = 0.5 + Math.sin(S.time * 9) * 0.5;
             ctx.strokeStyle = o.jacket;
             ctx.lineWidth = 2.5;
@@ -32356,7 +31500,6 @@
             ctx.arc(-8.9 + _cuffGl * 0.8, -2.9, 0.7, 0, TAU);
             ctx.fill();
         } else if (p.arrestPose === 2) {
-            // hands raised
             var _upWob = Math.sin(S.time * 11) * 0.5;
             ctx.strokeStyle = o.jacket;
             ctx.lineWidth = 2.5;
@@ -32384,7 +31527,6 @@
             ctx.lineWidth = 2.5;
             ctx.lineCap = 'round';
             if (_hact === 'sleep') {
-                // arms tucked under the blanket
             } else if (_hact === 'wardrobe') {
                 var _wl = Math.sin(clamp(_hu / 0.8, 0, 1) * Math.PI);
                 var _whx = 2.5 + _wl * 2.2;
@@ -32465,7 +31607,6 @@
                 }
             }
         } else {
-        // left arm (comes forward to support the gun while firing, swings while walking)
         var gunKick = p.fireKick || 0;
         var sup = clamp(gunKick * 1.05, 0, 1);
         var reloadP = p.reload > 0 ? clamp(1 - p.reload / 0.95, 0, 1) : 0;
@@ -32490,7 +31631,6 @@
             ctx.arc(lhx + 0.1, lhy + 0.1, 1.4, 0, TAU);
             ctx.fill();
         }
-        // gun arm with recoil, walk swing and reload pose
         var gunBack = gunKick * 4.4 - _swing * 0.7;
         var gunRot = -gunKick * 0.34 - _rTilt * 0.74;
         ctx.save();
@@ -32577,7 +31717,6 @@
             ctx.restore();
         }
         }
-        // head with dark hair
         ctx.fillStyle = sc;
         ctx.beginPath();
         ctx.arc(5.6, 0, 3.5, 0, TAU);
@@ -32667,7 +31806,6 @@
         }
     }
 
-    // a plane only climbs once it has speed; at a standstill it sits on the ground
     function climbOf(c) {
         var sp = Math.abs(c.speed || 0);
         return clamp((sp - 120) / 900, 0, 1);
@@ -32682,11 +31820,9 @@
         var fx = Math.cos(h.angle), fy = Math.sin(h.angle);
         var cross = vx * fy - vy * fx;
         var bank = clamp(cross / 320, -0.5, 0.5);
-        // soft glow on the ground when flying low
         var lx = S.hidden ? S.lastSeen.x : playerX();
         var ly = S.hidden ? S.lastSeen.y : playerY();
         if (len(lx - h.x, ly - h.y) < 950) drawGlow(lx, ly, 110, '#cfe6ff', 0.13);
-        // ground shadow, far and big when airborne, small and tight when landed
         var shx = 8 + alt * 50 - vx * 0.05;
         var shy = 12 + alt * 110 - vy * 0.05;
         ctx.fillStyle = 'rgba(0,0,0,.22)';
@@ -32697,7 +31833,6 @@
         ctx.beginPath();
         ctx.ellipse(h.x + shx - 3, h.y + shy - 5, 34 - alt * 6, 10 - alt * 2, 0, 0, TAU);
         ctx.fill();
-        // wing-tip vortex streaks when fast
         if (spd > 700) {
             ctx.save();
             ctx.globalAlpha = 0.35;
@@ -32714,7 +31849,6 @@
         ctx.save();
         ctx.translate(h.x, h.y + bob - alt * 24);
         ctx.rotate(h.angle + bank * 0.6);
-        // ---- wings (drawn first, fuselage sits on top) ----
         ctx.fillStyle = '#93a6b8';
         ctx.beginPath();
         ctx.moveTo(10, -42);
@@ -32728,21 +31862,18 @@
         ctx.strokeStyle = '#5f7080';
         ctx.lineWidth = 1.2;
         ctx.stroke();
-        // wing shading + tip stripes
         ctx.fillStyle = 'rgba(40,54,68,.28)';
         roundPath(ctx, 11, -40, 7, 80, 3);
         ctx.fill();
         ctx.fillStyle = '#e84d6a';
         ctx.fillRect(9, -42, 4, 12);
         ctx.fillRect(9, 30, 4, 12);
-        // wing struts
         ctx.strokeStyle = '#5f7080';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.moveTo(6, -20); ctx.lineTo(4, -7);
         ctx.moveTo(6, 20); ctx.lineTo(4, 7);
         ctx.stroke();
-        // ---- fuselage ----
         ctx.fillStyle = '#eef3f9';
         ctx.beginPath();
         ctx.moveTo(44, 0);
@@ -32757,7 +31888,6 @@
         ctx.strokeStyle = '#8fa2b4';
         ctx.lineWidth = 1.2;
         ctx.stroke();
-        // belly shading
         ctx.fillStyle = 'rgba(90,110,130,.25)';
         ctx.beginPath();
         ctx.moveTo(-38, 4);
@@ -32767,7 +31897,6 @@
         ctx.quadraticCurveTo(-28, 10, -38, 4);
         ctx.closePath();
         ctx.fill();
-        // racing stripe along the side
         ctx.fillStyle = '#e84d6a';
         ctx.beginPath();
         ctx.moveTo(-40, -2.2);
@@ -32783,7 +31912,6 @@
         ctx.lineTo(-40, 0.4);
         ctx.closePath();
         ctx.fill();
-        // passenger windows
         ctx.fillStyle = '#22384c';
         for (var wn = 0; wn < 4; wn++) {
             roundPath(ctx, -18 + wn * 9, -5.4, 7, 3.4, 1.6);
@@ -32791,14 +31919,12 @@
             roundPath(ctx, -18 + wn * 9, 2, 7, 3.4, 1.6);
             ctx.fill();
         }
-        // panel lines
         ctx.strokeStyle = 'rgba(90,110,130,.4)';
         ctx.lineWidth = 0.8;
         ctx.beginPath();
         ctx.moveTo(-26, -7); ctx.lineTo(-26, 7);
         ctx.moveTo(28, -8); ctx.lineTo(28, 8);
         ctx.stroke();
-        // ---- tail fin + tail wings ----
         ctx.fillStyle = '#c3d2e0';
         ctx.beginPath();
         ctx.moveTo(-30, 0);
@@ -32823,7 +31949,6 @@
         ctx.fill();
         ctx.strokeStyle = '#8fa2b4';
         ctx.stroke();
-        // ---- cockpit glass ----
         ctx.fillStyle = '#141f2b';
         roundPath(ctx, 8, -8, 22, 16, 7);
         ctx.fill();
@@ -32844,7 +31969,6 @@
         ctx.moveTo(9, -6);
         ctx.lineTo(9, 6);
         ctx.stroke();
-        // ---- nose + spinning propeller ----
         ctx.fillStyle = '#d5e0ea';
         ctx.beginPath();
         ctx.arc(44, 0, 5.5, 0, TAU);
@@ -32877,11 +32001,9 @@
         ctx.beginPath();
         ctx.arc(47, 0, 1.6, 0, TAU);
         ctx.fill();
-        // exhaust stubs
         ctx.fillStyle = '#5f7080';
         ctx.fillRect(36, -9.5, 5, 2.2);
         ctx.fillRect(36, 7.3, 5, 2.2);
-        // landing gear when low
         if (alt < 0.35) {
             ctx.strokeStyle = '#5f7080';
             ctx.lineWidth = 2.2;
@@ -32898,7 +32020,6 @@
                 ctx.fill();
             });
         }
-        // nav lights: red left, green right, white tail (blink)
         var fl = Math.sin(S.time * 8) > 0;
         ctx.fillStyle = fl ? '#ff4d6d' : '#7a2436';
         ctx.beginPath(); ctx.arc(10, -43, 2.4, 0, TAU); ctx.fill();
@@ -32914,14 +32035,12 @@
         var vx = h.vx || 0, vy = h.vy || 0;
         var spd = len(vx, vy);
         var bob = Math.sin(S.time * 3.1 + (h.orbit || 0)) * (1.4 + (1 - alt) * 1.4);
-        // banking roll from velocity vs heading
         var fx = Math.cos(h.angle), fy = Math.sin(h.angle);
         var cross = vx * fy - vy * fx;
         var bank = clamp(cross / 260, -0.42, 0.42);
         var lx = S.hidden ? S.lastSeen.x : playerX();
         var ly = S.hidden ? S.lastSeen.y : playerY();
         if (len(lx - h.x, ly - h.y) < 950) drawGlow(lx, ly, 96, '#cfe6ff', 0.15);
-        // soft ground shadow (tight when landed, far + big when airborne), lags behind
         var shx = 6 + alt * 30 - vx * 0.06;
         var shy = 10 + alt * 78 - vy * 0.06;
         ctx.fillStyle = 'rgba(0,0,0,.2)';
@@ -32932,7 +32051,6 @@
         ctx.beginPath();
         ctx.ellipse(h.x + shx - 2, h.y + shy - 4, 24 - alt * 3, 11 - alt, 0, 0, TAU);
         ctx.fill();
-        // rotor wash ring on ground
         if (alt > 0.25) {
             ctx.save();
             ctx.globalAlpha = 0.18 * alt;
@@ -32951,7 +32069,6 @@
         ctx.save();
         ctx.translate(h.x, h.y + bob - alt * 16);
         ctx.rotate(h.angle + bank * 0.55);
-        // tail boom tapering into the hull
         ctx.fillStyle = '#2a3340';
         ctx.beginPath();
         ctx.moveTo(-24, -6);
@@ -32963,7 +32080,6 @@
         ctx.strokeStyle = '#111821';
         ctx.lineWidth = 1;
         ctx.stroke();
-        // horizontal stabilizer and fin
         ctx.fillStyle = '#3c4856';
         ctx.beginPath();
         ctx.moveTo(-50, 0);
@@ -32977,7 +32093,6 @@
         ctx.strokeStyle = '#141b24';
         ctx.lineWidth = 0.8;
         ctx.strokeRect(-63, -9, 7, 18);
-        // spinning tail rotor (faster, blurred)
         ctx.save();
         ctx.translate(-60, 0);
         ctx.rotate(h.rotor * 2.6);
@@ -32998,7 +32113,6 @@
         ctx.fill();
         ctx.restore();
         ctx.globalAlpha = 1;
-        // main hull
         ctx.fillStyle = '#e8eff7';
         ctx.beginPath();
         ctx.moveTo(-25, -7);
@@ -33013,7 +32127,6 @@
         ctx.strokeStyle = '#9aa9b8';
         ctx.lineWidth = 1.1;
         ctx.stroke();
-        // belly shading and rear engine deck
         ctx.fillStyle = 'rgba(40,54,68,.3)';
         roundPath(ctx, -22, 6.5, 33, 5, 2.5);
         ctx.fill();
@@ -33023,7 +32136,6 @@
         ctx.strokeStyle = 'rgba(70,90,110,.35)';
         ctx.lineWidth = 0.8;
         ctx.stroke();
-        // cockpit glass with frame and reflection
         ctx.fillStyle = '#17232f';
         roundPath(ctx, 3, -9.5, 20, 19, 7);
         ctx.fill();
@@ -33044,7 +32156,6 @@
         ctx.moveTo(5, -6);
         ctx.lineTo(5, 6);
         ctx.stroke();
-        // doors, police stripe and handles
         ctx.strokeStyle = 'rgba(90,108,126,.7)';
         ctx.lineWidth = 0.9;
         ctx.beginPath();
@@ -33061,7 +32172,6 @@
         ctx.fillStyle = '#253b56';
         ctx.fillRect(-3, -12.5, 2.4, 1.4);
         ctx.fillRect(-3, 11.1, 2.4, 1.4);
-        // skids and struts (bounce with engine)
         var skidBob = Math.sin(S.time * 14 + (h.orbit || 0)) * 0.6;
         ctx.strokeStyle = '#7f8e9d';
         ctx.lineWidth = 2.6;
@@ -33083,7 +32193,6 @@
         ctx.moveTo(9, 12);
         ctx.lineTo(9, 18 + skidBob);
         ctx.stroke();
-        // nose searchlight (sweeping beam)
         var sweep = Math.sin(S.time * 1.7 + (h.orbit || 0)) * 0.35;
         ctx.fillStyle = '#d9e6f0';
         ctx.beginPath();
@@ -33093,7 +32202,6 @@
         ctx.beginPath();
         ctx.arc(25, 0, 1.2, 0, TAU);
         ctx.fill();
-        // searchlight beam cone on ground
         ctx.save();
         ctx.globalAlpha = 0.16;
         ctx.fillStyle = '#fff2c7';
@@ -33105,7 +32213,6 @@
         ctx.closePath();
         ctx.fill();
         ctx.restore();
-        // rotor disc and blades (motion blur)
         ctx.globalAlpha = 0.16;
         ctx.fillStyle = '#9fd0ff';
         ctx.beginPath();
@@ -33131,12 +32238,10 @@
         ctx.arc(0, 0, 2.2, 0, TAU);
         ctx.fill();
         ctx.globalAlpha = 1;
-        // rotating beacon lights on top
         var be = h.beacon || S.time * 3.6;
         drawGlow(-4, -10, 14, Math.sin(be) > 0 ? '#ff4d6d' : '#4d8dff', 0.6);
         drawGlow(4, -10, 14, Math.sin(be) > 0 ? '#4d8dff' : '#ff4d6d', 0.6);
         ctx.restore();
-        // muzzle flash for police/player heli
         var mt = h.muzzleT || (h === S.player.car ? (S.player.muzzleT || 0) : 0);
         if (mt > 0) {
             var ma = h.muzzleAng || h.angle;
@@ -33160,7 +32265,6 @@
             ctx.globalCompositeOperation = 'source-over';
             ctx.restore();
         }
-        // siren beacons (existing)
         var fl = Math.sin(S.time * 16) > 0;
         drawGlow(h.x - 6, h.y + bob, 30, fl ? '#ff4d6d' : '#4d8dff', 0.5);
         drawGlow(h.x + 6, h.y + bob, 30, fl ? '#4d8dff' : '#ff4d6d', 0.5);
@@ -33273,7 +32377,6 @@
             ctx.restore();
         }
         if (!car.dead) {
-            // every car throws a soft headlight beam and red tail glow at night
             var hfx = Math.cos(car.angle), hfy = Math.sin(car.angle);
             var _carGlows = [];
             if (car.lights && car.lights !== 'stock') _carGlows.push([car.x, car.y, car === S.player.car ? 62 : 46, _lightCol, car === S.player.car ? 0.22 : 0.11]);
@@ -33347,7 +32450,6 @@
         ctx.ellipse(2, 4, L / 2 + 1, Wd / 2 + 1, 0, 0, TAU);
         ctx.fill();
         if (car.dead) {
-            // burnt shell with exposed wheels and a cracked glasshouse
             ctx.fillStyle = '#080a0b';
             for (var ds = -1; ds <= 1; ds += 2) {
                 for (var da = 0; da < 2; da++) {
@@ -33393,7 +32495,6 @@
             ctx.restore();
             return;
         }
-        // soft headlight cones on the road
         if (!car.tank && style !== 'motorcycle' && !(car.kind === 'parked' && car.driver !== 'ai')) {
             var _beamLen = cityWeatherBad() ? 150 : 98;
             var _bm = car._beamGrad;
@@ -33414,7 +32515,6 @@
             ctx.fill();
         }
         if (car.tank) {
-            // track units with visible road wheels
             ctx.fillStyle = '#11150e';
             roundPath(ctx, -L / 2, -Wd / 2 - 3, L, 7.5, 2.5);
             ctx.fill();
@@ -33439,7 +32539,6 @@
                 ctx.arc(tw, Wd / 2 + 0.4, 2.4, 0, TAU);
                 ctx.fill();
             }
-            // hull
             ctx.fillStyle = '#68714d';
             roundPath(ctx, -L / 2 + 2, -Wd / 2 + 4, L - 4, Wd - 8, 3.5);
             ctx.fill();
@@ -33451,7 +32550,6 @@
             ctx.fill();
             roundPath(ctx, -L / 2 + 8, Wd / 2 - 12, L - 16, 5, 2);
             ctx.fill();
-            // camouflage and stowage
             ctx.fillStyle = 'rgba(38,45,27,.8)';
             ctx.beginPath();
             ctx.ellipse(-L * 0.23, -5, L * 0.13, 3.8, 0.2, 0, TAU);
@@ -33463,7 +32561,6 @@
             ctx.strokeStyle = 'rgba(0,0,0,.4)';
             ctx.lineWidth = 0.8;
             ctx.stroke();
-            // turret and long barrel
             ctx.save();
             ctx.rotate((car.turret || car.angle) - car.angle);
             ctx.fillStyle = 'rgba(0,0,0,.3)';
@@ -33505,7 +32602,6 @@
             ctx.lineTo(-11, 10);
             ctx.stroke();
             ctx.restore();
-            // headlights and tail lamps
             ctx.fillStyle = '#ffe9b0';
             ctx.fillRect(L / 2 - 8, -Wd / 2 + 6, 3, 5);
             ctx.fillRect(L / 2 - 8, Wd / 2 - 11, 3, 5);
@@ -33516,7 +32612,6 @@
             return;
         }
         if (style === 'motorcycle') {
-            // two wheels, a slim frame and a rider leaning into the bars
             ctx.fillStyle = '#070b0f';
             roundPath(ctx, -L * 0.43, -2.1, 8, 4.2, 2);
             ctx.fill();
@@ -33540,7 +32635,6 @@
             ctx.moveTo(L * 0.2, -5.4);
             ctx.lineTo(L * 0.2, 5.4);
             ctx.stroke();
-            // rider
             ctx.fillStyle = '#202a36';
             roundPath(ctx, -5.5, -4.2, 10, 8.4, 3.2);
             ctx.fill();
@@ -33651,7 +32745,6 @@
             ctx.restore();
             return;
         }
-        // tyres at the corners, partly hidden by the shell
         var _wheelTurn = (car === S.player.car) ? (car.steer || 0) * 0.55 : 0;
         var _wi = cityCustomWheelInfo(car.wheel);
         for (var side = -1; side <= 1; side += 2) {
@@ -33689,14 +32782,12 @@
                 ctx.restore();
             }
         }
-        // tapered body shell
         ctx.fillStyle = car.color;
         carBodyPath(L, Wd);
         ctx.fill();
         ctx.strokeStyle = 'rgba(4,7,11,.8)';
         ctx.lineWidth = 1.15;
         ctx.stroke();
-        // bumpers and side shading
         ctx.fillStyle = 'rgba(0,0,0,.28)';
         roundPath(ctx, L / 2 - 2.6, -Wd / 2 + 3.5, 3.2, Wd - 7, 1.4);
         ctx.fill();
@@ -33708,7 +32799,6 @@
         ctx.fillStyle = 'rgba(0,0,0,.22)';
         roundPath(ctx, -L * 0.39, Wd / 2 - 4.6, L * 0.72, 2.2, 1);
         ctx.fill();
-        // glasshouse with a body-coloured roof, windshield and rear glass
         var cab = carCabin(style, L, Wd);
         var _tint = car.tint || 'none';
         var _glassCol = _tint === 'limo' ? '#020408' : (_tint === 'dark' ? '#05090e' : (_tint === 'light' ? 'rgba(14,24,34,.86)' : '#0a1119'));
@@ -33729,7 +32819,6 @@
         ctx.fillStyle = 'rgba(0,0,0,.2)';
         roundPath(ctx, roofBack + 1, Wd / 2 - cab.inset - 3.9, roofFront - roofBack - 2, 1.5, 0.7);
         ctx.fill();
-        // windshield reflection
         ctx.fillStyle = 'rgba(142,205,235,' + (_tint === 'limo' ? '0.10' : (_tint === 'dark' ? '0.16' : '0.24')) + ')';
         roundPath(ctx, roofFront + 0.3, -Wd / 2 + cab.inset + 1.6, 1.8, Wd - cab.inset * 2 - 3.2, 0.8);
         ctx.fill();
@@ -33758,7 +32847,6 @@
             ctx.lineTo(roofFront - 1, Wd / 2 - cab.inset - 3.2);
             ctx.stroke();
         }
-        // panel seams, handles and mirrors
         ctx.strokeStyle = 'rgba(0,0,0,.3)';
         ctx.lineWidth = 0.8;
         ctx.beginPath();
@@ -33776,7 +32864,6 @@
         ctx.fillStyle = car.color;
         ctx.fillRect(cab.front + 1.5, -Wd / 2 - 2.6, 2.6, 1.1);
         ctx.fillRect(cab.front + 1.5, Wd / 2 + 1.5, 2.6, 1.1);
-        // hood and boot creases
         ctx.strokeStyle = 'rgba(0,0,0,.18)';
         ctx.lineWidth = 0.7;
         ctx.beginPath();
@@ -33785,7 +32872,6 @@
         ctx.moveTo(cab.back - 4.8, -Wd / 2 + 4);
         ctx.lineTo(cab.back - 4.8, Wd / 2 - 4);
         ctx.stroke();
-        // pickups, trucks and buses get their own rear bodywork
         if (style === 'pickup') {
             ctx.fillStyle = 'rgba(4,9,13,.72)';
             roundPath(ctx, -L / 2 + 3, -Wd / 2 + 5, Math.max(7, cab.back - (-L / 2 + 3) - 3), Wd - 10, 2);
@@ -33820,7 +32906,6 @@
             ctx.fill();
             ctx.fillStyle = '#f0c96a';
             ctx.fillRect(cab.front - 11, -2.2, 3, 4.4);
-            // passenger silhouettes in the windows (up to 10 riders)
             for (var _bpi = 0; _bpi < (car.riders || 0) && _bpi < (car.seats || 10); _bpi++) {
                 var _bpx = cab.back + 8 + (_bpi % 5) * ((cab.front - cab.back - 16) / 4);
                 var _bpy = _bpi < 5 ? -Wd / 2 + 5.6 : Wd / 2 - 6.4;
@@ -33841,7 +32926,6 @@
                 ctx.fillRect(-L * 0.39 + tc * 6, Wd / 2 - 2.4, 3, 1.3);
             }
         } else if (style === 'bmw') {
-            // black roof panel, kidney grille, dark headlight housings and roundels
             ctx.fillStyle = '#0c1015';
             roundPath(ctx, roofBack + 0.8, -Wd / 2 + cab.inset + 2.3, roofFront - roofBack - 1.6, Wd - cab.inset * 2 - 4.6, 2.2);
             ctx.fill();
@@ -33880,7 +32964,6 @@
             drawBmwRoundel(L * 0.27, 0, 2.0);
             drawBmwRoundel(-L * 0.39, 0, 1.7);
         } else if (style === 'porsche_911_gt3_sc') {
-            // wide GT3 fenders
             ctx.fillStyle = car.color;
             for (var pf = -1; pf <= 1; pf += 2) {
                 ctx.beginPath();
@@ -33890,7 +32973,6 @@
                 ctx.ellipse(L * 0.27, pf * (Wd / 2 - 1.6), 6.8, 3.6, 0, 0, TAU);
                 ctx.fill();
             }
-            // swan-neck rear wing with wide bar and endplates
             ctx.fillStyle = 'rgba(10,14,18,.95)';
             roundPath(ctx, -L / 2 - 4.8, -Wd / 2 + 2.6, 3.2, Wd - 5.2, 1.0);
             ctx.fill();
@@ -33898,44 +32980,36 @@
             ctx.fillRect(-L / 2 + 0.5, Wd * 0.28 - 1.7, 5.2, 1.7);
             ctx.fillRect(-L / 2 - 5.2, -Wd / 2 + 1.4, 1.8, 4.4);
             ctx.fillRect(-L / 2 - 5.2, Wd / 2 - 5.8, 1.8, 4.4);
-            // front splitter
             ctx.fillStyle = 'rgba(8,11,15,.92)';
             roundPath(ctx, L / 2 - 2.8, -Wd / 2 + 2.2, 2.2, Wd - 4.4, 0.9);
             ctx.fill();
-            // carbon roof panel
             ctx.fillStyle = 'rgba(14,19,25,.92)';
             roundPath(ctx, roofBack + 1, -Wd / 2 + cab.inset + 2, roofFront - roofBack - 2, Wd - cab.inset * 2 - 4, 2.2);
             ctx.fill();
-            // side intake scoops behind the doors
             ctx.fillStyle = 'rgba(10,14,18,.9)';
             roundPath(ctx, -L * 0.16, -Wd / 2 + 1.1, 8.5, 2.4, 1.0);
             ctx.fill();
             roundPath(ctx, -L * 0.16, Wd / 2 - 3.5, 8.5, 2.4, 1.0);
             ctx.fill();
-            // hood vent
             ctx.fillStyle = 'rgba(12,16,20,.89)';
             roundPath(ctx, L / 2 - 10, -4.8, 5.6, 9.6, 1.7);
             ctx.fill();
             ctx.fillStyle = 'rgba(255,255,255,.12)';
             ctx.fillRect(L / 2 - 8.8, -3.6, 0.8, 7.2);
-            // round LED headlights
             ctx.fillStyle = '#e8eef5';
             ctx.beginPath(); ctx.arc(L / 2 - 9.6, -Wd / 2 + 5.2, 2.3, 0, TAU); ctx.fill();
             ctx.beginPath(); ctx.arc(L / 2 - 9.6, Wd / 2 - 5.2, 2.3, 0, TAU); ctx.fill();
             ctx.fillStyle = '#1a2028';
             ctx.beginPath(); ctx.arc(L / 2 - 9.6, -Wd / 2 + 5.2, 1.0, 0, TAU); ctx.fill();
             ctx.beginPath(); ctx.arc(L / 2 - 9.6, Wd / 2 - 5.2, 1.0, 0, TAU); ctx.fill();
-            // rear light bar
             ctx.fillStyle = '#ff3b30';
             roundPath(ctx, -L / 2 + 1, -Wd / 2 + 4.8, 2.4, Wd - 9.6, 1.2);
             ctx.fill();
-            // twin center exhaust
             ctx.fillStyle = '#20262d';
             roundPath(ctx, -L / 2 - 1.4, -2.8, 2.2, 2.0, 0.8);
             ctx.fill();
             roundPath(ctx, -L / 2 - 1.4, 0.8, 2.2, 2.0, 0.8);
             ctx.fill();
-            // Porsche crest
             ctx.fillStyle = '#d4af37';
             ctx.beginPath(); ctx.arc(L / 2 - 14.5, 0, 1.3, 0, TAU); ctx.fill();
         } else if (style === 'sports') {
@@ -33952,7 +33026,6 @@
             ctx.lineTo(roofBack + 3, Wd / 2 - 2.2);
             ctx.stroke();
         } else if (style === 'kei') {
-            // boxy kei car: roof box and chunky bumper overriders
             var kx = (roofBack + roofFront) / 2;
             ctx.fillStyle = '#10151c';
             roundPath(ctx, kx - 4.5, -3, 9, 6, 1.6);
@@ -33966,7 +33039,6 @@
             roundPath(ctx, -L / 2 - 1.4, -Wd / 2 + 3, 2.6, Wd - 6, 1);
             ctx.fill();
         } else if (style === 'drift') {
-            // big rear wing on struts + a racing stripe down the middle
             ctx.fillStyle = 'rgba(10,14,18,.92)';
             roundPath(ctx, -L / 2 - 3.6, -Wd / 2 + 4, 3.4, Wd - 8, 1);
             ctx.fill();
@@ -33984,7 +33056,6 @@
             roundPath(ctx, cab.front + 5, -1.3, L / 2 - 9 - cab.front, 2.6, 1);
             ctx.fill();
         } else if (style === 'ambulance') {
-            // red livery stripes along the flanks + a cross on the roof
             ctx.fillStyle = '#c0392b';
             roundPath(ctx, -L * 0.46, -Wd / 2 + 2.2, L * 0.92, 2.6, 1);
             ctx.fill();
@@ -33997,7 +33068,6 @@
             roundPath(ctx, ax - 2.4, -Wd / 2 + cab.inset + 2.4, 4.8, 2, 0.8);
             ctx.fill();
         } else if (style === 'firetruck') {
-            // ladder lashed along the roof + a hose reel at the rear
             ctx.strokeStyle = '#d8dde3';
             ctx.lineWidth = 1.1;
             ctx.beginPath();
@@ -34025,7 +33095,6 @@
             roundPath(ctx, cab.front - 6, -2, 3, 4, 0.8);
             ctx.fill();
         } else if (style === 'mixer') {
-            // spinning drum over the rear axle, drawn with spiral ribs
             ctx.save();
             ctx.beginPath();
             ctx.ellipse(-L * 0.20, 0, L * 0.185, Wd * 0.40, 0, 0, TAU);
@@ -34047,7 +33116,6 @@
             ctx.ellipse(-L * 0.20, 0, L * 0.185, Wd * 0.40, 0, 0, TAU);
             ctx.stroke();
         } else if (style === 'yatai') {
-            // striped canvas awning over the stall + hanging lantern + red round sign
             var awW = cab.back - (-L / 2 + 2);
             ctx.fillStyle = '#c8452c';
             roundPath(ctx, -L / 2 + 2, -Wd / 2 - 2.6, awW, Wd + 5.2, 2);
@@ -34073,14 +33141,12 @@
             ctx.arc(yx, Wd / 2 - cab.inset - 1.6, 3, 0, TAU);
             ctx.fill();
         } else if (style === 'roadster') {
-            // low open two-seater: stripe + short windscreen
             ctx.fillStyle = 'rgba(255,255,255,.22)';
             ctx.fillRect(cab.back + 1, -1.2, cab.front - cab.back - 2, 2.4);
             ctx.fillStyle = 'rgba(126,196,226,.55)';
             roundPath(ctx, cab.front - 6, -Wd / 2 + 3, 7, Wd - 6, 1.5);
             ctx.fill();
         } else if (style === 'cabrio') {
-            // open top with a roll bar
             ctx.strokeStyle = 'rgba(220,235,245,.55)';
             ctx.lineWidth = 1.6;
             ctx.beginPath();
@@ -34089,7 +33155,6 @@
             ctx.fillStyle = 'rgba(20,24,26,.35)';
             ctx.fillRect(cab.back + 2, -Wd / 2 + 2, cab.front - cab.back - 4, Wd - 4);
         } else if (style === 'minivan') {
-            // boxy body with big side windows
             ctx.fillStyle = 'rgba(126,196,226,.45)';
             ctx.fillRect(cab.back + 4, -Wd / 2 + 3, cab.front - cab.back - 8, 4);
             ctx.fillRect(cab.back + 4, Wd / 2 - 7, cab.front - cab.back - 8, 4);
@@ -34097,7 +33162,6 @@
             roundPath(ctx, cab.back + 3, -Wd / 2 + 3, cab.front - cab.back - 6, Wd - 6, 2);
             ctx.fill();
         } else if (style === 'panel') {
-            // solid box van, sliding door line
             ctx.fillStyle = 'rgba(5,12,18,.7)';
             roundPath(ctx, cab.back + 2, -Wd / 2 + 2, cab.front - cab.back - 4, Wd - 4, 1.5);
             ctx.fill();
@@ -34108,7 +33172,6 @@
             ctx.lineTo(cab.back + 8, Wd / 2 - 3);
             ctx.stroke();
         } else if (style === 'ute') {
-            // open cargo bed
             ctx.fillStyle = 'rgba(4,9,13,.6)';
             roundPath(ctx, -L / 2 + 3, -Wd / 2 + 5, Math.max(7, cab.back - (-L / 2 + 3) - 3), Wd - 10, 2);
             ctx.fill();
@@ -34119,26 +33182,21 @@
             ctx.lineTo(cab.back - 2, Wd / 2 - 4);
             ctx.stroke();
         } else if (style === 'compact') {
-            // small hatch with a rear light bar
             ctx.fillStyle = '#ff5a45';
             ctx.fillRect(cab.back - 1, -Wd / 2 + 2, 2.5, Wd - 4);
         } else if (style === 'sedan_lux') {
-            // long hood with a chrome strip
             ctx.fillStyle = 'rgba(220,235,245,.45)';
             ctx.fillRect(cab.front - 12, -1, 10, 2);
         } else if (style === 'coupe_gt') {
-            // rear spoiler
             ctx.fillStyle = '#111';
             ctx.fillRect(cab.back - 6, -Wd / 2 - 3, 8, 1.5);
             ctx.fillRect(cab.back - 6, Wd / 2 + 1.5, 8, 1.5);
         } else if (style === 'micro') {
-            // bubble roof
             ctx.fillStyle = 'rgba(126,196,226,.45)';
             ctx.beginPath();
             ctx.arc((cab.back + cab.front) / 2, 0, Math.min(4, Wd / 2 - 2), 0, Math.PI, true);
             ctx.fill();
         } else if (style === 'wagon_x') {
-            // roof rails
             ctx.strokeStyle = 'rgba(220,235,245,.45)';
             ctx.lineWidth = 1;
             ctx.beginPath();
@@ -34148,34 +33206,28 @@
             ctx.lineTo(cab.front - 2, Wd / 2 + 1);
             ctx.stroke();
         } else if (style === 'sedan') {
-            // chrome grille bars on the hood
             ctx.fillStyle = 'rgba(220,235,245,.5)';
             for (var sgi = 0; sgi < 3; sgi++) ctx.fillRect(L / 2 - 9, -Wd / 2 + 4 + sgi * 2.2, 5, 1);
         } else if (style === 'electric_sedan') {
-            // blue EV stripe and charge port
             ctx.fillStyle = 'rgba(90,190,255,.85)';
             ctx.fillRect(-L * 0.40, -1.2, L * 0.80, 2.4);
             ctx.fillStyle = '#9fdcff';
             ctx.beginPath(); ctx.arc(-L / 2 + 7, 0, 2.4, 0, TAU); ctx.fill();
         } else if (style === 'van_custom') {
-            // roof vent and side stripe
             ctx.fillStyle = 'rgba(5,12,18,.7)';
             roundPath(ctx, (cab.back + cab.front) / 2 - 8, -5, 16, 10, 2);
             ctx.fill();
             ctx.fillStyle = 'rgba(255,120,80,.85)';
             ctx.fillRect(-L * 0.40, -Wd / 2 + 2.4, L * 0.80, 2);
         } else if (style === 'coupe_rt') {
-            // twin racing stripes
             ctx.fillStyle = 'rgba(245,245,245,.85)';
             ctx.fillRect(-L * 0.42, -2.8, L * 0.84, 2.2);
             ctx.fillRect(-L * 0.42, 0.6, L * 0.84, 2.2);
         } else if (style === 'hatch') {
-            // roof antenna
             ctx.strokeStyle = 'rgba(220,235,245,.6)';
             ctx.lineWidth = 1.2;
             ctx.beginPath(); ctx.moveTo(cab.back + 3, 0); ctx.lineTo(cab.back + 3, -3); ctx.stroke();
         } else if (style === 'wagon') {
-            // roof rack
             ctx.strokeStyle = 'rgba(220,235,245,.5)';
             ctx.lineWidth = 1;
             ctx.beginPath();
@@ -34185,7 +33237,6 @@
             ctx.lineTo(cab.front - 4, Wd / 2 + 1);
             ctx.stroke();
         } else if (style === 'suv') {
-            // roof rack and rear spare tire
             ctx.strokeStyle = 'rgba(220,235,245,.45)';
             ctx.lineWidth = 1;
             ctx.strokeRect(cab.back + 4, -Wd / 2 + 2, cab.front - cab.back - 10, Wd - 4);
@@ -34193,7 +33244,6 @@
             ctx.beginPath(); ctx.arc(-L / 2 + 2.5, 0, 3.6, 0, TAU); ctx.fill();
         }
 
-        // opening door while entering / leaving
         if (car.doorOpen > 0.02) {
             ctx.save();
             ctx.translate(L * 0.28, Wd / 2 - 0.8);
@@ -34212,13 +33262,11 @@
             ctx.restore();
         }
         if (car.police) {
-            // dark livery band along the shoulders
             ctx.fillStyle = 'rgba(24,43,70,.95)';
             roundPath(ctx, -L * 0.43, -Wd / 2 + 1.4, L * 0.58, 2.2, 1);
             ctx.fill();
             roundPath(ctx, -L * 0.43, Wd / 2 - 3.6, L * 0.58, 2.2, 1);
             ctx.fill();
-            // low-profile roof lightbar, split blue / red
             var barX = (roofBack + roofFront) / 2;
             ctx.fillStyle = '#0a1019';
             roundPath(ctx, barX - 2.8, -Wd / 2 + cab.inset + 3.4, 5.6, Wd - cab.inset * 2 - 6.8, 1.3);
@@ -34229,7 +33277,6 @@
             ctx.fillStyle = 'rgba(255,68,86,.98)';
             roundPath(ctx, barX - 2.1, 0.1, 4.2, (Wd - cab.inset * 2 - 8) / 2, 0.8);
             ctx.fill();
-            // push bar
             ctx.strokeStyle = '#111a25';
             ctx.lineWidth = 1.6;
             ctx.beginPath();
@@ -34238,13 +33285,11 @@
             ctx.lineTo(L / 2 + 2.8, Wd / 2 - 6.6);
             ctx.lineTo(L / 2 + 0.6, Wd / 2 - 5.4);
             ctx.stroke();
-            // spotlight by the A-pillar
             ctx.fillStyle = '#1a2532';
             ctx.beginPath();
             ctx.arc(cab.front + 1.2, -5, 1.5, 0, TAU);
             ctx.fill();
         }
-        // headlights, taillights and plate
         var braking = (car === S.player.car && keys[' '] && car.speed > 25) || (car.driver === 'ai' && car.brake);
         ctx.fillStyle = _lightCol;
         roundPath(ctx, L / 2 - 4.4, -Wd / 2 + 3.6, 3.1, 3.6, 1);
@@ -34406,7 +33451,6 @@
         ctx.restore();
     }
 
-    /* ------------------------- HUD ------------------------- */
 
     function glass(x, y, w, h, r) {
         ctx.fillStyle = 'rgba(7,11,17,.55)';
@@ -34515,7 +33559,6 @@
         ctx.textBaseline = 'alphabetic';
         ctx.textAlign = 'left';
 
-        // One dashboard keeps yen, heat and the current job together.
         var m = S.mission;
         var compactHud = W < 560;
         var hudH = compactHud ? 156 : 96;
@@ -34636,21 +33679,18 @@
         }
         ctx.globalAlpha = 1;
 
-        // thermometer (visual only for now): half full, blue at bottom to red at top
         var thermoX = starStart + starRowW + 12;
         var thermoY = hudY + 14;
         var thermoW = 7;
         var thermoH = 46;
         var bulbR = 6;
         var bulbY = thermoY + thermoH + bulbR - 2;
-        // tube background
         ctx.fillStyle = 'rgba(0,0,0,.5)';
         roundPath(ctx, thermoX, thermoY, thermoW, thermoH, thermoW / 2);
         ctx.fill();
         ctx.beginPath();
         ctx.arc(thermoX + thermoW / 2, bulbY, bulbR, 0, TAU);
         ctx.fill();
-        // fill (half): bottom half of tube + bulb
         var thermoGrad = ctx.createLinearGradient(thermoX, thermoY + thermoH, thermoX, thermoY);
         thermoGrad.addColorStop(0, '#3b82f6');
         thermoGrad.addColorStop(0.5, '#ff9d5c');
@@ -34662,7 +33702,6 @@
         ctx.beginPath();
         ctx.arc(thermoX + thermoW / 2, bulbY, bulbR - 1.5, 0, TAU);
         ctx.fill();
-        // outline
         ctx.strokeStyle = 'rgba(160,200,225,.7)';
         ctx.lineWidth = 1;
         roundPath(ctx, thermoX, thermoY, thermoW, thermoH, thermoW / 2);
@@ -34670,11 +33709,9 @@
         ctx.beginPath();
         ctx.arc(thermoX + thermoW / 2, bulbY, bulbR, 0, TAU);
         ctx.stroke();
-        // cap at top
         ctx.fillStyle = 'rgba(160,200,225,.7)';
         roundPath(ctx, thermoX - 1, thermoY - 3, thermoW + 2, 4, 2);
         ctx.fill();
-        // tick marks on the right
         ctx.strokeStyle = 'rgba(255,255,255,.35)';
         ctx.lineWidth = 1;
         for (var ti = 0; ti <= 4; ti++) {
@@ -34684,7 +33721,6 @@
             ctx.lineTo(thermoX + thermoW + 6, ty);
             ctx.stroke();
         }
-        // Celsius label: 30 (middle of 0-50 range)
         ctx.fillStyle = 'rgba(220,235,250,.85)';
         ctx.font = '700 9px ' + FONT;
         ctx.textAlign = 'center';
@@ -34743,7 +33779,6 @@
             dashBottom += 38;
         }
 
-        // pull-over meter (one and two stars)
         if (S.arrestT > 0.02) {
             var ap = clamp(S.arrestT / 2.4, 0, 1);
             var aw = 226, ax = hudX, ay = dashBottom;
@@ -34759,7 +33794,6 @@
             ctx.fill();
         }
 
-        // heist card
         if (S.heist && (S.heist.stage === 'escape' || S.heist.stage === 'scout')) {
             var hh = S.heist;
             var nearBank = len(playerX() - hh.x, playerY() - hh.y) < 1500;
@@ -34792,7 +33826,6 @@
             }
         }
 
-        // enterable place prompt
         if (!S.player.car && !nearestCar()) {
             var place = nearestPlace();
             if (place) {
@@ -34818,7 +33851,6 @@
                 ctx.textAlign = 'left';
             }
         }
-        // warehouse entry prompt
         if (!S.player.car && !nearestCar()) {
             for (var wb = 0; wb < S.buildings.length; wb++) {
                 var wbl = S.buildings[wb];
@@ -34837,7 +33869,6 @@
             }
         }
 
-        // shared taxi prompt — another player's cab with a free seat
         if (!S.player.car && cityMp.active && !cityMp.rideId) {
             var sharedT = cityMpNearestTaxi();
             if (sharedT) {
@@ -34854,7 +33885,6 @@
             }
         }
 
-        // heist entry / hand-off prompt
         if (!S.player.car && S.heist) {
             var ht = heistTargetPoint();
             if (ht && len(S.player.x - ht.x, S.player.y - ht.y) < 145) {
@@ -34870,7 +33900,6 @@
             }
         }
 
-        // vending machine prompt
         if (!S.player.car && !nearestCar()) {
             var vmp = nearestVending();
             if (vmp) {
@@ -34886,7 +33915,6 @@
             }
         }
 
-        // yatai stall (battery pack) prompt
         if (!S.player.car && !nearestCar()) {
             var stlp = nearestStall();
             if (stlp) {
@@ -34904,7 +33932,6 @@
 
         drawGoalPointer();
 
-        // prompt
         if (!p.car && S.started) {
             var car = nearestCar();
             if (car) {
@@ -34920,7 +33947,6 @@
             }
         }
 
-        // hint
         var hintAlpha = S.hintT > 0 ? 1 : 0.38;
         ctx.globalAlpha = hintAlpha;
         ctx.fillStyle = 'rgba(210,230,245,.8)';
@@ -34945,7 +33971,6 @@
         ctx.fillText(hint, 18, H - 18);
         ctx.globalAlpha = 1;
 
-        // dialogue
         if (S.talk) {
             var dbw = Math.min(620, W - 80);
             var dbx = (W - dbw) / 2;
@@ -34959,7 +33984,6 @@
             wrapText(S.talk.line, dbx + 22, dby + 46, dbw - 44, 17);
         }
 
-        // npc chat input
         if (S.npcChat) {
             var cbw = Math.min(620, W - 80);
             var cbx = (W - cbw) / 2;
@@ -34977,7 +34001,6 @@
             ctx.fillText('Type and press Enter to talk · Esc to leave', cbx + 22, cby + 44);
         }
 
-        // toast
         if (S.toastT > 0 && S.toast) {
             var ta = Math.min(1, S.toastT / 0.35);
             ctx.globalAlpha = ta;
@@ -34992,7 +34015,6 @@
             ctx.globalAlpha = 1;
         }
 
-        // crosshair
         var _inShootingRange = (S.scene === 'wh' && S.wh && S.wh.kind === 'shooting');
         if (!p.car && (pointer.active || _inShootingRange) && S.started && !S.over) {
             var _cx = pointer.active ? pointer.x : (W / 2);
@@ -35014,7 +34036,6 @@
             }
         }
 
-        // speed
         if (p.car) {
             var mph = Math.round(len(p.car.vx, p.car.vy) * 0.24);
             var _pNitroLv = clamp(Math.round(Number(p.car.upNitro) || 0), 0, CITY_PERF_MAX);
@@ -35045,7 +34066,6 @@
         }
     }
 
-    /* ------------------------- big city map ------------------------- */
 
     var DISTRICT_GROUND = {
         downtown: '#121826', suburbs: '#12201a', airport: '#181d21', docks: '#101d26',
@@ -35119,7 +34139,6 @@
                 }
             }
         }
-        // ring highway centre lines
         g.strokeStyle = 'rgba(255,224,150,.85)';
         g.lineWidth = Math.max(1, per * 0.9);
         g.setLineDash([per * 2, per * 1.4]);
@@ -35141,12 +34160,10 @@
         var N = 1200;
         var g = S.mapCanvas.getContext('2d');
         g.clearRect(0, 0, N, N);
-        // water base so gaps read as water, not black voids
         g.fillStyle = '#0c2a40';
         g.fillRect(0, 0, N, N);
         var per = N / (GRID * 2 + 1);
         function hsh(a, b) { var v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); }
-        // district tiles: small jitter + rounded corners + slight overlap
         for (var i = -GRID; i <= GRID; i++) {
             for (var j = -GRID; j <= GRID; j++) {
                 var d = districtAt(i, j);
@@ -35163,7 +34180,6 @@
                 g.fill();
             }
         }
-        // ring highways as curved rounded rectangles
         g.strokeStyle = 'rgba(255,224,150,.72)';
         g.lineWidth = Math.max(1, per * 0.9);
         g.setLineDash([per * 2, per * 1.4]);
@@ -35176,7 +34192,6 @@
             g.stroke();
         });
         g.setLineDash([]);
-        // a few curved street lines for an organic feel
         g.strokeStyle = 'rgba(255,255,255,.07)';
         g.lineWidth = Math.max(1, per * 0.32);
         for (var k = 0; k < 22; k++) {
@@ -35246,7 +34261,6 @@
         buildMapCanvas();
         ctx.drawImage(S.mapCanvas, ox, oy, ms, ms);
 
-        // island coastline outline
         ctx.save();
         ctx.translate(cxw, cyw);
         ctx.scale(sc, sc);
@@ -35255,7 +34269,6 @@
         ctx.lineWidth = 1.8 / sc;
         ctx.stroke();
         ctx.restore();
-        // train stations
         if (typeof TRAIN_STATIONS !== 'undefined') {
             for (var tsm = 0; tsm < TRAIN_STATIONS.length; tsm++) {
                 var tsmn = TRAIN_STATIONS[tsm];
@@ -35267,12 +34280,10 @@
                 ctx.fillText(tsmn.name.replace('VESPERA ', ''), mapX(tsmn.x), mapY(tsmn.y) - 7);
             }
         }
-        // beltway track loop
         ctx.strokeStyle = 'rgba(205,220,235,.5)';
         ctx.lineWidth = 1.5;
         ctx.strokeRect(mapX(-TRAIN_R), mapY(-TRAIN_R), mapX(TRAIN_R) - mapX(-TRAIN_R), mapY(TRAIN_R) - mapY(-TRAIN_R));
 
-        // keep labels from stacking on top of each other
         var placed = [];
         function canPlace(box) {
             for (var q = 0; q < placed.length; q++) {
@@ -35283,7 +34294,6 @@
             return true;
         }
 
-        // district names
         ctx.textAlign = 'center';
         ctx.font = '900 ' + (ms < 460 ? 9 : 10) + 'px ' + FONT;
         for (var li = 0; li < MAP_LABELS.length; li++) {
@@ -35299,7 +34309,6 @@
             ctx.fillText(lab[0], lx, ly + 3);
         }
 
-        // named places — dots always show, names are placed only where they fit
         S.mapHits = [];
         ctx.font = '700 ' + (ms < 460 ? 8 : 9) + 'px ' + FONT;
         for (var i = 0; i < S.pois.length; i++) {
@@ -35329,7 +34338,6 @@
         }
         ctx.textAlign = 'left';
 
-        // hovered place: always name it, even when its label was crowded out
         if (pointer.active) {
             for (var hi = 0; hi < S.mapHits.length; hi++) {
                 var hh = S.mapHits[hi];
@@ -35359,7 +34367,6 @@
             }
         }
 
-        // active route
         if (S.nav.points.length > 1) {
             var navColor = S.waypoint ? '#ffd166' : (S.mission && S.mission.stage === 'deliver' ? '#7dffb0' : '#5fe7ff');
             ctx.strokeStyle = hexRgba(navColor, 0.85);
@@ -35373,7 +34380,6 @@
             ctx.stroke();
         }
 
-        // waypoint + mission + player
         if (S.home) {
             var hmx = mapX(S.home.x), hmy = mapY(S.home.y);
             ctx.fillStyle = '#7dffb0';
@@ -35462,7 +34468,6 @@
         ctx.stroke();
         ctx.restore();
 
-        // other players on the city map (real-time)
         if (cityMp.active) {
             S.remoteMapHits = [];
             Object.keys(cityMp.remotes).forEach(function (id) {
@@ -35470,7 +34475,6 @@
                 if (!r) return;
                 var rx = mapX(r.x), ry = mapY(r.y);
                 if (rx < ox || rx > ox + ms || ry < oy || ry > oy + ms) return;
-                // marker
                 ctx.save();
                 ctx.translate(rx, ry);
                 ctx.rotate((r.angle || 0) + Math.PI / 2);
@@ -35486,7 +34490,6 @@
                 ctx.lineWidth = 1;
                 ctx.stroke();
                 ctx.restore();
-                // name label
                 ctx.font = '700 9px ' + FONT;
                 ctx.textAlign = 'center';
                 ctx.fillStyle = 'rgba(5,8,12,.85)';
@@ -35498,7 +34501,6 @@
                 ctx.textAlign = 'left';
                 S.remoteMapHits.push({ id: id, sx: rx, sy: ry, wx: r.x, wy: r.y, name: r.name || 'Driver' });
             });
-            // shared taxis from other players
             Object.keys(cityMp.remotes).forEach(function (id) {
                 var r2 = cityMp.remotes[id];
                 if (!r2 || r2.mode !== 'city' || !r2.taxi) return;
@@ -35537,7 +34539,6 @@
             S.remoteMapHits = [];
         }
 
-        // legend + footer
         ctx.font = '700 8px ' + FONT;
         ctx.fillStyle = 'rgba(160,200,225,.7)';
         var lgx = ox, lgy = oy + ms + 18;
@@ -35555,7 +34556,6 @@
         ctx.fillText('M / ESC CLOSE · N CLEAR ROUTE · CLICK ANYWHERE ON THE MAP', ox + ms, lgy + 3);
         ctx.textAlign = 'left';
 
-        // compass
         ctx.save();
         ctx.translate(ox + ms - 18, oy + 18);
         ctx.fillStyle = 'rgba(5,8,12,.72)';
@@ -35579,7 +34579,6 @@
         ctx.fillText('N', 0, 4);
         ctx.restore();
 
-        // scale bar
         var barVals = [1000, 2000, 5000, 10000, 20000, 50000];
         var barW = 0, barTxt = '';
         for (var bi = 0; bi < barVals.length; bi++) {
@@ -35756,7 +34755,6 @@
         }
         ctx.stroke();
 
-        // GPS route
         if (S.nav.points.length > 1) {
             var navColor = S.waypoint ? '#ffd166' : (S.mission && S.mission.stage === 'deliver' ? '#7dffb0' : '#5fe7ff');
             ctx.strokeStyle = hexRgba(navColor, 0.22);
@@ -35771,14 +34769,12 @@
             ctx.setLineDash([]);
         }
 
-        // mission
         if (S.mission) {
             ctx.fillStyle = S.mission.stage === 'deliver' ? '#7dffb0' : '#ffd166';
             ctx.beginPath();
             ctx.arc(S.mission.x, S.mission.y, 4 / sc, 0, TAU);
             ctx.fill();
         }
-        // bank heist
         if (S.heist) {
             var htp = heistTargetPoint();
             if (htp) {
@@ -35790,7 +34786,6 @@
                 ctx.restore();
             }
         }
-        // owned home
         if (S.home) {
             ctx.save();
             ctx.translate(S.home.x, S.home.y);
@@ -35803,7 +34798,6 @@
             ctx.fill();
             ctx.restore();
         }
-        // custom waypoint
         if (S.waypoint) {
             ctx.save();
             ctx.translate(S.waypoint.x, S.waypoint.y);
@@ -35812,7 +34806,6 @@
             ctx.fillRect(-3.4 / sc, -3.4 / sc, 6.8 / sc, 6.8 / sc);
             ctx.restore();
         }
-        // pickups
         ctx.fillStyle = '#7dffb0';
         for (var p = 0; p < S.pickups.length; p++) {
             var pk = S.pickups[p];
@@ -35821,7 +34814,6 @@
             ctx.arc(pk.x, pk.y, 2.4 / sc, 0, TAU);
             ctx.fill();
         }
-        // cars
         for (var c = 0; c < S.cars.length; c++) {
             var car = S.cars[c];
             if (car.dead || car.removed) continue;
@@ -35841,13 +34833,11 @@
                 ctx.fillRect(car.x - cs / 2, car.y - cs / 2, cs, cs);
             }
         }
-        // foot officers
         for (var fo = 0; fo < S.footCops.length; fo++) {
             ctx.fillStyle = 'rgba(120,170,255,.8)';
             var fs = 2.2 / sc;
             ctx.fillRect(S.footCops[fo].x - fs / 2, S.footCops[fo].y - fs / 2, fs, fs);
         }
-        // train stations
         if (typeof TRAIN_STATIONS !== 'undefined') {
             for (var tsi2 = 0; tsi2 < TRAIN_STATIONS.length; tsi2++) {
                 var tst = TRAIN_STATIONS[tsi2];
@@ -35862,7 +34852,6 @@
                 ctx.restore();
             }
         }
-        // warehouse job drop-off
         if (S.whJob && !S.whJob.done && S.whJob.bay) {
             var jbx = S.whJob.bay.x + S.whJob.bay.w / 2;
             var jby = S.whJob.bay.y + S.whJob.bay.h / 2;
@@ -35877,7 +34866,6 @@
             ctx.arc(jbx, jby, (7 + jp * 3) / sc, 0, TAU);
             ctx.stroke();
         }
-        // police choppers
         for (var hh = 0; hh < S.helis.length; hh++) {
             ctx.fillStyle = '#ff9d5c';
             ctx.beginPath();
@@ -35889,7 +34877,6 @@
             ctx.arc(S.helis[hh].x, S.helis[hh].y, 8 / sc, 0, TAU);
             ctx.stroke();
         }
-        // other players
         if (cityMp.active) {
             Object.keys(cityMp.remotes).forEach(function (rid) {
                 var rr = cityMp.remotes[rid];
@@ -35905,7 +34892,6 @@
                 ctx.stroke();
             });
         }
-        // player
         var ang = S.player.car ? S.player.car.angle : S.player.aim;
         ctx.save();
         ctx.translate(px, py);
@@ -35973,14 +34959,13 @@
         ctx = _realCtx;
     }
 
-    /* ------------------------- lifecycle ------------------------- */
 
     function resize() {
         if (!stage || !canvas) return;
         var rect = stage.getBoundingClientRect();
         W = Math.max(340, Math.round(rect.width));
         H = Math.max(260, Math.round(rect.height));
-        DPR = Math.min(2, window.devicePixelRatio || 1) * RES_SCALE; // low-res backing store: 20% of real device pixels
+        DPR = Math.min(2, window.devicePixelRatio || 1) * RES_SCALE; 
         canvas.width = Math.max(2, Math.round(W * DPR));
         canvas.height = Math.max(2, Math.round(H * DPR));
         if (hudCanvas) {
@@ -36161,7 +35146,6 @@
         if (S.scene === 'wh') drawWarehouseScene();
         else drawWorld();
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-        // bloom pass: soft glow over the world
         try {
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
@@ -36174,7 +35158,6 @@
             ctx.restore();
         } catch (e) {}
         drawRemoteTags();
-        // cold shimmer (wavy air) when temp <= 15
         if (S.started && S.temp != null && S.temp <= 15) {
             var _ca = clamp((15 - S.temp) / 15, 0, 1);
             if (_ca > 0.03) {
@@ -36209,7 +35192,6 @@
             ctx.restore();
             }
         }
-        // heat shimmer (wavy air) when it is hot
         var _hotOn = S.started && S.temp != null && S.temp >= 33;
         var _ha = _hotOn ? clamp((S.temp - 33) / 14, 0, 1) : 0;
         if (_hotOn && _ha > 0.02) {
@@ -36228,7 +35210,6 @@
             ctx.beginPath();
             ctx.rect(0, 0, _hsw, _hsh);
             ctx.clip();
-            // two layers of rising hot-air columns
             var _t = S.time;
             var _tile = Math.max(8, Math.round(96 * _hs));
             var _hpad = Math.max(1, Math.round(2 * _hs));
@@ -36275,7 +35256,6 @@
                 }
             }
         }
-        // red vignette for high temp
         if (S.started && S.temp != null && S.temp >= 40) {
             var _ha2 = clamp(((S.temp || 35) - 35) / 15, 0, 1);
             var _vg2 = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.hypot(W, H) * 0.6);
@@ -36284,7 +35264,6 @@
             ctx.fillStyle = _vg2;
             ctx.fillRect(0, 0, W, H);
         }
-        // cold effect: blue vignette + frost/mist
         if (S.started && S.temp != null && S.temp <= 15) {
             var _ca2 = clamp((20 - (S.temp || 20)) / 20, 0, 1);
             var _vgc = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.15, W / 2, H / 2, Math.hypot(W, H) * 0.55);
@@ -36292,10 +35271,8 @@
             _vgc.addColorStop(1, 'rgba(80,140,255,' + (0.25 + _ca2 * 0.45).toFixed(3) + ')');
             ctx.fillStyle = _vgc;
             ctx.fillRect(0, 0, W, H);
-            // mist overlay
             ctx.fillStyle = 'rgba(200,225,255,' + (0.08 + _ca2 * 0.18).toFixed(3) + ')';
             ctx.fillRect(0, 0, W, H);
-            // frost particles
             var _frostN = Math.floor(40 + _ca2 * 60);
             ctx.fillStyle = 'rgba(255,255,255,' + (0.25 + _ca2 * 0.5).toFixed(3) + ')';
             for (var _fi = 0; _fi < _frostN; _fi++) {
@@ -36305,7 +35282,6 @@
             }
         }
         if (S.started && S.scene !== 'wh' && cityWeatherBad()) drawWeatherOverlay();
-        // damage flash and directional hit marker
         if (S.started && S.hurtFlash > 0) {
             var _hf = clamp(S.hurtFlash, 0, 1);
             var _hgr = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * (0.18 + (1 - _hf) * 0.12), W / 2, H / 2, Math.hypot(W, H) * 0.62);
@@ -36335,7 +35311,6 @@
                 ctx.restore();
             }
         }
-        // low-health dim and vignette — you are about to faint
         if (S.started && S.player && !S.over && S.player.hp < 30) {
             var _frac = clamp(1 - S.player.hp / 30, 0, 1);
             var _pulse = 0.85 + 0.15 * Math.sin(S.time * 3.5);
@@ -36351,7 +35326,6 @@
             ctx.fillStyle = _vg;
             ctx.fillRect(0, 0, W, H);
         }
-        // scene-transition fade overlay (black out / fade in from black)
         if (S.fade) {
             var fa = clamp(S.fade.dir === 1 ? S.fade.t / S.fade.dur : 1 - S.fade.t / S.fade.dur, 0, 1);
             fa = fa * fa * (3 - 2 * fa);
@@ -36407,8 +35381,6 @@
         updateBestDom();
     }
 
-    // JR-style station announcement: "This train has arrived at New Vespera…",
-    // played alongside the Tokyo Station ambience track (each starts when loaded)
     function playArrivalJingle(tries) {
         if (sound.buffers.tokyo && !playArrivalJingle.doneT) { playArrivalJingle.doneT = true; playSfx('tokyo', 0.55, 1, 0, 0); }
         if (playArrivalJingle.doneT || (tries || 0) >= 25) return;
@@ -37304,12 +36276,10 @@
         ctx = null;
     }
 
-    /* ------------------------- helpers ------------------------- */
 
     function vw() { return W / S.cam.zoom; }
     function vh() { return H / S.cam.zoom; }
 
-    // Inject CSS for LLM loading screen
     (function injectLlmStyles() {
         var css = `
             .ch-llm-loading {
@@ -37462,7 +36432,6 @@
             channel: cityMp.channelName
         };
     };
-    // test hook: pretend another player is nearby with a shared group taxi
     window.cityMpFakeTaxi = function (opts) {
         opts = opts || {};
         var id = opts.id || 'fake-peer-1';
