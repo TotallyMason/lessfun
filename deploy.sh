@@ -42,7 +42,7 @@ printf '  branch: %s\n' "$(git branch --show-current 2>/dev/null || echo detache
 printf '  remote: %s\n' "$(git remote get-url origin 2>/dev/null || echo '(none)')"
 printf '  changes: %s file(s)\n' "$(git status --porcelain | wc -l | tr -d ' ')"
 printf '  untracked: %s\n' "$(git ls-files --others --exclude-standard | wc -l | tr -d ' ')"
-printf '  js files: %s (%s)\n' "$(ls docs/*.js | wc -l | tr -d ' ')" "$(du -sh docs/*.js | awk '{s+=$1} END{print s"?"}' 2>/dev/null || echo n/a)"
+printf '  js files: %s (%s bytes)\n' "$(ls docs/*.js | wc -l | tr -d ' ')" "$(cat docs/*.js | wc -c | tr -d ' ')"
 printf '  recent:\n'
 git log --oneline -3 2>/dev/null | sed 's/^/    /' || true
 
