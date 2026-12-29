@@ -5141,6 +5141,7 @@
         { sym: 'ZOO', name: 'Zoo Ent.', price: 45, shares: 0 }
     ];
     var chStocksT = 0;
+    var chPeekT = 0;
 
     var CH_STORE_KEY = 'cityAppStoreInstalledV1';
     var chStoreCatalogCache = null;
@@ -8609,7 +8610,7 @@
         }
         // closing an app: zoom it back into its home icon, then set home
         if (app === 'home' && chPhoneApp !== 'home' && !chPhoneClosing) {
-            var _closeIdMap = { taxi:'chPhoneTaxi', jobs:'chPhoneJobs', garage:'chPhoneGarage', settings:'chPhoneSettings', battery:'chPhoneBatteryView', alerts:'chPhoneAlerts', display:'chPhoneDisplay', venmo:'chPhoneVenmo', venmosettings:'chPhoneVenmoSettings', phonesettings:'chPhonePhoneSettings', wallpaper:'chPhoneWallpaper', password:'chPhonePassword', sugoimed:'chPhoneSugoiMed', stocks:'chPhoneStocks', weather:'chPhoneWeather', lessfun:'chPhoneLessFun', phone:'chPhonePhone', music:'chPhoneMusic', appstore:'chPhoneAppStore', homeapp:'chPhoneHomeApp', maps:'chPhoneMaps', chatgpt:'chPhoneChatGPT' };
+            var _closeIdMap = { taxi:'chPhoneTaxi', jobs:'chPhoneJobs', garage:'chPhoneGarage', settings:'chPhoneSettings', battery:'chPhoneBatteryView', alerts:'chPhoneAlerts', display:'chPhoneDisplay', venmo:'chPhoneVenmo', venmosettings:'chPhoneVenmoSettings', phonesettings:'chPhonePhoneSettings', wallpaper:'chPhoneWallpaper', password:'chPhonePassword', sugoimed:'chPhoneSugoiMed', stocks:'chPhoneStocks', weather:'chPhoneWeather', lessfun:'chPhoneLessFun', phone:'chPhonePhone', music:'chPhoneMusic', appstore:'chPhoneAppStore', homeapp:'chPhoneHomeApp', maps:'chPhoneMaps', chatgpt:'chPhoneChatGPT', peekbro:'chPhonePeekBro' };
             var _homeEl = document.getElementById('chPhoneHome');
             var _closeEl = document.getElementById(_closeIdMap[chPhoneApp] || (chPhoneApp.indexOf('store:') === 0 ? 'chPhoneStoreApp' : ''));
             var _closeIcon = null;
@@ -8676,7 +8677,7 @@
                 _stale[_si].style.visibility = '';
             }
         } catch (e) {}
-        chPhoneApp = (_storeAppKey || (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'weather' || app === 'lessfun' || app === 'phone' || app === 'phonesettings' || app === 'wallpaper' || app === 'password' || app === 'music' || app === 'appstore' || app === 'homeapp' || app === 'maps' || app === 'chatgpt')) ? (_storeAppKey || app) : 'home';
+        chPhoneApp = (_storeAppKey || (app === 'taxi' || app === 'jobs' || app === 'garage' || app === 'settings' || app === 'battery' || app === 'alerts' || app === 'display' || app === 'venmo' || app === 'venmosettings' || app === 'sugoimed' || app === 'stocks' || app === 'weather' || app === 'lessfun' || app === 'phone' || app === 'phonesettings' || app === 'wallpaper' || app === 'password' || app === 'music' || app === 'appstore' || app === 'homeapp' || app === 'maps' || app === 'chatgpt' || app === 'peekbro')) ? (_storeAppKey || app) : 'home';
         var home = document.getElementById('chPhoneHome');
         var taxi = document.getElementById('chPhoneTaxi');
         var jobs = document.getElementById('chPhoneJobs');
@@ -8734,6 +8735,9 @@
         var chatgpt = document.getElementById('chPhoneChatGPT');
         if (chatgpt) chatgpt.classList.toggle('is-app-open', chPhoneApp === 'chatgpt');
         if (chPhoneApp === 'chatgpt') updatePhoneAstraUi();
+        var peekbro = document.getElementById('chPhonePeekBro');
+        if (peekbro) peekbro.classList.toggle('is-app-open', chPhoneApp === 'peekbro');
+        if (chPhoneApp === 'peekbro') updatePhonePeekBroUi();
         var storeApp = document.getElementById('chPhoneStoreApp');
         if (storeApp) storeApp.classList.toggle('is-app-open', chPhoneApp.indexOf('store:') === 0);
         if (chPhoneApp === 'battery') updatePhoneBatteryUi();
@@ -8779,6 +8783,7 @@
             chPhoneApp === 'music' ? music :
             chPhoneApp === 'homeapp' ? homeapp :
             chPhoneApp === 'appstore' ? appstore :
+            chPhoneApp === 'peekbro' ? peekbro :
             chPhoneApp.indexOf('store:') === 0 ? storeApp :
             null;
         if (targetEl) {
@@ -10066,6 +10071,93 @@
         var cash = S.player ? (S.player.infYen ? '∞' : Math.floor(S.player.cash)) : 0;
         html += '<div class="ch-job-card"><div class="ch-job-name">Cash</div><div class="ch-job-sub">\u00a5' + cash + '</div></div>';
         if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
+    }
+    function cityCarBaseValue(style) {
+        var v = {
+            kei: 900000, compact: 1200000, hatch: 1500000, sedan: 2200000,
+            coupe: 2800000, coupe_rt: 3400000, wagon: 2600000, wagon_x: 3000000,
+            van: 2000000, van_custom: 2400000, minivan: 2900000, pickup: 2700000,
+            ute: 3100000, suv: 3800000, taxi: 1800000, tssc: 4500000,
+            sports: 6500000, electric_sedan: 4200000, sedan_lux: 5200000,
+            limo: 9500000, truck: 3600000, bus: 7000000, motorcycle: 1100000,
+            drift: 4800000, ambulance: 5500000, firetruck: 8000000, mixer: 6000000,
+            yatai: 2300000, bmw: 7500000, roadster: 5800000, cabrio: 4600000,
+            coupe_gt: 6800000, panel: 2100000, cruiser: 4200000,
+            tank: 25000000, heli: 45000000, plane: 60000000, boat: 8500000
+        };
+        return v[style] || 2000000;
+    }
+    function cityCarMaxHealth(car) {
+        if (car.tank) return 900;
+        if (car.heli) return car.plane ? 300 : 240;
+        if (car.boat) return 260;
+        return carHealth(car.style);
+    }
+    function cityCarValue(car) {
+        var base = cityCarBaseValue(car.style);
+        var max = cityCarMaxHealth(car) || 1;
+        var hp = car.health != null ? car.health : max;
+        var ratio = Math.max(0, Math.min(1, hp / max));
+        return Math.round(base * (0.25 + 0.75 * ratio));
+    }
+    function cityCarTrackerLabel(car) {
+        var t = (car.tracker != null) ? car.tracker : 0;
+        return t >= 2 ? 'Advanced' : (t === 1 ? 'Standard' : 'None');
+    }
+    function cityCarOwnerLabel(car) {
+        if (car.garage || car.kind === 'player') return 'You';
+        if (car.police || car.kind === 'police') return 'N.V.P.D.';
+        if (car.kind === 'traffic' || car.driver === 'ai') return 'Civilian';
+        if (car.kind === 'parked') return 'Unregistered';
+        return 'Unknown';
+    }
+    function cityPeekStyleName(style) {
+        if (!style) return 'Car';
+        if (style === 'bmw') return 'BMW';
+        if (style === 'tssc') return 'TSSC';
+        if (style === 'coupe_rt') return 'Coupe RT';
+        if (style === 'coupe_gt') return 'Coupe GT';
+        if (style === 'electric_sedan') return 'Electric Sedan';
+        if (style === 'sedan_lux') return 'Luxury Sedan';
+        if (style === 'van_custom') return 'Custom Van';
+        if (style === 'wagon_x') return 'Wagon X';
+        if (style === 'heli') return 'Helicopter';
+        if (style === 'plane') return 'Plane';
+        if (style === 'boat') return 'Boat';
+        return style.charAt(0).toUpperCase() + style.slice(1).replace(/_/g, ' ');
+    }
+    function updatePhonePeekBroUi() {
+        var list = document.getElementById('chPeekList');
+        if (!list) return;
+        var p = S.player;
+        if (!p) { list.innerHTML = ''; return; }
+        var arr = [];
+        for (var i = 0; i < S.cars.length; i++) {
+            var c = S.cars[i];
+            if (!c || c.dead || c.removed || c.remove) continue;
+            var dx = c.x - p.x, dy = c.y - p.y;
+            arr.push({ c: c, d: len(dx, dy) });
+        }
+        arr.sort(function (a, b) { return a.d - b.d; });
+        var html = '';
+        var n = Math.min(arr.length, 24);
+        for (var j = 0; j < n; j++) {
+            var car = arr[j].c;
+            var val = cityCarValue(car);
+            var tracker = cityCarTrackerLabel(car);
+            var owner = cityCarOwnerLabel(car);
+            var maxHp = cityCarMaxHealth(car) || 1;
+            var cond = Math.max(0, Math.round((car.health != null ? car.health : maxHp) / maxHp * 100));
+            html += '<div class="ch-job-card">' +
+                '<div class="ch-job-name">' + cityPeekStyleName(car.style) + ' \u00b7 ' + Math.round(arr[j].d) + 'm</div>' +
+                '<div class="ch-job-sub">\u00a5' + val.toLocaleString('en-US') + ' \u00b7 Tracker: ' + tracker + '</div>' +
+                '<div class="ch-job-sub">Owner: ' + owner + ' \u00b7 Condition ' + cond + '%</div>' +
+                '</div>';
+        }
+        if (!html) html = '<div class="ch-job-card"><div class="ch-job-name">No cars nearby</div></div>';
+        if (list._qh !== html) { list.innerHTML = html; list._qh = html; }
+        var count = document.getElementById('chPeekCount');
+        if (count) count.textContent = n + ' CARS';
     }
     function cityStockBuy(i) {
         if (!S.player) return;
@@ -14549,6 +14641,11 @@
                 chStocks[_si].price = Math.max(1, Math.round(chStocks[_si].price + rnd(-12, 12)));
             }
             if (chPhoneApp === 'stocks') updatePhoneStocksUi();
+        }
+        chPeekT += dt;
+        if (chPeekT >= 1.2) {
+            chPeekT = 0;
+            if (chPhoneApp === 'peekbro') updatePhonePeekBroUi();
         }
         updateMission(dt);
         updateNav(dt);
@@ -35871,6 +35968,10 @@
                                         '<span class="ch-home-app-icon"><img src="icons/appstore-app.png" alt="App Store"></span>' +
                                         '<span class="ch-home-app-name">App Store</span>' +
                                     '</button>' +
+                                    '<button type="button" class="ch-home-app" data-app="peekbro" onpointerdown="event.preventDefault();cityPhoneSetApp(\'peekbro\')">' +
+                                        '<span class="ch-home-app-icon" style="background:linear-gradient(160deg,#ff5f8f,#3a1c3a)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.6"/></svg></span>' +
+                                        '<span class="ch-home-app-name">PeekBro</span>' +
+                                    '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="chatgpt" onpointerdown="event.preventDefault();cityPhoneSetApp(\'chatgpt\')">' +
                                         '<span class="ch-home-app-icon"><img src="icons/chatgpt-app.png" alt="ChatGPT"></span>' +
                                         '<span class="ch-home-app-name">ChatGPT</span>' +
@@ -35960,6 +36061,10 @@
                             '<div class="ch-phone-jobs" id="chPhoneStocks">' +
                                 '<div class="ch-jobs-head"><span class="ch-jobs-title">TradingView</span><span class="ch-jobs-count" id="chStocksCount">MARKET</span></div>' +
                                 '<div class="ch-jobs-list" id="chStocksList"></div>' +
+                            '</div>' +
+                            '<div class="ch-phone-jobs" id="chPhonePeekBro">' +
+                                '<div class="ch-jobs-head"><span class="ch-jobs-title">PeekBro</span><span class="ch-jobs-count" id="chPeekCount">SCAN</span></div>' +
+                                '<div class="ch-jobs-list" id="chPeekList"></div>' +
                             '</div>' +
                             '<div class="ch-phone-jobs ch-display-app" id="chPhoneDisplay">' +
                                 '<div class="ch-display-nav"><span class="ch-display-nav-title">Display &amp; Brightness</span><span class="ch-display-nav-spacer"></span></div>' +
