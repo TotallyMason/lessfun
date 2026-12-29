@@ -1735,7 +1735,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.914'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.915'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1749,7 +1749,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.914'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.915'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1831,7 +1831,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.914').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.915').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1839,7 +1839,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.914').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.915').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1849,7 +1849,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.914').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.915').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1857,7 +1857,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.914').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.915').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1865,7 +1865,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.914').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.915').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1874,7 +1874,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.914').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.915').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1882,7 +1882,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.914').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.915').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1891,7 +1891,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.914').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.915').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -7355,7 +7355,6 @@ var MILO_MAX_IMAGES = 4;
 var MILO_MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 function miloPickImage() {
-    if (!miloVision()) { setHeliosStatus('This model cannot read images. Pick a bigger model.', true); return; }
     var picker = document.getElementById('miloImageInput');
     if (!picker) return;
     picker.value = '';
@@ -7595,7 +7594,6 @@ function miloImageChosen(input) {
     var files = Array.prototype.slice.call((input && input.files) || []);
     if (input) input.value = '';
     if (!files.length) return;
-    if (!miloVision()) { setHeliosStatus('This model cannot read images. Pick a bigger model.', true); return; }
     var room = MILO_MAX_IMAGES - miloPendingImages.length;
     if (room <= 0) {
         setHeliosStatus('Up to ' + MILO_MAX_IMAGES + ' images per message.', true);
@@ -8208,6 +8206,37 @@ function miloPlanOn() {
 function miloVision() {
     return miloModel().vision !== false;
 }
+async function miloSummarizeImages(images, question) {
+    if (!images || !images.length) return '';
+    var items = images.map(function(item) {
+        return item && item.url ? item.url : (typeof item === 'string' ? item : '');
+    }).filter(function(url) { return !!url; });
+    if (!items.length) return '';
+    var q = String(question || 'What is in this image?').slice(0, 300);
+    var prompt = 'Describe the attached image' + (items.length > 1 ? 's' : '') + ' clearly and in detail for a text-only assistant that cannot see images. Include important text, objects, people, layout, colors, and anything that helps answer this user question: "' + q + '". Keep it factual and under 180 words per image.';
+    var content = [{ type: 'text', text: prompt }].concat(items.map(function(url) {
+        return { type: 'image_url', image_url: { url: url } };
+    }));
+    var models = ['qwen/qwen4-35b-a3b', 'nemotron-3.5-super-vl-120b-a12b'];
+    for (var i = 0; i < models.length; i++) {
+        try {
+            var payload = {
+                model: models[i],
+                messages: [{ role: 'user', content: content }],
+                temperature: 0.2,
+                max_tokens: 1200,
+                stream: false
+            };
+            if (models[i] === 'qwen/qwen4-35b-a3b') payload.reasoning_effort = 'low';
+            var res = await miloRequest(payload);
+            var data = await miloReadResponse(res);
+            miloAccountUsage(data, null);
+            var text = String(data.choices?.[0]?.message?.content || '').trim();
+            if (text) return text;
+        } catch (e) {}
+    }
+    return '';
+}
 function miloTools() {
     var names = miloModel().tools;
     if (!names || !names.length) return MILO_TOOLS;
@@ -8225,7 +8254,6 @@ function miloStyleNote() {
 }
 function miloSetModel(id) {
     try { localStorage.setItem('lessfun_milo_model', id); } catch (e) {}
-    if (!miloVision()) { miloPendingImages = []; renderHeliosPreviews(); }
     miloRenderModelPicker();
 }
 var miloModelTipTimer = 0;
@@ -8274,7 +8302,7 @@ function miloRenderModelPicker() {
     var btn = document.getElementById('miloModelBtn');
     var menu = document.getElementById('miloModelMenu');
     var attach = document.getElementById('miloAttachBtn');
-    if (attach) attach.style.display = miloVision() ? '' : 'none';
+    if (attach) attach.style.display = '';
     if (!btn) return;
     var cur = miloModel();
     btn.innerHTML = cur.label + ' <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 6l2.5-2.5L7.5 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -9132,12 +9160,6 @@ async function sendHeliosMessage() {
     setHeliosStatus(miloRouteOverride ? ('Auto picked ' + miloRouteOverride.label) : 'Thinking...', false);
 
     var userApiContent = null;
-    if (attachedImages.length) {
-        userApiContent = [{ type: 'text', text: message || 'What do you see in this image?' }]
-            .concat(attachedImages.map(function(item) {
-                return { type: 'image_url', image_url: { url: item.url } };
-            }));
-    }
     miloOpenToolGroups = Object.create(null);
     renderHeliosMessages();
     appendHeliosMessage('user', message, null, attachedImages.map(function(item) { return item.url; }), userApiContent);
@@ -9145,6 +9167,29 @@ async function sendHeliosMessage() {
 
     // Show typing indicator
     showHeliosTypingIndicator(true);
+
+    if (attachedImages.length) {
+        var imageSummary = '';
+        if (miloVision()) {
+            userApiContent = [{ type: 'text', text: message || 'What do you see in this image?' }]
+                .concat(attachedImages.map(function(item) {
+                    return { type: 'image_url', image_url: { url: item.url } };
+                }));
+        } else {
+            setHeliosStatus('Reading image' + (attachedImages.length > 1 ? 's' : '') + ' with a vision helper…', false);
+            imageSummary = await miloSummarizeImages(attachedImages, message);
+            var imageNote = imageSummary
+                ? '\n\n[Image summary from vision helper:]\n' + imageSummary
+                : '\n\n[Image attached, but the vision helper could not read it right now.]';
+            userApiContent = [{ type: 'text', text: (message || 'What is in this image?') + imageNote }];
+        }
+        if (miloConversation.length) {
+            var lastUserMsg = miloConversation[miloConversation.length - 1];
+            lastUserMsg.apiContent = userApiContent;
+            if (imageSummary) lastUserMsg.imageSummary = imageSummary;
+            miloSaveChat();
+        }
+    }
 
     // Build user context for system prompt
     var userContext = buildUserContext();
@@ -9157,7 +9202,33 @@ async function sendHeliosMessage() {
 
     var messages = [
         { role: 'system', content: systemPrompt }
-    ].concat(miloConversation.filter(function(m) { return !m.workflow && !m.plan && !m.reasoning; }).slice(-miloMemoryWindow()).map(function(m) { return { role: m.role, content: m.apiContent || m.content }; }));
+    ];
+    var historyMsgs = miloConversation.filter(function(m) { return !m.workflow && !m.plan && !m.reasoning; }).slice(-miloMemoryWindow());
+    for (var hIdx = 0; hIdx < historyMsgs.length; hIdx++) {
+        var hMsg = historyMsgs[hIdx];
+        var hContent = hMsg.apiContent || hMsg.content;
+        if (Array.isArray(hContent) && !miloVision()) {
+            var histImages = [];
+            var histText = [];
+            for (var pIdx = 0; pIdx < hContent.length; pIdx++) {
+                var part = hContent[pIdx];
+                if (part && part.type === 'image_url' && part.image_url && part.image_url.url) histImages.push({ url: part.image_url.url });
+                else if (part && part.type === 'text') histText.push(part.text || '');
+            }
+            if (histImages.length) {
+                var histSummary = hMsg.imageSummary || '';
+                if (!histSummary) {
+                    setHeliosStatus('Reading earlier image' + (histImages.length > 1 ? 's' : '') + ' with a vision helper…', false);
+                    histSummary = await miloSummarizeImages(histImages, hMsg.content);
+                    if (histSummary) { hMsg.imageSummary = histSummary; miloSaveChat(); }
+                }
+                hContent = histText.join(' ').trim() + (histSummary ? '\n\n[Image summary from vision helper:]\n' + histSummary : '\n\n[Image attached earlier, but the vision helper could not read it right now.]');
+            } else {
+                hContent = histText.join(' ').trim();
+            }
+        }
+        messages.push({ role: hMsg.role, content: hContent });
+    }
 
     var planMsg = null;
     var planDone = false;
@@ -19227,7 +19298,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.914";
+const APP_VERSION = "LessFun Public Beta 27.3.915";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
