@@ -101,6 +101,7 @@
     var REPAIR_I = -1, REPAIR_J = 0;       // Vespera Car Repair, one block west of spawn
     var CUSTOM_I = -2, CUSTOM_J = 0;       // Vespera Car Repair Customs, next to the repair shop
     var PERF_I = -3, PERF_J = 0;           // Vespera Performance, next to Customs
+    var REG_I = -4, REG_J = 0;             // Vespera Car Registration, next to Performance
     var TS_I = 0, TS_J = 8;              // Times Square, downtown plaza
     var YEN_INFL = 160;                    // hyperinflation: every yen amount in the city is 160x
     function y(n) { return n * YEN_INFL; } // inflate a base-yen amount (prices, fares, payouts, pay)
@@ -1176,6 +1177,7 @@
         if (kind === 'repairshop') return 46 + t * 16;
         if (kind === 'customshop') return 54 + t * 14;
         if (kind === 'perfshop') return 58 + t * 14;
+        if (kind === 'registration') return 44 + t * 12;
         return 26 + t * 38;
     }
 
@@ -1195,7 +1197,8 @@
             shooting: { roof: '#7a1c1c', wall: '#4a1111', trim: '#ff5a4d' },
             repairshop: { roof: '#2b3038', wall: '#252b33', trim: '#ff9d3d' },
             customshop: { roof: '#241f3d', wall: '#19162b', trim: '#7c5cff' },
-            perfshop: { roof: '#2c1d16', wall: '#1c1410', trim: '#ff7a2f' }
+            perfshop: { roof: '#2c1d16', wall: '#1c1410', trim: '#ff7a2f' },
+            registration: { roof: '#1a2a33', wall: '#122029', trim: '#5fe7ff' }
         }[kind];
         return pal || BUILDINGS[Math.floor(hash(seed, 2) * BUILDINGS.length) % BUILDINGS.length];
     }
@@ -1436,6 +1439,17 @@
         var b = S.buildings[S.buildings.length - 1];
         b.name = 'VESPERA PERFORMANCE';
         b.neon = '#ff7a2f';
+        b.bay = null; b.warehouse = false;
+        b.ant = false;
+    }
+
+    function genRegistration(cx, cy, seed) {
+        var inner = HALF - WALK - 6;
+        var w = inner * 1.15, h = inner * 0.9;
+        addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 2.3, cx, cy, 'registration');
+        var b = S.buildings[S.buildings.length - 1];
+        b.name = 'VESPERA CAR REGISTRATION';
+        b.neon = '#5fe7ff';
         b.bay = null; b.warehouse = false;
         b.ant = false;
     }
@@ -1829,6 +1843,7 @@
         ['Vespera Car Repair', 'downtown', REPAIR_I, REPAIR_J],
         ['Vespera Car Repair \u00b7 Customs', 'downtown', CUSTOM_I, CUSTOM_J],
         ['Vespera Performance', 'downtown', PERF_I, PERF_J],
+        ['Vespera Car Registration', 'downtown', REG_I, REG_J],
         ['Gas Station', 'suburbs', 70, 0], ['Gas Station', 'suburbs', -70, 0], ['Gas Station', 'outskirts', 0, 60], ['Gas Station', 'outskirts', 0, -60], ['Gas Station', 'commercial', 40, 20]
     ];
 
@@ -1846,6 +1861,10 @@
             }
             if (d[0] === 'Vespera Performance') {
                 out.push({ name: d[0], district: d[1], x: PERF_I * CELL, y: PERF_J * CELL + HALF * 0.72 });
+                continue;
+            }
+            if (d[0] === 'Vespera Car Registration') {
+                out.push({ name: d[0], district: d[1], x: REG_I * CELL, y: REG_J * CELL + HALF * 0.72 });
                 continue;
             }
             out.push({
@@ -1950,7 +1969,7 @@
             driver: kind === 'traffic' || kind === 'police' ? 'ai' : 'none',
             dead: false, remove: false, offT: 0, hitCd: 0, shootCd: 1 + Math.random(),
             siren: 0, skid: 0, ai: null, police: kind === 'police',
-            tank: kind === 'tank', turret: angle, doorOpen: 0, chunk: '', tracker: 0, alarm: false, alarmT: 0,
+            tank: kind === 'tank', turret: angle, doorOpen: 0, chunk: '', tracker: 0, alarm: false, alarmT: 0, registered: false,
             maxFwd: 520, accel: 450, reverseAccel: 350, turnRate: 3.0, brakeDecel: 1250
         };
         // per-style handling so vehicles feel different
@@ -2556,6 +2575,10 @@
             genPerfShop(bl.cx, bl.cy, seed);
             return;
         }
+        if (bl.type === 'registration') {
+            genRegistration(bl.cx, bl.cy, seed);
+            return;
+        }
 
         if (bl.type === 'hospital') {
             genHospital(bl.cx, bl.cy, seed);
@@ -2594,6 +2617,7 @@
                 else if (i === REPAIR_I && j === REPAIR_J) type = 'repairshop';
                 else if (i === CUSTOM_I && j === CUSTOM_J) type = 'customshop';
                 else if (i === PERF_I && j === PERF_J) type = 'perfshop';
+                else if (i === REG_I && j === REG_J) type = 'registration';
                 else if ((i === 70 && j === 0) || (i === -70 && j === 0) || (i === 0 && j === 60) || (i === 0 && j === -60) || (i === 40 && j === 20)) type = 'gasstation';
                 else if (d === 'loop' || d === 'beltway') type = 'hwy';
                 else if (d === 'outskirts') type = roll < 0.58 ? 'lot' : 'warehouse';
@@ -9081,11 +9105,14 @@
     function cityPhoneGarageSave() {
         var car = S.player && S.player.car;
         if (!car) { toast('Get in a car first', '#ff6f91'); return; }
+        if (!car.garage && !car.registered) { toast('Car not registered \u00b7 visit Vespera Car Registration', '#ff9aa8'); return; }
         var list = loadGarage();
         while (list.length < 3) list.push(null);
         list[chGarageSel] = { style: car.style, color: car.color, wheel: car.wheel || 'stock', tint: car.tint || 'none', lights: car.lights || 'stock', upSpeed: car.upSpeed || 0, upHandling: car.upHandling || 0, upBrakes: car.upBrakes || 0, upNitro: car.upNitro || 0, health: car.health != null ? car.health : carHealth(car.style) };
         saveGarage(list.slice(0, 3));
         car.garageSlot = chGarageSel;
+        car.garage = true;
+        car.registered = true;
         updatePhoneGarageUi();
         var cond = cityGarageCondition({ style: car.style, health: car.health != null ? car.health : carHealth(car.style) });
         toast('Car saved to slot ' + (chGarageSel + 1) + ' \u00b7 condition ' + cond.pct + '% (' + cond.label + ')', '#7dffb0');
@@ -9151,6 +9178,8 @@
         }
         if (car) {
             car.garageSlot = i;
+            car.garage = true;
+            car.registered = true;
             car.wheel = it.wheel || 'stock';
             car.tint = it.tint || 'none';
             car.lights = it.lights || 'stock';
@@ -17170,7 +17199,7 @@
 
     /* ------------------------- enterable places ------------------------- */
 
-         var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1, gasstation: 1, tailor: 1, barber: 1, phonecase: 1, bar: 1, shooting: 1, repairshop: 1, customshop: 1, perfshop: 1 };
+         var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1, gasstation: 1, tailor: 1, barber: 1, phonecase: 1, bar: 1, shooting: 1, repairshop: 1, customshop: 1, perfshop: 1, registration: 1 };
     var PLACE_TITLES = {
         casino: ['PACHINKO PALMS', 'GOLDEN HANKO CASINO', 'LUCKY SPHINX', 'KABUKICHO CASINO'],
         restaurant: ['RAMEN ICHIBA', 'IZAKAYA BLUE', 'UDON HOUSE', 'OKONOMI GRILL', 'HIRAGI DINER'],
@@ -17190,6 +17219,7 @@
         repairshop: ['VESPERA CAR REPAIR'],
         customshop: ['VESPERA CAR REPAIR \u00b7 CUSTOMS'],
         perfshop: ['VESPERA PERFORMANCE'],
+        registration: ['VESPERA CAR REGISTRATION'],
         gasstation: ['GAS STATION']
     };
     var PLACE_SUBS = {
@@ -17210,6 +17240,7 @@
         repairshop: 'FULL CAR REPAIR \u00b7 \u00a520000 \u00b7 CONDITION SAVED',
         customshop: 'PAINT \u00b7 WHEELS \u00b7 TINT \u00b7 LIGHTS \u00b7 SAVED TO GARAGE',
         perfshop: 'SPEED \u00b7 HANDLING \u00b7 BRAKES \u00b7 NITRO \u00b7 SAVED TO GARAGE',
+        registration: 'REGISTER STOLEN CARS \u00b7 \u00a5200000 \u00b7 SAVED TO GARAGE',
         wedge: 'HUGE EMPTY HALL \u00b7 NOTHING INSIDE YET',
         gasstation: 'VENDING \u00b7 CHECKOUT \u00b7 CASHIER'
     };
@@ -18157,6 +18188,21 @@
             wh.managerRole = 'talk';
             return wh;
         }
+        if (kind === 'registration') {
+            wh.w = 1440; wh.h = 920;
+            wh.crates = []; wh.stations = []; wh.furn = [];
+            wh.homePrice = 0;
+            wh.name = placeTitle('registration', idx + 1);
+            wh.subtitle = PLACE_SUBS.registration;
+            wh.door = { x: 0, y: wh.h / 2 - 30, w: 170, h: 60 };
+            wh.stations.push({ x: 420, y: -210, type: 'register', label: 'REGISTER STOLEN CAR \u00b7 \u00a5200000' });
+            wh.npcs = [
+                { x: 420, y: -380, angle: Math.PI / 2, name: 'Sora', line: 'Register a stolen car and we put it in your Garage.', color: '#2f9fb5', anim: 0, homeX: 420, homeY: -380, drift: 0, speed: 0.1, kind: 'talk', role: 'clerk', lines: ['Register a stolen car and we put it in your Garage.', 'It costs \u00a5200000 and the car is saved to a free slot.', 'Bring the car you want to keep. Park it outside first.', 'No registration, no garage. That is the rule.', 'We do not ask where the car came from.', 'A registered car is yours. The alarm stays off.', 'Your garage has three slots. Make room if it is full.', 'The paperwork takes a second. The fee is the slow part.', 'You paid for the car once. Now make it legal.', 'Only ground cars. No boats or choppers.', 'One fee, one car, one slot.', 'Come back when you have another car to keep.'] },
+                { x: -560, y: 250, angle: 0, name: 'Yuki', line: 'Stolen cars need papers before they can be saved.', color: '#5b86c9', anim: 0, homeX: -560, homeY: 250, drift: 0, speed: 0.12, kind: 'talk', role: 'clerk', lines: ['Stolen cars need papers before they can be saved.', 'Park outside, then use the service desk.', 'The fee is \u00a5200000 per car.', 'Your phone Garage will not save an unregistered car.', 'Registered cars can be spawned from your phone.', 'We keep the desk open all night.', 'The blue sign is hard to miss.', 'Drive carefully. Registration does not fix dents.', 'Three slots in the phone Garage. Choose wisely.', 'If the garage is full, remove a car first.', 'No papers, no parking. Sorry.', 'The city likes its paperwork.'] }
+            ];
+            wh.managerRole = 'talk';
+            return wh;
+        }
         if (kind === 'customshop') {
             wh.w = 1640; wh.h = 1120;
             wh.crates = []; wh.stations = []; wh.furn = [];
@@ -19047,6 +19093,10 @@
             cityPerfOpenChooser(wh);
             return;
         }
+        if (st.type === 'register') {
+            cityRegisterCar(wh);
+            return;
+        }
         if (st.type === 'bar') {
             if (p.cash < 15000) { toast('Need \u00a515000', '#ff9aa8'); return; }
             if (S.drunk) { S.wanted = Math.min(6, S.wanted + 1); toast('Drunk in public \u00b7 +1 star', '#ff9aa8'); }
@@ -19058,6 +19108,54 @@
             toast('Beer \u00b7 DRINK 3:00', '#7dffb0');
             return;
         }
+    }
+
+    function cityRegisterPickCar(wh) {
+        var p = S.player, c = repairShopNearCenter(wh);
+        var best = null, bestScore = Infinity;
+        if (S.cars) {
+            for (var i = 0; i < S.cars.length; i++) {
+                var car = S.cars[i];
+                if (!car || (p && car === p.car) || car.dead || car.removed || car.remove || car.npcAmb) continue;
+                if (car.boat || car.heli || car.tank || car.plane) continue;
+                if (car.kind === 'police' || car.kind === 'taxi' || car.kind === 'ambulance' || car.kind === 'roadblock' || car.kind === 'traffic') continue;
+                if (car.driver === 'ai') continue;
+                if (car.garage || car.registered) continue;
+                var d = len(car.x - c.x, car.y - c.y);
+                var lim = car.lastPlayer ? 1500 : 800;
+                if (d > lim) continue;
+                var score = d - (car.lastPlayer ? 600 : 0);
+                if (score < bestScore) { bestScore = score; best = car; }
+            }
+        }
+        return best;
+    }
+    function cityRegisterCar(wh) {
+        var p = S.player;
+        if (!p) return;
+        var list = loadGarage();
+        while (list.length < 3) list.push(null);
+        var slot = -1;
+        for (var i = 0; i < 3; i++) { if (!list[i]) { slot = i; break; } }
+        if (slot < 0) { toast('Garage full \u00b7 3 cars saved \u00b7 remove one first', '#ffd166'); return; }
+        var car = cityRegisterPickCar(wh);
+        if (!car) { toast('No stolen car near the office \u00b7 park one outside', '#ffd166'); return; }
+        if (car.garage || car.registered) { toast('This car is already registered', '#ffd166'); return; }
+        var cost = 200000;
+        if (p.cash < cost) { toast('Need \u00a5200000 to register this car', '#ff9aa8'); return; }
+        p.cash -= cost;
+        list[slot] = { style: car.style, color: car.color, wheel: car.wheel || 'stock', tint: car.tint || 'none', lights: car.lights || 'stock', upSpeed: car.upSpeed || 0, upHandling: car.upHandling || 0, upBrakes: car.upBrakes || 0, upNitro: car.upNitro || 0, health: car.health != null ? car.health : carHealth(car.style) };
+        saveGarage(list.slice(0, 3));
+        car.registered = true;
+        car.garage = true;
+        car.garageSlot = slot;
+        car.lastPlayer = true;
+        S.saveT = 0.1;
+        updatePhoneGarageUi();
+        playSfx('door', 0.4, 1.1, 0.7);
+        var clerk = wh && wh.npcs && wh.npcs[0] ? wh.npcs[0].name : 'Clerk';
+        speak(clerk, 'Registered. \u00a5200000 paid and the car is saved to your Garage.');
+        toast('Car registered and saved to slot ' + (slot + 1) + ' \u00b7 -\u00a5200000', '#7dffb0');
     }
 
     function nearAtm() {
@@ -19414,7 +19512,7 @@
             car.upBrakes = data.upBrakes || 0;
             car.upNitro = data.upNitro || 0;
             car.nitroFuel = 1;
-            car.driver = 'none'; car.dead = false; car.garage = true; car.lastPlayer = true;
+            car.driver = 'none'; car.dead = false; car.garage = true; car.registered = true; car.lastPlayer = true;
             S.home.garage = null;
             writeSave();
             cityHomeSetGarageLabel(wh);
@@ -19435,6 +19533,7 @@
             if (score < bd) { bd = score; best = c; }
         }
         if (!best) { toast('No parked car near home \u00b7 drive one here first', '#ffd166'); return; }
+        if (!best.garage && !best.registered) { toast('Car not registered \u00b7 visit Vespera Car Registration', '#ff9aa8'); return; }
         S.home.garage = { style: best.style || 'sedan', color: best.color || '#888', wheel: best.wheel || 'stock', tint: best.tint || 'none', lights: best.lights || 'stock', upSpeed: best.upSpeed || 0, upHandling: best.upHandling || 0, upBrakes: best.upBrakes || 0, upNitro: best.upNitro || 0, health: best.health || 0 };
         best.remove = true; best.removed = true;
         best.vx = 0; best.vy = 0; best.speed = 0; best.driver = 'none';
@@ -22564,7 +22663,7 @@
         ctx.restore();
     }
     function drawThemeLamp(kind, x, y, t) {
-        var cols = { casino: '#ffd166', restaurant: '#ffb46a', apartment: '#ffe1b0', house: '#ffe1b0', home: '#ffe1b0', shop: '#bfe9ff', hospital: '#e8f8ff', onsen: '#ffd7a0', wedge: '#fff0a8', gasstation: '#eafcff', barber: '#ffd9a0', phonecase: '#c9b8ff', customshop: '#c9b8ff', perfshop: '#ffb37a' };
+        var cols = { casino: '#ffd166', restaurant: '#ffb46a', apartment: '#ffe1b0', house: '#ffe1b0', home: '#ffe1b0', shop: '#bfe9ff', hospital: '#e8f8ff', onsen: '#ffd7a0', wedge: '#fff0a8', gasstation: '#eafcff', barber: '#ffd9a0', phonecase: '#c9b8ff', customshop: '#c9b8ff', perfshop: '#ffb37a', registration: '#bfefff' };
         var col = cols[kind] || '#ffe6b8';
         ctx.save();
         ctx.fillStyle = 'rgba(0,0,0,.28)';
@@ -24804,6 +24903,74 @@
         ctx.fillRect(x + 8, y + h - 5, w - 16, 3);
     }
 
+    function drawRegistrationExterior(b, lift) {
+        var t = S.time || 0;
+        var x = b.x, y = b.y, w = b.w, h = b.h;
+        drawGlow(x + w / 2, y + h + 6, Math.max(140, w * 0.7), '#5fe7ff', 0.16);
+        var gh = Math.min(lift - 6, 42);
+        if (gh > 10) {
+            var gx = x + 10, gw = w - 20, gy = y + h - gh - 4;
+            ctx.fillStyle = '#0b0e13';
+            roundPath(ctx, gx - 3, gy - 3, gw + 6, gh + 6, 4); ctx.fill();
+            ctx.save();
+            roundPath(ctx, gx, gy, gw, gh, 2); ctx.clip();
+            var pg = ctx.createLinearGradient(0, gy, 0, gy + gh);
+            pg.addColorStop(0, '#10222b');
+            pg.addColorStop(0.55, '#0d161e');
+            pg.addColorStop(1, '#090d12');
+            ctx.fillStyle = pg;
+            ctx.fillRect(gx, gy, gw, gh);
+            var ccx = gx + gw * 0.34, ccy = gy + gh * 0.55;
+            ctx.fillStyle = '#0a0d12';
+            roundPath(ctx, ccx - 34, ccy - 5, 68, 14, 6); ctx.fill();
+            ctx.fillStyle = '#5fe7ff';
+            roundPath(ctx, ccx - 29, ccy - 8, 58, 12, 5); ctx.fill();
+            ctx.fillStyle = '#0b1320';
+            roundPath(ctx, ccx - 12, ccy - 6, 24, 8, 3); ctx.fill();
+            ctx.fillStyle = '#0c0f16';
+            ctx.beginPath(); ctx.arc(ccx - 18, ccy + 5, 3.4, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(ccx + 18, ccy + 5, 3.4, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#162b35';
+            roundPath(ctx, gx + gw * 0.56, gy + gh * 0.36, gw * 0.34, gh * 0.3, 3); ctx.fill();
+            ctx.strokeStyle = 'rgba(95,231,255,.55)'; ctx.lineWidth = 1.4; ctx.stroke();
+            ctx.fillStyle = 'rgba(210,250,255,.75)';
+            ctx.font = '800 7px ' + FONT;
+            ctx.textAlign = 'center';
+            ctx.fillText('REGISTRATION', gx + gw * 0.73, gy + gh * 0.54);
+            ctx.textAlign = 'left';
+            ctx.restore();
+            ctx.strokeStyle = 'rgba(95,231,255,.9)'; ctx.lineWidth = 2;
+            roundPath(ctx, gx - 1, gy - 1, gw + 2, gh + 2, 3); ctx.stroke();
+        }
+        var rsW = Math.min(w - 24, 330), rsH = Math.min(64, h - 20);
+        if (rsW > 90 && rsH > 24) {
+            var rsX = x + (w - rsW) / 2, rsY = y - lift + (h - rsH) / 2 - 4;
+            ctx.fillStyle = 'rgba(0,0,0,.45)';
+            roundPath(ctx, rsX + 4, rsY + 5, rsW, rsH, 7); ctx.fill();
+            ctx.fillStyle = '#0d1820';
+            roundPath(ctx, rsX, rsY, rsW, rsH, 7); ctx.fill();
+            ctx.strokeStyle = 'rgba(95,231,255,.95)'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = '#eafcff';
+            ctx.font = '900 ' + Math.max(11, Math.min(16, Math.floor(rsW / 20))) + 'px ' + FONT;
+            ctx.textAlign = 'center';
+            ctx.fillText('VESPERA CAR REGISTRATION', rsX + rsW / 2, rsY + rsH * 0.5);
+            ctx.fillStyle = '#8fe6f5';
+            ctx.font = '800 8px ' + FONT;
+            ctx.fillText('REGISTER STOLEN CARS  \u00b7  \u00a5200000', rsX + rsW / 2, rsY + rsH * 0.78);
+            ctx.textAlign = 'left';
+            var on = Math.sin(t * 4 + (b.seed || 0)) > -0.2;
+            ctx.fillStyle = on ? '#5fe7ff' : '#1f4b57';
+            ctx.beginPath(); ctx.arc(rsX + 8, rsY + rsH - 5, 2.4, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(rsX + rsW - 8, rsY + rsH - 5, 2.4, 0, TAU); ctx.fill();
+            if (on) drawGlow(rsX + rsW / 2, rsY + rsH / 2, rsW * 0.95, '#5fe7ff', 0.16);
+        }
+        ctx.fillStyle = 'rgba(95,231,255,.4)';
+        ctx.fillRect(x - 2, y + 6, 4, Math.max(10, h - 12));
+        ctx.fillRect(x + w - 2, y + 6, 4, Math.max(10, h - 12));
+        ctx.fillStyle = 'rgba(95,231,255,.3)';
+        ctx.fillRect(x + 8, y + h - 5, w - 16, 3);
+    }
+
     function rsEase(u) {
         u = clamp(u, 0, 1);
         return u * u * (3 - 2 * u);
@@ -25016,6 +25183,51 @@
         ctx.fillStyle = '#ffb347';
         ctx.fillRect(12, -6, 5, 12);
         ctx.restore();
+    }
+
+    function drawRegistrationInterior(wh, hw, hh) {
+        var t = S.time || 0;
+        var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
+        ctx.fillStyle = '#16242c';
+        ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+        // wall sign
+        ctx.fillStyle = '#0b1319';
+        roundPath(ctx, -390, y0 + 14, 470, 116, 10); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.8)'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#eafcff';
+        ctx.font = '900 26px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('CAR REGISTRATION', -155, y0 + 66);
+        ctx.fillStyle = '#8fe6f5';
+        ctx.font = '800 12px ' + FONT;
+        ctx.fillText('REGISTER A STOLEN CAR  \u00b7  \u00a5200000', -155, y0 + 96);
+        // service desk
+        ctx.fillStyle = '#20323d';
+        roundPath(ctx, 150, -390, 560, 150, 10); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.65)'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = '#0e1b22';
+        roundPath(ctx, 170, -372, 520, 26, 5); ctx.fill();
+        // car silhouette
+        ctx.save();
+        ctx.translate(-260, 200);
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        ctx.beginPath(); ctx.ellipse(0, 26, 170, 40, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#5fe7ff';
+        roundPath(ctx, -140, -28, 280, 70, 26); ctx.fill();
+        ctx.fillStyle = '#1b2c36';
+        roundPath(ctx, -74, -72, 150, 60, 24); ctx.fill();
+        ctx.fillStyle = '#0a0f14';
+        ctx.beginPath(); ctx.arc(-92, 42, 24, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(92, 42, 24, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#d7f8ff';
+        ctx.beginPath(); ctx.arc(-92, 42, 10, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(92, 42, 10, 0, TAU); ctx.fill();
+        ctx.restore();
+        // floor lane from door to desk
+        ctx.strokeStyle = 'rgba(95,231,255,.25)'; ctx.lineWidth = 3; ctx.setLineDash([18, 18]);
+        ctx.beginPath(); ctx.moveTo(0, y1 - 36); ctx.lineTo(0, 150); ctx.lineTo(380, 150); ctx.lineTo(420, -210); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.textAlign = 'left';
     }
 
     function drawRepairShopInterior(wh, hw, hh) {
@@ -26136,7 +26348,7 @@
             casino: '#22182c', restaurant: '#241c16', apartment: '#1e1c26',
             house: '#1c241b', shop: '#231b26', jail: '#141c26',
             bank: '#1a2029', warehouse: '#171b21', hospital: '#182c2c', metro: '#1a253a', shooting: '#2b1414',
-            repairshop: '#22262c', customshop: '#19162e', perfshop: '#1d1815'
+            repairshop: '#22262c', customshop: '#19162e', perfshop: '#1d1815', registration: '#14222b'
         }[kind] || '#171b21';
         // floor
         ctx.fillStyle = floorCol;
@@ -26187,6 +26399,7 @@
         if (kind === 'repairshop') drawRepairShopInterior(wh, hw, hh);
         if (kind === 'customshop') drawCustomShopInterior(wh, hw, hh);
         if (kind === 'perfshop') drawPerfShopInterior(wh, hw, hh);
+        if (kind === 'registration') drawRegistrationInterior(wh, hw, hh);
         // exit door
         var d = wh.door;
         ctx.fillStyle = '#0a0e13';
@@ -26383,7 +26596,7 @@
                 for (var ly = -hh + 240; ly < hh; ly += 380) {
                     if (kind === 'warehouse') drawWarehouseBayLamp(lx, ly, S.time);
                     if (kind === 'tailor') drawTailorLamp(lx, ly, S.time);
-                    if (kind === 'casino' || kind === 'restaurant' || kind === 'apartment' || kind === 'house' || kind === 'home' || kind === 'shop' || kind === 'hospital' || kind === 'onsen' || kind === 'wedge' || kind === 'gasstation' || kind === 'barber' || kind === 'phonecase' || kind === 'customshop' || kind === 'perfshop') drawThemeLamp(kind, lx, ly, S.time);
+                    if (kind === 'casino' || kind === 'restaurant' || kind === 'apartment' || kind === 'house' || kind === 'home' || kind === 'shop' || kind === 'hospital' || kind === 'onsen' || kind === 'wedge' || kind === 'gasstation' || kind === 'barber' || kind === 'phonecase' || kind === 'customshop' || kind === 'perfshop' || kind === 'registration') drawThemeLamp(kind, lx, ly, S.time);
                     drawGlow(lx, ly, 300, '#ffe6b8', 0.07);
                 }
             }
@@ -29707,6 +29920,7 @@
             if (b.kind === 'repairshop') drawRepairShopExterior(b, lift);
             if (b.kind === 'customshop') drawCustomShopExterior(b, lift);
             if (b.kind === 'perfshop') drawPerfShopExterior(b, lift);
+            if (b.kind === 'registration') drawRegistrationExterior(b, lift);
             if (!ENTERABLE[b.kind]) {
                 if (b._bbOn === undefined) b._bbOn = (b.w >= 54 && b.h >= 46 && hash((b.seed || 1) + 17.3, 809) < 0.10);
                 if (b._bbOn) drawRoofBillboard(b, lift);
