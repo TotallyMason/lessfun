@@ -9971,7 +9971,32 @@
     var VYBE_SVG_HEART = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M8 13.6C4.2 11 2.2 8.8 2.2 6.4 2.2 4.6 3.6 3.3 5.3 3.3c1.1 0 2 .5 2.7 1.5.7-1 1.6-1.5 2.7-1.5 1.7 0 3.1 1.3 3.1 3.1 0 2.4-2 4.6-5.8 7.2Z"/></svg>';
     var VYBE_SVG_COMMENT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h11v7.2H8.2L5 13.4v-2.7H2.5z"/></svg>';
     var VYBE_SVG_BACK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>';
-    var VYBE_PHOTO_COLORS = ['#e04848', '#4f7fd9', '#f0c63f', '#35d29a', '#8a55e0', '#e07a2f'];
+    var VYBE_PHOTO_COLORS = ['#e04848', '#4f7fd9', '#f0c63f', '#35d29a', '#8a55e0', '#e07a2f', '#ff5fa2', '#5fe7ff', '#b07a2a', '#7fbf3f'];
+    var VYBE_PHOTO_KINDS = ['car', 'city', 'weather', 'drift', 'food', 'beach', 'neon', 'cops', 'sunset', 'party', 'zoo', 'gym', 'airport', 'garage', 'park', 'pet', 'docks', 'train', 'shop', 'heist', 'studio', 'race'];
+    var VYBE_PHOTO_LABELS = {
+        car: ['Car Spot', 'Street Spot', 'Night Meet', 'Garage Find', 'Clean Build', 'Midnight Run'],
+        city: ['New Vespera', 'Shinjuku', 'Ginza', 'Haneda', 'Yokohama Docks', 'Neon Nights', 'City Lights', 'Skyline'],
+        weather: ['Vespera Weather', 'Storm Over Haneda', 'Rainy Night', 'Foggy Morning', 'Snow Day', 'Heat Wave'],
+        drift: ['Drift Run', 'Smoke Show', 'Tire Killer', 'Tunnel Run', 'Sideways', 'Drift King'],
+        food: ['Ramen Run', 'Late Night Eats', 'Street Food', 'Noodle Stall', 'Spicy Miso', 'Midnight Snack'],
+        beach: ['Vespera Beach', 'Low Tide', 'Sunset Shore', 'Beach Day', 'Ocean View', 'Coast Road'],
+        neon: ['Neon Alley', 'Back Street', 'After Hours', 'Glow District', 'Night Walk'],
+        cops: ['Police Scene', 'Wanted', 'Sirens On', 'Road Block', 'Heat', 'Getaway Gone Wrong'],
+        sunset: ['Vespera Sunset', 'Golden Hour', 'Dusk Skyline', 'Last Light', 'Evening Glow'],
+        party: ['Club Night', 'Live Show', 'VIP Night', 'Dance Floor', 'Concert Night', 'Afterparty'],
+        zoo: ['Vespera Zoo', 'Panda Day', 'Zoo Trip', 'Feeding Time', 'Red Panda', 'Animal House'],
+        gym: ['Gym Day', 'Leg Day', 'Iron Therapy', 'Workout Done', 'Gym Rat', 'Gains'],
+        airport: ['Haneda Airport', 'Departures', 'Flight Delay', 'Gate 7', 'Takeoff', 'Arrivals'],
+        garage: ['Garage Build', 'Shop Day', 'Fresh Paint', 'Tune Up', 'On The Lift'],
+        park: ['Ueno Park', 'Morning Walk', 'Picnic Day', 'City Park', 'Green Break'],
+        pet: ['City Cat', 'Street Cat', 'Park Dog', 'New Friend', 'Nap Time'],
+        docks: ['Yokohama Docks', 'Container Yard', 'Dock Crane', 'Harbor Night', 'Cargo Run', 'Pier Lights'],
+        train: ['Last Train', 'Station Platform', 'Commute', 'Rail Line', 'Subway Ride', 'Night Train'],
+        shop: ['Ginza Haul', 'Shop Window', 'New Pickups', 'Mall Run', 'Sale Day', 'Store Front'],
+        heist: ['Vault Job', 'Loot Drop', 'Cash Out', 'Bank Job', 'Score', 'Inside Job'],
+        studio: ['Studio Session', 'On The Mic', 'New Track', 'Recording Night', 'Boards', 'Album Mode'],
+        race: ['Track Day', 'Race Night', 'Circuit Run', 'Last Lap', 'Grid Walk', 'Checkered Flag']
+    };
     var VYBE_CELEB_POSTS = [
         [
             { body: 'Tokyo night, neon lights, and a new single on the way 💜 Who is coming to the listening party?', tags: ['#LunaVex', '#NewVespera', '#Pop'], likes: 412000, comments: 24300, photo: { kind: 'city', label: 'Shinjuku Nights' } },
@@ -10000,51 +10025,379 @@
         { npc: 10, body: 'Leg day done. Now I need a ride because I cannot walk down the stairs. This shit hurts.', tags: ['#Gym', '#NewVespera'], likes: 38, comments: 10, photo: null },
         { npc: 11, body: 'The red panda escaped for ten minutes and had a better day than me. Damn.', tags: ['#Zoo', '#UenoPark'], likes: 129, comments: 11, photo: null },
         { npc: 13, body: 'Flight delayed again at Haneda. The whole airport is one giant queue. Hell.', tags: ['#Haneda', '#Travel'], likes: 73, comments: 10, photo: { kind: 'city', label: 'Haneda Airport' } },
-        { npc: 14, body: 'Nobody talks about how good late night ramen is after a drift run. Life is good.', tags: ['#Ramen', '#DriftKing'], likes: 108, comments: 12, photo: { kind: 'car', label: 'Ramen Run', color: '#e04848' } }
+        { npc: 14, body: 'Nobody talks about how good late night ramen is after a drift run. Life is good.', tags: ['#Ramen', '#DriftKing'], likes: 108, comments: 12, photo: { kind: 'car', label: 'Ramen Run', color: '#e04848' } },
+        { npc: 15, body: 'Tried the new ramen stand by the station. Best bowl in the city, no debate.', tags: ['#Ramen', '#Food'], likes: 88, comments: 12, photo: { kind: 'food', label: 'Late Night Eats' } },
+        { npc: 2, body: 'Golden hour on the coast road. Had to pull over and take a photo.', tags: ['#Sunset', '#Beach'], likes: 167, comments: 13, photo: { kind: 'sunset', label: 'Coast Road Sunset' } },
+        { npc: 13, body: 'Landed back in Haneda and the runway view was unreal. Window seat wins.', tags: ['#Haneda', '#Travel'], likes: 64, comments: 10, photo: { kind: 'airport', label: 'Haneda Arrivals' } },
+        { npc: 11, body: 'The red panda was out all morning. Zoo day was a success.', tags: ['#Zoo', '#UenoPark'], likes: 119, comments: 11, photo: { kind: 'zoo', label: 'Red Panda Day' } },
+        { npc: 6, body: 'Neon alley behind the arcade at 2am. This city looks crazy in the rain.', tags: ['#Neon', '#NewVespera'], likes: 203, comments: 12, photo: { kind: 'neon', label: 'Neon Alley' } },
+        { npc: 5, body: 'Street cat has decided my stall is his home now. He gets the first bowl.', tags: ['#Cats', '#Food'], likes: 154, comments: 14, photo: { kind: 'pet', label: 'Stall Cat' } },
+        { npc: 0, body: 'Containers stacked six high at the docks tonight. Crane lights look unreal.', tags: ['#Docks', '#NewVespera'], likes: 97, comments: 11, photo: { kind: 'docks', label: 'Yokohama Docks' } },
+        { npc: 4, body: 'Last train out of Shinjuku. Whole car smells like ramen and regret.', tags: ['#LastTrain', '#Commute'], likes: 132, comments: 12, photo: { kind: 'train', label: 'Last Train' } },
+        { npc: 9, body: 'Ginza window shopping again. I cannot afford anything but I can look.', tags: ['#Ginza', '#Shopping'], likes: 76, comments: 10, photo: { kind: 'shop', label: 'Ginza Haul' } },
+        { npc: 8, body: 'Alarm went off before anyone touched the vault. Bold plan. Terrible timing.', tags: ['#Wanted', '#YellowPhone'], likes: 221, comments: 13, photo: { kind: 'heist', label: 'Vault Job' } },
+        { npc: 1, body: 'Locked in the studio all night. New track drops when it is ready.', tags: ['#NewTrack', '#Studio'], likes: 188, comments: 12, photo: { kind: 'studio', label: 'Studio Session', color: '#8a55e0' } },
+        { npc: 3, body: 'Beltway race night was insane. Two cars and one very sad guard rail.', tags: ['#RaceNight', '#CarMeet'], likes: 264, comments: 14, photo: { kind: 'race', label: 'Race Night', color: '#f0c63f' } }
     ];
     var VYBE_C_FALLBACK = {
         nice: ['This is actually so cool', 'Okay this is fire', 'New Vespera never misses', 'Love this for you', 'Certified banger post', 'Needed this today honestly', 'You are goated for this', 'Best thing on my feed today', 'Ay this slaps', 'Respect. Real one.'],
         mean: ['bro thinks he is him', 'nobody asked lmao', 'trash take honestly', 'ratio incoming', 'This is kinda mid ngl', 'delete this', 'who let bro cook', 'cringe but okay', 'dude really posted this and hit send', 'I am losing braincells reading this', 'hard L', 'tell me you are bored without telling me'],
         swears: ['this traffic is shit btw', 'damn this city is cooked', 'hell no', 'that is some bullshit right there', 'ass take but funny', 'shit is wild out here']
     };
-    function cityVybePhotoHtml(photo) {
+    function cityVybePhotoHtml(photo, pid) {
         if (!photo || !photo.kind) return '';
         var kind = photo.kind;
         var col = /^#[0-9a-f]{6}$/i.test(photo.color || '') ? photo.color : '#e04848';
+        var uid = 'v' + (pid || 0);
         var svg = '';
         if (kind === 'car') {
-            svg = '<svg viewBox="0 0 120 46" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
-                '<rect width="120" height="46" fill="#0f1a29"/>' +
-                '<path d="M0 23h120" stroke="rgba(255,255,255,.28)" stroke-width="1.2" stroke-dasharray="9 9"/>' +
-                '<rect x="36" y="13" width="50" height="20" rx="8" fill="' + col + '" stroke="rgba(4,7,11,.7)" stroke-width="1.2"/>' +
-                '<rect x="36" y="13" width="50" height="7" rx="4" fill="rgba(255,255,255,.2)"/>' +
-                '<rect x="52" y="17" width="18" height="12" rx="4" fill="#0a1119"/>' +
-                '<rect x="41" y="9" width="10" height="4.2" rx="2" fill="#07090c"/><rect x="41" y="32.8" width="10" height="4.2" rx="2" fill="#07090c"/>' +
-                '<rect x="70" y="9" width="10" height="4.2" rx="2" fill="#07090c"/><rect x="70" y="32.8" width="10" height="4.2" rx="2" fill="#07090c"/>' +
-                '<rect x="32.4" y="16" width="3.6" height="4" rx="1" fill="#ffe6b8"/><rect x="32.4" y="26" width="3.6" height="4" rx="1" fill="#ffe6b8"/>' +
-                '<rect x="86" y="16" width="3.6" height="4" rx="1" fill="#ff4d5a"/><rect x="86" y="26" width="3.6" height="4" rx="1" fill="#ff4d5a"/>' +
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1330"/><stop offset=".65" stop-color="#1d2f5e"/><stop offset="1" stop-color="#0a1020"/></linearGradient>' +
+                '<linearGradient id="g' + uid + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="' + col + '"/><stop offset="1" stop-color="#0c0e16"/></linearGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<g fill="#0b1326"><rect x="2" y="18" width="11" height="18"/><rect x="15" y="11" width="8" height="25"/><rect x="25" y="20" width="9" height="16"/><rect x="88" y="14" width="9" height="22"/><rect x="99" y="19" width="8" height="17"/><rect x="109" y="12" width="9" height="24"/></g>' +
+                '<g fill="rgba(255,214,120,.75)"><rect x="5" y="21" width="2" height="2"/><rect x="17" y="15" width="2" height="2"/><rect x="18" y="23" width="2" height="2"/><rect x="91" y="18" width="2" height="2"/><rect x="92" y="26" width="2" height="2"/><rect x="111" y="17" width="2" height="2"/><rect x="112" y="27" width="2" height="2"/></g>' +
+                '<rect y="36" width="120" height="14" fill="#060911"/>' +
+                '<ellipse cx="60" cy="41" rx="42" ry="4" fill="' + col + '" opacity=".35"/>' +
+                '<path d="M0 43h120" stroke="rgba(255,255,255,.25)" stroke-width="1" stroke-dasharray="10 10"/>' +
+                '<ellipse cx="60" cy="39" rx="36" ry="4" fill="rgba(0,0,0,.6)"/>' +
+                '<path d="M22 36c0-6 4-9 10-9h8l7-6h20c5 0 8 3 11 7l12 2c4 1 7 3 7 6z" fill="url(#g' + uid + 'b)"/>' +
+                '<path d="M49 23h16c4 0 7 2 9 6l2 5H49z" fill="#0a1426"/><path d="M52 25h10l3 5H52z" fill="rgba(120,200,255,.22)"/>' +
+                '<path d="M24 30h68" stroke="rgba(255,255,255,.35)" stroke-width=".8"/>' +
+                '<circle cx="40" cy="36" r="5.5" fill="#05070c"/><circle cx="40" cy="36" r="2.6" fill="#9aa7b8"/><circle cx="83" cy="36" r="5.5" fill="#05070c"/><circle cx="83" cy="36" r="2.6" fill="#9aa7b8"/>' +
+                '<rect x="22.5" y="29.6" width="4.2" height="3" rx="1.2" fill="#fff0c2"/><path d="M22 31L4 27v8z" fill="rgba(255,240,190,.16)"/>' +
+                '<rect x="92" y="31.2" width="4.4" height="2.6" rx="1" fill="#ff3b4a"/>' +
                 '</svg>';
         } else if (kind === 'weather') {
-            svg = '<svg viewBox="0 0 120 46" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
-                '<rect width="120" height="46" fill="#0d1b33"/>' +
-                '<ellipse cx="42" cy="18" rx="20" ry="9" fill="#3a4a68"/><ellipse cx="64" cy="14" rx="18" ry="10" fill="#465978"/><ellipse cx="86" cy="19" rx="16" ry="8" fill="#3a4a68"/>' +
-                '<g stroke="#8fd8ff" stroke-width="1.3" stroke-linecap="round" opacity=".75"><path d="M30 28l-4 9"/><path d="M46 28l-4 9"/><path d="M62 28l-4 9"/><path d="M78 28l-4 9"/><path d="M94 28l-4 9"/><path d="M38 34l-3 7"/><path d="M70 34l-3 7"/></g>' +
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#071022"/><stop offset=".6" stop-color="#182c4f"/><stop offset="1" stop-color="#2c466f"/></linearGradient>' +
+                '<linearGradient id="g' + uid + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a7199"/><stop offset="1" stop-color="#1c2b47"/></linearGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<ellipse cx="34" cy="14" rx="24" ry="10" fill="#263a5c"/><ellipse cx="62" cy="9" rx="24" ry="12" fill="url(#g' + uid + 'b)"/><ellipse cx="92" cy="15" rx="22" ry="10" fill="#2c4268"/>' +
+                '<ellipse cx="52" cy="20" rx="20" ry="7" fill="#1b2c4a"/><ellipse cx="82" cy="21" rx="18" ry="6" fill="#1e3150"/>' +
+                '<circle cx="62" cy="26" r="13" fill="rgba(255,236,150,.16)"/><path d="M65 12l-9 15h6l-4 12 12-16h-6l6-11z" fill="#ffe88a"/>' +
+                '<g stroke="#9fdcff" stroke-width="1" stroke-linecap="round" opacity=".6"><path d="M22 28l-4 10"/><path d="M36 26l-4 11"/><path d="M50 29l-4 10"/><path d="M78 28l-4 10"/><path d="M92 27l-4 11"/><path d="M106 29l-4 9"/><path d="M30 39l-3 8"/><path d="M86 39l-3 8"/></g>' +
+                '<rect y="42" width="120" height="8" fill="#0a1526"/>' +
+                '<g stroke-width="2" stroke-linecap="round" opacity=".7"><path d="M30 45h16" stroke="#5fe7ff"/><path d="M70 46h18" stroke="#ff5fa2"/><path d="M54 44h10" stroke="#ffe88a"/></g>' +
                 '</svg>';
         } else if (kind === 'drift') {
-            svg = '<svg viewBox="0 0 120 46" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
-                '<rect width="120" height="46" fill="#101624"/>' +
-                '<path d="M8 38C30 38 36 12 58 12s30 24 54 24" fill="none" stroke="rgba(0,0,0,.75)" stroke-width="4.5" stroke-linecap="round"/>' +
-                '<path d="M12 41C34 41 40 16 58 16s28 22 50 22" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="3" stroke-linecap="round"/>' +
-                '<circle cx="26" cy="30" r="7" fill="rgba(240,238,232,.5)"/><circle cx="38" cy="22" r="9" fill="rgba(240,238,232,.42)"/><circle cx="52" cy="17" r="8" fill="rgba(240,238,232,.36)"/>' +
-                '<rect x="56" y="8" width="26" height="12" rx="5" transform="rotate(-18 69 14)" fill="' + col + '" stroke="rgba(4,7,11,.7)"/>' +
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset=".6" stop-color="#22224a"/><stop offset="1" stop-color="#0d0e18"/></linearGradient>' +
+                '<linearGradient id="g' + uid + 'b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#8a90b8" stop-opacity=".25"/></linearGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<circle cx="96" cy="10" r="14" fill="rgba(255,95,162,.25)"/><circle cx="16" cy="8" r="10" fill="rgba(95,231,255,.18)"/>' +
+                '<rect y="36" width="120" height="14" fill="#07080f"/>' +
+                '<path d="M4 44C30 44 38 14 60 14s32 30 56 30" fill="none" stroke="rgba(0,0,0,.8)" stroke-width="5" stroke-linecap="round"/>' +
+                '<path d="M10 47C36 47 44 20 62 20s28 27 50 27" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="3" stroke-linecap="round"/>' +
+                '<circle cx="26" cy="31" r="9" fill="url(#g' + uid + 'b)"/><circle cx="40" cy="22" r="11" fill="url(#g' + uid + 'b)"/><circle cx="56" cy="17" r="10" fill="url(#g' + uid + 'b)"/><circle cx="30" cy="38" r="6" fill="url(#g' + uid + 'b)" opacity=".7"/>' +
+                '<g transform="rotate(-18 74 17)"><rect x="58" y="10" width="32" height="14" rx="5.5" fill="' + col + '" stroke="rgba(4,7,11,.8)" stroke-width="1.2"/>' +
+                '<path d="M66 11h14c3 0 5 2 6 5H66z" fill="#0a1119"/><rect x="56" y="12" width="4" height="3" rx="1" fill="#fff0c2"/><rect x="88" y="15" width="3.6" height="2.6" rx="1" fill="#ff3b4a"/>' +
+                '<circle cx="68" cy="24" r="4.4" fill="#05070c"/><circle cx="82" cy="24" r="4.4" fill="#05070c"/></g>' +
+                '<g fill="#ffb03a"><circle cx="44" cy="13" r="1"/><circle cx="50" cy="9" r=".8"/><circle cx="38" cy="17" r=".7"/></g>' +
+                '</svg>';
+        } else if (kind === 'food') {
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1a0c"/><stop offset=".7" stop-color="#1e0c05"/><stop offset="1" stop-color="#120703"/></linearGradient>' +
+                '<radialGradient id="g' + uid + 'b" cx=".5" cy=".3" r=".7"><stop offset="0" stop-color="#ffd98a"/><stop offset=".65" stop-color="#d78632"/><stop offset="1" stop-color="#8f4a1a"/></radialGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<circle cx="15" cy="9" r="10" fill="' + col + '" opacity=".22"/><circle cx="15" cy="9" r="5.5" fill="' + col + '"/><rect x="13.4" y="2.8" width="3.2" height="2" fill="#3a2414"/>' +
+                '<circle cx="105" cy="9" r="10" fill="' + col + '" opacity=".22"/><circle cx="105" cy="9" r="5.5" fill="' + col + '"/><rect x="103.4" y="2.8" width="3.2" height="2" fill="#3a2414"/>' +
+                '<rect y="39" width="120" height="11" fill="#2a1409"/>' +
+                '<g stroke="rgba(255,255,255,.3)" stroke-width="1.3" fill="none" stroke-linecap="round"><path d="M52 15c2-3-2-6 0-9"/><path d="M60 13c2-3-2-6 0-9"/><path d="M68 15c2-3-2-6 0-9"/></g>' +
+                '<ellipse cx="60" cy="36" rx="30" ry="6" fill="rgba(0,0,0,.45)"/>' +
+                '<path d="M32 27c0 9 12 15 28 15s28-6 28-15z" fill="#3a1f10"/><path d="M35 27c0 7 11 12 25 12s25-5 25-12z" fill="#c9863a"/>' +
+                '<ellipse cx="60" cy="27" rx="25" ry="7.5" fill="#e8b25c"/><ellipse cx="60" cy="27" rx="21" ry="5.8" fill="url(#g' + uid + 'b)"/>' +
+                '<path d="M45 27c4-3 8 3 12 0s8-3 12 0 6 2 9 0" fill="none" stroke="#fff3cf" stroke-width="1.8" stroke-linecap="round"/>' +
+                '<ellipse cx="52" cy="25.6" rx="4.6" ry="3" fill="#fff8e6"/><circle cx="52" cy="25.6" r="1.7" fill="#ffb03a"/>' +
+                '<rect x="75" y="23.5" width="8" height="6" rx="1" fill="#182a1c"/><path d="M77 24.5v4M81 24.5v4" stroke="#2e4a30" stroke-width=".7"/>' +
+                '<g fill="#4faa5a"><circle cx="58" cy="23.4" r="1"/><circle cx="62" cy="22.6" r=".9"/><circle cx="65" cy="24.4" r=".9"/><circle cx="70" cy="22.8" r="1"/></g>' +
+                '<g stroke="rgba(255,255,255,.25)" stroke-width="1" stroke-linecap="round"><path d="M24 21h8M88 21h8"/></g>' +
+                '</svg>';
+        } else if (kind === 'beach') {
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#132a63"/><stop offset=".45" stop-color="#b0467e"/><stop offset=".72" stop-color="#ff9a5a"/><stop offset="1" stop-color="#ffd27a"/></linearGradient>' +
+                '<linearGradient id="g' + uid + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a6a9a"/><stop offset="1" stop-color="#123a5e"/></linearGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<circle cx="84" cy="19" r="14" fill="rgba(255,220,140,.25)"/><circle cx="84" cy="19" r="8.5" fill="#ffe1a0"/>' +
+                '<g stroke="rgba(255,255,255,.6)" stroke-width="1" stroke-linecap="round" fill="none"><path d="M22 12c3-2 6-2 9 0"/><path d="M36 8c2-1.5 5-1.5 7 0"/></g>' +
+                '<rect y="27" width="120" height="23" fill="url(#g' + uid + 'b)"/><rect y="27" width="120" height="1.6" fill="rgba(255,210,140,.7)"/>' +
+                '<g fill="rgba(255,220,150,.6)"><rect x="74" y="30" width="20" height="1.4" rx=".7"/><rect x="78" y="33" width="12" height="1.4" rx=".7"/><rect x="80" y="36" width="8" height="1.4" rx=".7"/></g>' +
+                '<g stroke="rgba(255,255,255,.45)" stroke-width="1" stroke-linecap="round" fill="none"><path d="M10 32h14M40 35h16M24 39h18M64 42h18"/></g>' +
+                '<path d="M0 41c15-4 30 3 45 0s30-3 45 0 20 2 30 0v9H0z" fill="#ecd3a0"/>' +
+                '<path d="M20 41V22" stroke="#14261a" stroke-width="2.4" stroke-linecap="round" fill="none"/>' +
+                '<path d="M20 22c-8-6-16-4-18 0 6-2 12 0 18 3M20 22c8-6 16-4 18 0-6-2-12 0-18 3M20 22c-3-8 2-12 6-12-3 3-4 7-6 12M20 22c3-8-2-12-6-12 3 3 4 7 6 12" fill="#173a26"/>' +
+                '<ellipse cx="20" cy="42" rx="12" ry="2" fill="rgba(0,0,0,.2)"/>' +
+                '</svg>';
+        } else if (kind === 'neon') {
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0616"/><stop offset=".6" stop-color="#1c0f36"/><stop offset="1" stop-color="#0a0714"/></linearGradient>' +
+                '<linearGradient id="g' + uid + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1a5e"/><stop offset="1" stop-color="#0b0716"/></linearGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<path d="M0 0h30v50H0zM90 0h30v50H90z" fill="#0e0a1e"/><path d="M30 0h60v50H30z" fill="#150e2a"/>' +
+                '<path d="M30 0l60 50M90 0L30 50" stroke="rgba(255,255,255,.05)" stroke-width=".8"/>' +
+                '<circle cx="47" cy="20" r="14" fill="' + col + '" opacity=".22"/><rect x="40" y="9" width="14" height="23" rx="2" fill="' + col + '"/>' +
+                '<rect x="42" y="12" width="10" height="2.4" rx="1" fill="rgba(255,255,255,.75)"/><rect x="42" y="17" width="7" height="1.8" rx=".9" fill="rgba(255,255,255,.55)"/><rect x="42" y="21" width="9" height="1.8" rx=".9" fill="rgba(255,255,255,.55)"/><rect x="42" y="25" width="5" height="1.8" rx=".9" fill="rgba(255,255,255,.55)"/>' +
+                '<circle cx="72" cy="15" r="10" fill="rgba(95,231,255,.2)"/><rect x="62" y="11" width="21" height="7" rx="2" fill="#5fe7ff"/><rect x="65" y="13.6" width="15" height="1.8" rx=".9" fill="rgba(8,12,26,.8)"/>' +
+                '<rect x="65" y="22" width="15" height="6" rx="2" fill="#ffd166" opacity=".95"/>' +
+                '<g stroke="#1a1230" stroke-width="1.4" fill="none"><path d="M22 0v16M98 0v20M0 17c20 4 40 4 60 0s40-4 60 0"/></g>' +
+                '<circle cx="24" cy="18" r="2.6" fill="#ff5fa2"/><circle cx="86" cy="22" r="2.2" fill="#ffd166"/>' +
+                '<rect y="38" width="120" height="12" fill="url(#g' + uid + 'b)"/>' +
+                '<g stroke-width="2.4" stroke-linecap="round" opacity=".55"><path d="M40 42v5" stroke="' + col + '"/><path d="M60 42v6" stroke="#5fe7ff"/><path d="M76 42v5" stroke="#ffd166"/></g>' +
+                '<g fill="rgba(255,255,255,.1)"><rect x="4" y="9" width="9" height="12"/><rect x="16" y="17" width="8" height="11"/><rect x="94" y="12" width="9" height="12"/><rect x="106" y="18" width="8" height="10"/></g>' +
+                '</svg>';
+        } else if (kind === 'cops') {
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070d1c"/><stop offset=".65" stop-color="#132447"/><stop offset="1" stop-color="#070b14"/></linearGradient>' +
+                '<linearGradient id="g' + uid + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b9c4dc"/></linearGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<ellipse cx="46" cy="14" rx="22" ry="16" fill="rgba(255,59,74,.3)"/><ellipse cx="70" cy="14" rx="22" ry="16" fill="rgba(59,139,255,.3)"/>' +
+                '<rect y="34" width="120" height="16" fill="#060a12"/><path d="M0 35h120" stroke="rgba(255,255,255,.22)" stroke-width="1" stroke-dasharray="9 9"/>' +
+                '<g stroke-width="3" stroke-linecap="round" opacity=".45"><path d="M40 41h22" stroke="#ff3b4a"/><path d="M58 45h26" stroke="#3b8bff"/><path d="M30 46h14" stroke="#ff3b4a"/></g>' +
+                '<ellipse cx="58" cy="39" rx="36" ry="3.6" fill="rgba(0,0,0,.55)"/>' +
+                '<rect x="28" y="20" width="60" height="16" rx="5.5" fill="url(#g' + uid + 'b)"/><rect x="28" y="20" width="60" height="5.5" rx="2.8" fill="#1d3157"/>' +
+                '<path d="M47 25h22l4 9H45z" fill="#0a1119"/>' +
+                '<rect x="40" y="15" width="12" height="5" rx="1.8" fill="#ff3b4a"/><rect x="56" y="15" width="12" height="5" rx="1.8" fill="#3b8bff"/>' +
+                '<rect x="26" y="23" width="4" height="4.2" rx="1.2" fill="#ffe27a"/><rect x="86" y="23" width="4" height="4.2" rx="1.2" fill="#ffe27a"/>' +
+                '<circle cx="41" cy="36" r="6" fill="#04060b"/><circle cx="41" cy="36" r="2.6" fill="#8b97a8"/><circle cx="77" cy="36" r="6" fill="#04060b"/><circle cx="77" cy="36" r="2.6" fill="#8b97a8"/>' +
+                '<rect x="50" y="26" width="14" height="2" rx="1" fill="#22355c"/><rect x="48" y="29.4" width="18" height="1.6" rx=".8" fill="rgba(255,255,255,.5)"/>' +
+                '</svg>';
+        } else if (kind === 'sunset') {
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b0d3a"/><stop offset=".38" stop-color="#6a2268"/><stop offset=".66" stop-color="#e0567a"/><stop offset=".85" stop-color="#ffab5e"/><stop offset="1" stop-color="#ffe08a"/></linearGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<circle cx="60" cy="31" r="20" fill="rgba(255,209,102,.25)"/><circle cx="60" cy="31" r="13" fill="#ffd977"/>' +
+                '<g fill="rgba(255,255,255,.7)"><circle cx="16" cy="7" r=".9"/><circle cx="34" cy="12" r=".7"/><circle cx="96" cy="8" r=".9"/><circle cx="108" cy="15" r=".7"/><circle cx="80" cy="5" r=".6"/></g>' +
+                '<g stroke="rgba(20,10,35,.65)" stroke-width="1.1" fill="none" stroke-linecap="round"><path d="M26 16c2-1.4 4-1.4 6 0M34 13c1.6-1.1 3.4-1.1 5 0M88 12c2-1.4 4-1.4 6 0"/></g>' +
+                '<g fill="#1a0d2e"><rect x="0" y="33" width="12" height="17"/><rect x="13" y="28" width="10" height="22"/><rect x="24" y="35" width="12" height="15"/><rect x="88" y="30" width="11" height="20"/><rect x="100" y="35" width="10" height="15"/><rect x="110" y="27" width="10" height="23"/></g>' +
+                '<g fill="rgba(255,214,120,.85)"><rect x="3" y="37" width="2" height="2"/><rect x="16" y="32" width="2" height="2"/><rect x="17" y="38" width="2" height="2"/><rect x="91" y="34" width="2" height="2"/><rect x="112" y="31" width="2" height="2"/><rect x="113" y="38" width="2" height="2"/></g>' +
+                '<rect y="41" width="120" height="9" fill="#140a26"/>' +
+                '<g fill="rgba(255,209,102,.55)"><rect x="52" y="43" width="16" height="1.6" rx=".8"/><rect x="55" y="46" width="10" height="1.6" rx=".8"/></g>' +
+                '</svg>';
+        } else if (kind === 'party') {
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#160a2c"/><stop offset=".65" stop-color="#2a1150"/><stop offset="1" stop-color="#0c0618"/></linearGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<g opacity=".55"><path d="M14 0l18 34h8L26 0z" fill="' + col + '"/><path d="M46 0l4 30h7l-5-30z" fill="#5fe7ff"/><path d="M70 0l-4 30h7l5-30z" fill="#ff5fa2"/><path d="M104 0L88 34h-8l18-34z" fill="#a04bff"/></g>' +
+                '<circle cx="24" cy="22" r="7" fill="rgba(255,209,102,.25)"/><circle cx="24" cy="22" r="3" fill="#ffd166"/><circle cx="60" cy="17" r="8" fill="rgba(95,231,255,.22)"/><circle cx="60" cy="17" r="3.2" fill="#5fe7ff"/><circle cx="96" cy="22" r="7" fill="rgba(255,95,162,.25)"/><circle cx="96" cy="22" r="3" fill="#ff5fa2"/>' +
+                '<g fill="' + col + '"><circle cx="14" cy="10" r="1.2"/><circle cx="38" cy="6" r="1"/><circle cx="52" cy="13" r="1.1"/><circle cx="80" cy="8" r="1.2"/><circle cx="106" cy="12" r="1"/><circle cx="28" cy="30" r="1"/><circle cx="90" cy="29" r="1.1"/></g>' +
+                '<g fill="#ffd166"><circle cx="44" cy="18" r="1"/><circle cx="70" cy="6" r="1.1"/><circle cx="112" cy="4" r="1"/></g>' +
+                '<rect y="39" width="120" height="11" fill="#080410"/>' +
+                '<g fill="#06030e"><circle cx="10" cy="43" r="5"/><circle cx="24" cy="41" r="5"/><circle cx="38" cy="44" r="5"/><circle cx="52" cy="41" r="5"/><circle cx="66" cy="44" r="5"/><circle cx="80" cy="41" r="5"/><circle cx="94" cy="44" r="5"/><circle cx="108" cy="41" r="5"/></g>' +
+                '<g stroke="#06030e" stroke-width="2.4" stroke-linecap="round" fill="none"><path d="M14 39V31M28 37V28M42 40V32M58 37V29M72 40V31M86 37V28M100 40V31"/></g>' +
+                '<circle cx="14" cy="30" r="1.8" fill="#ff5fa2"/><circle cx="42" cy="31" r="1.8" fill="#5fe7ff"/><circle cx="72" cy="30" r="1.8" fill="#ffd166"/><circle cx="100" cy="30" r="1.8" fill="' + col + '"/>' +
+                '</svg>';
+        } else if (kind === 'zoo') {
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2c1a"/><stop offset=".6" stop-color="#1e5a34"/><stop offset="1" stop-color="#0b2415"/></linearGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<circle cx="14" cy="10" r="14" fill="#164a2a"/><circle cx="104" cy="8" r="16" fill="#164a2a"/><circle cx="74" cy="4" r="10" fill="#123e24"/><circle cx="34" cy="4" r="9" fill="#123e24"/>' +
+                '<g stroke="#2f7a3e" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M18 50V16M30 44V24M102 50V18M90 46V28"/></g>' +
+                '<rect y="40" width="120" height="10" fill="#081c10"/>' +
+                '<ellipse cx="60" cy="44" rx="26" ry="3.4" fill="rgba(0,0,0,.4)"/>' +
+                '<ellipse cx="52" cy="40" rx="9" ry="5.5" fill="#1b1b1b"/><ellipse cx="68" cy="40" rx="9" ry="5.5" fill="#1b1b1b"/>' +
+                '<ellipse cx="60" cy="35" rx="15" ry="13" fill="#f4f4f2"/>' +
+                '<circle cx="50" cy="19" r="5" fill="#191919"/><circle cx="70" cy="19" r="5" fill="#191919"/>' +
+                '<circle cx="60" cy="27" r="12" fill="#fafaf8"/>' +
+                '<ellipse cx="54" cy="27" rx="3.6" ry="4.8" fill="#191919" transform="rotate(-18 54 27)"/><ellipse cx="66" cy="27" rx="3.6" ry="4.8" fill="#191919" transform="rotate(18 66 27)"/>' +
+                '<circle cx="55.4" cy="26" r="1.1" fill="#fff"/><circle cx="64.6" cy="26" r="1.1" fill="#fff"/>' +
+                '<ellipse cx="60" cy="32" rx="2.6" ry="1.8" fill="#191919"/>' +
+                '<path d="M60 34c-1.6 2-4 2.4-5 1.2M60 34c1.6 2 4 2.4 5 1.2" fill="none" stroke="#191919" stroke-width="1" stroke-linecap="round"/>' +
+                '</svg>';
+        } else if (kind === 'gym') {
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1220"/><stop offset=".6" stop-color="#1b2740"/><stop offset="1" stop-color="#0a0f1a"/></linearGradient>' +
+                '<linearGradient id="g' + uid + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="' + col + '"/></linearGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<path d="M30 0l-10 34h24L36 0z" fill="rgba(255,255,255,.05)"/><path d="M92 0l12 34H80L86 0z" fill="rgba(255,255,255,.04)"/>' +
+                '<rect y="37" width="120" height="13" fill="#070b12"/><path d="M0 37h120" stroke="rgba(255,255,255,.12)" stroke-width="1"/>' +
+                '<g transform="rotate(-9 60 29)">' +
+                '<rect x="32" y="26" width="56" height="6" rx="3" fill="#aab6c8"/><rect x="32" y="26" width="56" height="2" rx="1" fill="rgba(255,255,255,.4)"/>' +
+                '<rect x="21" y="15" width="9" height="28" rx="3" fill="#263248"/><rect x="30" y="18" width="8" height="22" rx="2.5" fill="url(#g' + uid + 'b)"/>' +
+                '<rect x="90" y="15" width="9" height="28" rx="3" fill="#263248"/><rect x="82" y="18" width="8" height="22" rx="2.5" fill="url(#g' + uid + 'b)"/>' +
+                '<rect x="24" y="18" width="3" height="22" rx="1.5" fill="rgba(255,255,255,.18)"/><rect x="93" y="18" width="3" height="22" rx="1.5" fill="rgba(255,255,255,.18)"/>' +
+                '</g>' +
+                '<ellipse cx="60" cy="41" rx="36" ry="3" fill="rgba(0,0,0,.5)"/>' +
+                '</svg>';
+        } else if (kind === 'airport') {
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1740"/><stop offset=".5" stop-color="#3a2f78"/><stop offset=".78" stop-color="#c8567a"/><stop offset="1" stop-color="#ffb066"/></linearGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<g fill="rgba(255,255,255,.75)"><circle cx="10" cy="8" r=".9"/><circle cx="28" cy="5" r=".7"/><circle cx="48" cy="10" r=".8"/><circle cx="100" cy="6" r=".8"/><circle cx="114" cy="12" r=".7"/></g>' +
+                '<g fill="#111a33"><rect x="2" y="27" width="16" height="12"/><rect x="20" y="31" width="10" height="8"/><rect x="94" y="26" width="12" height="13"/><rect x="108" y="30" width="10" height="9"/></g>' +
+                '<g fill="rgba(255,214,120,.8)"><rect x="5" y="30" width="2" height="2"/><rect x="10" y="30" width="2" height="2"/><rect x="5" y="34" width="2" height="2"/><rect x="97" y="29" width="2" height="2"/><rect x="101" y="33" width="2" height="2"/></g>' +
+                '<rect x="62" y="14" width="3" height="16" fill="#0d1428"/><rect x="58" y="10" width="11" height="5" rx="1.4" fill="#0d1428"/><circle cx="63.5" cy="9" r="1.4" fill="#ff5a5a"/>' +
+                '<rect y="34" width="120" height="16" fill="#0a1120"/>' +
+                '<path d="M0 38h120" stroke="rgba(255,255,255,.3)" stroke-width="1.2" stroke-dasharray="12 10"/>' +
+                '<g fill="#ffd166"><circle cx="14" cy="43" r="1"/><circle cx="38" cy="43" r="1"/><circle cx="62" cy="43" r="1"/><circle cx="86" cy="43" r="1"/><circle cx="110" cy="43" r="1"/></g>' +
+                '<g transform="rotate(-14 66 20)">' +
+                '<path d="M44 21c0-3 4-5 10-5h24c8 0 14 2 20 6 2 1.4 1.6 4-1 4H50c-4 0-6-2-6-5z" fill="#eef2fa"/>' +
+                '<path d="M56 19c10-2 24-2 34 1" stroke="' + col + '" stroke-width="1.6" fill="none"/>' +
+                '<path d="M60 17L46 6h6l18 11zM60 21L46 32h6l18-11z" fill="#cfd8ea"/>' +
+                '<path d="M92 16l8-7v10z" fill="' + col + '"/>' +
+                '<g fill="rgba(12,24,48,.75)"><circle cx="54" cy="20" r="1"/><circle cx="60" cy="20" r="1"/><circle cx="66" cy="20" r="1"/><circle cx="72" cy="20" r="1"/><circle cx="78" cy="20" r="1"/></g>' +
+                '</g>' +
+                '</svg>';
+        } else if (kind === 'garage') {
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1f27"/><stop offset=".6" stop-color="#252b36"/><stop offset="1" stop-color="#0e1116"/></linearGradient>' +
+                '<linearGradient id="g' + uid + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".4" stop-color="' + col + '"/><stop offset="1" stop-color="#11141a"/></linearGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<path d="M30 0L16 38h30L38 0z" fill="rgba(255,220,150,.12)"/><path d="M86 0l14 38H70L78 0z" fill="rgba(255,220,150,.1)"/>' +
+                '<g stroke="#2c3440" stroke-width="1.4" fill="none"><path d="M10 0v38M110 0v38M10 11h100"/></g>' +
+                '<rect x="18" y="6" width="14" height="3" rx="1.5" fill="#ffd166"/><rect x="88" y="6" width="14" height="3" rx="1.5" fill="#ffd166"/>' +
+                '<circle cx="18" cy="10" r="8" fill="rgba(255,209,102,.14)"/><circle cx="102" cy="10" r="8" fill="rgba(255,209,102,.14)"/>' +
+                '<rect y="38" width="120" height="12" fill="#090b0f"/><path d="M0 38h120" stroke="rgba(255,255,255,.1)" stroke-width="1"/>' +
+                '<ellipse cx="60" cy="41" rx="38" ry="4" fill="rgba(0,0,0,.6)"/><ellipse cx="60" cy="42" rx="34" ry="3" fill="' + col + '" opacity=".25"/>' +
+                '<path d="M24 35c0-5 4-8 10-8h10l7-5h20c5 0 8 3 11 6l11 2c3 .8 5 2.4 5 5z" fill="url(#g' + uid + 'b)" stroke="rgba(3,5,8,.8)" stroke-width="1"/>' +
+                '<path d="M47 27h16c4 0 6 2 8 5l2 4H47z" fill="#0c1424"/><path d="M25 31h70" stroke="rgba(255,255,255,.3)" stroke-width=".8"/>' +
+                '<circle cx="42" cy="36" r="5.5" fill="#04060a"/><circle cx="42" cy="36" r="2.6" fill="#8d99aa"/><circle cx="81" cy="36" r="5.5" fill="#04060a"/><circle cx="81" cy="36" r="2.6" fill="#8d99aa"/>' +
+                '<rect x="23" y="29" width="3.6" height="2.8" rx="1" fill="#fff0c2"/><rect x="91" y="31" width="4" height="2.4" rx="1" fill="#ff3b4a"/>' +
+                '<rect x="14" y="42" width="18" height="4" rx="1" fill="#c43b3b"/>' +
+                '</svg>';
+        } else if (kind === 'park') {
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#173a5a"/><stop offset=".45" stop-color="#4a8a6a"/><stop offset="1" stop-color="#143a20"/></linearGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<circle cx="60" cy="10" r="16" fill="rgba(255,236,170,.3)"/><path d="M50 0l6 22h8l-6-22z" fill="rgba(255,236,170,.12)"/>' +
+                '<rect y="37" width="120" height="13" fill="#12301e"/>' +
+                '<path d="M44 50c10-7 22-9 34-15v15z" fill="#c2aa80"/>' +
+                '<rect x="16" y="24" width="4.5" height="21" fill="#3c2a1a"/><circle cx="18" cy="17" r="12" fill="#2f8a4a"/><circle cx="9" cy="23" r="7" fill="#26753e"/><circle cx="27" cy="22" r="7" fill="#359255"/>' +
+                '<rect x="94" y="26" width="4.5" height="17" fill="#3c2a1a"/><circle cx="96" cy="19" r="12" fill="#35a05a"/><circle cx="105" cy="24" r="7" fill="#26753e"/><circle cx="87" cy="24" r="6" fill="#2f8a4a"/>' +
+                '<g fill="#1a522e"><circle cx="60" cy="4" r="10"/><circle cx="74" cy="8" r="8"/><circle cx="48" cy="8" r="7"/></g>' +
+                '<g fill="none" stroke="#6b4a2a" stroke-width="2.4" stroke-linecap="round"><path d="M58 35h18"/><path d="M60 35v9M74 35v9"/><path d="M58 39h18"/></g>' +
+                '<g fill="' + col + '"><circle cx="38" cy="41" r="2.2"/><circle cx="47" cy="45" r="2"/><circle cx="84" cy="42" r="2.2"/><circle cx="90" cy="46" r="1.8"/></g>' +
+                '<g fill="rgba(255,255,255,.5)"><circle cx="38" cy="41" r=".8"/><circle cx="84" cy="42" r=".8"/></g>' +
+                '</svg>';
+        } else if (kind === 'pet') {
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2a5e"/><stop offset=".6" stop-color="#7a3f72"/><stop offset="1" stop-color="#2a1834"/></linearGradient>' +
+                '<linearGradient id="g' + uid + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf8a"/><stop offset="1" stop-color="#e08a3a"/></linearGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<circle cx="16" cy="12" r="9" fill="rgba(255,255,255,.08)"/><circle cx="102" cy="10" r="12" fill="rgba(255,255,255,.07)"/><circle cx="90" cy="38" r="8" fill="rgba(255,255,255,.06)"/><circle cx="26" cy="36" r="6" fill="rgba(255,255,255,.06)"/>' +
+                '<ellipse cx="60" cy="45" rx="24" ry="12" fill="url(#g' + uid + 'b)"/>' +
+                '<path d="M46 16L41 4l13 6zM74 16l5-12-13 6z" fill="#e8963a"/><path d="M48 14l-3-7 8 4zM72 14l3-7-8 4z" fill="#ffb6c8"/>' +
+                '<circle cx="60" cy="24" r="15" fill="url(#g' + uid + 'b)"/>' +
+                '<path d="M52 16c1 2 2 4 2 6M68 16c-1 2-2 4-2 6" stroke="#c97a2a" stroke-width="1.6" stroke-linecap="round" fill="none"/>' +
+                '<ellipse cx="53.5" cy="24" rx="3" ry="3.6" fill="#1c1c22"/><ellipse cx="66.5" cy="24" rx="3" ry="3.6" fill="#1c1c22"/>' +
+                '<circle cx="54.6" cy="22.8" r="1.1" fill="#fff"/><circle cx="67.6" cy="22.8" r="1.1" fill="#fff"/>' +
+                '<path d="M57.6 29h4.8L60 31.8z" fill="#ff8fa8"/>' +
+                '<path d="M60 31.8c-1.4 2.2-4 2.4-5.2 1M60 31.8c1.4 2.2 4 2.4 5.2 1" fill="none" stroke="#7a3a1a" stroke-width="1" stroke-linecap="round"/>' +
+                '<g stroke="rgba(255,255,255,.7)" stroke-width="1" stroke-linecap="round"><path d="M44 27l-10-2M44 30l-10 1M76 27l10-2M76 30l10 1"/></g>' +
+                '<path d="M46 38c4 3 24 3 28 0" stroke="' + col + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
+                '</svg>';
+        } else if (kind === 'docks') {
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1640"/><stop offset=".55" stop-color="#5a2c6e"/><stop offset=".8" stop-color="#e0705a"/><stop offset="1" stop-color="#ffc27a"/></linearGradient>' +
+                '<linearGradient id="g' + uid + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#243a5e"/><stop offset="1" stop-color="#0c1426"/></linearGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<circle cx="30" cy="20" r="12" fill="rgba(255,200,130,.25)"/><circle cx="30" cy="20" r="6" fill="#ffd38a"/>' +
+                '<g stroke="#0e1430" stroke-width="2.4" fill="none" stroke-linecap="round"><path d="M90 34V8H60M84 8l6 6"/></g>' +
+                '<path d="M66 8v14" stroke="#0e1430" stroke-width="1.4"/><rect x="59" y="21" width="14" height="7" rx="1" fill="#0e1430"/>' +
+                '<g stroke="#131b36" stroke-width="1.6" fill="none"><path d="M74 8l10-4M90 8l8-5"/></g>' +
+                '<rect y="34" width="120" height="16" fill="url(#g' + uid + 'b)"/>' +
+                '<rect x="12" y="24" width="22" height="10" fill="' + col + '"/><rect x="36" y="24" width="22" height="10" fill="#2f7fb5"/><rect x="12" y="14" width="22" height="10" fill="#e07a2f"/><rect x="36" y="14" width="22" height="10" fill="#35a05a"/><rect x="24" y="4" width="22" height="10" fill="#8a55e0"/>' +
+                '<g stroke="rgba(0,0,0,.28)" stroke-width=".8"><path d="M16 24v10M20 24v10M24 24v10M28 24v10M40 24v10M44 24v10M48 24v10M52 24v10M16 14v10M20 14v10M24 14v10M28 14v10M40 14v10M44 14v10M48 14v10M52 14v10M28 4v10M32 4v10M36 4v10M40 4v10"/></g>' +
+                '<g stroke-width="2" stroke-linecap="round" opacity=".5"><path d="M18 40h22" stroke="' + col + '"/><path d="M42 43h22" stroke="#5fe7ff"/><path d="M28 46h16" stroke="#ffd166"/></g>' +
+                '<g fill="none" stroke="rgba(20,16,40,.8)" stroke-width="1.1" stroke-linecap="round"><path d="M70 16c2-1.6 4-1.6 6 0M80 12c1.6-1.3 3.4-1.3 5 0M64 24c1.6-1.3 3.4-1.3 5 0"/></g>' +
+                '</svg>';
+        } else if (kind === 'train') {
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1230"/><stop offset=".6" stop-color="#2c2a66"/><stop offset="1" stop-color="#141126"/></linearGradient>' +
+                '<linearGradient id="g' + uid + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef3fa"/><stop offset="1" stop-color="#9aa9c4"/></linearGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<g fill="#10152e"><rect x="0" y="16" width="8" height="24"/><rect x="10" y="10" width="7" height="30"/><rect x="102" y="12" width="8" height="28"/><rect x="112" y="18" width="8" height="22"/></g>' +
+                '<g fill="rgba(255,214,120,.7)"><rect x="12" y="14" width="1.6" height="1.6"/><rect x="12" y="19" width="1.6" height="1.6"/><rect x="105" y="16" width="1.6" height="1.6"/><rect x="105" y="21" width="1.6" height="1.6"/></g>' +
+                '<rect y="38" width="120" height="12" fill="#070a12"/><rect x="0" y="36" width="120" height="3" fill="#2a3350"/>' +
+                '<g stroke="#0b1020" stroke-width="2" fill="none"><path d="M18 36V12h84M60 12V36"/></g>' +
+                '<path d="M0 20h120" stroke="rgba(255,255,255,.14)" stroke-width="1"/>' +
+                '<rect x="18" y="22" width="84" height="13" rx="4" fill="url(#g' + uid + 'b)"/><rect x="18" y="22" width="84" height="3.4" rx="1.7" fill="' + col + '"/>' +
+                '<g fill="#0f1c34"><rect x="24" y="27" width="9" height="5.5" rx="1.4"/><rect x="36" y="27" width="9" height="5.5" rx="1.4"/><rect x="48" y="27" width="9" height="5.5" rx="1.4"/><rect x="60" y="27" width="9" height="5.5" rx="1.4"/><rect x="72" y="27" width="9" height="5.5" rx="1.4"/><rect x="84" y="27" width="9" height="5.5" rx="1.4"/></g>' +
+                '<circle cx="98" cy="29" r="2" fill="#fff0c2"/><path d="M100 29l18-5v11z" fill="rgba(255,240,190,.16)"/>' +
+                '<g fill="#05070c"><circle cx="30" cy="36" r="2.2"/><circle cx="50" cy="36" r="2.2"/><circle cx="70" cy="36" r="2.2"/><circle cx="90" cy="36" r="2.2"/></g>' +
+                '<g stroke="rgba(255,255,255,.25)" stroke-width="1.2" stroke-linecap="round"><path d="M4 44h18M28 45h14"/></g>' +
+                '</svg>';
+        } else if (kind === 'shop') {
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#170b2c"/><stop offset=".7" stop-color="#2e144a"/><stop offset="1" stop-color="#0c0616"/></linearGradient>' +
+                '<linearGradient id="g' + uid + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3d0"/><stop offset="1" stop-color="#ffb45c"/></linearGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<g fill="#211036"><rect x="0" y="8" width="14" height="34"/><rect x="106" y="8" width="14" height="34"/></g>' +
+                '<rect x="14" y="14" width="92" height="29" fill="#2a1642"/><path d="M14 18h92v7H14z" fill="' + col + '"/>' +
+                '<g fill="rgba(255,255,255,.35)"><path d="M24 18l-4 7h5l4-7zM44 18l-4 7h5l4-7zM64 18l-4 7h5l4-7zM84 18l-4 7h5l4-7z"/></g>' +
+                '<rect x="20" y="28" width="34" height="15" rx="1.6" fill="url(#g' + uid + 'b)"/><rect x="62" y="28" width="20" height="15" rx="1.6" fill="#1a1030" stroke="' + col + '" stroke-width="1"/>' +
+                '<g fill="rgba(40,20,60,.55)"><rect x="24" y="32" width="7" height="8" rx="1"/><rect x="34" y="33" width="7" height="7" rx="1"/><rect x="44" y="32" width="6" height="8" rx="1"/></g>' +
+                '<circle cx="86" cy="34" r="4.6" fill="none" stroke="#ffd166" stroke-width="1.4"/><path d="M84 30l2-3 2 3" fill="none" stroke="#ffd166" stroke-width="1.2"/>' +
+                '<rect x="36" y="1" width="48" height="12" rx="3" fill="rgba(255,95,162,.2)"/><rect x="40" y="4" width="40" height="6" rx="2" fill="#ff5fa2"/>' +
+                '<rect y="43" width="120" height="7" fill="#0a0514"/>' +
+                '<g stroke-width="2" stroke-linecap="round" opacity=".45"><path d="M26 46h20" stroke="#ffd166"/><path d="M66 46h18" stroke="' + col + '"/></g>' +
+                '</svg>';
+        } else if (kind === 'heist') {
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141018"/><stop offset=".65" stop-color="#2c2030"/><stop offset="1" stop-color="#0a080c"/></linearGradient>' +
+                '<radialGradient id="g' + uid + 'b" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#c98a2a"/></radialGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<ellipse cx="60" cy="23" rx="32" ry="21" fill="rgba(255,200,80,.18)"/>' +
+                '<g stroke="#3a2f48" stroke-width="1.6" fill="none"><path d="M0 13h120M0 40h120"/></g>' +
+                '<circle cx="60" cy="24" r="16" fill="#2a2238" stroke="#7d6aa0" stroke-width="2.6"/><circle cx="60" cy="24" r="10.5" fill="url(#g' + uid + 'b)"/>' +
+                '<g stroke="#7a5a1a" stroke-width="1.5"><path d="M60 13.5v21M49.5 24h21M52.6 16.6l14.8 14.8M67.4 16.6L52.6 31.4"/></g>' +
+                '<circle cx="60" cy="24" r="3.2" fill="#fff3c4"/><circle cx="60" cy="24" r="1.3" fill="#7a5a1a"/>' +
+                '<rect x="86" y="37" width="12" height="7" rx="1" fill="#e8b84a"/><rect x="99" y="39" width="10" height="5" rx="1" fill="#d9a43a"/><rect x="90" y="31" width="10" height="6" rx="1" fill="#f4cd62"/>' +
+                '<rect x="12" y="38" width="22" height="8" rx="1" fill="#3f8a5a"/><rect x="14" y="33" width="18" height="5" rx="1" fill="#3f8a5a"/>' +
+                '<g stroke="rgba(255,255,255,.3)" stroke-width=".8"><path d="M17 33v5M22 33v5M27 33v5M17 38v8M22 38v8M27 38v8"/></g>' +
+                '<g fill="rgba(255,255,255,.85)"><rect x="16" y="35" width="13" height="1.2" rx=".6"/><rect x="18" y="40" width="10" height="1.2" rx=".6"/></g>' +
+                '<circle cx="16" cy="10" r="7" fill="rgba(255,50,70,.4)"/><circle cx="16" cy="10" r="2.6" fill="#ff3b4a"/>' +
+                '</svg>';
+        } else if (kind === 'studio') {
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#150c2a"/><stop offset=".65" stop-color="#2a1548"/><stop offset="1" stop-color="#0b0614"/></linearGradient>' +
+                '<linearGradient id="g' + uid + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa7bd"/><stop offset="1" stop-color="#4a5568"/></linearGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<g fill="rgba(255,255,255,.045)"><rect x="4" y="4" width="14" height="10"/><rect x="20" y="4" width="14" height="10"/><rect x="36" y="4" width="14" height="10"/><rect x="52" y="4" width="14" height="10"/><rect x="68" y="4" width="14" height="10"/><rect x="84" y="4" width="14" height="10"/><rect x="100" y="4" width="14" height="10"/></g>' +
+                '<rect x="8" y="3" width="30" height="9" rx="2" fill="rgba(255,50,70,.25)"/><rect x="11" y="6" width="24" height="3" rx="1.5" fill="#ff3b4a"/>' +
+                '<circle cx="56" cy="22" r="20" fill="rgba(255,95,162,.13)"/>' +
+                '<rect x="50" y="9" width="12" height="18" rx="6" fill="url(#g' + uid + 'b)"/>' +
+                '<g stroke="#1c2434" stroke-width=".9"><path d="M51 14h10M51 18h10M51 22h10M55 10v16M59 10v16"/></g>' +
+                '<rect x="55.4" y="26" width="1.2" height="5" fill="#2a3346"/>' +
+                '<path d="M46 31c1 5 4 6 10 6s9-1 10-6" fill="none" stroke="#6d7a90" stroke-width="2.2" stroke-linecap="round"/>' +
+                '<rect x="54" y="36" width="4" height="5" rx="1.6" fill="#3a4558"/><rect x="46" y="40" width="20" height="2.4" rx="1.2" fill="#2a3346"/>' +
+                '<rect x="84" y="29" width="30" height="19" rx="4" fill="#1d1234" stroke="rgba(255,255,255,.12)"/>' +
+                '<circle cx="90" cy="34" r="1.6" fill="' + col + '"/><circle cx="95" cy="34" r="1.6" fill="#5fe7ff"/><circle cx="100" cy="34" r="1.6" fill="#ffd166"/><circle cx="105" cy="34" r="1.6" fill="' + col + '"/><circle cx="110" cy="34" r="1.6" fill="#5fe7ff"/>' +
+                '<g stroke="rgba(255,255,255,.3)" stroke-width="1.4" stroke-linecap="round"><path d="M87 40h24M87 44h24"/></g>' +
+                '<circle cx="92" cy="40" r="1.6" fill="#8b97ab"/><circle cx="102" cy="44" r="1.6" fill="' + col + '"/>' +
+                '</svg>';
+        } else if (kind === 'race') {
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1730"/><stop offset=".6" stop-color="#1f3c66"/><stop offset="1" stop-color="#0a1424"/></linearGradient>' +
+                '<linearGradient id="g' + uid + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".4" stop-color="' + col + '"/><stop offset="1" stop-color="#0c0e16"/></linearGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<g fill="#0d1a30"><rect x="0" y="14" width="30" height="16"/><rect x="90" y="12" width="30" height="18"/></g>' +
+                '<g fill="rgba(255,214,120,.55)"><rect x="3" y="18" width="3" height="2"/><rect x="9" y="18" width="3" height="2"/><rect x="15" y="18" width="3" height="2"/><rect x="21" y="18" width="3" height="2"/><rect x="93" y="16" width="3" height="2"/><rect x="99" y="16" width="3" height="2"/><rect x="105" y="16" width="3" height="2"/><rect x="111" y="16" width="3" height="2"/></g>' +
+                '<path d="M0 34c30-10 70-10 120 2v14H0z" fill="#1b2333"/>' +
+                '<path d="M0 34c30-10 70-10 120 2" fill="none" stroke="#e8e8e8" stroke-width="2.4"/>' +
+                '<path d="M0 31.4c30-10 70-10 120 2" fill="none" stroke="#e04848" stroke-width="2"/>' +
+                '<g stroke="rgba(255,255,255,.35)" stroke-width="1.2" stroke-linecap="round"><path d="M8 26h20M30 21h18M52 19h22M82 20h18"/></g>' +
+                '<g transform="rotate(-5 62 34)">' +
+                '<path d="M38 37c0-4 4-6 9-6h20c5 0 9 2 12 4l10 1c3 .5 5 2 5 4z" fill="url(#g' + uid + 'b)"/>' +
+                '<path d="M52 33h12c3 0 5 1 7 3H52z" fill="#0a1426"/>' +
+                '<rect x="90" y="27" width="12" height="2.6" rx="1" fill="#0c0e16"/><rect x="88" y="27" width="2.4" height="7" fill="#0c0e16"/><rect x="100" y="27" width="2.4" height="7" fill="#0c0e16"/>' +
+                '<circle cx="48" cy="39" r="5.2" fill="#05070c"/><circle cx="48" cy="39" r="2.4" fill="#b9c4d6"/><circle cx="82" cy="39" r="5.2" fill="#05070c"/><circle cx="82" cy="39" r="2.4" fill="#b9c4d6"/>' +
+                '<rect x="35" y="21" width="14" height="2.2" rx="1" fill="' + col + '"/><rect x="37" y="21" width="2" height="6" fill="#0c0e16"/><rect x="46" y="21" width="2" height="6" fill="#0c0e16"/>' +
+                '</g>' +
+                '<rect x="103" y="42" width="3" height="5" fill="#e8e8e8"/><path d="M106 42l9-3v11l-9-3z" fill="#e8e8e8"/>' +
                 '</svg>';
         } else {
-            svg = '<svg viewBox="0 0 120 46" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
-                '<rect width="120" height="46" fill="#152449"/>' +
-                '<circle cx="92" cy="12" r="10" fill="#ff9d5c" opacity=".9"/>' +
-                '<rect x="0" y="30" width="120" height="16" fill="#070b12"/>' +
-                '<g fill="#0b1220"><rect x="0" y="22" width="16" height="24"/><rect x="17" y="15" width="12" height="31"/><rect x="30" y="25" width="14" height="21"/><rect x="45" y="11" width="11" height="35"/><rect x="57" y="20" width="15" height="26"/><rect x="73" y="14" width="12" height="32"/><rect x="86" y="24" width="14" height="22"/><rect x="101" y="17" width="12" height="29"/></g>' +
-                '<g fill="rgba(255,230,168,.85)"><rect x="2" y="27" width="2.4" height="2.4"/><rect x="7" y="33" width="2.4" height="2.4"/><rect x="20" y="20" width="2.4" height="2.4"/><rect x="24" y="28" width="2.4" height="2.4"/><rect x="48" y="16" width="2.4" height="2.4"/><rect x="48" y="25" width="2.4" height="2.4"/><rect x="61" y="25" width="2.4" height="2.4"/><rect x="66" y="32" width="2.4" height="2.4"/><rect x="76" y="19" width="2.4" height="2.4"/><rect x="80" y="28" width="2.4" height="2.4"/><rect x="104" y="22" width="2.4" height="2.4"/><rect x="107" y="31" width="2.4" height="2.4"/></g>' +
+            svg = '<svg viewBox="0 0 120 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                '<defs><linearGradient id="g' + uid + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1030"/><stop offset=".55" stop-color="#1d2a5c"/><stop offset=".85" stop-color="#6a3a68"/><stop offset="1" stop-color="#ff9d5c"/></linearGradient>' +
+                '<linearGradient id="g' + uid + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1730"/><stop offset="1" stop-color="#05080f"/></linearGradient></defs>' +
+                '<rect width="120" height="50" fill="url(#g' + uid + 'a)"/>' +
+                '<circle cx="92" cy="13" r="13" fill="rgba(255,200,140,.22)"/><circle cx="92" cy="13" r="7" fill="#ffe0b0"/>' +
+                '<g fill="rgba(255,255,255,.65)"><circle cx="12" cy="7" r=".8"/><circle cx="28" cy="4" r=".6"/><circle cx="46" cy="9" r=".7"/><circle cx="66" cy="5" r=".6"/><circle cx="108" cy="8" r=".7"/></g>' +
+                '<g fill="#0b1220"><rect x="0" y="24" width="15" height="26"/><rect x="16" y="16" width="12" height="34"/><rect x="29" y="27" width="14" height="23"/><rect x="44" y="12" width="11" height="38"/><rect x="56" y="21" width="15" height="29"/><rect x="72" y="15" width="12" height="35"/><rect x="85" y="26" width="14" height="24"/><rect x="100" y="18" width="13" height="32"/></g>' +
+                '<g fill="#16233f"><rect x="46" y="9" width="7" height="3"/><rect x="103" y="14" width="7" height="4"/><rect x="74" y="12" width="8" height="3"/></g>' +
+                '<g fill="rgba(255,224,150,.85)"><rect x="3" y="28" width="2.4" height="2.4"/><rect x="8" y="34" width="2.4" height="2.4"/><rect x="19" y="21" width="2.4" height="2.4"/><rect x="23" y="29" width="2.4" height="2.4"/><rect x="46" y="17" width="2.4" height="2.4"/><rect x="49" y="26" width="2.4" height="2.4"/><rect x="59" y="26" width="2.4" height="2.4"/><rect x="64" y="33" width="2.4" height="2.4"/><rect x="75" y="20" width="2.4" height="2.4"/><rect x="79" y="29" width="2.4" height="2.4"/><rect x="88" y="31" width="2.4" height="2.4"/><rect x="103" y="23" width="2.4" height="2.4"/><rect x="107" y="32" width="2.4" height="2.4"/></g>' +
+                '<g fill="rgba(255,224,150,.35)"><rect x="3" y="38" width="2.4" height="2.4"/><rect x="23" y="39" width="2.4" height="2.4"/><rect x="64" y="40" width="2.4" height="2.4"/><rect x="107" y="40" width="2.4" height="2.4"/></g>' +
+                '<rect y="42" width="120" height="8" fill="url(#g' + uid + 'b)"/>' +
+                '<g fill="rgba(255,180,110,.45)"><rect x="30" y="44" width="14" height="1.4" rx=".7"/><rect x="70" y="46" width="18" height="1.4" rx=".7"/><rect x="86" y="44" width="8" height="1.4" rx=".7"/></g>' +
                 '</svg>';
         }
         var label = photo.label ? '<span class="ch-vybe-photo-label">' + cityVybeEsc(photo.label) + '</span>' : '';
@@ -10058,7 +10411,7 @@
         html += '<div class="ch-vybe-post-head"><span class="ch-vybe-av" style="background:' + (a.color || '#a04bff') + '">' + av + '</span>';
         html += '<div class="ch-vybe-who"><div class="ch-vybe-name">' + cityVybeEsc(a.name || '?') + check + '</div>';
         html += '<div class="ch-vybe-handle">@' + cityVybeEsc(a.handle || 'local') + ' · ' + cityVybeAgo(p.t) + (p.city ? ' · <span class="ch-vybe-citytag">CITY EVENT</span>' : '') + '</div></div></div>';
-        var inner = '<div class="ch-vybe-body">' + cityVybeEsc(p.body) + '</div>' + cityVybePhotoHtml(p.photo);
+        var inner = '<div class="ch-vybe-body">' + cityVybeEsc(p.body) + '</div>' + cityVybePhotoHtml(p.photo, p.id);
         if (noOpen) html += inner;
         else html += '<div class="ch-vybe-hit" data-open="' + p.id + '" onclick="cityVybeCommentOpen(this.dataset.open)">' + inner + '</div>';
         if ((p.tags || []).length) {
@@ -10075,14 +10428,31 @@
     function cityVybeAutoPhoto(p, i) {
         if (p.photo) return;
         var b = String(p.body || '').toLowerCase();
-        var kind = 'city', label = 'New Vespera';
-        if (/drift|smoke|tire|slide/.test(b)) { kind = 'drift'; label = 'Drift Run'; }
-        else if (/rain|storm|fog|weather|tornado|snow|cold|heat/.test(b)) { kind = 'weather'; label = 'Vespera Weather'; }
-        else if (/heist|siren|cop|police|wanted|rob|stole|jack/.test(b)) { kind = 'city'; label = 'New Vespera'; }
-        else if (/car|gt3|coupe|van|truck|bus|garage|meet|engine|wheel/.test(b)) { kind = 'car'; label = 'Car Spot'; }
-        else if (i % 2 === 0) { kind = 'city'; label = ['Shinjuku', 'Ginza', 'Haneda', 'Docks'][i % 4]; }
-        else { kind = 'car'; label = 'Street Spot'; }
-        p.photo = { kind: kind, label: label, color: VYBE_PHOTO_COLORS[(p.id + i) % VYBE_PHOTO_COLORS.length] };
+        var kind = 'city';
+        if (/drift|smoke|tire|slide/.test(b)) kind = 'drift';
+        else if (/heist|vault|loot|\brob\b|robbed|stole|jack|getaway|inside job/.test(b)) kind = 'heist';
+        else if (/rain|storm|fog|weather|tornado|snow|cold|heat/.test(b)) kind = 'weather';
+        else if (/ramen|noodle|food|eat|pizza|sushi|stall|miso|hungry|lunch|dinner|snack|spicy|bowl/.test(b)) kind = 'food';
+        else if (/beach|ocean|sea|wave|surf|sand|coast/.test(b)) kind = 'beach';
+        else if (/train|station|subway|metro|rail|commute/.test(b)) kind = 'train';
+        else if (/docks?\b|containers?|cranes?|harbou?r|cargo|\bships?\b/.test(b)) kind = 'docks';
+        else if (/zoo|panda|animal|tiger|elephant/.test(b)) kind = 'zoo';
+        else if (/gym|workout|leg day|lift|weights|jog|sore/.test(b)) kind = 'gym';
+        else if (/flight|airport|plane|haneda|terminal|delay|\bgate\b/.test(b)) kind = 'airport';
+        else if (/studio|record|\bmic\b|song|album|rehears/.test(b)) kind = 'studio';
+        else if (/party|club|concert|dance|music|show|vip/.test(b)) kind = 'party';
+        else if (/neon|alley|after hours/.test(b)) kind = 'neon';
+        else if (/siren|cop|police|wanted|rob|stole|jack|getaway/.test(b)) kind = 'cops';
+        else if (/sunset|sunrise|dusk|golden hour|evening/.test(b)) kind = 'sunset';
+        else if (/shopping|\bshop\b|ginza|\bmall\b|\bstore\b|\bsale\b|\bbuy\b/.test(b)) kind = 'shop';
+        else if (/garage|mechanic|tune|\bbuild\b/.test(b)) kind = 'garage';
+        else if (/park|picnic|garden|tree|walk/.test(b)) kind = 'park';
+        else if (/cat|dog|pet|puppy|kitten/.test(b)) kind = 'pet';
+        else if (/\brace\b|racing|track day|circuit|speedway|grand prix|\blaps?\b/.test(b)) kind = 'race';
+        else if (/car|gt3|coupe|van|truck|bus|meet|engine|wheel/.test(b)) kind = 'car';
+        else { var pick = ['city', 'car', 'sunset', 'neon', 'food', 'beach', 'park', 'party', 'docks', 'train', 'shop', 'studio']; kind = pick[(p.id + i) % pick.length]; }
+        var labels = VYBE_PHOTO_LABELS[kind] || ['New Vespera'];
+        p.photo = { kind: kind, label: labels[(p.id + i) % labels.length], color: VYBE_PHOTO_COLORS[(p.id + i) % VYBE_PHOTO_COLORS.length] };
     }
     function cityVybeMakePost(item, idx) {
         item = item || {};
@@ -10112,7 +10482,7 @@
         var rp = item.photo;
         if (rp && typeof rp === 'object') {
             var kind = String(rp.kind || '').toLowerCase();
-            if (kind === 'car' || kind === 'city' || kind === 'weather' || kind === 'drift') {
+            if (VYBE_PHOTO_KINDS.indexOf(kind) >= 0) {
                 var pcol = String(rp.color || '');
                 if (!/^#[0-9a-f]{6}$/i.test(pcol)) pcol = VYBE_PHOTO_COLORS[Math.floor(Math.random() * VYBE_PHOTO_COLORS.length)];
                 photo = { kind: kind, label: String(rp.label || '').replace(/[<>"'&]/g, '').trim().slice(0, 22), color: pcol };
@@ -10138,8 +10508,8 @@
     }
     function cityVybeFallbackBatch() {
         var st = cityVybeState(), out = [], used = {};
-        var start = ((st.batchN || 0) * 3) % VYBE_FALLBACK_POSTS.length;
-        for (var i = 0; out.length < 7 && i < VYBE_FALLBACK_POSTS.length; i++) {
+        var start = ((st.batchN || 0) * 4) % VYBE_FALLBACK_POSTS.length;
+        for (var i = 0; out.length < 4 && i < VYBE_FALLBACK_POSTS.length; i++) {
             var idx = (start + i) % VYBE_FALLBACK_POSTS.length;
             if (used[idx]) continue;
             used[idx] = 1;
@@ -10152,40 +10522,30 @@
                 likes: t.likes, liked: false, commentCount: t.comments, comments: null, commentsLoading: false, photo: photo, city: false
             });
         }
-        for (var ci = 0; ci < 3; ci++) {
-            var arr = VYBE_CELEB_POSTS[ci], c = VYBE_CELEBS[ci];
-            var cp = arr[(st.batchN || 0) % arr.length];
-            out.push({
-                id: st.nextId++, author: { name: c.name, handle: c.handle, color: c.color, celeb: ci },
-                body: cp.body, tags: cp.tags.slice(), t: Date.now() - Math.floor((5 + ci * 11 + Math.random() * 8) * 60000),
-                likes: cp.likes, liked: false, commentCount: cp.comments, comments: null, commentsLoading: false,
-                photo: cp.photo ? { kind: cp.photo.kind, label: cp.photo.label, color: VYBE_PHOTO_COLORS[ci * 2] } : null, city: false
-            });
-        }
+        out.push(cityVybeCelebPost((st.batchN || 0) % 3));
         out.sort(function (a, b) { return b.t - a.t; });
         return out;
     }
-    function cityVybeFinalizeBatch(posts) {
-        var have = [false, false, false], ph = 0;
+    function cityVybeFinalizeBatch(posts, batchN) {
+        var hasCeleb = false, ph = 0;
         for (var i = 0; i < posts.length; i++) {
             var p = posts[i];
-            if (p.author.celeb >= 0) have[p.author.celeb] = true;
+            if (p.author.celeb >= 0) hasCeleb = true;
             if (p.photo) ph++;
             if (p.author.celeb < 0) p.commentCount = clamp(Math.round(Number(p.commentCount) || 12), 10, 15);
         }
-        for (var ci = 0; ci < 3; ci++) {
-            if (have[ci]) continue;
+        if (!hasCeleb) {
             var rep = -1;
             for (var k = posts.length - 1; k >= 0; k--) { if (posts[k].author.celeb < 0) { rep = k; break; } }
             if (rep >= 0) {
-                var cp = cityVybeCelebPost(ci);
+                var cp = cityVybeCelebPost((batchN || 0) % 3);
                 if (posts[rep].photo && !cp.photo) cp.photo = posts[rep].photo;
                 posts[rep] = cp;
                 if (cp.photo) ph++;
             }
         }
-        if (ph < 3) {
-            for (var j = 0; j < posts.length && ph < 3; j++) {
+        if (ph < 2) {
+            for (var j = 0; j < posts.length && ph < 2; j++) {
                 if (posts[j].photo) continue;
                 cityVybeAutoPhoto(posts[j], j);
                 if (posts[j].photo) ph++;
@@ -10195,13 +10555,15 @@
     }
     function cityVybeFinishBatch(posts, hadPosts) {
         var st = cityVybeState();
-        posts = cityVybeFinalizeBatch(posts.slice(0, 10));
-        st.posts = posts.concat(st.posts).slice(0, 60);
+        posts = cityVybeFinalizeBatch(posts.slice(0, 5), st.batchN || 0);
+        st.posts = st.posts.concat(posts);
+        if (st.posts.length > 240) st.posts.splice(0, st.posts.length - 240);
         st.loading = false;
         st.loadedOnce = true;
         st.batchN = (st.batchN || 0) + 1;
         if (chPhoneApp === 'vybe') cityVybeRender(!hadPosts);
     }
+    var VYBE_BATCH_SIZE = 5;
     function cityVybeGenerate() {
         var st = cityVybeState();
         if (st.loading) return;
@@ -10212,29 +10574,32 @@
         for (var i = 0; i < VYBE_NPC_ACCOUNTS.length; i++) npcList.push(VYBE_NPC_ACCOUNTS[i].name + ' (@' + VYBE_NPC_ACCOUNTS[i].handle + ')');
         var recent = [];
         for (var r = 0; r < st.posts.length && recent.length < 3; r++) if (st.posts[r].city) recent.push(st.posts[r].body);
-        var sys = 'You write posts for "Vybe", a fictional social media app inside the New Vespera city game. New Vespera is a neon city with districts: Shinjuku downtown, Kichijoji suburbs, Yokohama Docks, Haneda Airport, Ginza shops, a zoo, beaches and a beltway. Locals talk about traffic, weather, street food, car spotting, drifting, cops, heists, Yellow Phone jobs, celebs and chaos. Tone: casual social media, funny, a bit toxic. Mild swearing is allowed (damn, hell, shit, ass, crap, bastard) but no slurs, no threats, no real people, no brands. Return ONLY a JSON array of 10 objects, no markdown, no extra text.';
-        var usr = 'Generate 10 Vybe posts. Rules:\n' +
-            '- Exactly 10 objects with keys: "name", "handle" (no @), "body" (30-160 chars), "tags" (2-4 hashtags), "likes", "comments" (10-15), "photo" (null or {"kind":"car"|"city"|"weather"|"drift","label":"short text","color":"#rrggbb"}), "celeb" (0 for normal, 1 for Luna Vex, 2 for Kaz Riot, 3 for Mika Sato).\n' +
-            '- Make exactly 3 posts from the celebs: 1 = Luna Vex (@lunavex, pop star), 2 = Kaz Riot (@kazriot, streamer), 3 = Mika Sato (@mikasato, actress). Set "celeb" to their number, use their name and handle, give them huge likes (120000-980000) and comments (8000-52000).\n' +
-            '- The other 7 posts are normal locals. Likes 5-2500. Comments 10-15.\n' +
-            '- Reuse these NPC accounts for 4-5 of the 10 posts (use their exact name and handle): ' + npcList.join(', ') + '.\n' +
+        var celebNum = ((st.batchN || 0) % 3) + 1;
+        var celebNames = ['Luna Vex (@lunavex, pop star)', 'Kaz Riot (@kazriot, streamer)', 'Mika Sato (@mikasato, actress)'];
+        var kindList = VYBE_PHOTO_KINDS.join(', ');
+        var sys = 'You write posts for "Vybe", a fictional social media app inside the New Vespera city game. New Vespera is a neon city with districts: Shinjuku downtown, Kichijoji suburbs, Yokohama Docks, Haneda Airport, Ginza shops, a zoo, beaches and a beltway. Locals talk about traffic, weather, street food, car spotting, drifting, cops, heists, Yellow Phone jobs, celebs and chaos. Tone: casual social media, funny, a bit toxic. Mild swearing is allowed (damn, hell, shit, ass, crap, bastard) but no slurs, no threats, no real people, no brands. Return ONLY a JSON array of 5 objects, no markdown, no extra text.';
+        var usr = 'Generate 5 Vybe posts. Rules:\n' +
+            '- Exactly 5 objects with keys: "name", "handle" (no @), "body" (30-160 chars), "tags" (2-4 hashtags), "likes", "comments" (10-15), "photo" (null or {"kind":"' + kindList.replace(/, /g, '"|"') + '","label":"short text","color":"#rrggbb"}), "celeb" (0 for normal, 1 for Luna Vex, 2 for Kaz Riot, 3 for Mika Sato).\n' +
+            '- Make exactly 1 post from celebrity ' + celebNum + ' = ' + celebNames[celebNum - 1] + '. Set "celeb" to ' + celebNum + ', use their name and handle, give them huge likes (120000-980000) and comments (8000-52000).\n' +
+            '- The other 4 posts are normal locals. Likes 5-2500. Comments 10-15.\n' +
+            '- Reuse these NPC accounts for 2-3 of the 5 posts (use their exact name and handle): ' + npcList.join(', ') + '.\n' +
             '- Invent handles for the rest.\n' +
-            '- 4-6 posts must have a photo. Use "car" for car posts (with a hex color), "city" for skyline or sunset, "weather" for rain/storm/fog, "drift" for drift/smoke posts.\n' +
-            '- 2-3 normal NPC posts should include mild swearing (example: "this traffic is shit", "damn"). Some posts can be mean or grumpy. Keep it funny, no slurs.\n' +
-            '- Use varied hashtags like #NewVespera #YellowPhone #DriftKing #CarMeet #Haneda #Ginza #Docks #Zoo #Wanted #Ramen.\n' +
-            (recent.length ? '- Recent city events to reference in 1-2 posts: ' + recent.join(' | ') + '\n' : '') +
+            '- 2-3 posts must have a photo. Pick a different kind for each photo from: ' + kindList + '. Use "car" for car posts (with a hex color), "city" for skyline, "weather" for rain/storm/fog, "drift" for drift/smoke, "food" for ramen or street food, "beach" for coast/ocean, "neon" for alleys/signs, "cops" for police, "sunset" for sunrise/dusk, "party" for clubs/concerts, "zoo" for animals, "gym" for workouts, "airport" for flights/Haneda, "garage" for car builds/mechanics, "park" for trees/walks, "pet" for cats/dogs, "docks" for shipping containers/cranes, "train" for trains/stations, "shop" for stores/Ginza shopping, "heist" for vaults/loot/money, "studio" for music recording, "race" for race tracks/laps. Give a short fitting label.\n' +
+            '- 1-2 normal NPC posts should include mild swearing (example: "this traffic is shit", "damn"). Some posts can be mean or grumpy. Keep it funny, no slurs.\n' +
+            '- Use varied hashtags like #NewVespera #YellowPhone #DriftKing #CarMeet #Haneda #Ginza #Docks #Zoo #Wanted #Ramen #Neon #Beach.\n' +
+            (recent.length ? '- Recent city events to reference in 1 post: ' + recent.join(' | ') + '\n' : '') +
             'Output the JSON array now.';
-        cityVybeFetch([{ role: 'system', content: sys }, { role: 'user', content: usr }], 2000, 0.92).then(function (text) {
+        cityVybeFetch([{ role: 'system', content: sys }, { role: 'user', content: usr }], 1400, 0.92).then(function (text) {
             var arr = cityVybeParseArray(text);
             var posts = [];
             if (arr) {
-                for (var k = 0; k < arr.length && posts.length < 10; k++) {
+                for (var k = 0; k < arr.length && posts.length < VYBE_BATCH_SIZE; k++) {
                     if (arr[k] && typeof arr[k] === 'object') posts.push(cityVybeMakePost(arr[k], posts.length));
                 }
             }
-            if (posts.length < 10) {
+            if (posts.length < VYBE_BATCH_SIZE) {
                 var fb = cityVybeFallbackBatch();
-                for (var f = 0; posts.length < 10 && f < fb.length; f++) posts.push(fb[f]);
+                for (var f = 0; posts.length < VYBE_BATCH_SIZE && f < fb.length; f++) posts.push(fb[f]);
             }
             cityVybeFinishBatch(posts, hadPosts);
         }, function () {
@@ -10304,10 +10669,22 @@
         var col = c.color || cityVybeColorFor(c.handle);
         return '<div class="ch-vybe-comment"><div class="ch-vybe-c-head"><span class="ch-vybe-c-av" style="background:' + col + '">' + cityVybeEsc((c.name || '?').charAt(0).toUpperCase()) + '</span><span class="ch-vybe-c-name">' + cityVybeEsc(c.name) + '</span><span class="ch-vybe-c-meta">@' + cityVybeEsc(c.handle) + ' · ' + cityVybeAgo(c.t) + '</span><span class="ch-vybe-c-like">' + VYBE_SVG_HEART + cityVybeCount(c.likes) + '</span></div><div class="ch-vybe-c-text">' + cityVybeEsc(c.text) + '</div></div>';
     }
+    function cityVybeOnFeedScroll() {
+        var st = cityVybeState();
+        if (st.loading) return;
+        var feed = document.getElementById('chVybeFeed');
+        if (!feed) return;
+        if (feed.scrollTop + feed.clientHeight < feed.scrollHeight - 120) return;
+        cityVybeGenerate();
+    }
     function cityVybeRender(toTop) {
         var st = cityVybeState();
         var feed = document.getElementById('chVybeFeed');
         if (!feed) return;
+        if (!feed._vybeScrollBound) {
+            feed._vybeScrollBound = true;
+            feed.addEventListener('scroll', cityVybeOnFeedScroll, { passive: true });
+        }
         var tagsEl = document.getElementById('chVybeTags');
         var prevScroll = toTop ? 0 : feed.scrollTop;
         var trending = cityVybeTrending();
@@ -10318,9 +10695,6 @@
         }
         if (tagsEl && tagsEl._qh !== th) { tagsEl.innerHTML = th; tagsEl._qh = th; }
         var html = '';
-        if (st.loading) {
-            html += '<div class="ch-vybe-loading' + (st.posts.length ? ' ch-vybe-loading-sm' : '') + '"><span class="ch-vybe-spinner"></span><span>' + (st.posts.length ? 'Loading 10 new posts…' : 'Loading posts…') + '</span></div>';
-        }
         var list = st.posts;
         if (st.filterTag) {
             list = [];
@@ -10329,7 +10703,10 @@
             }
         }
         for (var i = 0; i < list.length; i++) html += cityVybePostHtml(list[i], false);
-        if (!list.length && !st.loading) html += '<div class="ch-vybe-empty">No posts here yet.<br><button type="button" onpointerdown="event.preventDefault();cityVybeRefresh()">Load 10 posts</button></div>';
+        if (!list.length && !st.loading) html += '<div class="ch-vybe-empty">No posts here yet.<br><button type="button" onpointerdown="event.preventDefault();cityVybeRefresh()">Load 5 posts</button></div>';
+        if (st.loading) {
+            html += '<div class="ch-vybe-loading' + (list.length ? ' ch-vybe-loading-sm' : '') + '"><span class="ch-vybe-spinner"></span><span>' + (list.length ? 'Loading more posts…' : 'Loading posts…') + '</span></div>';
+        }
         if (feed._qh !== html) { feed.innerHTML = html; feed._qh = html; }
         feed.scrollTop = prevScroll;
     }
@@ -36005,7 +36382,6 @@
                             '</div>' +
                             '<div class="ch-phone-jobs ch-vybe" id="chPhoneVybe">' +
                                 '<div class="ch-vybe-head"><span class="ch-vybe-logo">Vybe</span><div class="ch-vybe-head-actions">' +
-                                    '<button type="button" class="ch-vybe-hbtn" onpointerdown="event.preventDefault();cityVybeRefresh()" aria-label="Load 10 new posts"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.8 2.2v2.9h-2.9"/></svg></button>' +
                                     '<button type="button" class="ch-vybe-hbtn ch-vybe-plus" onpointerdown="event.preventDefault();cityVybeComposeOpen()" aria-label="New post"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button>' +
                                 '</div></div>' +
                                 '<div class="ch-vybe-tags" id="chVybeTags"></div>' +
