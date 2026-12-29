@@ -1944,11 +1944,11 @@
             driver: kind === 'traffic' || kind === 'police' ? 'ai' : 'none',
             dead: false, remove: false, offT: 0, hitCd: 0, shootCd: 1 + Math.random(),
             siren: 0, skid: 0, ai: null, police: kind === 'police',
-            tank: kind === 'tank', turret: angle, doorOpen: 0, chunk: '',
+            tank: kind === 'tank', turret: angle, doorOpen: 0, chunk: '', tracker: 0, alarm: false, alarmT: 0,
             maxFwd: 520, accel: 450, reverseAccel: 350, turnRate: 3.0, brakeDecel: 1250
         };
         // per-style handling so vehicles feel different
-        if (car.tank) { car.maxFwd = 380; car.accel = 300; car.reverseAccel = 240; car.turnRate = 2.05; car.brakeDecel = 900; }
+        if (car.tank) { car.maxFwd = 380; car.accel = 300; car.reverseAccel = 240; car.turnRate = 2.05; car.brakeDecel = 900; car.tracker = 2; }
         else if (style === 'bmw') { car.maxFwd = 916.7; car.accel = 650; car.reverseAccel = 440; car.turnRate = 3.6; car.brakeDecel = 1500; }
         else if (style === 'sports' || style === 'motorcycle') { car.maxFwd = 640; car.accel = 580; car.reverseAccel = 420; car.turnRate = 3.7; car.brakeDecel = 1400; }
         else if (style === 'drift') { car.maxFwd = 665; car.accel = 610; car.reverseAccel = 430; car.turnRate = 3.9; car.brakeDecel = 1450; }
@@ -1959,6 +1959,10 @@
         else if (style === 'yatai') { car.maxFwd = 360; car.accel = 260; car.reverseAccel = 220; car.turnRate = 2.6; car.brakeDecel = 900; }
         else if (style === 'limo' || style === 'van' || style === 'suv') { car.maxFwd = 470; car.accel = 400; car.reverseAccel = 320; car.turnRate = 2.7; car.brakeDecel = 1100; }
         if (style === 'bus') { car.seats = 10; car.riders = 0; }
+        if (car.police) car.tracker = 2;
+        else if (['limo', 'firetruck', 'bmw'].indexOf(style) >= 0) car.tracker = 2;
+        else if (['suv', 'drift', 'sports'].indexOf(style) >= 0) car.tracker = 1;
+        else car.tracker = 0;
         S.cars.push(car);
         return car;
     }
@@ -1968,6 +1972,7 @@
         var car = addCar(x, y, angle, '#3c4856', kind || 'parked');
         car.heli = true;
         car.style = 'heli';
+        car.tracker = 2;
         car.w = 46; car.h = 20;
         car.health = 240;
         car.maxFwd = 1360; car.accel = 860; car.reverseAccel = 480; car.turnRate = 2.2; car.brakeDecel = 800;
@@ -1981,6 +1986,7 @@
         car.heli = true;
         car.plane = true;
         car.style = 'plane';
+        car.tracker = 2;
         car.w = 60; car.h = 16;
         car.health = 300;
         car.maxFwd = 2100; car.accel = 1000; car.reverseAccel = 500; car.turnRate = 1.7; car.brakeDecel = 700;
@@ -12996,8 +13002,19 @@
         };
         if (stolen) {
             scarePeds(car.x, car.y, 340);
-            crime(car.boat ? 0.8 : (car.heli ? 1.0 : (car.tank ? 1.3 : 0.7)), car.boat ? 'stealing a boat' : (car.heli ? 'stealing a helicopter' : (car.tank ? 'stealing a tank' : 'stealing a car')));
-            playSfx('crash', 0.22, 1.45, 0.22);
+            var _tr = (car.tracker != null) ? car.tracker : (car.police || car.tank || car.heli || car.plane ? 2 : (['suv', 'drift', 'sports'].indexOf(car.style) >= 0 ? 1 : 0));
+            var _stars = _tr === 2 ? 5 : (_tr === 1 ? 3 : 2);
+            if (S.wanted < _stars) { S.wanted = _stars; S.wantedFlash = 1.7; }
+            S.wantedCool = 7;
+            S.wantedReason = car.boat ? 'stealing a boat' : (car.heli ? 'stealing a helicopter' : (car.tank ? 'stealing a tank' : 'stealing a car'));
+            S.crimes += _tr === 2 ? 1.3 : (_tr === 1 ? 0.9 : 0.7);
+            if (_tr >= 1) {
+                car.alarm = true; car.alarmT = 8;
+                playSfx('crash', 0.22, 1.45, 0.22);
+                toast('CAR ALARM!', '#ff6f91');
+            } else {
+                playSfx('crash', 0.22, 1.45, 0.22);
+            }
         }
         playSfx('door', stolen ? 0.62 : 0.5, stolen ? 1.12 : 1.1, 0.55);
     }
