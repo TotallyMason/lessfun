@@ -41,6 +41,10 @@ printf '  gh:   %s\n' "$(gh --version | head -1)"
 printf '  branch: %s\n' "$(git branch --show-current 2>/dev/null || echo detached)"
 printf '  remote: %s\n' "$(git remote get-url origin 2>/dev/null || echo '(none)')"
 printf '  changes: %s file(s)\n' "$(git status --porcelain | wc -l | tr -d ' ')"
+printf '  untracked: %s\n' "$(git ls-files --others --exclude-standard | wc -l | tr -d ' ')"
+printf '  js files: %s (%s)\n' "$(ls docs/*.js | wc -l | tr -d ' ')" "$(du -sh docs/*.js | awk '{s+=$1} END{print s"?"}' 2>/dev/null || echo n/a)"
+printf '  recent:\n'
+git log --oneline -3 2>/dev/null | sed 's/^/    /' || true
 
 step "Bumping version"
 python3 - <<'PY'
@@ -60,6 +64,7 @@ PY
 
 step "Syntax checking JavaScript"
 node --check docs/app.js && echo OK
+printf '  js file count: %s\n' "$(ls docs/*.js | wc -l | tr -d ' ')"
 # check the files edited in this deploy first
 for f in $(git status --porcelain | awk '{print $NF}' | grep '\.js$'); do
   if [ -f "$f" ]; then node --check "$f" || { echo "Syntax error in $f" >&2; exit 1; }; fi
@@ -178,6 +183,7 @@ else
 fi
 
 step "Waiting for build"
+deploy_start=$(date +%s)
 build_start=$(date +%s)
 build_deadline=$(( build_start + 300 ))
 while true; do
@@ -195,4 +201,5 @@ printf '\nDone. Site is live:\n'
 printf '  https://%s.github.io/%s/\n' "$OWNER" "$REPO_NAME"
 printf '  Commit: %s\n' "$(git rev-parse --short HEAD)"
 printf '  Pages status: built\n'
+printf '  Total deploy time: %ss\n' "$(( $(date +%s) - deploy_start ))"
 printf '  Version: %s\n' "$(grep -o 'const APP_VERSION = "[^"]*"' docs/app.js | head -1)"
