@@ -36085,6 +36085,7 @@
                                 '<h2>New Vespera</h2>' +
                                 '<button type="button" class="ch-play" onclick="cityStart()">Start game</button>' +
                                 '<button type="button" class="ch-back ch-mp" onclick="cityStartMultiplayer()">NVO · New Vespera Online</button>' +
+                                '<button type="button" class="ch-back" onclick="">Story Mode</button>' +
                                 '<button type="button" class="ch-back" onclick="closeGame()">Back to Games</button>' +
                                 '<div class="ch-best">Best haul <b id="chBest">\u00a50</b></div>' +
                             '</div>' +
