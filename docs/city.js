@@ -36039,7 +36039,7 @@
                                         '<span class="ch-home-app-name">App Store</span>' +
                                     '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="peekbro" onpointerdown="event.preventDefault();cityPhoneSetApp(\'peekbro\')">' +
-                                        '<span class="ch-home-app-icon" style="background:linear-gradient(160deg,#ff5f8f,#3a1c3a)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.6"/></svg></span>' +
+                                        '<span class="ch-home-app-icon" style="background:radial-gradient(circle at 30% 20%,#ff8fb5 0%,#ff2f7d 38%,#7a1fa2 100%)"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="13.5" cy="13.5" r="8.3" stroke="#fff" stroke-width="2.5"/><path d="M19.5 19.5 27.2 27.2" stroke="#fff" stroke-width="2.9" stroke-linecap="round"/><rect x="9.4" y="8.4" width="8.2" height="10.2" rx="2.5" fill="#fff"/><rect x="10.7" y="9.8" width="5.6" height="3.4" rx="1.3" fill="#7a1fa2"/><rect x="10.4" y="13.2" width="6.2" height="1.2" rx="0.6" fill="#b026ff"/><circle cx="9.7" cy="17.2" r="1.15" fill="#fff"/><circle cx="17.3" cy="17.2" r="1.15" fill="#fff"/></svg></span>' +
                                         '<span class="ch-home-app-name">PeekBro</span>' +
                                     '</button>' +
                                     '<button type="button" class="ch-home-app" data-app="chatgpt" onpointerdown="event.preventDefault();cityPhoneSetApp(\'chatgpt\')">' +
