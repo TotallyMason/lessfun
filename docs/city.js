@@ -12987,6 +12987,7 @@
         if (!car) { toast('No car nearby', '#9fb3c8'); return; }
         if (cityGarageFull() && !car.garage) { toast('Garage full \u00b7 3 cars saved \u00b7 remove one first', '#ffd166'); return; }
         var stolen = car.driver === 'ai' || (car.driver === 'none' && !car.garage);
+        var parkedSteal = (car.driver === 'none' && !car.garage);
         var dirX = -Math.sin(car.angle), dirY = Math.cos(car.angle);
         var doorOff = (car.h || 24) * 0.5 + 14;
         car.vx = car.vy = 0; car.speed = 0; car.driver = 'none'; car.ai = null;
@@ -12995,7 +12996,7 @@
             fromX: p.x, fromY: p.y, toX: car.x, toY: car.y,
             doorX: car.x + dirX * doorOff, doorY: car.y + dirY * doorOff,
             fromAngle: p.angle || p.aim || car.angle,
-            stolen: stolen, sideX: dirX, sideY: dirY, phase: 1, u: 0,
+            stolen: stolen, parked: parkedSteal, sideX: dirX, sideY: dirY, phase: 1, u: 0,
             enterT: stolen ? 0.42 : 0.5, slamDone: false, driverSpawned: false,
             driverColor: PED_COLORS[Math.floor(Math.random() * PED_COLORS.length) % PED_COLORS.length],
             toastText: car.boat ? 'Boat commandeered' : (car.heli ? 'Chopper commandeered' : (car.tank ? 'Tank stolen' : (stolen ? 'Carjacked' : '')))
@@ -13008,7 +13009,7 @@
             S.wantedCool = 7;
             S.wantedReason = car.boat ? 'stealing a boat' : (car.heli ? 'stealing a helicopter' : (car.tank ? 'stealing a tank' : 'stealing a car'));
             S.crimes += _tr === 2 ? 1.3 : (_tr === 1 ? 0.9 : 0.7);
-            if (_tr >= 1) {
+            if (parkedSteal || _tr >= 1) {
                 car.alarm = true; car.alarmT = 8;
                 playSfx('crash', 0.22, 1.45, 0.22);
                 toast('CAR ALARM!', '#ff6f91');
@@ -13047,7 +13048,7 @@
                 if (_e1 > 0.12 && _e1 < 0.95 && Math.random() < dt * 14) {
                     part(p.x + rnd(-5, 5), p.y + rnd(-4, 4), rnd(-25, 25), rnd(-30, -5), rnd(0.35, 0.6), rnd(2, 4), 'rgba(200,210,220,.35)', 'smoke');
                 }
-                if (a.stolen && !a.driverSpawned && _e1 >= 0.72) {
+                if (a.stolen && !a.parked && !a.driverSpawned && _e1 >= 0.72) {
                     a.driverSpawned = true;
                     var ex = a.car.x + a.sideX * 30, ey = a.car.y + a.sideY * 30;
                     if (!onBeltway(ex, ey)) S.peds.push({
