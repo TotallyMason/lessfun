@@ -36134,17 +36134,6 @@
             }
             drawBigMap(); return;
         }
-        // motion blur: paint previous frame as a ghost
-        if (S.motionBuf) {
-            ctx.save();
-            ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-            ctx.globalAlpha = 0.62;
-            ctx.filter = 'blur(5px)';
-            ctx.drawImage(S.motionBuf, 0, 0, W, H);
-            ctx.filter = 'none';
-            ctx.globalAlpha = 1;
-            ctx.restore();
-        }
         var z = S.cam.zoom;
         var shx = 0, shy = 0;
         var qe = quakeEnv();
@@ -36172,17 +36161,6 @@
         if (S.scene === 'wh') drawWarehouseScene();
         else drawWorld();
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-        // capture frame for motion blur (world + bloom, no UI)
-        if (!S.mapOpen) {
-            if (!S.motionBuf) S.motionBuf = document.createElement('canvas');
-            var _mb = S.motionBuf;
-            var _mbw = Math.round(W * DPR), _mbh = Math.round(H * DPR);
-            if (_mb.width !== _mbw || _mb.height !== _mbh) { _mb.width = _mbw; _mb.height = _mbh; }
-            var _mbctx = _mb.getContext('2d');
-            _mbctx.setTransform(1, 0, 0, 1, 0, 0);
-            _mbctx.clearRect(0, 0, _mbw, _mbh);
-            _mbctx.drawImage(ctx.canvas, 0, 0);
-        }
         // bloom pass: soft glow over the world
         try {
             ctx.save();
