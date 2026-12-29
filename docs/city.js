@@ -35332,6 +35332,18 @@
         if (S.scene === 'wh') drawWarehouseScene();
         else drawWorld();
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        // bloom pass: soft glow over the world
+        try {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.filter = 'blur(6px)';
+            ctx.globalAlpha = 0.28;
+            ctx.drawImage(ctx.canvas, 0, 0, W, H);
+            ctx.filter = 'none';
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.restore();
+        } catch (e) {}
         drawRemoteTags();
         // cold shimmer (wavy air) when temp <= 15
         if (S.started && S.temp != null && S.temp <= 15) {
