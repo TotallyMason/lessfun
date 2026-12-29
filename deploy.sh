@@ -35,6 +35,13 @@ if [ ! -f docs/index.html ]; then
   exit 1
 fi
 
+step "Environment"
+printf '  node: %s\n' "$(node --version)"
+printf '  gh:   %s\n' "$(gh --version | head -1)"
+printf '  branch: %s\n' "$(git branch --show-current 2>/dev/null || echo detached)"
+printf '  remote: %s\n' "$(git remote get-url origin 2>/dev/null || echo '(none)')"
+printf '  changes: %s file(s)\n' "$(git status --porcelain | wc -l | tr -d ' ')"
+
 step "Bumping version"
 python3 - <<'PY'
 import re
@@ -138,6 +145,8 @@ else
   git diff --cached --name-status | sed 's/^/    /'
   git commit -m "$COMMIT_MSG"
   echo "  Commit: $(git rev-parse --short HEAD)"
+echo "  Message: $COMMIT_MSG"
+echo "  Stats: $(git show --stat --oneline HEAD | tail -1)"
 fi
 
 git branch -M "$BRANCH"
@@ -154,6 +163,7 @@ else
   fi
   git push -u origin "$BRANCH"
   echo "  Pushed $(git rev-parse --short HEAD) to origin/$BRANCH"
+  echo "  Remote: $(git remote get-url origin)"
 fi
 
 step "Enabling GitHub Pages (main /docs)"
@@ -184,4 +194,5 @@ done
 printf '\nDone. Site is live:\n'
 printf '  https://%s.github.io/%s/\n' "$OWNER" "$REPO_NAME"
 printf '  Commit: %s\n' "$(git rev-parse --short HEAD)"
+printf '  Pages status: built\n'
 printf '  Version: %s\n' "$(grep -o 'const APP_VERSION = "[^"]*"' docs/app.js | head -1)"
