@@ -28281,11 +28281,9 @@
         }
     }
     var NV_BILLBOARD_VIDEO_URL = 'video/billboard-ads.mp4';
-    var NV_BILLBOARD_CACHE = 'nv-billboard-ads-v1';
-    var NV_BILLBOARD_STORE_KEY = 'lessfun_nv_billboard_ads_v1';
+    var NV_BILLBOARD_OLD_CACHE = 'nv-billboard-ads-v1';
+    var NV_BILLBOARD_OLD_KEY = 'lessfun_nv_billboard_ads_v1';
     var chBillboardVideo = null;
-    var chBillboardBlobUrl = null;
-    var chBillboardLoading = false;
     var chBillboardGesture = false;
     var chBillboardGestureBound = false;
     var chBillboardFrame = [];
@@ -28317,7 +28315,7 @@
         v.playsInline = true;
         v.setAttribute('playsinline', '');
         v.setAttribute('webkit-playsinline', '');
-        v.preload = 'auto';
+        v.preload = 'metadata';
         v.volume = 0;
         v.style.cssText = 'position:fixed;left:-40px;top:-40px;width:8px;height:8px;opacity:0.01;pointer-events:none;z-index:-1;';
         v.addEventListener('loadedmetadata', function () {
@@ -28333,64 +28331,22 @@
             } catch (e) {}
         });
         v.addEventListener('error', function () { v._bbFailed = true; });
+        v.addEventListener('playing', function () {
+            if (v._bbLogged) return;
+            v._bbLogged = true;
+            try { console.info('[billboard] ad video is streaming'); } catch (e) {}
+        });
         v.src = src || cityBillboardAbsUrl();
         document.body.appendChild(v);
         chBillboardVideo = v;
         return v;
     }
-    function cityBillboardUseBlob(blob) {
-        if (!blob || !window.URL || !URL.createObjectURL) return false;
-        try {
-            if (chBillboardBlobUrl) { try { URL.revokeObjectURL(chBillboardBlobUrl); } catch (e) {} }
-            chBillboardBlobUrl = URL.createObjectURL(blob);
-        } catch (e) { return false; }
-        var v = chBillboardVideo;
-        if (v && !v._bbBlobSrc && v.paused && v.currentTime < 1) {
-            v._bbBlobSrc = true;
-            v._bbFailed = false;
-            v._bbSeeked = false;
-            v.src = chBillboardBlobUrl;
-            v.load();
-        }
-        return true;
-    }
-    function cityBillboardPreload() {
+    function cityBillboardInit() {
         cityBillboardBindGesture();
-        if (chBillboardLoading || chBillboardVideo) return;
-        chBillboardLoading = true;
-        var url = cityBillboardAbsUrl();
-        var finish = function (blob) {
-            chBillboardLoading = false;
-            if (blob) cityBillboardUseBlob(blob);
-            cityBillboardCreateVideo(chBillboardBlobUrl || url);
-            try { if (chBillboardBlobUrl) localStorage.setItem(NV_BILLBOARD_STORE_KEY, '1'); } catch (e) {}
-        };
-        var withCache = !!(window.caches && window.fetch && window.Response);
-        if (!withCache) {
-            if (window.fetch) { try { fetch(url).catch(function () {}); } catch (e) {} }
-            finish(null);
-            return;
-        }
-        try {
-            caches.open(NV_BILLBOARD_CACHE).then(function (cache) {
-                return cache.match(url).then(function (hit) {
-                    if (hit) return hit;
-                    return fetch(url).then(function (res) {
-                        if (!res || !res.ok) throw new Error('billboard ads fetch failed');
-                        try { cache.put(url, res.clone()); } catch (e) {}
-                        return res;
-                    });
-                });
-            }).then(function (res) {
-                return res.blob();
-            }).then(function (blob) {
-                finish(blob);
-            }).catch(function () {
-                finish(null);
-            });
-        } catch (e) {
-            finish(null);
-        }
+        if (chBillboardVideo) return;
+        cityBillboardCreateVideo();
+        try { if (window.caches) caches.delete(NV_BILLBOARD_OLD_CACHE).catch(function () {}); } catch (e) {}
+        try { localStorage.removeItem(NV_BILLBOARD_OLD_KEY); } catch (e) {}
     }
     function cityBillboardStop() {
         var v = chBillboardVideo;
@@ -35840,7 +35796,7 @@
         }
         cityPauseRestorePending = false;
         initAudio();
-        cityBillboardPreload();
+        cityBillboardInit();
         playArrivalJingle(0);
         S.started = true;
         S.over = false;
