@@ -3,13 +3,14 @@
 # Publish LessFun to GitHub Pages.
 #
 # Usage:
-#   ./deploy.sh [repo-name]
+#   ./deploy.sh [repo-name] [commit-message]
 #
 # Requires the GitHub CLI and a one-time `gh auth login`.
 
 set -euo pipefail
 
 REPO_NAME="${1:-lessfun}"
+COMMIT_MSG="${2:-Deploy LessFun web arcade}"
 BRANCH="main"
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 
@@ -133,7 +134,7 @@ git add -A
 if git diff --cached --quiet; then
   echo "No file changes to commit."
 else
-  git commit -m "Deploy LessFun web arcade"
+  git commit -m "$COMMIT_MSG"
 fi
 
 git branch -M "$BRANCH"

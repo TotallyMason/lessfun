@@ -1,3 +1,6 @@
+## Deploy
+- When deploying, pass a commit message that states the purpose of the change: `./deploy.sh lessfun "<purpose>"`. Do not use the generic "Deploy LessFun web arcade".
+
 ## Strict Editing Rules
 - ONLY modify files explicitly named in my request or confirmed in an approved plan.
 - Do NOT reformat, rename variables, add comments, or "clean up" unrelated code outside the target function or lines.
