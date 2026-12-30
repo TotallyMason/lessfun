@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.955" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.955" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.955" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.956" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.956" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.956" as="script" data-lessfun-app>
     <script>
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') document.documentElement.classList.add('is-cursed'); } catch (e) {}
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') { document.title = ''; var _fl = document.querySelectorAll('link[rel*="icon"]'); for (var _i = 0; _i < _fl.length; _i++) { if (_fl[_i].parentNode) _fl[_i].parentNode.removeChild(_fl[_i]); } } } catch (e) {}
@@ -610,7 +610,7 @@
                         <button type="button" class="milo-runner-btn" onclick="miloRunnerReload()" title="Reload preview from VFS">Reload</button>
                         <button type="button" class="milo-runner-btn is-close" onclick="miloRunnerClose()" title="Close preview">Close</button>
                     </div>
-                    <iframe id="miloRunnerFrame" class="milo-runner-frame" title="Helios live preview" allow="fullscreen; autoplay; gamepad" allowfullscreen sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads allow-pointer-lock"></iframe>
+                    <iframe id="miloRunnerFrame" class="milo-runner-frame" title="Helios live preview" allow="fullscreen; autoplay; gamepad" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads allow-pointer-lock"></iframe>
                 </div>
             </div>
         </div>
@@ -1947,16 +1947,16 @@
                         <p style="margin:0 0 14px 0;font-size:13px;color:rgba(255,255,255,0.6);">Sign in to save your scores and posts.</p>
                         <div style="margin-bottom:14px;">
                             <label style="display:block;font-size:12px;color:rgba(255,255,255,0.65);margin-bottom:6px;">Username</label>
-                            <input type="text" id="signinUsername" class="auth-input" placeholder="Enter username">
+                            <input type="text" id="signinUsername" class="auth-input" placeholder="Enter username" onkeydown="if(event.key==='Enter'){event.preventDefault();signIn();}">
                         </div>
                         <div style="margin-bottom:16px;">
                             <label style="display:block;font-size:12px;color:rgba(255,255,255,0.65);margin-bottom:6px;">Password</label>
                             <div style="position:relative;">
-                                <input type="password" id="signinPassword" class="auth-input" placeholder="Enter password" style="padding-right:64px;">
+                                <input type="password" id="signinPassword" class="auth-input" placeholder="Enter password" style="padding-right:64px;" onkeydown="if(event.key==='Enter'){event.preventDefault();signIn();}">
                                 <button type="button" onclick="togglePasswordVisibility('signinPassword', this)" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:rgba(255,255,255,0.6);cursor:pointer;font-size:13px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>
                             </div>
                         </div>
-                        <button class="game-btn-3d" onclick="signIn()" style="width:100%;">Login</button>
+                        <button class="game-btn-3d" onclick="signIn()" style="width:100%;">Sign In</button>
                         <div style="display:flex;align-items:center;gap:12px;margin:16px 0 12px;">
                             <div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div>
                             <span style="font-size:12px;color:rgba(255,255,255,0.5);">or</span>
@@ -1977,19 +1977,19 @@
                         <p id="signupRefNote" style="display:none;margin:0 0 14px 0;font-size:12px;font-weight:600;color:#30d158;"></p>
                         <div style="margin-bottom:14px;">
                             <label style="display:block;font-size:12px;color:rgba(255,255,255,0.65);margin-bottom:6px;">Username</label>
-                            <input type="text" id="signupUsername" class="auth-input" placeholder="Enter username">
+                            <input type="text" id="signupUsername" class="auth-input" placeholder="Enter username" onkeydown="if(event.key==='Enter'){event.preventDefault();signUp();}">
                         </div>
                         <div style="margin-bottom:14px;">
                             <label style="display:block;font-size:12px;color:rgba(255,255,255,0.65);margin-bottom:6px;">Password</label>
                             <div style="position:relative;">
-                                <input type="password" id="signupPassword" class="auth-input" placeholder="Create password" style="padding-right:64px;">
+                                <input type="password" id="signupPassword" class="auth-input" placeholder="Create password" style="padding-right:64px;" onkeydown="if(event.key==='Enter'){event.preventDefault();signUp();}">
                                 <button type="button" onclick="togglePasswordVisibility('signupPassword', this)" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:rgba(255,255,255,0.6);cursor:pointer;font-size:13px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>
                             </div>
                         </div>
                         <div style="margin-bottom:16px;">
                             <label style="display:block;font-size:12px;color:rgba(255,255,255,0.65);margin-bottom:6px;">Confirm Password</label>
                             <div style="position:relative;">
-                                <input type="password" id="signupPasswordConfirm" class="auth-input" placeholder="Confirm password" style="padding-right:64px;">
+                                <input type="password" id="signupPasswordConfirm" class="auth-input" placeholder="Confirm password" style="padding-right:64px;" onkeydown="if(event.key==='Enter'){event.preventDefault();signUp();}">
                                 <button type="button" onclick="togglePasswordVisibility('signupPasswordConfirm', this)" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:rgba(255,255,255,0.6);cursor:pointer;font-size:13px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>
                             </div>
                         </div>
@@ -2299,10 +2299,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.955"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.955" data-lessfun-app></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.956"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.956" data-lessfun-app></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.955" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.956" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {
