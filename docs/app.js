@@ -798,10 +798,10 @@ var lbRenderToken = 0;
 var lbInviteTimer = 0;
 var STREAK_FREEZE_COST = 500;
 var STREAK_FREEZE_PLANS = [
-    { qty: 1, cost: STREAK_FREEZE_COST, name: 'Streak Freeze', action: 'Buy 1' },
-    { qty: 5, cost: 2000, name: '5 Streak Freezes', action: 'Buy 5' },
-    { qty: 10, cost: 4500, name: '10 Streak Freezes', action: 'Buy 10' },
-    { qty: 100, cost: 35000, name: '100 Streak Freezes', action: 'Buy 100' }
+    { qty: 1, cost: STREAK_FREEZE_COST, name: 'Streak Freeze', action: 'Buy 1', preview: '❄️' },
+    { qty: 5, cost: 2000, name: '5 Streak Freezes', action: 'Buy 5', preview: '❄️❄️' },
+    { qty: 10, cost: 4500, name: '10 Streak Freezes', action: 'Buy 10', preview: '❄️❄️❄️' },
+    { qty: 100, cost: 35000, name: '100 Streak Freezes', action: 'Buy 100', preview: '❄️❄️❄️❄️❄️<br>❄️❄️❄️❄️❄️<br>❄️❄️❄️❄️❄️' }
 ];
 
 function hasPlayedAnyGame() {
@@ -817,7 +817,8 @@ function renderLeaderboardStreak() {
     var box = document.getElementById('lbStreak');
     if (!box) return;
     var frozen = !!(wallet && wallet.streakFreezeUsedDay === dayKey());
-    box.classList.toggle('is-active', count > 0);
+    var playedToday = !!(wallet && wallet.lastPlayDay === dayKey());
+    box.classList.toggle('is-active', playedToday);
     box.classList.toggle('is-frozen', frozen);
     box.title = frozen
         ? 'Daily play streak — a Streak Freeze saved your streak today'
@@ -2042,7 +2043,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.922'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.923'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -2056,7 +2057,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.922'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.923'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -2138,7 +2139,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.922').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.923').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -2146,7 +2147,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.922').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.923').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -2156,7 +2157,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.922').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.923').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -2164,7 +2165,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.922').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.923').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -2172,7 +2173,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.922').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.923').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -2181,7 +2182,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.922').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.923').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -2189,7 +2190,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.922').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.923').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -2198,7 +2199,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.922').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.923').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -23835,7 +23836,7 @@ function renderStore(refocusSearch) {
 
     var freezeOwned = Math.max(0, Math.floor(Number(wallet.streakFreezes) || 0));
     var freezeCards = STREAK_FREEZE_PLANS.map(function (plan, index) {
-        return '<div class="cosmetic-card"><div class="cosmetic-preview">❄️</div><h3 class="cosmetic-name">' + plan.name + '</h3><div class="cosmetic-price">' + plan.cost.toLocaleString() + ' Coins</div><div class="streak-freeze-owned">You have <b' + (index === 0 ? ' id="streakFreezeOwned"' : '') + '>' + freezeOwned + '</b></div><button class="cosmetic-btn buy" onclick="buyStreakFreeze(' + plan.qty + ',' + plan.cost + ')">' + plan.action + '</button></div>';
+        return '<div class="cosmetic-card"><div class="cosmetic-preview"><span class="streak-freeze-preview">' + plan.preview + '</span></div><h3 class="cosmetic-name">' + plan.name + '</h3><div class="cosmetic-price">' + plan.cost.toLocaleString() + ' Coins</div><div class="streak-freeze-owned">You have <b' + (index === 0 ? ' id="streakFreezeOwned"' : '') + '>' + freezeOwned + '</b></div><button class="cosmetic-btn buy" onclick="buyStreakFreeze(' + plan.qty + ',' + plan.cost + ')">' + plan.action + '</button></div>';
     }).join('');
 
     content.innerHTML =
@@ -23857,6 +23858,56 @@ function renderStore(refocusSearch) {
     }
 }
 
+var lfConfirmResolve = null;
+var lfConfirmLastFocus = null;
+
+function lfConfirmKeydown(e) {
+    if (e.key === 'Escape') {
+        e.preventDefault();
+        resolveLessFunConfirm(false);
+    }
+}
+
+function resolveLessFunConfirm(result) {
+    if (!lfConfirmResolve) return;
+    var done = lfConfirmResolve;
+    lfConfirmResolve = null;
+    var modal = document.getElementById('lessfunConfirmModal');
+    if (modal) modal.style.display = 'none';
+    document.removeEventListener('keydown', lfConfirmKeydown);
+    if (lfConfirmLastFocus && lfConfirmLastFocus.focus) {
+        try { lfConfirmLastFocus.focus(); } catch (e) {}
+    }
+    lfConfirmLastFocus = null;
+    done(!!result);
+}
+
+function lessfunConfirm(opts) {
+    opts = opts || {};
+    var modal = document.getElementById('lessfunConfirmModal');
+    if (!modal) return Promise.resolve(window.confirm(opts.message || 'Are you sure?'));
+    if (lfConfirmResolve) resolveLessFunConfirm(false);
+    var art = document.getElementById('lfConfirmArt');
+    var eyebrow = document.getElementById('lfConfirmEyebrow');
+    var title = document.getElementById('lfConfirmTitle');
+    var msg = document.getElementById('lfConfirmMessage');
+    var okBtn = document.getElementById('lfConfirmOk');
+    var cancelBtn = document.getElementById('lfConfirmCancel');
+    if (art) art.textContent = opts.icon || '🛍️';
+    if (eyebrow) eyebrow.textContent = opts.eyebrow || 'LessFun Store';
+    if (title) title.textContent = opts.title || 'Confirm purchase';
+    if (msg) msg.textContent = opts.message || '';
+    if (okBtn) okBtn.textContent = opts.confirmLabel || 'Buy';
+    if (cancelBtn) cancelBtn.textContent = opts.cancelLabel || 'Cancel';
+    lfConfirmLastFocus = document.activeElement;
+    modal.style.display = 'flex';
+    document.addEventListener('keydown', lfConfirmKeydown);
+    if (cancelBtn) { try { cancelBtn.focus(); } catch (e) {} }
+    return new Promise(function (resolve) {
+        lfConfirmResolve = resolve;
+    });
+}
+
 async function buyStreakFreeze(qty, cost) {
     if (!wallet) return;
     var plan = STREAK_FREEZE_PLANS.find(function (p) { return p.qty === Number(qty) && p.cost === Number(cost); }) || STREAK_FREEZE_PLANS[0];
@@ -23868,7 +23919,7 @@ async function buyStreakFreeze(qty, cost) {
         return;
     }
     var itemLabel = qty === 1 ? 'a Streak Freeze' : (qty + ' Streak Freezes');
-    if (!window.confirm('Buy ' + itemLabel + ' for ' + cost.toLocaleString() + ' Coins?')) return;
+    if (!(await lessfunConfirm({ icon: '❄️', title: 'Confirm purchase', confirmLabel: 'Buy', message: 'Buy ' + itemLabel + ' for ' + cost.toLocaleString() + ' Coins?' }))) return;
     var pay = await serverSpendCoins(cost, 'streak_freeze');
     if (!pay || !pay.ok) {
         flashShopStatus((pay && pay.error) || 'Could not buy that item.', true);
@@ -23985,7 +24036,7 @@ async function handleCosmetic(id) {
             flashShopStatus('Not enough Coins. You need ' + (item.cost - wallet.shells).toLocaleString() + ' more.', true);
             return;
         }
-        if (!window.confirm('Buy ' + item.name + ' for ' + item.cost.toLocaleString() + ' Coins?')) return;
+        if (!(await lessfunConfirm({ icon: '🛍️', title: 'Confirm purchase', confirmLabel: 'Buy', message: 'Buy ' + item.name + ' for ' + item.cost.toLocaleString() + ' Coins?' }))) return;
 
         var pay;
         if (item.type === 'title') {
@@ -24036,7 +24087,7 @@ async function sellCosmetic(id) {
     }
     if (wallet.inventory.indexOf(item.id) < 0) return;
     var price = Math.floor(item.cost * 0.5);
-    if (!window.confirm('Sell ' + item.name + ' for ' + price.toLocaleString() + ' Coins?\n\nYou can buy it again later.')) return;
+    if (!(await lessfunConfirm({ icon: '🏷️', title: 'Confirm sale', confirmLabel: 'Sell', message: 'Sell ' + item.name + ' for ' + price.toLocaleString() + ' Coins?\n\nYou can buy it again later.' }))) return;
     const reward = await serverSellItem(item.id);
     if (!reward.ok) {
         flashShopStatus(reward.error || 'Could not sell that item.', true);
@@ -24216,7 +24267,7 @@ async function handleCar(id) {
             showroomStatus('Not enough Coins. You need ' + (car.price - wallet.shells).toLocaleString() + ' more.', true);
             return;
         }
-        if (!window.confirm('Buy the ' + car.year + ' ' + car.brand + ' ' + car.model + ' for ' + car.price.toLocaleString() + ' Coins?')) return;
+        if (!(await lessfunConfirm({ icon: '🚗', title: 'Confirm purchase', confirmLabel: 'Buy', message: 'Buy the ' + car.year + ' ' + car.brand + ' ' + car.model + ' for ' + car.price.toLocaleString() + ' Coins?' }))) return;
         const pay = await serverBuyItem(car.id);
         if (!pay.ok) {
             showroomStatus(pay.error || 'Could not buy that car.', true);
@@ -24244,7 +24295,7 @@ async function sellCar(id) {
     if (!car || !wallet) return;
     if ((wallet.cars || []).indexOf(car.id) < 0) return;
     var price = Math.floor(car.price * 0.5);
-    if (!window.confirm('Sell the ' + car.brand + ' ' + car.model + ' for ' + price.toLocaleString() + ' Coins?\n\nYou can buy it again later.')) return;
+    if (!(await lessfunConfirm({ icon: '🏷️', title: 'Confirm sale', confirmLabel: 'Sell', message: 'Sell the ' + car.brand + ' ' + car.model + ' for ' + price.toLocaleString() + ' Coins?\n\nYou can buy it again later.' }))) return;
     const reward = await serverSellItem(car.id);
     if (!reward.ok) {
         showroomStatus(reward.error || 'Could not sell that car.', true);
@@ -25299,7 +25350,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.922";
+const APP_VERSION = "LessFun Public Beta 27.3.923";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;

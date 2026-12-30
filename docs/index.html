@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.922" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.922" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.922" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.923" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.923" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.923" as="script" data-lessfun-app>
     <script>
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') document.documentElement.classList.add('is-cursed'); } catch (e) {}
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') { document.title = ''; var _fl = document.querySelectorAll('link[rel*="icon"]'); for (var _i = 0; _i < _fl.length; _i++) { if (_fl[_i].parentNode) _fl[_i].parentNode.removeChild(_fl[_i]); } } } catch (e) {}
@@ -598,7 +598,19 @@
                     <p class="subtitle">see who climbs the leaderboard</p>
                 </header>
                 <div class="lb-streak" id="lbStreak" title="Daily play streak — play one game each day to grow it" aria-label="Daily play streak">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2c.6 3.3-2.2 5.1-2.2 5.1S8.4 5.9 8.1 4.4C5.7 6.4 4 9.1 4 12.4 4 17 7.6 21 12 21s8-4 8-8.6c0-3.7-2.6-7-4.6-9 0 0 .4 2.3-1.2 3.3C14.4 4.5 13.4 3 12 2Z" fill="currentColor"/></svg>
+                    <svg width="22" height="24" viewBox="0 0 64 72" fill="none" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="lbFlameCore" x1="32" y1="9" x2="32" y2="56" gradientUnits="userSpaceOnUse">
+                                <stop offset="0" class="lb-flame-stop-a" stop-color="#ff5a4d"/>
+                                <stop offset="0.55" class="lb-flame-stop-m" stop-color="#ff6f3d"/>
+                                <stop offset="1" class="lb-flame-stop-b" stop-color="#ffab2e"/>
+                            </linearGradient>
+                        </defs>
+                        <ellipse class="lb-flame-base" cx="32" cy="64.5" rx="21" ry="5.3"/>
+                        <path class="lb-flame-outer" d="M36 4C31 4 27.5 8 25 13.5C23.5 11 21 9.5 17.5 9.5C11.5 9.5 8 14 8 20.5C8 23.5 8.8 26 9.5 28.5C7.8 33 6.5 37.5 6.5 41.5C6.5 53 17.5 62 32 62C46.5 62 57.5 53 57.5 41.5C57.5 33.5 54.5 26.5 50.5 19C47 12.5 41.5 4 36 4Z"/>
+                        <path class="lb-flame-inner" d="M34.5 9.5C31 9.5 28 13.5 26 18.5C24.5 16.5 22.5 15 19.5 15C14.5 15 12.5 18.5 12.5 23C12.5 25.5 13.2 27.5 13.8 29.5C12.3 33.5 11.5 37.5 11.5 41.5C11.5 49 19 55.5 32 55.5C45 55.5 52.5 49 52.5 41.5C52.5 35.5 50 29.5 46.5 23.5C43.5 17.5 39 9.5 34.5 9.5Z"/>
+                        <path class="lb-flame-hole" d="M32 28.5C32 28.5 39.5 37 39.5 42.5C39.5 46.4 36.1 49 32 49C27.9 49 24.5 46.4 24.5 42.5C24.5 37 32 28.5 32 28.5Z"/>
+                    </svg>
                     <b id="lbStreakCount">0</b>
                 </div>
             </div>
@@ -2102,6 +2114,23 @@
         </div>
     </div>
 
+    <!-- LessFun Confirm Modal -->
+    <div id="lessfunConfirmModal" class="modal lf-confirm-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="lfConfirmTitle" aria-describedby="lfConfirmMessage">
+        <div class="modal-backdrop" onclick="resolveLessFunConfirm(false)"></div>
+        <div class="modal-content lf-confirm-card">
+            <div class="lf-confirm-body">
+                <div class="lf-confirm-art" id="lfConfirmArt" aria-hidden="true">🛍️</div>
+                <p class="lf-confirm-eyebrow" id="lfConfirmEyebrow">LessFun Store</p>
+                <h2 id="lfConfirmTitle" class="lf-confirm-title">Confirm purchase</h2>
+                <p id="lfConfirmMessage" class="lf-confirm-message"></p>
+                <div class="lf-confirm-actions">
+                    <button type="button" class="lf-confirm-btn lf-confirm-cancel" id="lfConfirmCancel" onclick="resolveLessFunConfirm(false)">Cancel</button>
+                    <button type="button" class="lf-confirm-btn lf-confirm-ok" id="lfConfirmOk" onclick="resolveLessFunConfirm(true)">Buy</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Profile Modal -->
     <div id="profileModal" class="modal" style="display: none;">
         <div class="modal-backdrop" onclick="closeProfile()"></div>
@@ -2335,10 +2364,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.922"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.922" data-lessfun-app></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.923"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.923" data-lessfun-app></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.922" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.923" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {
