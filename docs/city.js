@@ -37237,14 +37237,41 @@
         g.setTransform(_hdpr, 0, 0, _hdpr, -hudX * _hdpr, -hudY * _hdpr);
         var realCtx = ctx;
         ctx = g;
-        glass(hudX, hudY, hudW, hudH, 18);
-        ctx.fillStyle = 'rgba(160,200,225,.55)';
+        var _panelGrad = g.createLinearGradient(0, hudY, 0, hudY + hudH);
+        _panelGrad.addColorStop(0, 'rgba(14,24,38,.78)');
+        _panelGrad.addColorStop(1, 'rgba(5,10,17,.66)');
+        g.fillStyle = _panelGrad;
+        roundPath(g, hudX, hudY, hudW, hudH, 18); g.fill();
+        var _panelStroke = g.createLinearGradient(hudX, hudY, hudX, hudY + hudH);
+        _panelStroke.addColorStop(0, 'rgba(150,220,255,.38)');
+        _panelStroke.addColorStop(0.45, 'rgba(120,180,220,.14)');
+        _panelStroke.addColorStop(1, 'rgba(80,130,170,.10)');
+        g.strokeStyle = _panelStroke;
+        g.lineWidth = 1.2;
+        roundPath(g, hudX + 0.6, hudY + 0.6, hudW - 1.2, hudH - 1.2, 18); g.stroke();
+        g.save();
+        roundPath(g, hudX + 1, hudY + 1, hudW - 2, hudH - 2, 17); g.clip();
+        var _panelSheen = g.createLinearGradient(0, hudY, 0, hudY + 26);
+        _panelSheen.addColorStop(0, 'rgba(180,230,255,.12)');
+        _panelSheen.addColorStop(1, 'rgba(180,230,255,0)');
+        g.fillStyle = _panelSheen;
+        g.fillRect(hudX, hudY, hudW, 26);
+        g.restore();
+        if (!compactHud) {
+            var _hudDiv = g.createLinearGradient(0, hudY + 14, 0, hudY + hudH - 14);
+            _hudDiv.addColorStop(0, 'rgba(150,210,245,0)');
+            _hudDiv.addColorStop(0.5, 'rgba(150,210,245,.22)');
+            _hudDiv.addColorStop(1, 'rgba(150,210,245,0)');
+            g.fillStyle = _hudDiv;
+            g.fillRect(hudX + 136, hudY + 14, 1, hudH - 28);
+        }
+        ctx.fillStyle = 'rgba(190,225,250,.72)';
         ctx.font = '800 8px ' + FONT;
         ctx.fillText('YEN', hudX + 16, hudY + 18);
-        ctx.fillStyle = 'rgba(160,200,225,.5)';
+        ctx.fillStyle = 'rgba(170,215,245,.65)';
         ctx.font = '700 8px ' + FONT;
         ctx.fillText('HEALTH', healthX, healthLabelY);
-        ctx.fillStyle = 'rgba(160,200,225,.62)';
+        ctx.fillStyle = 'rgba(170,215,245,.68)';
         ctx.font = '800 8px ' + FONT;
         ctx.fillText('HEAT', heatX, hudY + 18);
         ctx = realCtx;
@@ -37281,9 +37308,13 @@
         ctx.globalCompositeOperation = 'source-over';
         ctx.drawImage(_hsc, hudX, hudY, hudW, hudH);
         ctx.restore();
-        ctx.fillStyle = '#b9ffcf';
-        ctx.font = '800 20px ' + FONT;
+        ctx.save();
+        ctx.fillStyle = '#c9ffdd';
+        ctx.font = '800 21px ' + FONT;
+        ctx.shadowColor = 'rgba(90,255,170,.35)';
+        ctx.shadowBlur = 8;
         ctx.fillText(p.infYen ? '\u00a5\u221e' : '\u00a5' + Math.floor(Math.max(0, p.cash)).toLocaleString(), hudX + 16, hudY + 40);
+        ctx.restore();
         if (S.drunkT > 0) {
             var _ddm = Math.floor(S.drunkT / 60);
             var _dds = Math.floor(S.drunkT % 60);
@@ -37313,20 +37344,46 @@
             ctx.fillText('FSD  ' + (S.adasTargetMph || 0) + ' mph' + _fsdGapTxt + _fsdDestTxt, W / 2, 28);
             ctx.textAlign = 'left';
         }
-        ctx.fillStyle = 'rgba(255,255,255,.1)';
-        roundPath(ctx, healthX, healthBarY, 84, 7, 4);
-        ctx.fill();
         var hp = clamp(p.hp / 100, 0, 1);
         var hpLag = clamp((S.hpLag != null ? S.hpLag : p.hp) / 100, 0, 1);
+        var _hpW = 96, _hpH = 8;
+        ctx.fillStyle = 'rgba(3,7,12,.72)';
+        roundPath(ctx, healthX, healthBarY, _hpW, _hpH, 4);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(150,200,235,.16)';
+        ctx.lineWidth = 1;
+        roundPath(ctx, healthX + 0.5, healthBarY + 0.5, _hpW - 1, _hpH - 1, 3.5);
+        ctx.stroke();
         if (hpLag > hp) {
-            ctx.fillStyle = 'rgba(255,235,235,.85)';
-            roundPath(ctx, healthX, healthBarY, Math.max(2, 84 * hpLag), 7, 4);
+            ctx.fillStyle = 'rgba(255,240,242,.75)';
+            roundPath(ctx, healthX, healthBarY, Math.max(2, _hpW * hpLag), _hpH, 4);
             ctx.fill();
         }
         var _hpJit = S.hurtFlash > 0 ? Math.sin(S.time * 95) * Math.min(2.5, S.hurtFlash * 3) : 0;
-        ctx.fillStyle = S.hurtFlash > 0.15 ? '#ffdbe0' : (hp > 0.5 ? '#7dffb0' : (hp > 0.25 ? '#ffd166' : '#ff6f91'));
-        roundPath(ctx, healthX + _hpJit, healthBarY, Math.max(2, 84 * hp), 7, 4);
+        var _hpLowPulse = hp <= 0.25 ? (0.65 + 0.35 * Math.sin(S.time * 8)) : 1;
+        var _hpColA, _hpColB;
+        if (S.hurtFlash > 0.15) { _hpColA = '#ffb3c1'; _hpColB = '#fff0f3'; }
+        else if (hp > 0.5) { _hpColA = '#22c58b'; _hpColB = '#9df5cf'; }
+        else if (hp > 0.25) { _hpColA = '#f59e0b'; _hpColB = '#fde68a'; }
+        else { _hpColA = '#ef4444'; _hpColB = '#fda4af'; }
+        var _hpGrad = ctx.createLinearGradient(healthX, 0, healthX + _hpW, 0);
+        _hpGrad.addColorStop(0, _hpColA);
+        _hpGrad.addColorStop(1, _hpColB);
+        ctx.save();
+        ctx.globalAlpha = _hpLowPulse;
+        ctx.shadowColor = _hpColA;
+        ctx.shadowBlur = hp <= 0.25 ? 12 : 6;
+        ctx.fillStyle = _hpGrad;
+        roundPath(ctx, healthX + _hpJit, healthBarY, Math.max(2, _hpW * hp), _hpH, 4);
         ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = 'rgba(3,7,12,.5)';
+        for (var _ht = 1; _ht < 4; _ht++) ctx.fillRect(healthX + _hpW * (_ht / 4), healthBarY, 1, _hpH);
+        ctx.fillStyle = S.hurtFlash > 0.15 ? '#ffdbe0' : (hp > 0.5 ? '#c7ffe4' : (hp > 0.25 ? '#ffe9b8' : '#ffc2cd'));
+        ctx.font = '800 8px ' + FONT;
+        ctx.textAlign = 'right';
+        ctx.fillText(Math.round(hp * 100) + '%', healthX + _hpW, healthLabelY);
+        ctx.textAlign = 'left';
         ctx.fillStyle = '#dceaf5';
         ctx.font = '700 10px ' + FONT;
         var status = p.car ? (p.car.plane ? 'IN PLANE' : (p.car.heli ? 'IN CHOPPER' : 'IN CAR')) : (p.sprint ? 'RUNNING' : 'ON FOOT');
@@ -37344,30 +37401,54 @@
         var jobX = compactHud ? hudX + 16 : hudX + hudW * 0.68;
         var jobY = compactHud ? hudY + 106 : hudY;
         var jobW = compactHud ? hudW - 32 : hudX + hudW - 18 - jobX;
-        ctx.fillStyle = 'rgba(160,200,225,.62)';
         ctx.font = '800 8px ' + FONT;
         var heatState = S.wanted <= 0.05 ? 'CLEAN' : (S.wanted >= 5.95 ? 'SWAT' : (S.wanted >= 4.95 ? 'CHOPPER' : (S.wanted >= 3.95 ? 'TANK' : 'WANTED')));
+        var _heatRight = heatX + (compactHud ? 100 : 126);
+        var _heatPillColors = heatState === 'CLEAN'
+            ? ['rgba(90,140,170,.16)', 'rgba(140,190,220,.22)', 'rgba(160,205,230,.7)']
+            : (heatState === 'SWAT'
+                ? ['rgba(168,85,247,.24)', 'rgba(168,85,247,.55)', '#e2c7ff']
+                : (heatState === 'WANTED' && S.wantedFlash > 0 && Math.sin(S.time * 24) > 0
+                    ? ['rgba(255,90,110,.4)', 'rgba(255,140,160,.8)', '#ffe1e6']
+                    : ['rgba(255,77,109,.20)', 'rgba(255,95,120,.48)', '#ffb3c0']));
+        var _heatTxtW = ctx.measureText(heatState).width;
+        var _heatPillW = _heatTxtW + 16, _heatPillH = 15;
+        var _heatPillX = _heatRight - _heatPillW + 4, _heatPillY = hudY + 7;
+        ctx.fillStyle = _heatPillColors[0];
+        roundPath(ctx, _heatPillX, _heatPillY, _heatPillW, _heatPillH, 7.5); ctx.fill();
+        ctx.strokeStyle = _heatPillColors[1];
+        ctx.lineWidth = 1;
+        roundPath(ctx, _heatPillX + 0.5, _heatPillY + 0.5, _heatPillW - 1, _heatPillH - 1, 7); ctx.stroke();
         ctx.textAlign = 'right';
-        ctx.fillStyle = heatState === 'CLEAN' ? 'rgba(140,190,220,.55)' : '#ff9aa8';
-        ctx.fillText(heatState, heatX + (compactHud ? 100 : 126), hudY + 18);
+        ctx.fillStyle = _heatPillColors[2];
+        ctx.fillText(heatState, _heatRight, hudY + 18);
         ctx.textAlign = 'left';
         var starRowW = 5 * heatGap + 2 * heatR;
         var starStart = heatX + ((compactHud ? 100 : 126) - starRowW) / 2;
+        var _starRowY = hudY + 43;
+        ctx.fillStyle = 'rgba(4,8,14,.55)';
+        roundPath(ctx, starStart - 10, _starRowY - 12, starRowW + 20, 24, 12); ctx.fill();
+        ctx.strokeStyle = 'rgba(140,190,225,.12)';
+        ctx.lineWidth = 1;
+        roundPath(ctx, starStart - 9.5, _starRowY - 11.5, starRowW + 19, 23, 11.5); ctx.stroke();
         for (var hi = 0; hi < 6; hi++) {
             var ha = clamp(S.wanted - hi, 0, 1);
             var hsx = starStart + hi * heatGap;
-            var hsy = hudY + 43;
-            ctx.globalAlpha = 0.15;
-            ctx.fillStyle = '#ffffff';
+            var hsy = _starRowY;
+            ctx.globalAlpha = 0.18;
+            ctx.fillStyle = '#dfeeff';
             starPath(hsx, hsy, heatR);
             ctx.fill();
             if (ha > 0) {
-                var hpop = ha >= 1 ? 1 + Math.sin(S.time * 15 + hi * 0.9) * 0.08 : 1;
-                ctx.globalAlpha = 0.55 + ha * 0.45;
-                ctx.fillStyle = hi < 3 ? '#ffd166' : (hi < 5 ? '#ff4d6d' : '#a855f7');
+                var hpop = ha >= 1 ? 1 + Math.sin(S.time * 15 + hi * 0.9) * 0.08 : 1 + (1 - ha) * 0.5;
+                var _starCol = hi < 3 ? '#ffd166' : (hi < 5 ? '#ff4d6d' : '#b26bff');
                 ctx.save();
+                ctx.globalAlpha = 0.6 + ha * 0.4;
                 ctx.translate(hsx, hsy);
                 ctx.scale(hpop, hpop);
+                ctx.shadowColor = _starCol;
+                ctx.shadowBlur = ha >= 1 ? 10 : 5;
+                ctx.fillStyle = _starCol;
                 starPath(0, 0, heatR);
                 ctx.fill();
                 ctx.restore();
