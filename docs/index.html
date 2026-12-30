@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.935" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.935" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.935" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.936" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.936" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.936" as="script" data-lessfun-app>
     <script>
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') document.documentElement.classList.add('is-cursed'); } catch (e) {}
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') { document.title = ''; var _fl = document.querySelectorAll('link[rel*="icon"]'); for (var _i = 0; _i < _fl.length; _i++) { if (_fl[_i].parentNode) _fl[_i].parentNode.removeChild(_fl[_i]); } } } catch (e) {}
@@ -210,30 +210,24 @@
             </div>
         </div>
     </div>
-    <!-- Empty LessFun top bar -->
+    <!-- LessFun top bar -->
     <div class="lessfun-top-bar">
-        <div class="lessfun-top-bar-logo" onclick="showView('games')" role="button" tabindex="0" title="LessFun home" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('games');}">
-            <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
-                <rect width="28" height="28" rx="6" fill="url(#topBarGradient)"/>
-                <path d="M9 10L12 13L9 16M15 16H19" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                <defs>
-                    <linearGradient id="topBarGradient" x1="0" y1="0" x2="28" y2="28">
-                        <stop stop-color="#a855f7"/>
-                        <stop offset="1" stop-color="#ec4899"/>
-                    </linearGradient>
-                </defs>
-            </svg>
-        </div>
-        <div class="lessfun-top-bar-buttons">
-            <button class="lessfun-top-bar-btn" onclick="showView('games')">Games</button>
-            <button class="lessfun-top-bar-btn" onclick="showView('community')">Community</button>
-            <button class="lessfun-top-bar-btn" onclick="showView('users')">Friends</button>
-            <button class="lessfun-top-bar-btn" onclick="showView('leaderboards')">Leaderboards</button>
-            <button class="lessfun-top-bar-btn" onclick="showView('store')">Store</button>
-            <button class="lessfun-top-bar-btn" onclick="showView('milo')">Support</button>
-            <button class="lessfun-top-bar-btn" onclick="showView('settings')">Settings</button>
-            <button class="lessfun-top-bar-btn" aria-label="Notifications" title="Notifications" onclick="openNotifications()">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5a4.5 4.5 0 0 0-4.5 4.5v2.5l-1 2h11l-1-2V6A4.5 4.5 0 0 0 8 1.5z"/><path d="M6.5 12.5a1.5 1.5 0 0 0 3 0"/></svg>
+        <div class="lessfun-top-bar-inner">
+            <button type="button" class="lessfun-top-bar-logo" onclick="showView('games')" title="LessFun home" aria-label="LessFun home">
+                <span class="lessfun-mark" aria-hidden="true">&gt;_</span>
+                <span class="lessfun-wordmark">LessFun</span>
+            </button>
+            <div class="lessfun-top-bar-buttons">
+                <button type="button" class="lessfun-top-bar-btn is-active" data-view="games" aria-current="page" onclick="showView('games')">Games</button>
+                <button type="button" class="lessfun-top-bar-btn" data-view="community" onclick="showView('community')">Community</button>
+                <button type="button" class="lessfun-top-bar-btn" data-view="users" onclick="showView('users')">Friends</button>
+                <button type="button" class="lessfun-top-bar-btn" data-view="leaderboards" onclick="showView('leaderboards')">Leaderboards</button>
+                <button type="button" class="lessfun-top-bar-btn" data-view="store" onclick="showView('store')">Store</button>
+                <button type="button" class="lessfun-top-bar-btn" data-view="milo" onclick="showView('milo')">Support</button>
+                <button type="button" class="lessfun-top-bar-btn" data-view="settings" onclick="showView('settings')">Settings</button>
+            </div>
+            <button type="button" class="lessfun-top-bar-btn lessfun-top-bar-bell" aria-label="Notifications" title="Notifications" onclick="openNotifications()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
             </button>
         </div>
     </div>
@@ -243,86 +237,114 @@
     <!-- Games View -->
     <div id="gamesView" class="view">
         <div class="container">
-            <div class="promo-banner" id="promoBanner">
+            <div class="promo-banner" id="promoBanner" role="note">
                 <p id="promoText">Sorry, all data was wiped after a bot attack on our database. We are starting fresh, so accounts, coins, and scores may be gone. Some features may not work while we resolve this. Thanks for your patience and support.</p>
-                <button class="promo-close" onclick="closePromo()">
-                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                        <path d="M9 3L3 9M3 3L9 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                <button type="button" class="promo-close" onclick="closePromo()" aria-label="Dismiss notice">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18M6 6l12 12"/>
                     </svg>
                 </button>
             </div>
-            <div class="games-header-row">
-                <header class="games-header">
+            <header class="arcade-head">
+                <div class="arcade-heading">
                     <h1>Games</h1>
-                </header>
-                <div class="games-logo-center" aria-hidden="true">
-                    <svg width="32" height="32" viewBox="0 0 28 28" fill="none">
-                        <rect width="28" height="28" rx="6" fill="url(#gamesLogoGradient)"/>
-                        <path d="M9 10L12 13L9 16M15 16H19" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                        <defs>
-                            <linearGradient id="gamesLogoGradient" x1="0" y1="0" x2="28" y2="28">
-                                <stop stop-color="#a855f7"/>
-                                <stop offset="1" stop-color="#ec4899"/>
-                            </linearGradient>
-                        </defs>
-                    </svg>
+                    <p class="arcade-sub">Free browser arcade — no download, play instantly.</p>
                 </div>
-                <section class="snow-event-compact" id="snowEvent">
+                <section class="snow-event-compact" id="snowEvent" aria-label="New Year event">
                     <div class="snow-event-copy">
-                        <span>new year event</span>
-                        <h2>🎆 new year rush</h2>
-                        <div class="snow-event-links">
-                            <a class="snow-event-link" href="#" onclick="openGame(7); return false;">Play New Year Rush ↗</a>
-                            <a class="snow-event-link" href="#" onclick="startSnowStorm(); return false;">Midnight Mode ↗</a>
-                            <a class="snow-event-link" href="#" onclick="openCountdown(); return false;">Countdown Calendar ↗</a>
-                        </div>
+                        <span class="event-kicker">New Year event</span>
+                        <h2>New Year Rush</h2>
+                    </div>
+                    <div class="snow-event-links">
+                        <a class="snow-event-link is-primary" href="#" onclick="openGame(7); return false;">Play New Year Rush
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                        </a>
+                        <a class="snow-event-link" href="#" onclick="startSnowStorm(); return false;">Midnight Mode</a>
+                        <a class="snow-event-link" href="#" onclick="openCountdown(); return false;">Countdown Calendar</a>
                     </div>
                 </section>
-            </div>
+            </header>
             <nav class="lessfun-category-strip" aria-label="Categories">
-                <a class="lessfun-category" href="#" onclick="showView('games'); return false;">Games</a>
+                <a class="lessfun-category is-current" href="#" aria-current="page" onclick="showView('games'); return false;">Games</a>
                 <a class="lessfun-category" href="#" onclick="showView('social'); return false;">Social</a>
                 <a class="lessfun-category" href="#" onclick="showView('store'); return false;">Store</a>
                 <a class="lessfun-category" href="#" onclick="showView('support'); return false;">Support</a>
                 <a class="lessfun-category" href="#" onclick="showView('settings'); return false;">Settings</a>
             </nav>
-            <div class="latest-banner">
-                <span class="latest-banner-strong">The Latest.</span>
-                <span class="latest-banner-text">Standout Gems.</span>
-            </div>
-            <div id="gameList" class="game-grid"></div>
-            <div class="game-scroll-controls">
-                <button type="button" class="game-scroll-btn" onclick="scrollGames(-1)" aria-label="Scroll left">‹</button>
-                <button type="button" class="game-scroll-btn" onclick="scrollGames(1)" aria-label="Scroll right">›</button>
-            </div>
-            <div class="latest-banner">
-                <span class="latest-banner-strong">The Full Collection.</span>
-                <span class="latest-banner-text">Play All.</span>
-            </div>
-            <div id="gameListAll" class="game-grid"></div>
-            <div class="game-scroll-controls">
-                <button type="button" class="game-scroll-btn" onclick="scrollGamesAll(-1)" aria-label="Scroll left">‹</button>
-                <button type="button" class="game-scroll-btn" onclick="scrollGamesAll(1)" aria-label="Scroll right">›</button>
-            </div>
-            <div class="latest-banner">
-                <span class="latest-banner-strong">Season Pass.</span>
-                <span class="latest-banner-text">Play to earn rewards.</span>
-            </div>
-            <div id="seasonPass" class="season-pass">
-                <div class="season-progress">
-                    <div class="season-progress-bar"><i id="seasonProgressFill"></i></div>
-                    <span id="seasonProgressText">0 / 100 XP</span>
+            <section class="arcade-section" aria-labelledby="latestHeading">
+                <div class="section-head">
+                    <div class="section-head-copy">
+                        <span class="section-serial" aria-hidden="true">01</span>
+                        <h2 class="section-title" id="latestHeading">Latest games</h2>
+                        <span class="section-sub">New and featured</span>
+                    </div>
+                    <div class="game-scroll-controls">
+                        <button type="button" class="game-scroll-btn" onclick="scrollGames(-1)" aria-label="Scroll latest games left">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                        </button>
+                        <button type="button" class="game-scroll-btn" onclick="scrollGames(1)" aria-label="Scroll latest games right">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                        </button>
+                    </div>
                 </div>
-                <button type="button" id="seasonClaimAll" class="game-btn-3d" onclick="claimAllSeason()" style="display:none;margin-bottom:8px;">Claim all</button>
-                <button type="button" id="seasonUnlockPremium" class="game-btn-3d" onclick="unlockPremiumPass()" style="margin-bottom:8px;">Unlock Premium (5000 Coins)</button>
-                <div id="seasonChallenges" class="season-challenges"></div>
-                <h3 style="margin:12px 0 6px;">Free track</h3>
-                <div id="seasonTiers" class="season-tiers"></div>
-                <h3 id="seasonPremiumTitle" style="margin:12px 0 6px;">Premium track (locked)</h3>
-                <div id="seasonPremium" class="season-tiers"></div>
-            </div>
-            <div class="quick-links">
-                <h3>Quick Links</h3>
+                <div id="gameList" class="game-grid"></div>
+            </section>
+            <section class="arcade-section" aria-labelledby="allHeading">
+                <div class="section-head">
+                    <div class="section-head-copy">
+                        <span class="section-serial" aria-hidden="true">02</span>
+                        <h2 class="section-title" id="allHeading">Full collection</h2>
+                        <span class="section-sub">Everything else in the arcade</span>
+                    </div>
+                    <div class="game-scroll-controls">
+                        <button type="button" class="game-scroll-btn" onclick="scrollGamesAll(-1)" aria-label="Scroll full collection left">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                        </button>
+                        <button type="button" class="game-scroll-btn" onclick="scrollGamesAll(1)" aria-label="Scroll full collection right">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div id="gameListAll" class="game-grid"></div>
+            </section>
+            <section class="arcade-section season-section" aria-labelledby="seasonHeading">
+                <div class="section-head">
+                    <div class="section-head-copy">
+                        <span class="section-serial" aria-hidden="true">03</span>
+                        <h2 class="section-title" id="seasonHeading">Season Pass</h2>
+                        <span class="section-sub">Play to earn XP and rewards</span>
+                    </div>
+                </div>
+                <div id="seasonPass" class="season-pass">
+                    <div class="season-summary">
+                        <div class="season-stats">
+                            <div class="season-stat"><span class="season-stat-label">XP</span><span class="season-stat-value" id="seasonXpValue">0</span></div>
+                            <div class="season-stat"><span class="season-stat-label">Tier</span><span class="season-stat-value" id="seasonTierValue">0 / 250</span></div>
+                            <div class="season-stat"><span class="season-stat-label">Streak</span><span class="season-stat-value" id="seasonStreakValue">0d</span></div>
+                        </div>
+                        <div class="season-progress-bar" role="progressbar" aria-label="Progress to the next tier"><i id="seasonProgressFill"></i></div>
+                        <div class="season-actions">
+                            <button type="button" id="seasonClaimAll" class="season-btn season-btn-primary" onclick="claimAllSeason()" style="display:none;">Claim all</button>
+                            <button type="button" id="seasonUnlockPremium" class="season-btn" onclick="unlockPremiumPass()">Unlock premium · 5,000 coins</button>
+                            <span id="seasonProgressText" class="arcade-sr" aria-live="polite">0 / 100 XP</span>
+                        </div>
+                    </div>
+                    <div class="season-block">
+                        <h3 class="season-block-title">Challenges</h3>
+                        <div id="seasonChallenges" class="season-challenges"></div>
+                    </div>
+                    <div class="season-block">
+                        <h3 class="season-block-title">Free track</h3>
+                        <div id="seasonTiers" class="season-tiers"></div>
+                    </div>
+                    <div class="season-block">
+                        <h3 class="season-block-title" id="seasonPremiumTitle">Premium track (locked)</h3>
+                        <div id="seasonPremium" class="season-tiers"></div>
+                    </div>
+                </div>
+            </section>
+            <footer class="quick-links" aria-label="Quick links">
+                <h3>Quick links</h3>
                 <div class="quick-links-row">
                     <button type="button" class="quick-link-pill" onclick="showView('games')">Games</button>
                     <button type="button" class="quick-link-pill" onclick="showView('store')">Store</button>
@@ -331,7 +353,7 @@
                     <button type="button" class="quick-link-pill" onclick="showView('settings')">Settings</button>
                     <button type="button" class="quick-link-pill" onclick="showView('milo')">Helios</button>
                 </div>
-            </div>
+            </footer>
         </div>
     </div>
 
@@ -2269,10 +2291,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.935"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.935" data-lessfun-app></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.936"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.936" data-lessfun-app></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.935" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.936" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {
