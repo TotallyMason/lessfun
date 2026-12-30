@@ -4614,7 +4614,10 @@ window.addEventListener('message', function (event) {
 });
 function skyMpClient() {
   try {
-    if (window.parent && window.parent !== window && window.parent.supabaseClient) return window.parent.supabaseClient;
+    if (window.parent && window.parent !== window && typeof window.parent.realtimeMpClient === 'function') {
+      var parentClient = window.parent.realtimeMpClient();
+      if (parentClient) return parentClient;
+    }
   } catch (e) {}
   return window.nasWs;
 }
