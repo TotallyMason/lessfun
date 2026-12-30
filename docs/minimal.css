@@ -3607,3 +3607,16 @@ html.is-paper .lf-notif-msg-row:hover { border-color: var(--m-blue) !important; 
     .lf-notif-tabs { padding: 10px 14px 0; }
     .lf-notif-tab { flex: 1; text-align: center; }
 }
+
+/* ---------- game opening ---------- */
+
+html.is-paper #gameModal.lf-game-opening .modal-content { will-change: clip-path; }
+html.is-paper #gameModal.lf-game-opening .modal-body { will-change: opacity, transform; }
+@media (prefers-reduced-motion: reduce) {
+    html.is-paper #gameModal .modal-content,
+    html.is-paper #gameModal .modal-body,
+    html.is-paper #gameModal .modal-backdrop {
+        animation: none !important;
+        transition: none !important;
+    }
+}
