@@ -7116,3 +7116,195 @@ html.is-paper #notificationsModal .lf-msg-send:hover {
 @media (max-width: 720px) {
     html.is-paper #notificationsModal .lf-msg-side { border-right: 0 !important; border-bottom: 1px solid var(--arc-line) !important; }
 }
+
+/* ============================================================
+   New Vespera in-game menus — late-night arcade hall style
+   ============================================================ */
+
+html.is-paper .ch-menu {
+    background: var(--arc-bg) !important;
+}
+html.is-paper .ch-menu-card,
+html.is-paper .ch-over-card,
+html.is-paper .ch-jail-card,
+html.is-paper .ch-phone-store-card,
+html.is-paper .ch-phone-case-card,
+html.is-paper .ch-vespera-stats-card {
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 24px 60px rgba(0,0,0,.6) !important;
+    color: var(--arc-text) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+html.is-paper .ch-menu-card.ch-menu-split {
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+}
+html.is-paper .ch-menu-shade {
+    background: linear-gradient(90deg, rgba(7,8,13,.9) 0%, rgba(7,8,13,.55) 45%, rgba(7,8,13,.85) 100%) !important;
+}
+html.is-paper .ch-menu-right h2,
+html.is-paper .ch-over-card h2 {
+    background: none !important;
+    -webkit-background-clip: initial !important;
+    background-clip: initial !important;
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+}
+html.is-paper .ch-kicker,
+html.is-paper .ch-over-kicker {
+    color: var(--arc-brass) !important;
+    font-family: var(--arc-mono) !important;
+    letter-spacing: .12em !important;
+}
+html.is-paper .ch-lede,
+html.is-paper .ch-note {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans) !important;
+}
+html.is-paper .ch-controls div {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+}
+html.is-paper .ch-controls b {
+    color: var(--arc-brass) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 11px !important;
+    letter-spacing: .06em !important;
+}
+html.is-paper .ch-controls span {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 10px !important;
+}
+html.is-paper .ch-skin-swatch {
+    border: 2px solid var(--arc-line-2) !important;
+    box-shadow: none !important;
+}
+html.is-paper .ch-skin-swatch.is-on {
+    border-color: var(--arc-brass) !important;
+    box-shadow: 0 0 0 2px rgba(224,168,78,.25) !important;
+}
+html.is-paper .ch-best {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+}
+html.is-paper .ch-best b {
+    color: var(--arc-brass) !important;
+    font-family: var(--arc-mono) !important;
+}
+html.is-paper .ch-play,
+html.is-paper .ch-back {
+    font-family: var(--arc-sans) !important;
+    font-weight: 600 !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    transform: none !important;
+    transition: background .15s ease, color .15s ease, border-color .15s ease !important;
+}
+html.is-paper .ch-play {
+    background: var(--arc-brass) !important;
+    color: var(--arc-brass-ink) !important;
+    border: 1px solid var(--arc-brass) !important;
+}
+html.is-paper .ch-play:hover {
+    background: var(--arc-brass-hi) !important;
+    transform: none !important;
+    box-shadow: none !important;
+}
+html.is-paper .ch-back {
+    background: transparent !important;
+    background-image: none !important;
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+}
+html.is-paper .ch-back:hover {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-text) !important;
+    border-color: var(--arc-line-2) !important;
+}
+html.is-paper .ch-mp {
+    color: var(--arc-brass) !important;
+    border-color: var(--arc-brass) !important;
+    background: rgba(224,168,78,.06) !important;
+}
+html.is-paper .ch-mp:hover {
+    background: rgba(224,168,78,.12) !important;
+}
+html.is-paper .ch-wasted,
+html.is-paper .ch-busted {
+    color: #ffc9c9 !important;
+    font-family: var(--arc-sans) !important;
+    font-weight: 600 !important;
+}
+html.is-paper .ch-over-reason {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans) !important;
+}
+html.is-paper .ch-over-stats div {
+    background: var(--arc-panel-2) !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 10px !important;
+}
+html.is-paper .ch-over-stats small {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 10px !important;
+    letter-spacing: .08em !important;
+}
+html.is-paper .ch-over-stats b {
+    color: var(--arc-brass) !important;
+    font-family: var(--arc-mono) !important;
+}
+html.is-paper .ch-phone-store-title,
+html.is-paper .ch-phone-case-title,
+html.is-paper .ch-vespera-stats-title {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+}
+html.is-paper .ch-phone-store-item {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-text) !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+}
+html.is-paper .ch-phone-store-item:hover {
+    border-color: var(--arc-brass) !important;
+    color: var(--arc-brass) !important;
+}
+html.is-paper .ch-phone-store-close {
+    background: transparent !important;
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+}
+html.is-paper .ch-phone-store-close:hover {
+    color: var(--arc-brass) !important;
+    border-color: var(--arc-brass) !important;
+}
+html.is-paper .ch-jail-count b {
+    color: var(--arc-brass) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 40px !important;
+}
+html.is-paper .ch-jail-count small {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-mono) !important;
+}
+html.is-paper .ch-vespera-stats-body {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans) !important;
+}
