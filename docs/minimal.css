@@ -6179,3 +6179,523 @@ html.is-paper #usersView .friends-empty {
     html.is-paper #usersView .friends-section { padding: 14px 16px !important; }
     html.is-paper #usersView .friends-search { width: 100% !important; margin-left: 0 !important; }
 }
+
+/* ============================================================
+   Community — same late-night arcade hall style
+   ============================================================ */
+
+html.is-paper #communityView .arcade-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin: 0 0 28px;
+}
+html.is-paper #communityView .arcade-heading h1 {
+    margin: 0 0 12px !important;
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans);
+    font-size: clamp(44px, 6vw, 64px) !important;
+    font-weight: 600 !important;
+    line-height: .95 !important;
+    letter-spacing: -0.04em !important;
+    text-transform: none !important;
+}
+html.is-paper #communityView .arcade-sub {
+    margin: 0;
+    color: var(--arc-text-2);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: 0;
+}
+
+html.is-paper #communityView .community-section {
+    max-width: 920px;
+    margin: 0 auto;
+}
+
+/* composer */
+html.is-paper #communityView .community-post-form {
+    margin: 0 0 18px !important;
+    padding: 18px 20px !important;
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+html.is-paper #communityView .community-post-form h2 {
+    margin: 0 0 12px !important;
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 18px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+    text-transform: none !important;
+}
+html.is-paper #communityView .community-post-form.is-closed {
+    opacity: .7 !important;
+}
+html.is-paper #communityView .post-input {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    color: var(--arc-text) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 10px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 14px !important;
+    box-shadow: none !important;
+}
+html.is-paper #communityView .post-input::placeholder { color: var(--arc-text-3) !important; }
+html.is-paper #communityView .post-input:focus {
+    outline: none !important;
+    border-color: var(--arc-brass) !important;
+    box-shadow: 0 0 0 2px rgba(224,168,78,.18) !important;
+}
+html.is-paper #communityView .post-composer-row {
+    gap: 10px !important;
+    margin-top: 12px !important;
+}
+html.is-paper #communityView .post-attach-btn {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    box-shadow: none !important;
+}
+html.is-paper #communityView .post-attach-btn:hover {
+    background: var(--arc-panel) !important;
+    color: var(--arc-brass) !important;
+    border-color: var(--arc-brass) !important;
+}
+html.is-paper #communityView .post-media-hint {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 11.5px !important;
+}
+html.is-paper #communityView .post-submit-btn {
+    min-height: 38px !important;
+    padding: 0 16px !important;
+    background: var(--arc-brass) !important;
+    background-image: none !important;
+    color: var(--arc-brass-ink) !important;
+    border: 1px solid var(--arc-brass) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+    cursor: pointer;
+}
+html.is-paper #communityView .post-submit-btn:hover {
+    background: var(--arc-brass-hi) !important;
+    transform: none !important;
+}
+html.is-paper #communityView .community-closed-note {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+    margin-top: 10px !important;
+}
+
+/* posts list */
+html.is-paper #communityView .community-posts {
+    gap: 12px !important;
+}
+html.is-paper #communityView .community-empty {
+    background: transparent !important;
+    border: 1px dashed var(--arc-line-2) !important;
+    border-radius: 10px !important;
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+    padding: 24px !important;
+    text-align: center !important;
+}
+html.is-paper #communityView .community-closed-card,
+html.is-paper #communityView .community-migration-note {
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 14px !important;
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans) !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+html.is-paper #communityView .community-closed-card strong,
+html.is-paper #communityView .community-migration-note {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-weight: 600 !important;
+}
+html.is-paper #communityView .community-closed-card p {
+    color: var(--arc-text-2) !important;
+}
+html.is-paper #communityView .community-migration-note code {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-text) !important;
+    border-radius: 4px !important;
+    font-family: var(--arc-mono) !important;
+}
+
+/* post card */
+html.is-paper #communityView .community-post {
+    margin: 0 !important;
+    padding: 16px 20px !important;
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+html.is-paper #communityView .community-post.pinned {
+    border-color: var(--arc-brass) !important;
+    background: rgba(224,168,78,.06) !important;
+}
+html.is-paper #communityView .post-header {
+    margin-bottom: 10px !important;
+}
+html.is-paper #communityView .post-head-left {
+    gap: 8px !important;
+}
+html.is-paper #communityView .post-user {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+}
+html.is-paper #communityView .post-user:hover {
+    color: var(--arc-brass) !important;
+}
+html.is-paper #communityView .post-time {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 11.5px !important;
+}
+html.is-paper #communityView .post-title-tag {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 999px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 10px !important;
+}
+html.is-paper #communityView .post-owner-tag {
+    background: transparent !important;
+    color: var(--arc-brass) !important;
+    border: 1px solid var(--arc-brass) !important;
+    border-radius: 999px !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 9px !important;
+    font-weight: 500 !important;
+    letter-spacing: .06em !important;
+}
+html.is-paper #communityView .post-verified-tag {
+    color: var(--arc-brass) !important;
+    font-family: var(--arc-mono) !important;
+}
+html.is-paper #communityView .post-ai-tag {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 999px !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 9px !important;
+}
+html.is-paper #communityView .post-pin-badge {
+    background: transparent !important;
+    color: var(--arc-brass) !important;
+    border: 1px solid var(--arc-brass) !important;
+    border-radius: 999px !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 9px !important;
+    letter-spacing: .06em !important;
+}
+html.is-paper #communityView .post-content {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 14px !important;
+    line-height: 1.55 !important;
+}
+html.is-paper #communityView .post-content a { color: var(--arc-brass) !important; }
+
+/* media */
+html.is-paper #communityView .post-media-wrap { margin-top: 12px !important; }
+html.is-paper #communityView .post-media.is-image {
+    border-radius: 10px !important;
+    border: 1px solid var(--arc-line) !important;
+    overflow: hidden !important;
+}
+html.is-paper #communityView .post-media.is-file {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 10px !important;
+    color: var(--arc-text) !important;
+}
+html.is-paper #communityView .post-file-info strong { color: var(--arc-text) !important; font-family: var(--arc-sans) !important; }
+html.is-paper #communityView .post-file-info small { color: var(--arc-text-3) !important; font-family: var(--arc-sans) !important; }
+html.is-paper #communityView .post-file-dl {
+    background: transparent !important;
+    color: var(--arc-brass) !important;
+    border: 1px solid var(--arc-brass) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 11.5px !important;
+    font-weight: 500 !important;
+}
+html.is-paper #communityView .post-media-remove {
+    background: transparent !important;
+    color: #ffc9c9 !important;
+    border: 1px solid #7f3333 !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 11.5px !important;
+}
+
+/* reactions */
+html.is-paper #communityView .post-reactions {
+    gap: 6px !important;
+    margin-top: 12px !important;
+}
+html.is-paper #communityView .reaction-btn {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 999px !important;
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+html.is-paper #communityView .reaction-btn:hover {
+    background: var(--arc-panel) !important;
+    border-color: var(--arc-brass) !important;
+    color: var(--arc-text) !important;
+    transform: none !important;
+}
+html.is-paper #communityView .reaction-btn.is-active {
+    background: rgba(224,168,78,.10) !important;
+    border-color: var(--arc-brass) !important;
+    color: var(--arc-brass) !important;
+    box-shadow: none !important;
+}
+html.is-paper #communityView .reaction-count {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 10.5px !important;
+}
+
+/* actions */
+html.is-paper #communityView .post-actions {
+    gap: 8px !important;
+    margin-top: 10px !important;
+}
+html.is-paper #communityView .post-delete {
+    background: transparent !important;
+    color: #ffc9c9 !important;
+    border: 1px solid #7f3333 !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 11.5px !important;
+    font-weight: 500 !important;
+    padding: 4px 10px !important;
+}
+html.is-paper #communityView .post-delete:hover {
+    background: #1a0f10 !important;
+    text-decoration: none !important;
+}
+html.is-paper #communityView .post-pin {
+    background: transparent !important;
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 11.5px !important;
+    font-weight: 500 !important;
+    padding: 4px 10px !important;
+    box-shadow: none !important;
+}
+html.is-paper #communityView .post-pin:hover {
+    color: var(--arc-brass) !important;
+    border-color: var(--arc-brass) !important;
+    background: var(--arc-panel-2) !important;
+}
+html.is-paper #communityView .post-pin.is-pinned {
+    color: var(--arc-brass) !important;
+    border-color: var(--arc-brass) !important;
+}
+
+/* replies */
+html.is-paper #communityView .post-replies {
+    margin-top: 14px !important;
+    padding-top: 12px !important;
+    border-top: 1px solid var(--arc-line) !important;
+    gap: 10px !important;
+}
+html.is-paper #communityView .post-replies.is-disabled { opacity: .7 !important; }
+html.is-paper #communityView .post-replies-head {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 10.5px !important;
+    letter-spacing: .08em !important;
+    text-transform: uppercase !important;
+}
+html.is-paper #communityView .post-replies-head small {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-brass) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 10px !important;
+}
+html.is-paper #communityView .reply-empty,
+html.is-paper #communityView .reply-signin {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+}
+html.is-paper #communityView .community-reply {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+}
+html.is-paper #communityView .reply-user {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+}
+html.is-paper #communityView .reply-user:hover { color: var(--arc-brass) !important; }
+html.is-paper #communityView .reply-time {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 11px !important;
+}
+html.is-paper #communityView .reply-content {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+}
+html.is-paper #communityView .reply-content a { color: var(--arc-brass) !important; }
+html.is-paper #communityView .community-reply .reaction-btn {
+    font-size: 11px !important;
+    padding: 3px 8px !important;
+}
+html.is-paper #communityView .reply-actions { gap: 6px !important; }
+html.is-paper #communityView .reply-delete {
+    background: transparent !important;
+    color: #ffc9c9 !important;
+    border: 1px solid #7f3333 !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 11px !important;
+    padding: 3px 8px !important;
+}
+html.is-paper #communityView .reply-delete:hover { background: #1a0f10 !important; }
+html.is-paper #communityView .reply-composer {
+    gap: 8px !important;
+    margin-top: 8px !important;
+}
+html.is-paper #communityView .reply-input {
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    color: var(--arc-text) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12.5px !important;
+    box-shadow: none !important;
+}
+html.is-paper #communityView .reply-input::placeholder { color: var(--arc-text-3) !important; }
+html.is-paper #communityView .reply-input:focus {
+    outline: none !important;
+    border-color: var(--arc-brass) !important;
+}
+html.is-paper #communityView .reply-send {
+    min-height: 34px !important;
+    padding: 0 12px !important;
+    background: var(--arc-brass) !important;
+    background-image: none !important;
+    color: var(--arc-brass-ink) !important;
+    border: 1px solid var(--arc-brass) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+}
+html.is-paper #communityView .reply-send:hover {
+    background: var(--arc-brass-hi) !important;
+    transform: none !important;
+}
+
+/* load more */
+html.is-paper #communityView .community-load-more {
+    background: transparent !important;
+    background-image: none !important;
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    box-shadow: none !important;
+    min-height: 38px !important;
+}
+html.is-paper #communityView .community-load-more:hover {
+    color: var(--arc-brass) !important;
+    border-color: var(--arc-brass) !important;
+    background: var(--arc-panel-2) !important;
+}
+
+/* mention dropdown */
+html.is-paper #communityView .community-mention-dropdown {
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,.5) !important;
+}
+html.is-paper #communityView .community-mention-item {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+}
+html.is-paper #communityView .community-mention-item:hover,
+html.is-paper #communityView .community-mention-item.is-active {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-brass) !important;
+}
+
+/* avatar in post */
+html.is-paper #communityView .user-avatar.post-avatar {
+    border: 1px solid var(--arc-line-2) !important;
+}
+
+/* disable glass sheen */
+html.is-paper #communityView .community-post::before,
+html.is-paper #communityView .community-post-form::before {
+    display: none !important;
+}
+
+@media (max-width: 640px) {
+    html.is-paper #communityView .arcade-heading h1 { font-size: 44px !important; }
+    html.is-paper #communityView .community-post-form { padding: 14px 16px !important; }
+    html.is-paper #communityView .community-post { padding: 14px 16px !important; }
+    html.is-paper #communityView .post-composer-row { flex-wrap: wrap !important; }
+    html.is-paper #communityView .post-submit-btn { width: 100% !important; }
+}
