@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.956" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.956" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.956" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.957" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.957" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.957" as="script" data-lessfun-app>
     <script>
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') document.documentElement.classList.add('is-cursed'); } catch (e) {}
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') { document.title = ''; var _fl = document.querySelectorAll('link[rel*="icon"]'); for (var _i = 0; _i < _fl.length; _i++) { if (_fl[_i].parentNode) _fl[_i].parentNode.removeChild(_fl[_i]); } } } catch (e) {}
@@ -1943,53 +1943,53 @@
                 </div>
                 
                 <div id="authAccountSection" style="display:block;">
-                    <div id="authSignIn">
+                    <form id="authSignIn" onsubmit="event.preventDefault();signIn();">
                         <p style="margin:0 0 14px 0;font-size:13px;color:rgba(255,255,255,0.6);">Sign in to save your scores and posts.</p>
                         <div style="margin-bottom:14px;">
                             <label style="display:block;font-size:12px;color:rgba(255,255,255,0.65);margin-bottom:6px;">Username</label>
-                            <input type="text" id="signinUsername" class="auth-input" placeholder="Enter username" onkeydown="if(event.key==='Enter'){event.preventDefault();signIn();}">
+                            <input type="text" id="signinUsername" class="auth-input" placeholder="Enter username">
                         </div>
                         <div style="margin-bottom:16px;">
                             <label style="display:block;font-size:12px;color:rgba(255,255,255,0.65);margin-bottom:6px;">Password</label>
                             <div style="position:relative;">
-                                <input type="password" id="signinPassword" class="auth-input" placeholder="Enter password" style="padding-right:64px;" onkeydown="if(event.key==='Enter'){event.preventDefault();signIn();}">
+                                <input type="password" id="signinPassword" class="auth-input" placeholder="Enter password" style="padding-right:64px;">
                                 <button type="button" onclick="togglePasswordVisibility('signinPassword', this)" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:rgba(255,255,255,0.6);cursor:pointer;font-size:13px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>
                             </div>
                         </div>
-                        <button class="game-btn-3d" onclick="signIn()" style="width:100%;">Sign In</button>
+                        <button class="game-btn-3d" type="submit" style="width:100%;">Sign In</button>
                         <div style="display:flex;align-items:center;gap:12px;margin:16px 0 12px;">
                             <div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div>
                             <span style="font-size:12px;color:rgba(255,255,255,0.5);">or</span>
                             <div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div>
                         </div>
-                        <button class="game-btn-3d" onclick="signInWithGithub()" style="width:100%;background:#24292e;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;">
+                        <button class="game-btn-3d" type="button" onclick="signInWithGithub()" style="width:100%;background:#24292e;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;">
                             <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
                             GitHub
                         </button>
-                        <button class="game-btn-3d" onclick="signInWithDiscord()" style="width:100%;margin-top:8px;background:#5865F2;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;">
+                        <button class="game-btn-3d" type="button" onclick="signInWithDiscord()" style="width:100%;margin-top:8px;background:#5865F2;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
                             Discord
                         </button>
-                        <button class="auth-link" onclick="showAuthSignup()">Create Account</button>
-                    </div>
-                    <div id="authSignUp" style="display:none;">
+                        <button class="auth-link" type="button" onclick="showAuthSignup()">Create Account</button>
+                    </form>
+                    <form id="authSignUp" style="display:none;" onsubmit="event.preventDefault();signUp();">
                         <p style="margin:0 0 14px 0;font-size:13px;color:rgba(255,255,255,0.6);">Create an account to save your progress.</p>
                         <p id="signupRefNote" style="display:none;margin:0 0 14px 0;font-size:12px;font-weight:600;color:#30d158;"></p>
                         <div style="margin-bottom:14px;">
                             <label style="display:block;font-size:12px;color:rgba(255,255,255,0.65);margin-bottom:6px;">Username</label>
-                            <input type="text" id="signupUsername" class="auth-input" placeholder="Enter username" onkeydown="if(event.key==='Enter'){event.preventDefault();signUp();}">
+                            <input type="text" id="signupUsername" class="auth-input" placeholder="Enter username">
                         </div>
                         <div style="margin-bottom:14px;">
                             <label style="display:block;font-size:12px;color:rgba(255,255,255,0.65);margin-bottom:6px;">Password</label>
                             <div style="position:relative;">
-                                <input type="password" id="signupPassword" class="auth-input" placeholder="Create password" style="padding-right:64px;" onkeydown="if(event.key==='Enter'){event.preventDefault();signUp();}">
+                                <input type="password" id="signupPassword" class="auth-input" placeholder="Create password" style="padding-right:64px;">
                                 <button type="button" onclick="togglePasswordVisibility('signupPassword', this)" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:rgba(255,255,255,0.6);cursor:pointer;font-size:13px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>
                             </div>
                         </div>
                         <div style="margin-bottom:16px;">
                             <label style="display:block;font-size:12px;color:rgba(255,255,255,0.65);margin-bottom:6px;">Confirm Password</label>
                             <div style="position:relative;">
-                                <input type="password" id="signupPasswordConfirm" class="auth-input" placeholder="Confirm password" style="padding-right:64px;" onkeydown="if(event.key==='Enter'){event.preventDefault();signUp();}">
+                                <input type="password" id="signupPasswordConfirm" class="auth-input" placeholder="Confirm password" style="padding-right:64px;">
                                 <button type="button" onclick="togglePasswordVisibility('signupPasswordConfirm', this)" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:rgba(255,255,255,0.6);cursor:pointer;font-size:13px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>
                             </div>
                         </div>
@@ -1997,22 +1997,22 @@
                             <input type="checkbox" id="signupTerms" style="width:16px;height:16px;">
                             <span>I agree to the <a href="#" onclick="alert('LessFun Terms of Service: Use the app responsibly. Do not abuse, spam, or attempt to break the service. Scores and posts may be removed at any time.');return false;" style="color:#2997ff;text-decoration:none;">Terms of Service</a></span>
                         </label>
-                        <button class="game-btn-3d" onclick="signUp()" style="width:100%;">Create account</button>
+                        <button class="game-btn-3d" type="submit" style="width:100%;">Create account</button>
                         <div style="display:flex;align-items:center;gap:12px;margin:16px 0 12px;">
                             <div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div>
                             <span style="font-size:12px;color:rgba(255,255,255,0.5);">or</span>
                             <div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div>
                         </div>
-                        <button class="game-btn-3d" onclick="signInWithGithub()" style="width:100%;background:#24292e;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;">
+                        <button class="game-btn-3d" type="button" onclick="signInWithGithub()" style="width:100%;background:#24292e;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;">
                             <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
                             GitHub
                         </button>
-                        <button class="game-btn-3d" onclick="signInWithDiscord()" style="width:100%;margin-top:8px;background:#5865F2;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;">
+                        <button class="game-btn-3d" type="button" onclick="signInWithDiscord()" style="width:100%;margin-top:8px;background:#5865F2;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
                             Discord
                         </button>
-                        <button class="auth-link" onclick="showAuthSignin()">Back to Sign In</button>
-                    </div>
+                        <button class="auth-link" type="button" onclick="showAuthSignin()">Back to Sign In</button>
+                    </form>
                     <p style="font-size:11px;color:rgba(255,255,255,0.5);margin-top:10px;text-align:center;">Account mode: Scores and posts are saved to your account</p>
                 </div>
             </div>
@@ -2299,10 +2299,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.956"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.956" data-lessfun-app></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.957"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.957" data-lessfun-app></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.956" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.957" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {
