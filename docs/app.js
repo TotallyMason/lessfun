@@ -666,6 +666,7 @@ function showView(view) {
     document.getElementById('settingsView').style.display = 'none';
     document.getElementById('communityView').style.display = 'none';
     if(document.getElementById('usersView')) document.getElementById('usersView').style.display = 'none';
+    if(document.getElementById('leaderboardsView')) document.getElementById('leaderboardsView').style.display = 'none';
     if(document.getElementById('debugView')) document.getElementById('debugView').style.display = 'none';
     if(document.getElementById('miloView')) document.getElementById('miloView').style.display = 'none';
     document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
@@ -688,6 +689,12 @@ function showView(view) {
             partyRender();
             renderFriendGifts();
             loadAvatarCache().then(function () { renderFriends(); partyRender(); return loadNotifications(false); }).then(function () { renderFriendGifts(); });
+        }
+    }
+    else if (view === 'leaderboards') {
+        if (document.getElementById('leaderboardsView')) {
+            document.getElementById('leaderboardsView').style.display = 'block';
+            renderLeaderboards();
         }
     }
     else if (view === 'store') {
@@ -786,6 +793,228 @@ function initSnowEvent() {
     }
 }
 
+/* ---------- Leaderboards + daily play streak ---------- */
+var lbRenderToken = 0;
+var lbInviteTimer = 0;
+
+function hasPlayedAnyGame() {
+    try { if (localStorage.getItem('lessfun_has_played') === '1') return true; } catch (e) {}
+    return !!(wallet && (wallet.lastPlayDay || (Number(wallet.streak) || 0) > 0));
+}
+
+function renderLeaderboardStreak() {
+    var countEl = document.getElementById('lbStreakCount');
+    if (!countEl) return;
+    var count = wallet ? Math.max(0, Math.floor(Number(wallet.streak) || 0)) : 0;
+    countEl.textContent = String(count);
+    var box = document.getElementById('lbStreak');
+    if (box) box.classList.toggle('is-active', count > 0);
+}
+
+function markDailyPlay() {
+    try { localStorage.setItem('lessfun_has_played', '1'); } catch (e) {}
+    if (!wallet) return;
+    var today = dayKey();
+    if (wallet.lastPlayDay === today) {
+        renderLeaderboardStreak();
+        return;
+    }
+    var previous = wallet.lastPlayDay;
+    var streak = 1;
+    if (previous) {
+        var gap = dayNumber(today) - dayNumber(previous);
+        streak = gap === 1 ? (Number(wallet.streak) || 0) + 1 : 1;
+    }
+    wallet.streak = streak;
+    wallet.lastPlayDay = today;
+    saveWallet();
+    renderLeaderboardStreak();
+    if (currentView === 'leaderboards') renderLeaderboards();
+}
+
+function leaderboardSkeletonRows(count) {
+    var html = '';
+    for (var i = 0; i < count; i++) {
+        html += '<div class="lb-row" aria-hidden="true">' +
+            '<span class="lb-sk-avatar"></span>' +
+            '<span class="lb-sk-lines"><i></i><i></i></span>' +
+            '<span class="lb-sk-score"></span>' +
+            '</div>';
+    }
+    return html;
+}
+
+function leaderboardsLockHtml() {
+    return '<div class="lb-lock">' +
+        '<div class="lb-lock-art" aria-hidden="true">' +
+            '<span class="lb-tile lb-tile-1"><svg viewBox="0 0 24 24" fill="none"><path d="M8 4h8v4a4 4 0 0 1-8 0V4Z" fill="#fff"/><path d="M8 5H5v1a3 3 0 0 0 3 3M16 5h3v1a3 3 0 0 1-3 3M12 12v4M8 20h8M9 16h6v4H9z" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+            '<span class="lb-tile lb-tile-2"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#fff"/></svg></span>' +
+            '<span class="lb-tile lb-tile-3"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.9 6.3.7-4.7 4.3 1.3 6.1L12 17l-5.6 3 1.3-6.1L3 9.6l6.3-.7Z" fill="#fff"/></svg></span>' +
+        '</div>' +
+        '<h2>Unlock Leaderboards!</h2>' +
+        '<p class="lb-lock-sub">Play your first game to start competing</p>' +
+        '<button type="button" class="game-btn-3d lb-start-btn" onclick="showView(\'games\')">Start Playing</button>' +
+        '<div class="lb-list lb-list-locked" aria-hidden="true">' + leaderboardSkeletonRows(5) + '</div>' +
+        '</div>';
+}
+
+function aggregateLeaderboard(rawRows) {
+    var players = {};
+    (rawRows || []).forEach(function (row) {
+        var name = String((row && row.username) || '').trim();
+        if (!name) return;
+        var game = String((row && row.game) || 'Game').trim() || 'Game';
+        var score = Math.max(0, Math.floor(Number(row && row.score) || 0));
+        var key = name.toLowerCase();
+        var player = players[key] || (players[key] = { name: name, best: {} });
+        if (player.best[game] === undefined || score > player.best[game]) player.best[game] = score;
+    });
+    var list = Object.keys(players).map(function (key) {
+        var player = players[key];
+        var total = 0;
+        var games = 0;
+        Object.keys(player.best).forEach(function (g) { total += player.best[g]; games++; });
+        return { name: player.name, total: total, games: games };
+    }).filter(function (player) { return player.total > 0; });
+    list.sort(function (a, b) { return b.total - a.total || a.name.localeCompare(b.name); });
+    return list;
+}
+
+function leaderboardAvatarColors(name) {
+    var palettes = [['#a855f7', '#ec4899'], ['#0a84ff', '#64d2ff'], ['#ff9f0a', '#ff3b30'], ['#30d158', '#0a84ff'], ['#ec4899', '#f59e0b'], ['#7c3aed', '#2997ff']];
+    var sum = 0;
+    for (var i = 0; i < name.length; i++) sum = (sum + name.charCodeAt(i) * (i + 1)) % 9973;
+    return palettes[sum % palettes.length];
+}
+
+function leaderboardRowHtml(player, rank) {
+    var myName = (currentUser && currentUser.type === 'user' && currentUser.username) ? String(currentUser.username).toLowerCase() : '';
+    var isMe = !!(myName && player.name.toLowerCase() === myName);
+    var colors = leaderboardAvatarColors(player.name);
+    var initial = (player.name.charAt(0) || '?').toUpperCase();
+    var gamesLabel = player.games === 1 ? '1 game' : (player.games + ' games');
+    return '<div class="lb-row' + (isMe ? ' is-me' : '') + '">' +
+        '<span class="lb-rank">' + rank + '</span>' +
+        '<span class="lb-avatar" style="--lb-a:' + colors[0] + ';--lb-b:' + colors[1] + '">' + escapeHtml(initial) + '</span>' +
+        '<span class="lb-who"><b>' + escapeHtml(player.name) + (isMe ? '<span class="lb-you">you</span>' : '') + '</b><small>' + gamesLabel + '</small></span>' +
+        '<span class="lb-score" title="Best score in every game, added together">' + Number(player.total).toLocaleString() + '</span>' +
+        '</div>';
+}
+
+async function renderLeaderboards() {
+    var body = document.getElementById('lbBody');
+    if (!body) return;
+    renderLeaderboardStreak();
+    if (!hasPlayedAnyGame()) {
+        lbRenderToken++;
+        body.innerHTML = leaderboardsLockHtml();
+        return;
+    }
+    var token = ++lbRenderToken;
+    body.innerHTML = '<div class="lb-list lb-list-loading" aria-label="Loading leaderboard">' + leaderboardSkeletonRows(5) + '</div>';
+    var rows = [];
+    if (supabaseClient) {
+        try {
+            var res = await supabaseClient.from('scores').select('username,game,score').order('score', { ascending: false }).limit(1000);
+            if (!res.error && Array.isArray(res.data)) rows = res.data;
+        } catch (e) {}
+    }
+    if (token !== lbRenderToken) return;
+    var list = aggregateLeaderboard(rows);
+    if (!list.length) {
+        body.innerHTML = '<div class="lb-empty"><p>No scores yet. Be the first on the leaderboard!</p>' +
+            '<button type="button" class="game-btn-3d lb-start-btn" onclick="showView(\'games\')">Start Playing</button></div>';
+        return;
+    }
+    var top = list.slice(0, 50);
+    var html = '<div class="lb-list" role="list">';
+    top.forEach(function (player, index) { html += leaderboardRowHtml(player, index + 1); });
+    var myName = (currentUser && currentUser.type === 'user' && currentUser.username) ? String(currentUser.username).toLowerCase() : '';
+    var myIndex = myName ? list.findIndex(function (p) { return p.name.toLowerCase() === myName; }) : -1;
+    if (myIndex >= 50) {
+        html += '<div class="lb-row lb-me-sep" aria-hidden="true"><span class="lb-rank">…</span></div>';
+        html += leaderboardRowHtml(list[myIndex], myIndex + 1);
+    }
+    html += '</div>';
+    body.innerHTML = html;
+}
+
+function getMyReferralCode() {
+    if (currentUser && currentUser.type === 'user' && currentUser.username) return String(currentUser.username);
+    var code = '';
+    try { code = localStorage.getItem('lessfun_ref_code') || ''; } catch (e) {}
+    if (!code) {
+        code = 'LF' + Math.random().toString(36).slice(2, 8).toUpperCase();
+        try { localStorage.setItem('lessfun_ref_code', code); } catch (e) {}
+    }
+    return code;
+}
+
+function getLeaderboardInviteLink() {
+    var base = window.location.origin + window.location.pathname;
+    return base + '?ref=' + encodeURIComponent(getMyReferralCode());
+}
+
+function showLeaderboardCopied() {
+    var status = document.getElementById('lbInviteStatus');
+    if (!status) return;
+    status.textContent = 'Copied Link!';
+    status.classList.add('is-visible');
+    clearTimeout(lbInviteTimer);
+    lbInviteTimer = setTimeout(function () { status.classList.remove('is-visible'); }, 2400);
+}
+
+async function copyLeaderboardInviteLink() {
+    var link = getLeaderboardInviteLink();
+    var copied = false;
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(link);
+            copied = true;
+        }
+    } catch (e) {}
+    if (!copied) {
+        try {
+            var ta = document.createElement('textarea');
+            ta.value = link;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.top = '-1000px';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            ta.setSelectionRange(0, link.length);
+            copied = document.execCommand('copy');
+            document.body.removeChild(ta);
+        } catch (e) {}
+    }
+    if (copied) {
+        showLeaderboardCopied();
+    } else {
+        window.prompt('Copy this LessFun invite link:', link);
+    }
+}
+
+function captureReferralFromUrl() {
+    try {
+        var ref = (new URLSearchParams(window.location.search).get('ref') || '').trim().slice(0, 40);
+        if (ref) localStorage.setItem('lessfun_referral_code', ref);
+    } catch (e) {}
+}
+
+function updateSignupRefNote() {
+    var note = document.getElementById('signupRefNote');
+    if (!note) return;
+    var ref = '';
+    try { ref = (localStorage.getItem('lessfun_referral_code') || '').trim(); } catch (e) {}
+    if (ref) {
+        note.textContent = 'Invite bonus: +200 extra Coins when you create your account.';
+        note.style.display = 'block';
+    } else {
+        note.style.display = 'none';
+    }
+}
+
 function switchSocial(tab) {
     var comm = document.getElementById('communityView');
     var users = document.getElementById('usersView');
@@ -812,6 +1041,7 @@ function switchSocial(tab) {
 }
 
 function trackRecentGame(id) {
+    markDailyPlay();
     try {
         var raw = localStorage.getItem('lessfun_recent_games');
         var list = raw ? JSON.parse(raw) : [];
@@ -1735,7 +1965,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.918'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.919'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1749,7 +1979,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.918'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.919'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -1831,7 +2061,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.918').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.919').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -1839,7 +2069,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.918').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.919').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -1849,7 +2079,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.918').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.919').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -1857,7 +2087,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.918').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.919').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -1865,7 +2095,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.918').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.919').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -1874,7 +2104,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.918').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.919').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -1882,7 +2112,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.918').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.919').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -1891,7 +2121,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.918').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.919').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -21365,7 +21595,7 @@ function openAuthModal(){
 }
 
 function closeAuthModal(){ document.getElementById('authModal').style.display='none'; }
-function showAuthSignup(){ document.getElementById('authSignIn').style.display='none'; document.getElementById('authSignUp').style.display='block'; }
+function showAuthSignup(){ document.getElementById('authSignIn').style.display='none'; document.getElementById('authSignUp').style.display='block'; updateSignupRefNote(); }
 function showAuthSignin(){ document.getElementById('authSignIn').style.display='block'; document.getElementById('authSignUp').style.display='none'; }
 
 function applyAuthResult(data) {
@@ -21404,11 +21634,25 @@ async function signUp(){
     }
     if(!supabaseClient){ alert('Error'); return; }
     try {
-        const res = await supabaseClient.rpc('lessfun_signup', { p_username: username, p_password: password });
+        var refCode = '';
+        try { refCode = (localStorage.getItem('lessfun_referral_code') || '').trim(); } catch (e) {}
+        var rpcArgs = { p_username: username, p_password: password };
+        if (refCode) rpcArgs.p_ref = refCode;
+        var res = await supabaseClient.rpc('lessfun_signup', rpcArgs);
+        if (res.error && refCode) {
+            // Older database without the referral parameter: retry plain signup.
+            res = await supabaseClient.rpc('lessfun_signup', { p_username: username, p_password: password });
+        }
         const data = res.data;
         if (res.error) { alert(res.error.message || 'Could not create account'); return; }
         if (!data || !data.ok) { alert((data && data.error) || 'Could not create account'); return; }
+        var bonus = Number(data.referralBonus) || 0;
+        try { localStorage.removeItem('lessfun_referral_code'); } catch (e) {}
         applyAuthResult(data);
+        if (bonus > 0) {
+            updateSignupRefNote();
+            if (typeof showGameToast === 'function') showGameToast('Referral bonus +' + bonus + ' Coins!');
+        }
     } catch(e) {
         alert(e.message || 'Error');
     }
@@ -23271,6 +23515,10 @@ function renderWalletUI() {
     if (garageGuest) {
         garageGuest.style.display = (!currentUser || currentUser.type !== 'user') ? 'block' : 'none';
     }
+    if (document.getElementById('lbStreakCount')) {
+        renderLeaderboardStreak();
+        if (currentView === 'leaderboards' && hasPlayedAnyGame() && document.querySelector('#lbBody .lb-lock')) renderLeaderboards();
+    }
     applyGlobalCosmetics();
 }
 
@@ -23919,24 +24167,21 @@ async function awardCoins(seconds) {
     var messages = [];
     if (multiplier !== 1) messages.push(multiplier + '× Coins event');
     var today = dayKey();
+    var dailyKey = 'lessfun_daily_bonus_' + (wallet.username || 'guest');
+    var dailyDay = '';
+    try { dailyDay = localStorage.getItem(dailyKey) || ''; } catch (e) {}
 
-    if (wallet.lastPlayDay !== today) {
-        var previous = wallet.lastPlayDay;
-        var streak = 1;
-        if (previous) {
-            var gap = dayNumber(today) - dayNumber(previous);
-            streak = gap === 1 ? (wallet.streak || 0) + 1 : 1;
-        }
-        wallet.streak = streak;
-        wallet.lastPlayDay = today;
+    if (dailyDay !== today) {
+        markDailyPlay();
+        try { localStorage.setItem(dailyKey, today); } catch (e) {}
         bonus += DAILY_BONUS;
         messages.push('daily +' + DAILY_BONUS);
 
-        var streakBonus = STREAK_BONUSES[streak];
-        if (streakBonus && wallet.streakRewards.indexOf(streak) < 0) {
-            wallet.streakRewards.push(streak);
+        var streakBonus = STREAK_BONUSES[wallet.streak];
+        if (streakBonus && wallet.streakRewards.indexOf(wallet.streak) < 0) {
+            wallet.streakRewards.push(wallet.streak);
             bonus += streakBonus;
-            messages.push(streak + '-day streak +' + streakBonus);
+            messages.push(wallet.streak + '-day streak +' + streakBonus);
         }
     }
 
@@ -24929,7 +25174,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.918";
+const APP_VERSION = "LessFun Public Beta 27.3.919";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -25253,6 +25498,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
     renderRecentGames();
     try { if (window.LESSFUN_DEV_CITY) { cityModeSetting = true; } } catch (e) {}
     handleLaunchQuery();
+    captureReferralFromUrl();
     try { if (window.LESSFUN_DEV_CITY && !new URLSearchParams(location.search).get('game')) { openGame(1); } } catch (e) {}
     loadUser();
     if (!currentUser || currentUser.type !== 'user') {
