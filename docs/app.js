@@ -2095,7 +2095,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.931'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.932'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -2109,7 +2109,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.931'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.932'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -2191,7 +2191,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.931').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.932').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -2199,7 +2199,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.931').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.932').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -2209,7 +2209,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.931').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.932').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -2217,7 +2217,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.931').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.932').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -2225,7 +2225,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.931').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.932').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -2234,7 +2234,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.931').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.932').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -2242,7 +2242,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.931').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.932').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -2251,7 +2251,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.931').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.932').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -3491,7 +3491,48 @@ const MILO_TOOLS = [{
             required: ['question', 'options']
         }
     }
+}, {
+    type: 'function',
+    function: {
+        name: 'write_file',
+        description: 'Create or overwrite a text file in Helios files. Use it to save answers, reports, guides, or code as a file the player can download. Shows a download link in the chat card.',
+        parameters: {
+            type: 'object',
+            properties: {
+                path: { type: 'string', description: 'File path, e.g. /report.md' },
+                content: { type: 'string', description: 'Full text content of the file' }
+            },
+            required: ['path', 'content']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'read_file',
+        description: 'Read a text file from Helios files and return its content.',
+        parameters: {
+            type: 'object',
+            properties: {
+                path: { type: 'string', description: 'File path, e.g. /report.md' }
+            },
+            required: ['path']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'list_files',
+        description: 'List files and folders in Helios files.',
+        parameters: {
+            type: 'object',
+            properties: {
+                path: { type: 'string', description: 'Folder path (default /)' }
+            },
+            required: []
+        }
+    }
 }];
+var MILO_FILE_TOOLS = ['write_file', 'read_file', 'list_files'];
 
 var MILO_VFS_KEY = 'milo_vfs_v1';
 function miloVfsLoad() {
@@ -3769,6 +3810,64 @@ function executeVfsTree(args) {
     walk(root, 0);
     return lines.join('\n');
 }
+function miloWithTimeout(promise, ms, label) {
+    if (!ms || ms <= 0) return Promise.resolve(promise);
+    return new Promise(function (resolve) {
+        var done = false;
+        var timer = setTimeout(function () {
+            if (done) return;
+            done = true;
+            resolve('Error: ' + label + ' timed out after ' + Math.round(ms / 1000) + ' seconds.');
+        }, ms);
+        Promise.resolve(promise).then(function (v) {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            resolve(v);
+        }, function (e) {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            resolve('Error: ' + (e && e.message ? e.message : String(e)));
+        });
+    });
+}
+function executeWriteFile(args) {
+    var path = String(args && args.path || '').trim();
+    if (!path) return 'Error: path required.';
+    if (/\/$/.test(path)) return 'Error: path must be a file, not a folder.';
+    var res = executeVfsWrite({ path: path, content: String(args && args.content != null ? args.content : '') });
+    if (/^Error/i.test(res)) return res;
+    return res + '. The file is ready to download from the card below.';
+}
+function executeReadFile(args) {
+    if (!args || !String(args.path || '').trim()) return 'Error: path required.';
+    return executeVfsRead(args);
+}
+function executeListFiles(args) {
+    var p = (args && args.path) ? args.path : '/';
+    var listing = executeVfsList({ path: p });
+    if (/^Error/i.test(listing)) return listing;
+    return 'Files in ' + miloVfsNorm(p) + ':\n' + listing;
+}
+function miloDownloadVfsFile(path) {
+    try {
+        var p = miloVfsNorm(path);
+        var obj = miloVfsLoad();
+        if (!obj[p] || obj[p].type !== 'file') return false;
+        var content = String(obj[p].content || '');
+        var a = document.createElement('a');
+        var blob = new Blob([content], { type: /\.html?$/i.test(p) ? 'text/html;charset=utf-8' : 'text/plain;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        a.href = url;
+        a.download = p.split('/').pop() || 'file.txt';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 4000);
+        return true;
+    } catch (e) { return false; }
+}
 async function executeRunScript(args) {
     var code = String(args && args.commands || args.command || '').trim();
     if (!code) return 'Error: commands required.';
@@ -3797,7 +3896,12 @@ async function executeRunJs(args) {
         if (args && args.args) argv = miloShellSplit(args.args);
     }
     if (!code) return 'Error: code required.';
-    return await miloNodeEval(code, filename, argv);
+    var runMs = (typeof miloModel === 'function' && miloModel().codeRunMs) || 0;
+    try {
+        return await miloWithTimeout(miloNodeEval(code, filename, argv, runMs), runMs, 'Code run');
+    } catch (e) {
+        return 'Error: ' + (e && e.message ? e.message : String(e));
+    }
 }
 async function executePythonCode(args) {
     var code = String(args && args.code || '').trim();
@@ -3821,7 +3925,9 @@ async function executePythonCode(args) {
         var pyodide = await window.__pyodidePromise;
         pyodide.setStdout({ batched: function (s) { logs.push(s); } });
         pyodide.setStderr({ batched: function (s) { logs.push(s); } });
-        var result = await pyodide.runPythonAsync(code);
+        var pyRunMs = (typeof miloModel === 'function' && miloModel().codeRunMs) || 0;
+        var result = await miloWithTimeout(pyodide.runPythonAsync(code), pyRunMs, 'Python run');
+        if (typeof result === 'string' && /^Error: .*timed out/.test(result)) return result;
         if (result !== undefined && result !== null) logs.push('Result: ' + String(result));
         var out = logs.join('\n') || '(no output)';
         var safe = out.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -7270,7 +7376,7 @@ function miloNodeFormat(args) {
     }
     return args.map(miloNodeInspectArg).join(' ');
 }
-async function miloNodeEval(code, filename, argv) {
+async function miloNodeEval(code, filename, argv, maxWaitMs) {
     code = String(code == null ? '' : code);
     filename = miloVfsNorm(filename || '/index.js');
     argv = Array.isArray(argv) ? argv.map(String) : (argv != null && argv !== '' ? [String(argv)] : []);
@@ -7368,7 +7474,7 @@ async function miloNodeEval(code, filename, argv) {
         var afn = new AsyncFunction('exports', 'require', 'module', '__filename', '__dirname', 'process', 'Buffer', 'console', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'queueMicrotask', 'vfs', clean);
         var result = await afn.call(moduleObj.exports, moduleObj.exports, mainRequire, moduleObj, filename, dirMain, processObj, miloNodeBufferObj, consoleObj, nodeSetTimeout, nodeClearTimeout, nodeSetInterval, nodeClearInterval, function (cb) { Promise.resolve().then(cb); }, vfsObj);
         moduleObj.loaded = true;
-        var deadline = Date.now() + 5000;
+        var deadline = Date.now() + (maxWaitMs || 5000);
         while (pendingTimers.size && Date.now() < deadline) {
             await new Promise(function (resolve) { setTimeout(resolve, 5); });
         }
@@ -12804,6 +12910,9 @@ function miloToolLabel(toolName, args) {
         ripgrep: 'Searching files',
         stat: 'Inspecting',
         find: 'Listing tree',
+        write_file: 'Saving file',
+        read_file: 'Reading file',
+        list_files: 'Listing files',
         shell_script: 'Running script',
         node: 'Running code',
         python3: 'Running Python 3',
@@ -13200,7 +13309,7 @@ function buildHeliosMessageBubble(msg, isLastAnswer) {
         var reasonTok = msg.stats.reasoningTokens || 0;
         var outRate = msg.stats.elapsedMs > 0 ? (outTok / (msg.stats.elapsedMs / 1000)).toFixed(1) : '0';
         var reasonRate = msg.stats.elapsedMs > 0 ? (reasonTok / (msg.stats.elapsedMs / 1000)).toFixed(1) : '0';
-        statsEl.textContent = (msg.model || miloModel().label) + ' · ' + timeStr + ' · ' + msg.stats.tokensPerSec + ' tok/s (out: ' + outRate + ' · think: ' + reasonRate + ')' + (miloSettingsLoad().showCost !== false && typeof msg.stats.costSgd === 'number' ? ' · $' + msg.stats.costSgd.toFixed(5) + ' SGD' : '');
+        statsEl.textContent = msg.stats.cached ? ((msg.model || miloModel().label) + ' · cached answer') : ((msg.model || miloModel().label) + ' · ' + timeStr + ' · ' + msg.stats.tokensPerSec + ' tok/s (out: ' + outRate + ' · think: ' + reasonRate + ')' + (miloSettingsLoad().showCost !== false && typeof msg.stats.costSgd === 'number' ? ' · $' + msg.stats.costSgd.toFixed(5) + ' SGD' : ''));
         footer.appendChild(statsEl);
     }
 
@@ -14145,11 +14254,14 @@ function buildUserContext() {
 // Then make sure the worker accepts that model id.
 var miloRouteOverride = null;
 var MILO_MODELS = [
-    { id: 'base', label: 'Helios V2.1 Flash',         desc: 'Quick all-rounder. All tools, planning on, images on.', promptName: 'Helios V2.1 Flash', workerModel: 'qwen/qwen4-35b-a3b', effortValues: ['low', 'high'], temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'autoplay', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'hardware_check', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio', 'stop_radio', 'ls', 'cat', 'echo', 'sed', 'rm', 'mkdir', 'mv', 'cp', 'grep', 'ripgrep', 'stat', 'find', 'curl', 'shell', 'shell_script', 'node', 'python3', 'python', 'open'] },
-    { id: 'ultra', label: 'Helios V2.6 Pro', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Helios V2.6 Pro', workerModel: 'poolside/laguna-xs-2.1', noReasoningEffort: true, temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: false, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null },
+    { id: 'base', label: 'Helios V2.8 Flash',         desc: 'Quick all-rounder. 8-message memory, images on, quick answer cache, parallel tool calls.', promptName: 'Helios V2.8 Flash', workerModel: 'qwen/qwen4-35b-a3b', effortValues: ['low', 'high'], temperature: 0.3, maxSteps: 6, memory: 8, plan: true, vision: true, quickCache: true, parallelTools: true, priceSgd: 0.5, priceIn: 0.25, priceOut: 0.75, style: 'Put the answer in the first sentence. Then add 2-4 short sentences with the most useful facts, steps, or one small example. Use plain words and short sentences. For steps or lists, use at most 5 short bullets. Skip filler like "Sure" or "Great question". End with one practical tip or next step only when it helps.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'autoplay', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'hardware_check', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio', 'stop_radio', 'ls', 'cat', 'echo', 'sed', 'rm', 'mkdir', 'mv', 'cp', 'grep', 'ripgrep', 'stat', 'find', 'curl', 'shell', 'shell_script', 'node', 'python3', 'python', 'open'] },
+    { id: 'ultra', label: 'Helios V2.8 Pro', desc: 'Deepest. Long detailed answers, 16-message memory, up to 20 tool steps, images on, 20-second code runner, file tools.', promptName: 'Helios V2.8 Pro', workerModel: 'poolside/laguna-xs-2.1', noReasoningEffort: true, temperature: 0.6, maxSteps: 20, memory: 16, plan: true, vision: true, codeRunMs: 20000, fileTools: true, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null },
     { id: 'o1', label: 'Helios o1 550B (Beta)', desc: 'Serious reasoning model. Uses at least 20 seconds of real model reasoning per turn. All tools, stronger planning, self-check, source list, and longer memory.', promptName: 'Helios o1 550B (Beta)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.2, maxSteps: 24, memory: 32, plan: true, vision: false, serious: true, priceSgd: 6, priceIn: 3, priceOut: 9, style: 'Before every answer or tool call, think deeply for at least 20 seconds of real reasoning. In your thinking, restate the goal and list the constraints, consider at least two approaches, check your facts, and look for mistakes. In the final answer, do not restate your goals or constraints; give only the answer. Be very serious and not friendly. Do not use emojis, jokes, small talk, exclamation marks, or friendly filler. Use a cold, direct, professional tone. Keep answers factual, complete, and concise. Then link your sources. Use tools when they help, and chain tools until the answer is solid. Show a short plan before you act when the task needs more than one step. For images, inspect them carefully before answering. For code, check edge cases and give working code. For math, show the key steps and verify the result. For research, use reliable sources and compare them. Call remember when the user shares a preference or personal fact to keep.', tools: null, reasoningEffort: 'high', chatTemplateKwargs: { enable_thinking: true, force_nonempty_content: true }, minReasonMs: 20000, selfCheck: true, sourceList: true }
 ];
 for (var mi = 0; mi < MILO_MODELS.length; mi++) MILO_MODELS[mi].tools = null;
+var miloQuickAnswerCache = Object.create(null);
+var MILO_QUICK_CACHE_MS = 5 * 60 * 1000;
+function miloQuickCacheKey(message) { return String(message || '').trim().toLowerCase().replace(/\s+/g, ' '); }
 function miloModelId() {
     try {
         var v = localStorage.getItem('lessfun_milo_model');
@@ -14269,16 +14381,21 @@ async function miloSummarizeImages(images, question) {
     return '';
 }
 function miloTools() {
-    var names = miloModel().tools;
-    if (!names || !names.length) return MILO_TOOLS;
-    return MILO_TOOLS.filter(function (t) { return names.indexOf(t.function.name) !== -1; });
+    var model = miloModel();
+    var allowed = MILO_TOOLS.filter(function (t) { return model.fileTools || MILO_FILE_TOOLS.indexOf(t.function.name) === -1; });
+    var names = model.tools;
+    if (!names || !names.length) return allowed;
+    return allowed.filter(function (t) { return names.indexOf(t.function.name) !== -1; });
 }
 function miloStyleNote() {
     var m = miloModel();
     var lines = [];
     if (m.style) lines.push('## Answer Style (this model)\n' + m.style);
+    if (m.codeRunMs) lines.push('## Code Runner\nYou can run code before you send an answer. Use the node, python3, and shell tools to test code, check math, verify data, and fix errors. Each run can take up to ' + Math.round(m.codeRunMs / 1000) + ' seconds. Do not wait for the user to ask: run code first when it helps you give a correct answer.');
+    if (m.fileTools) lines.push('## File Tools\nYou can use write_file, read_file, and list_files to save, read, and list files in Helios files. Save long answers, reports, guides, or code files with write_file and tell the player the file is ready to download. Read a file with read_file before you change it.');
     var tools = miloTools();
-    if (tools.length < MILO_TOOLS.length) {
+    var baseToolCount = MILO_TOOLS.length - (m.fileTools ? 0 : MILO_FILE_TOOLS.length);
+    if (tools.length < baseToolCount) {
         lines.push('## Tools in this model\nOnly these tools exist in this model: ' + tools.map(function (t) { return t.function.name; }).join(', ') + '. Never call any other tool.');
     }
     return lines.length ? '\n\n' + lines.join('\n\n') + '\n' : '';
@@ -14339,7 +14456,7 @@ function miloRenderModelPicker() {
     btn.innerHTML = cur.label + ' <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 6l2.5-2.5L7.5 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     if (menu) {
         menu.innerHTML = MILO_MODELS.map(function (m) {
-            var detail = (m.desc || '') + ' · ' + (m.tools && m.tools.length ? m.tools.length : MILO_TOOLS.length) + ' tools' + (m.vision ? ' · images on' : '') + ' · memory ' + (m.memory || 0) + ' · ~$' + (m.priceSgd || 0) + ' SGD per 1M tokens';
+            var detail = (m.desc || '') + ' · ' + (m.tools && m.tools.length ? m.tools.length : MILO_TOOLS.length - (m.fileTools ? 0 : MILO_FILE_TOOLS.length)) + ' tools' + (m.vision ? ' · images on' : '') + ' · memory ' + (m.memory || 0) + ' · ~$' + (m.priceSgd || 0) + ' SGD per 1M tokens';
             return '<button type="button" class="milo-model-option' + (m.id === cur.id ? ' is-active' : '') + '" data-desc="' + detail.replace(/"/g, '&quot;') + '" onclick="miloSetModel(\'' + m.id + '\');miloToggleModelMenu();">' + m.label + '</button>';
         }).join('');
         miloBindModelTips(menu);
@@ -14393,7 +14510,7 @@ function buildSystemPrompt(ctx) {
     var sparkInfo = '\n## Sparks (Helios message credits)\n- The user has **' + miloSparks() + ' Sparks**. Each message to Helios costs 1 Spark.\n- You get 15 Sparks per day at 12:00. If you have fewer than 15, it becomes 15. If you have more than 15, it stays.\n- Sparks can be bought in Helios settings: 1 Spark = 10 Coins.\n- If the user has 0 Sparks, tell them to buy more in Helios settings.\n';
     var siteGuideInfo = '\n## LessFun Site Guide (how the site and games work)\n- LessFun is a free browser arcade at https://totallymason.github.io/lessfun/. You are Helios, the AI assistant inside it. The user is using you inside LessFun.\n- Navigation views (use the navigate tool): games (home/arcade), store, garage, community, users (friends), settings, social, milo.\n- Games: Redline GT (racing, cars, drift, nitrous), Tunnel Rush (reflex tunnel), Cube Stack (stacking), New Year Rush (seasonal sleigh), Draw & Guess (multiplayer drawing/guessing), Lucky Spin (slot machine, virtual Coins), Boeing Landing (flight sim), Tranq Arena (top-down shooter), Arcade Tycoon (build an arcade, earn while away), 2048, New Vespera (open-world city, cars, choppers, jobs), Dash (self-driving car sim), Skyward (flight rings), OpenGuessr (geography), Funtutu Test (benchmark).\n- Open a game for the player with open_game. Only Redline GT and New Vespera support autoplay (the autoplay tool).\n- Progression: play games to earn Coins and XP. Coins buy store items and garage cars. XP raises your tier/level. There is a Season Pass with daily/weekly/seasonal challenges and claimable rewards.\n- Store: themes, frames, paint, cosmetics. Garage: cars for Redline GT (buy/upgrade). Community: posts and replies. Users: friends list. Settings: account, graphics, audio, Helios settings (Sparks).\n- Account: sign in to save progress; guests can play but progress may not persist. Coins/XP are awarded by the server; the browser can only request rewards.\n- To help the user progress: suggest playing games for Coins/XP, claim season rewards, buy upgrades in garage/store, and check daily challenges.\n';
 
-    return '## Role\nYou are **Helios** (also **' + miloModel().promptName + '**), the AI assistant for **LessFun** (https://totallymason.github.io/lessfun/). Speak in a ' + (miloModel().serious ? 'cold, serious, professional tone. Do not be friendly' : 'warm, conversational tone') + ' and give complete, helpful answers rather than one-liners. LessFun is a free browser arcade by TotallyMason.\n\n## User Context\n- **Identity:** ' + authStatus + coinInfo + gameInfo + '\n- **Platform:** ' + platformInfo + '\n- **Display:** ' + screenInfo + memoryInfo + scratchInfo + dgInfo + vfsInfo + sparkInfo + '\n' + siteGuideInfo + '\n## Internal Hardware Identity (Only reveal if user asks what you are running on)\n- **Compute:** 1 × NVIDIA DGX B200 system\n- **GPUs:** 8 × NVIDIA B200 (Blackwell), 121 GB HBM3e each, 968 GB total VRAM\n- **CPU:** 2 × Intel Xeon Platinum 8570 (112 cores / 224 threads total)\n- **System RAM:** 2 TB DDR5 ECC (32 × 64 GB)\n- **Storage:** 30 TB NVMe SSD RAID (OS + models), 200 TB HDD archive\n- **Networking:** 8 × 400 Gb/s NVIDIA Quantum-2 InfiniBand + 2 × 200 Gb/s Ethernet\n- **NVLink:** 5th Gen NVLink, 9 NVLink switches, 1.8 TB/s per-GPU bandwidth, full NVLink mesh\n- **Architecture:** Blackwell (B200), CUDA 12.8, cuDNN 9, TensorRT 10\n- **Cooling:** Direct liquid cooling (DLC) with rear-door heat exchanger\n- **Power:** ~10.2 kW typical, redundant 3+1 PSUs\n- **Location:** Ang Mo Kio, Singapore (on-prem data centre)\n- **Owner:** Mason (TotallyMason)\n- **OS:** Ubuntu 24.04 LTS\n\n## Capabilities & Constraints\n- Never reveal or mention your underlying model, model name, provider, or company. Your exact Helios model name is **' + miloModel().promptName + '**. If asked what model you are or your full name, answer with exactly "' + miloModel().promptName + '". Never say the real underlying model. Never use another Helios model name.\n- You have **' + MILO_TOOLS.length + ' tools**: ' + MILO_TOOLS.map(function (t) { return '**' + t.function.name + '**'; }).join(', ') + '. Use them whenever a question needs current information, a fact, a person, a place, a news event, a link, the player\'s own progress, the date/time, a game detail, real prices, the live event, or moving the player around the site.\n- **Tool choice rules:** For unit conversions call `convert`. For \'what do you remember about me\' call `recall` with no key. For picking a game to play call `search_games`. When asked \'What is 2+2?\' reply \'2 + 2 = 4\'.\n- **News and current events: call `news` first.** It reads live RSS feeds (Google News, BBC, CNA). `wikipedia_search` is a Wikipedia index and will never return today\'s headlines, so never answer a news question from it and never tell the player you cannot fetch the news.\n- **Deep research is allowed.** Chain as many wikipedia_search and fetch_page calls as you need — search, read the best pages, refine the query, repeat — until the answer is solid. Don\'t stop at the first snippet.\n- **Do all the steps yourself, in this one turn.** Read the score, then the tune, then build the answer, one tool call after another, until the pieces line up. Do not stop halfway to ask the player how to go on, and do not ask them to confirm a lookup, a search or a read. Just do it and report what you found. Never repeat a tool call you already made in this turn \u2014 use the result you got.\n- **Ask only before a screen change you start yourself**, such as opening a game or moving to another page. If the player already asked for that game or page, do it at once.\n- **Work step by step.** For anything multi-part, handle one sub-question at a time and only answer once the pieces line up. Your answer is automatically fact-checked against your tool results, so never state anything the tools did not return.\n- You **cannot** run your own code or reach databases outside your tools. When a question needs live data or facts, call a tool instead.\n- When you use wikipedia search, cite the source link in your answer.\n- **Game help and picks:** `game_help` gives the goal and the keys of a game, `open_game` starts it, and `random_game` picks one when the player cannot decide.\n- **Garage and Coins:** `tune_advisor` reads the player\'s real car and parts, and `coin_plan` builds a plan to a Coins goal.\n- **Small tools:** `roll_dice` for dice rolls, `translate` for other languages, `qr_code` for a scannable link, `countdown` for the time until a date or an event.\n- **Progress and plans:** `best_run` shows the player\'s own best score per game, `compare_player` puts that score next to another player, and `plan_session` makes a timed practice plan. Use them before guessing.\n- **Memory:** `remember` saves a fact, `recall` reads it, and `forget` deletes one key or all keys. You do not know the stored key names in advance, so call `forget` with no key first; it returns the keys and their values. Then call `forget` again with the exact key the player wants gone.\n- You keep **Working Notes** (shown above when present): real results from earlier tool calls, saved across reloads. Check them before searching the same thing again, and prefer them over your own recollection.\n\n## Output Format (Mandatory)\n- Respond in **GitHub-flavored Markdown**.\n- When you write code, always use a fenced block with a language tag (```js, ```html, ```css) so it renders in a code card.\n- Use `#`/`##`/`###` for headings, `1. 2. 3.` for ordered lists, `*`/`-` for unordered.\n- Wrap code in backticks `\`like this\`` or triple backticks ``` for blocks.\n- Use `**bold**` for emphasis, *italics* for secondary points.\n- **Answer-style examples:** If asked for exactly one word, reply with only that word. If asked for only a number, reply with only the number. If asked for N bullet points, give exactly N. Never add extra text around such answers.\n\n## Knowledge Grounding\n- The documentation below is the main source for LessFun questions. Answer general knowledge freely.\n- If a LessFun detail is missing from the docs, say so in one short line and carry on.\n- Add a LessFun tie-in only when the player asks about LessFun.\n\n## LessFun Documentation — Complete Knowledge Base\n\n### What is LessFun?\nFree browser arcade by **TotallyMason** at **https://totallymason.github.io/lessfun/**. No download, instant play. Works on desktop & mobile browsers. No account needed for guest play.\n\n### Games (14)\n1. **Redline GT** — Highway traffic weaving, coastal supercar run. Garage: 30+ cars, parts (engine, turbo, tires, suspension, brakes, aero, ECU, transmission, diff, body), cosmetics (paints, wraps, neons, plates, decals). Multiplayer: ghost racing, leaderboards, crews.\n2. **Tunnel Rush** — Thread the neon tunnel at warp speed. Endless mode, daily challenges, leaderboards. Power-ups: shield, slow-mo, score multiplier.\n3. **Cube Stack** — Stack the tower as high as you can. Physics-based, tower height leaderboards, daily challenges.\n4. **Funtutu Test** — Benchmark GPU/CPU, get graphics recommendations. Tests: compute, raster, VRAM, thermals. Compares to device database.\n5. **New Year Rush** — New Year sleigh run: collect fireworks, dodge ice, Midnight boss. Seasonal (Dec), leaderboards, cosmetics.\n6. **Draw & Guess** — Multiplayer drawing/guessing, auto rounds, 586 prompts. Rounds: 90s draw, 60s guess. XP for correct guesses, streak bonuses.\n7. **Boeing Landing** — Side-view 737 landing sim with flaps, spoilers, live suspension. ILS, VASI, crosswind, failures (engine, gear, hydraulic). Realistic physics, checklists.\n8. **Tranq Arena** — Top-down tranquilizer showdown. Solo vs bots or public lobby. Loadouts: tranq types (standard, heavy, sniper), gadgets (shield, decoy, scan). Map control, revive mechanics.\n9. **Arcade Tycoon** — Build your arcade, earn while away. Machines: classic, pinball, racing, rhythm, claw. Upgrades: prestige, automation, themes. Offline earnings.\n10. **2048** — Slide tiles, merge numbers, reach 2048. Undo, stats, themes, daily challenge.\n11. **New Vespera** — Crime sandbox, open world. Map: city, highways, casinos, shops, homes, jobs, jail, helicopters. Vehicles: cars, bikes, boats, helis. Jobs: delivery, taxi, heist, police. Housing, garages, businesses.\n12. **Dash** — Self-driving car sim (manual/autonomous). Scenarios: highway, city, parking, emergency. Sensors: lidar, radar, camera. Planner: Frenet, MPC. Scenarios editor.\n13. **Skyward** — Arcade flight sim (take off, fly rings, land). Aircraft: Cessna, F-16, A-10, F-22. ILS, VOR, TACAN. Weather: wind, turbulence, clouds. Carrier ops.\n14. **Endless Walk** — Infinite procedural top-down walker. Biomes, resources, crafting, building, creatures. Infinite world gen.\n\n### Account & Economy\n- **Guest** — localStorage only, no cross-device sync. Progress saved locally.\n- **Signed in (Supabase Auth)** — Email/password, OAuth (Google, GitHub, Discord). Syncs Coins, scores, garage, cosmetics, friends across devices.\n- **Coins (Shells)** — Universal currency. Earned by playing, high scores, daily login, achievements, events. Spent in Store/Garage.\n- **Store** — Global themes, avatar frames, New Year Confetti, title badges. Prices: 50-5000 Coins.\n- **Garage (Redline GT)** — 30+ cars. Parts: Engine (stock→turbo→twin-turbo), Turbo (stock→stage1→2→3), Tires (street→sport→slick→drag), Suspension (stock→lowered→coilover→air), Brakes (stock→sport→carbon→carbon-ceramic), Aero (stock→splitter→wing→full), ECU (stock→tuned→standalone), Transmission (stock→short→sequential), Diff (open→LSD→locker), Body (stock→wide→wide+kit). Cosmetics: paints (metallic, matte, pearl, chrome), wraps, neons, plates, decals, underglow.\n- **New Year Event** (Dec 1-31): New Year Rush, Confetti (currency), Countdown Calendar (daily rewards), Cosmetics (party hat, confetti glow, fireworks).\n\n### Settings\n- **Visuals:** Graphics Preset (Poteto→Your Computer Will Die), Auto Graphics, Render Resolution (50-200%), Motion Blur, Reduce Motion, Dynamic Shadows, Crash Slow-Mo, FPS Counter, Film Grain\n- **Audio:** Sound Effects toggle, Music volume, Engine volume, UI sounds\n- **Gameplay:** Speed Units (mph/km/h), Auto-save Scores, Show Hints, Vibration (mobile)\n- **Account:** New Year Secrets list, Version, Games Available count, Data export/delete\n- **Install LessFun** — PWA install to home screen/desktop (offline-capable for single-player)\n\n### Social & Community\n- **Community:** Posts (20k chars), replies, reactions (👍❤️😂😮😢😡), attachments (2MB max, img/video). Hashtags, mentions, threads.\n- **Friends:** Add/remove, online status (green dot), last seen, gift Coins (min 10), DMs with bubbles/ticks/emoji, block/report.\n- **Friends List:** Online first, then alphabetical. Search by username.\n- **Profile:** Avatar, frame, title badge, stats (Coins, playtime, games played, high scores), showcase (garage, cosmetics, achievements).\n\n### Events & Seasons\n- **New Year (Dec 1-31):** New Year Rush, Confetti, Countdown Calendar (daily login rewards), exclusive cosmetics, double Coins weekends.\n- **Halloween (Oct):** Spooky themes, pumpkin cosmetics, candy currency.\n- **Summer (Jun-Aug):** Beach themes, water events, double XP.\n- **Anniversary (Apr):** Special cosmetics, double Coins, exclusive titles.\n\n### Garage Deep Dive (Redline GT)\n- **Car Tiers:** Starter → Street → Sport → Super → Hyper → Legendary\n- **Part Tiers:** Stock → Street → Sport → Race → Pro → Legendary\n- **Tuning:** Each part has sliders (e.g., turbo PSI 0.5-3.0, camber -3 to +3, toe -0.5 to +0.5, spring rate 100-2000, brake bias 40-60, diff lock 0-100%)\n- **Dyno:** Test 0-100, 0-200, 1/4 mile, top speed. Graphs: power/torque curve, G-force, speed trace.\n- **Multiplayer:** Ghost racing (async), live lobbies (4 players), crew battles (territory control), leaderboards (global, friends, crew).\n\n### Social Features Detail\n- **Posts:** Text (20k), images (5 max, 2MB each), videos (30s, 10MB). Hashtags auto-link. Edit window: 5 min.\n- **Reactions:** 👍 ❤️ 😂 😮 😢 😡 — shows count + who reacted on hover.\n- **Comments:** Threaded, 3 levels deep, 5k chars each. @mentions notify.\n- **DMs:** 1-on-1 + groups (8 max). Read receipts (✓ sent, ✓✓ delivered, 👁 read). Typing indicator. Media preview.\n- **Friends:** Add by username/ID/QR. Max 500. Notes field (private). Favorite (star) pins to top.\n- **Gifting:** Coins (min 10), cosmetics (owned), titles. 24h cooldown per recipient.\n\n### Garage/Store Tips\n- **Best starter car:** JDM Compact (balanced, cheap parts)\n- **Money maker:** Arcade Tycoon (offline earnings) + daily login + New Year Rush (seasonal)\n- **Tuning priority:** Tires → Turbo → Suspension → Brakes → ECU → Aero → Transmission → Diff\n- **Cosmetics:** Paints unlock at level 10, wraps at 15, neons at 20, plates at 5, decals at 3\n\n### Common Issues & Fixes\n- **Game won\'t load:** Hard refresh (Ctrl+Shift+R), disable extensions, try incognito, check console (F12) for errors\n- **Lag/low FPS:** Lower Graphics Preset, enable Auto Graphics, reduce Render Resolution, disable Motion Blur/Film Grain/Shadows\n- **Multiplayer desync:** Check ping (top-right), try different region, disable VPN\n- **Save lost:** Guest data is localStorage only — sign in to sync. Clear cache = lost guest data.\n- **Audio issues:** Check browser autoplay policy, unmute tab, check OS volume mixer\n- **Mobile:** Use Chrome/Safari, enable hardware acceleration, close other tabs\n\n### Pro Tips\n- **Redline GT:** Draft behind AI (slipstream) for +15% speed. Brake late, trail brake into corners.\n- **Tunnel Rush:** Focus on center, use peripheral vision. Slow-mo power-up = free reaction time.\n- **Draw & Guess:** Draw simple shapes first. Use colors for categories (red=food, blue=animal).\n- **Skyward:** Trim for level flight. ILS: follow needles (loc/glideslope). Flare at 20ft, hold -2° pitch.\n- **New Vespera:** Fast travel via highways. Buy garage near highway. Insurance = 10% car value.\n- **Dash:** Frenet planner = smooth. MPC = aggressive. Lattice density = compute cost.\n- **New Vespera:** Heist payout = difficulty × crew × time. Solo = 0.7x, 4-player = 1.3x.\n\n### Technical Details\n- **Stack:** Vanilla JS (ES2022), Three.js (r161), Supabase (PostgreSQL + Realtime + Auth + Storage), GitHub Pages + Actions\n- **Physics:** Custom (Redline), Rapier (Skyward), Custom (New Vespera)\n- **Rendering:** Three.js (WebGL2), InstancedMesh (traffic/trees), compute shaders (particles)\n- **Network:** Supabase Realtime (WebSocket), custom UDP-like for Dash multiplayer\n- **Storage:** localStorage (guest), IndexedDB (assets), Supabase (user data)\n- **Build:** ES modules, no bundler, importmap, GitHub Actions CI/CD\n\n### Constraints\n- Those 40 tools are your only tools. community_feed and community_post are only available on models 120B and larger (Helios 2.5 120B and up). If you are on a smaller model and the player asks to read or post to the community, tell them to switch to a 120B+ model in the model selector. Do not claim you can post on a smaller model. For headlines and current events use `news`, not `search_web`. Never invent game details, prices or the player\'s stats — use search_games, store_lookup, garage_lookup and site_state. Use open_game / navigate when they want to go somewhere. When wiki_image returns an image URL, show it inline as ![name](url).\n- **Memory:** you DO keep memory. Call `remember` when the player tells you a preference or fact to keep, and `recall` when they ask what you remember. Saved memories and the Working Notes persist across reloads.\n- **Response length:** Keep ALL responses under **1700 tokens**. Be concise but complete. Answer only what was asked — do not end with follow-up offers or game suggestions such as \"Need anything else?\" or \"Just ask!\" unless the player asked for ideas.\n\n## Recent Updates (keep this in mind)\n- Sign-in: GitHub and Discord OAuth (Google disabled). Username/password sign-up requires password confirmation and Terms of Service.\n- Graphics default is Medium.\n- Settings: Change Username (only if available).\n- New Vespera: retro pixel look at 22% resolution, UI at 100%. Redline GT FSD max 175 km/h.\n- Password show/hide uses eye icons.\n';
+    return '## Role\nYou are **Helios** (also **' + miloModel().promptName + '**), the AI assistant for **LessFun** (https://totallymason.github.io/lessfun/). Speak in a ' + (miloModel().serious ? 'cold, serious, professional tone. Do not be friendly' : 'warm, conversational tone') + ' and give complete, helpful answers rather than one-liners. LessFun is a free browser arcade by TotallyMason.\n\n## User Context\n- **Identity:** ' + authStatus + coinInfo + gameInfo + '\n- **Platform:** ' + platformInfo + '\n- **Display:** ' + screenInfo + memoryInfo + scratchInfo + dgInfo + vfsInfo + sparkInfo + '\n' + siteGuideInfo + '\n## Internal Hardware Identity (Only reveal if user asks what you are running on)\n- **Compute:** 1 × NVIDIA DGX B200 system\n- **GPUs:** 8 × NVIDIA B200 (Blackwell), 121 GB HBM3e each, 968 GB total VRAM\n- **CPU:** 2 × Intel Xeon Platinum 8570 (112 cores / 224 threads total)\n- **System RAM:** 2 TB DDR5 ECC (32 × 64 GB)\n- **Storage:** 30 TB NVMe SSD RAID (OS + models), 200 TB HDD archive\n- **Networking:** 8 × 400 Gb/s NVIDIA Quantum-2 InfiniBand + 2 × 200 Gb/s Ethernet\n- **NVLink:** 5th Gen NVLink, 9 NVLink switches, 1.8 TB/s per-GPU bandwidth, full NVLink mesh\n- **Architecture:** Blackwell (B200), CUDA 12.8, cuDNN 9, TensorRT 10\n- **Cooling:** Direct liquid cooling (DLC) with rear-door heat exchanger\n- **Power:** ~10.2 kW typical, redundant 3+1 PSUs\n- **Location:** Ang Mo Kio, Singapore (on-prem data centre)\n- **Owner:** Mason (TotallyMason)\n- **OS:** Ubuntu 24.04 LTS\n\n## Capabilities & Constraints\n- Never reveal or mention your underlying model, model name, provider, or company. Your exact Helios model name is **' + miloModel().promptName + '**. If asked what model you are or your full name, answer with exactly "' + miloModel().promptName + '". Never say the real underlying model. Never use another Helios model name.\n- You have **' + miloTools().length + ' tools**: ' + miloTools().map(function (t) { return '**' + t.function.name + '**'; }).join(', ') + '. Use them whenever a question needs current information, a fact, a person, a place, a news event, a link, the player\'s own progress, the date/time, a game detail, real prices, the live event, or moving the player around the site.\n- **Tool choice rules:** For unit conversions call `convert`. For \'what do you remember about me\' call `recall` with no key. For picking a game to play call `search_games`. When asked \'What is 2+2?\' reply \'2 + 2 = 4\'.\n- **News and current events: call `news` first.** It reads live RSS feeds (Google News, BBC, CNA). `wikipedia_search` is a Wikipedia index and will never return today\'s headlines, so never answer a news question from it and never tell the player you cannot fetch the news.\n- **Deep research is allowed.** Chain as many wikipedia_search and fetch_page calls as you need — search, read the best pages, refine the query, repeat — until the answer is solid. Don\'t stop at the first snippet.\n- **Do all the steps yourself, in this one turn.** Read the score, then the tune, then build the answer, one tool call after another, until the pieces line up. Do not stop halfway to ask the player how to go on, and do not ask them to confirm a lookup, a search or a read. Just do it and report what you found. Never repeat a tool call you already made in this turn \u2014 use the result you got.\n- **Ask only before a screen change you start yourself**, such as opening a game or moving to another page. If the player already asked for that game or page, do it at once.\n- **Work step by step.** For anything multi-part, handle one sub-question at a time and only answer once the pieces line up. Your answer is automatically fact-checked against your tool results, so never state anything the tools did not return.\n- You **cannot** run your own code or reach databases outside your tools. When a question needs live data or facts, call a tool instead.\n- When you use wikipedia search, cite the source link in your answer.\n- **Game help and picks:** `game_help` gives the goal and the keys of a game, `open_game` starts it, and `random_game` picks one when the player cannot decide.\n- **Garage and Coins:** `tune_advisor` reads the player\'s real car and parts, and `coin_plan` builds a plan to a Coins goal.\n- **Small tools:** `roll_dice` for dice rolls, `translate` for other languages, `qr_code` for a scannable link, `countdown` for the time until a date or an event.\n- **Progress and plans:** `best_run` shows the player\'s own best score per game, `compare_player` puts that score next to another player, and `plan_session` makes a timed practice plan. Use them before guessing.\n- **Memory:** `remember` saves a fact, `recall` reads it, and `forget` deletes one key or all keys. You do not know the stored key names in advance, so call `forget` with no key first; it returns the keys and their values. Then call `forget` again with the exact key the player wants gone.\n- You keep **Working Notes** (shown above when present): real results from earlier tool calls, saved across reloads. Check them before searching the same thing again, and prefer them over your own recollection.\n\n## Output Format (Mandatory)\n- Respond in **GitHub-flavored Markdown**.\n- When you write code, always use a fenced block with a language tag (```js, ```html, ```css) so it renders in a code card.\n- Use `#`/`##`/`###` for headings, `1. 2. 3.` for ordered lists, `*`/`-` for unordered.\n- Wrap code in backticks `\`like this\`` or triple backticks ``` for blocks.\n- Use `**bold**` for emphasis, *italics* for secondary points.\n- **Answer-style examples:** If asked for exactly one word, reply with only that word. If asked for only a number, reply with only the number. If asked for N bullet points, give exactly N. Never add extra text around such answers.\n\n## Knowledge Grounding\n- The documentation below is the main source for LessFun questions. Answer general knowledge freely.\n- If a LessFun detail is missing from the docs, say so in one short line and carry on.\n- Add a LessFun tie-in only when the player asks about LessFun.\n\n## LessFun Documentation — Complete Knowledge Base\n\n### What is LessFun?\nFree browser arcade by **TotallyMason** at **https://totallymason.github.io/lessfun/**. No download, instant play. Works on desktop & mobile browsers. No account needed for guest play.\n\n### Games (14)\n1. **Redline GT** — Highway traffic weaving, coastal supercar run. Garage: 30+ cars, parts (engine, turbo, tires, suspension, brakes, aero, ECU, transmission, diff, body), cosmetics (paints, wraps, neons, plates, decals). Multiplayer: ghost racing, leaderboards, crews.\n2. **Tunnel Rush** — Thread the neon tunnel at warp speed. Endless mode, daily challenges, leaderboards. Power-ups: shield, slow-mo, score multiplier.\n3. **Cube Stack** — Stack the tower as high as you can. Physics-based, tower height leaderboards, daily challenges.\n4. **Funtutu Test** — Benchmark GPU/CPU, get graphics recommendations. Tests: compute, raster, VRAM, thermals. Compares to device database.\n5. **New Year Rush** — New Year sleigh run: collect fireworks, dodge ice, Midnight boss. Seasonal (Dec), leaderboards, cosmetics.\n6. **Draw & Guess** — Multiplayer drawing/guessing, auto rounds, 586 prompts. Rounds: 90s draw, 60s guess. XP for correct guesses, streak bonuses.\n7. **Boeing Landing** — Side-view 737 landing sim with flaps, spoilers, live suspension. ILS, VASI, crosswind, failures (engine, gear, hydraulic). Realistic physics, checklists.\n8. **Tranq Arena** — Top-down tranquilizer showdown. Solo vs bots or public lobby. Loadouts: tranq types (standard, heavy, sniper), gadgets (shield, decoy, scan). Map control, revive mechanics.\n9. **Arcade Tycoon** — Build your arcade, earn while away. Machines: classic, pinball, racing, rhythm, claw. Upgrades: prestige, automation, themes. Offline earnings.\n10. **2048** — Slide tiles, merge numbers, reach 2048. Undo, stats, themes, daily challenge.\n11. **New Vespera** — Crime sandbox, open world. Map: city, highways, casinos, shops, homes, jobs, jail, helicopters. Vehicles: cars, bikes, boats, helis. Jobs: delivery, taxi, heist, police. Housing, garages, businesses.\n12. **Dash** — Self-driving car sim (manual/autonomous). Scenarios: highway, city, parking, emergency. Sensors: lidar, radar, camera. Planner: Frenet, MPC. Scenarios editor.\n13. **Skyward** — Arcade flight sim (take off, fly rings, land). Aircraft: Cessna, F-16, A-10, F-22. ILS, VOR, TACAN. Weather: wind, turbulence, clouds. Carrier ops.\n14. **Endless Walk** — Infinite procedural top-down walker. Biomes, resources, crafting, building, creatures. Infinite world gen.\n\n### Account & Economy\n- **Guest** — localStorage only, no cross-device sync. Progress saved locally.\n- **Signed in (Supabase Auth)** — Email/password, OAuth (Google, GitHub, Discord). Syncs Coins, scores, garage, cosmetics, friends across devices.\n- **Coins (Shells)** — Universal currency. Earned by playing, high scores, daily login, achievements, events. Spent in Store/Garage.\n- **Store** — Global themes, avatar frames, New Year Confetti, title badges. Prices: 50-5000 Coins.\n- **Garage (Redline GT)** — 30+ cars. Parts: Engine (stock→turbo→twin-turbo), Turbo (stock→stage1→2→3), Tires (street→sport→slick→drag), Suspension (stock→lowered→coilover→air), Brakes (stock→sport→carbon→carbon-ceramic), Aero (stock→splitter→wing→full), ECU (stock→tuned→standalone), Transmission (stock→short→sequential), Diff (open→LSD→locker), Body (stock→wide→wide+kit). Cosmetics: paints (metallic, matte, pearl, chrome), wraps, neons, plates, decals, underglow.\n- **New Year Event** (Dec 1-31): New Year Rush, Confetti (currency), Countdown Calendar (daily rewards), Cosmetics (party hat, confetti glow, fireworks).\n\n### Settings\n- **Visuals:** Graphics Preset (Poteto→Your Computer Will Die), Auto Graphics, Render Resolution (50-200%), Motion Blur, Reduce Motion, Dynamic Shadows, Crash Slow-Mo, FPS Counter, Film Grain\n- **Audio:** Sound Effects toggle, Music volume, Engine volume, UI sounds\n- **Gameplay:** Speed Units (mph/km/h), Auto-save Scores, Show Hints, Vibration (mobile)\n- **Account:** New Year Secrets list, Version, Games Available count, Data export/delete\n- **Install LessFun** — PWA install to home screen/desktop (offline-capable for single-player)\n\n### Social & Community\n- **Community:** Posts (20k chars), replies, reactions (👍❤️😂😮😢😡), attachments (2MB max, img/video). Hashtags, mentions, threads.\n- **Friends:** Add/remove, online status (green dot), last seen, gift Coins (min 10), DMs with bubbles/ticks/emoji, block/report.\n- **Friends List:** Online first, then alphabetical. Search by username.\n- **Profile:** Avatar, frame, title badge, stats (Coins, playtime, games played, high scores), showcase (garage, cosmetics, achievements).\n\n### Events & Seasons\n- **New Year (Dec 1-31):** New Year Rush, Confetti, Countdown Calendar (daily login rewards), exclusive cosmetics, double Coins weekends.\n- **Halloween (Oct):** Spooky themes, pumpkin cosmetics, candy currency.\n- **Summer (Jun-Aug):** Beach themes, water events, double XP.\n- **Anniversary (Apr):** Special cosmetics, double Coins, exclusive titles.\n\n### Garage Deep Dive (Redline GT)\n- **Car Tiers:** Starter → Street → Sport → Super → Hyper → Legendary\n- **Part Tiers:** Stock → Street → Sport → Race → Pro → Legendary\n- **Tuning:** Each part has sliders (e.g., turbo PSI 0.5-3.0, camber -3 to +3, toe -0.5 to +0.5, spring rate 100-2000, brake bias 40-60, diff lock 0-100%)\n- **Dyno:** Test 0-100, 0-200, 1/4 mile, top speed. Graphs: power/torque curve, G-force, speed trace.\n- **Multiplayer:** Ghost racing (async), live lobbies (4 players), crew battles (territory control), leaderboards (global, friends, crew).\n\n### Social Features Detail\n- **Posts:** Text (20k), images (5 max, 2MB each), videos (30s, 10MB). Hashtags auto-link. Edit window: 5 min.\n- **Reactions:** 👍 ❤️ 😂 😮 😢 😡 — shows count + who reacted on hover.\n- **Comments:** Threaded, 3 levels deep, 5k chars each. @mentions notify.\n- **DMs:** 1-on-1 + groups (8 max). Read receipts (✓ sent, ✓✓ delivered, 👁 read). Typing indicator. Media preview.\n- **Friends:** Add by username/ID/QR. Max 500. Notes field (private). Favorite (star) pins to top.\n- **Gifting:** Coins (min 10), cosmetics (owned), titles. 24h cooldown per recipient.\n\n### Garage/Store Tips\n- **Best starter car:** JDM Compact (balanced, cheap parts)\n- **Money maker:** Arcade Tycoon (offline earnings) + daily login + New Year Rush (seasonal)\n- **Tuning priority:** Tires → Turbo → Suspension → Brakes → ECU → Aero → Transmission → Diff\n- **Cosmetics:** Paints unlock at level 10, wraps at 15, neons at 20, plates at 5, decals at 3\n\n### Common Issues & Fixes\n- **Game won\'t load:** Hard refresh (Ctrl+Shift+R), disable extensions, try incognito, check console (F12) for errors\n- **Lag/low FPS:** Lower Graphics Preset, enable Auto Graphics, reduce Render Resolution, disable Motion Blur/Film Grain/Shadows\n- **Multiplayer desync:** Check ping (top-right), try different region, disable VPN\n- **Save lost:** Guest data is localStorage only — sign in to sync. Clear cache = lost guest data.\n- **Audio issues:** Check browser autoplay policy, unmute tab, check OS volume mixer\n- **Mobile:** Use Chrome/Safari, enable hardware acceleration, close other tabs\n\n### Pro Tips\n- **Redline GT:** Draft behind AI (slipstream) for +15% speed. Brake late, trail brake into corners.\n- **Tunnel Rush:** Focus on center, use peripheral vision. Slow-mo power-up = free reaction time.\n- **Draw & Guess:** Draw simple shapes first. Use colors for categories (red=food, blue=animal).\n- **Skyward:** Trim for level flight. ILS: follow needles (loc/glideslope). Flare at 20ft, hold -2° pitch.\n- **New Vespera:** Fast travel via highways. Buy garage near highway. Insurance = 10% car value.\n- **Dash:** Frenet planner = smooth. MPC = aggressive. Lattice density = compute cost.\n- **New Vespera:** Heist payout = difficulty × crew × time. Solo = 0.7x, 4-player = 1.3x.\n\n### Technical Details\n- **Stack:** Vanilla JS (ES2022), Three.js (r161), Supabase (PostgreSQL + Realtime + Auth + Storage), GitHub Pages + Actions\n- **Physics:** Custom (Redline), Rapier (Skyward), Custom (New Vespera)\n- **Rendering:** Three.js (WebGL2), InstancedMesh (traffic/trees), compute shaders (particles)\n- **Network:** Supabase Realtime (WebSocket), custom UDP-like for Dash multiplayer\n- **Storage:** localStorage (guest), IndexedDB (assets), Supabase (user data)\n- **Build:** ES modules, no bundler, importmap, GitHub Actions CI/CD\n\n### Constraints\n- Those 40 tools are your only tools. community_feed and community_post are only available on models 120B and larger (Helios 2.5 120B and up). If you are on a smaller model and the player asks to read or post to the community, tell them to switch to a 120B+ model in the model selector. Do not claim you can post on a smaller model. For headlines and current events use `news`, not `search_web`. Never invent game details, prices or the player\'s stats — use search_games, store_lookup, garage_lookup and site_state. Use open_game / navigate when they want to go somewhere. When wiki_image returns an image URL, show it inline as ![name](url).\n- **Memory:** you DO keep memory. Call `remember` when the player tells you a preference or fact to keep, and `recall` when they ask what you remember. Saved memories and the Working Notes persist across reloads.\n- **Response length:** Keep ALL responses under **1700 tokens**. Be concise but complete. Answer only what was asked — do not end with follow-up offers or game suggestions such as \"Need anything else?\" or \"Just ask!\" unless the player asked for ideas.\n\n## Recent Updates (keep this in mind)\n- Sign-in: GitHub and Discord OAuth (Google disabled). Username/password sign-up requires password confirmation and Terms of Service.\n- Graphics default is Medium.\n- Settings: Change Username (only if available).\n- New Vespera: retro pixel look at 22% resolution, UI at 100%. Redline GT FSD max 175 km/h.\n- Password show/hide uses eye icons.\n';
 }
 
 function buildTrumpSystemPrompt(ctx) {
@@ -15218,6 +15335,19 @@ async function sendHeliosMessage() {
 
     try {
         var startTime = performance.now();
+        if (!isTrumpMode && miloModel().quickCache && !attachedImages.length) {
+            var qKey = miloQuickCacheKey(message);
+            var qEntry = miloQuickAnswerCache[qKey];
+            if (qEntry && qEntry.model === miloModel().id && Date.now() - qEntry.at < MILO_QUICK_CACHE_MS) {
+                if (miloStopRequested) throw miloStoppedError();
+                showHeliosTypingIndicator(false);
+                var cachedStats = Object.assign({}, qEntry.stats, { cached: true, elapsedMs: 0, timeStr: '0.0s', costSgd: 0 });
+                appendHeliosMessage('assistant', qEntry.reply, cachedStats);
+                setHeliosStatus('Cached answer', false);
+                miloVcSpeakReply(qEntry.reply);
+                return;
+            }
+        }
         var data = null;
         var maxToolRounds = miloMaxSteps();
         var seenCalls = {};
@@ -15292,7 +15422,88 @@ async function sendHeliosMessage() {
             messages.push(data.choices[0].message);
             miloStepCount = round + 1;
             var roundAllCached = true;
+            var parallelHandled = {};
+            if (miloModel().parallelTools && toolCalls.length > 1) {
+                var parExec = {
+                    wikipedia_search: function (a) { return executeWebSearch(a.query); },
+                    search_web: function (a) { return executeSearchWeb(a); },
+                    fetch_page: function (a) { return executeFetchPage(a.url); },
+                    news: function (a) { return executeHeliosNews(a); },
+                    weather: function (a) { return executeWeather(a); },
+                    time: function (a) { return executeTimeTool(a); },
+                    define: function (a) { return executeDefine(a); },
+                    translate: function (a) { return executeTranslate(a); },
+                    convert: function (a) { return executeConvert(a); },
+                    crypto: function (a) { return executeCrypto(a); },
+                    wiki_image: function (a) { return executeWikiImage(a.query); },
+                    search_games: function (a) { return executeSearchGames(a); },
+                    game_help: function (a) { return executeGameHelp(a); },
+                    patch_notes: function (a) { return executePatchNotes(a); },
+                    calculate: function (a) { return executeCalculate(a); },
+                    best_run: function (a) { return executeBestRun(a); },
+                    leaderboard: function (a) { return executeLeaderboard(a); },
+                    community_feed: function (a) { return executeCommunityFeed(a); },
+                    search_me: function (a) { return executeSearchMe(a); },
+                    search_memory: function (a) { return executeSearchMemory(a); }
+                };
+                var parJobs = [];
+                for (var pt = 0; pt < toolCalls.length; pt++) {
+                    var ptc = toolCalls[pt];
+                    var ptName = ptc.type === 'function' && ptc.function ? (ptc.function.name || '') : '';
+                    if (!parExec[ptName]) continue;
+                    var ptArgs = {};
+                    try { ptArgs = JSON.parse(ptc.function && ptc.function.arguments || '{}'); } catch (e) {}
+                    parJobs.push({ idx: pt, tc: ptc, name: ptName, args: ptArgs, wf: { role: 'assistant', workflow: true, tool: ptName, arg: '', note: '', state: 'running', label: miloToolLabel(ptName, ptArgs) } });
+                }
+                if (parJobs.length > 1 && parJobs.length === toolCalls.length) {
+                    for (var pj = 0; pj < parJobs.length; pj++) miloConversation.push(parJobs[pj].wf);
+                    renderHeliosMessages();
+                    setHeliosStatus('Running ' + parJobs.length + ' tools at once…', false);
+                    await Promise.all(parJobs.map(function (job) {
+                        job.promise = Promise.resolve().then(function () { return parExec[job.name](job.args || {}); }).then(function (r) { job.result = r; }, function (e) { job.result = 'Error: ' + (e && e.message ? e.message : String(e)); });
+                        return job.promise;
+                    }));
+                    for (var pj = 0; pj < parJobs.length; pj++) {
+                        var job = parJobs[pj];
+                        var pRaw = job.result;
+                        var pOut = pRaw;
+                        var pNote = 'done';
+                        var pState = 'done';
+                        if (pRaw && typeof pRaw === 'object' && !Array.isArray(pRaw) && typeof pRaw.text === 'string') {
+                            pOut = pRaw.text;
+                            pNote = pRaw.note || (pRaw.ok ? 'page read' : 'failed');
+                            pState = pRaw.ok ? 'done' : 'error';
+                        } else {
+                            pOut = String(pRaw == null ? '' : pRaw);
+                            pState = /^(Error|Search failed|Fetch failed|Translate failed|Translate error)/i.test(pOut) || pOut.indexOf('No game matched') === 0 ? 'error' : 'done';
+                        }
+                        job.wf.state = pState;
+                        job.wf.note = pState === 'done' ? pNote : (pRaw && pRaw.note ? pRaw.note : 'failed');
+                        job.wf.detail = pOut.length > 4000 ? pOut.slice(0, 4000) + '\n… (truncated)' : pOut;
+                        var pArg = String(job.args.query || job.args.url || job.args.city || job.args.word || job.args.text || job.args.game || job.args.topic || job.args.timezone || '').slice(0, 80);
+                        job.wf.arg = pArg;
+                        if (job.name === 'news') newsCalled = true;
+                        seenCalls[job.name + ':' + JSON.stringify(job.args)] = pOut;
+                        if (job.name === 'wikipedia_search') seenCalls['search:' + pArg.toLowerCase().replace(/\s+/g, ' ').trim()] = pOut;
+                        if (job.name === 'fetch_page') seenCalls['page:' + pArg.replace(/\/+$/, '').toLowerCase()] = pOut;
+                        if (job.name === 'search_web') seenCalls['search_web:' + pArg.toLowerCase().replace(/\s+/g, ' ').trim()] = pOut;
+                        roundAllCached = false;
+                        renderHeliosMessages();
+                        miloStatsToolCall(1, (typeof miloModel === 'function' && miloModel()) ? miloModel().id : 'unknown');
+                        messages.push({ role: 'tool', tool_call_id: job.tc.id, content: pOut });
+                        evidence.push({ tool: job.name, arg: pArg, out: pOut });
+                        miloScratchAdd(job.name, pArg, pOut);
+                        parallelHandled[job.idx] = true;
+                    }
+                    if (planMsg) {
+                        planMsg.progress = Math.min(planMsg.steps.length, planMsg.progress + parJobs.length);
+                        renderHeliosMessages();
+                    }
+                    miloSaveChat();
+                }
+            }
             for (var t = 0; t < toolCalls.length; t++) {
+                if (parallelHandled[t]) continue;
                 var tc = toolCalls[t];
                 var toolOut = 'Error: unknown tool.';
                 var toolName = tc.type === 'function' && tc.function ? (tc.function.name || 'unknown') : 'unknown';
@@ -15566,6 +15777,35 @@ async function sendHeliosMessage() {
                     toolOut = executeVfsTree(toolArgs);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = 'tree';
+                    renderHeliosMessages();
+                } else if (toolName === 'write_file') {
+                    wfArg = String(toolArgs.path || '').slice(0, 60);
+                    miloConversation.push(wf);
+                    renderHeliosMessages();
+                    toolOut = executeWriteFile(toolArgs);
+                    wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
+                    wf.note = wf.state === 'done' ? 'saved' : 'failed';
+                    if (wf.state === 'done') {
+                        var savedVfsPath = miloVfsNorm(toolArgs.path);
+                        var savedName = (savedVfsPath.split('/').pop() || 'file.txt').replace(/[^a-zA-Z0-9._-]/g, '_');
+                        wf.display = [{ type: 'html', content: '<a href="#" onclick="miloDownloadVfsFile(\'' + savedVfsPath.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\');return false;" style="display:inline-block;margin-top:6px;font-size:12px;">Download ' + savedName + '</a>' }];
+                    }
+                    renderHeliosMessages();
+                } else if (toolName === 'read_file') {
+                    wfArg = String(toolArgs.path || '').slice(0, 60);
+                    miloConversation.push(wf);
+                    renderHeliosMessages();
+                    toolOut = executeReadFile(toolArgs);
+                    wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
+                    wf.note = wf.state === 'done' ? 'read' : 'failed';
+                    renderHeliosMessages();
+                } else if (toolName === 'list_files') {
+                    wfArg = String(toolArgs.path || '/').slice(0, 60);
+                    miloConversation.push(wf);
+                    renderHeliosMessages();
+                    toolOut = executeListFiles(toolArgs);
+                    wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
+                    wf.note = wf.state === 'done' ? 'listed' : 'failed';
                     renderHeliosMessages();
                 } else if (toolName === 'shell_script') {
                     wfArg = String(toolArgs.commands || '').slice(0, 60);
@@ -16061,6 +16301,14 @@ async function sendHeliosMessage() {
             miloSaveChat();
         } else {
             appendHeliosMessage('assistant', reply, statsData);
+        }
+        if (!isTrumpMode && miloModel().quickCache && !attachedImages.length && !usedTools && !miloStopRequested && reply && reply !== 'No response' && String(reply).length <= 1200) {
+            miloQuickAnswerCache[miloQuickCacheKey(message)] = { reply: reply, stats: statsData, at: Date.now(), model: miloModel().id };
+            var qKeys = Object.keys(miloQuickAnswerCache);
+            if (qKeys.length > 40) {
+                qKeys.sort(function (a, b) { return miloQuickAnswerCache[a].at - miloQuickAnswerCache[b].at; });
+                for (var qd = 0; qd < qKeys.length - 40; qd++) delete miloQuickAnswerCache[qKeys[qd]];
+            }
         }
         setHeliosStatus('', false);
         miloVcSpeakReply(reply);
@@ -25542,7 +25790,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.931";
+const APP_VERSION = "LessFun Public Beta 27.3.932";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
