@@ -7467,3 +7467,123 @@ html.is-paper #authModal button[style*="right:10px"] {
     background: transparent !important;
     border: none !important;
 }
+
+/* ============================================================
+   Gift Coins modal — late-night arcade hall style
+   ============================================================ */
+
+html.is-paper #giftModal .modal-content {
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 24px 60px rgba(0,0,0,.6) !important;
+    color: var(--arc-text) !important;
+    max-width: 400px !important;
+}
+html.is-paper #giftModal .modal-header {
+    border-bottom: 1px solid var(--arc-line) !important;
+    padding: 16px 20px !important;
+}
+html.is-paper #giftModal .modal-header h2 {
+    margin: 0 !important;
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 18px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+    text-transform: none !important;
+}
+html.is-paper #giftModal .modal-close {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+html.is-paper #giftModal .modal-close:hover {
+    background: var(--arc-panel) !important;
+    color: var(--arc-brass) !important;
+    border-color: var(--arc-brass) !important;
+}
+html.is-paper #giftModal .modal-body {
+    color: var(--arc-text) !important;
+    background: transparent !important;
+}
+html.is-paper #giftModal .gift-balance {
+    background: rgba(224,168,78,.08) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-brass) !important;
+    color: var(--arc-brass) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+    border-radius: 8px !important;
+}
+html.is-paper #giftModal .gift-field span {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 10px !important;
+    font-weight: 600 !important;
+    letter-spacing: .08em !important;
+}
+html.is-paper #giftModal .gift-field input {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    color: var(--arc-text) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+    box-shadow: none !important;
+}
+html.is-paper #giftModal .gift-field input:focus {
+    outline: none !important;
+    border-color: var(--arc-brass) !important;
+    box-shadow: 0 0 0 2px rgba(224,168,78,.2) !important;
+}
+html.is-paper #giftModal .gift-status {
+    color: #ffc9c9 !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+}
+html.is-paper #giftModal .gift-status.is-success {
+    color: var(--arc-brass) !important;
+}
+html.is-paper #giftModal .game3d-mp-primary {
+    background: var(--arc-brass) !important;
+    background-image: none !important;
+    color: var(--arc-brass-ink) !important;
+    border: 1px solid var(--arc-brass) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-weight: 600 !important;
+    font-size: 13.5px !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    transform: none !important;
+    transition: background .15s ease, color .15s ease, border-color .15s ease !important;
+}
+html.is-paper #giftModal .game3d-mp-primary:hover {
+    background: var(--arc-brass-hi) !important;
+    transform: none !important;
+    box-shadow: none !important;
+}
+html.is-paper #giftModal .game3d-mp-leave {
+    background: transparent !important;
+    background-image: none !important;
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-weight: 500 !important;
+    font-size: 13.5px !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    transform: none !important;
+}
+html.is-paper #giftModal .game3d-mp-leave:hover {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-text) !important;
+    border-color: var(--arc-line-2) !important;
+}
