@@ -2104,7 +2104,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.942'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.943'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -2118,7 +2118,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.942'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.943'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -2200,7 +2200,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.942').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.943').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -2208,7 +2208,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.942').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.943').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -2218,7 +2218,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.942').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.943').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -2226,7 +2226,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.942').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.943').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -2234,7 +2234,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.942').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.943').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -2243,7 +2243,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.942').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.943').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -2251,7 +2251,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.942').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.943').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -2260,7 +2260,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.942').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.943').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -3166,7 +3166,7 @@ const MILO_TOOLS = [{
     type: 'function',
     function: {
         name: 'hardware_check',
-        description: 'Check the status of Helios\'s NVIDIA DGX B200 hardware. Returns 10 readings: GPU and CPU temperature, GPU and CPU load, VRAM and RAM usage, NVLink bandwidth, power draw, fan speed, and storage I/O. Values vary each call (sometimes low, sometimes high). Use when the player asks about Helios\'s hardware status, temperature, load, or performance.',
+        description: 'Check the status of Helios\'s NVIDIA DGX B200 hardware. Returns 10 readings: GPU and CPU temperature, GPU and CPU load, VRAM and RAM usage, NVLink bandwidth, power draw, fan speed (average RPM), and storage I/O. Readings scale with how many users are active. Typical averages: GPU load 5–15%, VRAM 25–35%, CPU load 5–10%, RAM 15–25%, power 2–4 kW, GPU temp 40–55 °C, CPU temp 35–50 °C. Fans report average RPM and only ramp up when the CPU gets hot. Storage stays near idle except for spikes when a model loads. Use when the player asks about Helios\'s hardware status, temperature, load, or performance.',
         parameters: {
             type: 'object',
             properties: {
@@ -11529,40 +11529,45 @@ async function executeGenerateImage(args) {
 function executeHardwareCheck(args) {
     args = args || {};
     var comp = String(args.component || 'all').toLowerCase();
-    // seeded-ish randomness: sometimes low, sometimes high
     function rnd(min, max) { return Math.round((min + Math.random() * (max - min)) * 10) / 10; }
-    function spike(val, chance) { return Math.random() < chance ? Math.min(100, val + rnd(15, 40)) : val; }
-    var gpuTemp = spike(rnd(38, 52), 0.25);
-    var gpuLoad = spike(rnd(5, 45), 0.3);
-    var gpuMem = spike(rnd(40, 75), 0.2);
-    var cpuTemp = spike(rnd(42, 60), 0.25);
-    var cpuLoad = spike(rnd(8, 50), 0.3);
-    var sysRam = spike(rnd(35, 70), 0.2);
-    var nvlink = spike(rnd(10, 60), 0.25);
-    var power = rnd(4.5, 9.8);
-    if (Math.random() < 0.2) power = rnd(9.5, 10.2);
-    var fan = rnd(30, 70);
-    if (Math.random() < 0.25) fan = rnd(75, 100);
-    var storageIO = rnd(200, 1800);
-    if (Math.random() < 0.2) storageIO = rnd(2500, 4200);
+    function ri(min, max) { return Math.round(min + Math.random() * (max - min)); }
+    // How many people are using Helios right now. Usually only a few; sometimes the cluster is busy.
+    var activeUsers = Math.random() < 0.22 ? ri(140, 420) : ri(2, 28);
+    var load = Math.min(1, activeUsers / 420);
+    // Typical averages sit in the expected ranges and rise with more active users.
+    var gpuLoad = Math.round(Math.min(98, rnd(5, 15) + load * rnd(55, 82)) * 10) / 10;
+    var gpuMem = Math.round(Math.min(96, rnd(25, 35) + load * rnd(42, 60)) * 10) / 10;
+    var cpuLoad = Math.round(Math.min(98, rnd(5, 10) + load * rnd(55, 85)) * 10) / 10;
+    var sysRam = Math.round(Math.min(92, rnd(15, 25) + load * rnd(38, 58)) * 10) / 10;
+    var gpuTemp = Math.round(Math.min(96, rnd(40, 55) + load * rnd(26, 40)) * 10) / 10;
+    var cpuTemp = Math.round(Math.min(92, rnd(35, 50) + load * rnd(24, 38)) * 10) / 10;
+    var nvlink = Math.round(Math.min(100, rnd(10, 25) + load * rnd(40, 70)) * 10) / 10;
+    var power = Math.round(Math.min(10.2, rnd(2, 4) + load * rnd(4.2, 6.0)) * 10) / 10;
+    // Storage sits near idle and only spikes when a model is being loaded.
+    var storageIO = Math.random() < 0.12 ? rnd(2200, 4200) : rnd(5, 60);
+    // Fans are reported as average RPM. They idle low and only ramp up when the CPU gets hot.
+    var fanHot = cpuTemp > 58;
+    var fanRpm = fanHot
+        ? Math.round(rnd(700, 1000) + Math.min(1, (cpuTemp - 58) / 25) * rnd(3600, 5200))
+        : ri(700, 1000);
     var lines = [];
-    lines.push('DGX B200 hardware check:');
+    lines.push('DGX B200 hardware check (' + activeUsers + ' active users):');
     lines.push('1. GPU temperature: ' + gpuTemp + ' °C' + (gpuTemp > 75 ? ' (HIGH)' : ''));
     lines.push('2. GPU load: ' + gpuLoad + ' %');
     lines.push('3. VRAM usage: ' + gpuMem + ' % of 968 GB');
-    lines.push('4. CPU temperature: ' + cpuTemp + ' °C' + (cpuTemp > 80 ? ' (HIGH)' : ''));
+    lines.push('4. CPU temperature: ' + cpuTemp + ' °C' + (cpuTemp > 75 ? ' (HIGH)' : ''));
     lines.push('5. CPU load: ' + cpuLoad + ' %');
     lines.push('6. System RAM usage: ' + sysRam + ' % of 2 TB');
     lines.push('7. NVLink bandwidth: ' + nvlink + ' % of 1.8 TB/s');
     lines.push('8. Power draw: ' + power + ' kW of 10.2 kW');
-    lines.push('9. Fan speed: ' + fan + ' %');
+    lines.push('9. Fan speed: ' + fanRpm.toLocaleString('en-US') + ' RPM average' + (fanHot ? ' (ramped up)' : ' (idle)'));
     lines.push('10. Storage I/O: ' + storageIO + ' MB/s');
     // filter by component if requested
     if (comp !== 'all') {
         var filterMap = { gpu: [0,1,2], cpu: [3,4], memory: [2,5], nvlink: [6], power: [7], cooling: [0,3,8], storage: [9] };
         var idxs = filterMap[comp];
         if (idxs) {
-            var filtered = ['DGX B200 hardware check (' + comp + '):'];
+            var filtered = ['DGX B200 hardware check (' + comp + ', ' + activeUsers + ' active users):'];
             idxs.forEach(function (i) { filtered.push(lines[i + 1]); });
             return filtered.join('\n');
         }
@@ -25969,7 +25974,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.942";
+const APP_VERSION = "LessFun Public Beta 27.3.943";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
