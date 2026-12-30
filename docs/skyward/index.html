@@ -4577,7 +4577,7 @@ function skyMpUpdateUi() {
 }
 function skyMpLeave(silent) {
   if (skyMp.channel) {
-    try { window.nasWs.removeChannel(skyMp.channel); } catch (e) {}
+    try { var skyClient = skyMpClient(); if (skyClient && skyClient.removeChannel) skyClient.removeChannel(skyMp.channel); } catch (e) {}
   }
   Object.keys(skyMp.remotes).forEach(function (id) {
     var entry = skyMp.remotes[id];
@@ -4612,9 +4612,15 @@ window.addEventListener('message', function (event) {
     }
   } catch (e) {}
 });
+function skyMpClient() {
+  try {
+    if (window.parent && window.parent !== window && window.parent.supabaseClient) return window.parent.supabaseClient;
+  } catch (e) {}
+  return window.nasWs;
+}
 function skyMpConnect(code, name, publicInfo) {
-  var client = window.nasWs;
-  if (!client || !client.enabled) {
+  var client = skyMpClient();
+  if (!client || client.enabled === false || typeof client.channel !== 'function') {
     skyMpSetStatus('Multiplayer is unavailable — the online service did not load.');
     return;
   }
