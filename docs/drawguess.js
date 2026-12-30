@@ -587,9 +587,6 @@ function dgHeliosStartDrawing() {
 }
 
 function dgMpClient() {
-    try {
-        if (typeof nasWs !== 'undefined' && nasWs && nasWs.enabled) return nasWs;
-    } catch (e) {}
     return supabaseClient;
 }
 
