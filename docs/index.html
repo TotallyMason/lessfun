@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.919" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.919" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.919" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.920" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.920" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.920" as="script" data-lessfun-app>
     <script>
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') document.documentElement.classList.add('is-cursed'); } catch (e) {}
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') { document.title = ''; var _fl = document.querySelectorAll('link[rel*="icon"]'); for (var _i = 0; _i < _fl.length; _i++) { if (_fl[_i].parentNode) _fl[_i].parentNode.removeChild(_fl[_i]); } } } catch (e) {}
@@ -606,10 +606,17 @@
             <section class="lb-invite-card" aria-label="Invite friends">
                 <div class="lb-invite-copy">
                     <h3>Bring your friends!</h3>
-                    <p>Invite friends to join and see who climbs the leaderboard!</p>
+                    <p>Invite friends to join and see who climbs the leaderboard! Your friends will get 200 bonus coins when creating an account.</p>
                     <div class="lb-invite-action">
                         <button type="button" class="lb-invite-btn" onclick="copyLeaderboardInviteLink()">INVITE NOW</button>
                         <span class="lb-invite-status" id="lbInviteStatus" role="status" aria-live="polite"></span>
+                    </div>
+                    <div class="lb-qr" id="lbInviteQr" hidden>
+                        <img id="lbInviteQrImg" width="132" height="132" alt="QR code for your LessFun invite link">
+                        <div class="lb-qr-copy">
+                            <b>Scan to join</b>
+                            <span>Point a phone camera at this code to open your invite link.</span>
+                        </div>
                     </div>
                 </div>
                 <svg class="lb-invite-art" width="124" height="92" viewBox="0 0 124 92" fill="none" aria-hidden="true">
@@ -2076,6 +2083,25 @@
         </div>
     </div>
 
+    <!-- Referral Welcome Modal -->
+    <div id="referralWelcomeModal" class="modal lb-ref-welcome" style="display: none;">
+        <div class="modal-backdrop" onclick="closeReferralWelcome()"></div>
+        <div class="modal-content lb-ref-card" role="dialog" aria-modal="true" aria-labelledby="refWelcomeTitle">
+            <button class="modal-close lb-ref-close" type="button" onclick="closeReferralWelcome()" aria-label="Close">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </button>
+            <div class="lb-ref-body">
+                <div class="lb-ref-art" aria-hidden="true">🎁</div>
+                <h2 id="refWelcomeTitle" class="lb-ref-title">Referral received by <span id="refWelcomeName">XXXXX</span>!</h2>
+                <p class="lb-ref-sub">+200 Coins when you make a LessFun account now.</p>
+                <button type="button" class="game-btn-3d lb-ref-btn" onclick="referralWelcomeCreateAccount()">Create Account</button>
+                <button type="button" class="lb-ref-later" onclick="closeReferralWelcome()">Maybe later</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Profile Modal -->
     <div id="profileModal" class="modal" style="display: none;">
         <div class="modal-backdrop" onclick="closeProfile()"></div>
@@ -2309,10 +2335,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.919"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.919" data-lessfun-app></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.920"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.920" data-lessfun-app></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.919" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.920" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {

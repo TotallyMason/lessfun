@@ -796,6 +796,7 @@ function initSnowEvent() {
 /* ---------- Leaderboards + daily play streak ---------- */
 var lbRenderToken = 0;
 var lbInviteTimer = 0;
+var STREAK_FREEZE_COST = 500;
 
 function hasPlayedAnyGame() {
     try { if (localStorage.getItem('lessfun_has_played') === '1') return true; } catch (e) {}
@@ -808,12 +809,37 @@ function renderLeaderboardStreak() {
     var count = wallet ? Math.max(0, Math.floor(Number(wallet.streak) || 0)) : 0;
     countEl.textContent = String(count);
     var box = document.getElementById('lbStreak');
-    if (box) box.classList.toggle('is-active', count > 0);
+    if (!box) return;
+    var frozen = !!(wallet && wallet.streakFreezeUsedDay === dayKey());
+    box.classList.toggle('is-active', count > 0);
+    box.classList.toggle('is-frozen', frozen);
+    box.title = frozen
+        ? 'Daily play streak — a Streak Freeze saved your streak today'
+        : 'Daily play streak — play one game each day to grow it';
+}
+
+function applyStreakFreezeIfNeeded() {
+    if (!wallet || !wallet.lastPlayDay) return false;
+    var today = dayKey();
+    if (wallet.streakFreezeUsedDay === today) return false;
+    var gap = dayNumber(today) - dayNumber(wallet.lastPlayDay);
+    if (!isFinite(gap) || gap <= 1) return false;
+    var missed = gap - 1;
+    var freezes = Math.max(0, Math.floor(Number(wallet.streakFreezes) || 0));
+    if ((Number(wallet.streak) || 0) <= 0 || freezes < missed) return false;
+    wallet.streakFreezes = freezes - missed;
+    var yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    wallet.lastPlayDay = dayKey(yesterday);
+    wallet.streakFreezeUsedDay = today;
+    saveWallet();
+    return true;
 }
 
 function markDailyPlay() {
     try { localStorage.setItem('lessfun_has_played', '1'); } catch (e) {}
     if (!wallet) return;
+    applyStreakFreezeIfNeeded();
     var today = dayKey();
     if (wallet.lastPlayDay === today) {
         renderLeaderboardStreak();
@@ -904,6 +930,7 @@ function leaderboardRowHtml(player, rank) {
 async function renderLeaderboards() {
     var body = document.getElementById('lbBody');
     if (!body) return;
+    applyStreakFreezeIfNeeded();
     renderLeaderboardStreak();
     if (!hasPlayedAnyGame()) {
         lbRenderToken++;
@@ -964,8 +991,21 @@ function showLeaderboardCopied() {
     lbInviteTimer = setTimeout(function () { status.classList.remove('is-visible'); }, 2400);
 }
 
+function showLeaderboardInviteQr(link) {
+    var box = document.getElementById('lbInviteQr');
+    var img = document.getElementById('lbInviteQrImg');
+    if (!box || !img) return;
+    var target = link || getLeaderboardInviteLink();
+    if (img.getAttribute('data-link') !== target) {
+        img.setAttribute('data-link', target);
+        img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' + encodeURIComponent(target);
+    }
+    box.hidden = false;
+}
+
 async function copyLeaderboardInviteLink() {
     var link = getLeaderboardInviteLink();
+    showLeaderboardInviteQr(link);
     var copied = false;
     try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -995,11 +1035,41 @@ async function copyLeaderboardInviteLink() {
     }
 }
 
+var referralWelcomeCode = '';
+
 function captureReferralFromUrl() {
     try {
         var ref = (new URLSearchParams(window.location.search).get('ref') || '').trim().slice(0, 40);
-        if (ref) localStorage.setItem('lessfun_referral_code', ref);
-    } catch (e) {}
+        if (ref) {
+            localStorage.setItem('lessfun_referral_code', ref);
+            referralWelcomeCode = ref;
+        }
+        return ref;
+    } catch (e) { return ''; }
+}
+
+function referralWelcomePending() {
+    return !!(referralWelcomeCode && !(currentUser && currentUser.type === 'user'));
+}
+
+function showReferralWelcome(ref) {
+    var code = String(ref || '').trim().slice(0, 40);
+    var modal = document.getElementById('referralWelcomeModal');
+    var name = document.getElementById('refWelcomeName');
+    if (!code || !modal || !name) return;
+    name.textContent = code;
+    modal.style.display = 'flex';
+}
+
+function closeReferralWelcome() {
+    var modal = document.getElementById('referralWelcomeModal');
+    if (modal) modal.style.display = 'none';
+}
+
+function referralWelcomeCreateAccount() {
+    closeReferralWelcome();
+    openAuthModal();
+    showAuthSignup();
 }
 
 function updateSignupRefNote() {
@@ -1965,7 +2035,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.919'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.920'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -1979,7 +2049,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.919'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.920'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -2061,7 +2131,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.919').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.920').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -2069,7 +2139,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.919').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.920').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -2079,7 +2149,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.919').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.920').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -2087,7 +2157,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.919').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.920').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -2095,7 +2165,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.919').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.920').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -2104,7 +2174,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.919').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.920').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -2112,7 +2182,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.919').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.920').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -2121,7 +2191,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.919').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.920').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -20640,6 +20710,8 @@ function debugWalletDefaults(username) {
         streak: 0,
         last_play_day: null,
         streak_rewards: [],
+        streak_freezes: 0,
+        streak_freeze_used_day: null,
         total_earned: 0,
         updated_at: new Date().toISOString()
     };
@@ -21249,6 +21321,7 @@ async function debugResetUserStreak() {
         streak: 0,
         last_play_day: null,
         streak_rewards: [],
+        streak_freeze_used_day: null,
         updated_at: new Date().toISOString()
     }).eq('username', username));
     if (res.error) {
@@ -21300,6 +21373,7 @@ async function debugResetAllStreaks() {
         streak: 0,
         last_play_day: null,
         streak_rewards: [],
+        streak_freeze_used_day: null,
         updated_at: new Date().toISOString()
     }).neq('username', '__never__'));
     if (res.error) {
@@ -21332,6 +21406,8 @@ async function resetAllDebugWallets() {
         streak: 0,
         last_play_day: null,
         streak_rewards: [],
+        streak_freezes: 0,
+        streak_freeze_used_day: null,
         updated_at: new Date().toISOString()
     }).neq('username', '__never__'));
     if (res.error) {
@@ -22998,6 +23074,8 @@ function normalizeWallet(raw, username) {
         streak: Number.isFinite(w.streak) ? Math.max(0, Math.floor(w.streak)) : 0,
         lastPlayDay: typeof w.lastPlayDay === 'string' ? w.lastPlayDay : (typeof w.last_play_day === 'string' ? w.last_play_day : null),
         streakRewards: Array.isArray(w.streakRewards) ? w.streakRewards : (Array.isArray(w.streak_rewards) ? w.streak_rewards : []),
+        streakFreezes: Number.isFinite(w.streakFreezes) ? Math.max(0, Math.floor(w.streakFreezes)) : (Number.isFinite(w.streak_freezes) ? Math.max(0, Math.floor(w.streak_freezes)) : 0),
+        streakFreezeUsedDay: typeof w.streakFreezeUsedDay === 'string' ? w.streakFreezeUsedDay.slice(0, 10) : (typeof w.streak_freeze_used_day === 'string' ? w.streak_freeze_used_day.slice(0, 10) : null),
         totalEarned: Number.isFinite(w.totalEarned) ? w.totalEarned : (Number.isFinite(w.total_earned) ? w.total_earned : 0),
         updatedAt: Number.isFinite(w.updatedAt) ? w.updatedAt : (w.updated_at ? (Date.parse(w.updated_at) || 0) : 0)
     };
@@ -23049,6 +23127,7 @@ async function loadWallet() {
 
     if (!(currentUser && currentUser.type === 'user' && supabaseClient)) {
         walletRealtimeStop();
+        applyStreakFreezeIfNeeded();
         return;
     }
     walletRealtimeStart(username);
@@ -23177,6 +23256,8 @@ async function loadWallet() {
                 remote.streak = local.streak;
                 remote.lastPlayDay = local.lastPlayDay;
                 remote.streakRewards = local.streakRewards;
+                remote.streakFreezes = local.streakFreezes;
+                remote.streakFreezeUsedDay = local.streakFreezeUsedDay;
                 remote.equipped = Object.assign({}, local.equipped);
                 if (local.equippedCar && mergedCars.indexOf(local.equippedCar) >= 0) remote.equippedCar = local.equippedCar;
                 COSMETIC_TYPES.forEach(function (type) {
@@ -23207,7 +23288,9 @@ async function loadWallet() {
                 equipped: walletEquippedForDb(wallet),
                 streak: wallet.streak,
                 last_play_day: wallet.lastPlayDay,
-                streak_rewards: wallet.streakRewards
+                streak_rewards: wallet.streakRewards,
+                streak_freezes: Math.max(0, Math.floor(Number(wallet.streakFreezes) || 0)),
+                streak_freeze_used_day: wallet.streakFreezeUsedDay || null
             });
         }
     } catch (e) {
@@ -23215,6 +23298,7 @@ async function loadWallet() {
     }
 
     if (token === walletLoadToken) {
+        applyStreakFreezeIfNeeded();
         renderWalletUI();
         applyGlobalCosmetics();
         var storeView = document.getElementById('storeView');
@@ -23242,6 +23326,8 @@ async function saveWallet() {
             streak: wallet.streak,
             last_play_day: wallet.lastPlayDay,
             streak_rewards: wallet.streakRewards,
+            streak_freezes: Math.max(0, Math.floor(Number(wallet.streakFreezes) || 0)),
+            streak_freeze_used_day: wallet.streakFreezeUsedDay || null,
             updated_at: new Date(wallet.updatedAt).toISOString()
         }, { onConflict: 'username' });
         // Car collection columns are optional. Ownership itself lives in
@@ -23745,6 +23831,7 @@ function renderStore(refocusSearch) {
             '<input type="search" id="storeSearch" class="store-search" placeholder="Search cosmetics…" value="' + escapeHtml(storeSearch) + '" oninput="updateStoreSearch(this.value)">' +
         '</div>' +
         (sections || '<p class="store-empty">No global items match that search.</p>') +
+        '<section class="store-section"><div class="store-section-head"><h2 class="store-heading">Streak Freeze</h2><p class="store-blurb">Protect your daily streak. If you miss a day, one freeze is used and your streak turns blue.</p></div><div class="cosmetic-grid"><div class="cosmetic-card"><div class="cosmetic-preview">❄️</div><h3 class="cosmetic-name">Streak Freeze</h3><div class="cosmetic-price">' + STREAK_FREEZE_COST.toLocaleString() + ' Coins</div><div class="streak-freeze-owned">You have <b id="streakFreezeOwned">' + Math.max(0, Math.floor(Number(wallet.streakFreezes) || 0)) + '</b></div><button class="cosmetic-btn buy" onclick="buyStreakFreeze()">Buy Streak Freeze</button></div></div></section>' +
                 '<div class="store-section"><div class="store-section-head"><h2 class="store-heading">Sparks</h2><p class="store-blurb">1 Spark = 1 Helios message. Buy more when you run out.</p></div><div class="cosmetic-grid"><div class="cosmetic-card"><div class="cosmetic-preview">⚡</div><h3 class="cosmetic-name">Spark</h3><div class="cosmetic-price">10 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(1,10)">Buy 1 Spark</button></div><div class="cosmetic-card"><div class="cosmetic-preview">⚡⚡⚡</div><h3 class="cosmetic-name">Spark Pack</h3><div class="cosmetic-price">75 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(10,75)">Buy 10 Sparks</button></div><div class="cosmetic-card"><div class="cosmetic-preview">⚡⚡⚡⚡⚡</div><h3 class="cosmetic-name">Spark Bundle</h3><div class="cosmetic-price">500 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(100,500)">Buy 100 Sparks</button></div><div class="cosmetic-card"><div class="cosmetic-preview">🎡</div><h3 class="cosmetic-name">Spark Spin</h3><div class="cosmetic-price">500 Coins</div><button class="cosmetic-btn buy" onclick="spinForSparks()">Spin for Sparks</button></div></div></div>' +
         '<p class="store-note">Global items work across the whole app and every game. Themes recolour the interface and HUD, and avatar frames appear around profile pictures. Redline GT car parts are sold in the Garage tab.</p>';
 
@@ -23755,6 +23842,28 @@ function renderStore(refocusSearch) {
             try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) {}
         }
     }
+}
+
+async function buyStreakFreeze() {
+    if (!wallet) return;
+    var cost = STREAK_FREEZE_COST;
+    var shells = Math.max(0, Math.floor(Number(wallet.shells) || 0));
+    if (shells < cost) {
+        flashShopStatus('Not enough Coins. You need ' + (cost - shells).toLocaleString() + ' more.', true);
+        return;
+    }
+    if (!window.confirm('Buy a Streak Freeze for ' + cost.toLocaleString() + ' Coins?')) return;
+    var pay = await serverSpendCoins(cost, 'streak_freeze');
+    if (!pay || !pay.ok) {
+        flashShopStatus((pay && pay.error) || 'Could not buy a Streak Freeze.', true);
+        renderWalletUI();
+        return;
+    }
+    wallet.streakFreezes = Math.max(0, Math.floor(Number(wallet.streakFreezes) || 0)) + 1;
+    await saveWallet();
+    renderStore();
+    try { if (typeof trackSeasonChallenge === 'function') trackSeasonChallenge('store_buy', 1); } catch (e) {}
+    flashShopStatus('Bought a Streak Freeze. You have ' + wallet.streakFreezes + '.');
 }
 
 let garageFilter = 'all';
@@ -25174,7 +25283,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.919";
+const APP_VERSION = "LessFun Public Beta 27.3.920";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -25299,7 +25408,7 @@ function checkForUpdates() {
     } catch (e) {}
     var lastVersion = localStorage.getItem('lessfun_version');
     if (lastVersion !== APP_VERSION) {
-        try { showUpdateNotesPopup(); } catch (e) {}
+        if (!referralWelcomePending()) { try { showUpdateNotesPopup(); } catch (e) {} }
         localStorage.setItem('lessfun_version', APP_VERSION);
     }
 }
@@ -25502,7 +25611,11 @@ document.addEventListener('DOMContentLoaded', ()=>{
     try { if (window.LESSFUN_DEV_CITY && !new URLSearchParams(location.search).get('game')) { openGame(1); } } catch (e) {}
     loadUser();
     if (!currentUser || currentUser.type !== 'user') {
-        setTimeout(openAuthModal, 400);
+        if (referralWelcomePending()) {
+            setTimeout(function () { showReferralWelcome(referralWelcomeCode); }, 250);
+        } else {
+            setTimeout(openAuthModal, 400);
+        }
     }
     handleOAuthReturn();
     verifyAccountState();
