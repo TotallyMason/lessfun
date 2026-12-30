@@ -3047,6 +3047,29 @@
         S.peds.push(ped);
         return ped;
     }
+    function addPed(x, y, style) {
+        var blk = safePedBlock(x, y);
+        var ped = makePed(blk.i, blk.j);
+        if (style === 'suit') {
+            ped.role = 'business';
+            ped.color = '#20242e';
+            ped.pants = '#141821';
+            ped.hat = '';
+            ped.scooter = false;
+            ped.bag = true;
+            ped.bagType = 'briefcase';
+            ped.lines = pedRoleLines('business').slice();
+        }
+        ped.x = x; ped.y = y;
+        ped.angle = Math.random() * TAU;
+        ped.free = true;
+        ped.cross = null;
+        ped.speed = rnd(22, 34);
+        ped.state = 'walk';
+        ped.anim = Math.random() * 6;
+        S.peds.push(ped);
+        return ped;
+    }
     function avoidBeltway(car) {
         if (car.x === undefined || car.y === undefined) return;
         nudgeOffBeltway(car);

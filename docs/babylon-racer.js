@@ -457,6 +457,7 @@
         if (!audioCtx || !audioSynth || !audioMaster) return;
         try {
             var now = audioCtx.currentTime;
+            var throttle = !!input.throttle;
             var speed = displaySpeed || 0;
             var running = active && ready && !runOver && !paused;
             var freeRev = currentGear === 'N';

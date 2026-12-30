@@ -59,6 +59,28 @@
     var fpsFrames = 0;
     var lastFps = 0;
     var soundEnabled = true;
+    var sfxToneCtx = null;
+    function tone(freq, duration, type, volume, endFreq) {
+        if (!soundEnabled) return;
+        try {
+            var AC = global.AudioContext || global.webkitAudioContext;
+            if (!AC) return;
+            if (!sfxToneCtx) sfxToneCtx = new AC();
+            if (sfxToneCtx.state === 'suspended') { try { sfxToneCtx.resume(); } catch (e) {} }
+            var osc = sfxToneCtx.createOscillator();
+            var gain = sfxToneCtx.createGain();
+            var now = sfxToneCtx.currentTime;
+            osc.type = type || 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), now + duration);
+            gain.gain.setValueAtTime(Math.max(0.0001, volume || 0.05), now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(sfxToneCtx.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+        } catch (e) {}
+    }
     var unitSystem = 'mph';
     var SPEED_DISPLAY_SCALE = 6;
     var audioMuteHandler = null;
@@ -7235,8 +7257,11 @@
             over: false,
             update: update,
             getScore: function () { return score; },
-            lockPointer: function () { if (pointerCanvas) { ensureAudio(); try { pointerCanvas.focus(); pointerCanvas.requestPointerLock(); } catch (e) {} } },
-            isPointerLocked: function () { return document.pointerLockElement === pointerCanvas; }
+            lockPointer: function () {
+                var el = renderer && renderer.domElement;
+                if (el) { try { el.focus(); el.requestPointerLock(); } catch (e) {} }
+            },
+            isPointerLocked: function () { return !!(renderer && document.pointerLockElement === renderer.domElement); }
         };
     }
 
