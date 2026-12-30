@@ -2095,7 +2095,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.933'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.934'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -2109,7 +2109,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.933'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.934'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -2191,7 +2191,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.933').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.934').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -2199,7 +2199,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.933').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.934').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -2209,7 +2209,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.933').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.934').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -2217,7 +2217,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.933').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.934').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -2225,7 +2225,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.933').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.934').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -2234,7 +2234,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.933').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.934').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -2242,7 +2242,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.933').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.934').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -2251,7 +2251,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.933').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.934').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -3095,6 +3095,32 @@ const MILO_TOOLS = [{
                 idempotency_key: { type: 'string', description: 'Optional retry key; same key will not double-post' }
             },
             required: ['action']
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'friends_list',
+        description: 'List the player\'s LessFun friends with their online status, last seen time and current activity, plus pending friend requests (incoming and sent). Use for "who is online", "my friends", "who sent me a friend request".',
+        parameters: {
+            type: 'object',
+            properties: {
+                online_only: { type: 'boolean', description: 'Only show friends who are online right now' }
+            },
+            required: []
+        }
+    }
+}, {
+    type: 'function',
+    function: {
+        name: 'gift_status',
+        description: 'Show the player\'s Coin gift activity: recent Coin gifts received (sender, amount, time, unread status), recent Coin gifts sent, unread count, and the player\'s current Coins balance. Use for "did anyone gift me", "my gifts", "gift notifications", "recent coin gifts".',
+        parameters: {
+            type: 'object',
+            properties: {
+                limit: { type: 'number', description: 'How many recent gifts to show, 1-20. Default 10.' }
+            },
+            required: []
         }
     }
 }, {
@@ -10522,6 +10548,120 @@ async function executeCommunityFeed(args) {
     }
 }
 
+async function executeFriendsList(args) {
+    args = args || {};
+    var me = friendUsername();
+    if (!me) return 'Not signed in. Sign in to see friends.';
+    if (!supabaseClient) return 'Error: friends need a connection to Supabase.';
+    try {
+        var results = await Promise.all([
+            socialQuery(supabaseClient.from('friendships').select('*').eq('requester', me)),
+            socialQuery(supabaseClient.from('friendships').select('*').eq('recipient', me)),
+            socialQuery(supabaseClient.from('user_presence').select('*'))
+        ]);
+        if (results[0].error && results[1].error) return 'Error: ' + (results[0].error.message || 'could not load friends');
+        var seen = {};
+        var friendships = [];
+        [results[0].data || [], results[1].data || []].forEach(function (list) {
+            list.forEach(function (row) {
+                if (!row || seen[row.id]) return;
+                seen[row.id] = true;
+                friendships.push(row);
+            });
+        });
+        var presence = {};
+        (results[2].data || []).forEach(function (row) {
+            if (!row || !row.username) return;
+            presence[row.username] = row;
+            presence[String(row.username).toLowerCase()] = row;
+        });
+        function presenceFor(name) {
+            return presence[name] || presence[String(name).toLowerCase()] || {};
+        }
+        function friendOnline(name) {
+            return name === 'Helios' ? true : isOnline(presenceFor(name).last_seen);
+        }
+        var rel = friendRelationMap(friendships, me);
+        var allFriends = Object.keys(rel).filter(function (name) {
+            return rel[name].status === 'accepted';
+        }).sort(function (a, b) {
+            var aOnline = friendOnline(a) ? 1 : 0;
+            var bOnline = friendOnline(b) ? 1 : 0;
+            if (aOnline !== bOnline) return bOnline - aOnline;
+            return a.localeCompare(b);
+        });
+        var onlineFriends = allFriends.filter(friendOnline);
+        var onlineOnly = !!args.online_only;
+        var shown = onlineOnly ? onlineFriends : allFriends;
+        var out = ['Friends (' + allFriends.length + ' total · ' + onlineFriends.length + ' online):'];
+        if (!shown.length) {
+            out.push(onlineOnly ? 'No friends are online right now.' : 'No friends yet.');
+        } else {
+            shown.forEach(function (name, i) {
+                var p = presenceFor(name);
+                var status = name === 'Helios' ? 'Online now' : formatLastSeen(p.last_seen);
+                var activity = p.activity ? ' · ' + p.activity : '';
+                out.push((i + 1) + '. ' + name + ' — ' + status + activity);
+            });
+        }
+        var incoming = friendships.filter(function (row) {
+            return row.status === 'pending' && row.recipient === me;
+        }).map(function (row) { return row.requester; });
+        var outgoing = friendships.filter(function (row) {
+            return row.status === 'pending' && row.requester === me;
+        }).map(function (row) { return row.recipient; });
+        if (incoming.length) out.push('Friend requests waiting for you: ' + incoming.join(', '));
+        if (outgoing.length) out.push('Friend requests you sent: ' + outgoing.join(', '));
+        return out.join('\n');
+    } catch (e) {
+        return 'Error: ' + (e && e.message ? e.message : String(e));
+    }
+}
+
+async function executeGiftStatus(args) {
+    args = args || {};
+    var me = friendUsername();
+    if (!me) return 'Not signed in. Sign in to see Coin gifts.';
+    if (!supabaseClient) return 'Error: friends need a connection to Supabase.';
+    var limit = Math.max(1, Math.min(20, Number(args.limit) || 10));
+    try {
+        var results = await Promise.all([
+            socialQuery(supabaseClient.from('coin_gifts').select('*').eq('recipient', me).order('created_at', { ascending: false }).limit(limit)),
+            socialQuery(supabaseClient.from('coin_gifts').select('*').eq('sender', me).order('created_at', { ascending: false }).limit(limit))
+        ]);
+        if (results[0].error) return 'Error: ' + (results[0].error.message || 'could not load gifts');
+        var received = results[0].data || [];
+        var sent = (!results[1].error && results[1].data) ? results[1].data : [];
+        var unread = received.filter(function (row) { return !row.seen; }).length;
+        var balance = (wallet && typeof wallet.shells === 'number') ? ' · Balance: ' + wallet.shells.toLocaleString() + ' Coins' : '';
+        function giftWhen(row) {
+            var d = row && row.created_at ? new Date(row.created_at) : null;
+            if (!d || isNaN(d.getTime())) return '';
+            return ' — ' + d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+        var out = ['Coin gifts' + balance];
+        out.push('Received (' + received.length + ' latest' + (unread ? ' · ' + unread + ' unread' : '') + '):');
+        if (!received.length) {
+            out.push('- None.');
+        } else {
+            received.forEach(function (row, i) {
+                out.push((i + 1) + '. ' + (row.sender || 'Someone') + ' sent you ' + (Number(row.amount) || 0).toLocaleString() + ' Coins' + giftWhen(row) + (row.seen ? '' : ' [unread]'));
+            });
+        }
+        out.push('Sent (' + sent.length + ' latest):');
+        if (!sent.length) {
+            out.push('- None.');
+        } else {
+            sent.forEach(function (row, i) {
+                out.push((i + 1) + '. You sent ' + (row.recipient || 'someone') + ' ' + (Number(row.amount) || 0).toLocaleString() + ' Coins' + giftWhen(row));
+            });
+        }
+        return out.join('\n');
+    } catch (e) {
+        return 'Error: ' + (e && e.message ? e.message : String(e));
+    }
+}
+
 var COMMUNITY_BAD_WORDS = ['fuck','shit','bitch','asshole','bastard','dick','pussy','cunt','nigger','nigga','faggot','retard','whore','slut','damn','crap','piss','cock','tits','boob','sex','porn','rape','kill','suicide','nazi','hitler'];
 function communityContentSafe(text) {
     var lower = String(text || '').toLowerCase();
@@ -12867,6 +13007,8 @@ function miloToolLabel(toolName, args) {
         store_lookup: short ? 'Checking the store for "' + short + '"' : 'Checking the store',
         garage_lookup: 'Checking your garage',
         event_status: 'Checking the event',
+        friends_list: 'Checking your friends',
+        gift_status: 'Checking Coin gifts',
         navigate: view ? 'Going to ' + view : 'Moving to another screen',
         weather: short ? 'Checking the weather in ' + short : 'Checking the weather',
         convert: 'Converting the numbers',
@@ -14254,8 +14396,8 @@ function buildUserContext() {
 // Then make sure the worker accepts that model id.
 var miloRouteOverride = null;
 var MILO_MODELS = [
-    { id: 'base', label: 'Helios V2.8 Flash',         desc: 'Quick all-rounder. 8-message memory, images on, quick answer cache, parallel tool calls.', promptName: 'Helios V2.8 Flash', workerModel: 'qwen/qwen4-35b-a3b', effortValues: ['low', 'high'], temperature: 0.3, maxSteps: 6, memory: 8, plan: true, vision: true, quickCache: true, parallelTools: true, priceSgd: 0.5, priceIn: 0.25, priceOut: 0.75, style: 'Put the answer in the first sentence. Then add 2-4 short sentences with the most useful facts, steps, or one small example. Use plain words and short sentences. For steps or lists, use at most 5 short bullets. Skip filler like "Sure" or "Great question". End with one practical tip or next step only when it helps.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'autoplay', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'hardware_check', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio', 'stop_radio', 'ls', 'cat', 'echo', 'sed', 'rm', 'mkdir', 'mv', 'cp', 'grep', 'ripgrep', 'stat', 'find', 'curl', 'shell', 'shell_script', 'node', 'python3', 'python', 'open'] },
-    { id: 'ultra', label: 'Helios V2.8 Pro', desc: 'Deepest. Thinks before answering, long detailed answers, 16-message memory, up to 20 tool steps, images on, 20-second code runner, file tools.', promptName: 'Helios V2.8 Pro', workerModel: 'poolside/laguna-xs-2.1', temperature: 0.6, maxSteps: 20, memory: 16, plan: true, vision: true, codeRunMs: 20000, fileTools: true, preThink: true, chatTemplateKwargs: { enable_thinking: true }, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null },
+    { id: 'base', label: 'Helios V2.8 Flash',         desc: 'Quick all-rounder. All tools, 8-message memory, images on, quick answer cache, parallel tool calls.', promptName: 'Helios V2.8 Flash', workerModel: 'qwen/qwen4-35b-a3b', effortValues: ['low', 'high'], temperature: 0.3, maxSteps: 6, memory: 8, plan: true, vision: true, quickCache: true, parallelTools: true, fileTools: true, priceSgd: 0.5, priceIn: 0.25, priceOut: 0.75, style: 'Put the answer in the first sentence. Then add 2-4 short sentences with the most useful facts, steps, or one small example. Use plain words and short sentences. For steps or lists, use at most 5 short bullets. Skip filler like "Sure" or "Great question". End with one practical tip or next step only when it helps.', tools: null },
+    { id: 'ultra', label: 'Helios V2.8 Pro', desc: 'Deepest. Thinks before answering and between tool steps, long detailed answers, 16-message memory, up to 20 tool steps, images on, 20-second code runner, file tools.', promptName: 'Helios V2.8 Pro', workerModel: 'poolside/laguna-xs-2.1', temperature: 0.6, maxSteps: 20, memory: 16, plan: true, vision: true, codeRunMs: 20000, fileTools: true, preThink: true, chatTemplateKwargs: { enable_thinking: true }, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null },
     { id: 'o1', label: 'Helios o1 550B (Beta)', desc: 'Serious reasoning model. Uses at least 20 seconds of real model reasoning per turn. All tools, stronger planning, self-check, source list, and longer memory.', promptName: 'Helios o1 550B (Beta)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.2, maxSteps: 24, memory: 32, plan: true, vision: false, serious: true, priceSgd: 6, priceIn: 3, priceOut: 9, style: 'Before every answer or tool call, think deeply for at least 20 seconds of real reasoning. In your thinking, restate the goal and list the constraints, consider at least two approaches, check your facts, and look for mistakes. In the final answer, do not restate your goals or constraints; give only the answer. Be very serious and not friendly. Do not use emojis, jokes, small talk, exclamation marks, or friendly filler. Use a cold, direct, professional tone. Keep answers factual, complete, and concise. Then link your sources. Use tools when they help, and chain tools until the answer is solid. Show a short plan before you act when the task needs more than one step. For images, inspect them carefully before answering. For code, check edge cases and give working code. For math, show the key steps and verify the result. For research, use reliable sources and compare them. Call remember when the user shares a preference or personal fact to keep.', tools: null, reasoningEffort: 'high', chatTemplateKwargs: { enable_thinking: true, force_nonempty_content: true }, minReasonMs: 20000, selfCheck: true, sourceList: true }
 ];
 for (var mi = 0; mi < MILO_MODELS.length; mi++) MILO_MODELS[mi].tools = null;
@@ -15052,11 +15194,32 @@ function miloAppendSourceList(reply, evidence) {
     }).join('\n');
 }
 
-async function miloThinkPass(task) {
+function miloThinkDigest(evidence) {
+    var lines = [];
+    var budget = 9000;
+    (evidence || []).forEach(function (item, i) {
+        if (!item) return;
+        var out = String(item.out == null ? '' : item.out).replace(/\s+/g, ' ').trim();
+        if (out.length > 1400) out = out.slice(0, 1400) + '…';
+        var line = (i + 1) + '. ' + item.tool + '(' + String(item.arg || '').slice(0, 120) + '): ' + out;
+        if (budget - line.length < 0) return;
+        budget -= line.length;
+        lines.push(line);
+    });
+    return lines.join('\n');
+}
+
+async function miloThinkPass(task, toolResults) {
+    var systemContent = toolResults
+        ? 'You are the private reasoning engine for Helios. Think carefully about the tool results the assistant just got back. Decide what they mean, what is still missing, and what the assistant should do next: answer, call another tool, or ask the player. Output only private reasoning. Never write the final answer.'
+        : 'You are the private reasoning engine for Helios. Think carefully before the assistant answers. Restate the goal, list constraints, consider approaches, plan any tool calls, and check for mistakes. Output only private reasoning. Never write the final answer.';
+    var userContent = toolResults
+        ? 'User task: ' + task + '\n\nTool results so far:\n' + toolResults + '\n\nThink this through now.'
+        : 'User task: ' + task + '\n\nThink this through now.';
     var payload = {
         messages: [
-            { role: 'system', content: 'You are the private reasoning engine for Helios. Think carefully before the assistant answers. Restate the goal, list constraints, consider approaches, plan any tool calls, and check for mistakes. Output only private reasoning. Never write the final answer.' },
-            { role: 'user', content: 'User task: ' + task + '\n\nThink this through now.' }
+            { role: 'system', content: systemContent },
+            { role: 'user', content: userContent }
         ],
         model: miloModel().workerModel || undefined,
         temperature: 0.2,
@@ -15385,6 +15548,7 @@ async function sendHeliosMessage() {
             if (miloStopRequested) throw miloStoppedError();
             if (deepNotes) messages[0].content += '\n\n## Deep Reasoning Notes\nUse these notes to answer the user:\n' + deepNotes;
         }
+        var thinkBasePrompt = messages[0].content;
 
         // --- Step 0b: visible thinking pass for models that reason without tools ---
         if (!isTrumpMode && miloModel().preThink) {
@@ -15393,7 +15557,7 @@ async function sendHeliosMessage() {
             var thinkNotes = await miloThinkPass(message);
             if (miloStopRequested) throw miloStoppedError();
             miloReasonDone();
-            if (thinkNotes) messages[0].content += '\n\n## Thinking Notes\nUse these notes to answer the user:\n' + thinkNotes;
+            if (thinkNotes) messages[0].content = thinkBasePrompt + '\n\n## Thinking Notes\nUse these notes to answer the user:\n' + thinkNotes;
         }
 
         // --- Step 1: plan (cheap, skipped for simple questions) ---
@@ -16228,6 +16392,20 @@ async function sendHeliosMessage() {
                     toolOut = await executeCommunityPost(toolArgs);
                     wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
                     wf.note = wf.state === 'done' ? 'done' : 'failed';
+                } else if (toolName === 'friends_list') {
+                    wfArg = toolArgs.online_only ? 'online friends' : 'friends';
+                    miloConversation.push(wf);
+                    renderHeliosMessages();
+                    toolOut = await executeFriendsList(toolArgs);
+                    wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
+                    wf.note = wf.state === 'done' ? String(toolOut).split('\n')[0] : 'failed';
+                } else if (toolName === 'gift_status') {
+                    wfArg = 'coin gifts';
+                    miloConversation.push(wf);
+                    renderHeliosMessages();
+                    toolOut = await executeGiftStatus(toolArgs);
+                    wf.state = /^Error/i.test(String(toolOut)) ? 'error' : 'done';
+                    wf.note = wf.state === 'done' ? String(toolOut).split('\n')[0] : 'failed';
                 } else {
                     wf.state = 'error';
                     wf.note = 'unsupported tool';
@@ -16252,6 +16430,16 @@ async function sendHeliosMessage() {
             if (roundAllCached) forceAnswer = true;
             setHeliosStatus('Working — step ' + (round + 1) + '…', false);
             miloSaveChat();
+
+            // --- Think about the tool results before the next model step ---
+            if (!isTrumpMode && miloModel().preThink && !forceAnswer) {
+                setHeliosStatus('Thinking…', false);
+                miloBeginStream();
+                var roundNotes = await miloThinkPass(message, miloThinkDigest(evidence));
+                if (miloStopRequested) throw miloStoppedError();
+                miloReasonDone();
+                if (roundNotes) messages[0].content = thinkBasePrompt + '\n\n## Thinking Notes\nUse these notes to answer the user:\n' + roundNotes;
+            }
         }
 
         if (miloStopRequested) throw miloStoppedError();
@@ -25822,7 +26010,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.933";
+const APP_VERSION = "LessFun Public Beta 27.3.934";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
