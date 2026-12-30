@@ -4961,3 +4961,281 @@ html.is-paper #settingsView .updates-list code {
 html.is-paper #settingsView .settings-group::before,
 html.is-paper #settingsView .info-card::before,
 html.is-paper #settingsView .secrets-card::before { display: none !important; }
+
+/* ============================================================
+   Support / Helios — same late-night arcade hall style
+   ============================================================ */
+
+html.is-paper #miloView .milo-agent {
+    background: var(--arc-panel) !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    font-family: var(--arc-sans) !important;
+}
+html.is-paper #miloView .milo-bar {
+    background: var(--arc-panel) !important;
+    border-bottom: 1px solid var(--arc-line) !important;
+}
+html.is-paper #miloView .milo-top .milo-new,
+html.is-paper #miloView .milo-recover {
+    min-height: 34px;
+    padding: 0 12px !important;
+    background: transparent !important;
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    letter-spacing: 0 !important;
+    box-shadow: none !important;
+    transition: color 150ms, border-color 150ms, background 150ms !important;
+}
+html.is-paper #miloView .milo-top .milo-new:hover,
+html.is-paper #miloView .milo-recover:hover {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-brass) !important;
+    border-color: var(--arc-brass) !important;
+}
+html.is-paper #miloView .milo-top .milo-new:active,
+html.is-paper #miloView .milo-recover:active { transform: scale(.97) !important; }
+html.is-paper #miloView #miloVcBtn.is-active {
+    background: var(--arc-brass) !important;
+    color: var(--arc-brass-ink) !important;
+    border-color: var(--arc-brass) !important;
+}
+html.is-paper #miloView .milo-spark {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 10px;
+    color: var(--arc-brass) !important;
+    font-family: var(--arc-mono);
+    font-size: 12px;
+    letter-spacing: 0 !important;
+}
+
+html.is-paper #miloView .milo-messages,
+html.is-paper #miloView.milo-full .milo-messages {
+    background: var(--arc-bg) !important;
+    scrollbar-color: var(--arc-line-2) transparent;
+}
+html.is-paper #miloView .milo-empty-title {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans);
+    font-size: clamp(22px, 3vw, 30px) !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.03em !important;
+    line-height: 1.1 !important;
+}
+html.is-paper #miloView .milo-empty-sub {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans);
+    font-size: 13.5px !important;
+    line-height: 1.55 !important;
+    max-width: 420px;
+}
+html.is-paper #miloView .milo-empty-logo {
+    width: 26px;
+    height: 26px;
+    filter: grayscale(1) sepia(1) saturate(2.2) hue-rotate(-12deg) brightness(1.12);
+}
+html.is-paper #miloView .milo-suggest {
+    background: var(--arc-panel) !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 10px !important;
+    color: var(--arc-text) !important;
+    box-shadow: none !important;
+    transition: border-color 150ms, background 150ms !important;
+}
+html.is-paper #miloView .milo-suggest:hover {
+    background: var(--arc-panel-2) !important;
+    border-color: var(--arc-brass) !important;
+    transform: none !important;
+    box-shadow: none !important;
+}
+html.is-paper #miloView .milo-suggest-label {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans);
+    font-size: 13px !important;
+    font-weight: 500 !important;
+}
+html.is-paper #miloView .milo-suggest-desc { color: var(--arc-text-3) !important; }
+html.is-paper #miloView .milo-empty-hint {
+    background: transparent !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans);
+}
+html.is-paper #miloView .milo-empty-hint:hover {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-brass) !important;
+    border-color: var(--arc-brass) !important;
+}
+
+html.is-paper #miloView .milo-msg.is-user .milo-bubble {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    color: var(--arc-text) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 14px 14px 4px 14px !important;
+    box-shadow: none !important;
+    font-family: var(--arc-sans);
+}
+html.is-paper #miloView .milo-msg.is-assistant .milo-bubble {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans);
+}
+html.is-paper #miloView .milo-msg.is-assistant .milo-bubble a { color: var(--arc-brass) !important; }
+html.is-paper #miloView .milo-msg.is-assistant .milo-bubble code {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-text) !important;
+    font-family: var(--arc-mono);
+}
+html.is-paper #miloView .milo-msg.is-assistant .milo-bubble blockquote {
+    border-left-color: var(--arc-brass) !important;
+    color: var(--arc-text-2) !important;
+}
+html.is-paper #miloView .milo-msg.is-assistant .milo-bubble hr,
+html.is-paper #miloView .milo-msg.is-assistant .milo-bubble th,
+html.is-paper #miloView .milo-msg.is-assistant .milo-bubble td { border-color: var(--arc-line) !important; }
+
+html.is-paper #miloView .milo-step,
+html.is-paper #miloView .milo-plan,
+html.is-paper #miloView .milo-step-detail {
+    background: var(--arc-panel-2) !important;
+    border-color: var(--arc-line) !important;
+    color: var(--arc-text-2) !important;
+    border-radius: 8px !important;
+}
+html.is-paper #miloView .milo-plan { border-left: 2px solid var(--arc-brass) !important; }
+html.is-paper #miloView .milo-step-name,
+html.is-paper #miloView .milo-step-arg,
+html.is-paper #miloView .milo-plan-label {
+    font-family: var(--arc-mono) !important;
+    letter-spacing: 0.04em !important;
+}
+html.is-paper #miloView .milo-stats { color: var(--arc-text-3) !important; }
+
+html.is-paper #miloView .milo-dock,
+html.is-paper #miloView.milo-full .milo-dock {
+    background: var(--arc-panel) !important;
+    border-top: 1px solid var(--arc-line) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+html.is-paper #miloView .milo-chip {
+    background: transparent !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans);
+}
+html.is-paper #miloView .milo-chip:hover {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-brass) !important;
+    border-color: var(--arc-brass) !important;
+}
+html.is-paper #miloView .milo-field {
+    background: var(--arc-panel-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+}
+html.is-paper #miloView .milo-field:focus-within {
+    border-color: var(--arc-brass) !important;
+    box-shadow: none !important;
+}
+html.is-paper #miloView #miloInput {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 14px !important;
+}
+html.is-paper #miloView #miloInput::placeholder { color: var(--arc-text-3) !important; }
+html.is-paper #miloView .milo-attach,
+html.is-paper #miloView .milo-mic {
+    color: var(--arc-text-2) !important;
+    border-radius: 8px !important;
+}
+html.is-paper #miloView .milo-attach:hover,
+html.is-paper #miloView .milo-mic:hover {
+    background: var(--arc-panel) !important;
+    color: var(--arc-brass) !important;
+}
+html.is-paper #miloView #miloSendBtn {
+    background: var(--arc-brass) !important;
+    color: var(--arc-brass-ink) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+html.is-paper #miloView #miloSendBtn:hover { opacity: 1 !important; background: var(--arc-brass-hi) !important; }
+html.is-paper #miloView #miloSendBtn.is-stop {
+    background: var(--arc-text) !important;
+    color: var(--arc-bg) !important;
+}
+html.is-paper #miloView .milo-disclaimer {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans);
+    font-size: 11px !important;
+}
+html.is-paper #miloView .milo-model-name {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 11px !important;
+}
+html.is-paper #miloView .milo-model-name:hover { color: var(--arc-brass) !important; }
+html.is-paper #miloView .milo-model-menu,
+html.is-paper #miloView .milo-model-tip,
+html.is-paper #miloView .milo-settings {
+    background: var(--arc-panel) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 10px !important;
+    color: var(--arc-text) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .5) !important;
+    font-family: var(--arc-sans);
+}
+html.is-paper #miloView .milo-model-option { color: var(--arc-text-2) !important; }
+html.is-paper #miloView .milo-model-option:hover { background: var(--arc-panel-2) !important; }
+html.is-paper #miloView .milo-model-option.is-active { color: var(--arc-brass) !important; }
+html.is-paper #miloView .milo-settings-section,
+html.is-paper #miloView .milo-settings-title { color: var(--arc-text) !important; border-color: var(--arc-line) !important; }
+html.is-paper #miloView .milo-settings-btn {
+    background: transparent !important;
+    border: 1px solid var(--arc-line-2) !important;
+    color: var(--arc-text-2) !important;
+    border-radius: 8px !important;
+}
+html.is-paper #miloView .milo-settings-btn:hover { color: var(--arc-brass) !important; border-color: var(--arc-brass) !important; }
+html.is-paper #miloView .milo-status { color: var(--arc-text-3) !important; }
+html.is-paper #miloView .milo-jump {
+    background: var(--arc-panel) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    color: var(--arc-text-2) !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+html.is-paper #miloView .milo-jump:hover { color: var(--arc-brass) !important; }
+html.is-paper #miloView .milo-action {
+    background: transparent !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 6px !important;
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans);
+}
+html.is-paper #miloView .milo-action:hover { border-color: var(--arc-brass) !important; color: var(--arc-brass) !important; }
+html.is-paper #miloView .milo-action.is-ok { color: var(--arc-brass) !important; border-color: var(--arc-brass) !important; }
+html.is-paper #miloView .milo-typing { color: var(--arc-text-3) !important; }
+
+@media (max-width: 640px) {
+    html.is-paper #miloView .milo-empty-title { font-size: 22px !important; }
+    html.is-paper #miloView .milo-top .milo-new { min-height: 32px; padding: 0 10px !important; }
+}
+html.is-paper #miloView #miloInput:focus-visible {
+    outline: 2px solid var(--arc-brass) !important;
+    outline-offset: 2px;
+}
