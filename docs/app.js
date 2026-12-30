@@ -2095,7 +2095,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.930'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.931'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -2109,7 +2109,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.930'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.931'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -2191,7 +2191,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.930').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.931').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -2199,7 +2199,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.930').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.931').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -2209,7 +2209,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.930').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.931').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -2217,7 +2217,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.930').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.931').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -2225,7 +2225,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.930').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.931').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -2234,7 +2234,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.930').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.931').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -2242,7 +2242,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.930').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.931').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -2251,7 +2251,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.930').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.931').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -14145,22 +14145,21 @@ function buildUserContext() {
 // Then make sure the worker accepts that model id.
 var miloRouteOverride = null;
 var MILO_MODELS = [
-    { id: 'auto', label: 'Helios 2.6 Auto', desc: 'Smart router. Picks Base, Pro, or Ultra based on your question.', promptName: 'Helios 2.6 Auto', workerModel: 'qwen/qwen4-35b-a3b', effortValues: ['low', 'high'], temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
-    { id: 'base', label: 'Helios 2.6 120B',         desc: 'Quick all-rounder. All tools, planning on, images on.', promptName: 'Helios 2.6 120B', workerModel: 'qwen/qwen4-35b-a3b', effortValues: ['low', 'high'], temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'autoplay', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'hardware_check', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio', 'stop_radio', 'ls', 'cat', 'echo', 'sed', 'rm', 'mkdir', 'mv', 'cp', 'grep', 'ripgrep', 'stat', 'find', 'curl', 'shell', 'shell_script', 'node', 'python3', 'python', 'open'] },
-    { id: 'pro', label: 'Helios 2.6 Pro 600B', desc: 'Most reliable for hard questions. All tools, images and planning.', promptName: 'Helios 2.6 Pro 600B', workerModel: 'nemotron-3.5-super-vl-120b-a12b', temperature: 0.2, maxSteps: 8, memory: 8, plan: true, vision: true, priceSgd: 1.5, priceIn: 0.75, priceOut: 2.25, style: 'Answer in clear short paragraphs. State the answer first, then the reason. Link your sources.', tools: null },
-    { id: 'ultra', label: 'Helios 2.6 Ultra 2.8T', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Helios 2.6 Ultra 2.8T', workerModel: 'poolside/laguna-xs-2.1', noReasoningEffort: true, temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: false, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null },
+    { id: 'base', label: 'Helios V2.1 Flash',         desc: 'Quick all-rounder. All tools, planning on, images on.', promptName: 'Helios V2.1 Flash', workerModel: 'qwen/qwen4-35b-a3b', effortValues: ['low', 'high'], temperature: 0.3, maxSteps: 6, memory: 5, plan: true, vision: true, priceSgd: 0.3, priceIn: 0.15, priceOut: 0.45, style: 'Answer in 2-4 sentences. Add one useful detail after the answer.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'autoplay', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'hardware_check', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio', 'stop_radio', 'ls', 'cat', 'echo', 'sed', 'rm', 'mkdir', 'mv', 'cp', 'grep', 'ripgrep', 'stat', 'find', 'curl', 'shell', 'shell_script', 'node', 'python3', 'python', 'open'] },
+    { id: 'ultra', label: 'Helios V2.6 Pro', desc: 'Deepest. Long detailed answers, 10-message memory, up to 12 tool steps.', promptName: 'Helios V2.6 Pro', workerModel: 'poolside/laguna-xs-2.1', noReasoningEffort: true, temperature: 0.6, maxSteps: 12, memory: 10, plan: true, vision: false, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null },
     { id: 'o1', label: 'Helios o1 550B (Beta)', desc: 'Serious reasoning model. Uses at least 20 seconds of real model reasoning per turn. All tools, stronger planning, self-check, source list, and longer memory.', promptName: 'Helios o1 550B (Beta)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.2, maxSteps: 24, memory: 32, plan: true, vision: false, serious: true, priceSgd: 6, priceIn: 3, priceOut: 9, style: 'Before every answer or tool call, think deeply for at least 20 seconds of real reasoning. In your thinking, restate the goal and list the constraints, consider at least two approaches, check your facts, and look for mistakes. In the final answer, do not restate your goals or constraints; give only the answer. Be very serious and not friendly. Do not use emojis, jokes, small talk, exclamation marks, or friendly filler. Use a cold, direct, professional tone. Keep answers factual, complete, and concise. Then link your sources. Use tools when they help, and chain tools until the answer is solid. Show a short plan before you act when the task needs more than one step. For images, inspect them carefully before answering. For code, check edge cases and give working code. For math, show the key steps and verify the result. For research, use reliable sources and compare them. Call remember when the user shares a preference or personal fact to keep.', tools: null, reasoningEffort: 'high', chatTemplateKwargs: { enable_thinking: true, force_nonempty_content: true }, minReasonMs: 20000, selfCheck: true, sourceList: true }
 ];
 for (var mi = 0; mi < MILO_MODELS.length; mi++) MILO_MODELS[mi].tools = null;
 function miloModelId() {
     try {
         var v = localStorage.getItem('lessfun_milo_model');
-        if (v === 'mini' || v === 'nano' || v === 'lightning' || v === 'plus') { try { localStorage.setItem('lessfun_milo_model', 'pro'); } catch (e) {} v = 'pro'; }
+        if (v === 'pro') { try { localStorage.setItem('lessfun_milo_model', 'ultra'); } catch (e) {} v = 'ultra'; }
+        if (v === 'auto' || v === 'mini' || v === 'nano' || v === 'lightning' || v === 'plus') { try { localStorage.setItem('lessfun_milo_model', 'base'); } catch (e) {} v = 'base'; }
         for (var i = 0; i < MILO_MODELS.length; i++) {
             if (MILO_MODELS[i].id === v) return v;
         }
     } catch (e) {}
-    return 'pro';
+    return 'base';
 }
 function miloModel() {
     if (typeof currentGameId !== 'undefined' && currentGameId === 8) {
@@ -25543,7 +25542,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.930";
+const APP_VERSION = "LessFun Public Beta 27.3.931";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
