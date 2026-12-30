@@ -7308,3 +7308,162 @@ html.is-paper .ch-vespera-stats-body {
     color: var(--arc-text-2) !important;
     font-family: var(--arc-sans) !important;
 }
+
+/* ============================================================
+   Sign In / Create Account (auth modal) — late-night arcade hall
+   ============================================================ */
+
+html.is-paper #authModal .modal-content {
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 24px 60px rgba(0,0,0,.6) !important;
+    color: var(--arc-text) !important;
+    max-width: 420px !important;
+}
+html.is-paper #authModal .modal-header {
+    border-bottom: 1px solid var(--arc-line) !important;
+    padding: 16px 20px !important;
+}
+html.is-paper #authModal .modal-header h2 {
+    margin: 0 !important;
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 18px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+    text-transform: none !important;
+}
+html.is-paper #authModal .modal-close {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+html.is-paper #authModal .modal-close:hover {
+    background: var(--arc-panel) !important;
+    color: var(--arc-brass) !important;
+    border-color: var(--arc-brass) !important;
+}
+html.is-paper #authModal .modal-body {
+    color: var(--arc-text) !important;
+    background: transparent !important;
+}
+html.is-paper #authModal .modal-body h3 {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.01em !important;
+}
+html.is-paper #authModal .modal-body p {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+}
+html.is-paper #authModal .modal-body label {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+}
+html.is-paper #authModal .auth-input {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    color: var(--arc-text) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+    box-shadow: none !important;
+}
+html.is-paper #authModal .auth-input::placeholder {
+    color: var(--arc-text-3) !important;
+}
+html.is-paper #authModal .auth-input:focus {
+    outline: none !important;
+    border-color: var(--arc-brass) !important;
+    box-shadow: 0 0 0 2px rgba(224,168,78,.2) !important;
+}
+html.is-paper #authModal .game-btn-3d {
+    background: var(--arc-brass) !important;
+    background-image: none !important;
+    color: var(--arc-brass-ink) !important;
+    border: 1px solid var(--arc-brass) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-weight: 600 !important;
+    font-size: 13.5px !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    transform: none !important;
+    transition: background .15s ease, color .15s ease, border-color .15s ease !important;
+}
+html.is-paper #authModal .game-btn-3d:hover {
+    background: var(--arc-brass-hi) !important;
+    transform: none !important;
+    box-shadow: none !important;
+}
+html.is-paper #authModal .game-btn-3d[style*="background:#24292e"],
+html.is-paper #authModal .game-btn-3d[style*="background:#5865F2"] {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-text) !important;
+    border: 1px solid var(--arc-line-2) !important;
+}
+html.is-paper #authModal .game-btn-3d[style*="background:#24292e"]:hover,
+html.is-paper #authModal .game-btn-3d[style*="background:#5865F2"]:hover {
+    border-color: var(--arc-brass) !important;
+    color: var(--arc-brass) !important;
+    background: var(--arc-panel) !important;
+}
+html.is-paper #authModal .auth-link {
+    color: var(--arc-brass) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12.5px !important;
+    font-weight: 500 !important;
+    background: transparent !important;
+    border: none !important;
+    text-decoration: none !important;
+}
+html.is-paper #authModal .auth-link:hover {
+    color: var(--arc-brass-hi) !important;
+    text-decoration: underline !important;
+}
+html.is-paper #authModal input[type="checkbox"] {
+    accent-color: var(--arc-brass) !important;
+}
+html.is-paper #authModal a {
+    color: var(--arc-brass) !important;
+    text-decoration: none !important;
+}
+html.is-paper #authModal a:hover {
+    color: var(--arc-brass-hi) !important;
+    text-decoration: underline !important;
+}
+/* divider lines inside auth modal */
+html.is-paper #authModal .modal-body > div[style*="height:1px"] {
+    background: var(--arc-line) !important;
+}
+html.is-paper #authModal .modal-body span[style*="color:rgba(255,255,255,0.5)"] {
+    color: var(--arc-text-3) !important;
+}
+html.is-paper #authModal .modal-body p[style*="color:#30d158"] {
+    color: var(--arc-brass) !important;
+}
+html.is-paper #authModal .modal-body p[style*="color:rgba(255,255,255,0.6)"],
+html.is-paper #authModal .modal-body p[style*="color:rgba(255,255,255,0.7)"] {
+    color: var(--arc-text-2) !important;
+}
+html.is-paper #authModal label[style*="color:rgba(255,255,255,0.65)"] {
+    color: var(--arc-text-2) !important;
+}
+html.is-paper #authModal button[style*="color:rgba(255,255,255,0.6)"] {
+    color: var(--arc-text-2) !important;
+}
+html.is-paper #authModal button[style*="right:10px"] {
+    color: var(--arc-text-2) !important;
+    background: transparent !important;
+    border: none !important;
+}
