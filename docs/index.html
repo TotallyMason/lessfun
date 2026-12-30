@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.926" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.926" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.926" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.927" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.927" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.927" as="script" data-lessfun-app>
     <script>
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') document.documentElement.classList.add('is-cursed'); } catch (e) {}
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') { document.title = ''; var _fl = document.querySelectorAll('link[rel*="icon"]'); for (var _i = 0; _i < _fl.length; _i++) { if (_fl[_i].parentNode) _fl[_i].parentNode.removeChild(_fl[_i]); } } } catch (e) {}
@@ -462,7 +462,7 @@
                     </div>
                     <div class="friends-toolbar-actions">
                         <button class="friends-gift" type="button" onclick="openGiftModal()">Gift Coins</button>
-                        <button class="friends-refresh" type="button" onclick="toggleDmSidebar(true)">Messages</button>
+                        <button class="friends-refresh" type="button" onclick="openMessages()">Messages</button>
                         <button class="friends-refresh" onclick="renderFriends()">Refresh</button>
                     </div>
                 </div>
@@ -2077,7 +2077,7 @@
 
     <div id="notificationsModal" class="modal" style="display: none;">
         <div class="modal-backdrop" onclick="closeNotifications()"></div>
-        <div class="modal-content" style="max-width: 440px; margin: auto;">
+        <div class="modal-content lf-notif-modal" style="max-width: 440px; margin: auto;">
             <div class="modal-header">
                 <h2>Notifications</h2>
                 <button class="modal-close" onclick="closeNotifications()">
@@ -2086,8 +2086,62 @@
                     </svg>
                 </button>
             </div>
-            <div class="modal-body" style="display:block;padding:18px;">
+            <div class="lf-notif-tabs" role="tablist" aria-label="Notifications and messages">
+                <button type="button" class="lf-notif-tab is-active" id="lfNotifTabNotifications" role="tab" aria-selected="true" onclick="switchNotificationsTab('notifications')">Notifications</button>
+                <button type="button" class="lf-notif-tab" id="lfNotifTabMessages" role="tab" aria-selected="false" onclick="switchNotificationsTab('messages')">Messages</button>
+            </div>
+            <div class="modal-body" id="lfNotifPaneNotifications" style="display:block;padding:18px;">
                 <div id="notificationsList" class="notif-list"><p class="notif-empty">No notifications yet.</p></div>
+            </div>
+            <div class="modal-body lf-msg-pane" id="lfNotifPaneMessages" style="display:none;">
+                <div class="lf-msg" id="lfDmPanel">
+                    <div class="lf-msg-intro">
+                        <div>
+                            <h3>Messages</h3>
+                            <p>Direct chats and group chats, all in one place.</p>
+                        </div>
+                        <span class="lf-msg-status" id="lfDmStatus"></span>
+                    </div>
+                    <div class="lf-msg-body">
+                        <aside class="lf-msg-side">
+                            <div class="lf-msg-search">
+                                <input class="lf-msg-input" id="lfDmSearch" type="text" maxlength="24" placeholder="Find a player…" oninput="dmSearchUsers(this.value)">
+                                <div class="lf-msg-results" id="lfDmResults"></div>
+                            </div>
+                            <button type="button" class="lf-msg-newgroup" onclick="dmToggleGroupForm()">+ New group</button>
+                            <div class="lf-msg-groupform" id="lfDmGroupForm" style="display:none;">
+                                <input class="lf-msg-input" id="lfDmGroupName" type="text" maxlength="32" placeholder="Group name">
+                                <input class="lf-msg-input" id="lfDmGroupSearch" type="text" maxlength="24" placeholder="Add people…" oninput="dmSearchGroupUsers(this.value)">
+                                <div class="lf-msg-results" id="lfDmGroupResults"></div>
+                                <div class="lf-msg-group-selected" id="lfDmGroupSelected"></div>
+                                <div class="lf-msg-group-actions">
+                                    <button type="button" class="lf-msg-btn" onclick="dmToggleGroupForm(false)">Cancel</button>
+                                    <button type="button" class="lf-msg-btn is-primary" onclick="dmCreateGroup()">Create</button>
+                                </div>
+                            </div>
+                            <div class="lf-msg-list" id="lfDmList"><p class="lf-msg-empty">Sign in to see your chats.</p></div>
+                        </aside>
+                        <section class="lf-msg-main">
+                            <div class="lf-msg-thread-wrap">
+                                <div class="lf-msg-thread" id="lfDmThread"><p class="lf-msg-empty">Pick a chat or find a player to start.</p></div>
+                                <div class="lf-msg-emoji-row" id="lfDmEmoji" style="display:none;">
+                                    <button type="button" onclick="dmInsertEmoji('👍')">👍</button>
+                                    <button type="button" onclick="dmInsertEmoji('❤️')">❤️</button>
+                                    <button type="button" onclick="dmInsertEmoji('😂')">😂</button>
+                                    <button type="button" onclick="dmInsertEmoji('🔥')">🔥</button>
+                                    <button type="button" onclick="dmInsertEmoji('😮')">😮</button>
+                                    <button type="button" onclick="dmInsertEmoji('🎮')">🎮</button>
+                                    <button type="button" onclick="dmInsertEmoji('🌊')">🌊</button>
+                                </div>
+                                <div class="lf-msg-compose">
+                                    <button type="button" class="lf-msg-emoji-btn" onclick="dmToggleEmoji()" aria-label="Emoji">😊</button>
+                                    <input class="lf-msg-input" id="lfDmInput" type="text" maxlength="500" placeholder="Write a message…" onkeydown="if(event.key==='Enter'){event.preventDefault();dmSend();}">
+                                    <button type="button" class="lf-msg-send" onclick="dmSend()">Send</button>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -2154,49 +2208,6 @@
             <button class="game-btn-3d" onclick="location.reload()">Retry</button>
         </div>
     </div>
-
-    <aside class="game3d-dm" id="g3dDmSidebar">
-        <div class="game3d-dm-head">
-            <div><h3>Private messages</h3><p class="game3d-dm-secure">End-to-end encrypted</p></div>
-            <button type="button" class="game3d-dm-x" onclick="toggleDmSidebar(false)">×</button>
-        </div>
-        <div class="game3d-dm-search">
-            <input class="game3d-mp-input" id="g3dDmSearch" type="text" maxlength="24" placeholder="Search users…" oninput="dmSearchUsers(this.value)">
-            <div class="game3d-dm-results" id="g3dDmResults"></div>
-            <button type="button" class="game3d-dm-newgroup" onclick="dmToggleGroupForm()">+ New group</button>
-            <div class="game3d-dm-groupform" id="g3dDmGroupForm" style="display:none;">
-                <input class="game3d-mp-input" id="g3dDmGroupName" type="text" maxlength="32" placeholder="Group name">
-                <input class="game3d-mp-input" id="g3dDmGroupSearch" type="text" maxlength="24" placeholder="Add people…" oninput="dmSearchGroupUsers(this.value)">
-                <div class="game3d-dm-results" id="g3dDmGroupResults"></div>
-                <div class="game3d-dm-group-selected" id="g3dDmGroupSelected"></div>
-                <div class="game3d-dm-group-actions">
-                    <button type="button" class="game3d-mp-secondary" onclick="dmToggleGroupForm(false)">Cancel</button>
-                    <button type="button" class="game3d-mp-primary" onclick="dmCreateGroup()">Create group</button>
-                </div>
-            </div>
-        </div>
-        <div class="game3d-dm-body">
-            <div class="game3d-dm-list" id="g3dDmList"></div>
-            <div class="game3d-dm-thread-wrap">
-                <div class="game3d-dm-thread" id="g3dDmThread"><p class="game3d-dm-empty">Search for a person above to start an encrypted chat.</p></div>
-                <div class="game3d-dm-emoji-row" id="g3dDmEmoji" style="display:none;">
-                    <button type="button" onclick="dmInsertEmoji('👍')">👍</button>
-                    <button type="button" onclick="dmInsertEmoji('❤️')">❤️</button>
-                    <button type="button" onclick="dmInsertEmoji('😂')">😂</button>
-                    <button type="button" onclick="dmInsertEmoji('🔥')">🔥</button>
-                    <button type="button" onclick="dmInsertEmoji('😮')">😮</button>
-                    <button type="button" onclick="dmInsertEmoji('🎮')">🎮</button>
-                    <button type="button" onclick="dmInsertEmoji('🌊')">🌊</button>
-                </div>
-                <div class="game3d-dm-compose">
-                    <button type="button" class="game3d-dm-emoji-btn" onclick="dmToggleEmoji()" aria-label="Emoji">😊</button>
-                    <input class="game3d-mp-input" id="g3dDmInput" type="text" maxlength="500" placeholder="Message" onkeydown="if(event.key==='Enter'){event.preventDefault();dmSend();}">
-                    <button type="button" class="game3d-dm-send" onclick="dmSend()" aria-label="Send">➤</button>
-                </div>
-            </div>
-        </div>
-        <p class="game3d-dm-status" id="g3dDmStatus"></p>
-    </aside>
 
     <div class="radio-dock" id="radioDock">
         <button class="radio-fab" id="radioFab" type="button" onclick="radioTogglePanel()" aria-label="Open LessFun Radio">
@@ -2272,10 +2283,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.926"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.926" data-lessfun-app></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.927"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.927" data-lessfun-app></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.926" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.927" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {

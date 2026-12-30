@@ -2095,7 +2095,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.926'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.927'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -2109,7 +2109,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.926'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.927'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -2191,7 +2191,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.926').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.927').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -2199,7 +2199,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.926').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.927').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -2209,7 +2209,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.926').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.927').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -2217,7 +2217,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.926').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.927').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -2225,7 +2225,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.926').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.927').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -2234,7 +2234,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.926').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.927').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -2242,7 +2242,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.926').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.927').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -2251,7 +2251,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.926').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.927').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -16379,7 +16379,6 @@ function openGameNow(id) {
                     '<button type="button" class="game3d-touch-btn is-steer is-steer-right" aria-label="Steer right" onpointerdown="event.preventDefault();mobileSteer(1,true)" onpointerup="mobileSteer(1,false)" onpointercancel="mobileSteer(1,false)" onpointerleave="mobileSteer(1,false)">›</button>' +
                     (isRacerGame(game.id) ? '<button type="button" class="game3d-touch-btn is-nitro" onpointerdown="event.preventDefault();mobileHold(\'nitro\',true)" onpointerup="mobileHold(\'nitro\',false)" onpointercancel="mobileHold(\'nitro\',false)" onpointerleave="mobileHold(\'nitro\',false)">NOS</button>' : '') +
                 '</div>' : '')) +
-            (isSandboxGame(game.id) ? '' : '<button class="game3d-msg-btn" id="g3dMsgBtn" type="button" onclick="toggleDmSidebar()">Messages</button>') +
 
             ((game.hasThrottle && !isSandboxGame(game.id)) ?
                 '<button class="game3d-mp-btn" id="g3dMpBtn" type="button" onclick="openRacerMpPanel()">Multiplayer</button>' +
@@ -16708,7 +16707,6 @@ function closeGame(fromHistory) {
     closeRacerMpPanel(true);
     racerMpLeave(true);
     arcadeMpLeave(true);
-    dmClose();
     if (window.Games3D) window.Games3D.stop();
     if (typeof dgDestroy === 'function') dgDestroy();
     if (typeof luckyCleanup === 'function') luckyCleanup();
@@ -18008,7 +18006,7 @@ function closeArcadeMpPanel(silent) {
     arcadeMp.panelOpen = false;
     const panel = document.getElementById('g3dArcadeMpPanel');
     if (panel) panel.style.display = 'none';
-    if (!silent && window.Games3D) window.Games3D.setPaused(dmState.open);
+    if (!silent && window.Games3D) window.Games3D.setPaused(false);
 }
 
 function arcadeMpToggle() {
@@ -18216,7 +18214,7 @@ let dmState = {
 
 function dmShowChat(show) {
     dmState.showChat = !!show;
-    var panel = document.getElementById('g3dDmSidebar');
+    var panel = document.getElementById('lfDmPanel');
     if (panel) panel.classList.toggle('is-chat', !!show);
 }
 
@@ -18226,11 +18224,11 @@ function dmPresenceLabel(name) {
         if (p && typeof isOnline === 'function' && isOnline(p.last_seen)) return 'online';
         if (p && typeof formatLastSeen === 'function') return formatLastSeen(p.last_seen);
     } catch (e) {}
-    return 'end-to-end encrypted';
+    return 'Direct chat';
 }
 
 function dmSetStatus(text, isError) {
-    const el = document.getElementById('g3dDmStatus');
+    const el = document.getElementById('lfDmStatus');
     if (!el) return;
     el.textContent = text || '';
     el.classList.toggle('is-error', !!isError);
@@ -18365,7 +18363,7 @@ async function dmScanGroups(rows) {
 }
 
 async function dmEnsureKeys() {
-    if (!currentUser || currentUser.type !== 'user') throw new Error('Sign in to use private messages.');
+    if (!currentUser || currentUser.type !== 'user') throw new Error('Sign in to use Messages.');
     if (!dmCryptoAvailable()) throw new Error('This browser does not support encrypted messaging.');
     if (!supabaseClient) throw new Error('Private messages need an online connection.');
     if (dmState.myKeys) return dmState.myKeys;
@@ -18459,7 +18457,7 @@ function dmPartners() {
 }
 
 function dmRenderList() {
-    const list = document.getElementById('g3dDmList');
+    const list = document.getElementById('lfDmList');
     if (!list) return;
     const partners = dmPartners();
     const groups = Object.keys(dmState.groups).map(function (id) {
@@ -18468,31 +18466,31 @@ function dmRenderList() {
         return (b.updated_at || 0) - (a.updated_at || 0);
     });
     if (!partners.length && !groups.length) {
-        list.innerHTML = '<p class="game3d-dm-empty">No conversations yet.</p>';
+        list.innerHTML = '<p class="lf-msg-empty">No conversations yet.</p>';
         return;
     }
     let html = '';
     if (groups.length) {
-        html += '<p class="game3d-dm-label">Groups</p>';
+        html += '<p class="lf-msg-label">Groups</p>';
         html += groups.map(function (group) {
             const count = Math.max(0, (group.members || []).length);
             var gInitial = String(group.name || 'G').trim().charAt(0).toUpperCase();
-            return '<button type="button" class="game3d-dm-contact is-group' + (group.id === dmState.groupId ? ' is-active' : '') + '" onclick="dmOpenGroup(\'' + debugArg(group.id) + '\')">' +
-                '<span class="game3d-dm-avatar is-group">' + escapeHtml(gInitial) + '</span>' +
-                '<span class="game3d-dm-contact-main"><span class="game3d-dm-contact-name">' + escapeHtml(group.name || 'Group') + '</span>' +
-                '<small>' + count + ' members · encrypted</small></span>' +
-                '<span class="game3d-dm-contact-count">' + count + '</span>' +
+            return '<button type="button" class="lf-msg-contact is-group' + (group.id === dmState.groupId ? ' is-active' : '') + '" onclick="dmOpenGroup(\'' + debugArg(group.id) + '\')">' +
+                '<span class="lf-msg-avatar is-group">' + escapeHtml(gInitial) + '</span>' +
+                '<span class="lf-msg-contact-main"><span class="lf-msg-contact-name">' + escapeHtml(group.name || 'Group') + '</span>' +
+                '<small>' + count + (count === 1 ? ' member' : ' members') + '</small></span>' +
+                '<span class="lf-msg-contact-count">' + count + '</span>' +
             '</button>';
         }).join('');
     }
     if (partners.length) {
-        html += '<p class="game3d-dm-label">Direct</p>';
+        html += '<p class="lf-msg-label">Direct</p>';
         html += partners.map(function (name) {
             var dInitial = String(name || '?').trim().charAt(0).toUpperCase();
-            return '<button type="button" class="game3d-dm-contact' + (!dmState.groupId && name === dmState.contact ? ' is-active' : '') + '" onclick="dmOpenConversation(\'' + debugArg(name) + '\')">' +
-                '<span class="game3d-dm-avatar">' + escapeHtml(dInitial) + '</span>' +
-                '<span class="game3d-dm-contact-main"><span class="game3d-dm-contact-name">' + escapeHtml(name) + '</span><small>Encrypted chat</small></span>' +
-                '<span class="game3d-dm-contact-dot"></span>' +
+            return '<button type="button" class="lf-msg-contact' + (!dmState.groupId && name === dmState.contact ? ' is-active' : '') + '" onclick="dmOpenConversation(\'' + debugArg(name) + '\')">' +
+                '<span class="lf-msg-avatar">' + escapeHtml(dInitial) + '</span>' +
+                '<span class="lf-msg-contact-main"><span class="lf-msg-contact-name">' + escapeHtml(name) + '</span><small>Direct chat</small></span>' +
+                '<span class="lf-msg-contact-dot"></span>' +
             '</button>';
         }).join('');
     }
@@ -18500,67 +18498,67 @@ function dmRenderList() {
 }
 
 function dmRenderThread() {
-    const thread = document.getElementById('g3dDmThread');
+    const thread = document.getElementById('lfDmThread');
     if (!thread) return;
     const me = currentUser ? currentUser.username : '';
     if (dmState.groupId) {
         const group = dmState.groups[dmState.groupId];
         if (!group) {
-            thread.innerHTML = '<p class="game3d-dm-empty">This group is unavailable.</p>';
+            thread.innerHTML = '<p class="lf-msg-empty">This group is unavailable.</p>';
             return;
         }
         const rows = dmState.groupThread || [];
         const meName = currentUser ? currentUser.username : '';
         const canDelete = !group.creator || group.creator === meName;
-        let html = '<div class="game3d-dm-chat-head">' +
-            '<button type="button" class="game3d-dm-back" onclick="dmShowChat(false)" aria-label="Back to chats">‹</button>' +
-            '<span class="game3d-dm-avatar is-group">' + escapeHtml(String(group.name || 'G').charAt(0).toUpperCase()) + '</span>' +
-            '<div class="game3d-dm-chat-title"><strong>' + escapeHtml(group.name || 'Group') + '</strong>' +
-            '<span>' + Math.max(0, (group.members || []).length) + ' members · end-to-end encrypted</span></div>' +
-            '<div class="game3d-dm-group-buttons">' +
-                (canDelete ? '<button type="button" class="game3d-dm-group-delete" onclick="dmDeleteGroup(\'' + debugArg(group.id) + '\')">Delete</button>' : '') +
+        let html = '<div class="lf-msg-chat-head">' +
+            '<button type="button" class="lf-msg-back" onclick="dmShowChat(false)" aria-label="Back to chats">‹</button>' +
+            '<span class="lf-msg-avatar is-group">' + escapeHtml(String(group.name || 'G').charAt(0).toUpperCase()) + '</span>' +
+            '<div class="lf-msg-chat-title"><strong>' + escapeHtml(group.name || 'Group') + '</strong>' +
+            '<span>' + Math.max(0, (group.members || []).length) + (Math.max(0, (group.members || []).length) === 1 ? ' member' : ' members') + '</span></div>' +
+            '<div class="lf-msg-group-buttons">' +
+                (canDelete ? '<button type="button" class="lf-msg-group-delete" onclick="dmDeleteGroup(\'' + debugArg(group.id) + '\')">Delete</button>' : '') +
             '</div>' +
         '</div>';
         if (!rows.length) {
-            html += '<p class="game3d-dm-empty">No group messages yet. Say hello.</p>';
+            html += '<p class="lf-msg-empty">No group messages yet. Say hello.</p>';
         } else {
-            html += '<div class="game3d-dm-date">TODAY</div>';
+            html += '<div class="lf-msg-date">TODAY</div>';
             html += rows.map(function (row) {
                 const mine = row.sender === me;
-                return '<div class="game3d-dm-msg' + (mine ? ' is-mine' : '') + '">' +
-                    (!mine ? '<span class="game3d-dm-msg-from">' + escapeHtml(row.sender) + '</span>' : '') +
-                    '<span class="game3d-dm-msg-text">' + escapeHtml(row.text) + '</span>' +
-                    '<span class="game3d-dm-msg-time">' + escapeHtml(new Date(row.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })) + (mine ? ' <b class="game3d-dm-tick">✓✓</b>' : '') + '</span>' +
+                return '<div class="lf-msg-msg' + (mine ? ' is-mine' : '') + '">' +
+                    (!mine ? '<span class="lf-msg-msg-from">' + escapeHtml(row.sender) + '</span>' : '') +
+                    '<span class="lf-msg-msg-text">' + escapeHtml(row.text) + '</span>' +
+                    '<span class="lf-msg-msg-time">' + escapeHtml(new Date(row.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })) + '' + '</span>' +
                 '</div>';
             }).join('');
         }
-        html += '<div class="game3d-dm-group-footer">' +
-            '<span>' + Math.max(0, (group.members || []).length) + ' members · end-to-end encrypted</span>' +
-            '<button type="button" class="game3d-dm-group-leave" onclick="dmLeaveGroup(\'' + debugArg(group.id) + '\')">Leave group</button>' +
+        html += '<div class="lf-msg-group-footer">' +
+            '<span>' + Math.max(0, (group.members || []).length) + (Math.max(0, (group.members || []).length) === 1 ? ' member' : ' members') + '</span>' +
+            '<button type="button" class="lf-msg-group-leave" onclick="dmLeaveGroup(\'' + debugArg(group.id) + '\')">Leave group</button>' +
         '</div>';
         thread.innerHTML = html;
         return;
     }
     if (!dmState.contact) {
-        thread.innerHTML = '<p class="game3d-dm-empty">Pick a conversation or enter a username.</p>';
+        thread.innerHTML = '<p class="lf-msg-empty">Pick a chat or find a player.</p>';
         return;
     }
     const rows = dmState.thread || [];
     const dmName = dmState.contact;
-    let dHtml = '<div class="game3d-dm-chat-head">' +
-        '<button type="button" class="game3d-dm-back" onclick="dmShowChat(false)" aria-label="Back to chats">‹</button>' +
-        '<span class="game3d-dm-avatar">' + escapeHtml(String(dmName).charAt(0).toUpperCase()) + '</span>' +
-        '<div class="game3d-dm-chat-title"><strong>' + escapeHtml(dmName) + '</strong><span>' + escapeHtml(dmPresenceLabel(dmName)) + '</span></div>' +
+    let dHtml = '<div class="lf-msg-chat-head">' +
+        '<button type="button" class="lf-msg-back" onclick="dmShowChat(false)" aria-label="Back to chats">‹</button>' +
+        '<span class="lf-msg-avatar">' + escapeHtml(String(dmName).charAt(0).toUpperCase()) + '</span>' +
+        '<div class="lf-msg-chat-title"><strong>' + escapeHtml(dmName) + '</strong><span>' + escapeHtml(dmPresenceLabel(dmName)) + '</span></div>' +
     '</div>';
     if (!rows.length) {
-        dHtml += '<p class="game3d-dm-empty">No messages with ' + escapeHtml(dmName) + ' yet.</p>';
+        dHtml += '<p class="lf-msg-empty">No messages with ' + escapeHtml(dmName) + ' yet.</p>';
     } else {
-        dHtml += '<div class="game3d-dm-date">TODAY</div>';
+        dHtml += '<div class="lf-msg-date">TODAY</div>';
         dHtml += rows.map(function (row) {
             const mine = row.sender === me;
-            return '<div class="game3d-dm-msg' + (mine ? ' is-mine' : '') + '">' +
-                '<span class="game3d-dm-msg-text">' + escapeHtml(row.text) + '</span>' +
-                '<span class="game3d-dm-msg-time">' + escapeHtml(new Date(row.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })) + (mine ? ' <b class="game3d-dm-tick">✓✓</b>' : '') + '</span>' +
+            return '<div class="lf-msg-msg' + (mine ? ' is-mine' : '') + '">' +
+                '<span class="lf-msg-msg-text">' + escapeHtml(row.text) + '</span>' +
+                '<span class="lf-msg-msg-time">' + escapeHtml(new Date(row.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })) + '' + '</span>' +
             '</div>';
         }).join('');
     }
@@ -18569,7 +18567,7 @@ function dmRenderThread() {
 
 async function dmLoadInbox() {
     if (!currentUser || currentUser.type !== 'user') {
-        dmSetStatus('Sign in to use private messages.', true);
+        dmSetStatus('Sign in to use Messages.', false);
         return;
     }
     try {
@@ -18581,7 +18579,7 @@ async function dmLoadInbox() {
         if (dmState.groupId) await dmRefreshGroup(true);
         else if (dmState.contact) await dmRefreshThread(true);
         else dmRenderThread();
-        dmSetStatus('Encrypted on this device.', false);
+        dmSetStatus('', false);
     } catch (e) {
         dmSetStatus(e.message || 'Could not open messages.', true);
     }
@@ -18596,7 +18594,7 @@ async function dmOpenConversation(username) {
     dmShowChat(true);
     dmRenderList();
     await dmRefreshThread();
-    const input = document.getElementById('g3dDmInput');
+    const input = document.getElementById('lfDmInput');
     if (input) input.focus();
 }
 
@@ -18608,7 +18606,7 @@ async function dmOpenGroup(id) {
     dmShowChat(true);
     dmRenderList();
     await dmRefreshGroup();
-    const input = document.getElementById('g3dDmInput');
+    const input = document.getElementById('lfDmInput');
     if (input) input.focus();
 }
 
@@ -18686,7 +18684,7 @@ async function dmRefreshThread(quiet) {
 
 async function dmSend() {
     if (!currentUser || currentUser.type !== 'user') {
-        dmSetStatus('Sign in to send private messages.', true);
+        dmSetStatus('Sign in to send messages.', true);
         return;
     }
     const groupId = dmState.groupId;
@@ -18694,7 +18692,7 @@ async function dmSend() {
         dmSetStatus('Choose who to message first.', true);
         return;
     }
-    const input = document.getElementById('g3dDmInput');
+    const input = document.getElementById('lfDmInput');
     const text = String(input ? input.value : '').trim();
     if (!text) return;
     if (text.length > 500) {
@@ -18797,29 +18795,29 @@ async function dmSend() {
 }
 
 function dmToggleGroupForm(force) {
-    const form = document.getElementById('g3dDmGroupForm');
+    const form = document.getElementById('lfDmGroupForm');
     if (!form) return;
     const show = force === false ? false : (force === true ? true : form.style.display === 'none');
     form.style.display = show ? 'flex' : 'none';
     if (show) {
         dmState.groupSelected = [];
         dmRenderGroupSelected();
-        const results = document.getElementById('g3dDmGroupResults');
+        const results = document.getElementById('lfDmGroupResults');
         if (results) results.innerHTML = '';
-        const nameInput = document.getElementById('g3dDmGroupName');
+        const nameInput = document.getElementById('lfDmGroupName');
         if (nameInput) nameInput.focus();
     }
 }
 
 function dmRenderGroupSelected() {
-    const host = document.getElementById('g3dDmGroupSelected');
+    const host = document.getElementById('lfDmGroupSelected');
     if (!host) return;
     if (!dmState.groupSelected.length) {
-        host.innerHTML = '<span class="game3d-dm-hint">Pick at least one person.</span>';
+        host.innerHTML = '<span class="lf-msg-hint">Pick at least one person.</span>';
         return;
     }
     host.innerHTML = dmState.groupSelected.map(function (name) {
-        return '<button type="button" class="game3d-dm-chip" onclick="dmRemoveGroupMember(\'' + debugArg(name) + '\')">' +
+        return '<button type="button" class="lf-msg-chip" onclick="dmRemoveGroupMember(\'' + debugArg(name) + '\')">' +
             escapeHtml(name) + ' ×</button>';
     }).join('');
 }
@@ -18833,7 +18831,7 @@ let dmGroupSearchTimer = 0;
 let dmGroupSearchToken = 0;
 
 function dmSearchGroupUsers(value) {
-    const results = document.getElementById('g3dDmGroupResults');
+    const results = document.getElementById('lfDmGroupResults');
     const query = String(value || '').trim();
     if (!query) {
         if (results) results.innerHTML = '';
@@ -18844,7 +18842,7 @@ function dmSearchGroupUsers(value) {
 }
 
 async function dmRunGroupSearch(query) {
-    const results = document.getElementById('g3dDmGroupResults');
+    const results = document.getElementById('lfDmGroupResults');
     if (!results || !supabaseClient) return;
     const token = ++dmGroupSearchToken;
     const safe = query.replace(/[%_]/g, '');
@@ -18854,7 +18852,7 @@ async function dmRunGroupSearch(query) {
     }
     if (token !== dmGroupSearchToken) return;
     if (res.error) {
-        results.innerHTML = '<p class="game3d-dm-empty">Search unavailable. Run supabase/messages.sql.</p>';
+        results.innerHTML = '<p class="lf-msg-empty">Search unavailable. Run supabase/messages.sql.</p>';
         return;
     }
     const me = currentUser && currentUser.username;
@@ -18862,12 +18860,12 @@ async function dmRunGroupSearch(query) {
         return row.username && row.username !== me && dmState.groupSelected.indexOf(row.username) < 0;
     });
     if (!users.length) {
-        results.innerHTML = '<p class="game3d-dm-empty">No users match.</p>';
+        results.innerHTML = '<p class="lf-msg-empty">No users match.</p>';
         return;
     }
     results.innerHTML = users.map(function (row) {
         rememberAvatar(row.username, row.avatar);
-        return '<button type="button" class="game3d-dm-result" onclick="dmAddGroupMember(\'' + debugArg(row.username) + '\')">' +
+        return '<button type="button" class="lf-msg-result" onclick="dmAddGroupMember(\'' + debugArg(row.username) + '\')">' +
             userAvatarHtml(row.username, 'reply-avatar') +
             '<span>' + escapeHtml(row.username) + '</span>' +
         '</button>';
@@ -18882,9 +18880,9 @@ function dmAddGroupMember(name) {
     }
     dmState.groupSelected.push(name);
     dmRenderGroupSelected();
-    const results = document.getElementById('g3dDmGroupResults');
+    const results = document.getElementById('lfDmGroupResults');
     if (results) results.innerHTML = '';
-    const search = document.getElementById('g3dDmGroupSearch');
+    const search = document.getElementById('lfDmGroupSearch');
     if (search) search.value = '';
 }
 
@@ -18893,7 +18891,7 @@ function dmCreateGroup() {
         dmSetStatus('Pick at least one person for the group.', true);
         return;
     }
-    const nameInput = document.getElementById('g3dDmGroupName');
+    const nameInput = document.getElementById('lfDmGroupName');
     const name = String(nameInput ? nameInput.value : '').trim() || 'Group';
     const me = currentUser ? currentUser.username : '';
     const members = [me].concat(dmState.groupSelected).filter(Boolean);
@@ -18904,13 +18902,13 @@ function dmCreateGroup() {
     dmState.groupThread = [];
     dmToggleGroupForm(false);
     if (nameInput) nameInput.value = '';
-    const search = document.getElementById('g3dDmGroupSearch');
+    const search = document.getElementById('lfDmGroupSearch');
     if (search) search.value = '';
     dmState.groupSelected = [];
     dmRenderList();
     dmRenderThread();
     dmSetStatus('Group created. Send the first message.', false);
-    const input = document.getElementById('g3dDmInput');
+    const input = document.getElementById('lfDmInput');
     if (input) input.focus();
 }
 
@@ -18955,34 +18953,23 @@ async function dmLeaveGroup(id) {
 }
 
 function dmToggleEmoji() {
-    const row = document.getElementById('g3dDmEmoji');
+    const row = document.getElementById('lfDmEmoji');
     if (!row) return;
     row.style.display = row.style.display === 'none' ? 'flex' : 'none';
 }
 
 function dmInsertEmoji(emoji) {
-    const input = document.getElementById('g3dDmInput');
+    const input = document.getElementById('lfDmInput');
     if (!input) return;
     input.value = (input.value || '') + emoji;
     input.focus();
-}
-
-function dmStartConversation() {
-    const input = document.getElementById('g3dDmNewUser');
-    const name = String(input ? input.value : '').trim();
-    if (!name) {
-        dmSetStatus('Enter the username to message.', true);
-        return;
-    }
-    if (input) input.value = '';
-    dmOpenConversation(name);
 }
 
 let dmSearchTimer = 0;
 let dmSearchToken = 0;
 
 function dmSearchUsers(value) {
-    const results = document.getElementById('g3dDmResults');
+    const results = document.getElementById('lfDmResults');
     const query = String(value || '').trim();
     if (!query) {
         if (results) results.innerHTML = '';
@@ -18993,7 +18980,7 @@ function dmSearchUsers(value) {
 }
 
 async function dmRunUserSearch(query) {
-    const results = document.getElementById('g3dDmResults');
+    const results = document.getElementById('lfDmResults');
     if (!results || !supabaseClient) return;
     const token = ++dmSearchToken;
     const safe = query.replace(/[%_]/g, '');
@@ -19003,18 +18990,18 @@ async function dmRunUserSearch(query) {
     }
     if (token !== dmSearchToken) return;
     if (res.error) {
-        results.innerHTML = '<p class="game3d-dm-empty">Search unavailable. Run supabase/messages.sql.</p>';
+        results.innerHTML = '<p class="lf-msg-empty">Search unavailable. Run supabase/messages.sql.</p>';
         return;
     }
     const me = currentUser && currentUser.username;
     const users = (res.data || []).filter(function (row) { return row.username && row.username !== me; });
     if (!users.length) {
-        results.innerHTML = '<p class="game3d-dm-empty">No users match.</p>';
+        results.innerHTML = '<p class="lf-msg-empty">No users match.</p>';
         return;
     }
     results.innerHTML = users.map(function (row) {
         rememberAvatar(row.username, row.avatar);
-        return '<button type="button" class="game3d-dm-result" onclick="dmPickSearchResult(\'' + debugArg(row.username) + '\')">' +
+        return '<button type="button" class="lf-msg-result" onclick="dmPickSearchResult(\'' + debugArg(row.username) + '\')">' +
             userAvatarHtml(row.username, 'reply-avatar') +
             '<span>' + escapeHtml(row.username) + '</span>' +
         '</button>';
@@ -19022,50 +19009,33 @@ async function dmRunUserSearch(query) {
 }
 
 function dmPickSearchResult(username) {
-    const results = document.getElementById('g3dDmResults');
-    const search = document.getElementById('g3dDmSearch');
+    const results = document.getElementById('lfDmResults');
+    const search = document.getElementById('lfDmSearch');
     if (results) results.innerHTML = '';
     if (search) search.value = '';
     dmOpenConversation(username);
 }
 
-function toggleDmSidebar(force) {
-    const wantOpen = force === false ? false : (force === true ? true : !dmState.open);
-    dmState.open = wantOpen;
-    const panel = document.getElementById('g3dDmSidebar');
-    const btn = document.getElementById('g3dMsgBtn');
-    if (panel) panel.style.display = wantOpen ? 'flex' : 'none';
-    if (btn) btn.classList.toggle('is-open', wantOpen);
-    if (wantOpen) {
-        dmShowChat(false);
-        dmSetStatus('');
-        dmLoadInbox();
-        if (dmState.poll) clearInterval(dmState.poll);
-        dmState.poll = setInterval(function () {
-            if (!dmState.open) return;
-            if (dmState.groupId) dmRefreshGroup(true);
-            else if (dmState.contact) dmRefreshThread(true);
-        }, 5000);
-    } else if (dmState.poll) {
-        clearInterval(dmState.poll);
-        dmState.poll = 0;
-    }
-    // Messages do not pause the game. Typing is ignored by game controls while
-    // an input/textarea is focused.
+function dmOpenLive() {
+    dmState.open = true;
+    dmShowChat(false);
+    dmSetStatus('');
+    dmLoadInbox();
+    if (dmState.poll) clearInterval(dmState.poll);
+    dmState.poll = setInterval(function () {
+        if (!dmState.open) return;
+        if (dmState.groupId) dmRefreshGroup(true);
+        else if (dmState.contact) dmRefreshThread(true);
+    }, 5000);
 }
 
-function dmClose() {
+function dmStopLive() {
     if (dmState.poll) { clearInterval(dmState.poll); dmState.poll = 0; }
     dmState.open = false;
     dmState.groupId = '';
     dmShowChat(false);
-    const panel = document.getElementById('g3dDmSidebar');
-    const btn = document.getElementById('g3dMsgBtn');
-    if (panel) panel.style.display = 'none';
-    if (btn) btn.classList.remove('is-open');
     dmToggleGroupForm(false);
 }
-
 
 async function saveScore(gameName, score) {
     if (!currentUser || currentUser.type === 'guest' || !currentUser.persistScores) return;
@@ -25414,7 +25384,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.926";
+const APP_VERSION = "LessFun Public Beta 27.3.927";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -26318,11 +26288,6 @@ function playMessageDing() {
     } catch (e) {}
 }
 
-function openMessageNotification() {
-    if (!dmState.open) toggleDmSidebar(true);
-    else dmLoadInbox();
-}
-
 async function loadMessageNotifications() {
     if (document.hidden || messageNotifBusy) return;
     var me = friendUsername();
@@ -26346,9 +26311,9 @@ async function loadMessageNotifications() {
         fresh.forEach(function (row) { messageNotifSeen[String(row.id)] = true; });
         playMessageDing();
         if (fresh.length === 1) {
-            showTopNotification('<strong>' + escapeHtml(fresh[0].sender || 'Someone') + '</strong> sent you a message', '💬', openMessageNotification);
+            showTopNotification('<strong>' + escapeHtml(fresh[0].sender || 'Someone') + '</strong> sent you a message', '💬', openMessages);
         } else {
-            showTopNotification('<strong>' + fresh.length + '</strong> new messages', '💬', openMessageNotification);
+            showTopNotification('<strong>' + fresh.length + '</strong> new messages', '💬', openMessages);
         }
     } catch (e) {
     } finally {
@@ -26408,7 +26373,7 @@ function handleMessageNotify(payload) {
     const me = friendUsername();
     if (!me || !payload || payload.to !== me || payload.from === me) return;
     loadNotifications(true);
-    showTopNotification('<strong>' + escapeHtml(payload.from || 'Someone') + '</strong> sent you a message', '💬');
+    showTopNotification('<strong>' + escapeHtml(payload.from || 'Someone') + '</strong> sent you a message', '💬', openMessages);
 }
 
 function updateNotifBadge() {
@@ -26490,7 +26455,7 @@ function renderNotifications() {
     if (!list) return;
     const me = friendUsername();
     if (!me) {
-        list.innerHTML = '<p class="notif-empty">Sign in to see gift notifications.</p>';
+        list.innerHTML = '<p class="notif-empty">Sign in to see notifications.</p>';
         return;
     }
     if (!notifRows.length && !messageNotifRows.length) {
@@ -26510,21 +26475,58 @@ function renderNotifications() {
     }).join('');
     html += messageNotifRows.map(function (row) {
         const date = new Date(row.created_at);
-        return '<div class="notif-row">' +
+        return '<button type="button" class="notif-row lf-notif-msg-row" data-sender="' + escapeHtml(row.sender || 'Someone') + '" onclick="openMessagesWith(this.getAttribute(\'data-sender\'))">' +
             '<span class="notif-icon">💬</span>' +
             '<div class="notif-main">' +
                 '<strong>' + escapeHtml(row.sender || 'Someone') + '</strong> sent you a message' +
                 '<span class="notif-time">' + escapeHtml(isNaN(date.getTime()) ? '' : date.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })) + '</span>' +
             '</div>' +
-        '</div>';
+        '</button>';
     }).join('');
     list.innerHTML = html;
 }
 
-async function openNotifications() {
+function setNotificationsTab(tab) {
+    var showMessages = tab === 'messages';
+    var modal = document.getElementById('notificationsModal');
+    if (modal) modal.classList.toggle('is-messages', showMessages);
+    var paneN = document.getElementById('lfNotifPaneNotifications');
+    var paneM = document.getElementById('lfNotifPaneMessages');
+    if (paneN) paneN.style.display = showMessages ? 'none' : 'block';
+    if (paneM) paneM.style.display = showMessages ? 'flex' : 'none';
+    var tabN = document.getElementById('lfNotifTabNotifications');
+    var tabM = document.getElementById('lfNotifTabMessages');
+    if (tabN) {
+        tabN.classList.toggle('is-active', !showMessages);
+        tabN.setAttribute('aria-selected', showMessages ? 'false' : 'true');
+    }
+    if (tabM) {
+        tabM.classList.toggle('is-active', showMessages);
+        tabM.setAttribute('aria-selected', showMessages ? 'true' : 'false');
+    }
+    if (showMessages) dmOpenLive();
+    else dmStopLive();
+}
+
+function switchNotificationsTab(tab) {
+    setNotificationsTab(tab);
+    if (tab !== 'messages') renderNotifications();
+}
+
+function openMessages() {
+    openNotifications('messages');
+}
+
+async function openMessagesWith(username) {
+    await openNotifications('messages');
+    if (username) dmOpenConversation(username);
+}
+
+async function openNotifications(tab) {
     const modal = document.getElementById('notificationsModal');
     ensureTopLayer(modal);
     if (modal) modal.style.display = 'flex';
+    setNotificationsTab(tab === 'messages' ? 'messages' : 'notifications');
     await loadNotifications(false);
     renderNotifications();
     markNotificationsSeen();
@@ -26533,6 +26535,7 @@ async function openNotifications() {
 function closeNotifications() {
     const modal = document.getElementById('notificationsModal');
     if (modal) modal.style.display = 'none';
+    dmStopLive();
 }
 
 async function markNotificationsSeen() {
@@ -26564,10 +26567,12 @@ function stopNotifications() {
     if (notifPoll) { clearInterval(notifPoll); notifPoll = 0; }
     if (messageNotifPoll) { clearInterval(messageNotifPoll); messageNotifPoll = 0; }
     notifRows = [];
+    messageNotifRows = [];
     notifShownIds = {};
     messageNotifSeen = {};
     messageNotifReady = false;
     messageNotifBusy = false;
+    dmStopLive();
     updateNotifBadge();
 }
 
@@ -27309,11 +27314,6 @@ document.addEventListener('keydown', function (event) {
     const modal = document.getElementById('gameModal');
     if (!modal || modal.style.display === 'none') return;
     event.preventDefault();
-    // Layered close: first the Messages sidebar, then the game itself.
-    if (dmState.open) {
-        toggleDmSidebar(false);
-        return;
-    }
     closeGame();
 });
 
