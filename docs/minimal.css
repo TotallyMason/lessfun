@@ -5560,3 +5560,276 @@ html.is-paper #storeView .store-loading {
     html.is-paper #storeView .cookie-shop,
     html.is-paper #storeView .store-section { padding: 14px 16px !important; }
 }
+
+/* ============================================================
+   Leaderboards — same late-night arcade hall style
+   ============================================================ */
+
+html.is-paper #leaderboardsView .lb-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin: 0 0 28px;
+}
+html.is-paper #leaderboardsView .lb-heading h1 {
+    margin: 0 0 12px !important;
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans);
+    font-size: clamp(44px, 6vw, 64px) !important;
+    font-weight: 600 !important;
+    line-height: .95 !important;
+    letter-spacing: -0.04em !important;
+    text-transform: none !important;
+}
+html.is-paper #leaderboardsView .lb-heading .arcade-sub {
+    margin: 0;
+    color: var(--arc-text-2);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: 0;
+}
+
+html.is-paper #leaderboardsView .lb-streak {
+    gap: 8px;
+    padding: 8px 14px;
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 10px !important;
+    color: var(--arc-text-2) !important;
+    box-shadow: none !important;
+}
+html.is-paper #leaderboardsView .lb-streak .lb-flame-base { fill: var(--arc-line-2) !important; }
+html.is-paper #leaderboardsView .lb-streak .lb-flame-outer { fill: currentColor !important; }
+html.is-paper #leaderboardsView .lb-streak .lb-flame-hole { fill: var(--arc-panel) !important; }
+html.is-paper #leaderboardsView .lb-streak .lb-flame-stop-a { stop-color: #6b6f7a !important; }
+html.is-paper #leaderboardsView .lb-streak .lb-flame-stop-m { stop-color: #8b909c !important; }
+html.is-paper #leaderboardsView .lb-streak .lb-flame-stop-b { stop-color: #a3a9b8 !important; }
+html.is-paper #leaderboardsView .lb-streak b {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-mono);
+    font-size: 15px !important;
+    font-weight: 500 !important;
+}
+html.is-paper #leaderboardsView .lb-streak.is-active {
+    color: var(--arc-brass) !important;
+    border-color: var(--arc-brass) !important;
+}
+html.is-paper #leaderboardsView .lb-streak.is-active b { color: var(--arc-brass) !important; }
+html.is-paper #leaderboardsView .lb-streak.is-active .lb-flame-base { fill: #2a2416 !important; }
+html.is-paper #leaderboardsView .lb-streak.is-active .lb-flame-stop-a { stop-color: #e0a84e !important; }
+html.is-paper #leaderboardsView .lb-streak.is-active .lb-flame-stop-m { stop-color: #edbd6d !important; }
+html.is-paper #leaderboardsView .lb-streak.is-active .lb-flame-stop-b { stop-color: #f6d79b !important; }
+html.is-paper #leaderboardsView .lb-streak.is-frozen {
+    color: var(--arc-text-2) !important;
+    border-color: var(--arc-line-2) !important;
+    background: var(--arc-panel-2) !important;
+}
+html.is-paper #leaderboardsView .lb-streak.is-frozen b { color: var(--arc-text-2) !important; }
+html.is-paper #leaderboardsView .lb-streak.is-frozen .lb-flame-base { fill: #1c2430 !important; }
+html.is-paper #leaderboardsView .lb-streak.is-frozen .lb-flame-stop-a { stop-color: #7b8798 !important; }
+html.is-paper #leaderboardsView .lb-streak.is-frozen .lb-flame-stop-m { stop-color: #9aa8ba !important; }
+html.is-paper #leaderboardsView .lb-streak.is-frozen .lb-flame-stop-b { stop-color: #c2d0e0 !important; }
+
+html.is-paper #leaderboardsView .lb-lock {
+    padding: 34px 20px 24px;
+    background: var(--arc-panel) !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+}
+html.is-paper #leaderboardsView .lb-tile {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 14px !important;
+    color: var(--arc-brass) !important;
+    box-shadow: none !important;
+}
+html.is-paper #leaderboardsView .lb-tile svg path,
+html.is-paper #leaderboardsView .lb-tile svg { fill: var(--arc-brass) !important; }
+html.is-paper #leaderboardsView .lb-tile-2 svg path { stroke: none; }
+html.is-paper #leaderboardsView .lb-lock h2 {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: clamp(24px, 4vw, 32px) !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.03em !important;
+}
+html.is-paper #leaderboardsView .lb-lock-sub {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 14px !important;
+}
+html.is-paper #leaderboardsView .lb-start-btn {
+    min-height: 44px !important;
+    padding: 0 22px !important;
+    background: var(--arc-brass) !important;
+    background-image: none !important;
+    color: var(--arc-brass-ink) !important;
+    border: 1px solid var(--arc-brass) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+}
+html.is-paper #leaderboardsView .lb-start-btn:hover {
+    background: var(--arc-brass-hi) !important;
+    transform: none !important;
+}
+
+html.is-paper #leaderboardsView .lb-list {
+    gap: 6px;
+    margin: 0;
+    text-align: left;
+}
+html.is-paper #leaderboardsView .lb-list-locked { margin-top: 24px; opacity: .55; }
+html.is-paper #leaderboardsView .lb-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    background: var(--arc-panel) !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+}
+html.is-paper #leaderboardsView .lb-row.is-me {
+    background: var(--arc-panel-2) !important;
+    border-color: var(--arc-brass) !important;
+    border-left: 2px solid var(--arc-brass) !important;
+}
+html.is-paper #leaderboardsView .lb-rank {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+}
+html.is-paper #leaderboardsView .lb-avatar {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    color: var(--arc-brass) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    box-shadow: none !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 15px !important;
+    font-weight: 500 !important;
+}
+html.is-paper #leaderboardsView .lb-who b {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+}
+html.is-paper #leaderboardsView .lb-who small {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+}
+html.is-paper #leaderboardsView .lb-you {
+    color: var(--arc-brass) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 10px !important;
+    letter-spacing: 0.06em !important;
+}
+html.is-paper #leaderboardsView .lb-score {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+}
+html.is-paper #leaderboardsView .lb-empty {
+    padding: 34px 16px;
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 14px !important;
+}
+html.is-paper #leaderboardsView .lb-sk-avatar,
+html.is-paper #leaderboardsView .lb-sk-lines i,
+html.is-paper #leaderboardsView .lb-sk-score {
+    background: var(--arc-panel-2) !important;
+    animation: none !important;
+}
+
+html.is-paper #leaderboardsView .lb-invite-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin: 24px 0 0;
+    padding: 22px;
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+}
+html.is-paper #leaderboardsView .lb-invite-card::before { display: none !important; }
+html.is-paper #leaderboardsView .lb-invite-copy h3 {
+    margin: 0 0 6px !important;
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 18px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+}
+html.is-paper #leaderboardsView .lb-invite-copy p {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+    line-height: 1.55 !important;
+}
+html.is-paper #leaderboardsView .lb-invite-btn {
+    min-height: 40px;
+    padding: 0 16px;
+    background: transparent !important;
+    color: var(--arc-brass) !important;
+    border: 1px solid var(--arc-brass) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.06em !important;
+    box-shadow: none !important;
+}
+html.is-paper #leaderboardsView .lb-invite-btn:hover {
+    background: var(--arc-brass) !important;
+    color: var(--arc-brass-ink) !important;
+}
+html.is-paper #leaderboardsView .lb-invite-status {
+    color: var(--arc-brass) !important;
+    font-family: var(--arc-sans);
+    font-size: 13px !important;
+}
+html.is-paper #leaderboardsView .lb-invite-art {
+    filter: grayscale(1) sepia(.7) saturate(1.8) hue-rotate(-12deg) brightness(1.05);
+    opacity: .75;
+}
+html.is-paper #leaderboardsView .lb-qr {
+    background: var(--arc-panel-2) !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+}
+html.is-paper #leaderboardsView .lb-qr-copy b {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans);
+    font-size: 14px !important;
+    font-weight: 500 !important;
+}
+html.is-paper #leaderboardsView .lb-qr-copy span {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans);
+    font-size: 12px !important;
+}
+
+@media (max-width: 640px) {
+    html.is-paper #leaderboardsView .lb-head { margin-bottom: 20px; gap: 12px; }
+    html.is-paper #leaderboardsView .lb-heading h1 { font-size: 44px !important; }
+    html.is-paper #leaderboardsView .lb-lock { padding: 26px 14px 18px; }
+    html.is-paper #leaderboardsView .lb-invite-card { padding: 16px !important; }
+    html.is-paper #leaderboardsView .lb-invite-art { width: 84px; height: 62px; }
+}
