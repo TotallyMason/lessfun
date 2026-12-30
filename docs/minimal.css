@@ -3086,3 +3086,37 @@ html.is-paper .lf-confirm-cancel { background: var(--m-fill); color: var(--m-ink
 html.is-paper .lf-confirm-cancel:hover { background: var(--m-line); }
 html.is-paper .lf-confirm-ok { background: var(--m-blue); color: #ffffff; }
 html.is-paper .lf-confirm-ok:hover { background: var(--m-blue-hi); }
+
+/* ---------- view transitions ---------- */
+
+html.is-paper, html.is-paper body { overflow-x: clip; }
+@keyframes lfViewInForward {
+    from { opacity: 0; transform: translate3d(26px, 10px, 0) scale(.985); }
+    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes lfViewInBack {
+    from { opacity: 0; transform: translate3d(-26px, 10px, 0) scale(.985); }
+    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes lfViewChildIn {
+    from { opacity: 0; transform: translate3d(0, 14px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+html.is-paper .view.is-view-entering {
+    animation: lfViewInForward .46s var(--m-ease) both !important;
+    will-change: opacity, transform;
+}
+html.is-paper .view.is-view-entering.is-view-entering-back {
+    animation-name: lfViewInBack !important;
+}
+html.is-paper .view.is-view-entering .lf-view-stagger {
+    animation: lfViewChildIn .42s var(--m-ease) both;
+    animation-delay: calc(var(--lf-i, 0) * 45ms + 40ms);
+}
+@media (prefers-reduced-motion: reduce) {
+    html.is-paper .view.is-view-entering,
+    html.is-paper .view.is-view-entering.is-view-entering-back,
+    html.is-paper .view.is-view-entering .lf-view-stagger {
+        animation: none !important;
+    }
+}

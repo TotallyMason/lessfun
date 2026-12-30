@@ -653,7 +653,50 @@ function syncVersionLabels() {
 document.addEventListener('DOMContentLoaded', syncVersionLabels);
 if (document.readyState !== 'loading') syncVersionLabels();
 
+var VIEW_ANIM_ORDER = { games: 0, community: 1, users: 2, leaderboards: 3, store: 4, garage: 4, milo: 5, settings: 6, social: 1, debug: 7 };
+var viewAnimTimer = 0;
+
+function clearViewEnterAnimation() {
+    if (viewAnimTimer) { clearTimeout(viewAnimTimer); viewAnimTimer = 0; }
+    document.querySelectorAll('.view.is-view-entering').forEach(function (v) {
+        v.classList.remove('is-view-entering', 'is-view-entering-back');
+    });
+    document.querySelectorAll('.lf-view-stagger').forEach(function (el) {
+        el.classList.remove('lf-view-stagger');
+        el.style.removeProperty('--lf-i');
+    });
+}
+
+function playViewEnterAnimation(el, fromView, toView) {
+    clearViewEnterAnimation();
+    if (!el || !toView || fromView === toView) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var fromOrder = VIEW_ANIM_ORDER[fromView];
+    var toOrder = VIEW_ANIM_ORDER[toView];
+    el.classList.add('is-view-entering');
+    if (fromOrder != null && toOrder != null && toOrder < fromOrder) el.classList.add('is-view-entering-back');
+    var host = el.querySelector(':scope > .container');
+    var kids = host ? host.children : [];
+    var idx = 0;
+    for (var i = 0; i < kids.length && idx < 6; i++) {
+        var kid = kids[i];
+        if (!kid || kid.nodeType !== 1) continue;
+        var cs = window.getComputedStyle(kid);
+        if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        if (cs.position === 'fixed' || cs.position === 'absolute' || cs.position === 'sticky') continue;
+        if (cs.animationName && cs.animationName !== 'none') continue;
+        var rect = kid.getBoundingClientRect();
+        if (rect.width < 2 || rect.height < 2) continue;
+        kid.classList.add('lf-view-stagger');
+        kid.style.setProperty('--lf-i', String(idx));
+        idx++;
+    }
+    viewAnimTimer = setTimeout(clearViewEnterAnimation, 850);
+}
+
 function showView(view) {
+    var previousView = currentView;
+    if (view === 'support') view = 'milo';
     if (view === 'debug' && (!isOwner() || !ownerUnlocked)) {
         alert('Owner tools are locked. Sign in as TotallyMason and unlock them first.');
         return;
@@ -743,6 +786,12 @@ function showView(view) {
     if (view !== 'debug') {
         debugUsersCache = [];
         debugData = { users: [], posts: [], replies: [], postReactions: [], replyReactions: [], wallets: [], scores: [], presence: [], friendships: [] };
+    }
+    var viewElIds = { games: 'gamesView', community: 'communityView', users: 'usersView', leaderboards: 'leaderboardsView', store: 'storeView', garage: 'garageView', settings: 'settingsView', milo: 'miloView', debug: 'debugView' };
+    var targetViewEl = document.getElementById(viewElIds[view] || '');
+    if (targetViewEl) {
+        if (previousView === view) clearViewEnterAnimation();
+        else playViewEnterAnimation(targetViewEl, previousView, view);
     }
     touchPresence();
 }
@@ -1098,6 +1147,7 @@ function switchSocial(tab) {
     var users = document.getElementById('usersView');
     var btnC = document.getElementById('socialTabCommunity');
     var btnF = document.getElementById('socialTabFriends');
+    var prev = (comm && comm.style.display !== 'none') ? 'community' : ((users && users.style.display !== 'none') ? 'users' : currentView);
     if (tab === 'friends') {
         if (comm) comm.style.display = 'none';
         if (users) users.style.display = 'block';
@@ -1107,6 +1157,7 @@ function switchSocial(tab) {
         partyRender();
         renderFriendGifts();
         loadAvatarCache().then(function () { renderFriends(); partyRender(); return loadNotifications(false); }).then(function () { renderFriendGifts(); });
+        playViewEnterAnimation(users, prev, 'users');
     } else {
         if (comm) comm.style.display = 'block';
         if (users) users.style.display = 'none';
@@ -1115,6 +1166,7 @@ function switchSocial(tab) {
         communityVisibleCount = COMMUNITY_PAGE_SIZE;
         renderCommunity();
         loadAvatarCache().then(function () { return renderCommunity(); });
+        playViewEnterAnimation(comm, prev, 'community');
     }
 }
 
@@ -2043,7 +2095,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.924'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.925'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -2057,7 +2109,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.924'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.925'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -2139,7 +2191,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.924').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.925').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -2147,7 +2199,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.924').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.925').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -2157,7 +2209,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.924').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.925').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -2165,7 +2217,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.924').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.925').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -2173,7 +2225,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.924').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.925').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -2182,7 +2234,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.924').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.925').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -2190,7 +2242,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.924').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.925').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -2199,7 +2251,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.924').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.925').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -25362,7 +25414,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.924";
+const APP_VERSION = "LessFun Public Beta 27.3.925";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
