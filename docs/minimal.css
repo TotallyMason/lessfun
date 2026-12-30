@@ -4958,3 +4958,6 @@ html.is-paper #settingsView .updates-list code {
     html.is-paper #settingsView .settings-item > div:last-child:not(:first-child) { width: 100%; }
     html.is-paper #settingsView .settings-select { width: 100%; }
 }
+html.is-paper #settingsView .settings-group::before,
+html.is-paper #settingsView .info-card::before,
+html.is-paper #settingsView .secrets-card::before { display: none !important; }
