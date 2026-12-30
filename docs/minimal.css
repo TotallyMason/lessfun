@@ -5239,3 +5239,324 @@ html.is-paper #miloView #miloInput:focus-visible {
     outline: 2px solid var(--arc-brass) !important;
     outline-offset: 2px;
 }
+
+/* ============================================================
+   Store — same late-night arcade hall style
+   ============================================================ */
+
+html.is-paper #storeView .arcade-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin: 0 0 28px;
+}
+html.is-paper #storeView .arcade-heading h1 {
+    margin: 0 0 12px !important;
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans);
+    font-size: clamp(44px, 6vw, 64px) !important;
+    font-weight: 600 !important;
+    line-height: .95 !important;
+    letter-spacing: -0.04em !important;
+    text-transform: none !important;
+}
+html.is-paper #storeView .arcade-sub {
+    margin: 0;
+    color: var(--arc-text-2);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: 0;
+}
+
+html.is-paper #storeView .store-balance {
+    margin: 0 0 18px !important;
+    padding: 20px !important;
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-left: 2px solid var(--arc-brass) !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+}
+html.is-paper #storeView .store-balance-icon {
+    color: var(--arc-brass) !important;
+    background: transparent !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 10px !important;
+}
+html.is-paper #storeView .store-balance-label {
+    color: var(--arc-brass) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 11px !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+}
+html.is-paper #storeView .store-balance-value {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 34px !important;
+    font-weight: 500 !important;
+    letter-spacing: -0.02em !important;
+    line-height: 1.1;
+}
+html.is-paper #storeView .store-balance-hint {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+    line-height: 1.55 !important;
+}
+
+html.is-paper #storeView .cookie-shop {
+    margin: 0 0 18px !important;
+    padding: 20px !important;
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+}
+html.is-paper #storeView .cookie-shop-head span {
+    color: var(--arc-brass) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 11px !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+}
+html.is-paper #storeView .cookie-shop-head h2 {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 22px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+}
+html.is-paper #storeView .cookie-shop-head p {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+    line-height: 1.55 !important;
+}
+html.is-paper #storeView .cookie-balance {
+    color: var(--arc-brass) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 14px !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    padding: 6px 10px !important;
+}
+html.is-paper #storeView .cookie-actions button {
+    min-height: 38px;
+    background: transparent !important;
+    background-image: none !important;
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    box-shadow: none !important;
+}
+html.is-paper #storeView .cookie-actions button:hover {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-brass) !important;
+    border-color: var(--arc-brass) !important;
+    transform: none !important;
+}
+
+html.is-paper #storeView .store-guest-note {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+}
+html.is-paper #storeView .store-guest-note button {
+    color: var(--arc-brass) !important;
+    font-family: var(--arc-sans) !important;
+}
+html.is-paper #storeView .store-status { color: var(--arc-text-2) !important; }
+
+html.is-paper #storeView .store-toolbar {
+    margin: 0 0 22px !important;
+    gap: 12px !important;
+}
+html.is-paper #storeView .store-tabs {
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    gap: 6px !important;
+}
+html.is-paper #storeView .store-tab {
+    min-height: 38px;
+    padding: 0 14px !important;
+    background: transparent !important;
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    letter-spacing: 0 !important;
+}
+html.is-paper #storeView .store-tab:hover {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-text) !important;
+}
+html.is-paper #storeView .store-tab.active {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-brass) !important;
+    border-color: var(--arc-brass) !important;
+}
+html.is-paper #storeView .store-tab span { color: var(--arc-text-3) !important; font-family: var(--arc-mono); }
+html.is-paper #storeView .store-tab.active span { color: var(--arc-brass) !important; }
+html.is-paper #storeView .store-search {
+    min-height: 38px;
+    padding: 0 12px !important;
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    color: var(--arc-text) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+    box-shadow: none !important;
+}
+html.is-paper #storeView .store-search::placeholder { color: var(--arc-text-3) !important; }
+html.is-paper #storeView .store-search:focus {
+    border-color: var(--arc-brass) !important;
+    box-shadow: none !important;
+    outline: 2px solid var(--arc-brass) !important;
+    outline-offset: 2px;
+}
+
+html.is-paper #storeView .store-section {
+    margin: 0 0 18px !important;
+    padding: 20px !important;
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+}
+html.is-paper #storeView .store-section::before,
+html.is-paper #storeView .cosmetic-card::before,
+html.is-paper #storeView .store-balance::before,
+html.is-paper #storeView .cookie-shop::before { display: none !important; }
+html.is-paper #storeView .store-heading {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 20px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+    text-transform: none !important;
+}
+html.is-paper #storeView .store-blurb {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+    line-height: 1.55 !important;
+}
+html.is-paper #storeView .store-section-head {
+    margin: 0 0 14px !important;
+    padding-bottom: 12px !important;
+    border-bottom: 1px solid var(--arc-line) !important;
+}
+
+html.is-paper #storeView .cosmetic-grid {
+    gap: 12px !important;
+}
+html.is-paper #storeView .cosmetic-card {
+    padding: 14px !important;
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+    transition: border-color 150ms !important;
+}
+html.is-paper #storeView .cosmetic-card:hover {
+    transform: none !important;
+    border-color: var(--arc-brass) !important;
+    box-shadow: none !important;
+}
+html.is-paper #storeView .cosmetic-card.is-equipped {
+    border-color: var(--arc-brass) !important;
+}
+html.is-paper #storeView .cosmetic-preview {
+    background: var(--arc-bg) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+html.is-paper #storeView .cosmetic-name {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    letter-spacing: -0.01em !important;
+}
+html.is-paper #storeView .cosmetic-price {
+    color: var(--arc-brass) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 12px !important;
+}
+html.is-paper #storeView .cosmetic-btn {
+    min-height: 38px;
+    background: transparent !important;
+    background-image: none !important;
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+}
+html.is-paper #storeView .cosmetic-btn.buy {
+    background: var(--arc-brass) !important;
+    color: var(--arc-brass-ink) !important;
+    border-color: var(--arc-brass) !important;
+}
+html.is-paper #storeView .cosmetic-btn.buy:hover {
+    background: var(--arc-brass-hi) !important;
+    transform: none !important;
+}
+html.is-paper #storeView .cosmetic-btn.owned,
+html.is-paper #storeView .cosmetic-btn.equipped {
+    background: transparent !important;
+    color: var(--arc-brass) !important;
+    border-color: var(--arc-brass) !important;
+}
+html.is-paper #storeView .cosmetic-btn.locked,
+html.is-paper #storeView .cosmetic-btn:disabled {
+    background: transparent !important;
+    color: var(--arc-text-3) !important;
+    border-color: var(--arc-line) !important;
+    opacity: .65 !important;
+}
+html.is-paper #storeView .cosmetic-sell {
+    background: transparent !important;
+    color: var(--arc-text-3) !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 11px !important;
+}
+html.is-paper #storeView .cosmetic-sell:hover { color: var(--arc-brass) !important; border-color: var(--arc-brass) !important; }
+html.is-paper #storeView .streak-freeze-owned { color: var(--arc-text-3) !important; font-family: var(--arc-sans) !important; }
+html.is-paper #storeView .streak-freeze-owned b { color: var(--arc-brass) !important; font-family: var(--arc-mono); }
+html.is-paper #storeView .store-note,
+html.is-paper #storeView .store-empty,
+html.is-paper #storeView .store-loading {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+    line-height: 1.55 !important;
+}
+
+@media (max-width: 640px) {
+    html.is-paper #storeView .arcade-heading h1 { font-size: 44px !important; }
+    html.is-paper #storeView .store-balance,
+    html.is-paper #storeView .cookie-shop,
+    html.is-paper #storeView .store-section { padding: 14px 16px !important; }
+}
