@@ -5833,3 +5833,349 @@ html.is-paper #leaderboardsView .lb-qr-copy span {
     html.is-paper #leaderboardsView .lb-invite-card { padding: 16px !important; }
     html.is-paper #leaderboardsView .lb-invite-art { width: 84px; height: 62px; }
 }
+
+/* ============================================================
+   Friends — same late-night arcade hall style
+   ============================================================ */
+
+html.is-paper #usersView .arcade-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin: 0 0 28px;
+}
+html.is-paper #usersView .arcade-heading h1 {
+    margin: 0 0 12px !important;
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans);
+    font-size: clamp(44px, 6vw, 64px) !important;
+    font-weight: 600 !important;
+    line-height: .95 !important;
+    letter-spacing: -0.04em !important;
+    text-transform: none !important;
+}
+html.is-paper #usersView .arcade-sub {
+    margin: 0;
+    color: var(--arc-text-2);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: 0;
+}
+
+html.is-paper #usersView .friends-shell {
+    max-width: 920px;
+}
+
+html.is-paper #usersView .friends-toolbar {
+    margin: 0 0 18px !important;
+    padding: 16px 18px !important;
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+html.is-paper #usersView .friends-summary {
+    gap: 4px !important;
+}
+html.is-paper #usersView .friends-online-pill {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+}
+html.is-paper #usersView .friends-online-pill strong {
+    color: var(--arc-brass) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 18px !important;
+    font-weight: 500 !important;
+}
+html.is-paper #usersView .friends-summary small {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+}
+html.is-paper #usersView .friends-dot {
+    background: var(--arc-line-2) !important;
+    box-shadow: none !important;
+    animation: none !important;
+}
+html.is-paper #usersView .friends-online-pill .friends-dot,
+html.is-paper #usersView .friend-presence.is-online .friends-dot {
+    background: #6ee7b7 !important;
+    box-shadow: 0 0 0 3px rgba(110, 231, 183, .16) !important;
+    animation: none !important;
+}
+
+html.is-paper #usersView .friends-toolbar-actions {
+    gap: 8px !important;
+}
+html.is-paper #usersView .friends-refresh,
+html.is-paper #usersView .friends-gift {
+    min-height: 38px !important;
+    padding: 0 14px !important;
+    background: transparent !important;
+    background-image: none !important;
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    box-shadow: none !important;
+    cursor: pointer;
+}
+html.is-paper #usersView .friends-refresh:hover,
+html.is-paper #usersView .friends-gift:hover {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-brass) !important;
+    border-color: var(--arc-brass) !important;
+    transform: none !important;
+}
+
+html.is-paper #usersView .friends-status {
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+}
+html.is-paper #usersView .friends-status.is-visible {
+    margin-bottom: 16px !important;
+    padding: 11px 14px !important;
+}
+html.is-paper #usersView .friends-status.is-success {
+    border: 1px solid var(--arc-line-2) !important;
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-text) !important;
+}
+html.is-paper #usersView .friends-status.is-error {
+    border: 1px solid #7f3333 !important;
+    background: #1a0f10 !important;
+    color: #ffc9c9 !important;
+}
+
+html.is-paper #usersView .friends-guest-note {
+    margin-bottom: 18px !important;
+    padding: 15px 18px !important;
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 10px !important;
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+}
+html.is-paper #usersView .friends-guest-note button {
+    background: transparent !important;
+    color: var(--arc-brass) !important;
+    border: 1px solid var(--arc-brass) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+}
+html.is-paper #usersView .friends-guest-note button:hover {
+    background: var(--arc-brass) !important;
+    color: var(--arc-brass-ink) !important;
+}
+
+html.is-paper #usersView .friends-section {
+    margin: 0 0 18px !important;
+    padding: 18px 20px !important;
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+html.is-paper #usersView .friends-section-head {
+    margin-bottom: 12px !important;
+    gap: 12px !important;
+}
+html.is-paper #usersView .friends-section-head h2 {
+    margin: 0 !important;
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 18px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+    text-transform: none !important;
+}
+html.is-paper #usersView .friends-count {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-brass) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 999px !important;
+}
+
+html.is-paper #usersView .friends-search {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+html.is-paper #usersView .friends-search input,
+html.is-paper #usersView #userSearch {
+    background: transparent !important;
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+html.is-paper #usersView .friends-search input::placeholder,
+html.is-paper #usersView #userSearch::placeholder {
+    color: var(--arc-text-3) !important;
+}
+html.is-paper #usersView .friends-search svg { opacity: .6; }
+html.is-paper #usersView .friends-search svg circle,
+html.is-paper #usersView .friends-search svg path { stroke: var(--arc-text-3) !important; }
+
+html.is-paper #usersView .friends-list {
+    gap: 8px !important;
+}
+html.is-paper #usersView .friend-row {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    transition: background .15s ease, border-color .15s ease !important;
+}
+html.is-paper #usersView .friend-row:hover {
+    background: var(--arc-panel) !important;
+    border-color: var(--arc-line-2) !important;
+    transform: none !important;
+}
+html.is-paper #usersView .friend-row.is-request {
+    border-color: var(--arc-brass) !important;
+    background: rgba(224, 168, 78, .06) !important;
+}
+
+html.is-paper #usersView .friend-name {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+}
+html.is-paper #usersView .friend-name:hover {
+    color: var(--arc-brass) !important;
+}
+html.is-paper #usersView .friend-presence {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 11.5px !important;
+}
+html.is-paper #usersView .friend-presence.is-online {
+    color: #6ee7b7 !important;
+}
+html.is-paper #usersView .friend-details {
+    gap: 5px !important;
+}
+html.is-paper #usersView .friend-detail {
+    background: var(--arc-panel) !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 999px !important;
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 10px !important;
+}
+html.is-paper #usersView .friend-detail strong {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-mono) !important;
+}
+
+html.is-paper #usersView .friend-row-actions {
+    gap: 6px !important;
+}
+html.is-paper #usersView .friend-action {
+    min-height: 34px !important;
+    padding: 0 12px !important;
+    background: transparent !important;
+    background-image: none !important;
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 11.5px !important;
+    font-weight: 500 !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+html.is-paper #usersView .friend-action:hover {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-text) !important;
+    border-color: var(--arc-line-2) !important;
+    transform: none !important;
+}
+html.is-paper #usersView .friend-action.add {
+    background: var(--arc-brass) !important;
+    color: var(--arc-brass-ink) !important;
+    border-color: var(--arc-brass) !important;
+}
+html.is-paper #usersView .friend-action.add:hover {
+    background: var(--arc-brass-hi) !important;
+}
+html.is-paper #usersView .friend-action.accept {
+    color: var(--arc-brass) !important;
+    border-color: var(--arc-brass) !important;
+}
+html.is-paper #usersView .friend-action.decline,
+html.is-paper #usersView .friend-action.remove {
+    color: #ffc9c9 !important;
+    border-color: #7f3333 !important;
+    background: transparent !important;
+}
+html.is-paper #usersView .friend-action:active {
+    transform: scale(.97) !important;
+}
+
+html.is-paper #usersView .friend-tag {
+    border-radius: 7px !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 10px !important;
+    font-weight: 500 !important;
+    letter-spacing: .05em !important;
+}
+html.is-paper #usersView .friend-tag.is-friend {
+    background: transparent !important;
+    color: var(--arc-brass) !important;
+    border: 1px solid var(--arc-brass) !important;
+}
+html.is-paper #usersView .friend-tag.is-pending {
+    background: transparent !important;
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+}
+
+html.is-paper #usersView .friends-subhead {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    letter-spacing: .08em !important;
+    text-transform: uppercase !important;
+}
+html.is-paper #usersView .friends-empty {
+    background: transparent !important;
+    border: 1px dashed var(--arc-line-2) !important;
+    border-radius: 10px !important;
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+}
+
+@media (max-width: 640px) {
+    html.is-paper #usersView .arcade-heading h1 { font-size: 44px !important; }
+    html.is-paper #usersView .friends-toolbar,
+    html.is-paper #usersView .friends-section { padding: 14px 16px !important; }
+    html.is-paper #usersView .friends-search { width: 100% !important; margin-left: 0 !important; }
+}
