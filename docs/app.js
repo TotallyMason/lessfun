@@ -797,6 +797,12 @@ function initSnowEvent() {
 var lbRenderToken = 0;
 var lbInviteTimer = 0;
 var STREAK_FREEZE_COST = 500;
+var STREAK_FREEZE_PLANS = [
+    { qty: 1, cost: STREAK_FREEZE_COST, name: 'Streak Freeze', action: 'Buy 1' },
+    { qty: 5, cost: 2000, name: '5 Streak Freezes', action: 'Buy 5' },
+    { qty: 10, cost: 4500, name: '10 Streak Freezes', action: 'Buy 10' },
+    { qty: 100, cost: 35000, name: '100 Streak Freezes', action: 'Buy 100' }
+];
 
 function hasPlayedAnyGame() {
     try { if (localStorage.getItem('lessfun_has_played') === '1') return true; } catch (e) {}
@@ -2035,7 +2041,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.920'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.921'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -2049,7 +2055,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.920'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.921'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -2131,7 +2137,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.920').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.921').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -2139,7 +2145,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.920').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.921').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -2149,7 +2155,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.920').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.921').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -2157,7 +2163,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.920').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.921').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -2165,7 +2171,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.920').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.921').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -2174,7 +2180,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.920').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.921').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -2182,7 +2188,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.920').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.921').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -2191,7 +2197,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.920').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.921').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -23825,13 +23831,18 @@ function renderStore(refocusSearch) {
         '</section>';
     }).join('');
 
+    var freezeOwned = Math.max(0, Math.floor(Number(wallet.streakFreezes) || 0));
+    var freezeCards = STREAK_FREEZE_PLANS.map(function (plan, index) {
+        return '<div class="cosmetic-card"><div class="cosmetic-preview">❄️</div><h3 class="cosmetic-name">' + plan.name + '</h3><div class="cosmetic-price">' + plan.cost.toLocaleString() + ' Coins</div><div class="streak-freeze-owned">You have <b' + (index === 0 ? ' id="streakFreezeOwned"' : '') + '>' + freezeOwned + '</b></div><button class="cosmetic-btn buy" onclick="buyStreakFreeze(' + plan.qty + ',' + plan.cost + ')">' + plan.action + '</button></div>';
+    }).join('');
+
     content.innerHTML =
         '<div class="store-toolbar">' +
             '<div class="store-tabs">' + tabs + '</div>' +
             '<input type="search" id="storeSearch" class="store-search" placeholder="Search cosmetics…" value="' + escapeHtml(storeSearch) + '" oninput="updateStoreSearch(this.value)">' +
         '</div>' +
         (sections || '<p class="store-empty">No global items match that search.</p>') +
-        '<section class="store-section"><div class="store-section-head"><h2 class="store-heading">Streak Freeze</h2><p class="store-blurb">Protect your daily streak. If you miss a day, one freeze is used and your streak turns blue.</p></div><div class="cosmetic-grid"><div class="cosmetic-card"><div class="cosmetic-preview">❄️</div><h3 class="cosmetic-name">Streak Freeze</h3><div class="cosmetic-price">' + STREAK_FREEZE_COST.toLocaleString() + ' Coins</div><div class="streak-freeze-owned">You have <b id="streakFreezeOwned">' + Math.max(0, Math.floor(Number(wallet.streakFreezes) || 0)) + '</b></div><button class="cosmetic-btn buy" onclick="buyStreakFreeze()">Buy Streak Freeze</button></div></div></section>' +
+        '<section class="store-section"><div class="store-section-head"><h2 class="store-heading">Streak Freeze</h2><p class="store-blurb">Protect your daily streak. If you miss a day, one freeze is used and your streak turns blue.</p></div><div class="cosmetic-grid">' + freezeCards + '</div></section>' +
                 '<div class="store-section"><div class="store-section-head"><h2 class="store-heading">Sparks</h2><p class="store-blurb">1 Spark = 1 Helios message. Buy more when you run out.</p></div><div class="cosmetic-grid"><div class="cosmetic-card"><div class="cosmetic-preview">⚡</div><h3 class="cosmetic-name">Spark</h3><div class="cosmetic-price">10 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(1,10)">Buy 1 Spark</button></div><div class="cosmetic-card"><div class="cosmetic-preview">⚡⚡⚡</div><h3 class="cosmetic-name">Spark Pack</h3><div class="cosmetic-price">75 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(10,75)">Buy 10 Sparks</button></div><div class="cosmetic-card"><div class="cosmetic-preview">⚡⚡⚡⚡⚡</div><h3 class="cosmetic-name">Spark Bundle</h3><div class="cosmetic-price">500 Coins</div><button class="cosmetic-btn buy" onclick="buySpark(100,500)">Buy 100 Sparks</button></div><div class="cosmetic-card"><div class="cosmetic-preview">🎡</div><h3 class="cosmetic-name">Spark Spin</h3><div class="cosmetic-price">500 Coins</div><button class="cosmetic-btn buy" onclick="spinForSparks()">Spin for Sparks</button></div></div></div>' +
         '<p class="store-note">Global items work across the whole app and every game. Themes recolour the interface and HUD, and avatar frames appear around profile pictures. Redline GT car parts are sold in the Garage tab.</p>';
 
@@ -23844,26 +23855,29 @@ function renderStore(refocusSearch) {
     }
 }
 
-async function buyStreakFreeze() {
+async function buyStreakFreeze(qty, cost) {
     if (!wallet) return;
-    var cost = STREAK_FREEZE_COST;
+    var plan = STREAK_FREEZE_PLANS.find(function (p) { return p.qty === Number(qty) && p.cost === Number(cost); }) || STREAK_FREEZE_PLANS[0];
+    qty = plan.qty;
+    cost = plan.cost;
     var shells = Math.max(0, Math.floor(Number(wallet.shells) || 0));
     if (shells < cost) {
         flashShopStatus('Not enough Coins. You need ' + (cost - shells).toLocaleString() + ' more.', true);
         return;
     }
-    if (!window.confirm('Buy a Streak Freeze for ' + cost.toLocaleString() + ' Coins?')) return;
+    var itemLabel = qty === 1 ? 'a Streak Freeze' : (qty + ' Streak Freezes');
+    if (!window.confirm('Buy ' + itemLabel + ' for ' + cost.toLocaleString() + ' Coins?')) return;
     var pay = await serverSpendCoins(cost, 'streak_freeze');
     if (!pay || !pay.ok) {
-        flashShopStatus((pay && pay.error) || 'Could not buy a Streak Freeze.', true);
+        flashShopStatus((pay && pay.error) || 'Could not buy that item.', true);
         renderWalletUI();
         return;
     }
-    wallet.streakFreezes = Math.max(0, Math.floor(Number(wallet.streakFreezes) || 0)) + 1;
+    wallet.streakFreezes = Math.max(0, Math.floor(Number(wallet.streakFreezes) || 0)) + qty;
     await saveWallet();
     renderStore();
     try { if (typeof trackSeasonChallenge === 'function') trackSeasonChallenge('store_buy', 1); } catch (e) {}
-    flashShopStatus('Bought a Streak Freeze. You have ' + wallet.streakFreezes + '.');
+    flashShopStatus('Bought ' + itemLabel + '. You have ' + wallet.streakFreezes + '.');
 }
 
 let garageFilter = 'all';
@@ -25283,7 +25297,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.920";
+const APP_VERSION = "LessFun Public Beta 27.3.921";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
