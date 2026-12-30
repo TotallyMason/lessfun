@@ -97,6 +97,7 @@
     var CUSTOM_I = -2, CUSTOM_J = 0;       
     var PERF_I = -3, PERF_J = 0;           
     var REG_I = -4, REG_J = 0;             
+    var SHOWROOM_I = -5, SHOWROOM_J = 0;
     var TS_I = 0, TS_J = 8;              
     var YEN_INFL = 160;                    
     function y(n) { return n * YEN_INFL; } 
@@ -1101,6 +1102,7 @@
         if (kind === 'customshop') return 54 + t * 14;
         if (kind === 'perfshop') return 58 + t * 14;
         if (kind === 'registration') return 44 + t * 12;
+        if (kind === 'showroom') return 92 + t * 16;
         return 26 + t * 38;
     }
     function kindPalette(kind, seed) {
@@ -1120,7 +1122,8 @@
             repairshop: { roof: '#2b3038', wall: '#252b33', trim: '#ff9d3d' },
             customshop: { roof: '#241f3d', wall: '#19162b', trim: '#7c5cff' },
             perfshop: { roof: '#2c1d16', wall: '#1c1410', trim: '#ff7a2f' },
-            registration: { roof: '#1a2a33', wall: '#122029', trim: '#5fe7ff' }
+            registration: { roof: '#1a2a33', wall: '#122029', trim: '#5fe7ff' },
+            showroom: { roof: '#26313a', wall: '#18222a', trim: '#ffd166' }
         }[kind];
         return pal || BUILDINGS[Math.floor(hash(seed, 2) * BUILDINGS.length) % BUILDINGS.length];
     }
@@ -1348,6 +1351,16 @@
         var b = S.buildings[S.buildings.length - 1];
         b.name = 'VESPERA CAR REGISTRATION';
         b.neon = '#5fe7ff';
+        b.bay = null; b.warehouse = false;
+        b.ant = false;
+    }
+    function genShowroom(cx, cy, seed) {
+        var inner = HALF - WALK - 6;
+        var w = inner * 1.3, h = inner * 0.94;
+        addBuilding(cx - w / 2, cy - h / 2, w, h, seed + 2.9, cx, cy, 'showroom');
+        var b = S.buildings[S.buildings.length - 1];
+        b.name = 'VESPERA AUTO SHOWROOM';
+        b.neon = '#ffd166';
         b.bay = null; b.warehouse = false;
         b.ant = false;
     }
@@ -1713,6 +1726,7 @@
         ['Vespera Car Repair \u00b7 Customs', 'downtown', CUSTOM_I, CUSTOM_J],
         ['Vespera Performance', 'downtown', PERF_I, PERF_J],
         ['Vespera Car Registration', 'downtown', REG_I, REG_J],
+        ['Vespera Auto Showroom', 'downtown', SHOWROOM_I, SHOWROOM_J],
         ['Gas Station', 'suburbs', 70, 0], ['Gas Station', 'suburbs', -70, 0], ['Gas Station', 'outskirts', 0, 60], ['Gas Station', 'outskirts', 0, -60], ['Gas Station', 'commercial', 40, 20]
     ];
     function makePois() {
@@ -1733,6 +1747,10 @@
             }
             if (d[0] === 'Vespera Car Registration') {
                 out.push({ name: d[0], district: d[1], x: REG_I * CELL, y: REG_J * CELL + HALF * 0.72 });
+                continue;
+            }
+            if (d[0] === 'Vespera Auto Showroom') {
+                out.push({ name: d[0], district: d[1], x: SHOWROOM_I * CELL, y: SHOWROOM_J * CELL + HALF * 0.72 });
                 continue;
             }
             out.push({
@@ -2411,6 +2429,10 @@
             genRegistration(bl.cx, bl.cy, seed);
             return;
         }
+        if (bl.type === 'showroom') {
+            genShowroom(bl.cx, bl.cy, seed);
+            return;
+        }
         if (bl.type === 'hospital') {
             genHospital(bl.cx, bl.cy, seed);
             return;
@@ -2447,6 +2469,7 @@
                 else if (i === CUSTOM_I && j === CUSTOM_J) type = 'customshop';
                 else if (i === PERF_I && j === PERF_J) type = 'perfshop';
                 else if (i === REG_I && j === REG_J) type = 'registration';
+                else if (i === SHOWROOM_I && j === SHOWROOM_J) type = 'showroom';
                 else if ((i === 70 && j === 0) || (i === -70 && j === 0) || (i === 0 && j === 60) || (i === 0 && j === -60) || (i === 40 && j === 20)) type = 'gasstation';
                 else if (d === 'loop' || d === 'beltway') type = 'hwy';
                 else if (d === 'outskirts') type = roll < 0.58 ? 'lot' : 'warehouse';
@@ -9693,7 +9716,7 @@
             } else {
                 saved++;
                 var cond = cityGarageCondition(it);
-                html += '<div class="ch-job-card" style="' + selStyle + 'min-height:54px;" onpointerdown="event.preventDefault();cityPhoneGarageSelect(' + i + ')"><div class="ch-job-name">' + String(it.style || 'car') + '</div><div class="ch-job-sub">Slot ' + (i + 1) + ' \u00b7 saved car \u00b7 Condition: ' + cond.pct + '% \u00b7 ' + cond.label + '</div><div class="ch-job-sub" style="color:#ffd166;">' + cityCustomSummary(it) + '</div>' + (cityPerfShortSummary(it) ? '<div class="ch-job-sub" style="color:#ff9d6a;">Perf: ' + cityPerfShortSummary(it) + '</div>' : '') + '<div class="ch-job-row"><span class="ch-job-pay" style="background:' + (it.color || '#888') + ';width:14px;height:14px;border-radius:3px;display:inline-block"></span><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneGarageSpawn(' + i + ')">SPAWN</button><button type="button" class="ch-job-route ch-job-take" onpointerdown="event.preventDefault();cityPhoneGarageRemove(' + i + ')">X</button></div></div>';
+                html += '<div class="ch-job-card" style="' + selStyle + 'min-height:54px;" onpointerdown="event.preventDefault();cityPhoneGarageSelect(' + i + ')"><div class="ch-job-name">' + String(it.name || it.style || 'car') + '</div><div class="ch-job-sub">Slot ' + (i + 1) + ' \u00b7 saved car \u00b7 Condition: ' + cond.pct + '% \u00b7 ' + cond.label + '</div><div class="ch-job-sub" style="color:#ffd166;">' + cityCustomSummary(it) + '</div>' + (cityPerfShortSummary(it) ? '<div class="ch-job-sub" style="color:#ff9d6a;">Perf: ' + cityPerfShortSummary(it) + '</div>' : '') + '<div class="ch-job-row"><span class="ch-job-pay" style="background:' + (it.color || '#888') + ';width:14px;height:14px;border-radius:3px;display:inline-block"></span><button type="button" class="ch-job-route" onpointerdown="event.preventDefault();cityPhoneGarageSpawn(' + i + ')">SPAWN</button><button type="button" class="ch-job-route ch-job-take" onpointerdown="event.preventDefault();cityPhoneGarageRemove(' + i + ')">X</button></div></div>';
             }
         }
         var count = document.getElementById('chGarageCount');
@@ -15261,7 +15284,15 @@
                 a.car.doorOpen = 0;
                 a.car.animDip = 0;
                 S.carExitT = 3;
-                toast('On foot', '#9feaff');
+                if (a.car.testDrive) {
+                    a.car.testDrive = false;
+                    a.car.remove = true;
+                    a.car.removed = true;
+                    a.car.driver = 'none';
+                    toast('Test drive ended \u00b7 car returned to Vespera Auto Showroom', '#9feaff');
+                } else {
+                    toast('On foot', '#9feaff');
+                }
                 S.anim = null;
             }
         }
@@ -18637,7 +18668,7 @@
             door: { x: 0, y: h / 2 - 30, w: 170, h: 60 }
         };
     }
-         var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1, gasstation: 1, tailor: 1, barber: 1, phonecase: 1, bar: 1, shooting: 1, repairshop: 1, customshop: 1, perfshop: 1, registration: 1 };
+         var ENTERABLE = { casino: 1, restaurant: 1, apartment: 1, house: 1, shop: 1, jail: 1, hospital: 1, onsen: 1, wedge: 1, gasstation: 1, tailor: 1, barber: 1, phonecase: 1, bar: 1, shooting: 1, repairshop: 1, customshop: 1, perfshop: 1, registration: 1, showroom: 1 };
     var PLACE_TITLES = {
         casino: ['PACHINKO PALMS', 'GOLDEN HANKO CASINO', 'LUCKY SPHINX', 'KABUKICHO CASINO'],
         restaurant: ['RAMEN ICHIBA', 'IZAKAYA BLUE', 'UDON HOUSE', 'OKONOMI GRILL', 'HIRAGI DINER'],
@@ -18658,6 +18689,7 @@
         customshop: ['VESPERA CAR REPAIR \u00b7 CUSTOMS'],
         perfshop: ['VESPERA PERFORMANCE'],
         registration: ['VESPERA CAR REGISTRATION'],
+        showroom: ['VESPERA AUTO SHOWROOM'],
         gasstation: ['GAS STATION']
     };
     var PLACE_SUBS = {
@@ -18679,6 +18711,7 @@
         customshop: 'PAINT \u00b7 WHEELS \u00b7 TINT \u00b7 LIGHTS \u00b7 SAVED TO GARAGE',
         perfshop: 'SPEED \u00b7 HANDLING \u00b7 BRAKES \u00b7 NITRO \u00b7 SAVED TO GARAGE',
         registration: 'REGISTER STOLEN CARS \u00b7 \u00a5200000 \u00b7 SAVED TO GARAGE',
+        showroom: 'BUY A CAR \u00b7 PICK A COLOR \u00b7 TEST DRIVE',
         wedge: 'HUGE EMPTY HALL \u00b7 NOTHING INSIDE YET',
         gasstation: 'VENDING \u00b7 CHECKOUT \u00b7 CASHIER'
     };
@@ -19463,6 +19496,188 @@
         if (closeBtn) closeBtn.addEventListener('click', cityPerfClose);
         box.addEventListener('click', function (ev) { if (ev.target === box) cityPerfClose(); });
     }
+    var SHOWROOM_CARS = [
+        { style: 'kei', name: 'Vespera Kei', price: 150000, tag: 'Tiny, light and easy to park in any alley.', stats: [2, 4, 2] },
+        { style: 'hatch', name: 'Sakura Hatch', price: 220000, tag: 'A nimble city runabout with room for two.', stats: [3, 3, 3] },
+        { style: 'sedan', name: 'Shinjuku Sedan', price: 320000, tag: 'Clean lines and an easy ride across town.', stats: [3, 3, 3] },
+        { style: 'electric_sedan', name: 'Neon Electric', price: 480000, tag: 'Silent launch and strong grip off the line.', stats: [4, 4, 3] },
+        { style: 'suv', name: 'Kanto SUV', price: 520000, tag: 'High seat, heavy frame and room for the crew.', stats: [2, 3, 5] },
+        { style: 'drift', name: 'Redline Drift', price: 650000, tag: 'Loose rear end built for wide slides.', stats: [4, 3, 2] },
+        { style: 'sports', name: 'Vespera GT', price: 850000, tag: 'Low, loud and quick on the beltway.', stats: [5, 4, 3] },
+        { style: 'porsche_911_gt3_sc', name: 'Vespera GT3', price: 1150000, tag: 'The top of the showroom floor.', stats: [5, 5, 4] }
+    ];
+    function cityShowroomClose() {
+        var el = document.getElementById('chShowroom');
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+    }
+    function cityShowroomSpawn(spec, color, slot, isTest) {
+        var wh = S.wh, b = wh && wh.b;
+        var gx, gy;
+        if (S.whSave && b && len(S.whSave.x - (b.x + b.w / 2), S.whSave.y - (b.y + b.h / 2)) < 900) {
+            gx = S.whSave.x + 112; gy = S.whSave.y + 28;
+        } else if (b) {
+            gx = b.x + b.w / 2 + 112; gy = b.y + b.h + 64;
+        } else if (S.whSave) {
+            gx = S.whSave.x + 112; gy = S.whSave.y + 28;
+        } else {
+            gx = S.player.x + 112; gy = S.player.y + 32;
+        }
+        var fixed = pushCircle(gx, gy, 28, false);
+        var car = addCar(fixed.x, fixed.y, 0, color, 'parked', spec.style);
+        car.style = spec.style;
+        var dims = carDims(car.style);
+        car.w = dims.w; car.h = dims.h;
+        car.color = color;
+        car.health = carHealth(car.style);
+        car.wheel = 'stock'; car.tint = 'none'; car.lights = 'stock';
+        car.upSpeed = 0; car.upHandling = 0; car.upBrakes = 0; car.upNitro = 0;
+        car.nitroFuel = 1;
+        car.driver = 'none'; car.dead = false; car.remove = false; car.removed = false;
+        if (isTest) {
+            car.testDrive = true;
+            car.registered = false; car.garage = false;
+        } else {
+            car.garage = true; car.registered = true; car.garageSlot = slot; car.lastPlayer = true;
+        }
+        try { localStorage.setItem(CAR_LAST_KEY, car.style || 'sedan'); } catch (e) {}
+        return car;
+    }
+    function cityShowroomBuy(spec, color, wh) {
+        var p = S.player;
+        if (!p || !spec) return;
+        var list = loadGarage();
+        while (list.length < 3) list.push(null);
+        var slot = -1;
+        for (var i = 0; i < 3; i++) { if (!list[i]) { slot = i; break; } }
+        if (slot < 0) { toast('Garage full \u00b7 3 cars saved \u00b7 remove one first', '#ffd166'); return; }
+        if (p.cash < spec.price) { toast('Need \u00a5' + spec.price.toLocaleString() + ' for ' + spec.name, '#ff9aa8'); return; }
+        p.cash -= spec.price;
+        list[slot] = { name: spec.name, style: spec.style, color: color, wheel: 'stock', tint: 'none', lights: 'stock', upSpeed: 0, upHandling: 0, upBrakes: 0, upNitro: 0, health: carHealth(spec.style) };
+        saveGarage(list.slice(0, 3));
+        cityShowroomSpawn(spec, color, slot, false);
+        S.saveT = 0.1;
+        cityShowroomClose();
+        try { updatePhoneGarageUi(); } catch (e) {}
+        try { cityVybeEvent('register', { style: spec.style, color: color, colorName: CAR_COLOR_NAMES[color] || '' }); } catch (e) {}
+        playSfx('door', 0.4, 1.1, 0.7);
+        var clerk = wh && wh.npcs && wh.npcs[0] ? wh.npcs[0].name : 'Mika';
+        speak(clerk, 'Great pick. ' + spec.name + ' is parked outside and saved to Garage slot ' + (slot + 1) + '.');
+        toast('Bought ' + spec.name + ' \u00b7 parked outside \u00b7 Garage slot ' + (slot + 1) + ' \u00b7 -\u00a5' + spec.price.toLocaleString(), '#7dffb0');
+    }
+    function cityShowroomTestDrive(spec, color, wh) {
+        var p = S.player;
+        if (!p || !spec) return;
+        var car = cityShowroomSpawn(spec, color, null, true);
+        if (!car) { toast('Could not bring the car around', '#ff9aa8'); return; }
+        cityShowroomClose();
+        playSfx('door', 0.5, 0.95, 0.9);
+        fadeTransition(function () {
+            S.scene = 'city';
+            S.wh = null;
+            S.talk = null;
+            S.whSave = null;
+            S.hidden = false;
+            p.enterHidden = false;
+            car.kind = 'player';
+            car.driver = 'player';
+            car.speed = 0; car.vx = 0; car.vy = 0;
+            p.car = car;
+            p.x = car.x; p.y = car.y; p.aim = car.angle; p.footAnim = 0;
+            S.cam.x = p.x; S.cam.y = p.y;
+            S.enteredCar = true;
+            S.hintT = 10;
+            toast('Test drive \u00b7 ' + spec.name + ' \u00b7 press E to end', '#7dffb0');
+        });
+    }
+    function cityShowroomOpen(wh) {
+        cityShowroomClose();
+        var p = S.player;
+        if (!p) return;
+        var selIdx = 0;
+        var selColor = CITY_CAR_PAINTS[0].id;
+        var box = document.createElement('div');
+        box.id = 'chShowroom';
+        box.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,8,14,.72);font-family:system-ui,-apple-system,sans-serif;';
+        var html = '<div style="width:min(560px,100%);max-height:92vh;overflow:auto;padding:16px;border-radius:18px;border:1px solid rgba(255,209,102,.45);background:#11161d;color:#eaf4ff;box-shadow:0 18px 60px rgba(0,0,0,.6);">';
+        html += '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px;"><div><div style="font-size:17px;font-weight:900;letter-spacing:.04em;color:#ffd166;">VESPERA AUTO SHOWROOM</div><div style="font-size:11px;color:#9fb3c8;">Sit in. Pick a color. Drive out the door.</div></div><button type="button" id="chShowroomCloseBtn" aria-label="Close" style="width:30px;height:30px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#cfe0f0;font-size:16px;line-height:1;cursor:pointer;">\u00d7</button></div>';
+        html += '<div id="chShowroomInfo" style="font-size:11px;color:#ffd166;margin-bottom:10px;"></div>';
+        html += '<div id="chShowroomModels" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px;"></div>';
+        html += '<canvas id="chShowroomPreview" width="520" height="180" style="width:100%;height:170px;display:block;border-radius:12px;border:1px solid rgba(255,255,255,.10);background:#0c1017;margin-bottom:8px;"></canvas>';
+        html += '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><div id="chShowroomName" style="font-size:16px;font-weight:800;"></div><div id="chShowroomPrice" style="font-size:15px;font-weight:900;color:#ffd166;"></div></div>';
+        html += '<div id="chShowroomTag" style="font-size:11px;color:#9fb3c8;margin:2px 0 8px;"></div>';
+        html += '<div id="chShowroomStats" style="margin-bottom:10px;"></div>';
+        html += '<div style="font-size:10px;font-weight:800;color:#9fb3c8;letter-spacing:.06em;margin-bottom:6px;">PAINT</div>';
+        html += '<div id="chShowroomColors" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;"></div>';
+        html += '<div style="display:flex;gap:8px;"><button type="button" id="chShowroomTestBtn" style="flex:1;padding:11px;border-radius:12px;border:1px solid rgba(95,231,255,.5);background:rgba(95,231,255,.12);color:#bff4ff;font-weight:800;font-size:12px;cursor:pointer;">SIT IN &amp; TEST DRIVE</button><button type="button" id="chShowroomBuyBtn" style="flex:1;padding:11px;border-radius:12px;border:0;background:#ffd166;color:#15181d;font-weight:900;font-size:12px;cursor:pointer;">BUY</button></div>';
+        html += '<div style="font-size:10px;color:#7f93a6;margin-top:8px;">Test drive is free. Bought cars save to your Phone Garage and park outside the showroom.</div>';
+        html += '</div>';
+        box.innerHTML = html;
+        document.body.appendChild(box);
+        function render() {
+            var spec = SHOWROOM_CARS[selIdx];
+            var list = loadGarage();
+            var saved = 0;
+            for (var gi = 0; gi < 3; gi++) if (list[gi]) saved++;
+            var info = document.getElementById('chShowroomInfo');
+            if (info) info.textContent = 'Cash \u00a5' + Math.floor(p.cash || 0).toLocaleString() + ' \u00b7 Garage ' + saved + '/3';
+            var models = document.getElementById('chShowroomModels');
+            if (models) {
+                var mh = '';
+                for (var mi = 0; mi < SHOWROOM_CARS.length; mi++) {
+                    var m = SHOWROOM_CARS[mi], on = mi === selIdx;
+                    mh += '<button type="button" data-sh-car="' + mi + '" style="padding:7px 9px;border-radius:10px;border:1px solid ' + (on ? '#ffd166' : 'rgba(255,255,255,.12)') + ';background:' + (on ? 'rgba(255,209,102,.14)' : 'rgba(255,255,255,.04)') + ';color:' + (on ? '#fff' : '#cfe0f0') + ';font-size:11px;text-align:left;cursor:pointer;"><b>' + m.name + '</b><br><span style="font-size:10px;color:' + (on ? '#ffd166' : '#9fb3c8') + ';">\u00a5' + m.price.toLocaleString() + '</span></button>';
+                }
+                models.innerHTML = mh;
+            }
+            var nameEl = document.getElementById('chShowroomName');
+            if (nameEl) nameEl.textContent = spec.name;
+            var priceEl = document.getElementById('chShowroomPrice');
+            if (priceEl) priceEl.textContent = '\u00a5' + spec.price.toLocaleString();
+            var tagEl = document.getElementById('chShowroomTag');
+            if (tagEl) tagEl.textContent = spec.tag;
+            var statsEl = document.getElementById('chShowroomStats');
+            if (statsEl) {
+                var labels = ['SPEED', 'GRIP', 'DURABILITY'];
+                var sh = '';
+                for (var si = 0; si < 3; si++) {
+                    sh += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;"><span style="width:74px;font-size:9px;font-weight:800;color:#9fb3c8;letter-spacing:.04em;">' + labels[si] + '</span><span style="display:flex;gap:3px;flex:1;">';
+                    for (var pi = 0; pi < 5; pi++) sh += '<span style="flex:1;height:5px;border-radius:3px;background:' + (pi < spec.stats[si] ? '#ffd166' : 'rgba(255,255,255,.12)') + ';"></span>';
+                    sh += '</span></div>';
+                }
+                statsEl.innerHTML = sh;
+            }
+            var colors = document.getElementById('chShowroomColors');
+            if (colors) {
+                var ch = '';
+                for (var ci = 0; ci < CITY_CAR_PAINTS.length; ci++) {
+                    var pc = CITY_CAR_PAINTS[ci], con = pc.id === selColor;
+                    ch += '<button type="button" data-sh-color="' + pc.id + '" title="' + pc.name + '" aria-label="' + pc.name + '" style="width:26px;height:26px;padding:0;border-radius:50%;border:2px solid ' + (con ? '#ffffff' : 'rgba(255,255,255,.16)') + ';background:' + pc.id + ';cursor:pointer;box-shadow:' + (con ? '0 0 0 2px #ffd166, inset 0 2px 0 rgba(255,255,255,.25)' : 'inset 0 2px 0 rgba(255,255,255,.25)') + ';"></button>';
+                }
+                colors.innerHTML = ch;
+            }
+            var cv = document.getElementById('chShowroomPreview');
+            var wheel = (spec.style === 'sports' || spec.style === 'drift' || spec.style === 'porsche_911_gt3_sc') ? 'sport' : ((spec.style === 'kei') ? 'chrome' : 'stock');
+            cityDrawCustomPreview(cv, { color: selColor, wheel: wheel, tint: 'dark', lights: 'stock' });
+            var buyBtn = document.getElementById('chShowroomBuyBtn');
+            if (buyBtn) buyBtn.textContent = 'BUY \u00b7 \u00a5' + spec.price.toLocaleString();
+        }
+        box.addEventListener('click', function (ev) {
+            if (ev.target === box) { cityShowroomClose(); return; }
+            var el = ev.target;
+            while (el && el !== box && !el.getAttribute('data-sh-car') && !el.getAttribute('data-sh-color')) el = el.parentNode;
+            if (el && el !== box) {
+                if (el.getAttribute('data-sh-car') != null) { selIdx = Number(el.getAttribute('data-sh-car')) || 0; render(); }
+                else if (el.getAttribute('data-sh-color')) { selColor = el.getAttribute('data-sh-color') || selColor; render(); }
+            }
+        });
+        var closeBtn = document.getElementById('chShowroomCloseBtn');
+        if (closeBtn) closeBtn.addEventListener('click', cityShowroomClose);
+        var testBtn = document.getElementById('chShowroomTestBtn');
+        if (testBtn) testBtn.addEventListener('click', function () { cityShowroomTestDrive(SHOWROOM_CARS[selIdx], selColor, wh); });
+        var buyBtn = document.getElementById('chShowroomBuyBtn');
+        if (buyBtn) buyBtn.addEventListener('click', function () { cityShowroomBuy(SHOWROOM_CARS[selIdx], selColor, wh); });
+        render();
+    }
     function buildPlaceInterior(b) {
         var idx = S.buildings.indexOf(b);
         var _homeInfo = (b && (b.kind === 'apartment' || b.kind === 'house')) ? cityHomeInfoForBuilding(b) : null;
@@ -19628,6 +19843,31 @@
             wh.npcs = [
                 { x: 420, y: -380, angle: Math.PI / 2, name: 'Sora', line: 'Register a stolen car and we put it in your Garage.', color: '#2f9fb5', anim: 0, homeX: 420, homeY: -380, drift: 0, speed: 0.1, kind: 'talk', role: 'clerk', lines: ['Register a stolen car and we put it in your Garage.', 'It costs \u00a5200000 and the car is saved to a free slot.', 'Bring the car you want to keep. Park it outside first.', 'No registration, no garage. That is the rule.', 'We do not ask where the car came from.', 'A registered car is yours. The alarm stays off.', 'Your garage has three slots. Make room if it is full.', 'The paperwork takes a second. The fee is the slow part.', 'You paid for the car once. Now make it legal.', 'Only ground cars. No boats or choppers.', 'One fee, one car, one slot.', 'Come back when you have another car to keep.'] },
                 { x: -560, y: 250, angle: 0, name: 'Yuki', line: 'Stolen cars need papers before they can be saved.', color: '#5b86c9', anim: 0, homeX: -560, homeY: 250, drift: 0, speed: 0.12, kind: 'talk', role: 'clerk', lines: ['Stolen cars need papers before they can be saved.', 'Park outside, then use the service desk.', 'The fee is \u00a5200000 per car.', 'Your phone Garage will not save an unregistered car.', 'Registered cars can be spawned from your phone.', 'We keep the desk open all night.', 'The blue sign is hard to miss.', 'Drive carefully. Registration does not fix dents.', 'Three slots in the phone Garage. Choose wisely.', 'If the garage is full, remove a car first.', 'No papers, no parking. Sorry.', 'The city likes its paperwork.'] }
+            ];
+            wh.managerRole = 'talk';
+            return wh;
+        }
+        if (kind === 'showroom') {
+            wh.w = 1840; wh.h = 1240;
+            wh.crates = []; wh.stations = []; wh.furn = [];
+            wh.homePrice = 0;
+            wh.name = placeTitle('showroom', idx + 1);
+            wh.subtitle = PLACE_SUBS.showroom;
+            wh.door = { x: 0, y: wh.h / 2 - 30, w: 170, h: 60 };
+            wh.showCars = [
+                { x: -620, y: -260, w: 150, h: 60, style: 'kei', color: '#ffd84f', name: 'Vespera Kei' },
+                { x: -320, y: -260, w: 150, h: 60, style: 'hatch', color: '#4fd9a7', name: 'Sakura Hatch' },
+                { x: 320, y: -260, w: 150, h: 60, style: 'electric_sedan', color: '#5fe7ff', name: 'Neon Electric' },
+                { x: 620, y: -260, w: 160, h: 64, style: 'suv', color: '#4f7fd9', name: 'Kanto SUV' },
+                { x: -620, y: 80, w: 150, h: 60, style: 'sedan', color: '#b7c4d3', name: 'Shinjuku Sedan' },
+                { x: -320, y: 80, w: 150, h: 56, style: 'drift', color: '#7a4fd9', name: 'Redline Drift' },
+                { x: 320, y: 80, w: 160, h: 58, style: 'sports', color: '#d94f4f', name: 'Vespera GT' },
+                { x: 620, y: 80, w: 160, h: 58, style: 'porsche_911_gt3_sc', color: '#ff8a3d', name: 'Vespera GT3' }
+            ];
+            wh.stations.push({ x: 0, y: -405, type: 'showroom', label: 'BROWSE CARS \u00b7 BUY \u00b7 TEST DRIVE' });
+            wh.npcs = [
+                { x: 0, y: -540, angle: Math.PI / 2, name: 'Mika', line: 'Sit in. Pick a color. Drive out the door.', color: '#b8862e', anim: 0, homeX: 0, homeY: -540, drift: 0, speed: 0.1, kind: 'talk', role: 'sales', lines: ['Sit in. Pick a color. Drive out the door.', 'Every car on the floor is ready to buy.', 'Test drive is free. Take the beltway and come back.', 'Bought cars park outside and save to your Phone Garage.', 'The GT3 is the fastest thing we have this year.', 'Ask me about paint. Any color on the wall is yours.', 'The Kei is small, but it parks anywhere.', 'No haggling. The sticker price is the price.', 'We check the oil before every test drive.', 'Three garage slots. Choose your favourite.', 'The neon lights hit the paint just right at night.', 'Take your time. The showroom stays open.'] },
+                { x: -700, y: 330, angle: 0, name: 'Ren', line: 'Walk around. Sit in. See what fits.', color: '#3c7fb8', anim: 0, homeX: -700, homeY: 330, drift: 0.4, speed: 0.12, kind: 'talk', role: 'sales', lines: ['Walk around. Sit in. See what fits.', 'The electric sedan is quiet until you press the pedal.', 'The drift car likes a wide corner.', 'Do not touch the paint before it dries.', 'Mika handles the keys. I handle the stories.', 'The SUV sits high over the traffic.', 'The white sedan is the easy choice.', 'Every car is built here in Vespera.', 'Bring it back in one piece. Mostly.', 'The GT3 sounds like a storm.', 'A fresh color changes the whole car.', 'Pick a car and take it out the front door.'] }
             ];
             wh.managerRole = 'talk';
             return wh;
@@ -20500,6 +20740,10 @@
             cityRegisterCar(wh);
             return;
         }
+        if (st.type === 'showroom') {
+            cityShowroomOpen(wh);
+            return;
+        }
         if (st.type === 'bar') {
             if (p.cash < 15000) { toast('Need \u00a515000', '#ff9aa8'); return; }
             if (S.drunk) { S.wanted = Math.min(6, S.wanted + 1); toast('Drunk in public \u00b7 +1 star', '#ff9aa8'); }
@@ -20977,6 +21221,7 @@
     }
     function exitWarehouse() {
         if (S.scene !== 'wh') return;
+        cityShowroomClose();
         var p = S.player;
         var heistMsg = null, heistColor = '#9feaff';
         if (S.wh && S.wh.kind === 'bank' && S.heist) {
@@ -21036,6 +21281,17 @@
                 if (Math.abs(_cdx) < _chx && Math.abs(_cdy) < _chy) {
                     if (_chx - Math.abs(_cdx) < _chy - Math.abs(_cdy)) px = _cl.x + (_cdx < 0 ? -_chx : _chx);
                     else py = _cl.y + (_cdy < 0 ? -_chy : _chy);
+                }
+            }
+        }
+        if (wh.kind === 'showroom' && wh.showCars) {
+            for (var _si = 0; _si < wh.showCars.length; _si++) {
+                var _sc = wh.showCars[_si];
+                var _shx = _sc.w / 2 + r, _shy = _sc.h / 2 + r;
+                var _sdx = px - _sc.x, _sdy = py - _sc.y;
+                if (Math.abs(_sdx) < _shx && Math.abs(_sdy) < _shy) {
+                    if (_shx - Math.abs(_sdx) < _shy - Math.abs(_sdy)) px = _sc.x + (_sdx < 0 ? -_shx : _shx);
+                    else py = _sc.y + (_sdy < 0 ? -_shy : _shy);
                 }
             }
         }
@@ -23898,7 +24154,7 @@
         ctx.restore();
     }
     function drawThemeLamp(kind, x, y, t) {
-        var cols = { casino: '#ffd166', restaurant: '#ffb46a', apartment: '#ffe1b0', house: '#ffe1b0', home: '#ffe1b0', shop: '#bfe9ff', hospital: '#e8f8ff', onsen: '#ffd7a0', wedge: '#fff0a8', gasstation: '#eafcff', barber: '#ffd9a0', phonecase: '#c9b8ff', customshop: '#c9b8ff', perfshop: '#ffb37a', registration: '#bfefff' };
+        var cols = { casino: '#ffd166', restaurant: '#ffb46a', apartment: '#ffe1b0', house: '#ffe1b0', home: '#ffe1b0', shop: '#bfe9ff', hospital: '#e8f8ff', onsen: '#ffd7a0', wedge: '#fff0a8', gasstation: '#eafcff', barber: '#ffd9a0', phonecase: '#c9b8ff', customshop: '#c9b8ff', perfshop: '#ffb37a', registration: '#bfefff', showroom: '#ffe3a3' };
         var col = cols[kind] || '#ffe6b8';
         ctx.save();
         ctx.fillStyle = 'rgba(0,0,0,.28)';
@@ -26020,6 +26276,488 @@
         ctx.fillStyle = 'rgba(95,231,255,.3)';
         ctx.fillRect(x + 8, y + h - 5, w - 16, 3);
     }
+    function drawShowroomWindowCar(ccx, ccy, col, variant) {
+        drawGlow(ccx, ccy + 5, 30, col, 0.2);
+        ctx.fillStyle = 'rgba(0,0,0,.42)';
+        ctx.beginPath(); ctx.ellipse(ccx + 2, ccy + 7, 25, 4.5, 0, 0, TAU); ctx.fill();
+        var bh = variant === 3 ? 12 : 11;
+        ctx.fillStyle = col;
+        roundPath(ctx, ccx - 23, ccy - 4.5, 46, bh, 4.5); ctx.fill();
+        if (variant === 3) {
+            ctx.fillStyle = 'rgba(8,14,22,.86)';
+            roundPath(ctx, ccx - 14, ccy - 8.5, 29, 10, 3); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.16)';
+            roundPath(ctx, ccx - 11, ccy - 7.5, 9, 5, 1.5); ctx.fill();
+            ctx.fillStyle = '#0b1119';
+            roundPath(ctx, ccx - 17, ccy - 9, 4, 3, 1); ctx.fill();
+            roundPath(ctx, ccx + 9, ccy - 9, 4, 3, 1); ctx.fill();
+        } else if (variant === 2) {
+            ctx.fillStyle = 'rgba(8,14,22,.86)';
+            roundPath(ctx, ccx - 10, ccy - 6.5, 20, 7, 2.5); ctx.fill();
+            ctx.fillStyle = 'rgba(95,231,255,.45)';
+            roundPath(ctx, ccx - 8, ccy - 5.5, 7, 4, 1.2); ctx.fill();
+            ctx.fillStyle = '#f2f5f8';
+            roundPath(ctx, ccx - 5, ccy - 4.7, 24, 1.2, 0.6); ctx.fill();
+            ctx.fillStyle = '#11161d';
+            roundPath(ctx, ccx - 16, ccy - 7, 6, 2.5, 1); ctx.fill();
+        } else if (variant === 4) {
+            ctx.fillStyle = 'rgba(8,14,22,.86)';
+            roundPath(ctx, ccx - 12, ccy - 6.5, 19, 7, 2.5); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.15)';
+            roundPath(ctx, ccx - 9, ccy - 5.6, 6, 4.4, 1); ctx.fill();
+            ctx.fillStyle = '#ff5a6a';
+            ctx.fillRect(ccx - 21, ccy - 1.2, 42, 1.2);
+        } else {
+            ctx.fillStyle = 'rgba(8,14,22,.86)';
+            roundPath(ctx, ccx - 11, ccy - 6, 21, 6.2, 2.4); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.15)';
+            roundPath(ctx, ccx - 8, ccy - 5.2, 7, 4, 1); ctx.fill();
+        }
+        var cg = ctx.createLinearGradient(0, ccy - 5, 0, ccy + 8);
+        cg.addColorStop(0, 'rgba(255,255,255,.28)');
+        cg.addColorStop(0.5, 'rgba(255,255,255,0)');
+        cg.addColorStop(1, 'rgba(0,0,0,.32)');
+        ctx.fillStyle = cg;
+        roundPath(ctx, ccx - 23, ccy - 4.5, 46, bh, 4.5); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.24)';
+        roundPath(ctx, ccx - 20, ccy - 3.1, 37, 1.5, 0.8); ctx.fill();
+        ctx.fillStyle = '#05080b';
+        ctx.beginPath(); ctx.arc(ccx - 13, ccy + 5.2, 3.6, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(ccx + 13, ccy + 5.2, 3.6, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#c7d2dc';
+        ctx.beginPath(); ctx.arc(ccx - 13, ccy + 5.2, 1.4, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(ccx + 13, ccy + 5.2, 1.4, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#fff0b8';
+        roundPath(ctx, ccx + 19, ccy - 2, 4, 2.6, 1); ctx.fill();
+        drawGlow(ccx + 21, ccy - 0.7, 9, '#ffe3a3', 0.28);
+        ctx.fillStyle = '#ff4d5e';
+        roundPath(ctx, ccx - 23, ccy - 2, 4, 2.6, 1); ctx.fill();
+    }
+    function drawShowroomExterior(b, lift) {
+        var t = S.time || 0;
+        var x = b.x, y = b.y, w = b.w, h = b.h;
+        var seed = b.seed || 0;
+        var bx = x + w / 2;
+        var baseY = y + h;
+        var wallTop = baseY - lift;
+        var pulse = 0.5 + 0.5 * Math.sin(t * 2.2 + seed);
+        drawGlow(bx, baseY + 18, Math.max(210, w * 0.95), '#ffd166', 0.18);
+        drawGlow(bx, baseY + 50, 190, '#5fe7ff', 0.06);
+
+        var ry0 = y - lift, ry1 = y - lift + h;
+        var roofG = ctx.createLinearGradient(0, ry0, 0, ry1);
+        roofG.addColorStop(0, '#222d37');
+        roofG.addColorStop(0.55, '#19232c');
+        roofG.addColorStop(1, '#111920');
+        ctx.fillStyle = roofG;
+        roundPath(ctx, x + 3, ry0 + 3, w - 6, h - 6, 5); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.62)'; ctx.lineWidth = 2.2;
+        roundPath(ctx, x + 3, ry0 + 3, w - 6, h - 6, 5); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1;
+        roundPath(ctx, x + 9, ry0 + 9, w - 18, h - 18, 3); ctx.stroke();
+
+        var skX = x + 22, skY = ry0 + 15, skW = w - 44, skH = 23;
+        ctx.fillStyle = '#070b10';
+        roundPath(ctx, skX - 3, skY - 3, skW + 6, skH + 6, 5); ctx.fill();
+        var skg = ctx.createLinearGradient(skX, skY, skX + skW, skY + skH);
+        skg.addColorStop(0, '#12303a');
+        skg.addColorStop(0.45, '#3b2f18');
+        skg.addColorStop(1, '#0f2933');
+        ctx.fillStyle = skg;
+        roundPath(ctx, skX, skY, skW, skH, 3); ctx.fill();
+        for (var sl = 0; sl < 5; sl++) {
+            var slx = skX + skW * (0.1 + sl * 0.2);
+            drawGlow(slx, skY + skH * 0.55, 18, '#ffe3a3', 0.12);
+            ctx.fillStyle = 'rgba(255,236,192,.9)';
+            roundPath(ctx, slx - 3.4, skY + skH * 0.22, 6.8, 3.6, 1.6); ctx.fill();
+            ctx.fillStyle = 'rgba(255,227,163,.10)';
+            ctx.beginPath();
+            ctx.moveTo(slx - 3.4, skY + skH * 0.36);
+            ctx.lineTo(slx + 3.4, skY + skH * 0.36);
+            ctx.lineTo(slx + 10, skY + skH);
+            ctx.lineTo(slx - 10, skY + skH);
+            ctx.closePath(); ctx.fill();
+        }
+        ctx.fillStyle = '#070b10';
+        for (var sm = 1; sm < 5; sm++) ctx.fillRect(skX + sm * skW / 5 - 1.2, skY, 2.4, skH);
+        ctx.fillRect(skX, skY + skH * 0.5 - 0.8, skW, 1.6);
+        var glint = ((t * 0.11 + seed) % 1);
+        var glx = skX + glint * skW;
+        var ggr = ctx.createLinearGradient(glx - 18, 0, glx + 18, 0);
+        ggr.addColorStop(0, 'rgba(255,255,255,0)');
+        ggr.addColorStop(0.5, 'rgba(255,255,255,.25)');
+        ggr.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = ggr;
+        roundPath(ctx, skX, skY, skW, skH, 3); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.55)'; ctx.lineWidth = 1.4;
+        roundPath(ctx, skX - 1, skY - 1, skW + 2, skH + 2, 4); ctx.stroke();
+
+        var bandY = ry0 + 123;
+        for (var ckx = x + 18; ckx < x + w - 20; ckx += 12) {
+            ctx.fillStyle = (((ckx - x) / 12) | 0) % 2 ? 'rgba(255,209,102,.62)' : 'rgba(14,20,26,.9)';
+            ctx.fillRect(ckx, bandY, Math.min(10, x + w - 18 - ckx), 5);
+        }
+        ctx.fillStyle = '#0c1319';
+        roundPath(ctx, x + 20, bandY + 13, 62, 28, 4); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.35)'; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1;
+        ctx.strokeRect(x + 26, bandY + 18, 50, 18);
+        ctx.fillStyle = 'rgba(255,209,102,.65)';
+        ctx.font = '800 6px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('ROOF ACCESS', x + 51, bandY + 30);
+        ctx.fillStyle = '#101820';
+        roundPath(ctx, x + w - 78, bandY + 13, 36, 22, 4); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = '#2b3842';
+        ctx.beginPath(); ctx.arc(x + w - 60, bandY + 24, 7, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.4)'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(x + w - 60, bandY + 24, 7, 0, TAU); ctx.stroke();
+        ctx.fillStyle = '#0b1117';
+        ctx.beginPath(); ctx.arc(x + w - 60, bandY + 24, 2, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#162029';
+        roundPath(ctx, bx - 40, bandY + 15, 80, 24, 4); ctx.fill();
+        ctx.fillStyle = 'rgba(255,209,102,.6)';
+        ctx.font = '800 7px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('EST. 2026  \u00b7  NEW VESPERA', bx, bandY + 30);
+        ctx.textAlign = 'left';
+        var corners = [[x + 9, ry0 + 9], [x + w - 9, ry0 + 9], [x + 14, ry1 - 10], [x + w - 14, ry1 - 10]];
+        for (var co = 0; co < corners.length; co++) {
+            drawGlow(corners[co][0], corners[co][1], 14, '#ffd166', 0.2);
+            ctx.fillStyle = '#ffd166';
+            ctx.beginPath(); ctx.arc(corners[co][0], corners[co][1], 2.4, 0, TAU); ctx.fill();
+        }
+        for (var rl = 0; rl < 12; rl++) {
+            var rlx = x + 24 + rl * (w - 48) / 11;
+            var rlp = 0.45 + 0.4 * Math.sin(t * 2.4 + rl * 0.8 + seed);
+            ctx.fillStyle = 'rgba(255,209,102,' + rlp.toFixed(2) + ')';
+            ctx.fillRect(rlx - 2, ry1 - 6, 4, 1.6);
+        }
+
+        var sgW = Math.min(w - 26, 330), sgH = Math.min(64, h - 20);
+        if (sgW > 90 && sgH > 24) {
+            var sgX = x + (w - sgW) / 2, sgY = y - lift + (h - sgH) / 2 - 4;
+            drawGlow(sgX + sgW / 2, sgY + sgH / 2, sgW * 0.8, '#ffd166', 0.12 + pulse * 0.06);
+            ctx.fillStyle = 'rgba(0,0,0,.5)';
+            roundPath(ctx, sgX + 4, sgY + 5, sgW, sgH, 8); ctx.fill();
+            var sgBg = ctx.createLinearGradient(0, sgY, 0, sgY + sgH);
+            sgBg.addColorStop(0, '#1d1810');
+            sgBg.addColorStop(0.55, '#110f0b');
+            sgBg.addColorStop(1, '#0a0908');
+            ctx.fillStyle = sgBg;
+            roundPath(ctx, sgX, sgY, sgW, sgH, 8); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,209,102,.95)'; ctx.lineWidth = 2.2;
+            roundPath(ctx, sgX, sgY, sgW, sgH, 8); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1;
+            roundPath(ctx, sgX + 5, sgY + 5, sgW - 10, sgH - 10, 5); ctx.stroke();
+            ctx.fillStyle = 'rgba(255,209,102,.25)';
+            for (var sbd = 0; sbd < 6; sbd++) {
+                ctx.fillRect(sgX + 10 + sbd * 8, sgY + sgH - 7, 4, 2);
+                ctx.fillRect(sgX + sgW - 14 - sbd * 8, sgY + sgH - 7, 4, 2);
+            }
+            var icx = sgX + 28, icy = sgY + sgH * 0.50;
+            drawGlow(icx, icy, 25, '#ffd166', 0.22);
+            ctx.fillStyle = '#ffd166';
+            roundPath(ctx, icx - 15, icy - 1, 30, 8, 4); ctx.fill();
+            ctx.fillStyle = '#12100c';
+            roundPath(ctx, icx - 9, icy - 1.5, 14, 5.5, 2); ctx.fill();
+            ctx.fillStyle = '#ffd166';
+            ctx.beginPath(); ctx.arc(icx - 9, icy + 7, 2.8, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(icx + 8, icy + 7, 2.8, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#fff3d6';
+            ctx.font = '900 ' + Math.max(12, Math.min(18, Math.floor(sgW / 16))) + 'px ' + FONT;
+            ctx.textAlign = 'center';
+            ctx.fillText('VESPERA AUTO', sgX + sgW * 0.59, sgY + sgH * 0.46);
+            ctx.fillStyle = '#ffd166';
+            ctx.font = '800 7.5px ' + FONT;
+            ctx.fillText('SHOWROOM  \u00b7  BUY  \u00b7  TEST DRIVE', sgX + sgW * 0.59, sgY + sgH * 0.72);
+            ctx.textAlign = 'left';
+            var on = Math.sin(t * 4 + seed) > -0.2;
+            ctx.fillStyle = on ? '#ffd166' : '#6b5a2a';
+            ctx.beginPath(); ctx.arc(sgX + 9, sgY + 10, 2.2, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(sgX + sgW - 9, sgY + 10, 2.2, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(sgX + 9, sgY + sgH - 10, 2.2, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(sgX + sgW - 9, sgY + sgH - 10, 2.2, 0, TAU); ctx.fill();
+        }
+
+        var wallG = ctx.createLinearGradient(0, wallTop, 0, baseY);
+        wallG.addColorStop(0, '#26343f');
+        wallG.addColorStop(0.55, '#1a262f');
+        wallG.addColorStop(1, '#101820');
+        ctx.fillStyle = wallG;
+        ctx.fillRect(x + 2, wallTop + 1, w - 4, lift - 1);
+        ctx.fillStyle = '#0c131a';
+        ctx.fillRect(x + 2, wallTop + 1, w - 4, 6);
+        ctx.fillStyle = 'rgba(255,209,102,.7)';
+        ctx.fillRect(x + 2, wallTop + 7, w - 4, 1.6);
+        ctx.fillStyle = 'rgba(255,255,255,.07)';
+        ctx.fillRect(x + 2, wallTop + 9, w - 4, 1);
+
+        var glassH = Math.min(46, Math.max(24, lift - 26));
+        var gx = x + 20, gw = w - 40;
+        var gy = baseY - glassH - 5;
+        var clerY = wallTop + 12, clerH = Math.max(5, Math.min(12, gy - clerY - 4));
+        for (var cw = 0; cw < 6; cw++) {
+            var cwx = gx + cw * gw / 6 + 2, cww = gw / 6 - 4;
+            ctx.fillStyle = '#0a1218';
+            roundPath(ctx, cwx - 1.5, clerY - 1.5, cww + 3, clerH + 3, 3); ctx.fill();
+            var clg = ctx.createLinearGradient(0, clerY, 0, clerY + clerH);
+            clg.addColorStop(0, 'rgba(255,225,165,.34)');
+            clg.addColorStop(0.5, 'rgba(95,231,255,.12)');
+            clg.addColorStop(1, 'rgba(10,18,24,.65)');
+            ctx.fillStyle = clg;
+            roundPath(ctx, cwx, clerY, cww, clerH, 2); ctx.fill();
+            ctx.fillStyle = 'rgba(255,238,196,.65)';
+            ctx.fillRect(cwx + cww * 0.45, clerY + 1.5, 2.4, Math.max(1.5, clerH - 3));
+            ctx.strokeStyle = 'rgba(255,209,102,.35)'; ctx.lineWidth = 1;
+            roundPath(ctx, cwx, clerY, cww, clerH, 2); ctx.stroke();
+        }
+        for (var sb = 0; sb < 11; sb++) {
+            var sbx = gx + 10 + sb * (gw - 20) / 10;
+            var sby = wallTop + 22 + Math.sin(sb * 1.7 + 0.3) * 2.4 + (sb % 2) * 2;
+            drawGlow(sbx, sby, 8, '#ffe3a3', 0.16);
+            ctx.fillStyle = 'rgba(255,236,190,.9)';
+            ctx.beginPath(); ctx.arc(sbx, sby, 1.8, 0, TAU); ctx.fill();
+        }
+
+        ctx.fillStyle = '#070c11';
+        roundPath(ctx, gx - 4, gy - 4, gw + 8, glassH + 8, 5); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.85)'; ctx.lineWidth = 1.8;
+        roundPath(ctx, gx - 3, gy - 3, gw + 6, glassH + 6, 4); ctx.stroke();
+        ctx.save();
+        roundPath(ctx, gx, gy, gw, glassH, 2); ctx.clip();
+        var pg = ctx.createLinearGradient(0, gy, 0, gy + glassH);
+        pg.addColorStop(0, '#3b2c16');
+        pg.addColorStop(0.38, '#231c12');
+        pg.addColorStop(0.6, '#161b20');
+        pg.addColorStop(1, '#0b0e11');
+        ctx.fillStyle = pg; ctx.fillRect(gx, gy, gw, glassH);
+        ctx.fillStyle = 'rgba(255,209,102,.12)';
+        roundPath(ctx, gx + gw * 0.18, gy + 5, gw * 0.64, 13, 3); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.45)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = '#ffe6b0';
+        ctx.font = '900 8px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('VESPERA AUTO SHOWROOM', gx + gw * 0.5, gy + 14.5);
+        ctx.textAlign = 'left';
+        for (var win = 0; win < 7; win++) {
+            var wlx = gx + gw * (0.08 + win * 0.14);
+            ctx.fillStyle = 'rgba(255,227,163,.85)';
+            roundPath(ctx, wlx - 4, gy + 21, 8, 3, 1.4); ctx.fill();
+            ctx.fillStyle = 'rgba(255,227,163,.09)';
+            ctx.beginPath();
+            ctx.moveTo(wlx - 4, gy + 24);
+            ctx.lineTo(wlx + 4, gy + 24);
+            ctx.lineTo(wlx + 13, gy + glassH * 0.86);
+            ctx.lineTo(wlx - 13, gy + glassH * 0.86);
+            ctx.closePath(); ctx.fill();
+            drawGlow(wlx, gy + glassH * 0.62, 16, '#ffe3a3', 0.07);
+        }
+        var floorY = gy + glassH * 0.58;
+        var fgrd = ctx.createLinearGradient(0, floorY, 0, gy + glassH);
+        fgrd.addColorStop(0, 'rgba(60,48,28,.55)');
+        fgrd.addColorStop(1, 'rgba(9,12,16,.95)');
+        ctx.fillStyle = fgrd;
+        ctx.fillRect(gx, floorY, gw, glassH - (floorY - gy));
+        ctx.fillStyle = 'rgba(255,209,102,.14)';
+        ctx.beginPath();
+        ctx.moveTo(gx + gw * 0.45, floorY);
+        ctx.lineTo(gx + gw * 0.55, floorY);
+        ctx.lineTo(gx + gw * 0.64, gy + glassH);
+        ctx.lineTo(gx + gw * 0.36, gy + glassH);
+        ctx.closePath(); ctx.fill();
+        for (var tf = 1; tf < 5; tf++) {
+            var tfy = floorY + tf * (gy + glassH - floorY) / 5;
+            ctx.strokeStyle = 'rgba(255,255,255,.035)'; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(gx, tfy); ctx.lineTo(gx + gw, tfy); ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(10,8,6,.75)';
+        roundPath(ctx, gx + gw * 0.5 - 36, gy + glassH * 0.44, 72, 9, 3); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.55)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = 'rgba(95,231,255,.6)';
+        ctx.fillRect(gx + gw * 0.5 - 8, gy + glassH * 0.44 + 2, 16, 3);
+        var winCars = [
+            { x: 0.19, col: '#d94f4f', v: 5 },
+            { x: 0.50, col: '#5fe7ff', v: 2 },
+            { x: 0.81, col: '#ff8a3d', v: 4 }
+        ];
+        for (var wc = 0; wc < winCars.length; wc++) {
+            drawShowroomWindowCar(gx + gw * winCars[wc].x, gy + glassH * 0.64, winCars[wc].col, winCars[wc].v);
+        }
+        var sweep = ((t * 0.24 + seed) % 1);
+        var swx = gx + sweep * gw;
+        var swg = ctx.createLinearGradient(swx - 26, 0, swx + 26, 0);
+        swg.addColorStop(0, 'rgba(255,227,163,0)');
+        swg.addColorStop(0.5, 'rgba(255,240,200,.20)');
+        swg.addColorStop(1, 'rgba(255,227,163,0)');
+        ctx.fillStyle = swg; ctx.fillRect(swx - 26, gy, 52, glassH);
+        ctx.fillStyle = '#070b0f';
+        var mulls = [0.16, 0.32, 0.68, 0.84];
+        for (var mu = 0; mu < mulls.length; mu++) ctx.fillRect(gx + mulls[mu] * gw - 1.4, gy, 2.8, glassH);
+        ctx.fillRect(gx, gy + glassH * 0.30, gw, 1.8);
+        var drw = Math.min(62, gw * 0.30), drx = gx + gw / 2 - drw / 2, dry = gy + glassH * 0.30 + 2, drh = glassH - glassH * 0.30 - 2;
+        ctx.fillStyle = 'rgba(7,11,15,.74)';
+        roundPath(ctx, drx, dry, drw, drh, 3); ctx.fill();
+        var dgg = ctx.createLinearGradient(drx, dry, drx, dry + drh);
+        dgg.addColorStop(0, 'rgba(95,231,255,.16)');
+        dgg.addColorStop(1, 'rgba(255,227,163,.08)');
+        ctx.fillStyle = dgg;
+        roundPath(ctx, drx, dry, drw, drh, 3); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,227,163,.9)'; ctx.lineWidth = 1.6;
+        roundPath(ctx, drx, dry, drw, drh, 3); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,227,163,.9)';
+        ctx.fillRect(drx + drw / 2 - 0.8, dry + 2, 1.6, drh - 4);
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(drx + drw / 2 - 7, dry + drh * 0.42, 2, 10);
+        ctx.fillRect(drx + drw / 2 + 5, dry + drh * 0.42, 2, 10);
+        var openOn = Math.sin(t * 3.2 + seed) > -0.55;
+        ctx.fillStyle = 'rgba(7,12,15,.86)';
+        roundPath(ctx, drx + drw / 2 - 16, dry - 10, 32, 8, 2.5); ctx.fill();
+        ctx.fillStyle = openOn ? '#7dffb0' : '#2b5d45';
+        ctx.font = '800 5.6px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('OPEN', drx + drw / 2, dry - 4.2);
+        ctx.textAlign = 'left';
+        if (openOn) drawGlow(drx + drw / 2, dry - 6, 20, '#7dffb0', 0.18);
+        ctx.fillStyle = 'rgba(220,245,255,.055)';
+        ctx.beginPath();
+        ctx.moveTo(gx + gw * 0.05, gy); ctx.lineTo(gx + gw * 0.17, gy);
+        ctx.lineTo(gx + gw * 0.04, gy + glassH); ctx.lineTo(gx - gw * 0.08, gy + glassH);
+        ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(gx + gw * 0.72, gy); ctx.lineTo(gx + gw * 0.78, gy);
+        ctx.lineTo(gx + gw * 0.61, gy + glassH); ctx.lineTo(gx + gw * 0.55, gy + glassH);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = 'rgba(255,209,102,.92)'; ctx.lineWidth = 2;
+        roundPath(ctx, gx - 1, gy - 1, gw + 2, glassH + 2, 4); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,209,102,.42)';
+        ctx.fillRect(gx - 2, gy + glassH + 5, gw + 4, 2.4);
+        if (openOn) drawGlow(bx, gy + glassH + 5, 95, '#ffe3a3', 0.14 + pulse * 0.05);
+
+        for (var side = 0; side < 2; side++) {
+            var px = side ? x + w - 10 : x + 5;
+            ctx.fillStyle = '#0a1016';
+            ctx.fillRect(px, wallTop + 9, 6, lift - 13);
+            ctx.fillStyle = 'rgba(255,209,102,.65)';
+            ctx.fillRect(px + 1.5, wallTop + 12, 3, lift - 20);
+            var scy = wallTop + lift * 0.50;
+            drawGlow(px + 3, scy, 20, '#ffe3a3', 0.22);
+            ctx.fillStyle = 'rgba(255,227,163,.92)';
+            roundPath(ctx, px + 1, scy - 3, 4.5, 6, 1.5); ctx.fill();
+            ctx.fillStyle = '#0a1016';
+            ctx.beginPath(); ctx.arc(px + 3.2, scy - 4.5, 2.5, 0, TAU); ctx.fill();
+        }
+        ctx.fillStyle = '#0a1118';
+        ctx.fillRect(x + 2, baseY - 4, w - 4, 4);
+        ctx.fillStyle = 'rgba(255,209,102,.45)';
+        ctx.fillRect(x + 10, baseY - 3, w - 20, 1);
+
+        ctx.fillStyle = 'rgba(14,12,9,.9)';
+        roundPath(ctx, bx - 44, baseY + 3, 88, 15, 4); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = 'rgba(255,209,102,.7)';
+        ctx.font = '800 5.8px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('WELCOME', bx, baseY + 12.5);
+        var bayXs = [bx - 88 - 35, bx + 88 - 35];
+        for (var bay = 0; bay < 2; bay++) {
+            var bayX = bayXs[bay], bayY = baseY + 38;
+            ctx.fillStyle = bay ? 'rgba(255,209,102,.06)' : 'rgba(95,231,255,.045)';
+            roundPath(ctx, bayX, bayY, 70, 66, 5); ctx.fill();
+            ctx.strokeStyle = bay ? 'rgba(255,209,102,.55)' : 'rgba(95,231,255,.42)';
+            ctx.lineWidth = 1.5;
+            roundPath(ctx, bayX, bayY, 70, 66, 5); ctx.stroke();
+            ctx.strokeStyle = bay ? 'rgba(255,209,102,.95)' : 'rgba(95,231,255,.8)';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(bayX + 2, bayY + 14); ctx.lineTo(bayX + 2, bayY + 2); ctx.lineTo(bayX + 14, bayY + 2); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(bayX + 68 - 14, bayY + 64); ctx.lineTo(bayX + 68, bayY + 64); ctx.lineTo(bayX + 68, bayY + 64 - 14); ctx.stroke();
+            ctx.fillStyle = bay ? 'rgba(255,209,102,.8)' : 'rgba(159,234,255,.75)';
+            ctx.font = '800 6.5px ' + FONT;
+            ctx.textAlign = 'center';
+            ctx.fillText(bay ? 'TEST DRIVE' : 'PICK-UP BAY', bayX + 35, bayY + 52);
+            ctx.fillStyle = 'rgba(255,255,255,.28)';
+            ctx.font = '700 5.2px ' + FONT;
+            ctx.fillText(bay ? 'KEYS INSIDE' : 'COLLECTION', bayX + 35, bayY + 60);
+        }
+        ctx.textAlign = 'left';
+        var planterXs = [x + 5, x + w - 32];
+        for (var pl = 0; pl < 2; pl++) {
+            var plx = planterXs[pl], ply = baseY + 8;
+            ctx.fillStyle = 'rgba(0,0,0,.4)';
+            roundPath(ctx, plx + 2, ply + 3, 27, 25, 5); ctx.fill();
+            ctx.fillStyle = '#2c2318';
+            roundPath(ctx, plx, ply, 27, 25, 5); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,209,102,.6)'; ctx.lineWidth = 1.4;
+            roundPath(ctx, plx, ply, 27, 25, 5); ctx.stroke();
+            ctx.fillStyle = '#3c2f21';
+            roundPath(ctx, plx + 3, ply + 3, 21, 19, 3); ctx.fill();
+            ctx.fillStyle = '#1f5a35';
+            for (var lf = 0; lf < 5; lf++) {
+                var lfa = lf * TAU / 5 + 0.3;
+                ctx.beginPath();
+                ctx.ellipse(plx + 13.5 + Math.cos(lfa) * 6, ply + 12.5 + Math.sin(lfa) * 6, 7.5, 4, lfa, 0, TAU);
+                ctx.fill();
+            }
+            ctx.fillStyle = '#2e7a4f';
+            ctx.beginPath(); ctx.arc(plx + 13.5, ply + 12.5, 6, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#ffd166';
+            ctx.beginPath(); ctx.arc(plx + 8, ply + 7, 1.5, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(plx + 19, ply + 17, 1.4, 0, TAU); ctx.fill();
+        }
+        var bollards = [[bx - 58, baseY + 20], [bx + 58, baseY + 20], [bx - 146, baseY + 58], [bx + 146, baseY + 58]];
+        for (var bo = 0; bo < bollards.length; bo++) {
+            var blx = bollards[bo][0], bly = bollards[bo][1];
+            drawGlow(blx, bly, 13, '#ffd166', 0.18);
+            ctx.fillStyle = 'rgba(0,0,0,.4)';
+            ctx.beginPath(); ctx.ellipse(blx + 1.5, bly + 2.5, 5.2, 3.6, 0, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#1b222a';
+            ctx.beginPath(); ctx.arc(blx, bly, 4.4, 0, TAU); ctx.fill();
+            ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.arc(blx, bly, 4.2, 0, TAU); ctx.stroke();
+            ctx.fillStyle = '#ffe3a3';
+            ctx.beginPath(); ctx.arc(blx, bly, 1.5, 0, TAU); ctx.fill();
+        }
+        var pyx = x - 38, pyy = baseY - 48;
+        ctx.fillStyle = 'rgba(0,0,0,.4)';
+        ctx.beginPath(); ctx.ellipse(pyx + 15, baseY + 6, 14, 5, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#0a1016';
+        roundPath(ctx, pyx + 11, pyy + 30, 8, baseY - pyy - 30 + 3, 2); ctx.fill();
+        drawGlow(pyx + 15, pyy + 16, 30, '#ffd166', 0.18);
+        ctx.fillStyle = '#0d1116';
+        roundPath(ctx, pyx, pyy, 30, 34, 4); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.85)'; ctx.lineWidth = 1.6;
+        roundPath(ctx, pyx, pyy, 30, 34, 4); ctx.stroke();
+        ctx.fillStyle = '#ffd166';
+        ctx.font = '900 7px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('V', pyx + 15, pyy + 13);
+        ctx.fillStyle = '#fff1cf';
+        ctx.font = '800 4.6px ' + FONT;
+        ctx.fillText('VESPERA', pyx + 15, pyy + 21);
+        ctx.fillText('AUTO', pyx + 15, pyy + 27);
+        ctx.fillStyle = '#7dffb0';
+        ctx.beginPath(); ctx.arc(pyx + 15, pyy + 31, 1.2, 0, TAU); ctx.fill();
+        ctx.textAlign = 'left';
+        for (var fl = 0; fl < 2; fl++) {
+            var flx = bx + (fl ? 132 : -132), fly = baseY + 14;
+            ctx.fillStyle = 'rgba(0,0,0,.35)';
+            ctx.beginPath(); ctx.ellipse(flx + 1, fly + 2, 4, 2.5, 0, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#c9a24a';
+            ctx.fillRect(flx - 0.7, fly - 28, 1.4, 30);
+            ctx.fillStyle = 'rgba(255,209,102,.18)';
+            ctx.beginPath();
+            ctx.moveTo(flx, fly - 28);
+            ctx.lineTo(flx + (fl ? -13 : 13), fly - 24 + Math.sin(t * 3 + fl) * 1.5);
+            ctx.lineTo(flx + (fl ? -11 : 11), fly - 10 + Math.sin(t * 3 + fl + 1) * 1.5);
+            ctx.lineTo(flx, fly - 12);
+            ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,209,102,.7)'; ctx.lineWidth = 1; ctx.stroke();
+            ctx.fillStyle = 'rgba(95,231,255,.35)';
+            ctx.fillRect(flx + (fl ? -7 : 5), fly - 22, 2.5, 8);
+        }
+    }
     function drawRegistrationExterior(b, lift) {
         var t = S.time || 0;
         var x = b.x, y = b.y, w = b.w, h = b.h;
@@ -27300,6 +28038,1210 @@
         ctx.beginPath(); ctx.arc(40, 0, 14, 0.9, 5.4); ctx.stroke();
         ctx.restore();
     }
+    function drawShowroomDisplayCar(sc, t) {
+        var style = sc.style || 'sedan';
+        var w = sc.w, h = sc.h;
+        var col = sc.color || '#d94f4f';
+        var isRacer = style === 'porsche_911_gt3_sc' || style === 'sports' || style === 'drift';
+        ctx.save();
+        ctx.translate(sc.x, sc.y);
+        ctx.fillStyle = 'rgba(0,0,0,.42)';
+        ctx.beginPath(); ctx.ellipse(3, 5, w * 0.53, h * 0.64, 0, 0, TAU); ctx.fill();
+        if (isRacer) {
+            var wingCol = style === 'porsche_911_gt3_sc' ? '#141a21' : '#0b0f14';
+            ctx.fillStyle = wingCol;
+            roundPath(ctx, -w / 2 - 6, -h * 0.34, 9, h * 0.68, 3); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1; ctx.stroke();
+            ctx.fillStyle = col;
+            roundPath(ctx, -w / 2 - 4, -h * 0.30, 5, h * 0.60, 2); ctx.fill();
+            if (style === 'porsche_911_gt3_sc') {
+                ctx.fillStyle = '#eef2f5';
+                roundPath(ctx, -w / 2 - 8, -h * 0.36, 3, h * 0.72, 1); ctx.fill();
+                ctx.fillStyle = '#151b22';
+                roundPath(ctx, -w / 2 - 7, -h * 0.42, 8, 4, 1.5); ctx.fill();
+                roundPath(ctx, -w / 2 - 7, h * 0.42 - 4, 8, 4, 1.5); ctx.fill();
+            }
+        }
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        roundPath(ctx, -w / 2 + 2, -h / 2 + 4, w, h, h * 0.28); ctx.fill();
+        ctx.fillStyle = col;
+        roundPath(ctx, -w / 2, -h / 2, w, h, h * 0.28); ctx.fill();
+        var bg = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+        bg.addColorStop(0, 'rgba(255,255,255,.22)');
+        bg.addColorStop(0.22, 'rgba(255,255,255,.07)');
+        bg.addColorStop(0.55, 'rgba(255,255,255,0)');
+        bg.addColorStop(1, 'rgba(0,0,0,.42)');
+        ctx.fillStyle = bg;
+        roundPath(ctx, -w / 2, -h / 2, w, h, h * 0.28); ctx.fill();
+        ctx.strokeStyle = 'rgba(8,12,18,.5)'; ctx.lineWidth = 1.6;
+        roundPath(ctx, -w / 2 + 0.8, -h / 2 + 0.8, w - 1.6, h - 1.6, h * 0.28); ctx.stroke();
+        ctx.save();
+        roundPath(ctx, -w / 2, -h / 2, w, h, h * 0.28); ctx.clip();
+        var hl = ctx.createLinearGradient(-w * 0.1, -h / 2, w / 2, -h / 2);
+        hl.addColorStop(0, 'rgba(255,255,255,0)');
+        hl.addColorStop(0.5, 'rgba(255,255,255,.10)');
+        hl.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = hl;
+        ctx.beginPath(); ctx.ellipse(w * 0.26, 0, w * 0.22, h * 0.34, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,.22)';
+        ctx.fillRect(-w * 0.46, -h / 2, w * 0.92, 3.5);
+        ctx.fillRect(-w * 0.46, h / 2 - 3.5, w * 0.92, 3.5);
+        if (style === 'drift' || style === 'sports') {
+            ctx.fillStyle = style === 'drift' ? 'rgba(12,16,22,.85)' : 'rgba(245,248,250,.88)';
+            ctx.fillRect(-w / 2 + 4, -h * 0.16, w - 8, Math.max(2.4, h * 0.05));
+            ctx.fillRect(-w / 2 + 4, h * 0.11, w - 8, Math.max(2.4, h * 0.05));
+            if (style === 'drift') {
+                ctx.fillStyle = '#ff5a6a';
+                ctx.fillRect(-w / 2 + 4, -h * 0.09, w - 8, 2);
+                ctx.fillRect(-w / 2 + 4, h * 0.07, w - 8, 2);
+            }
+        }
+        if (style === 'porsche_911_gt3_sc') {
+            ctx.fillStyle = '#f1f4f7';
+            ctx.fillRect(-w / 2 + 5, -h * 0.12, w - 10, Math.max(3, h * 0.055));
+            ctx.fillRect(-w / 2 + 5, h * 0.12 - Math.max(3, h * 0.055), w - 10, Math.max(3, h * 0.055));
+            ctx.fillStyle = '#10151c';
+            ctx.beginPath(); ctx.ellipse(w * 0.30, 0, w * 0.07, h * 0.20, 0, 0, TAU); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.18)';
+            ctx.fillRect(w * 0.13, -h * 0.30, w * 0.22, 1.2);
+        }
+        if (style === 'electric_sedan') {
+            ctx.fillStyle = 'rgba(95,231,255,.42)';
+            ctx.fillRect(-w * 0.45, -h * 0.30, w * 0.9, 1.8);
+            ctx.fillStyle = 'rgba(95,231,255,.75)';
+            roundPath(ctx, -w * 0.40, -h * 0.25, 5, h * 0.5, 2); ctx.fill();
+        }
+        if (style === 'suv') {
+            ctx.strokeStyle = 'rgba(10,14,20,.35)'; ctx.lineWidth = 2;
+            ctx.strokeRect(-w * 0.43, -h * 0.42, w * 0.86, h * 0.84);
+            ctx.strokeStyle = 'rgba(210,220,228,.55)'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(-w * 0.34, -h * 0.30); ctx.lineTo(w * 0.20, -h * 0.30); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(-w * 0.34, h * 0.30); ctx.lineTo(w * 0.20, h * 0.30); ctx.stroke();
+        }
+        var sweep = ((t * 0.16 + sc.x * 0.003 + 1) % 1);
+        var sx2 = -w * 0.7 + sweep * w * 1.4;
+        var gl = ctx.createLinearGradient(sx2 - 14, 0, sx2 + 14, 0);
+        gl.addColorStop(0, 'rgba(255,255,255,0)');
+        gl.addColorStop(0.5, 'rgba(255,255,255,.16)');
+        gl.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = gl;
+        ctx.beginPath();
+        ctx.moveTo(sx2 - 10, -h / 2); ctx.lineTo(sx2 + 6, -h / 2);
+        ctx.lineTo(sx2 - 12, h / 2); ctx.lineTo(sx2 - 28, h / 2);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+        var cabX0, cabX1, cabY;
+        if (style === 'kei') { cabX0 = -w * 0.22; cabX1 = w * 0.24; cabY = h * 0.29; }
+        else if (style === 'suv') { cabX0 = -w * 0.33; cabX1 = w * 0.22; cabY = h * 0.31; }
+        else if (style === 'drift') { cabX0 = -w * 0.20; cabX1 = w * 0.16; cabY = h * 0.25; }
+        else if (style === 'sports' || style === 'porsche_911_gt3_sc') { cabX0 = -w * 0.16; cabX1 = w * 0.20; cabY = h * 0.27; }
+        else { cabX0 = -w * 0.22; cabX1 = w * 0.19; cabY = h * 0.27; }
+        var cabW = cabX1 - cabX0;
+        ctx.fillStyle = 'rgba(0,0,0,.22)';
+        roundPath(ctx, cabX0 + 1.5, -cabY + 2, cabW, cabY * 2, cabY * 0.45); ctx.fill();
+        ctx.fillStyle = col;
+        roundPath(ctx, cabX0, -cabY, cabW, cabY * 2, cabY * 0.45); ctx.fill();
+        var crg = ctx.createLinearGradient(cabX0, -cabY, cabX1, cabY);
+        crg.addColorStop(0, 'rgba(255,255,255,.18)');
+        crg.addColorStop(0.5, 'rgba(255,255,255,.02)');
+        crg.addColorStop(1, 'rgba(0,0,0,.34)');
+        ctx.fillStyle = crg;
+        roundPath(ctx, cabX0, -cabY, cabW, cabY * 2, cabY * 0.45); ctx.fill();
+        ctx.strokeStyle = 'rgba(8,12,18,.42)'; ctx.lineWidth = 1.2;
+        roundPath(ctx, cabX0 + 0.6, -cabY + 0.6, cabW - 1.2, cabY * 2 - 1.2, cabY * 0.42); ctx.stroke();
+        ctx.fillStyle = 'rgba(8,15,24,.88)';
+        roundPath(ctx, cabX0 + cabW * 0.16, -cabY + 1.5, cabW * 0.62, 4.2, 2); ctx.fill();
+        roundPath(ctx, cabX0 + cabW * 0.16, cabY - 5.7, cabW * 0.62, 4.2, 2); ctx.fill();
+        var wsG = ctx.createLinearGradient(0, -cabY, 0, cabY);
+        wsG.addColorStop(0, 'rgba(140,210,240,.55)');
+        wsG.addColorStop(0.45, 'rgba(22,42,62,.92)');
+        wsG.addColorStop(1, 'rgba(8,15,24,.95)');
+        ctx.fillStyle = wsG;
+        roundPath(ctx, cabX1 - cabW * 0.20, -cabY + 5, cabW * 0.15, cabY * 2 - 10, 3); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.22)';
+        roundPath(ctx, cabX1 - cabW * 0.18, -cabY + 7, 2.4, cabY * 2 - 14, 1.2); ctx.fill();
+        ctx.fillStyle = wsG;
+        roundPath(ctx, cabX0 + cabW * 0.07, -cabY + 5.5, cabW * 0.11, cabY * 2 - 11, 2.5); ctx.fill();
+        if (style === 'electric_sedan' || style === 'porsche_911_gt3_sc') {
+            var rfg = ctx.createLinearGradient(cabX0 + cabW * 0.2, -cabY + 6, cabX1 - cabW * 0.2, cabY - 6);
+            rfg.addColorStop(0, 'rgba(20,44,64,.92)');
+            rfg.addColorStop(0.55, 'rgba(76,154,190,.45)');
+            rfg.addColorStop(1, 'rgba(12,26,40,.95)');
+            ctx.fillStyle = rfg;
+            roundPath(ctx, cabX0 + cabW * 0.21, -cabY + 6, cabW * 0.58, cabY * 2 - 12, 4); ctx.fill();
+            ctx.strokeStyle = 'rgba(180,235,255,.28)'; ctx.lineWidth = 1;
+            roundPath(ctx, cabX0 + cabW * 0.21, -cabY + 6, cabW * 0.58, cabY * 2 - 12, 4); ctx.stroke();
+            if (style === 'porsche_911_gt3_sc') {
+                ctx.fillStyle = 'rgba(255,255,255,.35)';
+                ctx.fillRect(cabX0 + cabW * 0.5 - 0.8, -cabY + 7, 1.6, cabY * 2 - 14);
+            }
+        } else {
+            ctx.fillStyle = 'rgba(255,255,255,.09)';
+            roundPath(ctx, cabX0 + cabW * 0.22, -cabY + 8, cabW * 0.54, cabY * 2 - 16, 3); ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 1;
+            roundPath(ctx, cabX0 + cabW * 0.22, -cabY + 8, cabW * 0.54, cabY * 2 - 16, 3); ctx.stroke();
+        }
+        if (style === 'suv') {
+            ctx.fillStyle = '#0c131a';
+            roundPath(ctx, cabX0 + 7, -cabY + 2, cabW - 14, 3.2, 1.5); ctx.fill();
+            roundPath(ctx, cabX0 + 7, cabY - 5.2, cabW - 14, 3.2, 1.5); ctx.fill();
+            ctx.fillStyle = col;
+            roundPath(ctx, cabX0 + 2, -cabY - 1.5, 4, cabY * 2 + 3, 1.5); ctx.fill();
+            roundPath(ctx, cabX1 - 6, -cabY - 1.5, 4, cabY * 2 + 3, 1.5); ctx.fill();
+        }
+        if (style === 'porsche_911_gt3_sc') {
+            ctx.fillStyle = '#11171e';
+            roundPath(ctx, cabX0 + cabW * 0.16, -5, cabW * 0.58, 10, 3); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1; ctx.stroke();
+            ctx.fillStyle = '#f1f4f7';
+            ctx.fillRect(cabX0 + cabW * 0.24, -1.2, cabW * 0.40, 2.4);
+        }
+        ctx.strokeStyle = 'rgba(0,0,0,.26)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(cabX0 + 1, -h * 0.32); ctx.quadraticCurveTo(cabX0 - 2, 0, cabX0 + 1, h * 0.32); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cabX1 - 1, -h * 0.32); ctx.quadraticCurveTo(cabX1 + 2, 0, cabX1 - 1, h * 0.32); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.45)';
+        roundPath(ctx, cabX0 + 4, -h * 0.35, 6, 2, 1); ctx.fill();
+        roundPath(ctx, cabX0 + 4, h * 0.35 - 2, 6, 2, 1); ctx.fill();
+        roundPath(ctx, cabX1 - 10, -h * 0.35, 6, 2, 1); ctx.fill();
+        roundPath(ctx, cabX1 - 10, h * 0.35 - 2, 6, 2, 1); ctx.fill();
+        var wx = w * (style === 'kei' ? 0.30 : 0.295);
+        for (var wyi = 0; wyi < 2; wyi++) {
+            for (var wxi = 0; wxi < 2; wxi++) {
+                var whx = wxi ? wx : -wx, why = wyi ? h / 2 - 4.6 : -h / 2 - 2.4;
+                ctx.fillStyle = 'rgba(0,0,0,.5)';
+                roundPath(ctx, whx - 13, why - 1, 26, 8, 3.4); ctx.fill();
+                ctx.fillStyle = '#07090c';
+                roundPath(ctx, whx - 12, why, 24, 7, 3.2); ctx.fill();
+                ctx.fillStyle = '#202a35';
+                roundPath(ctx, whx - 8, why + 1.6, 16, 3.8, 1.8); ctx.fill();
+                ctx.fillStyle = '#c7d2dc';
+                roundPath(ctx, whx - 6, why + 2.3, 12, 2.4, 1.2); ctx.fill();
+                ctx.fillStyle = '#0b0f14';
+                ctx.beginPath(); ctx.arc(whx, why + 3.5, 1.4, 0, TAU); ctx.fill();
+                if (isRacer) {
+                    ctx.fillStyle = style === 'porsche_911_gt3_sc' ? '#ffd166' : '#ff4d5e';
+                    roundPath(ctx, whx + 5, why + 1.6, 3.4, 3.8, 1); ctx.fill();
+                }
+            }
+        }
+        ctx.fillStyle = col;
+        roundPath(ctx, w * 0.12, -h / 2 - 4.5, 10, 5, 2); ctx.fill();
+        roundPath(ctx, w * 0.12, h / 2 - 0.5, 10, 5, 2); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,.4)';
+        roundPath(ctx, w * 0.14, -h / 2 - 1, 4, 2, 1); ctx.fill();
+        roundPath(ctx, w * 0.14, h / 2 - 1, 4, 2, 1); ctx.fill();
+        drawGlow(w / 2 - 2, -h * 0.26, 15, '#fff2c4', 0.2);
+        drawGlow(w / 2 - 2, h * 0.26, 15, '#fff2c4', 0.2);
+        ctx.fillStyle = '#fff2c4';
+        roundPath(ctx, w / 2 - 7, -h * 0.35, 5, Math.max(7, h * 0.13), 2.2); ctx.fill();
+        roundPath(ctx, w / 2 - 7, h * 0.35 - Math.max(7, h * 0.13), 5, Math.max(7, h * 0.13), 2.2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.85)';
+        ctx.fillRect(w / 2 - 5.5, -h * 0.33, 2, 2.5);
+        ctx.fillRect(w / 2 - 5.5, h * 0.33 - 2.5, 2, 2.5);
+        drawGlow(-w / 2 + 2, -h * 0.26, 13, '#ff4d5e', 0.18);
+        drawGlow(-w / 2 + 2, h * 0.26, 13, '#ff4d5e', 0.18);
+        ctx.fillStyle = '#ff4d5e';
+        roundPath(ctx, -w / 2 + 1.5, -h * 0.35, 4.5, Math.max(6, h * 0.12), 2); ctx.fill();
+        roundPath(ctx, -w / 2 + 1.5, h * 0.35 - Math.max(6, h * 0.12), 4.5, Math.max(6, h * 0.12), 2); ctx.fill();
+        if (style === 'porsche_911_gt3_sc' || style === 'electric_sedan') {
+            ctx.fillStyle = 'rgba(255,77,94,.75)';
+            roundPath(ctx, -w / 2 + 4, -2, 3, 4, 1.4); ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(7,11,16,.75)';
+        roundPath(ctx, w / 2 - 4.5, -h * 0.17, 3.5, h * 0.34, 1.8); ctx.fill();
+        if (style === 'suv' || style === 'kei') {
+            ctx.fillStyle = 'rgba(210,220,228,.35)';
+            roundPath(ctx, w / 2 - 5.5, -h * 0.09, 3, h * 0.18, 1.2); ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(10,14,20,.8)';
+        roundPath(ctx, w / 2 - 2.5, -h * 0.24, 2.5, h * 0.48, 1.2); ctx.fill();
+        ctx.fillStyle = '#e8e2c8';
+        roundPath(ctx, -w / 2 + 8, -4.5, 9, 9, 1.5); ctx.fill();
+        ctx.fillStyle = '#2b3440';
+        ctx.fillRect(-w / 2 + 10, -2.5, 5, 1.2);
+        ctx.fillRect(-w / 2 + 10, 1.2, 5, 1.2);
+        ctx.fillStyle = '#8b96a3';
+        ctx.beginPath(); ctx.arc(-w / 2 - 0.5, -h * 0.18, 2, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(-w / 2 - 0.5, h * 0.18, 2, 0, TAU); ctx.fill();
+        ctx.fillStyle = style === 'porsche_911_gt3_sc' ? '#ffd166' : 'rgba(255,255,255,.5)';
+        ctx.beginPath(); ctx.arc(w * 0.30, 0, 2, 0, TAU); ctx.fill();
+        ctx.restore();
+    }
+    function drawShowroomMiniCar(px, py, col, s) {
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        roundPath(ctx, px - 11 * s, py - 4 * s + 2, 22 * s, 9 * s, 4 * s); ctx.fill();
+        ctx.fillStyle = col;
+        roundPath(ctx, px - 11 * s, py - 4 * s, 22 * s, 8 * s, 3.5 * s); ctx.fill();
+        ctx.fillStyle = 'rgba(8,14,22,.82)';
+        roundPath(ctx, px - 6 * s, py - 6.5 * s, 11 * s, 5 * s, 2 * s); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.25)';
+        roundPath(ctx, px - 9 * s, py - 3 * s, 15 * s, 1.4 * s, 0.7 * s); ctx.fill();
+        ctx.fillStyle = '#07090c';
+        ctx.beginPath(); ctx.arc(px - 6 * s, py + 4 * s, 2.2 * s, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(px + 6 * s, py + 4 * s, 2.2 * s, 0, TAU); ctx.fill();
+    }
+    function drawShowroomPlant(px, py, s, t) {
+        ctx.fillStyle = 'rgba(0,0,0,.4)';
+        ctx.beginPath(); ctx.ellipse(px + 3 * s, py + 7 * s, 19 * s, 10 * s, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#2a2118';
+        roundPath(ctx, px - 14 * s, py - 4 * s, 28 * s, 24 * s, 6 * s); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.65)'; ctx.lineWidth = Math.max(1, 1.4 * s);
+        roundPath(ctx, px - 14 * s, py - 4 * s, 28 * s, 24 * s, 6 * s); ctx.stroke();
+        ctx.fillStyle = '#1a1410';
+        ctx.beginPath(); ctx.ellipse(px, py - 2 * s, 11 * s, 4.5 * s, 0, 0, TAU); ctx.fill();
+        var sway = Math.sin(t * 1.3 + px * 0.02) * 1.6 * s;
+        for (var pi = 0; pi < 9; pi++) {
+            var pa = pi * TAU / 9 + 0.35;
+            var plen = (pi % 2 ? 20 : 26) * s;
+            ctx.save();
+            ctx.translate(px + sway * 0.4, py - 10 * s);
+            ctx.rotate(pa);
+            ctx.fillStyle = pi % 3 === 0 ? '#3f9c5c' : (pi % 3 === 1 ? '#2e7a4f' : '#57b573');
+            ctx.beginPath(); ctx.ellipse(plen * 0.55, 0, plen * 0.55, 5.5 * s, 0, 0, TAU); ctx.fill();
+            ctx.restore();
+        }
+        ctx.fillStyle = '#2e7a4f';
+        ctx.beginPath(); ctx.arc(px + sway, py - 14 * s, 6.5 * s, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#5ccf7c';
+        ctx.beginPath(); ctx.arc(px - 2 * s + sway, py - 16 * s, 2.8 * s, 0, TAU); ctx.fill();
+    }
+    function drawShowroomInterior(wh, hw, hh) {
+        var t = S.time || 0;
+        var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
+        interiorGridFloor(x0, y0, x1, y1, 74, '#1c222a', 'rgba(255,209,102,.075)');
+        ctx.fillStyle = 'rgba(255,255,255,.014)';
+        for (var cty = y0; cty < y1; cty += 148) {
+            for (var ckx = x0; ckx < x1; ckx += 148) {
+                ctx.fillRect(ckx, cty, 74, 74);
+                ctx.fillRect(ckx + 74, cty + 74, 74, 74);
+            }
+        }
+        ctx.save();
+        roundPath(ctx, x0, y0, x1 - x0, y1 - y0, 4); ctx.clip();
+        for (var shb = 0; shb < 3; shb++) {
+            var shx = x0 - 260 + shb * 560 + ((t * 14) % 560);
+            ctx.fillStyle = 'rgba(255,236,196,.022)';
+            ctx.beginPath();
+            ctx.moveTo(shx, y0); ctx.lineTo(shx + 90, y0);
+            ctx.lineTo(shx - 90, y1); ctx.lineTo(shx - 180, y1);
+            ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+        ctx.strokeStyle = 'rgba(255,209,102,.35)'; ctx.lineWidth = 2;
+        roundPath(ctx, x0 + 10, y0 + 10, x1 - x0 - 20, y1 - y0 - 20, 10); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,209,102,.12)'; ctx.lineWidth = 1;
+        roundPath(ctx, x0 + 16, y0 + 16, x1 - x0 - 32, y1 - y0 - 32, 8); ctx.stroke();
+
+        ctx.fillStyle = '#0d1319';
+        ctx.fillRect(x0, y0, x1 - x0, 54);
+        ctx.fillRect(x0, y1 - 14, x1 - x0, 14);
+        ctx.fillStyle = 'rgba(10,15,20,.92)';
+        ctx.fillRect(x0, y0, 18, y1 - y0);
+        ctx.fillRect(x1 - 18, y0, 18, y1 - y0);
+        ctx.fillStyle = 'rgba(255,209,102,.28)';
+        ctx.fillRect(x0 + 17, y0, 2, y1 - y0);
+        ctx.fillRect(x1 - 19, y0, 2, y1 - y0);
+        for (var sw = 0; sw < 2; sw++) {
+            var wx = sw ? x1 - 26 : x0 + 8;
+            for (var wi = 0; wi < 8; wi++) {
+                var wy = y0 + 76 + wi * 141;
+                ctx.fillStyle = wi % 2 ? 'rgba(95,231,255,.10)' : 'rgba(255,209,102,.12)';
+                roundPath(ctx, wx, wy, 10, 104, 4); ctx.fill();
+                ctx.fillStyle = wi % 2 ? 'rgba(95,231,255,.55)' : 'rgba(255,209,102,.6)';
+                roundPath(ctx, wx + 4, wy + 10, 3 + Math.sin(t * 2 + wi + sw) * 0.6, 84, 2); ctx.fill();
+            }
+        }
+        ctx.fillStyle = 'rgba(255,209,102,.16)';
+        roundPath(ctx, -430, y0 + 5, 860, 44, 9); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.55)'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1;
+        roundPath(ctx, -424, y0 + 9, 848, 36, 6); ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(255,209,102,.55)';
+        ctx.font = '800 8px ' + FONT;
+        ctx.fillText('EST. 2026', -640, y0 + 24);
+        ctx.fillText('NEW VESPERA  \u00b7  DOWNTOWN', 640, y0 + 24);
+        ctx.fillStyle = 'rgba(234,244,255,.4)';
+        ctx.font = '700 6.5px ' + FONT;
+        ctx.fillText('VESPERA MOTOR WORKS', -640, y0 + 36);
+        ctx.fillText('SALES  \u00b7  PAINT  \u00b7  TEST DRIVE', 640, y0 + 36);
+        ctx.font = '900 25px ' + FONT;
+        ctx.fillStyle = 'rgba(255,209,102,.28)';
+        ctx.fillText('VESPERA AUTO SHOWROOM', 0, y0 + 35);
+        ctx.fillStyle = '#ffd166';
+        ctx.fillText('VESPERA AUTO SHOWROOM', 0, y0 + 34);
+        ctx.fillStyle = 'rgba(234,244,255,.68)';
+        ctx.font = '800 7.5px ' + FONT;
+        ctx.fillText('SIT IN  \u00b7  PICK A COLOR  \u00b7  DRIVE OUT THE DOOR', 0, y0 + 45);
+        ctx.textAlign = 'left';
+        for (var bs = 0; bs < 2; bs++) {
+            var bsx = bs ? x1 - 58 : x0 + 58;
+            drawGlow(bsx, y0 + 28, 34, '#ffe3a3', 0.14);
+            ctx.fillStyle = 'rgba(255,227,163,.85)';
+            roundPath(ctx, bsx - 12, y0 + 24, 24, 5, 2); ctx.fill();
+            ctx.fillStyle = '#1b242d';
+            roundPath(ctx, bsx - 16, y0 + 29, 32, 4, 1.5); ctx.fill();
+        }
+        drawGlow(-838, 101, 90, '#5fe7ff', 0.10);
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        roundPath(ctx, -858, 16, 44, 178, 6); ctx.fill();
+        ctx.fillStyle = '#0b1118';
+        roundPath(ctx, -860, 12, 44, 178, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.55)'; ctx.lineWidth = 1.6;
+        roundPath(ctx, -860, 12, 44, 178, 6); ctx.stroke();
+        ctx.save();
+        ctx.translate(-838, 101);
+        ctx.rotate(Math.PI / 2);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(159,234,255,.85)';
+        ctx.font = '900 15px ' + FONT;
+        ctx.fillText('VESPERA AUTO', 0, -2);
+        ctx.fillStyle = 'rgba(255,209,102,.65)';
+        ctx.font = '800 6px ' + FONT;
+        ctx.fillText('SHOWROOM  \u00b7  OPEN', 0, 8);
+        ctx.restore();
+        drawGlow(838, 101, 90, '#ffd166', 0.10);
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        roundPath(ctx, 818, 16, 44, 178, 6); ctx.fill();
+        ctx.fillStyle = '#0b1118';
+        roundPath(ctx, 816, 12, 44, 178, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.55)'; ctx.lineWidth = 1.6;
+        roundPath(ctx, 816, 12, 44, 178, 6); ctx.stroke();
+        ctx.save();
+        ctx.translate(838, 101);
+        ctx.rotate(Math.PI / 2);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(255,225,165,.85)';
+        ctx.font = '900 13px ' + FONT;
+        ctx.fillText('TEST DRIVE TODAY', 0, -2);
+        ctx.fillStyle = 'rgba(159,234,255,.6)';
+        ctx.font = '800 6px ' + FONT;
+        ctx.fillText('KEYS AT THE DESK', 0, 8);
+        ctx.restore();
+        ctx.textAlign = 'left';
+
+        var runX = -112, runY = 152, runW = 224, runH = y1 - 152 - 14;
+        var rg = ctx.createLinearGradient(0, runY, 0, runY + runH);
+        rg.addColorStop(0, 'rgba(22,32,42,.92)');
+        rg.addColorStop(1, 'rgba(15,23,32,.95)');
+        ctx.fillStyle = rg;
+        roundPath(ctx, runX, runY, runW, runH, 24); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.42)'; ctx.lineWidth = 2.5;
+        roundPath(ctx, runX, runY, runW, runH, 24); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,209,102,.16)'; ctx.lineWidth = 1;
+        roundPath(ctx, runX + 7, runY + 7, runW - 14, runH - 14, 18); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,209,102,.22)'; ctx.lineWidth = 2;
+        ctx.setLineDash([22, 18]);
+        ctx.beginPath(); ctx.moveTo(0, 318); ctx.lineTo(0, 164); ctx.stroke();
+        ctx.setLineDash([]);
+        for (var chv = 0; chv < 3; chv++) {
+            var chy = 198 + chv * 48;
+            var cp = 0.32 + 0.3 * Math.sin(t * 2 + chv * 0.8);
+            ctx.strokeStyle = 'rgba(255,209,102,' + cp.toFixed(2) + ')'; ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(-14, chy + 10); ctx.lineTo(0, chy); ctx.lineTo(14, chy + 10);
+            ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(255,209,102,.10)';
+        ctx.beginPath(); ctx.arc(0, 382, 52, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.42)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 382, 52, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,209,102,.22)'; ctx.lineWidth = 1.4;
+        ctx.setLineDash([5, 7]);
+        ctx.beginPath(); ctx.arc(0, 382, 43, t * 0.12, t * 0.12 + TAU); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(255,209,102,.8)';
+        ctx.font = '900 27px ' + FONT;
+        ctx.fillText('V', 0, 391);
+        ctx.font = '800 6px ' + FONT;
+        ctx.fillText('VESPERA AUTO', 0, 404);
+        ctx.save();
+        ctx.globalAlpha = 0.13;
+        ctx.fillStyle = '#ffd166';
+        ctx.font = '900 34px ' + FONT;
+        ctx.fillText('SHOWROOM', 0, 475);
+        ctx.restore();
+        ctx.fillStyle = '#11151a';
+        roundPath(ctx, -86, 498, 172, 46, 10); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.65)'; ctx.lineWidth = 2;
+        roundPath(ctx, -86, 498, 172, 46, 10); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,209,102,.22)'; ctx.lineWidth = 1;
+        roundPath(ctx, -79, 504, 158, 34, 7); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,209,102,.82)';
+        ctx.font = '900 13px ' + FONT;
+        ctx.fillText('WELCOME', 0, 523);
+        ctx.fillStyle = 'rgba(234,244,255,.45)';
+        ctx.font = '700 6px ' + FONT;
+        ctx.fillText('VESPERA AUTO SHOWROOM  \u00b7  NEW VESPERA', 0, 534);
+        ctx.textAlign = 'left';
+        // --- reception desk ---
+        ctx.fillStyle = 'rgba(0,0,0,.4)';
+        roundPath(ctx, -256, -506, 76, 58, 8); ctx.fill();
+        ctx.fillStyle = '#151c23';
+        roundPath(ctx, -258, -510, 74, 56, 8); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.55)'; ctx.lineWidth = 1.5;
+        roundPath(ctx, -258, -510, 74, 56, 8); ctx.stroke();
+        ctx.fillStyle = '#0e151c';
+        roundPath(ctx, -252, -504, 62, 44, 4); ctx.fill();
+        var brCols = ['#d94f4f', '#5fe7ff', '#ffd166', '#7a4fd9', '#4fd9a7', '#e6ebf2'];
+        for (var bri = 0; bri < 6; bri++) {
+            var brx = -248 + (bri % 3) * 20, bry = -500 + ((bri / 3) | 0) * 19;
+            ctx.fillStyle = brCols[bri];
+            roundPath(ctx, brx, bry, 15, 15, 2); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.65)';
+            ctx.fillRect(brx + 2, bry + 2, 11, 2);
+            ctx.fillStyle = 'rgba(0,0,0,.25)';
+            ctx.fillRect(brx + 2, bry + 9, 8, 1.4);
+        }
+        ctx.fillStyle = 'rgba(255,209,102,.65)';
+        ctx.font = '800 5px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('BROCHURES', -221, -455.5);
+        ctx.fillStyle = 'rgba(0,0,0,.4)';
+        roundPath(ctx, 186, -506, 76, 58, 8); ctx.fill();
+        ctx.fillStyle = '#151c23';
+        roundPath(ctx, 184, -510, 74, 56, 8); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.55)'; ctx.lineWidth = 1.5;
+        roundPath(ctx, 184, -510, 74, 56, 8); ctx.stroke();
+        ctx.fillStyle = '#0e151c';
+        roundPath(ctx, 190, -504, 62, 44, 4); ctx.fill();
+        for (var cup = 0; cup < 4; cup++) {
+            var cux = 199 + (cup % 2) * 14, cuy = -497 + ((cup / 2) | 0) * 15;
+            ctx.fillStyle = '#e8e2d4';
+            ctx.beginPath(); ctx.arc(cux, cuy, 4.2, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#4a3421';
+            ctx.beginPath(); ctx.arc(cux, cuy, 2.6, 0, TAU); ctx.fill();
+        }
+        drawGlow(236, -485, 22, '#5fe7ff', 0.16);
+        ctx.fillStyle = '#080c11';
+        roundPath(ctx, 225, -501, 22, 30, 4); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.55)'; ctx.lineWidth = 1.2;
+        roundPath(ctx, 225, -501, 22, 30, 4); ctx.stroke();
+        ctx.fillStyle = '#5fe7ff';
+        ctx.fillRect(233, -492, 6, 8);
+        ctx.fillStyle = '#c7d2dc';
+        roundPath(ctx, 228, -475, 15, 3, 1.5); ctx.fill();
+        ctx.fillStyle = '#ff4d5e';
+        ctx.beginPath(); ctx.arc(243, -496, 1.5, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,.45)';
+        roundPath(ctx, -182, -498, 370, 62, 12); ctx.fill();
+        ctx.fillStyle = '#17130c';
+        roundPath(ctx, -184, -510, 368, 58, 11); ctx.fill();
+        var dg = ctx.createLinearGradient(0, -510, 0, -452);
+        dg.addColorStop(0, 'rgba(255,209,102,.26)');
+        dg.addColorStop(1, 'rgba(255,209,102,.04)');
+        ctx.fillStyle = dg;
+        roundPath(ctx, -184, -510, 368, 58, 11); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.8)'; ctx.lineWidth = 2;
+        roundPath(ctx, -184, -510, 368, 58, 11); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1;
+        roundPath(ctx, -178, -505, 356, 48, 7); ctx.stroke();
+        for (var fl = 0; fl < 14; fl++) {
+            ctx.fillStyle = fl % 2 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.10)';
+            ctx.fillRect(-170 + fl * 26, -462, 2, 8);
+        }
+        ctx.fillStyle = 'rgba(95,231,255,.06)';
+        roundPath(ctx, -96, -503, 192, 39, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.28)'; ctx.lineWidth = 1;
+        roundPath(ctx, -96, -503, 192, 39, 6); ctx.stroke();
+        for (var mon = 0; mon < 2; mon++) {
+            var mnx = mon ? 8 : -56;
+            ctx.fillStyle = '#080c11';
+            roundPath(ctx, mnx, -501, 48, 16, 4); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = 1;
+            roundPath(ctx, mnx, -501, 48, 16, 4); ctx.stroke();
+            ctx.fillStyle = mon ? 'rgba(255,209,102,.72)' : 'rgba(95,231,255,.68)';
+            ctx.fillRect(mnx + 7, -495, 34, 3);
+            ctx.fillStyle = 'rgba(255,255,255,.22)';
+            ctx.fillRect(mnx + 7, -490, 22, 1.5);
+            drawGlow(mnx + 24, -493, 22, mon ? '#ffd166' : '#5fe7ff', 0.12);
+        }
+        ctx.fillStyle = '#090d12';
+        roundPath(ctx, -26, -479, 52, 12, 3); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.15)'; ctx.lineWidth = 1;
+        roundPath(ctx, -26, -479, 52, 12, 3); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.15)';
+        for (var kr = 0; kr < 2; kr++) ctx.fillRect(-21, -475 + kr * 4, 42, 1);
+        ctx.fillStyle = '#0c1117';
+        roundPath(ctx, 34, -479, 9, 13, 4); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = '#11171f';
+        roundPath(ctx, -152, -499, 28, 19, 4); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.stroke();
+        ctx.fillStyle = '#5fe7ff';
+        ctx.fillRect(-146, -494, 16, 5);
+        ctx.fillStyle = '#ffd166';
+        for (var pd = 0; pd < 3; pd++) ctx.fillRect(-146 + pd * 6, -485, 3, 2);
+        drawGlow(132, -480, 18, '#ffd166', 0.16);
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath(); ctx.arc(132, -483, 6, Math.PI, TAU); ctx.fill();
+        ctx.fillRect(125, -483, 14, 2);
+        ctx.fillStyle = '#8a6f2c';
+        ctx.beginPath(); ctx.arc(132, -490, 1.8, 0, TAU); ctx.fill();
+        drawShowroomPlant(160, -497, 0.45, t);
+        ctx.fillStyle = '#1b2630';
+        ctx.beginPath(); ctx.arc(-118, -481, 4.5, 0, TAU); ctx.fill();
+        ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(-120, -483); ctx.lineTo(-116, -494); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-117, -483); ctx.lineTo(-112, -494); ctx.stroke();
+
+        // --- heritage credenza ---
+        ctx.fillStyle = 'rgba(0,0,0,.4)';
+        roundPath(ctx, -840, -512, 560, 34, 7); ctx.fill();
+        ctx.fillStyle = '#121920';
+        roundPath(ctx, -844, -516, 560, 32, 7); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.5)'; ctx.lineWidth = 1.5;
+        roundPath(ctx, -844, -516, 560, 32, 7); ctx.stroke();
+        for (var cd = 0; cd < 4; cd++) {
+            ctx.fillStyle = 'rgba(255,255,255,.025)';
+            roundPath(ctx, -838 + cd * 137, -513, 128, 26, 3); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,209,102,.15)'; ctx.lineWidth = 1;
+            roundPath(ctx, -838 + cd * 137, -513, 128, 26, 3); ctx.stroke();
+        }
+        for (var tr = 0; tr < 2; tr++) {
+            var ttx = -812 + tr * 38, tty = -500;
+            drawGlow(ttx, tty, 14, '#ffd166', 0.16);
+            ctx.fillStyle = '#3a2c12';
+            roundPath(ctx, ttx - 8, tty + 7, 16, 4, 1.5); ctx.fill();
+            ctx.fillStyle = '#ffd166';
+            ctx.fillRect(ttx - 1.5, tty + 2, 3, 6);
+            ctx.beginPath(); ctx.moveTo(ttx - 7, tty - 8); ctx.lineTo(ttx + 7, tty - 8); ctx.lineTo(ttx + 5, tty + 2); ctx.lineTo(ttx - 5, tty + 2); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.4)';
+            ctx.fillRect(ttx - 4, tty - 6, 2, 5);
+            ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(ttx - 8, tty - 3, 3, Math.PI * 0.5, Math.PI * 1.5); ctx.stroke();
+            ctx.beginPath(); ctx.arc(ttx + 8, tty - 3, 3, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke();
+        }
+        var mcols = ['#d94f4f', '#5fe7ff', '#7a4fd9', '#ff8a3d'];
+        for (var mc = 0; mc < 4; mc++) drawShowroomMiniCar(-688 + mc * 60, -500, mcols[mc], 1.2);
+        ctx.fillStyle = '#0b1117';
+        roundPath(ctx, -408, -511, 78, 22, 3); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.4)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(255,209,102,.72)';
+        ctx.font = '800 6.5px ' + FONT;
+        ctx.fillText('VESPERA HERITAGE', -369, -499);
+        ctx.fillStyle = 'rgba(234,244,255,.4)';
+        ctx.font = '700 5px ' + FONT;
+        ctx.fillText('SINCE 2026', -369, -492.5);
+        ctx.textAlign = 'left';
+
+        // --- paint & wheel bar ---
+        ctx.fillStyle = 'rgba(95,231,255,.035)';
+        roundPath(ctx, -704, -452, 356, 116, 14); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.10)'; ctx.lineWidth = 1;
+        roundPath(ctx, -704, -452, 356, 116, 14); ctx.stroke();
+        ctx.fillStyle = 'rgba(0,0,0,.42)';
+        roundPath(ctx, -676, -434, 300, 68, 9); ctx.fill();
+        ctx.fillStyle = '#111820';
+        roundPath(ctx, -680, -442, 300, 70, 9); ctx.fill();
+        var tg2 = ctx.createLinearGradient(0, -442, 0, -372);
+        tg2.addColorStop(0, 'rgba(95,231,255,.14)');
+        tg2.addColorStop(0.5, 'rgba(255,255,255,.02)');
+        tg2.addColorStop(1, 'rgba(0,0,0,.2)');
+        ctx.fillStyle = tg2;
+        roundPath(ctx, -680, -442, 300, 70, 9); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.55)'; ctx.lineWidth = 1.6;
+        roundPath(ctx, -680, -442, 300, 70, 9); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,209,102,.85)';
+        ctx.font = '800 7px ' + FONT;
+        ctx.textAlign = 'left';
+        ctx.fillText('PAINT & WHEEL BAR', -666, -429);
+        ctx.textAlign = 'center';
+        ctx.fillText('WHEELS', -430, -429);
+        ctx.textAlign = 'left';
+        for (var swi = 0; swi < CITY_CAR_PAINTS.length; swi++) {
+            var swx = -664 + (swi % 6) * 30, swy = -421 + ((swi / 6) | 0) * 19;
+            ctx.fillStyle = CITY_CAR_PAINTS[swi].id;
+            roundPath(ctx, swx, swy, 24, 13, 3); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.32)';
+            roundPath(ctx, swx + 2, swy + 2, 20, 3, 1.5); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 0.8;
+            roundPath(ctx, swx, swy, 24, 13, 3); ctx.stroke();
+        }
+        var wheelXs = [-454, -428, -402];
+        for (var whl = 0; whl < 3; whl++) {
+            var whx2 = wheelXs[whl], why2 = -404;
+            ctx.fillStyle = '#070a0e';
+            ctx.beginPath(); ctx.arc(whx2, why2, 11, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#1c232d';
+            ctx.beginPath(); ctx.arc(whx2, why2, 8.5, 0, TAU); ctx.fill();
+            ctx.strokeStyle = whl === 0 ? '#c7d2dc' : (whl === 1 ? '#ffd166' : '#5fe7ff');
+            ctx.lineWidth = 1.8;
+            for (var wsf = 0; wsf < 5; wsf++) {
+                var wsa = wsf * TAU / 5 + whl * 0.3;
+                ctx.beginPath(); ctx.moveTo(whx2, why2);
+                ctx.lineTo(whx2 + Math.cos(wsa) * 7, why2 + Math.sin(wsa) * 7);
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#0b0f15';
+            ctx.beginPath(); ctx.arc(whx2, why2, 2.2, 0, TAU); ctx.fill();
+        }
+        var stoolXs = [-620, -530, -440];
+        for (var stl = 0; stl < 3; stl++) {
+            var stx = stoolXs[stl], sty = -346;
+            ctx.fillStyle = 'rgba(0,0,0,.4)';
+            ctx.beginPath(); ctx.ellipse(stx + 2, sty + 4, 13, 8, 0, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#242b34';
+            ctx.beginPath(); ctx.arc(stx, sty, 12, 0, TAU); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,209,102,.55)'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(stx, sty, 11, 0, TAU); ctx.stroke();
+            ctx.fillStyle = '#394552';
+            ctx.beginPath(); ctx.arc(stx, sty, 7.5, 0, TAU); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.16)';
+            ctx.beginPath(); ctx.arc(stx - 2, sty - 2, 3, 0, TAU); ctx.fill();
+        }
+
+        // --- configurator kiosk ---
+        ctx.fillStyle = 'rgba(0,0,0,.4)';
+        roundPath(ctx, -842, 212, 54, 74, 10); ctx.fill();
+        ctx.fillStyle = '#0f161d';
+        roundPath(ctx, -844, 208, 54, 74, 10); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.5)'; ctx.lineWidth = 1.6;
+        roundPath(ctx, -844, 208, 54, 74, 10); ctx.stroke();
+        drawGlow(-817, 236, 44, '#5fe7ff', 0.12);
+        ctx.fillStyle = '#0a2630';
+        roundPath(ctx, -838, 214, 42, 42, 5); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.55)'; ctx.lineWidth = 1.2;
+        roundPath(ctx, -838, 214, 42, 42, 5); ctx.stroke();
+        drawShowroomMiniCar(-817, 233, '#5fe7ff', 1.1);
+        var kcols = ['#d94f4f', '#5fe7ff', '#ffd166', '#4fd9a7'];
+        for (var kc = 0; kc < 4; kc++) {
+            ctx.fillStyle = kcols[kc];
+            ctx.beginPath(); ctx.arc(-834 + kc * 11, 266, 3.4, 0, TAU); ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(159,234,255,.7)';
+        ctx.font = '800 5.6px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('CONFIGURE', -817, 276);
+        ctx.textAlign = 'left';
+        // --- left lounge ---
+        ctx.fillStyle = 'rgba(0,0,0,.28)';
+        roundPath(ctx, -762, 304, 368, 190, 22); ctx.fill();
+        var lug = ctx.createLinearGradient(-760, 300, -400, 500);
+        lug.addColorStop(0, '#251f2c');
+        lug.addColorStop(1, '#181b24');
+        ctx.fillStyle = lug;
+        roundPath(ctx, -766, 300, 372, 190, 22); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.45)'; ctx.lineWidth = 2.4;
+        roundPath(ctx, -766, 300, 372, 190, 22); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,209,102,.18)'; ctx.lineWidth = 1.2;
+        roundPath(ctx, -754, 310, 348, 170, 16); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,209,102,.11)'; ctx.lineWidth = 1.2;
+        for (var dgx = -728; dgx <= -440; dgx += 36) {
+            for (var dgy = 330; dgy <= 464; dgy += 36) {
+                ctx.beginPath();
+                ctx.moveTo(dgx, dgy - 4); ctx.lineTo(dgx + 4, dgy); ctx.lineTo(dgx, dgy + 4); ctx.lineTo(dgx - 4, dgy); ctx.closePath(); ctx.stroke();
+            }
+        }
+        ctx.fillStyle = 'rgba(0,0,0,.42)';
+        roundPath(ctx, -694, 462, 250, 46, 12); ctx.fill();
+        ctx.fillStyle = '#27313c';
+        roundPath(ctx, -696, 456, 252, 46, 12); ctx.fill();
+        ctx.fillStyle = '#1d2630';
+        roundPath(ctx, -696, 486, 252, 16, 8); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.35)'; ctx.lineWidth = 1.2;
+        roundPath(ctx, -696, 486, 252, 16, 8); ctx.stroke();
+        ctx.fillStyle = '#323e4b';
+        roundPath(ctx, -686, 462, 232, 26, 9); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1;
+        roundPath(ctx, -686, 462, 232, 26, 9); ctx.stroke();
+        ctx.fillStyle = '#1f2832';
+        roundPath(ctx, -702, 462, 16, 40, 6); ctx.fill();
+        roundPath(ctx, -458, 462, 16, 40, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(-570, 462); ctx.lineTo(-570, 487); ctx.stroke();
+        ctx.save(); ctx.translate(-646, 465); ctx.rotate(-0.25);
+        ctx.fillStyle = '#c9a250'; roundPath(ctx, -11, -8, 22, 16, 4); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.2)'; roundPath(ctx, -8, -5, 16, 4, 2); ctx.fill();
+        ctx.restore();
+        ctx.save(); ctx.translate(-505, 466); ctx.rotate(0.22);
+        ctx.fillStyle = '#4f9bb5'; roundPath(ctx, -11, -8, 22, 16, 4); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.2)'; roundPath(ctx, -8, -5, 16, 4, 2); ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = 'rgba(0,0,0,.4)';
+        roundPath(ctx, -780, 376, 68, 64, 14); ctx.fill();
+        ctx.fillStyle = '#2a3541';
+        roundPath(ctx, -782, 372, 68, 64, 14); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.35)'; ctx.lineWidth = 1.4;
+        roundPath(ctx, -782, 372, 68, 64, 14); ctx.stroke();
+        ctx.fillStyle = '#364250';
+        roundPath(ctx, -772, 381, 48, 46, 10); ctx.fill();
+        ctx.fillStyle = '#1d2630';
+        roundPath(ctx, -782, 378, 12, 52, 5); ctx.fill();
+        roundPath(ctx, -720, 380, 8, 48, 3); ctx.fill();
+        roundPath(ctx, -768, 372, 46, 8, 4); ctx.fill();
+        roundPath(ctx, -768, 428, 46, 8, 4); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        roundPath(ctx, -622, 367, 112, 58, 12); ctx.fill();
+        ctx.fillStyle = '#102027';
+        roundPath(ctx, -624, 363, 108, 54, 12); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.55)'; ctx.lineWidth = 1.6;
+        roundPath(ctx, -624, 363, 108, 54, 12); ctx.stroke();
+        var ctg = ctx.createLinearGradient(-624, 363, -516, 417);
+        ctg.addColorStop(0, 'rgba(95,231,255,.18)');
+        ctg.addColorStop(0.5, 'rgba(95,231,255,.03)');
+        ctg.addColorStop(1, 'rgba(255,255,255,.08)');
+        ctx.fillStyle = ctg;
+        roundPath(ctx, -619, 367, 98, 44, 9); ctx.fill();
+        ctx.save(); ctx.translate(-592, 384); ctx.rotate(-0.25);
+        ctx.fillStyle = '#e9e4d6';
+        roundPath(ctx, -16, -11, 32, 22, 2); ctx.fill();
+        ctx.fillStyle = '#d94f4f'; ctx.fillRect(-13, -8, 26, 4);
+        ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(-11, -1, 18, 1.4); ctx.fillRect(-11, 3, 12, 1.4);
+        ctx.restore();
+        ctx.save(); ctx.translate(-550, 389); ctx.rotate(0.3);
+        ctx.fillStyle = '#5fe7ff'; roundPath(ctx, -15, -10, 30, 20, 2); ctx.fill();
+        ctx.fillStyle = 'rgba(8,14,22,.75)'; roundPath(ctx, -11, -6, 22, 8, 2); ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = '#e8e2d4'; ctx.beginPath(); ctx.arc(-538, 370, 5, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#3c2a1c'; ctx.beginPath(); ctx.arc(-538, 370, 3.4, 0, TAU); ctx.fill();
+        drawShowroomMiniCar(-593, 402, '#ff8a3d', 0.85);
+        drawGlow(-790, 452, 46, '#ffe3a3', 0.24);
+        ctx.fillStyle = '#121820';
+        ctx.beginPath(); ctx.ellipse(-788, 456, 10, 6, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#c9a24a';
+        ctx.beginPath(); ctx.arc(-790, 452, 11, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(255,238,196,.92)';
+        ctx.beginPath(); ctx.arc(-790, 452, 7.5, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.7)';
+        ctx.beginPath(); ctx.arc(-792, 450, 2.4, 0, TAU); ctx.fill();
+
+        // --- right back lounge ---
+        ctx.fillStyle = 'rgba(0,0,0,.28)';
+        roundPath(ctx, 444, -490, 344, 146, 20); ctx.fill();
+        var rrg = ctx.createLinearGradient(440, -494, 784, -348);
+        rrg.addColorStop(0, '#1e2b2b');
+        rrg.addColorStop(1, '#151d26');
+        ctx.fillStyle = rrg;
+        roundPath(ctx, 440, -494, 344, 146, 20); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.42)'; ctx.lineWidth = 2.2;
+        roundPath(ctx, 440, -494, 344, 146, 20); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,209,102,.15)'; ctx.lineWidth = 1.2;
+        roundPath(ctx, 450, -484, 324, 126, 14); ctx.stroke();
+        for (var rdgx = 480; rdgx <= 744; rdgx += 36) {
+            for (var rdgy = -466; rdgy <= -364; rdgy += 34) {
+                ctx.strokeStyle = 'rgba(95,231,255,.07)'; ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(rdgx, rdgy - 4); ctx.lineTo(rdgx + 4, rdgy); ctx.lineTo(rdgx, rdgy + 4); ctx.lineTo(rdgx - 4, rdgy); ctx.closePath(); ctx.stroke();
+            }
+        }
+        ctx.fillStyle = 'rgba(0,0,0,.42)';
+        roundPath(ctx, 482, -508, 260, 48, 12); ctx.fill();
+        ctx.fillStyle = '#2a3642';
+        roundPath(ctx, 478, -514, 262, 48, 12); ctx.fill();
+        ctx.fillStyle = '#1c252f';
+        roundPath(ctx, 478, -514, 262, 16, 8); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.35)'; ctx.lineWidth = 1.2;
+        roundPath(ctx, 478, -514, 262, 16, 8); ctx.stroke();
+        ctx.fillStyle = '#354353';
+        roundPath(ctx, 488, -500, 242, 30, 9); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1;
+        roundPath(ctx, 488, -500, 242, 30, 9); ctx.stroke();
+        ctx.fillStyle = '#1f2832';
+        roundPath(ctx, 472, -506, 16, 40, 6); ctx.fill();
+        roundPath(ctx, 730, -506, 16, 40, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(608, -499); ctx.lineTo(608, -472); ctx.stroke();
+        ctx.save(); ctx.translate(542, -494); ctx.rotate(0.25);
+        ctx.fillStyle = '#c9a250'; roundPath(ctx, -11, -8, 22, 16, 4); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.2)'; roundPath(ctx, -8, -5, 16, 4, 2); ctx.fill();
+        ctx.restore();
+        ctx.save(); ctx.translate(681, -493); ctx.rotate(-0.22);
+        ctx.fillStyle = '#4f9bb5'; roundPath(ctx, -11, -8, 22, 16, 4); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.2)'; roundPath(ctx, -8, -5, 16, 4, 2); ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        roundPath(ctx, 552, -426, 116, 52, 12); ctx.fill();
+        ctx.fillStyle = '#1a1510';
+        roundPath(ctx, 550, -430, 116, 52, 12); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.55)'; ctx.lineWidth = 1.6;
+        roundPath(ctx, 550, -430, 116, 52, 12); ctx.stroke();
+        ctx.fillStyle = 'rgba(95,231,255,.06)';
+        roundPath(ctx, 556, -424, 104, 40, 8); ctx.fill();
+        ctx.save(); ctx.translate(628, -408); ctx.rotate(-0.12);
+        ctx.fillStyle = '#0b131b';
+        roundPath(ctx, -18, -12, 36, 24, 3); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.6)'; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = '#5fe7ff'; ctx.fillRect(-13, -8, 26, 4);
+        ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(-13, -1, 18, 1.5);
+        ctx.restore();
+        drawShowroomMiniCar(584, -405, '#d94f4f', 0.9);
+        ctx.fillStyle = '#e8e2d4'; ctx.beginPath(); ctx.arc(600, -392, 5, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#3c2a1c'; ctx.beginPath(); ctx.arc(600, -392, 3.4, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,.4)';
+        roundPath(ctx, 740, -436, 62, 62, 14); ctx.fill();
+        ctx.fillStyle = '#2a3541';
+        roundPath(ctx, 738, -438, 64, 64, 14); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.35)'; ctx.lineWidth = 1.4;
+        roundPath(ctx, 738, -438, 64, 64, 14); ctx.stroke();
+        ctx.fillStyle = '#364250';
+        roundPath(ctx, 747, -430, 44, 48, 10); ctx.fill();
+        ctx.fillStyle = '#1d2630';
+        roundPath(ctx, 790, -434, 12, 56, 5); ctx.fill();
+        roundPath(ctx, 742, -438, 48, 8, 4); ctx.fill();
+        roundPath(ctx, 742, -390, 48, 8, 4); ctx.fill();
+        drawGlow(416, -482, 46, '#ffe3a3', 0.22);
+        ctx.fillStyle = '#121820';
+        ctx.beginPath(); ctx.ellipse(418, -478, 10, 6, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#c9a24a';
+        ctx.beginPath(); ctx.arc(416, -482, 11, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(255,238,196,.92)';
+        ctx.beginPath(); ctx.arc(416, -482, 7.5, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.7)';
+        ctx.beginPath(); ctx.arc(414, -484, 2.4, 0, TAU); ctx.fill();
+
+        // --- cafe ---
+        ctx.fillStyle = 'rgba(255,209,102,.03)';
+        roundPath(ctx, 452, 286, 304, 222, 18); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.10)'; ctx.lineWidth = 1;
+        roundPath(ctx, 452, 286, 304, 222, 18); ctx.stroke();
+        ctx.fillStyle = 'rgba(0,0,0,.38)';
+        ctx.beginPath(); ctx.ellipse(613, 335, 28, 26, 0, 0, TAU); ctx.fill();
+        var cftG = ctx.createRadialGradient(602, 320, 2, 610, 330, 28);
+        cftG.addColorStop(0, 'rgba(95,231,255,.20)');
+        cftG.addColorStop(0.6, '#16222b');
+        cftG.addColorStop(1, '#0d141b');
+        ctx.fillStyle = cftG;
+        ctx.beginPath(); ctx.arc(610, 330, 26, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.65)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(610, 330, 26, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(610, 330, 20, 0, TAU); ctx.stroke();
+        ctx.fillStyle = '#e8e2d4'; ctx.beginPath(); ctx.arc(600, 322, 5, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#3c2a1c'; ctx.beginPath(); ctx.arc(600, 322, 3.4, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#e8e2d4'; ctx.beginPath(); ctx.arc(622, 337, 5, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#3c2a1c'; ctx.beginPath(); ctx.arc(622, 337, 3.4, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#7fc9dd'; ctx.beginPath(); ctx.arc(611, 316, 3.6, 0, TAU); ctx.fill();
+        ctx.strokeStyle = '#57b573'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(611, 314); ctx.lineTo(608, 304); ctx.stroke();
+        ctx.fillStyle = '#f2c66d'; ctx.beginPath(); ctx.arc(608, 303, 3, 0, TAU); ctx.fill();
+        var cstXs = [552, 668];
+        for (var csi = 0; csi < 2; csi++) {
+            var csx = cstXs[csi], csy = 330;
+            ctx.fillStyle = 'rgba(0,0,0,.4)';
+            ctx.beginPath(); ctx.ellipse(csx + 2, csy + 4, 13, 8, 0, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#2a3038';
+            ctx.beginPath(); ctx.arc(csx, csy, 12, 0, TAU); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,209,102,.55)'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(csx, csy, 11, 0, TAU); ctx.stroke();
+            ctx.fillStyle = '#6b4a35';
+            ctx.beginPath(); ctx.arc(csx, csy, 7.5, 0, TAU); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.18)';
+            ctx.beginPath(); ctx.arc(csx - 2, csy - 2, 3, 0, TAU); ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(0,0,0,.42)';
+        roundPath(ctx, 474, 444, 274, 56, 10); ctx.fill();
+        var barG = ctx.createLinearGradient(0, 440, 0, 492);
+        barG.addColorStop(0, '#1d2a27');
+        barG.addColorStop(0.55, '#16201f');
+        barG.addColorStop(1, '#0d1314');
+        ctx.fillStyle = barG;
+        roundPath(ctx, 470, 440, 274, 52, 10); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.65)'; ctx.lineWidth = 1.8;
+        roundPath(ctx, 470, 440, 274, 52, 10); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 1;
+        roundPath(ctx, 476, 445, 262, 42, 6); ctx.stroke();
+        ctx.strokeStyle = 'rgba(220,235,240,.09)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(486, 482); ctx.bezierCurveTo(540, 462, 580, 486, 630, 468); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(668, 486); ctx.bezierCurveTo(700, 466, 720, 480, 738, 462); ctx.stroke();
+        // menu card
+        ctx.fillStyle = '#e9e4d6';
+        roundPath(ctx, 480, 447, 18, 28, 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.5)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = '#3a3229';
+        ctx.fillRect(484, 451, 10, 2);
+        ctx.fillStyle = 'rgba(58,50,41,.55)';
+        ctx.fillRect(484, 456, 8, 1.4); ctx.fillRect(484, 460, 10, 1.4); ctx.fillRect(484, 464, 7, 1.4);
+        // pastry dome
+        ctx.fillStyle = '#1b130e';
+        ctx.beginPath(); ctx.ellipse(526, 461, 23, 12, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.5)'; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = '#c98b4a';
+        ctx.beginPath(); ctx.ellipse(520, 459, 8, 5, -0.3, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(532, 458, 7, 4.5, 0.2, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(255,236,205,.28)';
+        ctx.beginPath(); ctx.arc(524, 456, 16, Math.PI, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(230,245,255,.35)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(526, 460, 16, Math.PI, TAU); ctx.stroke();
+        // register tablet
+        ctx.fillStyle = '#080d12';
+        roundPath(ctx, 552, 447, 22, 27, 3); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = 1; ctx.stroke();
+        drawGlow(563, 460, 18, '#5fe7ff', 0.16);
+        ctx.fillStyle = '#5fe7ff'; ctx.fillRect(556, 451, 14, 9);
+        ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(556, 464, 9, 1.4); ctx.fillRect(556, 468, 6, 1.4);
+        // stacked cups
+        for (var bcp = 0; bcp < 4; bcp++) {
+            var bcx = 588 + (bcp % 2) * 13, bcy = 453 + ((bcp / 2) | 0) * 13;
+            ctx.fillStyle = '#e8e2d4'; ctx.beginPath(); ctx.arc(bcx, bcy, 4.4, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#2e2018'; ctx.beginPath(); ctx.arc(bcx, bcy, 2.8, 0, TAU); ctx.fill();
+        }
+        // espresso machine
+        drawGlow(662, 460, 42, '#ffe3a3', 0.14);
+        ctx.fillStyle = '#0a0f14';
+        roundPath(ctx, 631, 447, 61, 32, 5); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.55)'; ctx.lineWidth = 1.4;
+        roundPath(ctx, 631, 447, 61, 32, 5); ctx.stroke();
+        var emG = ctx.createLinearGradient(0, 447, 0, 479);
+        emG.addColorStop(0, '#8f9ba6');
+        emG.addColorStop(0.35, '#3c4854');
+        emG.addColorStop(1, '#151e27');
+        ctx.fillStyle = emG;
+        roundPath(ctx, 635, 451, 53, 21, 3); ctx.fill();
+        ctx.fillStyle = '#10171e';
+        ctx.fillRect(642, 468, 13, 4); ctx.fillRect(660, 468, 13, 4);
+        ctx.fillStyle = '#c7d2dc';
+        roundPath(ctx, 646, 472, 4, 7, 1.5); ctx.fill();
+        roundPath(ctx, 664, 472, 4, 7, 1.5); ctx.fill();
+        ctx.strokeStyle = '#d7e1ea'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(688, 460); ctx.lineTo(694, 466); ctx.lineTo(694, 474); ctx.stroke();
+        ctx.fillStyle = '#ff4d5e'; ctx.beginPath(); ctx.arc(683, 452, 1.6, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(638, 453, 38, 2);
+        // grinder
+        ctx.fillStyle = '#0b1117';
+        roundPath(ctx, 699, 448, 20, 30, 4); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = '#3a2b1c';
+        ctx.beginPath(); ctx.ellipse(709, 455, 7, 4.5, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#6a4b2e';
+        ctx.beginPath(); ctx.arc(706, 454, 1.2, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(711, 456, 1.2, 0, TAU); ctx.fill();
+        drawShowroomPlant(730, 459, 0.45, t);
+        var bstXs = [520, 600, 680];
+        for (var bsi = 0; bsi < 3; bsi++) {
+            var bsx2 = bstXs[bsi], bsy2 = 412;
+            ctx.fillStyle = 'rgba(0,0,0,.4)';
+            ctx.beginPath(); ctx.ellipse(bsx2 + 2, bsy2 + 4, 14, 8.5, 0, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#2a3038';
+            ctx.beginPath(); ctx.arc(bsx2, bsy2, 13, 0, TAU); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,209,102,.6)'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(bsx2, bsy2, 12, 0, TAU); ctx.stroke();
+            ctx.fillStyle = '#5a4030';
+            ctx.beginPath(); ctx.arc(bsx2, bsy2, 8.5, 0, TAU); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.18)';
+            ctx.beginPath(); ctx.arc(bsx2 - 2, bsy2 - 2, 3.4, 0, TAU); ctx.fill();
+        }
+
+        // --- boutique shelf ---
+        ctx.fillStyle = 'rgba(0,0,0,.38)';
+        roundPath(ctx, 808, 272, 52, 164, 8); ctx.fill();
+        ctx.fillStyle = '#141b22';
+        roundPath(ctx, 804, 268, 52, 164, 8); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.55)'; ctx.lineWidth = 1.5;
+        roundPath(ctx, 804, 268, 52, 164, 8); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,209,102,.8)';
+        ctx.font = '800 6.5px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('BOUTIQUE', 830, 279);
+        var bayYs = [286, 336, 386];
+        for (var byi = 0; byi < 3; byi++) {
+            ctx.fillStyle = '#0c1218';
+            roundPath(ctx, 810, bayYs[byi], 40, 44, 4); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 1;
+            roundPath(ctx, 810, bayYs[byi], 40, 44, 4); ctx.stroke();
+        }
+        drawShowroomMiniCar(829, 303, '#ff8a3d', 1.0);
+        ctx.fillStyle = '#e9e4d6'; roundPath(ctx, 839, 317, 8, 5, 1); ctx.fill();
+        ctx.fillStyle = '#d94f4f'; ctx.beginPath(); ctx.arc(822, 357, 6, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#3a261a'; ctx.beginPath(); ctx.arc(822, 357, 3.8, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#5fe7ff'; ctx.beginPath(); ctx.arc(838, 357, 6, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#12323a'; ctx.beginPath(); ctx.arc(838, 357, 3.8, 0, TAU); ctx.fill();
+        drawShowroomMiniCar(829, 405, '#5fe7ff', 1.0);
+        ctx.fillStyle = '#c9a250'; roundPath(ctx, 820, 415, 18, 7, 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(822, 417, 14, 1.5);
+        ctx.fillStyle = 'rgba(255,209,102,.6)';
+        ctx.font = '800 5px ' + FONT;
+        ctx.fillText('MODELS \u00b7 MUGS \u00b7 GEAR', 830, 425);
+        ctx.textAlign = 'left';
+
+        // --- wall posters and screens between car rows ---
+        var p1x = x0 + 8, p1w = 72;
+        drawGlow(-826, -151, 85, '#ff8a3d', 0.09);
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        roundPath(ctx, p1x + 2, -182, p1w, 68, 6); ctx.fill();
+        ctx.fillStyle = '#0c1117';
+        roundPath(ctx, p1x, -184, p1w, 68, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.6)'; ctx.lineWidth = 1.6;
+        roundPath(ctx, p1x, -184, p1w, 68, 6); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.035)';
+        roundPath(ctx, p1x + 4, -180, p1w - 8, 60, 3); ctx.fill();
+        drawShowroomMiniCar(p1x + 36, -161, '#ff8a3d', 1.5);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffd166';
+        ctx.font = '900 8px ' + FONT;
+        ctx.fillText('VESPERA GT3', p1x + 36, -134);
+        ctx.fillStyle = 'rgba(159,234,255,.65)';
+        ctx.font = '700 5.5px ' + FONT;
+        ctx.fillText('FROM \u00a51,150,000', p1x + 36, -125);
+        drawGlow(-826, -75, 85, '#5fe7ff', 0.09);
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        roundPath(ctx, p1x + 2, -108, p1w, 68, 6); ctx.fill();
+        ctx.fillStyle = '#0c1117';
+        roundPath(ctx, p1x, -110, p1w, 68, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.6)'; ctx.lineWidth = 1.6;
+        roundPath(ctx, p1x, -110, p1w, 68, 6); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.035)';
+        roundPath(ctx, p1x + 4, -106, p1w - 8, 60, 3); ctx.fill();
+        drawShowroomMiniCar(p1x + 36, -88, '#5fe7ff', 1.5);
+        ctx.fillStyle = '#bfefff';
+        ctx.font = '900 8px ' + FONT;
+        ctx.fillText('NEON ELECTRIC', p1x + 36, -60);
+        ctx.fillStyle = 'rgba(255,209,102,.7)';
+        ctx.font = '700 5.5px ' + FONT;
+        ctx.fillText('FROM \u00a5480,000', p1x + 36, -51);
+        ctx.textAlign = 'left';
+        var s1x = x1 - 8 - 72;
+        drawGlow(s1x + 36, -150, 90, '#5fe7ff', 0.10);
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        roundPath(ctx, s1x + 2, -182, 72, 68, 6); ctx.fill();
+        ctx.fillStyle = '#070c11';
+        roundPath(ctx, s1x, -184, 72, 68, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(95,231,255,.6)'; ctx.lineWidth = 1.6;
+        roundPath(ctx, s1x, -184, 72, 68, 6); ctx.stroke();
+        var scg = ctx.createLinearGradient(s1x, -180, s1x, -128);
+        scg.addColorStop(0, '#0d2a36');
+        scg.addColorStop(1, '#071019');
+        ctx.fillStyle = scg;
+        roundPath(ctx, s1x + 5, -179, 62, 57, 3); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.045)';
+        for (var scn = 0; scn < 12; scn++) ctx.fillRect(s1x + 6, -176 + scn * 5, 60, 1);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#9feaff';
+        ctx.font = '800 7px ' + FONT;
+        ctx.fillText('BUILD YOURS', s1x + 36, -163);
+        drawShowroomMiniCar(s1x + 36, -149, '#5fe7ff', 1.2);
+        var sdots = ['#d94f4f', '#5fe7ff', '#ffd166', '#4fd9a7'];
+        for (var sdi = 0; sdi < 4; sdi++) {
+            ctx.fillStyle = sdots[sdi];
+            ctx.beginPath(); ctx.arc(s1x + 21 + sdi * 10, -133, 3.2, 0, TAU); ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(159,234,255,.55)';
+        ctx.font = '700 5px ' + FONT;
+        ctx.fillText('PICK A PAINT \u00b7 SEE IT LIVE', s1x + 36, -126);
+        ctx.textAlign = 'left';
+        drawGlow(s1x + 36, -74, 90, '#ffd166', 0.10);
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        roundPath(ctx, s1x + 2, -106, 72, 68, 6); ctx.fill();
+        ctx.fillStyle = '#070c11';
+        roundPath(ctx, s1x, -108, 72, 68, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,209,102,.6)'; ctx.lineWidth = 1.6;
+        roundPath(ctx, s1x, -108, 72, 68, 6); ctx.stroke();
+        var scg2 = ctx.createLinearGradient(s1x, -104, s1x, -44);
+        scg2.addColorStop(0, '#2c2212');
+        scg2.addColorStop(1, '#100e0a');
+        ctx.fillStyle = scg2;
+        roundPath(ctx, s1x + 5, -103, 62, 57, 3); ctx.fill();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(255,225,165,.75)';
+        ctx.font = '800 6px ' + FONT;
+        ctx.fillText('FEEL THE ROAD', s1x + 36, -91);
+        ctx.fillStyle = '#ffd166';
+        ctx.font = '900 10px ' + FONT;
+        ctx.fillText('TEST DRIVE', s1x + 36, -78);
+        ctx.strokeStyle = 'rgba(255,209,102,.8)'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(s1x + 36, -62, 9, 0, TAU); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(s1x + 27, -62); ctx.lineTo(s1x + 45, -62); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(s1x + 36, -71); ctx.lineTo(s1x + 36, -53); ctx.stroke();
+        ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(s1x + 36, -62, 2.4, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(234,244,255,.5)';
+        ctx.font = '700 5px ' + FONT;
+        ctx.fillText('KEYS AT THE DESK', s1x + 36, -48);
+        ctx.textAlign = 'left';
+
+        for (var i = 0; i < (wh.showCars || []).length; i++) {
+            var sc = wh.showCars[i];
+            var pulse = 0.5 + 0.5 * Math.sin(t * 1.8 + i * 1.3);
+            var prx = sc.w * 0.62, pry = sc.h * 0.94;
+            drawGlow(sc.x, sc.y, sc.w * 0.95, '#ffe3a3', 0.08 + pulse * 0.04);
+            ctx.fillStyle = 'rgba(0,0,0,.42)';
+            ctx.beginPath(); ctx.ellipse(sc.x + 4, sc.y + 7, prx + 4, pry + 4, 0, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#0b1117';
+            ctx.beginPath(); ctx.ellipse(sc.x, sc.y, prx + 7, pry + 6, 0, 0, TAU); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,209,102,.45)'; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.ellipse(sc.x, sc.y, prx + 7, pry + 6, 0, 0, TAU); ctx.stroke();
+            var podG = ctx.createRadialGradient(sc.x, sc.y - 4, 6, sc.x, sc.y, prx);
+            podG.addColorStop(0, '#3a4550');
+            podG.addColorStop(0.6, '#222b35');
+            podG.addColorStop(1, '#111821');
+            ctx.fillStyle = podG;
+            ctx.beginPath(); ctx.ellipse(sc.x, sc.y, prx, pry, 0, 0, TAU); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.ellipse(sc.x, sc.y, prx - 6, pry - 5, 0, 0, TAU); ctx.stroke();
+            for (var tick = 0; tick < 28; tick++) {
+                var ta = tick * TAU / 28 + t * 0.12;
+                var tx = sc.x + Math.cos(ta) * (prx - 2);
+                var ty = sc.y + Math.sin(ta) * (pry - 2);
+                ctx.fillStyle = tick % 7 === 0 ? 'rgba(95,231,255,.75)' : (tick % 2 ? 'rgba(255,209,102,.55)' : 'rgba(255,255,255,.2)');
+                ctx.beginPath(); ctx.arc(tx, ty, tick % 7 === 0 ? 1.8 : 1.1, 0, TAU); ctx.fill();
+            }
+            ctx.strokeStyle = 'rgba(255,209,102,' + (0.22 + pulse * 0.22).toFixed(2) + ')'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.ellipse(sc.x, sc.y, prx - 11, pry - 9, 0, 0, TAU); ctx.stroke();
+            drawShowroomDisplayCar(sc, t);
+            var price = 0;
+            for (var ci = 0; ci < SHOWROOM_CARS.length; ci++) if (SHOWROOM_CARS[ci].style === sc.style) { price = SHOWROOM_CARS[ci].price; break; }
+            var ny = sc.y + sc.h / 2 + 13;
+            ctx.fillStyle = 'rgba(0,0,0,.42)';
+            roundPath(ctx, sc.x - 78, ny + 2, 160, 30, 7); ctx.fill();
+            ctx.fillStyle = 'rgba(8,12,17,.92)';
+            roundPath(ctx, sc.x - 80, ny, 160, 30, 7); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,209,102,.5)'; ctx.lineWidth = 1.2;
+            roundPath(ctx, sc.x - 80, ny, 160, 30, 7); ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,.055)';
+            roundPath(ctx, sc.x - 76, ny + 3, 152, 8, 4); ctx.fill();
+            ctx.fillStyle = sc.color;
+            ctx.beginPath(); ctx.arc(sc.x - 66, ny + 15, 6, 0, TAU); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 1.2; ctx.stroke();
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#eaf4ff';
+            ctx.font = '800 9.2px ' + FONT;
+            ctx.fillText(sc.name, sc.x - 55, ny + 12.5);
+            ctx.fillStyle = '#ffd166';
+            ctx.font = '800 8.4px ' + FONT;
+            ctx.fillText('\u00a5' + price.toLocaleString(), sc.x - 55, ny + 23.5);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = 'rgba(255,209,102,.55)';
+            ctx.font = '900 10px ' + FONT;
+            ctx.fillText('0' + (i + 1), sc.x + 72, ny + 19);
+            ctx.textAlign = 'left';
+        }
+        for (var sside = 0; sside < 2; sside++) {
+            var stx2 = sside ? 130 : -130;
+            var sys = [262, 368, 474];
+            for (var ryi = 0; ryi < sys.length - 1; ryi++) {
+                var ry1 = sys[ryi] + 14, ry2 = sys[ryi + 1] - 14;
+                ctx.strokeStyle = 'rgba(255,209,102,.36)'; ctx.lineWidth = 2.4;
+                ctx.beginPath();
+                ctx.moveTo(stx2, ry1);
+                ctx.quadraticCurveTo(stx2 + (sside ? 12 : -12), (ry1 + ry2) / 2, stx2, ry2);
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(255,240,200,.18)'; ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(stx2, ry1 + 2);
+                ctx.quadraticCurveTo(stx2 + (sside ? 10 : -10), (ry1 + ry2) / 2, stx2, ry2 - 2);
+                ctx.stroke();
+            }
+            for (var spi = 0; spi < sys.length; spi++) {
+                var spy = sys[spi];
+                ctx.fillStyle = 'rgba(0,0,0,.4)';
+                ctx.beginPath(); ctx.ellipse(stx2 + 1.5, spy + 3, 8, 4.5, 0, 0, TAU); ctx.fill();
+                ctx.fillStyle = '#c9a24a';
+                ctx.beginPath(); ctx.arc(stx2, spy, 6.5, 0, TAU); ctx.fill();
+                ctx.fillStyle = '#1b222a';
+                ctx.beginPath(); ctx.arc(stx2, spy, 4.6, 0, TAU); ctx.fill();
+                ctx.strokeStyle = 'rgba(255,224,150,.85)'; ctx.lineWidth = 1.4;
+                ctx.beginPath(); ctx.arc(stx2, spy, 4.4, 0, TAU); ctx.stroke();
+                drawGlow(stx2, spy, 12, '#ffd166', 0.16);
+            }
+        }
+        drawShowroomPlant(-814, 508, 1.15, t);
+        drawShowroomPlant(818, 506, 1.12, t);
+        drawShowroomPlant(-304, -424, 0.8, t);
+        drawShowroomPlant(330, -430, 0.78, t);
+        drawShowroomPlant(-128, 536, 0.62, t);
+        drawShowroomPlant(128, 536, 0.62, t);
+    }
     function drawCustomShopInterior(wh, hw, hh) {
         var t = S.time || 0;
         var x0 = -hw + 46, x1 = hw - 46, y0 = -hh + 46, y1 = hh - 46;
@@ -27841,7 +29783,7 @@
             casino: '#22182c', restaurant: '#241c16', apartment: '#1e1c26',
             house: '#1c241b', shop: '#231b26', jail: '#141c26',
             bank: '#1a2029', warehouse: '#171b21', hospital: '#182c2c', metro: '#1a253a', shooting: '#2b1414',
-            repairshop: '#22262c', customshop: '#19162e', perfshop: '#1d1815', registration: '#14222b'
+            repairshop: '#22262c', customshop: '#19162e', perfshop: '#1d1815', registration: '#14222b', showroom: '#151a20'
         }[kind] || '#171b21';
         ctx.fillStyle = floorCol;
         ctx.fillRect(-hw, -hh, wh.w, wh.h);
@@ -27889,6 +29831,7 @@
         if (kind === 'customshop') drawCustomShopInterior(wh, hw, hh);
         if (kind === 'perfshop') drawPerfShopInterior(wh, hw, hh);
         if (kind === 'registration') drawRegistrationInterior(wh, hw, hh);
+        if (kind === 'showroom') drawShowroomInterior(wh, hw, hh);
         var d = wh.door;
         ctx.fillStyle = '#0a0e13';
         ctx.fillRect(d.x - d.w / 2, d.y - d.h / 2, d.w, d.h);
@@ -31205,6 +33148,7 @@
             if (b.kind === 'customshop') drawCustomShopExterior(b, lift);
             if (b.kind === 'perfshop') drawPerfShopExterior(b, lift);
             if (b.kind === 'registration') drawRegistrationExterior(b, lift);
+            if (b.kind === 'showroom') drawShowroomExterior(b, lift);
             if (!ENTERABLE[b.kind]) {
                 if (b._bbOn === undefined) b._bbOn = (b.w >= 54 && b.h >= 46 && hash((b.seed || 1) + 17.3, 809) < 0.10);
                 if (b._bbOn) drawRoofBillboard(b, lift);
@@ -37893,6 +39837,7 @@
         chPhoneOpen = false;
         cityTogglePhone(false);
         cityMpLeave(true);
+        cityShowroomClose();
         stopAllAudio();
         if (raf) { cancelAnimationFrame(raf); raf = 0; }
         if (resizeObs) { try { resizeObs.disconnect(); } catch (e) {} resizeObs = null; }
