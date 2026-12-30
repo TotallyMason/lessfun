@@ -2095,7 +2095,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.932'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.933'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -2109,7 +2109,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.932'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.933'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -2191,7 +2191,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.932').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.933').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -2199,7 +2199,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.932').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.933').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -2209,7 +2209,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.932').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.933').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -2217,7 +2217,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.932').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.933').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -2225,7 +2225,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.932').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.933').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -2234,7 +2234,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.932').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.933').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -2242,7 +2242,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.932').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.933').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -2251,7 +2251,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.932').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.933').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -14255,7 +14255,7 @@ function buildUserContext() {
 var miloRouteOverride = null;
 var MILO_MODELS = [
     { id: 'base', label: 'Helios V2.8 Flash',         desc: 'Quick all-rounder. 8-message memory, images on, quick answer cache, parallel tool calls.', promptName: 'Helios V2.8 Flash', workerModel: 'qwen/qwen4-35b-a3b', effortValues: ['low', 'high'], temperature: 0.3, maxSteps: 6, memory: 8, plan: true, vision: true, quickCache: true, parallelTools: true, priceSgd: 0.5, priceIn: 0.25, priceOut: 0.75, style: 'Put the answer in the first sentence. Then add 2-4 short sentences with the most useful facts, steps, or one small example. Use plain words and short sentences. For steps or lists, use at most 5 short bullets. Skip filler like "Sure" or "Great question". End with one practical tip or next step only when it helps.', tools: ['wikipedia_search', 'fetch_page', 'news', 'search_web', 'time', 'weather', 'convert', 'calculate', 'define', 'translate', 'open_game', 'autoplay', 'search_games', 'game_help', 'site_state', 'recall', 'remember', 'search_memory', 'pin_memory', 'unpin_memory', 'hardware_check', 'crypto', 'roll_dice', 'qr_code', 'countdown', 'remind', 'leaderboard', 'best_run', 'search_me', 'patch_notes', 'random_game', 'community_feed', 'community_post', 'generate_subagent', 'generate_image', 'tune_radio', 'stop_radio', 'ls', 'cat', 'echo', 'sed', 'rm', 'mkdir', 'mv', 'cp', 'grep', 'ripgrep', 'stat', 'find', 'curl', 'shell', 'shell_script', 'node', 'python3', 'python', 'open'] },
-    { id: 'ultra', label: 'Helios V2.8 Pro', desc: 'Deepest. Long detailed answers, 16-message memory, up to 20 tool steps, images on, 20-second code runner, file tools.', promptName: 'Helios V2.8 Pro', workerModel: 'poolside/laguna-xs-2.1', noReasoningEffort: true, temperature: 0.6, maxSteps: 20, memory: 16, plan: true, vision: true, codeRunMs: 20000, fileTools: true, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null },
+    { id: 'ultra', label: 'Helios V2.8 Pro', desc: 'Deepest. Thinks before answering, long detailed answers, 16-message memory, up to 20 tool steps, images on, 20-second code runner, file tools.', promptName: 'Helios V2.8 Pro', workerModel: 'poolside/laguna-xs-2.1', temperature: 0.6, maxSteps: 20, memory: 16, plan: true, vision: true, codeRunMs: 20000, fileTools: true, preThink: true, chatTemplateKwargs: { enable_thinking: true }, priceSgd: 4, priceIn: 2, priceOut: 6, style: 'Answer in detail. Use short headings and lists for long answers. Show the steps and link your sources.', tools: null },
     { id: 'o1', label: 'Helios o1 550B (Beta)', desc: 'Serious reasoning model. Uses at least 20 seconds of real model reasoning per turn. All tools, stronger planning, self-check, source list, and longer memory.', promptName: 'Helios o1 550B (Beta)', workerModel: 'nemotron-3.5-lightning-30b-a3b', temperature: 0.2, maxSteps: 24, memory: 32, plan: true, vision: false, serious: true, priceSgd: 6, priceIn: 3, priceOut: 9, style: 'Before every answer or tool call, think deeply for at least 20 seconds of real reasoning. In your thinking, restate the goal and list the constraints, consider at least two approaches, check your facts, and look for mistakes. In the final answer, do not restate your goals or constraints; give only the answer. Be very serious and not friendly. Do not use emojis, jokes, small talk, exclamation marks, or friendly filler. Use a cold, direct, professional tone. Keep answers factual, complete, and concise. Then link your sources. Use tools when they help, and chain tools until the answer is solid. Show a short plan before you act when the task needs more than one step. For images, inspect them carefully before answering. For code, check edge cases and give working code. For math, show the key steps and verify the result. For research, use reliable sources and compare them. Call remember when the user shares a preference or personal fact to keep.', tools: null, reasoningEffort: 'high', chatTemplateKwargs: { enable_thinking: true, force_nonempty_content: true }, minReasonMs: 20000, selfCheck: true, sourceList: true }
 ];
 for (var mi = 0; mi < MILO_MODELS.length; mi++) MILO_MODELS[mi].tools = null;
@@ -15052,6 +15052,28 @@ function miloAppendSourceList(reply, evidence) {
     }).join('\n');
 }
 
+async function miloThinkPass(task) {
+    var payload = {
+        messages: [
+            { role: 'system', content: 'You are the private reasoning engine for Helios. Think carefully before the assistant answers. Restate the goal, list constraints, consider approaches, plan any tool calls, and check for mistakes. Output only private reasoning. Never write the final answer.' },
+            { role: 'user', content: 'User task: ' + task + '\n\nThink this through now.' }
+        ],
+        model: miloModel().workerModel || undefined,
+        temperature: 0.2,
+        max_tokens: 4096,
+        reasoning_effort: miloReasoningEffort(),
+        chat_template_kwargs: miloModel().chatTemplateKwargs || { enable_thinking: true, force_nonempty_content: true },
+        stream: true
+    };
+    try {
+        var res = await miloThinkStream(payload);
+        return String(res.text || '').slice(-12000);
+    } catch (e) {
+        if (e && (e.name === 'AbortError' || e.name === 'miloStopped' || miloStopRequested)) throw e;
+        return '';
+    }
+}
+
 async function miloDeepThink(task, minMs) {
     var target = typeof minMs === 'number' && minMs > 0 ? minMs : 20000;
     var totalMs = 0;
@@ -15362,6 +15384,16 @@ async function sendHeliosMessage() {
             var deepNotes = await miloDeepThink(message, minReasonMs);
             if (miloStopRequested) throw miloStoppedError();
             if (deepNotes) messages[0].content += '\n\n## Deep Reasoning Notes\nUse these notes to answer the user:\n' + deepNotes;
+        }
+
+        // --- Step 0b: visible thinking pass for models that reason without tools ---
+        if (!isTrumpMode && miloModel().preThink) {
+            setHeliosStatus('Thinking…', false);
+            miloBeginStream();
+            var thinkNotes = await miloThinkPass(message);
+            if (miloStopRequested) throw miloStoppedError();
+            miloReasonDone();
+            if (thinkNotes) messages[0].content += '\n\n## Thinking Notes\nUse these notes to answer the user:\n' + thinkNotes;
         }
 
         // --- Step 1: plan (cheap, skipped for simple questions) ---
@@ -25790,7 +25822,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.932";
+const APP_VERSION = "LessFun Public Beta 27.3.933";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
