@@ -4707,3 +4707,254 @@ html.is-paper #gamesView .quick-link-pill:hover { color: var(--arc-text); backgr
     html.is-paper #gamesView .game-grid,
     html.is-paper #gamesView .season-tiers { scroll-behavior: auto !important; }
 }
+
+/* ============================================================
+   Settings — same late-night arcade hall style as Games
+   ============================================================ */
+
+html.is-paper #settingsView .arcade-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin: 0 0 28px;
+}
+html.is-paper #settingsView .arcade-heading h1 {
+    margin: 0 0 12px !important;
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans);
+    font-size: clamp(44px, 6vw, 64px) !important;
+    font-weight: 600 !important;
+    line-height: .95 !important;
+    letter-spacing: -0.04em !important;
+    text-transform: none !important;
+}
+html.is-paper #settingsView .arcade-sub {
+    margin: 0;
+    color: var(--arc-text-2);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: 0;
+}
+
+html.is-paper #settingsView .settings-group {
+    margin: 0 0 18px !important;
+    padding: 18px 20px;
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+}
+html.is-paper #settingsView .settings-group > h2 {
+    margin: 0 0 8px !important;
+    padding: 0;
+    color: var(--arc-brass) !important;
+    font-family: var(--arc-mono);
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    line-height: 1.4 !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+}
+html.is-paper #settingsView .settings-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 14px 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+html.is-paper #settingsView .settings-item + .settings-item {
+    border-top: 1px solid var(--arc-line) !important;
+}
+html.is-paper #settingsView .settings-item:hover {
+    background: transparent !important;
+    transform: none !important;
+}
+html.is-paper #settingsView .settings-item h3 {
+    margin: 0 0 3px !important;
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans);
+    font-size: 15px !important;
+    font-weight: 500 !important;
+    line-height: 1.3 !important;
+    letter-spacing: -0.01em !important;
+}
+html.is-paper #settingsView .settings-item p {
+    margin: 0 !important;
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans);
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+    letter-spacing: 0 !important;
+}
+
+/* controls */
+html.is-paper #settingsView .ios-pill-btn {
+    min-height: 38px;
+    padding: 0 16px;
+    background: var(--arc-brass) !important;
+    background-image: none !important;
+    color: var(--arc-brass-ink) !important;
+    border: 1px solid var(--arc-brass) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans);
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    box-shadow: none !important;
+    cursor: pointer;
+}
+html.is-paper #settingsView .ios-pill-btn:hover {
+    background: var(--arc-brass-hi) !important;
+    transform: none !important;
+}
+html.is-paper #settingsView .ios-pill-btn:active { transform: scale(.97) !important; }
+
+html.is-paper #settingsView .settings-select,
+html.is-paper #settingsView .auth-input {
+    min-height: 38px;
+    padding: 0 12px;
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    color: var(--arc-text) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans);
+    font-size: 13px !important;
+    box-shadow: none !important;
+}
+html.is-paper #settingsView .settings-select {
+    font-family: var(--arc-mono);
+    font-size: 12px !important;
+}
+html.is-paper #settingsView .settings-select:hover,
+html.is-paper #settingsView .auth-input:hover { border-color: var(--arc-brass) !important; }
+html.is-paper #settingsView .settings-select:focus,
+html.is-paper #settingsView .auth-input:focus {
+    outline: 2px solid var(--arc-brass) !important;
+    outline-offset: 2px;
+}
+
+html.is-paper #settingsView .toggle { min-height: 36px; }
+html.is-paper #settingsView .toggle-slider {
+    background: var(--arc-panel-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    box-shadow: none !important;
+}
+html.is-paper #settingsView .toggle input:checked + .toggle-slider {
+    background: var(--arc-brass) !important;
+    border-color: var(--arc-brass) !important;
+}
+html.is-paper #settingsView .toggle-slider:before {
+    background: var(--arc-text-2) !important;
+    box-shadow: none !important;
+}
+html.is-paper #settingsView .toggle input:checked + .toggle-slider:before {
+    background: var(--arc-brass-ink) !important;
+}
+html.is-paper #settingsView .toggle input:disabled + .toggle-slider {
+    background: var(--arc-panel-2) !important;
+    opacity: .45 !important;
+}
+
+/* views counter */
+html.is-paper #settingsView .settings-views {
+    margin: 0 0 18px !important;
+    padding: 20px;
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-left: 2px solid var(--arc-brass) !important;
+    border-radius: 14px !important;
+    text-align: left !important;
+    box-shadow: none !important;
+}
+html.is-paper #settingsView .settings-views-value {
+    color: var(--arc-brass) !important;
+    font-family: var(--arc-mono);
+    font-size: 28px !important;
+    font-weight: 500 !important;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+}
+html.is-paper #settingsView .settings-views-label {
+    margin-top: 4px;
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-mono);
+    font-size: 11px !important;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* extras inside settings */
+html.is-paper #settingsView .settings-details > summary {
+    padding: 10px 0;
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+html.is-paper #settingsView .secrets-card {
+    padding: 14px 16px;
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+}
+html.is-paper #settingsView .secrets-intro,
+html.is-paper #settingsView .secrets-note {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans);
+    font-size: 13px !important;
+}
+html.is-paper #settingsView .secrets-list li {
+    border-color: var(--arc-line) !important;
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans);
+    font-size: 13px !important;
+}
+html.is-paper #settingsView .secrets-list li b { color: var(--arc-text) !important; }
+html.is-paper #settingsView .info-card {
+    margin: 0 0 18px !important;
+    padding: 18px 20px;
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+}
+html.is-paper #settingsView .info-card-head h3 {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans);
+    font-size: 15px !important;
+    font-weight: 500 !important;
+}
+html.is-paper #settingsView .updates-list li {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans);
+    font-size: 13px !important;
+    line-height: 1.55 !important;
+    border-color: var(--arc-line) !important;
+}
+html.is-paper #settingsView .updates-list li strong { color: var(--arc-brass) !important; }
+html.is-paper #settingsView .updates-list code {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-text) !important;
+    border-radius: 4px;
+}
+
+@media (max-width: 640px) {
+    html.is-paper #settingsView .arcade-heading h1 { font-size: 44px !important; }
+    html.is-paper #settingsView .settings-group { padding: 14px 16px; }
+    html.is-paper #settingsView .settings-item { flex-direction: column; align-items: flex-start; gap: 10px; }
+    html.is-paper #settingsView .settings-item > div:last-child:not(:first-child) { width: 100%; }
+    html.is-paper #settingsView .settings-select { width: 100%; }
+}
