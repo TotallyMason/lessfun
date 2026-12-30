@@ -6699,3 +6699,420 @@ html.is-paper #communityView .community-post-form::before {
     html.is-paper #communityView .post-composer-row { flex-wrap: wrap !important; }
     html.is-paper #communityView .post-submit-btn { width: 100% !important; }
 }
+
+/* ============================================================
+   Notifications + Messages — late-night arcade hall style
+   ============================================================ */
+
+html.is-paper #notificationsModal .modal-content {
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 24px 60px rgba(0,0,0,.6) !important;
+    color: var(--arc-text) !important;
+}
+html.is-paper #notificationsModal .modal-header {
+    border-bottom: 1px solid var(--arc-line) !important;
+    padding: 16px 20px !important;
+}
+html.is-paper #notificationsModal .modal-header h2 {
+    margin: 0 !important;
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 18px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+    text-transform: none !important;
+}
+html.is-paper #notificationsModal .modal-close {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+html.is-paper #notificationsModal .modal-close:hover {
+    background: var(--arc-panel) !important;
+    color: var(--arc-brass) !important;
+    border-color: var(--arc-brass) !important;
+}
+html.is-paper #notificationsModal .modal-body {
+    color: var(--arc-text) !important;
+}
+
+/* tabs */
+html.is-paper #notificationsModal .lf-notif-tabs {
+    border-bottom: 1px solid var(--arc-line) !important;
+    padding: 10px 20px 0 !important;
+    background: transparent !important;
+}
+html.is-paper #notificationsModal .lf-notif-tab {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12.5px !important;
+    font-weight: 500 !important;
+    border-bottom: 2px solid transparent !important;
+    background: transparent !important;
+    border-radius: 8px 8px 0 0 !important;
+}
+html.is-paper #notificationsModal .lf-notif-tab:hover {
+    color: var(--arc-text) !important;
+    background: var(--arc-panel-2) !important;
+}
+html.is-paper #notificationsModal .lf-notif-tab.is-active {
+    color: var(--arc-brass) !important;
+    border-bottom-color: var(--arc-brass) !important;
+    background: transparent !important;
+}
+
+/* notifications list */
+html.is-paper #notificationsModal #notificationsList .notif-row {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 10px !important;
+    color: var(--arc-text-2) !important;
+    box-shadow: none !important;
+}
+html.is-paper #notificationsModal #notificationsList .notif-row.is-unread {
+    border-color: var(--arc-brass) !important;
+    background: rgba(224,168,78,.06) !important;
+}
+html.is-paper #notificationsModal #notificationsList .notif-row .notif-main strong {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-weight: 600 !important;
+}
+html.is-paper #notificationsModal #notificationsList .notif-row .notif-time {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans) !important;
+}
+html.is-paper #notificationsModal #notificationsList .notif-empty {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans) !important;
+}
+html.is-paper #notificationsModal .lf-notif-msg-row:hover {
+    border-color: var(--arc-brass) !important;
+}
+
+/* messages surfaces */
+html.is-paper #notificationsModal .lf-msg {
+    background: transparent !important;
+}
+html.is-paper #notificationsModal .lf-msg-intro h3 {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 18px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+}
+html.is-paper #notificationsModal .lf-msg-intro p {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12.5px !important;
+}
+html.is-paper #notificationsModal .lf-msg-status {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 11.5px !important;
+}
+html.is-paper #notificationsModal .lf-msg-status.is-error { color: #ffc9c9 !important; }
+
+html.is-paper #notificationsModal .lf-msg-side {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    border-right: 1px solid var(--arc-line) !important;
+    border-radius: 0 !important;
+}
+html.is-paper #notificationsModal .lf-msg-search .lf-msg-input,
+html.is-paper #notificationsModal .lf-msg-input {
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    color: var(--arc-text) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12.5px !important;
+    box-shadow: none !important;
+}
+html.is-paper #notificationsModal .lf-msg-input::placeholder { color: var(--arc-text-3) !important; }
+html.is-paper #notificationsModal .lf-msg-input:focus {
+    outline: none !important;
+    border-color: var(--arc-brass) !important;
+}
+html.is-paper #notificationsModal .lf-msg-results {
+    background: var(--arc-panel) !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 8px !important;
+}
+html.is-paper #notificationsModal .lf-msg-result {
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12.5px !important;
+    border-bottom: 1px solid var(--arc-line) !important;
+}
+html.is-paper #notificationsModal .lf-msg-result:hover {
+    background: var(--arc-panel-2) !important;
+    border-color: var(--arc-brass) !important;
+    color: var(--arc-text) !important;
+}
+html.is-paper #notificationsModal .lf-msg-newgroup {
+    background: transparent !important;
+    background-image: none !important;
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    box-shadow: none !important;
+}
+html.is-paper #notificationsModal .lf-msg-newgroup:hover {
+    color: var(--arc-brass) !important;
+    border-color: var(--arc-brass) !important;
+    background: var(--arc-panel-2) !important;
+}
+html.is-paper #notificationsModal .lf-msg-groupform {
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 10px !important;
+    padding: 10px !important;
+}
+html.is-paper #notificationsModal .lf-msg-chip {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-text) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 999px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 11px !important;
+}
+html.is-paper #notificationsModal .lf-msg-chip:hover { color: #ffc9c9 !important; border-color: #7f3333 !important; }
+html.is-paper #notificationsModal .lf-msg-btn {
+    background: transparent !important;
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    box-shadow: none !important;
+}
+html.is-paper #notificationsModal .lf-msg-btn:hover {
+    color: var(--arc-text) !important;
+    border-color: var(--arc-line-2) !important;
+    background: var(--arc-panel-2) !important;
+}
+html.is-paper #notificationsModal .lf-msg-btn.is-primary {
+    background: var(--arc-brass) !important;
+    color: var(--arc-brass-ink) !important;
+    border-color: var(--arc-brass) !important;
+}
+html.is-paper #notificationsModal .lf-msg-btn.is-primary:hover {
+    background: var(--arc-brass-hi) !important;
+}
+html.is-paper #notificationsModal .lf-msg-list {
+    background: transparent !important;
+}
+html.is-paper #notificationsModal .lf-msg-label {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 10.5px !important;
+    letter-spacing: .08em !important;
+    text-transform: uppercase !important;
+}
+html.is-paper #notificationsModal .lf-msg-contact {
+    background: transparent !important;
+    border-bottom: 1px solid var(--arc-line) !important;
+    color: var(--arc-text-2) !important;
+}
+html.is-paper #notificationsModal .lf-msg-contact:hover {
+    background: var(--arc-panel-2) !important;
+}
+html.is-paper #notificationsModal .lf-msg-contact.is-active {
+    background: var(--arc-panel) !important;
+    border-left: 2px solid var(--arc-brass) !important;
+}
+html.is-paper #notificationsModal .lf-msg-contact-name {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+}
+html.is-paper #notificationsModal .lf-msg-contact-main small {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 11px !important;
+}
+html.is-paper #notificationsModal .lf-msg-contact-count {
+    background: var(--arc-brass) !important;
+    color: var(--arc-brass-ink) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 10px !important;
+}
+html.is-paper #notificationsModal .lf-msg-contact.is-active .lf-msg-contact-count {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-brass) !important;
+}
+html.is-paper #notificationsModal .lf-msg-contact-dot {
+    background: #6ee7b7 !important;
+    box-shadow: 0 0 0 3px rgba(110,231,183,.16) !important;
+}
+html.is-paper #notificationsModal .lf-msg-avatar {
+    background: var(--arc-panel-2) !important;
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    font-family: var(--arc-sans) !important;
+}
+html.is-paper #notificationsModal .lf-msg-avatar.is-group {
+    background: var(--arc-brass) !important;
+    color: var(--arc-brass-ink) !important;
+}
+html.is-paper #notificationsModal .lf-msg-empty {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12.5px !important;
+}
+
+/* thread */
+html.is-paper #notificationsModal .lf-msg-main {
+    background: var(--arc-panel) !important;
+    background-image: none !important;
+}
+html.is-paper #notificationsModal .lf-msg-thread {
+    background: transparent !important;
+}
+html.is-paper #notificationsModal .lf-msg-chat-head {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 10px !important;
+}
+html.is-paper #notificationsModal .lf-msg-chat-title strong {
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+}
+html.is-paper #notificationsModal .lf-msg-chat-title span {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 11px !important;
+}
+html.is-paper #notificationsModal .lf-msg-back {
+    color: var(--arc-text-2) !important;
+    background: transparent !important;
+}
+html.is-paper #notificationsModal .lf-msg-back:hover { color: var(--arc-brass) !important; }
+html.is-paper #notificationsModal .lf-msg-group-buttons .lf-msg-group-leave {
+    color: #ffc9c9 !important;
+    border-color: #7f3333 !important;
+    background: transparent !important;
+}
+html.is-paper #notificationsModal .lf-msg-group-buttons .lf-msg-group-delete {
+    color: #ffc9c9 !important;
+    border-color: #7f3333 !important;
+    background: transparent !important;
+}
+html.is-paper #notificationsModal .lf-msg-date {
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-mono) !important;
+    font-size: 10px !important;
+}
+html.is-paper #notificationsModal .lf-msg-msg {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 13px !important;
+    border-radius: 14px 14px 14px 5px !important;
+    box-shadow: none !important;
+}
+html.is-paper #notificationsModal .lf-msg-msg.is-mine {
+    background: var(--arc-brass) !important;
+    border-color: var(--arc-brass) !important;
+    color: var(--arc-brass-ink) !important;
+    border-radius: 14px 14px 5px 14px !important;
+}
+html.is-paper #notificationsModal .lf-msg-msg-from {
+    color: var(--arc-brass) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+}
+html.is-paper #notificationsModal .lf-msg-msg.is-mine .lf-msg-msg-from { color: var(--arc-brass-ink) !important; opacity: .85 !important; }
+html.is-paper #notificationsModal .lf-msg-msg-text { color: inherit !important; }
+html.is-paper #notificationsModal .lf-msg-msg-time {
+    color: inherit !important;
+    opacity: .6 !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 9px !important;
+}
+html.is-paper #notificationsModal .lf-msg-group-footer {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 10px !important;
+    color: var(--arc-text-3) !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 10.5px !important;
+}
+html.is-paper #notificationsModal .lf-msg-group-leave {
+    color: var(--arc-text-2) !important;
+    border: 1px solid var(--arc-line-2) !important;
+    background: transparent !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 10.5px !important;
+    font-weight: 500 !important;
+}
+html.is-paper #notificationsModal .lf-msg-group-leave:hover {
+    color: #ffc9c9 !important;
+    border-color: #7f3333 !important;
+}
+html.is-paper #notificationsModal .lf-msg-emoji-row {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line) !important;
+    border-radius: 8px !important;
+}
+html.is-paper #notificationsModal .lf-msg-emoji-row button:hover {
+    background: var(--arc-panel) !important;
+}
+html.is-paper #notificationsModal .lf-msg-compose {
+    background: transparent !important;
+}
+html.is-paper #notificationsModal .lf-msg-compose .lf-msg-input {
+    border-radius: 14px !important;
+}
+html.is-paper #notificationsModal .lf-msg-emoji-btn {
+    background: var(--arc-panel-2) !important;
+    background-image: none !important;
+    border: 1px solid var(--arc-line-2) !important;
+    color: var(--arc-text) !important;
+    border-radius: 50% !important;
+}
+html.is-paper #notificationsModal .lf-msg-emoji-btn:hover {
+    background: var(--arc-panel) !important;
+    border-color: var(--arc-brass) !important;
+}
+html.is-paper #notificationsModal .lf-msg-send {
+    background: var(--arc-brass) !important;
+    color: var(--arc-brass-ink) !important;
+    border-radius: 8px !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+}
+html.is-paper #notificationsModal .lf-msg-send:hover {
+    background: var(--arc-brass-hi) !important;
+    transform: none !important;
+}
+
+@media (max-width: 720px) {
+    html.is-paper #notificationsModal .lf-msg-side { border-right: 0 !important; border-bottom: 1px solid var(--arc-line) !important; }
+}
