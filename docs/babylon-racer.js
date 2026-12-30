@@ -1206,27 +1206,149 @@
             return m;
         }
 
-        // Wide low body and long nose.
-        box('bodyLower', 1.82, 0.34, 4.35, 0, 0.03, 0, paint);
-        box('bodyUpper', 1.58, 0.26, 2.55, 0, 0.28, 0.36, paint);
-        box('nose', 1.66, 0.24, 1.44, 0, 0.29, 1.58, paint);
-        box('rearDeck', 1.62, 0.28, 1.15, 0, 0.32, -1.60, paint);
-        box('sideSkirtL', 0.12, 0.20, 2.9, -0.92, -0.10, 0.05, carbon);
-        box('sideSkirtR', 0.12, 0.20, 2.9, 0.92, -0.10, 0.05, carbon);
-        box('splitter', 1.82, 0.09, 0.62, 0, -0.12, 2.12, carbon);
-        box('diffuser', 1.54, 0.12, 0.52, 0, -0.10, -2.12, carbon);
+        // Sculpted body shell — smooth lofted hull with rounded cross-sections.
+        function loft(name, stations, mat, seg) {
+            seg = seg || 22;
+            var pos = [], idx = [], rings = [];
+            for (var s = 0; s < stations.length; s++) {
+                var st = stations[s];
+                var cy = (st[2] + st[3]) / 2, hh = (st[3] - st[2]) / 2;
+                var n = st[4] || 2.7;
+                var ring = [];
+                for (var i = 0; i < seg; i++) {
+                    var a = (i / seg) * Math.PI * 2;
+                    var c = Math.cos(a), sn = Math.sin(a);
+                    var px = st[1] * (c < 0 ? -1 : 1) * Math.pow(Math.abs(c), 2 / n);
+                    var py = cy + hh * (sn < 0 ? -1 : 1) * Math.pow(Math.abs(sn), 2 / n);
+                    ring.push(pos.length / 3);
+                    pos.push(px, py, st[0]);
+                }
+                rings.push({ ring: ring, cy: cy });
+            }
+            for (var s2 = 0; s2 < rings.length - 1; s2++) {
+                var r0 = rings[s2].ring, r1 = rings[s2 + 1].ring;
+                for (var i2 = 0; i2 < seg; i2++) {
+                    var j = (i2 + 1) % seg;
+                    idx.push(r0[i2], r0[j], r1[j], r0[i2], r1[j], r1[i2]);
+                }
+            }
+            var first = rings[0], last = rings[rings.length - 1];
+            var c0 = pos.length / 3;
+            pos.push(0, first.cy, stations[0][0]);
+            for (var k = 0; k < seg; k++) idx.push(c0, first.ring[(k + 1) % seg], first.ring[k]);
+            var c1 = pos.length / 3;
+            pos.push(0, last.cy, stations[stations.length - 1][0]);
+            for (var k2 = 0; k2 < seg; k2++) idx.push(c1, last.ring[k2], last.ring[(k2 + 1) % seg]);
+            var normals = [];
+            BABYLON.VertexData.ComputeNormals(pos, idx, normals);
+            var vd = new BABYLON.VertexData();
+            vd.positions = pos;
+            vd.indices = idx;
+            vd.normals = normals;
+            var m = new BABYLON.Mesh(name, scene);
+            vd.applyToMesh(m);
+            m.material = mat;
+            m.parent = carRoot;
+            m.receiveShadows = true;
+            if (shadow) shadow.addShadowCaster(m, true);
+            carVisuals.push(m);
+            return m;
+        }
 
-        // Cabin and tinted glass.
-        box('cabin', 1.34, 0.46, 1.48, 0, 0.60, -0.15, paint);
-        box('windshield', 1.22, 0.34, 0.20, 0, 0.68, 0.60, glass);
-        box('rearGlass', 1.20, 0.31, 0.18, 0, 0.66, -0.92, glass);
-        box('sideGlassL', 0.025, 0.30, 1.12, -0.69, 0.69, -0.15, glass);
-        box('sideGlassR', 0.025, 0.30, 1.12, 0.69, 0.69, -0.15, glass);
+        function topAt(stations, x, z) {
+            if (z <= stations[0][0]) return stations[0][3];
+            var lastIdx = stations.length - 1;
+            if (z >= stations[lastIdx][0]) return stations[lastIdx][3];
+            for (var si = 0; si < lastIdx; si++) {
+                var sa = stations[si], sb = stations[si + 1];
+                if (z >= sa[0] && z <= sb[0]) {
+                    var t = (z - sa[0]) / Math.max(0.0001, sb[0] - sa[0]);
+                    var w = sa[1] + (sb[1] - sa[1]) * t;
+                    var yb = sa[2] + (sb[2] - sa[2]) * t;
+                    var yt = sa[3] + (sb[3] - sa[3]) * t;
+                    var an = sa[4] || 2.7, bn = sb[4] || 2.7;
+                    var nn = an + (bn - an) * t;
+                    var cy = (yb + yt) / 2, hh = (yt - yb) / 2;
+                    var u = Math.min(1, Math.abs(x) / Math.max(0.01, w));
+                    return cy + hh * Math.pow(Math.max(0, 1 - Math.pow(u, nn)), 1 / nn);
+                }
+            }
+            return stations[lastIdx][3];
+        }
+
+        function surfaceStripe(name, stations, x0, x1, zFront, zBack) {
+            var pos = [], idx = [], steps = 16;
+            for (var i = 0; i <= steps; i++) {
+                var z = zFront + (zBack - zFront) * (i / steps);
+                pos.push(x0, topAt(stations, x0, z) + 0.008, z);
+                pos.push(x1, topAt(stations, x1, z) + 0.008, z);
+            }
+            for (var q = 0; q < steps; q++) {
+                var a = q * 2, b = a + 1, c = a + 2, d = a + 3;
+                idx.push(a, b, d, a, d, c);
+            }
+            var normals = [];
+            BABYLON.VertexData.ComputeNormals(pos, idx, normals);
+            var vd = new BABYLON.VertexData();
+            vd.positions = pos;
+            vd.indices = idx;
+            vd.normals = normals;
+            var m = new BABYLON.Mesh(name, scene);
+            vd.applyToMesh(m);
+            m.material = stripeMat;
+            m.parent = carRoot;
+            carVisuals.push(m);
+            return m;
+        }
+
+        var hullStations = [
+            [-2.24, 0.72, -0.02, 0.20],
+            [-2.10, 0.86, -0.10, 0.29],
+            [-1.75, 0.94, -0.15, 0.36],
+            [-1.35, 0.96, -0.16, 0.38],
+            [-0.85, 0.92, -0.16, 0.35],
+            [-0.20, 0.88, -0.16, 0.33],
+            [0.45, 0.88, -0.16, 0.32],
+            [0.90, 0.90, -0.16, 0.30],
+            [1.35, 0.94, -0.16, 0.31],
+            [1.80, 0.90, -0.14, 0.27],
+            [2.10, 0.82, -0.09, 0.22],
+            [2.26, 0.64, -0.02, 0.13]
+        ];
+        loft('bodyShell', hullStations, paint, 24);
+
+        // Tinted glass canopy with a painted roof panel.
+        var canopyStations = [
+            [-1.55, 0.68, 0.26, 0.31],
+            [-1.30, 0.68, 0.28, 0.38],
+            [-0.95, 0.65, 0.29, 0.52],
+            [-0.62, 0.61, 0.29, 0.63],
+            [-0.30, 0.59, 0.29, 0.66],
+            [0.02, 0.58, 0.29, 0.64],
+            [0.25, 0.60, 0.29, 0.57],
+            [0.55, 0.64, 0.29, 0.45],
+            [0.84, 0.66, 0.29, 0.33]
+        ];
+        loft('canopy', canopyStations, glass, 22);
+        var roofStations = [
+            [-0.66, 0.50, 0.600, 0.655, 2.2],
+            [-0.32, 0.52, 0.630, 0.685, 2.2],
+            [0.03, 0.50, 0.610, 0.665, 2.2]
+        ];
+        loft('roofPanel', roofStations, paint, 20);
+
+        box('sideSkirtL', 0.10, 0.16, 2.9, -0.93, -0.11, 0.05, carbon);
+        box('sideSkirtR', 0.10, 0.16, 2.9, 0.93, -0.11, 0.05, carbon);
+        box('splitter', 1.80, 0.07, 0.55, 0, -0.13, 2.10, carbon);
+        box('diffuser', 1.50, 0.10, 0.50, 0, -0.08, -2.10, carbon);
+        box('frontGrille', 0.92, 0.10, 0.06, 0, 0.04, 2.245, carbon);
+        box('sideVentL', 0.03, 0.14, 0.60, -0.885, 0.13, 0.15, carbon);
+        box('sideVentR', 0.03, 0.14, 0.60, 0.885, 0.13, 0.15, carbon);
 
         // Rear wing.
-        box('wing', 1.62, 0.07, 0.35, 0, 0.72, -1.92, carbon);
-        box('wingPostL', 0.07, 0.32, 0.13, -0.52, 0.53, -1.92, carbon);
-        box('wingPostR', 0.07, 0.32, 0.13, 0.52, 0.53, -1.92, carbon);
+        box('wing', 1.56, 0.06, 0.32, 0, 0.70, -1.90, carbon);
+        box('wingPostL', 0.06, 0.36, 0.12, -0.50, 0.52, -1.90, carbon);
+        box('wingPostR', 0.06, 0.36, 0.12, 0.50, 0.52, -1.90, carbon);
 
         // Kit-specific body upgrades — the Garage changes the actual silhouette.
         var kitStyle = carCosmetics && carCosmetics.kitStyle ? carCosmetics.kitStyle : 'stock';
@@ -1240,61 +1362,60 @@
         }
         if (kitStyle === 'gt3' || kitStyle === 'track') {
             box('bigWing', 1.86, 0.08, 0.5, 0, 0.98, -2.0, carbon);
-            box('bigWingPostL', 0.08, 0.5, 0.16, -0.6, 0.68, -2.0, carbon);
-            box('bigWingPostR', 0.08, 0.5, 0.16, 0.6, 0.68, -2.0, carbon);
-            box('canards', 1.7, 0.06, 0.4, 0, 0.02, 2.24, carbon);
+            box('bigWingPostL', 0.08, 0.64, 0.16, -0.6, 0.62, -2.0, carbon);
+            box('bigWingPostR', 0.08, 0.64, 0.16, 0.6, 0.62, -2.0, carbon);
+            box('canardL', 0.28, 0.035, 0.34, -0.74, -0.02, 1.98, carbon);
+            box('canardR', 0.28, 0.035, 0.34, 0.74, -0.02, 1.98, carbon);
         }
         if (kitStyle === 'offroad' || kitStyle === 'rally') {
             box('liftStrutL', 0.14, 0.18, 0.5, -0.8, -0.28, 1.4, carbon);
             box('liftStrutR', 0.14, 0.18, 0.5, 0.8, -0.28, 1.4, carbon);
-            box('lightBar', 1.3, 0.16, 0.12, 0, 1.02, -0.4, headMat);
-            box('bullBar', 1.5, 0.3, 0.1, 0, 0.14, 2.3, chrome);
-            box('mudflapL', 0.04, 0.26, 0.3, -0.95, -0.32, -1.6, carbon);
-            box('mudflapR', 0.04, 0.26, 0.3, 0.95, -0.32, -1.6, carbon);
+            box('lightBar', 1.3, 0.16, 0.12, 0, 0.72, -0.35, headMat);
+            box('bullBar', 1.5, 0.3, 0.1, 0, 0.10, 2.30, chrome);
+            box('mudflapL', 0.04, 0.26, 0.3, -0.95, -0.30, -1.82, carbon);
+            box('mudflapR', 0.04, 0.26, 0.3, 0.95, -0.30, -1.82, carbon);
         }
         if (kitStyle === 'hyper') {
-            box('lowSplitter', 1.9, 0.07, 0.72, 0, -0.16, 2.2, carbon);
-            box('roofScoop', 0.5, 0.1, 0.5, 0, 0.9, -0.2, carbon);
-            box('finCenter', 0.05, 0.3, 0.9, 0, 0.86, -1.7, carbon);
-            box('ventL', 0.06, 0.2, 0.5, -0.92, 0.3, -0.6, carbon);
-            box('ventR', 0.06, 0.2, 0.5, 0.92, 0.3, -0.6, carbon);
+            box('lowSplitter', 1.9, 0.07, 0.72, 0, -0.16, 2.14, carbon);
+            box('roofScoop', 0.42, 0.09, 0.5, 0, 0.70, -0.25, carbon);
+            box('finCenter', 0.05, 0.34, 0.9, 0, 0.50, -1.70, carbon);
+            box('ventL', 0.05, 0.18, 0.5, -0.92, 0.14, -0.65, carbon);
+            box('ventR', 0.05, 0.18, 0.5, 0.92, 0.14, -0.65, carbon);
         }
-        // Side mirrors + hood scoop on every car — small details that read well up close.
-        box('mirrorL', 0.2, 0.1, 0.12, -0.86, 0.72, 0.42, paint);
-        box('mirrorR', 0.2, 0.1, 0.12, 0.86, 0.72, 0.42, paint);
-        box('scoop', 0.52, 0.09, 0.6, 0, 0.46, 0.9, paint);
-        // Roof + pillars for a more complete silhouette.
-        box('roof', 1.18, 0.07, 1.35, 0, 0.86, -0.18, paint);
-        box('aPillarL', 0.06, 0.42, 0.16, -0.58, 0.68, 0.62, paint);
-        box('aPillarR', 0.06, 0.42, 0.16, 0.58, 0.68, 0.62, paint);
-        box('bPillarL', 0.05, 0.34, 0.14, -0.62, 0.66, -0.38, paint);
-        box('bPillarR', 0.05, 0.34, 0.14, 0.62, 0.66, -0.38, paint);
-        box('cPillarL', 0.06, 0.30, 0.16, -0.56, 0.68, -0.86, paint);
-        box('cPillarR', 0.06, 0.30, 0.16, 0.56, 0.68, -0.86, paint);
-        box('doorLineL', 0.02, 0.02, 1.2, -0.70, 0.42, -0.1, carbon);
-        box('doorLineR', 0.02, 0.02, 1.2, 0.70, 0.42, -0.1, carbon);
-        box('hoodVent', 0.34, 0.03, 0.42, 0, 0.42, 1.35, carbon);
-        box('trunkLid', 1.4, 0.06, 0.9, 0, 0.46, -1.62, paint);
+        // Side mirrors, hood scoop and panel details.
+        box('mirrorL', 0.18, 0.08, 0.12, -0.74, 0.44, 0.50, paint);
+        box('mirrorR', 0.18, 0.08, 0.12, 0.74, 0.44, 0.50, paint);
+        box('scoop', 0.46, 0.09, 0.55, 0, 0.315, 0.72, paint);
+        box('doorLineL', 0.02, 0.015, 1.25, -0.895, 0.03, -0.15, carbon);
+        box('doorLineR', 0.02, 0.015, 1.25, 0.895, 0.03, -0.15, carbon);
+        box('hoodVent', 0.34, 0.025, 0.45, 0, 0.315, 1.28, carbon);
+        box('trunkLid', 1.30, 0.035, 0.75, 0, 0.35, -1.62, paint);
 
         // Accent stripe, headlights and tail lights.
         var stripeMat = new BABYLON.PBRMaterial('racerStripe', scene);
         stripeMat.albedoColor = new BABYLON.Color3(0.94, 0.77, 0.32);
         stripeMat.metallic = 0.25;
         stripeMat.roughness = 0.36;
-        box('stripeL', 0.055, 0.012, 3.4, -0.16, 0.47, 0.30, stripeMat);
-        box('stripeR', 0.055, 0.012, 3.4, 0.16, 0.47, 0.30, stripeMat);
-        box('headlightL', 0.48, 0.10, 0.06, -0.56, 0.27, 2.31, headMat);
-        box('headlightR', 0.48, 0.10, 0.06, 0.56, 0.27, 2.31, headMat);
-        box('headlightBezelL', 0.56, 0.14, 0.04, -0.56, 0.27, 2.28, chrome);
-        box('headlightBezelR', 0.56, 0.14, 0.04, 0.56, 0.27, 2.28, chrome);
-        box('headlightLensL', 0.40, 0.08, 0.02, -0.56, 0.27, 2.34, headMat);
-        box('headlightLensR', 0.40, 0.08, 0.02, 0.56, 0.27, 2.34, headMat);
-        box('drlL', 0.42, 0.03, 0.03, -0.56, 0.18, 2.33, headMat);
-        box('drlR', 0.42, 0.03, 0.03, 0.56, 0.18, 2.33, headMat);
-        box('tailLightL', 0.48, 0.09, 0.06, -0.52, 0.31, -2.18, tailMat);
-        box('tailLightR', 0.48, 0.09, 0.06, 0.52, 0.31, -2.18, tailMat);
-        box('tailLightBarL', 0.52, 0.03, 0.04, -0.52, 0.38, -2.16, tailMat);
-        box('tailLightBarR', 0.52, 0.03, 0.04, 0.52, 0.38, -2.16, tailMat);
+        stripeMat.backFaceCulling = false;
+        surfaceStripe('stripeL', hullStations, -0.19, -0.135, 2.02, 0.88);
+        surfaceStripe('stripeR', hullStations, 0.135, 0.19, 2.02, 0.88);
+        surfaceStripe('stripeRoofL', roofStations, -0.14, -0.10, 0.01, -0.62);
+        surfaceStripe('stripeRoofR', roofStations, 0.10, 0.14, 0.01, -0.62);
+        var headLensMat = new BABYLON.PBRMaterial('headlightLens', scene);
+        headLensMat.albedoColor = new BABYLON.Color3(0.85, 0.88, 0.92);
+        headLensMat.emissiveColor = new BABYLON.Color3(0.6, 0.5, 0.32);
+        headLensMat.metallic = 0.25;
+        headLensMat.roughness = 0.08;
+        box('headlightL', 0.30, 0.025, 0.24, -0.52, 0.168, 2.16, headLensMat).rotation.x = 0.45;
+        box('headlightR', 0.30, 0.025, 0.24, 0.52, 0.168, 2.16, headLensMat).rotation.x = 0.45;
+        box('headlightBezelL', 0.34, 0.022, 0.28, -0.52, 0.154, 2.16, chrome).rotation.x = 0.45;
+        box('headlightBezelR', 0.34, 0.022, 0.28, 0.52, 0.154, 2.16, chrome).rotation.x = 0.45;
+        box('drlL', 0.28, 0.018, 0.03, -0.48, 0.055, 2.255, headLensMat);
+        box('drlR', 0.28, 0.018, 0.03, 0.48, 0.055, 2.255, headLensMat);
+        box('tailLightL', 0.42, 0.055, 0.05, -0.44, 0.125, -2.235, tailMat);
+        box('tailLightR', 0.42, 0.055, 0.05, 0.44, 0.125, -2.235, tailMat);
+        box('tailLightBarL', 0.34, 0.022, 0.04, -0.44, 0.168, -2.245, tailMat);
+        box('tailLightBarR', 0.34, 0.022, 0.04, 0.44, 0.168, -2.245, tailMat);
         box('exhaustL', 0.13, 0.10, 0.16, -0.32, -0.07, -2.22, chrome);
         box('exhaustR', 0.13, 0.10, 0.16, 0.32, -0.07, -2.22, chrome);
         headMat.emissiveColor = new BABYLON.Color3(2.6, 2.0, 1.4);
@@ -1464,13 +1585,15 @@
     }
 
     function attachVehicleModel(car) {
-        if (!car || car.modelClone || !vehicleModelLibrary) return;
-        var asset = vehicleModelLibrary[car.style] || vehicleModelLibrary.sedan;
+        if (!car || car.modelClone || !vehicleModelLibrary || car.style === 'moto') return;
+        var styleKey = car.style === 'ferrari' || car.style === 'lamborghini' || car.style === 'porsche' ? 'exotic' : car.style;
+        var asset = vehicleModelLibrary[styleKey] || vehicleModelLibrary.sedan;
         if (!asset || !asset.mesh) return;
         var clone = asset.mesh.clone('vehicleModel_' + car.style);
         clone.parent = car.root;
         clone.position.set(0, asset.offsetY, 0);
-        clone.rotation.y = asset.yaw;
+        if (clone.rotationQuaternion) clone.rotationQuaternion = BABYLON.Quaternion.RotationYawPitchRoll(asset.yaw, 0, 0);
+        else clone.rotation.set(0, asset.yaw, 0);
         clone.scaling.setAll(asset.scale);
         clone.isVisible = true;
         clone.setEnabled(true);
@@ -1489,9 +1612,6 @@
             return BABYLON.SceneLoader.ImportMeshAsync('', 'models/traffic/', VEHICLE_MODEL_FILES[style] + '.glb', scene).then(function (res) {
                 var parts = res.meshes.filter(function (m) { return m.getTotalVertices && m.getTotalVertices() > 0; });
                 if (!parts.length) return null;
-                var merged = BABYLON.Mesh.MergeMeshes(parts, true, true, undefined, false, true);
-                if (!merged) return null;
-                merged.computeWorldMatrix(true);
                 var mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
                 parts.forEach(function (m) {
                     m.computeWorldMatrix(true);
@@ -1505,11 +1625,43 @@
                 // spawning tilted floating cars. A car is never taller than it
                 // is long by this much.
                 if (dy > Math.max(dx, dz) * 0.62) return null;
+                var realParts = [];
+                parts.forEach(function (m) {
+                    if (!m.isInstance && !(m.getClassName && m.getClassName() === 'InstancedMesh')) { realParts.push(m); return; }
+                    var copy = m.sourceMesh.clone(m.name + '_baked');
+                    copy.setEnabled(true);
+                    copy.parent = m.parent;
+                    copy.position.copyFrom(m.position);
+                    if (copy.rotationQuaternion) {
+                        if (m.rotationQuaternion) copy.rotationQuaternion.copyFrom(m.rotationQuaternion);
+                        else copy.rotationQuaternion = BABYLON.Quaternion.FromEulerVector(m.rotation);
+                    } else if (m.rotationQuaternion) {
+                        copy.rotationQuaternion = m.rotationQuaternion.clone();
+                    } else {
+                        copy.rotation.copyFrom(m.rotation);
+                    }
+                    copy.scaling.copyFrom(m.scaling);
+                    copy.computeWorldMatrix(true);
+                    realParts.push(copy);
+                });
+                var merged = BABYLON.Mesh.MergeMeshes(realParts, true, true, undefined, false, true);
+                if (!merged) return null;
+                merged.useVertexColors = true;
+                if (merged.material) {
+                    var subMats = merged.material.subMaterials || [merged.material];
+                    subMats.forEach(function (sm) {
+                        if (!sm || !sm.albedoColor) return;
+                        sm.backFaceCulling = true;
+                        sm.metallic = 0.25;
+                        sm.roughness = 0.42;
+                    });
+                }
+                merged.computeWorldMatrix(true);
+                merged.isVisible = false;
+                merged.isPickable = false;
                 var spec = TRAFFIC_SPECS[style] || TRAFFIC_SPECS.sedan;
                 var length = Math.max(dx, dz);
                 var scale = spec.l / Math.max(0.1, length);
-                merged.isVisible = false;
-                merged.isPickable = false;
                 return { style: style, mesh: merged, scale: scale, offsetY: -mn[1] * scale, yaw: dx > dz ? Math.PI / 2 : 0 };
             }).catch(function () { return null; });
         })).then(function (assets) {
@@ -1712,6 +1864,7 @@
 
     function spawnRunTraffic(initial) {
         if (training) return;
+        if (!vehicleModelLibrary && !vehicleModelsLoading) loadVehicleModelLibrary();
         if (!traffic.length) {
             var count = isLowPower() ? 6 : 10;
             var styles = ['sedan', 'sport', 'suv', 'exotic', 'ferrari', 'lamborghini', 'porsche', 'van', 'truck', 'hatch', 'bus', 'sport', 'exotic', 'ferrari', 'lamborghini'];
@@ -2471,7 +2624,7 @@
     }
 
     function loadRealCarModel() {
-        if (isSanta || !selectedCar || realCarLoading || !BABYLON.SceneLoader || !BABYLON.SceneLoader.ImportMeshAsync) return;
+        if (isSanta || !selectedCar || !garage || realCarLoading || !scene || !active || !BABYLON.SceneLoader || !BABYLON.SceneLoader.ImportMeshAsync) return;
         var skipStyles = { truck: 1, bus: 1, van: 1, limo: 1, monster: 1, offroad: 1 };
         if (skipStyles[selectedCar.style]) return;
         realCarLoading = true;
@@ -2483,7 +2636,7 @@
             };
         } catch (e) {}
         BABYLON.SceneLoader.ImportMeshAsync('', 'models/', 'ferrari.glb', scene).then(function (res) {
-            if (!active || !carRoot || isSanta) return;
+            if (!active || !carRoot || isSanta) { realCarLoading = false; return; }
             // Attaching the high-poly model mid-run could stall low-end GPUs.
             // Only use it in the garage/showroom; an active run keeps the
             // lightweight procedural car.
@@ -2493,15 +2646,19 @@
                 return;
             }
             var root = res.meshes[0];
-            if (!root) return;
+            if (!root) { realCarLoading = false; return; }
             root.parent = carRoot;
             root.rotationQuaternion = null;
             root.rotation.set(0, Math.PI, 0);
             root.position.y = -0.78;
-            var bodyMat = null;
+            var bodyMat = null, tuned = {};
             res.meshes.forEach(function (m) {
                 if (!m.getTotalVertices) return;
                 if (m.material && m.material.name === 'Body_Color') bodyMat = m.material;
+                if (m.material && m.material.name && !tuned[m.material.name]) {
+                    tuned[m.material.name] = true;
+                    tuneRealCarMaterial(m.material);
+                }
                 m.receiveShadows = true;
                 if (shadow && (m.name === 'body' || m.name === 'glass' || m.name.indexOf('wheel') === 0 || m.name.indexOf('tire') === 0)) {
                     shadow.addShadowCaster(m, true);
@@ -2517,7 +2674,92 @@
             applyViewMode();
         }).catch(function () {
             // Keep the procedural car if the online model cannot load.
+            realCarLoading = false;
         });
+    }
+
+    function tuneRealCarMaterial(mat) {
+        if (!mat || !mat.albedoColor) return;
+        var cc = mat.clearCoat;
+        switch (mat.name) {
+            case 'Body_Color':
+                mat.albedoColor = color3(carPaintHex);
+                mat.metallic = 0.6;
+                mat.roughness = 0.22;
+                if (cc) { cc.isEnabled = true; cc.intensity = 1; cc.roughness = 0.05; }
+                try { mat.environmentIntensity = 1.25; } catch (e) {}
+                break;
+            case 'Glass_Gray':
+                mat.albedoColor = new BABYLON.Color3(0.02, 0.04, 0.06);
+                mat.metallic = 0.15;
+                mat.roughness = 0.05;
+                mat.alpha = 0.55;
+                mat.transparencyMode = BABYLON.Material.MATERIAL_ALPHABLEND;
+                break;
+            case 'Taillight_Glass':
+                mat.albedoColor = new BABYLON.Color3(0.5, 0.02, 0.02);
+                mat.emissiveColor = new BABYLON.Color3(0.55, 0.02, 0.02);
+                mat.metallic = 0.1;
+                mat.roughness = 0.2;
+                break;
+            case 'Projector_Glass':
+                mat.albedoColor = new BABYLON.Color3(0.85, 0.87, 0.9);
+                mat.emissiveColor = new BABYLON.Color3(0.75, 0.7, 0.55);
+                mat.metallic = 0.2;
+                mat.roughness = 0.08;
+                break;
+            case 'Turn_Signal_LED':
+                mat.emissiveColor = new BABYLON.Color3(0.35, 0.1, 0.01);
+                mat.roughness = 0.2;
+                break;
+            case 'metal_chrome':
+                mat.albedoColor = new BABYLON.Color3(0.86, 0.89, 0.93);
+                mat.metallic = 1.0;
+                mat.roughness = 0.07;
+                break;
+            case 'metal_gray':
+                mat.albedoColor = new BABYLON.Color3(0.45, 0.47, 0.5);
+                mat.metallic = 0.9;
+                mat.roughness = 0.26;
+                break;
+            case 'plastic_gray':
+                mat.metallic = 0.15;
+                mat.roughness = 0.5;
+                break;
+            case 'Tires':
+                mat.albedoColor = new BABYLON.Color3(0.018, 0.019, 0.022);
+                mat.metallic = 0;
+                mat.roughness = 0.93;
+                break;
+            case 'Carbon_Fiber':
+                mat.albedoColor = new BABYLON.Color3(0.035, 0.037, 0.042);
+                mat.metallic = 0.45;
+                mat.roughness = 0.28;
+                break;
+            case 'Leather_red':
+                mat.roughness = 0.72;
+                mat.metallic = 0;
+                break;
+            case 'Leather':
+                mat.roughness = 0.78;
+                mat.metallic = 0;
+                break;
+            case 'Interior_dark':
+            case 'Interior_light':
+                mat.roughness = 0.82;
+                mat.metallic = 0;
+                break;
+            case 'Carpet':
+                mat.roughness = 0.95;
+                mat.metallic = 0;
+                break;
+            case 'Ferrari_Yellow':
+                mat.metallic = 0.35;
+                mat.roughness = 0.3;
+                break;
+            default:
+                break;
+        }
     }
 
     function createImpactFx() {
