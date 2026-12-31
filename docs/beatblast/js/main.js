@@ -223,7 +223,7 @@ async function loadSong(song, onProgress) {
   const buffer = await getBuffer(song);
   let analysis = await Lib.getChart(song.id);
   if (!analysis || analysis.version !== ANALYSIS_VERSION || Math.abs(analysis.duration - buffer.duration) > 0.5) {
-    onProgress(0.12, 'The judges are listening to the beat…');
+    onProgress(0.12, 'Finding the beat…');
     analysis = await analyze(buffer, (p) => onProgress(0.12 + p * 0.88));
     Lib.saveChart(song.id, analysis);
   }
@@ -269,17 +269,34 @@ const game = new Game({
   onPauseRequest: () => pauseGame(),
 });
 
+function renderLoadingCard(song, diff) {
+  const art = $('#loading-jacket');
+  if (art) art.textContent = song.emoji || '🎵';
+  const diffEl = $('#loading-diff');
+  if (diffEl) {
+    diffEl.textContent = String(diff || '').toUpperCase();
+    diffEl.className = 'load-diff diff-' + diff;
+  }
+  const title = $('#loading-title');
+  if (title) title.textContent = song.title || 'Loading…';
+  const artist = $('#loading-artist');
+  if (artist) artist.textContent = song.artist ? 'ARTIST · ' + song.artist : '';
+}
+
 async function playSong(song, diff) {
   if (state.busy || !song) return;
   state.busy = true;
   A.unlock();
   try {
     show('loading');
+    renderLoadingCard(song, diff);
     startTips();
     $('#loading-fill').style.width = '0%';
+    const statusEl = $('#loading-status');
+    if (statusEl) statusEl.textContent = '';
     const cur = await loadSong(song, (p, msg) => {
       $('#loading-fill').style.width = Math.round(p * 100) + '%';
-      if (msg) $('#loading-title').textContent = msg;
+      if (msg && statusEl) statusEl.textContent = msg;
     });
     clearInterval(tipTimer);
     state.current.diff = diff;

@@ -48,10 +48,18 @@
 
   <!-- LOADING -->
   <section id="screen-loading" class="screen">
-    <div class="record"><div class="record-label">🎵</div></div>
-    <h2 class="screen-title" id="loading-title">The judges are listening…</h2>
-    <div class="progress"><div class="progress-fill" id="loading-fill"></div></div>
-    <p class="loading-tip" id="loading-tip"></p>
+    <div class="load-wrap">
+      <div class="load-art">
+        <div class="load-cover"><span class="load-jacket" id="loading-jacket">🎵</span></div>
+      </div>
+      <div class="load-diff" id="loading-diff">EASY</div>
+      <h2 class="load-title" id="loading-title">Loading…</h2>
+      <p class="load-credit" id="loading-artist"></p>
+      <p class="load-credit load-credit-sub">BEAT BLAST · LESSFUN</p>
+      <div class="load-progress" aria-hidden="true"><div class="load-progress-fill" id="loading-fill"></div></div>
+      <p class="load-status" id="loading-status"></p>
+      <p class="loading-tip" id="loading-tip"></p>
+    </div>
   </section>
 
   <!-- GAME -->

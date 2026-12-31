@@ -1615,3 +1615,138 @@ body {
 #modal-play .mp-emoji.c3 { background: linear-gradient(135deg, #ffe38f, #ffd54f); }
 #modal-play .mp-emoji.c4 { background: linear-gradient(135deg, #e0bdf7, #c985e6); }
 #modal-play .mp-emoji.c5 { background: linear-gradient(135deg, #ffc4a1, #ff9a62); }
+
+/* ------------------------------------------------------------ loading card (Colorful Stage style) */
+#screen-loading {
+  gap: 0;
+  padding: 18px 16px;
+  justify-content: center;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(255, 255, 255, 0.10), transparent 62%),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.30) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.30) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 104px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 104px),
+    linear-gradient(180deg, #7b7b7b 0%, #686868 46%, #545454 100%);
+  color: #fff;
+}
+.load-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 480px;
+}
+.load-art {
+  position: relative;
+  width: min(66cqw, 40vh, 310px);
+  aspect-ratio: 1 / 1;
+  margin: 0 0 26px;
+}
+.load-art::before {
+  content: '';
+  position: absolute;
+  inset: 4% -5% -4% 4%;
+  background: #ffb61e;
+  transform: rotate(4deg);
+}
+.load-cover {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0a0a0b;
+  transform: rotate(-3.2deg);
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.5);
+}
+.load-cover::before {
+  content: '';
+  position: absolute;
+  inset: -25%;
+  opacity: 0.78;
+  background:
+    repeating-linear-gradient(118deg, transparent 0 18px, rgba(255, 255, 255, 0.92) 18px 24px, transparent 24px 42px, rgba(255, 255, 255, 0.45) 42px 50px, transparent 50px 70px),
+    radial-gradient(circle at 72% 26%, rgba(255, 255, 255, 0.34), transparent 52%);
+  filter: blur(0.4px);
+  mix-blend-mode: screen;
+}
+.load-jacket {
+  position: relative;
+  z-index: 1;
+  font-size: clamp(76px, 31cqw, 142px);
+  line-height: 1;
+  transform: rotate(3.2deg);
+  filter: grayscale(1) contrast(1.5) brightness(1.12) drop-shadow(0 0 18px rgba(255, 255, 255, 0.25));
+}
+.load-diff {
+  margin: 0 0 12px;
+  font: 800 clamp(22px, 6.2cqw, 30px) / 1 var(--body);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #ffb61e;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+.load-diff.diff-easy { color: #5fe08f; }
+.load-diff.diff-normal { color: #55c8ff; }
+.load-diff.diff-hard { color: #ffb61e; }
+.load-title {
+  margin: 0;
+  max-width: 96cqw;
+  font: 700 clamp(28px, 8.4cqw, 44px) / 1.15 var(--body);
+  letter-spacing: 0.01em;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+  overflow-wrap: anywhere;
+}
+.load-credit {
+  margin: 14px 0 0;
+  font: 500 clamp(13px, 3.6cqw, 17px) / 1.35 var(--body);
+  letter-spacing: 0.02em;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.92);
+}
+.load-credit-sub { margin-top: 6px; color: rgba(255, 255, 255, 0.86); }
+.load-progress {
+  width: min(66cqw, 310px);
+  height: 4px;
+  margin-top: 24px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.load-progress-fill {
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: #ffb61e;
+  transition: width 0.2s;
+}
+.load-status {
+  margin: 10px 0 0;
+  min-height: 10px;
+  font: 700 10px / 1 var(--body);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.72);
+}
+#screen-loading .loading-tip {
+  margin: 10px 0 0;
+  max-width: 330px;
+  min-height: 1.35em;
+  font: 500 12px / 1.35 var(--body);
+  opacity: 1;
+  color: rgba(255, 255, 255, 0.62);
+}
+@media (max-height: 700px) {
+  .load-art { width: min(56cqw, 36vh, 260px); margin-bottom: 16px; }
+  .load-diff { margin-bottom: 8px; font-size: 20px; }
+  .load-title { font-size: clamp(24px, 7.4cqw, 34px); }
+  .load-credit { margin-top: 8px; font-size: 13px; }
+  .load-progress { margin-top: 14px; }
+  #screen-loading .loading-tip { display: none; }
+}
