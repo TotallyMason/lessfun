@@ -16646,7 +16646,7 @@
                 } else if (!_fsdNav && _fsdDist < 135) _fsdArrive = true;
                 else if (_fsdDist < 82) _fsdArrive = true;
                 if (_fsdInfo && _fsdInfo.remaining < 26 && _fsdDist > 90) _fsdArrive = true;
-                var _fsdTarget = 235 * (grounded ? cityWeatherSpeedFactor() : 1);
+                var _fsdTarget = 90 * 4.47 * (grounded ? cityWeatherSpeedFactor() : 1);
                 _fsdTarget = Math.min(_fsdTarget, Math.max(80, maxFwd - 18));
                 var _fsdLeadGap = null;
                 if (!_fsdArrive && _fsdInfo) {
