@@ -3679,7 +3679,8 @@ function updateFlight(dt) {
       if (verdict.survivable) touchDown(r, verdict);
       else crash();
     } else {
-      crash();
+      bounceGround(groundY);
+      return;
     }
   }
 
@@ -3693,6 +3694,52 @@ function updateFlight(dt) {
 
   // ---- prop spin
   plane.userData.prop.rotation.z += (6 + state.throttle * 46) * dt;
+}
+
+function groundNormal(x, z) {
+  if (Math.max(terrainHeight(x, z), SEA_LEVEL) <= SEA_LEVEL) return new THREE.Vector3(0, 1, 0);
+  const e = 18;
+  const hL = Math.max(terrainHeight(x - e, z), SEA_LEVEL);
+  const hR = Math.max(terrainHeight(x + e, z), SEA_LEVEL);
+  const hD = Math.max(terrainHeight(x, z - e), SEA_LEVEL);
+  const hU = Math.max(terrainHeight(x, z + e), SEA_LEVEL);
+  return new THREE.Vector3(hL - hR, 2 * e, hD - hU).normalize();
+}
+
+// Hitting terrain or water is a bounce, not a death: reflect the velocity
+// off the surface and point the aircraft back out with a little climb.
+function bounceGround(groundY) {
+  const n = groundNormal(plane.position.x, plane.position.z);
+  const v = state.vel.clone();
+  if (v.lengthSq() < 1) v.copy(fwd);
+  v.normalize();
+  const r = v.addScaledVector(n, -2 * v.dot(n));
+  const h = Math.hypot(r.x, r.z);
+  if (h < 0.2) {
+    r.set(fwd.x, 0, fwd.z);
+    if (r.lengthSq() < 1e-4) r.set(0, 0, -1);
+    r.normalize().multiplyScalar(0.86).addScaledVector(WORLD_UP, 0.5);
+  } else {
+    if (r.y < h * 0.27) r.y = h * 0.27;
+    if (r.y > 0.72) {
+      const s = Math.sqrt(1 - 0.72 * 0.72) / h;
+      r.x *= s; r.z *= s; r.y = 0.72;
+    }
+  }
+  r.normalize();
+  const zAxis = r.clone().negate();
+  const rightAxis = new THREE.Vector3().crossVectors(r, WORLD_UP);
+  if (rightAxis.lengthSq() < 1e-5) rightAxis.set(1, 0, 0); else rightAxis.normalize();
+  const upAxis = new THREE.Vector3().crossVectors(zAxis, rightAxis).normalize();
+  plane.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rightAxis, upAxis, zAxis));
+  plane.position.addScaledVector(n, groundY + 1.2 - plane.position.y + 2.5);
+  const floor = Math.max(terrainHeight(plane.position.x, plane.position.z), SEA_LEVEL) + 1.2 + 1.5;
+  if (plane.position.y < floor) plane.position.y = floor;
+  state.speed = Math.max(state.speed * 0.9, spec.stallSpeed * 1.25);
+  state.onGround = false;
+  state.stopped = false;
+  thump(0.55);
+  axes();
 }
 
 function crash() {
