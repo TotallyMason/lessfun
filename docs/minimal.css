@@ -7608,12 +7608,25 @@ html.is-paper #giftModal .game3d-mp-leave:hover {
    Site loader — late-night arcade hall style
    ============================================================ */
 
+@keyframes lfLoaderBgIn {
+    from { background-color: #000000; }
+    to { background-color: var(--arc-bg); }
+}
+@keyframes lfLoaderIntro {
+    from { opacity: 0; transform: translateY(10px) scale(.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes lfLoaderOut {
+    from { opacity: 1; transform: translateY(0) scale(1); }
+    to { opacity: 0; transform: translateY(-10px) scale(.97); }
+}
 html.is-paper .site-loader {
     background: var(--arc-bg) !important;
     background-image: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     transition: opacity .42s var(--m-ease) !important;
+    animation: lfLoaderBgIn .7s ease both !important;
 }
 html.is-paper .site-loader.is-hiding {
     opacity: 0 !important;
@@ -7628,13 +7641,12 @@ html.is-paper .site-loader-ring {
 }
 html.is-paper .site-loader-content {
     gap: 16px !important;
-    animation: none !important;
+    animation: lfLoaderIntro .6s var(--m-ease) both !important;
     filter: none !important;
     transition: opacity .24s ease, transform .34s var(--m-ease) !important;
 }
 html.is-paper .site-loader.is-hiding .site-loader-content {
-    opacity: 0 !important;
-    transform: translateY(-10px) scale(.97) !important;
+    animation: lfLoaderOut .32s var(--m-ease) both !important;
 }
 @keyframes lfSiteReveal {
     from { opacity: 0; transform: translate3d(0, 16px, 0) scale(.992); }
@@ -7653,7 +7665,10 @@ html.is-paper body.is-site-revealing .lessfun-top-bar {
 }
 @media (prefers-reduced-motion: reduce) {
     html.is-paper #gamesView.is-site-reveal,
-    html.is-paper body.is-site-revealing .lessfun-top-bar {
+    html.is-paper body.is-site-revealing .lessfun-top-bar,
+    html.is-paper .site-loader,
+    html.is-paper .site-loader-content,
+    html.is-paper .site-loader.is-hiding .site-loader-content {
         animation: none !important;
     }
 }
