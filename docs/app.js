@@ -2101,7 +2101,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.1005'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.1006'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -2115,7 +2115,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.1005'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.1006'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -2197,7 +2197,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.1005').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.1006').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -2205,7 +2205,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.1005').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.1006').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -2215,7 +2215,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.1005').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.1006').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -2223,7 +2223,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.1005').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.1006').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -2231,7 +2231,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.1005').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.1006').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -2240,7 +2240,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.1005').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.1006').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -2248,7 +2248,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.1005').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.1006').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -2257,7 +2257,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.1005').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.1006').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -17741,7 +17741,7 @@ function funtutuMemoryTest(durationMs) {
 function funtutuNetworkTest() {
     return new Promise(function (resolve) {
         var start = funtutuNow();
-        var end = start + 400;
+        var end = start + 800;
         var count = 0;
         var bytes = 0;
         function one() {
@@ -17895,7 +17895,7 @@ async function runFuntutuTest() {
     funtutuProgress(8, 'Testing CPU integer pipeline');
     funtutuSetStep('cpu-int', 'running…', 'is-running');
     await funtutuNextFrame();
-    var cpuInt = funtutuCpuTest('int', 200);
+    var cpuInt = funtutuCpuTest('int', 400);
     if (token !== funtutuToken) return;
     var cpuIntScore = Math.round(cpuInt.ops / 100000);
     funtutuSetStep('cpu-int', cpuIntScore + ' pts · ' + Math.round(cpuInt.ops / 1000) + 'k ops', 'is-done');
@@ -17903,7 +17903,7 @@ async function runFuntutuTest() {
 
     funtutuSetStep('cpu-float', 'running…', 'is-running');
     await funtutuNextFrame();
-    var cpuFloat = funtutuCpuTest('float', 200);
+    var cpuFloat = funtutuCpuTest('float', 400);
     if (token !== funtutuToken) return;
     var cpuFloatScore = Math.round(cpuFloat.ops / 48000);
     funtutuSetStep('cpu-float', cpuFloatScore + ' pts · ' + Math.round(cpuFloat.ops / 1000) + 'k ops', 'is-done');
@@ -17913,7 +17913,7 @@ async function runFuntutuTest() {
     await funtutuNextFrame();
     var hidden = document.createElement('canvas');
     hidden.width = 512; hidden.height = 288;
-    var gpu = await funtutuGpuTest(hidden, 400);
+    var gpu = await funtutuGpuTest(hidden, 700);
     if (token !== funtutuToken) return;
     var gpuScore = Math.round(gpu.score * 1000 / 840);
     funtutuSetStep('gpu', gpu.supported ? (gpuScore + ' pts · ' + gpu.fps.toFixed(1) + ' FPS') : 'WebGL unavailable', 'is-done');
@@ -17921,14 +17921,14 @@ async function runFuntutuTest() {
 
     funtutuSetStep('canvas', 'running…', 'is-running');
     await funtutuNextFrame();
-    var canvasScore = Math.round((await funtutuCanvasTest(300)) * 1000 / 480);
+    var canvasScore = Math.round((await funtutuCanvasTest(500)) * 1000 / 480);
     if (token !== funtutuToken) return;
     funtutuSetStep('canvas', canvasScore + ' pts', 'is-done');
     funtutuProgress(84, 'Testing memory bandwidth');
 
     funtutuSetStep('mem', 'running…', 'is-running');
     await funtutuNextFrame();
-    var memScore = await funtutuMemoryTest(200);
+    var memScore = await funtutuMemoryTest(400);
     if (token !== funtutuToken) return;
     funtutuSetStep('mem', memScore + ' pts', 'is-done');
     funtutuProgress(88, 'Testing network requests');
@@ -17942,28 +17942,28 @@ async function runFuntutuTest() {
 
     funtutuSetStep('storage', 'running…', 'is-running');
     await funtutuNextFrame();
-    var storageScore = await funtutuStorageTest(200);
+    var storageScore = await funtutuStorageTest(400);
     if (token !== funtutuToken) return;
     funtutuSetStep('storage', storageScore + ' pts', 'is-done');
     funtutuProgress(92, 'Testing Web Worker');
 
     funtutuSetStep('worker', 'running…', 'is-running');
     await funtutuNextFrame();
-    var workerScore = await funtutuWorkerTest(300);
+    var workerScore = await funtutuWorkerTest(400);
     if (token !== funtutuToken) return;
     funtutuSetStep('worker', workerScore + ' pts', 'is-done');
     funtutuProgress(95, 'Testing WebGL texture memory');
 
     funtutuSetStep('webglmem', 'running…', 'is-running');
     await funtutuNextFrame();
-    var webglMemScore = await funtutuWebGLMemoryTest(200);
+    var webglMemScore = await funtutuWebGLMemoryTest(400);
     if (token !== funtutuToken) return;
     funtutuSetStep('webglmem', webglMemScore + ' pts', 'is-done');
     funtutuProgress(97, 'Testing all CPU cores');
 
     funtutuSetStep('multicore', 'running…', 'is-running');
     await funtutuNextFrame();
-    var multiCoreScore = await funtutuMultiCoreTest(300);
+    var multiCoreScore = await funtutuMultiCoreTest(400);
     if (token !== funtutuToken) return;
     funtutuSetStep('multicore', multiCoreScore + ' pts', 'is-done');
 
@@ -26324,7 +26324,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.1005";
+const APP_VERSION = "LessFun Public Beta 27.3.1006";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
