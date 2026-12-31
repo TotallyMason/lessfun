@@ -3624,6 +3624,77 @@ html.is-paper #gameModal.lf-game-opening .modal-backdrop,
 html.is-paper #gameModal.lf-game-closing .modal-header,
 html.is-paper #gameModal.lf-game-closing .modal-backdrop { will-change: opacity; }
 html.is-paper #gameModal.lf-game-closing { pointer-events: none; }
+html.is-paper #modalGameBody .game-open-wait {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: var(--arc-bg);
+    color: var(--arc-text);
+    font-family: var(--arc-sans);
+    pointer-events: none;
+}
+html.is-paper .game-open-wait-lockup {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    animation: lfWaitBreath 1.8s ease-in-out infinite;
+}
+html.is-paper .game-open-wait-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid var(--arc-line-2);
+    background: var(--arc-panel);
+    color: var(--arc-brass);
+    font-family: var(--arc-mono);
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: -0.04em;
+    line-height: 1;
+}
+html.is-paper .game-open-wait-word {
+    color: var(--arc-text);
+    font-size: 25px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1;
+}
+html.is-paper .game-open-wait-track {
+    width: 128px;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--arc-line);
+    overflow: hidden;
+}
+html.is-paper .game-open-wait-track i {
+    display: block;
+    width: 38%;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--arc-brass);
+    animation: lfWaitSweep 1.35s ease-in-out infinite;
+}
+@keyframes lfWaitBreath {
+    0%, 100% { opacity: .72; }
+    50% { opacity: 1; }
+}
+@keyframes lfWaitSweep {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(290%); }
+}
+@media (prefers-reduced-motion: reduce) {
+    html.is-paper .game-open-wait-lockup,
+    html.is-paper .game-open-wait-track i { animation: none; }
+    html.is-paper .game-open-wait-track i { width: 100%; opacity: .45; transform: none; }
+}
 @media (prefers-reduced-motion: reduce) {
     html.is-paper #gameModal .modal-content,
     html.is-paper #gameModal .modal-body,
