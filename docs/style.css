@@ -11692,9 +11692,11 @@ html.is-loading, html.is-loading body { overflow: hidden; }
 .site-loader-track { width: 168px; height: 5px; border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.06); }
 .site-loader-track i { display: block; width: 42%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #5fe7ff, #8b5cf6, #ff6f91); box-shadow: 0 0 14px rgba(120, 190, 255, 0.55); animation: loaderBar 1.35s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
 @keyframes loaderBar { 0% { transform: translateX(-130%); } 100% { transform: translateX(260%); } }
-.site-loader-status { position: fixed; left: 0; right: 0; bottom: 26px; margin: 0; text-align: center; color: rgba(220, 238, 250, 0.62); font-size: 9px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; text-shadow: 0 1px 10px rgba(0,0,0,.85); }
+.site-loader-status { position: fixed; left: 0; right: 0; bottom: 26px; margin: 0; text-align: center; color: rgba(220, 238, 250, 0.62); font-size: 9px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; text-shadow: 0 1px 10px rgba(0,0,0,.85); transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+.site-loader-status.is-swapping { opacity: 0; transform: translateY(-4px); }
 @media (prefers-reduced-motion: reduce) {
     .site-loader-aurora, .site-loader-ring, .site-loader-track i, .site-loader-content { animation: none !important; }
+    .site-loader-status { transition: none !important; }
 }
 .site-loader { background-color: #050507 !important; -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); }
 
