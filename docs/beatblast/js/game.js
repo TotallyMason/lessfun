@@ -247,7 +247,7 @@ export class Game {
     return p[p.length - 1].lane;
   }
 
-  // A glowing white core bar with a soft lane-colour halo.
+  // A bright white note with a thick lane-colour outline and soft glow.
   noteSprite(w, h, col) {
     const d = this.dpr;
     const SW = Math.ceil(w + h), SH = Math.ceil(h * 2);
@@ -256,21 +256,26 @@ export class Game {
     const g = c.getContext('2d');
     g.scale(d, d);
     const cx = SW / 2, cy = SH / 2;
-    const rw = w * 0.9, rh = h * 0.58, r = rw * 0.16;
-    g.shadowColor = rgba(col, 0.9);
-    g.shadowBlur = rh * 0.95;
-    const grad = g.createLinearGradient(0, cy - rh / 2, 0, cy + rh / 2);
-    grad.addColorStop(0, '#ffffff');
-    grad.addColorStop(0.42, shade(col, 0.55));
-    grad.addColorStop(1, shade(col, 0.18));
-    g.fillStyle = grad;
+    const rw = w * 0.9, rh = h * 0.62, r = rh * 0.3;
+    g.shadowColor = rgba(col, 0.95);
+    g.shadowBlur = rh * 0.85;
+    g.fillStyle = '#ffffff';
     roundRect(g, cx, cy, rw, rh, r); g.fill();
     g.shadowBlur = 0;
-    g.fillStyle = 'rgba(255,255,255,0.55)';
-    roundRect(g, cx, cy - rh * 0.23, rw * 0.72, Math.max(3, rh * 0.2), r * 0.6); g.fill();
-    g.strokeStyle = 'rgba(255,255,255,0.95)';
-    g.lineWidth = Math.max(1.6, rh * 0.065);
+    const grad = g.createLinearGradient(0, cy - rh / 2, 0, cy + rh / 2);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.6, '#ffffff');
+    grad.addColorStop(1, shade(col, 0.8));
+    g.fillStyle = grad;
+    roundRect(g, cx, cy, rw, rh, r); g.fill();
+    g.strokeStyle = col;
+    g.lineWidth = Math.max(3, rh * 0.16);
     roundRect(g, cx, cy, rw, rh, r); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.95)';
+    g.lineWidth = Math.max(1.4, rh * 0.055);
+    roundRect(g, cx, cy, rw * 0.84, rh * 0.76, r * 0.72); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.72)';
+    roundRect(g, cx, cy - rh * 0.23, rw * 0.58, Math.max(2.5, rh * 0.13), r * 0.4); g.fill();
     return { canvas: c, SW, SH };
   }
 
@@ -511,7 +516,6 @@ export class Game {
     this.bonusUntil = t + 10;
     this.hype = 100;
     this.els.screen.classList.add('bonus');
-    this.showBanner('🎉 BONUS ROUND! DOUBLE POINTS! 🎉', 'gold');
     A.sfx.fanfare();
     A.sfx.cheer(2);
     FX.cannons(40);
@@ -780,7 +784,7 @@ export class Game {
     }
     g.restore();
 
-    this.drawHitLine(now, down, beatGlow);
+    this.drawHitLine(now, down, beatGlow, t);
 
     // notes (far ones first so near ones sit on top)
     while (this.drawFrom < this.notes.length && this.notes[this.drawFrom].end < t - 1.5) this.drawFrom++;
@@ -977,26 +981,26 @@ export class Game {
     const dim = holding && !n.held;
     g.lineCap = 'round';
     g.lineJoin = 'round';
-    // glowing ribbon
+    // glowing ribbon: colour edges with a bright white core
     for (let i = 1; i < pts.length; i++) {
       const a = at(pts[i - 1].fl, pts[i - 1].t);
       const b = at(pts[i].fl, pts[i].t);
       if (b.y < -60) break;
-      const w = Math.max(2, laneW * 0.44 * (a.s + b.s) / 2);
+      const w = Math.max(2, laneW * 0.48 * (a.s + b.s) / 2);
       const colA = this.laneColor(pts[i - 1].fl), colB = this.laneColor(pts[i].fl);
       const grad = g.createLinearGradient(a.x, a.y, b.x, b.y);
-      grad.addColorStop(0, shade(colA, 0.3));
-      grad.addColorStop(1, shade(colB, 0.3));
-      g.globalAlpha = dead ? 0.22 : dim ? 0.45 : 0.85;
+      grad.addColorStop(0, shade(colA, 0.32));
+      grad.addColorStop(1, shade(colB, 0.32));
+      g.globalAlpha = dead ? 0.18 : dim ? 0.4 : 0.95;
       g.shadowColor = colA;
-      g.shadowBlur = w * 0.6;
+      g.shadowBlur = w * 0.75;
       g.strokeStyle = grad;
       g.lineWidth = w;
       g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
       g.shadowBlur = 0;
-      g.globalAlpha = dead ? 0.15 : dim ? 0.3 : 0.6;
-      g.strokeStyle = 'rgba(255,255,255,0.85)';
-      g.lineWidth = Math.max(1, w * 0.2);
+      g.globalAlpha = dead ? 0.14 : dim ? 0.28 : 0.95;
+      g.strokeStyle = 'rgba(255,255,255,0.95)';
+      g.lineWidth = Math.max(1.5, w * 0.36);
       g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
     }
     g.shadowBlur = 0;
@@ -1031,85 +1035,81 @@ export class Game {
     g.globalAlpha = 1;
   }
 
-  // The hit line: a frosted glass strip with lilac rails and aqua cell flashes.
-  drawHitLine(now, down, beatGlow) {
+  // The tap line: a thin glowing line with lane flashes and hit rings.
+  drawHitLine(now, down, beatGlow, t) {
     const g = this.g;
     const { lanes, laneW, x0, hitY, noteH } = this;
     const xL = x0, xR = x0 + laneW * lanes;
-    const cx = (xL + xR) / 2, barW = xR - xL;
-    const barH = Math.min(noteH * 0.74, Math.max(38, Math.min(62, this.W * 0.13)));
-    const top = hitY - barH / 2, bot = hitY + barH / 2;
-    const rad = barH * 0.24;
-    const slant = barH * 0.3;
+    const barW = xR - xL;
+    const bandH = Math.max(18, noteH * 0.45);
 
-    // glass fill with a soft lilac halo
     g.save();
-    g.shadowColor = 'rgba(196, 138, 255, 0.85)';
-    g.shadowBlur = 16 + beatGlow * 10;
-    const fill = g.createLinearGradient(0, top, 0, bot);
-    fill.addColorStop(0, 'rgba(255,255,255,0.94)');
-    fill.addColorStop(0.5, 'rgba(236,246,246,0.76)');
-    fill.addColorStop(1, 'rgba(214,234,236,0.82)');
-    g.fillStyle = fill;
-    roundRect(g, cx, hitY, barW, barH, rad);
-    g.fill();
-    g.restore();
+    const band = g.createLinearGradient(0, hitY - bandH, 0, hitY + bandH);
+    band.addColorStop(0, 'rgba(255,255,255,0)');
+    band.addColorStop(0.42, 'rgba(255,255,255,0.3)');
+    band.addColorStop(0.5, `rgba(255,255,255,${0.7 + beatGlow * 0.2})`);
+    band.addColorStop(0.58, 'rgba(255,255,255,0.3)');
+    band.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = band;
+    g.fillRect(xL, hitY - bandH, barW, bandH * 2);
 
-    // cells and slanted dividers, clipped to the bar
-    g.save();
-    roundRect(g, cx, hitY, barW, barH, rad);
-    g.clip();
     for (let l = 0; l < lanes; l++) {
-      const a = x0 + l * laneW, b = a + laneW;
-      g.globalAlpha = 0.12;
-      g.fillStyle = COLORS[l];
-      g.beginPath();
-      g.moveTo(a - slant / 2, top); g.lineTo(b - slant / 2, top);
-      g.lineTo(b + slant / 2, bot); g.lineTo(a + slant / 2, bot);
-      g.closePath(); g.fill();
-      if (!down[l]) continue;
-      const lit = g.createLinearGradient(0, top, 0, bot);
-      lit.addColorStop(0, 'rgba(255,255,255,0.96)');
-      lit.addColorStop(0.4, 'rgba(128,255,238,0.85)');
-      lit.addColorStop(1, 'rgba(64,236,205,0.88)');
-      g.globalAlpha = 0.92;
-      g.fillStyle = lit;
-      g.beginPath();
-      g.moveTo(a - slant / 2, top); g.lineTo(b - slant / 2, top);
-      g.lineTo(b + slant / 2, bot); g.lineTo(a + slant / 2, bot);
-      g.closePath(); g.fill();
-      g.globalAlpha = 0.55;
-      g.fillStyle = '#ffffff';
-      g.beginPath();
-      g.moveTo(a - slant / 2 + 4, top + 2); g.lineTo(b - slant / 2 - 3, top + 2);
-      g.lineTo(b - slant / 2 + 1, top + barH * 0.34); g.lineTo(a - slant / 2 + 7, top + barH * 0.34);
-      g.closePath(); g.fill();
+      const since = t - this.laneFlash[l];
+      const lit = Math.max(down[l] ? 1 : 0, Math.max(0, 1 - since * 6));
+      if (lit <= 0.01) continue;
+      const a = x0 + l * laneW;
+      const lg = g.createLinearGradient(0, hitY - bandH, 0, hitY + bandH);
+      lg.addColorStop(0, rgba(COLORS[l], 0));
+      lg.addColorStop(0.5, rgba(COLORS[l], 0.42 * lit));
+      lg.addColorStop(1, rgba(COLORS[l], 0));
+      g.fillStyle = lg;
+      g.fillRect(a, hitY - bandH, laneW, bandH * 2);
     }
-    g.globalAlpha = 0.85;
+
+    if (this.ripples && this.ripples.length) {
+      this.ripples = this.ripples.filter((r) => {
+        const k = (now - r.t0) / 420;
+        if (k >= 1) return false;
+        g.save();
+        g.globalAlpha = (1 - k) * r.a;
+        g.strokeStyle = '#ffffff';
+        g.lineWidth = 3 * (1 - k) + 1;
+        g.shadowColor = '#ff8fc8';
+        g.shadowBlur = 12 * (1 - k);
+        g.beginPath();
+        g.ellipse(r.x, hitY, laneW * (0.16 + k * 0.5), laneW * (0.07 + k * 0.2), 0, 0, Math.PI * 2);
+        g.stroke();
+        g.restore();
+        return true;
+      });
+    }
+
     g.strokeStyle = 'rgba(255,255,255,0.9)';
     g.lineWidth = 2;
     for (let l = 1; l < lanes; l++) {
       const bx = x0 + l * laneW;
       g.beginPath();
-      g.moveTo(bx - slant / 2, top);
-      g.lineTo(bx + slant / 2, bot);
+      g.moveTo(bx, hitY - 9);
+      g.lineTo(bx, hitY + 9);
       g.stroke();
     }
-    g.restore();
 
-    // glowing lilac frame with a crisp white inner edge
-    g.save();
-    g.shadowColor = '#c48aff';
-    g.shadowBlur = 12 + beatGlow * 10;
-    g.strokeStyle = 'rgba(196, 132, 255, 0.95)';
-    g.lineWidth = 4.5;
-    roundRect(g, cx, hitY, barW, barH, rad);
-    g.stroke();
+    g.shadowColor = 'rgba(255, 120, 195, 0.9)';
+    g.shadowBlur = 16 + beatGlow * 10;
+    g.strokeStyle = 'rgba(255,255,255,0.98)';
+    g.lineWidth = 4;
+    g.beginPath(); g.moveTo(xL, hitY); g.lineTo(xR, hitY); g.stroke();
     g.shadowBlur = 0;
-    g.strokeStyle = 'rgba(255,255,255,0.95)';
-    g.lineWidth = 2;
-    roundRect(g, cx, hitY, barW, barH, rad);
-    g.stroke();
+    g.strokeStyle = 'rgba(255, 160, 210, 0.9)';
+    g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(xL, hitY); g.lineTo(xR, hitY); g.stroke();
+
+    for (const x of [xL, xR]) {
+      g.fillStyle = '#ffffff';
+      g.strokeStyle = 'rgba(255, 130, 200, 0.95)';
+      g.lineWidth = 2.5;
+      g.beginPath(); g.arc(x, hitY, 5.5, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
     g.restore();
   }
 }

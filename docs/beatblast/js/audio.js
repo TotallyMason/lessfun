@@ -315,6 +315,19 @@ export const sfx = {
     bell(t, f, 0.18);
     osc('triangle', f * 2, t + 0.04, 0.25, 0.04);
   },
+  rank(rank = 'C', t0) {
+    if (!ready()) return;
+    const t = at(t0);
+    const seq = rank === 'S' ? [659.25, 880, 1046.5, 1318.5, 1568]
+      : rank === 'A' ? [587.33, 783.99, 987.77, 1174.66]
+      : rank === 'B' ? [523.25, 659.25, 783.99]
+      : [440, 523.25, 659.25];
+    seq.forEach((f, i) => {
+      bell(t + i * 0.05, f, 0.13, 0.7);
+      osc('triangle', f * 2, t + i * 0.05 + 0.02, 0.18, 0.03);
+    });
+    noise(t, 0.35, 0.045, { type: 'highpass', freq: 5500 });
+  },
   fanfare(t0) {
     if (!ready()) return;
     const t = at(t0);

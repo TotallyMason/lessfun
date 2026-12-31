@@ -12,11 +12,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const DIFF_NAMES = { easy: 'Easy', normal: 'Medium', hard: 'Hard' };
 const RESULT_TITLES = ['', 'GOOD EFFORT!', 'NICE TRY!', 'GREAT JOB!', 'AMAZING!', 'SUPERSTAR!'];
 const TIPS = [
-  'Tap right on each note as it crosses the wiggly line! Too soon is EARLY.',
+  'Tap right on each note as it crosses the tap line! Too soon is EARLY.',
   'Long notes with a tail stop under your finger - hold on for bonus points!',
   'Keyboard players: use D F J K or the arrow keys.',
   'Every 10 in a row makes your points bigger!',
-  'Keep a long combo to trigger a BONUS ROUND with double points!',
+  'Keep a long combo to trigger FEVER!',
   'Listen to the beat - the notes follow the music.',
   'Using Bluetooth speakers? Set "Sound delay" in ⚙️ settings.',
 ];
@@ -33,11 +33,31 @@ const state = {
   unit: 'all',
 };
 
+const UNIT_TINTS = {
+  virtual: '#d9f4ff', leoneed: '#e2e9ff', mmj: '#ffe3f0',
+  vbs: '#ffe7dc', wxs: '#fff6d8', niigo: '#ece4ff', other: '#ffe8f3',
+};
+
 // ---------------------------------------------------------------- screens
 
 function show(id) {
   if (id !== 'songs') stopPreview();
-  document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-' + id));
+  const next = document.getElementById('screen-' + id);
+  const prev = document.querySelector('.screen.active');
+  const forward = !prev || prev === next || id !== 'songs';
+  document.querySelectorAll('.screen').forEach((s) => {
+    if (s === next) {
+      s.classList.remove('leaving', 'leave-left', 'leave-right', forward ? 'enter-left' : 'enter-right');
+      s.classList.add('active', forward ? 'enter-right' : 'enter-left');
+      void s.offsetWidth;
+    } else if (s === prev) {
+      s.classList.remove('active', 'enter-right', 'enter-left');
+      s.classList.add('leaving', forward ? 'leave-left' : 'leave-right');
+      setTimeout(() => s.classList.remove('leaving', 'leave-left', 'leave-right'), 340);
+    } else {
+      s.classList.remove('active', 'enter-right', 'enter-left', 'leaving', 'leave-left', 'leave-right');
+    }
+  });
   state.screen = id;
   A.sfx.whoosh();
 }
@@ -243,11 +263,11 @@ $('#btn-close-play').addEventListener('click', () => closeModal('#modal-play'));
 
 async function loadSong(song, onProgress) {
   if (state.current && state.current.song.id === song.id) return state.current;
-  onProgress(0.05, 'Tuning the instruments…');
+  onProgress(0.05, 'Loading music…');
   const buffer = await getBuffer(song);
   let analysis = await Lib.getChart(song.id);
   if (!analysis || analysis.version !== ANALYSIS_VERSION || Math.abs(analysis.duration - buffer.duration) > 0.5) {
-    onProgress(0.12, 'Finding the beat…');
+    onProgress(0.12, 'Building the chart…');
     analysis = await analyze(buffer, (p) => onProgress(0.12 + p * 0.88));
     Lib.saveChart(song.id, analysis);
   }
@@ -392,11 +412,18 @@ async function showResults(stats) {
   const alive = () => token === state.resultsToken && state.screen === 'results';
   const { song, diff } = state.current;
   const panel = $('.results-panel');
+  const resScreen = $('#screen-results');
+  if (resScreen) resScreen.style.setProperty('--res-tint', UNIT_TINTS[song.unit] || UNIT_TINTS.other);
   panel.classList.add('hidden-reveal');
-  $('#res-heading').textContent = 'And the results are in…';
+  $('#res-heading').textContent = 'RESULT';
   $('#res-record').classList.add('hidden');
   $('#res-title').textContent = '';
   $('#res-score').textContent = '0';
+  const badge = $('#res-badge');
+  if (badge) { badge.classList.add('hidden'); badge.textContent = ''; }
+  const rankFill = $('#res-rankfill');
+  const rankPct = Math.max(0, Math.min(100, (stats.score / Math.max(1, (stats.total || 1) * 200)) * 100));
+  if (rankFill) rankFill.style.width = '0%';
   $('#res-contestant').textContent = `${song.title} · ${DIFF_NAMES[diff]}`;
   const jacket = $('#res-jacket');
   if (jacket) {
@@ -410,9 +437,33 @@ async function showResults(stats) {
     rankEl.textContent = rank;
     rankEl.dataset.rank = rank;
   }
+  const stampRank = () => {
+    if (rankEl) {
+      rankEl.classList.remove('stamp');
+      void rankEl.offsetWidth;
+      rankEl.classList.add('stamp');
+    }
+    A.sfx.rank(rankEl ? rankEl.dataset.rank : 'C');
+    setTimeout(() => {
+      if (!alive() || !rankEl) return;
+      const r = rankEl.getBoundingClientRect();
+      FX.burst(r.left + r.width / 2, r.top + r.height / 2, 20, 0.8);
+    }, 180);
+  };
+  const revealRankBar = () => {
+    if (!rankFill) return;
+    setTimeout(() => { if (alive()) rankFill.style.width = rankPct.toFixed(1) + '%'; }, 130);
+  };
   const stars = $('#res-stars');
   stars.innerHTML = '<span>★</span>'.repeat(5);
   const c = stats.counts;
+  const allPerfect = !stats.failed && c.miss === 0 && c.great === 0 && c.good === 0 && c.early === 0 && c.perfect > 0;
+  const fullCombo = !stats.failed && c.miss === 0 && stats.total > 0;
+  if (badge && (allPerfect || fullCombo)) {
+    badge.textContent = allPerfect ? 'ALL PERFECT' : 'FULL COMBO';
+    badge.classList.remove('hidden');
+    badge.classList.toggle('all-perfect', allPerfect);
+  }
   $('#res-stats').innerHTML = `
     <div class="st perfect"><b>${c.perfect}</b>Perfect</div>
     <div class="st great"><b>${c.great}</b>Great</div>
@@ -426,19 +477,20 @@ async function showResults(stats) {
 
   if (stats.failed) {
     // Ran out of lives: no stars, no record, quick friendly "try again".
-    $('#btn-again').textContent = '🔁 Try Again';
+    $('#btn-again').textContent = 'RETRY';
     show('results');
-    $('#res-heading').textContent = '💔 Out of lives!';
     await sleep(400);
     if (!alive()) return;
     panel.classList.remove('hidden-reveal');
     $('#res-score').textContent = stats.score.toLocaleString();
     $('#res-title').textContent = 'SO CLOSE!';
     $('#res-title').className = 'res-title pop s1';
+    stampRank();
+    revealRankBar();
     A.sfx.applause(2, 0.5);
     return;
   }
-  $('#btn-again').textContent = '🔁 Play Again';
+  $('#btn-again').textContent = 'RETRY';
   const isRecord = Lib.saveScore(song.id, diff, {
     score: stats.score, stars: stats.stars, date: Date.now(),
   });
@@ -447,7 +499,8 @@ async function showResults(stats) {
   A.sfx.cymbal();
   FX.flash();
   panel.classList.remove('hidden-reveal');
-  $('#res-heading').textContent = '🎤 The results! 🎤';
+  stampRank();
+  revealRankBar();
 
   // stars one by one
   for (let i = 0; i < stats.stars; i++) {

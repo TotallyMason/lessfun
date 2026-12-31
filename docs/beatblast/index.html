@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Beat Blast! The Rhythm Game Show</title>
-<meta name="description" content="A rhythm game show for kids. Pick a song and hit the buttons on the beat!">
-<meta name="theme-color" content="#1a0533">
+<title>Beat Blast!</title>
+<meta name="description" content="A rhythm game. Pick a song and hit the notes on the beat!">
+<meta name="theme-color" content="#eef2ff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -63,7 +63,7 @@
       <div class="load-diff" id="loading-diff">EASY</div>
       <h2 class="load-title" id="loading-title">Loading…</h2>
       <p class="load-credit" id="loading-artist"></p>
-      <p class="load-credit load-credit-sub">BEAT BLAST · LESSFUN</p>
+      <p class="load-credit load-credit-sub">BEAT BLAST</p>
       <div class="load-progress" aria-hidden="true"><div class="load-progress-fill" id="loading-fill"></div></div>
       <p class="load-status" id="loading-status"></p>
       <p class="loading-tip" id="loading-tip"></p>
@@ -107,7 +107,7 @@
 
   <!-- RESULTS -->
   <section id="screen-results" class="screen">
-    <h2 class="screen-title" id="res-heading">And the results are in…</h2>
+    <h2 class="screen-title" id="res-heading">RESULT</h2>
     <div class="panel results-panel">
       <div class="res-song">
         <div class="res-jacket" id="res-jacket">🎵</div>
@@ -117,13 +117,18 @@
         <div class="res-rank" id="res-rank" data-rank="C">C</div>
         <div class="scoreboard big"><div class="sb-label">FINAL SCORE</div><div class="sb-digits" id="res-score">0</div></div>
       </div>
-      <div class="record-banner hidden" id="res-record">🏆 NEW RECORD! 🏆</div>
+      <div class="res-rankbar" aria-hidden="true">
+        <div class="res-rankfill" id="res-rankfill"></div>
+        <div class="res-rankmarks"><span>C</span><span>B</span><span>A</span><span>S</span></div>
+      </div>
+      <div class="record-banner hidden" id="res-record">NEW RECORD!</div>
       <div class="stars" id="res-stars"></div>
       <div class="res-title" id="res-title"></div>
+      <div class="res-badge hidden" id="res-badge"></div>
       <div class="res-stats" id="res-stats"></div>
       <div class="res-buttons">
-        <button class="btn btn-gold" id="btn-again">🔁 Play Again</button>
-        <button class="btn btn-pink" id="btn-pick">🎵 New Song</button>
+        <button class="btn btn-gold" id="btn-again">RETRY</button>
+        <button class="btn btn-pink" id="btn-pick">SONG SELECT</button>
       </div>
     </div>
   </section>
@@ -137,14 +142,14 @@
     <div class="mp-emoji" id="mp-emoji"></div>
     <div class="mp-title" id="mp-title"></div>
     <div class="mp-artist" id="mp-artist"></div>
-    <div class="lbl">How tricky?</div>
+    <div class="lbl">DIFFICULTY</div>
     <div class="diffs">
       <button class="diff" data-diff="easy"><span class="diff-emoji">🐢</span><b>Easy</b><small>slow and steady</small><span class="diff-best"></span></button>
       <button class="diff" data-diff="normal"><span class="diff-emoji">🐰</span><b>Medium</b><small>more notes</small><span class="diff-best"></span></button>
       <button class="diff" data-diff="hard"><span class="diff-emoji">🚀</span><b>Hard</b><small>fast and lots of notes</small><span class="diff-best"></span></button>
     </div>
     <div class="mp-foot">
-      <button class="link-btn" id="btn-close-play">← Back</button>
+      <button class="link-btn" id="btn-close-play">← BACK</button>
     </div>
   </div>
 </div>
@@ -153,11 +158,11 @@
 <div class="modal hidden" id="modal-pause">
   <div class="modal-card">
     <div class="mp-emoji">⏸</div>
-    <div class="mp-title">Commercial break!</div>
+    <div class="mp-title">PAUSED</div>
     <div class="pause-buttons">
-      <button class="btn btn-big btn-gold" id="btn-resume">▶ Keep playing</button>
-      <button class="btn btn-pink" id="btn-restart">🔁 Start again</button>
-      <button class="btn btn-plain" id="btn-quit">🎵 Pick another song</button>
+      <button class="btn btn-big btn-gold" id="btn-resume">▶ RESUME</button>
+      <button class="btn btn-pink" id="btn-restart">RETRY</button>
+      <button class="btn btn-plain" id="btn-quit">SONG SELECT</button>
     </div>
   </div>
 </div>
@@ -165,7 +170,7 @@
 <!-- SETTINGS MODAL -->
 <div class="modal hidden" id="modal-settings">
   <div class="modal-card settings">
-    <div class="mp-title">⚙️ Settings</div>
+    <div class="mp-title">SETTINGS</div>
     <label class="row"><span>🎵 Music volume</span><input type="range" id="set-music" min="0" max="1" step="0.05"></label>
     <label class="row"><span>🔔 Sound effects</span><input type="range" id="set-sfx" min="0" max="1" step="0.05"></label>
     <label class="row"><span>✨ Hit sounds</span><input type="checkbox" id="set-hits" class="toggle"></label>
@@ -181,7 +186,7 @@
       <input type="range" id="set-delay" min="-100" max="400" step="10">
       <small>Grown-ups: raise this if taps feel late on Bluetooth speakers or headphones.</small>
     </label>
-    <button class="btn btn-gold" id="btn-settings-done">Done</button>
+    <button class="btn btn-gold" id="btn-settings-done">DONE</button>
   </div>
 </div>
 
