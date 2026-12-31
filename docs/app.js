@@ -72,6 +72,7 @@ const games = [
     { id: 20, name: "Dash", description: "Experimental self-driving car simulator with manual and autonomous modes", icon: "car", controls: "Desktop Chrome recommended · choose Manual or Autonomous · load an example scenario or create your own" },
     { id: 23, name: "Skyward", description: "Arcade flight simulator — take off, fly through rings, land on the runway", icon: "skyward", controls: "W/S pitch · A/D roll · Q/E rudder · ↑/↓ throttle · C camera · R respawn · B mission" },
     { id: 28, name: "OpenGuessr", description: "Free GeoGuessr alternative — guess the location from Street View", icon: "star", controls: "Look around · click on the map to guess" },
+    { id: 30, name: "Beat Blast", description: "Rhythm game show — pick a song and tap the notes on the beat", icon: "bolt", controls: "D F J K or arrow keys · tap the lanes on touch · Esc pauses" },
 ];
 
 let currentUser = null;
@@ -1703,7 +1704,8 @@ function renderGames() {
             23: ['Flight', 'Arcade'],
             24: ['Sports', 'Arcade'],
             28: ['Geography', 'Quiz'],
-            29: ['Action', 'Roguelite']
+            29: ['Action', 'Roguelite'],
+            30: ['Music', 'Rhythm']
         };
         function renderCards(gamesToRender, eager) {
             return gamesToRender.map((game, index) => {
@@ -1744,7 +1746,7 @@ function renderGames() {
         </article>
     `;
         }
-        var latestIds = [1, 18, 20, 23, 28, 29];
+        var latestIds = [1, 18, 20, 23, 28, 29, 30];
         var latestList = list.filter(function (g) { return latestIds.indexOf(g.id) >= 0; });
         gameList.innerHTML = renderCards(latestList, true);
         var gameListAll = document.getElementById('gameListAll');
@@ -2098,7 +2100,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.972'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.973'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -2112,7 +2114,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.972'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.973'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -2194,7 +2196,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.972').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.973').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -2202,7 +2204,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.972').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.973').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -2212,7 +2214,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.972').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.973').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -2220,7 +2222,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.972').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.973').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -2228,7 +2230,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.972').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.973').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -2237,7 +2239,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.972').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.973').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -2245,7 +2247,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.972').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.973').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -2254,7 +2256,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.972').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.973').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -2285,7 +2287,7 @@ function preloadGame(id) {
 
     if (id === 17) { ensure2048().catch(function () {}); return; }
     if (id === 18) { ensureCity().catch(function () {}); return; }
-    if (id === 6 || id === 20) return;
+    if (id === 6 || id === 20 || id === 30) return;
     ensure3DEngine().catch(function () {});
 }
 
@@ -16975,6 +16977,10 @@ function openGame(id) {
         openOpenGuessrIframe();
         return;
     }
+    if (id === 30) {
+        openBeatBlastIframe();
+        return;
+    }
     showViewLoader('Loading ' + game.name + '…', 'Downloading the 3D engine…');
     ensure3DEngine().then(function () {
         if (token === gameOpenToken) { setViewLoaderDetail('Building the game world…'); openGameNow(id); hideViewLoader(); }
@@ -16989,6 +16995,14 @@ function openBackroomsIframe() {
     document.getElementById('modalGameTitle').textContent = 'Backrooms';
     const body = document.getElementById('modalGameBody');
     body.innerHTML = '<iframe src="/lessfun/backrooms/" style="width:100%;height:100%;border:none;background:#000" allowfullscreen></iframe>';
+    document.getElementById('gameModal').style.display = 'flex';
+}
+
+function openBeatBlastIframe() {
+    document.body.classList.add('in-game');
+    document.getElementById('modalGameTitle').textContent = 'Beat Blast';
+    const body = document.getElementById('modalGameBody');
+    body.innerHTML = '<iframe src="beatblast/index.html" style="width:100%;height:100%;border:none;background:#14042b" allow="fullscreen; autoplay; microphone" allowfullscreen title="Beat Blast"></iframe>';
     document.getElementById('gameModal').style.display = 'flex';
 }
 
@@ -26106,7 +26120,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.972";
+const APP_VERSION = "LessFun Public Beta 27.3.973";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
