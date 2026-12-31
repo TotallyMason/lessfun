@@ -2630,9 +2630,10 @@
     }
 
     function loadRealCarModel() {
-        if (isSanta || !selectedCar || !garage || realCarLoading || !scene || !active || !BABYLON.SceneLoader || !BABYLON.SceneLoader.ImportMeshAsync) return;
+        if (isSanta || !selectedCar || realCarLoading || !scene || !active || !BABYLON.SceneLoader || !BABYLON.SceneLoader.ImportMeshAsync) return;
         var skipStyles = { truck: 1, bus: 1, van: 1, limo: 1, monster: 1, offroad: 1 };
         if (skipStyles[selectedCar.style]) return;
+        if (!garage && !usesSportsCarModel(selectedCar)) return;
         realCarLoading = true;
         try {
             BABYLON.DracoCompression.Configuration.decoder = {
@@ -2643,14 +2644,6 @@
         } catch (e) {}
         BABYLON.SceneLoader.ImportMeshAsync('', 'models/', 'ferrari.glb', scene).then(function (res) {
             if (!active || !carRoot || isSanta) { realCarLoading = false; return; }
-            // Attaching the high-poly model mid-run could stall low-end GPUs.
-            // Only use it in the garage/showroom; an active run keeps the
-            // lightweight procedural car.
-            if (!garage) {
-                realCarLoading = false;
-                res.meshes.forEach(function (m) { try { m.dispose(); } catch (e) {} });
-                return;
-            }
             var root = res.meshes[0];
             if (!root) { realCarLoading = false; return; }
             root.parent = carRoot;
@@ -2674,8 +2667,6 @@
                 if (bodyMat.albedoColor) bodyMat.albedoColor = color3(carPaintHex);
                 else if (bodyMat.diffuseColor) bodyMat.diffuseColor = color3(carPaintHex);
             }
-            carVisuals.forEach(function (m) { m.setEnabled(false); });
-            wheelPivots.forEach(function (wp) { wp.node.setEnabled(false); });
             realCarRoot = root;
             applyViewMode();
         }).catch(function () {
@@ -4379,15 +4370,19 @@
         } catch (e) {}
     }
 
+    function usesSportsCarModel(car) {
+        var style = car ? String(car.style || '') : '';
+        return style === 'super' || style === 'gt' || style === 'racer' || style === 'roadster' || style === 'f1';
+    }
+
     function applyViewMode() {
         var showExterior = !!garage || cameraMode === 1;
+        var useRealModel = !!realCarRoot && (!!garage || usesSportsCarModel(selectedCar));
         var hudGauges = document.getElementById('g3dGauges');
         if (hudGauges) hudGauges.style.display = '';
-        if (realCarRoot) realCarRoot.setEnabled(showExterior);
-        else {
-            carVisuals.forEach(function (m) { m.setEnabled(showExterior); });
-            wheelPivots.forEach(function (wp) { wp.node.setEnabled(showExterior); });
-        }
+        if (realCarRoot) realCarRoot.setEnabled(showExterior && useRealModel);
+        carVisuals.forEach(function (m) { m.setEnabled(showExterior && !useRealModel); });
+        wheelPivots.forEach(function (wp) { wp.node.setEnabled(showExterior && !useRealModel); });
         if (interiorRoot) interiorRoot.setEnabled(!showExterior);
         if (interiorLight) interiorLight.setEnabled(!showExterior);
         if (interiorFill) interiorFill.setEnabled(!showExterior);
