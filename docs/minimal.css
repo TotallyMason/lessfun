@@ -3610,8 +3610,20 @@ html.is-paper .lf-notif-msg-row:hover { border-color: var(--m-blue) !important; 
 
 /* ---------- game opening ---------- */
 
-html.is-paper #gameModal.lf-game-opening .modal-content { will-change: clip-path; }
-html.is-paper #gameModal.lf-game-opening .modal-body { will-change: opacity, transform; }
+html.is-paper #gameModal,
+html.is-paper #gameModal .modal-backdrop,
+html.is-paper #gameModal .modal-content,
+html.is-paper #gameModal .modal-header,
+html.is-paper #gameModal .modal-body { animation: none !important; }
+html.is-paper #gameModal.lf-game-opening .modal-content,
+html.is-paper #gameModal.lf-game-closing .modal-content { will-change: clip-path, opacity; }
+html.is-paper #gameModal.lf-game-opening .modal-body,
+html.is-paper #gameModal.lf-game-closing .modal-body { will-change: transform; }
+html.is-paper #gameModal.lf-game-opening .modal-header,
+html.is-paper #gameModal.lf-game-opening .modal-backdrop,
+html.is-paper #gameModal.lf-game-closing .modal-header,
+html.is-paper #gameModal.lf-game-closing .modal-backdrop { will-change: opacity; }
+html.is-paper #gameModal.lf-game-closing { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
     html.is-paper #gameModal .modal-content,
     html.is-paper #gameModal .modal-body,
@@ -3619,6 +3631,22 @@ html.is-paper #gameModal.lf-game-opening .modal-body { will-change: opacity, tra
         animation: none !important;
         transition: none !important;
     }
+    html.is-paper #gameModal.lf-game-opening .modal-content,
+    html.is-paper #gameModal.lf-game-closing .modal-content { will-change: opacity; }
+}
+@media (prefers-reduced-transparency: reduce) {
+    html.is-paper #gameModal .modal-backdrop {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        background: rgba(2, 4, 8, .9) !important;
+    }
+    html.is-paper #gameModal .modal-content {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+@media (prefers-contrast: more) {
+    html.is-paper #gameModal .modal-backdrop { background: #000 !important; }
 }
 
 /* ============================================================
