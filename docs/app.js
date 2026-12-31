@@ -2101,7 +2101,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.1003'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.1004'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -2115,7 +2115,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.1003'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.1004'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -2197,7 +2197,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.1003').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.1004').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -2205,7 +2205,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.1003').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.1004').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -2215,7 +2215,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.1003').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.1004').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -2223,7 +2223,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.1003').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.1004').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -2231,7 +2231,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.1003').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.1004').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -2240,7 +2240,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.1003').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.1004').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -2248,7 +2248,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.1003').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.1004').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -2257,7 +2257,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.1003').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.1004').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -17522,7 +17522,13 @@ function funtutuStepRows() {
         ['cpu-int', 'CPU integer pipeline'],
         ['cpu-float', 'CPU floating point + trig'],
         ['gpu', 'GPU shader fill rate'],
-        ['canvas', 'Canvas 2D composite']
+        ['canvas', 'Canvas 2D composite'],
+        ['mem', 'Memory bandwidth'],
+        ['net', 'Network request speed'],
+        ['storage', 'Storage read and write'],
+        ['worker', 'Web Worker compute'],
+        ['webglmem', 'WebGL texture memory'],
+        ['multicore', 'Multi-core CPU']
     ];
     host.innerHTML = defs.map(function (d) {
         return '<div class="funtutu-step" id="funtutuStep-' + d[0] + '">' +
@@ -17710,20 +17716,166 @@ function funtutuCanvasTest(durationMs) {
     });
 }
 
+function funtutuMemoryTest(durationMs) {
+    return new Promise(function (resolve) {
+        var size = 8 * 1024 * 1024;
+        var buf = new Float64Array(size);
+        var start = funtutuNow(), ops = 0, i;
+        while (funtutuNow() - start < durationMs) {
+            for (i = 0; i < size; i += 64) {
+                buf[i] = i * 0.000001 + (ops & 1);
+                ops++;
+            }
+            for (i = 0; i < size; i += 64) {
+                ops += buf[i] > 0 ? 1 : 0;
+            }
+        }
+        var mb = (size * 8 / (1024 * 1024));
+        var seconds = Math.max(0.001, (funtutuNow() - start) / 1000);
+        var throughput = (mb * (ops / Math.max(1, size / 64))) / seconds;
+        var score = Math.round(throughput / 20);
+        resolve(Math.max(0, Math.min(5000, score)));
+    });
+}
+
+function funtutuNetworkTest() {
+    return new Promise(function (resolve) {
+        var start = funtutuNow();
+        var end = start + 1500;
+        var count = 0;
+        var bytes = 0;
+        function one() {
+            if (funtutuNow() >= end) {
+                var seconds = Math.max(0.001, (funtutuNow() - start) / 1000);
+                var score = Math.round((count / seconds) * 100);
+                resolve(Math.max(0, Math.min(5000, score)));
+                return;
+            }
+            var url = './version.json?nf=' + Date.now() + Math.random();
+            fetch(url, { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+                count++;
+                bytes += (t || '').length;
+                one();
+            }).catch(function () {
+                one();
+            });
+        }
+        one();
+    });
+}
+
+function funtutuStorageTest(durationMs) {
+    return new Promise(function (resolve) {
+        var start = funtutuNow();
+        var ops = 0;
+        var key = 'nf_storage_test';
+        while (funtutuNow() - start < durationMs) {
+            try {
+                localStorage.setItem(key + ops, 'x'.repeat(64));
+                localStorage.getItem(key + ops);
+                ops += 2;
+            } catch (e) {
+                break;
+            }
+            if (ops % 200 === 0) {
+                for (var i = ops - 200; i < ops; i += 2) {
+                    try { localStorage.removeItem(key + i); } catch (e) {}
+                }
+            }
+        }
+        for (var j = 0; j < ops; j += 2) {
+            try { localStorage.removeItem(key + j); } catch (e) {}
+        }
+        var seconds = Math.max(0.001, (funtutuNow() - start) / 1000);
+        var score = Math.round((ops / seconds) / 100);
+        resolve(Math.max(0, Math.min(5000, score)));
+    });
+}
+
+function funtutuWorkerCode() {
+    return "self.onmessage=function(e){var dur=e.data;var start=performance.now();var ops=0;var x=1;while(performance.now()-start<dur){for(var i=0;i<25000;i++){x=(x*1664525+1013904223)>>>0;x^=x>>>13;}ops+=25000;}self.postMessage(ops);};";
+}
+
+function funtutuRunWorker(durationMs) {
+    return new Promise(function (resolve) {
+        var blob = new Blob([funtutuWorkerCode()], { type: 'application/javascript' });
+        var url = URL.createObjectURL(blob);
+        var w = new Worker(url);
+        var done = false;
+        w.onmessage = function (e) {
+            if (done) return;
+            done = true;
+            w.terminate();
+            URL.revokeObjectURL(url);
+            resolve(e.data || 0);
+        };
+        w.onerror = function () {
+            if (done) return;
+            done = true;
+            w.terminate();
+            URL.revokeObjectURL(url);
+            resolve(0);
+        };
+        w.postMessage(durationMs);
+    });
+}
+
+function funtutuWorkerTest(durationMs) {
+    return funtutuRunWorker(durationMs).then(function (ops) {
+        return Math.max(0, Math.min(5000, Math.round(ops / 100000)));
+    });
+}
+
+function funtutuWebGLMemoryTest(durationMs) {
+    return new Promise(function (resolve) {
+        var canvas = document.createElement('canvas');
+        canvas.width = 256; canvas.height = 256;
+        var gl = null;
+        try { gl = canvas.getContext('webgl', { antialias: false, alpha: false }) || canvas.getContext('experimental-webgl'); } catch (e) {}
+        if (!gl) { resolve(0); return; }
+        var start = funtutuNow();
+        var count = 0;
+        var data = new Uint8Array(256 * 256 * 4);
+        for (var i = 0; i < data.length; i++) data[i] = (i * 13) & 255;
+        while (funtutuNow() - start < durationMs) {
+            var tex = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+            gl.deleteTexture(tex);
+            count++;
+        }
+        var seconds = Math.max(0.001, (funtutuNow() - start) / 1000);
+        var score = Math.round((count / seconds) / 20);
+        resolve(Math.max(0, Math.min(5000, score)));
+    });
+}
+
+function funtutuMultiCoreTest(durationMs) {
+    var cores = Math.max(1, Math.min(16, (navigator.hardwareConcurrency || 4)));
+    var promises = [];
+    for (var c = 0; c < cores; c++) promises.push(funtutuRunWorker(durationMs));
+    return Promise.all(promises).then(function (results) {
+        var total = 0;
+        for (var i = 0; i < results.length; i++) total += (results[i] || 0);
+        var score = Math.round(total / (100000 * cores));
+        return Math.max(0, Math.min(5000, score));
+    });
+}
+
 function funtutuRecommendation(total) {
-    if (total < 1600) {
+    if (total < 4000) {
         return { preset: 'potato', label: 'Poteto', scale: 0.5, shadows: false, blur: false, grain: false, slowmo: true,
             note: 'Prioritise frame rate. Expect low detail, no shadows, and a soft image.' };
     }
-    if (total < 5000) {
+    if (total < 12500) {
         return { preset: 'medium', label: 'Medium', scale: 0.7, shadows: false, blur: false, grain: false, slowmo: true,
-            note: 'The baseline for an average 2026 PC: a score near 4000 total (about 1000 per test) with smooth everyday play.' };
+            note: 'The baseline for an average 2026 PC: a score near 10000 total (about 1000 per test) with smooth everyday play.' };
     }
-    if (total < 6500) {
+    if (total < 16250) {
         return { preset: 'high', label: 'High', scale: 0.85, shadows: true, blur: true, grain: false, slowmo: true,
             note: 'The sweet spot: full effects, shadows, and a crisp 85% render scale.' };
     }
-    if (total < 8000) {
+    if (total < 20000) {
         return { preset: 'ultra', label: 'Ultra', scale: 1.0, shadows: true, blur: true, grain: true, slowmo: true,
             note: 'Full native resolution with shadows, motion blur, and cinematic grain.' };
     }
@@ -17775,17 +17927,61 @@ async function runFuntutuTest() {
     var canvasScore = Math.round((await funtutuCanvasTest(900)) * 1000 / 480);
     if (token !== funtutuToken) return;
     funtutuSetStep('canvas', canvasScore + ' pts', 'is-done');
+    funtutuProgress(84, 'Testing memory bandwidth');
 
-    var total = cpuIntScore + cpuFloatScore + gpuScore + canvasScore;
+    funtutuSetStep('mem', 'running…', 'is-running');
+    await funtutuNextFrame();
+    var memScore = await funtutuMemoryTest(700);
+    if (token !== funtutuToken) return;
+    funtutuSetStep('mem', memScore + ' pts', 'is-done');
+    funtutuProgress(88, 'Testing network requests');
+
+    funtutuSetStep('net', 'running…', 'is-running');
+    await funtutuNextFrame();
+    var netScore = await funtutuNetworkTest();
+    if (token !== funtutuToken) return;
+    funtutuSetStep('net', netScore + ' pts', 'is-done');
+    funtutuProgress(90, 'Testing storage');
+
+    funtutuSetStep('storage', 'running…', 'is-running');
+    await funtutuNextFrame();
+    var storageScore = await funtutuStorageTest(700);
+    if (token !== funtutuToken) return;
+    funtutuSetStep('storage', storageScore + ' pts', 'is-done');
+    funtutuProgress(92, 'Testing Web Worker');
+
+    funtutuSetStep('worker', 'running…', 'is-running');
+    await funtutuNextFrame();
+    var workerScore = await funtutuWorkerTest(700);
+    if (token !== funtutuToken) return;
+    funtutuSetStep('worker', workerScore + ' pts', 'is-done');
+    funtutuProgress(95, 'Testing WebGL texture memory');
+
+    funtutuSetStep('webglmem', 'running…', 'is-running');
+    await funtutuNextFrame();
+    var webglMemScore = await funtutuWebGLMemoryTest(700);
+    if (token !== funtutuToken) return;
+    funtutuSetStep('webglmem', webglMemScore + ' pts', 'is-done');
+    funtutuProgress(97, 'Testing all CPU cores');
+
+    funtutuSetStep('multicore', 'running…', 'is-running');
+    await funtutuNextFrame();
+    var multiCoreScore = await funtutuMultiCoreTest(700);
+    if (token !== funtutuToken) return;
+    funtutuSetStep('multicore', multiCoreScore + ' pts', 'is-done');
+
+    var total = cpuIntScore + cpuFloatScore + gpuScore + canvasScore + memScore + netScore + storageScore + workerScore + webglMemScore + multiCoreScore;
     var rec = funtutuRecommendation(total);
     funtutuLastResult = {
         total: total, cpuInt: cpuIntScore, cpuFloat: cpuFloatScore, gpu: gpuScore, canvas: canvasScore,
+        mem: memScore, net: netScore, storage: storageScore, worker: workerScore,
+        webglMem: webglMemScore, multiCore: multiCoreScore,
         gpuFps: gpu.fps, rec: rec, at: Date.now()
     };
     try { localStorage.setItem('lessfun_funtutu_result', JSON.stringify(funtutuLastResult)); } catch (e) {}
 
     funtutuProgress(100, 'Test complete · score ' + total.toLocaleString());
-    funtutuDrawBars([cpuIntScore, cpuFloatScore, gpuScore, canvasScore], ['CPU INT', 'CPU FP', 'GPU', '2D']);
+    funtutuDrawBars([cpuIntScore, cpuFloatScore, gpuScore, canvasScore, memScore, netScore, storageScore, workerScore, webglMemScore, multiCoreScore], ['CPU INT', 'CPU FP', 'GPU', '2D', 'MEM', 'NET', 'STOR', 'WORK', 'GLMEM', 'MULTI']);
     if (resultHost) {
         resultHost.innerHTML =
             '<div class="funtutu-score"><span>FUNTUTU SCORE</span><strong>' + total.toLocaleString() + '</strong></div>' +
@@ -17794,8 +17990,14 @@ async function runFuntutuTest() {
                 '<span>CPU float <b>' + cpuFloatScore + '</b></span>' +
                 '<span>GPU <b>' + gpuScore + '</b></span>' +
                 '<span>Canvas <b>' + canvasScore + '</b></span>' +
+                '<span>Memory <b>' + memScore + '</b></span>' +
+                '<span>Network <b>' + netScore + '</b></span>' +
+                '<span>Storage <b>' + storageScore + '</b></span>' +
+                '<span>Worker <b>' + workerScore + '</b></span>' +
+                '<span>GL mem <b>' + webglMemScore + '</b></span>' +
+                '<span>Multi-core <b>' + multiCoreScore + '</b></span>' +
             '</div>' +
-            '<div class="funtutu-verdict"><strong>' + escapeHtml(rec.label) + '</strong><p>' + escapeHtml(rec.note) + ' An average 2026 desktop PC scores about 1000 in each test, around 4000 total, which lands on Medium.</p>' +
+            '<div class="funtutu-verdict"><strong>' + escapeHtml(rec.label) + '</strong><p>' + escapeHtml(rec.note) + ' An average 2026 desktop PC scores about 1000 in each test, around 10000 total, which lands on Medium.</p>' +
             '<span class="funtutu-rec-tags">Render ' + Math.round(rec.scale * 100) + '% · Shadows ' + (rec.shadows ? 'on' : 'off') +
             ' · Motion blur ' + (rec.blur ? 'on' : 'off') + ' · Film grain ' + (rec.grain ? 'on' : 'off') + '</span></div>';
     }
@@ -17840,7 +18042,11 @@ function startFuntutuTest() {
             saved.rec = rec;
             funtutuLastResult = saved;
             funtutuProgress(100, 'Last score ' + saved.total.toLocaleString() + ' · ' + rec.label);
-            funtutuDrawBars([saved.cpuInt, saved.cpuFloat, saved.gpu, saved.canvas], ['CPU INT', 'CPU FP', 'GPU', '2D']);
+            funtutuDrawBars([
+                saved.cpuInt || 0, saved.cpuFloat || 0, saved.gpu || 0, saved.canvas || 0,
+                saved.mem || 0, saved.net || 0, saved.storage || 0, saved.worker || 0,
+                saved.webglMem || 0, saved.multiCore || 0
+            ], ['CPU INT', 'CPU FP', 'GPU', '2D', 'MEM', 'NET', 'STOR', 'WORK', 'GLMEM', 'MULTI']);
             var host = document.getElementById('funtutuResult');
             if (host) {
                 host.innerHTML = '<div class="funtutu-score"><span>LAST FUNTUTU SCORE</span><strong>' + saved.total.toLocaleString() + '</strong></div>' +
@@ -26121,7 +26327,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.1003";
+const APP_VERSION = "LessFun Public Beta 27.3.1004";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
