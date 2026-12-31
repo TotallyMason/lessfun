@@ -685,10 +685,11 @@ body.party .bulb { animation-duration: 0.3s; }
 
 body {
   background:
-    radial-gradient(circle at 12% 20%, rgba(47, 139, 255, 0.5), transparent 36%),
-    radial-gradient(circle at 88% 18%, rgba(255, 60, 172, 0.5), transparent 36%),
-    radial-gradient(ellipse 90% 55% at 50% 108%, rgba(185, 103, 255, 0.5), transparent 65%),
-    radial-gradient(ellipse 120% 80% at 50% -10%, #3a0f7a 0%, #1d0745 45%, #0c0320 85%);
+    radial-gradient(circle at 12% 20%, rgba(47, 139, 255, 0.68), transparent 40%),
+    radial-gradient(circle at 88% 18%, rgba(255, 60, 172, 0.68), transparent 40%),
+    radial-gradient(circle at 50% 42%, rgba(120, 190, 255, 0.24), transparent 34%),
+    radial-gradient(ellipse 90% 55% at 50% 108%, rgba(185, 103, 255, 0.6), transparent 65%),
+    radial-gradient(ellipse 120% 80% at 50% -10%, #451294 0%, #220a55 45%, #0c0320 85%);
   background-color: #12042a;
 }
 
