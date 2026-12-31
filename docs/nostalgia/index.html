@@ -1,62 +1,1810 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" class="is-loading">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>LessFun — Ten games. Zero guarantees.</title>
-  <meta name="description" content="LessFun is a tiny arcade of ten questionable browser games. Tap, guess, flip, and waste a few minutes.">
-  <meta name="theme-color" content="#0a0712">
-  <meta name="color-scheme" content="dark">
-  <meta property="og:title" content="LessFun">
-  <meta property="og:description" content="Ten games. Zero guarantees.">
-  <meta property="og:type" content="website">
-  <meta property="og:image" content="icon.png">
-  <link rel="icon" type="image/png" href="icon.png">
-  <link rel="apple-touch-icon" href="icon.png">
-  <link rel="stylesheet" href="styles.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://yuuopbgzfrwcatmhuypr.supabase.co" crossorigin>
+    <link rel="dns-prefetch" href="https://yuuopbgzfrwcatmhuypr.supabase.co">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>LessFun</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="LessFun">
+    <meta name="application-name" content="LessFun">
+    <script>
+    (function () {
+        try {
+            var t = localStorage.getItem('lessfun_theme');
+            document.documentElement.classList.add(t === 'light' ? 'is-light' : 'is-dark');
+        } catch (e) { document.documentElement.classList.add('is-dark'); }
+    })();
+    </script>
+    <link rel="stylesheet" href="style.css?v=20261538">
+    <link rel="preload" href="app.js?v=20261538" as="script">
 </head>
 <body>
-  <div class="backdrop" aria-hidden="true">
-    <span class="orb orb-one"></span>
-    <span class="orb orb-two"></span>
-    <span class="orb orb-three"></span>
-    <span class="grain"></span>
-  </div>
-
-  <div class="page">
-    <header class="site-header" id="site-header">
-      <div class="brand">
-        <div class="brand-title">
-          <h1 class="wordmark">LessFun</h1>
-          <span class="wordmark-spark" aria-hidden="true"></span>
+    <div id="siteLoader" class="site-loader" role="status" aria-live="polite" aria-label="Loading LessFun">
+        <div class="site-loader-aurora"></div>
+        <div class="site-loader-content">
+            <div class="site-loader-mark">
+                <span class="site-loader-ring"></span>
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M4.5 5.2 20 12 4.5 18.8V5.2Z" fill="white"/>
+                </svg>
+            </div>
+            <div class="site-loader-word">LessFun</div>
+            <div class="site-loader-track"><i></i></div>
+            <p class="site-loader-status">Warming up the arcade</p>
         </div>
-        <p class="tagline">Ten games. Zero guarantees.</p>
-        <div class="badge-row" aria-label="Site facts">
-          <span class="badge"><span class="badge-dot"></span>10 games</span>
-          <span class="badge badge-muted">No downloads</span>
+    </div>
+    <canvas id="siteSnow" class="site-snow" aria-hidden="true"></canvas>
+    <div id="viewLoader" class="view-loader" role="status" aria-live="polite">
+        <div class="view-loader-card">
+            <span class="view-loader-spinner"></span>
+            <strong id="viewLoaderTitle">Loading…</strong>
+            <p class="view-loader-detail" id="viewLoaderDetail">Preparing LessFun…</p>
+            <div class="view-loader-track"><i></i></div>
+            <small>LessFun</small>
         </div>
-      </div>
-    </header>
+    </div>
+    <div id="focusMode" class="focus-mode" style="display:none;" role="dialog" aria-modal="true" aria-label="Focus mode">
+        <div class="focus-mode-inner">
+            <p class="focus-mode-kicker">Focus Mode</p>
+            <h1 id="focusModeClock">--:--</h1>
+            <p id="focusModeDate"></p>
+            <p class="focus-mode-hint">Press Esc or click Resume to return.</p>
+            <button type="button" class="focus-mode-resume" onclick="leaveFocusMode()">Resume</button>
+        </div>
+    </div>
+    <script>
+    (function () {
+        var month = new Date().getMonth();
+        var holiday = month === 10 || month === 11 || month === 0;
+        if (holiday) document.documentElement.classList.add('is-holiday');
+        var loader = document.getElementById('siteLoader');
+        if (holiday) {
+            var status = document.querySelector('.site-loader-status');
+            if (status) status.textContent = 'Warming up the Christmas arcade';
+        }
+        if (!loader) return;
+        var started = (window.performance && performance.now) ? performance.now() : Date.now();
+        var hidden = false;
+        var pageLoaded = document.readyState !== 'loading';
+        var appReady = !!(window.__lessFunReady);
+        function hide() {
+            if (hidden) return;
+            hidden = true;
+            var now = (window.performance && performance.now) ? performance.now() : Date.now();
+            var wait = Math.max(0, 350 - (now - started));
+            setTimeout(function () {
+                loader.classList.add('is-hiding');
+                document.documentElement.classList.remove('is-loading');
+                setTimeout(function () { loader.style.display = 'none'; }, 520);
+            }, wait);
+        }
+        function maybeHide() {
+            if (pageLoaded && appReady) hide();
+        }
+        window.addEventListener('DOMContentLoaded', function () { pageLoaded = true; maybeHide(); });
+        window.addEventListener('lessfun-ready', function () { appReady = true; maybeHide(); });
+        maybeHide();
+        // Never leave the splash stuck if a script fails.
+        setTimeout(function () { appReady = true; maybeHide(); }, 8000);
+    })();
+    </script>
+    <div id="updateShutdown" class="update-shutdown" style="display:none;">
+        <div class="update-shutdown-card">
+            <span class="update-shutdown-kicker">LESSFUN</span>
+            <div class="update-spinner"></div>
+            <h1 id="updateShutdownTitle">Updating LessFun</h1>
+            <p id="updateShutdownText">A new build is being rolled out. The page will reload automatically.</p>
+            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                <button type="button" class="update-refresh-btn" id="updateRefreshBtn" style="display:none;" onclick="location.reload()">Refresh LessFun</button>
+                <button type="button" class="update-refresh-btn" id="updateLaterBtn" style="display:none;background:rgba(255,255,255,.12);color:#dfe8f5;" onclick="snoozeUpdate()">Later (5 min)</button>
+            </div>
+        </div>
+    </div>
+    <!-- Top Navigation Bar -->
+    <nav class="top-nav">
+        <div class="nav-container">
+            <div class="nav-left">
+                <div class="logo" onclick="showView('games')" role="button" tabindex="0" title="LessFun home" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('games');}">
+                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                        <rect width="28" height="28" rx="6" fill="url(#gradient)"/>
+                        <path d="M9 10L12 13L9 16M15 16H19" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <defs>
+                            <linearGradient id="gradient" x1="0" y1="0" x2="28" y2="28">
+                                <stop stop-color="#a855f7"/>
+                                <stop offset="1" stop-color="#ec4899"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                    <span class="logo-text">LessFun</span>
+                </div>
+            </div>
+            <div class="nav-center">
+                <button class="nav-btn active" onclick="showView('games')" id="nav-games">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="margin-right:6px;">
+                        <rect x="2" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/>
+                        <rect x="9" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/>
+                        <rect x="2" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/>
+                        <rect x="9" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/>
+                    </svg>
+                    Games
+                </button>
+                <button class="nav-btn" onclick="showView('community')" id="nav-community">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="margin-right:6px;">
+                        <circle cx="5" cy="6" r="2" stroke="currentColor" stroke-width="1.5"/>
+                        <circle cx="11" cy="6" r="2" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M1 13c0-2.21 1.79-4 4-4s4 1.79 4 4M7 13c0-2.21 1.79-4 4-4s4 1.79 4 4" stroke="currentColor" stroke-width="1.5"/>
+                    </svg>
+                    Community
+                </button>
+                <button class="nav-btn" onclick="showView('users')" id="nav-users">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="margin-right:6px;">
+                        <circle cx="6" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M1.5 13c0-2.49 2.01-4.5 4.5-4.5s4.5 2.01 4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                        <path d="M11 3.2a2.4 2.4 0 0 1 0 4.6M12.2 8.8c1.4.6 2.3 2 2.3 3.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                    Friends
+                </button>
+                <button class="nav-btn" onclick="showView('store')" id="nav-store">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="margin-right:6px;">
+                        <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M2 8h12M8 2a10 10 0 0 1 3 6 10 10 0 0 1-3 6M8 2a10 10 0 0 0-3 6 10 10 0 0 0 3 6" stroke="currentColor" stroke-width="1.5"/>
+                    </svg>
+                    Store
+                </button>
+            </div>
+            <div class="nav-right" style="gap:12px;">
+                <button class="nav-btn" id="pwaInstallBtn" onclick="installLessFun()" title="Install LessFun" style="display:none;">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="margin-right:6px;">
+                        <path d="M8 2v8M5 7l3 3 3-3M3 14h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    Install
+                </button>
+                <button class="nav-btn" onclick="showView('settings')" id="nav-settings">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="margin-right:6px;">
+                        <circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.05 3.05l1.41 1.41M11.54 11.54l1.41 1.41M3.05 12.95l1.41-1.41M11.54 4.46l1.41-1.41" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                    Settings
+                </button>
+            </div>
+        </div>
+    </nav>
 
-    <main id="view" class="view" tabindex="-1"></main>
+    <!-- Games View -->
+    <div id="gamesView" class="view">
+        <div class="container">
+            <section class="snow-event" id="snowEvent">
+                <div class="snow-event-copy">
+                    <span>CHRISTMAS EVENT</span>
+                    <h2>❄ Snow Rush</h2>
+                    <p>Fly Santa's sleigh, collect gifts, dodge ice, survive the Grinch and the snowstorms.</p>
+                    <p class="snow-countdown" id="snowCountdown">Christmas countdown loading…</p>
+                    <div class="snow-event-actions">
+                        <button type="button" class="game-btn-3d" onclick="openGame(7)">Play Snow Rush</button>
+                        <button type="button" class="game-btn-3d is-secondary" onclick="startSnowStorm()">Snowstorm Mode</button>
+                        <button type="button" class="game-btn-3d is-secondary" onclick="openAdvent()">Advent Calendar</button>
+                    </div>
+                </div>
+                <div class="snow-leaderboard">
+                    <h3>Gift leaderboard</h3>
+                    <div id="snowLeaderboardList"><p>Loading…</p></div>
+                </div>
+            </section>
+            <div class="promo-banner" id="promoBanner">
+                <p id="promoText">LessFun Public Beta · new racing mode and city streets</p>
+                <button class="promo-close" onclick="closePromo()">
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                        <path d="M9 3L3 9M3 3L9 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="daily-gift-banner" id="dailyGiftBanner" onclick="openDailyGift()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDailyGift();}">
+                <div class="daily-gift-art">🎁</div>
+                <div class="daily-gift-copy">
+                    <span>GIFT · EVERY 4 HOURS</span>
+                    <h2 id="dailyGiftTitle">Daily gift</h2>
+                    <p id="dailyGiftSub">Loading your reward…</p>
+                </div>
+                <button type="button" class="daily-gift-btn" id="dailyGiftBtn" onclick="event.stopPropagation();openDailyGift()">View</button>
+            </div>
+            <header>
+                <h1>Games</h1>
+                <p class="subtitle">All your favorite mini games</p>
+                <a class="portal-btn" href="https://meggreatness.okiecheong888.chatgpt.site" target="_blank" rel="noopener noreferrer">
+                    <span>Meggreatness</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+                </a>
+            </header>
+            <div id="recentGames" class="recent-games" style="display:none;"></div>
+            <div id="gameList" class="game-grid"></div>
+        </div>
+    </div>
 
-    <footer class="site-footer">
-      <span>Built for fun. Mostly.</span>
-      <span class="footer-mark">LF</span>
-    </footer>
-  </div>
+    <!-- Store View -->
+    <div id="storeView" class="view" style="display: none;">
+        <div class="container">
+            <header>
+                <h1>Store</h1>
+                <p class="subtitle">Global items that work in every game</p>
+            </header>
+            <div class="store-balance">
+                <div class="store-balance-icon">
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3c5.2 0 9 3.4 9 7.6 0 2.1-1.8 3.9-3.9 3.9H6.9C4.8 14.5 3 12.7 3 10.6 3 6.4 6.8 3 12 3Z"/>
+                        <path d="M12 3v11.5M6.6 5.2 9.2 14M17.4 5.2 14.8 14"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="store-balance-label">Your Coins</div>
+                    <div class="store-balance-value" id="storeCoins">100</div>
+                </div>
+                <p class="store-balance-hint">Themes and avatar frames work across the whole app · Redline GT car parts are in the Garage</p>
+            </div>
+            <div class="cookie-shop" id="cookieShop">
+                <div class="cookie-shop-head">
+                    <div><span>CHRISTMAS CURRENCY</span><h2>🍪 Cookies</h2><p>Earned in games during the holiday event. Spend them on Coins, Arcade Cash or a mystery cosmetic.</p></div>
+                    <div class="cookie-balance">🍪 <b id="cookieBalance">0</b></div>
+                </div>
+                <div class="cookie-actions">
+                    <button type="button" onclick="exchangeCookies(10, 250)">10 🍪 → 250 Coins</button>
+                    <button type="button" onclick="exchangeCookies(25, 750)">25 🍪 → 750 Coins</button>
+                    <button type="button" onclick="exchangeCookies(50, 2000)">50 🍪 → 2,000 Coins</button>
+                    <button type="button" onclick="exchangeCookiesForArcade(15, 1000)">15 🍪 → 1,000 Arcade Cash</button>
+                    <button type="button" onclick="buyCookieBox(25)">25 🍪 → Mystery Cosmetic</button>
+                </div>
+            </div>
+            <p class="store-guest-note" id="storeGuestNote" style="display:none;">Playing as a guest — Coins are saved on this device only. <button type="button" onclick="openAuthModal()">Sign in</button> to keep them across devices.</p>
+            <div class="store-status" id="storeStatus" role="status"></div>
+            <div id="storeContent">
+                <p class="store-loading">Loading shop…</p>
+            </div>
+        </div>
+    </div>
 
-  <div id="modal-root" class="modal-root" aria-live="polite"></div>
+    <!-- Garage View (Redline GT parts only) -->
+    <div id="garageView" class="view" style="display: none;">
+        <div class="container">
+            <header>
+                <h1>Garage</h1>
+                <p class="subtitle">Redline GT parts, body kits, and car cosmetics</p>
+            </header>
+            <div class="store-balance">
+                <div class="store-balance-icon">
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3c5.2 0 9 3.4 9 7.6 0 2.1-1.8 3.9-3.9 3.9H6.9C4.8 14.5 3 12.7 3 10.6 3 6.4 6.8 3 12 3Z"/>
+                        <path d="M12 3v11.5M6.6 5.2 9.2 14M17.4 5.2 14.8 14"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="store-balance-label">Your Coins</div>
+                    <div class="store-balance-value" id="garageCoins">100</div>
+                </div>
+                <p class="store-balance-hint">Redline GT car parts change real speed, acceleration, grip, and looks. Global themes and frames live in the Store.</p>
+            </div>
+            <p class="store-guest-note" id="garageGuestNote" style="display:none;">Playing as a guest — Coins are saved on this device only. <button type="button" onclick="openAuthModal()">Sign in</button> to keep them across devices.</p>
+            <div class="store-status" id="garageStatus" role="status"></div>
+            <div id="garageContent">
+                <p class="store-loading">Loading garage…</p>
+            </div>
+        </div>
+    </div>
 
-  <noscript>
-    <div class="noscript">LessFun needs JavaScript to run. Please enable it and reload.</div>
-  </noscript>
+    <!-- Community View -->
+    <div id="communityView" class="view" style="display: none;">
+        <div class="container">
+            <header>
+                <h1>Community</h1>
+                <p class="subtitle">Share and connect</p>
+            </header>
+            <div class="community-section">
+                <div class="community-post-form" id="communityPostForm">
+                    <h2>Create Post</h2>
+                    <textarea id="postContent" class="post-input" placeholder="What's on your mind?" maxlength="20000"></textarea>
+                    <div class="post-composer-row">
+                        <label class="post-attach-btn" for="postMediaInput">
+                            <span class="post-attach-icon">📎</span>
+                            <span>Photo or file</span>
+                            <input type="file" id="postMediaInput" accept="image/*,.pdf,.txt,.csv,.zip,.doc,.docx,.json" onchange="handlePostMedia(this)">
+                        </label>
+                        <span class="post-media-hint" id="postMediaHint">Images are compressed automatically.</span>
+                        <button class="game-btn-3d post-submit-btn" id="postSubmitBtn" onclick="createPost()">Post</button>
+                    </div>
+                    <div id="postMediaPreview" class="post-media-preview" style="display:none;"></div>
+                    <p id="communityClosedNote" class="community-closed-note" style="display:none;">The community is temporarily closed by the owner. You can still browse posts.</p>
+                </div>
+                <div class="community-posts" id="communityPosts"></div>
+            </div>
+        </div>
+    </div>
 
-  <script defer src="js/base.js"></script>
-  <script defer src="js/games-arcade.js"></script>
-  <script defer src="js/games-puzzle.js"></script>
-  <script defer src="js/games-luck.js"></script>
-  <script defer src="js/games-versus.js"></script>
-  <script defer src="js/app.js"></script>
+    <!-- Friends View -->
+    <div id="usersView" class="view" style="display: none;">
+        <div class="container">
+            <header>
+                <h1>Friends</h1>
+                <p class="subtitle">See who's online and add new friends</p>
+            </header>
+            <div class="friends-shell">
+                <div class="friends-toolbar">
+                    <div class="friends-summary">
+                        <span class="friends-online-pill"><span class="friends-dot"></span><strong id="friendsOnlineCount">0</strong> online</span>
+                        <small id="friendsSummaryText">Sign in to add friends</small>
+                    </div>
+                    <div class="friends-toolbar-actions">
+                        <button class="friends-gift" type="button" onclick="openGiftModal()">Gift Coins</button>
+                        <button class="friends-refresh" type="button" onclick="toggleDmSidebar(true)">Messages</button>
+                        <button class="friends-refresh" onclick="renderFriends()">Refresh</button>
+                    </div>
+                </div>
+                <div id="friendsStatus" class="friends-status" role="status"></div>
+                <div id="friendsGuestNote" class="friends-guest-note" style="display:none;">
+                    Sign in to add friends and see when they were last online.
+                    <button type="button" onclick="openAuthModal()">Sign in</button>
+                </div>
+
+                <section class="friends-section">
+                    <div class="friends-section-head">
+                        <h2>Coin gifts <span id="friendsGiftsCount" class="friends-count">0</span></h2>
+                        <small style="color:rgba(255,255,255,0.4);font-size:11px;">Coins other players sent you</small>
+                    </div>
+                    <div id="friendsGiftList" class="friends-list"></div>
+                </section>
+
+                <section class="friends-section">
+                    <div class="friends-section-head">
+                        <h2>Now playing <span id="nowPlayingCount" class="friends-count">0</span></h2>
+                        <small style="color:rgba(255,255,255,0.4);font-size:11px;">Live activity from signed-in players</small>
+                    </div>
+                    <div id="nowPlayingList" class="friends-list"></div>
+                </section>
+
+                <section class="friends-section">
+                    <div class="friends-section-head">
+                        <h2>Your friends <span id="friendsCount" class="friends-count">0</span></h2>
+                    </div>
+                    <div id="friendsList" class="friends-list"></div>
+                    <div id="friendRequests" class="friends-requests"></div>
+                </section>
+
+                <section class="friends-section">
+                    <div class="friends-section-head">
+                        <h2>Find players</h2>
+                        <div class="search-box friends-search">
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                <circle cx="7" cy="7" r="5" stroke="#666" stroke-width="1.5"/>
+                                <path d="M11 11L14 14" stroke="#666" stroke-width="1.5" stroke-linecap="round"/>
+                            </svg>
+                            <input type="text" id="userSearch" placeholder="Search players..." oninput="renderFriends()">
+                        </div>
+                    </div>
+                    <div id="usersList" class="friends-list"></div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <!-- Owner Console (TotallyMason only) -->
+    <div id="debugView" class="view" style="display: none;">
+        <div class="container">
+            <header>
+                <h1>Owner Console</h1>
+                <p class="subtitle">Full-site controls for TotallyMason only</p>
+            </header>
+            <div class="debug-warning">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="10" width="16" height="11" rx="2"/>
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/>
+                </svg>
+                <div>
+                    <strong>Private owner tools</strong>
+                    <p>This console shows every account password in plain text and can wipe site data. Never share or screenshot this screen. Only the TotallyMason account can unlock it.</p>
+                </div>
+            </div>
+            <div class="debug-toolbar">
+                <div class="debug-stat">
+                    <span id="debugUserCount">0</span>
+                    <small>accounts</small>
+                </div>
+                <div class="debug-stat">
+                    <span id="debugPostCount">0</span>
+                    <small>posts</small>
+                </div>
+                <div class="debug-stat">
+                    <span id="debugWalletCount">0</span>
+                    <small>wallets</small>
+                </div>
+                <div class="debug-stat">
+                    <span id="debugScoreCount">0</span>
+                    <small>scores</small>
+                </div>
+                <div class="debug-stat">
+                    <span id="debugCoinsTotal">0</span>
+                    <small>Coins out</small>
+                </div>
+                <div class="debug-toolbar-actions">
+                    <button class="game-btn-3d debug-refresh" onclick="renderDebugUsers()">Refresh all</button>
+                    <button class="debug-lock" onclick="lockOwnerDebug()">Lock</button>
+                </div>
+            </div>
+            <div id="debugStatus" class="debug-status" role="status"></div>
+
+            <div class="debug-tabs" role="tablist">
+                <button class="debug-tab active" data-debug-tab="overview" onclick="showDebugTab('overview')">Overview</button>
+                <button class="debug-tab" data-debug-tab="users" onclick="showDebugTab('users')">Users</button>
+                <button class="debug-tab" data-debug-tab="posts" onclick="showDebugTab('posts')">Posts</button>
+                <button class="debug-tab" data-debug-tab="community" onclick="showDebugTab('community')">Community</button>
+                <button class="debug-tab" data-debug-tab="wallets" onclick="showDebugTab('wallets')">Wallets</button>
+                <button class="debug-tab" data-debug-tab="scores" onclick="showDebugTab('scores')">Scores</button>
+                <button class="debug-tab" data-debug-tab="social" onclick="showDebugTab('social')">Friends</button>
+                <button class="debug-tab" data-debug-tab="admins" onclick="showDebugTab('admins')">Admins</button>
+                <button class="debug-tab" data-debug-tab="site" onclick="showDebugTab('site')">Site</button>
+                <button class="debug-tab" data-debug-tab="tools" onclick="showDebugTab('tools')">Tools</button>
+            </div>
+
+            <div class="debug-panel" id="debugPanel-overview">
+                <div class="debug-overview-grid" id="debugOverview"></div>
+                <div class="debug-section">
+                    <h3>Top scores</h3>
+                    <div class="debug-table-wrap">
+                        <table class="debug-table">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Player</th>
+                                    <th>Game</th>
+                                    <th>Score</th>
+                                </tr>
+                            </thead>
+                            <tbody id="debugTopScores"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="debug-panel" id="debugPanel-users" style="display:none;">
+                <div class="debug-panel-head">
+                    <h3>Accounts</h3>
+                    <input type="search" id="debugUserSearch" class="debug-search" placeholder="Search username…" oninput="renderDebugUsersTable()">
+                </div>
+                <div class="debug-table-wrap">
+                    <table class="debug-table">
+                        <thead>
+                            <tr>
+                                <th>Username</th>
+                                <th>Password</th>
+                                <th>Presence</th>
+                                <th>Friends</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="debugUsers"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="debug-panel" id="debugPanel-posts" style="display:none;">
+                <div class="debug-panel-head">
+                    <h3>Community posts</h3>
+                    <input type="search" id="debugPostSearch" class="debug-search" placeholder="Search posts…" oninput="renderDebugPosts()">
+                </div>
+                <div class="debug-table-wrap">
+                    <table class="debug-table">
+                        <thead>
+                            <tr>
+                                <th>Player</th>
+                                <th>Post</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="debugPosts"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="debug-panel" id="debugPanel-community" style="display:none;">
+                <div class="debug-panel-head">
+                    <h3>Replies</h3>
+                    <div class="debug-action-row">
+                        <input type="search" id="debugReplySearch" class="debug-search" placeholder="Search replies…" oninput="renderDebugCommunity()">
+                        <button class="debug-btn" onclick="renderDebugUsers()">Refresh</button>
+                        <button class="debug-delete" onclick="clearDebugReplies()">Clear replies</button>
+                    </div>
+                </div>
+                <div class="debug-table-wrap">
+                    <table class="debug-table">
+                        <thead>
+                            <tr>
+                                <th>Player</th>
+                                <th>Reply</th>
+                                <th>On post</th>
+                                <th>Created</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="debugReplies"></tbody>
+                    </table>
+                </div>
+
+                <div class="debug-panel-head" style="margin-top:26px;">
+                    <h3>Reactions</h3>
+                    <div class="debug-action-row">
+                        <button class="debug-delete" onclick="clearDebugReactions()">Clear all reactions</button>
+                    </div>
+                </div>
+                <div class="debug-table-wrap">
+                    <table class="debug-table">
+                        <thead>
+                            <tr>
+                                <th>Target</th>
+                                <th>Player</th>
+                                <th>Created</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="debugReactions"></tbody>
+                    </table>
+                </div>
+
+                <div class="debug-panel-head" style="margin-top:26px;">
+                    <h3>Attachments</h3>
+                    <button class="debug-delete" onclick="stripAllDebugMedia()">Strip every attachment</button>
+                </div>
+                <p class="debug-help">Attachments are stored inline on posts. Stripping them removes the file data but keeps the post text.</p>
+            </div>
+
+            <div class="debug-panel" id="debugPanel-wallets" style="display:none;">
+                <div class="debug-panel-head">
+                    <h3>Coins wallets</h3>
+                    <input type="search" id="debugWalletSearch" class="debug-search" placeholder="Search wallets…" oninput="renderDebugWallets()">
+                </div>
+                <div class="debug-table-wrap">
+                    <table class="debug-table">
+                        <thead>
+                            <tr>
+                                <th>Player</th>
+                                <th>Coins</th>
+                                <th>Earned</th>
+                                <th>Streak</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="debugWallets"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="debug-panel" id="debugPanel-scores" style="display:none;">
+                <div class="debug-panel-head">
+                    <h3>Recent scores</h3>
+                    <input type="search" id="debugScoreSearch" class="debug-search" placeholder="Search player or game…" oninput="renderDebugScores()">
+                </div>
+                <div class="debug-table-wrap">
+                    <table class="debug-table">
+                        <thead>
+                            <tr>
+                                <th>Player</th>
+                                <th>Game</th>
+                                <th>Score</th>
+                                <th>Created</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="debugScores"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="debug-panel" id="debugPanel-social" style="display:none;">
+                <div class="debug-panel-head">
+                    <h3>Presence &amp; last seen</h3>
+                    <div class="debug-action-row">
+                        <button class="debug-btn" onclick="renderDebugUsers()">Refresh</button>
+                        <button class="debug-btn" onclick="debugMarkEveryoneOffline()">Mark all offline</button>
+                    </div>
+                </div>
+                <div class="debug-table-wrap">
+                    <table class="debug-table">
+                        <thead>
+                            <tr>
+                                <th>Player</th>
+                                <th>Status</th>
+                                <th>Last seen</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="debugPresence"></tbody>
+                    </table>
+                </div>
+
+                <div class="debug-panel-head" style="margin-top:26px;">
+                    <h3>Friendships</h3>
+                    <button class="debug-delete" onclick="debugClearAllFriendships()">Clear all friendships</button>
+                </div>
+                <div class="debug-table-wrap">
+                    <table class="debug-table">
+                        <thead>
+                            <tr>
+                                <th>Requester</th>
+                                <th>Recipient</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="debugFriendships"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="debug-panel" id="debugPanel-site" style="display:none;">
+                <div class="debug-tools-grid">
+                    <div class="debug-tool-card debug-grant-card">
+                        <h3>Announcement banner</h3>
+                        <p>Shown above the game grid for everyone. Leave empty to hide the banner.</p>
+                        <div class="debug-grant-form">
+                            <label class="debug-grant-field debug-grant-wide">
+                                <span>Message</span>
+                                <input type="text" id="debugAnnouncement" maxlength="180" placeholder="Double Coins weekend!">
+                            </label>
+                            <button class="debug-tool-btn" onclick="debugSaveSiteSettings()">Save announcement</button>
+                        </div>
+                    </div>
+
+                    <div class="debug-tool-card debug-grant-card">
+                        <h3>Economy &amp; featured game</h3>
+                        <p>Multiplier applies to Coins earned from play. Featured game is pinned first in the grid.</p>
+                        <div class="debug-grant-form">
+                            <label class="debug-grant-field">
+                                <span>Coins multiplier</span>
+                                <input type="number" id="debugCoinsMultiplier" min="0" max="20" step="0.25" value="1">
+                            </label>
+                            <label class="debug-grant-field debug-grant-wide">
+                                <span>Featured game</span>
+                                <select id="debugFeaturedGame"></select>
+                            </label>
+                            <button class="debug-tool-btn" onclick="debugSaveSiteSettings()">Save economy</button>
+                        </div>
+                    </div>
+
+                    <div class="debug-tool-card debug-grant-card">
+                        <h3>Disabled games</h3>
+                        <p>Unchecked games stay visible but cannot be started by regular players.</p>
+                        <div class="debug-check-grid" id="debugDisabledGames"></div>
+                        <button class="debug-tool-btn" onclick="debugSaveSiteSettings()">Save game access</button>
+                    </div>
+
+                    <div class="debug-tool-card debug-grant-card">
+                        <h3>Community controls</h3>
+                        <p>Close the community, pause replies or reactions, disable uploads, or stop new registrations.</p>
+                        <label class="debug-switch-row">
+                            <input type="checkbox" id="debugCommunityOpen">
+                            <span>Community open</span>
+                        </label>
+                        <label class="debug-switch-row">
+                            <input type="checkbox" id="debugAllowReplies">
+                            <span>Allow replies</span>
+                        </label>
+                        <label class="debug-switch-row">
+                            <input type="checkbox" id="debugAllowReactions">
+                            <span>Allow reactions</span>
+                        </label>
+                        <label class="debug-switch-row">
+                            <input type="checkbox" id="debugAllowUploads">
+                            <span>Allow photo and file uploads</span>
+                        </label>
+                        <label class="debug-switch-row">
+                            <input type="checkbox" id="debugRegistrationOpen">
+                            <span>Registration open</span>
+                        </label>
+                        <label class="debug-grant-field">
+                            <span>Max upload size (MB)</span>
+                            <input type="number" id="debugMaxUploadMb" min="0" max="10" step="0.5" value="2">
+                        </label>
+                        <button class="debug-tool-btn" onclick="debugSaveSiteSettings()">Save community</button>
+                    </div>
+
+                    <div class="debug-tool-card danger">
+                        <h3>Maintenance mode</h3>
+                        <p>Blocks regular players behind a maintenance screen. TotallyMason keeps full access.</p>
+                        <label class="debug-switch-row">
+                            <input type="checkbox" id="debugMaintenance">
+                            <span>Enable maintenance mode</span>
+                        </label>
+                        <button class="debug-tool-btn" onclick="debugSaveSiteSettings()">Save maintenance</button>
+                    </div>
+
+                    <div class="debug-tool-card">
+                        <h3>Reset site settings</h3>
+                        <p>Restore the default banner, multiplier (1×), featured game, and game access.</p>
+                        <button class="debug-tool-btn danger" onclick="debugResetSiteSettings()">Reset site settings</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="debug-panel" id="debugPanel-admins" style="display:none;">
+                <div class="debug-section">
+                    <h3>Admins and powers</h3>
+                    <p>Promote an account to admin, then tick the powers it should have. Changes apply the next time that player signs in or refreshes.</p>
+                    <div class="admin-power-key" id="debugAdminKey"></div>
+                    <div class="admin-roster" id="debugAdminsList"><p class="debug-empty">Loading accounts…</p></div>
+                    <p class="admin-note">The owner account always keeps every power. Admin accounts can moderate the community immediately according to the powers saved here.</p>
+                </div>
+            </div>
+
+            <div class="debug-panel" id="debugPanel-tools" style="display:none;">
+                <div class="debug-tools-grid">
+                    <div class="debug-tool-card debug-grant-card">
+                        <h3>Create account</h3>
+                        <p>Make a new account instantly. The username must be unique.</p>
+                        <div class="debug-grant-form">
+                            <label class="debug-grant-field">
+                                <span>Username</span>
+                                <input type="text" id="debugNewUsername" maxlength="24" placeholder="new_player">
+                            </label>
+                            <label class="debug-grant-field">
+                                <span>Password</span>
+                                <input type="text" id="debugNewPassword" maxlength="64" placeholder="password">
+                            </label>
+                            <button class="debug-tool-btn" onclick="debugCreateAccount()">Create account</button>
+                        </div>
+                    </div>
+
+                    <div class="debug-tool-card debug-grant-card">
+                        <h3>Moderate one account</h3>
+                        <p>Delete every post from a username, reset their streak, or clear their presence.</p>
+                        <div class="debug-grant-form">
+                            <label class="debug-grant-field debug-grant-wide">
+                                <span>Username</span>
+                                <input type="text" id="debugModUsername" maxlength="24" placeholder="username">
+                            </label>
+                            <button class="debug-delete" onclick="debugDeletePostsByUser()">Delete their posts</button>
+                            <button class="debug-btn" onclick="debugResetUserStreak()">Reset streak</button>
+                            <button class="debug-btn" onclick="debugClearUserPresence()">Clear presence</button>
+                        </div>
+                    </div>
+
+                    <div class="debug-tool-card debug-grant-card">
+                        <h3>Bulk grants</h3>
+                        <p>Apply a grant to every registered account at once.</p>
+                        <div class="debug-grant-form">
+                            <label class="debug-grant-field">
+                                <span>Coins each</span>
+                                <input type="number" id="debugBulkAmount" min="0" step="1" value="100">
+                            </label>
+                            <button class="debug-tool-btn" onclick="debugGrantCoinsToAll()">Give to all</button>
+                            <button class="debug-btn" onclick="debugGiveAllCosmeticsToAll()">All cosmetics to all</button>
+                        </div>
+                    </div>
+
+                    <div class="debug-tool-card">
+                        <h3>Pins &amp; streaks</h3>
+                        <p>Remove every pin marker from posts, or clear all daily streak progress without touching Coins.</p>
+                        <div class="debug-action-row">
+                            <button class="debug-btn" onclick="debugClearAllPins()">Clear all pins</button>
+                            <button class="debug-btn" onclick="debugResetAllStreaks()">Reset all streaks</button>
+                        </div>
+                    </div>
+
+                    <div class="debug-tool-card">
+                        <h3>Social cleanup</h3>
+                        <p>Reset presence timestamps or wipe every friendship and pending request.</p>
+                        <div class="debug-action-row">
+                            <button class="debug-tool-btn" onclick="debugMarkEveryoneOffline()">Mark all offline</button>
+                            <button class="debug-tool-btn danger" onclick="debugClearAllFriendships()">Clear friendships</button>
+                        </div>
+                    </div>
+
+                    <div class="debug-tool-card debug-grant-card">
+                        <h3>Give Coins or cosmetics</h3>
+                        <p>Send currency or items to any account, including yourself. Grants apply instantly.</p>
+                        <div class="debug-grant-form">
+                            <label class="debug-grant-field">
+                                <span>Recipient</span>
+                                <select id="debugGrantRecipient"></select>
+                            </label>
+                            <label class="debug-grant-field">
+                                <span>Coins</span>
+                                <input type="number" id="debugGrantAmount" min="0" step="1" value="100">
+                            </label>
+                            <button class="debug-tool-btn" onclick="debugGiveCoins()">Give Coins</button>
+                            <button class="debug-btn" onclick="debugSelectMyself()">Select myself</button>
+                            <label class="debug-grant-field debug-grant-wide">
+                                <span>Cosmetic</span>
+                                <select id="debugGrantCosmetic"></select>
+                            </label>
+                            <button class="debug-tool-btn" onclick="debugGiveCosmetic()">Give cosmetic</button>
+                            <button class="debug-btn" onclick="debugGiveAllCosmetics()">Give all cosmetics</button>
+                        </div>
+                    </div>
+                    <div class="debug-tool-card">
+                        <h3>Export data</h3>
+                        <p>Download accounts, posts, wallets, scores, presence, friendships, and settings as JSON. Includes passwords.</p>
+                        <button class="debug-tool-btn" onclick="exportDebugData()">Export JSON</button>
+                    </div>
+                    <div class="debug-tool-card">
+                        <h3>Local cache</h3>
+                        <p>Clear this browser's cached scores, pinned posts, and Coins wallets.</p>
+                        <button class="debug-tool-btn" onclick="clearDebugLocalData()">Clear local data</button>
+                    </div>
+                    <div class="debug-tool-card">
+                        <h3>Purge guest wallets</h3>
+                        <p>Remove wallets that do not belong to a registered account.</p>
+                        <button class="debug-tool-btn" onclick="purgeGuestWallets()">Purge guests</button>
+                    </div>
+                    <div class="debug-tool-card danger">
+                        <h3>Delete all posts</h3>
+                        <p>Permanently remove every community post and reset pins.</p>
+                        <button class="debug-tool-btn danger" onclick="deleteAllDebugPosts()">Delete posts</button>
+                    </div>
+                    <div class="debug-tool-card danger">
+                        <h3>Clear all scores</h3>
+                        <p>Wipe the global score table. Accounts and Coins stay intact.</p>
+                        <button class="debug-tool-btn danger" onclick="clearAllDebugScores()">Clear scores</button>
+                    </div>
+                    <div class="debug-tool-card danger">
+                        <h3>Reset all wallets</h3>
+                        <p>Set every wallet back to the 100-Coin starting balance and clear streaks.</p>
+                        <button class="debug-tool-btn danger" onclick="resetAllDebugWallets()">Reset wallets</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings View -->
+    <div id="settingsView" class="view" style="display: none;">
+        <div class="container">
+            <header>
+                <h1>Settings</h1>
+                <p class="subtitle">Customize your experience</p>
+            </header>
+            <div class="settings-group" id="settingsAccountGroup" style="margin-bottom:18px;">
+                <h2>Account</h2>
+                <div class="settings-item">
+                    <div>
+                        <h3 id="settingsAccountTitle">Guest</h3>
+                        <p id="settingsAccountSub">Sign in to sync scores, Coins, cars and saves.</p>
+                    </div>
+                    <button type="button" class="ios-pill-btn" id="settingsAccountBtn" onclick="settingsAccountAction()">Sign In</button>
+                </div>
+                <div class="settings-item" id="settingsInstallRow">
+                    <div>
+                        <h3>Install LessFun</h3>
+                        <p id="settingsInstallSub">Add LessFun to your home screen or desktop and play without browser chrome.</p>
+                    </div>
+                    <button type="button" class="ios-pill-btn" id="settingsInstallBtn" onclick="installLessFun()">Install</button>
+                </div>
+            </div>
+            <div style="text-align:center;margin-bottom:30px;padding:16px;background:linear-gradient(145deg,rgba(40,40,45,0.8),rgba(25,25,30,0.8));border-radius:12px;border:1px solid rgba(255,255,255,0.08);">
+                <div style="font-size:28px;font-weight:600;color:#a855f7;" id="viewCounterDisplay">-</div>
+                <div style="color:rgba(255,255,255,0.6);font-size:13px;margin-top:4px;">Total Views</div>
+            </div>
+            <div class="settings-section">
+                <div class="settings-group">
+                    <h2>Visuals</h2>
+                    <div class="settings-item">
+                        <div>
+                            <h3>Dark Mode</h3>
+                            <p>Default is dark — switch off for the light theme</p>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="darkModeToggle" checked onchange="setThemeMode(this.checked ? 'dark' : 'light')">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="settings-item">
+                        <div>
+                            <h3>Animations</h3>
+                            <p>Enable smooth transitions and effects</p>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="settings-item">
+                        <div>
+                            <h3>3D Effects</h3>
+                            <p>Enhanced depth and perspective</p>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="settings-item">
+                        <div>
+                            <h3>Graphics Preset</h3>
+                            <p>Sets detail, shadows, effect quality, and render resolution.</p>
+                        </div>
+                        <select id="graphicsPresetSelect" class="settings-select" onchange="setGraphicsPresetSetting(this.value)">
+                            <option value="potato">Poteto</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                            <option value="ultra">Ultra</option>
+                            <option value="extreme">Your Computer Will Die</option>
+                        </select>
+                    </div>
+                    <div class="settings-item">
+                        <div>
+                            <h3>Auto Graphics</h3>
+                            <p>Let the game lower resolution automatically when FPS drops.</p>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="autoGraphicsToggle" checked onchange="setAutoGraphicsSetting(this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="settings-item">
+                        <div>
+                            <h3>Render Resolution</h3>
+                            <p>Lower this if the 3D games feel slow. Auto caps the pixel ratio for smoother frames.</p>
+                        </div>
+                        <select id="renderScaleSelect" class="settings-select" onchange="setRenderScaleSetting(this.value)">
+                            <option value="0">Auto</option>
+                            <option value="1">100%</option>
+                            <option value="0.85">85%</option>
+                            <option value="0.7">70%</option>
+                            <option value="0.5">50%</option>
+                        </select>
+                    </div>
+                    <div class="settings-item">
+                        <div>
+                            <h3>Motion Blur</h3>
+                            <p>Blends nearby frames to smooth low-FPS movement and fast camera turns.</p>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="motionBlurToggle" checked onchange="setMotionBlurSetting(this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="settings-item">
+                        <div>
+                            <h3>Reduce Motion</h3>
+                            <p>Turn off most interface animations and transitions. Useful for motion sensitivity or older devices.</p>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="reduceMotionToggle" onchange="setReduceMotionSetting(this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="settings-item">
+                        <div>
+                            <h3>Dynamic Shadows</h3>
+                            <p>Real-time shadows from cars, streetlights, and buildings. Turn off for a big FPS boost.</p>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="shadowsToggle" checked onchange="setShadowSetting(this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="settings-item">
+                        <div>
+                            <h3>Crash Slow-Mo</h3>
+                            <p>The 60 FPS cinematic crash camera drops into slow motion. Turn off for full-speed crashes.</p>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="crashSlowmoToggle" checked onchange="setCrashSlowmoSetting(this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="settings-item">
+                        <div>
+                            <h3>Film Grain</h3>
+                            <p>A subtle animated grain layer over the 3D games for a pre-rendered cinematic look.</p>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="filmGrainToggle" onchange="setFilmGrainSetting(this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="settings-group">
+                    <h2>Audio</h2>
+                    <div class="settings-item">
+                        <div>
+                            <h3>Sound Effects</h3>
+                            <p>Engine, tires, nitrous, and coin sounds</p>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="soundToggle" checked onchange="setSoundSetting(this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="settings-item">
+                        <div>
+                            <h3>Christmas Jingle</h3>
+                            <p>Holiday music in the background. Stops automatically while LessFun Radio is playing.</p>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="jingleToggle" checked onchange="setJingleSetting(this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="settings-group">
+                    <h2>Gameplay</h2>
+                    <div class="settings-item">
+                        <div>
+                            <h3>Speed Units</h3>
+                            <p>Show Redline GT and arcade speeds in mph or km/h</p>
+                        </div>
+                        <select id="unitSelect" class="settings-select" onchange="setUnitSetting(this.value)">
+                            <option value="mph">mph</option>
+                            <option value="kmh">km/h</option>
+                        </select>
+                    </div>
+                    <div class="settings-item">
+                        <div>
+                            <h3>Auto-save Scores</h3>
+                            <p>Automatically save game progress</p>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="settings-item">
+                        <div>
+                            <h3>Show Hints</h3>
+                            <p>Display helpful tips for new games</p>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="settings-group">
+                    <h2>Account</h2>
+                    <details class="settings-details">
+                        <summary>Christmas Secrets</summary>
+                    <div class="secrets-card">
+                        <p class="secrets-intro">Little surprises are hidden all over LessFun. Here is the full list.</p>
+                        <ul class="secrets-list">
+                            <li><span>🎅</span><div><b>Type “santa” or “xmas”</b><small>Santa does a sleigh flyby with a burst of snow.</small></div></li>
+                            <li><span>🎶</span><div><b>Type “ho ho ho”</b><small>A Ho Ho Ho toast and an extra flurry of snow.</small></div></li>
+                            <li><span>🎄</span><div><b>Type “grinch”</b><small>A quick green flash — the snow is safe.</small></div></li>
+                            <li><span>❄</span><div><b>Click the LessFun logo 5 times</b><small>A snowstorm burst and another sleigh flyby.</small></div></li>
+                            <li><span>🎁</span><div><b>Double-click the “❄ Snow Rush” heading</b><small>A shower of gifts and confetti.</small></div></li>
+                            <li><span>☃</span><div><b>Find the tiny snowman</b><small>Hidden in the bottom-left corner of the site. Click it for a snow day.</small></div></li>
+                            <li><span>🛷</span><div><b>Fly Santa’s Sleigh</b><small>Press Space in Redline GT to fly for 2 seconds. It needs a 5-second cooldown.</small></div></li>
+                            <li><span>✨</span><div><b>Keep watching</b><small>Snow gusts, gift sparkles and a soft aurora appear randomly during the holiday event.</small></div></li>
+                        </ul>
+                        <p class="secrets-note">Christmas touches also appear in the games: Santa’s Sleigh, red-and-green tunnel rings, holiday cube colours, Tranq trees, runway lights, Draw &amp; Guess words, Lucky Spin symbols and falling snow.</p>
+                    </div>
+                    </details>
+                    <div class="settings-item">
+                        <div>
+                            <h3>Version</h3>
+                            <p>LessFun Public Beta 27.2.77</p>
+                        </div>
+                    </div>
+                    <div class="settings-item">
+                        <div>
+                            <h3>Games Available</h3>
+                            <p>11 Mini Games</p>
+                        </div>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-card-head"><h3>Latest Updates</h3><button type="button" class="ios-pill-btn" onclick="openWhatsNew()">See all →</button></div>
+                        <ul class="updates-list is-long">
+                            <li><strong>1.32.00–1.32.10</strong> — City streetscape, Cannon traffic and wrecks, suspension, crash soft-body, Dead Coast FPS foundation, graphics presets, mobile controls, update flow.</li>
+                            <li><strong>1.32.11</strong> — Faster Dead Coast movement, jump, faster zombies, runner lunges, killstreaks, frenzy, boss bar, more drops.</li>
+                            <li><strong>1.32.12</strong> — Beach Racer Racing with AI and friends, 200-car showroom, junk starter car, Funtutu Test, 60 FPS crash cinema, new store items and graphics settings.</li>
+                            <li><strong>1.32.13</strong> — Play is the main button, Race opens AI/friends chooser, nitro and throttle/brake bars fixed, ignition and mobile Drift removed.</li>
+                            <li><strong>1.32.14</strong> — Free-roam city grid, simpler HUD, vertical throttle/brake bars, smoother braking, AI at 780 km/h, longer Funtutu tests.</li>
+                            <li><strong>1.32.15</strong> — Play returned to highway; oncoming three-lane COIN RUN with ramp and dense coins added.</li>
+                            <li><strong>1.32.16</strong> — Graphics default to Your Computer Will Die; auto graphics disabled.</li>
+                            <li><strong>1.32.17</strong> — Dead Coast became a 10 km survival run with food, water, fuel, car health, supplies and car parts; driver fixed; skies upgraded; underglow removed; Messages in Friends.</li>
+                            <li><strong>1.32.18</strong> — Zombie hordes and blood particles added to Dead Coast; COIN RUN removed.</li>
+                            <li><strong>1.32.19</strong> — Beach Racer black screen fixed, bars restored, C camera cycling, showroom cars persist, Funtutu normalized for a 2026 PC.</li>
+                            <li><strong>1.32.20</strong> — Camera-switch labels made silent.</li>
+                            <li><strong>1.32.21</strong> — First-person steering wheel added.</li>
+                            <li><strong>1.32.22</strong> — Inverted steering fixed.</li>
+                            <li><strong>1.32.23</strong> — First-person camera turns with the car; wheel lowered and made smaller.</li>
+                            <li><strong>1.32.24</strong> — Steering smoother; wind streaks, wider FOV and more vibration for speed feel.</li>
+                            <li><strong>1.32.25</strong> — Crash sparks, smoke and debris now fall behind the car.</li>
+                            <li><strong>1.32.26</strong> — P/R/N/D selector returned; steering smoothed further.</li>
+                            <li><strong>1.32.27</strong> — P/R/N/D selector moved into the liquid-glass HUD.</li>
+                            <li><strong>1.32.28</strong> — LessFun Radio added with 13 Singapore stations; C camera listed in controls.</li>
+                            <li><strong>1.32.29</strong> — CSS bug fixed so the radio button appeared.</li>
+                            <li><strong>1.32.30</strong> — Radio buffering spinner and pulsing glow.</li>
+                            <li><strong>1.32.31</strong> — Potato renamed Poteto; Radio Off switch; driver removed; Dead Coast exit-and-scavenge fuel stations.</li>
+                            <li><strong>1.32.32</strong> — Removed 9 radio stations; kept Kiss92, One FM 91.3, 96.3 Hao FM and UFM 100.3.</li>
+                            <li><strong>1.32.33</strong> — Group Delete and Leave buttons added.</li>
+                            <li><strong>1.32.34</strong> — Radio listener list added; Leave moved to the bottom of the group thread.</li>
+                            <li><strong>1.32.35</strong> — Deleted or left groups no longer respawn.</li>
+                            <li><strong>1.32.36</strong> — Radio header icon and tag added; panel slide/fade animation.</li>
+                            <li><strong>1.32.37</strong> — Community posts raised to 20,000 characters; floating radio button hides while open; LESSFUN RADIO text removed.</li>
+                            <li><strong>1.32.38</strong> — Messages no longer auto-jump to the bottom.</li>
+                            <li><strong>1.32.39</strong> — Fixed the old 280-character community textarea limit.</li>
+                            <li><strong>1.32.40</strong> — Dead Coast road pickups removed; get out on foot, shoot zombies and collect station supplies; rare car parts.</li>
+                            <li><strong>1.32.41</strong> — Fuel stations made much more common, about every 700 m.</li>
+                            <li><strong>1.32.42</strong> — Dead Coast road motion fixed so props and markings move toward the player.</li>
+                            <li><strong>1.32.43</strong> — Beach Racer driver ragdoll fully removed.</li>
+                            <li><strong>1.32.44</strong> — Funtutu always shows Poteto, including old saved results.</li>
+                            <li><strong>1.32.45</strong> — Added the database migration for 20,000-character community posts.</li>
+                            <li><strong>1.32.46</strong> — Full 1.32 update history added to the site.</li>
+                            <li><strong>1.32.47</strong> — Dead Coast reverse added; Star Dodger expanded with stations, wormholes, asteroid belts, comets, mines, new pickups and enemy types.</li>
+                            <li><strong>1.32.48</strong> — Player levels, XP and achievement badges; Star Dodger waves, bosses, weapon evolution, accuracy scoring and daily seed runs; Class 95 and CNA 938 added to radio; WhatsApp-style private messages with avatars, bubbles, ticks, emoji and circular send.</li>
+                            <li><strong>1.32.49</strong> — Multiplayer remote-camera streams upgraded to 320×180 JPEG at 15 FPS.</li>
+                            <li><strong>1.32.50</strong> — Faster radio buffering, WhatsApp list/chat view with back button, and Close Messages button removed.</li>
+                            <li><strong>1.32.51</strong> — Help tab and tutorial removed. Logo now returns home, navigation scrolls to the top on every view change, and the top bar is cleaner.</li>
+                            <li><strong>1.32.52</strong> — Class 95 removed from radio. Car customization removed: Garage now only buys and equips cars, the Showroom button is gone, and owned cars are kept.</li>
+                            <li><strong>1.32.53</strong> — Dead Coast on-foot ammo, reload, punches and paid station supplies; radio can move to any corner; shorter drifts and quicker dodging; F1 open cockpit with halo rings; new Christmas game Snow Rush.</li>
+                            <li><strong>1.32.55</strong> — Star Dodger removed from the game list.</li>
+                            <li><strong>1.32.56</strong> — Tunnel Rush gets energy orbs, shields, combos and near-miss bonuses. Cube Stack gets perfect-placement bonuses, gold blocks, combos, particle bursts and a score HUD.</li>
+                            <li><strong>1.32.57</strong> — Christmas event: Snow Rush gets candy-cane boost gates, snowstorms, the Grinch boss, a gift leaderboard, a home event banner with countdown, and Christmas cosmetics.</li>
+                            <li><strong>1.32.58</strong> — New horror game Lorong 7: HDB corridor, three testimonies, a crying flat, phone light, radio static, a chasing shadow and a lift escape.</li>
+                            <li><strong>1.32.59</strong> — Mouse pointer lock added for Lorong 7 and Dead Coast on-foot aiming, with mouse-look movement support.</li>
+                            <li><strong>1.32.60</strong> — Mouse-look sensitivity reduced and clamped so pointer lock no longer spins wildly.</li>
+                            <li><strong>1.32.61</strong> — Lorong 7 doors rotated flush against the corridor walls instead of sticking across the hallway like open doors.</li>
+                            <li><strong>1.32.62</strong> — Lorong 7 pointer-lock button, darker corridor, vignette, rain/drone ambience, thunder, whispers, footsteps and heartbeat.</li>
+                            <li><strong>1.32.63</strong> — Lorong 7 gets sprint/stamina, sanity, hiding cupboards, notes, a spare key, a breaker puzzle, patrolling/chasing shadow AI, and escape or true endings.</li>
+                            <li><strong>1.32.64</strong> — Lorong 7 removed from the game list.</li>
+                            <li><strong>1.32.65</strong> — New multiplayer Draw &amp; Guess game with a drawing canvas, live guesses, rounds, scores and a public lobby.</li>
+                            <li><strong>1.32.66</strong> — Draw &amp; Guess now has 100 prompts, all single words.</li>
+                            <li><strong>1.32.67</strong> — Draw &amp; Guess shows a clear drawer banner and timer, and the host can choose who draws next.</li>
+                            <li><strong>1.32.68</strong> — Draw &amp; Guess picks a random drawer each round and keeps only the latest 5 guesses on screen.</li>
+                            <li><strong>1.32.69</strong> — Beach Racer garage expanded from 200 to 500 cars across 60+ real brands.</li>
+                            <li><strong>1.32.70</strong> — The Christmas Event Snow Rush banner moved to the top of the Games page.</li>
+                            <li><strong>1.32.71</strong> — New Lucky Spin virtual-coin slot machine: choose a bet, spin the reels and chase jackpots. Virtual Coins only.</li>
+                            <li><strong>1.32.72</strong> — New Changi Approach landing simulator: manage throttle, pitch, gear and flaps to land in rain, fog and crosswind.</li>
+                            <li><strong>1.32.73</strong> — Levels and achievements removed. Changi Approach gets a detailed airliner, terminal, runway lights, PAPI and windsock, plus a real throttle bar, speedbrake, wheel brakes and reverse thrust.</li>
+                            <li><strong>1.32.74</strong> — Site polish: Recently Played row, Back to Games button, Reduce Motion setting, smoother cards and navigation, better scrollbars, and mobile hover fixes.</li>
+                            <li><strong>1.32.75</strong> — Changi Approach removed from the game list.</li>
+                            <li><strong>1.32.76</strong> — New Bowling game with ten frames, power throws, strikes, spares and trick lanes.</li>
+                            <li><strong>1.32.77</strong> — Bowling removed from the game list.</li>
+                            <li><strong>1.32.78</strong> — New Pet Café game: adopt cats and dogs, care for them, decorate, serve customers and earn Treats.</li>
+                            <li><strong>1.32.79</strong> — Pet Café removed from the game list.</li>
+                            <li><strong>1.32.80</strong> — New Drone Racing game: 3D drone racing through a neon city with eight gates, three laps, boost, and live multiplayer ghost drones in the public lobby.</li>
+                            <li><strong>1.32.81</strong> — Drone Racing removed from the game list.</li>
+                            <li><strong>1.32.82</strong> — Account purchases now sync across devices: cars, cosmetics, upgrades and Dead Coast weapons save to your account and update live in other open tabs.</li>
+                            <li><strong>1.32.83</strong> — New Boeing Landing game: a 2D side-view 737 landing simulator with flaps, spoilers, brakes and spring-damper landing gear suspension.</li>
+                            <li><strong>1.32.84</strong> — Boeing Landing suspension is much more visible: big one-way oleo travel, coil springs, live MAIN/NOSE compression callouts, and it only compresses downward through the rollout.</li>
+                            <li><strong>1.32.85</strong> — Boeing Landing has no more accidents: every touchdown is absorbed by the suspension, gear-down or not, short or long, and the landing view stays on the compressed gear.</li>
+                            <li><strong>1.32.86</strong> — Boeing Landing gets a multi-part suspension: tire squash, oleo piston, trailing arm, torque links, coil springs, bump stops and heat-glowing brake discs, each with its own live travel readout.</li>
+                            <li><strong>1.32.87</strong> — Boeing Landing gets better flight and ground physics, an infinite runway, and the ability to land, roll out, add power and take off again for another circuit.</li>
+                            <li><strong>1.32.88</strong> — Boeing Landing suspension now uses a real oleo-pneumatic model: polytropic gas spring, velocity-squared hydraulic damping, seal friction and tire deflection, with controlled compression and rebound.</li>
+                            <li><strong>1.32.89</strong> — Daily Gifts: claim once a day on the Games page for 50–500 Coins across a seven-day streak, synced to your account.</li>
+                            <li><strong>1.32.90</strong> — Added a single Meggreatness portal button on the Games page.</li>
+                            <li><strong>1.32.91</strong> — Refreshed the whole site with a softer Apple-style liquid-glass system: floating glass navigation, clearer frosted cards, refined typography, ambient light and blue glass actions.</li>
+                            <li><strong>1.32.92</strong> — Added iOS 27-style motion: spring view transitions, blur-to-clear card entrances, pointer-tracked specular highlights, tactile button compression and fluid sheet animations.</li>
+                            <li><strong>1.32.93</strong> — New Tranq Arena: solo vs bots or the public multiplayer lobby. Dart rivals to sleep, spend energy to revive and survive to the final two.</li>
+                            <li><strong>1.32.94</strong> — Owner-only Tranq Arena assist for TotallyMason: auto-lock darts, passive bots and 500 RPM auto-fire.</li>
+                            <li><strong>1.32.95</strong> — Boeing Landing shows touchdown FPM, takeoff works again with ground throttle, and the site behind a running game no longer renders. TotallyMason can press K to toggle auto-lock and 500 RPM.</li>
+                            <li><strong>1.32.96</strong> — Boeing Landing pitch gauge now states NOSE UP / NOSE DOWN / LEVEL so the aircraft attitude is unambiguous.</li>
+                            <li><strong>1.32.97</strong> — New LessFun Assistant: a floating Ask AI panel backed by a 1,000-pattern on-site knowledge base covering games, controls, Coins, gifts, accounts, sync, Store, Garage, friends, radio and settings.</li>
+                            <li><strong>1.32.98</strong> — AI moved into the top bar and got smarter: names, small talk, contractions, common typos and follow-up context. The desktop LessFun Browser also has a Google button.</li>
+                            <li><strong>1.32.99</strong> — Removed the on-screen game control bars. Keyboard, mouse and drag gestures still control the games.</li>
+                            <li><strong>1.33.00</strong> — The radio is visible again during games, keyboard hint bars are gone, and the AI now streams answers word by word.</li>
+                            <li><strong>1.33.01</strong> — The assistant tolerates more typos, swapped letters and shorthand, and waits before it starts streaming an answer.</li>
+                            <li><strong>1.33.02</strong> — The assistant knowledge base grows from 1,000 to 10,000 answer patterns.</li>
+                            <li><strong>1.33.03</strong> — New site loading splash with the LessFun mark, aurora glow and progress shimmer. The assistant also got game-aware context and follow-up handling.</li>
+                            <li><strong>1.33.04</strong> — Much faster startup: the 3D engine, game scripts and assistant now load on demand instead of blocking the first page load.</li>
+                            <li><strong>1.33.05</strong> — Added liquid-glass loading overlays for Community, Friends, Store, Garage and game loading, with hover preloading for faster game starts.</li>
+                            <li><strong>1.33.06</strong> — Performance pass: Community now loads 10 posts at a time with Load More, and Draw & Guess plus Lucky Spin are lazy-loaded game modules.</li>
+                            <li><strong>1.33.07</strong> — Beach Racer gets a node-beam soft-body chassis: chassis nodes are connected by spring beams that flex under load and impacts.</li>
+                            <li><strong>1.33.08</strong> — Christmas update: Advent Calendar with 24 daily doors, Snowstorm Mode for Snow Rush, site-wide snow and festive navigation lights.</li>
+                            <li><strong>1.33.09</strong> — Added an original synthesized Christmas jingle that starts automatically during the holiday event, with a Jingle On/Off button.</li>
+                            <li><strong>1.33.10</strong> — The jingle is now an upbeat Jingle Bells arrangement with brass, bass, sleigh bells, kick and snare, mixed louder.</li>
+                            <li><strong>1.33.11</strong> — The jingle keeps playing in the background when the tab is hidden, with no ads.</li>
+                            <li><strong>1.33.12</strong> — The jingle is now “Christmas” by Tunetank from Pixabay, played as a no-ads background loop.</li>
+                            <li><strong>1.33.13</strong> — The jingle starts automatically and its on/off toggle moved into Settings.</li>
+                            <li><strong>1.33.14</strong> — Added hidden Christmas easter eggs: typed secrets, logo clicks, a tiny reindeer and random festive moments.</li>
+                            <li><strong>1.33.15</strong> — Santa's Sleigh joins Beach Racer for free, with a 2-second flight and a 10-second cooldown.</li>
+                            <li><strong>1.33.16</strong> — Christmas touches across the games, a Christmas Secrets list in Settings, a smaller nav reindeer, Space-only sleigh flight that goes higher, and game preloading that waits for 1 second of hover.</li>
+                            <li><strong>1.33.17</strong> — Gift Run mode in Beach Racer, 12 Christmas cosmetics, and a snowy holiday garage and showroom.</li>
+                            <li><strong>1.33.18</strong> — Arcade Tycoon: build your own LessFun arcade, earn Arcade Cash while away, and unlock milestone Coins.</li>
+                            <li><strong>1.33.19</strong> — Arcade Tycoon cash refreshes every second with live build buttons, and Beach Racer bumps under 30 km/h relative speed are now minor contact instead of a full crash.</li>
+                            <li><strong>1.33.20</strong> — Arcade Tycoon gets a snack bar, prize counter, marketing blitz, daily bonus and tournaments; loading screens play their full animation; minor-crash particles now fade; km/h readout is scaled down.</li>
+                            <li><strong>1.33.21</strong> — Beach Racer gets a speed-based FOV, lerped camera lag, power shake, licensed wind loops and a real RPM/gear tachometer gauge.</li>
+                            <li><strong>1.33.22</strong> — Beach Racer gets licensed engine loops, stronger power shake, and neutral-gear revving with a live tachometer.</li>
+                            <li><strong>1.33.23</strong> — Engine and wind audio now load through Web Audio so they start reliably, and drifting adds a layered tire squeal.</li>
+                            <li><strong>1.33.24</strong> — Beach Racer crashes now open a replay playback UI with speed/gear telemetry, play/pause, a progress bar and a save-clip chime.</li>
+                            <li><strong>1.33.25</strong> — Ramp jumps now run through Cannon.js physics, and the replay save uses a licensed camera-save sound effect.</li>
+                            <li><strong>1.33.26</strong> — Beach Racer now has layered volumetric-style clouds drifting across the sky.</li>
+                            <li><strong>1.33.27</strong> — Added frustum/draw-call culling, easier steering, louder engine/wind/drift audio, longer coasting momentum, rev exhaust smoke, and removed the LessFun Replay UI.</li>
+                            <li><strong>1.33.28</strong> — Beach Racer now has 8 gears plus licensed gear-shift sounds for P/R/N/D and automatic 1–8 shifts.</li>
+                            <li><strong>1.33.29</strong> — All shifts now use the gear-select sound, damage affects engine/steering/suspension/tires, crashes can break glass and start fires, and traffic has more vehicle variety.</li>
+                            <li><strong>1.33.30</strong> — Gear sounds vary per shift, licensed crash sounds are in, the showroom reaches 1000 cars, crash slow-mo renders at 60 FPS, and low-power devices get a lighter preset plus a WebGL fallback.</li>
+                            <li><strong>1.33.31</strong> — Hard braking now locks the wheels, cuts wheel spin, reduces steering grip, adds tire smoke/screech and makes the car slide farther.</li>
+                            <li><strong>1.33.32</strong> — Beach Racer encounters below 50 km/h relative speed are now minor crashes, with full crash physics reserved for harder impacts.</li>
+                            <li><strong>1.33.33</strong> — Automatic gear changes now take longer, shift one gear at a time, briefly cut torque and play the gear-select sound on each change.</li>
+                            <li><strong>1.33.34</strong> — Showroom filters and sorting, unique handling for every car, and car exhaust trails removed.</li>
+                            <li><strong>1.33.35</strong> — Always-on ABS, dashboard warning lights, engine heat/blowout and transmission damage, persistent skid marks and stronger tire smoke.</li>
+                            <li><strong>1.33.36</strong> — The loading splash now waits for the snow to start, and the gauge cluster shows a live engine-temperature bar.</li>
+                            <li><strong>1.33.37</strong> — Engine temperature now cools down when you lift off the throttle or coast.</li>
+                            <li><strong>1.33.38</strong> — Engine-blow effects now have a layered mechanical bang and hiss, and dashboard warnings play alert tones when they activate.</li>
+                            <li><strong>1.33.39</strong> — The site checks for updates every minute; after a new deploy, the current version becomes invalid for play and asks you to refresh.</li>
+                            <li><strong>1.33.40</strong> — The site loads faster with a shorter splash, and updates are checked every second.</li>
+                            <li><strong>1.33.41</strong> — Fixed the post-load freeze by removing the AI startup prefetch, speeding up its index build, lazy-loading avatars and freeing view caches.</li>
+                            <li><strong>1.33.42</strong> — Added an AI loading animation and releases its index when closed. Heavy 3D games are capped at 60 FPS, use fewer clouds, and drop quality automatically if they overheat.</li>
+                            <li><strong>1.33.43</strong> — Browser Back now closes the game, single-player games work offline through a service worker, and Settings is grouped into Visuals, Audio, Gameplay and Account. Daily Gift stays one tap.</li>
+                            <li><strong>1.33.44</strong> — Added Cookies, a Christmas currency earned from games, Daily Gifts and Advent doors and exchanged for Coins. Fixed stopped-gear display and protected update checks from the offline cache.</li>
+                            <li><strong>1.33.45</strong> — Loading screens now show what is actually happening, the nav reindeer is gone, Advent only gives Cookies, and Cookies can buy Arcade Cash or mystery cosmetics in the Store.</li>
+                            <li><strong>1.33.46</strong> — Removed engine heat from Beach Racer. Engines no longer build temperature, overheat or blow, so the temperature bar and HOT light are gone. Crash damage still works.</li>
+                            <li><strong>1.33.47</strong> — Advent Calendar Cookie rewards are 5× bigger. Day 1 now gives 25 Cookies and Day 24 gives 250.</li>
+                            <li><strong>1.33.48</strong> — Game files now load fresh from the network first, so old cached builds cannot keep showing removed features. Open tabs reload automatically after an update.</li>
+                            <li><strong>1.33.49</strong> — The assistant answers account deletion, owner contact, Cookies, Advent, Christmas event, Daily Gift Cookies and best-car questions correctly, understands short acknowledgements, and gives better follow-up hints.</li>
+                            <li><strong>1.33.50</strong> — Assistant improvements: capabilities, “this game”, turning the assistant off, settings contents, discontinued games, deleted-account consequences, clarification replies and direct navigation requests. Owner tabs now also follow version updates.</li>
+                            <li><strong>1.33.51</strong> — Added a general chat pack generated from 5,000 conversations (50,000 messages): small talk, jokes, riddles, fun facts, science, geography, animals, technology, food, travel, history, study, work, wellbeing and advice. Also fixed tokenizer word corruption and quick time/date/math answers.</li>
+                            <li><strong>1.33.52</strong> — The Christmas jingle now stops automatically while LessFun Radio is playing, and stays quiet in Radio Off mode so you can listen to your own music.</li>
+                            <li><strong>1.33.53</strong> — The jingle now tries to autoplay immediately on load. Added Focus Mode: press Esc twice (or Ctrl/Cmd+Shift+X) to mute everything, pause games and radio, and cover the screen instantly. Press Esc or click Resume to return.</li>
+                            <li><strong>1.33.54</strong> — Chromebook/Celeron tuning: low-power devices default to Medium graphics with adaptive resolution, 30 FPS heavy-game cap, lighter snow, and no expensive backdrop blur. Existing low-power profiles migrate once.</li>
+                            <li><strong>1.33.55</strong> — Restored the 60 FPS target everywhere, including low-power devices. Adaptive resolution still lowers quality when needed, but games and snow are never capped at 30 FPS.</li>
+                            <li><strong>1.33.56</strong> — Beach Racer gauge now packs mph + km/h, current car and spec, nitro, throttle/brake, distance, drift, lap/checkpoint, damage, score and coins. Removed the separate status, pedal and nitro dash overlays.</li>
+                            <li><strong>1.33.57</strong> — Everything now lives inside the single circular Beach Racer gauge. The separate rectangular dash panel is gone, while the outer dial keeps the live RPM needle and redline.</li>
+                            <li><strong>1.33.58</strong> — FSD now cruises at 150 in your selected speed unit, follows traffic closer, brakes less, steers faster, and can swerve across multiple lanes to find a clear gap.</li>
+                            <li><strong>1.33.59</strong> — FSD now runs up to 300 km/h, hunts for overtakes constantly, swerves across multiple lanes and only brakes when every lane is blocked. Removed Score and Coins from the circular gauge.</li>
+                            <li><strong>1.33.60</strong> — FSD predicts its own lane change and nearby traffic before choosing a lane. The target lane is now a solid, non-transparent strip with no arrows, mini-map lane dividers are fixed, and km/h now shows the true speed (FSD reads 300 km/h).</li>
+                            <li><strong>1.33.61</strong> — More efficient games: lower-rate gauge and FSD panel updates, fewer low-power traffic/cloud/scenery objects, smaller showroom pages, and rendering skipped while the tab is hidden. FSD now waits 1 second between normal lane changes and animates the target lane strip across lanes; emergency swerves bypass the wait.</li>
+                            <li><strong>1.33.62</strong> — New private messages now play a ding and show a notification that opens Messages. Restored the arcade km/h display scale (divided by 3).</li>
+                            <li><strong>1.33.63</strong> — Whole-site speed pass: version checks run every 10 seconds instead of every second, background presence and the Snow Rush leaderboard wait until after first paint, snow renders at 1.5× density instead of 2×, and off-screen cards use content-visibility. No features removed.</li>
+                            <li><strong>1.33.64</strong> — Completed the speed pass by actually applying the 10-second version poll and deferred presence startup.</li>
+                            <li><strong>1.33.65</strong> — Coins moved out of the top bar and remain visible in the Store. Assistant expanded to a 100,000+ answer engine with more general knowledge, periodic-table facts, US state facts, unit conversions, percentages, roots and powers. RAM use cut by removing 10,000 duplicate command variants and building the general index only when needed.</li>
+                            <li><strong>1.33.66</strong> — Fixed the page sometimes reloading when a game was tapped. Service-worker updates now notify the page instead of force-reloading it; the normal Refresh prompt appears only when a new build is actually available.</li>
+                            <li><strong>1.33.67</strong> — Camera power shake is much more visible when accelerating: stronger throttle rumble, faster shake, extra vertical/forward movement, subtle camera roll and a small acceleration FOV punch.</li>
+                            <li><strong>1.33.68</strong> — Beach Racer now always uses motion blur for speed feel, with strength rising as you go faster. It is not used in other games and is no longer disabled by low-FPS or low-power fallback.</li>
+                            <li><strong>1.33.69</strong> — Added Beach Racer scenery selection in the Garage: Coast, Desert, Snow and Night, each with its own sky, ground, water and lighting. mph now uses the same ÷3 arcade scale as km/h, so 1.60934 remains the real unit ratio.</li>
+                            <li><strong>1.33.70</strong> — Added real map elevation: Flat, Rolling Hills, Mountains and Canyon. The road and ground now rise and dip, the car and camera follow the slope, and scenery, traffic, coins, gates and ramps move with the terrain.</li>
+                            <li><strong>1.33.71</strong> — Terrain is now always Canyon with no scenery/elevation switchers. Skid marks, crash effects and the FSD lane strip follow the hills. NPC cars pitch up/down with the slope, and the player loses speed uphill and gains speed downhill.</li>
+                            <li><strong>1.33.72</strong> — More efficient rendering: extra culling for scenery, clouds and skid marks, and a lower-frequency cull pass. Fixed ocean z-fighting by lowering the water and reducing wave height. Fast cars now launch off canyon crests and land under gravity.</li>
+                            <li><strong>1.33.73</strong> — Removed the hills. The Beach Racer road is flat again, so there are no more crest launches or slope speed changes. Ocean z-fighting and culling improvements remain.</li>
+                            <li><strong>1.33.74</strong> — Added an R-toggle ray-tracing-style reflection mode for Beach Racer (environment reflections on car, road and water). Fixed the ocean reading as peach by moving the sand below the water, cooling the fog and restoring the blue water colour.</li>
+                            <li><strong>1.33.75</strong> — R now also enables a real software ray-marched reflection pass in Beach Racer: the scene is rendered to a depth buffer at reduced resolution and reflection rays are marched in screen space for the car, road and water. Toggle off for the normal renderer.</li>
+                            <li><strong>1.33.76</strong> — Shadows are on by default again, including a one-time migration for existing profiles. Software ray tracing now starts enabled in Beach Racer by default; R still toggles it off and back on.</li>
+                            <li><strong>1.33.77</strong> — Both mph and km/h readouts now use a ÷2 arcade scale instead of ÷3.</li>
+                            <li><strong>1.33.78</strong> — Speed display scale changed to ÷6 for both mph and km/h.</li>
+                            <li><strong>1.33.79</strong> — Accounts now use Supabase Auth. Usernames map to stable synthetic emails, sessions restore on reload, and legacy username/password accounts migrate automatically on their next sign-in. Run supabase/supabase_auth.sql and disable email confirmation.</li>
+                            <li><strong>1.33.80</strong> — Clearer Supabase Auth migration errors: the message now shows the synthetic email and tells you to disable Confirm email or delete the existing Auth user before retrying.</li>
+                            <li><strong>1.33.81</strong> — Added an in-app browser-style address bar with Back, Forward, Reload, URL field and Open in new tab. It shows the current LessFun page link and accepts links or page names like #store or #garage.</li>
+                            <li><strong>1.33.82</strong> — Removed the in-app address bar. LessFun is back to the normal site layout.</li>
+                            <li><strong>1.33.83</strong> — Removed Supabase Auth. Username/password login and sign-up use the original public.users account system again.</li>
+                            <li><strong>1.33.84</strong> — Beach Racer Phase 1 is live on Babylon.js + Rapier with HDR environment lighting and baked road lighting. The original Three.js racer stays as an automatic fallback.</li>
+                            <li><strong>1.33.85</strong> — Beach Racer gets highway traffic, collectible Coins, equipped Garage cars with their own paint and performance, Full Self-Driving (F or the FSD button), and sampled engine/wind sound with a synth fallback.</li>
+                            <li><strong>1.33.86</strong> — Beach Racer now shows real mph/km/h and reaches the equipped car's Garage top speed, so a 200 mph car reads 200 on the gauge again.</li>
+                            <li><strong>1.33.87</strong> — Removed FSD. Beach Racer now has an 8-speed gearbox: press Q/E to shift, the gauge shows 1–8, N/P rev with W, and NOS only drains while you are actually boosting.</li>
+                            <li><strong>1.33.88</strong> — Traffic now bounces you instead of ending the run. Q/E shifts P/R/N/D with an automatic 8-speed, acceleration is doubled, Garage top speeds are honoured, N/P revving makes exhaust smoke, and multiplayer ghost racers now appear.</li>
+                            <li><strong>1.33.89</strong> — Anti-wheelie pitch control, stronger rising rev smoke, solid traffic and multiplayer car colliders with sparks and camera shake, and live multiplayer position/standings.</li>
+                            <li><strong>1.33.90</strong> — Camera rumble under throttle, nitrous and revving, stronger visual anti-wheelie, and wider, denser rising exhaust smoke.</li>
+                            <li><strong>1.33.91</strong> — Equipped sports cars use a real GLB car model, Santa's Sleigh can fly for 2 seconds with a 5-second cooldown, drifting has tyre smoke, Beach Racer always runs motion blur, physical speed is doubled while the gauge keeps the same mph/km/h reading, and the AUTO 1/8 status text is gone.</li>
+                            <li><strong>1.33.92</strong> — Throttle shake is now applied directly to the camera instead of being smoothed away, so pressing W visibly shakes the screen.</li>
+                            <li><strong>1.33.93</strong> — Throttle camera shake now ramps in gradually and eases off smoothly when you lift.</li>
+                            <li><strong>1.33.94</strong> — Traffic now cruises at 50–70 km/h, and throttle camera shake is reduced to a subtler rumble.</li>
+                            <li><strong>1.33.95</strong> — NPC traffic is twice as fast, cruising at 100–140 km/h.</li>
+                            <li><strong>1.33.96</strong> — The chase camera pulls back slightly while you are accelerating and settles back in when you lift.</li>
+                            <li><strong>1.33.97</strong> — Highway lamps now use a real CC0 GLB street-lamp model, gear changes P/R/N/D and automatic 1–8 take a short delay, acceleration pulls the camera back further, and impacts throw sparks and smoke.</li>
+                            <li><strong>1.33.98</strong> — Beach Racer is now <strong>Redline GT</strong>. Game cards, Garage, Showroom, multiplayer, scores, the assistant and the Tycoon cabinet use the new name.</li>
+                            <li><strong>1.33.99</strong> — The Redline GT redline arc is much longer, the nitro bar and gear bubble are gone, the gear now sits below the speed unit, and the speed readout updates every 0.4 seconds.</li>
+                            <li><strong>1.34.00</strong> — Removed the DIST, DRIFT, COINS and DMG gauge stats, shifted the redline further right, removed the idle “BABYLON + RAPIER” status bar, and made the engine much louder.</li>
+                            <li><strong>1.34.01</strong> — Replaced the numeric RPM readout with dial markings at 900, 2000, 3000, 4000, 5000, 6000, 7000 and 8000 RPM.</li>
+                            <li><strong>1.34.02</strong> — RPM markings rotate with the dial and point inward, the redline moved further right, coasting keeps speed longer, and the shifting/nitrous status messages are gone.</li>
+                            <li><strong>1.34.03</strong> — The speedometer now reads from engine RPM and gear instead of actual movement, so revving in the air still raises the displayed speed.</li>
+                            <li><strong>1.34.04</strong> — The red gauge arc now starts around 5,500 RPM and extends to the 8,000 RPM redline.</li>
+                            <li><strong>1.34.05</strong> — Fixed the red gauge arc alignment so it starts at the 5,500 RPM mark and ends at 8,000 RPM.</li>
+                            <li><strong>1.34.06</strong> — Removed the green FPS overlay and Gift Run, and added nine online low-poly car models for NPC traffic.</li>
+                            <li><strong>1.34.07</strong> — Always-night lighting, brighter glare/bloom from headlights, lamps and coins, a VHS scanline/chromatic filter, and no green gear-shift text.</li>
+                            <li><strong>1.34.08</strong> — Always-first-person BMW-style cockpit, highway exits into a night city, off-screen world culling, fixed ABS braking, and no green shift text.</li>
+                            <li><strong>1.34.09</strong> — Removed the city branch and made the highway curve. Added a real interior roof, crash debris and detachable tyres, removed camera shake, and strengthened acceleration camera pullback.</li>
+                            <li><strong>1.34.10</strong> — Restored the first-person cockpit after a missing interior build, and made the roof/headliner clearly visible with an overhead console and roof lights.</li>
+                            <li><strong>1.34.11</strong> — The steering wheel turns with A/D, C switches between first and third person, L toggles headlights, and the highway has stronger curves plus mountains, pine trees and road signs.</li>
+                            <li><strong>1.34.12</strong> — Fixed the inverted steering wheel, shortened the spoke, made the wheel smaller and brighter, and added a top marker so steering is easier to see.</li>
+                            <li><strong>1.34.13</strong> — Removed the long vertical steering-wheel spoke.</li>
+                            <li><strong>1.34.14</strong> — Added Phone Simulator, an interactive iPhone 18 Pro concept demo with a lock screen, home screen, Dynamic Island, apps, camera and settings.</li>
+                            <li><strong>1.34.15</strong> — Phone Simulator now uses a 125 × 37 pt Dynamic Island, iPhone Pro screen proportions, larger home icons, page dots, a Search pill and an iOS-style Control Centre.</li>
+                            <li><strong>1.34.16</strong> — Removed Phone Simulator.</li>
+                            <li><strong>1.34.17</strong> — Resource-usage pass: the game modal now frees its DOM and canvas memory when a game closes, and background polls (version check, notifications) pause while the tab is hidden.</li>
+                            <li><strong>1.34.18</strong> — Added Samsung Simulator, an interactive Galaxy S26 Ultra concept demo with a One UI-style lock screen, home screen, apps, notifications, camera and settings.</li>
+                            <li><strong>1.34.25</strong> — Removed the iPhone Simulator.</li>
+                            <li><strong>1.34.26</strong> — Added Throw &amp; Break: drag crates, melons, glass and pots on the left to throw them; impact shatters them into planks, shards, melon halves and seeds. Glass wall, pot stack and crates are refillable.</li>
+                            <li><strong>1.34.27</strong> — Throw &amp; Break is now fully 3D: throw crates, glass, pots and melons in real depth with gravity, watch glass pane bursts, melon slices with seeds and pot shards fly.</li>
+                            <li><strong>1.34.28</strong> — Removed Throw &amp; Break.
+                            <li><strong>1.34.24</strong> — Samsung Simulator is now the iPhone Simulator: an iPhone 11 Pro Max concept demo running iOS 27.2 with a liquid-glass lock screen, Apple boot animation, Control Centre, real side-key behaviour and online app icons.</li>
+                            <li><strong>1.34.29</strong> — Added 2048 with smooth slide, spawn pop and merge pulse animations, keyboard, swipe and a saved best score.
+                            <li><strong>1.34.23</strong> — Samsung Simulator: real side-key behaviour (power sleeps to Always On Display, volume buttons adjust volume), 1.32 mm-class thin bezels, a stacked-logs always-on display with Now brief, and a cleaner Galaxy boot sequence. Removed the helper hints.</li>
+                            <li><strong>1.34.30</strong> — Added RC Parking, a top-down parking game: drive a little RC car through 5 lots with cones and parked cars, and hold still in the glowing bay to clear each level.
+                            <li><strong>1.34.22</strong> — Samsung Simulator: Google, Chrome, Play Store, Gallery, Messages, Store and Galaxy apps now use real online app icons, plus a fixed home-screen layout that always fits the screen.</li>
+                            <li><strong>1.34.31</strong> — Removed RC Parking and fixed the multiplayer camera panels glitching and swapping places with each other (they now keep a stable lobby order and linger no more after a player leaves).
+                            <li><strong>1.34.21</strong> — Samsung Simulator: the phone no longer drifts or rotates, stays centred, and the Samsung Galaxy boot logo now fits neatly on screen.</li>
+                            <li><strong>1.34.32</strong> — Redline GT guardrails now have real collision: the car bounces off the barriers instead of driving straight through them.
+                            <li><strong>1.34.20</strong> — Samsung Simulator now boots with the SAMSUNG logo, expands into a Samsung Galaxy boot logo, then fades into a redesigned Purple Flow lock screen with "Time to shine" and a Morning brief pill, plus a new One UI-style quick settings panel with connectivity tiles, sliders, quick access and a Neo QLED device card.</li>
+                            <li><strong>1.34.33</strong> — Idle ads: after 10 seconds without moving the mouse or pressing keys, a fullscreen in-house car promo plays (Beach Racer / Turbo X9 / Coast Garage), with a close button and a Play-now shortcut. Skipped in Focus Mode and hidden tabs.
+                            <li><strong>1.34.19</strong> — Samsung Simulator buttons now work: nav bar recents/home/back, side key lock, volume buttons with on-screen slider, lock-screen camera and phone shortcuts, plus real Google, Chrome and Store app pages.</li>
+                            <li><strong>1.34.35</strong> — Reverted the last update. Back to the classic look, the AI assistant, and the previous player tags.</li>
+                            <li><strong>1.34.36</strong> — Forced cache refresh: every visitor now reinstalls the service worker and pulls the latest site on the next visit.</li>
+                            <li><strong>1.34.37</strong> — The app now checks for its own updates every time it is opened or focused, so stuck installs recover automatically.
+                                                    <li><strong>1.34.38</strong> — Restored ~13,000 lines of CSS that were accidentally deleted, breaking the site’s appearance and the Loading overlay.</li>
+                            <li><strong>1.34.39</strong> — Idle ads are now car commercials: Turbo X9, Aero EV, Dune Cruiser and Velocité S9, with auto-scrolling spec sheets, auto-advance every 6.5s and carousel dots.</li>
+                            <li><strong>1.34.40</strong> — Performance &amp; accessibility pass: reserved space for the daily gift banner (no layout shift), smoother card animations, smarter preconnects, deferred Easter module, fixed heading order and the daily gift banner is now keyboard/screen-reader friendly.</li>
+                            <li><strong>1.34.41</strong> — Idle ads now feature rotating 3D car models on a showroom stage with ad-to-ad transitions; moving the mouse or pressing any key dismisses the ad instantly.</li>
+                            <li><strong>1.34.42</strong> — The update prompt now has a “Later (5 min)” button that dismisses it for five minutes instead of nagging.</li>
+                            <li><strong>1.34.46</strong> — New Training Course in the Redline GT garage menu: cone slalom, pedestrian crossings and a tight hairpin, with step-by-step lesson prompts teaching accelerate, brake, steer and slow down near people.</li>
+                            <li><strong>1.34.47</strong> — The Garage now shows a real rendered photo of your 3D car (with a loading state). Speedometer readings are honest (no more 3x exaggeration), Park no longer revs, and revving in Neutral moves the needle without moving the car. Garage top-speed chips follow your chosen mph/km/h unit.</li>
+                            <li><strong>1.34.48</strong> — Training is now a prebuilt marked track that ends with a perpendicular parking bay and a parallel-parking gap between two cars, then the chequered finish.</li>
+                            <li><strong>1.34.49</strong> — Racing mode removed from Redline GT (free drive, multiplayer and training remain). Cockpit interior upgraded with seats, door cards, air vents, pedals, centre console, shifter, visors and rear-view mirror.</li>
+                            <li><strong>27.2.33</strong> — The gauge warning lights now sit directly under the km/h speed readout instead of at the bottom of the dial.</li>
+                            <li><strong>27.2.77</strong> — LessFun is now a PWA. Added a web app manifest, home-screen icons, an Install button in Settings (and the top bar when available), iOS Add to Home Screen instructions, and offline caching for the app shell, icons and game covers.</li>
+                            <li><strong>27.2.76</strong> — Game cards now use real renders captured from each game instead of CSS art. The CSS covers remain as a fallback if an image fails to load.</li>
+                            <li><strong>27.2.75</strong> — Every game card now has its own cover art: Redline GT, Tunnel Rush, Cube Stack, Dead Coast, Funtutu, Snow Rush, Draw &amp; Guess, Lucky Spin, Boeing Landing, Tranq Arena, Arcade Tycoon and 2048.</li>
+                            <li><strong>27.2.74</strong> — Coin gifts now show in a dedicated Friends section instead of Notifications. The notification bell and the Log Out button were removed from the top bar; account controls live in Settings.</li>
+                            <li><strong>27.2.73</strong> — Account controls moved to the top of Settings: see the signed-in username and use Sign In / Log Out without opening the profile menu.</li>
+                            <li><strong>27.2.72</strong> — Big bug-fix pass: 2048 close/reset/touch races, audio-when-closing, service-station trigger zones and toll overlap, garage model reload/orientation, roadwork avoidance for AS and traffic, real high-beam telltale, and fixed 60/30 fps rendering.</li>
+                            <li><strong>27.2.71</strong> — 2048 animations polished: longer eased slides, springy tile spawns, overshoot merge pops, a subtle board bump and floating score gains.</li>
+                            <li><strong>27.2.70</strong> — Service stations are now free and instant: just drive close to the bay and the car is fully repaired. Autosteer steering response is roughly doubled again.</li>
+                            <li><strong>27.2.69</strong> — Service stations can be used unlimited times (leave and re-enter the bay) and now repair everything: engine, transmission, body, tyres and NOS. Autosteer reacts faster, brakes earlier and steers around roadworks.</li>
+                            <li><strong>27.2.68</strong> — Service stations now repeat every 2.6 km along the highway, all the way to the end of the map.</li>
+                            <li><strong>27.2.67</strong> — Added roadside service stations (stop in the bay, spend 25 run Coins, repair and cool tyres), roadwork hazard zones with barriers and cones, and motorcycles in traffic.</li>
+                            <li><strong>27.2.66</strong> — Restored the supercar model in the garage. With garage mode and the showroom camera fixed, the imported model loads and displays correctly again.</li>
+                            <li><strong>27.2.65</strong> — Garage mode is now applied again when the 3D scene reports ready, and the camera snaps to the showroom, so the car is visible instead of an empty road.</li>
+                            <li><strong>27.2.64</strong> — Fixed the garage/showroom opening with no visible car. Garage mode is now passed in when the 3D session is created, instead of being requested before the engine was ready.</li>
+                            <li><strong>27.2.63</strong> — Fixed the empty/black garage screen. The imported supercar model had a bad root transform and hid the procedural car; the garage now always uses the reliable procedural model.</li>
+                            <li><strong>27.2.62</strong> — Fixed the Redline GT black screen. The new TC telltale referenced a variable that does not exist in the racer, throwing every frame before the scene could render.</li>
+                            <li><strong>27.2.61</strong> — Warning lights are easier to trigger: damage thresholds lowered and collision/over-rev damage increased, plus earlier FCW, TC, ESC, GRIP and tunnel-light warnings.</li>
+                            <li><strong>27.2.60</strong> — Wired the dashboard: ENG, TRANS and DMG now react to damage and over-revving, and the cluster gains AS, FCW, TC, ESC, GRIP, HIGH and LIGHTS telltales.</li>
+                            <li><strong>27.2.59</strong> — Fixed the freeze that could hit a few moments after starting if the supercar model and audio were still loading: heavy models are no longer attached mid-run, and background traffic no longer merges GLB models during play. Autosteer reactions are also much faster.</li>
+                            <li><strong>27.2.58</strong> — Highway curves are much softer now, and holding W or S resets and suppresses the HOLD THE WHEEL nudge, including the mobile throttle and brake buttons.</li>
+                            <li><strong>27.2.57</strong> — Autosteer now tracks the lane directly with road-heading control instead of chasing a distant point, and eases off slightly when a correction is large. Highway curves are gentler again, still sweeping but never tight.</li>
+                            <li><strong>27.2.56</strong> — Washing Machine is now <strong>Redline GT</strong> everywhere: game list, garage, showroom, multiplayer and the in-car displays.</li>
+                            <li><strong>27.2.55</strong> — Highway curves softened again (22 m / 5.5 m sweeps) and Autosteer now targets the yaw rate the bend requires, with a longer look-ahead, so it stops drifting wide on curves.</li>
+                            <li><strong>27.2.54</strong> — AI traffic now follows the curved road exactly and rotates with it. The old world-X smoothing lagged on bends, making cars scrub through lanes and into the barriers; curves are also gentler again.</li>
+                            <li><strong>27.2.53</strong> — Softened the highway curvature. The road still sweeps noticeably, but the tight snake-like bends are gone.</li>
+                            <li><strong>27.2.52</strong> — W/S (and drift) now reset the 5-second HOLD THE WHEEL timer along with steering, so the nudge only appears when there has been no driving input at all.</li>
+                            <li><strong>27.2.51</strong> — Fixed the false run restart caused by the curved highway pushing the car past the old world-X safety limit. The off-road check now uses distance from the road centre.</li>
+                            <li><strong>27.2.50</strong> — Rain removed from Redline GT. No more rain particles, wet-grip penalty or RAIN indicator.</li>
+                            <li><strong>27.2.49</strong> — Big Autosteer upgrade: pure-pursuit steering with yaw damping, curvature feed-forward, grip-aware speed, barrier awareness, signal-then-change lane moves, overtaking and return-to-lane, stopped-traffic handling, manual override, a live status strip and a 5-second hands-on nudge. The highway is now much more curved, with exits and respawns realigned to it.</li>
+                            <li><strong>27.2.48</strong> — Fixed the red supercars that hung in the middle of the road, tilted and floating. The culprit was a traffic model with a baked root rotation; exotic traffic now uses a stable model and badly oriented assets are rejected.</li>
+                            <li><strong>27.2.47</strong> — Redline GT's highway is now 35 m wide. Side barriers, roadside lamps, tunnels and toll rumble strips all moved out with it, leaving a much larger shoulder either side.</li>
+                            <li><strong>27.2.46</strong> — Boeing Landing gains a full cockpit view (C). Touch controls are restored for every game that needs them, including steering, throttle, brake and NOS. Frame pacing is fixed again, the 10-second idle lock screen is gone, and Autosteer lane guides now hug the car.</li>
+                            <li><strong>27.2.45</strong> — Autosteer now draws two thin blue guide lines on the road, showing the lane it is holding and blending across with it during lane changes.</li>
+                            <li><strong>27.2.44</strong> — Redline GT now shows a live FPS counter in the top-right corner. It samples the frames actually rendered, so it reflects the adaptive pacing, and turns amber below 24 FPS.</li>
+                            <li><strong>27.2.43</strong> — Rebalanced Redline GT motion blur. It still runs everywhere, but the edge-of-screen smear is far gentler and the strength now ramps more smoothly with speed and nitro.</li>
+                            <li><strong>27.2.42</strong> — Idle ads are gone. Now, after 10 seconds without input, the screen fades into an always-on lock screen with a live clock, moon phase and a LessFun wallpaper composed for the device. Redline GT traffic also reacts to tailgating: cars signal, hesitate, then either pull away or change lanes.</li>
+                            <li><strong>27.2.41</strong> — Redline GT renders adaptively. It drops to 1 fps when the car is stationary, then only draws as many frames as the moment needs (speed, throttle, brake, drift, nitro), up to 120 fps and never above the display refresh rate measured live.</li>
+                            <li><strong>27.2.40</strong> — Redline GT now has much stronger motion blur. It is always on, grows with speed, and gets a further boost on nitro, with a smoother 10-tap radial smear.</li>
+                            <li><strong>27.2.39</strong> — Removed the top-left tyre widget. Optimisation pass: the game HUD caches its warning lights, needle and tach nodes instead of querying the DOM every 75 ms, and the site version poll runs every 30 s instead of 10 s.</li>
+                            <li><strong>27.2.38</strong> — Tyre heating now starts only after 10 continuous seconds of throttle or braking, and cooling begins after just 2 seconds with neither.</li>
+                            <li><strong>27.2.37</strong> — New tyre widget in the top-left of Redline GT: a transparent car outline with four wheels that fade from green through amber to red as the tyres heat, with a glow that grows and the TIRE light pulsing when they are hot.</li>
+                            <li><strong>27.2.36</strong> — Tyre heat is now state based: holding throttle or brake for 5 continuous seconds starts heating, and 5 seconds with neither cools them back down.</li>
+                            <li><strong>27.2.35</strong> — Tyres cool down fast when you drive gently, so the TIRE light can clear on its own. All gauge warning lights now breathe with a soft eased pulse instead of sitting solid.</li>
+                            <li><strong>27.2.34</strong> — Idle ads now show the supercar render instead of your garage car, with proper supercar proportions and spoiler. Gauge warning lights sit directly under the km/h readout.</li>
+                            <li><strong>27.2.32</strong> — Tyre temperature and wear: speed, cornering, drifting and hard braking heat the tyres, cutting grip by up to 30%, with the TIRE warning light coming on when they get hot. Heat resets on a new run — no cooling mechanic.</li>
+                            <li><strong>27.2.31</strong> — Idle ads now advertise the car in your garage: its real rendered 3D photo (cached from the garage), its paint, 0–100, top speed, power and a $ price formatted like $80,000. The highway is also wider with spread-out lanes and booths.</li>
+                            <li><strong>27.2.30</strong> — Rumble strips now cost speed: the faster you cross them, the more drag they apply, on top of the suspension shake.</li>
+                            <li><strong>27.2.29</strong> — AS now steers quickly toward the open/ETC toll booth when one is ahead, and the idle-ad car is a pseudo-3D render with roof, body perspective, shadow and floor reflection.</li>
+                            <li><strong>27.2.28</strong> — Idle-ad layout polish: larger hero car, taller glass spec panel, and the dots/hint no longer collide with the progress bar.</li>
+                            <li><strong>27.2.27</strong> — Idle ads rebuilt: each spot now has a full-width CSS hero car with headlights and tail lights, a moving perspective road, glass spec panel, brand line, an ad progress bar and carousel dots. Any input still dismisses instantly.</li>
+                            <li><strong>27.2.26</strong> — Autosteer reverted to the pre-DS version: it holds the lane, brakes for traffic, changes lanes with A/D and recovers spins, without the desired-speed logic that was cutting throttle.</li>
+                            <li><strong>27.2.25</strong> — Real crash fixed: with AS on, an undefined <code>gapNow</code> variable threw inside the physics step every frame, freezing the car and killing the game loop. AS now runs clean.</li>
+                            <li><strong>27.2.24</strong> — Stability pass: attention-aware pause now only dims and shows its overlay instead of controlling the game engine, and idle ads no longer create a second WebGL context. This removes the post-autosteer crashes and the stuck-at-0 km/h state.</li>
+                            <li><strong>27.2.23</strong> — Removed the DS readout entirely. Also fixed a real crash: the idle-ad overlay referenced an undefined <code>global</code> object, and AS no longer pins the throttle off at a standstill.</li>
+                            <li><strong>27.2.22</strong> — DS is hard-capped at the car’s catalog top speed with an absolute ceiling of 320 km/h, so it can never read 520 again, and it sits lower under the speed.</li>
+                            <li><strong>27.2.21</strong> — AS now steers for an open/ETC toll gate when one is ahead, steers much harder in emergencies, the DS readout is capped to the car’s top speed and moved lower, and the whole game is km/h only.</li>
+                            <li><strong>27.2.20</strong> — Autosteer chip is now labelled AS, and the DS readout is grey, sits directly under the speed, and is capped at the car’s real top speed so it can’t ask for 3× more.</li>
+                            <li><strong>27.2.19</strong> — Fixed the DS readout: desired speed is now computed every frame while autosteer is on, so it appears immediately even when stationary.</li>
+                            <li><strong>27.2.18</strong> — Autosteer now displays a DS (desired speed) readout just under the speedometer, computed from traffic gaps, curve severity, rain and closed toll booms.</li>
+                            <li><strong>27.2.17</strong> — The game loader now waits until the 3D world is fully built and the first frame is ready, shows “Ready”, then stops loading for good. An 9 s safety net hides it if a driver never reports.</li>
+                            <li><strong>27.2.16</strong> — Safer autosteer: longer look-ahead, speed-scaled steering authority, earlier smoother braking for traffic, and lane changes only when the target lane is genuinely clear. Attention pause now stops the render loop and audio completely, and resumes on input.</li>
+                            <li><strong>27.2.15</strong> — More grip overall, plus a stability assist that adds tyre grip and damps yaw when you brake mid-corner, so braking while steering no longer spins the car.</li>
+                            <li><strong>27.2.14</strong> — Rumble strips are dimmed to a muted amber so they read as road texture instead of glowing stripes.</li>
+                            <li><strong>27.2.13</strong> — Three tunnels now span the highway with concrete portals, ceiling lamp strips, deep darkness inside and automatic headlights when you enter.</li>
+                            <li><strong>27.2.12</strong> — Traffic now follows the car ahead: it slows for lead vehicles, brake lights glow red when decelerating, and hazards blink when braking hard.</li>
+                            <li><strong>27.2.11</strong> — Wipers removed: rain still falls with wet-grip handling, but there are no sweeping blades on the windscreen.</li>
+                            <li><strong>27.2.10</strong> — Rumble strips now stretch continuously from 100 m out to 10 m before every toll booth, so the suspension shakes the whole approach. Strips are merged per plaza to keep them cheap to draw.</li>
+                            <li><strong>27.2.9</strong> — Rain and wipers: weather cycles on the highway with streaking rain, cabin wipers sweeping the screen in first person, and reduced grip plus longer braking on wet roads.</li>
+                            <li><strong>27.2.8</strong> — Rumble strips now run 100 m before every toll booth and shake the car through the suspension and camera. Added attention-aware pausing: the run pauses when the tab is hidden, the window loses focus, or you go idle for 30 s — and resumes on any input. Low battery also drops render scale.</li>
+                            <li><strong>27.2.7</strong> — While autosteer is on, A and D are lane requests only: they never steer the car directly, so the autopilot keeps full control of the wheel.</li>
+                            <li><strong>27.2.6</strong> — Reverted the acceleration boost and made autosteer react much faster: lane moves blend in a fraction of a second and the steering follows immediately.</li>
+                            <li><strong>27.2.5</strong> — Redline GT is much faster now: engine force roughly tripled, nitro boosted, gentler high-speed falloff and a higher minimum acceleration.</li>
+                            <li><strong>27.2.4</strong> — Hotfix: fixed an autosteer initialisation crash introduced in 27.2.3.</li>
+                            <li><strong>27.2.3</strong> — Lane changes now glide between lanes with eased lateral movement and damped steering, so there is no more jerking or sawing.</li>
+                            <li><strong>27.2.2</strong> — Autosteer lane keys corrected: A now moves you right and D moves you left, matching the view.</li>
+                            <li><strong>27.2.1</strong> — Renamed to <strong>Redline GT</strong> and fixed autosteer lane changes so A and D work at any speed.</li>
+                            <li><strong>1.34.75</strong> — With autosteer on, tapping A or D changes lanes, and a spin-recovery assist straightens the car and damps the spin instead of letting it keep rotating.</li>
+                            <li><strong>1.34.74</strong> — Autosteer now watches up to 80 m ahead, picks a clear lane earlier, eases off the throttle near traffic and brakes if the gap closes — so it stops ploughing into cars.</li>
+                            <li><strong>1.34.73</strong> — Autosteer verified: it settles into your lane centre and steers around slower traffic instead of drifting at the walls.</li>
+                            <li><strong>1.34.72</strong> — Autosteer corrected: it now holds your lane instead of drifting at the walls, and automatically changes lanes when traffic ahead is slower.</li>
+                            <li><strong>1.34.71</strong> — Autosteer on <strong>F</strong> keeps you in your lane while throttle and brakes stay manual, with a small AUTOSTEER indicator on the gauge. Brakes are also much stronger across every gear.</li>
+                            <li><strong>1.34.70</strong> — Toll barriers now stop the car. Pull up to a closed boom, come to a halt and it swings up automatically; it closes again after you pass. ETC lane stays open.</li>
+                            <li><strong>1.34.69</strong> — Toll plazas now line the highway: canopies, booths and lights with one open ETC lane. Closed booms can be nudged through — they snap up in a shower of debris.</li>
+                            <li><strong>1.34.68</strong> — The gauge now sits on the driver’s side beside the wheel and stays crisp in first and third person.</li>
+                            <li><strong>1.34.67</strong> — Replaced the blurry in-world dial with the crisp screen gauge in every camera, so ticks 1–10, the red zone, gear and speed are always clearly readable.</li>
+                            <li><strong>1.34.66</strong> — Cockpit gauge fixed: the bezel is upright instead of lying sideways, the face renders at 1024 px and is excluded from bloom, so ticks, gear and speed stay sharp.</li>
+                            <li><strong>1.34.65</strong> — The cockpit tachometer is larger, moved onto the dash next to the wheel and given its own backlight so the ticks, gear and speed are clearly readable.</li>
+                            <li><strong>1.34.64</strong> — The dashboard tachometer is repositioned beside the wheel with a slim chrome bezel and brighter face so it reads clearly in first person.</li>
+                            <li><strong>1.34.63</strong> — The cockpit now has a real physical tachometer beside the steering wheel: chrome bezel, RPM ticks 1–10 with a red zone, needle, big centre gear and speed with unit, all lit clearly.</li>
+                            <li><strong>1.34.62</strong> — Major crashes are dramatic: blinding white flash, a high-pitched ring, and the driver is launched out of the car in the crash direction. Speed and km/h now sit together on top of the gauge.</li>
+                            <li><strong>1.34.61</strong> — The KM/H / MPH label is now large and sits at the top of the gauge, while the speed number stays at the right.</li>
+                            <li><strong>1.34.60</strong> — RPM tick numbers enlarged, the speed readout is white again and pushed to the far right, and the hint/status line under the gauge has been removed permanently.</li>
+                            <li><strong>1.34.59</strong> — Gauge tweaks: speed sits in the red zone on the right, RPM tick numbers are larger, warning lights moved to the bottom, and the on-screen tachometer only appears in third person (first person uses the cockpit cluster).</li>
+                            <li><strong>1.34.58</strong> — Tach layout polish: cleaner spacing for the centre gear, NOS and speed readout, and the holiday tree decoration no longer sits over the gauge.</li>
+                            <li><strong>1.34.57</strong> — Tachometer redesign: speed number sits at the bottom outside the needle sweep and reads half the real value, gear is big in the centre, ticks are RPM ×1000 with 9–10 in red, and the start-up self-test is faster with warning lights, NOS, gear and text all animating.</li>
+                            <li><strong>1.34.56</strong> — Light theme polish: event hero, gift leaderboard, radio dock and chips now match the light palette.</li>
+                            <li><strong>1.34.55</strong> — The Dark Mode switch works: dark stays the default, light is a full theme, and switching plays a soft light sweep. Redline GT also runs a gauge self-test sweep every time a session starts.</li>
+                            <li><strong>1.34.54</strong> — Speedometer and interior cluster now refresh every 200 ms for a smoother, more responsive readout (needle and RPM stay at ~75 ms).</li>
+                            <li><strong>1.34.53</strong> — New cockpit steering wheel: flat-bottom D-shaped rim, thumb grips, three alloy spokes, centre cap, shift paddles, contrast stitching ring and a 12 o’clock marker.</li>
+                            <li><strong>1.34.52</strong> — New “What’s New” sheet with the full release history (newest first, latest tagged), plus iOS-style spring animations: sheets slide up, views fade in, buttons squish, lists stagger.</li>
+                            <li><strong>1.34.51</strong> — The daily gift is now a 4-hourly gift: claim again every 4 hours, with a live countdown and the same 7-tier streak rewards.</li>
+                            <li><strong>1.34.50</strong> — Brightened the Redline GT cabin with a warm dashboard fill light, lighter leather and headliner, and gave the training pedestrians friendly faces.</li>
+                        </ul>
+                    </div>
+                    <div class="info-card">
+                        <h3>About</h3>
+                        <p>LessFun is a collection of clean, modern mini-games designed with Apple's design language. Built with vanilla HTML, CSS, and JavaScript for fast, responsive gameplay.</p>
+                        <p style="margin-top:12px;">Quick hide: press <strong>Esc twice</strong> (or Ctrl/Cmd+Shift+X) to mute everything and open Focus Mode.</p>
+                        <p style="margin-top:8px;">Contact: <a href="mailto:masonwyj@gmail.com" style="color:#2997ff;">masonwyj@gmail.com</a></p>
+                        <p style="margin-top:12px;">Website: <a href="https://totallymason.github.io/lessfun/" style="color:#2997ff;">LessFun</a></p>
+                    </div>
+                    <div class="info-card">
+                        <h3>Credits</h3>
+                        <p>Designed and developed by Mason Wong</p>
+                        <p style="margin-top:8px; color:rgba(255,255,255,0.6); font-size:13px;">Powered by pure web technologies</p>
+                    </div>
+                </div>
+                <div class="settings-group" id="debugSettingsGroup" style="display:none;">
+                    <h2>Developer</h2>
+                    <div class="settings-item">
+                        <div>
+                            <h3>Owner Console</h3>
+                            <p>Full-site controls for TotallyMason only.</p>
+                        </div>
+                        <button id="nav-debug" class="settings-select" style="display:none;cursor:pointer;" onclick="openOwnerDebug()">Open</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Modal -->
+    <div id="gameModal" class="modal" style="display: none;">
+        <div class="modal-backdrop" onclick="closeGame()"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalGameTitle"></h2>
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <button class="modal-close" onclick="toggleGameFullscreen()" title="Fullscreen">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                            <path d="M7 3H3v4M13 3h4v4M7 17H3v-4M13 17h4v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                    <button class="modal-close" onclick="closeGame()">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                            <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="modal-body" id="modalGameBody"></div>
+        </div>
+    </div>
+
+    <!-- Auth Modal -->
+    <div id="authModal" class="modal" style="display: none;">
+        <div class="modal-backdrop" onclick="closeAuthModal()"></div>
+        <div class="modal-content" style="max-width: 400px; max-height: 450px; margin: auto;">
+            <div class="modal-header">
+                <h2 id="authTitle">Sign In</h2>
+                <button class="modal-close" onclick="closeAuthModal()">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body" style="flex-direction: column; align-items: stretch;">
+                <div style="margin-bottom:20px;">
+                    <h3 style="margin:0 0 12px 0;font-size:18px;font-weight:600;">Authentication Mode</h3>
+                    <div style="display:flex;gap:12px;margin-bottom:16px;">
+                        <label style="flex:1;display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(255,255,255,0.05);border-radius:8px;cursor:pointer;border:2px solid transparent;" id="guestModeLabel">
+                            <input type="radio" name="authMode" id="authModeGuest" value="guest" checked onchange="switchAuthMode('guest')" style="cursor:pointer;">
+                            <div>
+                                <div style="font-weight:500;">Guest</div>
+                                <div style="font-size:11px;color:rgba(255,255,255,0.6);">No account needed</div>
+                            </div>
+                        </label>
+                        <label style="flex:1;display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(255,255,255,0.05);border-radius:8px;cursor:pointer;border:2px solid transparent;" id="accountModeLabel">
+                            <input type="radio" name="authMode" id="authModeAccount" value="account" onchange="switchAuthMode('account')" style="cursor:pointer;">
+                            <div>
+                                <div style="font-weight:500;">Account</div>
+                                <div style="font-size:11px;color:rgba(255,255,255,0.6);">Save progress</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+                
+                <div id="authGuestSection">
+                    <button class="game-btn-3d" onclick="continueAsGuest()" style="width:100%;">Continue as Guest</button>
+                    <p style="font-size:11px;color:rgba(255,255,255,0.5);margin-top:10px;text-align:center;">Guest mode: Scores and posts won't be saved across sessions</p>
+                </div>
+                
+                <div id="authAccountSection" style="display:none;">
+                    <div id="authSignIn">
+                        <input type="text" id="signinUsername" class="auth-input" placeholder="Username" style="margin-bottom:12px;">
+                        <input type="password" id="signinPassword" class="auth-input" placeholder="Password" style="margin-bottom:16px;">
+                        <button class="game-btn-3d" onclick="signIn()" style="width:100%;">Sign In</button>
+                        <button class="auth-link" onclick="showAuthSignup()">Create Account</button>
+                    </div>
+                    <div id="authSignUp" style="display:none;">
+                        <input type="text" id="signupUsername" class="auth-input" placeholder="Username" style="margin-bottom:12px;">
+                        <input type="password" id="signupPassword" class="auth-input" placeholder="Password" style="margin-bottom:16px;">
+                        <button class="game-btn-3d" onclick="signUp()" style="width:100%;">Create Account</button>
+                        <button class="auth-link" onclick="showAuthSignin()">Back to Sign In</button>
+                    </div>
+                    <p style="font-size:11px;color:rgba(255,255,255,0.5);margin-top:10px;text-align:center;">Account mode: Scores and posts are saved to your account</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Modal -->
+    <div id="profileModal" class="modal" style="display: none;">
+        <div class="modal-backdrop" onclick="closeProfile()"></div>
+        <div class="modal-content" style="max-width: 600px; max-height: 90vh; margin: auto;">
+            <div class="modal-header">
+                <h2 id="profileTitle">Profile</h2>
+                <button class="modal-close" onclick="closeProfile()">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body" style="flex-direction: column; align-items: stretch; padding: 24px;">
+                <div style="text-align:center;margin-bottom:24px;">
+                    <div class="profile-avatar" id="profileAvatar">?</div>
+                    <div class="profile-photo-actions" id="profilePhotoActions" style="display:none;">
+                        <button type="button" class="profile-photo-btn" onclick="chooseProfilePhoto()">Change photo</button>
+                        <button type="button" class="profile-photo-btn is-ghost" onclick="removeProfilePhoto()">Remove</button>
+                        <input id="profilePhotoInput" type="file" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="handleProfilePhoto(event)">
+                    </div>
+                    <h3 id="profileUsername" style="font-size:24px;margin-bottom:4px;"></h3>
+                    <p id="profileJoined" style="color:rgba(255,255,255,0.6);font-size:13px;"></p>
+                    <p id="profileStats" class="profile-stats"></p>
+                    <p id="profileCoins" class="profile-shells" style="display:none;"></p>
+                    <button id="profileLogoutBtn" class="game-btn-3d" style="display:none;margin:16px auto 0;padding:8px 24px;">Log Out</button>
+                    <button id="profileBanBtn" class="profile-ban-btn" style="display:none;" onclick="banProfileUser()">Ban user</button>
+                    <button id="profileGiftBtn" class="profile-gift-btn" style="display:none;" onclick="openGiftCoins()">Gift Coins</button>
+                </div>
+                <div style="margin-bottom:20px;">
+                    <h4 style="margin-bottom:12px;">Posts</h4>
+                    <div id="profilePosts" style="display:flex;flex-direction:column;gap:10px;max-height:300px;overflow-y:auto;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="notificationsModal" class="modal" style="display: none;">
+        <div class="modal-backdrop" onclick="closeNotifications()"></div>
+        <div class="modal-content" style="max-width: 440px; margin: auto;">
+            <div class="modal-header">
+                <h2>Notifications</h2>
+                <button class="modal-close" onclick="closeNotifications()">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body" style="display:block;padding:18px;">
+                <div id="notificationsList" class="notif-list"><p class="notif-empty">No notifications yet.</p></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="adventModal" class="modal" style="display: none;">
+        <div class="modal-backdrop" onclick="closeAdvent()"></div>
+        <div class="modal-content advent-modal" style="max-width: 660px; margin: auto;">
+            <div class="modal-header">
+                <h2>Advent Calendar</h2>
+                <button class="modal-close" onclick="closeAdvent()">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                </button>
+            </div>
+            <div class="modal-body advent-body" style="display: block; padding: 18px 20px 22px;">
+                <div class="advent-head">
+                    <div><span class="advent-kicker">DECEMBER</span><h3 id="adventToday">December</h3></div>
+                    <div class="advent-balance" id="adventBalance">— Coins</div>
+                </div>
+                <p class="advent-status" id="adventStatus"></p>
+                <div class="advent-grid" id="adventGrid"></div>
+                <button type="button" class="advent-claim" id="adventClaim" onclick="claimAdvent()">Open door</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="dailyGiftModal" class="modal" style="display: none;">
+        <div class="modal-backdrop" onclick="closeDailyGift()"></div>
+        <div class="modal-content daily-gift-modal" style="max-width: 540px; margin: auto;">
+            <div class="modal-header">
+                <h2>Daily Gifts</h2>
+                <button class="modal-close" onclick="closeDailyGift()">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body" style="display: block; padding: 18px 20px 22px;">
+                <div class="daily-gift-streak" id="dailyGiftStreak"><strong>1-day streak</strong><span>Day 1 of 7</span></div>
+                <div class="daily-gift-grid" id="dailyGiftGrid"></div>
+                <div class="daily-gift-foot">
+                    <div class="daily-gift-balance" id="dailyGiftBalance">— Coins</div>
+                    <p class="daily-gift-note" id="dailyGiftNote"></p>
+                </div>
+                <button type="button" class="daily-gift-claim" id="dailyGiftClaim" onclick="claimDailyGift()">Claim</button>
+                <p class="daily-gift-result" id="dailyGiftResult"></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="giftModal" class="modal" style="display: none;">
+        <div class="modal-backdrop" onclick="closeGiftModal()"></div>
+        <div class="modal-content" style="max-width: 400px; margin: auto;">
+            <div class="modal-header">
+                <h2>Gift Coins</h2>
+                <button class="modal-close" onclick="closeGiftModal()">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body" style="display: block; padding: 22px;">
+                <div class="gift-form">
+                    <div class="gift-balance" id="giftBalance">Your balance: —</div>
+                    <label class="gift-field">
+                        <span>Recipient username</span>
+                        <input id="giftRecipient" type="text" maxlength="24" placeholder="username" autocomplete="off">
+                    </label>
+                    <label class="gift-field">
+                        <span>Amount</span>
+                        <input id="giftAmount" type="number" min="1" step="1" value="25" inputmode="numeric">
+                    </label>
+                    <p class="gift-status" id="giftStatus"></p>
+                    <div class="gift-actions">
+                        <button type="button" class="game3d-mp-primary" onclick="submitGiftCoins()">Send Coins</button>
+                        <button type="button" class="game3d-mp-leave" style="margin-top:0;" onclick="closeGiftModal()">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="maintenanceOverlay" class="maintenance-overlay" style="display:none;">
+        <div class="maintenance-card">
+            <h1>LessFun is under maintenance</h1>
+            <p>We're tuning the arcade. Please check back shortly.</p>
+            <button class="game-btn-3d" onclick="location.reload()">Retry</button>
+        </div>
+    </div>
+
+
+    <aside class="game3d-dm" id="g3dDmSidebar">
+        <div class="game3d-dm-head">
+            <div><h3>Private messages</h3><p class="game3d-dm-secure">End-to-end encrypted</p></div>
+            <button type="button" class="game3d-dm-x" onclick="toggleDmSidebar(false)">×</button>
+        </div>
+        <div class="game3d-dm-search">
+            <input class="game3d-mp-input" id="g3dDmSearch" type="text" maxlength="24" placeholder="Search users…" oninput="dmSearchUsers(this.value)">
+            <div class="game3d-dm-results" id="g3dDmResults"></div>
+            <button type="button" class="game3d-dm-newgroup" onclick="dmToggleGroupForm()">+ New group</button>
+            <div class="game3d-dm-groupform" id="g3dDmGroupForm" style="display:none;">
+                <input class="game3d-mp-input" id="g3dDmGroupName" type="text" maxlength="32" placeholder="Group name">
+                <input class="game3d-mp-input" id="g3dDmGroupSearch" type="text" maxlength="24" placeholder="Add people…" oninput="dmSearchGroupUsers(this.value)">
+                <div class="game3d-dm-results" id="g3dDmGroupResults"></div>
+                <div class="game3d-dm-group-selected" id="g3dDmGroupSelected"></div>
+                <div class="game3d-dm-group-actions">
+                    <button type="button" class="game3d-mp-secondary" onclick="dmToggleGroupForm(false)">Cancel</button>
+                    <button type="button" class="game3d-mp-primary" onclick="dmCreateGroup()">Create group</button>
+                </div>
+            </div>
+        </div>
+        <div class="game3d-dm-body">
+            <div class="game3d-dm-list" id="g3dDmList"></div>
+            <div class="game3d-dm-thread-wrap">
+                <div class="game3d-dm-thread" id="g3dDmThread"><p class="game3d-dm-empty">Search for a person above to start an encrypted chat.</p></div>
+                <div class="game3d-dm-emoji-row" id="g3dDmEmoji" style="display:none;">
+                    <button type="button" onclick="dmInsertEmoji('👍')">👍</button>
+                    <button type="button" onclick="dmInsertEmoji('❤️')">❤️</button>
+                    <button type="button" onclick="dmInsertEmoji('😂')">😂</button>
+                    <button type="button" onclick="dmInsertEmoji('🔥')">🔥</button>
+                    <button type="button" onclick="dmInsertEmoji('😮')">😮</button>
+                    <button type="button" onclick="dmInsertEmoji('🎮')">🎮</button>
+                    <button type="button" onclick="dmInsertEmoji('🌊')">🌊</button>
+                </div>
+                <div class="game3d-dm-compose">
+                    <button type="button" class="game3d-dm-emoji-btn" onclick="dmToggleEmoji()" aria-label="Emoji">😊</button>
+                    <input class="game3d-mp-input" id="g3dDmInput" type="text" maxlength="500" placeholder="Message" onkeydown="if(event.key==='Enter'){event.preventDefault();dmSend();}">
+                    <button type="button" class="game3d-dm-send" onclick="dmSend()" aria-label="Send">➤</button>
+                </div>
+            </div>
+        </div>
+        <p class="game3d-dm-status" id="g3dDmStatus"></p>
+    </aside>
+
+    <div class="radio-dock" id="radioDock">
+        <button class="radio-fab" id="radioFab" type="button" onclick="radioTogglePanel()" aria-label="Open LessFun Radio">
+            <span class="radio-eq"><i></i><i></i><i></i></span>
+            <span>RADIO</span>
+        </button>
+        <div class="radio-panel" id="radioPanel" style="display:none;">
+            <div class="radio-move">
+                <span>MOVE</span>
+                <button type="button" onclick="radioSetCorner('tl')" title="Top left">↖</button>
+                <button type="button" onclick="radioSetCorner('tr')" title="Top right">↗</button>
+                <button type="button" onclick="radioSetCorner('bl')" title="Bottom left">↙</button>
+                <button type="button" onclick="radioSetCorner('br')" title="Bottom right">↘</button>
+                <button type="button" onclick="radioSetCorner('center')" title="Bottom center">•</button>
+            </div>
+            <div class="radio-head">
+                <div>
+                    <div class="radio-kicker-row">
+                        <span class="radio-head-icon"><i></i><i></i><i></i></span>
+                        <span class="radio-head-tag">RADIO</span>
+                    </div>
+                    <h3>Singapore stations</h3>
+                </div>
+                <button type="button" class="radio-x" onclick="radioTogglePanel(false)">×</button>
+            </div>
+            <div class="radio-now" id="radioNowWrap">
+                <strong id="radioNow">Choose a station</strong>
+                <div class="radio-status-row">
+                    <span class="radio-spinner" id="radioSpinner" aria-hidden="true"></span>
+                    <small id="radioStatus">Paused</small>
+                </div>
+            </div>
+            <div class="radio-controls">
+                <button type="button" onclick="radioNext(-1)">‹</button>
+                <button type="button" class="radio-play" id="radioPlayBtn" onclick="radioToggle()">Play</button>
+                <button type="button" onclick="radioNext(1)">›</button>
+            </div>
+            <label class="radio-volume"><span>VOL</span><input type="range" id="radioVolume" min="0" max="1" step="0.01" value="0.7" oninput="radioSetVolume(this.value)"></label>
+            <div class="radio-list" id="radioList"></div>
+            <div class="radio-listeners-wrap">
+                <span class="radio-listeners-label">TUNED IN NOW</span>
+                <div class="radio-listeners" id="radioListeners"><p class="radio-listeners-empty">No one is tuned in yet.</p></div>
+            </div>
+            <p class="radio-note">Live Singapore streams · keeps playing across the whole site</p>
+        </div>
+    </div>
+    <audio id="lessfunRadioAudio" preload="none"></audio>
+
+    <div id="topNotifications" class="top-notifications"></div>
+
+    <div id="whatsNewModal" class="ios-sheet" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="whatsNewTitle">
+        <div class="ios-sheet-backdrop" onclick="closeWhatsNew()"></div>
+        <div class="ios-sheet-card">
+            <div class="ios-sheet-grabber"></div>
+            <div class="ios-sheet-head">
+                <div><span class="ios-kicker">LESSFUN</span><h2 id="whatsNewTitle">What’s New</h2></div>
+                <button type="button" class="ios-sheet-close" onclick="closeWhatsNew()" aria-label="Close">✕</button>
+            </div>
+            <div class="ios-sheet-body" id="whatsNewList"></div>
+        </div>
+    </div>
+    <div id="attentionOverlay" class="attention-overlay" role="dialog" aria-live="polite">
+        <div class="attention-card">
+            <span class="attention-eye">◉</span>
+            <strong>Paused</strong>
+            <small>Come back — your run is paused</small>
+            <span class="attention-hint">Move the mouse or press any key</span>
+        </div>
+    </div>
+    <div id="themeSweep" class="theme-sweep" aria-hidden="true"></div>
+    <div id="globalToast" class="global-toast"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="app.js?v=20261538"></script>
+    <script src="christmas.js?v=20261538"></script>
+    <script src="easter.js?v=20261538" defer></script>
 </body>
 </html>
