@@ -273,22 +273,9 @@ export class Game {
     g.fillStyle = grad;
     roundRect(g, cx, cy, w - 2, h, w * 0.12); g.fill();
     g.shadowBlur = 0;
-    // glossy top light
-    const gloss = g.createLinearGradient(0, cy - h / 2, 0, cy + h * 0.08);
-    gloss.addColorStop(0, 'rgba(255,255,255,0.55)');
-    gloss.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = gloss;
-    roundRect(g, cx - (w - 2) * 0.36, cy - h * 0.4, (w - 2) * 0.72, h * 0.36, w * 0.09); g.fill();
-    // crisp inner rim
-    g.strokeStyle = 'rgba(255,255,255,0.8)';
-    g.lineWidth = Math.max(1.2, w * 0.04);
+    g.strokeStyle = 'rgba(255,255,255,0.55)';
+    g.lineWidth = Math.max(1.2, w * 0.035);
     roundRect(g, cx, cy, w - 2, h, w * 0.12); g.stroke();
-    // center spark
-    g.fillStyle = 'rgba(255,255,255,0.9)';
-    g.save(); g.translate(cx, cy); g.rotate(Math.PI / 4);
-    const q = w * 0.085;
-    g.fillRect(-q, -q, q * 2, q * 2);
-    g.restore();
     return { canvas: c, SW, SH };
   }
 
@@ -748,13 +735,13 @@ export class Game {
     g.lineTo(edgeX(x0, sBot), H);
     g.closePath();
     g.clip();
-    const gridN = 9;
+    const gridN = 7;
     for (let k = 1; k <= gridN; k++) {
       const f = k / (gridN + 1);
       const gy = horizonY + (H - horizonY) * Math.pow(f, 2.1);
-      g.globalAlpha = 0.04 + f * 0.12 + beatGlow * 0.05 * f;
+      g.globalAlpha = 0.03 + f * 0.07;
       g.strokeStyle = '#fff';
-      g.lineWidth = 1 + f * 1.2;
+      g.lineWidth = 1;
       g.beginPath(); g.moveTo(0, gy); g.lineTo(W, gy); g.stroke();
     }
     g.restore();
@@ -784,26 +771,15 @@ export class Game {
       const bx = x0 + l * laneW;
       const railGrad = g.createLinearGradient(0, horizonY, 0, H);
       const col = COLORS[Math.min(l, lanes - 1)];
-      railGrad.addColorStop(0, 'rgba(255,255,255,0.08)');
-      railGrad.addColorStop(0.55, rgba(col, 0.5));
-      railGrad.addColorStop(1, rgba(col, 1));
-      g.save();
-      g.shadowColor = col;
-      g.shadowBlur = 10 + beatGlow * 8;
+      railGrad.addColorStop(0, 'rgba(255,255,255,0.05)');
+      railGrad.addColorStop(0.55, rgba(col, 0.42));
+      railGrad.addColorStop(1, rgba(col, 0.9));
       g.strokeStyle = railGrad;
-      g.lineWidth = 3.2;
+      g.lineWidth = 2.5;
       g.beginPath();
       g.moveTo(W / 2, horizonY);
       g.lineTo(edgeX(bx, sBot), H);
       g.stroke();
-      g.shadowBlur = 0;
-      g.strokeStyle = 'rgba(255,255,255,0.55)';
-      g.lineWidth = 1;
-      g.beginPath();
-      g.moveTo(W / 2, horizonY);
-      g.lineTo(edgeX(bx, sBot), H);
-      g.stroke();
-      g.restore();
     }
 
     this.drawHitLine(now, down, beatGlow);
@@ -829,18 +805,6 @@ export class Game {
       const sp = this.noteSprites[n.lane];
       const w = sp.SW * pr.s, h = sp.SH * pr.s;
       if (w < 3) continue;
-      if (!n.judged && pr.y <= this.hitY + 4) {
-        // comet trail behind the note
-        const len = h * 2.4;
-        const tg = g.createLinearGradient(0, pr.y - len, 0, pr.y);
-        tg.addColorStop(0, rgba(COLORS[n.lane], 0));
-        tg.addColorStop(1, rgba(COLORS[n.lane], 0.55));
-        g.globalAlpha = 1;
-        g.strokeStyle = tg;
-        g.lineWidth = w * 0.5;
-        g.lineCap = 'round';
-        g.beginPath(); g.moveTo(cx, Math.max(pr.y - len, this.horizonY)); g.lineTo(cx, pr.y); g.stroke();
-      }
       g.globalAlpha = n.judged ? 0.3 : 1;
       g.drawImage(sp.canvas, cx - w / 2, pr.y - h / 2, w, h);
     }
@@ -863,80 +827,27 @@ export class Game {
       if (p.life <= 0) return false;
       g.globalAlpha = p.life;
       g.fillStyle = p.col;
-      const sz = 8 * p.life + 2;
-      g.save(); g.translate(p.x, p.y); g.rotate(Math.PI / 4);
-      g.fillRect(-sz / 2, -sz / 2, sz, sz);
-      g.restore();
-      if (p.life > 0.6) {
-        g.globalAlpha = (p.life - 0.6) * 2;
-        g.fillStyle = '#fff';
-        g.fillRect(p.x - sz * 1.1, p.y - 0.7, sz * 2.2, 1.4);
-        g.fillRect(p.x - 0.7, p.y - sz * 1.1, 1.4, sz * 2.2);
-      }
+      const sz = 6 * p.life + 2;
+      g.fillRect(p.x - sz / 2, p.y - sz / 2, sz, sz);
       return true;
     });
     g.globalAlpha = 1;
   }
 
-  // Stage backdrop: glowing horizon, sweeping light beams and drifting sparkles.
+  // Stage backdrop: one soft glow at the vanishing point.
   drawStage(now, beatGlow) {
     const g = this.g;
-    const { W, H, horizonY, playW } = this;
-    g.save();
-    // horizon bloom
+    const { W, horizonY, playW } = this;
     g.save();
     g.translate(W / 2, horizonY);
-    g.scale(1, 0.5);
-    const r = playW * 0.95;
+    g.scale(1, 0.45);
+    const r = playW * 0.85;
     const bloom = g.createRadialGradient(0, 0, 0, 0, 0, r);
-    bloom.addColorStop(0, `rgba(190,240,255,${0.5 + beatGlow * 0.25})`);
-    bloom.addColorStop(0.28, `rgba(120,140,255,${0.28 + beatGlow * 0.15})`);
-    bloom.addColorStop(0.6, 'rgba(255,90,200,0.14)');
-    bloom.addColorStop(1, 'rgba(255,90,200,0)');
+    bloom.addColorStop(0, `rgba(190,235,255,${0.34 + beatGlow * 0.18})`);
+    bloom.addColorStop(0.35, 'rgba(130,140,255,0.16)');
+    bloom.addColorStop(1, 'rgba(130,140,255,0)');
     g.fillStyle = bloom;
     g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
-    g.restore();
-
-    // stage light beams fanning out from the vanishing point
-    g.globalCompositeOperation = 'lighter';
-    const beams = [
-      [-0.15, '45,226,230'], [0.18, '185,103,255'], [0.42, '255,79,163'],
-      [0.62, '45,226,230'], [0.86, '255,210,63'], [1.14, '255,79,163'],
-    ];
-    for (const [bx, rgb] of beams) {
-      const tx = bx * W;
-      const bg = g.createLinearGradient(W / 2, horizonY, tx, H);
-      bg.addColorStop(0, `rgba(${rgb},${0.16 + beatGlow * 0.08})`);
-      bg.addColorStop(1, `rgba(${rgb},0)`);
-      g.fillStyle = bg;
-      g.beginPath();
-      g.moveTo(W / 2, horizonY);
-      g.lineTo(tx - W * 0.09, H);
-      g.lineTo(tx + W * 0.09, H);
-      g.closePath();
-      g.fill();
-    }
-    g.globalCompositeOperation = 'source-over';
-
-    // drifting sparkles
-    const fract = (v) => v - Math.floor(v);
-    for (let i = 0; i < 34; i++) {
-      const sx = fract(Math.sin(i * 12.9898) * 43758.5453);
-      const sy = fract(Math.sin(i * 78.233) * 12543.123);
-      const x = sx * W;
-      const y = ((sy * H - now * 0.01 * (0.35 + sx)) % H + H) % H;
-      const tw = 0.5 + 0.5 * Math.sin(now * 0.003 + i * 1.7);
-      const rad = 1.1 + sx * 2.3;
-      g.globalAlpha = 0.1 + tw * 0.4;
-      g.fillStyle = i % 3 === 0 ? '#ffd7f0' : i % 3 === 1 ? '#bff4ff' : '#ffffff';
-      g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
-      if (i % 5 === 0) {
-        g.globalAlpha *= 0.75;
-        g.fillRect(x - rad * 4.2, y - 0.6, rad * 8.4, 1.2);
-        g.fillRect(x - 0.6, y - rad * 4.2, 1.2, rad * 8.4);
-      }
-    }
-    g.globalAlpha = 1;
     g.restore();
   }
 
@@ -1021,39 +932,22 @@ export class Game {
     const grad = g.createLinearGradient(xL, 0, xR, 0);
     COLORS.slice(0, lanes).forEach((c, i) => grad.addColorStop((i + 0.5) / lanes, c));
 
-    // light spill under the hit line
-    const spill = g.createLinearGradient(0, hitY, 0, hitY + noteH * 1.9);
-    spill.addColorStop(0, `rgba(170,220,255,${0.26 + beatGlow * 0.12})`);
-    spill.addColorStop(0.5, 'rgba(160,120,255,0.1)');
-    spill.addColorStop(1, 'rgba(160,120,255,0)');
-    g.fillStyle = spill;
-    g.fillRect(xL, hitY, xR - xL, noteH * 1.9);
-
     for (let l = 0; l < lanes; l++) {
       const cx = this.laneX(l);
       const lit = down[l] ? 1 : 0;
-      const padW = laneW * 0.84, padH = noteH * 0.5;
+      const padW = laneW * 0.82, padH = noteH * 0.46;
       g.save();
       g.shadowColor = COLORS[l];
-      g.shadowBlur = 14 + lit * 22 + beatGlow * 10;
-      g.globalAlpha = 0.5 + lit * 0.45;
-      const pg = g.createLinearGradient(0, hitY, 0, hitY + padH);
-      pg.addColorStop(0, lit ? shade(COLORS[l], 0.75) : shade(COLORS[l], 0.5));
-      pg.addColorStop(1, lit ? COLORS[l] : shade(COLORS[l], 0.25));
-      g.fillStyle = lit ? pg : 'rgba(14,8,44,0.72)';
+      g.shadowBlur = 12 + lit * 20 + beatGlow * 8;
+      g.globalAlpha = 0.4 + lit * 0.5;
+      g.fillStyle = lit ? shade(COLORS[l], 0.45) : 'rgba(12,8,40,0.55)';
       roundRect(g, cx, hitY, padW, padH, laneW * 0.14);
       g.fill();
-      g.globalAlpha = 0.85 + lit * 0.15;
-      g.strokeStyle = shade(COLORS[l], 0.3);
+      g.globalAlpha = 0.75 + lit * 0.25;
+      g.strokeStyle = shade(COLORS[l], 0.35);
       g.lineWidth = 2.5;
       roundRect(g, cx, hitY, padW, padH, laneW * 0.14);
       g.stroke();
-      // glossy top edge on the pad
-      g.shadowBlur = 0;
-      g.globalAlpha = 0.55 + lit * 0.4;
-      g.fillStyle = 'rgba(255,255,255,0.8)';
-      roundRect(g, cx, hitY + 3, padW * 0.78, 3.5, 2);
-      g.fill();
       g.restore();
     }
 

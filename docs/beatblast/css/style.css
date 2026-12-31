@@ -685,12 +685,11 @@ body.party .bulb { animation-duration: 0.3s; }
 
 body {
   background:
-    radial-gradient(circle at 12% 20%, rgba(47, 139, 255, 0.68), transparent 40%),
-    radial-gradient(circle at 88% 18%, rgba(255, 60, 172, 0.68), transparent 40%),
-    radial-gradient(circle at 50% 42%, rgba(120, 190, 255, 0.24), transparent 34%),
-    radial-gradient(ellipse 90% 55% at 50% 108%, rgba(185, 103, 255, 0.6), transparent 65%),
-    radial-gradient(ellipse 120% 80% at 50% -10%, #451294 0%, #220a55 45%, #0c0320 85%);
-  background-color: #12042a;
+    radial-gradient(circle at 12% 18%, rgba(47, 139, 255, 0.34), transparent 42%),
+    radial-gradient(circle at 88% 16%, rgba(255, 60, 172, 0.3), transparent 42%),
+    radial-gradient(ellipse 90% 55% at 50% 108%, rgba(150, 90, 235, 0.32), transparent 65%),
+    radial-gradient(ellipse 120% 80% at 50% -10%, #2c0c62 0%, #170640 45%, #090218 85%);
+  background-color: #0b0320;
 }
 
 #stage::before {
@@ -704,7 +703,7 @@ body {
     repeating-linear-gradient(180deg, rgba(255, 255, 255, 0) 0 16px, rgba(255, 255, 255, 0.16) 16px 22px, rgba(255, 255, 255, 0) 22px 40px),
     linear-gradient(90deg, rgba(45, 226, 230, 0.35), rgba(255, 60, 172, 0.35), rgba(185, 103, 255, 0.35));
   filter: blur(2px);
-  opacity: 0.55;
+  opacity: 0.24;
   transform: perspective(600px) rotateX(52deg);
 }
 
@@ -719,7 +718,7 @@ body {
     radial-gradient(circle, rgba(255, 210, 63, 0.9) 1.5px, transparent 2px);
   background-size: 190px 230px, 260px 290px, 310px 330px, 230px 270px;
   background-position: 10px 20px, 80px 90px, 140px 40px, 40px 160px;
-  opacity: 0.45;
+  opacity: 0.16;
   animation: confettiDrift 18s linear infinite;
 }
 @keyframes confettiDrift {
@@ -800,7 +799,7 @@ body {
   line-height: 1;
   color: #fff;
   letter-spacing: 1px;
-  text-shadow: 0 2px 0 rgba(45, 226, 230, 0.7), 0 0 16px rgba(45, 226, 230, 0.65);
+  text-shadow: 0 2px 0 rgba(45, 226, 230, 0.55), 0 0 12px rgba(45, 226, 230, 0.45);
   font-variant-numeric: tabular-nums;
 }
 
