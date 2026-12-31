@@ -53,6 +53,9 @@
     var isSanta = false, flyTime = 0, flyCooldown = 0;
     var powerShakeLevel = 0;
     var cameraPrevSpeed = 0, cameraAccelSmooth = 0;
+    var camDragActive = false, camDragPointer = null, camDragLastX = 0, camDragLastY = 0;
+    var camYaw = 0, camPitch = 0, camYawTarget = 0, camPitchTarget = 0;
+    var garageOrbitAngle = 0, garageOrbitHold = 0;
     var resizeObs = null, active = false, failed = false;
     var rapier = null, world = null, chassis = null, vehicle = null;
     var rapierPromise = null, ready = false, starting = false;
@@ -5412,6 +5415,7 @@
         if (!camera) return;
         cameraPrevSpeed = displaySpeed;
         cameraAccelSmooth = 0;
+        camYaw = 0; camYawTarget = 0; camPitch = 0; camPitchTarget = 0;
         var carPos = carRoot ? carRoot.position : new BABYLON.Vector3(0, 0.9, spawnZ);
         var target = new BABYLON.Vector3(carPos.x, carPos.y + 0.95, carPos.z + 5);
         var pos = new BABYLON.Vector3(carPos.x, carPos.y + 3.45, carPos.z - 8.7);
@@ -5440,15 +5444,29 @@
             if (p >= 1) eject = null;
             return;
         }
+        if (!camDragActive && !garage) {
+            var dragReturn = Math.pow(0.12, dt);
+            camYawTarget *= dragReturn;
+            camPitchTarget *= dragReturn;
+        }
+        var dragYawLimit = cameraMode === 1 ? 2.8 : 1.1;
+        camYawTarget = clamp(camYawTarget, -dragYawLimit, dragYawLimit);
+        var dragFollow = 1 - Math.pow(0.00001, dt);
+        camYaw += (camYawTarget - camYaw) * dragFollow;
+        camPitch += (camPitchTarget - camPitch) * dragFollow;
         if (garage) {
-            resetClock += dt;
-            var angle = resetClock * 0.30;
+            if (camDragActive) garageOrbitHold = 0;
+            else {
+                garageOrbitHold += dt;
+                if (garageOrbitHold > 4) garageOrbitAngle += dt * 0.30;
+            }
+            var angle = garageOrbitAngle;
             var carPos = carRoot ? carRoot.position : new BABYLON.Vector3(0, 0.9, spawnZ);
             var radius = 9.4;
             var target = new BABYLON.Vector3(carPos.x, carPos.y + 0.70, carPos.z);
             var pos = new BABYLON.Vector3(
                 carPos.x + Math.sin(angle) * radius,
-                carPos.y + 3.0 + Math.sin(angle * 0.6) * 0.35,
+                carPos.y + 3.0 + Math.sin(angle * 0.6) * 0.35 + camPitch * 5.0,
                 carPos.z + Math.cos(angle) * radius
             );
             camPos = BABYLON.Vector3.Lerp(camPos, pos, 1 - Math.pow(0.001, dt));
@@ -5468,8 +5486,9 @@
         var right = BABYLON.Vector3.TransformNormal(new BABYLON.Vector3(1, 0, 0), rotMatrix);
         var speedFactor = clamp(displaySpeed / 75, 0, 1);
         if (cameraMode === 1) {
-            var chaseTarget = carPos.add(forward.scale(5.0)).add(new BABYLON.Vector3(0, 0.9, 0));
-            var chasePos = carPos.subtract(forward.scale(8.8)).add(new BABYLON.Vector3(0, 3.45, 0));
+            var chaseTarget = carPos.add(forward.scale(5.0 * Math.cos(camYaw))).add(new BABYLON.Vector3(0, 0.9, 0));
+            var chaseBehind = forward.scale(-Math.cos(camYaw)).add(right.scale(Math.sin(camYaw)));
+            var chasePos = carPos.add(chaseBehind.scale(8.8)).add(new BABYLON.Vector3(0, 3.45 + Math.sin(camPitch) * 7.0, 0));
             camPos = BABYLON.Vector3.Lerp(camPos, chasePos, 1 - Math.pow(0.001, dt));
             camTarget = BABYLON.Vector3.Lerp(camTarget, chaseTarget, 1 - Math.pow(0.0007, dt));
             camera.position.copyFrom(camPos);
@@ -5507,7 +5526,8 @@
         eyeLocal.x += steerVisual * 0.030;
         eyeLocal.z -= Math.min(0.16, cameraAccelSmooth * 0.0065);
         var eye = carPos.add(BABYLON.Vector3.TransformNormal(eyeLocal, rotMatrix));
-        var focus = eye.add(forward.scale(18)).add(new BABYLON.Vector3(0, 0.06 + (input.brake ? -0.02 : 0), 0));
+        var lookDir = forward.scale(Math.cos(camYaw)).add(right.scale(Math.sin(camYaw)));
+        var focus = eye.add(lookDir.scale(18)).add(new BABYLON.Vector3(0, 0.06 + (input.brake ? -0.02 : 0) + Math.sin(camPitch) * 14, 0));
         camPos = eye;
         camTarget = focus;
         camera.position.copyFrom(eye);
@@ -5945,6 +5965,53 @@
         keyHandlers = null;
     }
 
+    function bindCameraDrag() {
+        if (!canvas) return;
+        canvas.style.cursor = 'grab';
+        function canDrag(e) {
+            if (e.pointerType === 'touch') return garage;
+            return e.button == null || e.button === 0;
+        }
+        canvas.addEventListener('pointerdown', function (e) {
+            if (!canDrag(e)) return;
+            camDragActive = true;
+            camDragPointer = e.pointerId;
+            camDragLastX = e.clientX;
+            camDragLastY = e.clientY;
+            canvas.style.cursor = 'grabbing';
+            try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+            e.preventDefault();
+        });
+        canvas.addEventListener('pointermove', function (e) {
+            if (!camDragActive || e.pointerId !== camDragPointer) return;
+            var dx = e.clientX - camDragLastX;
+            var dy = e.clientY - camDragLastY;
+            camDragLastX = e.clientX;
+            camDragLastY = e.clientY;
+            if (garage) {
+                garageOrbitAngle -= dx * 0.006;
+                garageOrbitHold = 0;
+                camPitchTarget = clamp(camPitchTarget - dy * 0.005, -0.32, 0.75);
+            } else if (cameraMode === 1) {
+                camYawTarget = clamp(camYawTarget - dx * 0.006, -2.8, 2.8);
+                camPitchTarget = clamp(camPitchTarget - dy * 0.004, -0.28, 0.55);
+            } else {
+                camYawTarget = clamp(camYawTarget + dx * 0.0045, -1.1, 1.1);
+                camPitchTarget = clamp(camPitchTarget - dy * 0.004, -0.55, 0.55);
+            }
+            e.preventDefault();
+        });
+        function endDrag(e) {
+            if (!camDragActive || (e && e.pointerId !== camDragPointer)) return;
+            camDragActive = false;
+            camDragPointer = null;
+            canvas.style.cursor = 'grab';
+        }
+        canvas.addEventListener('pointerup', endDrag);
+        canvas.addEventListener('pointercancel', endDrag);
+        canvas.addEventListener('lostpointercapture', endDrag);
+    }
+
     function bindTouch() {
         if (!canvas) return;
         var pid = null;
@@ -6130,6 +6197,7 @@
 
         bindInput();
         bindTouch();
+        bindCameraDrag();
         resizeObs = new ResizeObserver(resize);
         resizeObs.observe(container);
         lastFrame = performance.now();
@@ -6177,6 +6245,10 @@
         starting = false;
         paused = false;
         garage = false;
+        camDragActive = false;
+        camDragPointer = null;
+        camYaw = 0; camYawTarget = 0; camPitch = 0; camPitchTarget = 0;
+        garageOrbitAngle = 0; garageOrbitHold = 0;
         if (raf) { cancelAnimationFrame(raf); raf = 0; }
         if (engine) {
             try { engine.stopRenderLoop(); } catch (e) {}
@@ -6547,6 +6619,9 @@
         if (garage) {
             paused = false;
             resetClock = 0;
+            garageOrbitAngle = 0;
+            garageOrbitHold = 0;
+            camYaw = 0; camYawTarget = 0; camPitch = 0; camPitchTarget = 0;
             if (chassis) resetCar(true, true);
             if (!realCarRoot && !realCarLoading) loadRealCarModel();
         }
