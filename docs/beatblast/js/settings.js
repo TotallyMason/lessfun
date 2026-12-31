@@ -5,7 +5,7 @@ const DEFAULTS = {
   musicVol: 0.9,
   sfxVol: 0.8,
   hitSounds: true,   // little chime on each hit
-  speed: 'normal',   // note speed: slow | normal | fast
+  speed: 'fast',     // note speed: slow | normal | fast
   delayMs: 0,        // extra sound delay (Bluetooth speakers/headphones)
   noFail: true,      // missing notes never ends the song
 };
