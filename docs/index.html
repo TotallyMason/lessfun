@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.986" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.986" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.986" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.987" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.987" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.987" as="script" data-lessfun-app>
     <script>
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') document.documentElement.classList.add('is-cursed'); } catch (e) {}
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') { document.title = ''; var _fl = document.querySelectorAll('link[rel*="icon"]'); for (var _i = 0; _i < _fl.length; _i++) { if (_fl[_i].parentNode) _fl[_i].parentNode.removeChild(_fl[_i]); } } } catch (e) {}
@@ -1016,7 +1016,7 @@
             <div class="debug-panel" id="debugPanel-shorts" style="display:none;">
                 <div class="debug-section">
                     <h3>Upload a Short</h3>
-                    <p>Vertical videos up to 50 MB. A Short shows in the Shorts tab for every player once uploaded.</p>
+                    <p>Vertical videos up to 50 MB. QuickTime (.mov) movies are converted to MP4 automatically. A Short shows in the Shorts tab for every player once uploaded.</p>
                     <div class="debug-grant-form shorts-owner-form">
                         <label class="debug-grant-field debug-grant-wide">
                             <span>Title</span>
@@ -1028,7 +1028,7 @@
                         </label>
                         <label class="debug-grant-field debug-grant-wide">
                             <span>Video file</span>
-                            <input type="file" id="shortUploadFile" accept="video/mp4,video/webm,video/quicktime,video/*">
+                            <input type="file" id="shortUploadFile" accept="video/mp4,video/webm,video/quicktime,video/*,.mov,.qt,.m4v">
                         </label>
                         <button type="button" class="debug-tool-btn" id="shortUploadBtn">Upload Short</button>
                         <div id="shortUploadStatus" class="shorts-owner-status" role="status"></div>
@@ -2385,11 +2385,11 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.986"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.986" data-lessfun-app></script>
-    <script src="shorts.js?v=LessFun-Public-Beta-27.3.986" defer></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.987"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.987" data-lessfun-app></script>
+    <script src="shorts.js?v=LessFun-Public-Beta-27.3.987" defer></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.986" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.987" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {

@@ -43,6 +43,12 @@
     n = Number(n) || 0;
     return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB';
   }
+  function isQuickTimeFile(file) {
+    if (!file) return false;
+    var name = String(file.name || '').toLowerCase();
+    var type = String(file.type || '').toLowerCase();
+    return type === 'video/quicktime' || /\.(mov|qt)$/.test(name);
+  }
   function fmtDuration(sec) {
     sec = Math.max(0, Math.round(Number(sec) || 0));
     return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
@@ -517,14 +523,131 @@
     });
   }
 
+  function mediaRecorderTarget() {
+    if (typeof MediaRecorder === 'undefined') return null;
+    var types = [
+      'video/mp4;codecs=avc1.640028,mp4a.40.2',
+      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+      'video/mp4',
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm'
+    ];
+    for (var i = 0; i < types.length; i++) {
+      var supported = false;
+      try { supported = MediaRecorder.isTypeSupported(types[i]); } catch (e) { supported = false; }
+      if (supported) {
+        return {
+          mime: types[i],
+          type: types[i].split(';')[0],
+          ext: types[i].indexOf('video/mp4') === 0 ? 'mp4' : 'webm'
+        };
+      }
+    }
+    return null;
+  }
+
+  function convertQuickTime(file, onProgress) {
+    return new Promise(function (resolve, reject) {
+      if (typeof MediaRecorder === 'undefined') { reject(new Error('Video conversion is not supported in this browser')); return; }
+      var target = mediaRecorderTarget();
+      if (!target) { reject(new Error('This browser cannot record video')); return; }
+      var url = URL.createObjectURL(file);
+      var video = document.createElement('video');
+      video.preload = 'auto';
+      video.muted = true;
+      video.setAttribute('playsinline', '');
+      video.setAttribute('muted', '');
+      video.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none;';
+      document.body.appendChild(video);
+      var stream = null;
+      var recorder = null;
+      var chunks = [];
+      var timer = 0;
+      var done = false;
+      function stopTracks() {
+        try { if (recorder && recorder.state !== 'inactive') recorder.stop(); } catch (e) {}
+        try { video.pause(); } catch (e) {}
+        try { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+      }
+      function removeEl() {
+        try { video.removeAttribute('src'); video.load(); } catch (e) {}
+        if (video.parentNode) video.parentNode.removeChild(video);
+        URL.revokeObjectURL(url);
+      }
+      function fail(message, cannotRead) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        stopTracks();
+        removeEl();
+        var err = new Error(message || 'QuickTime conversion failed');
+        if (cannotRead) err.cannotRead = true;
+        reject(err);
+      }
+      timer = setTimeout(function () { fail('QuickTime conversion timed out'); }, 30000);
+      video.onerror = function () { fail('This browser cannot read that QuickTime movie', true); };
+      video.onloadedmetadata = function () {
+        if (done) return;
+        var duration = isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+        clearTimeout(timer);
+        timer = setTimeout(function () { fail('QuickTime conversion timed out'); }, Math.max(45000, duration * 4000 + 30000));
+        try {
+          stream = video.captureStream ? video.captureStream() : (video.mozCaptureStream ? video.mozCaptureStream() : null);
+          if (!stream) throw new Error('Video capture is not supported in this browser');
+          var opts = { mimeType: target.mime };
+          try {
+            var pixels = (video.videoWidth || 1080) * (video.videoHeight || 1920);
+            opts.videoBitsPerSecond = Math.max(2500000, Math.min(12000000, Math.round(pixels * 0.09)));
+            opts.audioBitsPerSecond = 128000;
+            recorder = new MediaRecorder(stream, opts);
+          } catch (optErr) {
+            recorder = new MediaRecorder(stream, { mimeType: target.mime });
+          }
+          recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+          recorder.onerror = function () { fail('QuickTime conversion failed'); };
+          recorder.onstop = function () {
+            if (done) return;
+            if (!chunks.length) { fail('QuickTime conversion produced no video'); return; }
+            done = true;
+            clearTimeout(timer);
+            var blob = new Blob(chunks, { type: target.type });
+            try { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+            try { video.pause(); } catch (e) {}
+            if (video.parentNode) video.parentNode.removeChild(video);
+            URL.revokeObjectURL(url);
+            if (onProgress) onProgress(1);
+            resolve({ blob: blob, ext: target.ext, type: target.type, duration: duration });
+          };
+          video.ontimeupdate = function () {
+            if (onProgress && duration > 0) onProgress(Math.max(0, Math.min(0.99, video.currentTime / duration)));
+          };
+          video.onended = function () {
+            clearTimeout(timer);
+            if (recorder && recorder.state !== 'inactive') {
+              try { recorder.stop(); } catch (e) { fail('QuickTime conversion failed'); }
+            }
+          };
+          recorder.start(250);
+          var p = video.play();
+          if (p && p.catch) p.catch(function () { fail('Could not play the QuickTime movie for conversion'); });
+        } catch (e) {
+          fail((e && e.message) || 'QuickTime conversion failed');
+        }
+      };
+      video.src = url;
+    });
+  }
+
   function renderOwnerPreview() {
     var preview = el('shortUploadPreview');
     if (!preview) return;
     if (!state.pendingFile) { preview.innerHTML = ''; return; }
     if (!state.pendingMeta) { preview.innerHTML = '<span class="shorts-owner-loading">Reading video…</span>'; return; }
+    var extra = isQuickTimeFile(state.pendingFile) ? ' · QuickTime (converts to MP4 on upload)' : '';
     preview.innerHTML =
       '<video class="shorts-owner-preview-video" src="' + attr(state.pendingMeta.objectUrl) + '" controls muted playsinline></video>' +
-      '<div class="shorts-owner-filemeta">' + esc(state.pendingFile.name) + ' · ' + esc(fmtSize(state.pendingFile.size)) + ' · ' + esc(fmtDuration(state.pendingMeta.duration)) + '</div>';
+      '<div class="shorts-owner-filemeta">' + esc(state.pendingFile.name) + ' · ' + esc(fmtSize(state.pendingFile.size)) + ' · ' + esc(fmtDuration(state.pendingMeta.duration)) + esc(extra) + '</div>';
   }
 
   async function uploadShort() {
@@ -550,14 +673,40 @@
         renderOwnerPreview();
       }
       var ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
+      var uploadBlob = file;
+      var uploadType = file.type || ('video/' + ext);
+      var uploadExt = ext;
+      if (isQuickTimeFile(file)) {
+        try {
+          setOwnerStatus('Converting QuickTime movie…', false);
+          var converted = await convertQuickTime(file, function (pct) {
+            setOwnerStatus('Converting QuickTime movie… ' + Math.round(pct * 100) + '% (plays through once)', false);
+          });
+          if (converted.blob.size > MAX_BYTES) {
+            throw new Error('Converted video is ' + fmtSize(converted.blob.size) + '. The limit is 50 MB.');
+          }
+          uploadBlob = converted.blob;
+          uploadType = converted.type;
+          uploadExt = converted.ext;
+        } catch (convErr) {
+          if (convErr && convErr.cannotRead) {
+            throw new Error('This browser could not read that QuickTime movie. Try exporting it as MP4.');
+          }
+          if (convErr && /limit is 50 MB/.test(convErr.message || '')) throw convErr;
+          setOwnerStatus('Could not convert this QuickTime movie; uploading the original file…', false);
+          uploadBlob = file;
+          uploadType = file.type || 'video/quicktime';
+          uploadExt = ext;
+        }
+      }
       var id = 'short-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
-      var videoPath = id + '.' + ext;
+      var videoPath = id + '.' + uploadExt;
       var headers = tokenNow() ? { 'x-lessfun-token': tokenNow() } : {};
-      setOwnerStatus('Uploading video…', false);
-      var up = await client.storage.from('shorts').upload(videoPath, file, {
+      setOwnerStatus('Uploading ' + uploadExt.toUpperCase() + ' video…', false);
+      var up = await client.storage.from('shorts').upload(videoPath, uploadBlob, {
         cacheControl: '31536000',
         upsert: false,
-        contentType: file.type || ('video/' + ext),
+        contentType: uploadType,
         headers: headers
       });
       if (up && up.error) throw new Error(up.error.message || 'Video upload failed');
@@ -692,7 +841,7 @@
         if (state.pendingFile === fileInput.files[0]) renderOwnerPreview();
       } catch (e) {
         var preview = el('shortUploadPreview');
-        if (preview) preview.innerHTML = '<span class="shorts-owner-loading is-error">Could not read that video. Try an MP4 file.</span>';
+        if (preview) preview.innerHTML = '<span class="shorts-owner-loading is-error">Could not read that video. Try an MP4 or QuickTime (.mov) file.</span>';
       }
     });
     var btn = el('shortUploadBtn');
