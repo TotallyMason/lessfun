@@ -2101,7 +2101,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.1002'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.1003'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -2115,7 +2115,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.1002'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.1003'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -2197,7 +2197,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.1002').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.1003').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -2205,7 +2205,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.1002').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.1003').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -2215,7 +2215,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.1002').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.1003').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -2223,7 +2223,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.1002').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.1003').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -2231,7 +2231,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.1002').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.1003').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -2240,7 +2240,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.1002').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.1003').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -2248,7 +2248,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.1002').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.1003').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -2257,7 +2257,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.1002').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.1003').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -26121,7 +26121,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.1002";
+const APP_VERSION = "LessFun Public Beta 27.3.1003";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -29563,29 +29563,104 @@ document.addEventListener('DOMContentLoaded', initThemeMode);
 if (document.readyState !== 'loading') initThemeMode();
 
 /* ============================================================
-   Nostalgia Mode: restores the December 1 LessFun version
+   Nostalgia Mode: choose any historical LessFun date
    ============================================================ */
-function injectNostalgiaSettings(doc) {
-    if (!doc || doc.getElementById('nostalgiaCurrentToggle')) return;
-    var group = doc.querySelector('#settingsView .settings-section .settings-group');
-    if (!group) return;
-    var row = doc.createElement('div');
-    row.className = 'settings-item';
-    row.innerHTML = '<div><h3>Nostalgia Mode</h3><p>Showing the December 1 version. Turn off to return to the current site.</p></div><label class="toggle"><input type="checkbox" id="nostalgiaCurrentToggle" checked aria-label="Nostalgia Mode"><span class="toggle-slider"></span></label>';
-    var firstItem = group.querySelector('.settings-item');
-    if (firstItem) group.insertBefore(row, firstItem); else group.appendChild(row);
-    var input = row.querySelector('input');
-    input.addEventListener('change', function () {
-        if (!input.checked) {
-            try { setNostalgiaMode(false); } catch (e) {}
-            showView('settings');
-        }
-    });
+var NOSTALGIA_DEFAULT_DATE = '2026-12-01';
+var NOSTALGIA_MIN_DATE = '2026-11-02';
+var NOSTALGIA_MAX_DATE = '2026-12-29';
+var NOSTALGIA_FIRST_COMMIT = '7b91811b572d24b765fe3424f07ff92d3c72671a';
+var NOSTALGIA_DEC1_COMMIT = '968b14d604ae5931fc6c3d638565f63c591f738b';
+var NOSTALGIA_COMMITS = {
+    '2026-11-02': '7b91811b572d24b765fe3424f07ff92d3c72671a',
+    '2026-11-03': '380a4a354cb446399345e500c70feacbdcbd97b6',
+    '2026-11-04': 'a279b64c901a4a7d333204ada764c504ef1ed993',
+    '2026-11-05': 'a6a78a1a5ba0946814c457f6740dff64c6bbe6a8',
+    '2026-11-06': '874066c5abdb9460657b43ae198b70bc2a1b1e7a',
+    '2026-11-07': '2ea294424418acff385dab679afae247d2c22355',
+    '2026-11-08': '13ef13c22e10036e818933eb7b3063c1489ad383',
+    '2026-11-09': '94cf32ae16d94cf272b75288fe5c09195da0aee8',
+    '2026-11-10': '1309ff4f69945522f81e675e8a6f7b4907c1f40a',
+    '2026-11-11': '2f122033aa7eb6b7201388e1e3d16bad8347df64',
+    '2026-11-12': 'c52be40e147f0f0ad03cbd3c1563df848c695aa6',
+    '2026-11-13': 'd81813dab89d60a79771736c103b2c8b17560903',
+    '2026-11-15': '968b14d604ae5931fc6c3d638565f63c591f738b',
+    '2026-12-02': '29044f788876c96b6f1f42351707ee245ee31927',
+    '2026-12-03': 'dc27b13693fd542613097610540ff3d41bd66585',
+    '2026-12-04': '74fab4a1a8863c2771aa2a33cf85417c55883520',
+    '2026-12-05': '5a9fbafc7f2562d74ef416ebead612b332a0b760',
+    '2026-12-06': '4e907eca8e28ffed10c68963925982fb647fd77a',
+    '2026-12-07': '48e47784ff558c7afdfad7dae990d9e32978ecca',
+    '2026-12-08': '2dc517186f685f90926816d4ced2bd6a5c32afb5',
+    '2026-12-09': 'cbb0defae9f46791b6797c797c8f63766735db54',
+    '2026-12-10': '22c563cb09ed87187f6fa518dc3d76fc833c67d5',
+    '2026-12-11': '9b1551c8abcf2d0f8cf26a2424e62a231d1c7f49',
+    '2026-12-12': '2ed55865e3d8cf6fb4a57a2fa5bbff6d334c3696',
+    '2026-12-13': 'd281c77b95b45ac17c4c1dbbdfb97a252f0d8f8e',
+    '2026-12-14': 'e040656a219dfa3cb38a371b97e26cb2a3137d9d',
+    '2026-12-15': '811702ef0e98988781a931aaccc5196e2037d5bd',
+    '2026-12-16': '8900e82ec4852e6f4d9f6bd3a3ac8ab619483edc',
+    '2026-12-17': '42ce6e116b13dedffa68b4f259a4dc54db40794f',
+    '2026-12-18': 'dd613f987018d5721064013d50e4048522943498',
+    '2026-12-19': '5e1590507cefe63f83b631ef06e93ede28ba2b3d',
+    '2026-12-20': '04c2de9b9cce8a018c8da79958de40425e00fefc',
+    '2026-12-21': 'f1f4591f713445389e3057e5522e179ec95d1e9f',
+    '2026-12-22': '82751eaf41419b7c7a8142c51e63831c6ac17087',
+    '2026-12-23': '95997acbc62add23fa4175354bcf40b319792c9f',
+    '2026-12-24': '35f380b5ec79a18f59ccaabefbbaaf6bd7336ad0',
+    '2026-12-25': 'c2339e58e5105296335abee2b74c746260480dad',
+    '2026-12-26': '669c42370cd40eac713902ab0e6f9b0bc9ad87a0',
+    '2026-12-27': '0a255ab5feb57c318484f8ff2798daa65211b824',
+    '2026-12-28': 'ed946aaa351909843807cc91102b710ebe6d1707',
+    '2026-12-29': '83531def9c6694ac3a6ca5ed6a8e22fef70e30ea'
+};
+var nostalgiaLoadSeq = 0;
+var nostalgiaHtmlCache = {};
+
+function nostalgiaValidDate(date) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= NOSTALGIA_MIN_DATE && date <= NOSTALGIA_MAX_DATE;
 }
 
-function mountNostalgiaFrame() {
+function getNostalgiaDate() {
+    try {
+        var date = localStorage.getItem('lessfun_nostalgia_date');
+        if (nostalgiaValidDate(date)) return date;
+    } catch (e) {}
+    return NOSTALGIA_DEFAULT_DATE;
+}
+
+function resolveNostalgiaCommit(date) {
+    var chosen = NOSTALGIA_FIRST_COMMIT;
+    var dates = Object.keys(NOSTALGIA_COMMITS).sort();
+    for (var i = 0; i < dates.length; i++) {
+        if (dates[i] <= date) chosen = NOSTALGIA_COMMITS[dates[i]];
+    }
+    return chosen;
+}
+
+function setNostalgiaLoading(show, text) {
+    var el = document.getElementById('nostalgiaLoading');
+    if (!el) return;
+    el.classList.toggle('is-visible', !!show);
+    var label = document.getElementById('nostalgiaLoadingText');
+    if (label && text) label.textContent = text;
+}
+
+function syncNostalgiaUI() {
+    var date = getNostalgiaDate();
+    var on = document.documentElement.classList.contains('is-nostalgia');
+    var select = document.getElementById('nostalgiaDateInput');
+    if (select) select.value = date;
+    var overlayDate = document.getElementById('nostalgiaOverlayDate');
+    if (overlayDate) overlayDate.value = date;
+    var toggle = document.getElementById('nostalgiaToggle');
+    if (toggle) toggle.checked = on;
+    var overlayToggle = document.getElementById('nostalgiaOverlayToggle');
+    if (overlayToggle) overlayToggle.checked = on;
+}
+
+function ensureNostalgiaShell() {
     var viewEl = document.getElementById('gamesView');
-    if (!viewEl) return;
+    if (!viewEl) return null;
     var host = document.getElementById('nostalgiaHome');
     if (!host) {
         host = document.createElement('div');
@@ -29593,32 +29668,111 @@ function mountNostalgiaFrame() {
         host.className = 'nostalgia-shell';
         viewEl.appendChild(host);
     }
-    if (host.querySelector('iframe')) return;
-    var frame = document.createElement('iframe');
-    frame.className = 'nf-frame';
-    frame.src = 'nostalgia/index.html?v=' + encodeURIComponent(APP_VERSION);
-    frame.title = 'LessFun — December 1 version';
-    frame.setAttribute('loading', 'eager');
-    frame.addEventListener('load', function () {
-        try { injectNostalgiaSettings(frame.contentDocument); } catch (e) {}
+    if (!host.querySelector('.nf-frame')) {
+        host.innerHTML =
+            '<iframe class="nf-frame" title="LessFun historical version" loading="eager"></iframe>' +
+            '<div class="nostalgia-loading" id="nostalgiaLoading"><span id="nostalgiaLoadingText">Loading version…</span></div>' +
+            '<div class="nostalgia-exit" id="nostalgiaExit">' +
+                '<label class="nostalgia-exit-date"><span>Nostalgia</span>' +
+                    '<input type="date" id="nostalgiaOverlayDate" min="' + NOSTALGIA_MIN_DATE + '" max="' + NOSTALGIA_MAX_DATE + '" aria-label="Nostalgia date">' +
+                '</label>' +
+                '<label class="nostalgia-exit-toggle" title="Turn off Nostalgia Mode to return to current LessFun">' +
+                    '<input type="checkbox" id="nostalgiaOverlayToggle" checked aria-label="Nostalgia Mode — turn off to return to current LessFun">' +
+                    '<span class="nostalgia-exit-slider" aria-hidden="true"></span>' +
+                '</label>' +
+            '</div>';
+        var overlayDate = host.querySelector('#nostalgiaOverlayDate');
+        overlayDate.addEventListener('change', function () { setNostalgiaDate(overlayDate.value); });
+        var overlayToggle = host.querySelector('#nostalgiaOverlayToggle');
+        overlayToggle.addEventListener('change', function () {
+            if (!overlayToggle.checked) {
+                setNostalgiaMode(false);
+                showView('games');
+            }
+        });
+    }
+    return host;
+}
+
+function loadNostalgiaVersion(date) {
+    var host = ensureNostalgiaShell();
+    if (!host) return;
+    var frame = host.querySelector('.nf-frame');
+    var commit = resolveNostalgiaCommit(date);
+    if (frame.dataset.loadedCommit === commit) return;
+    var seq = ++nostalgiaLoadSeq;
+    frame.dataset.loadedCommit = commit;
+    var pretty = date;
+    try { pretty = new Date(date + 'T00:00:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }); } catch (e) {}
+    setNostalgiaLoading(true, 'Loading ' + pretty + '…');
+    function done() {
+        if (seq !== nostalgiaLoadSeq) return;
+        setNostalgiaLoading(false);
+    }
+    if (commit === NOSTALGIA_FIRST_COMMIT) {
+        frame.removeAttribute('srcdoc');
+        frame.onload = done;
+        frame.src = 'nostalgia/first/index.html?v=' + encodeURIComponent(APP_VERSION);
+        return;
+    }
+    if (commit === NOSTALGIA_DEC1_COMMIT) {
+        frame.removeAttribute('srcdoc');
+        frame.onload = done;
+        frame.src = 'nostalgia/index.html?v=' + encodeURIComponent(APP_VERSION);
+        return;
+    }
+    function applyHtml(doc) {
+        if (seq !== nostalgiaLoadSeq) return;
+        frame.removeAttribute('src');
+        frame.onload = done;
+        frame.srcdoc = doc;
+    }
+    if (nostalgiaHtmlCache[commit]) {
+        applyHtml(nostalgiaHtmlCache[commit]);
+        return;
+    }
+    var base = 'https://cdn.jsdelivr.net/gh/TotallyMason/lessfun@' + commit + '/docs/';
+    fetch(base + 'index.html').then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+    }).then(function (html) {
+        if (seq !== nostalgiaLoadSeq) return;
+        var doc = html.replace(/<head([^>]*)>/i, '<head$1><base href="' + base + '">');
+        nostalgiaHtmlCache[commit] = doc;
+        applyHtml(doc);
+    }).catch(function () {
+        if (seq !== nostalgiaLoadSeq) return;
+        frame.dataset.loadedCommit = NOSTALGIA_DEC1_COMMIT;
+        frame.removeAttribute('srcdoc');
+        frame.onload = done;
+        frame.src = 'nostalgia/index.html?v=' + encodeURIComponent(APP_VERSION);
     });
-    host.innerHTML = '';
-    host.appendChild(frame);
+}
+
+function setNostalgiaDate(date) {
+    if (!nostalgiaValidDate(date)) return;
+    try { localStorage.setItem('lessfun_nostalgia_date', date); } catch (e) {}
+    syncNostalgiaUI();
+    if (document.documentElement.classList.contains('is-nostalgia') && currentView === 'games') {
+        loadNostalgiaVersion(date);
+    }
 }
 
 function syncNostalgiaHome() {
     var on = document.documentElement.classList.contains('is-nostalgia');
     var home = on && currentView === 'games';
     document.documentElement.classList.toggle('is-nostalgia-home', home);
-    if (home) mountNostalgiaFrame();
+    if (home) {
+        ensureNostalgiaShell();
+        loadNostalgiaVersion(getNostalgiaDate());
+    }
+    syncNostalgiaUI();
 }
 
 function applyNostalgiaMode() {
     var on = false;
     try { on = localStorage.getItem('lessfun_nostalgia') === '1'; } catch (e) {}
     document.documentElement.classList.toggle('is-nostalgia', on);
-    var toggle = document.getElementById('nostalgiaToggle');
-    if (toggle) toggle.checked = on;
     syncNostalgiaHome();
 }
 
@@ -29627,6 +29781,7 @@ function setNostalgiaMode(on) {
     try { localStorage.setItem('lessfun_nostalgia', on ? '1' : '0'); } catch (e) {}
     applyNostalgiaMode();
     setThemeMode('dark');
+    if (on && currentView !== 'games') showView('games');
 }
 
 function initNostalgiaMode() {

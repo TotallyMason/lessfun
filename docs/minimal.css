@@ -8207,3 +8207,114 @@ html.is-paper.is-nostalgia.is-nostalgia-home #nostalgiaHome .nf-frame {
     border: 0;
     background: #06040a;
 }
+
+/* Nostalgia Mode — date picker and always-visible return toggle */
+html.is-paper.is-nostalgia #settingsView input[type="date"].settings-select {
+    min-width: 158px;
+    color-scheme: dark;
+    font-family: var(--arc-sans) !important;
+}
+
+html.is-paper .nostalgia-loading {
+    position: fixed;
+    inset: 0;
+    z-index: 100005;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(6, 4, 10, .74);
+    color: rgba(248, 246, 255, .92);
+    font: 600 14px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+html.is-paper .nostalgia-loading.is-visible { display: flex; }
+
+html.is-paper .nostalgia-exit {
+    position: fixed;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    z-index: 100010;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px 7px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .16);
+    background: rgba(12, 10, 18, .86);
+    color: rgba(248, 246, 255, .94);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .12);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    font: 600 12px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+}
+html.is-paper .nostalgia-exit-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+html.is-paper .nostalgia-exit-date input[type="date"] {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .08);
+    color: #fff;
+    padding: 5px 9px;
+    font: inherit;
+    color-scheme: dark;
+    outline: none;
+}
+html.is-paper .nostalgia-exit-date input[type="date"]:focus-visible {
+    border-color: #ff7ad9;
+    box-shadow: 0 0 0 2px rgba(255, 122, 217, .25);
+}
+html.is-paper .nostalgia-exit-toggle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+}
+html.is-paper .nostalgia-exit-toggle input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+}
+html.is-paper .nostalgia-exit-slider {
+    position: relative;
+    display: block;
+    width: 36px;
+    height: 21px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .16);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35);
+    transition: background .18s ease;
+}
+html.is-paper .nostalgia-exit-slider::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .3);
+    transition: transform .18s ease;
+}
+html.is-paper .nostalgia-exit-toggle input:checked + .nostalgia-exit-slider {
+    background: linear-gradient(90deg, #9b5bff 0%, #ff4d9d 100%);
+}
+html.is-paper .nostalgia-exit-toggle input:checked + .nostalgia-exit-slider::after {
+    transform: translateX(15px);
+}
+html.is-paper .nostalgia-exit-toggle input:focus-visible + .nostalgia-exit-slider {
+    outline: 2px solid #ff7ad9;
+    outline-offset: 2px;
+}
+@media (max-width: 420px) {
+    html.is-paper .nostalgia-exit { gap: 6px; padding-left: 10px; font-size: 11px; }
+    html.is-paper .nostalgia-exit-date span { display: none; }
+}

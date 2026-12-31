@@ -78,9 +78,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.1002" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.1002" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.1002" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.1003" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.1003" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.1003" as="script" data-lessfun-app>
     <script>
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') document.documentElement.classList.add('is-cursed'); } catch (e) {}
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') { document.title = ''; var _fl = document.querySelectorAll('link[rel*="icon"]'); for (var _i = 0; _i < _fl.length; _i++) { if (_fl[_i].parentNode) _fl[_i].parentNode.removeChild(_fl[_i]); } } } catch (e) {}
@@ -1177,12 +1177,19 @@
                     <div class="settings-item">
                         <div>
                             <h3>Nostalgia Mode</h3>
-                            <p>Switch LessFun back to the December 1 look</p>
+                            <p>Switch LessFun back to an older version</p>
                         </div>
                         <label class="toggle">
                             <input type="checkbox" id="nostalgiaToggle" onchange="setNostalgiaMode(this.checked)" aria-label="Nostalgia Mode">
                             <span class="toggle-slider"></span>
                         </label>
+                    </div>
+                    <div class="settings-item">
+                        <div>
+                            <h3>Nostalgia Date</h3>
+                            <p>Pick the date of the version to show (Nov 2 – Dec 29, 2026)</p>
+                        </div>
+                        <input type="date" id="nostalgiaDateInput" class="settings-select" min="2026-11-02" max="2026-12-29" value="2026-12-01" onchange="setNostalgiaDate(this.value)" aria-label="Nostalgia date">
                     </div>
                     <div class="settings-item">
                         <div>
@@ -2332,10 +2339,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.1002"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.1002" data-lessfun-app></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.1003"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.1003" data-lessfun-app></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.1002" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.1003" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {
