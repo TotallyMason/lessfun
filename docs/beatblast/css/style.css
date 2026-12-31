@@ -680,3 +680,232 @@ body.party .bulb { animation-duration: 0.3s; }
 @media (prefers-reduced-motion: reduce) {
   .spot, .sign, .pulse { animation: none !important; }
 }
+
+/* ------------------------------------------------------------ HMCS-style neon stage */
+
+body {
+  background:
+    radial-gradient(circle at 12% 20%, rgba(47, 139, 255, 0.5), transparent 36%),
+    radial-gradient(circle at 88% 18%, rgba(255, 60, 172, 0.5), transparent 36%),
+    radial-gradient(ellipse 90% 55% at 50% 108%, rgba(185, 103, 255, 0.5), transparent 65%),
+    radial-gradient(ellipse 120% 80% at 50% -10%, #3a0f7a 0%, #1d0745 45%, #0c0320 85%);
+  background-color: #12042a;
+}
+
+#stage::before {
+  content: '';
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 24%;
+  height: 36%;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0) 0 16px, rgba(255, 255, 255, 0.16) 16px 22px, rgba(255, 255, 255, 0) 22px 40px),
+    linear-gradient(90deg, rgba(45, 226, 230, 0.35), rgba(255, 60, 172, 0.35), rgba(185, 103, 255, 0.35));
+  filter: blur(2px);
+  opacity: 0.55;
+  transform: perspective(600px) rotateX(52deg);
+}
+
+#stage::after {
+  content: '';
+  position: absolute;
+  inset: -20% 0;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.9) 1.5px, transparent 2px),
+    radial-gradient(circle, rgba(45, 226, 230, 0.9) 1.5px, transparent 2px),
+    radial-gradient(circle, rgba(255, 79, 163, 0.9) 1.5px, transparent 2px),
+    radial-gradient(circle, rgba(255, 210, 63, 0.9) 1.5px, transparent 2px);
+  background-size: 190px 230px, 260px 290px, 310px 330px, 230px 270px;
+  background-position: 10px 20px, 80px 90px, 140px 40px, 40px 160px;
+  opacity: 0.45;
+  animation: confettiDrift 18s linear infinite;
+}
+@keyframes confettiDrift {
+  to { background-position: 10px 250px, 80px 380px, 140px 370px, 40px 430px; }
+}
+
+@media (orientation: landscape) {
+  main {
+    box-shadow: 0 0 0 3px rgba(45, 226, 230, 0.5), 0 0 70px rgba(185, 103, 255, 0.6);
+  }
+}
+
+/* HUD: score rank gauge, life bar, song info */
+#screen-game .hud {
+  top: 0;
+  padding: max(10px, env(safe-area-inset-top)) 14px 0;
+  align-items: flex-start;
+  gap: 8px;
+}
+.hud-left { flex-direction: row; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; }
+.rank-badge {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--display);
+  font-size: 27px;
+  color: #0a0520;
+  background: conic-gradient(from 210deg, #2de2e6, #8affc1, #2de2e6);
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 18px rgba(45, 226, 230, 0.8), inset 0 0 10px rgba(255, 255, 255, 0.5);
+  transition: transform 0.2s;
+}
+.rank-badge[data-rank="B"] { background: conic-gradient(from 210deg, #3ddc84, #b6ff5c, #3ddc84); box-shadow: 0 0 18px rgba(61, 220, 132, 0.85); }
+.rank-badge[data-rank="A"] { background: conic-gradient(from 210deg, #ffd23f, #ff9f1c, #ffd23f); box-shadow: 0 0 20px rgba(255, 210, 63, 0.9); }
+.rank-badge[data-rank="S"] {
+  background: conic-gradient(from 210deg, #ff4fa3, #ffd23f, #2de2e6, #b967ff, #ff4fa3);
+  color: #fff;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 26px rgba(255, 79, 163, 0.95);
+  transform: scale(1.08);
+}
+.score-cluster { display: flex; flex-direction: column; gap: 2px; flex: 1 1 0; min-width: 0; max-width: 210px; }
+.rank-meter {
+  position: relative;
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(10, 4, 28, 0.72);
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+.rank-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2de2e6, #8affc1 55%, #ffd23f 80%, #ff4fa3);
+  box-shadow: 0 0 12px rgba(45, 226, 230, 0.8);
+  transition: width 0.25s ease-out;
+}
+.rank-marks { position: absolute; inset: 0; display: flex; justify-content: space-between; padding: 0 9px; align-items: center; pointer-events: none; }
+.rank-marks span { font: 800 9px var(--body); color: #fff; text-shadow: 0 1px 2px #000; }
+.score-row { display: flex; align-items: baseline; gap: 8px; }
+.score-row .sb-label { font: 700 11px var(--body); letter-spacing: 2px; color: rgba(255, 255, 255, 0.82); }
+.sb-delta { font: 700 13px var(--body); color: #8affc1; opacity: 0; }
+.sb-delta.pop { animation: deltaPop 0.55s ease-out; }
+@keyframes deltaPop {
+  0% { opacity: 0; transform: translateY(6px); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+.hud .sb-digits {
+  font-family: var(--display);
+  font-size: clamp(22px, 6.2cqw, 34px);
+  line-height: 1;
+  color: #fff;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 0 rgba(45, 226, 230, 0.7), 0 0 16px rgba(45, 226, 230, 0.65);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-right { display: flex; align-items: flex-start; gap: 8px; flex: none; }
+.life-box {
+  width: min(31cqw, 170px);
+  padding: 5px 10px 7px;
+  border-radius: 14px;
+  background: rgba(10, 4, 28, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.life-top { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.life-heart { color: #6dffa8; font-size: 16px; filter: drop-shadow(0 0 6px rgba(109, 255, 168, 0.9)); }
+.life-label { font: 800 11px var(--body); letter-spacing: 2px; color: #fff; flex: 1; }
+.life-num { font-family: var(--display); font-size: 15px; color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); font-variant-numeric: tabular-nums; }
+.life-bar { height: 12px; border-radius: 999px; background: rgba(0, 0, 0, 0.5); overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.12); }
+.life-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2de2e6, #6dffa8 60%, #c8ff7a);
+  box-shadow: 0 0 12px rgba(109, 255, 168, 0.75);
+  transition: width 0.25s;
+}
+.life-box.hurt { animation: shake 0.4s; }
+.life-box.hurt .life-fill { background: linear-gradient(90deg, #ff4d6d, #ff9f1c); }
+.life-box.gain .life-fill { animation: boom 0.6s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.pause-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: #2a0752;
+  font-size: 15px;
+  border: 2px solid #fff;
+  box-shadow: 0 0 16px rgba(255, 255, 255, 0.55);
+}
+
+.hud-sub {
+  position: absolute;
+  top: calc(max(10px, env(safe-area-inset-top)) + 76px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(86cqw, 420px);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  pointer-events: none;
+}
+.hud-sub .hud-title { font: 600 12px var(--body); letter-spacing: 0.5px; opacity: 0.9; }
+
+/* combo: big outlined number on the right, like the stage shows */
+.combo {
+  top: 25%;
+  left: auto;
+  right: 4%;
+  transform: none;
+  text-align: right;
+  opacity: 0;
+}
+.combo.show { opacity: 1; }
+.combo-lbl {
+  font-family: var(--display);
+  font-size: clamp(13px, 3.4cqw, 18px);
+  letter-spacing: 3px;
+  color: #fff;
+  text-shadow: 0 0 10px #ff4fa3, 0 0 22px #ff4fa3;
+}
+.combo-num {
+  font-family: var(--display);
+  font-style: italic;
+  font-size: clamp(62px, 17cqw, 126px);
+  line-height: 0.95;
+  color: #fff;
+  -webkit-text-stroke: 2px #2de2e6;
+  paint-order: stroke fill;
+  text-shadow: 0 4px 0 #7a1cff, 0 0 26px rgba(45, 226, 230, 0.9), 0 0 50px rgba(255, 79, 163, 0.7);
+}
+.mult {
+  font-family: var(--display);
+  font-size: 20px;
+  color: #1a0533;
+  background: var(--gold);
+  border-radius: 999px;
+  padding: 0 12px;
+  display: inline-block;
+  margin-top: 4px;
+  box-shadow: 0 0 20px rgba(255, 210, 63, 0.8);
+}
+.combo[data-level="2"] .combo-num { -webkit-text-stroke-color: #3ddc84; text-shadow: 0 4px 0 #0f5a2e, 0 0 28px rgba(61, 220, 132, 0.9); }
+.combo[data-level="3"] .combo-num { -webkit-text-stroke-color: #ffd23f; text-shadow: 0 4px 0 #b86e00, 0 0 30px rgba(255, 210, 63, 0.95); }
+.combo[data-level="4"] .combo-num { -webkit-text-stroke-color: #ff4fa3; text-shadow: 0 4px 0 #8a0f4a, 0 0 34px rgba(255, 79, 163, 1), 0 0 60px rgba(255, 210, 63, 0.9); animation: fire 0.4s ease-in-out infinite alternate; }
+
+/* judgment text: italic neon pop */
+.rating {
+  font-family: var(--display);
+  font-style: italic;
+  font-size: clamp(34px, 9.5cqw, 64px);
+  letter-spacing: 1px;
+  transform: translate(-50%, -50%) skewX(-4deg);
+}
+.rating.perfect {
+  color: #fff;
+  text-shadow: 0 0 8px #fff, 0 0 22px #2de2e6, 0 3px 0 #ff4fa3, 0 0 40px #ffd23f;
+}
+.rating.great { color: #2de2e6; text-shadow: 0 0 16px #2de2e6, 0 3px 0 #0a4f7a; }
+.rating.good { color: #6dffa8; text-shadow: 0 0 14px #6dffa8, 0 3px 0 #0f5a2e; }
+.rating.early { color: #ffd23f; text-shadow: 0 0 14px #ffd23f, 0 3px 0 #7a3a00; }
+.rating.miss { color: #ff8fb4; text-shadow: 0 0 14px #ff4d6d, 0 3px 0 #5a0f2a; }
