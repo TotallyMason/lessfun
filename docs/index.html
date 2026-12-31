@@ -75,9 +75,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.985" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.985" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.985" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.986" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.986" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.986" as="script" data-lessfun-app>
     <script>
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') document.documentElement.classList.add('is-cursed'); } catch (e) {}
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') { document.title = ''; var _fl = document.querySelectorAll('link[rel*="icon"]'); for (var _i = 0; _i < _fl.length; _i++) { if (_fl[_i].parentNode) _fl[_i].parentNode.removeChild(_fl[_i]); } } } catch (e) {}
@@ -237,6 +237,7 @@
             </button>
             <div class="lessfun-top-bar-buttons">
                 <button type="button" class="lessfun-top-bar-btn is-active" data-view="games" aria-current="page" onclick="showView('games')">Games</button>
+                <button type="button" class="lessfun-top-bar-btn" data-view="shorts" onclick="showView('shorts')">Shorts</button>
                 <button type="button" class="lessfun-top-bar-btn" data-view="community" onclick="showView('community')">Community</button>
                 <button type="button" class="lessfun-top-bar-btn" data-view="users" onclick="showView('users')">Friends</button>
                 <button type="button" class="lessfun-top-bar-btn" data-view="leaderboards" onclick="showView('leaderboards')">Leaderboards</button>
@@ -373,6 +374,42 @@
                 </div>
             </footer>
         </div>
+    </div>
+
+    <!-- Shorts View -->
+    <div id="shortsView" class="view" style="display: none;">
+        <div class="shorts-page">
+            <div class="shorts-stage" id="shortsStage">
+                <div class="shorts-feed" id="shortsFeed" tabindex="0" aria-label="Shorts feed"></div>
+                <aside class="shorts-rail is-hidden" id="shortsRail" aria-label="Short actions">
+                    <button type="button" class="rail-btn" id="shortLikeBtn" aria-label="Like" title="Like">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.9c0 5.6-7.5 10.2-7.5 10.2Z"/></svg>
+                        <span class="rail-count" id="shortLikeCount">0</span>
+                    </button>
+                    <button type="button" class="rail-btn" id="shortCommentBtn" aria-label="Comments" title="Comments">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.6a8 8 0 0 1-8.5 8 8.6 8.6 0 0 1-3.8-.9L4 20l1.3-3.9a8 8 0 1 1 15.2-4.5Z"/></svg>
+                        <span class="rail-count">0</span>
+                    </button>
+                    <button type="button" class="rail-btn" id="shortShareBtn" aria-label="Share" title="Share">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10.2 13.8"/><path d="M21 3l-6.6 18-4.2-7.2L3 9.6 21 3Z"/></svg>
+                        <span class="rail-label">Share</span>
+                    </button>
+                    <button type="button" class="rail-btn" id="shortSaveBtn" aria-label="Save" title="Save">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4.5h11a1 1 0 0 1 1 1V20l-6.5-3.8L5.5 20V5.5a1 1 0 0 1 1-1Z"/></svg>
+                        <span class="rail-label" id="shortSaveLabel">Save</span>
+                    </button>
+                    <button type="button" class="rail-btn" id="shortMoreBtn" aria-label="More" title="More">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+                    </button>
+                    <div class="rail-avatar" aria-hidden="true"><span>&gt;_</span></div>
+                    <div class="shorts-menu" id="shortsMenu">
+                        <button type="button" id="shortCopyBtn">Copy link</button>
+                        <button type="button" id="shortReloadBtn">Refresh Shorts</button>
+                    </div>
+                </aside>
+            </div>
+        </div>
+        <div class="shorts-toast" id="shortsToast" role="status" aria-live="polite"></div>
     </div>
 
     <!-- Store View -->
@@ -691,6 +728,7 @@
                 <button class="debug-tab" data-debug-tab="social" onclick="showDebugTab('social')">Friends</button>
                 <button class="debug-tab" data-debug-tab="admins" onclick="showDebugTab('admins')">Admins</button>
                 <button class="debug-tab" data-debug-tab="site" onclick="showDebugTab('site')">Site</button>
+                <button class="debug-tab" data-debug-tab="shorts" onclick="showDebugTab('shorts')">Shorts</button>
                 <button class="debug-tab" data-debug-tab="tools" onclick="showDebugTab('tools')">Tools</button>
             </div>
 
@@ -972,6 +1010,34 @@
                         <p>Restore the default banner, multiplier (1×), featured game, and game access.</p>
                         <button class="debug-tool-btn danger" onclick="debugResetSiteSettings()">Reset site settings</button>
                     </div>
+                </div>
+            </div>
+
+            <div class="debug-panel" id="debugPanel-shorts" style="display:none;">
+                <div class="debug-section">
+                    <h3>Upload a Short</h3>
+                    <p>Vertical videos up to 50 MB. A Short shows in the Shorts tab for every player once uploaded.</p>
+                    <div class="debug-grant-form shorts-owner-form">
+                        <label class="debug-grant-field debug-grant-wide">
+                            <span>Title</span>
+                            <input type="text" id="shortUploadTitle" maxlength="60" placeholder="Emumetric light">
+                        </label>
+                        <label class="debug-grant-field debug-grant-wide">
+                            <span>Subtitle</span>
+                            <input type="text" id="shortUploadCaption" maxlength="100" placeholder="You can see the air.">
+                        </label>
+                        <label class="debug-grant-field debug-grant-wide">
+                            <span>Video file</span>
+                            <input type="file" id="shortUploadFile" accept="video/mp4,video/webm,video/quicktime,video/*">
+                        </label>
+                        <button type="button" class="debug-tool-btn" id="shortUploadBtn">Upload Short</button>
+                        <div id="shortUploadStatus" class="shorts-owner-status" role="status"></div>
+                    </div>
+                    <div id="shortUploadPreview" class="shorts-owner-preview"></div>
+                </div>
+                <div class="debug-section">
+                    <h3>Published Shorts</h3>
+                    <div id="shortsOwnerList" class="shorts-owner-list"><p class="debug-empty">Loading Shorts…</p></div>
                 </div>
             </div>
 
@@ -2319,10 +2385,11 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.985"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.985" data-lessfun-app></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.986"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.986" data-lessfun-app></script>
+    <script src="shorts.js?v=LessFun-Public-Beta-27.3.986" defer></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.985" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.986" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {
@@ -2389,6 +2456,7 @@
                 var items = [];
                 var views = [
                     { label: 'Games', action: "showView('games')" },
+                    { label: 'Shorts', action: "showView('shorts')" },
                     { label: 'Social', action: "showView('social')" },
                     { label: 'Leaderboards', action: "showView('leaderboards')" },
                     { label: 'Store', action: "showView('store')" },
