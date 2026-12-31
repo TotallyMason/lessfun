@@ -41,6 +41,12 @@
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
     THE SOFTWARE.
   
+  <!-- LessFun: hide loading-photo caption and the top-left route/waypoint HUD panel. -->
+  <style>
+    #load .photoNote { display: none !important; }
+    #hud .objectiveTitle, #hud .nextLeg { display: none !important; }
+    #hud:not(.inEvent)::before { display: none; }
+  </style>
 </head>
 <body>
   <canvas id="world" aria-label="Strada driving game"></canvas>
