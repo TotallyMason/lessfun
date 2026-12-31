@@ -7729,3 +7729,449 @@ html.is-paper .site-loader-status {
     text-transform: none !important;
     text-shadow: none !important;
 }
+
+/* ============================================================
+   Nostalgia Mode — restores the first-commit LessFun look:
+   deep-purple night sky, blurred orbs, glass cards, a huge
+   gradient wordmark, and purple/pink pill controls.
+   ============================================================ */
+
+html.is-paper.is-nostalgia {
+    --arc-bg: #0a0712;
+    --arc-panel: rgba(255, 255, 255, .06);
+    --arc-panel-2: rgba(255, 255, 255, .04);
+    --arc-line: rgba(255, 255, 255, .14);
+    --arc-line-2: rgba(255, 255, 255, .28);
+    --arc-text: rgba(248, 246, 255, .98);
+    --arc-text-2: rgba(238, 234, 255, .68);
+    --arc-text-3: rgba(226, 220, 255, .44);
+    --arc-brass: #b98bff;
+    --arc-brass-hi: #ff7ad9;
+    --arc-brass-ink: #140a24;
+    --arc-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter', system-ui, sans-serif;
+    --arc-mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    --m-bg: #06040a;
+    --m-surface: rgba(255, 255, 255, .06);
+    --m-surface-2: rgba(255, 255, 255, .04);
+    --m-fill: rgba(255, 255, 255, .08);
+    --m-line: rgba(255, 255, 255, .14);
+    --m-line-2: rgba(255, 255, 255, .28);
+    --m-ink: rgba(248, 246, 255, .98);
+    --m-ink-2: rgba(238, 234, 255, .68);
+    --m-ink-3: rgba(226, 220, 255, .44);
+    --m-blue: #9b5bff;
+    --m-blue-hi: #ff7ad9;
+    --m-link: #ff7ad9;
+    --m-nav: rgba(10, 7, 18, .64);
+}
+
+html.is-paper.is-nostalgia body {
+    background:
+        radial-gradient(900px 620px at 12% -6%, rgba(155, 91, 255, .38), transparent 68%),
+        radial-gradient(760px 560px at 94% 0%, rgba(255, 77, 157, .26), transparent 68%),
+        radial-gradient(860px 600px at 50% 108%, rgba(77, 155, 255, .22), transparent 70%),
+        radial-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px) 0 0 / 180px 180px,
+        radial-gradient(120% 120% at 50% 0%, #1b1236 0%, #0a0712 48%, #06040a 100%) !important;
+    background-attachment: fixed !important;
+    color: var(--arc-text) !important;
+}
+
+/* top bar + gradient wordmark with spark */
+html.is-paper.is-nostalgia .lessfun-top-bar {
+    background: rgba(10, 7, 18, .58) !important;
+    background-image: none !important;
+    border-bottom: 1px solid rgba(255, 255, 255, .12) !important;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .28) !important;
+    backdrop-filter: blur(22px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(140%) !important;
+}
+html.is-paper.is-nostalgia .lessfun-mark { display: none !important; }
+html.is-paper.is-nostalgia .lessfun-top-bar-logo {
+    gap: 2px;
+    font-family: var(--arc-sans) !important;
+}
+html.is-paper.is-nostalgia .lessfun-top-bar-logo::after {
+    content: '';
+    width: 9px;
+    height: 9px;
+    margin-left: 3px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff7cc 0%, #ffe27a 45%, rgba(255, 138, 61, .6) 100%);
+    box-shadow: 0 0 0 7px rgba(255, 226, 122, .08), 0 0 22px rgba(255, 226, 122, .55);
+    flex: 0 0 auto;
+}
+html.is-paper.is-nostalgia .lessfun-wordmark {
+    font-size: 21px !important;
+    font-weight: 900 !important;
+    letter-spacing: -.06em !important;
+    text-transform: uppercase !important;
+    background: linear-gradient(90deg, #b98bff 0%, #ff7ad9 38%, #ff8a3d 76%, #ffe27a 100%) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+    filter: drop-shadow(0 10px 24px rgba(155, 91, 255, .35));
+}
+html.is-paper.is-nostalgia .lessfun-top-bar .lessfun-top-bar-btn {
+    align-self: center;
+    min-height: 32px;
+    padding: 0 13px;
+    border-radius: 999px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--arc-text-2) !important;
+    font-family: var(--arc-sans) !important;
+    font-weight: 600 !important;
+}
+html.is-paper.is-nostalgia .lessfun-top-bar .lessfun-top-bar-btn:hover {
+    color: #fff !important;
+    background: rgba(255, 255, 255, .08) !important;
+}
+html.is-paper.is-nostalgia .lessfun-top-bar .lessfun-top-bar-btn.is-active {
+    color: #fff !important;
+    background: linear-gradient(90deg, rgba(155, 91, 255, .92) 0%, rgba(255, 77, 157, .72) 100%) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 8px 24px rgba(155, 91, 255, .35) !important;
+}
+html.is-paper.is-nostalgia .lessfun-top-bar .lessfun-top-bar-bell {
+    border: 1px solid rgba(255, 255, 255, .12) !important;
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, .05) !important;
+}
+html.is-paper.is-nostalgia .lessfun-top-bar .lessfun-top-bar-bell:hover {
+    background: rgba(255, 255, 255, .1) !important;
+}
+html.is-paper.is-nostalgia .lessfun-top-bar :is(button, a):focus-visible,
+html.is-paper.is-nostalgia :is(#gamesView, #settingsView) :is(button, a):focus-visible {
+    outline-color: #ff9ad9 !important;
+}
+
+/* giant gradient page titles */
+html.is-paper.is-nostalgia :is(#gamesView, #settingsView, #storeView, #garageView, #communityView, #leaderboardsView, #miloView, #usersView) .arcade-heading h1 {
+    font-family: var(--arc-sans) !important;
+    font-size: clamp(44px, 8vw, 92px) !important;
+    font-weight: 900 !important;
+    line-height: .9 !important;
+    letter-spacing: -.065em !important;
+    text-transform: uppercase !important;
+    background: linear-gradient(90deg, #b98bff 0%, #ff7ad9 38%, #ff8a3d 76%, #ffe27a 100%) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+    filter: drop-shadow(0 30px 70px rgba(155, 91, 255, .28));
+}
+html.is-paper.is-nostalgia :is(#gamesView, #settingsView, #storeView, #garageView, #communityView, #leaderboardsView, #miloView, #usersView) .arcade-sub {
+    color: var(--arc-text-2) !important;
+}
+
+/* games view: glass cards on a night sky */
+html.is-paper.is-nostalgia #gamesView .promo-banner {
+    background: linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, .04) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, .14) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 40px 90px -70px rgba(155, 91, 255, .8), inset 0 1px 0 rgba(255, 255, 255, .16) !important;
+    backdrop-filter: blur(22px) saturate(130%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(130%) !important;
+}
+html.is-paper.is-nostalgia #gamesView .snow-event-compact {
+    background:
+        radial-gradient(130% 150% at 0% 0%, rgba(155, 91, 255, .3), transparent 60%),
+        linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, .04) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, .14) !important;
+    border-radius: 24px !important;
+    box-shadow: 0 60px 110px -90px rgba(155, 91, 255, .85), inset 0 1px 0 rgba(255, 255, 255, .16) !important;
+    backdrop-filter: blur(22px) saturate(130%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(130%) !important;
+}
+html.is-paper.is-nostalgia #gamesView .snow-event-compact .event-kicker { color: #d7c2ff !important; }
+html.is-paper.is-nostalgia #gamesView .snow-event-link.is-primary { color: #ff9ad9 !important; }
+
+html.is-paper.is-nostalgia #gamesView .lessfun-category-strip {
+    gap: 10px;
+    margin-bottom: 32px !important;
+    padding: 4px 2px 20px !important;
+    border-bottom: 0 !important;
+}
+html.is-paper.is-nostalgia #gamesView .lessfun-category {
+    margin: 0 !important;
+    padding: 9px 16px !important;
+    border: 1px solid rgba(255, 255, 255, .14) !important;
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, .04) !important;
+    color: var(--arc-text-2) !important;
+    font-weight: 600 !important;
+}
+html.is-paper.is-nostalgia #gamesView .lessfun-category:hover {
+    color: #fff !important;
+    border-color: rgba(255, 255, 255, .26) !important;
+    background: rgba(255, 255, 255, .08) !important;
+}
+html.is-paper.is-nostalgia #gamesView .lessfun-category.is-current {
+    color: #fff !important;
+    border-color: transparent !important;
+    background: radial-gradient(circle at 50% 50%, rgba(155, 91, 255, .58) 0%, rgba(255, 77, 157, .32) 100%) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 10px 26px rgba(155, 91, 255, .28) !important;
+}
+
+html.is-paper.is-nostalgia #gamesView .section-title {
+    font-weight: 700 !important;
+    letter-spacing: -.035em !important;
+}
+html.is-paper.is-nostalgia #gamesView .section-serial { color: #b98bff !important; }
+html.is-paper.is-nostalgia #gamesView .game-scroll-btn {
+    border-radius: 999px !important;
+    border-color: rgba(255, 255, 255, .14) !important;
+    background: rgba(255, 255, 255, .05) !important;
+    color: var(--arc-text) !important;
+}
+html.is-paper.is-nostalgia #gamesView .game-scroll-btn:hover {
+    background: rgba(255, 255, 255, .1) !important;
+    border-color: rgba(255, 255, 255, .26) !important;
+}
+
+html.is-paper.is-nostalgia #gamesView .game-card {
+    --nostalgia-glow: rgba(155, 91, 255, .34);
+    padding: 14px !important;
+    border: 1px solid rgba(255, 255, 255, .14) !important;
+    border-radius: 24px !important;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, .04) 100%) !important;
+    box-shadow: 0 80px 140px -100px rgba(155, 91, 255, .9), inset 0 1px 0 rgba(255, 255, 255, .16) !important;
+    backdrop-filter: blur(22px) saturate(130%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(130%) !important;
+    transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease !important;
+}
+html.is-paper.is-nostalgia #gamesView .game-card:nth-child(6n+1) { --nostalgia-glow: rgba(255, 122, 42, .4); }
+html.is-paper.is-nostalgia #gamesView .game-card:nth-child(6n+2) { --nostalgia-glow: rgba(34, 197, 94, .34); }
+html.is-paper.is-nostalgia #gamesView .game-card:nth-child(6n+3) { --nostalgia-glow: rgba(155, 91, 255, .42); }
+html.is-paper.is-nostalgia #gamesView .game-card:nth-child(6n+4) { --nostalgia-glow: rgba(255, 77, 157, .38); }
+html.is-paper.is-nostalgia #gamesView .game-card:nth-child(6n+5) { --nostalgia-glow: rgba(77, 155, 255, .38); }
+html.is-paper.is-nostalgia #gamesView .game-card:nth-child(6n) { --nostalgia-glow: rgba(245, 158, 11, .36); }
+html.is-paper.is-nostalgia #gamesView .game-card::before {
+    display: block !important;
+    content: '' !important;
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 0 !important;
+    border-radius: inherit !important;
+    pointer-events: none !important;
+    background: radial-gradient(120% 120% at 0% 0%, var(--nostalgia-glow) 0%, transparent 62%) !important;
+    opacity: .9 !important;
+    filter: none !important;
+    transform: none !important;
+    mix-blend-mode: normal !important;
+}
+html.is-paper.is-nostalgia #gamesView .game-card > * { position: relative; z-index: 1; }
+html.is-paper.is-nostalgia #gamesView .game-card:hover {
+    transform: translateY(-6px) !important;
+    border-color: rgba(255, 255, 255, .26) !important;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, .06) 100%) !important;
+    box-shadow: 0 90px 150px -90px rgba(255, 122, 58, .65), 0 30px 70px -50px rgba(155, 91, 255, .8), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+}
+html.is-paper.is-nostalgia #gamesView .game-card:active { transform: none !important; }
+html.is-paper.is-nostalgia #gamesView .game-cover {
+    height: 160px !important;
+    aspect-ratio: auto !important;
+    margin: 0 0 12px !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    background: rgba(255, 255, 255, .04) !important;
+    overflow: hidden;
+}
+html.is-paper.is-nostalgia #gamesView .game-cover .gc-photo { border-radius: 16px !important; }
+html.is-paper.is-nostalgia #gamesView .game-card-head { padding: 0 4px !important; }
+html.is-paper.is-nostalgia #gamesView .game-card .game-card-title {
+    color: #fff !important;
+    font-size: 19px !important;
+    font-weight: 700 !important;
+    letter-spacing: -.03em !important;
+}
+html.is-paper.is-nostalgia #gamesView .game-serial { color: rgba(238, 234, 255, .42) !important; }
+html.is-paper.is-nostalgia #gamesView .game-card > p {
+    padding: 0 4px !important;
+    color: var(--arc-text-2) !important;
+}
+html.is-paper.is-nostalgia #gamesView .game-card-actions {
+    margin-top: 14px !important;
+    padding: 0 4px 2px !important;
+}
+html.is-paper.is-nostalgia #gamesView .game-card-play {
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 16px !important;
+    border: 1px solid rgba(255, 255, 255, .2) !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, #9b5bff 0%, #ff4d9d 100%) !important;
+    color: #fff !important;
+    box-shadow: 0 12px 28px rgba(155, 91, 255, .32), inset 0 1px 0 rgba(255, 255, 255, .28) !important;
+}
+html.is-paper.is-nostalgia #gamesView .game-card-play:hover {
+    background: linear-gradient(135deg, #ab72ff 0%, #ff6ab0 100%) !important;
+    color: #fff !important;
+}
+html.is-paper.is-nostalgia #gamesView .buttonAutoplay {
+    border-radius: 999px !important;
+    border-color: rgba(255, 255, 255, .16) !important;
+    background: rgba(255, 255, 255, .04) !important;
+}
+html.is-paper.is-nostalgia #gamesView .game-locked-tag,
+html.is-paper.is-nostalgia #gamesView .game-card > p ~ .game-locked-tag {
+    border-radius: 999px !important;
+    border-color: rgba(255, 255, 255, .14) !important;
+}
+html.is-paper.is-nostalgia #gamesView .season-pass {
+    border-radius: 24px !important;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, .04) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, .14) !important;
+    box-shadow: 0 60px 120px -90px rgba(155, 91, 255, .75), inset 0 1px 0 rgba(255, 255, 255, .16) !important;
+    backdrop-filter: blur(22px) saturate(130%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(130%) !important;
+}
+html.is-paper.is-nostalgia #gamesView ::selection { background: #ff7ad9; color: #1a0a2c; }
+
+/* settings view: glass panels, pill controls, gradient toggle */
+html.is-paper.is-nostalgia #settingsView .settings-group {
+    padding: 20px 22px !important;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, .04) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, .14) !important;
+    border-radius: 24px !important;
+    box-shadow: 0 60px 120px -90px rgba(155, 91, 255, .75), inset 0 1px 0 rgba(255, 255, 255, .16) !important;
+    backdrop-filter: blur(22px) saturate(130%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(130%) !important;
+}
+html.is-paper.is-nostalgia #settingsView .settings-group > h2 {
+    color: #c9a8ff !important;
+    font-family: var(--arc-sans) !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    letter-spacing: .14em !important;
+}
+html.is-paper.is-nostalgia #settingsView .settings-item + .settings-item {
+    border-top-color: rgba(255, 255, 255, .1) !important;
+}
+html.is-paper.is-nostalgia #settingsView .settings-item h3 {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+}
+html.is-paper.is-nostalgia #settingsView .ios-pill-btn {
+    min-height: 40px;
+    padding: 0 18px;
+    border: 1px solid rgba(255, 255, 255, .2) !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, #9b5bff 0%, #ff4d9d 100%) !important;
+    color: #fff !important;
+    box-shadow: 0 12px 28px rgba(155, 91, 255, .32), inset 0 1px 0 rgba(255, 255, 255, .28) !important;
+}
+html.is-paper.is-nostalgia #settingsView .ios-pill-btn:hover {
+    background: linear-gradient(135deg, #ab72ff 0%, #ff6ab0 100%) !important;
+    transform: translateY(-1px) !important;
+}
+html.is-paper.is-nostalgia #settingsView .ios-pill-btn:active { transform: scale(.98) !important; }
+html.is-paper.is-nostalgia #settingsView .settings-select,
+html.is-paper.is-nostalgia #settingsView .auth-input {
+    border: 1px solid rgba(255, 255, 255, .16) !important;
+    border-radius: 12px !important;
+    background: rgba(10, 7, 18, .55) !important;
+    color: var(--arc-text) !important;
+    font-family: var(--arc-sans) !important;
+}
+html.is-paper.is-nostalgia #settingsView .settings-select:hover,
+html.is-paper.is-nostalgia #settingsView .auth-input:hover {
+    border-color: rgba(255, 255, 255, .3) !important;
+}
+html.is-paper.is-nostalgia #settingsView .settings-select:focus,
+html.is-paper.is-nostalgia #settingsView .auth-input:focus {
+    outline: 2px solid #ff7ad9 !important;
+    outline-offset: 2px;
+}
+html.is-paper.is-nostalgia #settingsView .toggle-slider {
+    background: rgba(255, 255, 255, .08) !important;
+    border: 1px solid rgba(255, 255, 255, .16) !important;
+}
+html.is-paper.is-nostalgia #settingsView .toggle input:checked + .toggle-slider {
+    background: linear-gradient(90deg, #9b5bff 0%, #ff4d9d 100%) !important;
+    border-color: transparent !important;
+    box-shadow: 0 8px 20px rgba(155, 91, 255, .35) !important;
+}
+html.is-paper.is-nostalgia #settingsView .toggle-slider:before { background: #fff !important; }
+html.is-paper.is-nostalgia #settingsView .toggle input:checked + .toggle-slider:before { background: #fff !important; }
+html.is-paper.is-nostalgia #settingsView .toggle input:disabled + .toggle-slider { opacity: .5 !important; }
+html.is-paper.is-nostalgia #settingsView .settings-views {
+    border: 1px solid rgba(255, 255, 255, .14) !important;
+    border-left: 2px solid #b98bff !important;
+    border-radius: 24px !important;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, .04) 100%) !important;
+    box-shadow: 0 60px 120px -90px rgba(155, 91, 255, .75), inset 0 1px 0 rgba(255, 255, 255, .16) !important;
+    backdrop-filter: blur(22px) saturate(130%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(130%) !important;
+}
+html.is-paper.is-nostalgia #settingsView .settings-views-value { color: #ff9ad9 !important; }
+html.is-paper.is-nostalgia #settingsView .settings-views-label { color: var(--arc-text-2) !important; }
+html.is-paper.is-nostalgia #settingsView .secrets-card,
+html.is-paper.is-nostalgia #settingsView .info-card {
+    border: 1px solid rgba(255, 255, 255, .14) !important;
+    border-radius: 24px !important;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, .04) 100%) !important;
+    box-shadow: 0 60px 120px -90px rgba(155, 91, 255, .75), inset 0 1px 0 rgba(255, 255, 255, .16) !important;
+    backdrop-filter: blur(22px) saturate(130%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(130%) !important;
+}
+html.is-paper.is-nostalgia #settingsView .secrets-card {
+    background: rgba(255, 255, 255, .05) !important;
+    border-radius: 18px !important;
+    box-shadow: none !important;
+}
+html.is-paper.is-nostalgia #settingsView .updates-list li strong { color: #ff9ad9 !important; }
+html.is-paper.is-nostalgia #settingsView ::selection { background: #ff7ad9; color: #1a0a2c; }
+
+/* other views: glass cards instead of flat panels */
+html.is-paper.is-nostalgia :is(#storeView, #garageView, #communityView, #leaderboardsView, #miloView, #usersView) :is(.store-card, .cosmetic-card, .support-card, .community-post, .community-post-form, .info-card, .snow-event, .settings-group, .settings-views, .milo-agent, .profile-card, .leaderboard-card) {
+    border: 1px solid rgba(255, 255, 255, .14) !important;
+    border-radius: 24px !important;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, .04) 100%) !important;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, .04) 100%) !important;
+    box-shadow: 0 60px 120px -90px rgba(155, 91, 255, .75), inset 0 1px 0 rgba(255, 255, 255, .16) !important;
+    backdrop-filter: blur(22px) saturate(130%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(130%) !important;
+}
+html.is-paper.is-nostalgia :is(#storeView, #garageView, #communityView, #leaderboardsView, #miloView, #usersView) .ios-pill-btn {
+    border: 1px solid rgba(255, 255, 255, .2) !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, #9b5bff 0%, #ff4d9d 100%) !important;
+    color: #fff !important;
+    box-shadow: 0 12px 28px rgba(155, 91, 255, .32), inset 0 1px 0 rgba(255, 255, 255, .28) !important;
+}
+
+/* modals + sheet surfaces */
+html.is-paper.is-nostalgia .modal-content,
+html.is-paper.is-nostalgia .ios-sheet-card {
+    background: linear-gradient(180deg, rgba(35, 25, 62, .94) 0%, rgba(15, 10, 28, .96) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, .14) !important;
+    border-radius: 24px !important;
+    box-shadow: 0 60px 140px rgba(0, 0, 0, .65), inset 0 1px 0 rgba(255, 255, 255, .12) !important;
+}
+html.is-paper.is-nostalgia .modal-backdrop {
+    background: rgba(5, 3, 12, .72) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+}
+
+/* loader */
+html.is-paper.is-nostalgia .site-loader {
+    background:
+        radial-gradient(60% 50% at 50% 100%, rgba(155, 91, 255, .32), transparent 70%),
+        radial-gradient(120% 120% at 50% 0%, #1b1236 0%, #0a0712 48%, #06040a 100%) !important;
+}
+html.is-paper.is-nostalgia .site-loader-mark svg path { fill: #b98bff !important; }
+html.is-paper.is-nostalgia .site-loader-word {
+    font-weight: 900 !important;
+    letter-spacing: -.06em !important;
+    text-transform: uppercase !important;
+    background: linear-gradient(90deg, #b98bff 0%, #ff7ad9 38%, #ff8a3d 76%, #ffe27a 100%) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+}
+html.is-paper.is-nostalgia .site-loader-track i {
+    background: linear-gradient(90deg, #9b5bff 0%, #ff4d9d 100%) !important;
+}

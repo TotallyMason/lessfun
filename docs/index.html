@@ -50,6 +50,9 @@
         try { localStorage.removeItem('lessfun_theme'); } catch (e) {}
         document.documentElement.classList.remove('is-light');
         document.documentElement.classList.add('is-dark');
+        try {
+            if (localStorage.getItem('lessfun_nostalgia') === '1') document.documentElement.classList.add('is-nostalgia');
+        } catch (e) {}
     })();
     // Stamp app.js/style.css with the live build version so a new release can
     // never be shadowed by a stale browser cache entry.
@@ -75,9 +78,9 @@
         } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.998" data-lessfun-css>
-    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.998" data-lessfun-css>
-    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.998" as="script" data-lessfun-app>
+    <link rel="stylesheet" href="style.css?v=LessFun-Public-Beta-27.3.999" data-lessfun-css>
+    <link rel="stylesheet" href="minimal.css?v=LessFun-Public-Beta-27.3.999" data-lessfun-css>
+    <link rel="preload" href="app.js?v=LessFun-Public-Beta-27.3.999" as="script" data-lessfun-app>
     <script>
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') document.documentElement.classList.add('is-cursed'); } catch (e) {}
     try { if (localStorage.getItem('lessfun_curse_v1') === '1') { document.title = ''; var _fl = document.querySelectorAll('link[rel*="icon"]'); for (var _i = 0; _i < _fl.length; _i++) { if (_fl[_i].parentNode) _fl[_i].parentNode.removeChild(_fl[_i]); } } } catch (e) {}
@@ -1168,6 +1171,16 @@
                         </div>
                         <label class="toggle">
                             <input type="checkbox" id="darkModeToggle" checked disabled aria-label="Dark mode is always on">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="settings-item">
+                        <div>
+                            <h3>Nostalgia Mode</h3>
+                            <p>Switch LessFun back to its first-ever look</p>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="nostalgiaToggle" onchange="setNostalgiaMode(this.checked)" aria-label="Nostalgia Mode">
                             <span class="toggle-slider"></span>
                         </label>
                     </div>
@@ -2319,10 +2332,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="nas-config.js"></script>
     <script src="nas-ws.js"></script>
-         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.998"></script>
-             <script src="app.js?v=LessFun-Public-Beta-27.3.998" data-lessfun-app></script>
+         <script src="webgpu.js?v=LessFun-Public-Beta-27.3.999"></script>
+             <script src="app.js?v=LessFun-Public-Beta-27.3.999" data-lessfun-app></script>
 
-    <script src="easter.js?v=LessFun-Public-Beta-27.3.998" defer></script>
+    <script src="easter.js?v=LessFun-Public-Beta-27.3.999" defer></script>
     <script>
     (function () {
         function setupTopBarDropdowns() {
