@@ -7597,11 +7597,13 @@ html.is-paper .site-loader {
     background-image: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-    transition: opacity .28s ease !important;
+    transition: opacity .42s var(--m-ease) !important;
 }
 html.is-paper .site-loader.is-hiding {
     opacity: 0 !important;
     transform: none !important;
+    visibility: visible !important;
+    pointer-events: none !important;
 }
 html.is-paper .site-loader-shade,
 html.is-paper .site-loader-aurora,
@@ -7612,6 +7614,32 @@ html.is-paper .site-loader-content {
     gap: 16px !important;
     animation: none !important;
     filter: none !important;
+    transition: opacity .24s ease, transform .34s var(--m-ease) !important;
+}
+html.is-paper .site-loader.is-hiding .site-loader-content {
+    opacity: 0 !important;
+    transform: translateY(-10px) scale(.97) !important;
+}
+@keyframes lfSiteReveal {
+    from { opacity: 0; transform: translate3d(0, 16px, 0) scale(.992); }
+    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes lfSiteBarIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+html.is-paper #gamesView.is-site-reveal {
+    animation: lfSiteReveal .55s var(--m-ease) both !important;
+    will-change: opacity, transform;
+}
+html.is-paper body.is-site-revealing .lessfun-top-bar {
+    animation: lfSiteBarIn .45s ease both;
+}
+@media (prefers-reduced-motion: reduce) {
+    html.is-paper #gamesView.is-site-reveal,
+    html.is-paper body.is-site-revealing .lessfun-top-bar {
+        animation: none !important;
+    }
 }
 html.is-paper .site-loader-mark {
     width: 64px !important;
