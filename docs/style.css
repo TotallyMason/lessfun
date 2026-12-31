@@ -15127,6 +15127,25 @@ input, textarea, button, select, option {
     background: #0a0f16;
 }
 
+/* Strada game shell styles */
+.strada-game-shell {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: #131818;
+    overflow: hidden;
+}
+
+.strada-game-frame {
+    flex: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: #131818;
+}
+
 /* GoKart game shell styles */
 .gokart-game-shell {
     position: absolute;
