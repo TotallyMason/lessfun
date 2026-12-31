@@ -2008,19 +2008,6 @@ function restartGame3D() {
     if (currentGameId != null) openGame(currentGameId);
 }
 
-function toggleGameFullscreen() {
-    const modal = document.getElementById('gameModal');
-    if (!modal) return;
-    if (document.fullscreenElement) {
-        if (document.exitFullscreen) document.exitFullscreen().catch(function () {});
-        return;
-    }
-    if (modal.requestFullscreen) {
-        const req = modal.requestFullscreen();
-        if (req && req.catch) req.catch(function () {});
-    }
-}
-
 function closeGame(fromHistory) {
     var shouldGoBack = gameHistoryPushed && !fromHistory;
     gameHistoryPushed = false;
