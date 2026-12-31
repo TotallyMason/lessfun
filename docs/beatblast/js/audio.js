@@ -4,7 +4,7 @@ import { settings } from './settings.js';
 
 let ctx = null;
 let master, musicBus, duckGain, sfxBus, noiseBuf, scope, scopeData;
-let hitSample = null, hitSampleLoading = false;
+const hitSamples = { hit: null, tap: null };
 
 export function getCtx() {
   if (!ctx) {
@@ -58,23 +58,28 @@ export function unlock() {
   loadHitSample();
 }
 
-// One-shot sample played for each correct note hit.
+// One-shot samples for note hits: perfect uses critical flick, other taps use tap.
+const HIT_SAMPLE_URLS = { hit: 'sfx/critical-flick.mp3', tap: 'sfx/tap.mp3' };
+const sampleLoading = {};
 export async function loadHitSample() {
-  if (hitSample || hitSampleLoading) return;
-  hitSampleLoading = true;
-  try {
-    const res = await fetch('sfx/critical-flick.mp3');
-    if (!res.ok) throw new Error('hit sample missing');
-    hitSample = await decode(await res.arrayBuffer());
-  } catch {
-    hitSampleLoading = false;
-  }
+  await Promise.all(Object.entries(HIT_SAMPLE_URLS).map(async ([key, url]) => {
+    if (hitSamples[key] || sampleLoading[key]) return;
+    sampleLoading[key] = true;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('hit sample missing');
+      hitSamples[key] = await decode(await res.arrayBuffer());
+    } catch {
+      sampleLoading[key] = false;
+    }
+  }));
 }
 
-function playHitSample() {
-  if (!ctx || !hitSample) return;
+function playHitSample(key) {
+  const buf = hitSamples[key];
+  if (!ctx || !buf) return;
   const s = ctx.createBufferSource();
-  s.buffer = hitSample;
+  s.buffer = buf;
   s.connect(sfxBus);
   s.start();
 }
@@ -279,15 +284,9 @@ export const sfx = {
   },
   hit(lane, lanes, rating) {
     if (!ready() || !settings.hitSounds) return;
-    if (rating !== 'early') {
-      if (hitSample) playHitSample();
-      else loadHitSample();
-      return;
-    }
-    const t = at();
-    const f = (LANE_NOTES[lanes] || LANE_NOTES[4])[lane] || 660;
-    osc('sine', f, t, 0.22, 0.09);
-    osc('triangle', f * 2, t, 0.1, 0.03);
+    const key = rating === 'perfect' ? 'hit' : 'tap';
+    if (hitSamples[key]) playHitSample(key);
+    else loadHitSample();
   },
   miss() {
     if (!ready()) return;
