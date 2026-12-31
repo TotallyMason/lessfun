@@ -397,7 +397,19 @@ async function showResults(stats) {
   $('#res-record').classList.add('hidden');
   $('#res-title').textContent = '';
   $('#res-score').textContent = '0';
-  $('#res-contestant').textContent = `${song.emoji || '🎵'} ${song.title} · ${DIFF_NAMES[diff]}`;
+  $('#res-contestant').textContent = `${song.title} · ${DIFF_NAMES[diff]}`;
+  const jacket = $('#res-jacket');
+  if (jacket) {
+    jacket.classList.toggle('has-image', !!song.image);
+    jacket.style.backgroundImage = song.image ? `url("${song.image}")` : '';
+    jacket.textContent = song.image ? '' : (song.emoji || '🎵');
+  }
+  const rankEl = $('#res-rank');
+  if (rankEl) {
+    const rank = stats.failed ? 'C' : (['C', 'C', 'C', 'B', 'A', 'S'][stats.stars] || 'C');
+    rankEl.textContent = rank;
+    rankEl.dataset.rank = rank;
+  }
   const stars = $('#res-stars');
   stars.innerHTML = '<span>★</span>'.repeat(5);
   const c = stats.counts;
