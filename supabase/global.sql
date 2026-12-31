@@ -440,15 +440,10 @@ revoke all on public.game_limits from anon, authenticated;
 
 insert into public.game_limits (game, max_score, max_coins) values
     ('Redline GT',       1000000,   50000),
-    ('Tunnel Rush',      1000000,   50000),
-    ('Cube Stack',       1000000,   50000),
     ('Funtutu Test',     1000000,   50000),
-    ('Snow Rush',        1000000,   50000),
     ('Draw & Guess',     1000000,   50000),
     ('Lucky Spin',       1000000,   50000),
     ('Boeing Landing',   1000000,   50000),
-    ('Tranq Arena',      1000000,   50000),
-    ('Arcade Tycoon',    1000000000, 50000),
     ('2048',             1000000,   50000),
     ('City Heat',        1000000000, 50000)
 on conflict (game) do update
