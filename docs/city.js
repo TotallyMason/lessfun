@@ -284,7 +284,7 @@
         toast: '', toastColor: '#eaf6ff', toastT: 0,
         hintT: 0, trafficTimer: 0, copTimer: 0, trafficTarget: 18, garageSpawned: false,
         carSeq: 0,
-        nav: { points: [], old: null, mix: 1, key: '', t: 0, px: 0, py: 0, goalX: 0, goalY: 0, dist: 0 },
+        nav: { points: [], old: null, mix: 1, key: '', t: 0, px: 0, py: 0, goalX: 0, goalY: 0, dist: 0, turnDir: '', turnDist: 0, remaining: 0 },
         anim: null, tankTimer: 0, fade: null,
         helis: [], heliTimer: 0,
         hidden: false, redCd: 0, inBox: false,
@@ -15765,6 +15765,46 @@
             turnAngle: turnAngle
         };
     }
+    function navRouteGuidance(pts, px, py) {
+        if (!pts || pts.length < 2) return null;
+        var n = pts.length, bestSeg = 0, bestT = 0, bestD2 = Infinity;
+        for (var i = 0; i < n - 1; i++) {
+            var ax = pts[i].x, ay = pts[i].y;
+            var bx = pts[i + 1].x, by = pts[i + 1].y;
+            var sx = bx - ax, sy = by - ay;
+            var l2 = sx * sx + sy * sy;
+            var t = l2 > 0.0001 ? ((px - ax) * sx + (py - ay) * sy) / l2 : 0;
+            t = clamp(t, 0, 1);
+            var qx = ax + sx * t, qy = ay + sy * t;
+            var ddx = px - qx, ddy = py - qy;
+            var d2 = ddx * ddx + ddy * ddy;
+            if (d2 < bestD2) { bestD2 = d2; bestSeg = i; bestT = t; }
+        }
+        var p0 = pts[bestSeg], p1 = pts[bestSeg + 1];
+        var segLen0 = len(p1.x - p0.x, p1.y - p0.y);
+        var rem = segLen0 * (1 - bestT);
+        for (var rj = bestSeg + 1; rj < n - 1; rj++) rem += len(pts[rj + 1].x - pts[rj].x, pts[rj + 1].y - pts[rj].y);
+        var dir = 'straight', turnDist = rem;
+        var distTo = segLen0 * (1 - bestT);
+        for (var vi = bestSeg + 1; vi < n - 1; vi++) {
+            var va = pts[vi - 1], vb = pts[vi], vc = pts[vi + 1];
+            var d1x = vb.x - va.x, d1y = vb.y - va.y;
+            var d2x = vc.x - vb.x, d2y = vc.y - vb.y;
+            var l1 = len(d1x, d1y), l2b = len(d2x, d2y);
+            if (l1 > 0.001 && l2b > 0.001) {
+                var ang = Math.acos(clamp((d1x * d2x + d1y * d2y) / (l1 * l2b), -1, 1));
+                if (ang > 0.35) {
+                    var cross = d1x * d2y - d1y * d2x;
+                    dir = ang > 2.6 ? 'uturn' : (cross < 0 ? 'left' : 'right');
+                    turnDist = distTo;
+                    break;
+                }
+            }
+            distTo += len(vc.x - vb.x, vc.y - vb.y);
+        }
+        if (rem < 110) dir = 'arrive';
+        return { turnDir: dir, turnDist: turnDist, remaining: rem };
+    }
     function updateNav(dt) {
         var n = S.nav, p = S.player;
         if (!p) return;
@@ -15776,6 +15816,9 @@
             n.mix = 1;
             n.key = '';
             n.dist = 0;
+            n.turnDir = '';
+            n.turnDist = 0;
+            n.remaining = 0;
             n.goalX = null; n.goalY = null;
             return;
         }
@@ -15800,12 +15843,19 @@
         n.goalX = target.x;
         n.goalY = target.y;
         n.dist = len(target.x - px, target.y - py);
+        var guide = navRouteGuidance(n.points, px, py);
+        n.turnDir = guide ? guide.turnDir : 'straight';
+        n.turnDist = guide ? guide.turnDist : n.dist;
+        n.remaining = guide ? guide.remaining : n.dist;
         if (target.waypoint && n.dist < 100) {
             var arrived = target.label;
             S.waypoint = null;
             n.points = [];
             n.key = '';
             n.dist = 0;
+            n.turnDir = '';
+            n.turnDist = 0;
+            n.remaining = 0;
             toast('Arrived · ' + arrived, '#ffd166');
         }
     }
@@ -37505,30 +37555,59 @@
         var jobLabel = 'JOB';
         var jobTitle = m ? (m.stage === 'idle' ? 'YELLOW PHONE' : m.title.toUpperCase()) : 'NO JOB';
         var jobSub = m
-            ? (m.stage === 'idle' ? 'walk up to start a job' : (Math.max(1, Math.round((S.nav.dist || len(m.x - playerX(), m.y - playerY())) / 8)) + ' m · ' + Math.max(0, Math.ceil(m.timer)) + 's'))
+            ? (m.stage === 'idle' ? 'walk up to start a job' : (formatMeters(Math.max(1, Math.round((S.nav.remaining || S.nav.dist || len(m.x - playerX(), m.y - playerY())) / 8))) + ' · ' + Math.max(0, Math.ceil(m.timer)) + 's'))
             : '';
         if (S.waypoint && (!m || m.stage === 'idle')) {
             jobLabel = 'ROUTE';
             jobTitle = S.waypoint.name.toUpperCase();
-            jobSub = Math.max(1, Math.round((S.nav.dist || 0) / 8)) + ' m · N TO CLEAR';
+            jobSub = formatMeters(Math.max(1, Math.round((S.nav.remaining || S.nav.dist || 0) / 8))) + ' · N TO CLEAR';
         }
         if (S.story && S.story.active && m && m.stage === 'story') {
             jobLabel = 'STORY · CH ' + S.story.chapter;
             jobTitle = String(m.title || '').toUpperCase();
-            jobSub = String(S.story.chapterName || '').toUpperCase() + ' - ' + Math.max(1, Math.round((S.nav.dist || len(m.x - playerX(), m.y - playerY())) / 8)) + ' m';
+            jobSub = String(S.story.chapterName || '').toUpperCase() + ' - ' + formatMeters(Math.max(1, Math.round((S.nav.remaining || S.nav.dist || len(m.x - playerX(), m.y - playerY())) / 8)));
+        }
+        var navGuide = '';
+        if (S.nav && S.nav.turnDir) {
+            var _ngDir = S.nav.turnDir;
+            var _ngWord = _ngDir === 'left' ? 'LEFT' : _ngDir === 'right' ? 'RIGHT' : _ngDir === 'uturn' ? 'U-TURN' : _ngDir === 'arrive' ? 'ARRIVE' : 'STRAIGHT';
+            navGuide = _ngDir === 'arrive' ? 'ARRIVE' : (_ngWord + ' IN ' + formatMeters(Math.max(1, Math.round((S.nav.turnDist || 0) / 8))));
+            if (jobSub) jobSub = navGuide + ' · ' + jobSub;
+            else jobSub = navGuide;
         }
         ctx.fillStyle = 'rgba(160,200,225,.62)';
         ctx.font = '800 8px ' + FONT;
         ctx.fillText(jobLabel, jobX, jobY + 18);
         ctx.fillStyle = m && m.stage === 'story' ? '#d9b8ff' : (m && m.stage === 'deliver' ? '#a8ffcb' : '#ffe2a0');
         ctx.font = '800 10px ' + FONT;
-        var jobTitleMax = jobW - 12;
+        var jobTitleMax = jobW - (navGuide ? 44 : 12);
         var jobTitleText = jobTitle;
         while (jobTitleText.length > 4 && ctx.measureText(jobTitleText).width > jobTitleMax) jobTitleText = jobTitleText.slice(0, -2);
-        ctx.fillText(jobTitleText, jobX, jobY + 44);
+        var jobTextX = jobX + (navGuide ? 34 : 0);
+        ctx.fillText(jobTitleText, jobTextX, jobY + 44);
         ctx.fillStyle = 'rgba(195,240,255,.8)';
         ctx.font = '600 8px ' + FONT;
-        ctx.fillText(jobSub, jobX, jobY + 62);
+        var subMax = jobW - (navGuide ? 42 : 12);
+        while (jobSub.length > 4 && ctx.measureText(jobSub).width > subMax) jobSub = jobSub.slice(0, -2);
+        ctx.fillText(jobSub, jobTextX, jobY + 62);
+        if (navGuide) {
+            var _ngColor = S.waypoint ? '#ffd166' : (m && m.stage === 'deliver' ? '#7dffb0' : '#5fe7ff');
+            var _ngX = jobX + (compactHud ? 14 : 15);
+            var _ngY = jobY + (compactHud ? 34 : 37);
+            var _ngR = compactHud ? 12 : 13;
+            ctx.beginPath();
+            ctx.arc(_ngX, _ngY, _ngR, 0, TAU);
+            ctx.fillStyle = hexRgba(_ngColor, 0.15);
+            ctx.fill();
+            ctx.strokeStyle = hexRgba(_ngColor, 0.52);
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            ctx.save();
+            ctx.translate(_ngX, _ngY);
+            ctx.scale(0.82, 0.82);
+            drawNavTurnGlyph(0, 0, S.nav.turnDir, _ngColor);
+            ctx.restore();
+        }
         if (m && m.stage !== 'idle') {
             var jp = m.stage === 'story' ? clamp((S.story && S.story.progress) || 0, 0, 1) : clamp(1 - m.timer / (m.stage === 'pickup' ? 78 : 58), 0, 1);
             ctx.fillStyle = 'rgba(255,255,255,.09)';
@@ -38460,7 +38539,7 @@
         ctx.closePath();
         ctx.fill();
         ctx.restore();
-        var txt = Math.max(1, Math.round((S.nav.dist || 0) / 8)) + ' m';
+        var txt = formatMeters(Math.max(1, Math.round((S.nav.remaining || S.nav.dist || 0) / 8)));
         ctx.font = '800 9px ' + FONT;
         ctx.textAlign = 'center';
         var tw = ctx.measureText(txt).width;
@@ -38478,6 +38557,61 @@
         var cap = coarse ? 220 : 160;
         var size = Math.min(cap, Math.floor(Math.min(W, H) * frac));
         return { size: size, x: W - size - 16, y: H - size - 16 - (S.player && S.player.car ? 34 : 0) };
+    }
+    function drawNavTurnGlyph(cx, cy, dir, color) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        if (dir === 'left' || dir === 'right') {
+            var s = dir === 'left' ? 1 : -1;
+            ctx.beginPath();
+            ctx.moveTo(s * 4.5, 8);
+            ctx.lineTo(s * 4.5, 0);
+            ctx.lineTo(-s * 3.5, 0);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-s * 9, 0);
+            ctx.lineTo(-s * 3.5, -5);
+            ctx.lineTo(-s * 3.5, 5);
+            ctx.closePath();
+            ctx.fill();
+        } else if (dir === 'uturn') {
+            ctx.beginPath();
+            ctx.moveTo(4.5, 8);
+            ctx.lineTo(4.5, -2);
+            ctx.arc(0, -2, 4.5, 0, Math.PI, true);
+            ctx.lineTo(-4.5, 4);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-4.5, 9);
+            ctx.lineTo(-9, 3);
+            ctx.lineTo(0, 3);
+            ctx.closePath();
+            ctx.fill();
+        } else if (dir === 'arrive') {
+            ctx.beginPath();
+            ctx.arc(0, 0, 4.5, 0, TAU);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(0, 0, 8.5, 0, TAU);
+            ctx.stroke();
+        } else {
+            ctx.beginPath();
+            ctx.moveTo(0, 8);
+            ctx.lineTo(0, -2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, -9.5);
+            ctx.lineTo(-5.5, -2);
+            ctx.lineTo(5.5, -2);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.restore();
     }
     function drawMinimap() {
         var mr = minimapRect();
