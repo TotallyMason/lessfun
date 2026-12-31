@@ -106,6 +106,9 @@ export async function listLibrary() {
       title: s.title || guess.title,
       artist: s.artist || guess.artist,
       emoji: s.emoji || EMOJIS[i % EMOJIS.length],
+      image: s.image ? 'music/' + String(s.image).split('/').map(encodeURIComponent).join('/') : '',
+      unit: s.unit || 'other',
+      tags: Array.isArray(s.tags) ? s.tags : [],
     };
   });
 }

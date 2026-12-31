@@ -30,6 +30,7 @@ const state = {
   previewId: null,
   previewToken: 0,
   resultsToken: 0,
+  unit: 'all',
 };
 
 // ---------------------------------------------------------------- screens
@@ -87,10 +88,15 @@ function songColor(song) {
 
 function applySongFilter() {
   const q = ($('#song-search').value || '').trim().toLowerCase();
-  const songs = state.songs.filter((s) => !q || (s.title || '').toLowerCase().includes(q) || (s.artist || '').toLowerCase().includes(q));
+  const unit = state.unit || 'all';
+  const songs = state.songs.filter((s) => (unit === 'all' || (s.unit || 'other') === unit)
+    && (!q || (s.title || '').toLowerCase().includes(q) || (s.artist || '').toLowerCase().includes(q)));
   renderGrid($('#grid-songs'), songs);
   $('#no-songs').classList.toggle('hidden', state.songs.length > 0);
-  $('#no-match').classList.toggle('hidden', !(state.songs.length > 0 && songs.length === 0));
+  const noMatch = $('#no-match');
+  noMatch.textContent = q ? 'No songs match your search.' : 'No songs in this group yet.';
+  noMatch.classList.toggle('hidden', !(state.songs.length > 0 && songs.length === 0));
+  document.querySelectorAll('.unit-tab').forEach((t) => t.classList.toggle('on', t.dataset.unit === unit));
 }
 
 async function refreshSongs() {
@@ -112,10 +118,26 @@ function renderGrid(grid, songs) {
     b.dataset.id = song.id;
     b.setAttribute('role', 'button');
     b.tabIndex = 0;
-    b.innerHTML = `<span class="sc-emoji"></span>
-      <span class="sc-info"><span class="sc-title"></span><span class="sc-artist"></span><span class="sc-stars">${starsHtml(Lib.bestStars(song.id))}</span></span>
-      <button class="sc-play">▶ PLAY</button>`;
-    b.querySelector('.sc-emoji').textContent = song.emoji || '🎵';
+    const best = Lib.bestStars(song.id);
+    b.innerHTML = `<div class="sc-emoji">${song.image ? '<img class="sc-jacket" alt="" loading="lazy">' : ''}<span class="sc-tags"></span><button class="sc-play">▶ PLAY</button></div>
+      <span class="sc-info"><span class="sc-title"></span><span class="sc-artist"></span><span class="sc-stars">${starsHtml(best)}</span></span>
+      ${best === 0 ? '<span class="sc-new" aria-label="New">!</span>' : ''}`;
+    const cover = b.querySelector('.sc-emoji');
+    if (song.image) {
+      const img = cover.querySelector('.sc-jacket');
+      img.src = song.image;
+      img.alt = song.title ? song.title + ' cover' : '';
+    } else {
+      cover.insertBefore(document.createTextNode(song.emoji || '🎵'), cover.querySelector('.sc-tags'));
+    }
+    const tagWrap = cover.querySelector('.sc-tags');
+    (song.tags || []).forEach((tag) => {
+      const s = document.createElement('span');
+      const low = String(tag).toLowerCase();
+      s.className = 'sc-tag' + (low === 'orig.' ? ' orig' : low === '3d' ? ' three-d' : '');
+      s.textContent = tag;
+      tagWrap.appendChild(s);
+    });
     b.querySelector('.sc-title').textContent = song.title;
     b.querySelector('.sc-artist').textContent = song.artist || '';
     b.addEventListener('click', (e) => {
@@ -190,8 +212,10 @@ async function selectSong(song) {
 function openPlayModal(song) {
   state.selected = song;
   A.sfx.select();
-  $('#mp-emoji').className = 'mp-emoji c' + songColor(song);
-  $('#mp-emoji').textContent = song.emoji || '🎵';
+  const art = $('#mp-emoji');
+  art.className = 'mp-emoji c' + songColor(song) + (song.image ? ' has-image' : '');
+  art.style.backgroundImage = song.image ? `url("${song.image}")` : '';
+  art.textContent = song.image ? '' : (song.emoji || '🎵');
   $('#mp-title').textContent = song.title;
   $('#mp-artist').textContent = song.artist || '';
   document.querySelectorAll('.diff').forEach((b) => {
@@ -270,6 +294,11 @@ const game = new Game({
 });
 
 function renderLoadingCard(song, diff) {
+  const cover = document.querySelector('#screen-loading .load-cover');
+  if (cover) {
+    cover.classList.toggle('has-image', !!song.image);
+    cover.style.backgroundImage = song.image ? `url("${song.image}")` : '';
+  }
   const art = $('#loading-jacket');
   if (art) art.textContent = song.emoji || '🎵';
   const diffEl = $('#loading-diff');
@@ -478,6 +507,10 @@ function syncSettingsUI() {
 }
 
 $('#song-search').addEventListener('input', applySongFilter);
+document.querySelectorAll('.unit-tab').forEach((b) => b.addEventListener('click', () => {
+  state.unit = b.dataset.unit;
+  applySongFilter();
+}));
 $('#btn-settings').addEventListener('click', () => { syncSettingsUI(); openModal('#modal-settings'); });
 $('#set-music').addEventListener('input', (e) => { settings.musicVol = +e.target.value; A.applyVolumes(); });
 $('#set-sfx').addEventListener('input', (e) => { settings.sfxVol = +e.target.value; A.applyVolumes(); });

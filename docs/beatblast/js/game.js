@@ -15,16 +15,8 @@ const MAX_LIVES = 1000;   // misses allowed before the song stops
 const REGEN_HITS = 10; // hits in a row that win a life back
 const POINTS = { perfect: 100, great: 70, good: 40, early: 20 };
 const RATING_TEXT = { perfect: 'PERFECT!', great: 'GREAT!', good: 'GOOD', early: 'EARLY!', miss: 'MISS' };
-const NOTE_H = 1.25;       // note height, as a share of the column width
+const NOTE_H = 0.72;       // note height, as a share of the column width
 const HOLD_GRACE = 0.25;   // a hold still counts as finished if let go this close to its end
-
-const MILESTONES = {
-  10: ['🔥 10 IN A ROW!', 'Ten in a row!'],
-  25: ["⚡ 25 STREAK! YOU'RE ON FIRE!", "You're on fire!"],
-  50: ['🚀 50 STREAK! UNSTOPPABLE!', 'Unstoppable!'],
-  75: ['🌟 75 STREAK! INCREDIBLE!', 'Incredible!'],
-  100: ['👑 100 STREAK! LEGENDARY!', 'Legendary!'],
-};
 
 // rounded rectangle centred on x, y
 function roundRect(g, x, y, w, h, r) {
@@ -210,7 +202,7 @@ export class Game {
     this.playW = this.W * 0.92;
     this.x0 = (this.W - this.playW) / 2;
     this.laneW = this.playW / lanes;
-    this.noteH = Math.max(90, this.laneW * NOTE_H);
+    this.noteH = Math.max(48, this.laneW * NOTE_H);
     this.tapSlack = 14;   // how far off the note's edge a tap may land
     this.hitY = this.H - Math.max(96, this.H * 0.18);
     this.horizonY = Math.max(72, this.H * 0.10);
@@ -255,7 +247,7 @@ export class Game {
     return p[p.length - 1].lane;
   }
 
-  // A glowing light-bar rectangle, no border.
+  // A glowing white core bar with a soft lane-colour halo.
   noteSprite(w, h, col) {
     const d = this.dpr;
     const SW = Math.ceil(w + h), SH = Math.ceil(h * 2);
@@ -264,23 +256,26 @@ export class Game {
     const g = c.getContext('2d');
     g.scale(d, d);
     const cx = SW / 2, cy = SH / 2;
-    g.shadowColor = shade(col, 0.35);
-    g.shadowBlur = h * 0.45;
-    const grad = g.createLinearGradient(0, cy - h / 2, 0, cy + h / 2);
-    grad.addColorStop(0, shade(col, 0.35));
-    grad.addColorStop(0.45, shade(col, 0.7));
-    grad.addColorStop(1, col);
+    const rw = w * 0.9, rh = h * 0.58, r = rw * 0.16;
+    g.shadowColor = rgba(col, 0.9);
+    g.shadowBlur = rh * 0.95;
+    const grad = g.createLinearGradient(0, cy - rh / 2, 0, cy + rh / 2);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.42, shade(col, 0.55));
+    grad.addColorStop(1, shade(col, 0.18));
     g.fillStyle = grad;
-    roundRect(g, cx, cy, w - 2, h, w * 0.12); g.fill();
+    roundRect(g, cx, cy, rw, rh, r); g.fill();
     g.shadowBlur = 0;
-    g.strokeStyle = 'rgba(255,255,255,0.55)';
-    g.lineWidth = Math.max(1.2, w * 0.035);
-    roundRect(g, cx, cy, w - 2, h, w * 0.12); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.55)';
+    roundRect(g, cx, cy - rh * 0.23, rw * 0.72, Math.max(3, rh * 0.2), r * 0.6); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.95)';
+    g.lineWidth = Math.max(1.6, rh * 0.065);
+    roundRect(g, cx, cy, rw, rh, r); g.stroke();
     return { canvas: c, SW, SH };
   }
 
   buildSprites() {
-    this.noteSprites = COLORS.map((col) => this.noteSprite(this.laneW, this.noteH, col));
+    this.noteSprites = COLORS.map((col) => this.noteSprite(this.laneW * 0.9, this.noteH, col));
   }
 
   // ------------------------------------------------------------ input
@@ -401,7 +396,6 @@ export class Game {
     if (rating !== 'early') this.ripples.push({ x, t0: now, a: rating === 'perfect' ? 1 : 0.7 });
     const count = rating === 'perfect' ? 14 : rating === 'early' ? 5 : 8;
     for (let i = 0; i < count; i++) this.spark(x, y, rating === 'perfect' && i % 2 ? '#fff' : col);
-    this.checkMilestone();
     this.updateHud();
   }
 
@@ -523,23 +517,6 @@ export class Game {
     FX.cannons(40);
     FX.party(10000);
     FX.flash('#ffd23f');
-  }
-
-  checkMilestone() {
-    const s = this.streak;
-    let m = MILESTONES[s];
-    if (!m && s > 100 && s % 50 === 0) m = [`👑 ${s} STREAK! SUPERSTAR!`, `${s} in a row! Superstar!`];
-    if (!m) return;
-    this.lastMilestone = s;
-    this.showBanner(m[0]);
-    if (s >= 50) A.sfx.airhorn();
-    A.sfx.cheer(1.6);
-    FX.cannons(s >= 50 ? 45 : 25);
-    FX.party(1800);
-    FX.flash();
-    this.els.combo.classList.remove('boom');
-    void this.els.combo.offsetWidth;
-    this.els.combo.classList.add('boom');
   }
 
   showRating(r, text) {
@@ -683,7 +660,7 @@ export class Game {
 
   render(t) {
     const g = this.g;
-    const { W, H, lanes, laneW, x0, hitY, horizonY, noteH } = this;
+    const { W, H, lanes, laneW, x0, hitY, horizonY, noteH, playW } = this;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     g.clearRect(0, 0, W, H);
     const bonus = t < this.bonusUntil;
@@ -702,17 +679,28 @@ export class Game {
     const sBot = 1 - (hitY - H) / (hitY - horizonY);
     const edgeX = (px, s) => W / 2 + (px - W / 2) * s;
     this.drawStage(now, beatGlow);
-    // neon stage: lane wedges that narrow to a vanishing point at the top
+    // mint light cone from the vanishing point, with soft lane tints inside
+    const coneGrad = g.createLinearGradient(0, horizonY, 0, H);
+    coneGrad.addColorStop(0, 'rgba(255,255,255,0.02)');
+    coneGrad.addColorStop(0.5, `rgba(160,244,222,${0.12 + beatGlow * 0.04})`);
+    coneGrad.addColorStop(1, 'rgba(120,240,210,0.3)');
+    g.fillStyle = coneGrad;
+    g.beginPath();
+    g.moveTo(W / 2, horizonY);
+    g.lineTo(edgeX(x0, sBot), H);
+    g.lineTo(edgeX(x0 + laneW * lanes, sBot), H);
+    g.closePath();
+    g.fill();
     for (let l = 0; l < lanes; l++) {
       const lxL = x0 + l * laneW;
       const lxR = lxL + laneW;
       const since = t - this.laneFlash[l];
-      const lit = down[l] ? 0.75 : Math.max(0, 1 - since * 5);
-      const glow = beatGlow * 0.35 + lit * 0.55;
+      const lit = down[l] ? 0.8 : Math.max(0, 1 - since * 5);
+      const glow = beatGlow * 0.25 + lit * 0.7;
       const grad = g.createLinearGradient(0, horizonY, 0, H);
-      grad.addColorStop(0, rgba(COLORS[l], 0.05));
-      grad.addColorStop(0.55, rgba(COLORS[l], 0.11 + glow * 0.1));
-      grad.addColorStop(1, rgba(COLORS[l], 0.2 + glow * 0.28));
+      grad.addColorStop(0, rgba(COLORS[l], 0.02));
+      grad.addColorStop(0.55, rgba(COLORS[l], 0.05 + glow * 0.06));
+      grad.addColorStop(1, rgba(COLORS[l], 0.1 + glow * 0.26));
       g.fillStyle = grad;
       g.beginPath();
       g.moveTo(W / 2, horizonY);
@@ -733,8 +721,8 @@ export class Game {
     for (let k = 1; k <= gridN; k++) {
       const f = k / (gridN + 1);
       const gy = horizonY + (H - horizonY) * Math.pow(f, 2.1);
-      g.globalAlpha = 0.03 + f * 0.07;
-      g.strokeStyle = '#fff';
+      g.globalAlpha = 0.08 + f * 0.14;
+      g.strokeStyle = 'rgba(110,140,150,0.55)';
       g.lineWidth = 1;
       g.beginPath(); g.moveTo(0, gy); g.lineTo(W, gy); g.stroke();
     }
@@ -746,10 +734,10 @@ export class Game {
       g.fillRect(x0, horizonY, this.playW, H - horizonY);
       g.globalAlpha = 1;
     }
-    // below the hit line is darker glass, so the line stands out
+    // below the hit line, a soft glass sheen
     const darkGrad = g.createLinearGradient(0, hitY, 0, H);
-    darkGrad.addColorStop(0, 'rgba(4,2,18,0.28)');
-    darkGrad.addColorStop(1, 'rgba(4,2,18,0.72)');
+    darkGrad.addColorStop(0, 'rgba(255,255,255,0.12)');
+    darkGrad.addColorStop(1, 'rgba(190,225,220,0.26)');
     g.fillStyle = darkGrad;
     g.beginPath();
     g.moveTo(x0, hitY);
@@ -759,22 +747,38 @@ export class Game {
     g.closePath();
     g.fill();
 
-    // neon rails up to the vanishing point
+    // bright cone rails and lane dividers
     g.lineCap = 'round';
     for (let l = 0; l <= lanes; l++) {
       const bx = x0 + l * laneW;
+      const edge = l === 0 || l === lanes;
       const railGrad = g.createLinearGradient(0, horizonY, 0, H);
-      const col = COLORS[Math.min(l, lanes - 1)];
-      railGrad.addColorStop(0, 'rgba(255,255,255,0.05)');
-      railGrad.addColorStop(0.55, rgba(col, 0.42));
-      railGrad.addColorStop(1, rgba(col, 0.9));
+      const col = edge ? '#7debd8' : COLORS[Math.min(l, lanes - 1)];
+      railGrad.addColorStop(0, 'rgba(255,255,255,0.35)');
+      railGrad.addColorStop(0.5, rgba(edge ? '#7debd8' : col, edge ? 0.3 : 0.18));
+      railGrad.addColorStop(1, rgba(edge ? '#6ee8d4' : col, edge ? 0.9 : 0.55));
       g.strokeStyle = railGrad;
-      g.lineWidth = 2.5;
+      g.lineWidth = edge ? 2.6 : 1.4;
       g.beginPath();
       g.moveTo(W / 2, horizonY);
       g.lineTo(edgeX(bx, sBot), H);
       g.stroke();
     }
+
+    // rising bubbles inside the cone
+    g.save();
+    for (let i = 0; i < 14; i++) {
+      const life = (now / 2600 + i * 0.173) % 1;
+      const f = 1 - life;
+      const y = horizonY + (H - horizonY) * (0.15 + 0.8 * f);
+      const spread = (y - horizonY) / (H - horizonY);
+      const x = W / 2 + Math.sin(i * 2.4 + now / 700) * (playW * 0.45 * spread);
+      const sz = 2 + 4 * spread * (0.5 + (i % 3) * 0.25);
+      g.globalAlpha = Math.sin(life * Math.PI) * 0.5;
+      g.fillStyle = i % 3 ? '#ffffff' : '#b6fff0';
+      g.beginPath(); g.arc(x, y, sz, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
 
     this.drawHitLine(now, down, beatGlow);
 
@@ -840,38 +844,116 @@ export class Game {
     this.effects = this.effects.filter((e) => {
       const k = (now - e.t0) / 320;
       if (k >= 1) return false;
+      g.save();
       g.globalAlpha = 1 - k;
-      g.strokeStyle = e.perfect ? '#fff' : shade(e.col, 0.5);
-      g.lineWidth = 8 * (1 - k) + 1;
-      roundRect(g, e.x, e.y, laneW * (1 + k * 0.35), noteH * (1 + k * 0.35), laneW * 0.15);
+      g.shadowColor = e.perfect ? '#7ff5ea' : e.col;
+      g.shadowBlur = 18 * (1 - k);
+      g.strokeStyle = e.perfect ? '#ffffff' : shade(e.col, 0.45);
+      g.lineWidth = 5 * (1 - k) + 1;
+      roundRect(g, e.x, e.y, laneW * 0.86 * (1 + k * 0.45), noteH * 1.1 * (1 + k * 0.5), laneW * 0.14);
       g.stroke();
+      if (e.perfect) {
+        g.globalAlpha = (1 - k) * 0.35;
+        g.fillStyle = '#b8fff7';
+        g.fill();
+      }
+      g.restore();
       return true;
     });
     // sparks
     this.sparks = this.sparks.filter((p) => {
-      p.x += p.vx; p.y += p.vy; p.vy += 0.3; p.life -= 0.035;
+      p.x += p.vx; p.y += p.vy; p.vy += 0.14; p.life -= 0.03;
       if (p.life <= 0) return false;
-      g.globalAlpha = p.life;
-      g.fillStyle = p.col;
-      const sz = 6 * p.life + 2;
-      g.fillRect(p.x - sz / 2, p.y - sz / 2, sz, sz);
+      const sz = 3 + 7 * p.life;
+      g.save();
+      g.translate(p.x, p.y);
+      g.rotate(Math.PI / 4);
+      g.globalAlpha = Math.min(1, p.life * 1.4);
+      g.fillStyle = p.col === '#fff' ? '#ffffff' : shade(p.col, 0.35);
+      if ((p.x + p.life) % 5 < 1.2) {
+        g.beginPath(); g.arc(0, 0, sz * 0.38, 0, Math.PI * 2); g.fill();
+      } else {
+        roundRect(g, 0, 0, sz, sz, sz * 0.25); g.fill();
+      }
+      g.restore();
       return true;
     });
     g.globalAlpha = 1;
   }
 
-  // Stage backdrop: one soft glow at the vanishing point.
+  // Bright white stage with pale pillars, cubes and a soft mint glow at the apex.
   drawStage(now, beatGlow) {
     const g = this.g;
-    const { W, horizonY, playW } = this;
+    const { W, H, horizonY, playW } = this;
     g.save();
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#fcfdfe');
+    bg.addColorStop(0.5, '#eef1f5');
+    bg.addColorStop(1, '#dde2ea');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    // tall pale columns on the sides
+    const lw = W * 0.13;
+    g.fillStyle = '#e4e8ee'; g.fillRect(0, 0, lw, H);
+    g.fillStyle = '#f4f6f9'; g.fillRect(lw * 0.55, 0, lw * 0.32, H);
+    g.fillStyle = 'rgba(160,170,186,0.35)'; g.fillRect(lw - 2, 0, 2, H);
+    const rw = W * 0.14;
+    g.fillStyle = '#e2e6ed'; g.fillRect(W - rw, 0, rw, H);
+    g.fillStyle = '#f1f4f7'; g.fillRect(W - rw * 0.9, 0, rw * 0.3, H);
+    g.fillStyle = 'rgba(160,170,186,0.3)'; g.fillRect(W - rw, 0, 2, H);
+    // column caps
+    g.fillStyle = 'rgba(255,255,255,0.75)';
+    g.fillRect(0, H * 0.16, lw * 1.12, H * 0.022);
+    g.fillRect(W - rw * 1.12, H * 0.12, rw * 1.12, H * 0.022);
+    g.fillRect(0, H * 0.62, lw * 1.12, H * 0.02);
+    g.fillRect(W - rw * 1.12, H * 0.58, rw * 1.12, H * 0.02);
+    // bright floor plane
+    const fy = H * 0.6;
+    const floorGrad = g.createLinearGradient(0, fy, 0, H);
+    floorGrad.addColorStop(0, 'rgba(255,255,255,0.78)');
+    floorGrad.addColorStop(0.35, 'rgba(242,244,247,0.65)');
+    floorGrad.addColorStop(1, 'rgba(220,225,233,0.8)');
+    g.fillStyle = floorGrad; g.fillRect(0, fy, W, H - fy);
+    g.strokeStyle = 'rgba(180,190,204,0.55)'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(0, fy); g.lineTo(W, fy); g.stroke();
+    // pale ceiling beams
+    g.strokeStyle = 'rgba(190,198,212,0.45)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(lw, H * 0.16); g.lineTo(W * 0.36, 0);
+    g.moveTo(W - rw, H * 0.12); g.lineTo(W * 0.64, 0);
+    g.stroke();
+    // floating pale cubes
+    const cube = (x, y, s, rot, alpha) => {
+      const face = (pts, fill) => {
+        g.beginPath();
+        g.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+        g.closePath(); g.fillStyle = fill; g.fill(); g.stroke();
+      };
+      g.save();
+      g.translate(x, y + Math.sin(now / 1100 + x * 0.02) * 4);
+      g.rotate(rot);
+      g.globalAlpha = alpha;
+      g.strokeStyle = 'rgba(150,162,180,0.55)';
+      g.lineWidth = 1.4;
+      face([[0, -s], [s * 0.82, -s * 0.42], [0, s * 0.12], [-s * 0.82, -s * 0.42]], 'rgba(255,255,255,0.92)');
+      face([[-s * 0.82, -s * 0.42], [0, s * 0.12], [0, s * 0.9], [-s * 0.82, s * 0.36]], 'rgba(232,237,244,0.82)');
+      face([[s * 0.82, -s * 0.42], [0, s * 0.12], [0, s * 0.9], [s * 0.82, s * 0.36]], 'rgba(214,221,232,0.78)');
+      g.restore();
+    };
+    cube(W * 0.14, H * 0.2, 22, 0.35, 0.85);
+    cube(W * 0.87, H * 0.14, 18, -0.3, 0.9);
+    cube(W * 0.08, H * 0.46, 11, 0.55, 0.65);
+    cube(W * 0.93, H * 0.4, 13, -0.45, 0.7);
+    cube(W * 0.78, H * 0.08, 8, 0.2, 0.55);
+    // soft white-mint bloom around the apex
     g.translate(W / 2, horizonY);
-    g.scale(1, 0.45);
-    const r = playW * 0.85;
+    g.scale(1, 0.5);
+    const r = playW * 0.7;
     const bloom = g.createRadialGradient(0, 0, 0, 0, 0, r);
-    bloom.addColorStop(0, `rgba(190,235,255,${0.34 + beatGlow * 0.18})`);
-    bloom.addColorStop(0.35, 'rgba(130,140,255,0.16)');
-    bloom.addColorStop(1, 'rgba(130,140,255,0)');
+    bloom.addColorStop(0, `rgba(255,255,255,${0.75 + beatGlow * 0.2})`);
+    bloom.addColorStop(0.4, 'rgba(210,250,240,0.35)');
+    bloom.addColorStop(1, 'rgba(210,250,240,0)');
     g.fillStyle = bloom;
     g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
     g.restore();
@@ -949,53 +1031,63 @@ export class Game {
     g.globalAlpha = 1;
   }
 
-  // The hit line: a glassy lilac bar with slanted cells, like the stage reference.
+  // The hit line: a frosted glass strip with lilac rails and aqua cell flashes.
   drawHitLine(now, down, beatGlow) {
     const g = this.g;
     const { lanes, laneW, x0, hitY, noteH } = this;
     const xL = x0, xR = x0 + laneW * lanes;
     const cx = (xL + xR) / 2, barW = xR - xL;
-    const barH = noteH * 0.42;
+    const barH = Math.min(noteH * 0.74, Math.max(38, Math.min(62, this.W * 0.13)));
     const top = hitY - barH / 2, bot = hitY + barH / 2;
-    const rad = barH * 0.34;
-    const slant = barH * 0.42;
+    const rad = barH * 0.24;
+    const slant = barH * 0.3;
 
-    // dark glass fill
+    // glass fill with a soft lilac halo
     g.save();
-    g.shadowColor = 'rgba(185, 140, 255, 0.9)';
-    g.shadowBlur = 14 + beatGlow * 12;
+    g.shadowColor = 'rgba(196, 138, 255, 0.85)';
+    g.shadowBlur = 16 + beatGlow * 10;
     const fill = g.createLinearGradient(0, top, 0, bot);
-    fill.addColorStop(0, 'rgba(70, 50, 130, 0.62)');
-    fill.addColorStop(0.45, 'rgba(18, 10, 46, 0.68)');
-    fill.addColorStop(1, 'rgba(52, 36, 108, 0.62)');
+    fill.addColorStop(0, 'rgba(255,255,255,0.94)');
+    fill.addColorStop(0.5, 'rgba(236,246,246,0.76)');
+    fill.addColorStop(1, 'rgba(214,234,236,0.82)');
     g.fillStyle = fill;
     roundRect(g, cx, hitY, barW, barH, rad);
     g.fill();
     g.restore();
 
-    // inner cells and slanted dividers, clipped to the bar
+    // cells and slanted dividers, clipped to the bar
     g.save();
     roundRect(g, cx, hitY, barW, barH, rad);
     g.clip();
     for (let l = 0; l < lanes; l++) {
-      if (!down[l]) continue;
       const a = x0 + l * laneW, b = a + laneW;
-      g.globalAlpha = 0.34;
+      g.globalAlpha = 0.12;
       g.fillStyle = COLORS[l];
       g.beginPath();
       g.moveTo(a - slant / 2, top); g.lineTo(b - slant / 2, top);
       g.lineTo(b + slant / 2, bot); g.lineTo(a + slant / 2, bot);
       g.closePath(); g.fill();
-      g.globalAlpha = 0.2;
-      g.fillStyle = '#fff';
+      if (!down[l]) continue;
+      const lit = g.createLinearGradient(0, top, 0, bot);
+      lit.addColorStop(0, 'rgba(255,255,255,0.96)');
+      lit.addColorStop(0.4, 'rgba(128,255,238,0.85)');
+      lit.addColorStop(1, 'rgba(64,236,205,0.88)');
+      g.globalAlpha = 0.92;
+      g.fillStyle = lit;
       g.beginPath();
-      g.moveTo(a - slant / 2 + 3, top + 2); g.lineTo(b - slant / 2 - 3, top + 2);
-      g.lineTo(b - slant / 2 + 2, top + barH * 0.32); g.lineTo(a - slant / 2 + 8, top + barH * 0.32);
+      g.moveTo(a - slant / 2, top); g.lineTo(b - slant / 2, top);
+      g.lineTo(b + slant / 2, bot); g.lineTo(a + slant / 2, bot);
+      g.closePath(); g.fill();
+      g.globalAlpha = 0.55;
+      g.fillStyle = '#ffffff';
+      g.beginPath();
+      g.moveTo(a - slant / 2 + 4, top + 2); g.lineTo(b - slant / 2 - 3, top + 2);
+      g.lineTo(b - slant / 2 + 1, top + barH * 0.34); g.lineTo(a - slant / 2 + 7, top + barH * 0.34);
       g.closePath(); g.fill();
     }
-    g.globalAlpha = 0.6;
-    g.strokeStyle = 'rgba(205, 175, 255, 0.6)';
-    g.lineWidth = 1.6;
+    g.globalAlpha = 0.85;
+    g.strokeStyle = 'rgba(255,255,255,0.9)';
+    g.lineWidth = 2;
     for (let l = 1; l < lanes; l++) {
       const bx = x0 + l * laneW;
       g.beginPath();
@@ -1005,17 +1097,17 @@ export class Game {
     }
     g.restore();
 
-    // lilac rail outline with glow
+    // glowing lilac frame with a crisp white inner edge
     g.save();
-    g.shadowColor = '#c39bff';
-    g.shadowBlur = 12 + beatGlow * 12;
-    g.strokeStyle = 'rgba(214, 186, 255, 0.95)';
-    g.lineWidth = 3;
+    g.shadowColor = '#c48aff';
+    g.shadowBlur = 12 + beatGlow * 10;
+    g.strokeStyle = 'rgba(196, 132, 255, 0.95)';
+    g.lineWidth = 4.5;
     roundRect(g, cx, hitY, barW, barH, rad);
     g.stroke();
-    g.shadowBlur = 6;
-    g.strokeStyle = 'rgba(250, 240, 255, 0.9)';
-    g.lineWidth = 1.1;
+    g.shadowBlur = 0;
+    g.strokeStyle = 'rgba(255,255,255,0.95)';
+    g.lineWidth = 2;
     roundRect(g, cx, hitY, barW, barH, rad);
     g.stroke();
     g.restore();

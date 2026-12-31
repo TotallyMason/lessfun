@@ -1,14 +1,7 @@
 [
-  {"file": "Back to Friends by sombr.mp3", "title": "Back to Friends", "artist": "sombr", "emoji": "💔"},
-  {"file": "Bangarang by Skrillex.mp3", "title": "Bangarang", "artist": "Skrillex", "emoji": "⚡"},
-  {"file": "Dracula (feat. JENNIE) by Tame Impala.mp3", "title": "Dracula (feat. JENNIE)", "artist": "Tame Impala", "emoji": "🧛"},
-  {"file": "Drop Dead by Olivia Rodrigo.mp3", "title": "Drop Dead", "artist": "Olivia Rodrigo", "emoji": "🌹"},
-  {"file": "Kill Bill by SZA.mp3", "title": "Kill Bill", "artist": "SZA", "emoji": "🔪"},
-  {"file": "no Shoushitsu by Hatsune Miku.mp3", "title": "No Shoushitsu", "artist": "Hatsune Miku", "emoji": "💙"},
-  {"file": "Padam Padam by Kylie Minogue.mp3", "title": "Padam Padam", "artist": "Kylie Minogue", "emoji": "💗"},
-  {"file": "party 4 u by Charli XCX.mp3", "title": "party 4 u", "artist": "Charli XCX", "emoji": "🎉"},
-  {"file": "pasado by YOUHA.mp3", "title": "pasado", "artist": "YOUHA", "emoji": "🌙"},
-  {"file": "Training Season by Dua Lipa.mp3", "title": "Training Season", "artist": "Dua Lipa", "emoji": "🏋️"},
-  {"file": "Twilight Zone by Ariana Grande.mp3", "title": "Twilight Zone", "artist": "Ariana Grande", "emoji": "✨"},
-  {"file": "Von Dutch by Charli XCX.mp3", "title": "Von Dutch", "artist": "Charli XCX", "emoji": "🎀"}
+  {"file": "no Shoushitsu by Hatsune Miku.mp3", "title": "No Shoushitsu", "artist": "cosMo@BousouP", "emoji": "💙", "unit": "virtual", "tags": ["Orig."]},
+  {"file": "Miku by Anamanaguchi and Hatsune Miku.mp3", "title": "Miku", "artist": "Anamanaguchi", "emoji": "🎤", "image": "miku.jpg", "unit": "virtual", "tags": ["2D", "Orig."]},
+  {"file": "NEXT NEST by Satsuki ga Tenkomori.mp3", "title": "NEXT NEST", "artist": "Satsuki ga Tenkomori", "emoji": "🌈", "image": "next-nest.jpg", "unit": "virtual", "tags": ["2D", "Orig."]},
+  {"file": "Tell Your World by livetune.mp3", "title": "Tell Your World", "artist": "livetune", "emoji": "🌍", "image": "tell-your-world.jpg", "unit": "virtual", "tags": ["2D", "Orig."]},
+  {"file": "Don't Fight The Music by Chroma.mp3", "title": "Don't Fight The Music", "artist": "Chroma", "emoji": "🎵", "image": "dont-fight-the-music.jpg", "unit": "other", "tags": []}
 ]

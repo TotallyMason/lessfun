@@ -31,14 +31,22 @@
   <!-- SONG SELECT -->
   <section id="screen-songs" class="screen active">
     <header class="topbar">
-      <div class="topbar-spacer"></div>
-      <h2 class="screen-title small">Pick a song!</h2>
-      <button class="icon-btn" id="btn-settings" aria-label="Settings">⚙️</button>
+      <div class="song-search">
+        <input id="song-search" type="search" placeholder="Search by song title or artist" autocomplete="off" aria-label="Search songs">
+        <span class="ss-icon" aria-hidden="true">🔍</span>
+      </div>
+      <button class="icon-btn" id="btn-settings" aria-label="Settings">☰</button>
     </header>
-    <div class="song-search">
-      <span class="ss-icon" aria-hidden="true">🔍</span>
-      <input id="song-search" type="search" placeholder="Search songs or artists" autocomplete="off" aria-label="Search songs">
-    </div>
+    <nav class="unit-tabs" id="song-tabs" aria-label="Song groups">
+      <button class="unit-tab on" data-unit="all">All</button>
+      <button class="unit-tab" data-unit="virtual">VIRTUAL SINGER</button>
+      <button class="unit-tab" data-unit="leoneed">Leo/need</button>
+      <button class="unit-tab" data-unit="mmj">MORE MORE JUMP!</button>
+      <button class="unit-tab" data-unit="vbs">Vivid BAD SQUAD</button>
+      <button class="unit-tab" data-unit="wxs">Wonderlands×Showtime</button>
+      <button class="unit-tab" data-unit="niigo">Nightcord at 25:00</button>
+      <button class="unit-tab" data-unit="other">Other</button>
+    </nav>
     <div class="song-scroll">
       <div class="song-grid" id="grid-songs"></div>
       <div class="no-songs hidden" id="no-songs">🎵 No songs yet!<small>Grown-ups: upload music files to the <b>music</b> folder of this game on GitHub.</small></div>
@@ -74,8 +82,9 @@
             <div class="rank-fill" id="rank-fill"></div>
             <div class="rank-marks"><span>C</span><span>B</span><span>A</span><span>S</span></div>
           </div>
-          <div class="score-row"><span class="sb-label">SCORE</span><span class="sb-delta" id="hud-delta"></span></div>
+          <div class="score-row"><span class="sb-label">SCORE</span></div>
           <div class="sb-digits" id="hud-score">0</div>
+          <span class="sb-delta" id="hud-delta"></span>
         </div>
       </div>
       <div class="hud-right">
