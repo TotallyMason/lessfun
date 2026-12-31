@@ -4,6 +4,7 @@ import { settings } from './settings.js';
 
 let ctx = null;
 let master, musicBus, duckGain, sfxBus, noiseBuf, scope, scopeData;
+let hitSample = null, hitSampleLoading = false;
 
 export function getCtx() {
   if (!ctx) {
@@ -54,6 +55,28 @@ export function unlock() {
   s.buffer = b;
   s.connect(c.destination);
   s.start(0);
+  loadHitSample();
+}
+
+// One-shot sample played for each correct note hit.
+export async function loadHitSample() {
+  if (hitSample || hitSampleLoading) return;
+  hitSampleLoading = true;
+  try {
+    const res = await fetch('sfx/critical-flick.mp3');
+    if (!res.ok) throw new Error('hit sample missing');
+    hitSample = await decode(await res.arrayBuffer());
+  } catch {
+    hitSampleLoading = false;
+  }
+}
+
+function playHitSample() {
+  if (!ctx || !hitSample) return;
+  const s = ctx.createBufferSource();
+  s.buffer = hitSample;
+  s.connect(sfxBus);
+  s.start();
 }
 
 export function applyVolumes() {
@@ -256,11 +279,15 @@ export const sfx = {
   },
   hit(lane, lanes, rating) {
     if (!ready() || !settings.hitSounds) return;
+    if (rating !== 'early') {
+      if (hitSample) playHitSample();
+      else loadHitSample();
+      return;
+    }
     const t = at();
     const f = (LANE_NOTES[lanes] || LANE_NOTES[4])[lane] || 660;
     osc('sine', f, t, 0.22, 0.09);
     osc('triangle', f * 2, t, 0.1, 0.03);
-    if (rating === 'perfect') osc('sine', f * 3, t + 0.02, 0.14, 0.025);
   },
   miss() {
     if (!ready()) return;
