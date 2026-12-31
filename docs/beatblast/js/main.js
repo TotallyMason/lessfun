@@ -79,10 +79,23 @@ async function openSongs() {
   await refreshSongs();
 }
 
+function songColor(song) {
+  let h = 0;
+  for (const ch of song.title || '') h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return h % 6;
+}
+
+function applySongFilter() {
+  const q = ($('#song-search').value || '').trim().toLowerCase();
+  const songs = state.songs.filter((s) => !q || (s.title || '').toLowerCase().includes(q) || (s.artist || '').toLowerCase().includes(q));
+  renderGrid($('#grid-songs'), songs);
+  $('#no-songs').classList.toggle('hidden', state.songs.length > 0);
+  $('#no-match').classList.toggle('hidden', !(state.songs.length > 0 && songs.length === 0));
+}
+
 async function refreshSongs() {
   state.songs = await Lib.listLibrary();
-  renderGrid($('#grid-songs'), state.songs);
-  $('#no-songs').classList.toggle('hidden', state.songs.length > 0);
+  applySongFilter();
 }
 
 function starsHtml(n) {
@@ -95,7 +108,7 @@ function renderGrid(grid, songs) {
   grid.innerHTML = '';
   songs.forEach((song, i) => {
     const b = document.createElement('div');
-    b.className = 'song-card c' + (i % 6);
+    b.className = 'song-card c' + songColor(song);
     b.dataset.id = song.id;
     b.setAttribute('role', 'button');
     b.tabIndex = 0;
@@ -177,6 +190,7 @@ async function selectSong(song) {
 function openPlayModal(song) {
   state.selected = song;
   A.sfx.select();
+  $('#mp-emoji').className = 'mp-emoji c' + songColor(song);
   $('#mp-emoji').textContent = song.emoji || '🎵';
   $('#mp-title').textContent = song.title;
   $('#mp-artist').textContent = song.artist || '';
@@ -446,6 +460,7 @@ function syncSettingsUI() {
   document.querySelectorAll('.speed').forEach((b) => b.classList.toggle('on', b.dataset.speed === settings.speed));
 }
 
+$('#song-search').addEventListener('input', applySongFilter);
 $('#btn-settings').addEventListener('click', () => { syncSettingsUI(); openModal('#modal-settings'); });
 $('#set-music').addEventListener('input', (e) => { settings.musicVol = +e.target.value; A.applyVolumes(); });
 $('#set-sfx').addEventListener('input', (e) => { settings.sfxVol = +e.target.value; A.applyVolumes(); });
