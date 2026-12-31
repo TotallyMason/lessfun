@@ -776,12 +776,12 @@
         var roadMat = new BABYLON.PBRMaterial('bakedRoadMaterial', scene);
         roadMat.albedoTexture = makeBakedRoadTexture();
         roadMat.albedoColor = new BABYLON.Color3(1, 1, 1);
-        roadMat.metallic = 0.28;
-        roadMat.roughness = 0.34;
-        roadMat.environmentIntensity = 1.20;
-        roadMat.clearCoat.isEnabled = true;
-        roadMat.clearCoat.intensity = 0.65;
-        roadMat.clearCoat.roughness = 0.10;
+        roadMat.metallic = 0.0;
+        roadMat.roughness = 0.96;
+        roadMat.environmentIntensity = 0.18;
+        roadMat.clearCoat.isEnabled = false;
+        roadMat.clearCoat.intensity = 0;
+        roadMat.clearCoat.roughness = 1;
         roadMat.backFaceCulling = false;
         var roadBump = new BABYLON.DynamicTexture('roadBump', { width: 256, height: 256 }, scene, true);
         try {
@@ -1138,26 +1138,28 @@
         carRoot.scaling.set(wideScale, 1, longScale);
         var paint = new BABYLON.PBRMaterial('racerPaint', scene);
         paint.albedoColor = color3(paintHex);
-        paint.metallic = style === 'f1' ? 0.35 : (style === 'super' || style === 'muscle' ? 0.65 : 0.72);
-        paint.roughness = style === 'f1' ? 0.15 : (style === 'muscle' ? 0.25 : 0.20);
-        paint.environmentIntensity = 1.22;
+        paint.metallic = style === 'f1' ? 0.45 : (style === 'super' || style === 'muscle' ? 0.68 : 0.75);
+        paint.roughness = style === 'f1' ? 0.08 : (style === 'muscle' ? 0.14 : 0.10);
+        paint.environmentIntensity = 1.45;
         paint.clearCoat.isEnabled = true;
-        paint.clearCoat.intensity = 1.0;
-        paint.clearCoat.roughness = 0.08;
+        paint.clearCoat.intensity = 1.25;
+        paint.clearCoat.roughness = 0.03;
         
         // Enhanced paint finish for different car styles
         if (style === 'f1' || style === 'super') {
             // Glossy supercar finish
-            paint.clearCoat.intensity = 1.2;
-            paint.clearCoat.roughness = 0.05;
+            paint.clearCoat.intensity = 1.35;
+            paint.clearCoat.roughness = 0.02;
         } else if (style === 'muscle') {
             // Classic muscle car paint
-            paint.roughness = 0.28;
-            paint.clearCoat.intensity = 0.85;
+            paint.roughness = 0.16;
+            paint.clearCoat.intensity = 1.05;
+            paint.clearCoat.roughness = 0.04;
         } else if (style === 'retro') {
-            // Vintage paint with slight texture
-            paint.roughness = 0.32;
-            paint.clearCoat.intensity = 0.7;
+            // Vintage paint with a glossy finish
+            paint.roughness = 0.18;
+            paint.clearCoat.intensity = 1.0;
+            paint.clearCoat.roughness = 0.04;
         }
         
         // Metallic flake effect for certain colors
@@ -2685,10 +2687,10 @@
         switch (mat.name) {
             case 'Body_Color':
                 mat.albedoColor = color3(carPaintHex);
-                mat.metallic = 0.6;
-                mat.roughness = 0.22;
-                if (cc) { cc.isEnabled = true; cc.intensity = 1; cc.roughness = 0.05; }
-                try { mat.environmentIntensity = 1.25; } catch (e) {}
+                mat.metallic = 0.65;
+                mat.roughness = 0.10;
+                if (cc) { cc.isEnabled = true; cc.intensity = 1.25; cc.roughness = 0.03; }
+                try { mat.environmentIntensity = 1.45; } catch (e) {}
                 break;
             case 'Glass_Gray':
                 mat.albedoColor = new BABYLON.Color3(0.02, 0.04, 0.06);

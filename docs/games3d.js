@@ -1077,9 +1077,9 @@
                 }
                 if (track) {
                     track.material.envMap = rtEnvTexture || null;
-                    track.material.envMapIntensity = 0.15;
-                    track.material.metalness = 0.1;
-                    track.material.roughness = 0.5;
+                    track.material.envMapIntensity = 0.06;
+                    track.material.metalness = 0.0;
+                    track.material.roughness = 0.96;
                     track.material.needsUpdate = true;
                 }
                 if (player) {
@@ -2054,9 +2054,9 @@
             var bodyMat;
             if (isPlayer && THREE.MeshPhysicalMaterial) {
                 bodyMat = new THREE.MeshPhysicalMaterial({
-                    color: bodyColor, metalness: 0.35, roughness: 0.24,
-                    clearcoat: 0.85, clearcoatRoughness: 0.12,
-                    emissive: bodyColor, emissiveIntensity: 0.03
+                    color: bodyColor, metalness: 0.42, roughness: 0.1,
+                    clearcoat: 1.0, clearcoatRoughness: 0.03,
+                    emissive: bodyColor, emissiveIntensity: 0.02
                 });
             } else {
                 bodyMat = new THREE.MeshStandardMaterial({
@@ -3577,8 +3577,8 @@
             pos.needsUpdate = true;
             geo.computeVertexNormals();
             var mat = new THREE.MeshPhysicalMaterial({
-                vertexColors: true, metalness: 0.4, roughness: 0.24,
-                clearcoat: 0.95, clearcoatRoughness: 0.1
+                vertexColors: true, metalness: 0.42, roughness: 0.1,
+                clearcoat: 1.0, clearcoatRoughness: 0.03
             });
             crashSoftBody = new THREE.Mesh(geo, mat);
             crashSoftBody.position.copy(player.position);
