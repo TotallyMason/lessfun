@@ -1,4 +1,4 @@
-# 🎤 Beat Blast! The Rhythm Game Show
+# PSCS
 
 A rhythm game for kids that feels like a TV game show. Four bright columns and a glowing synth line near the bottom that wiggles with the music. Pick a song, then tap right on each note. Tap it as it crosses the line for the most points; tapping it before then is **EARLY** (fewer points, but not a miss). Spotlights, applause, streaks, a crowd meter, a bonus round and star ratings.
 

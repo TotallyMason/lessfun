@@ -1,6 +1,6 @@
 {
-  "name": "Beat Blast!",
-  "short_name": "Beat Blast",
+  "name": "PSCS",
+  "short_name": "PSCS",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
