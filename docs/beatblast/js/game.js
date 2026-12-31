@@ -97,7 +97,7 @@ export class Game {
     this.active = [];        // long notes being held right now
     this.inputs = new Map(); // fingers / keys down: id -> { x, y }
     this.ripples = [];       // bumps on the synth line
-    this.noFail = settings.noFail;
+    this.noFail = false;
     this.laneNotes = Array.from({ length: this.lanes }, () => []);
     this.notes.forEach((n, i) => this.laneNotes[n.lane].push(i));
     this.laneIdx = new Array(this.lanes).fill(0);
@@ -129,7 +129,7 @@ export class Game {
     this.els.rating.className = 'rating';
     this.els.banner.className = 'banner';
     this.els.countdown.className = 'countdown';
-    this.els.hype.style.width = '0%';
+    if (this.els.hype) this.els.hype.style.width = '0%';
     this.els.screen.classList.remove('bonus');
     this.updateHud(true);
     this.resize();
@@ -387,12 +387,6 @@ export class Game {
     this.counts[rating]++;
     this.streak++;
     this.maxStreak = Math.max(this.maxStreak, this.streak);
-    if (!this.noFail && this.lives < MAX_LIVES && ++this.regen >= REGEN_HITS) {
-      this.lives++;
-      this.regen = 0;
-      this.renderLives('gain');
-      A.sfx.correct();
-    }
     const bonus = t < this.bonusUntil ? 2 : 1;
     this.score += POINTS[rating] * this.multiplier() * bonus;
     if (t >= this.bonusUntil) {
@@ -491,8 +485,8 @@ export class Game {
     const el = this.els.lives;
     const pct = Math.max(0, Math.min(1, this.lives / MAX_LIVES));
     if (this.els.lifeFill) this.els.lifeFill.style.width = (pct * 100) + '%';
-    if (this.els.lifeNum) this.els.lifeNum.textContent = String(Math.round(pct * 1000));
-    const base = 'life-box' + (this.noFail ? ' nofail' : '');
+    if (this.els.lifeNum) this.els.lifeNum.textContent = String(Math.max(0, this.lives));
+    const base = 'life-box';
     el.className = base;
     if (fx) { void el.offsetWidth; el.className = base + ' ' + fx; }
   }
@@ -567,7 +561,7 @@ export class Game {
   updateHud(force) {
     if (force || this.shownScore !== this.score) {
       const gain = this.shownScore >= 0 ? this.score - this.shownScore : 0;
-      this.els.score.textContent = this.score.toLocaleString();
+      this.els.score.textContent = String(Math.floor(this.score)).padStart(8, '0');
       this.shownScore = this.score;
       if (gain > 0 && this.els.delta) {
         const d = this.els.delta;
@@ -669,7 +663,7 @@ export class Game {
       this.els.screen.classList.remove('bonus');
       this.hype = 0;
     }
-    this.els.hype.style.width = this.hype.toFixed(1) + '%';
+    if (this.els.hype) this.els.hype.style.width = this.hype.toFixed(1) + '%';
     this.els.progress.style.width = Math.max(0, Math.min(100, (t / this.duration) * 100)) + '%';
 
     this.render(t);
@@ -798,6 +792,38 @@ export class Game {
       const { n } = visible[i];
       if (n.path) this.drawLong(n, t, visible[i].pr.y);
     }
+    // link notes that land at the same time with a thin glowing rod
+    const link = [];
+    for (const { n, pr } of visible) {
+      if (n.judged || n.hit || pr.s <= 0.05) continue;
+      const lastG = link[link.length - 1];
+      if (lastG && Math.abs(n.t - lastG.t) <= 0.03) lastG.items.push({ n, pr });
+      else link.push({ t: n.t, items: [{ n, pr }] });
+    }
+    g.save();
+    g.lineCap = 'round';
+    for (const grp of link) {
+      if (grp.items.length < 2) continue;
+      const pts = grp.items.map(({ n, pr }) => ({
+        x: this.projX(this.laneX(n.lane), pr.s), y: pr.y, s: pr.s,
+      })).sort((a, b) => a.x - b.x);
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], b = pts[i];
+        const s = (a.s + b.s) / 2;
+        const y = (a.y + b.y) / 2;
+        const lw = Math.max(1.4, 6 * s);
+        g.shadowColor = '#c9a0ff';
+        g.shadowBlur = lw * 2.2;
+        g.strokeStyle = 'rgba(220, 200, 255, 0.9)';
+        g.lineWidth = lw;
+        g.beginPath(); g.moveTo(a.x, y); g.lineTo(b.x, y); g.stroke();
+        g.shadowBlur = 0;
+        g.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+        g.lineWidth = Math.max(1, lw * 0.45);
+        g.beginPath(); g.moveTo(a.x, y); g.lineTo(b.x, y); g.stroke();
+      }
+    }
+    g.restore();
     for (let i = visible.length - 1; i >= 0; i--) {
       const { n, pr } = visible[i];
       if (n.path || n.hit) continue;
@@ -923,46 +949,75 @@ export class Game {
     g.globalAlpha = 1;
   }
 
-  // The hit line: a neon bar across the lanes with glowing key pads.
+  // The hit line: a glassy lilac bar with slanted cells, like the stage reference.
   drawHitLine(now, down, beatGlow) {
     const g = this.g;
     const { lanes, laneW, x0, hitY, noteH } = this;
     const xL = x0, xR = x0 + laneW * lanes;
-    const pulse = 0.55 + beatGlow * 0.45;
-    const grad = g.createLinearGradient(xL, 0, xR, 0);
-    COLORS.slice(0, lanes).forEach((c, i) => grad.addColorStop((i + 0.5) / lanes, c));
+    const cx = (xL + xR) / 2, barW = xR - xL;
+    const barH = noteH * 0.42;
+    const top = hitY - barH / 2, bot = hitY + barH / 2;
+    const rad = barH * 0.34;
+    const slant = barH * 0.42;
 
-    for (let l = 0; l < lanes; l++) {
-      const cx = this.laneX(l);
-      const lit = down[l] ? 1 : 0;
-      const padW = laneW * 0.82, padH = noteH * 0.46;
-      g.save();
-      g.shadowColor = COLORS[l];
-      g.shadowBlur = 12 + lit * 20 + beatGlow * 8;
-      g.globalAlpha = 0.4 + lit * 0.5;
-      g.fillStyle = lit ? shade(COLORS[l], 0.45) : 'rgba(12,8,40,0.55)';
-      roundRect(g, cx, hitY, padW, padH, laneW * 0.14);
-      g.fill();
-      g.globalAlpha = 0.75 + lit * 0.25;
-      g.strokeStyle = shade(COLORS[l], 0.35);
-      g.lineWidth = 2.5;
-      roundRect(g, cx, hitY, padW, padH, laneW * 0.14);
-      g.stroke();
-      g.restore();
-    }
-
+    // dark glass fill
     g.save();
-    g.shadowColor = COLORS[1] || '#2de2e6';
-    g.shadowBlur = 18 + beatGlow * 22;
-    g.globalAlpha = 0.8;
-    g.strokeStyle = grad;
-    g.lineWidth = 6;
-    g.beginPath(); g.moveTo(xL, hitY); g.lineTo(xR, hitY); g.stroke();
-    g.shadowBlur = 10;
-    g.globalAlpha = pulse;
-    g.strokeStyle = 'rgba(255,255,255,0.95)';
-    g.lineWidth = 2;
-    g.beginPath(); g.moveTo(xL, hitY); g.lineTo(xR, hitY); g.stroke();
+    g.shadowColor = 'rgba(185, 140, 255, 0.9)';
+    g.shadowBlur = 14 + beatGlow * 12;
+    const fill = g.createLinearGradient(0, top, 0, bot);
+    fill.addColorStop(0, 'rgba(70, 50, 130, 0.62)');
+    fill.addColorStop(0.45, 'rgba(18, 10, 46, 0.68)');
+    fill.addColorStop(1, 'rgba(52, 36, 108, 0.62)');
+    g.fillStyle = fill;
+    roundRect(g, cx, hitY, barW, barH, rad);
+    g.fill();
+    g.restore();
+
+    // inner cells and slanted dividers, clipped to the bar
+    g.save();
+    roundRect(g, cx, hitY, barW, barH, rad);
+    g.clip();
+    for (let l = 0; l < lanes; l++) {
+      if (!down[l]) continue;
+      const a = x0 + l * laneW, b = a + laneW;
+      g.globalAlpha = 0.34;
+      g.fillStyle = COLORS[l];
+      g.beginPath();
+      g.moveTo(a - slant / 2, top); g.lineTo(b - slant / 2, top);
+      g.lineTo(b + slant / 2, bot); g.lineTo(a + slant / 2, bot);
+      g.closePath(); g.fill();
+      g.globalAlpha = 0.2;
+      g.fillStyle = '#fff';
+      g.beginPath();
+      g.moveTo(a - slant / 2 + 3, top + 2); g.lineTo(b - slant / 2 - 3, top + 2);
+      g.lineTo(b - slant / 2 + 2, top + barH * 0.32); g.lineTo(a - slant / 2 + 8, top + barH * 0.32);
+      g.closePath(); g.fill();
+    }
+    g.globalAlpha = 0.6;
+    g.strokeStyle = 'rgba(205, 175, 255, 0.6)';
+    g.lineWidth = 1.6;
+    for (let l = 1; l < lanes; l++) {
+      const bx = x0 + l * laneW;
+      g.beginPath();
+      g.moveTo(bx - slant / 2, top);
+      g.lineTo(bx + slant / 2, bot);
+      g.stroke();
+    }
+    g.restore();
+
+    // lilac rail outline with glow
+    g.save();
+    g.shadowColor = '#c39bff';
+    g.shadowBlur = 12 + beatGlow * 12;
+    g.strokeStyle = 'rgba(214, 186, 255, 0.95)';
+    g.lineWidth = 3;
+    roundRect(g, cx, hitY, barW, barH, rad);
+    g.stroke();
+    g.shadowBlur = 6;
+    g.strokeStyle = 'rgba(250, 240, 255, 0.9)';
+    g.lineWidth = 1.1;
+    roundRect(g, cx, hitY, barW, barH, rad);
+    g.stroke();
     g.restore();
   }
 }

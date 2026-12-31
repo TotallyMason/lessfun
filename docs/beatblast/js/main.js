@@ -16,7 +16,7 @@ const TIPS = [
   'Long notes with a tail stop under your finger - hold on for bonus points!',
   'Keyboard players: use D F J K or the arrow keys.',
   'Every 10 in a row makes your points bigger!',
-  'Fill the CROWD meter for a BONUS ROUND with double points!',
+  'Keep a long combo to trigger a BONUS ROUND with double points!',
   'Listen to the beat - the notes follow the music.',
   'Using Bluetooth speakers? Set "Sound delay" in ⚙️ settings.',
 ];
