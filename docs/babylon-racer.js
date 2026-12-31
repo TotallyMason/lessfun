@@ -1832,6 +1832,8 @@
         car.speed = (100 + Math.random() * 40) / 3.6;
         car.cruise = car.speed * (0.94 + Math.random() * 0.12);
         car.laneOffset = laneCenters[car.lane];
+        car.laneChanging = false;
+        car.laneChangeT = 0;
         car.aiState = 'drive';
         car.aiThink = 0;
         car.aiPlan = '';
@@ -2386,11 +2388,25 @@
             // lanes and into the barriers.
             if (car.laneOffset == null) car.laneOffset = laneCenters[car.lane];
             var laneTargetOffset = laneCenters[car.lane];
-            car.laneOffset += (laneTargetOffset - car.laneOffset) * Math.min(1, dt * 3.4);
+            var laneVel = 0;
+            if (car.laneChanging) {
+                var laneDur = Math.max(0.2, car.laneChangeDur || 1.6);
+                car.laneChangeT = Math.min(1, (car.laneChangeT || 0) + dt / laneDur);
+                var lt = car.laneChangeT;
+                var laneEase = lt * lt * (3 - 2 * lt);
+                car.laneOffset = car.laneChangeFrom + (car.laneChangeTo - car.laneChangeFrom) * laneEase;
+                laneVel = (car.laneChangeTo - car.laneChangeFrom) * (6 * lt * (1 - lt)) / laneDur;
+                if (car.laneChangeT >= 1) {
+                    car.laneChanging = false;
+                    car.laneOffset = laneTargetOffset;
+                }
+            } else {
+                car.laneOffset = laneTargetOffset;
+            }
             car.root.position.x = highwayCurveX(car.root.position.z) + car.laneOffset;
             var curveHeading = Math.atan2(
                 highwayCurveX(car.root.position.z + 5) - highwayCurveX(car.root.position.z - 5), 10);
-            var laneYaw = clamp((laneTargetOffset - car.laneOffset) * 0.055, -0.16, 0.16);
+            var laneYaw = clamp(laneVel * 0.05, -0.14, 0.14);
             car.root.rotation.y = curveHeading + laneYaw;
             for (var w = 0; w < car.wheels.length; w++) car.wheels[w].rotation.x += car.speed * dt * 3.2;
             car.cool = Math.max(0, car.cool - dt);
@@ -2486,7 +2502,13 @@
                 car.aiThink -= dt;
                 if (car.aiThink <= 0) {
                     if (car.aiPlan === 'lane' && car.aiTargetLane >= 0 && trafficLaneClear(car, car.aiTargetLane)) {
+                        var heavyChange = car.style === 'truck' || car.style === 'bus' || car.style === 'van' || car.style === 'limo';
+                        car.laneChangeFrom = car.laneOffset != null ? car.laneOffset : laneCenters[car.lane];
                         car.lane = car.aiTargetLane;
+                        car.laneChangeTo = laneCenters[car.lane];
+                        car.laneChangeT = 0;
+                        car.laneChangeDur = (heavyChange ? 2.0 : 1.55) + Math.random() * 0.25;
+                        car.laneChanging = true;
                         car.aiState = 'change';
                         car.aiThink = 0.9 + Math.random() * 0.5;
                     } else {
@@ -2497,8 +2519,7 @@
                 }
             } else if (car.aiState === 'change') {
                 car.aiThink -= dt;
-                var laneCentre = highwayCurveX(car.root.position.z) + laneCenters[car.lane];
-                if (car.aiThink <= 0 && Math.abs(car.root.position.x - laneCentre) < 0.6) {
+                if (!car.laneChanging && car.aiThink <= 0) {
                     car.aiState = 'drive';
                     car.aiSignalSide = 0;
                 }
