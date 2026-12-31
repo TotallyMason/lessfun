@@ -1459,6 +1459,41 @@ function buildPlane(spec) {
     g.add(p);
     return p;
   };
+  const gear = { comp: 0, vel: 0, travel: 0.34, sag: 0.05, legs: [] };
+  const makeGear = (x, z, mountY, wheelR, wheelW, strutR, springR, factor = 1, bottom = -1.2) => {
+    const wheelY = bottom + wheelR;
+    const len = Math.max(0.28, mountY - wheelY);
+    const sleeveLen = len * 0.5;
+    add(new THREE.CylinderGeometry(strutR * 1.6, strutR * 1.6, sleeveLen, 8), dark, x, mountY - sleeveLen / 2, z);
+    const grp = new THREE.Group();
+    g.add(grp);
+    const rodLen = len * 0.72;
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(strutR, strutR, rodLen, 8), trim);
+    rod.position.set(x, wheelY + rodLen / 2, z);
+    grp.add(rod);
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(wheelR, wheelR, wheelW, 16), dark);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(x, wheelY, z);
+    grp.add(wheel);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(wheelR * 0.42, wheelR * 0.42, wheelW + 0.03, 10), trim);
+    hub.rotation.z = Math.PI / 2;
+    hub.position.set(x, wheelY, z);
+    grp.add(hub);
+    const coils = Math.max(3, Math.round(sleeveLen / 0.055));
+    const spring = new THREE.Group();
+    spring.position.set(x, mountY, z);
+    const rings = [];
+    for (let i = 0; i < coils; i++) {
+      const y = -(sleeveLen * (0.12 + 0.76 * i / (coils - 1)));
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(springR, 0.03, 5, 12), trim);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = y;
+      spring.add(ring);
+      rings.push({ mesh: ring, y });
+    }
+    g.add(spring);
+    gear.legs.push({ grp, rings, span: sleeveLen, factor });
+  };
 
   let prop;
   if (spec.id === 'dart') {
@@ -1492,10 +1527,8 @@ function buildPlane(spec) {
     add(new THREE.CircleGeometry(0.35, 16), glowMat, 0, 0, 4.06);
     prop = makeProp(0.34, 0.09, 4, 4.12, dark);
 
-    for (const s of [-1, 1]) {
-      const pod = add(new THREE.CapsuleGeometry(0.14, 0.45, 4, 8), dark, s * 1.15, -0.5, 0.35);
-      pod.rotation.x = Math.PI / 2;
-    }
+    for (const s of [-1, 1]) makeGear(s * 1.25, 0.3, -0.06, 0.25, 0.18, 0.06, 0.13);
+    makeGear(0, -2.15, -0.43, 0.17, 0.14, 0.05, 0.1);
   } else if (spec.id === 'tuk') {
     // CLOUD TUK: fat bush plane, high strut-braced wing, boxy cabin, tundra tires.
     const fus = add(new THREE.CapsuleGeometry(0.72, 4.0, 6, 14), body, 0, 0, 0.25);
@@ -1529,15 +1562,10 @@ function buildPlane(spec) {
     fin([[2.65, 0], [2.95, 1.55], [3.45, 1.55], [3.65, 0]], 0.16, body, 0, 0.34);
 
     for (const s of [-1, 1]) {
-      const wheel = add(new THREE.CylinderGeometry(0.39, 0.39, 0.27, 14), dark, s * 1.65, -0.68, -0.72);
-      wheel.rotation.z = Math.PI / 2;
-      const hub = add(new THREE.CylinderGeometry(0.17, 0.17, 0.29, 10), trim, s * 1.65, -0.68, -0.72);
-      hub.rotation.z = Math.PI / 2;
-      tube([s * 0.52, -0.35, -0.65], [s * 1.55, -0.68, -0.72], 0.075, dark);
+      tube([s * 0.56, -0.18, -0.72], [s * 1.65, -0.02, -0.72], 0.075, dark);
+      makeGear(s * 1.65, -0.72, -0.02, 0.39, 0.27, 0.085, 0.19);
     }
-    const tailWheel = add(new THREE.CylinderGeometry(0.15, 0.15, 0.12, 10), dark, 0, -0.48, 3.3);
-    tailWheel.rotation.z = Math.PI / 2;
-    tube([0, -0.25, 3.1], [0, -0.45, 3.3], 0.05, dark);
+    makeGear(0, 3.3, -0.25, 0.15, 0.12, 0.04, 0.075, 0.7, -0.8);
   } else {
     // REDTAIL: classic low-wing trainer, three-blade prop, straight tapered wings, tailwheel.
     const fus = add(new THREE.CapsuleGeometry(0.58, 4.6, 6, 14), body, 0, 0, 0.15);
@@ -1560,15 +1588,12 @@ function buildPlane(spec) {
     wing([[0, 2.45], [1.95, 2.68], [2.1, 2.88], [2.05, 3.12], [1.85, 3.26], [0, 3.55]], 0.16, trim, 0.14);
     fin([[2.45, 0], [2.95, 1.45], [3.45, 1.45], [3.8, 0]], 0.16, body, 0, 0.35);
 
-    for (const s of [-1, 1]) {
-      const pod = add(new THREE.CapsuleGeometry(0.17, 0.55, 4, 8), dark, s * 1.75, -0.62, -0.85);
-      pod.rotation.x = Math.PI / 2;
-    }
-    const tailWheel = add(new THREE.CylinderGeometry(0.15, 0.15, 0.12, 10), dark, 0, -0.42, 2.95);
-    tailWheel.rotation.z = Math.PI / 2;
+    for (const s of [-1, 1]) makeGear(s * 1.78, -0.85, -0.18, 0.28, 0.2, 0.07, 0.15);
+    makeGear(0, 2.95, -0.26, 0.14, 0.1, 0.038, 0.075, 0.7, -0.82);
   }
 
   g.userData.prop = prop;
+  g.userData.gear = gear;
   return g;
 }
 
@@ -2105,6 +2130,8 @@ function respawn() {
   state.crashed = false;
   state.crashT = 0;
   state.onGround = false;
+  const gear = plane.userData.gear;
+  if (gear) { gear.comp = 0; gear.vel = 0; updateGear(0, false); }
 
   if (state.started) {
     prevWarning = '';   // a fresh start should be able to re-issue advisories
@@ -3579,6 +3606,22 @@ function axes() {
   right.set(1, 0, 0).applyQuaternion(plane.quaternion);
 }
 
+function updateGear(dt, onGround, extra = 0) {
+  const gear = plane.userData.gear;
+  if (!gear) return;
+  const target = onGround ? gear.sag + extra : 0;
+  gear.vel += (-150 * (gear.comp - target) - 16 * gear.vel) * dt;
+  gear.comp += gear.vel * dt;
+  if (gear.comp > gear.travel) { gear.comp = gear.travel; if (gear.vel > 0) gear.vel = 0; }
+  if (gear.comp < -0.02) { gear.comp = -0.02; if (gear.vel < 0) gear.vel = 0; }
+  if (!onGround && Math.abs(gear.comp) < 0.0005 && Math.abs(gear.vel) < 0.005) { gear.comp = 0; gear.vel = 0; }
+  for (const leg of gear.legs) {
+    leg.grp.position.y = gear.comp * leg.factor;
+    const ratio = THREE.MathUtils.clamp((leg.span - gear.comp * leg.factor) / leg.span, 0.3, 1.1);
+    for (const ring of leg.rings) ring.mesh.position.y = ring.y * ratio;
+  }
+}
+
 function updateFlight(dt) {
   axes();
 
@@ -3593,6 +3636,7 @@ function updateFlight(dt) {
   }
 
   if (state.onGround) { updateGroundRoll(dt); return; }
+  updateGear(dt, false);
 
   // ---- controls
   const held = (c) => keys.has(c) ? 1 : 0;
@@ -3738,6 +3782,13 @@ function bounceGround(groundY) {
   state.speed = Math.max(state.speed * 0.9, spec.stallSpeed * 1.25);
   state.onGround = false;
   state.stopped = false;
+  const gear = plane.userData.gear;
+  if (gear) {
+    const hit = THREE.MathUtils.clamp(-state.vel.y / 45, 0.3, 1.4);
+    gear.comp = Math.min(gear.travel, gear.comp + 0.08 + hit * 0.1);
+    gear.vel = Math.max(gear.vel, 0.5 + hit * 0.9);
+    updateGear(0, false);
+  }
   thump(0.55);
   axes();
 }
@@ -4080,8 +4131,13 @@ function touchDown(r, v) {
   state.landingScore = v.score;
   state.tdPoint = plane.position.clone();
 
-  // Settle onto the surface rather than through it.
-  plane.position.y = r.f.elev + 1.2;
+  // Settle onto the surface and let the gear absorb the arrival.
+  const gear = plane.userData.gear;
+  const hit = THREE.MathUtils.clamp(v.sink / 55, 0, 1);
+  gear.comp = Math.min(gear.travel, gear.comp + 0.06 + hit * 0.12);
+  gear.vel = Math.max(gear.vel, 0.35 + hit * 1.25);
+  updateGear(0, true);
+  plane.position.y = r.f.elev + 1.2 - gear.comp;
   state.vel.y = 0;
 
   // Sink rate is what decides how the arrival sounds, same as how it scores.
@@ -4146,7 +4202,8 @@ function updateGroundRoll(dt) {
 
   axes();
   plane.position.addScaledVector(fwd, state.speed * dt);
-  plane.position.y = r.f.elev + 1.2;
+  updateGear(dt, true, (braking ? 0.035 : 0) + Math.sin(clock.elapsedTime * 31) * 0.007 * Math.min(1, state.speed / 100));
+  plane.position.y = r.f.elev + 1.2 - plane.userData.gear.comp;
   state.vel.set(fwd.x * state.speed, 0, fwd.z * state.speed);
 
   // Rotate: the player has to pull back, it does not happen on its own.
@@ -4154,7 +4211,7 @@ function updateGroundRoll(dt) {
     state.onGround = false;
     state.stopped = false;
     plane.rotateX(0.14);
-    plane.position.y += 0.6;
+    plane.position.y += 0.6 + plane.userData.gear.comp;
     setWarn('');
     return;
   }
