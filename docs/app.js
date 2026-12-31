@@ -648,7 +648,7 @@ function syncVersionLabels() {
 document.addEventListener('DOMContentLoaded', syncVersionLabels);
 if (document.readyState !== 'loading') syncVersionLabels();
 
-var VIEW_ANIM_ORDER = { games: 0, shorts: 1, community: 3, users: 4, leaderboards: 5, store: 6, garage: 6, milo: 7, settings: 8, social: 3, debug: 9 };
+var VIEW_ANIM_ORDER = { games: 0, community: 1, users: 2, leaderboards: 3, store: 4, garage: 4, milo: 5, settings: 6, social: 1, debug: 7 };
 var viewAnimTimer = 0;
 
 function clearViewEnterAnimation() {
@@ -697,9 +697,7 @@ function showView(view) {
         return;
     }
     window.scrollTo(0, 0);
-    if (previousView === 'shorts' && view !== 'shorts' && window.LessFunShorts) window.LessFunShorts.leave();
     document.getElementById('gamesView').style.display = 'none';
-    if (document.getElementById('shortsView')) document.getElementById('shortsView').style.display = 'none';
     if (document.getElementById('socialTabs')) document.getElementById('socialTabs').style.display = 'none';
     document.getElementById('storeView').style.display = 'none';
     if (document.getElementById('garageView')) document.getElementById('garageView').style.display = 'none';
@@ -712,10 +710,6 @@ function showView(view) {
     document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
     if (document.getElementById('profileModal')) document.getElementById('profileModal').style.display = 'none';
     if (view === 'games') { document.getElementById('gamesView').style.display = 'block'; var ng = document.getElementById('nav-games'); if (ng) ng.classList.add('active'); renderSeasonPass(); }
-    else if (view === 'shorts') {
-        document.getElementById('shortsView').style.display = 'block';
-        if (window.LessFunShorts) window.LessFunShorts.enter();
-    }
     else if (view === 'community') {
         document.getElementById('communityView').style.display = 'block';
         var cnav = document.getElementById('nav-community'); if (cnav) cnav.classList.add('active');
@@ -794,7 +788,7 @@ function showView(view) {
         debugUsersCache = [];
         debugData = { users: [], posts: [], replies: [], postReactions: [], replyReactions: [], wallets: [], scores: [], presence: [], friendships: [] };
     }
-    var viewElIds = { games: 'gamesView', shorts: 'shortsView', community: 'communityView', users: 'usersView', leaderboards: 'leaderboardsView', store: 'storeView', garage: 'garageView', settings: 'settingsView', milo: 'miloView', debug: 'debugView' };
+    var viewElIds = { games: 'gamesView', community: 'communityView', users: 'usersView', leaderboards: 'leaderboardsView', store: 'storeView', garage: 'garageView', settings: 'settingsView', milo: 'miloView', debug: 'debugView' };
     var targetViewEl = document.getElementById(viewElIds[view] || '');
     if (targetViewEl) {
         if (previousView === view) clearViewEnterAnimation();
@@ -2106,7 +2100,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.987'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.988'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -2120,7 +2114,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.987'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.988'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -2202,7 +2196,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.987').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.988').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -2210,7 +2204,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.987').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.988').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -2220,7 +2214,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.987').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.988').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -2228,7 +2222,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.987').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.988').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -2236,7 +2230,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.987').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.988').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -2245,7 +2239,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.987').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.988').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -2253,7 +2247,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.987').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.988').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -2262,7 +2256,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.987').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.988').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -20754,7 +20748,7 @@ function showDebugStatus(message, isError) {
     debugStatusTimer = setTimeout(function () { el.className = 'debug-status'; }, 4000);
 }
 
-const DEBUG_TABS = ['overview', 'users', 'posts', 'community', 'wallets', 'scores', 'social', 'admins', 'site', 'shorts', 'tools'];
+const DEBUG_TABS = ['overview', 'users', 'posts', 'community', 'wallets', 'scores', 'social', 'admins', 'site', 'tools'];
 let debugData = { users: [], posts: [], replies: [], postReactions: [], replyReactions: [], wallets: [], scores: [], presence: [], friendships: [] };
 let debugErrors = {};
 let debugTab = 'overview';
@@ -20901,7 +20895,6 @@ function renderDebugTab() {
     renderDebugFriendships();
     renderDebugAdmins();
     renderDebugSite();
-    if (window.LessFunShorts) window.LessFunShorts.renderOwnerPanel();
     renderDebugTools();
     renderDebugAnomalies();
 }
@@ -26127,7 +26120,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.987";
+const APP_VERSION = "LessFun Public Beta 27.3.988";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
@@ -26379,7 +26372,7 @@ function handleLaunchQuery() {
     if (params.get('city') === '1') { try { cityModeSetting = true; } catch (e) {} }
     var validGame = gameParam && games.some(function (g) { return g.id === gameParam; });
     var validView = viewParam === 'friends' ? 'users'
-        : (viewParam === 'store' || viewParam === 'garage' || viewParam === 'settings' || viewParam === 'community' || viewParam === 'shorts') ? viewParam
+        : (viewParam === 'store' || viewParam === 'garage' || viewParam === 'settings' || viewParam === 'community') ? viewParam
         : '';
     if (!validGame && !validView) return;
     try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
