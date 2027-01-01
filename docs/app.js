@@ -2069,15 +2069,37 @@ let gameToastTimer = 0;
 let snowStormMode = false;
 
 const lazyScripts = {};
+var preloadPaused = false;
+var preloadPauseWaiters = [];
+
+function waitForPreloadResume() {
+    if (!preloadPaused) return Promise.resolve();
+    return new Promise(function (resolve) { preloadPauseWaiters.push(resolve); });
+}
+
+function pausePreloads() {
+    preloadPaused = true;
+}
+
+function resumePreloads() {
+    if (!preloadPaused) return;
+    preloadPaused = false;
+    var waiters = preloadPauseWaiters;
+    preloadPauseWaiters = [];
+    for (var i = 0; i < waiters.length; i++) waiters[i]();
+}
+
 function loadScriptOnce(src) {
     if (lazyScripts[src]) return lazyScripts[src];
-    lazyScripts[src] = new Promise(function (resolve, reject) {
-        var script = document.createElement('script');
-        script.src = src;
-        script.async = true;
-        script.onload = function () { resolve(); };
-        script.onerror = function () { delete lazyScripts[src]; reject(new Error('Could not load ' + src)); };
-        document.body.appendChild(script);
+    lazyScripts[src] = waitForPreloadResume().then(function () {
+        return new Promise(function (resolve, reject) {
+            var script = document.createElement('script');
+            script.src = src;
+            script.async = true;
+            script.onload = function () { resolve(); };
+            script.onerror = function () { delete lazyScripts[src]; reject(new Error('Could not load ' + src)); };
+            document.body.appendChild(script);
+        });
     });
     return lazyScripts[src];
 }
@@ -2105,7 +2127,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.1.0022'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.1.0023'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -2119,7 +2141,7 @@ function ensureBabylonRacer() {
             .then(function () {
                 return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.1.0022'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.1.0023'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
                 babylonRacerUnavailable = true;
@@ -2201,7 +2223,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.1.0022').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.1.0023').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -2209,7 +2231,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.1.0022').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.1.0023').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -2219,7 +2241,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.1.0022').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.1.0023').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -2227,7 +2249,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.1.0022').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.1.0023').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -2235,7 +2257,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.1.0022').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.1.0023').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -2244,7 +2266,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.1.0022').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.1.0023').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -2252,7 +2274,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.1.0022').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.1.0023').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -2261,46 +2283,154 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.1.0022').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.1.0023').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
 
 
 let preloadGameTimer = 0;
-var STRADA_URL = 'strada/index.html?v=20270101ab';
-var stradaPreloadFrame = null;
+var STRADA_URL = 'strada/index.html?v=20270101ac';
+var iframePreloadFrames = {};
+var IFRAME_PRELOAD_SPECS = {
+    20: {
+        className: 'dash-game-frame',
+        title: 'Dash Self-Driving Car Simulator',
+        allow: 'fullscreen; autoplay',
+        sandbox: 'allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock',
+        url: function () { return 'dash/index.html?v=20261210kmh2'; },
+        style: ''
+    },
+    23: {
+        className: 'skyward-game-frame',
+        title: 'Skyward Flight Simulator',
+        allow: 'fullscreen; autoplay',
+        sandbox: 'allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock',
+        url: function () { return 'skyward/index.html?v=20261222a'; },
+        style: ''
+    },
+    28: {
+        className: '',
+        title: 'OpenGuessr',
+        allow: 'fullscreen',
+        sandbox: '',
+        url: function () { return openGuessrGameUrl(); },
+        style: 'width:100%;height:100%;border:none;background:#000',
+        fullscreen: true
+    },
+    30: {
+        className: '',
+        title: 'PSCS',
+        allow: 'fullscreen; autoplay; microphone',
+        sandbox: '',
+        url: function () { return 'beatblast/index.html'; },
+        style: 'width:100%;height:100%;border:none;background:#14042b',
+        fullscreen: true
+    },
+    31: {
+        className: 'strada-game-frame',
+        title: 'Strada Mountain Road Driving',
+        allow: 'fullscreen; autoplay; gamepad',
+        sandbox: 'allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock',
+        url: function () { return STRADA_URL; },
+        style: ''
+    }
+};
 
-function startStradaPreload() {
-    if (stradaPreloadFrame) return;
-    var frame = document.createElement('iframe');
-    frame.className = 'strada-preload-frame';
-    frame.setAttribute('aria-hidden', 'true');
-    frame.setAttribute('tabindex', '-1');
-    frame.setAttribute('title', 'Strada preload');
-    frame.setAttribute('allow', 'fullscreen; autoplay; gamepad');
-    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock');
-    frame.style.cssText = 'position:fixed;left:-200vw;top:0;width:1280px;height:800px;border:0;opacity:0;pointer-events:none;z-index:-1;';
-    frame.src = STRADA_URL;
-    document.body.appendChild(frame);
-    stradaPreloadFrame = frame;
+function openGuessrGameUrl() {
+    var ogUrl = 'https://openguessr.com/';
+    try {
+        if (currentUser && currentUser.type === 'user' && currentUser.username) {
+            ogUrl += '?username=' + encodeURIComponent(currentUser.username);
+        }
+    } catch (e) {}
+    return ogUrl;
 }
 
-function stopStradaPreload() {
-    var frame = stradaPreloadFrame;
-    stradaPreloadFrame = null;
+function startIframePreload(id) {
+    var spec = IFRAME_PRELOAD_SPECS[id];
+    if (!spec || iframePreloadFrames[id]) return;
+    stopIframePreloadsExcept(id);
+    var frame = document.createElement('iframe');
+    frame.className = 'game-preload-frame' + (spec.className ? ' ' + spec.className : '');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.setAttribute('tabindex', '-1');
+    frame.setAttribute('title', spec.title + ' preload');
+    if (spec.allow) frame.setAttribute('allow', spec.allow);
+    if (spec.sandbox) frame.setAttribute('sandbox', spec.sandbox);
+    if (spec.fullscreen) frame.setAttribute('allowfullscreen', '');
+    frame.style.cssText = 'position:fixed;left:-200vw;top:0;width:1280px;height:800px;border:0;opacity:0;pointer-events:none;z-index:-1;';
+    frame.src = spec.url();
+    document.body.appendChild(frame);
+    iframePreloadFrames[id] = frame;
+}
+
+function stopIframePreload(id) {
+    var frame = iframePreloadFrames[id];
     if (!frame) return;
+    delete iframePreloadFrames[id];
     try { if (frame.contentWindow) frame.contentWindow.stop(); } catch (e) {}
-    if (frame.parentNode) frame.parentNode.removeChild(frame);
+    try { frame.remove(); } catch (e) {}
+}
+
+function stopAllIframePreloads() {
+    Object.keys(iframePreloadFrames).forEach(function (id) { stopIframePreload(id); });
+}
+
+function stopIframePreloadsExcept(keepId) {
+    Object.keys(iframePreloadFrames).forEach(function (id) {
+        if (String(id) !== String(keepId)) stopIframePreload(id);
+    });
+}
+
+function setFrameStradaPaused(frame, paused) {
+    if (!frame) return;
+    try {
+        if (frame.contentWindow && typeof frame.contentWindow.__stradaPauseLoad === 'function') {
+            frame.contentWindow.__stradaPauseLoad(!!paused);
+        } else if (frame.contentWindow) {
+            frame.contentWindow.postMessage(paused ? 'strada-load-pause' : 'strada-load-resume', '*');
+        }
+    } catch (e) {}
+}
+
+function setStradaPreloadPaused(paused) {
+    setFrameStradaPaused(iframePreloadFrames[31], paused);
+}
+
+function startStradaPreload() { startIframePreload(31); }
+function stopStradaPreload() { stopIframePreload(31); }
+
+function takeIframePreload(id, targetParent) {
+    var spec = IFRAME_PRELOAD_SPECS[id];
+    var frame = iframePreloadFrames[id];
+    if (!spec || !frame) return null;
+    delete iframePreloadFrames[id];
+    if (!targetParent || typeof targetParent.moveBefore !== 'function') {
+        try { frame.remove(); } catch (e) {}
+        return null;
+    }
+    try {
+        targetParent.moveBefore(frame, null);
+        frame.className = spec.className || '';
+        frame.removeAttribute('aria-hidden');
+        frame.removeAttribute('tabindex');
+        frame.setAttribute('title', spec.title);
+        if (spec.allow) frame.setAttribute('allow', spec.allow);
+        if (spec.sandbox) frame.setAttribute('sandbox', spec.sandbox);
+        else frame.removeAttribute('sandbox');
+        if (spec.fullscreen) frame.setAttribute('allowfullscreen', '');
+        frame.style.cssText = spec.style || '';
+        return frame;
+    } catch (e) {
+        try { frame.remove(); } catch (e2) {}
+        return null;
+    }
 }
 
 function schedulePreloadGame(id) {
     cancelPreloadGame();
-    if (id === 31) { startStradaPreload(); return; }
-    preloadGameTimer = setTimeout(function () {
-        preloadGameTimer = 0;
-        preloadGame(id);
-    }, 1000);
+    preloadGame(id);
 }
 
 function cancelPreloadGame() {
@@ -2318,10 +2448,11 @@ function preloadGame(id) {
 
     if (id === 17) { ensure2048().catch(function () {}); return; }
     if (id === 18) { ensureCity().catch(function () {}); return; }
-    if (id === 31) { startStradaPreload(); return; }
-    if (id === 6 || id === 20 || id === 30) return;
+    if (id === 20 || id === 23 || id === 28 || id === 30 || id === 31) { startIframePreload(id); return; }
+    if (id === 6) return;
     ensure3DEngine().catch(function () {});
 }
+
 
 function startSnowStorm() {
     snowStormMode = true;
@@ -2329,24 +2460,36 @@ function startSnowStorm() {
 }
 
 function openDashGame() {
+    stopIframePreloadsExcept(20);
     currentGameId = 20;
     trackRecentGame(20);
     document.getElementById('modalGameTitle').textContent = 'Dash';
-    document.getElementById('modalGameBody').innerHTML =
-        '<div class="dash-game-shell">' +
-            '<iframe class="dash-game-frame" src="dash/index.html?v=20261210kmh2" title="Dash Self-Driving Car Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
-        '</div>';
+    var body = document.getElementById('modalGameBody');
+    body.innerHTML = '';
+    var shell = document.createElement('div');
+    shell.className = 'dash-game-shell';
+    body.appendChild(shell);
+    if (!takeIframePreload(20, shell)) {
+        shell.innerHTML =
+            '<iframe class="dash-game-frame" src="' + IFRAME_PRELOAD_SPECS[20].url() + '" title="Dash Self-Driving Car Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>';
+    }
     document.getElementById('gameModal').style.display = 'flex';
 }
 
 function openSkywardGame() {
+    stopIframePreloadsExcept(23);
     currentGameId = 23;
     trackRecentGame(23);
     document.getElementById('modalGameTitle').textContent = 'Skyward';
-    document.getElementById('modalGameBody').innerHTML =
-        '<div class="skyward-game-shell">' +
-            '<iframe class="skyward-game-frame" src="skyward/index.html?v=20261222a" title="Skyward Flight Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
-        '</div>';
+    var body = document.getElementById('modalGameBody');
+    body.innerHTML = '';
+    var shell = document.createElement('div');
+    shell.className = 'skyward-game-shell';
+    body.appendChild(shell);
+    if (!takeIframePreload(23, shell)) {
+        shell.innerHTML =
+            '<iframe class="skyward-game-frame" src="' + IFRAME_PRELOAD_SPECS[23].url() + '" title="Skyward Flight Simulator" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>';
+    }
     document.getElementById('gameModal').style.display = 'flex';
     setTimeout(function () {
         var f = document.querySelector('.skyward-game-frame');
@@ -2355,14 +2498,22 @@ function openSkywardGame() {
 }
 
 function openStradaGame() {
-    stopStradaPreload();
+    stopIframePreloadsExcept(31);
     currentGameId = 31;
     trackRecentGame(31);
     document.getElementById('modalGameTitle').textContent = 'Strada';
-    document.getElementById('modalGameBody').innerHTML =
-        '<div class="strada-game-shell">' +
-            '<iframe class="strada-game-frame" src="' + STRADA_URL + '" title="Strada Mountain Road Driving" allow="fullscreen; autoplay; gamepad" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
-        '</div>';
+    var body = document.getElementById('modalGameBody');
+    body.innerHTML = '';
+    var shell = document.createElement('div');
+    shell.className = 'strada-game-shell';
+    body.appendChild(shell);
+    var reused = takeIframePreload(31, shell);
+    if (reused) {
+        setFrameStradaPaused(reused, false);
+    } else {
+        shell.innerHTML =
+            '<iframe class="strada-game-frame" src="' + STRADA_URL + '" title="Strada Mountain Road Driving" allow="fullscreen; autoplay; gamepad" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>';
+    }
     document.getElementById('gameModal').style.display = 'flex';
     setTimeout(function () {
         var f = document.querySelector('.strada-game-frame');
@@ -17005,6 +17156,7 @@ function lfFinishGameOpen(anim) {
     if (lfGameOpenAnim === anim && window.getComputedStyle(anim.modal).display !== 'none') {
         document.body.classList.add('in-game');
     }
+    resumePreloads();
     lfRunGamePendingStart();
 }
 
@@ -17073,7 +17225,6 @@ function lfGameAnimKick(anim) {
 
 function lfStartGameOpen(modal) {
     if (!modal) return;
-    stopStradaPreload();
     if (lfGameOpenAnim && lfGameOpenAnim.modal === modal) {
         lfReopenGameAnim();
         return;
@@ -17111,6 +17262,8 @@ function lfStartGameOpen(modal) {
         origin: origin, originRect: origin ? origin.rect : null, endRadius: origin ? origin.cssRadius : 0,
         onClose: null
     };
+    pausePreloads();
+    setStradaPreloadPaused(true);
     lfGameOpenAnim = anim;
     modal.classList.remove('lf-game-closing');
     modal.classList.add('lf-game-opening');
@@ -17122,6 +17275,8 @@ function lfStartGameOpen(modal) {
 function lfReopenGameAnim() {
     var anim = lfGameOpenAnim;
     if (!anim || anim.phase !== 'closing') return false;
+    pausePreloads();
+    setStradaPreloadPaused(true);
     anim.phase = 'opening';
     anim.onClose = null;
     anim.modal.classList.remove('lf-game-closing');
@@ -17187,6 +17342,8 @@ function lfStartGameClose(modal, onClose) {
                 }
                 lfGameOpenOrigin = null;
                 lfGamePendingStart = null;
+                resumePreloads();
+                stopAllIframePreloads();
             }
             wasShowing = showing;
         });
@@ -17301,27 +17458,39 @@ function openBackroomsIframe() {
 }
 
 function openBeatBlastIframe() {
+    stopIframePreloadsExcept(30);
     document.body.classList.add('in-game');
     document.getElementById('modalGameTitle').textContent = 'PSCS';
     const body = document.getElementById('modalGameBody');
-    body.innerHTML = '<iframe src="beatblast/index.html" style="width:100%;height:100%;border:none;background:#14042b" allow="fullscreen; autoplay; microphone" allowfullscreen title="PSCS"></iframe>';
+    body.innerHTML = '';
+    if (!takeIframePreload(30, body)) {
+        body.innerHTML = '<iframe src="beatblast/index.html" style="width:100%;height:100%;border:none;background:#14042b" allow="fullscreen; autoplay; microphone" allowfullscreen title="PSCS"></iframe>';
+    }
     document.getElementById('gameModal').style.display = 'flex';
 }
 
 function openOpenGuessrIframe() {
+    stopIframePreloadsExcept(28);
     document.body.classList.add('in-game');
     document.getElementById('modalGameTitle').textContent = 'OpenGuessr';
     const body = document.getElementById('modalGameBody');
-    var ogUrl = 'https://openguessr.com/';
+    var ogUrl = openGuessrGameUrl();
     var signedName = '';
     try {
-        if (currentUser && currentUser.type === 'user' && currentUser.username) {
-            signedName = currentUser.username;
-            ogUrl += '?username=' + encodeURIComponent(currentUser.username);
-        }
+        if (currentUser && currentUser.type === 'user' && currentUser.username) signedName = currentUser.username;
     } catch (e) {}
     var banner = signedName ? '<div style="position:absolute;top:10px;right:10px;padding:8px 14px;background:#323640;color:#fff;font-size:13px;border-radius:8px;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.4)">' + escapeHtml(signedName) + '</div>' : '';
-    body.innerHTML = '<div style="position:relative;width:100%;height:100%">' + banner + '<iframe src="' + ogUrl + '" style="width:100%;height:100%;border:none;background:#000" allowfullscreen></iframe></div>';
+    body.innerHTML = '<div style="position:relative;width:100%;height:100%">' + banner + '</div>';
+    var wrap = body.firstChild;
+    var preloaded = iframePreloadFrames[28];
+    var sameUrl = false;
+    if (preloaded) {
+        try { sameUrl = new URL(preloaded.src, location.href).href === new URL(ogUrl, location.href).href; } catch (e) {}
+    }
+    if (!sameUrl) stopIframePreload(28);
+    if (!takeIframePreload(28, wrap)) {
+        wrap.insertAdjacentHTML('beforeend', '<iframe src="' + ogUrl + '" style="width:100%;height:100%;border:none;background:#000" allowfullscreen></iframe>');
+    }
     document.getElementById('gameModal').style.display = 'flex';
 }
 
@@ -17335,6 +17504,7 @@ function openGameNow(id) {
         alert('This game is temporarily unavailable. Check back soon!');
         return;
     }
+    if (!IFRAME_PRELOAD_SPECS[id]) stopAllIframePreloads();
     if (!gameHistoryPushed) {
         try { history.pushState({ lessfunGame: id }, ''); gameHistoryPushed = true; } catch (e) {}
     }
@@ -26625,7 +26795,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.1.0022";
+const APP_VERSION = "LessFun Public Beta 27.3.1.0023";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
