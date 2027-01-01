@@ -15146,6 +15146,11 @@ input, textarea, button, select, option {
     background: #131818;
 }
 
+#gameModal.strada-game-open .modal-header {
+    left: calc(10px + env(safe-area-inset-left, 0px));
+    right: auto;
+}
+
 /* GoKart game shell styles */
 .gokart-game-shell {
     position: absolute;
