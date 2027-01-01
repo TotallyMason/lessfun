@@ -9211,6 +9211,12 @@ void main(){
        texture2D(bright,uv+(h-v)*1.45).rgb+texture2D(bright,uv-(h-v)*1.45).rgb);
     c+=.0335*(texture2D(bright,uv+h*4.).rgb+texture2D(bright,uv-h*4.).rgb+
        texture2D(bright,uv+v*4.).rgb+texture2D(bright,uv-v*4.).rgb);
+    c+=.072*(texture2D(bright,uv+h*9.5).rgb+texture2D(bright,uv-h*9.5).rgb+
+       texture2D(bright,uv+v*9.5).rgb+texture2D(bright,uv-v*9.5).rgb);
+    c+=.052*(texture2D(bright,uv+(h+v)*8.5).rgb+texture2D(bright,uv-(h+v)*8.5).rgb+
+       texture2D(bright,uv+(h-v)*8.5).rgb+texture2D(bright,uv-(h-v)*8.5).rgb);
+    c+=.024*(texture2D(bright,uv+h*20.).rgb+texture2D(bright,uv-h*20.).rgb+
+       texture2D(bright,uv+v*20.).rgb+texture2D(bright,uv-v*20.).rgb);
     float acc=0.;
     vec2 ray=lightUV.xy-uv;
     float distance2=dot(ray*vec2(aspect,1.),ray*vec2(aspect,1.));
@@ -9288,7 +9294,7 @@ void main(){
     c=mix(c,sunTint*1.26,volume);
     c+=sunTint*volume*.221;
     c+=sunTint*beams*(.425+exp(-d*3.35)*1.11);
-    c+=vec3(1.,.968,.932)*(.093*aura.rgb+.052*glow)*(1.-.581*backlight);
+    c+=vec3(1.,.968,.932)*(.165*aura.rgb+.06*glow)*(1.-.581*backlight);
     c+=vec3(1.,.046,.009)*(.482*lightRed+.347*hot);
     c+=vec3(.17,.18,.146)*hot*max(.0,c.r-.6);
     float y=lum(c);
