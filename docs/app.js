@@ -1731,7 +1731,7 @@ function renderGames() {
             <div class="game-card-tags">${(gameTags[game.id] || []).map(tag => `<span class="game-tag">${escapeHtml(tag)}</span>`).join('')}</div>
             ${locked ? '<span class="game-locked-tag">Temporarily unavailable</span>' : ''}
             <div class="game-card-actions">
-            ${locked ? '' : '<button type="button" class="game-card-play" onclick="cancelPreloadGame(); openGame(' + game.id + ')" aria-label="Play ' + escapeHtml(game.name) + '">' + arcadeIcon('play') + '<span>Play</span></button>'}
+            ${locked ? '' : '<button type="button" class="game-card-play" onclick="openGame(' + game.id + ')" aria-label="Play ' + escapeHtml(game.name) + '">' + arcadeIcon('play') + '<span>Play</span></button>'}
             ${locked || (game.id !== 1 && game.id !== 18) ? '' : '<button type="button" class="buttonAutoplay" onclick="event.stopPropagation(); autoplayGame(' + game.id + ')" aria-label="Autoplay ' + escapeHtml(game.name) + '">' + arcadeIcon('zap') + '<span>Autoplay</span></button>'}
             </div>
         </article>
@@ -2069,6 +2069,9 @@ let gameToastTimer = 0;
 let snowStormMode = false;
 
 const lazyScripts = {};
+const lazyScriptRecords = {};
+var activeHoverPreloadId = 0;
+var hoverPreloadSources = [];
 var preloadPaused = false;
 var preloadPauseWaiters = [];
 
@@ -2089,19 +2092,60 @@ function resumePreloads() {
     for (var i = 0; i < waiters.length; i++) waiters[i]();
 }
 
+function removeHoverPreloadSource(src) {
+    var index = hoverPreloadSources.indexOf(src);
+    if (index >= 0) hoverPreloadSources.splice(index, 1);
+}
+
 function loadScriptOnce(src) {
     if (lazyScripts[src]) return lazyScripts[src];
-    lazyScripts[src] = waitForPreloadResume().then(function () {
-        return new Promise(function (resolve, reject) {
+    var record = { src: src, script: null, canceled: false, loaded: false, cancel: null };
+    if (activeHoverPreloadId && hoverPreloadSources.indexOf(src) < 0) hoverPreloadSources.push(src);
+    var promise = new Promise(function (resolve, reject) {
+        record.cancel = function () {
+            if (record.canceled || record.loaded) return;
+            record.canceled = true;
+            if (record.script && record.script.parentNode) record.script.parentNode.removeChild(record.script);
+            if (lazyScripts[src] === promise) delete lazyScripts[src];
+            if (lazyScriptRecords[src] === record) delete lazyScriptRecords[src];
+            var error = new Error('Preload cancelled');
+            error.preloadCancelled = true;
+            reject(error);
+        };
+        waitForPreloadResume().then(function () {
+            if (record.canceled) return;
             var script = document.createElement('script');
+            record.script = script;
             script.src = src;
             script.async = true;
-            script.onload = function () { resolve(); };
-            script.onerror = function () { delete lazyScripts[src]; reject(new Error('Could not load ' + src)); };
+            script.onload = function () {
+                if (record.canceled) return;
+                record.loaded = true;
+                removeHoverPreloadSource(src);
+                if (lazyScriptRecords[src] === record) delete lazyScriptRecords[src];
+                resolve();
+            };
+            script.onerror = function () {
+                if (record.canceled) return;
+                removeHoverPreloadSource(src);
+                if (lazyScripts[src] === promise) delete lazyScripts[src];
+                if (lazyScriptRecords[src] === record) delete lazyScriptRecords[src];
+                reject(new Error('Could not load ' + src));
+            };
             document.body.appendChild(script);
         });
     });
-    return lazyScripts[src];
+    lazyScripts[src] = promise;
+    lazyScriptRecords[src] = record;
+    return promise;
+}
+
+function cancelLazyScript(src) {
+    delete lazyScripts[src];
+    var record = lazyScriptRecords[src];
+    if (!record) return;
+    delete lazyScriptRecords[src];
+    if (record.cancel) record.cancel();
 }
 
 let enginePromise = null;
@@ -2127,7 +2171,7 @@ function ensure3DEngine() {
             ? window.LFGPU.loadThree('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js')
             : loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'))
             .then(function () { return loadScriptOnce('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); })
-            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.1.0023'); })
+            .then(function () { return loadScriptOnce('games3d.js?v=LessFun-Public-Beta-27.3.1.0024'); })
             .catch(function (error) { enginePromise = null; throw error; });
     }
     return enginePromise;
@@ -2139,12 +2183,14 @@ function ensureBabylonRacer() {
     if (!babylonRacerPromise) {
         babylonRacerPromise = loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs@7.54.0/babylon.js')
             .then(function () {
-                return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function () {});
+                return loadScriptOnce('https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js').catch(function (error) {
+                    if (error && error.preloadCancelled) throw error;
+                });
             })
-            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.1.0023'); })
+            .then(function () { return loadScriptOnce('babylon-racer.js?v=LessFun-Public-Beta-27.3.1.0024'); })
             .catch(function (error) {
                 babylonRacerPromise = null;
-                babylonRacerUnavailable = true;
+                if (!error || !error.preloadCancelled) babylonRacerUnavailable = true;
                 throw error;
             });
     }
@@ -2223,7 +2269,7 @@ window.LessFunBabylonFallback = function () {
 function ensureLanding() {
     if (typeof openLandingSim === 'function') return Promise.resolve();
     if (!landingPromise) {
-        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.1.0023').catch(function (error) { landingPromise = null; throw error; });
+        landingPromise = loadScriptOnce('landing.js?v=LessFun-Public-Beta-27.3.1.0024').catch(function (error) { landingPromise = null; throw error; });
     }
     return landingPromise;
 }
@@ -2231,7 +2277,7 @@ function ensureLanding() {
 function ensureTranq() {
     if (typeof openTranqGame === 'function') return Promise.resolve();
     if (!tranqPromise) {
-        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.1.0023').catch(function (error) { tranqPromise = null; throw error; });
+        tranqPromise = loadScriptOnce('tranq.js?v=LessFun-Public-Beta-27.3.1.0024').catch(function (error) { tranqPromise = null; throw error; });
     }
     return tranqPromise;
 }
@@ -2241,7 +2287,7 @@ function ensureTranq() {
 function ensureDrawGuess() {
     if (typeof openDrawGuessGame === 'function') return Promise.resolve();
     if (!drawGuessPromise) {
-        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.1.0023').catch(function (error) { drawGuessPromise = null; throw error; });
+        drawGuessPromise = loadScriptOnce('drawguess.js?v=LessFun-Public-Beta-27.3.1.0024').catch(function (error) { drawGuessPromise = null; throw error; });
     }
     return drawGuessPromise;
 }
@@ -2249,7 +2295,7 @@ function ensureDrawGuess() {
 function ensureLucky() {
     if (typeof openLuckySpinGame === 'function') return Promise.resolve();
     if (!luckyPromise) {
-        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.1.0023').catch(function (error) { luckyPromise = null; throw error; });
+        luckyPromise = loadScriptOnce('lucky.js?v=LessFun-Public-Beta-27.3.1.0024').catch(function (error) { luckyPromise = null; throw error; });
     }
     return luckyPromise;
 }
@@ -2257,7 +2303,7 @@ function ensureLucky() {
 function ensure2048() {
     if (window.Game2048) return Promise.resolve();
     if (!g2048Promise) {
-        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.1.0023').catch(function (error) { g2048Promise = null; throw error; });
+        g2048Promise = loadScriptOnce('game-2048.js?v=LessFun-Public-Beta-27.3.1.0024').catch(function (error) { g2048Promise = null; throw error; });
     }
     return g2048Promise;
 }
@@ -2266,7 +2312,7 @@ var rhythmPromise = null;
 function ensureRhythm() {
     if (window.RhythmDance) return Promise.resolve();
     if (!rhythmPromise) {
-        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.1.0023').catch(function (error) { rhythmPromise = null; throw error; });
+        rhythmPromise = loadScriptOnce('rhythm.js?v=LessFun-Public-Beta-27.3.1.0024').catch(function (error) { rhythmPromise = null; throw error; });
     }
     return rhythmPromise;
 }
@@ -2274,7 +2320,7 @@ function ensureRhythm() {
 function ensureCity() {
     if (typeof openCityGame === 'function') return Promise.resolve();
     if (!cityPromise) {
-        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.1.0023').catch(function (error) { cityPromise = null; throw error; });
+        cityPromise = loadScriptOnce('city.js?v=LessFun-Public-Beta-27.3.1.0024').catch(function (error) { cityPromise = null; throw error; });
     }
     return cityPromise;
 }
@@ -2283,7 +2329,7 @@ function ensureCity() {
 function ensureTycoon() {
     if (window.Tycoon) return Promise.resolve();
     if (!tycoonPromise) {
-        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.1.0023').catch(function (error) { tycoonPromise = null; throw error; });
+        tycoonPromise = loadScriptOnce('tycoon.js?v=LessFun-Public-Beta-27.3.1.0024').catch(function (error) { tycoonPromise = null; throw error; });
     }
     return tycoonPromise;
 }
@@ -2430,6 +2476,8 @@ function takeIframePreload(id, targetParent) {
 
 function schedulePreloadGame(id) {
     cancelPreloadGame();
+    activeHoverPreloadId = id;
+    hoverPreloadSources = [];
     preloadGame(id);
 }
 
@@ -2438,6 +2486,13 @@ function cancelPreloadGame() {
         clearTimeout(preloadGameTimer);
         preloadGameTimer = 0;
     }
+    var id = activeHoverPreloadId;
+    if (!id) return;
+    activeHoverPreloadId = 0;
+    stopIframePreload(id);
+    var sources = hoverPreloadSources.slice();
+    hoverPreloadSources = [];
+    for (var i = 0; i < sources.length; i++) cancelLazyScript(sources[i]);
 }
 
 function preloadGame(id) {
@@ -17380,6 +17435,14 @@ function openGame(id) {
         showUpdateShutdown('Update required', 'This version is no longer valid for play. Refresh to load the latest LessFun build.', false, true);
         return;
     }
+    if (activeHoverPreloadId) {
+        if (activeHoverPreloadId === id) {
+            activeHoverPreloadId = 0;
+            hoverPreloadSources = [];
+        } else {
+            cancelPreloadGame();
+        }
+    }
     if (lfGameOpenAnim && lfGameOpenAnim.phase === 'closing') lfReopenGameAnim();
     lfGameOpenScroll = window.scrollY || 0;
     if (window.Tycoon && currentGameId === 15 && id !== 15) window.Tycoon.close();
@@ -26795,7 +26858,7 @@ async function verifyAccountState() {
 }
 function initViewCounter(){ const v=parseInt(localStorage.getItem('lfv')||'0')+1; localStorage.setItem('lfv',v); if(document.getElementById('viewCounterDisplay')) document.getElementById('viewCounterDisplay').textContent=v.toLocaleString(); }
 
-const APP_VERSION = "LessFun Public Beta 27.3.1.0023";
+const APP_VERSION = "LessFun Public Beta 27.3.1.0024";
 // Expose the build to the desktop shell (and anything else outside this
 // script's lexical scope) so it can compare against version.json.
 window.APP_VERSION = APP_VERSION;
