@@ -11287,6 +11287,7 @@ void main(){
         <div class="quick">
           <button class="tapCamera" data-hold="back" aria-label="Hold for rear view">`+$e("rear",18)+`</button>
           <button class="tapCamera" data-do="camera" aria-label="Change camera">`+$e("view",18)+`</button>
+          <button data-do="garage" aria-label="Car selector" title="Car selector">`+$e("car",18)+`</button>
           <button data-do="sound" id="sound" aria-label="Toggle audio" title="Toggle audio · M"></button>
           <i></i>
           <button data-do="pause" aria-label="Pause" title="Pause · Escape">`+$e("pause",18)+`</button>
