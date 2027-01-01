@@ -2333,7 +2333,7 @@ function openStradaGame() {
     document.getElementById('modalGameTitle').textContent = 'Strada';
     document.getElementById('modalGameBody').innerHTML =
         '<div class="strada-game-shell">' +
-            '<iframe class="strada-game-frame" src="strada/index.html?v=20270101s" title="Strada Mountain Road Driving" allow="fullscreen; autoplay; gamepad" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
+            '<iframe class="strada-game-frame" src="strada/index.html?v=20270101r" title="Strada Mountain Road Driving" allow="fullscreen; autoplay; gamepad" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox allow-pointer-lock"></iframe>' +
         '</div>';
     document.getElementById('gameModal').style.display = 'flex';
     setTimeout(function () {
