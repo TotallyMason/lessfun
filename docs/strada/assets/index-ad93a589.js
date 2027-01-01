@@ -4276,7 +4276,7 @@ uniform float shadePixel,passId,dusk,clock,rangeShift,under,sight,forest,rainClo
 float sat(float x){return clamp(x,0.,1.);}
 float sq(float x){return x*x;}
 vec3 safeNorm(vec3 x){return x*inversesqrt(max(1.e-8,dot(x,x)));}
-float sunShaft(vec3 v){float k=max(0.,dot(v,sun));return k*k*k*k;}
+float sunShaft(vec3 v){float k=max(0.,dot(v,sun));return k*k*k;}
 vec3 fogTint(vec3 v){
   float k=sunShaft(v);
   return mist*(.78+.22*k)+vec3(.132,.082,.027)*k*(1.-rainCloud);
