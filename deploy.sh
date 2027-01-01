@@ -62,6 +62,64 @@ open(p, 'w', encoding='utf-8').write(s)
 print('  ' + new_version)
 PY
 
+step "Updating Strada bundle hash and token"
+python3 - <<'PY'
+import glob, hashlib, os, re
+
+bundles = sorted(glob.glob('docs/strada/assets/index-*.js'))
+if len(bundles) != 1:
+    raise SystemExit(f'Expected one Strada bundle, found {len(bundles)}: {bundles}')
+old_path = bundles[0]
+old_name = os.path.basename(old_path)
+digest = hashlib.sha256(open(old_path, 'rb').read()).hexdigest()
+new_name = 'index-' + digest[:8] + '.js'
+changed = False
+if new_name != old_name:
+    os.replace(old_path, os.path.join(os.path.dirname(old_path), new_name))
+    changed = True
+    print(f'  bundle: {old_name} -> {new_name}')
+else:
+    print(f'  bundle: {new_name} (unchanged)')
+print('  sha256: ' + digest)
+
+html_path = 'docs/strada/index.html'
+html = open(html_path, encoding='utf-8').read()
+new_html, count = re.subn(r'assets/index-[A-Za-z0-9_-]+\.js', 'assets/' + new_name, html)
+if count == 0:
+    raise SystemExit('Strada bundle reference not found in docs/strada/index.html')
+if new_html != html:
+    open(html_path, 'w', encoding='utf-8').write(new_html)
+    changed = True
+    print('  index: updated bundle reference')
+
+app_path = 'docs/app.js'
+app = open(app_path, encoding='utf-8').read()
+token_match = re.search(r'strada/index\.html\?v=([A-Za-z0-9]+)', app)
+if not token_match:
+    raise SystemExit('Strada iframe token not found in docs/app.js')
+old_token = token_match.group(1)
+if changed:
+    pm = re.match(r'^(.*?)([a-z]+)$', old_token)
+    if pm:
+        prefix, letters = pm.group(1), list(pm.group(2))
+        i = len(letters) - 1
+        while i >= 0 and letters[i] == 'z':
+            letters[i] = 'a'
+            i -= 1
+        if i >= 0:
+            letters[i] = chr(ord(letters[i]) + 1)
+        else:
+            letters.insert(0, 'a')
+        new_token = prefix + ''.join(letters)
+    else:
+        new_token = old_token + 'a'
+    app = re.sub(r'(strada/index\.html\?v=)[A-Za-z0-9]+', lambda m: m.group(1) + new_token, app)
+    open(app_path, 'w', encoding='utf-8').write(app)
+    print(f'  token: {old_token} -> {new_token}')
+else:
+    print(f'  token: {old_token} (unchanged)')
+PY
+
 step "Syntax checking JavaScript"
 node --check docs/app.js && echo OK
 printf '  js file count: %s\n' "$(ls docs/*.js | wc -l | tr -d ' ')"
