@@ -81,6 +81,24 @@ def start_server(docs_dir, port_start=8765, port_tries=20):
 
 
 class LessFunPage(QWebEnginePage):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.featurePermissionRequested.connect(self._grant_feature_permission)
+        if hasattr(self, "permissionRequested"):
+            self.permissionRequested.connect(self._grant_permission)
+
+    def _grant_feature_permission(self, origin, feature):
+        if feature == QWebEnginePage.Feature.MouseLock:
+            self.setFeaturePermission(
+                origin,
+                feature,
+                QWebEnginePage.PermissionPolicy.PermissionGranted,
+            )
+
+    def _grant_permission(self, permission):
+        if permission.permissionType() == QWebEnginePermission.PermissionType.MouseLock:
+            permission.grant()
+
     def acceptNavigationRequest(self, url, navigation_type, is_main_frame):
         if url.scheme().lower() in ("http", "https"):
             if url.host().lower() not in ("127.0.0.1", "localhost", "::1"):
