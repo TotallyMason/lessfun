@@ -9008,7 +9008,7 @@ function V7(i,t){const e=i1[i.carId],n=i.ride,s=e.spring,r=n.wingDownN/(i.car.we
         float before=lightPath(shadeLast,viewToPreviousLight,ray,fract(seed+shift),prior);
       sum=mix(direct,before,weight);
     }
-    float energy=sum*len*.000758;
+    float energy=sum*len*.0015;
     float band=pow(max(0.,facing),4.);
     float falloff=(.22+band*.78);
     return sat(energy*falloff*(1.-.83*inside));
