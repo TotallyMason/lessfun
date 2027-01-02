@@ -4284,7 +4284,7 @@ vec3 fogTint(vec3 v){
 vec3 aerial(vec3 col,vec3 p){
   vec3 ray=p-cameraPosition;
   float dist=length(ray);
-  float thick=.00082+forest*.00197+rainCloud*.00581;
+  float thick=.00135+forest*.00197+rainCloud*.00581;
   float haze=1.-exp(-dist*thick);
   float falloff=smoothstep(.64,1.,dist/sight);
   return mix(col,fogTint(ray/max(.001,dist)),haze+falloff*(1.-haze)*.56);
@@ -6270,7 +6270,7 @@ vec3 highlandColour(vec3 p,vec3 n){
     float dist=length(v);
     vec3 ground=highlandColour(P,normalize(N));
     float layer=smoothstep(.851,1.,dist/sight);
-    float fog=1.-exp(-dist*(.00082+forest*.00197+rainCloud*.00581));
+    float fog=1.-exp(-dist*(.00135+forest*.00197+rainCloud*.00581));
     fog+=layer*(1.-fog)*.56;
     vec3 c=mix(ground,fogTint(v/dist),fog);
     float tail=smoothstep(2980.,3690.,station);
@@ -9842,7 +9842,7 @@ function V7(i,t){const e=i1[i.carId],n=i.ride,s=e.spring,r=n.wingDownN/(i.car.we
     c+=keyLight*(visibility*shine*gloss);
     // Distance extinction follows the open shore, including in its
     // reflection. A low bank of rain closes the view in storm weather.
-    float haze=1.-exp(-dist*(.00059+rainCloud*.0045));
+    float haze=1.-exp(-dist*(.0011+rainCloud*.0045));
     float glint=sunShaft(dir);
     c+=vec3(1.,.721,.357)*glint*glint*(.018+.031*dusk)*(1.-rainCloud);
     gl_FragColor=vec4(mix(c,fogTint(dir),haze),1.);
